@@ -30,7 +30,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("ps2_dev", {"ENG": 0, "HALF": 40, "IDLE": 40}),
          ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}), ("swo_man", {"ENG": 0, "BIT": 12}),
          ("lp_tx", {"ENG": 0, "TP": 100, "PW": 3, "NTICK": 36}),
-         ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000})]
+         ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000}),
+         ("crc32", {"ENG": 0})]
 
 
 def never(img, a):
@@ -139,6 +140,9 @@ def stress(name, img, ph, seed, live):
     if name == "lp_rx":
         from test_lp import rx_scenario
         return rx_scenario(img, ph, r.randrange(4), full=True)
+    if name == "crc32":
+        from test_crc32 import crc_stress
+        return crc_stress(img, ph, r)
     if name == "freq":                                 # 3-clk square: rises merge, the evt 2 path
         c = boot(img, ph)
         n, t0, fr = 7000, c.cycle + 20, r.random()
