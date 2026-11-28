@@ -84,6 +84,11 @@ def sc_ps2_host(img, ph, pp, eng):
     return host_scenario(img, ph, pp)
 
 
+def sc_swo_man(img, ph, pp, eng):
+    from test_swo import man_scenario
+    return man_scenario(img, ph, pp)
+
+
 def sc_lp_tx(img, ph, pp, eng):
     from test_lp import tx_scenario
     return tx_scenario(img, ph, pp)
@@ -95,7 +100,7 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("jtag_ctrl", {}, sc_jtag_ctrl, "ENG"), ("swd_host", {}, sc_swd_host, "ENG"),
          ("ps2_dev", {"HALF": 40, "IDLE": 40}, sc_ps2_dev, "ENG"),
          ("ps2_host", {"TBIT": 10, "TDSU": 1, "TFIRST": 50}, sc_ps2_host, "ENG"),
-         ("lp_tx", {"TP": 100, "PW": 3, "NTICK": 36}, sc_lp_tx, "ENG")]
+         ("lp_tx", {"TP": 100, "PW": 3, "NTICK": 36}, sc_lp_tx, "ENG"), ("swo_man", {"BIT": 17}, sc_swo_man, "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])

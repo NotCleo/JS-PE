@@ -28,7 +28,7 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("jtag_ctrl", {"ENG": 0}), ("jtag_tap", {"ENG": 0}),
          ("swd_host", {"ENG": 0}), ("swd_dp", {"ENG": 0}), ("swd_dp", {"ENG": 0, "MDROP": 1}),
          ("ps2_dev", {"ENG": 0, "HALF": 40, "IDLE": 40}),
-         ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}),
+         ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}), ("swo_man", {"ENG": 0, "BIT": 12}),
          ("lp_tx", {"ENG": 0, "TP": 100, "PW": 3, "NTICK": 36}),
          ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000})]
 
@@ -114,6 +114,9 @@ def stress(name, img, ph, seed, live):
     if name == "jtag_tap":
         from test_jtag import emu_run, tck_bits, session
         return emu_run(tck_bits(session()), r.choice((20, 36, 100)), ph, img=img, phase=r.random())[0]
+    if name == "swo_man":
+        from test_swo import man_stress
+        return man_stress(img, ph, r)
     if name == "swd_dp":
         from test_swd import dp_scenario
         return dp_scenario(img, ph, r.choice((100, 200)), r.choice((0, 2)), r.choice(("rise", "fall")),
