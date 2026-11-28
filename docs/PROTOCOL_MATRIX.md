@@ -137,7 +137,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Versions | v1; v2 multidrop (TARGETSEL) | DONE v1 · DONE v2 TARGETSEL (host: raw sequence; emulator `MDROP=1`, two DPs on one bus) |
 | DP registers | DPIDR, CTRL/STAT, SELECT, RDBUFF; posted AP reads | DONE emulator: DPIDR, CTRL/STAT (power-up ACK = REQ, WDATAERR, STICKYERR), ABORT, SELECT and AP registers on the host, RDBUFF, posted AP reads · PART RESEND answered as RDBUFF, DPBANKSEL ignored |
 | Error handling | WAIT/FAULT, sticky errors, parity error | DONE host (WAIT retry, FAULT, no reply, read parity check); emulator (WAIT while the host serves an AP access, FAULT on sticky flags, write parity → WDATAERR, protocol error → lockout until line reset) |
-| SWO trace | UART/NRZ or Manchester | DONE NRZ (uart_rx.s unchanged, ITM decoder on the host, ≤ 3.125 Mbaud tested) · PROG Manchester (needs a start-bit hunt, LSB-first variant of manchester.s) |
+| SWO trace | UART/NRZ or Manchester | DONE NRZ (uart_rx.s unchanged, ITM decoder on the host, ≤ 3.125 Mbaud tested) · VERIFY (ISS only) Manchester (swo_man.s 6 words: start-bit hunt on the mid-bit fall, LSB first, ≤ 4.17 Mbit/s, D240) |
 | Rate | Probe-defined, typically 1–50 MHz | host ≤ 8.3 MHz (BIT 6; target answer window BIT − 4 clk) (I, R at 781 kHz); emulator ≤ 781 kHz back to back, 1.04 MHz with ≥ 2 idle cycles (I) |
 
 ## 8. PS/2
@@ -150,7 +150,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Host → device | Inhibit (CLK low ≥ 100 µs), request-to-send, device clocks, ACK bit | DONE both roles: host inhibits 200 µs, DATA low 5 µs before release, bits after each device fall, ACK read at pulse 11; device detects request-to-send (watcher), clocks 11 pulses, samples mid-high, ACK |
 | Roles | Keyboard/mouse device, host, sniffer | DONE device (ps2_dev.s), host (ps2_host.s), device ↔ host on one bus (R) · PROG sniffer (not built; optional) |
 | Keyboard, mouse command models | Scan codes, commands, mouse packets and IDs | HOST DONE (host/ps2.py: keyboard FF/ED/F2/F0/F3/F4/F5/F6/EE/FE, set-2 scan codes; mouse FF/F2/F3/E8/E6/E7/E9/F4/F5/F6, IntelliMouse ID 3 and 4, 3/4-byte packets; host driver with FE resend) |
-| Errors | Parity error, timeout, resend | DONE device: host inhibit before the 11th fall → abort + resend, parity error (ACK, FE asked), stop 0 (no ACK, clocks until DATA released, FE), host gives up mid-byte; host: parity, start/stop framing, per-bit timeout 200 µs, no first clock 15 ms, NACK |
+| Errors | Parity error, timeout, resend | DONE device: host inhibit before the 11th fall → abort + resend, parity error (ACK, FE asked), stop 0 (no ACK, clocks until DATA released, FE), host gives up mid-byte; host: parity, start/stop framing, per-bit timeout 200 µs, no first clock 15 ms, NACK; framing error → up to 3 Resends (FE) by ps2_host.s, then evt FERR: VERIFY (ISS only) (D239) |
 
 ## 9. CAN
 
@@ -181,9 +181,9 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 1.3 | Debug | SWD host (request, ACK, WAIT/FAULT, parity, line reset, JTAG-to-SWD) | DONE: swd_host.s 68 words, ≤ 8.3 MHz (D232) |
 | 1.4 | Debug | SWD DP emulator (DPIDR, CTRL/STAT, SELECT, RDBUFF, WAIT/FAULT, parity error) | DONE: swd_dp.s 189 + 5 box words, ≤ 781 kHz back to back (D233) |
 | 1.5 | Debug | SWD v2 multidrop (TARGETSEL) | DONE: swd_dp.s `MDROP=1` (+20 words), host raw sequence (D233) |
-| 1.6 | Debug | SWO receive (UART/NRZ and Manchester, reusing uart_rx / manchester) | PART: NRZ DONE (uart_rx unchanged, ITM tests); Manchester PROG — measured: manchester.s needs a 0x55 preamble + SFD and is MSB first, SWO Manchester has one start bit and is LSB first (D234) |
+| 1.6 | Debug | SWO receive (UART/NRZ and Manchester, reusing uart_rx / manchester) | PART: NRZ DONE (uart_rx unchanged, ITM tests); Manchester VERIFY (ISS only): swo_man.s 6 words (manchester.s needs a 0x55 preamble + SFD and is MSB first, so a separate start-bit variant), BIT ≥ 12 = 4.17 Mbit/s by the deadline check, ITM / ±2 % / jitter / min-gap / glitch, cut and code-violation tests, both polarities, T5/T6 (D234, D240) |
 | 2.1 | PS/2 | Device: keyboard and mouse framing, clock generation, request-to-send, ACK | DONE: ps2_dev.s 70 words, 12.5 kHz as written, ≤ 893 kHz (D236, D238) |
-| 2.2 | PS/2 | Host: inhibit, request-to-send, receive, parity/timeout errors | DONE: ps2_host.s 49 words, device clock phases ≥ 14 clk; PS2-R1 lockstep with ps2_dev (D237, D238) |
+| 2.2 | PS/2 | Host: inhibit, request-to-send, receive, parity/timeout errors | DONE: ps2_host.s 57 words, device clock phases ≥ 14 clk; PS2-R1 lockstep with ps2_dev (D237, D238); framing-error retry bounded (3 Resends, then evt FERR): VERIFY (ISS only) (D239) |
 | 3.1 | Ethernet | 10BASE-T normal link pulses | PROG |
 | 3.2 | Ethernet | FLP auto-negotiation burst | PROG |
 | 3.3 | Ethernet | CRC-32 on the LFSR at program rate | PROG |
@@ -263,6 +263,6 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | I2C bus recovery | PROG | PART: host step sequence in the i2c_ctrl.s header; untested |
 | CAN FD no BRS | PART | PROG: nothing of FD is implemented |
 | CAN EOF | PART | PROG: ACK delimiter and EOF both unchecked (can.s limit 4) |
-| SWO | PROG | PART: the existing receivers decode it; no test (2026-11-27: NRZ tested, Manchester does not fit manchester.s framing, D234) |
+| SWO | PROG | PART: the existing receivers decode it; no test (2026-11-27: NRZ tested, Manchester does not fit manchester.s framing, D234; 2026-11-28: Manchester = swo_man.s, ISS only, D240) |
 | 9-bit multidrop | PROG | PART: 9-bit frames done, address match missing |
 | SPI target response delay | DONE | PART: fixed one-byte latency |
