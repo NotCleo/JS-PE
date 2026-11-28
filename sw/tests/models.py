@@ -1536,3 +1536,161 @@ class PulseLine:
     def level(self, t):
         k = bisect.bisect_right(self.s, t) - 1
         return int(k >= 0 and t < self.s[k] + self.w)
+
+
+# ---------------- MDIO (802.3 clause 22 / clause 45 management frames) ----------------
+def mdio_frame_bits(st, op, a, r, data=None, pre=32):
+    # station bits of one frame: preamble, ST, OP, PHYAD/PRTAD, REGAD/DEVAD (MSB first), then for writes TA 10 + data
+    bits = [1] * pre + [st >> 1 & 1, st & 1, op >> 1 & 1, op & 1]
+    bits += [a >> (4 - i) & 1 for i in range(5)] + [r >> (4 - i) & 1 for i in range(5)]
+    if data is not None:
+        bits += [1, 0] + [data >> (15 - i) & 1 for i in range(16)]
+    return bits
+
+
+class MdioPhy:
+    # PHY (MMD) side: samples MDIO at MDC rise, drives `delay` clk after a rise; answers only its address. Clause 22:
+    # 32 registers r; clause 45 (ST 00): per-device address register, mmd {(dev, addr): value}, read-increment.
+    # need_pre: >= 32 ones before ST (else preamble suppression: a 0 after a frame or idle starts one).
+    def __init__(self, addr=1, delay=2.0, need_pre=True, regs=None, mmd=None):
+        self.addr, self.delay, self.need_pre = addr, delay, need_pre
+        self.r = list(regs) if regs else [(0x1000 + 17 * i) & 0xFFFF for i in range(32)]
+        self.mmd = dict(mmd or {})
+        self.a45 = {}
+        self.ch, self.prev, self.ones, self.st, self.buf = [], None, 0, "hunt", []
+        self.log, self.errors = [], []
+
+    def level(self, t):
+        return level_at(self.ch, t, None)
+
+    def edge(self, t, mdc, sta):
+        if self.prev is not None and mdc and not self.prev:
+            self.rise(t, sta)
+        self.prev = mdc
+
+    def drive(self, t, v):
+        self.ch.append((t + self.delay, v))
+
+    def rise(self, t, b):
+        b = 1 if b is None else b                          # pull-up
+        if self.st == "hunt":
+            if b == 0 and (self.ones >= 32 or not self.need_pre):
+                self.st, self.buf = "hdr", [0]
+            self.ones = self.ones + 1 if b else 0
+            return
+        if self.st == "hdr":
+            self.buf.append(b)
+            if len(self.buf) < 14:
+                return
+            f = self.buf
+            self.fst, self.op = f[0] << 1 | f[1], f[2] << 1 | f[3]
+            self.pa = sum(x << (4 - i) for i, x in enumerate(f[4:9]))
+            self.ra = sum(x << (4 - i) for i, x in enumerate(f[9:14]))
+            mine = self.pa == self.addr and (self.fst == 1 and self.op in (1, 2) or self.fst == 0)
+            rd = self.op == 2 if self.fst == 1 else self.op >= 2
+            self.st, self.k, self.buf = ("rd" if rd else "wr") if mine else "skip", 0, []
+            self.ones, self.skip = 0, 16 + 2
+            return
+        if self.st == "skip":                              # not ours: wait out TA + data, then hunt
+            self.skip -= 1
+            if self.skip == 0:
+                self.st = "hunt"
+            return
+        if self.st == "rd":
+            if self.k == 0:
+                v = self.read()
+                self.bits = [0] + [v >> (15 - i) & 1 for i in range(16)]
+            if self.k < 17:
+                self.drive(t, self.bits[self.k])
+                self.k += 1
+                return
+            self.drive(t, None)                            # release after the rise that samples D0
+            self.st, self.ones = "hunt", 1 if b else 0
+            return
+        if self.st == "wr":
+            self.buf.append(b)
+            if len(self.buf) < 18:
+                return
+            if self.buf[:2] != [1, 0]:
+                self.errors.append(("ta", self.buf[:2]))
+            v = sum(x << (15 - i) for i, x in enumerate(self.buf[2:]))
+            self.write(v)
+            self.st, self.ones = "hunt", 0
+
+    def read(self):
+        if self.fst == 1:
+            v = self.r[self.ra]
+            self.log.append(("r22", self.ra, v))
+            return v
+        d = self.ra
+        a = self.a45.get(d, 0)
+        v = self.mmd.get((d, a), 0)
+        self.log.append(("r45", d, a, v))
+        if self.op == 2:
+            self.a45[d] = (a + 1) & 0xFFFF
+        return v
+
+    def write(self, v):
+        if self.fst == 1:
+            self.r[self.ra] = v
+            self.log.append(("w22", self.ra, v))
+        elif self.op == 0:
+            self.a45[self.ra] = v
+            self.log.append(("a45", self.ra, v))
+        else:
+            self.mmd[(self.ra, self.a45.get(self.ra, 0))] = v
+            self.log.append(("w45", self.ra, self.a45.get(self.ra, 0), v))
+
+
+class MdioStation:
+    # Station (MAC) side in continuous time: cycle k = [t0 + kT, t0 + (k+1)T), MDC low in its first half (station
+    # data change at the fall), high in the second; MDIO sampled just before the rise. ops: ("r22", phy, reg),
+    # ("w22", phy, reg, v), ("a45", prt, dev, addr), ("w45", prt, dev, v), ("r45", prt, dev), ("ri45", prt, dev),
+    # ("bits", [b]), ("idle", n); option pre=n preamble ones (default 32). results per read: (ta0, value), ta0 =
+    # the second TA bit was 0 (a PHY answered).
+    def __init__(self, T, ops, t0=20.0, gap=0):
+        self.T, self.t0, self.gap = T, t0, gap
+        self.ops, self.results, self.k, self.drv = list(ops), [], -1, None
+        self.gen, self.done_at = self._run(), None
+
+    def _run(self):
+        code = {"r22": (1, 2), "w22": (1, 1), "a45": (0, 0), "w45": (0, 1), "r45": (0, 3), "ri45": (0, 2)}
+        for op in self.ops:
+            if op[0] == "bits":
+                for b in op[1]:
+                    yield b
+                continue
+            if op[0] == "idle":
+                for _ in range(op[1]):
+                    yield None
+                continue
+            pre = op[-1]["pre"] if isinstance(op[-1], dict) else 32
+            st, oc = code[op[0]]
+            rd = op[0] in ("r22", "r45", "ri45")
+            for b in mdio_frame_bits(st, oc, op[1], op[2], None if rd else op[3], pre):
+                yield b
+            if rd:
+                s = []
+                for _ in range(18):
+                    s.append((yield None))
+                self.results.append((s[1] == 0, sum(x << (15 - i) for i, x in enumerate(s[2:]))))
+            for _ in range(self.gap):
+                yield None
+
+    def at(self, t, line):
+        # MDC and station drive (None = released) at time t; line(t) = bus level at a past time t
+        k = int((t - self.t0) // self.T) if t >= self.t0 else -1
+        while self.k < k and self.drv != "end":
+            if self.k < 0:
+                nxt = lambda: next(self.gen)
+            else:
+                v = line(self.t0 + self.k * self.T + self.T / 2 - 0.05)
+                nxt = lambda v=v: self.gen.send(v)
+            try:
+                self.drv = nxt()
+            except StopIteration:
+                self.drv, self.done_at = "end", self.t0 + (self.k + 1) * self.T
+            self.k += 1
+        if k < 0 or self.drv == "end":
+            return 1, None
+        return (0 if t - (self.t0 + k * self.T) < self.T / 2 else 1), self.drv
