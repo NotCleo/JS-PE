@@ -215,7 +215,7 @@ def h_send(b):
 
 
 def h_parse(items):
-    # chip items -> [("ack",) | ("nack",) | ("tmo",) | ("ferr",) | ("byte", v, parity ok)]
+    # chip items -> [("ack",) | ("nack",) | ("tmo",) | ("ferr",) | ("byte", v, parity ok)]; ferr = 3 Resends failed
     out, perr = [], False
     for it in items:
         if isinstance(it, tuple):
@@ -246,12 +246,14 @@ def transact(port, cmd, args=(), nresp=0, tries=3):
                 return [ECHO]
         else:
             raise IOError("PS/2 command %02X: byte %02X not acknowledged" % (cmd, b))
-    out = []
+    # framing errors are resent by ps2_host.s itself (3 Resends, then "ferr"); parity errors / TMO here, `tries` times
+    out, left = [], tries
     while len(out) < nresp:
         r = port.recv()
         if r[0] == "byte" and r[2]:
             out.append(r[1])
-        elif r[0] == "byte" or r in (("ferr",), ("tmo",)):
+        elif (r[0] == "byte" or r == ("tmo",)) and left:
+            left -= 1
             port.send(h_send(RESEND))
             if port.recv() != ("ack",):
                 raise IOError("PS/2 resend not acknowledged")
