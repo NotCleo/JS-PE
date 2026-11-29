@@ -32,6 +32,21 @@ module tt_um_notcleo_jspe (
   wire        h_req, h_we, h_gnt;
   wire [8:0]  h_addr;
   wire [15:0] h_wdata;
+  wire        l_hreq;
+  wire [8:0]  l_haddr;
+  // feeder
+  wire [2:0]  fd_we;
+  wire [15:0] fd_wdata;
+  wire [6:0]  fd_cfg;
+  wire [8:0]  fd_ptr;
+  wire [10:0] fd_len;
+  wire        fd_bad, f_req;
+  wire [3:0]  f_wr;
+  wire [7:0]  f_byte, f_set;
+  wire [7:0]  rx_wdata = (|f_wr) ? f_byte : l_rx_wdata;
+  // host leg of the arbiter: link first, the feeder only when the link has no request (D249)
+  assign h_req  = l_hreq | f_req;
+  assign h_addr = l_hreq ? l_haddr : fd_ptr;
   // FIFOs (engine e at the low-first slice)
   wire [11:0] rx_free;
   wire [35:0] tx_rdata;
@@ -107,12 +122,38 @@ module tt_um_notcleo_jspe (
       .sig_we   (l_sig_we),
       .sig_wdata(l_sig_wdata),
       .lvl      (lvl_raw),
-      .h_req    (h_req),
+      .h_req    (l_hreq),
       .h_we     (h_we),
-      .h_addr   (h_addr),
+      .h_addr   (l_haddr),
       .h_wdata  (h_wdata),
-      .h_gnt    (h_gnt),
-      .mem_rdata(mem_rdata)
+      .h_gnt    (h_gnt & l_hreq),
+      .mem_rdata(mem_rdata),
+      .fd_we    (fd_we),
+      .fd_wdata (fd_wdata),
+      .fd_cfg   (fd_cfg),
+      .fd_ptr   (fd_ptr),
+      .fd_len   (fd_len),
+      .fd_bad   (fd_bad)
+  );
+
+  jspe_feed u_feed (
+      .clk      (clk),
+      .rst_n    (rst_i),
+      .we       (fd_we),
+      .wdata    (fd_wdata),
+      .cfg      (fd_cfg),
+      .ptr      (fd_ptr),
+      .len      (fd_len),
+      .bad      (fd_bad),
+      .l_req    (l_hreq),
+      .req      (f_req),
+      .gnt      (h_gnt),
+      .mem_rdata(mem_rdata),
+      .rx_full  (rx_full),
+      .l_wr     (|l_rx_wr),
+      .wr       (f_wr),
+      .wbyte    (f_byte),
+      .set      (f_set)
   );
 
   genvar e;
@@ -120,8 +161,8 @@ module tt_um_notcleo_jspe (
     for (e = 0; e < 4; e = e + 1) begin : g_eng
       jspe_fifo #(.W(8)) u_rx (
           .clk  (clk),
-          .wr   (l_rx_wr[e]),
-          .wdata(l_rx_wdata),
+          .wr   (l_rx_wr[e] | f_wr[e]),
+          .wdata(rx_wdata),
           .rd   (e_rx_rd[e]),
           .rdata(rx_rdata[8*e +: 8]),
           .empty(rx_empty[e]),
@@ -219,7 +260,7 @@ module tt_um_notcleo_jspe (
   jspe_sig u_sig (
       .clk      (clk),
       .rst_n    (rst_i),
-      .e_set    (e_sig_set),
+      .e_set    (e_sig_set | {24'd0, f_set}),
       .e_clr    (e_sig_clr),
       .sig_we   (l_sig_we),
       .sig_wdata(l_sig_wdata),
@@ -237,5 +278,5 @@ module tt_um_notcleo_jspe (
       .lfsr   (lfsr)
   );
 
-  wire _unused = &{1'b0, ena, rx_full, tx_free};
+  wire _unused = &{1'b0, ena, tx_free};
 endmodule

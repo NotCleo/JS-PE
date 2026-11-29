@@ -31,6 +31,7 @@ project:
     - "jspe_fifo.v"
     - "jspe_sig.v"
     - "jspe_lfsr.v"
+    - "jspe_feed.v"
     - "RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.

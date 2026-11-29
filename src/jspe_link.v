@@ -39,7 +39,13 @@ module jspe_link (
     output wire [8:0]  h_addr,
     output wire [15:0] h_wdata,
     input  wire        h_gnt,
-    input  wire [15:0] mem_rdata
+    input  wire [15:0] mem_rdata,
+    output wire [2:0]  fd_we,
+    output wire [15:0] fd_wdata,
+    input  wire [6:0]  fd_cfg,
+    input  wire [8:0]  fd_ptr,
+    input  wire [10:0] fd_len,
+    input  wire        fd_bad
 );
 /* verilator lint_off UNUSEDPARAM */
 `include "jspe_isa.vh"
@@ -178,6 +184,8 @@ module jspe_link (
   assign pad_we    = do_wrreg && (a0[7:4] == HREG_PAD_UO[7:4]) && (a0[3:1] != 3'b010);
   assign pad_idx   = a0[3:0];
   assign pad_wdata = a1[6:0];
+  assign fd_we     = {3{do_wrreg}} & {a0 == HREG_FLEN, a0 == HREG_FADDR, a0 == HREG_FEED};
+  assign fd_wdata  = {b, a1};
 
   // memory write pending (one word)
   reg        wr_pend;
@@ -270,6 +278,9 @@ module jspe_link (
       HREG_EST1:    reg_rd = e_stat[31:16];
       HREG_EST2:    reg_rd = e_stat[47:32];
       HREG_EST3:    reg_rd = e_stat[63:48];
+      HREG_FEED:    reg_rd = {9'd0, fd_cfg};
+      HREG_FADDR:   reg_rd = {7'd0, fd_ptr};
+      HREG_FLEN:    reg_rd = {5'd0, fd_len};
       default:      reg_rd = 16'd0;
     endcase
   end
@@ -286,7 +297,7 @@ module jspe_link (
   reg  [11:0] fl_prev;
   reg  [12:0] nt;
   wire [11:0] fl_now = {e_trap, e_halt, e_ovr};
-  wire        err    = rx_ferr | (data_byte & ~sel_v) | op_bad | wr_lost | ex_bad | rs_bad | sm_bad;
+  wire        err    = rx_ferr | (data_byte & ~sel_v) | op_bad | wr_lost | ex_bad | rs_bad | sm_bad | fd_bad;
   wire [12:0] nt_all = nt | {err, fl_now & ~fl_prev};
   wire [12:0] nt_low = nt_all & (~nt_all + 13'd1);
   reg  [3:0]  nt_code;
