@@ -103,15 +103,15 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Parameter | Options in practice | Cleo |
 |---|---|---|
 | Line rate | 10 Mbit/s Manchester (50 ns half-bits) | RTL: Manchester in software reaches TX 2.27 / RX 2.78 Mbit/s; 10 Mbit/s needs BIT 4–6 clk and a gap-free shifter path |
-| Link integrity | Normal link pulses: 100 ns every 16 ± 8 ms | PROG |
-| Auto-negotiation | Fast link pulse bursts advertising half/full duplex | PROG |
+| Link integrity | Normal link pulses: 100 ns every 16 ± 8 ms | DONE: lp_tx.s NLP every 16 ms (100 ns); lp_rx.s link up after 3 NLPs spaced 4–100 ms, link fail after 100 ms silence, LED; TX → RX loop-back in lockstep (R, ETH-R2) |
+| Auto-negotiation | Fast link pulse bursts advertising half/full duplex | DONE: lp_tx.s FLP bursts (17 clock + 16 data positions), lp_rx.s decodes the code word (evt FLP), arbitration / ACK / priority resolution on the host (host/eth.py `Autoneg`, I); FLP word in lockstep (R, ETH-R2) |
 | Frame format | Preamble, SFD, MACs, EtherType, 46–1500 B payload, CRC-32 FCS | RTL for line rate |
-| CRC-32 | Generator/checker | PROG on the 32-bit LFSR (program rates only) |
+| CRC-32 | Generator/checker | DONE: crc32.s on the shared LFSR, = zlib.crc32, check mode by the 0x2144DF1C residue; values R (ETH-R2), rate 20 clk/byte = 2.5 MB/s I |
 | End of frame, inter-frame gap | TP_IDL, 96 bit times | RTL with frame TX |
 | Duplex | Half (CSMA/CD) or full | RTL |
 | Receiver | Squelch, polarity, clock recovery, ±100 ppm | RTL |
-| PHY-chip routes | MII (4-bit, 2.5 MHz) or RMII (2-bit at 50 MHz ref) | VERIFY (feasibility probe in section 10) |
-| Management | MDIO Clause 22/45 | PROG |
+| PHY-chip routes | MII (4-bit, 2.5 MHz) or RMII (2-bit at 50 MHz ref) | PART: MII 10 Mb/s TX DONE (mii_tx.s, 2 engines, frames from memory up to the buffer size, ETH-R3 lockstep; D245); MII RX not built; RMII-10 not built: data path works in the ISS on 2 engines (slots 0,1,0,1, external start pin) but the chip clock must be the PHY's REF_CLK with 4 / 2 ns setup / hold (hardware only); 1518-byte frames do not fit memory and the host link cannot stream them (D244) |
+| Management | MDIO Clause 22/45 | DONE: station mdio_ctrl.s (C22 + C45 frames, NOPHY, preamble optional; MDC 2.5 MHz as written, 8.3 MHz max, I) and PHY emulator mdio_phy.s (32-register box + C45 MMD via the host, MDC ≤ 2.5 MHz with C45, I; host refills the C45 word < 45.5 MDC periods after the push; latched status bits not emulated); station ↔ emulator in lockstep (R, ETH-R1) |
 | Electrical | Differential through a transformer | Pmod (external driver and comparator) |
 
 ## 6. JTAG (IEEE 1149.1)
@@ -184,12 +184,12 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 1.6 | Debug | SWO receive (UART/NRZ and Manchester, reusing uart_rx / manchester) | PART: NRZ DONE (uart_rx unchanged, ITM tests); Manchester VERIFY (ISS only): swo_man.s 6 words (manchester.s needs a 0x55 preamble + SFD and is MSB first, so a separate start-bit variant), BIT ≥ 12 = 4.17 Mbit/s by the deadline check, ITM / ±2 % / jitter / min-gap / glitch, cut and code-violation tests, both polarities, T5/T6 (D234, D240) |
 | 2.1 | PS/2 | Device: keyboard and mouse framing, clock generation, request-to-send, ACK | DONE: ps2_dev.s 70 words, 12.5 kHz as written, ≤ 893 kHz (D236, D238) |
 | 2.2 | PS/2 | Host: inhibit, request-to-send, receive, parity/timeout errors | DONE: ps2_host.s 57 words, device clock phases ≥ 14 clk; PS2-R1 lockstep with ps2_dev (D237, D238); framing-error retry bounded (3 Resends, then evt FERR): VERIFY (ISS only) (D239) |
-| 3.1 | Ethernet | 10BASE-T normal link pulses | PROG |
-| 3.2 | Ethernet | FLP auto-negotiation burst | PROG |
-| 3.3 | Ethernet | CRC-32 on the LFSR at program rate | PROG |
-| 3.4 | Ethernet | MDIO Clause 22/45 controller | PROG |
-| 3.5 | Ethernet | MDIO PHY emulator | PROG |
-| 3.6 | Ethernet | RMII-10 / MII TX feasibility probe | VERIFY |
+| 3.1 | Ethernet | 10BASE-T normal link pulses | DONE: lp_tx.s 28 words (NLP 100 ns / 16 ms), lp_rx.s 57 words (link up / fail, LED); ETH-R2 loop-back lockstep (scaled constants, link up, FLP word); link fail, silence and the as-written prescaler I only |
+| 3.2 | Ethernet | FLP auto-negotiation burst | DONE: lp_tx.s FLP code word bursts, lp_rx.s decode; arbitration host/eth.py (loop-back autoneg to 10FD, I); FLP word in ETH-R2 lockstep |
+| 3.3 | Ethernet | CRC-32 on the LFSR at program rate | DONE: crc32.s 19 words, vs zlib incl. residue check and LFSR contention; values in ETH-R2 lockstep (R), rate 20 clk/byte (14 solo) I (D241) |
+| 3.4 | Ethernet | MDIO Clause 22/45 controller | DONE: mdio_ctrl.s 48 words, MDC 2.5 MHz as written, ≤ 8.3 MHz; vs MdioPhy model; ETH-R1 lockstep (D242) |
+| 3.5 | Ethernet | MDIO PHY emulator | DONE: mdio_phy.s 45 words (C45 = 1: 66) + 33 box, MDC ≤ 2.5 MHz (C45, R at BIT 20) / 3.1 MHz (C22, I); vs MdioStation model + host PhyRegs; ETH-R1 lockstep with mdio_ctrl (D243); limits measured: invalid ST 1x frames alias, C45 refill < 45.5 MDC periods, one C45 word for all MMDs (D246) |
+| 3.6 | Ethernet | RMII-10 / MII TX feasibility probe | PART (measured, D244, D245): MII 10 Mb/s TX DONE: mii_tx.s 43 words + 2 x NW buffer on 2 engines (slots A,B,A,B), TX_CLK 2.5 MHz (≥ 16 clk period by the bound, ≥ 9 measured), frames up to 4 x NW bytes from memory, ETH-R3 lockstep; RMII-10 reclassified NO for this run: 2-engine data path works in the ISS (dibits 10 clk, skew 0, slots 0,1,0,1 + external start) but needs the chip clock = REF_CLK with 4 / 2 ns at the PHY (hardware only); one engine: TXD1 1 clk after TXD0; 1518-byte frames: 763 words > 512, host link < 1.25 MB/s |
 | 4.1 | USB | CRC-5 computed on chip (512-word build) | PART |
 | 4.2 | USB | Bus reset (SE0 ≥ 10 ms) detected on chip | PART |
 | 4.3 | USB | Suspend / resume + remote wake-up | PROG |
