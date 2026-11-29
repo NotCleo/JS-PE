@@ -208,3 +208,29 @@ Reused findings:
 - mii_tx.s needed a two-flag start handshake with stale-edge waits (D245): here one flag carries request and done.
 - mii_tx.s kept its frame buffer in program memory with NW taken from the image (D245): here a per-image `.reserve` and labels.
 - Measured limits instead of claims (D246): every figure above comes from a test or a yosys run named in its section.
+
+## 10. Feeder `jspe_feed` (D247 accepted 2026-11-30: no `jspe_eth`; the feeder of section 1 is built, D249)
+Generic memory → engine RX FIFO byte stream, host-armed. With FEED `en` = 0 (reset) it issues no memory request, writes no FIFO and sets no flag: the chip is signoff-v1 (`make equiv`, ties in formal/equiv_ties.txt).
+
+**Host registers (isa.yaml `host.regs`, 3 rows added; HOSTIF 5; reset 0).** Unavoidable: an opt-in enable that no program can set must be host-only state, and the link decodes host registers from the generated header (eth_rtl_design 5). Instructions, guards, configuration and bind sources are unchanged.
+
+| Addr | Name | Access | Fields |
+|---|---|---|---|
+| 0x0C | FEED | RW | [0] `en`, [2:1] `eng` target engine, [3] `dsig` set a flag when done, [6:4] `sidx` that flag |
+| 0x0D | FADDR | RW | [8:0] next word address (advances by 1 per word read; wraps at 512) |
+| 0x0E | FLEN | RW | [10:0] bytes still to write (counts down; 0 = done) |
+FADDR and FLEN writes are refused (error notice 0x8C, as SLOTMAP) while the feeder is busy (`en`, or a read in flight); a FADDR write empties the word buffer. FEED is always writable.
+
+**Data path.** Word buffer `w` (16 bits) + `have` + `hi`. Low byte first, then high (HOSTIF word order); an odd FLEN ends on a low byte. One memory read per 2 bytes, issued when `en` & FLEN ≠ 0 & buffer empty & no read in flight.
+
+**Arbiter path: host/free slot only.** `jspe_arb` unchanged. A 2:1 mux in front of its host leg, link first: `h_req = l_req | f_req`, `f_req` only while `l_req` = 0, `f_gnt = h_gnt & ~l_req`, link grant `h_gnt & l_req` (= today's). The feeder never takes an engine's slot and never delays the link, so engine grant times (T6 sweep) and WRMEM write-loss behaviour are unchanged. Read data captured the clock after the grant (as the link's RDMEM).
+
+**FIFO write path.** One shared 8-bit mux: `rx_wdata = f_wr ? f_byte : l_rx_wdata`; `f_wr[e] = en & have & e == eng & ~full[e] & ~|l_rx_wr`. The link always wins (the feeder waits 1 clk per link stream byte, ≥ 40 clk apart).
+
+**Overflow / underflow.** Overflow cannot happen: the feeder writes only a non-full FIFO (registered level) and holds the byte otherwise (formal). Underflow is the program's view of an empty RX FIFO, as with a slow host: no new event. Supply bound: 2 bytes per 4 clk with the host path free every clock; a program's slot use and link memory traffic (WRMEM/RDMEM) delay it. Host streaming to the target engine while the feeder runs interleaves bytes (host error, not detected).
+
+**Events and stop.** Done = `en` & FLEN = 0: `en` clears in that clock and, with `dsig`, flag `sidx` is set (OR into jspe_sig's set inputs; clear wins and a host SIG write replaces, ARCH 2.6). An engine binds that flag (source 16 + `sidx`) for `@rise`. Clearing `en` pauses: no request or FIFO write from the next clock; a read in flight completes into the buffer; `en` = 1 resumes in order.
+
+**ISS.** `Feed` in jspe_iss.py, stepped after the link with the same grant rule (`Chip.step`); registers through `Link.wrreg/rdreg`; direct mode (no link) arms it through `chip.feed`. Assembler: no change.
+
+**Verification.** Unit cocotb test/unit/jspe_feed; formal/feed.sby (k-induction): a_off (no request/write/flag while `en` = 0), a_ovf (no write to a full FIFO or while the link writes), a_order (k-th byte = memory byte FADDR·2 + k, symbolic address/data), a_len (exactly FLEN bytes per FLEN write, then done), a_host (requests only with `l_req` = 0), a_ref (refused writes change nothing); mutants via `make mutate B=feed`; ETH-F lockstep (RTL == ISS); `make equiv` with the feeder strobes tied; `make area`.
