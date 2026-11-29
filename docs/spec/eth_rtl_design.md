@@ -80,7 +80,38 @@ Bandwidth needed: 16 bits per 64 clk per direction at 40 MHz. TX takes one read,
 **Decision: (a).** It needs no macro, so none of the D128–D130 risk returns before the 2026-12-20 cut-off. It needs no link change, and the arbiter is not touched. Engines can see and build frames, which is the only way an on-chip Ethernet *program* (responder, bridge, filter) exists. (b) buys about 2x the frame size (both options are below 1518 B) for one extra macro, a link change and ≥ 1 GDS attempt. Region placement: there is no fixed MEMMAP row, because a 128-word region would move `MEM_DATA` from 422 to 294 under the default ORGs of mii_tx.s and mdio_phy.s (300). An Ethernet image claims its buffer with `.reserve` (ISA 9), and the host programs the bases from the image's labels, as host/eth.py `mii_load` takes NW from the image (D245). MEMMAP.md gets one rule line: "ETH buffers: per image, `.reserve`d, never in a fixed region".
 
 ## 5. Host and engine interface
-(pending)
+**Host registers (new, HOSTIF 5; 16-bit data; reset 0).** Writes to ETHTX, ETHRX and ETHRXS are accepted only while ETHCFG `tx` = `rx` = 0; others are refused as SLOTMAP writes are (HOSTIF 9).
+
+| Addr | Name | Access | Fields |
+|---|---|---|---|
+| 0x20 | ETHCFG | RW | [0] `tx`, [1] `rx`, [2] `txpad` (uio[0]/uio[1] override, section 2), [3] `loop` (RX samples the TX line, not the pad: self-test without a cable), [6:4] `txg`, [9:7] `rxg` (signal flag indices) |
+| 0x21 | ETHTX | W | [8:0] `TXB`, TX descriptor address |
+| 0x22 | ETHRX | W | [8:0] `RXB`, first RX slot |
+| 0x23 | ETHRXS | W | [8:0] `SW` slot words incl. status (3…511), [11:9] `NS` − 1 (1–8 slots, ring) |
+| 0x24 | ETHCMD | W | [0] set TXG, [1] clear RXG, [2] clear ETHST sticky bits. The eth block's own set/clear inputs of jspe_sig are used: no read-modify-write of SIG, which a WRREG would replace whole (HOSTIF 5) and so race the engines' flags |
+| 0x25 | ETHST | R | [7:0] `RXDROP`, [8] `TXUND`, [9] `TXCOL`, [10] `RXUND` (RX word not written in time: frame ends `TRUNC`), [11] carrier (live), [12] TX active (live), [15:13] next RX slot |
+
+**Events to an engine: signal flags only.** An engine binds a logical pin to source 16 + `txg` / 16 + `rxg` (ISA 5) and gets level, rise and fall, latched events, condition cells and watchers, all unchanged. A watcher on `RXG` gives an interrupt-style receive handler. Send and receive (R2 = TXB, R0 = current slot, p0 ← TXG, p1 ← RXG):
+```
+        st    R1, [R2]            ; descriptor: length | NOPRE | NOFCS, frame words after it
+        sset  #TXG                ; start; TX clears TXG after TP_IDL + 4 us guard
+        @fall p0 : nop            ; done (armed long before: >= 2048 clk per minimum frame)
+
+rx:     @rise p1 : sclr #RXG      ; a frame landed (a later one raises RXG again: latched rise)
+next:   ld    R1, [R0]            ; slot status, bit 15 = full
+        ...                       ; empty -> rx; else parse / answer / push to the host, then
+        st    R3, [R0]            ; R3 = 0: slot free;  R0 += SW (ring of NS), jmp next
+```
+Host-only use needs no engine: WRMEM the frame, WRREG ETHCMD = 1, poll ETHST bit 12 / RDREG SIG, RDMEM the slot, WRMEM status 0, ETHCMD = 2. A 4-word relay (`@rise p1 : evt #k`, loop) turns RXG into a host event with no link change. A 64-byte frame read costs RDMEM 32 words ≈ 70 link bytes = 70 µs at 10 Mbaud (B = 4 at 40 MHz), so the host keeps up with ~1 frame per 0.1 ms. Line rate (1.25 MB/s) is not reachable through the link (D244). Back-to-back frames are what the NS-slot ring is for.
+
+**isa.yaml: only `host.regs` changes (6 rows added). Instructions, guards, configuration indices and bind sources do not change.** This is unavoidable: an opt-in block needs an enable that resets to 0 and that no program can set, like PAD `en` (ARCH 2.1). The only host-only state of Cleo is the host register file, and isa.yaml is its source (generated into src/jspe_isa.vh for the link decode, never hand-edited). The change is additive: no existing address, field or encoding moves, and the assembler and ISS instruction semantics are untouched. Rejected: bind sources 26–31 for eth levels (isa.yaml `bind_src` rows plus a changed meaning of "reads 0"); configuration read from memory (needs a memory request while disabled, against "ETHCFG = 0 = today's chip"); a new guard or `wcfg` index (ISA change).
+
+**ISS and host model changes.**
+- sw/jspe_iss.py: an `Eth` block stepped after the engines in `Chip.step`. It carries the host-path request ahead of the link with the same grant rule; TX timing (descriptor read, prefetch, preamble/SFD/FCS, 4 clk per bit, TP_IDL, guard, IFG); RX on sample pairs with the integer DPLL of section 3; flag set/clear merged into jspe_sig's (G \| S) & ~C; registers; the pad override inserted in the D081 pad path (pin state at the start of the clock).
+- `Chip.step(ui, uio, uio_neg=None)`: the negedge sample of `uio_in[2]`; None = same as the posedge level, so every existing test stays bit-identical.
+- Harness and cocotb bench: RXD driven with sub-clock edge times (both samples).
+- host/eth.py: `eth_cfg`, `eth_send`, `eth_recv` from the image's labels.
+- Assembler: no change (`.reserve` for the buffers). gen_isa regenerates the header; everything else is identical (section 8: `make equiv`).
 
 ## 6. Timing
 (pending)
