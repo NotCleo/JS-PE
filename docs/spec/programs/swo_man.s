@@ -26,7 +26,7 @@
 .assert BIT * 5 / 4 <= 65535, "BIT"
 
 .equ ENG,   1                   ; engine and load address: override with -D
-.equ ORG,   428
+.equ ORG,   412
 .assert ORG + 6 <= MEM_DATA, "code below MEM_DATA"
 .engine ENG
 .init

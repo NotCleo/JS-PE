@@ -32,7 +32,7 @@
 .assert (HALF >= 28) & (HALF <= 65536) & (IDLE >= 1) & (IDLE <= 65535), "HALF 28..65536, IDLE 1..65535"
 
 .equ ENG,    0                  ; engine and load address: override with -D
-.equ ORG,    300
+.equ ORG,    295
 .engine ENG
 .if PINS2
 .equ CLKP,  4

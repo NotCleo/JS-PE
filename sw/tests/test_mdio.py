@@ -2,8 +2,8 @@
 import os
 import sys
 import pytest
-from harness import prog, boot, simulate, ROOT
-from models import MdioPhy, mdio_frame_bits
+from harness import prog, boot, simulate, ROOT, PROG
+from models import MdioPhy, mdio_frame_bits, level_at
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import eth                                                            # noqa: E402
@@ -172,3 +172,228 @@ def ctrl_scenario(img, ph, pp, full=False):
         session(p, phy, 5)
     p.xfer(eth.c22_read(5, 4, pre=False))
     return p.c
+
+
+# ---------------- mdio_phy.s (PHY emulator) driven by models.MdioStation, box served by host/eth.py PhyRegs -----------
+from models import MdioStation                                        # noqa: E402
+
+BOX = eth.MDIO_BOX
+
+
+class PhyBench:
+    # station model on MDC (uio_in[mdc]) / MDIO (uio[dio]); chip pushes served by PhyRegs after `lat` clk (WRMEM)
+    def __init__(self, img, ops, T, slot=0, lat=300, regs=None, e=0, mdc=4, dio=5, t0=60.0, gap=0):
+        self.c = boot(img, slot)
+        self.regs = regs or eth.PhyRegs()
+        for i, w in enumerate(self.regs.image()):
+            self.c.mem[BOX + i] = w
+        self.st = MdioStation(T, ops, t0=self.c.cycle + t0, gap=gap)
+        self.e, self.mdc, self.dio, self.lat = e, mdc, dio, lat
+        self.seen, self.buf, self.due, self.ch, self.clash, self.drove = 0, [], [], [], 0, []
+
+    def line(self, t):
+        return level_at(self.ch, t, 1)
+
+    def inputs(self, t, c):
+        out = c.host_out[self.e]
+        while self.seen < len(out):
+            self.buf.append(out[self.seen][1])
+            self.seen += 1
+            if len(self.buf) == eth.PhyRegs.item_len(self.buf[0]):
+                self.due.append((c.cycle + self.lat, self.buf))
+                self.buf = []
+        while self.due and self.due[0][0] <= c.cycle:
+            for a, w in self.regs.item_bytes(self.due.pop(0)[1]):
+                c.mem[BOX + a] = w
+        ck, d = self.st.at(t, self.line)
+        cd = (c.uio_out >> self.dio & 1) if c.uio_oe >> self.dio & 1 else None
+        if cd is not None:
+            self.drove.append(self.st.k)
+            if d is not None:
+                self.clash += 1
+        lv = d if d is not None else (cd if cd is not None else 1)
+        if not self.ch or self.ch[-1][1] != lv:
+            self.ch.append((t, lv))
+        return 8, ck << self.mdc | lv << self.dio
+
+    def run(self, limit=400000):
+        ok = simulate(self.c, limit, self.inputs, until=lambda ch: self.st.done_at is not None
+                      and ch.cycle > self.st.done_at + 20 and not self.due)
+        assert ok, "station did not finish"
+        return self.st.results
+
+
+def phy_img(**d):
+    return prog("mdio_phy", **d)
+
+
+def c22_ops(a):
+    return [("r22", a, 2), ("r22", a, 3), ("w22", a, 4, 0x01E1), ("r22", a, 4), ("w22", a, 1, 0x0000), ("r22", a, 1),
+            ("w22", a, 0, 0x9000), ("idle", 40), ("r22", a, 0), ("w22", a, 31, 0xBEEF), ("r22", a, 31)]
+
+
+def check_c22(res, regs):
+    oui = regs.r[2], regs.r[3]
+    assert res[:2] == [(True, oui[0]), (True, oui[1])]
+    assert res[2] == (True, 0x01E1)
+    assert res[3] == (True, 0x7809 | 0x0020)             # BMSR read-only: the host rewrote the box
+    assert res[4] == (True, 0x1000)                      # reset bit self-cleared by the host
+    assert res[5] == (True, 0xBEEF)
+
+
+@pytest.mark.parametrize("T,slot", [(64, 0), (48, 1), (40, 2), (200, 3)])
+def test_phy_c22_session(T, slot):
+    b = PhyBench(phy_img(ADDR=1), c22_ops(1), T, slot)
+    res = b.run()
+    check_c22(res, b.regs)
+    assert ("w22", 0, 0x9000) in b.regs.log and b.clash == 0 and b.c.eng[0].ovr == 0
+
+
+C45_OPS = [("a45", 1, 3, 0x0007), ("w45", 1, 3, 0x1234), ("a45", 1, 3, 0x0008), ("w45", 1, 3, 0x5678),
+           ("a45", 1, 3, 0x0007), ("r45", 1, 3), ("ri45", 1, 3), ("r45", 1, 3), ("a45", 1, 7, 0x0000), ("r45", 1, 7)]
+
+
+@pytest.mark.parametrize("T,slot,a", [(40, 0, 1), (24, 1, 0), (100, 2, 31), (20, 3, 1)])
+def test_phy_c45_session(T, slot, a):
+    ops = [(o[0], a) + o[2:] for o in C45_OPS] + c22_ops(a)
+    b = PhyBench(phy_img(ADDR=a, C45=1), ops, T, slot)
+    res = b.run()
+    assert res[:4] == [(True, 0x1234), (True, 0x1234), (True, 0x5678), (True, 0)], res[:4]
+    check_c22(res[4:], b.regs)
+    assert b.regs.mmd == {(3, 7): 0x1234, (3, 8): 0x5678} and b.regs.addr == {3: 8, 7: 0}
+    assert b.clash == 0 and b.c.eng[0].ovr == 0
+
+
+def test_phy_wrong_address_and_c45_off_silent():
+    # negative: frames for other PHY addresses, C45 frames to a C22-only build, ST 11 / C22 OP 00: MDIO never driven,
+    # nothing pushed, the station reads the pull-up (no TA 0)
+    ops = [("r22", 2, 1), ("w22", 2, 0, 0x8000), ("r45", 1, 3), ("a45", 1, 3, 5),
+           ("bits", [1] * 32 + [1, 1, 1, 0] + [0, 0, 0, 0, 1] + [0] * 5 + [1, 0] + [0] * 16),
+           ("bits", [1] * 32 + [0, 1, 0, 0] + [0, 0, 0, 0, 1] + [0] * 5 + [1, 0] + [0] * 16), ("r22", 1, 2)]
+    b = PhyBench(phy_img(ADDR=1), ops, 40, 1)
+    res = b.run()
+    assert res == [(False, 0xFFFF), (False, 0xFFFF), (True, b.regs.r[2])]
+    assert b.c.host_out[0] == [] and b.regs.r[0] == 0x1000 and b.clash == 0
+    assert all(k >= b.st.k - 20 for k in b.drove)         # driven only in the last frame
+
+
+def test_phy_bad_ta_short_preamble_ignored():
+    # negative: write with TA 11 (no box change, no push); a read with a 16-bit preamble (< NPRE: ignored); a
+    # read right after them still answers
+    bad_ta = [1] * 32 + [0, 1, 0, 1] + [0, 0, 0, 0, 1] + [0, 0, 1, 0, 0] + [1, 1] + [1, 0] * 8
+    ops = [("bits", bad_ta), ("r22", 1, 4, {"pre": 16}), ("idle", 4), ("r22", 1, 4)]
+    b = PhyBench(phy_img(ADDR=1), ops, 40, 2)
+    res = b.run()
+    assert res == [(False, 0xFFFF), (True, b.regs.r[4])] and b.c.host_out[0] == [] and b.clash == 0
+
+
+def test_phy_back_to_back_writes_host_slow():
+    # 8 writes back to back with the host serving each 2000 clk later: the box keeps the raw value meanwhile
+    ops = [("w22", 1, 16 + k, 0x1111 * k) for k in range(8)] + [("r22", 1, 16 + k) for k in range(8)]
+    b = PhyBench(phy_img(ADDR=1), ops, 40, 0, lat=2000)
+    res = b.run()
+    assert res == [(True, 0x1111 * k) for k in range(8)] and b.c.eng[0].ovr == 0
+    assert [x for x in b.regs.log] == [("w22", 16 + k, 0x1111 * k) for k in range(8)]
+
+
+def test_phy_rate():
+    # header max MDC (station sampling just before each rise): C45 = 1 build 20 clk (2.5 MHz), C22 build 16 clk
+    # (3.1 MHz), every slot phase; 12 clk fails (negative: the limit is real)
+    def good(T, slot, c45):
+        ops = ([(o[0], 1) + o[2:] for o in C45_OPS] if c45 else []) + c22_ops(1)
+        try:
+            b = PhyBench(phy_img(ADDR=1, C45=c45), ops, T, slot)
+            res = b.run()
+            if c45:
+                assert res[:4] == [(True, 0x1234), (True, 0x1234), (True, 0x5678), (True, 0)]
+            check_c22(res[4 if c45 else 0:], b.regs)
+            return b.clash == 0 and b.c.eng[0].ovr == 0
+        except AssertionError:
+            return False
+    assert all(good(20, s, 1) and good(16, s, 0) for s in range(4))
+    assert not good(12, 1, 0)
+
+
+# ---------------- lockstep in the ISS: mdio_ctrl.s (E0, MDC uio[4], MDIO uio[5]) <-> mdio_phy.s (E1, PINS2: MDC
+# uio_in[6], MDIO uio[7]); uio[5] and uio[7] one wire with a pull-up, uio[4] wired to uio[6] ------------------------
+def pair_img(bit=20, smp=10, **phy):
+    from jspe_asm import assemble
+    d = {"mdio_ctrl.s:BIT": bit, "mdio_ctrl.s:SMP": smp, "mdio_phy.s:ENG": 1, "mdio_phy.s:PINS2": 1}
+    d.update({"mdio_phy.s:" + k: v for k, v in phy.items()})
+    return assemble([os.path.join(PROG, n + ".s") for n in ("mdio_ctrl", "mdio_phy")],
+                    {k: str(v) for k, v in d.items()})
+
+
+class Pair:
+    def __init__(self, img, slot=0, lat=300, bit=20):
+        self.c, self.bit = boot(img, slot), bit
+        self.regs = eth.PhyRegs()
+        for i, w in enumerate(self.regs.image()):
+            self.c.mem[BOX + i] = w
+        self.lat, self.seen, self.buf, self.due, self.clash, self.got = lat, 0, [], [], 0, 0
+
+    def inputs(self, t, c):
+        out = c.host_out[1]
+        while self.seen < len(out):
+            self.buf.append(out[self.seen][1])
+            self.seen += 1
+            if len(self.buf) == eth.PhyRegs.item_len(self.buf[0]):
+                self.due.append((c.cycle + self.lat, self.buf))
+                self.buf = []
+        while self.due and self.due[0][0] <= c.cycle:
+            for a, w in self.regs.item_bytes(self.due.pop(0)[1]):
+                c.mem[BOX + a] = w
+        oe, o = c.uio_oe, c.uio_out
+        drv = [o >> k & 1 for k in (5, 7) if oe >> k & 1]
+        if len(drv) > 1:
+            self.clash += 1
+        lv = min(drv) if drv else 1
+        return 8, (o >> 4 & 1) << 6 | lv << 5 | lv << 7
+
+    def items(self):
+        return [("ev", v & 63) if v & 0x100 else v for _, v in self.c.host_out[0]]
+
+    def xfer(self, cmd):
+        k = len(self.items())
+        self.c.host_in[0] += cmd
+        if eth.is_read(cmd):
+            ok = simulate(self.c, 100000, self.inputs, until=lambda ch: len([x for x in self.items()[k:]
+                                                                              if x != ("ev", 1)]) >= 2)
+            assert ok, "no reply"
+            return eth.mdio_parse(self.items()[k:])[0]
+        simulate(self.c, 3000, self.inputs, until=lambda ch: not ch.host_in[0])
+        simulate(self.c, 70 * self.bit + self.lat + 100, self.inputs)        # frame out, push served
+        return None
+
+
+def pair_session(p):
+    r = p.regs
+    assert p.xfer(eth.c22_read(1, 2)) == (r.r[2], True) and p.xfer(eth.c22_read(1, 3)) == (r.r[3], True)
+    p.xfer(eth.c22_write(1, 4, 0x0061))
+    p.xfer(eth.c22_write(1, 0, 0x9200))                         # reset + restart AN: self-clearing on the host
+    assert p.xfer(eth.c22_read(1, 4)) == (0x0061, True)
+    assert p.xfer(eth.c22_read(1, 0)) == (0x1000, True)
+    assert p.xfer(eth.c22_read(2, 0)) == (0xFFFF, False)        # nobody at address 2: NOPHY
+    p.xfer(eth.c45_addr(1, 7, 0x0010))
+    p.xfer(eth.c45_write(1, 7, 0xC0DE))
+    assert p.xfer(eth.c45_read(1, 7, inc=True)) == (0xC0DE, True)
+    assert p.xfer(eth.c45_read(1, 7)) == (0, True)              # address 0x11 after the increment
+    assert p.xfer(eth.c22_read(1, 4, pre=False)) == (0xFFFF, False)   # no preamble: the emulator does not answer
+
+
+@pytest.mark.parametrize("bit,slot", [(20, 0), (20, 3), (40, 1)])
+def test_lockstep_ctrl_phy(bit, slot):
+    p = Pair(pair_img(bit, bit // 2, C45=1), slot, bit=bit)
+    pair_session(p)
+    assert p.clash == 0 and p.c.eng[0].ovr == 0 and p.c.eng[1].ovr == 0
+    assert p.regs.mmd == {(7, 0x10): 0xC0DE} and p.regs.addr == {7: 0x11}
+
+
+def phy_scenario(img, ph, pp, full=False):
+    # T5/T6: C45 + C22 sessions at MDC 20 clk (C45 frames ignored by a C45 = 0 build), a bad TA, a foreign address
+    bad_ta = [1] * 32 + [0, 1, 0, 1] + [0, 0, 0, 0, 1] + [0, 0, 1, 0, 0] + [1, 1] + [1, 0] * 8
+    ops = [(o[0], 1) + o[2:] for o in C45_OPS] + [("bits", bad_ta), ("r22", 2, 1), ("w22", 3, 1, 0)]
+    ops += c22_ops(1) if full else [("r22", 1, 4), ("w22", 1, 4, 0x01E1)]
+    b = PhyBench(img, ops, (20, 22, 26, 40)[pp % 4], ph, t0=60.0 + pp * 0.25)
+    b.run()
+    return b.c

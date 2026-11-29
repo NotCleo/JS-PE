@@ -31,7 +31,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}), ("swo_man", {"ENG": 0, "BIT": 12}),
          ("lp_tx", {"ENG": 0, "TP": 100, "PW": 3, "NTICK": 36}),
          ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000}),
-         ("crc32", {"ENG": 0}), ("mdio_ctrl", {"ENG": 0})]
+         ("crc32", {"ENG": 0}), ("mdio_ctrl", {"ENG": 0}),
+         ("mdio_phy", {"ENG": 0}), ("mdio_phy", {"ENG": 0, "C45": 1})]
 
 
 def never(img, a):
@@ -140,6 +141,9 @@ def stress(name, img, ph, seed, live):
     if name == "lp_rx":
         from test_lp import rx_scenario
         return rx_scenario(img, ph, r.randrange(4), full=True)
+    if name == "mdio_phy":
+        from test_mdio import phy_scenario
+        return phy_scenario(img, ph, r.randrange(4), full=True)
     if name == "mdio_ctrl":
         from test_mdio import ctrl_scenario
         return ctrl_scenario(img, ph, r.randrange(4), full=True)

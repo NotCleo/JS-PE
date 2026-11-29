@@ -35,7 +35,7 @@
 .assert (TDSU >= 1) & (TBIT > TDSU) & (TBIT <= 65535) & (TFIRST <= 65535), "timer steps"
 
 .equ ENG,    0                  ; engine and load address: override with -D
-.equ ORG,    370
+.equ ORG,    365
 .engine ENG
 .if PINS2
 .equ CLKP,  4

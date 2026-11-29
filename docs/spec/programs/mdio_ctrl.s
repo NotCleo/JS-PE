@@ -22,7 +22,7 @@
 .assert (BIT >= 6) & (SMP >= 2) & (BIT - SMP >= 2), "BIT >= 6, tick/tock >= 2 clk apart"
 
 .equ ENG,    0                  ; engine and load address: override with -D
-.equ ORG,    240
+.equ ORG,    252
 .engine ENG
 .pad uio4, p0
 .pad uio5, p1

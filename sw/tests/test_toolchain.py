@@ -72,7 +72,7 @@ def test_mem_limit_and_overlaps():
 def memmap_regions():
     import re
     m = {k: int(v) for k, v in re.findall(r"^\.equ\s+(\w+),\s*(\d+)", open(os.path.join(PROG, "cleo_mem.inc")).read(), re.M)}
-    return m, [(m["SWD_BOX"], m["SWD_BOX_N"]), (m["USB_BUF"], m["USB_BUF_N"]), (m["FAULT_W"], m["FAULT_N"]), (m["BR_MBOX"], 1), (m["BR_RING"], m["BR_RING_N"])]
+    return m, [(m["MDIO_BOX"], m["MDIO_BOX_N"]), (m["SWD_BOX"], m["SWD_BOX_N"]), (m["USB_BUF"], m["USB_BUF_N"]), (m["FAULT_W"], m["FAULT_N"]), (m["BR_MBOX"], 1), (m["BR_RING"], m["BR_RING_N"])]
 
 
 def test_memmap_disjoint_above_code():
