@@ -115,7 +115,7 @@ async def test_eth_r2_link_pulses_crc32(dut):
 
 # ETH-R3: mii_tx.s (E0 TX_EN uio[6] + TXD0/1 uio[0..1], E1 TXD2/3 uio[2..3], slots 0,1,0,1) on a TX_CLK of 20.13 clk
 # (2.5 MHz +0.65 %) at uio_in[7]; a PHY samples TX_EN / TXD at every rise. Two frames (72 bytes = NW 18, and 69
-# bytes: 2 nibbles in the last word), the second after SENT.
+# bytes: 2 nibbles in the last word, 70 bytes: 4) one after the other; the third with ENGA's start bytes first.
 class MiiBench(Bench):
     T, T0 = 20.13, 400.3
 
@@ -130,14 +130,15 @@ class MiiBench(Bench):
         c = self.chip
         lv = self.clk(t + 1 - 1e-6)
         if lv and not self.prev:
-            self.samples.append(c.uio_out & c.uio_oe)
+            self.samples.append((c.uio_out, c.uio_oe))
         self.prev = lv
         return 0x80 | self.hl.level(c) << 3, lv << 7
 
 
 def mii_frames(samples):
     frames, cur = [], None
-    for s in samples:
+    for s, oe in samples:
+        assert oe & 0x4F == 0x4F, "TX_EN / TXD not driven"
         if s >> 6 & 1:
             cur = (cur or []) + [s & 15]
         else:
@@ -155,13 +156,14 @@ async def test_eth_r3_mii_tx(dut):
     await b.load(img)
     b.clear()
     b.samples = []
-    frames = [eth.mii_frame(bytes(range(46))), eth.mii_frame(bytes(range(100, 157)), pad=False)]
+    frames = [eth.mii_frame(bytes(range(46))), eth.mii_frame(bytes(range(100, 157)), pad=False),
+              eth.mii_frame(bytes(range(200, 255)) + b"\x01\x02\x03", pad=False)]
     for k, fr in enumerate(frames):
-        wa, wb, st = eth.mii_words(fr, 18)
+        wa, wb, st = eth.mii_words(fr, eth.mii_nw(img))
         await b.wrmem(img.label("bufa"), wa)
         await b.wrmem(img.label("bufb"), wb)
-        b.send(1, st)
-        b.send(0, st)
+        for e in ((1, 0) if k < 2 else (0, 1)):
+            b.send(e, st)
         await b.run(60000, lambda: len([x for x in b.stream(0) if x == ("ev", eth.MII_SENT)]) > k, "SENT")
         await b.run(200)
     assert mii_frames(b.samples) == frames

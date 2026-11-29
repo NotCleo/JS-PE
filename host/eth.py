@@ -215,10 +215,15 @@ def mii_words(frame, nw):
     return out[0], out[1], [n - 1, 0x10 | (2 * k - 1)]
 
 
-def mii_load(chip, img, frame, nw=18):
-    # host sequence: WRMEM both buffers, start bytes to ENGB first, then ENGA (chip: a jspe.Chip-like object with
-    # wrmem(addr, words) and send(engine, bytes); img: the assembled image for the buffer labels and engines)
-    wa, wb, st = mii_words(frame, nw)
+def mii_nw(img):
+    # buffer words per engine of an assembled mii_tx image (bufa ends where ENGB's code starts)
+    return img.label("frb") - img.label("bufa")
+
+
+def mii_load(chip, img, frame):
+    # host sequence: WRMEM both buffers, start bytes to ENGB, then ENGA (chip: a jspe.Chip-like object with
+    # wrmem(addr, words) and send(engine, bytes); img: the assembled image for NW, the buffer labels and engines)
+    wa, wb, st = mii_words(frame, mii_nw(img))
     chip.wrmem(img.label("bufa"), wa)
     chip.wrmem(img.label("bufb"), wb)
     ea, eb = img.owner[img.label("fra")], img.owner[img.label("frb")]

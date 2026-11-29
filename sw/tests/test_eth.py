@@ -73,7 +73,7 @@ sys.path.insert(0, os.path.join(ROOT, "host"))
 import eth                                                            # noqa: E402
 
 
-MINT = 9                                                              # measured (header)
+MINT = 16                                                             # = the static bound (header)
 
 
 class _Host:
@@ -100,7 +100,7 @@ def mii_run(frames, T=20.0, slot=0, nw=18, duty=0.5, jit=0.0, seed=0, start=None
     for fr in frames:
         simulate(c, int(start if start is not None else r.random() * 3 * T), inp)
         if skew:                                       # one engine's start bytes |skew| clk after the other's
-            wa, wb, st = eth.mii_words(fr, nw)
+            wa, wb, st = eth.mii_words(fr, eth.mii_nw(img))
             h.wrmem(img.label("bufa"), wa)
             h.wrmem(img.label("bufb"), wb)
             eb = img.owner[img.label("frb")]
@@ -109,12 +109,13 @@ def mii_run(frames, T=20.0, slot=0, nw=18, duty=0.5, jit=0.0, seed=0, start=None
             simulate(c, abs(skew), inp)
             h.send(second, st)
         else:
-            eth.mii_load(h, img, fr, nw)
+            eth.mii_load(h, img, fr)
         ok = simulate(c, int((len(fr) * 2 + 40) * T * 1.2) + 400, inp,
                       until=lambda ch: sum(1 for x in ch.host_out[ea] if x[1] & 0x100) > sent)
         assert ok, "no SENT"
         sent += 1
         simulate(c, ipg, inp)
+    simulate(c, int(3 * T) + 10, inp)                  # the PHY sees TX_EN low after the last frame
     got, viol, idle_bad = phy.decode(c.pad_trace, c.cycle - 1)
     return c, img, got, viol, idle_bad
 
@@ -141,17 +142,23 @@ def test_mii_tx_min_frames(T, slot, duty):
 
 @pytest.mark.parametrize("n,slot", [(61, 0), (62, 1), (63, 2), (100, 3), (180, 1)])
 def test_mii_tx_any_length_other_engines(n, slot):
-    # second config: ENGA 2, ENGB 3, NW 60, ORG 100; lengths with k = 1..8 nibbles in the last word, TX_CLK +-100 ppm
+    # second config: ENGA 2, ENGB 3, NW 60, ORG 100; lengths with k = 2, 4, 6, 8 nibbles in the last word, TX_CLK
     # x 50 and jitter
     fr = [frame(n, n, pad=False), frame(n + 1, n + 1, pad=False)]
     check(mii_run(fr, 20.0 * (1 + 0.0025 * (slot - 1.5)), slot, nw=60, jit=1.0, seed=n, ENGA=2, ENGB=3, ORG=100), fr)
 
 
 def test_mii_tx_start_offset_sweep():
-    # the start bytes at every clk offset over two TX_CLK periods: both engines always begin on the same rise
+    # the start bytes at every clk offset over two TX_CLK periods: both engines always begin on the same rise; at
+    # the 16-clk limit with three frames (k = 8, 2, 4) at the host's gap; without a gap (the next start bytes
+    # queued before SENT) 18 clk is clean, 16-17 clk can set OVR (a stale-clearing wait consumes a doubled edge)
     for off in range(40):
         fr = [frame(46, off)]
         check(mii_run(fr, 20.0, off % 4, start=off, seed=0), fr)
+    for off in range(32):
+        fr = [frame(46, off), frame(61, off, pad=False), frame(62, off, pad=False)]
+        check(mii_run(fr, float(MINT), off % 4, nw=19, start=off, seed=off), fr)
+        check(mii_run(fr, 18.0, off % 4, nw=19, start=off, ipg=0, seed=off), fr)
 
 
 @pytest.mark.parametrize("skew", [7, 200, -7, -200])
@@ -163,16 +170,17 @@ def test_mii_tx_start_bytes_skewed(skew):
 
 
 def test_mii_tx_rate_limit():
-    # header: period 16 clk (static bound) and MINT clk (measured) work at every slot phase; MINT - 1 fails
+    # header: period MINT clk works at every slot phase, three frames at the host gap (k = 8, 2, 4), 3 seeds; 12 fails
     def good(T):
         try:
-            fr = [frame(46, 3)]
             for s in range(4):
-                check(mii_run(fr, T, s, seed=s), fr)
+                for sd in range(3):
+                    fr = [frame(46, 3 + sd), frame(61, 3 + sd, pad=False), frame(62, 3 + sd, pad=False)]
+                    check(mii_run(fr, T, s, nw=19, seed=sd), fr)
             return True
         except AssertionError:
             return False
-    assert good(16) and good(MINT) and not good(MINT - 1)
+    assert good(MINT) and not good(12)
 
 
 def test_mii_host_rejects_bad_lengths():
@@ -183,6 +191,34 @@ def test_mii_host_rejects_bad_lengths():
     wa, wb, st = eth.mii_words(frame(46), 18)
     assert len(wa) == len(wb) == 18 and st == [17, 0x1F]
     assert eth.mii_words(b"\x55" * 9, 18)[2] == [2, 0x13]              # 18 nibbles: 2 full words + 2
+    assert eth.mii_nw(prog("mii_tx", NW=19)) == 19 and eth.mii_nw(prog("mii_tx")) == 18
+
+
+def test_mii_tx_reload_mid_frame():
+    # engines reset mid-frame and the image reloaded without rst_n (signal flags kept): the .init clears G / GR,
+    # the next frames go out whole and aligned
+    img = prog("mii_tx", NW=19)
+    c = boot(img, 0)
+    phy = MiiTxPhy(20.0, t0=c.cycle + 30)
+    inp = (lambda tt, ch: (8, phy.clk(tt) << 7))
+    h = _Host(c)
+    simulate(c, 50, inp)
+    eth.mii_load(h, img, frame(46, 1))
+    simulate(c, 600, inp)
+    assert c.sig & 1                                                   # G set: the frame is under way
+    for e in (0, 1):
+        c.pulse(e, "rst")
+    simulate(c, 3, inp)
+    c.boot(img, phase=None)
+    t0 = c.cycle
+    frs = [frame(50, 7), frame(61, 8, pad=False)]
+    simulate(c, 100, inp)
+    for k, fr in enumerate(frs):
+        eth.mii_load(h, img, fr)
+        assert simulate(c, 4000, inp, until=lambda ch: sum(1 for x in ch.host_out[0] if x[1] & 0x100) > k)
+        simulate(c, 500, inp)
+    got, viol, idle = phy.decode([x for x in c.pad_trace if x[0] > t0], c.cycle - 1)
+    assert got == frs and viol == 0
 
 
 def test_mii_tx_bounds():
