@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: © 2026 NotCleo
+# SPDX-License-Identifier: Apache-2.0
+# Ethernet family (docs/spec/programs/eth_design.md), RTL == ISS every clock. ETH-R1: mdio_ctrl.s (E0, MDC uio[4],
+# MDIO uio[5]) talks to mdio_phy.s (E1, C45 = 1, PINS2: MDC uio_in[6], MDIO uio[7]); uio[5] and uio[7] are one wire
+# (pull-up when nobody drives), uio[4] is wired to uio[6]; MDC 2.5 MHz (BIT 20). The PHY's register box is served by
+# host/eth.py PhyRegs over WRMEM; frames from host/eth.py encoders.
+
+import os
+import sys
+
+import cocotb
+
+from test_uart import Bench, img_of, ROOT                            # noqa: E402 (sets sys.path)
+from test_ws2812 import nbench                                       # noqa: E402
+
+sys.path.insert(0, os.path.join(ROOT, "host"))
+import eth                                                           # noqa: E402
+
+
+class MdioBench(Bench):
+    def pads(self, t):
+        c = self.chip
+        assert not (c.uio_oe >> 5 & c.uio_oe >> 7 & 1), "MDIO driven by both at cycle %d" % t
+        d = [c.uio_out >> k & 1 for k in (5, 7) if c.uio_oe >> k & 1]
+        lv = d[0] if d else 1
+        mdc = c.uio_out >> 4 & 1 if c.uio_oe >> 4 & 1 else 1
+        uio = ((~c.uio_oe | c.uio_out) & 0x1F) | lv << 5 | mdc << 6 | lv << 7
+        return 0x80 | self.hl.level(c) << 3, uio
+
+
+async def pump(b, n=64):
+    # run n clk, then serve the PHY's pushes: complete items -> PhyRegs -> box words by WRMEM
+    await b.run(n)
+    new = b.stream(1)[b.k1:]
+    b.k1 += len(new)
+    for x in new:
+        b.buf.append(x)
+        if len(b.buf) == eth.PhyRegs.item_len(b.buf[0]):
+            for a, w in b.regs.item_bytes(b.buf):
+                await b.wrmem(eth.MDIO_BOX + a, [w])
+            b.buf = []
+
+
+async def xfer(b, cmd):
+    k = len(b.stream(0))
+    b.send(0, cmd)
+    if not eth.is_read(cmd):
+        for _ in range(1600 // 64 + 4):
+            await pump(b)
+        return None
+    t0 = b.now
+    while len([x for x in b.stream(0)[k:] if x != ("ev", eth.MDIO_NOPHY)]) < 2:
+        assert b.now - t0 < 20000, "no MDIO reply"
+        await pump(b)
+    return eth.mdio_parse(b.stream(0)[k:])[0]
+
+
+@cocotb.test()
+async def test_eth_r1_mdio_ctrl_to_phy(dut):
+    b = await nbench(dut, 903, cls=MdioBench)
+    await b.load(img_of(["mdio_ctrl", "mdio_phy"], **{"mdio_ctrl.s:BIT": 20, "mdio_ctrl.s:SMP": 10,
+                                                       "mdio_phy.s:ENG": 1, "mdio_phy.s:PINS2": 1,
+                                                       "mdio_phy.s:C45": 1}))
+    b.clear()
+    b.regs, b.k1, b.buf = eth.PhyRegs(), 0, []
+    await b.wrmem(eth.MDIO_BOX, b.regs.image())
+    r = b.regs
+    assert await xfer(b, eth.c22_read(1, 2)) == (r.r[2], True)
+    await xfer(b, eth.c22_write(1, 4, 0x0061))
+    await xfer(b, eth.c22_write(1, 0, 0x9200))                    # reset: self-clearing on the host
+    assert await xfer(b, eth.c22_read(1, 4)) == (0x0061, True)
+    assert await xfer(b, eth.c22_read(1, 0)) == (0x1000, True)
+    assert await xfer(b, eth.c22_read(2, 0)) == (0xFFFF, False)   # nobody at address 2: NOPHY
+    await xfer(b, eth.c45_addr(1, 7, 0x0010))
+    await xfer(b, eth.c45_write(1, 7, 0xC0DE))
+    assert await xfer(b, eth.c45_read(1, 7, inc=True)) == (0xC0DE, True)
+    assert await xfer(b, eth.c45_read(1, 7)) == (0, True)         # address 0x11 after the increment
+    assert r.mmd == {(7, 0x10): 0xC0DE} and r.addr == {7: 0x11}
+    assert b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+
+
+# ETH-R2: lp_tx.s (E0, TXP uio[0]) loops back into lp_rx.s (E1, RXD uio_in[2]); crc32.s on E2 meanwhile. Link
+# pulse constants scaled (CLK_HZ 1.6 MHz: position 100 clk, period 25600 clk). FLP bursts with a code word, then
+# NLPs to link up; CRC-32 of three messages against zlib. Constants given directly (the image keeps CLK_HZ 50 MHz).
+class LoopBench(Bench):
+    def pads(self, t):
+        c = self.chip
+        txp = c.uio_out & c.uio_oe & 1
+        uio = ((~c.uio_oe | c.uio_out) & 0xFB) | txp << 2
+        return 0x80 | self.hl.level(c) << 3, uio
+
+
+@cocotb.test()
+async def test_eth_r2_link_pulses_crc32(dut):
+    import zlib
+    b = await nbench(dut, 904, cls=LoopBench)
+    d = {"lp_tx.s:TP": 100, "lp_tx.s:PW": 3, "lp_rx.s:PRE": 0, "lp_rx.s:LOSS": 65000, "lp_rx.s:TMIN": 6400,
+         "lp_rx.s:TH": 150, "lp_rx.s:TEND": 328, "crc32.s:ENG": 2}          # CLK_HZ 1.6 MHz values at 50 MHz
+    await b.load(img_of(["lp_tx", "lp_rx", "crc32"], **d))
+    b.clear()
+    msgs = [b"123456789", bytes(range(64)), b"\xff" * 20]
+    for m in msgs:
+        b.send(2, eth.crc_cmd(m))
+    b.send(0, eth.lp_cmd(eth.LP_FLP, 0x0061))
+    await b.run(3 * 25600, lambda: ("flp", 0x0061) in eth.rx_parse(b.stream(1)), "FLP decoded")
+    b.send(0, eth.lp_cmd(eth.LP_NLP))
+    await b.run(6 * 25600, lambda: ("up",) in eth.rx_parse(b.stream(1)), "link up")
+    ev = eth.rx_parse(b.stream(1))
+    assert [e for e in ev if e[0] != "flp"] == [("up",)] and all(e == ("flp", 0x0061) for e in ev[:-1]), ev
+    s = b.stream(2)
+    assert [eth.crc_value(s[4 * k:4 * k + 4]) for k in range(3)] == [zlib.crc32(m) for m in msgs]
+    assert b.chip.uio_out >> 3 & b.chip.uio_oe >> 3 & 1 and b.notes() == []
+    assert all(e.ovr == 0 for e in b.chip.eng[:3])
