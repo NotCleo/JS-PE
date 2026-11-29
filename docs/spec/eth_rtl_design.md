@@ -40,7 +40,27 @@ At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarde
 - **Rejected:** a fifth pad owner in PAD (needs an eighth PAD bit and a wider owner mux on all 16 pads, against 2 mux bits on 2 fixed pads); TX at 20 MHz through the memory → RX FIFO feeder of section 1 (fewer cells, kept as the fallback in section 9, but the whole chip at 20 MHz and still no RX).
 
 ## 3. RX
-(pending)
+Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_rx.s already uses). Choices below are measured on the sample-level model sw/tests/eth_rx_model.py (test_eth_rx_model.py, 5 tests: 40 frames of 64 random bytes per point, random sampling phase, ±200 ppm). That model becomes the golden RX reference once it is rewritten in the RTL's integer arithmetic (section 8).
+
+**Sampler (dual edge, 4 samples per half-bit).** RXD enters jspe_pins' shared synchronizer twice: the existing posedge 2-FF (`lvl[10]`) and a new negedge 2-FF chain plus one posedge retiming flop. In clock k+2 the block gets the pair (sample at the falling edge in clock k, sample at the rising edge k+1), in time order, 12.5 ns apart at 40 MHz. Edge detection compares neighbouring samples, so an edge is known to one sample (12.5 ns). Measured: posedge only (2 samples per half-bit) loses frames even with no jitter. The negedge chain is the only exception to single-edge clocking, and section 6 covers it.
+
+**Clock recovery (DPLL).** `ph` = time since the recovered mid-bit point, in sub-sample units. An edge detected at `ph` happened within the last sample, so its estimate is `ph` − ½ sample. Estimate < ¾ bit: bit-boundary edge, ignored. ¾…5/4 bit: mid-bit edge, bit = new level, recovered point moved by **⅛** of the error. No edge by 5/4 bit: end of frame.
+
+| Recovery | Edge jitter with 0 frames lost (worst case: alternating extremes / uniform) |
+|---|---|
+| hard re-time on every mid-bit edge (manchester.s style) | ±6 ns / — (fails 40/40 at ±7.5: the interval carries both edges' jitter) |
+| DPLL, gain ½ / ¼ | ±12 / ±12.5 ns |
+| **DPLL, gain ⅛ (chosen)** | **±12 / ±13.5 ns**; ±12.5 alternating fails (the one-sample bound); ±2000 ppm at ±10 ns clean |
+
+802.3 asks the receiver to accept ±13.5 ns (802.3 cl. 14.3.1.3, check the figure and how it is measured). The 4x sampler meets it for random jitter but not for worst-case alternating jitter, which is 1.5 ns short by construction. Duty-cycle distortion counts against the same budget: 6 ns DCD costs 1/40 frames at ±10 ns. Closing the gap would take 8 samples per half-bit (an 80 MHz sampling grid), which is not available. The Arty test (section 8) measures the real margin on a cable.
+
+**Squelch by pattern.** There is no analogue squelch. Carrier comes on after **16** mid-bit edges in a row, one bit apart, with alternating bits (the preamble's 1,0,…); any other edge while hunting restarts the hunt. Measured: one NLP never opens it; random edge bursts (60 edges, spacing 10–150 ns) open it 47 / 1 / 0 times in 4000 at 8 / 12 / 16 edges. A 56-bit preamble that loses its first bits still leaves ≥ 30 bits.
+
+**SFD, bytes, CRC, end.** After carrier: the first "1,1" ends the SFD, and "0,0" before it drops the frame silently and re-hunts. Bits pack LSB first into bytes and two bytes (low first) into a word, which is written to the RX slot (section 4) through a 1-word write buffer: one access per 64 clk. CRC-32, same form as TX, runs over every bit after the SFD including the FCS; a good frame leaves 0xDEBB20E3 (zlib residue 0x2144DF1C, tested). End of frame = no mid-bit edge by 5/4 bit: TP_IDL or loss of signal; at most 1 dribble bit was measured, and incomplete bytes are dropped.
+
+**Status and events.** At end of frame the block writes the slot's status word: [10:0] length L in bytes including the FCS, [11] `CRCOK`, [12] `ALIGN` (bits after the SFD not a multiple of 8 and CRC bad), [13] `TRUNC` (frame longer than the slot: data stopped at the slot end, length still counted up to 2047), [14] `RUNT` (L < 64), [15] = 1 (slot full). Then it sets the signal flag `RXG`. Consumer protocol: on `@rise RXG`, `sclr RXG`, then take full slots in ring order, writing status 0 to free each one. A frame that lands after the clear raises `RXG` again, so no frame can be missed. A frame whose slot is still full is dropped and counted in ETHST `RXDROP` (8 bits, saturating).
+
+**Not built.** No address filter: a switch forwards only broadcast, multicast and our unicast, and the host or engine filters further (48 flops + compare, ≈ 2.5k µm² saved). No collision handling (full duplex, section 2). lp_rx.s keeps running on the same pin: frames restart its loss timer, so they keep the link up, and each frame ends in an `evt BAD` pulse group (one per frame, which the host ignores).
 
 ## 4. Frame storage
 (pending)
