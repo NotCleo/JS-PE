@@ -1,0 +1,127 @@
+# Feeder (ARCH 2.8, D249) on the ISS: order, exact length, flag, pause/resume, no overflow, link priority, refusals.
+import random
+from harness import assemble_text
+from jspe_iss import Chip, HostLink
+from test_hostlink import link_step, drain, rdmem
+
+ECHO = """.engine %d
+.entry go
+.code
+.org 100
+go:     @hrx : pull R0
+        push  R0
+        jmp   go
+"""
+STALL = """.engine 0
+.entry go
+.code
+.org 100
+go:     @never : nop
+"""
+
+
+def stream(n, base=300, seed=1):
+    r = random.Random(seed)
+    data = [r.randrange(256) for _ in range(n)]
+    words = {base + k // 2: 0 for k in range(n)}
+    for k, b in enumerate(data):
+        words[base + k // 2] |= b << (8 * (k & 1))
+    return data, words
+
+
+def chip_with(src, words, direct=True):
+    c = Chip(direct=direct)
+    c.boot(assemble_text(src))
+    for a, w in words.items():
+        c.mem[a] = w
+    return c
+
+
+def run_until(c, cond, n=20000, step=None):
+    for _ in range(n):
+        (step or c.step)()
+        if cond():
+            return True
+    return False
+
+
+def test_order_length_flag():
+    for n, e in ((1, 0), (7, 1), (64, 2), (255, 3)):
+        data, words = stream(n, seed=n)
+        if n & 1:
+            words[300 + n // 2] |= 0xAB00        # the byte past the end is never written
+        c = chip_with(ECHO % e, words)
+        c.feed.writes = []
+        c.feed.arm(300, n, eng=e, sidx=5)
+        assert run_until(c, lambda: c.sig >> 5 & 1)
+        assert c.feed.en == 0 and c.feed.len == 0 and c.feed.ptr == 300 + (n + 1) // 2
+        run_until(c, lambda: False, 200)
+        assert c.host_bytes(e) == data
+        assert [b for _, _, b in c.feed.writes] == data and all(x == e for _, x, _ in c.feed.writes)
+        assert not any(g.ovr for g in c.eng)
+
+
+def test_no_overflow_and_pause_resume():
+    data, words = stream(40)
+    c = chip_with(STALL, words)
+    c.feed.writes = []
+    c.feed.arm(300, 40)
+    run_until(c, lambda: False, 200)
+    assert c.rx[0].q == data[:4] and len(c.feed.writes) == 4 and not c.eng[0].ovr
+    c.feed.we[0x0C] = 0                          # pause with a word buffered
+    c.step()
+    c.rx[0].q = []
+    run_until(c, lambda: False, 100)
+    assert len(c.feed.writes) == 4 and c.rx[0].q == []
+    c.feed.we[0x0C] = 1
+    run_until(c, lambda: False, 100)
+    assert [b for _, _, b in c.feed.writes] == data[:8]
+
+
+def test_flag_off_and_zero_length():
+    c = chip_with(STALL, {})
+    c.feed.arm(0, 0)
+    c.feed.dsig = 0
+    c.step()
+    c.step()
+    assert c.feed.en == 0 and c.sig == 0 and c.rx[0].empty()
+
+
+def wrreg(c, hl, r, v):
+    hl.send(bytes([0x1B, 0x72, r, v & 0xFF, v >> 8]))
+    drain(c, hl, 4)
+
+
+def rdreg(c, hl, r):
+    hl.got = []
+    hl.send(bytes([0x1B, 0x73, r]))
+    assert run_until(c, lambda: len(hl.got) >= 4, 4000, lambda: link_step(c, hl))
+    return hl.got[2] | hl.got[3] << 8
+
+
+def test_host_registers_refusal_and_link_priority():
+    data, words = stream(200)
+    c = chip_with(STALL, words, direct=False)
+    hl = HostLink(16)
+    wrreg(c, hl, 0x0D, 300)
+    wrreg(c, hl, 0x0E, 200)
+    assert (rdreg(c, hl, 0x0D), rdreg(c, hl, 0x0E), rdreg(c, hl, 0x0C)) == (300, 200, 0)
+    wrreg(c, hl, 0x0C, 1 | 2 << 4 | 8)
+    assert rdreg(c, hl, 0x0C) == 0x29
+    hl.got = []
+    wrreg(c, hl, 0x0D, 5)                        # refused while busy: error notice, pointer unchanged
+    drain(c, hl, 400)
+    assert hl.got[-2:] == [0x1B, 0x8C] and c.feed.ptr == 303     # 4 bytes in the FIFO + 1 word buffered
+    # the engine drains its FIFO while the host reads memory: link reads first, stream stays in order
+    c.feed.writes = []
+    got = []
+    for _ in range(60):
+        got += c.rx[0].q
+        c.rx[0].q = []
+        assert rdmem(c, hl, 300, 4) == [words[300 + k] for k in range(4)]
+    while c.feed.en:
+        got += c.rx[0].q
+        c.rx[0].q = []
+        link_step(c, hl)
+    got += c.rx[0].q
+    assert got == data and c.sig >> 2 & 1

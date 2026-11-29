@@ -709,6 +709,69 @@ ctx_lfsr = [0]
 ctx_sig = [0]
 
 
+class Feed:
+    # memory -> RX FIFO feeder (ARCH 2.8, D249); registers written by the link apply at the end of the clock
+    def __init__(self, chip):
+        self.chip = chip
+        self.en, self.eng, self.dsig, self.sidx = 0, 0, 0, 0
+        self.ptr, self.len = 0, 0
+        self.fl, self.have, self.hi, self.w = None, 0, 0, 0
+        self.we = {}
+        self.writes = None        # list of (cycle, engine, byte) when set
+
+    def busy(self):
+        return self.en or self.fl is not None
+
+    def cfg(self):
+        return self.en | self.eng << 1 | self.dsig << 3 | self.sidx << 4
+
+    def arm(self, addr, n, eng=0, sidx=None):
+        # backdoor (direct mode): FADDR, FLEN, FEED as three host writes
+        self.ptr, self.len, self.have, self.hi = addr & 511, n & 2047, 0, 0
+        self.en, self.eng, self.dsig, self.sidx = 1, eng & 3, int(sidx is not None), (sidx or 0) & 7
+
+    def req(self, link_req):
+        return bool(self.en and self.len and not self.have and self.fl is None and not link_req)
+
+    def step(self, env, take):
+        chip, we = self.chip, self.we
+        self.we = {}
+        done = self.en and self.len == 0
+        go = bool(self.en and self.have and self.len and not chip.rx[self.eng].full() and not env.rx_wr)
+        if go:
+            b = (self.w >> 8 if self.hi else self.w) & 0xFF
+            env.rx_wr[self.eng] = b
+            if self.writes is not None:
+                self.writes.append((chip.cycle, self.eng, b))
+        if done and self.dsig:
+            env.sig_set |= 1 << self.sidx
+        busy = self.busy()
+        fl, self.fl = self.fl, None
+        if take:
+            d = env.mem[self.ptr]
+            self.fl = 0 if d is None else d
+        if 0x0C in we:
+            v = we[0x0C]
+            self.en, self.eng, self.dsig, self.sidx = v & 1, v >> 1 & 3, v >> 3 & 1, v >> 4 & 7
+        elif done:
+            self.en = 0
+        a_we = 0x0D in we and not busy
+        if a_we:
+            self.ptr = we[0x0D] & 511
+        elif take:
+            self.ptr = (self.ptr + 1) & 511
+        if 0x0E in we and not busy:
+            self.len = we[0x0E] & 2047
+        elif go:
+            self.len -= 1
+        if a_we:
+            self.have = self.hi = 0
+        elif fl is not None:
+            self.have, self.hi, self.w = 1, 0, fl
+        elif go:
+            self.have, self.hi = 1 - self.hi, 1 - self.hi
+
+
 class Link:
     # host link, chip side (HOSTIF.md): receiver, parser, transmitter, H_RDY.
     def __init__(self, chip):
@@ -928,6 +991,10 @@ class Link:
                     chip.eng[e].ovr = 0
                 if v >> (4 + e) & 1:
                     chip.eng[e].halted = chip.eng[e].trap = 0
+        elif r in (0x0C, 0x0D, 0x0E):
+            if r != 0x0C and chip.feed.busy():
+                self.err()
+            chip.feed.we[r] = v
         elif 0x10 <= r <= 0x1F:
             idx = r - 0x10
             if idx not in (4, 5):
@@ -948,6 +1015,12 @@ class Link:
         if 0x08 <= r <= 0x0B:
             e = r - 8
             return chip.snap[e].est
+        if r == 0x0C:
+            return chip.feed.cfg()
+        if r == 0x0D:
+            return chip.feed.ptr
+        if r == 0x0E:
+            return chip.feed.len
         return 0
 
     def next_sequence(self, env):
@@ -1055,6 +1128,7 @@ class Chip:
         self.pad_wr = []
         self.uo, self.uio_out, self.uio_oe = 0x10, 0, 0
         self.link = Link(self)
+        self.feed = Feed(self)
         self.pulses = {}
         self.host_in = [[] for _ in range(4)]      # direct mode: bytes waiting for the RX FIFO
         self.host_out = [[] for _ in range(4)]     # direct mode: (cycle, entry) popped from the TX FIFO
@@ -1141,11 +1215,12 @@ class Chip:
             self._prep_lv(eng, env)
             eng.step(env)
         self.undef_reads += env.undef_reads
-        # host memory client: only slots whose owner does not request
+        # host memory client: only slots whose owner does not request; the link before the feeder (D249)
+        hreq = self.link.mem_req() if not self.direct else None
+        free = self.eng[env.owner].req is None
+        f_take = self.feed.req(hreq is not None) and free
         if not self.direct:
-            hreq = self.link.mem_req()
-            h_gnt = hreq is not None and self.eng[env.owner].req is None
-            self.link.step(env, h_gnt, hreq)
+            self.link.step(env, hreq is not None and free, hreq)
         # direct host model
         if self.direct:
             for e in range(4):
@@ -1154,6 +1229,7 @@ class Chip:
                 if not self.tx[e].empty() and not self.tx_block[e] and e not in env.tx_rd:
                     env.tx_rd[e] = True
                     self.host_out[e].append((self.cycle, self.tx[e].head()))
+        self.feed.step(env, f_take)
         if self.fifo_log is not None:
             for e in range(4):
                 for kind, d in (("push", env.tx_push), ("pop", env.rx_pop), ("hwr", env.rx_wr), ("hrd", env.tx_rd)):
