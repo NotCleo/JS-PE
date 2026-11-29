@@ -4,7 +4,11 @@
 ; pins: p0 = TXP (uio[0]), TXN (uio[1]) = p0 inverted; z releases both (Pmod pull-downs: idle = both low)
 ; memory: the host writes preamble (7 x 0x55), SFD 0xD5, frame, FCS (4 bytes, crc32.s / zlib order) as low-first byte
 ;       words at FBUF (a .reserve of the image, below MEM_DATA), then FADDR = FBUF, FLEN = 8 + frame + 4, FEED = 1 |
-;       ENG << 1. Frames start at the next position tick (<= TP clk); the next frame waits >= TP clk (IFG >= 9.6 us)
+;       ENG << 1. Frames start at the next position tick (<= TP clk; <= 2 TP when armed in the tick that ends an NLP
+;       period: that tick sends the NLP first); the next frame waits >= TP clk (IFG >= 9.6 us)
+; host rules: SEL another stream before arming (H_RDY); re-arm only after the line is idle (uio_oe[1:0] = 0): the
+;       done flag rises when the last byte enters the FIFO, up to 4 bytes (64 clk) before the frame ends, and a
+;       re-arm in that window would join the next frame to this one with no preamble or gap
 ; line: head/tail micro-loop with auto-pull, 1 clk per half-bit while the FIFO has a byte (feeder: 2 bytes / 4 clk
 ;       when the host leg is free); the frame ends when the FIFO is empty at a byte end. The last half-bit is held
 ;       2 clk (next instruction armed 2 clk after the loop): after a final 0 bit the positive edge is 50 ns after the
@@ -14,6 +18,8 @@
 ; NLP: one PW-clk pulse (100 ns) at the first tick after NTICK positions of TP (16 ms) with no frame
 ; limits: frame length set by the feeder (FLEN <= 2047, buffer <= MEM_DATA - FBUF words); an empty FIFO mid-frame
 ;       (host leg starved: other engines' slots, WRMEM/RDMEM traffic) ends the frame early (bad FCS at the receiver)
+;       and the rest of the stream would leave at the next tick with no preamble: on underflow write FEED = 0, then
+;       FADDR before re-arming
 
 .include "cleo_mem.inc"
 .equ CLK_HZ, 20000000

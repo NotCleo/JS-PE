@@ -264,6 +264,7 @@ class Image:
         if self.clk is not None:
             recs.append((6, struct.pack("<I", self.clk)))
         recs.append((5, struct.pack("<B", mask)))
+        recs.append((2, struct.pack("<BH", HOST["regs"]["FEED"]["addr"], 0)))   # feeder off before memory is rewritten (D252)
         if self.slotmap is not None:
             recs.append((2, struct.pack("<BH", HOST["regs"]["SLOTMAP"]["addr"], self.slotmap)))
         addrs = sorted(self.words)

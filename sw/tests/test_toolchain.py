@@ -173,7 +173,8 @@ def test_images():
     assert p == len(b)
     assert img.clk is None and 6 not in types                # clocked from outside: no CLK record
     k = types.index(3)
-    assert types[:3] == [5, 1, 2] and types[3] == 2 and types[-1] == 4 and types[-2] == 2
+    assert types[:4] == [5, 2, 1, 2] and types[4] == 2 and types[-1] == 4 and types[-2] == 2
+    assert b[8 + 2:8 + 2 + 4] == bytes([2, 0x0C, 0, 0])        # REG FEED = 0 right after RST (D252)
     assert types[k:k + len(img.exec_words(0))] == [3] * len(img.exec_words(0))
     assert "next guard armed" in img.lst_text()
 

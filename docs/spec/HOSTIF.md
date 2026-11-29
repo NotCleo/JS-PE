@@ -78,7 +78,7 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x08–0x0B | EST0–EST3 | R | 0 | engine status, below |
 | 0x0C | FEED | RW | 0 | feeder (ARCH 2.8, D249): [0] `en`, [2:1] `eng` target RX FIFO, [3] `dsig`, [6:4] `sidx`. `en` clears itself when FLEN reaches 0 (then flag `sidx` is set if `dsig`); clearing it pauses, setting it resumes |
 | 0x0D | FADDR | RW | 0 | [8:0] next word the feeder reads (advances per word, wraps at 512); a write empties the word buffer |
-| 0x0E | FLEN | RW | 0 | [10:0] bytes still to write (low byte of each word first). FADDR/FLEN writes are refused with the error notice while the feeder is busy (`en` or a read in flight) |
+| 0x0E | FLEN | RW | 0 | [10:0] bytes still to write (low byte of each word first). FADDR/FLEN writes are refused with the error notice while the feeder is busy (`en` or a read in flight). Arm = FADDR, FLEN, FEED, always with FADDR (it empties the word buffer: an odd FLEN leaves the high byte buffered). The feeder keeps its target RX FIFO near full, so H_RDY stays low while that stream is selected: SEL another stream (or none used for data) before arming |
 | 0x10–0x17 | PAD_UO0–7 | W | 0 | pad configuration of `uo_out[k]`; 0x14, 0x15 (host link) are ignored |
 | 0x18–0x1F | PAD_UIO0–7 | W | 0 | pad configuration of `uio[k]` |
 
@@ -115,7 +115,7 @@ Little-endian. Header: `"JSPE"`, version (1 byte = 1), 0x00, record count (u16).
 | 0x02 REG | reg u8, value u16 | `WRREG` |
 | 0x03 EXEC | engine u8, word u16 | `EXEC` |
 | 0x04 RUN | mask u8 | `RUN` |
-| 0x05 RST | mask u8 | `STOP` + `RST` |
+| 0x05 RST | mask u8 | `STOP` + `RST`; the assembler follows it with REG FEED = 0 (the feeder stops before memory is rewritten, D252; the host re-arms it after the load with FADDR, FLEN, FEED) |
 | 0x06 CLK | clk_hz u32 | none on the chip: the host stops if it does not drive `clk` at clk_hz (D089) |
 
 The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree); RST; REG SLOTMAP (only with `.slots`); MEM; REG FILT; REG PAD with `en` = 0; EXEC (`.init`, then `.entry`); REG PAD with `en` = 1; RUN. The `.hex` file is the plain 512-word memory image for simulation.
@@ -144,7 +144,7 @@ Reload next to running engines (D088): a reply holds H_TX, and the streams of ru
 | Unknown op after ESC | ignored | `ESC 0x8C` |
 | Data byte with no engine selected | dropped | `ESC 0x8C` |
 | Data byte for a full RX FIFO | dropped, engine OVR set | `ESC 0x80\|e` |
-| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; lost memory write | ignored | `ESC 0x8C` |
+| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; FADDR or FLEN write while the feeder is busy (FEED `en` or a read in flight); lost memory write | ignored | `ESC 0x8C` |
 | Engine overrun (missed event, FIFO misuse) | OVR sticky | `ESC 0x80\|e` once per setting |
 | `halt` / undefined instruction | engine stops | `ESC 0x84\|e` / `ESC 0x88\|e` |
 | Host loses chip → host bytes | none (no back-pressure in this direction) | host resynchronizes: wait for idle, `SYNC` |

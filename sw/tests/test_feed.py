@@ -154,3 +154,22 @@ def test_undefined_memory_counted():
     c.feed.arm(300, 4)                            # word 301 never written
     run_until(c, lambda: not c.feed.en, 200)
     assert c.undef_reads == 1 and c.feed.ptr == 302
+
+
+def test_reload_stops_feeder():
+    # D252: an image's RST record is followed by REG FEED = 0, so a reload never runs into an armed feeder
+    from jspe_iss import play_bin
+    data, words = stream(100)
+    c = chip_with(STALL, words, direct=False)
+    hl = HostLink(16)
+    wrreg(c, hl, 0x0D, 300)
+    wrreg(c, hl, 0x0E, 100)
+    wrreg(c, hl, 0x0C, 1)
+    assert c.feed.en and c.feed.len
+    for op in play_bin(assemble_text(ECHO % 0).bin_bytes()):
+        hl.send(op)
+    drain(c, hl, 200)
+    assert c.feed.en == 0 and c.feed.len > 0          # stopped mid-stream
+    c.feed.writes = []
+    run_until(c, lambda: False, 500, lambda: link_step(c, hl))
+    assert c.feed.writes == []                        # no FIFO write after the load
