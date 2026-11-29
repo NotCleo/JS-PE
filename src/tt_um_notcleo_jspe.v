@@ -46,7 +46,7 @@ module tt_um_notcleo_jspe (
   wire [7:0]  rx_wdata = (|f_wr) ? f_byte : l_rx_wdata;
   // host leg of the arbiter: link first, the feeder only when the link has no request (D249)
   assign h_req  = l_hreq | f_req;
-  assign h_addr = l_hreq ? l_haddr : fd_ptr;
+  assign h_addr = f_req ? fd_ptr : l_haddr;    // f_req implies no link request
   // FIFOs (engine e at the low-first slice)
   wire [11:0] rx_free;
   wire [35:0] tx_rdata;
