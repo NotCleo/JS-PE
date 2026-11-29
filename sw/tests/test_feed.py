@@ -147,3 +147,10 @@ def test_uart_tx_streams_memory_buffer():
     st = [d[0] for d in dec]
     assert all(b - a == 160 for a, b in zip(st, st[1:]))            # back to back: 10 bits of 16 clk
     assert c.eng[0].ovr == 0 and c.eng[0].late == 0
+
+
+def test_undefined_memory_counted():
+    c = chip_with(ECHO % 0, {300: 0x1234})
+    c.feed.arm(300, 4)                            # word 301 never written
+    run_until(c, lambda: not c.feed.en, 200)
+    assert c.undef_reads == 1 and c.feed.ptr == 302

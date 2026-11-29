@@ -671,3 +671,68 @@ async def test_u10_feeder_stream(dut):
     assert all(y - x == 160 for x, y in zip(st, st[1:]))     # back to back at 3.125 Mbaud, no host bytes
     assert await b.rdreg(0x0E) == 0 and await b.rdreg(0x0D) == 250 and await b.rdreg(0x0C) == 0x18
     assert b.notes() == [] and b.chip.eng[0].ovr == 0
+
+
+# ---------------- U11: feeder under traffic, RTL == ISS every clock incl. the feeder's state (reviewer, D249):
+# uart_tx.s (E0) consumes; E1 runs a fetch loop (takes its slots); RDMEM/WRMEM while feeding; odd FLEN, pause/resume,
+# a refused FADDR write (error notice, pointer unchanged), then a second arm from a new FADDR
+class FeedBench(Bench):
+    def pads(self, t):
+        try:
+            f = self.dut.user_project.u_feed
+            got = (int(f.ptr.value), int(f.len.value), int(f.have.value), int(f.hi.value), int(f.fl.value),
+                   int(f.cfg.value))
+        except AttributeError:                                  # gate-level netlist: pads only
+            return super().pads(t)
+        m = self.chip.feed
+        exp = (m.ptr, m.len, m.have, m.hi, int(m.fl is not None), m.cfg())
+        assert got == exp, "clk %d: feeder RTL %s, ISS %s" % (t, got, exp)
+        return super().pads(t)
+
+
+@cocotb.test()
+async def test_u11_feeder_traffic(dut):
+    from jspe_asm import Assembler
+    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    b = FeedBench(dut, 16)
+    await b.reset()
+    await b.sync()
+    await b.set_link(2)
+    busy = ".engine 1\n.entry go\n.code\n.org 40\ngo:     add   R0, #1\n        jmp   go\n"
+    src = open(os.path.join(PROG, "uart_tx.s")).read()
+    await b.load(Assembler([("uart_tx.s", src), ("busy.s", busy)], {"uart_tx.s:BAUD": "3125000"}).run())
+    b.clear()
+    b.mark_tx()
+    data = [b.r.randrange(256) for _ in range(201 + 41)]
+    w = [data[k] | (data[k + 1] << 8 if k + 1 < len(data) else 0) for k in range(0, 202, 2)]
+    w2 = [data[k] | (data[k + 1] << 8 if k + 1 < len(data) else 0) for k in range(201, len(data), 2)]
+    await b.wrmem(150, w)
+    await b.wrmem(260, w2)
+
+    async def wr(reg, v):
+        await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
+    await wr(0x0D, 150)
+    await wr(0x0E, 201)
+    await wr(0x0C, 1)
+    for k in range(6):                                          # link reads and writes while the feeder runs
+        assert await b.rdmem(150 + 8 * k, 8) == w[8 * k:8 * k + 8]
+        await b.wrmem(400 + k, [k * 0x1111])
+    await wr(0x0D, 7)                                           # refused: busy
+    await b.run(200)
+    assert 0x8C in b.notes() and b.chip.feed.ptr != 7
+    b.items = [x for x in b.items if x != ("note", None, 0x8C)]
+    await wr(0x0C, 0)                                           # pause
+    p0 = b.chip.feed.len
+    await b.run(3000)
+    assert b.chip.feed.len == p0 and p0 > 0
+    await wr(0x0C, 1)                                           # resume in order
+    await b.run(10 ** 6, lambda: not b.chip.feed.en, "first block")
+    await wr(0x0D, 260)
+    await wr(0x0E, len(data) - 201)
+    await wr(0x0C, 1)
+    await b.run(10 ** 6, lambda: not b.chip.feed.en and b.chip.rx[0].empty(), "second block")
+    await b.run(16 * 10 * 6)
+    dec = uart_decode(b.tx_ch, 16)
+    assert [d[1] for d in dec] == data and all(d[3] for d in dec)
+    assert await b.rdmem(400, 6) == [k * 0x1111 for k in range(6)]
+    assert b.notes() == [] and b.chip.eng[0].ovr == 0

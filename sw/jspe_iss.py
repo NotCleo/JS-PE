@@ -749,6 +749,8 @@ class Feed:
         fl, self.fl = self.fl, None
         if take:
             d = env.mem[self.ptr]
+            if d is None:
+                chip.undef_reads += 1           # the RTL reads X here
             self.fl = 0 if d is None else d
         if 0x0C in we:
             v = we[0x0C]
