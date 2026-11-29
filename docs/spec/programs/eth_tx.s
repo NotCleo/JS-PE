@@ -1,0 +1,69 @@
+; eth_tx.s - 10BASE-T transmitter at clk = 20 MHz: frames streamed from memory by the feeder (ARCH 2.8, D249),
+;            normal link pulses (lp_tx.s timing) between frames (802.3 clause 14; eth_rtl_design 1 and 10)
+; words: 18 | engines: 1 | needs: the feeder (FEED.eng = ENG), clk = 20 MHz (1 clk per half-bit)
+; pins: p0 = TXP (uio[0]), TXN (uio[1]) = p0 inverted; z releases both (Pmod pull-downs: idle = both low)
+; memory: the host writes preamble (7 x 0x55), SFD 0xD5, frame, FCS (4 bytes, crc32.s / zlib order) as low-first byte
+;       words at FBUF (a .reserve of the image, below MEM_DATA), then FADDR = FBUF, FLEN = 8 + frame + 4, FEED = 1 |
+;       ENG << 1. Frames start at the next position tick (<= TP clk); the next frame waits >= TP clk (IFG >= 9.6 us)
+; line: head/tail micro-loop with auto-pull, 1 clk per half-bit while the FIFO has a byte (feeder: 2 bytes / 4 clk
+;       when the host leg is free); the frame ends when the FIFO is empty at a byte end. The last half-bit is held
+;       2 clk (next instruction armed 2 clk after the loop): a final 0 bit reads as 1 dribble bit (dropped, < 1 byte)
+; TP_IDL: high >= 250 ns by construction, measured 8-9 clk (400-450 ns) after the last bit cell (DP83848 T2.16:
+;       min 250, typ 300); then both pads released
+; NLP: one PW-clk pulse (100 ns) at the first tick after NTICK positions of TP (16 ms) with no frame
+; limits: frame length set by the feeder (FLEN <= 2047, buffer <= MEM_DATA - FBUF words); an empty FIFO mid-frame
+;       (host leg starved: other engines' slots, WRMEM/RDMEM traffic) ends the frame early (bad FCS at the receiver)
+
+.include "cleo_mem.inc"
+.equ CLK_HZ, 20000000
+.assert CLK_HZ == 20000000, "10BASE-T Manchester: 1 clk per half-bit needs clk = 20 MHz"
+.equ TP,    CLK_HZ / 16000      ; position spacing 62.5 us (lp_tx.s)
+.equ PW,    CLK_HZ / 10000000   ; NLP width 100 ns
+.equ NTICK, 256                 ; positions per NLP period: 16 ms
+.equ IDL,   3                   ; TP_IDL: tick IDL + 1 clk after tset, so high >= IDL + 2 = 5 clk (250 ns)
+.assert (NTICK >= 2) & (NTICK <= 32767), "NTICK 2..32767"
+
+.equ ENG,    0                  ; engine and load address: override with -D
+.equ ORG,    0
+.equ FBUF,   ORG + 18           ; frame buffer: FBUF .. MEM_DATA - 1 (404 words = 8 + 800 bytes at ORG 0)
+.equ FBUF_N, MEM_DATA - FBUF
+.engine ENG
+.pad uio0, p0
+.pad uio1, p0, inv
+.reserve FBUF, FBUF_N
+.init
+        li    R0, #TP - 1
+        mov   P, R0
+        li    R0, #TP - PW
+        mov   C, R0                     ; tock PW clk after each tick
+        li    R0, #0x497                ; SHCFG: 8 bits, LSB first, inv (head drives the complement), apull
+        wcfg  SHCFG, R0
+        li    R1, #IDL                  ; tset value: TP_IDL length
+        p0 <- z
+        tsync
+.entry top
+.code
+.org ORG
+top:    li    R0, #NTICK
+gap:    @tick : nop
+        jnrx  idle
+        pull  S                         ; first byte: the preamble
+        loop {
+          p0 <- out
+          p0 <- t
+        }
+        p0 <- t                         ; last half-bit (the loop ends after the last head); held 2 clk
+        p0 <- 1                         ; TP_IDL
+        tset  R1
+        @tick : p0 <- z                 ; armed <= 5 clk after tset: a tick before that is latched
+        tsync                           ; next position TP clk later: inter-frame gap
+        jmp   top
+idle:   add   R0, #-1
+        jnz   gap
+        @tick : p0 <- 1                 ; NLP
+        .assume armed 8                 ; ticks TP clk apart, <= 8 clk of work since the last one
+        .deadline PW - 1
+        @tock : p0 <- z
+        jmp   top
+eot:
+.assert eot <= FBUF, "code runs into the frame buffer: raise FBUF"
