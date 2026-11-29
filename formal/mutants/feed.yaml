@@ -28,3 +28,6 @@ mutants:
   - {name: capture_always, old: "if (fl) w <= mem_rdata;", new: "if (fl | ~have) w <= mem_rdata;", equivalent: "w is read only while have = 1, and have = 1 blocks the extra captures (fl = 0)"}
   - {name: eng_field, old: "eng  <= wdata[2:1];", new: "eng  <= wdata[1:0];"}
   - {name: reset_en, old: "en   <= 1'b0;\n      eng  <= 2'd0;", new: "en   <= 1'b1;\n      eng  <= 2'd0;"}
+  - {name: req_stuck, old: "assign req = en & (len != 11'd0)", new: "assign req = 1'b0 & en & (len != 11'd0)"}
+  - {name: go_stuck, old: "wire go = en & have &", new: "wire go = 1'b0 & en & have &"}
+  - {name: fl_lost, old: "end else if (fl) begin\n        have <= 1'b1;", new: "end else if (1'b0) begin\n        have <= 1'b1;"}

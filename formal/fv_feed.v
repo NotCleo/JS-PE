@@ -88,6 +88,13 @@ module fv_feed (
   // quiet: no register write since reset (make equiv ties en and the read-back nets on this ground)
   reg quiet = 1'b0;
   always @(posedge clk) quiet <= !rst_n | (quiet & we == 3'd0);
+  // progress: 3 clocks with the feeder enabled, bytes left, the host leg granted and the FIFO and link free -> a byte
+  wire fav = rst_n && en && len != 11'd0 && gnt && !l_req && rx_full == 4'd0 && !l_wr && we == 3'd0;
+  reg [1:0] fav_q = 2'd0, go_q = 2'd0;
+  always @(posedge clk) begin
+    fav_q <= {fav_q[0], fav};
+    go_q  <= {go_q[0], go};
+  end
   reg ck = 1'b0;
   always @(posedge clk) ck <= rst_n;
   wire [3:0] eng1h = 4'b0001 << cfg[2:1];
@@ -108,6 +115,7 @@ module fv_feed (
     a_len: assert (len == r_left);
     if (go) a_len_go: assert (r_left != 11'd0);
     if (quiet) a_quiet: assert (cfg == 7'd0 && ptr == 9'd0 && len == 11'd0 && !en && !fl && !have && !bad);
+    if (fav && fav_q == 2'b11) a_prog: assert (go || go_q != 2'd0);
     a_bad: assert (bad == ((we[1] | we[2]) && busy));
     a_set: assert (set == ((en && len == 11'd0 && cfg[3]) ? (8'd1 << cfg[6:4]) : 8'd0));
   end

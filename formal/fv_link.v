@@ -16,8 +16,15 @@ module fv_link (
     input wire [7:0]  sig,
     input wire [15:0] lvl,
     input wire        h_gnt,
-    input wire [15:0] mem_rdata
+    input wire [15:0] mem_rdata,
+    input wire [6:0]  fd_cfg,
+    input wire [8:0]  fd_ptr,
+    input wire [10:0] fd_len,
+    input wire        fd_bad
 );
+  wire [2:0]  fd_we;
+  wire [15:0] fd_wdata;
+  wire        err;
   wire        h_tx, h_rdy, pad_we, sig_we, h_req, h_we;
   wire [3:0]  rx_wr, rx_ovf, tx_rd, e_run, e_stop, e_step, e_rst, e_exec, pad_idx;
   wire [7:0]  rx_wdata, e_clr, slotmap, sig_wdata;
@@ -74,6 +81,13 @@ module fv_link (
       .h_wdata  (h_wdata),
       .h_gnt    (h_gnt),
       .mem_rdata(mem_rdata),
+      .fd_we    (fd_we),
+      .fd_wdata (fd_wdata),
+      .fd_cfg   (fd_cfg),
+      .fd_ptr   (fd_ptr),
+      .fd_len   (fd_len),
+      .fd_bad   (fd_bad),
+      .err      (err),
       .rx_st    (rx_st),
       .pk       (pk),
       .b_vld    (b_vld),
@@ -253,6 +267,7 @@ module fv_link (
     a_cmd:   assert (e_stop == x_stop && e_run == x_run && e_step == x_step && e_rst == x_rst && e_exec == x_exec); // engine pulses = the command 1 clk after its last byte, with the HOSTIF 9 refusals
     a_xword: assert (e_exec == 4'h0 || exec_word == x_word); // EXEC word = {hi, lo} of its arguments
     a_reg:   assert (pad_we == padw && (!padw || (pad_idx == m_a0[3:0] && pad_wdata == m_a1[6:0])) && sig_we == (wrreg && m_a0 == 8'h03) && (!sig_we || sig_wdata == m_a1) && e_clr == ((wrreg && m_a0 == 8'h06) ? m_a1 : 8'h00) && filt == x_filt && slotmap == x_sm); // WRREG effects (HOSTIF 5); SLOTMAP only with no engine running or with xm
+    a_fd:    assert (fd_we == {wrreg && m_a0 == 8'h0E, wrreg && m_a0 == 8'h0D, wrreg && m_a0 == 8'h0C} && (fd_we == 3'd0 || fd_wdata == {b, m_a1}) && (!fd_bad || err)); // feeder strobes = WRREG FEED/FADDR/FLEN (HOSTIF 5); a refused write is an error notice
     a_brk:   assert (!brk_q || p_st == 2'd0); // a break returns the parser to the data state
     h_pst:   assert (p_st == m_st && sel_v == m_selv && (!m_selv || sel == m_sel) && (m_st != 2'd2 || (op == m_op && argi == m_n && need == nargs(m_op) && m_n < nargs(m_op) && (m_n == 2'd0 || a0 == m_a0) && (m_n < 2'd2 || a1 == m_a1))) && (m_st != 2'd3 || (wr_left == m_words && m_words != 9'd0 && wr_lo_v == m_hi && wr_addr == m_addr && (!m_hi || a0 == m_lo)))); // parser state = model state (legal; args, words, selection)
   end
@@ -260,6 +275,7 @@ module fv_link (
   always @(*) if (f_past) begin
     c_data:       cover (rx_wr[2] && rx_wdata == 8'h1B);
     c_cmd:        cover (e_rst == 4'b1001);
+    c_fd:         cover (fd_we == 3'b010 && fd_wdata == 16'h01A5);
     c_xword:      cover (e_exec[1] && exec_word == 16'hABCD);
     c_cmd_refuse: cover (md_last && m_op == 8'h60 && e_runs[0]);
     c_reg:        cover (pad_we && pad_idx == 4'hB && pad_wdata == 7'h45);
