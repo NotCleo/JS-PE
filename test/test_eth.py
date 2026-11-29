@@ -15,6 +15,8 @@ from test_ws2812 import nbench                                       # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import eth                                                           # noqa: E402
+from jspe_asm import assemble_text                                   # noqa: E402
+from eth_probe_src import SRC_FIFO_DLY, SRC_MEM, FIFO_CFG, MEM_CFG, line, runs, decode, to_bits  # noqa: E402
 
 
 class MdioBench(Bench):
@@ -168,3 +170,44 @@ async def test_eth_r3_mii_tx(dut):
         await b.run(200)
     assert mii_frames(b.samples) == frames
     assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng[:2])
+
+
+def probe_report(c, n):
+    # (first half-bit clk, other half-bit runs, bits decoded right, clk to the first release)
+    lv = line(c)
+    first = next(t for t, x in enumerate(lv) if x)
+    rs = runs(lv)
+    bits, _ = decode(lv, first + rs[0][2] - 1, n)
+    rel = next(t for t in range(first, len(lv) - 1) if lv[t] and not lv[t + 1])
+    return rs[0][2], sorted(set(r[2] for r in rs[1:])), bits, rel - first
+
+
+@cocotb.test()
+async def test_eth_p1_manchester_fifo(dut):
+    # eth_rtl_design.md 1 (A) on the RTL, lockstep every clock: head/tail pair, auto-pull at wend, 1 clk per
+    # half-bit while the RX FIFO has a byte; the link (B = 4, 1 byte / 40 clk) runs dry after the buffered bytes
+    b = await nbench(dut, 907)
+    await b.load(assemble_text(SRC_FIFO_DLY % dict(shcfg=FIFO_CFG, base=400)))
+    b.clear()
+    data = bytes([0x55, 0x55, 0x55, 0xD5, 0x12, 0x34, 0xBE, 0xEF, 0x0F, 0xA5, 0xC3, 0x99])
+    b.send(0, data)
+    await b.run(1500)
+    st, body, bits, rel = probe_report(b.chip, 8 * len(data))
+    cocotb.log.info("probe A: first half-bit %d clk, runs %s, %d bits right, released after %d clk",
+                    st, body, len(bits), rel)
+    assert set(body) <= {1, 2} and bits[1:] == to_bits(data, 8)[1:len(bits)] and len(bits) >= 8 * 5
+    assert rel < 16 * len(data)                        # the link cannot keep up: released mid-frame
+
+
+@cocotb.test()
+async def test_eth_p1_manchester_mem(dut):
+    # eth_rtl_design.md 1 (B) on the RTL: 16-bit words from memory, the line holds a half-bit at every ld reload
+    b = await nbench(dut, 908)
+    words = [0x5555, 0xD555, 0x1234, 0xBEEF, 0x0F0F, 0xA5C3]
+    await b.load(assemble_text(SRC_MEM % dict(shcfg=MEM_CFG, base=199, words=", ".join("0x%04X" % w for w in words))))
+    b.clear()
+    await b.run(400)
+    lv = line(b.chip)
+    holds = sorted(set(r[2] for r in runs(lv) if r[2] > 2))
+    cocotb.log.info("probe B: reload holds %s clk", holds)
+    assert holds and min(holds) > 2
