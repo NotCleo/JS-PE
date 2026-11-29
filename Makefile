@@ -8,7 +8,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate clean scenario
+.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario
 test:
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -62,6 +62,11 @@ formal:
 
 mutate:
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
+
+# sequential equivalence: src/ at REF vs working src/ with formal/equiv_ties.txt applied
+REF ?= signoff-v1
+equiv:
+	@PATH=$(OSS):$$PATH python3 scripts/equiv.py $(REF)
 
 scenario:
 ifeq ($(BACKEND),rtl)

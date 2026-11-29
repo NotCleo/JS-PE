@@ -1,0 +1,2 @@
+# make equiv: gate-side nets tied before the check, one per line: <flattened net> [sized constant, default 1'b0]
+# e.g. a new config register or its write strobe: u_link.eth_we 1'b0 (no RTL ifdef). Empty = src/ unchanged vs REF.

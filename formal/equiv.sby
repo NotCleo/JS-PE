@@ -1,0 +1,19 @@
+[options]
+mode bmc
+depth 40
+
+[engines]
+abc bmc3
+
+[script]
+read_rtlil miter.il
+read -formal -sv fv_equiv.v
+prep -top fv_equiv
+flatten
+techmap
+opt -fast
+setundef -zero
+
+[files]
+../build/equiv/miter.il
+fv_equiv.v
