@@ -125,3 +125,25 @@ def test_host_registers_refusal_and_link_priority():
         link_step(c, hl)
     got += c.rx[0].q
     assert got == data and c.sig >> 2 & 1
+
+
+def test_uart_tx_streams_memory_buffer():
+    # non-Ethernet demo (D249): uart_tx.s at 3.125 Mbaud sends a 624-byte memory buffer back to back, no host bytes
+    from harness import prog, changes
+    from models import uart_decode
+    img = prog("uart_tx", BAUD=3125000)
+    c = Chip()
+    c.boot(img)
+    r = random.Random(5)
+    data = [r.randrange(256) for _ in range(624)]
+    for k in range(0, len(data), 2):
+        c.mem[100 + k // 2] = data[k] | data[k + 1] << 8
+    c.feed.arm(100, len(data), eng=0, sidx=1)
+    assert run_until(c, lambda: c.sig >> 1 & 1, 110000)
+    run_until(c, lambda: False, 16 * 10 * 6)
+    ch = changes(c, lambda uo, a, b: uo & 1, 1)
+    dec = uart_decode(ch, 16)
+    assert [d[1] for d in dec] == data and all(d[3] for d in dec)
+    st = [d[0] for d in dec]
+    assert all(b - a == 160 for a, b in zip(st, st[1:]))            # back to back: 10 bits of 16 clk
+    assert c.eng[0].ovr == 0 and c.eng[0].late == 0

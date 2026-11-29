@@ -649,3 +649,25 @@ async def test_h5_rst_midrun(dut):
     await b.run(100)
     check_tx(b.tx_ch, 50.0, tx)
     assert b.stream(1) == rx and b.notes() == []
+
+
+# ---------------- U10: uart_tx.s streaming a memory buffer through the feeder (ARCH 2.8, D249), RTL == ISS
+@cocotb.test()
+async def test_u10_feeder_stream(dut):
+    b = await bench(dut, 15)
+    await b.load(img_of(["uart_tx"], BAUD=3125000))
+    b.clear()
+    data = [b.r.randrange(256) for _ in range(300)]
+    await b.wrmem(100, [data[k] | data[k + 1] << 8 for k in range(0, len(data), 2)])
+    b.mark_tx()
+    t0 = b.now
+    for reg, v in ((0x0D, 100), (0x0E, len(data)), (0x0C, 1 | 1 << 3 | 1 << 4)):
+        await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
+    await b.run(10 ** 6, lambda: b.chip.sig >> 1 & 1, "feeder done")
+    await b.run(16 * 10 * 6)
+    dec = [d for d in uart_decode(b.tx_ch, 16) if d[0] > t0]
+    assert [d[1] for d in dec] == data and all(d[3] for d in dec)
+    st = [d[0] for d in dec]
+    assert all(y - x == 160 for x, y in zip(st, st[1:]))     # back to back at 3.125 Mbaud, no host bytes
+    assert await b.rdreg(0x0E) == 0 and await b.rdreg(0x0D) == 250 and await b.rdreg(0x0C) == 0x18
+    assert b.notes() == [] and b.chip.eng[0].ovr == 0
