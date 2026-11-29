@@ -166,7 +166,24 @@ Against the 60 % limit (724.9k placed incl. macro; run 10 = 457.9k = 37.9 %, hea
 Area is not the constraint. The area freeze rule (CLAUDE.md: any synthesized increase > 2k µm² needs the user's approval) applies to every row except "today"; TX + RX is ≈ 17x that threshold.
 
 ## 8. Verification plan
-(pending)
+The D127 chain applies in full: isa.yaml → gen_isa → ISS → RTL → formal → lockstep → bound sweep → GDS → GLS. Rows below are in that order; days = working days of one person with the agent (estimates, section 9).
+
+| Level | What | Pass | Days |
+|---|---|---|---|
+| Spec | HOSTIF 5 rows, ARCH 2.x `jspe_eth`, PINS (TX override, RXD negedge), MEMMAP rule line, isa.yaml `host.regs` (+6), DECISIONS lines (block, negedge exception, option (a), full duplex) | reviewer pass on the spec diff | 0.5 |
+| Golden models | eth_rx_model.py rewritten in the RTL's integer DPLL; a TX reference (bits from frame bytes: preamble, SFD, LSB first, FCS = zlib); host/eth.py `eth_cfg/send/recv` | test_eth_rx_model numbers unchanged (±1 frame) | 0.5 |
+| ISS | `Eth` block in jspe_iss.py (section 5); `Chip.step(..., uio_neg)` | all existing sw tests bit-identical with eth off (`make swtest`, 1078+); new ISS tests: TX frame == reference, TP_IDL 10/12 clk, guard 160, IFG 384, NOPRE/NOFCS, underrun (host path starved by 4 self-jumps), RX jitter sweep (the section 3 table on the ISS), squelch, SFD, CRC, ring of NS slots, drop, trunc, runt, loop mode | 1.5 |
+| Unit (cocotb) | test/unit/eth/test_jspe_eth.py against the golden models: TX, RX (sub-clock RXD edges so both samples are exercised), loop, register refusals | all pass; RX ±12 ns alternating / ±13.5 uniform at 0 lost frames on the RTL | 1.5 |
+| Formal (formal/eth.sby, k-induction) | a_off: ETHCFG = 0 → no eth request, no flag set/clear, pads pass through; a_tx_addr: reads only TXB … TXB + ⌈L/2⌉; a_rx_addr: writes only inside the ring [RXB, RXB + NS·SW), and only to a slot whose status read was empty; a_hs: request held until grant, ≤ 1 access in flight; a_flag: TXG cleared once per started frame, RXG set once per status write, never set and cleared by eth in one clock; a_pad: override iff `txpad & act`, TXP and TXN never both 1; a_idle: after the last bit, positive 10 or 12 clk, then 160 clk both low, next start ≥ 384 clk after TP_IDL; a_cfg: base/size writes refused while enabled. Sampler outside the model: (s0, s1) free inputs. Covers: min frame out, good frame in, drop, trunc, underrun | all asserts proven, all covers reached; `make mutate B=eth` ≥ 25 mutants, all caught or explained equivalent | 2 |
+| Lockstep (cocotb, RTL == ISS every clock) | ETH-R4 TX frames on the line (both byte orders of start, 3 frames incl. 1 underrun); ETH-R5 RX from the line model with jitter at sub-clock times, 2 slots; ETH-R6 lp_tx + lp_rx + TX + RX together (NLPs hidden in frames, link stays up, `loop`); ETH-R7 an engine ARP/ping responder program (not designed in) | pass | 1.5 |
+| Bound sweep | T6 sweep unchanged: eth takes only host-path slots, so no engine grant moves (ARCH 2.2) | `make swtest` incl. T6 green | 0 |
+| `make equiv` (new target) | yosys: gold = src at tag `signoff-v1`, gate = new src with the link's ETH register write strobe cut to 0 (`connect` in the script, no RTL ifdef), reset applied; `equiv_make` (registers matched by name), `equiv_simple -seq 5`, `equiv_induct`, `equiv_status -assert`. Fallback if induction does not close on the whole chip: SymbiYosys miter, bmc 40 from reset (as top a_idle) + per-block `equiv` on the changed blocks (link, pins, sig, top) | equal on all top outputs | 1 |
+| GDS + STA | sampler-only GDS attempt first (section 6); full GDS at CLOCK_PERIOD 20; STA at 50 MHz (sign-off, all corners) and 40 MHz (Ethernet operating point, OpenSTA on the run's netlist + SPEF with a 25 ns SDC) | setup/hold ≥ 0 all corners at both; precheck, LVS, DRC, antenna clean; area within section 7 | 1 + CI time per attempt |
+| GLS | `make gl-all` 45/45 + the new eth unit and lockstep tests on the run's netlist | all pass, no RTL-vs-GL mismatch | 1 (≈ 2 h CI) |
+| FPGA (Arty A7) | Cleo RTL at 40 MHz (MMCM), SRAM model in BRAM, host link on the USB-UART; the 10BASE-T Pmod (TX magnetics + driver on uio[0]/uio[1], comparator on uio_in[2]) on a Pmod port; cable to the Arty's own RJ45, whose on-board 10/100 PHY (MII) is driven by a small FPGA test MAC forced to 10BASE-T: frames both ways, CRC checked at both ends, link pulses; then a PC NIC: ping through the engine responder | 10⁴ frames each way with 0 CRC errors on a 1 m and a 30 m cable; ping replies | 2 (no FPGA flow in the repo yet) |
+| Reviewer | `reviewer` subagent on spec + RTL + programs; findings fixed | 0 open | 0.5 |
+
+Sum ≈ 13.5 days plus CI and GDS turnaround. VERIF_PLAN 1 still holds: the FPGA build is a bring-up aid, not sign-off evidence.
 
 ## 9. Schedule and recommendation
 (pending)
