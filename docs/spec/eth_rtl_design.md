@@ -136,10 +136,34 @@ Risks (none provable before a GDS run):
 
 Rejected: a transparent-high latch (`dlhq`) as the falling-edge sampler (no clock inverter, but latches are banned); RXD on two pads through an external delay (part tolerance, a second pin).
 
-**Verdict.** At 50 MHz no new path reaches the current worst slack's logic depth, except E4, which is shared with the link and is to be checked against the run-10 report. Placed area goes from 37.9 % to ≈ 40 % (section 7). Run 8 closed at 57.3 % with 1.18 ns, so density is not the risk. Highest risk: the clock inverter through CTS/STA/GLS in the LibreLane flow. Mitigation: a sampler-only GDS attempt (the 3 negedge flops and nothing else) as the first src/ step.
+**Verdict.** At 50 MHz no new path reaches the current worst slack's logic depth, except E4, which is shared with the link and is to be checked against the run-10 report. Placed area goes from 37.9 % to ≈ 42 % (section 7). Run 8 closed at 57.3 % with 1.18 ns, so density is not the risk. Highest risk: the clock inverter through CTS/STA/GLS in the LibreLane flow. Mitigation: a sampler-only GDS attempt (the 3 negedge flops and nothing else) as the first src/ step.
 
 ## 7. Area
-(pending)
+Method: proxy RTL of sections 2–5 written for this estimate (scratch, not in src/; ARCH 11 "proxy" method), mapped with the `make area` flow (yosys `synth`, `dfflibmap` + `abc` with the sg13g2 typical liberty, `stat -liberty`). Proxies: TX FSM with descriptor read, 2-word prefetch, preamble/SFD/FCS, Manchester, TP_IDL/guard/IFG counters; RX with the integer DPLL, squelch, SFD, packer, write buffer, slot ring, status word; one CRC-32 per direction; registers, host-path mux, flag set/clear, the negedge sampler and the 2-pad override. ±25 % until the real RTL is measured (ARCH 11).
+
+| Block | Cells | Synth µm² | Placed (x 1.458) |
+|---|---|---|---|
+| `jspe_eth_tx` (incl. its CRC) | 754 | 12 820 | |
+| `jspe_eth_rx` (excl. CRC) | 819 | 12 277 | |
+| `jspe_eth_crc` x 2 | 224 | 4 942 | |
+| `jspe_eth` registers, host-path mux, flags, sampler, pad override | 282 | 5 617 | |
+| **`jspe_eth` flattened** | **1 988 (359 flops)** | **33 065** | **48.2k** |
+| link decode of 6 registers + read mux (estimate, not a proxy) | ≈ 50 | ≈ 800 | 1.2k |
+| **Total TX + RX** | **≈ 2.04K** | **≈ 33.9k** | **≈ 49.4k** |
+| TX only (tx + top glue without RX, estimate from the rows above) | ≈ 1.0K | ≈ 16.3k | ≈ 23.8k |
+| Fallback TX-lite: memory → engine RX FIFO feeder of section 1 (proxy `jspe_feed`: pointer, count, word register, host-path mux, FIFO write mux) | 282 | 4 505 | 6.6k |
+
+Against the 60 % limit (724.9k placed incl. macro; run 10 = 457.9k = 37.9 %, headroom 267.0k):
+
+| Build | Placed | % of core | ±25 % |
+|---|---|---|---|
+| today (run 10) | 457.9k | 37.9 % | — |
+| + TX + RX, option (a) | ≈ 507.3k | **≈ 42.0 %** | 41.0–43.0 % |
+| + TX only | ≈ 481.7k | ≈ 39.9 % | 39.4–40.4 % |
+| + TX-lite feeder | ≈ 464.5k | ≈ 38.4 % | — |
+| + TX + RX, option (b) (macro 45.3k, 61.2k with halo) | ≈ 552.5k–568.4k | 45.7–47.0 % | |
+
+Area is not the constraint. The area freeze rule (CLAUDE.md: any synthesized increase > 2k µm² needs the user's approval) applies to every row except "today"; TX + RX is ≈ 17x that threshold.
 
 ## 8. Verification plan
 (pending)
