@@ -173,6 +173,7 @@ The D127 chain applies in full: isa.yaml → gen_isa → ISS → RTL → formal 
 | Spec | HOSTIF 5 rows, ARCH 2.x `jspe_eth`, PINS (TX override, RXD negedge), MEMMAP rule line, isa.yaml `host.regs` (+6), DECISIONS lines (block, negedge exception, option (a), full duplex) | reviewer pass on the spec diff | 0.5 |
 | Golden models | eth_rx_model.py rewritten in the RTL's integer DPLL; a TX reference (bits from frame bytes: preamble, SFD, LSB first, FCS = zlib); host/eth.py `eth_cfg/send/recv` | test_eth_rx_model numbers unchanged (±1 frame) | 0.5 |
 | ISS | `Eth` block in jspe_iss.py (section 5); `Chip.step(..., uio_neg)` | all existing sw tests bit-identical with eth off (`make swtest`, 1078+); new ISS tests: TX frame == reference, TP_IDL 10/12 clk, guard 160, IFG 384, NOPRE/NOFCS, underrun (host path starved by 4 self-jumps), RX jitter sweep (the section 3 table on the ISS), squelch, SFD, CRC, ring of NS slots, drop, trunc, runt, loop mode | 1.5 |
+| RTL | `jspe_eth`, `jspe_eth_tx`, `jspe_eth_rx`, `jspe_eth_crc` + integration (jspe_pins negedge chain and 2-pad override, link decode, jspe_sig inputs, top); info.yaml and test/Makefile source lists | `make lint` clean, `make area` within section 7 | 2.5 |
 | Unit (cocotb) | test/unit/eth/test_jspe_eth.py against the golden models: TX, RX (sub-clock RXD edges so both samples are exercised), loop, register refusals | all pass; RX ±12 ns alternating / ±13.5 uniform at 0 lost frames on the RTL | 1.5 |
 | Formal (formal/eth.sby, k-induction) | a_off: ETHCFG = 0 → no eth request, no flag set/clear, pads pass through; a_tx_addr: reads only TXB … TXB + ⌈L/2⌉; a_rx_addr: writes only inside the ring [RXB, RXB + NS·SW), and only to a slot whose status read was empty; a_hs: request held until grant, ≤ 1 access in flight; a_flag: TXG cleared once per started frame, RXG set once per status write, never set and cleared by eth in one clock; a_pad: override iff `txpad & act`, TXP and TXN never both 1; a_idle: after the last bit, positive 10 or 12 clk, then 160 clk both low, next start ≥ 384 clk after TP_IDL; a_cfg: base/size writes refused while enabled. Sampler outside the model: (s0, s1) free inputs. Covers: min frame out, good frame in, drop, trunc, underrun | all asserts proven, all covers reached; `make mutate B=eth` ≥ 25 mutants, all caught or explained equivalent | 2 |
 | Lockstep (cocotb, RTL == ISS every clock) | ETH-R4 TX frames on the line (both byte orders of start, 3 frames incl. 1 underrun); ETH-R5 RX from the line model with jitter at sub-clock times, 2 slots; ETH-R6 lp_tx + lp_rx + TX + RX together (NLPs hidden in frames, link stays up, `loop`); ETH-R7 an engine ARP/ping responder program (not designed in) | pass | 1.5 |
@@ -183,7 +184,27 @@ The D127 chain applies in full: isa.yaml → gen_isa → ISS → RTL → formal 
 | FPGA (Arty A7) | Cleo RTL at 40 MHz (MMCM), SRAM model in BRAM, host link on the USB-UART; the 10BASE-T Pmod (TX magnetics + driver on uio[0]/uio[1], comparator on uio_in[2]) on a Pmod port; cable to the Arty's own RJ45, whose on-board 10/100 PHY (MII) is driven by a small FPGA test MAC forced to 10BASE-T: frames both ways, CRC checked at both ends, link pulses; then a PC NIC: ping through the engine responder | 10⁴ frames each way with 0 CRC errors on a 1 m and a 30 m cable; ping replies | 2 (no FPGA flow in the repo yet) |
 | Reviewer | `reviewer` subagent on spec + RTL + programs; findings fixed | 0 open | 0.5 |
 
-Sum ≈ 13.5 days plus CI and GDS turnaround. VERIF_PLAN 1 still holds: the FPGA build is a bring-up aid, not sign-off evidence.
+Sum ≈ 15.5 days plus CI and GDS turnaround. Before the go/no-go gate (no src/): spec, models, ISS, unit benches ≈ 4 days; after it: the remaining ≈ 9.5 + Arty 2. VERIF_PLAN 1 still holds: the FPGA build is a bring-up aid, not sign-off evidence.
 
 ## 9. Schedule and recommendation
-(pending)
+Gates: `docs/inputs/PLAN_DEC.md` (G1–G4) was not in the repo when this note was written. The mapping below uses the gate table of BACKLOG.md and ROADMAP_V2 §6 and must be re-checked against PLAN_DEC: **G1** 2026-12-10 RTL go/no-go (default no-go; needs ranks 1–4 and 6 green, no open board-side issue, an approved ≤ 1-page note, fresh area/timing); **G2** 2026-12-20 last src/ change (D124); **G3** 2027-01-05 / 01-10 final GDS + GLS, docs; **G4** 2027-01-15 submit. G1 → G2 = 7 working days (10 calendar). G1 has one RTL slot, already pencilled in for the second LFSR (BACKLOG (ii)).
+
+| Option | Before G1 (no src/) | G1 → G2 | Fits 7 days? | Main risk | Primary axis |
+|---|---|---|---|---|---|
+| TX + RX `jspe_eth` | 4 d | 9.5 d (+ Arty 2 d after G2, findings no longer fixable) | **no** | negedge sampler through CTS/STA (no negedge cell); 2 GDS attempts likely; RX jitter ±12 ns worst case vs ±13.5 (802.3, check) | low: a designed-in protocol, not a program |
+| TX only `jspe_eth_tx` | 2 d | ≈ 6.5 d (one GDS attempt, no sampler) | yes, 0.5 d margin, no room for a second GDS attempt | E4 grant path; FPGA test only after G2 | low: designed in, and with no receive path it cannot answer ARP |
+| TX-lite feeder (section 1; generic memory → RX FIFO stream, 4.5k synth) | 1 d | ≈ 5 d (link/FIFO formal touched) | yes, 2 d margin | E4 class grant path only | **high**: 10BASE-T TX becomes a *program* (measured loop: 1 clk/half-bit at 20 MHz; 2 clk at 40 MHz, clean in solo map), and so do other memory-streamed outputs (long WS2812 strings, SPI-flash personality reads) |
+| none | 0 | 0 | — | — | the write-up documents the measured gap (D125) |
+
+**Recommendation: none for `jspe_eth` in this tapeout.**
+- TX + RX misses the G1 → G2 window by ≈ 2.5 days before any GDS retry.
+- Its one risky novelty, the clock-inverted sampler, cannot be de-risked before G1 without a src/ change.
+- TX only fits, but with no retry margin, and it adds a designed-in transmitter that the primary axis does not reward.
+
+The measured facts go into the write-up instead: section 1 (TX is a program except for the byte supply), section 3 (RX needs a 4x dual-edge sampler: posedge-only sampling loses frames even with no jitter), and section 7 (area is not the reason). If G1 opens an RTL slot, the candidate from this study is the **feeder**, not `jspe_eth`. It needs its own ≤ 1-page note (isa.yaml: host registers only; formal: link + FIFO write path) and competes with the second LFSR there.
+
+Reused findings:
+- mii_tx.s took the other engines' slots: (a) here uses only host-path slots, and guaranteed mode costs one stopped engine.
+- mii_tx.s needed a two-flag start handshake with stale-edge waits (D245): here one flag carries request and done.
+- mii_tx.s kept its frame buffer in program memory with NW taken from the image (D245): here a per-image `.reserve` and labels.
+- Measured limits instead of claims (D246): every figure above comes from a test or a yosys run named in its section.
