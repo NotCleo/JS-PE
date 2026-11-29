@@ -63,7 +63,21 @@ Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_r
 **Not built.** No address filter: a switch forwards only broadcast, multicast and our unicast, and the host or engine filters further (48 flops + compare, ≈ 2.5k µm² saved). No collision handling (full duplex, section 2). lp_rx.s keeps running on the same pin: frames restart its loss timer, so they keep the link up, and each frame ends in an `evt BAD` pulse group (one per frame, which the host ignores).
 
 ## 4. Frame storage
-(pending)
+Bandwidth needed: 16 bits per 64 clk per direction at 40 MHz. TX takes one read, RX one write, and RX one status read when it opens a slot, so ≤ 3 accesses per 64 clk with both directions busy.
+
+| | (a) region of program memory, host path of the arbiter | (b) dedicated 512x16 SRAM macro inside `jspe_eth` |
+|---|---|---|
+| Memory access | `jspe_eth` shares the arbiter's host client with the link (2:1 mux in front of `h_req`, eth first); jspe_arb unchanged (its formal proof and "an engine's grant times depend on the counter and the slot map only" stay true). Measured, ISS, sw/tests/test_eth_probe.py: lp_tx + lp_rx + crc32 (host bytes always waiting) + mdio_ctrl (reads back to back), default map: longest stretch with no free slot 24 clk, 73 % of clocks free; with E3 stopped ≤ 3 clk (its slot is always free); 4 self-jumps starve the host path without bound | own port, no arbitration, no slot used |
+| Slots taken | none in best-effort mode; guaranteed mode = one engine stopped (or slotless in SLOTMAP), whose slot then always serves eth: ≤ 3 clk wait, 3 engines left (lp_tx, lp_rx, one free). mii_tx.s took both of the other engines' slots (D245); this takes at most one stopped engine's | none |
+| Host access to frames | existing WRMEM/RDMEM, no link change | new: link address bit 9 selects the eth SRAM (WRMEM/RDMEM carry a 16-bit address); jspe_link change + its formal proof (20 asserts) redone |
+| Engine access to frames | `ld`/`st` as any table: an engine can parse, build and answer frames (ARP, ping) with no host: programs, i.e. the primary axis | none: ISA addresses are 9 bits and wrap (ARCH 10); a window would change isa.yaml |
+| Area | 0 for storage | macro 45.3k µm² (+ 35 % halo per ARCH 11 = 61.2k) → 37.9 % → ≈ 41.6 % (43.0 % with halo) before logic |
+| PDN / LVS / precheck risk | none (no new macro) | the existing macro took 2 GDS attempts (D128–D130: straps cut at the macro → open supply; then the TT power-pin rule). src/pdn_cfg.tcl already loops over every BLOCK instance and orientations R0/MX/MY/R180, but it was never run with two macros. Each macro takes ≈ 38 % of the Metal4 tracks above it, the second must also sit on the tile's bottom edge (D130 pin boxes run from the macro's bottom), and the single max-cap of D131 (macro output net) would repeat. ≥ 1 extra GDS attempt, likely 2 |
+| Isolation | eth addresses = base + offset with offset < configured size (a formal property): the block can never write outside its RX slots; a region configured over code is a host error, as WRMEM is today | complete |
+| Max frame | set by the host per image: TX ≤ 2·(TXN − 1) bytes, RX ≤ 2·(SW − 1) per slot. Example: 512-word image, code ≤ 160 words, TX 128 words (254 B), RX 2 slots x 112 words (222 B) | 512 words = 1022 B in one slot, e.g. TX 192 w (382 B) + RX 2 x 160 w (318 B) |
+| 1518-byte frames | no (759 words) | no (> 512 words) |
+
+**Decision: (a).** It needs no macro, so none of the D128–D130 risk returns before the 2026-12-20 cut-off. It needs no link change, and the arbiter is not touched. Engines can see and build frames, which is the only way an on-chip Ethernet *program* (responder, bridge, filter) exists. (b) buys about 2x the frame size (both options are below 1518 B) for one extra macro, a link change and ≥ 1 GDS attempt. Region placement: there is no fixed MEMMAP row, because a 128-word region would move `MEM_DATA` from 422 to 294 under the default ORGs of mii_tx.s and mdio_phy.s (300). An Ethernet image claims its buffer with `.reserve` (ISA 9), and the host programs the bases from the image's labels, as host/eth.py `mii_load` takes NW from the image (D245). MEMMAP.md gets one rule line: "ETH buffers: per image, `.reserve`d, never in a fixed region".
 
 ## 5. Host and engine interface
 (pending)
