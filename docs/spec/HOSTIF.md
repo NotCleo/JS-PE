@@ -76,6 +76,9 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x05 | PINS | R | — | synchronized input levels, [7:0] `ui_in`, [15:8] `uio_in` |
 | 0x06 | ECLR | W | — | [3:0] clear the overrun flag, [7:4] clear `halted` and `trap`, of the engines in the mask; a clear wins over the engine setting that flag in the same clock (D065, D084) |
 | 0x08–0x0B | EST0–EST3 | R | 0 | engine status, below |
+| 0x0C | FEED | RW | 0 | feeder (ARCH 2.8, D249): [0] `en`, [2:1] `eng` target RX FIFO, [3] `dsig`, [6:4] `sidx`. `en` clears itself when FLEN reaches 0 (then flag `sidx` is set if `dsig`); clearing it pauses, setting it resumes |
+| 0x0D | FADDR | RW | 0 | [8:0] next word the feeder reads (advances per word, wraps at 512); a write empties the word buffer |
+| 0x0E | FLEN | RW | 0 | [10:0] bytes still to write (low byte of each word first). FADDR/FLEN writes are refused with the error notice while the feeder is busy (`en` or a read in flight) |
 | 0x10–0x17 | PAD_UO0–7 | W | 0 | pad configuration of `uo_out[k]`; 0x14, 0x15 (host link) are ignored |
 | 0x18–0x1F | PAD_UIO0–7 | W | 0 | pad configuration of `uio[k]` |
 

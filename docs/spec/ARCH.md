@@ -121,6 +121,9 @@ Eight flags G0–G7. Inputs: `set`, `clr` (8 bits each) from every engine, `sig_
 ### 2.7 jspe_lfsr — shared 32-bit LFSR (D013)
 State `LFSR[31:0]`, polynomial `POLY[31:0]`, `right` (form). Inputs per engine: `step`, `bit`, and a 16-bit configuration write port (halves of LFSR and POLY, LFCFG). One step: left form `fb = bit ^ LFSR[31]; LFSR' = (LFSR << 1) ^ (fb ? POLY : 0)`; right form `fb = bit ^ LFSR[0]; LFSR' = (LFSR >> 1) ^ (fb ? POLY : 0)`. In one clock any write (any index, any engine) blocks every step; of several writes the lowest-numbered engine's wins, of several steps the lowest-numbered engine's bit is used (D074, D084). Output `lfsr[31:0]` to all engines (`rcfg`).
 
+### 2.8 jspe_feed — memory → RX FIFO feeder (D249, eth_rtl_design 10)
+Host registers FEED (`en`, `eng`, `dsig`, `sidx`), FADDR (word pointer), FLEN (bytes left), all reset 0. While `en` & FLEN ≠ 0 & word buffer empty & no read in flight & the link has no memory request, it requests a read of FADDR on the arbiter's host leg (2:1 mux in front of jspe_arb, link first; grant = `h_gnt & ~l_req`); the word arrives the next clock. Bytes leave low first into RX FIFO `eng` when that FIFO is not full and the link writes no RX FIFO in that clock (shared write-data mux). FLEN = 0 with `en` = 1: `en` clears, and with `dsig` flag `sidx` is set (OR into jspe_sig's set inputs). `en` = 0: no request, FIFO write or flag. FADDR/FLEN writes while busy (`en` or read in flight) are refused (`bad` → link error notice).
+
 ## 3. Engine
 
 ### 3.1 Sub-blocks
