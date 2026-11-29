@@ -1,0 +1,25 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal jspe_feed.v
+hierarchy -top jspe_feed
+proc
+expose jspe_feed/en jspe_feed/fl jspe_feed/have jspe_feed/hi jspe_feed/w
+prep -top jspe_feed
+read -formal -sv fv_feed.v
+prep -top fv_feed
+
+[files]
+../src/jspe_feed.v
+fv_feed.v

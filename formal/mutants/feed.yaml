@@ -1,0 +1,30 @@
+# planted RTL mutants of src/jspe_feed.v for formal/feed.sby (make mutate B=feed); old = exact text, must occur once
+rtl: jspe_feed.v
+tasks: [prove]
+depth: 12   # base case: the FIFO/order mutants need > 4 clocks for a trace
+mutants:
+  - {name: no_busy_fl, old: "wire busy = en | fl;", new: "wire busy = en;"}
+  - {name: faddr_while_busy, old: "wire a_we = we[1] & ~busy;", new: "wire a_we = we[1];"}
+  - {name: flen_while_busy, old: "wire l_we = we[2] & ~busy;", new: "wire l_we = we[2];"}
+  - {name: req_no_en, old: "assign req = en & (len != 11'd0)", new: "assign req = (len != 11'd0)"}
+  - {name: req_over_link, old: "& ~fl & ~l_req;", new: "& ~fl;"}
+  - {name: req_two_in_flight, old: "& ~have & ~fl & ~l_req;", new: "& ~have & ~l_req;"}
+  - {name: req_len0, old: "assign req = en & (len != 11'd0) & ~have", new: "assign req = en & ~have"}
+  - {name: go_full, old: "& ~rx_full[eng] & ~l_wr;", new: "& ~l_wr;"}
+  - {name: go_over_link, old: "& ~rx_full[eng] & ~l_wr;", new: "& ~rx_full[eng];"}
+  - {name: go_len0, old: "wire go = en & have & (len != 11'd0)", new: "wire go = en & have"}
+  - {name: go_no_en, old: "wire go = en & have &", new: "wire go = have &"}
+  - {name: full_wrong_eng, old: "~rx_full[eng]", new: "~rx_full[0]"}
+  - {name: byte_swap, old: "assign wbyte = hi ? w[15:8] : w[7:0];", new: "assign wbyte = hi ? w[7:0] : w[15:8];"}
+  - {name: bad_any, old: "assign bad   = (we[1] | we[2]) & busy;", new: "assign bad   = (we[0] | we[1] | we[2]) & busy;"}
+  - {name: set_no_dsig, old: "assign set   = {8{done & dsig}}", new: "assign set   = {8{done}}"}
+  - {name: done_keeps_en, old: "end else if (done) begin\n        en <= 1'b0;", new: "end else if (1'b0) begin\n        en <= 1'b0;"}
+  - {name: ptr_no_inc, old: "else if (take) ptr <= ptr + 9'd1;", new: "else if (fl) ptr <= ptr + 9'd1;"}
+  - {name: len_no_dec, old: "else if (go) len <= len - 11'd1;", new: "else if (go & hi) len <= len - 11'd1;"}
+  - {name: fl_from_req, old: "fl <= take;", new: "fl <= req;"}
+  - {name: faddr_keeps_buf, old: "if (a_we) begin\n        have <= 1'b0;", new: "if (1'b0) begin\n        have <= 1'b0;"}
+  - {name: hi_stays, old: "have <= ~hi;\n        hi   <= ~hi;", new: "have <= ~hi;\n        hi   <= 1'b1;"}
+  - {name: last_byte_drops, old: "have <= ~hi;\n        hi   <= ~hi;", new: "have <= ~hi & (len != 11'd1);\n        hi   <= ~hi;"}
+  - {name: capture_always, old: "if (fl) w <= mem_rdata;", new: "if (fl | ~have) w <= mem_rdata;", equivalent: "w is read only while have = 1, and have = 1 blocks the extra captures (fl = 0)"}
+  - {name: eng_field, old: "eng  <= wdata[2:1];", new: "eng  <= wdata[1:0];"}
+  - {name: reset_en, old: "en   <= 1'b0;\n      eng  <= 2'd0;", new: "en   <= 1'b1;\n      eng  <= 2'd0;"}
