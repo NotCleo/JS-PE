@@ -296,6 +296,39 @@ def test_phy_back_to_back_writes_host_slow():
     assert [x for x in b.regs.log] == [("w22", 16 + k, 0x1111 * k) for k in range(8)]
 
 
+def c45_read_after_addr(T, lat, gap=0, dev=3):
+    r = eth.PhyRegs()
+    r.mmd[(3, 7)], r.mmd[(1, 0)] = 0xABCD, 0x1111
+    b = PhyBench(phy_img(ADDR=1, C45=1), [("a45", 1, 3, 7), ("r45", 1, dev)], T, 0, lat=lat, regs=r, gap=gap)
+    return b.run()[0][1]
+
+
+@pytest.mark.parametrize("T", [20, 40])
+def test_phy_c45_host_refill_bound(T):
+    # header rule: the host refills word 32 < 45.5 MDC periods (+ the station's gap) after the address push
+    assert c45_read_after_addr(T, int(45.5 * T)) == 0xABCD
+    assert c45_read_after_addr(T, 46 * T) != 0xABCD                  # one period later: stale (the rule is real)
+    assert c45_read_after_addr(T, 60 * T, gap=20) == 0xABCD
+
+
+def test_phy_c45_read_other_devad_gets_last_addressed():
+    # documented limit: one word 32 for all MMDs, a read of DEVAD 1 after an address frame to DEVAD 3 gets MMD 3's value
+    assert c45_read_after_addr(40, 300, dev=1) == 0xABCD
+
+
+def test_phy_invalid_st_aliases():
+    # documented limit: ST 11 OP 10 PHYAD 11000 REGAD 00100 = 1 1 1 0 absorbed as preamble ones + the first 0, read as a
+    # C22 read of PHYAD 1 three bits late: the emulator drives MDIO up to 3 bits into the next preamble; that frame
+    # is still answered (32 ones >= NPRE); a 3-bit gap avoids the overlap
+    hdr = [1] * 32 + [1, 1, 1, 0] + [1, 1, 0, 0, 0] + [0, 0, 1, 0, 0]
+    for idle, clash in ((0, True), (3, False)):
+        b = PhyBench(phy_img(ADDR=1), [("bits", hdr + [None] * 18), ("idle", idle), ("r22", 1, 2)], 40, 0)
+        res = b.run()
+        first = [k for k in b.drove if k < len(hdr) + 18 + idle + 3]
+        assert min(first) == len(hdr) + 3 and max(first) == len(hdr) + 20, (min(first), max(first))
+        assert res == [(True, b.regs.r[2])] and (b.clash > 0) == clash
+
+
 def test_phy_rate():
     # header max MDC (station sampling just before each rise): C45 = 1 build 20 clk (2.5 MHz), C22 build 16 clk
     # (3.1 MHz), every slot phase; 12 clk fails (negative: the limit is real)

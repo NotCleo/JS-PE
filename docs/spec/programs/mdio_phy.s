@@ -1,21 +1,27 @@
 ; mdio_phy.s - MDIO PHY / MMD emulator (IEEE 802.3 clause 22, clause 45 with C45 = 1): register file in a memory box
 ;              served with the RP2350 (register semantics: host/eth.py PhyRegs, eth_design.md)
 ; words: 45 (C45 = 1: 66) + 33 box | clk/MDC: external | max MDC: 2.5 MHz with C45 = 1 (period >= 20 clk), 3.1 MHz
-;        C22 only (16 clk); station sampling just before each rise, every slot phase (default map, ISS) | engines: 1
+;        C22 only (16 clk, ISS only); station sampling just before each rise, every slot phase (default map) | engines: 1
 ; pins: p0 = MDC (uio_in[4]; PINS2 = 1: uio_in[6]), p1 = MDIO (uio[5]; PINS2 = 1: uio[7]; driven only for TA[0] and
 ;       read data, also the shift input); pull-up on MDIO (Pmod)
 ; mem: MEMMAP MDIO_BOX (cleo_mem.inc, 33 words): words 0-31 = clause 22 registers, 32 = clause 45 read word
 ; frames: >= NPRE ones (preamble), then ST OP PHYAD REGAD sampled at MDC rises. Only PHYAD = ADDR is answered;
-;       anything else (other address, ST 11 / 10, C22 OP 00 / 11, C45 frames with C45 = 0) is ignored: back to the
-;       preamble hunt, MDIO never driven. C22 read: TA[0] = 0 and box[REGAD] (16 bits MSB first), each bit driven
-;       after a rising edge; MDIO released after the rise that samples D0. C22 write: TA must be 10 (else ignored),
-;       16 bits -> box[REGAD] and pushed: REGAD, data low, data high. C45 (ST 00, C45 = 1): address / write frames:
-;       data -> box word 32, pushed 0x80 | OP << 5 | DEVAD, data low, data high; read / read-increment: answered from
-;       box word 32, then 0x80 | OP << 5 | DEVAD pushed. The host applies read-only / self-clearing bits and refills
-;       word 32 for the addressed MMD register (WRMEM) within one frame
+;       other addresses, C22 OP 00 / 11 and C45 frames with C45 = 0 are ignored: back to the preamble hunt, MDIO
+;       never driven. Invalid ST 1x frames are not rejected: their leading ones count as preamble and the rest can
+;       alias to a frame 1-3 bits late (measured: ST 11 OP 10 PHYAD 11000 REGAD 001xx = a C22 read of PHYAD 1,
+;       driven up to 3 bits into the next preamble). C22 read: TA[0] = 0 and box[REGAD] (16 bits MSB first), each
+;       bit driven after a rising edge; MDIO released after the rise that samples D0; not reported to the host
+;       (latched-low / latched-high status bits are not emulated: the box value is returned as is). C22 write: TA
+;       must be 10 (else ignored), 16 bits -> box[REGAD] and pushed: REGAD, data low, data high. C45 (ST 00,
+;       C45 = 1): address / write frames: data -> box word 32, pushed 0x80 | OP << 5 | DEVAD, data low, data high;
+;       read / read-increment: answered from box word 32, then 0x80 | OP << 5 | DEVAD pushed. Word 32 is shared by
+;       all MMDs: a read must follow an address / write / read frame of the same DEVAD (else it returns the value
+;       of the last-addressed MMD)
 ; rule: the station sends the full 32-bit preamble (no preamble suppression); its bits change at the falling edge
-;       (sampled here at the rise); the host keeps the reply FIFO drained (a full FIFO delays the hunt). Read data
-;       changes 4 clk + pad after each rise (ISS, every slot phase). One instance per chip (one box)
+;       (sampled here at the rise); the host keeps the reply FIFO drained (a full FIFO delays the hunt). The host
+;       applies read-only / self-clearing bits and refills word 32 (WRMEM) < 45.5 MDC periods + the station's gap
+;       between frames after the C45 push (18.2 us at 2.5 MHz back to back, ISS); slower hosts need a slower MDC or
+;       a gap. Read data changes 4 clk + pad after each rise (ISS, every slot phase). One instance per chip (one box)
 ; bound: header steps <= 21 clk, TA[0] armed <= 29 clk after the REGAD[0] rise (C45 read; .deadline lines, T5)
 
 .equ ADDR,   1                  ; PHY / port address
