@@ -10,7 +10,7 @@ import sys
 
 import cocotb
 
-from test_uart import Bench, img_of, ROOT                            # noqa: E402 (sets sys.path)
+from test_uart import Bench, img_of, ROOT, ESC                       # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -211,3 +211,49 @@ async def test_eth_p1_manchester_mem(dut):
     holds = sorted(set(r[2] for r in runs(lv) if r[2] > 2))
     cocotb.log.info("probe B: reload holds %s clk", holds)
     assert holds and min(holds) > 2
+
+
+# ETH-F1: eth_tx.s (E0, clk 20 MHz image) with frames streamed by the feeder (ARCH 2.8, D249), RTL == ISS every
+# clock. The FCS of each frame comes from crc32.s run on the RTL first (E1, then stopped); host = WRMEM + WRREG
+# FADDR/FLEN/FEED. Line decoded by sw/tests/eth_line.py: 64-byte frame and the largest the image's buffer holds.
+@cocotb.test()
+async def test_eth_f1_feeder_tx(dut):
+    import random
+    import zlib
+    from eth_line import decode as line_decode, fcs_ok, stream_words
+    b = await nbench(dut, 909)
+    r = random.Random(909)
+    img = img_of(["eth_tx"])
+    fb, nbuf = min(img.reserved), len(img.reserved)
+    hdr = bytes([0xFF] * 6 + [0x02, 0, 0, 0, 0, 0x01, 0x88, 0xB5])
+    frames = [hdr + bytes(r.randrange(256) for _ in range(n - len(hdr))) for n in (60, 2 * nbuf - 12)]
+    await b.load(img_of(["crc32"], ENG=1))
+    b.clear()
+    fcs = []
+    for f in frames:
+        k = len(b.stream(1))
+        b.send(1, eth.crc_cmd(f))
+        await b.run(10 ** 6, lambda: len(b.stream(1)) >= k + 4, "crc32.s reply")
+        fcs.append(eth.crc_value(b.stream(1)[k:k + 4]))
+    assert fcs == [zlib.crc32(f) for f in frames]
+    await b.op([ESC, 0x22])                                # stop E1 before its code is overwritten
+    img.clk = None                                         # the bench counts clocks; the image is for 20 MHz
+    await b.load(img)
+    b.clear()
+    for f, c in zip(frames, fcs):
+        data = f + c.to_bytes(4, "little")
+        words, n = stream_words(data)
+        for a in range(0, len(words), 256):
+            await b.wrmem(fb + a, words[a:a + 256])
+        t0 = b.now
+        for reg, v in ((0x0D, fb), (0x0E, n), (0x0C, 1 | 1 << 3 | 7 << 4)):
+            await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
+        await b.run(10 ** 6, lambda: b.chip.sig >> 7 & 1 and b.chip.rx[0].empty() and b.chip.uio_oe & 3 == 0
+                    and b.now > t0 + 1300, "frame sent")
+        await b.run(200)
+        await b.op([ESC, 0x72, 0x03, 0, 0])                # SIG = 0 (the done flag)
+        fr = [x for x in line_decode(line(b.chip)) if x["kind"] == "frame" and x["t"] > t0]
+        assert len(fr) == 1 and fr[0]["err"] is None, fr
+        assert fr[0]["data"] == data and fcs_ok(fr[0]["data"]) and fr[0]["idl"] in (8, 9) and fr[0]["idl_ok"]
+        cocotb.log.info("ETH-F1: %d-byte frame (incl. FCS) decoded, CRC ok, TP_IDL %d clk", len(data), fr[0]["idl"])
+    assert b.notes() == [] and not any(e.ovr for e in b.chip.eng)
