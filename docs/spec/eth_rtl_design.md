@@ -114,7 +114,29 @@ Host-only use needs no engine: WRMEM the frame, WRREG ETHCMD = 1, poll ETHST bit
 - Assembler: no change (`.reserve` for the buffers). gen_isa regenerates the header; everything else is identical (section 8: `make equiv`).
 
 ## 6. Timing
-(pending)
+Reference: run 10 / 11 (SRAM build), slow corner setup WS 2.68 ns at 50 MHz, hold WS 0.105 ns (fast). Estimates are logic only, in ARCH 12 style (slow corner); wires come on top, as D081 measured (≈ 7 ns of three long nets).
+
+| New path | Estimate | Notes |
+|---|---|---|
+| E1 TX serializer: phase/bit counters → shift/CRC step → Manchester → `m`/`act` register | ≈ 3 ns | inside `jspe_eth` |
+| E2 pad override: `m`/`act` register → wire → 2:1 mux → pad register (`uio[0]`, `uio[1]` only) | P3b + 0.4 ns (≈ 3 ns + wire) | after the D081 cut: P3 still ends at the engine's pin state register; the mux sits between the owner mux and the pad register. Place `jspe_eth` next to `jspe_pins` |
+| E3 host path: eth request/address register → eth/link 2:1 mux → arb host leg → SRAM setup | ≈ 3.5 ns | the engine leg of the arbiter mux (P4, ≈ 7.7) is unchanged; the link's grant gains one AND (`h_gnt & ~eth_req`, +0.2 ns) |
+| E4 grant: engine request (state + IR decode, D068) → arb `h_gnt` → eth pointer / FIFO enables | ≈ P8 class, 8 ns | same structure as the link's grant path today; the one eth path that touches a shared net. Check the run-10 path report first: if its critical path is `h_gnt`, register the eth side (one clock more per access, harmless at 3 per 64 clk) |
+| E5 read data: SRAM out → TX prefetch register | ≈ 7 ns (P1) | SRAM output gets one more load (A_DOUT already has the one max-cap of D131: buffer it inside eth) |
+| E6 RX: sample pair → edge → DPLL (8-bit add, compare) → bit → shift / CRC / packer | ≈ 6 ns | inside `jspe_eth` |
+| E7 flags: eth set/clear register → jspe_sig (G \| S) & ~C | +0.2 ns | registered: no new combinational input into the bind mux, so P3/P6/P7 (D081) are unchanged |
+| E8 negedge sampler: FFn2 (falling edge) → retiming FF (rising edge) | half cycle: 10 ns at 50 MHz, 12.5 at 40; path = one wire | below |
+
+**Negedge sampler constraints.** The sg13g2 library has posedge flops only (`dfrbp`, `sdfbbp`; checked in the typ liberty), so yosys maps the three `negedge clk` flops (FFn1, FFn2 and a reset-free form) to posedge flops behind one clock inverter. STA handles that without an SDC change: OpenSTA propagates the inverted clock sense from the `clk` port definition. FFn1 → FFn2 is a full cycle (metastability resolution ≈ 19 ns, as the posedge pair). FFn2 → FFr is a half-cycle setup path with half a cycle of hold margin, so no hold buffers are needed and skew of the inverted branch (3 sinks) is ≪ 10 ns.
+
+Risks (none provable before a GDS run):
+- CTS treats the inverter output as a separate clock net: unbalanced, but only these 3 sinks.
+- The rule "single clock domain, no generated clocks" (CLAUDE.md RTL rules) needs a DECISIONS exception: it is the same clock, inverted, on 3 flops of one synchronizer.
+- SymbiYosys needs `multiclock on` for the sampler (or a formal wrapper that feeds the sample pair as two free inputs, the chosen way, section 8).
+
+Rejected: a transparent-high latch (`dlhq`) as the falling-edge sampler (no clock inverter, but latches are banned); RXD on two pads through an external delay (part tolerance, a second pin).
+
+**Verdict.** At 50 MHz no new path reaches the current worst slack's logic depth, except E4, which is shared with the link and is to be checked against the run-10 report. Placed area goes from 37.9 % to ≈ 40 % (section 7). Run 8 closed at 57.3 % with 1.18 ns, so density is not the risk. Highest risk: the clock inverter through CTS/STA/GLS in the LibreLane flow. Mitigation: a sampler-only GDS attempt (the 3 negedge flops and nothing else) as the first src/ step.
 
 ## 7. Area
 (pending)
