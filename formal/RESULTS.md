@@ -250,7 +250,7 @@ Other covers: c_refused@3, c_resume@7
 | a_win | windowed sync only when stopped or T < C | PASS | k-induction k=2 (base 6) | c_win@3 c_win_ok@3 |
 | h_trk | tracked start: T = V - clocks since | PASS | k-induction k=2 (base 6) | c_trk@5 |
 
-## top (2026-11-19)
+## top (2026-11-30)
 
 | property | meaning | result | depth | covers (step) |
 |---|---|---|---|---|

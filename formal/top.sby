@@ -19,10 +19,10 @@ idle_cover: depth 10
 smtbmc yices
 
 [script]
-read -formal tt_um_notcleo_jspe.v jspe_pins.v jspe_link.v jspe_mem.v RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v jspe_engine.v jspe_seq.v jspe_alu.v jspe_timer.v jspe_shift.v jspe_epins.v jspe_arb.v jspe_fifo.v jspe_sig.v jspe_lfsr.v
+read -formal tt_um_notcleo_jspe.v jspe_pins.v jspe_link.v jspe_mem.v RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v jspe_engine.v jspe_seq.v jspe_alu.v jspe_timer.v jspe_shift.v jspe_epins.v jspe_arb.v jspe_fifo.v jspe_sig.v jspe_lfsr.v jspe_feed.v
 hierarchy -top tt_um_notcleo_jspe
 proc
-abs: cutpoint tt_um_notcleo_jspe/c:u_link tt_um_notcleo_jspe/c:u_mem tt_um_notcleo_jspe/c:u_arb tt_um_notcleo_jspe/c:u_sig tt_um_notcleo_jspe/c:u_lfsr tt_um_notcleo_jspe/c:*u_eng tt_um_notcleo_jspe/c:*u_rx tt_um_notcleo_jspe/c:*u_tx
+abs: cutpoint tt_um_notcleo_jspe/c:u_link tt_um_notcleo_jspe/c:u_mem tt_um_notcleo_jspe/c:u_arb tt_um_notcleo_jspe/c:u_sig tt_um_notcleo_jspe/c:u_lfsr tt_um_notcleo_jspe/c:u_feed tt_um_notcleo_jspe/c:*u_eng tt_um_notcleo_jspe/c:*u_rx tt_um_notcleo_jspe/c:*u_tx
 full: cutpoint tt_um_notcleo_jspe/c:u_mem
 flatten
 cd tt_um_notcleo_jspe
@@ -63,5 +63,6 @@ prep -top fv_top
 ../src/jspe_fifo.v
 ../src/jspe_sig.v
 ../src/jspe_lfsr.v
+../src/jspe_feed.v
 ../src/jspe_isa.vh
 fv_top.v
