@@ -1694,3 +1694,53 @@ class MdioStation:
         if k < 0 or self.drv == "end":
             return 1, None
         return (0 if t - (self.t0 + k * self.T) < self.T / 2 else 1), self.drv
+
+
+class MiiTxPhy:
+    # PHY side of MII TX (802.3 22.2.2): drives TX_CLK (rises at t0 + j*T + jitter, high for duty*T), samples
+    # TX_EN and TXD[3:0] at every rise; setup = clk the pads must be stable before the rise (15 ns = 0.75 clk)
+    def __init__(self, T, t0=50.0, duty=0.5, jit=0.0, seed=0, setup=0.75):
+        import random
+        r = random.Random(seed)
+        self.T, self.duty, self.setup, self.t0 = T, duty, setup, t0
+        self.rises = [t0 + j * T + (r.uniform(-jit, jit) if j else 0.0) for j in range(200000)]
+
+    def clk(self, t):
+        if t < self.t0:
+            return 0
+        import bisect
+        k = bisect.bisect_right(self.rises, t) - 1
+        return 1 if t - self.rises[k] < self.duty * self.T else 0
+
+    def decode(self, trace, horizon, en=6, txd=(0, 1, 2, 3)):
+        # trace = chip.pad_trace [(t, uo, uio_out, uio_oe)] -> (frames as bytes, violations, idle_bad)
+        # violations: a TX_EN / TXD pad changed within `setup` before a rise (or at the rise: hold 0)
+        import bisect
+        ts = [x[0] for x in trace]
+        mask = 1 << en | sum(1 << b for b in txd)
+        chg = [t for (t, u, o, e), (pt, pu, po, pe) in zip(trace[1:], trace) if ((o ^ po) | (e ^ pe)) & mask]
+        frames, cur, viol, idle_bad = [], None, 0, 0
+        for r in self.rises:
+            if r > horizon:
+                break
+            k = bisect.bisect_right(ts, r) - 1
+            o, e = (trace[k][2], trace[k][3]) if k >= 0 else (0, 0)
+            i = bisect.bisect_left(chg, r - self.setup)
+            if i < len(chg) and chg[i] <= r:
+                viol += 1
+            if (e & mask) != mask:
+                idle_bad += 1                         # TX_EN or a TXD pin not driven
+            on = o >> en & 1
+            nib = sum((o >> b & 1) << j for j, b in enumerate(txd))
+            if on:
+                cur = (cur or []) + [nib]
+            else:
+                if nib:
+                    idle_bad += 1                     # TXD not 0 while TX_EN is low
+                if cur is not None:
+                    frames.append(cur)
+                    cur = None
+        out = []
+        for f in frames:
+            out.append(bytes(f[2 * i] | f[2 * i + 1] << 4 for i in range(len(f) // 2)) + (b"?" if len(f) % 2 else b""))
+        return out, viol, idle_bad

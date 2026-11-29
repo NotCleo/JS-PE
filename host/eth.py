@@ -188,3 +188,39 @@ class PhyRegs:
     @staticmethod
     def item_len(t):
         return 1 if t & 0x80 and t >> 5 & 3 >= 2 else 3
+
+
+# mii_tx.s (MII 10 Mb/s TX): frame bytes -> two bit streams in memory + the start bytes for both engines
+MII_SENT = 1
+
+
+def mii_frame(data, pad=True):
+    # preamble + SFD + data (padded to 60 bytes) + FCS, in wire order
+    import binascii
+    if pad and len(data) < 60:
+        data = bytes(data) + bytes(60 - len(data))
+    return b"\x55" * 7 + b"\xd5" + bytes(data) + (binascii.crc32(bytes(data)) & 0xFFFFFFFF).to_bytes(4, "little")
+
+
+def mii_words(frame, nw):
+    # -> (words for ENGA, words for ENGB, start bytes [n - 1, SHCFG of the last word])
+    nib = [b >> s & 15 for b in frame for s in (0, 4)]
+    n, k = (len(nib) + 7) // 8, (len(nib) - 1) % 8 + 1
+    if not 2 <= n <= nw:
+        raise ValueError("frame needs %d words per engine, buffer has %d (minimum 2)" % (n, nw))
+    out = []
+    for lo in (0, 2):
+        bits = [x >> (lo + j) & 1 for x in nib for j in (0, 1)]
+        out.append([sum(b << i for i, b in enumerate(bits[16 * w:16 * w + 16])) for w in range(n)])
+    return out[0], out[1], [n - 1, 0x10 | (2 * k - 1)]
+
+
+def mii_load(chip, img, frame, nw=18):
+    # host sequence: WRMEM both buffers, start bytes to ENGB first, then ENGA (chip: a jspe.Chip-like object with
+    # wrmem(addr, words) and send(engine, bytes); img: the assembled image for the buffer labels and engines)
+    wa, wb, st = mii_words(frame, nw)
+    chip.wrmem(img.label("bufa"), wa)
+    chip.wrmem(img.label("bufb"), wb)
+    ea, eb = img.owner[img.label("fra")], img.owner[img.label("frb")]
+    chip.send(eb, st)
+    chip.send(ea, st)

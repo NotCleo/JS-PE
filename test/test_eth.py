@@ -111,3 +111,58 @@ async def test_eth_r2_link_pulses_crc32(dut):
     assert [eth.crc_value(s[4 * k:4 * k + 4]) for k in range(3)] == [zlib.crc32(m) for m in msgs]
     assert b.chip.uio_out >> 3 & b.chip.uio_oe >> 3 & 1 and b.notes() == []
     assert all(e.ovr == 0 for e in b.chip.eng[:3])
+
+
+# ETH-R3: mii_tx.s (E0 TX_EN uio[6] + TXD0/1 uio[0..1], E1 TXD2/3 uio[2..3], slots 0,1,0,1) on a TX_CLK of 20.13 clk
+# (2.5 MHz +0.65 %) at uio_in[7]; a PHY samples TX_EN / TXD at every rise. Two frames (72 bytes = NW 18, and 69
+# bytes: 2 nibbles in the last word), the second after SENT.
+class MiiBench(Bench):
+    T, T0 = 20.13, 400.3
+
+    def __init__(self, dut, seed=1):
+        self.samples, self.prev = [], 0
+        super().__init__(dut, seed)
+
+    def clk(self, t):
+        return 1 if t >= self.T0 and (t - self.T0) % self.T < self.T / 2 else 0
+
+    def pads(self, t):
+        c = self.chip
+        lv = self.clk(t + 1 - 1e-6)
+        if lv and not self.prev:
+            self.samples.append(c.uio_out & c.uio_oe)
+        self.prev = lv
+        return 0x80 | self.hl.level(c) << 3, lv << 7
+
+
+def mii_frames(samples):
+    frames, cur = [], None
+    for s in samples:
+        if s >> 6 & 1:
+            cur = (cur or []) + [s & 15]
+        else:
+            assert s & 15 == 0, "TXD not 0 while TX_EN is low"
+            if cur is not None:
+                frames.append(bytes(cur[2 * i] | cur[2 * i + 1] << 4 for i in range(len(cur) // 2)))
+                cur = None
+    return frames
+
+
+@cocotb.test()
+async def test_eth_r3_mii_tx(dut):
+    b = await nbench(dut, 905, cls=MiiBench)
+    img = img_of(["mii_tx"])
+    await b.load(img)
+    b.clear()
+    b.samples = []
+    frames = [eth.mii_frame(bytes(range(46))), eth.mii_frame(bytes(range(100, 157)), pad=False)]
+    for k, fr in enumerate(frames):
+        wa, wb, st = eth.mii_words(fr, 18)
+        await b.wrmem(img.label("bufa"), wa)
+        await b.wrmem(img.label("bufb"), wb)
+        b.send(1, st)
+        b.send(0, st)
+        await b.run(60000, lambda: len([x for x in b.stream(0) if x == ("ev", eth.MII_SENT)]) > k, "SENT")
+        await b.run(200)
+    assert mii_frames(b.samples) == frames
+    assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng[:2])
