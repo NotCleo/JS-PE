@@ -14,7 +14,7 @@ The hardware has no fixed regions (ARCH 10). Programs that keep data the host or
 | 479 | `BR_MBOX` | bridge_i2c_uart | one-word mailbox |
 | 480 … 511 | `BR_RING`, `BR_RING_N` | bridge_uart_spi | ring must end at 511: pointers 0x10000 − N … 0xFFFF wrap on overflow |
 
-Rules: a new data region is added here and in `cleo_mem.inc` (directly below the lowest one, `MEM_DATA` moved down), never as a literal address in a program. Code must end below `MEM_DATA`; the `.reserve` check enforces it for every image that loads the region's owner.
+Rules: ETH and other feeder buffers (eth_tx.s `FBUF`, ARCH 2.8): per image, `.reserve`d below `MEM_DATA`, never a fixed region (eth_rtl_design 4). A new data region is added here and in `cleo_mem.inc` (directly below the lowest one, `MEM_DATA` moved down), never as a literal address in a program. Code must end below `MEM_DATA`; the `.reserve` check enforces it for every image that loads the region's owner.
 
 ## 128-word build (flop fallback)
 

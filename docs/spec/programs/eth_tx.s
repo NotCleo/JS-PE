@@ -7,7 +7,8 @@
 ;       ENG << 1. Frames start at the next position tick (<= TP clk); the next frame waits >= TP clk (IFG >= 9.6 us)
 ; line: head/tail micro-loop with auto-pull, 1 clk per half-bit while the FIFO has a byte (feeder: 2 bytes / 4 clk
 ;       when the host leg is free); the frame ends when the FIFO is empty at a byte end. The last half-bit is held
-;       2 clk (next instruction armed 2 clk after the loop): a final 0 bit reads as 1 dribble bit (dropped, < 1 byte)
+;       2 clk (next instruction armed 2 clk after the loop): after a final 0 bit the positive edge is 50 ns after the
+;       cell end (DP83848 6.5.1.3.9: at the end) and reads as 1 dribble bit (dropped, < 1 octet; FCS still good)
 ; TP_IDL: high >= 250 ns by construction, measured 8-9 clk (400-450 ns) after the last bit cell (DP83848 T2.16:
 ;       min 250, typ 300); then both pads released
 ; NLP: one PW-clk pulse (100 ns) at the first tick after NTICK positions of TP (16 ms) with no frame
