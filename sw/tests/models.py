@@ -995,6 +995,61 @@ class UsbDevModel:
         self.replies.append((te + self.gap * self.line.bit, self.line.eop_ends[-1], out))
 
 
+def usb_verdict(p):
+    # usb_sniff.s event for a packet: 0x101 good, 0x102 bad (CRC per PID class; nothing after a handshake PID)
+    if not p:
+        return 0x102
+    kind = p[0] & 3
+    if kind == 1:                                            # token / SOF: 11 bits + CRC-5
+        v = p[1] | p[2] << 8 if len(p) == 3 else None
+        return 0x101 if v is not None and usb_crc5(v & 0x7FF) == v >> 11 else 0x102
+    if kind == 3:
+        return 0x101 if len(p) >= 3 and usb_crc16_reg(p[1:]) == 0xB001 else 0x102
+    return 0x101 if len(p) == 1 else 0x102
+
+
+def usb_sof(frame):
+    return [0xA5, frame & 0xFF, (frame >> 8 & 7) | usb_crc5(frame) << 3]
+
+
+def usb_traffic(line, pkts, gaps, t0):
+    # draw pkts on a UsbHostLine (byte lists, "ka" or ("se0", clk)), gaps in bit times; -> the sniffer's stream
+    want, line.t = [], max(line.t, t0)
+    for p, g in zip(pkts, gaps):
+        line.t += g * line.bit
+        if p == "ka":
+            line.eop()
+            want.append(0x103)
+        elif isinstance(p, tuple):
+            line._seg(p[1] / line.bit, USB_SE0)
+            line._seg(1, USB_J)
+            want.append(0x103 if p[1] < 200 else 0x104)
+        else:
+            line.packet(p)
+            want += p + [usb_verdict(p)]
+    return want
+
+
+def usb_session(rng, n=40):
+    # random bus traffic, both directions
+    out = []
+    ack, nak, stall = [USB_PID["ACK"]], [USB_PID["NAK"]], [USB_PID["STALL"]]
+    for _ in range(n):
+        a, ep = rng.randrange(128), rng.randrange(16)
+        data = [rng.choice((0, 0xFF, 0x7E, 0x1B, rng.randrange(256))) for _ in range(rng.randint(0, 8))]
+        kind = rng.choice(("setup", "in", "innak", "out", "stall", "sof", "pre", "ka"))
+        d = rng.choice(("DATA0", "DATA1"))
+        out += {"setup": lambda: [usb_token("SETUP", a, 0), usb_data("DATA0", data), ack],
+                "in": lambda: [usb_token("IN", a, ep), usb_data(d, data), ack],
+                "innak": lambda: [usb_token("IN", a, ep), nak],
+                "out": lambda: [usb_token("OUT", a, ep), usb_data(d, data), ack],
+                "stall": lambda: [usb_token("OUT", a, ep), usb_data(d, data), stall],
+                "sof": lambda: [usb_sof(rng.randrange(2048))],
+                "pre": lambda: [[0x3C]],
+                "ka": lambda: ["ka"]}[kind]()
+    return out
+
+
 class UsbEdges:
     # receiver view of slow D+/D- edges: a rising edge crosses the threshold U[rise] clk late, a falling edge U[fall]
     # (per edge). Rises later than falls: every J<->K transition shows crossover SE0 of rise - fall; the reverse: SE1

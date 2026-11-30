@@ -12,16 +12,21 @@
 ;   512 words (SRAM, default, D204)                = -D OWNCHK=1 -D PIDCHK=1 -D EOPCHK=3 -D TXJK=1 -> 147 words (buffer at USB_BUF >= 256: 3 two-word li; IN decided first, D228)
 ;   128 words (flop fallback): -D MEMWORDS=128 --mem 128 = -D OWNCHK=1 -D PIDCHK=0 -D EOPCHK=1 -D TXJK=0 -> 128 words
 ;   128: no PID check, crossover SE0 skew <= 8 clk (167 ns), D+ read back; 512: all on, skew <= 10 clk (210 ns).
-; -D CRC5=1 (512 words, 198 words, D261): the chip checks the token CRC-5 on the LFSR (POLY 0x14 from PID bit 2,
+; -D CRC5=1 (512 words, 206 words, D261): the chip checks the token CRC-5 on the LFSR (POLY 0x14 from PID bit 2,
 ;   residual 12), then address and EP 0/1; KEY words = 0x100 | address | endpoint << 7 (the RP2350 computes no CRC).
 ;   Turnaround 2.7-3.4 bits (ISS), <= 4.6 with a 26-clk host SE0. A DATA PID with bit 1 flipped gives EV_CRC alone.
-; -D RSTDET=1 (172 words; with CRC5 221; D262): bus reset on chip: SE0 >= 231-233 clk (4.8 us, RSTT 5; RSTT 15000 =
-;   10 ms) writes KEY0 / BUFKEY 0 / KEY1 of address 0 and sends evt 4; the RP2350 needs no pin reads.
-; -D PWR=1 (needs RSTDET; 221 words, with CRC5 270; D263): evt 5 after 3 ms (SUSPT ticks) without a packet or
+;   A token is two bytes plus at most one dribble bit (longer: ignored). A token where DATA was expected: the
+;   expected token PID is pushed with EV_CRC, then the new token is served (D267).
+; -D RSTDET=1 (172 words; with CRC5 229; D262): bus reset on chip: SE0 >= 231-233 clk (4.8 us, RSTT 5; RSTT 15000 =
+;   10 ms) writes KEY0 / BUFKEY 0 / KEY1 of address 0 and sends evt 4; the RP2350 needs no pin reads. Host rule: on
+;   evt 4 write the address-0 keys and BUFKEY 0 again (an arm WRMEM in flight can land after the chip's write).
+;   Not counted: an SE0 that starts before the J of a token addressed to us (the chip waits for that J).
+; -D PWR=1 (needs RSTDET; 221 words, with CRC5 278; D263): evt 5 after 3 ms (SUSPT ticks) without a packet or
 ;   keep-alive; evt 6 on K (host resume, no debounce beyond the filter); a reset while suspended is evt 4. Remote
 ;   wake-up: >= 2 ms after evt 5 (WAKEG; 5 ms idle in all) one host byte to E1 -> the chip zeroes the IN buffer
 ;   count and BUFKEY, E_TX drives K for WAKET (10 ms) and releases, evt 7. Bytes sent earlier are dropped (1 per tick). The
-;   host-enabled remote-wake-up feature bit is the RP2350's to honour. Turnaround 2.7-3.5 bits.
+;   host-enabled remote-wake-up feature bit is the RP2350's to honour. Turnaround 2.7-3.5 bits. A keep-alive with
+;   no K before it ends the suspended state without evt 6 (read a second evt 5 as "was resumed").
 ; E1 host stream in these builds: evt 4 reset, 5 suspend, 6 resume, 7 wake-up. SLOTS = 0: slot map from elsewhere.
 ; 50 MHz: not supported, no build tested (BIT = 33.3: the TX grid would be -1 % against the 1.5 % limit).
 
@@ -284,11 +289,14 @@ rxs:
         jz    tok
         cmp   R1, #0xE1
         jnz   twait                     ; not a token PID: the EOP takes the data path (R2 kept)
-tok:    li    R2, #0                    ; R2 < 0x100 until both token bytes are in
+tok:
 tb1:    @tock : shin
         jw    t1e
         mov   R0, S                     ; b1: address, endpoint bit 0
         lih   R0, #1
+        cmp   R2, #0x2D                 ; CY: DATA was expected and a token came instead
+        jc    tlost
+tclr:   li    R2, #0                    ; R2 < 0x100 until both token bytes are in
         jnrun tb2
         @tock : smp
         jmp   tb2
@@ -298,9 +306,15 @@ t1e:    jnrun tb1
 tb2:    @tock : shin
         jw    t2e
         mov   R2, R0                    ; both bytes: R2 = key
-        jnrun twait
+        jnrun tx
         @tock : smp
+tx:     @tock : smp                     ; one dribble bit passes
+        @tock : smp
+        li    R2, #0                    ; longer than a token, or its EOP was lost: not a token
 twait:  @never : nop                    ; the EOP watcher ends the packet
+tlost:  push  R2                        ; report the data packet that never came, as a bad one
+        evt   #EV_CRC
+        jmp   tclr
 t2e:    jnrun tb2
         @tock : smp
         jmp   tb2

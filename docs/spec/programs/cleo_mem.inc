@@ -5,7 +5,7 @@
 .equ MDIO_BOX_N,   33
 .equ SWD_BOX,      455          ; swd_dp: 5 words per instance (engine 0, 1): RDB_L, RDB_H, ST, DL, DH
 .equ SWD_BOX_N,    10
-.equ USB_BUF,      465          ; usb_ls: IN buffer (7), KEY0, BUFKEY, KEY1
+.equ USB_BUF,      465          ; usb_ls: IN buffer (7), KEY0, BUFKEY, KEY1; usb_hc: token (3), data (7)
 .equ USB_BUF_N,    10
 .equ FAULT_W,      475          ; fault word of engine e = FAULT_W + e (fault_design.md)
 .equ FAULT_N,      4

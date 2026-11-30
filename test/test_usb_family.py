@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# USB LS family (D261-D265, no RTL change), pads == ISS every clock (test_uart Bench), traffic over the host link at
-# 16 clk per bit. F1 usb_ls.s CRC5 + RSTDET + PWR: reset on chip, control read, suspend, remote wake-up, resume.
-# F2 usb_ls.s RSTDET alone (CRC-16 keys). F3 usb_sniff.s. F4 usb_hc.s against the device model. Cycle-level: images
-# are built for 48 MHz; the testbench clock period does not enter. Tick counts are scaled where noted.
+# USB LS family (D261-D267, no RTL change), pads == ISS every clock (test_uart Bench), traffic over the host link at
+# 16 clk per bit. F1 usb_ls.s CRC5 + RSTDET + PWR, F5 RSTDET + PWR (CRC-16 keys): reset on chip, control read,
+# suspend, remote wake-up, resume. F2 RSTDET alone. F6 CRC5 alone. F3 usb_sniff.s. F4 usb_hc.s against the device
+# model. Cycle-level: images are built for 48 MHz; the testbench clock period does not enter. Tick counts scaled (SC).
 
 import random
 
@@ -12,9 +12,9 @@ import cocotb
 from test_uart import Bench, PROG                                    # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
-from models import USB_J, USB_K, USB_PID, UsbHostLine, UsbDevModel, usb_token, usb_data, usb_hc_words, usb_key5  # noqa: E402
+from models import (USB_J, USB_K, USB_PID, UsbHostLine, UsbDevModel, usb_token, usb_data,  # noqa: E402
+                    usb_hc_words, usb_key5, usb_session as session, usb_traffic as traffic)
 from usb_host import UsbHost, Rp2350, bus_state, req, DEV_DESC       # noqa: E402
-from test_usb_sniff import session, traffic                          # noqa: E402
 
 BIT = 32
 SC = dict(SUSPT=600, WAKEG=200, WAKET=150)                           # scaled: 19 200 / 6 400 / 4 800 clk
@@ -43,9 +43,9 @@ async def usb_load(b, name, defs):
     return img
 
 
-def device(b, img, crc5):
+def device(b, img, crc5, pins=False):
     b.host = UsbHost(full=None)
-    b.rp = Rp2350(img, b.hl.send, lambda: len(b.hl.q), pins=False, **({"key": usb_key5} if crc5 else {}))
+    b.rp = Rp2350(img, b.hl.send, lambda: len(b.hl.q), pins=pins, **({"key": usb_key5} if crc5 else {}))
 
     def partner(t):
         st, chip = bus_state(b.chip.uio_out, b.chip.uio_oe, b.host.drive(t))
@@ -71,11 +71,11 @@ def events(b):
     return [e for _, e in b.rp.power]
 
 
-@cocotb.test()
-async def test_f1_device_all_options(dut):
-    b = await nbench(dut, 901, cls=FBench)
-    img = await usb_load(b, "usb_ls", dict(CRC5=1, RSTDET=1, PWR=1, **SC))
-    device(b, img, True)
+async def power_session(dut, seed, defs):
+    # reset on chip, control read, suspend, remote wake-up, suspend, host resume, reset and read again
+    b = await nbench(dut, seed, cls=FBench)
+    img = await usb_load(b, "usb_ls", dict(defs, **SC))
+    device(b, img, bool(defs.get("CRC5")))
     got = []
     await script(b, reset_and_read(b.host, got), "control read")
     assert got == [DEV_DESC] and events(b) == [4] and not b.host.clash and b.host.timeouts == 0
@@ -97,7 +97,30 @@ async def test_f1_device_all_options(dut):
     await script(b, reset_and_read(b.host, got), "second control read")
     assert got == [DEV_DESC] * 2 and events(b) == [4, 5, 7, 5, 6, 4] and not b.host.clash
     assert b.rp.notes == [] and set(b.rp.ops) == {0x70} and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
-    cocotb.log.info("F1: 2 control reads, events %s, wake K %d clk, %d clk", events(b), drive, b.now)
+    cocotb.log.info("%s: 2 control reads, events %s, wake K %d clk, %d clk", defs, events(b), drive, b.now)
+
+
+@cocotb.test()
+async def test_f1_device_all_options(dut):
+    await power_session(dut, 901, dict(CRC5=1, RSTDET=1, PWR=1))
+
+
+@cocotb.test()
+async def test_f5_device_power_crc16_keys(dut):
+    await power_session(dut, 905, dict(RSTDET=1, PWR=1))
+
+
+@cocotb.test()
+async def test_f6_device_crc5_only(dut):
+    # the RP2350 stand-in reads the pins for the bus reset (no RSTDET)
+    b = await nbench(dut, 906, cls=FBench)
+    img = await usb_load(b, "usb_ls", dict(CRC5=1))
+    device(b, img, True, pins=True)
+    got = []
+    await script(b, reset_and_read(b.host, got), "control read")
+    assert got == [DEV_DESC] and not b.host.clash and b.host.timeouts == 0 and b.rp.resets == 1
+    assert b.rp.notes == [] and b.chip.eng[1].ovr == 0
+    cocotb.log.info("F6: control read with address-word keys, %d NAKs, %d clk", b.host.naks, b.now)
 
 
 @cocotb.test()

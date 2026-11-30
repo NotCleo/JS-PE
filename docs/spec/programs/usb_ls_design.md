@@ -107,6 +107,7 @@ All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and
 - The shared LFSR runs CRC-5 for tokens: E_RX branches after PID bit 1 (0 = token PIDs) and writes `POLY_LO` = 0x14 while PID bits 2..7 arrive; `LFSR_LO` is preset to 0xFFFF after the PID as for data, so the residual of a good token is one constant (upper bits are shifted out in 16 steps). `POLY_LO` 0xA001 is restored in `hunt` and before E_TX shifts.
 - Key words become address words: KEY(addr, ep) = 0x100 | addr | ep << 7 (no CRC on the RP2350). BUFKEY = key of the armed endpoint, 0 = disarmed. No aliasing.
 - Token path: exact PID check, b1 kept in R0, b2 stays in S, R2 = key once both bytes are in. At the EOP: residual, b2 & 7 (EP 0/1), then the old IN / SETUP / OUT dispatch on the key. A truncated token (R2 < 0x100) or a corrupted PID takes the data-packet EOP path.
+- D267: two more bit times after b2 (a dribble bit passes) clear R2, so an overlong token, or a token whose EOP was lost, is never acted on at a later EOP. A token arriving while DATA is expected pushes the expected token PID with EV_CRC at the end of b1.
 - Cost to watch: the IN decision moves ~8 instructions later (turnaround, measured in the tests; window 6.5 bits).
 
 ### 14.2 `RSTDET=1`: bus reset on chip
@@ -114,18 +115,27 @@ All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and
 
 ### 14.3 `PWR=1` (needs RSTDET): suspend, resume, remote wake-up
 - `hunt` waits with `@c1` = D+ | tick and counts ticks in S (values 0x10000 − n, never 0xD2, so the ACK test stays safe). `SUSPT` ticks (3 ms) without a packet or keep-alive: evt 5. Any K: evt 6, back to `hunt`. A reset while suspended reports evt 4.
-- Remote wake-up: after `WAKEG` more ticks (2 ms, so ≥ 5 ms idle) one host byte on E_RX's stream asks for it: E_RX disarms, writes 0 to the IN buffer's bit count, sets G_DAT and sends evt 7; E_TX drives K for `WAKET` ticks (10 ms) and releases. Stale bytes are dropped before the window opens.
+- Remote wake-up: after `WAKEG` more ticks (2 ms, so ≥ 5 ms idle) one host byte on E_RX's stream asks for it: E_RX disarms, writes 0 to the IN buffer's bit count, sets G_DAT and sends evt 7; E_TX drives K for `WAKET` ticks (10 ms) and releases. Bytes that arrive before the window opens are pulled and dropped, one per tick (a guard-free drain loop has no static bound).
 - Delay loads in `eop` target T (the preempted `hunt` / token wait owns R0 and S) and `rcfg` moves behind the last SE0 check.
 
 ### 14.4 Measured (ISS, `sw/tests/test_usb_dev.py`; words from the assembler)
 | Build | words | turnaround ACK / NAK / DATA, bits | notes |
 |---|---|---|---|
 | default | 147 | 2.7 / 2.7 / 3.2 | byte-identical to the build before family 4 |
-| `CRC5=1` | 198 | 2.75 / 3.4 / 3.4 | IN guard up to 4 times late per 5 transactions; <= 4.6 bits at a 26-clk SE0 |
-| `RSTDET=1` (+`CRC5`) | 172 (221) | 2.75 / 2.8 (3.4) / 3.3 (3.4) | reset at SE0 >= 231-233 clk |
-| `RSTDET=1 PWR=1` (+`CRC5`) | 222 (271) | 2.75 / 2.8 (3.4) / 3.45 (3.5) | suspend 144 000-144 300 clk after the last packet; wake-up K 480 000 clk |
-Crossover SE0 skew 10 clk, SE1, delayed edges, back-to-back packets 1 bit after an EOP's J, enumeration and the assembler bound vs the ISS pass for every build.
+| `CRC5=1` | 206 | 2.75 / 3.4 / 3.4 | IN guard up to 4 times late per 5 transactions; <= 4.6 bits at a 26-clk SE0 |
+| `RSTDET=1` (+`CRC5`) | 172 (229) | 2.75 / 2.8 (3.4) / 3.3 (3.4) | reset at SE0 >= 231-233 clk |
+| `RSTDET=1 PWR=1` (+`CRC5`) | 221 (278) | 2.75 / 2.8 (3.4) / 3.45 (3.5) | suspend 144 000-144 300 clk after the last packet; wake-up K 480 000 clk |
+Crossover SE0 skew 10 clk, SE1, delayed edges, back-to-back packets 1 bit after an EOP's J and the assembler bound vs the ISS pass for the five option sets of the tests (`CRC5`; `RSTDET`; `CRC5 RSTDET`; `RSTDET PWR`; all). Enumeration: `CRC5`, `RSTDET`, `CRC5 RSTDET`, `RSTDET PWR`, all.
+Host rules: on evt 4 write the address-0 keys and BUFKEY 0 again after queued writes. Limits: an SE0 that starts before the J of a token to us is not counted as a reset; a keep-alive while suspended ends the suspend without evt 6.
 
 ## 15. LS sniffer (usb_sniff.s) and LS host (usb_hc.s)
-- Sniffer: one engine solo, no `.pad`; every packet's bytes (PID first), then one event with the CRC verdict per PID class; keep-alive, reset and lost-data events. Checked against the independent `usb_decode`.
-- Host: mirror of the device (E_TX drives from a memory buffer, E_RX receives and ACKs). Go only if both engines meet the 32-clk bit path and the 6.5-bit response window in the assembler bound and the ISS; otherwise the matrix row records the number that failed.
+### 15.1 Sniffer (74 words, one engine, G = 2)
+E_RX of the device with every byte pushed. PID bits 0-1 give the class (token / SOF: CRC-5, data: CRC-16, handshake / PRE: the LFSR must still hold the preset). The EOP watcher sends the verdict; the SE0 is then timed in the same loop the device uses for the bus reset, which tells keep-alive (evt 3) from reset (evt 4). OVR is reported as evt 63, retried until it fits. No `.pad`: nothing is driven. Checked against packet lists and `usb_decode` on a captured enumeration (`sw/tests/test_usb_sniff.py`).
+
+### 15.2 Host (158 words: E_TX 94 + E_RX 64; USB_BUF 10 words)
+- E_TX is the device's bit loop behind `call` / `ret`; packets come from USB_BUF. The token's two bytes are sent through the CRC slot: the RP2350 picks the LFSR preset so that the register after SYNC | PID equals the complement of `b1 | b2 << 8` (token CRC-5 included).
+- Idle loop on `@c0` = host byte | tick: after 1 ms without a command it sends the keep-alive. Commands 1-5: IN, SETUP / OUT, bus reset, suspend, resume.
+- E_RX waits for the fall of G_EXP (our last packet is out), counts up to `TMO` ticks for K, receives, and either raises G_ACKQ (good DATA: E_TX ACKs at once) or G_END. The reply bytes and one event go to the host.
+- Fit: both engines keep the device's 32-clk bit path; ACK 2.75 bits after the device's EOP (limit 7.5), replies accepted from 2 to 16 bit times (`sw/tests/test_usb_hc.py`: model device and usb_ls.s on a second chip).
+- A reply without an EOP ends as evt 2: a stuffed bit that is 1 (idle J), or JTMO = 200 idle bit ticks after a bad SYNC (D267).
+- Not done: hub / PRE / SOF, attach detect and remote wake-up on chip, reply length checks, a bus that toggles for ever.

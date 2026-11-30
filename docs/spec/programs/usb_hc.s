@@ -1,5 +1,5 @@
 ; usb_hc.s - USB Low-Speed host (1.5 Mbit/s) for one directly attached LS device (D265)
-; engines: E0 = TX (owns D+, D-), E1 = RX | slots 0,1,0,1 (G = 2) | words: 150 (TX 94 + RX 56) + 10 buffer
+; engines: E0 = TX (owns D+, D-), E1 = RX | slots 0,1,0,1 (G = 2) | words: 158 (TX 94 + RX 64) + 10 buffer
 ; clk: 48 MHz, BIT = 32 clk; 50 MHz is not supported (TX bit grid 33 clk = -1 % against the 1.5 % limit; untested)
 ; pins: uio4 = D+ (E0.p0), uio5 = D- (E0.p1, pad inv); external: 15 kOhm pull-downs on both, 5 V on VBUS
 ; memory: USB_BUF (10 words, MEMMAP.md; same region as usb_ls.s, the two never share an image), RP2350 writes:
@@ -8,14 +8,18 @@
 ;   BUF+3..9  data   [32 + 8n, preset (LFSR 0xFFFF after the PID), SYNC | PID << 8, data LSB first], n <= 8
 ; E0 host stream, one command byte: 1 = token only (IN), 2 = token + data (SETUP / OUT), 3 = bus reset (SE0
 ;   RSTLEN ticks, evt 5 when done), 4 = suspend (no keep-alives until the next command), 5 = resume (K RSMLEN
-;   ticks + LS EOP, evt 6). Keep-alive (SE0 2 bits + J) after KAT ticks (1 ms) of idle bus, from boot.
+;   ticks + LS EOP, evt 6). Send only 1-5 (0 acts as 1, 6 and up as 5). Keep-alive (SE0 2 bits + J) after KAT
+;   ticks (1 ms) of idle bus, from boot; commands closer than that replace it (their packets are the activity).
 ; E1 host stream per command 1 / 2: the reply's bytes (PID first, CRC included), then one event:
 ;   1 = DATA with good CRC-16, ACKed by the chip; 2 = bad packet (CRC, length, no SYNC), not ACKed;
-;   3 = handshake (the byte says ACK / NAK / STALL); 4 = no reply within TMO bit times
+;   3 = nothing after the PID that changed the CRC register (ACK / NAK / STALL: the host checks the PID and that
+;   it is the only byte, a longer packet can alias); 4 = no reply within TMO bit times
 ; host rules: write BUF only while no command is running (before the first, or after the E1 event); one command at
 ;   a time; transfers, data toggles, retries and NAK polling are the RP2350's; attach / detach and a device's
 ;   remote wake-up are read on the RP2350's pins (the chip does not report them)
-; limits: no hub, no PRE, no SOF; a reply that never ends (stuck K) hangs the command (reload)
+; root-port reset: USB asks >= 50 ms in all: send command 3 five times, gaps under 3 ms
+; limits: no hub, no PRE, no SOF; a reply without an EOP ends as evt 2 (stuff error or JTMO = 200 idle ticks); a
+;   bus that toggles faster than every bit time for ever still hangs the command (reload)
 ; measured (ISS, sw/tests/test_usb_hc.py): ACK 2.75 bits after the device's EOP (limit 7.5); token -> data 3.9
 ;   bits; replies taken from 2 to 16 bits, timeout evt at 19.3 bits; next command at once: gaps >= 2.75 bits
 
@@ -26,6 +30,7 @@
 .equ RSTLEN, 10 * (CLK_HZ / 1000) / BIT ; 10 ms
 .equ RSMLEN, 20 * (CLK_HZ / 1000) / BIT ; 20 ms
 .equ TMO,    18                         ; reply timeout in bit times
+.equ JTMO,   200                        ; give up on a reply without an EOP after JTMO idle bit ticks
 .assert KAT > 0 & RSTLEN > 0 & RSTLEN <= 0xFFFF & RSMLEN > 0 & RSMLEN <= 0xFFFF & TMO > 0 & TMO <= 255, "tick counts"
 .equ G_ACKQ, 0                  ; E_RX -> E_TX: send ACK
 .equ G_END,  1                  ; E_RX -> E_TX: transaction over
@@ -226,11 +231,18 @@ rxs:    loop { @tock : shin }
         mov   R1, S
 nx:     jnrun bl
         @tock : smp                     ; stuff bit dropped
+        jb    stfe
 bl:     @tock : shin
         jw    nx
         push  S
         jmp   nx
-junk:   @never : nop                    ; the EOP reports it
+stfe:   li    R1, #0                    ; seventh 1: stuff error, or the EOP was lost
+junk:   li    S, #0x10000 - JTMO        ; the EOP reports it; without one the command still ends
+        tsync
+junk1:  @tick : nop
+        add   S, #1
+        jnz   junk1
+        jmp   ebad
 
 reret:  ret                             ; crossover SE0
 reop:   ld    T, [R0]

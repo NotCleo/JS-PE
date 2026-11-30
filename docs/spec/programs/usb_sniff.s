@@ -6,11 +6,12 @@
 ; pins: uio4 = D+ (p0), uio5 = D- (p1), inputs only, filtered; no .pad, so uio_oe / uio_out stay 0
 ; memory: none. The host never sends data to this engine.
 ; host stream: every packet's bytes, PID first (SYNC not sent), then one event:
-;   1 = good (token / SOF: CRC-5; data: CRC-16; handshake / PRE: no byte after the PID), 2 = bad (CRC, length,
-;   or SE0 inside a byte), 3 = SE0 without a packet (keep-alive), 4 = bus reset (SE0 >= RSTT bit ticks, once;
+;   1 = CRC verdict good (token / SOF: CRC-5 register; data: CRC-16; handshake / PRE: register still at the preset),
+;   2 = bad (CRC register, or SE0 inside a byte). Lengths are the host's to check (token / SOF 3 bytes, handshake 1):
+;   a wrong length can alias to good. 3 = SE0 without a packet (keep-alive), 4 = bus reset (SE0 >= RSTT bit ticks, once;
 ;   a packet cut by a reset reports 2 and then 4), 63 = LOST (OVR: bytes or events dropped before this point)
 ; limits (ISS, sw/tests/test_usb_sniff.py): the PID check nibble is the host's to test; no bit-stuff error flag (the
-;   CRC catches it); packets from 2 bit times apart, also 1 bit after an EOP's J; SE0 >= 21-22 clk (440 ns) ends a
+;   CRC catches it); a packet whose EOP is lost gives 0xFF bytes until the next SE0; packets from 2 bit times apart, also 1 bit after an EOP's J; SE0 >= 21-22 clk (440 ns) ends a
 ;   packet or counts as a keep-alive, shorter is ignored; bus reset from 194-195 clk (4.1 us); the direction is not
 ;   on the wire (host reads it from the PID order); link rate 16 clk per bit (3 Mbaud) keeps up with back-to-back
 ;   traffic including 0x1B payloads (2 link bytes each), FIFO <= 3 of 4

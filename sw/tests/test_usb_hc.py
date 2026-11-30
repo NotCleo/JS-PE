@@ -193,7 +193,7 @@ def test_hc_command_during_keepalive(offset):
     assert b.txn(usb_token("IN", 3, 1), reply=("data", "DATA0", [7])) == usb_data("DATA0", [7]) + [OK]
 
 
-@pytest.mark.parametrize("defs", [dict(), SC])
+@pytest.mark.parametrize("defs", [pytest.param(dict(), marks=pytest.mark.slow), SC])
 def test_hc_bus_reset(defs):
     b = Bench(defs)
     n = defs.get("RSTLEN", 15000)
@@ -246,6 +246,46 @@ def test_hc_broken_sync_and_bare_se0(phase):
     b.dev.line.keepalive(b.c.cycle + 3 * BIT)
     b.run(3000)
     assert b.out(ERX)[n:] == [BAD] and b.dev.acks == []
+    assert b.txn(tok, reply=("data", "DATA0", [1])) == usb_data("DATA0", [1]) + [OK]
+
+
+@pytest.mark.parametrize("phase", range(4))
+@pytest.mark.parametrize("width", [4, 8, 20, 60])
+def test_hc_glitch_in_reply_window(width, phase):
+    # a D+ pulse from a silent bus must not hang the command: one result event, then the host works as before
+    b = Bench(SC, phase)
+    tok = usb_token("IN", 3, 1)
+    b.dev.script = []
+    n = len(b.out(ERX))
+    b.cmd(IN_, usb_hc_words(tok))
+    while not b.dev.packets:
+        b.step()
+    t0 = b.c.cycle + 5 * BIT
+    b.view = lambda t, st: USB_K if t0 <= t < t0 + width else st
+    b.run(14_000)
+    got = b.out(ERX)[n:]
+    assert got in ([BAD], [TMO]) and b.dev.acks == [], got
+    b.view = None
+    assert len(eop_bursts(b)) >= 1                          # keep-alives came back
+    assert b.txn(tok, reply=("data", "DATA0", [1])) == usb_data("DATA0", [1]) + [OK]
+
+
+@pytest.mark.parametrize("phase", range(4))
+@pytest.mark.parametrize("keep", [2, 5, 9])
+def test_hc_reply_without_eop(keep, phase):
+    # the device's packet loses its EOP: reported bad (stuff error on the idle J), never ACKed, no byte flood
+    b = Bench(phase=phase)
+    tok = usb_token("IN", 3, 1)
+    b.dev.script = []
+    n = len(b.out(ERX))
+    b.cmd(IN_, usb_hc_words(tok))
+    while not b.dev.packets:
+        b.step()
+    b.run(40)
+    b.dev.line.packet(usb_data("DATA0", [1, 2, 3, 4, 5, 6])[:keep], t=b.c.cycle + 2 * BIT, eop=False)
+    b.run(16_000)
+    got = b.out(ERX)[n:]
+    assert got[-1] == BAD and len(got) <= keep + 2 and b.dev.acks == [], got
     assert b.txn(tok, reply=("data", "DATA0", [1])) == usb_data("DATA0", [1]) + [OK]
 
 
@@ -368,6 +408,7 @@ class Pair:
         raise AssertionError("status stage")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("phase,devdefs", [(0, {}), (2, dict(CRC5=1, RSTDET=1, PWR=1))])
 def test_hc_enumerates_usb_ls_device(phase, devdefs):
     p = Pair(devdefs, phase)

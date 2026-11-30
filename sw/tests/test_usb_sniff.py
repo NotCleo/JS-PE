@@ -3,31 +3,16 @@ import random
 import pytest
 from harness import prog, boot, arm_steps
 from jspe_asm import slot_gap, slot_chain
-from models import USB_PID, UsbHostLine, UsbEdges, usb_token, usb_data, usb_crc5, usb_crc16_reg, usb_decode
+from models import (USB_PID, UsbHostLine, UsbEdges, usb_token, usb_data, usb_decode,
+                    usb_verdict as verdict, usb_sof as sof, usb_traffic as traffic, usb_session as session)
 from test_usb_enum import enumerate_iss
 
 BIT = 32
 J, K, SE0 = (0, 1), (1, 0), (0, 0)
 OK, BAD, KA, RST, LOST = 0x101, 0x102, 0x103, 0x104, 0x13F
 ACK, NAK, STALL = [USB_PID["ACK"]], [USB_PID["NAK"]], [USB_PID["STALL"]]
-PRE, SOF = 0x3C, 0xA5
+PRE = 0x3C
 CFG = [dict(), dict(ENG=1, ORG=64)]
-
-
-def verdict(p):
-    if not p:
-        return BAD
-    kind = p[0] & 3
-    if kind == 1:                                            # token / SOF: 11 bits + CRC-5
-        v = p[1] | p[2] << 8 if len(p) == 3 else None
-        return OK if v is not None and usb_crc5(v & 0x7FF) == v >> 11 else BAD
-    if kind == 3:
-        return OK if len(p) >= 3 and usb_crc16_reg(p[1:]) == 0xB001 else BAD
-    return OK if len(p) == 1 else BAD
-
-
-def sof(frame):
-    return [SOF, frame & 0xFF, (frame >> 8 & 7) | usb_crc5(frame) << 3]
 
 
 def sniff(defs=None, phase=0):
@@ -63,42 +48,6 @@ def run(c, line, until=None, view=None, link_b=None, block=None, log=None):
 
 def stream(c):
     return [v for _, v in c.host_out[c.run_sniff]]
-
-
-def traffic(line, pkts, gaps, t0):
-    # pkts: byte lists, "ka" or ("se0", clk); -> expected stream (SE0 events by length: < 200 keep-alive)
-    want, line.t = [], max(line.t, t0)
-    for p, g in zip(pkts, gaps):
-        line.t += g * BIT
-        if p == "ka":
-            line.eop()
-            want.append(KA)
-        elif isinstance(p, tuple):
-            line._seg(p[1] / BIT, SE0)
-            line._seg(1, J)
-            want.append(KA if p[1] < 200 else RST)
-        else:
-            line.packet(p)
-            want += p + [verdict(p)]
-    return want
-
-
-def session(rng, n=40):
-    out = []
-    for _ in range(n):
-        a, ep = rng.randrange(128), rng.randrange(16)
-        data = [rng.choice((0, 0xFF, 0x7E, 0x1B, rng.randrange(256))) for _ in range(rng.randint(0, 8))]
-        kind = rng.choice(("setup", "in", "innak", "out", "stall", "sof", "pre", "ka"))
-        d = rng.choice(("DATA0", "DATA1"))
-        out += {"setup": lambda: [usb_token("SETUP", a, 0), usb_data("DATA0", data), ACK],
-                "in": lambda: [usb_token("IN", a, ep), usb_data(d, data), ACK],
-                "innak": lambda: [usb_token("IN", a, ep), NAK],
-                "out": lambda: [usb_token("OUT", a, ep), usb_data(d, data), ACK],
-                "stall": lambda: [usb_token("OUT", a, ep), usb_data(d, data), STALL],
-                "sof": lambda: [sof(rng.randrange(2048))],
-                "pre": lambda: [[PRE]],
-                "ka": lambda: ["ka"]}[kind]()
-    return out
 
 
 @pytest.mark.parametrize("phase", range(4))
@@ -217,6 +166,7 @@ def test_sniff_50mhz_option(drift, phase):
     assert stream(c) == want and c.eng[0].ovr == 0
 
 
+@pytest.mark.slow
 def test_sniff_reset_10ms_option():
     c, line, _ = sniff(dict(RSTT=15000))
     want = traffic(line, [("se0", 470_000), ("se0", 490_000)], [30, 30], c.cycle + 600)

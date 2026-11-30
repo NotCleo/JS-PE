@@ -108,6 +108,7 @@ def test_crc5_every_endpoint_and_address(addr):
     assert len(stream(c)) == n
 
 
+@pytest.mark.slow
 def test_crc5_sweep_all_addresses():
     # every address: its own EP0 / EP1 IN is NAKed (the chip computes every CRC-5)
     defs = dict(CRC5=1)
@@ -323,6 +324,74 @@ def test_dev_turnaround_vs_se0_length(defs, se0):
     assert 2.0 <= worst <= 5.0, worst
 
 
+def cut(c, host, pkt, extra=()):
+    # the packet's bits without its EOP, then the host lets go (extra: further line states, one bit each)
+    host.packet(pkt, t=max(host.t, c.cycle) + 20 * BIT, eop=False)
+    for s in extra:
+        host._seg(1, s)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFG5)
+def test_crc5_lost_eop_then_foreign_token(defs, phase):
+    # our IN loses its EOP; the next EOP belongs to another device's token: the chip must stay silent
+    c, host, img = setup(defs, phase=phase)
+    arm(c, img, defs, 0, "DATA1", PAY)
+    cut(c, host, usb_token("IN", ADDR, 0))
+    host.idle(30)
+    log, clash, _ = transaction(c, host, usb_token("IN", ADDR + 9, 0), after=160)
+    assert packets(log, host) == [] and not clash and stream(c) == []
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+    assert packets(log, host) == [usb_data("DATA1", PAY)]
+
+
+@pytest.mark.parametrize("extra", [1, 2])
+@pytest.mark.parametrize("kind", ["IN", "SETUP"])
+def test_crc5_overlong_token_ignored(kind, extra):
+    defs = dict(CRC5=1)
+    c, host, img = setup(defs)
+    arm(c, img, defs, 0, "DATA1", PAY)
+    for tail in (0x00, 0xFF, 0x5A):
+        t = usb_token(kind, ADDR, 0) + [tail] * extra
+        if kind == "IN":
+            log, clash, _ = transaction(c, host, t, after=160)
+        else:
+            log, clash, _ = transaction(c, host, t, usb_data("DATA0", PAY))
+        assert packets(log, host) == [] and stream(c) == [] and not clash, tail
+        assert c.mem[img.label("keys") + 1] == usb_key5(ADDR, 0)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("addr,ep", [(ADDR, 0), (ADDR, 1), (124, 1), (1, 1)])
+def test_crc5_dribble_bit(addr, ep, phase):
+    # one extra bit before the EOP (hub dribble) is accepted; two are not
+    defs = dict(CRC5=1)
+    for n, ok in [(1, True), (3, False)]:
+        c, host, img = setup(defs, addr=addr, phase=phase)
+        cut(c, host, usb_token("IN", addr, ep))
+        last = host.segs[-1][2]
+        for _ in range(n):
+            host._seg(1, last)
+        host.eop()
+        host.idle(160)
+        log, clash, _ = run(c, host, int(host.t) - c.cycle)
+        assert packets(log, host) == ([[NAK]] if ok else []) and not clash, n
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFG5)
+def test_crc5_token_while_data_expected(defs, phase):
+    # an OUT token whose data packet never comes, then an IN: the lost expectation is reported (evt 2 closes the
+    # token PID), the buffer the OUT disarmed is the RP2350's to re-arm, and the IN is answered
+    c, host, img = setup(defs, phase=phase)
+    arm(c, img, defs, 1, "DATA0", [9])
+    transaction(c, host, usb_token("OUT", ADDR, 0), after=30)
+    assert c.mem[img.label("keys") + 1] == 0
+    log, clash, _ = transaction(c, host, usb_token("IN", ADDR, 1), after=160)
+    assert packets(log, host) == [[NAK]] and stream(c) == [USB_PID["OUT"], 0x102] and not clash
+    assert c.eng[ERX].ovr == 0
+
+
 # ---------------- RSTDET=1 ----------------
 EV_RESET, EV_SUSP, EV_RESUME, EV_WAKE = 0x104, 0x105, 0x106, 0x107
 
@@ -389,7 +458,11 @@ def test_rst_threshold(defs, phase):
             host.keepalive(host.t + (30 + phase) * BIT)
         hold(c, host, (0, 0), n)
         return EV_RESET in stream(c)
-    lo = next(n for n in range(121, 300, 2) if detected(n))
+    below, lo = 120, 300
+    assert not detected(below) and detected(lo)
+    while lo - below > 2:
+        m = (below + lo) // 2
+        below, lo = (below, m) if detected(m) else (m, lo)
     assert 130 <= lo <= 240, lo
     assert all(detected(n) for n in (lo + 4, lo + 40, 400, 3000))
 
@@ -418,6 +491,7 @@ def test_rst_mid_transaction(defs, where):
     assert packets(log, host) == [[ACK]] and stream(c)[n:] == pkt + [0x2D, 0x101]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("defs", CFGR)
 def test_rst_10ms_threshold(defs):
     # RSTT = 15000 ticks: only the host's full 10 ms reset counts
@@ -429,6 +503,7 @@ def test_rst_10ms_threshold(defs):
     assert stream(c) == [EV_RESET] and regs(c, img) == keys0(d)
 
 
+@pytest.mark.slow
 def test_rst_bound_vs_iss():
     def seq(c, host, img, defs):
         mixed(c, host, img, defs)
@@ -643,6 +718,7 @@ def test_pwr_lost_ack_then_keepalive(defs):
         assert stream(c) == [0x103]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("defs", CFGP)
 def test_pwr_as_written_3ms_10ms(defs):
     # default counts at 48 MHz: suspend after 3 ms, wake-up K 10 ms after >= 5 ms idle
@@ -661,6 +737,7 @@ def test_pwr_as_written_3ms_10ms(defs):
     assert events(c) == [EV_SUSP, EV_WAKE] and 479_900 <= len(drv) <= 480_100, len(drv)
 
 
+@pytest.mark.slow
 def test_pwr_bound_vs_iss():
     def seq(c, host, img, defs):
         mixed(c, host, img, defs)
@@ -694,6 +771,12 @@ def dev_stress(img, ph, r):
             host.packet(usb_token(pid, a, e), t=max(host.t, c.cycle) + 8 * BIT)
             if pid == "SETUP":
                 host.packet(usb_data("DATA0", [0xFF] * 8), t=host.t + 4 * BIT)
+            host.idle(40)
+            run(c, host, int(host.t) - c.cycle)
+    for tail in ([0x00], [0xFF, 0x5A]):                      # overlong tokens (also after a DATA expectation)
+        for pid in ("OUT", "IN"):
+            host.packet(usb_token(pid, ADDR, 0), t=max(host.t, c.cycle) + 8 * BIT)
+            host.packet(usb_token("IN", ADDR, 1) + tail, t=host.t + 8 * BIT)
             host.idle(40)
             run(c, host, int(host.t) - c.cycle)
     for k in range(7):
@@ -731,8 +814,18 @@ def dev_stress(img, ph, r):
     return c
 
 
-def test_pwr_enum_all_options():
-    c, host, rp = enumerate_iss(full=False, corrupt_req=5, defs=ALL, pins=False, key=usb_key5)
+@pytest.mark.parametrize("seed", range(2))
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("rise,fall", [((5, 14), (4, 5)), ((4, 5), (5, 14))])
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_slow_edges(defs, rise, fall, phase, seed):
+    test_crc5_slow_edges(defs, rise, fall, 10 if rise[1] > fall[1] else 0, phase, seed)
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_enum_all_options(defs):
+    k5 = {"key": usb_key5} if defs.get("CRC5") else {}
+    c, host, rp = enumerate_iss(full=False, corrupt_req=5, defs=defs, pins=False, **k5)
     assert host.result["dev0"] == DEV_DESC and host.result["dev"] == DEV_DESC
     common(host, rp, 5)
     assert [e for _, e in rp.power] == [4] and [e.ovr for e in c.eng] == [0] * 4
