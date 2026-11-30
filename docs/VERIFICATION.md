@@ -10,17 +10,17 @@ The weak point is shared: ISS and RTL come from the same reading of the spec. Th
 
 ## 2. Methods
 
-Counts as of `8c6a139`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `51e2c56`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 | Method | Tool | Scope | Proves | Result |
 |---|---|---|---|---|
 | Lint, structure | verilator `--lint-only -Wall`, yosys `check -assert` | all RTL | no latches, no combinational loops, no warnings | clean (`make lint`) |
 | ISA consistency | `sw/gen_isa.py --check` | isa.yaml → assembler, ISS, `src/jspe_isa.vh` | generated files match the single source | clean |
-| ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 1 354 tests (2026-11-30: 1 337 passed in one run, the UART- and PIO-link tests in another; 86 slow ones more in `make swtest-all`) |
+| ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 1 878 tests (2026-11-30: 1 878 passed in one run; 102 slow ones more in `make swtest-all`) |
 | Static bound vs ISS sweep | [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py) (T5), [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py) (T6) | every `.deadline` path; every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases, event spacing down to 0; every `.assume` in contract | the assembler's arming bound is never below the measured arming time | 0 violations (D100) |
 | RTL block tests | cocotb + Icarus, [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit) | arb, engine, fifo, lfsr, link, pins, sig | each block against ARCH.md; engine against the ISS | 58 tests pass |
 | Engine lockstep | [test_jspe_engine.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_engine/test_jspe_engine.py) | one engine, internal state compared every clock | RTL engine = ISS engine | 250 random seeds x 20 000 clk clean (PROGRESS, commit 02709c6) |
-| System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 66/66 |
+| System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 72/72 |
 | Random full chip | `test_random_system_vs_iss` in [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) | random full-memory programs (512 words; 128 on the flop fallback) on 4 engines (odd seeds with undefined words), random pads, host commands, breaks, mid-run reset + reload | glue between blocks = ISS | 26 seeds / 3.0 M clk clean; 5 seeded glue mutants caught (commit 2d1b3f7); 2 seeds in the default run |
 | Bus models | [sw/tests/models.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
 | Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 183 properties proven, 244 covers reached (section 3) |

@@ -84,19 +84,19 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 
 | Parameter | Options in practice | Cleo |
 |---|---|---|
-| Bit rate | 1.5 Mbit/s ± 1.5 % | DONE at 48 MHz (32 clk/bit) |
-| Roles | Device, host, hub, sniffer | DONE device · PROG sniffer · PROG host (hard) |
-| Line coding | NRZI, bit stuffing after 6 ones, SYNC, EOP (2 bits SE0 + J) | DONE on chip (no stuff-error check: CRC/key compare catches it) |
-| CRC | CRC-5 (tokens), CRC-16 (data) | DONE CRC-16 on chip · PART CRC-5: tokens matched on chip against CRC-16 keys the RP2350 precomputes per (address, endpoint) |
+| Bit rate | 1.5 Mbit/s ± 1.5 % | DONE at 48 MHz (32 clk/bit), all roles. 50 MHz (33.3 clk/bit): sniffer only, receive (I); device and host not supported there |
+| Roles | Device, host, hub, sniffer | DONE device (usb_ls.s) · DONE sniffer (usb_sniff.s) · DONE host, reduced scope (usb_hc.s: one directly attached device; no hub, PRE or SOF; attach and remote wake-up read by the RP2350) · hub not assessed |
+| Line coding | NRZI, bit stuffing after 6 ones, SYNC, EOP (2 bits SE0 + J) | DONE on chip (no stuff-error check: the CRC or key compare catches it) |
+| CRC | CRC-5 (tokens), CRC-16 (data) | DONE CRC-16 on chip · DONE CRC-5 checked on chip in the device (`CRC5=1`, 512 words) and the sniffer; the default device build matches CRC-16 keys from the RP2350; the host's token CRC-5 comes from the RP2350 |
 | Clock recovery | Resync on every transition | DONE (software, per NRZI edge) |
-| Packets | Tokens SETUP/IN/OUT, DATA0/DATA1, ACK/NAK/STALL, PRE (via hub) | DONE all except PRE |
+| Packets | Tokens SETUP/IN/OUT, DATA0/DATA1, ACK/NAK/STALL, PRE (via hub) | DONE all except PRE (the sniffer reports PRE as a packet; the host never sends it) |
 | Transfers | Control (EP0) and interrupt only; max packet 8 bytes | DONE both |
-| Turnaround | Device reply within 6.5 bit times | DONE 2.7–3.2 bit times (I) |
-| Enumeration | Reset, GET_DESCRIPTOR, SET_ADDRESS, SET_CONFIGURATION, class requests | DONE in simulation, descriptors served by the RP2350 |
-| Bus reset | SE0 ≥ 10 ms | PART detected by the RP2350 reading the pins |
-| Keep-alive | LS host sends a short EOP every 1 ms | DONE ignored correctly |
-| Suspend / resume / remote wake-up | 3 ms idle → suspend; K-state resume | PROG |
-| Electrical | 1.5 kΩ pull-up on D−, 75–300 ns edges, SE0 at crossover up to 210 ns | DONE via Pmod; crossover SE0 210 ns (512-word build), 167 ns (128-word build) |
+| Turnaround | Reply within 6.5 bit times (device), 7.5 (host) | DONE device 2.7–3.2 bit times default build, 2.7–3.5 with the options; host ACK 2.75 (I) |
+| Enumeration | Reset, GET_DESCRIPTOR, SET_ADDRESS, SET_CONFIGURATION, class requests | DONE in simulation, descriptors served by the RP2350; usb_hc.s enumerates usb_ls.s on a second chip (I) |
+| Bus reset | SE0 ≥ 10 ms | DONE on chip: device `RSTDET=1` (SE0 ≥ 4.8 µs, or `RSTT` 15000 = 10 ms), sniffer evt 4, host sends 10 ms; default device build: RP2350 reads the pins |
+| Keep-alive | LS host sends a short EOP every 1 ms | DONE device ignores it, sniffer reports it, host sends it after 1 ms idle |
+| Suspend / resume / remote wake-up | 3 ms idle → suspend; K-state resume | DONE device `PWR=1` (evt 5 / 6, 10 ms wake-up K on a host byte); host commands suspend and resume |
+| Electrical | 1.5 kΩ pull-up on D−, 75–300 ns edges, SE0 at crossover up to 210 ns | DONE via Pmod; crossover SE0 210 ns (512-word build), 167 ns (128-word build); host: 15 kΩ pull-downs and VBUS on the Pmod |
 
 ## 5. 10BASE-T Ethernet
 
@@ -190,11 +190,11 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 3.4 | Ethernet | MDIO Clause 22/45 controller | DONE: mdio_ctrl.s 48 words, MDC 2.5 MHz as written, ≤ 8.3 MHz; vs MdioPhy model; ETH-R1 lockstep (D242) |
 | 3.5 | Ethernet | MDIO PHY emulator | DONE: mdio_phy.s 45 words (C45 = 1: 66) + 33 box, MDC ≤ 2.5 MHz (C45, R at BIT 20) / 3.1 MHz (C22, I); vs MdioStation model + host PhyRegs; ETH-R1 lockstep with mdio_ctrl (D243); limits measured: invalid ST 1x frames alias, C45 refill < 45.5 MDC periods, one C45 word for all MMDs (D246) |
 | 3.6 | Ethernet | RMII-10 / MII TX feasibility probe | PART (measured, D244, D245): MII 10 Mb/s TX DONE: mii_tx.s 44 words + 2 x NW buffer on 2 engines (slots A,B,A,B), TX_CLK 2.5 MHz (≥ 16 clk period by the bound and measured, with the host's inter-frame gap), frames up to 4 x NW bytes from memory, ETH-R3 lockstep; RMII-10 reclassified NO for this run: 2-engine data path works in the ISS (dibits 10 clk, skew 0, slots 0,1,0,1 + external start) but needs the chip clock = REF_CLK with 4 / 2 ns at the PHY (hardware only); one engine: TXD1 1 clk after TXD0; 1518-byte frames: 763 words > 512, host link < 1.25 MB/s |
-| 4.1 | USB | CRC-5 computed on chip (512-word build) | PART |
-| 4.2 | USB | Bus reset (SE0 ≥ 10 ms) detected on chip | PART |
-| 4.3 | USB | Suspend / resume + remote wake-up | PROG |
-| 4.4 | USB | LS sniffer | PROG |
-| 4.5 | USB | LS host | PROG |
+| 4.1 | USB | CRC-5 computed on chip (512-word build) | DONE: usb_ls.s `-D CRC5=1` 206 words, turnaround 2.7–3.4 bits (≤ 4.6 with a 26-clk host SE0); USB-F6 (alone) and F1 (all options) lockstep (D261, D267) |
+| 4.2 | USB | Bus reset (SE0 ≥ 10 ms) detected on chip | DONE: usb_ls.s `-D RSTDET=1` 172 words (229 with CRC5): SE0 ≥ 231–233 clk (4.8 µs) writes the address-0 keys, evt 4 (host rewrites them once its queued writes have landed); an SE0 starting before the J of a token to us is not counted; USB-F2, F1 lockstep; the 10 ms count (`RSTT=15000`) ISS only (D262) |
+| 4.3 | USB | Suspend / resume + remote wake-up | DONE: usb_ls.s `-D RSTDET=1 -D PWR=1` 221 words (278 with CRC5): suspend after 3 ms, resume on K, wake-up K 10 ms on a host byte ≥ 2 ms after the suspend event; USB-F5, F1 lockstep with scaled counts, the as-written counts ISS only; resume has no debounce; a keep-alive ends suspend without evt 6 (D263) |
+| 4.4 | USB | LS sniffer | DONE: usb_sniff.s 74 words, one engine, no pad driven; every packet with a CRC verdict, keep-alive, reset, lost; back-to-back traffic at 16 clk per link bit; USB-F3 lockstep (D264) |
+| 4.5 | USB | LS host | DONE, reduced scope: usb_hc.s 158 words + 10-word buffer, two engines: SETUP / OUT / IN with auto-ACK, timeout, keep-alive, reset, suspend, resume; USB-F4 lockstep against a device model; usb_ls.s enumerated on a second ISS chip. Not covered: hub, PRE, SOF, transfers and toggles (RP2350), token CRC-5 (RP2350), reply length checks (RP2350), attach and remote-wake detection (RP2350 pins) (D265, D267) |
 | 5.1 | CAN | 2.0B 29-bit frames | PROG |
 | 5.2 | CAN | Proper SJW resync | PROG |
 | 5.3 | CAN | EOF / ACK delimiter checks | PROG |

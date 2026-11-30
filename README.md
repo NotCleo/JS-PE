@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 66/66 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 440 assembler/simulator tests; 183 formal properties proven |
+| Tests | 72/72 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 980 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -115,7 +115,7 @@ All rates are from simulation.
 | WS2812 \* | LED strip driver | the LED's own rate (794 kbit/s) |
 | Manchester \* | TX, and RX with clock recovery | 2.27 Mbit/s TX, 2.78 Mbit/s RX |
 | CAN 2.0A \* | 11-bit IDs, arbitration, bit stuffing, CRC-15, ACK, error flags | 500 kbit/s |
-| [USB 2.0 low speed](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s) \*\* | HID keyboard device: NRZI, stuffing, CRC5/16, ACK/NAK/STALL; RP2350 answers SETUPs | 1.5 Mbit/s (fixed by USB LS), 48 MHz clock |
+| [USB 2.0 low speed](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s) \*\* | HID keyboard device: NRZI, stuffing, CRC5/16, ACK/NAK/STALL; RP2350 answers SETUPs. Further programs: on-chip CRC-5, bus reset and suspend options, a passive sniffer, a host for one device | 1.5 Mbit/s (fixed by USB LS), 48 MHz clock |
 | [Bridge UART → SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_uart_spi.s) \*\* | UART RX to SPI controller TX through a ring in memory, no host in the data path | 3.57 Mbaud in |
 | [Bridge I2C → UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_i2c_uart.s) \*\* | I2C target writes forwarded to UART TX, SCL stretched while the UART is busy | 400 kHz I2C |
 | Monitors \*\* ([SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_mon.s), [I2C](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_mon.s), [UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_mon.s)) | passive: every pad stays released; optional timestamps; decoders in [host/monitor.py](https://github.com/NotCleo/JS-PE/blob/main/host/monitor.py) | SPI 12.5 MHz SCK, I2C 1 MHz, UART 2.63 Mbaud both lines |
@@ -189,15 +189,15 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 1 354 in `make swtest` and CI; 86 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 1 878 in `make swtest` and CI; 102 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 66/66 (local run 2026-11-30; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 72/72 (local run 2026-11-30; last CI run 45825392149 had 55/55) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
 | The 45 system tests of the sign-off run on its post-layout netlist | 45/45 |
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
-Counts as of `8c6a139`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `51e2c56`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 Sign-off of the shipped SRAM build ([GDS run 45591139824](https://github.com/NotCleo/JS-PE/actions/runs/45591139824) on main, all jobs green; same layout and figures as the sram-retry run 45553919240):
 
@@ -228,7 +228,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - Not claimed: USB full speed, Ethernet frames or RMII, multi-controller I2C, CAN 2.0B (29-bit) frames, any rate measured on hardware.
 - No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
-- USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and token keys. Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.
+- USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub). Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet_concept.jpeg?raw=true)
 
