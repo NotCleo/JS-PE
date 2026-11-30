@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 55/55 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 153 assembler/simulator tests; 149 formal properties proven |
+| Tests | 66/66 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 422 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -189,13 +189,15 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 1 153 pass (1 085 without the slow ones in `make swtest`) |
-| RTL block tests | 56 pass |
-| System tests, RTL and simulator in lockstep | 55/55 (CI run 45825392149) |
+| Assembler and simulator tests | 1 337 pass in `make swtest` and CI; 85 slow ones more in `make swtest-all` |
+| RTL block tests | 58 |
+| System tests, RTL and simulator in lockstep | 66/66 (local run 2026-11-30; last CI run 45825392149 had 55/55) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
 | The 45 system tests of the sign-off run on its post-layout netlist | 45/45 |
-| Formal proofs (SymbiYosys, 11 blocks) | 149 properties proven |
-| Mutation testing of the proofs | 211 of 213 mutants caught, 2 equivalent |
+| Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
+| Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
+
+Counts as of `8c6a139`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 Sign-off of the shipped SRAM build ([GDS run 45591139824](https://github.com/NotCleo/JS-PE/actions/runs/45591139824) on main, all jobs green; same layout and figures as the sram-retry run 45553919240):
 
@@ -223,6 +225,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Known issue: one max-capacitance violation on the SRAM output pin `A_DOUT[13]` (0.081 pF against the macro's 0.064 pF limit, all corners; precheck and timing still pass). Its net runs about 400 µm to a buffer, and the router's estimate before detailed routing is half the final value, so post-route repair misses it; no single flow setting fixes it (D131).
 - I2C has no multi-controller arbitration. CAN leaves fault confinement to the host and flags 29-bit frames as errors.
+- Not claimed: USB full speed, Ethernet frames or RMII, multi-controller I2C, CAN 2.0B (29-bit) frames, any rate measured on hardware.
 - No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and token keys. Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.

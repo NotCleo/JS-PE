@@ -4,7 +4,12 @@ on:
   push:
     paths:
       - 'docs/**'
+      - 'README.md'
       - 'info.yaml'
+      - 'formal/RESULTS.md'
+      - 'sw/tests/**'
+      - 'test/**'
+      - 'scripts/doc_lint.py'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
@@ -23,3 +28,24 @@ jobs:
 
       - name: Build docs
         uses: TinyTapeout/tt-gds-action/docs@ttihp27a
+
+  doc_lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      # I-11: paths, run IDs (gh), counts vs sources, info.md vs HOSTIF 6, "as of" stamps
+      - name: doc lint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/doc_lint.py --runs
