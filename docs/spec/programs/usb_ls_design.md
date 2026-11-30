@@ -117,6 +117,15 @@ All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and
 - Remote wake-up: after `WAKEG` more ticks (2 ms, so ≥ 5 ms idle) one host byte on E_RX's stream asks for it: E_RX disarms, writes 0 to the IN buffer's bit count, sets G_DAT and sends evt 7; E_TX drives K for `WAKET` ticks (10 ms) and releases. Stale bytes are dropped before the window opens.
 - Delay loads in `eop` target T (the preempted `hunt` / token wait owns R0 and S) and `rcfg` moves behind the last SE0 check.
 
+### 14.4 Measured (ISS, `sw/tests/test_usb_dev.py`; words from the assembler)
+| Build | words | turnaround ACK / NAK / DATA, bits | notes |
+|---|---|---|---|
+| default | 147 | 2.7 / 2.7 / 3.2 | byte-identical to the build before family 4 |
+| `CRC5=1` | 198 | 2.75 / 3.4 / 3.4 | IN guard up to 4 times late per 5 transactions; <= 4.6 bits at a 26-clk SE0 |
+| `RSTDET=1` (+`CRC5`) | 172 (221) | 2.75 / 2.8 (3.4) / 3.3 (3.4) | reset at SE0 >= 231-233 clk |
+| `RSTDET=1 PWR=1` (+`CRC5`) | 222 (271) | 2.75 / 2.8 (3.4) / 3.45 (3.5) | suspend 144 000-144 300 clk after the last packet; wake-up K 480 000 clk |
+Crossover SE0 skew 10 clk, SE1, delayed edges, back-to-back packets 1 bit after an EOP's J, enumeration and the assembler bound vs the ISS pass for every build.
+
 ## 15. LS sniffer (usb_sniff.s) and LS host (usb_hc.s)
 - Sniffer: one engine solo, no `.pad`; every packet's bytes (PID first), then one event with the CRC verdict per PID class; keep-alive, reset and lost-data events. Checked against the independent `usb_decode`.
 - Host: mirror of the device (E_TX drives from a memory buffer, E_RX receives and ACKs). Go only if both engines meet the 32-clk bit path and the 6.5-bit response window in the assembler bound and the ISS; otherwise the matrix row records the number that failed.

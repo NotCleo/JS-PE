@@ -17,6 +17,12 @@
 ;   Turnaround 2.7-3.4 bits (ISS), <= 4.6 with a 26-clk host SE0. A DATA PID with bit 1 flipped gives EV_CRC alone.
 ; -D RSTDET=1 (172 words; with CRC5 221; D262): bus reset on chip: SE0 >= 231-233 clk (4.8 us, RSTT 5; RSTT 15000 =
 ;   10 ms) writes KEY0 / BUFKEY 0 / KEY1 of address 0 and sends evt 4; the RP2350 needs no pin reads.
+; -D PWR=1 (needs RSTDET; 222 words, with CRC5 271; D263): evt 5 after 3 ms (SUSPT ticks) without a packet or
+;   keep-alive; evt 6 on K (host resume, no debounce beyond the filter); a reset while suspended is evt 4. Remote
+;   wake-up: >= 2 ms after evt 5 (WAKEG; 5 ms idle in all) one host byte to E1 -> the chip zeroes the IN buffer
+;   count and BUFKEY, E_TX drives K for WAKET (10 ms) and releases, evt 7. Bytes sent earlier are dropped. The
+;   host-enabled remote-wake-up feature bit is the RP2350's to honour. Turnaround 2.7-3.5 bits.
+; E1 host stream in these builds: evt 4 reset, 5 suspend, 6 resume, 7 wake-up.
 
 .equ CLK_HZ, 48000000
 .equ BIT,    CLK_HZ / 1500000   ; 32 clk per bit
@@ -36,6 +42,12 @@
 .equ RSTT,   5                  ; detects SE0 >= 4.9 us (keep-alive / EOP SE0 1.33 us); 15000 = 10 ms
 .equ RXNEW,  CRC5 | RSTDET      ; the E_RX variant with flag-and-register-safe EOP delays
 .assert RXNEW == 0 | (MEMWORDS > 128 & OWNCHK & PIDCHK & EOPCHK == 3 & TXJK), "CRC5 / RSTDET need the default 512-word checks"
+.equ PWR,    0                  ; 1: suspend (evt 5), resume (evt 6), remote wake-up on a host byte to E1 (evt 7)
+.equ SUSPT,  3 * (CLK_HZ / 1000) / BIT      ; 3 ms idle in bit ticks
+.equ WAKEG,  2 * (CLK_HZ / 1000) / BIT      ; further idle before a wake-up request is taken (>= 5 ms in all)
+.equ WAKET,  10 * (CLK_HZ / 1000) / BIT     ; wake-up K (USB: 1 to 15 ms)
+.assert PWR <= RSTDET, "PWR needs RSTDET"
+.assert SUSPT > 0 & SUSPT <= 0xFF00 & WAKEG > 0 & WAKEG <= 0xFF00 & WAKET > 0 & WAKET <= 0xFFFF, "tick counts"
 .equ G_ACK,  0                  ; E_RX -> E_TX: send ACK
 .equ G_NAK,  1                  ; send NAK
 .equ G_DAT,  2                  ; send the IN buffer
@@ -44,10 +56,13 @@
 .equ EV_CRC, 2
 .equ EV_INACK, 3
 .equ EV_RESET, 4
+.equ EV_SUSP, 5
+.equ EV_RESUME, 6
+.equ EV_WAKE, 7
 .include "cleo_mem.inc"
 .equ BUF,    USB_BUF * (MEMWORDS > 128) + USB_BUF_FLOP * (MEMWORDS == 128)  ; MEMMAP.md; >= 256: li is 2 words
 .equ ORG_TX, 0
-.equ ORG_RX, 46 + 2 * TXJK + (BUF > 255)
+.equ ORG_RX, 46 + 2 * TXJK + (BUF > 255) + 15 * PWR
 .equ KEY0,   BUF + 7
 .equ BUFKEY, BUF + 8
 .equ KEY1,   BUF + 9
@@ -89,6 +104,10 @@
 .org ORG_TX
 dat:    li    R0, #BUF
         ld    R1, [R0]                  ; total bits
+.if PWR
+        cmp   R1, #0
+        jz    wake                      ; bit count 0: E_RX asks for the wake-up K
+.endif
         ld    S, [R0+1]!
         wcfg  LFSR_LO, S                ; preset: 0xFFFF after SYNC | PID
         ld    S, [R0+1]!                ; SYNC | PID
@@ -143,6 +162,20 @@ tidle:  li    S, #0x80                  ; SYNC
         @c0   : jhi p0, hack
         lih   S, #0x5A                  ; NAK
         jmp   tgo
+.if PWR
+wake:   sclr  #G_DAT
+        sset  #G_TXB
+        li    R1, #WAKET
+        tsync
+        @tick : p0 <- 1, p1 <- 1        ; K
+wk:     @tick : nop
+        add   R1, #-1
+        jnz   wk
+        p0 <- z, p1 <- 1                ; release D+ while D- still holds K
+        p1 <- z
+        sclr  #G_TXB
+        jmp   tidle
+.endif
 
 ; ---------------- receiver ----------------
 .engine 1
@@ -210,12 +243,25 @@ hunt:
         wcfg  POLY_LO, R0
 .endif
         li    R1, #0xFFFF               ; no packet yet; CRC init value
+.if PWR
+        li    R0, #0x0EC0               ; CC1: D+ | tick
+        wcfg  CC1, R0
+        li    S, #0x10000 - SUSPT       ; idle ticks, counted up; never 0xD2 (the ACK test reads S)
+.endif
         smp                             ; LV = idle level
         wrst
 .if RSTDET
         jc0   rstw
 .endif
+.if PWR
+idle:   @c1 : jhi p0, rxs               ; K: a packet
+        add   S, #1
+        jnz   idle
+        jmp   susp
+rxs:
+.else
         @rise p0 : nop                  ; first K
+.endif
         loop { @tock : shin }
         cmp   S, #0x80                  ; SYNC
         jnz   hunt
@@ -418,6 +464,31 @@ eout:   ld    R2, [S]                   ; SETUP / OUT (PIDCHK 0: also any other 
 indat:  li    R2, #2
         @rise p1 : sset #G_DAT
         jmp   txw
+.if PWR
+susp:   li    R2, #0                    ; suspended: no expect state survives
+        evt   #EV_SUSP
+        li    S, #0x10000 - WAKEG
+gap:    @c1 : jhi p0, resum
+        add   S, #1
+        jnz   gap
+drain:  jnrx  armw                      ; bytes sent before the window are dropped
+        pull  R0
+        jmp   drain
+armw:   li    R0, #0x0EF0               ; CC1: D+ | host byte
+        wcfg  CC1, R0
+        @c1 : jhi p0, resum
+        pull  R0                        ; remote wake-up
+        li    R0, #0
+        li    S, #BUF                   ; bit count 0, then disarm
+        st    R0, [S]
+        li    S, #BUFKEY
+        st    R0, [S]
+        sset  #G_DAT
+        evt   #EV_WAKE
+        jmp   txw
+resum:  evt   #EV_RESUME
+        jmp   hunt
+.endif
 
 ; ---------------- RP2350-written memory ----------------
 .reserve BUF, USB_BUF_N

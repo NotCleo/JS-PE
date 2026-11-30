@@ -1,4 +1,4 @@
-# usb_ls.s device options (usb_ls_design.md 14) on the ISS, against the host line model: CRC5=1.
+# usb_ls.s device options (usb_ls_design.md 14) on the ISS, against the host line model: CRC5, RSTDET, PWR.
 import random
 import pytest
 from harness import prog, boot, arm_steps
@@ -45,7 +45,9 @@ def turn(log, host):
 # ---------------- CRC5=1 ----------------
 CFG5 = [dict(CRC5=1)]
 CFGR = [dict(RSTDET=1), dict(CRC5=1, RSTDET=1)]
-CFGD = CFG5 + CFGR                                               # every option set
+ALL = dict(CRC5=1, RSTDET=1, PWR=1)
+CFGP = [dict(RSTDET=1, PWR=1), ALL]
+CFGD = CFG5 + CFGR + CFGP                                        # every option set
 
 
 @pytest.mark.parametrize("phase", PHASES)
@@ -474,3 +476,223 @@ def test_dev_back_to_back_after_eop(defs, phase):
 @pytest.mark.parametrize("defs", CFGR)
 def test_rst_slow_edges(defs, rise, fall, phase, seed):
     test_crc5_slow_edges(defs, rise, fall, 10 if rise[1] > fall[1] else 0, phase, seed)
+
+
+# ---------------- PWR=1 ----------------
+SC = dict(SUSPT=400, WAKEG=200, WAKET=100)                        # scaled: 12 800 / 6 400 / 3 200 clk
+SUS, GAP, WK = (SC[k] * BIT for k in ("SUSPT", "WAKEG", "WAKET"))
+K, J, SE0 = (1, 0), (0, 1), (0, 0)
+
+
+def quiet(c, host, clk):
+    # host drives nothing for clk: -> (log, clash), event times appended to c.ev as (cycle, value)
+    host.t = max(host.t, c.cycle) + clk
+    log, clash, _ = run(c, host, int(host.t) - c.cycle)
+    return log, clash
+
+
+def events(c):
+    return [v for v in stream(c) if v >= 0x104]
+
+
+def wait_event(c, host, ev, limit):
+    t0, n = c.cycle, stream(c).count(ev)
+    while stream(c).count(ev) == n:
+        assert c.cycle - t0 < limit, "no event %x" % ev
+        quiet(c, host, 32)
+    return c.cycle
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_suspend_after_idle(defs, phase):
+    d = dict(defs, **SC)
+    c, host, img = setup(d, phase=phase)
+    arm(c, img, d, 1, "DATA0", [9])
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=40)
+    assert packets(log, host) == [[NAK]]
+    t0 = chip_packets(log, host)[0][1]                       # end of the last packet
+    t = wait_event(c, host, EV_SUSP, SUS + 2000)
+    assert SUS <= t - t0 <= SUS + 200, t - t0
+    quiet(c, host, 4 * SUS)                                  # once only; the buffer is untouched
+    assert events(c) == [EV_SUSP] and c.mem[img.label("keys") + 1] != 0 and c.eng[ERX].ovr == 0
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_keepalives_prevent_suspend(defs):
+    d = dict(defs, **SC)
+    c, host, img = setup(d)
+    for k in range(8):
+        host.keepalive(max(host.t, c.cycle) + SUS - 600)
+        run(c, host, int(host.t) + 4 - c.cycle)
+    for k in range(4):                                       # packets count as activity too
+        quiet(c, host, SUS - 1500)
+        transaction(c, host, usb_token("IN", ADDR + 1, 0), after=8)
+    assert stream(c) == []
+    wait_event(c, host, EV_SUSP, SUS + 400)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_host_resume(defs, phase):
+    d = dict(defs, **SC)
+    c, host, img = setup(d, phase=phase)
+    arm(c, img, d, 0, "DATA1", PAY)
+    wait_event(c, host, EV_SUSP, SUS + 400)
+    quiet(c, host, 3 * SUS)
+    t0 = c.cycle
+    host.t = t0 + 100
+    host._seg(300, K)                                        # resume K (scaled), then the LS EOP
+    host.eop()
+    host.idle(8)
+    log, clash, _ = run(c, host, int(host.t) - c.cycle)
+    assert events(c) == [EV_SUSP, EV_RESUME] and packets(log, host) == [] and not clash
+    assert stream(c) == [EV_SUSP, EV_RESUME]
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+    assert packets(log, host) == [usb_data("DATA1", PAY)]
+    transaction(c, host, [ACK], after=20)
+    wait_event(c, host, EV_SUSP, SUS + 400)                  # and again
+    assert c.eng[ERX].ovr == 0
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_reset_while_suspended(defs):
+    d = dict(defs, **SC)
+    c, host, img = setup(d)
+    wait_event(c, host, EV_SUSP, SUS + 2000)
+    quiet(c, host, 2 * SUS)
+    hold(c, host, SE0, 1500)
+    assert events(c) == [EV_SUSP, EV_RESET] and regs(c, img) == keys0(d)
+    log, _, _ = transaction(c, host, usb_token("IN", 0, 0), after=160)
+    assert packets(log, host) == [[NAK]]
+    wait_event(c, host, EV_SUSP, SUS + 400)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_remote_wakeup(defs, phase):
+    d = dict(defs, **SC)
+    c, host, img = setup(d, phase=phase)
+    arm(c, img, d, 1, "DATA0", [9])
+    wait_event(c, host, EV_SUSP, SUS + 2000)
+    quiet(c, host, GAP + 400)                                # the window is open
+    c.host_in[ERX].append(1)
+    t0 = c.cycle
+    host.t = t0 + WK + 2000
+    log, clash, _ = run(c, host, WK + 2000)
+    drv = [i for i in range(t0, c.cycle) if c.oelog[i] & 0x30]
+    assert drv and not clash and drv[-1] - drv[0] + 1 == len(drv), "one drive burst"
+    assert drv[0] - t0 <= 150 and WK - 40 <= len(drv) <= WK + 80, (drv[0] - t0, len(drv))
+    assert set(log[i] for i in drv[2:-4]) == {K}
+    assert events(c) == [EV_SUSP, EV_WAKE]
+    assert c.mem[img.label("inbuf")] == 0 and c.mem[img.label("keys") + 1] == 0 and not c.uio_oe & 0x30
+    host.t = c.cycle + 50                                    # the host takes over: K, EOP
+    host._seg(300, K)
+    host.eop()
+    host.idle(20)
+    run(c, host, int(host.t) - c.cycle)
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 1), after=160)
+    assert packets(log, host) == [[NAK]]
+    arm(c, img, d, 1, "DATA0", [9])
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 1), after=160)
+    assert packets(log, host) == [usb_data("DATA0", [9])]
+    assert events(c) == [EV_SUSP, EV_WAKE] and [e.ovr for e in c.eng[:2]] == [0, 0]
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_wakeup_refused(defs):
+    # a byte while active or inside the 5 ms window is dropped; a host resume wins over the open window
+    d = dict(defs, **SC)
+    c, host, img = setup(d)
+    c.host_in[ERX].append(1)                                 # while active
+    wait_event(c, host, EV_SUSP, SUS + 2000)
+    c.host_in[ERX].append(2)                                 # too early
+    quiet(c, host, GAP + 3000)
+    assert events(c) == [EV_SUSP] and not any(o & 0x30 for o in c.oelog) and not c.host_in[ERX]
+    host.t = c.cycle + 50
+    host._seg(300, K)
+    host.eop()
+    host.idle(20)
+    run(c, host, int(host.t) - c.cycle)
+    assert events(c) == [EV_SUSP, EV_RESUME] and not any(o & 0x30 for o in c.oelog)
+    wait_event(c, host, EV_SUSP, SUS + 400)
+    host.t = c.cycle + 100                                   # resume before the window opens
+    host._seg(300, K)
+    host.eop()
+    host.idle(20)
+    run(c, host, int(host.t) - c.cycle)
+    assert events(c) == [EV_SUSP, EV_RESUME] * 2
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_lost_ack_then_keepalive(defs):
+    # the idle counter lives in S, which the ACK test reads: a keep-alive after a lost ACK must not disarm
+    d = dict(defs, **SC)
+    for wait in (40, SUS // 4, SUS - 7000):
+        c, host, img = setup(d)
+        arm(c, img, d, 0, "DATA1", PAY)
+        log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+        assert packets(log, host) == [usb_data("DATA1", PAY)]
+        quiet(c, host, wait)
+        host.keepalive(c.cycle + 20)
+        run(c, host, int(host.t) + 200 - c.cycle)
+        assert stream(c) == [] and c.mem[img.label("keys") + 1] != 0
+        log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+        assert packets(log, host) == [usb_data("DATA1", PAY)]
+        transaction(c, host, [ACK], after=20)
+        assert stream(c) == [0x103]
+
+
+@pytest.mark.parametrize("defs", CFGP)
+def test_pwr_as_written_3ms_10ms(defs):
+    # default counts at 48 MHz: suspend after 3 ms, wake-up K 10 ms after >= 5 ms idle
+    c, host, img = setup(defs)
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=40)
+    t0 = chip_packets(log, host)[0][1]
+    quiet(c, host, 142_000)
+    assert events(c) == []
+    t = wait_event(c, host, EV_SUSP, 4000)
+    assert 144_000 <= t - t0 <= 144_300, t - t0
+    quiet(c, host, 96_500)
+    c.host_in[ERX].append(1)
+    t1 = c.cycle
+    quiet(c, host, 481_000)
+    drv = [i for i in range(t1, c.cycle) if c.oelog[i] & 0x30]
+    assert events(c) == [EV_SUSP, EV_WAKE] and 479_900 <= len(drv) <= 480_100, len(drv)
+
+
+def test_pwr_bound_vs_iss():
+    def seq(c, host, img, defs):
+        mixed(c, host, img, defs)
+        hold(c, host, SE0, 600)
+        wait_event(c, host, EV_SUSP, SUS + 2000)
+        host.t = c.cycle + 100
+        host._seg(300, K)
+        host.eop()
+        host.idle(20)
+        run(c, host, int(host.t) - c.cycle)
+        wait_event(c, host, EV_SUSP, SUS + 2000)
+        quiet(c, host, GAP + 400)
+        c.host_in[ERX].append(1)
+        quiet(c, host, WK + 600)
+        transaction(c, host, usb_token("IN", 0, 0), after=60)
+    for d in CFGP:
+        bound_check(dict(d, **SC), seq)
+
+
+def test_pwr_enum_all_options():
+    c, host, rp = enumerate_iss(full=False, corrupt_req=5, defs=ALL, pins=False, key=usb_key5)
+    assert host.result["dev0"] == DEV_DESC and host.result["dev"] == DEV_DESC
+    common(host, rp, 5)
+    assert [e for _, e in rp.power] == [4] and [e.ovr for e in c.eng] == [0] * 4
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("defs", [dict(CRC5=1), ALL])
+def test_usb_enum_keyboard_options(defs):
+    c, host, rp = enumerate_iss(defs=defs, key=usb_key5, pins=not defs.get("RSTDET"))
+    r = host.result
+    assert r["dev0"] == DEV_DESC and r["dev"] == DEV_DESC and r["cfg9"] == CFG_DESC[:9] and r["cfg"] == CFG_DESC
+    assert r["report"] == REPORT_DESC and r["report2"] == REPORT_DESC and r["reports"] == REPORTS and rp.configured
+    common(host, rp, 9)
+    assert [e.ovr for e in c.eng] == [0] * 4
