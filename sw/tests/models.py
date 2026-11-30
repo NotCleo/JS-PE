@@ -760,6 +760,316 @@ class CanNode:
             self.st, self.idle = "idle", 0
 
 
+# ---------------- CAN 2.0A/B + FD frames, ISO 11898-1 node (independent of can2b.s) ----------------
+# Written from the ISO 11898-1 rules as understood here, not checked against the standard text; least certain:
+# FD CRC presets (MSB set) and polynomials, stuff count coding, no dynamic stuff bit before the first fixed one.
+CAN_FD_LEN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64]
+
+
+def can_msb(v, w):
+    return [(v >> (w - 1 - i)) & 1 for i in range(w)]
+
+
+def can_bits(ident, data, rtr=False, ext=False, dlc=None):
+    # unstuffed SOF..CRC of a classic frame, 11 or 29 bit identifier
+    n = len(data) if dlc is None else dlc
+    if ext:
+        b = [0] + can_msb(ident >> 18, 11) + [1, 1] + can_msb(ident, 18) + [int(rtr), 0, 0] + can_msb(n, 4)
+    else:
+        b = [0] + can_msb(ident, 11) + [int(rtr), 0, 0] + can_msb(n, 4)
+    if not rtr:
+        b += [y for x in data for y in can_msb(x, 8)]
+    return b + can_msb(can_crc15(b), 15)
+
+
+def can_crc_n(bits, width, poly):
+    # FD CRC-17 / CRC-21 register, preset with only the MSB set
+    crc, top = 1 << (width - 1), width - 1
+    for b in bits:
+        fb = b ^ (crc >> top & 1)
+        crc = (crc << 1) & ((1 << width) - 1)
+        if fb:
+            crc ^= poly
+    return crc
+
+
+def canfd_frame(ident, data, ext=False, brs=0, esi=0, ack_bits=1):
+    # wire bits of an FD frame SOF..EOF; -> (bits, number of dynamic stuff bits)
+    dlc = CAN_FD_LEN.index(len(data))
+    if ext:
+        b = [0] + can_msb(ident >> 18, 11) + [1, 1] + can_msb(ident, 18) + [0, 1, 0, brs, esi]
+    else:
+        b = [0] + can_msb(ident, 11) + [0, 0, 1, 0, brs, esi]
+    b += can_msb(dlc, 4) + [y for x in data for y in can_msb(x, 8)]
+    out, last, run, count = [], None, 0, 0
+    for i, x in enumerate(b):
+        out.append(x)
+        run = run + 1 if x == last else 1
+        last = x
+        if run == 5 and i < len(b) - 1:
+            out.append(1 - x)
+            last, run, count = 1 - x, 1, count + 1
+    gray = can_msb((count % 8) ^ ((count % 8) >> 1), 3)
+    sc = gray + [sum(gray) & 1]
+    width, poly = (17, 0x1685B) if len(data) <= 16 else (21, 0x102899)
+    tail = sc + can_msb(can_crc_n(out + sc, width, poly), width)
+    for i, x in enumerate(tail):
+        if i % 4 == 0:
+            out.append(1 - out[-1])
+        out.append(x)
+    return out + [1] + [0] * ack_bits + [1] + [1] * 7, count
+
+
+def can_host_tx2(ident, data, rtr=False, ext=False):
+    # can2b.s TX stream; 29 bit: NB | 0x80 and seven bits (SOF, ID28..23) in B0 bits 7:1
+    if not ext:
+        return can_host_tx(ident, data, rtr)
+    b = can_bits(ident, data, rtr, True)[:-15]
+    rest = b[7:]
+    out = [sum(x << (7 - i) for i, x in enumerate(rest[k:k + 8])) for k in range(0, len(rest), 8)]
+    return [0x80 | len(out), sum(x << (7 - i) for i, x in enumerate(b[:7]))] + out
+
+
+class Can2Node:
+    # ISO 11898-1 node on a wired-AND bus: hard sync in integration / idle / intermission, resynchronisation limited
+    # by sjw inside frames (sjw None: hard sync on every edge), 11 / 29 bit data and remote frames, arbitration,
+    # ACK, bit / stuff / CRC / form / ACK errors with active error flags, error and overload delimiters, overload
+    # flags, receiver valid after EOF bit 6, transmitter after EOF bit 7. No error counters, no retransmission.
+    # send_raw drives any bit list without checks. drive(t) and observe(t, bus) once per clock.
+    def __init__(self, bit, sp=None, sjw=None, ack=True, flags=True):
+        self.bit, self.sjw, self.ack, self.flags = float(bit), sjw, ack, flags
+        self.sp = sp if sp is not None else 0.75 * bit
+        self.tx, self.pending, self.force = None, None, []
+        self.prev, self.phase, self.synced, self.last_s, self.sampled = 1, 0.0, False, 1, False
+        self.st, self.n = "integ", 0
+        self.flag_from, self.ack_from = None, None
+        self.frames, self.sent, self.errors, self.overloads, self.lost = [], [], [], [], 0
+        self.acked = None
+
+    # -- transmitter
+    def send(self, t0, ident, data, rtr=False, ext=False, dlc=None, bits=None):
+        body = bits if bits is not None else can_stuff(can_bits(ident, data, rtr, ext, dlc))
+        arb = 32 if ext else 12                              # destuffed index of the RTR bit
+        stuffed, last, run, i = [], None, 0, -1
+        for x in body:
+            s = run == 5
+            if not s:
+                i += 1
+            stuffed.append((s, i <= arb))
+            run = 1 if s or x != last else run + 1
+            last = x
+        self.tx = dict(t0=t0, bits=body + [1] * 10, n=len(body), info=stuffed, raw=False,
+                       frame=(ident, [] if rtr else list(data), int(rtr), int(ext)))
+        self.acked = None
+
+    def send_raw(self, t0, bits):
+        self.tx = dict(t0=t0, bits=list(bits), n=len(bits), info=None, raw=True, frame=None)
+
+    def send_on_sof(self, delta, ident, data, rtr=False, ext=False):
+        self.pending = (delta, ident, data, rtr, ext)
+
+    def txk(self, t):
+        if self.tx is None or t < self.tx["t0"]:
+            return None
+        k = int((t - self.tx["t0"]) // self.bit)
+        return k if k < len(self.tx["bits"]) else None
+
+    def drive(self, t):
+        if self.flag_from is not None and self.flag_from <= t < self.flag_from + 6 * self.bit:
+            return 0
+        if self.ack_from is not None and self.ack_from <= t < self.ack_from + self.bit:
+            return 0
+        if any(a <= t < b for a, b in self.force):
+            return 0
+        k = self.txk(t)
+        return self.tx["bits"][k] if k is not None else 1
+
+    # -- bit timing
+    def observe(self, t, b):
+        if self.prev == 1 and b == 0:
+            self.edge(t)
+        self.prev = b
+        if self.phase >= self.sp and not self.sampled:
+            self.sampled, self.synced = True, False
+            self.sample(t, b)
+            self.last_s = b
+        self.phase += 1.0
+        if self.phase >= self.bit:
+            self.phase -= self.bit
+            self.sampled = False
+
+    def edge(self, t):
+        hard = self.st in ("integ", "idle", "ifs") or self.sjw is None
+        if self.pending is not None and self.st in ("idle", "ifs"):
+            d, i, dd, r, x = self.pending
+            self.pending = None
+            self.send(t + d, i, dd, r, x)
+        if hard:
+            self.phase, self.sampled = 0.0, False
+            return
+        if self.synced or self.last_s == 0:
+            return
+        k = self.txk(t)
+        if not self.sampled:                                 # edge between the bit start and the sample point
+            if k is not None and self.tx["bits"][k] == 0:
+                return                                       # own dominant bit: no positive resynchronisation
+            self.phase -= min(self.phase, self.sjw)
+        else:                                                # after the sample point: next bit starts early
+            self.phase += min(self.bit - self.phase, self.sjw)
+            if self.phase >= self.bit:
+                self.phase -= self.bit
+                self.sampled = False
+        self.synced = True
+
+    def next_bit(self, t):
+        return t - self.phase + self.bit
+
+    # -- errors
+    def error(self, t, why):
+        self.errors.append(why)
+        self.flag(t)
+
+    def overload(self, t, where):
+        self.overloads.append(where)
+        self.flag(t)
+
+    def flag(self, t):
+        k = self.txk(t)
+        if k is not None:
+            self.tx["bits"] = self.tx["bits"][:k + 1]        # a transmitter stops after the current bit
+        if self.flags:
+            self.flag_from = self.next_bit(t)
+            self.st, self.n = "flag", -1
+        else:
+            self.st, self.n = "integ", 0
+
+    def start(self):
+        self.st, self.bits, self.last, self.run = "frame", [0], 0, 1
+        self.total, self.mine, self.crc_bad = None, False, False
+
+    # -- receiver and transmitter checks, one sample per bit
+    def sample(self, t, b):
+        k = self.txk(t)
+        tx = self.tx
+        if k is not None and not tx["raw"] and self.st not in ("flag", "integ"):
+            mine = tx["bits"][k]
+            if k == tx["n"] + 1:                             # ACK slot
+                self.acked = b == 0
+                if not self.acked:
+                    return self.error(t, "ack")
+            elif mine != b:
+                if mine == 1 and k < tx["n"] and tx["info"][k][1]:
+                    if tx["info"][k][0]:
+                        return self.error(t, "stuff")
+                    self.tx, self.lost, k = None, self.lost + 1, None
+                    self.mine = False
+                else:
+                    return self.error(t, "bit")
+        st = self.st
+        if st == "integ":
+            self.n = self.n + 1 if b else 0
+            if self.n >= 11:
+                self.st = "idle"
+            return
+        if st == "idle":
+            if not b:
+                self.start()
+                self.mine = k is not None
+            return
+        if st == "flag":
+            self.n += 1                                      # n counts the samples of the six flag bits
+            if self.n >= 6:
+                self.st = "dwait"
+            else:
+                return
+            st = "dwait"
+        if st == "dwait":
+            if b:
+                self.st, self.n = "delim", 1
+            return
+        if st == "delim":
+            self.n += 1
+            if not b:
+                return self.overload(t, "delim8") if self.n == 8 else self.error(t, "form")
+            if self.n == 8:
+                self.st, self.n = "ifs", 0
+            return
+        if st == "ifs":
+            self.n += 1
+            if not b:
+                if self.n < 3:
+                    return self.overload(t, "ifs%d" % self.n)
+                self.start()
+                self.mine = k is not None
+                return
+            if self.n == 3:
+                self.st = "idle"
+            return
+        if st == "frame":
+            if self.run == 5:
+                if b == self.last:
+                    return self.error(t, "stuff")
+                self.last, self.run = b, 1
+                if self.total is not None and len(self.bits) == self.total:
+                    self.st = "crcdel"
+                return
+            self.bits.append(b)
+            self.run = self.run + 1 if b == self.last else 1
+            self.last = b
+            m, bt = len(self.bits), self.bits
+            if self.total is None and m >= 14:
+                head = 39 if bt[13] else 19
+                if m == head:
+                    dlc = int("".join(map(str, bt[head - 4:head])), 2)
+                    rtr = bt[32] if bt[13] else bt[12]
+                    self.total = head + (0 if rtr else 8 * min(dlc, 8)) + 15
+            if self.total is not None and m == self.total and self.run < 5:
+                self.st = "crcdel"
+            return
+        if st == "crcdel":
+            if not b:
+                return self.error(t, "form")
+            self.crc_bad = can_crc15(self.bits[:-15]) != int("".join(map(str, self.bits[-15:])), 2)
+            if self.ack and not self.mine and not self.crc_bad:
+                self.ack_from = self.next_bit(t)
+            self.st = "ack"
+            return
+        if st == "ack":
+            self.st = "ackdel"
+            return
+        if st == "ackdel":
+            if not b:
+                return self.error(t, "form")
+            if self.crc_bad and not self.mine:
+                return self.error(t, "crc")
+            self.st, self.n = "eof", 0
+            return
+        if st == "eof":
+            self.n += 1
+            if not b:
+                if self.n < 7:
+                    return self.error(t, "form")
+                if not self.mine:
+                    return self.overload(t, "eof7")
+                return self.error(t, "form")
+            if self.n == 6 and not self.mine:
+                self.frames.append(self.decode())
+            if self.n == 7:
+                if self.mine:
+                    self.sent.append(self.decode())
+                self.st, self.n = "ifs", 0
+            return
+
+    def decode(self):
+        b = self.bits[:-15]
+        val = lambda a, n: int("".join(map(str, b[a:a + n])) or "0", 2)
+        ext = b[13]
+        ident = val(1, 11) << 18 | val(14, 18) if ext else val(1, 11)
+        rtr, head = (b[32], 39) if ext else (b[12], 19)
+        data = [val(head + 8 * j, 8) for j in range((len(b) - head) // 8)]
+        return (ident, data, rtr, ext)
+
+
 # ---------------- USB low speed (USB 2.0 ch. 7-8) ----------------
 # Line states (D+, D-): LS idle J = (0, 1), K = (1, 0), SE0 = (0, 0). Bits LSB first, NRZI: 0 = transition.
 USB_J, USB_K, USB_SE0 = (0, 1), (1, 0), (0, 0)
