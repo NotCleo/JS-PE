@@ -178,3 +178,203 @@ def test_arbitration(i, delta, var):
         run(c, [node], clk(cd, 100, cx) + 1500)
         assert tx_events(c) == [2, 1] and node.frames == [mine], (tx_events(c), node.frames)
     check_ovr(c)
+
+
+# ---------------- 5.3 / 5.4: delimiters, end of frame, overload frames
+# bit k after the stuffed body (SOF..CRC, n bits): n CRC delimiter, n+1 ACK, n+2 ACK delimiter, n+3..n+9 EOF,
+# n+10..n+12 intermission
+def window(t0, k, bit=100, a=3, b=3):
+    return [(t0 + k * bit + a, t0 + (k + 1) * bit - b)]
+
+
+def flags_after(log, t, bit=100):
+    # chip dominant runs of about six bits after time t
+    return [r for r in runs(log, 2, t) if r[1] > 5 * bit - 25]
+
+
+def one_flag(log, t_bit, bit=100):
+    # exactly one active flag, from the bit that follows the disturbed bit starting at t_bit
+    f = flags_after(log, t_bit, bit)
+    return len(f) == 1 and bit - 5 <= f[0][0] - t_bit <= bit + 30 and 6 * bit - 30 <= f[0][1] <= 6 * bit + 30
+
+
+RXF = (0x2A5, [0x81, 0x18, 0x00])
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("pos", [0, 2, 3, 4, 8])                   # CRC delim, ACK delim, EOF 1, 2, 6
+def test_rx_form_errors(var, pos):
+    c, node = setup(var, flags=False)
+    log = []
+    node.send(c.cycle + 20, *RXF)
+    t = node.tx["t0"] + (node.tx["n"] + pos) * 100
+    node.force = [(t + 3, t + 97)]
+    run(c, [node], clk(RXF[1], 100), log=log)
+    assert rx_stream(c) == rx_expect(*RXF, ev=EV_FORM), [hex(v) for v in rx_stream(c)]
+    assert one_flag(log, t), flags_after(log, t)
+    node = Can2Node(100)                                            # a fresh partner: the frame is repeated
+    run(c, [node], 13 * 100)
+    node.send(c.cycle + 20, *RXF)
+    run(c, [node], clk(RXF[1], 100))
+    assert node.acked and rx_stream(c)[-len(rx_expect(*RXF)):] == rx_expect(*RXF)
+    check_ovr(c)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("pos", [9, 10, 11])                       # EOF bit 7, intermission bits 1 and 2
+def test_rx_overload(var, pos):
+    c, node = setup(var, flags=False)
+    log = []
+    node.send(c.cycle + 20, *RXF)
+    t = node.tx["t0"] + (node.tx["n"] + pos) * 100
+    node.force = [(t + 3, t + 97)]
+    run(c, [node], clk(RXF[1], 100), log=log)
+    assert rx_stream(c) == rx_expect(*RXF) + [E | EV_OVLD], [hex(v) for v in rx_stream(c)]    # frame stays valid
+    assert one_flag(log, t), flags_after(log, t)
+    node = Can2Node(100)
+    run(c, [node], 13 * 100)
+    node.send(c.cycle + 20, *RXF)
+    run(c, [node], clk(RXF[1], 100))
+    assert node.sent and node.acked and not node.errors and not node.overloads
+    check_ovr(c)
+
+
+@pytest.mark.parametrize("var", list(V))
+@pytest.mark.parametrize("gap", [12, 13])                          # next SOF in intermission bit 3 / at idle
+def test_rx_back_to_back(var, gap):
+    c, node = setup(var)
+    node.send(c.cycle + 20, 0x123, [0x11])
+    t0, n = node.tx["t0"], node.tx["n"]
+    run(c, [node], (n + gap) * 100 - 25)
+    node.send(t0 + (n + gap) * 100, 0x124, [0x22])
+    run(c, [node], clk([0], 100))
+    assert not node.errors and not node.overloads and len(node.sent) == 2 and node.acked
+    assert rx_stream(c) == rx_expect(0x123, [0x11]) + rx_expect(0x124, [0x22]), [hex(v) for v in rx_stream(c)]
+    check_ovr(c)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("dbit,ev", [(2, EV_FORM), (5, EV_FORM), (7, EV_FORM), (8, EV_OVLD)])
+def test_error_delimiter(var, dbit, ev):
+    # a dominant bit inside the delimiter that follows the chip's own error flag
+    c, node = setup(var, flags=False, ack=False)
+    log = []
+    node.send(c.cycle + 20, *RXF)
+    t = node.tx["t0"] + node.tx["n"] * 100                          # dominant CRC delimiter: form error, flag
+    node.force = [(t + 3, t + 97)]
+    run(c, [node], t - c.cycle + 750, log=log)
+    f = flags_after(log, t)[0]
+    t_d = f[0] + f[1] + (dbit - 1) * 100                            # delimiter bit 1 follows the flag
+    node.force = [(t_d + 5, t_d + 95)]
+    run(c, [node], 40 * 100, log=log)
+    assert rx_stream(c) == rx_expect(*RXF, ev=EV_FORM) + [E | ev], [hex(v) for v in rx_stream(c)]
+    g = flags_after(log, t_d)
+    assert len(g) == 1 and 70 - 40 <= g[0][0] - t_d <= 135, (g, t_d)
+    node = Can2Node(100)
+    run(c, [node], 13 * 100)
+    node.send(c.cycle + 20, *RXF)
+    run(c, [node], clk(RXF[1], 100))
+    assert node.acked and rx_stream(c)[-len(rx_expect(*RXF)):] == rx_expect(*RXF)
+
+
+@pytest.mark.parametrize("var", ["base", "sjw"])
+def test_other_nodes_overload_flag(var):
+    # another node starts an overload frame in intermission bit 1: one overload frame here too, nothing else
+    c, node = setup(var)
+    node.send(c.cycle + 20, *RXF)
+    t = node.tx["t0"] + (node.tx["n"] + 10) * 100
+    node.force = [(t, t + 600)]
+    run(c, [node], clk(RXF[1], 100))
+    assert rx_stream(c) == rx_expect(*RXF) + [E | EV_OVLD], [hex(v) for v in rx_stream(c)]
+    node.send(c.cycle + 20, 0x111, [7])
+    run(c, [node], clk([0], 100))
+    assert node.acked and rx_stream(c)[-5:] == rx_expect(0x111, [7])
+
+
+TXF = (0x2C3, [0x0F, 0xF0, 0x3C])
+
+
+def chip_send(var, **kw):
+    # chip queues TXF; -> chip, node, log, time of the first stuffed bit (SOF), length of SOF..CRC
+    c, node = setup(var, **kw)
+    log = []
+    c.host_in[ETX] += can_host_tx2(*TXF)
+    run(c, [node], 400, log=log)
+    return c, node, log, runs(log, 2)[0][0], len(can_stuff(can_bits(*TXF)))
+
+
+def retry_ok(c):
+    node = Can2Node(100)
+    run(c, [node], 25 * 100)
+    n0 = len(tx_events(c))
+    c.host_in[ETX] += can_host_tx2(*TXF)
+    run(c, [node], clk(TXF[1], 100) + 2000)
+    assert tx_events(c)[n0:] == [1] and node.frames[-1] == (TXF[0], TXF[1], 0, 0), (tx_events(c), node.frames)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("pos", [0, 2, 3, 6, 8, 9])                # CRC delim, ACK delim, EOF 1, 4, 6, 7
+def test_tx_reports_sent_only_after_eof(var, pos):
+    c, node, log, t0, n = chip_send(var, flags=False)
+    t = t0 + (n + pos) * 100
+    node.force = [(t + 6, t + 96)]
+    run(c, [node], clk(TXF[1], 100), log=log)
+    assert tx_events(c) == [3], tx_events(c)
+    assert one_flag(log, t), (flags_after(log, t), t)
+    rx = rx_stream(c)
+    assert [v for v in rx if v & E] == [E | (EV_OK if pos == 9 else EV_FORM)], [hex(v) for v in rx]
+    node.force = []
+    retry_ok(c)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+def test_tx_other_receiver_crc_flag(var):
+    # another receiver's CRC error flag starts after the ACK delimiter: bit error, never "sent"
+    c, node, log, t0, n = chip_send(var, flags=False)
+    t = t0 + (n + 3) * 100
+    node.force = [(t + 3, t + 600)]
+    run(c, [node], clk(TXF[1], 100), log=log)
+    assert tx_events(c) == [3]
+    node.force = []
+    retry_ok(c)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+def test_tx_missing_ack(var):
+    c, node, log, t0, n = chip_send(var, ack=False, flags=False)
+    run(c, [node], clk(TXF[1], 100), log=log)
+    assert tx_events(c) == [4], tx_events(c)
+    assert one_flag(log, t0 + (n + 1) * 100), flags_after(log, t0 + (n + 1) * 100)
+    retry_ok(c)
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("pos", [10, 11])
+def test_tx_overload_after_own_frame(var, pos):
+    c, node, log, t0, n = chip_send(var, flags=False)
+    t = t0 + (n + pos) * 100
+    node.force = [(t + 6, t + 96)]
+    run(c, [node], clk(TXF[1], 100), log=log)
+    assert tx_events(c) == [1] and rx_stream(c) == rx_expect(*TXF) + [E | EV_OVLD], \
+        (tx_events(c), [hex(v) for v in rx_stream(c)])
+    assert one_flag(log, t), (flags_after(log, t), t)
+    node.force = []
+    retry_ok(c)
+
+
+# a flagging reference node sees the same disturbance: both sides agree and the retry goes through
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("pos,nerr,novl", [(2, ["form"], []), (5, ["form"], []), (9, [], ["eof7"]),
+                                           (10, [], ["ifs1"])])
+def test_tx_disturbed_with_flagging_node(var, pos, nerr, novl):
+    c, node, log, t0, n = chip_send(var)
+    t = t0 + (n + pos) * 100
+    run(c, [node], t - c.cycle, log=log)
+    run(c, [node], 100, line=lambda x: 0 if t + 6 <= x < t + 96 else 1, log=log)
+    run(c, [node], clk(TXF[1], 100), log=log)
+    assert node.errors == nerr and node.overloads == novl, (node.errors, node.overloads)
+    got = 1 if pos >= 9 else 0                                     # a receiver accepts after EOF bit 6
+    assert len(node.frames) == got and tx_events(c) == [3 if pos < 10 else 1], (node.frames, tx_events(c))
+    c.host_in[ETX] += can_host_tx2(*TXF)
+    run(c, [node], clk(TXF[1], 100) + 2000)
+    assert len(node.frames) == got + 1 and tx_events(c)[-1] == 1 and node.st == "idle", (node.frames, node.st)
