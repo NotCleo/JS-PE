@@ -70,3 +70,30 @@ Scope: 11-bit ID, 125–500 kbit/s, one `od` `uio` pad + Pmod pull-up (1 kΩ). P
 3. One owner per pad: the relay delays ACK and error-flag bits ~10 clk.
 4. E_TX CRC read window caps the rate at 625 kbit/s (D105).
 5. Fault confinement is in the host.
+
+## 12. Family 5: CAN completion (program only, D268 on)
+
+`can.s` stays byte-identical. New file `can2b.s` (512-word build), same pad, events and host streams plus the items below.
+
+| Option | Meaning |
+|---|---|
+| always | 11- and 29-bit frames, ACK delimiter + EOF form checks, overload frames |
+| `SJW` | resynchronisation jump width in clk; 0 = hard re-time on every falling edge (as can.s) |
+| `TRIPLE` | three samples per data / stuff bit, majority |
+| `LISTEN` | E_RX alone, no `.pad`: cannot drive, so no ACK and no flags |
+| `FD` | with `LISTEN` only: FD frames without BRS received; CRC-17/21 and stuff count checked by the RP2350 |
+| `SLOTS` | 1: the CAN engines take all four slots (0,1,0,1); 0: default map, lower rate |
+
+**29-bit (5.1).** RX reads ID base, then two bits (RTR/SRR, IDE). IDE recessive: 5 + 8 + 8 + 4 more bits. Header 3 bytes (11-bit, unchanged) or 6 bytes: byte 2 bit 5 = IDE in both; the last byte is `x RTR x x DLC`, so the DLC and remote-frame code is shared. TX: `NB | 0x80` marks a 29-bit frame; B0 carries 7 bits (SOF, ID28..23), then ID22..0 SRR IDE r1 r0 DLC. The arbitration call covers 34 bits (through r1) instead of 14, so a mismatch at SRR or IDE is "lost".
+
+**EOF (5.3), overload (5.4).** RX: CRC delimiter, ACK slot, ACK delimiter and EOF bits 1..6 must be recessive; OK after EOF bit 6. Dominant at EOF bit 7 or intermission bit 1 or 2: overload flag (event 5). Intermission bit 3 dominant = SOF. After an error or overload flag: first recessive bit, 6 more (dominant = form error), bit 8 dominant = overload, then intermission. TX: reports sent after EOF bit 7; a dominant delimiter or EOF bit is event 3 with an error flag. In an own frame E_TX reports errors; E_RX stays silent where both see them.
+
+**SJW (5.2).** Hard sync only in idle and intermission (TCFG written at SOF). Inside the frame, after a recessive sample the next wait is `@c1` = bus low or tock. Edge before the sample point: phase error e = P − T; the sample moves by d = min(e, SJW) (`C -= d`) and the following bits with it. Edge after the sample point: the next period is shortened by min(|e|, SJW) (`P -= d`). One restore after every sample: `P = BIT - 1 + CN - C; C = CN`, so the late case needs no second path. An edge too close to the sample point does not move that sample, only the grid. E_TX never resynchronises.
+
+**Triple (5.6).** Three `jlo`/`jhi` reads spaced by nops after the tock, majority driven onto flag G3, `shin` samples G3 (`SHCFG.inpin` = a pin bound to G3), so stuffing and CRC see the voted bit. SOF, delimiters and EOF are single samples. E_TX's own sample point moves later by the vote time.
+
+**Listen-only (5.5).** No `.pad`: no pad can be enabled by this image. After any error: bus integration.
+
+**FD (5.7).** One LFSR: CRC-15, CRC-17 and CRC-21 differ in polynomial, preset and whether stuff bits count, and FDF / DLC arrive after the bits have to be in the CRC. So on-chip FD CRC, and with it ACK, error flags and FD transmit, is out; the monitor receives FD: FDF, res, BRS, ESI, DLC, up to 64 data bytes with dynamic stuffing, fixed stuff bits checked, stuff count + CRC pushed raw for the RP2350 (`host/canfd.py`). BRS = 1 is reported and abandoned.
+
+Words (estimate): E_RX 150–280, E_TX 80; all options < 422.
