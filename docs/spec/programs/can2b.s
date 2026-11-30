@@ -18,15 +18,17 @@
 .equ SPC,    (BIT * SPP) / 100  ; sample point in clk after the bit start
 .equ PN,     BIT - 1            ; nominal period
 .equ CN,     BIT - SPC          ; nominal tock compare
-.equ LAT,    14 + 14 * (1 - SLOTS)  ; late edge: clk from the edge (at lvl) to `sub R0, T`, less 1
-.equ KL,     7 + 7 * (1 - SLOTS)    ; clk from `add R0, T` to `tsync`, plus 1
-.equ KE,     7 + 7 * (1 - SLOTS)    ; clk from `mov P, T` to `tsync`, plus 1
+.equ LAT,    14 + 13 * (1 - SLOTS)  ; late edge: clk from the edge (at lvl) to `sub R0, T`, less 1
+.equ KL,     7 + 6 * (1 - SLOTS)    ; clk from `add R0, T` to `tsync`, plus 1
+.equ KE,     7 + 6 * (1 - SLOTS)    ; clk from `mov P, T` to `tsync`, plus 1
 .equ ELAT,   2 + 2 * (1 - SLOTS)    ; early edge: |phase error| = T captured + ELAT
 .equ EM,     6                  ; T within EM of CN: the tock itself
-.equ NH,     18 + 18 * (1 - SLOTS)  ; clk the late-edge code needs before the sample point
+.equ NH0,    36 + 34 * (1 - SLOTS)
+.equ NH,     (NH0 - SJW) * (SJW < NH0)  ; a late edge closer than this to the sample point does not move it
 .equ TG,     2                  ; nops between triple samples
 .equ SPTX,   SPC + 7 + 3 * (SJW > 0) + 14 * TRIPLE   ; E_TX sample point: after E_RX's sample of its own edge
 .assert SJW < CN, "SJW must be shorter than phase segment 2"
+.assert FD * TRIPLE == 0, "FD samples its last bits and CRC field once: not with TRIPLE"
 .assert (BIT - SPTX >= 14) + LISTEN, "E_TX needs 14 clk between its sample point and the next bit"
 
 .equ BUSPIN, 12                 ; bind source of the bus: uio_in[4]
@@ -179,10 +181,11 @@ rtr:    li    R0, #0x40
         li    R2, #0                    ; remote frame: no data field
 data:   add   R2, #-1
         jnc   crc
-        li    R1, #8
+dbyte:  li    R1, #8
         call  rbits
         push  S
-        jmp   data
+        add   R2, #-1
+        jc    dbyte                     ; carry: R2 was not yet 0
 crc:    li    R1, #15
         call  rbits                     ; CRC sequence (and a stuff bit after it)
         rcfg  R0, LFSR_HI
@@ -345,7 +348,11 @@ dsh:    shin
 .else
 dsmp:   @tock : shin
 .endif
-rchk:   jnrun rnext
+rchk:   jrun  stuff
+rnext:  add   R1, #-1
+        jnz   rbits
+        ret
+stuff:
 .if SJW
         jnb   ssmp
         @c1   : jlo p0, edge
@@ -394,9 +401,7 @@ ssh:    p3 <- q                         ; stuff bit: booked as ~B, p3 has no pad
 ssmp:   @tock : p3 <- q                 ; stuff bit: booked as ~B, p3 has no pad
 .endif
         jmis  serr2                     ; bus = previous bit: stuff error
-rnext:  add   R1, #-1
-        jnz   rbits
-        ret
+        jmp   rnext
 serr2:  jmp   serr
 
 .if FD

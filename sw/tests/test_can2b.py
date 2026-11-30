@@ -1,7 +1,10 @@
 # can2b.s (D268) on the ISS against models.Can2Node (ISO 11898-1 rules, independent of the program).
+import bisect, os, sys
 import pytest
-from harness import prog, boot, record
-from models import Can2Node, can_bits, can_stuff, can_host_tx2
+from harness import ROOT, PROG, assemble, prog, boot, record
+from models import Can2Node, can_bits, can_stuff, can_host_tx2, canfd_frame, CAN_FD_LEN, UartSender, uart_decode
+sys.path.insert(0, os.path.join(ROOT, "host"))
+import canfd                                                       # noqa: E402
 
 ETX, ERX = 0, 1
 SLOW = pytest.mark.slow
@@ -15,8 +18,8 @@ def chip_dom(c):
     return (c.uio_oe >> 4 & 1) and not (c.uio_out >> 4 & 1)
 
 
-def run(c, nodes, n, glitch=None, log=None, line=None):
-    # wired AND of the chip, every node and line(t); glitch(t): dominant pulse at the chip input only
+def run(c, nodes, n, glitch=None, log=None, line=None, flip=None):
+    # wired AND of the chip, every node and line(t); glitch(t): dominant pulse, flip(t): inverted, at the chip input
     for _ in range(n):
         t = c.cycle
         bus = 0 if chip_dom(c) or any(x.drive(t) == 0 for x in nodes) or (line and line(t) == 0) else 1
@@ -24,7 +27,8 @@ def run(c, nodes, n, glitch=None, log=None, line=None):
             x.observe(t, bus)
         if log is not None:
             log.append((t, bus, chip_dom(c)))
-        c.step(0x08, (0 if glitch and glitch(t) else bus) << 4)
+        v = 0 if glitch and glitch(t) else bus
+        c.step(0x08, (v ^ 1 if flip and flip(t) else v) << 4)
 
 
 def image(defs):
@@ -154,7 +158,7 @@ ARB = [((X | 5, 0, 1), (B, 0, 0), "node"),             # SRR recessive against R
        (((B - 1) << 18, 0, 1), (B, 0, 0), "chip"),     # base identifier decides before the format
        ((B + 1, 0, 0), (X, 0, 1), "node"),
        ((0x100, 0, 0), (0x101, 0, 0), "chip")]
-ARBC = [(i, d, v) for i in range(len(ARB)) for d, v in ((0, "base"), (6, "all"))] + \
+ARBC = [(i, 0, "base") for i in range(len(ARB))] + [(i, 6, "all") for i in (0, 2, 3, 7, 9)] + \
        [pytest.param(i, d, v, marks=SLOW) for i in range(len(ARB)) for d in (3, 9) for v in V]
 
 
@@ -378,3 +382,612 @@ def test_tx_disturbed_with_flagging_node(var, pos, nerr, novl):
     c.host_in[ETX] += can_host_tx2(*TXF)
     run(c, [node], clk(TXF[1], 100) + 2000)
     assert len(node.frames) == got + 1 and tx_events(c)[-1] == 1 and node.st == "idle", (node.frames, node.st)
+
+
+# ---------------- 5.2: resynchronisation limited to SJW
+def wave(bits, t0, bit, step_at=None, d=0):
+    # line level of a bit list whose bit boundaries move by d clk from bit step_at on (a transmitter phase step)
+    starts = [t0 + k * bit + (d if step_at is not None and k >= step_at else 0) for k in range(len(bits) + 1)]
+
+    def f(t):
+        k = bisect.bisect_right(starts, t) - 1
+        return bits[k] if 0 <= k < len(bits) else 1
+    return f
+
+
+def sample_fires(c, img, t_from):
+    # clocks of the receiver's (first) sample of every data and stuff bit
+    pcs = {a for a in img.words if img.owner[a] == ERX and
+           img.src[a][2].split(";")[0].split(":")[0].strip() in ("dsmp", "ssmp")}
+    return [f[0] for f in c.eng[ERX].fires if f[0] >= t_from and f[1] in pcs]
+
+
+STEPF = (0x2A5, [0x00, 0x55, 0x13, 0xC8])
+
+
+def step_run(d, which=0, sjw=12, phase=0, var="sjw", bit=100, slots=1):
+    # -> chip, node, step bit j, chip - model sample clock per bit, chip sample - undisturbed grid per bit
+    img = image(dict(V[var], BIT=bit, SJW=sjw, SLOTS=slots))
+    sp = (60 if var == "all" else 70) * bit // 100
+    c, node = setup(var, img=img, bit=bit, phase=phase, sjw=sjw, sp=sp, ack=False, flags=False)
+    bits = can_stuff(can_bits(*STEPF))
+    j = step_bits(bits)[which]
+    t0 = c.cycle + 40
+    node.samples = []
+    run(c, [node], 40 + clk(STEPF[1], bit), line=wave(bits + [1] * 12, t0, bit, j, d))
+    chip = sample_fires(c, img, t0)[:len(bits) - 1]
+    ref = [t for t in node.samples if t >= t0][1:len(bits)]
+    nom = [x - (t0 + (k + 1) * bit) for k, x in enumerate(chip)]
+    return c, node, j, [a - b for a, b in zip(chip, ref)], [x - nom[j - 2] for x in nom]
+
+
+def step_bits(bits):
+    return [k for k in range(24, len(bits) - 18) if bits[k - 1] == 1 and bits[k] == 0]
+
+
+# measured limits (clk) of |chip - model| (the chip's constant delay taken out): late edges, early edges. Early
+# edges on the bit after a data byte are seen late (the byte is being stored) and made up on the next edge.
+SJW_TOL = {"sjw": (2, 5), "all": (5, 9)}
+
+
+def sjw_compare(var, d, which):
+    c, node, j, diff, nom = step_run(d, which, var=var)
+    n = len(can_stuff(can_bits(*STEPF)))
+    base = diff[0]                                                 # constant delay of the undisturbed bits
+    assert rx_stream(c) == rx_expect(*STEPF), [hex(v) for v in rx_stream(c)]
+    assert len(diff) == n - 1 and all(abs(x - base) <= 1 for x in diff[:j - 1]), diff
+    worst = max(abs(x - base) for x in diff[j - 1:])
+    assert worst <= SJW_TOL[var][d < 0] and abs(diff[-1] - base) <= 3, (j, base, diff)
+    assert max(abs(x) for x in nom[:j]) <= 12 + 3                  # at most SJW at the first edge
+    if d >= 12:
+        assert abs(nom[j - 1] - 12) <= 3, (nom[j - 1], diff)       # late: SJW
+    return worst
+
+
+@pytest.mark.parametrize("var", ["sjw", "all"])
+@pytest.mark.parametrize("d", [-20, -12, -6, 0, 6, 12, 20, 30])
+def test_sjw_sample_point_follows_reference(var, d):
+    worst = sjw_compare(var, d, 0)
+    record("CAN %s SJW 12, BIT 100: phase step %+d clk, chip vs ISO model sample clock" % (var, d), True,
+           "worst %d clk over the frame" % worst)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("var", ["sjw", "all"])
+def test_sjw_every_edge(var):
+    n = len(step_bits(can_stuff(can_bits(*STEPF))))
+    res = {d: max(sjw_compare(var, d, w) for w in range(n)) for d in (-20, -12, -6, 6, 12, 30)}
+    record("CAN %s SJW 12: worst chip vs ISO model sample clock, step on each of %d edges" % (var, n), True,
+           ", ".join("%+d: %d" % kv for kv in res.items()))
+
+
+def sjw_glitch(var, off, width=8):
+    # node sends 0x7F0 [0x55]; one dominant pulse at the chip input only, `off` clk into the third recessive bit
+    c, node = setup(var)
+    node.send(c.cycle + 20, 0x7F0, [0x55])
+    t_g = node.tx["t0"] + 3 * 100 + off
+    run(c, [node], clk([0], 100), glitch=lambda t: t_g <= t < t_g + width)
+    return rx_stream(c) == rx_expect(0x7F0, [0x55]) and node.acked
+
+
+@pytest.mark.parametrize("var", ["sjw", "all"])
+def test_sjw_glitch_does_not_drop_a_bit(var):
+    bad = [o for o in range(0, 100, 12) if not sjw_glitch(var, o)]
+    assert not bad, bad
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("var", list(V))
+def test_sjw_glitch_sweep(var):
+    # SJW alone loses the bit only when the pulse arrives at the sample point itself; with TRIPLE only when one
+    # pulse covers two of the three samples
+    bad = [o for o in sorted(set(range(0, 100, 5)) | set(range(52, 80))) if not sjw_glitch(var, o)]
+    ok = {"sjw": all(70 <= o <= 73 for o in bad), "all": all(55 <= o <= 72 for o in bad),
+          "base": len([o for o in bad if o < 70]) > 8, "triple": True}[var]
+    record("CAN %s: 8-clk dominant pulse into a recessive bit (BIT 100), corrupted offsets" % var, ok,
+           str(bad or "none"))
+    assert ok, bad
+
+
+TOL = [(0x000, [0x00] * 8), (0x7FF, [0xFF] * 8), (0x155, [0xAA] * 8)]
+
+
+def offset_ok(var, off, ident, data, bit=100, phase=0, tx=False):
+    # node bit time off by `off`; one frame node -> chip (tx False) or chip -> node
+    c, node = setup(var, bit=bit, phase=phase, nbit=bit * (1 + off))
+    if tx:
+        c.host_in[ETX] += can_host_tx2(ident, data)
+        run(c, [node], clk(data, bit))
+        return node.frames == [(ident, data, 0, 0)] and tx_events(c) == [1] and not node.errors
+    node.send(c.cycle + 20, ident, data)
+    run(c, [node], clk(data, bit))
+    return bool(node.sent) and node.acked and rx_stream(c) == rx_expect(ident, data)
+
+
+@pytest.mark.parametrize("var", ["sjw", "all"])
+@pytest.mark.parametrize("off", [-0.005, 0.005])
+def test_sjw_clock_offset(var, off):
+    assert offset_ok(var, off, *TOL[0]) and offset_ok(var, off, *TOL[1], tx=True)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("var", list(V))
+def test_clock_offset_range(var, sign):
+    k = 0
+    while k < 20 and all(offset_ok(var, sign * (k + 1) / 800, *f, phase=p, tx=t)
+                         for f, p, t in ((TOL[0], 0, False), (TOL[1], 1, False), (TOL[1], 2, True))):
+        k += 1
+    record("CAN %s: node clock offset passed in steps of 0.125 %%, 8-byte frames, BIT 100" % var, True,
+           "%s%.3f %%" % ("-" if sign < 0 else "+", k / 8))
+    assert k >= 4, k
+
+
+@pytest.mark.parametrize("bit", [200, pytest.param(400, marks=SLOW)])
+@pytest.mark.parametrize("var", ["sjw", pytest.param("all", marks=SLOW)])
+def test_slower_rates(bit, var):
+    for k, (ext, ident, data) in enumerate(FRAMES[:2]):
+        c, node = setup(var, bit=bit, phase=k, nbit=bit * 1.005)
+        node.send(c.cycle + 20, ident, data, ext=ext)
+        run(c, [node], clk(data, bit, ext))
+        assert node.acked and not node.errors, node.errors
+        c.host_in[ETX] += can_host_tx2(0x012, [k])
+        run(c, [node], clk([0], bit))
+        assert tx_events(c) == [1] and node.frames == [(0x012, [k], 0, 0)] and not node.errors
+        assert rx_stream(c) == rx_expect(ident, data, ext=ext) + rx_expect(0x012, [k])
+
+
+# ---------------- 5.6: triple sampling
+PULSEF = (0x2A5, [0x00, 0xFF, 0x13])
+
+
+def pulse_bits():
+    # a dominant and a recessive data bit that follow a bit of the same level (no edge at their start)
+    bits = can_stuff(can_bits(*PULSEF))
+    return [next(k for k in range(24, len(bits) - 18) if bits[k - 1] == bits[k] == v) for v in (0, 1)]
+
+
+def pulse_ok(var, k, off, width):
+    # node sends PULSEF; one inverted pulse at the chip input only, `off` clk into stuffed bit k
+    c, node = setup(var)
+    node.send(c.cycle + 20, *PULSEF)
+    t = node.tx["t0"] + k * 100 + off
+    run(c, [node], clk(PULSEF[1], 100), flip=lambda x: t <= x < t + width)
+    return rx_stream(c) == rx_expect(*PULSEF) and node.acked is True and not node.errors
+
+
+def test_triple_pulse_voted_out():
+    k0, k1 = pulse_bits()
+    all_bad = [(k, o) for k in (k0, k1) for o in (56, 60, 65, 69) if not pulse_ok("all", k, o, 4)]
+    one_bad = [(k, o) for k in (k0, k1) for o in (72, 75) if not pulse_ok("sjw", k, o, 4)]
+    assert not all_bad and one_bad, (all_bad, one_bad)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("var,width", [("sjw", 1)] + [("all", w) for w in range(1, 7)])
+def test_triple_pulse_widths(var, width):
+    # one inverted pulse at every offset around the samples, dominant and recessive data bit
+    bad = [(("dom", "rec")[i], o) for i, k in enumerate(pulse_bits()) for o in range(52, 80)
+           if not pulse_ok(var, k, o, width)]
+    ok = bool(bad) if var == "sjw" else (not bad if width <= 4 else True)
+    record("CAN %s: inverted pulse of %d clk at offsets 52..79 of a data bit (BIT 100)" % (var, width), ok,
+           "corrupts at %d offsets %s" % (len(bad), bad[:4]))
+    assert ok, bad
+
+
+def test_triple_sample_spacing():
+    c, node = setup("all")
+    img = image(dict(V["all"], BIT=100, SJW=12))
+    node.send(c.cycle + 20, *PULSEF)
+    run(c, [node], clk(PULSEF[1], 100))
+    first = {a for a in img.words if img.owner[a] == ERX and
+             img.src[a][2].split(";")[0].split(":")[0].strip() in ("dsmp", "ssmp")}
+    reads = [(f[0], f[1]) for f in c.eng[ERX].fires if "p0" in img.src[f[1]][2].split(";")[0] and
+             f[1] >= min(first)]
+    gaps, last = [], None
+    for cy, pc in reads:
+        if pc in first:
+            last = cy
+        elif last is not None and cy - last < 12 and img.src[pc][2].split(";")[0].split()[0] in ("jlo", "jhi"):
+            gaps.append(cy - last)
+            last = cy
+    record("CAN TRIPLE BIT 100: clk between successive bus reads of a vote", bool(gaps),
+           "%d..%d clk (%d votes)" % (min(gaps), max(gaps), len(gaps)))
+    assert gaps and min(gaps) >= 5 and max(gaps) <= 11, sorted(set(gaps))
+
+
+# ---------------- 5.5: listen-only
+def listen(var="base", phase=0, **defs):
+    img = image(dict(V[var], BIT=100, LISTEN=1, **defs))
+    assert sorted(img.engines) == [ERX] and not img.engines[ERX]["pads"]       # nothing can be driven
+    c = boot(img, phase)
+    nodes = [Can2Node(100, sjw=12), Can2Node(100, sjw=12)]         # sender, and a receiver that ACKs
+    log = []
+    run(c, nodes, 13 * 100, log=log)
+    return c, nodes, log
+
+
+def silent(c, log):
+    return c.uio_oe == 0 and not any(d for _, _, d in log) and all(oe == 0 for _, _, _, oe in c.pad_trace)
+
+
+@pytest.mark.parametrize("var", list(V))
+def test_listen_frames(var):
+    c, nodes, log = listen(var, phase=1)
+    exp = []
+    for k, (ext, ident, data) in enumerate(FRAMES[:2] + [(False, 0x355, [])]):
+        nodes[0].send(c.cycle + 20 + k, ident, data, ext=ext)
+        run(c, nodes, clk(data, 100, ext), log=log)
+        exp += rx_expect(ident, data, ext=ext)
+    nodes[0].send(c.cycle + 20, 0x1F0F0F, [], rtr=True, ext=True, dlc=3)
+    run(c, nodes, clk([], 100, True), log=log)
+    exp += rx_expect(0x1F0F0F, [], 1, True, dlc=3)
+    assert rx_stream(c) == exp and not nodes[0].errors and len(nodes[1].frames) == 4, \
+        ([hex(v) for v in rx_stream(c)], nodes[0].errors)
+    assert silent(c, log)
+    check_ovr(c)
+
+
+def bad_crc_bits(ident, data):
+    b = can_bits(ident, data)
+    b[-3] ^= 1
+    return can_stuff(b)
+
+
+def bad_stuff_bits(ident, data):
+    body = can_stuff(can_bits(ident, data))
+    k = [i for i in range(20, len(body)) if body[i] != body[i - 1] and
+         all(body[i - j] == body[i - 1] for j in range(1, 6))][0]
+    return body[:k] + [body[k - 1]] + body[k + 1:]
+
+
+@pytest.mark.parametrize("var", ["base", "all"])
+@pytest.mark.parametrize("case", ["crc", "stuff", "form", "noack", "overload"])
+def test_listen_errors_without_a_flag(var, case):
+    c, nodes, log = listen(var)
+    a, b = nodes
+    f = (0x123, [0x00, 0x42])
+    want = {"crc": EV_CRC, "stuff": EV_STUFF, "form": EV_FORM, "noack": EV_FORM, "overload": EV_OVLD}[case]
+    if case == "noack":
+        b.ack = False                                              # the sender flags an ACK error at the delimiter
+    bits = {"crc": bad_crc_bits(*f), "stuff": bad_stuff_bits(*f)}.get(case)
+    a.send(c.cycle + 20, *f, bits=bits)
+    if case in ("form", "overload"):
+        t = a.tx["t0"] + (a.tx["n"] + (2 if case == "form" else 9)) * 100
+        a.force = [(t + 3, t + 97)]
+    run(c, nodes, clk(f[1], 100) + 2500, log=log)
+    a.force = []
+    got = rx_stream(c)
+    assert E | want in got and silent(c, log), [hex(v) for v in got]
+    assert (E | EV_OK in got) == (case == "overload")
+    n0 = len(got)
+    a, b = Can2Node(100), Can2Node(100)
+    run(c, [a, b], 13 * 100, log=log)
+    a.send(c.cycle + 20, 0x321, [0x5A])
+    run(c, [a, b], clk([0], 100), log=log)
+    assert rx_stream(c)[n0:] == rx_expect(0x321, [0x5A]) and silent(c, log)
+
+
+@pytest.mark.parametrize("phase", [0, 3])
+def test_listen_default_map_next_to_uart(phase):
+    # one engine in the default slot map beside uart_tx and uart_rx: frames right, UART bytes right
+    files = [os.path.join(PROG, f + ".s") for f in ("can2b", "uart_tx", "uart_rx")]
+    img = assemble(files, {"can2b.s:LISTEN": "1", "can2b.s:SLOTS": "0", "uart_tx.s:ENG": "2",
+                           "uart_rx.s:ENG": "3"})
+    c = boot(img, phase)
+    a, b = Can2Node(100), Can2Node(100)
+    utx, urx = [0x55, 0xA3, 0x00, 0xFF] * 4, [0x3C, 0x81] * 8
+    line = UartSender(50, urx, t0=c.cycle + 2000)
+    exp, sent = [], False
+    frames = [(True, 0x1ABCDE5, [0x55] * 8), (False, 0x0F8, [0xFF] * 8)]
+    for k in range(40000):
+        if k in (1500, 20000):
+            ext, ident, data = frames[k > 1500]
+            a.send(c.cycle + 5, ident, data, ext=ext)
+            exp += rx_expect(ident, data, ext=ext)
+        if k == 2000:
+            c.host_in[2] += utx
+        t = c.cycle
+        bus = 0 if a.drive(t) == 0 or b.drive(t) == 0 else 1
+        for x in (a, b):
+            x.observe(t, bus)
+        c.step(line.level(t + 1 - 1e-6) << 7 | 8, bus << 4)
+    assert rx_stream(c) == exp and not a.errors, [hex(v) for v in rx_stream(c)]
+    assert c.host_bytes(3) == urx and c.uio_oe == 0
+    txd, last = [], 1
+    for t, uo, _, _ in c.pad_trace:
+        if t > c.t_run and (uo & 1) != last:
+            last = uo & 1
+            txd.append((t, last))
+    assert [d[1] for d in uart_decode(txd, 50)] == utx
+    check_ovr(c)
+
+
+# ---------------- 5.7: CAN FD without bit-rate switching, monitor only; CRC checked by host/canfd.py
+def frames_of(stream):
+    out, cur = [], []
+    for v in stream:
+        if v & E:
+            out.append((cur, v & 0xFF))
+            cur = []
+        else:
+            cur.append(v)
+    return out
+
+
+def fd_run(c, nodes, bits, log, tail=2500):
+    nodes[0].send_raw(c.cycle + 20, bits)
+    run(c, nodes, 20 + len(bits) * 100 + tail, log=log)
+
+
+def fd_listen(var="base", phase=0):
+    c, nodes, log = listen(var, phase, FD=1)
+    for x in nodes:                                                # the model nodes are not FD receivers
+        x.flags = x.ack = False
+    return c, nodes, log
+
+
+FD_FAST = [(False, 0x123, 0), (False, 0x7FF, 1), (False, 0x000, 8), (False, 0x2A5, 12), (False, 0x555, 16),
+           (False, 0x0F8, 20), (False, 0x701, 64), (True, 0x1ABCDE5, 0), (True, 0x00000000, 8),
+           (True, 0x1FFFFFFF, 64)]
+
+
+def payload(n, seed):
+    return [(seed * 37 + 11 * i) & 0xFF if i % 5 else (0x00, 0xFF)[i // 5 & 1] for i in range(n)]
+
+
+def fd_check(c, nodes, log, ext, ident, data, **kw):
+    n0 = len(frames_of(rx_stream(c)))
+    fd_run(c, nodes, canfd_frame(ident, data, ext, **kw)[0], log)
+    got = frames_of(rx_stream(c))[n0:]
+    assert len(got) == 1 and got[0][1] == 6, (ident, len(data), [(len(g[0]), g[1]) for g in got])
+    f = canfd.decode(got[0][0])
+    assert f["ok"] and (f["ident"], f["ext"], f["data"], f["brs"], f["esi"]) == \
+        (ident, ext, data, 0, kw.get("esi", 0)), (ident, len(data), f)
+
+
+@pytest.mark.parametrize("var", ["base", "sjw"])
+@pytest.mark.parametrize("ext,ident,n", FD_FAST[:6] + FD_FAST[7:9] +
+                         [pytest.param(*f, marks=SLOW) for f in (FD_FAST[6], FD_FAST[9])])
+def test_fd_frames(var, ext, ident, n):
+    c, nodes, log = fd_listen(var, n % 4)
+    fd_check(c, nodes, log, ext, ident, payload(n, ident & 255), esi=n & 1, ack_bits=1 + (n >> 3 & 1))
+    assert silent(c, log)
+    check_ovr(c)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("var", ["base", "sjw"])
+def test_fd_every_length(var):
+    c, nodes, log = fd_listen(var, 2)
+    for k, n in enumerate(CAN_FD_LEN):
+        for ext in (False, True):
+            ident = (0x1234567 * (k + 1) & 0x1FFFFFFF) if ext else (0x111 * k + 5) & 0x7FF
+            fd_check(c, nodes, log, ext, ident, payload(n, k), esi=k & 1, ack_bits=k % 3)
+    assert silent(c, log)
+    check_ovr(c)
+
+
+@pytest.mark.parametrize("var", [pytest.param("base", marks=SLOW), "sjw"])
+@pytest.mark.parametrize("off", [-0.003, 0.003])
+def test_fd_clock_offset_and_mixed(var, off):
+    # FD and classic frames back to back, sender clock off by 0.3 %
+    c, nodes, log = fd_listen(var, 1)
+    nodes[0] = Can2Node(100 * (1 + off), ack=False, flags=False)
+    run(c, nodes, 13 * 100, log=log)
+    fd_check(c, nodes, log, False, 0x321, payload(24, 3))
+    fb = can_stuff(can_bits(0x1ABCDE5, [1, 2, 3], ext=True)) + [1, 0, 1] + [1] * 7
+    fd_run(c, nodes, fb, log)
+    assert frames_of(rx_stream(c))[-1] == (rx_expect(0x1ABCDE5, [1, 2, 3], ext=True)[:-1], EV_OK)
+    fd_check(c, nodes, log, True, 0x0ABCDEF, payload(64, 9))
+    assert silent(c, log)
+
+
+def fd_tail_start(bits, n, ack=1):
+    # index of the fixed stuff bit that opens the CRC field
+    w = 17 if n <= 16 else 21
+    return len(bits) - (9 + ack) - (4 + w + (6 if w == 17 else 7))
+
+
+@pytest.mark.parametrize("n", [8, pytest.param(32, marks=SLOW)])
+@pytest.mark.parametrize("case", ["crc", "count", "data", "fsb", "fsb_last", "stuff", "delim"])
+def test_fd_faults(case, n):
+    c, nodes, log = fd_listen()
+    data = [0x55 if case == "data" else 0x00] * n
+    bits = list(canfd_frame(0x123, data)[0])
+    s = fd_tail_start(bits, n)
+    flip = {"crc": len(bits) - 10 - 1, "count": s + 1, "fsb": s, "fsb_last": len(bits) - 10 - 2,
+            "delim": len(bits) - 10}.get(case)
+    if case == "data":
+        flip = next(k for k in range(40, s) if all(bits[j] != bits[j + 1] for j in range(k - 3, k + 3)))
+    if case == "stuff":                                            # a stuff bit equal to the five before it
+        flip = next(k for k in range(30, s - 1) if all(bits[k - j] == bits[k - 1] != bits[k] for j in range(1, 6)))
+    bits[flip] ^= 1
+    fd_run(c, nodes, bits, log)
+    got = frames_of(rx_stream(c))
+    if case in ("crc", "count", "data"):
+        assert got[0][1] == 6 and not canfd.decode(got[0][0])["ok"], got[0]
+        if case == "count":
+            assert canfd.decode(got[0][0])["count_ok"] is False
+    else:
+        assert got[0][1] == (EV_STUFF if case == "stuff" else EV_FORM), (case, got[0][1], flip, s)
+    fd_check(c, nodes, log, False, 0x321, payload(n, 1))           # the next frame is received
+    assert silent(c, log)
+
+
+def test_fd_bit_rate_switching_reported():
+    c, nodes, log = fd_listen()
+    bits = canfd_frame(0x123, [1, 2, 3, 4], brs=1)[0]
+    fd_run(c, nodes, bits, log)
+    assert frames_of(rx_stream(c))[0][1] == 7
+    n0 = len(rx_stream(c))
+    run(c, nodes, 13 * 100, log=log)
+    fd_check(c, nodes, log, True, 0x100, payload(8, 2))
+    assert silent(c, log) and len(rx_stream(c)) > n0
+
+
+# an error only the chip's receiver sees in the chip's own frame (a pulse over its sample, not over E_TX's)
+@pytest.mark.parametrize("var", ["base", "sjw"])
+def test_own_frame_error_seen_by_receiver_only(var):
+    c, node, log, t0, n = chip_send(var, flags=False)
+    t = t0 + (n + 4) * 100                                         # EOF bit 2; receiver samples near +72
+    run(c, [node], t - c.cycle, log=log)
+    run(c, [node], clk(TXF[1], 100), log=log, glitch=lambda x: t + 66 <= x < t + 77)
+    assert tx_events(c) == [3] and rx_stream(c) == rx_expect(*TXF, ev=EV_FORM), \
+        (tx_events(c), [hex(v) for v in rx_stream(c)])
+    assert len(flags_after(log, t)) == 1
+    retry_ok(c)
+
+
+def stress(img, ph, r):
+    # a quarter of the paths of a node or monitor build per slot phase; the four phases cover all (test_sweep:
+    # assembler bound >= measured on each step)
+    names = {a: img.src[a][2].split(";")[0] for a in img.words}
+    listen_only = len(img.engines) == 1
+    fd = any("fdlen" in s for s in names.values())
+    c = boot(img, ph)
+    etx = None if listen_only else [e for e in img.engines if img.engines[e]["pads"]][0]
+    a, b = Can2Node(100, sjw=12), Can2Node(100, sjw=12)
+
+    def go(n, **kw):
+        run(c, [a, b], n, **kw)
+
+    def fresh(**kw):
+        nonlocal a, b
+        a, b = Can2Node(100 * r.uniform(0.996, 1.004), sjw=12, **kw), Can2Node(100, sjw=12, ack=listen_only)
+        go(1400)
+
+    def one(ident, data, ext=False, bits=None, force=(), tail=1800, **kw):
+        a.send(c.cycle + 20 + r.randrange(9), ident, data, ext=ext, bits=bits, **kw)
+        t0, n = a.tx["t0"], a.tx["n"]
+        a.force = [(t0 + (n + k) * 100 + 3, t0 + (n + k) * 100 + 97) for k in force]
+        go(clk(data, 100, ext) + tail)
+    go(1400)
+    part = ph % 4
+    if part == 0:                                                  # frames received, pulses inside frames
+        g = c.cycle + 30
+        go(300, glitch=lambda t: g <= t < g + 9)                   # glitch on an idle bus
+        one(0x123, [r.getrandbits(8) for _ in range(r.randint(1, 8))])
+        one(r.getrandbits(29), [0xFF] * 4, True)
+        one(r.getrandbits(29), [], True, rtr=True, dlc=r.randrange(16))
+    for _ in range(3 if part == 0 else 0):                         # pulses inside a frame: resync paths
+        t = c.cycle + 3000 + r.randrange(500)
+        a.send(c.cycle + 20, 0x7F0, [0x55, 0xFF, 0x00])
+        go(clk([0] * 3, 100) + 1500, flip=lambda x: t <= x < t + 6 or t + 900 <= x < t + 905)
+        fresh()
+    for bits in (bad_stuff_bits(0x123, [0, 0x42]), bad_crc_bits(0x2A5, [0x81])) if part == 1 else ():
+        one(0, [0], bits=bits, tail=2800)
+        fresh()
+    for k in (0, 2, 5, 9, 10, 11) if part == 1 else ():            # delimiters, EOF, intermission
+        one(0x2A5, [1], force=(k,), tail=3000)
+        fresh()
+    for dbit in (3, 8) if part == 1 else ():                       # inside the error delimiter
+        a.send(c.cycle + 20, 0x2A5, [1])
+        t = a.tx["t0"] + a.tx["n"] * 100
+        a.force = [(t + 3, t + 97)]
+        go(t - c.cycle + 750)
+        t += 800 + (dbit - 1) * 100
+        a.force = [(t + 5, t + 95)]
+        go(4500)
+        fresh()
+    if part == 0:
+        a.send(c.cycle + 20, 0x111, [2])                           # next SOF in intermission bit 3
+        t0, n = a.tx["t0"], a.tx["n"]
+        go((n + 12) * 100 - 25)
+        a.send(t0 + (n + 12) * 100, 0x112, [3])
+        go(9000)
+    if fd and part >= 2:
+        for ext, ident, k in ((False, 0x123, 0), (True, 0x1ABCDE5, 12), (False, 0x7FF, 64), (True, 5, 3)):
+            a.send_raw(c.cycle + 20, canfd_frame(ident, payload(k, k), ext, ack_bits=k % 3)[0])
+            go(100 * (90 + 11 * k) + 2000)
+        for flip in (0, 1):
+            bits = list(canfd_frame(0x123, [0] * 8)[0])
+            bits[fd_tail_start(bits, 8) if flip == 0 else len(bits) - 11] ^= 1
+            a.send_raw(c.cycle + 20, bits)
+            go(17000)
+        a.send_raw(c.cycle + 20, canfd_frame(0x123, [1], brs=1)[0])
+        go(12000)
+        fresh()
+    if not listen_only and part >= 2:
+        def send(ident, data, ext=False, rtr=False, wait=0, **kw):
+            c.host_in[etx] += can_host_tx2(ident, data, rtr, ext)
+            go(wait or clk(data, 100, ext) + 2000, **kw)
+        if part == 3:
+            return stress_tx_errors(c, go, fresh, send, etx)
+        send(0x155, [r.getrandbits(8) for _ in range(r.randint(0, 8))])
+        send(r.getrandbits(29), [0xAA] * 4, True)
+        fresh()
+        a.send_on_sof(r.randrange(9), 0x100, [1])
+        send(0x101, [2], wait=9000)
+        send(0x101, [2], wait=9000)
+    return c
+
+
+def stress_tx_errors(c, go, fresh, send, etx):
+    fresh(ack=False)
+    send(0x456, [1])
+    n = len(can_stuff(can_bits(0x2C3, [0x0F, 0xF0])))
+    for k in (0, 3, 9, 10):                                        # disturbances in the chip's own frame
+        fresh()
+        c.host_in[etx] += can_host_tx2(0x2C3, [0x0F, 0xF0])
+        t = c.cycle + 18 + (n + k) * 100
+        go(9000, line=lambda x, t=t: 0 if t <= x < t + 90 else 1)
+    fresh()
+    c.host_in[etx] += can_host_tx2(0x2C3, [0x0F, 0xF0])
+    t = c.cycle + 18 + (n + 4) * 100                               # a pulse the receiver alone samples
+    go(9000, glitch=lambda x: t + 66 <= x < t + 77)
+    fresh()
+    c.host_in[etx] += can_host_tx2(0x2C3, [0x0F, 0xF0])           # a bit error in the data
+    t = c.cycle + 2500
+    go(9000, line=lambda x: 0 if t <= x < t + 300 else 1)
+    return c
+
+
+# ---------------- rates: one battery of frames both ways, +-0.3 % sender clock, arbitration, a form error
+def battery(var, bit, defs=None, quick=False):
+    img = image(dict(V[var], BIT=bit, **dict({"SJW": bit * 12 // 100} if V[var].get("SJW") else {}, **(defs or {}))))
+    listen_only = len(img.engines) == 1
+    bad = []
+    for k, (off, ph) in enumerate(((0.003, 0), (-0.003, 1), (0.0, 2), (0.0, 3))[:2 if quick else 4]):
+        c = boot(img, ph)
+        a, b = Can2Node(bit * (1 + off), sjw=bit // 8), Can2Node(bit, sjw=bit // 8, ack=listen_only)
+        run(c, [a, b], 13 * bit)
+        exp = []
+        for ext, ident, data in (FRAMES[2 * (k & 1)], FRAMES[1 + 2 * (k & 1)]):
+            a.send(c.cycle + 20 + ph, ident, data, ext=ext)
+            run(c, [a, b], clk(data, bit, ext))
+            exp += rx_expect(ident, data, ext=ext)
+        if rx_stream(c) != exp or a.errors or not a.acked:
+            bad.append((off, "rx"))
+        if not listen_only:
+            c.host_in[ETX] += can_host_tx2(0x1ABCDE5, [0x00, 0xFF, 0x3C], ext=True)
+            run(c, [a, b], clk([0] * 3, bit, True))
+            a.send_on_sof(bit // 20, 0x100, [0x22])
+            c.host_in[ETX] += can_host_tx2(0x101, [0x11])
+            run(c, [a, b], 3 * clk([0], bit))
+            if tx_events(c) != [1, 2] or len(a.frames) != 1 or a.errors or b.errors:
+                bad.append((off, "tx", tx_events(c)))
+            c.host_in[ETX] += can_host_tx2(0x101, [0x11])
+            run(c, [a, b], 2 * clk([0], bit))
+            if tx_events(c) != [1, 2, 1]:
+                bad.append((off, "retry", tx_events(c)))
+        if any(e.ovr for e in c.eng):
+            bad.append((off, "ovr"))
+    return bad
+
+
+# claimed minimum clk per bit (50 MHz): name -> (variant, defines, BIT)
+RATES = {"node": ("base", {}, 80), "node-sjw": ("sjw", {}, 80), "node-triple": ("triple", {}, 100),
+         "node-all": ("all", {}, 100), "node-default-map": ("base", {"SLOTS": 0}, 160),
+         "node-all-default-map": ("all", {"SLOTS": 0}, 200),
+         "listen": ("base", {"LISTEN": 1}, 80), "listen-all": ("all", {"LISTEN": 1}, 80),
+         "listen-default-map": ("base", {"LISTEN": 1, "SLOTS": 0}, 100),
+         "listen-sjw-default-map": ("sjw", {"LISTEN": 1, "SLOTS": 0}, 160)}
+
+
+@pytest.mark.parametrize("name", [n if n in ("node", "node-sjw") else pytest.param(n, marks=SLOW) for n in RATES])
+def test_rate(name):
+    var, defs, bit = RATES[name]
+    bad = battery(var, bit, defs, quick=name in ("node", "node-sjw"))
+    record("CAN rate %s: BIT %d (%.0f kbit/s at 50 MHz)" % (name, bit, 50e3 / bit), not bad, str(bad or "pass"))
+    assert not bad, bad

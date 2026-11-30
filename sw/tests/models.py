@@ -844,7 +844,7 @@ class Can2Node:
         self.st, self.n = "integ", 0
         self.flag_from, self.ack_from = None, None
         self.frames, self.sent, self.errors, self.overloads, self.lost = [], [], [], [], 0
-        self.acked = None
+        self.acked, self.samples = None, []
 
     # -- transmitter
     def send(self, t0, ident, data, rtr=False, ext=False, dlc=None, bits=None):
@@ -891,6 +891,7 @@ class Can2Node:
         self.prev = b
         if self.phase >= self.sp and not self.sampled:
             self.sampled, self.synced = True, False
+            self.samples.append(t)
             self.sample(t, b)
             self.last_s = b
         self.phase += 1.0
@@ -935,7 +936,7 @@ class Can2Node:
 
     def flag(self, t):
         k = self.txk(t)
-        if k is not None:
+        if k is not None and not self.tx["raw"]:
             self.tx["bits"] = self.tx["bits"][:k + 1]        # a transmitter stops after the current bit
         if self.flags:
             self.flag_from = self.next_bit(t)
