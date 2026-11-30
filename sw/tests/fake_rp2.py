@@ -1,5 +1,7 @@
 # Fake MicroPython rp2 / machine / uctypes / time for running host/jspe.py's PIO link in CPython: asm_pio emits
 # RP2040-datasheet opcodes, StateMachine runs them on sw/pio_emu.py, DMA fills the ring, World clocks it with the ISS.
+# I-34: machine.UART (8N1, CTS on H_RDY), machine.PWM and ttboard DemoBoard for jspe.py's UART path and
+# host/scenario_board.py.
 import os
 import sys
 import types
@@ -207,6 +209,7 @@ class World:
         self.cycle = 0
         self.hist = [(1, 0)] * (pad + 3)
         self.on_clk = None
+        self.uart, self.pins, self.hold = None, None, False   # fake UART; pins(c, ui, uio) -> (ui, uio); chip in reset
         self.time = types.SimpleNamespace(ticks_ms=lambda: self.cycle * 1000 // self.sys_hz,
                                           ticks_diff=lambda a, b: a - b, sleep_us=self.sleep_us,
                                           sleep_ms=lambda ms: self.sleep_us(1000 * ms))
@@ -228,6 +231,8 @@ class World:
         raise AssertionError("DMA write outside known buffers")
 
     def tx_level(self):
+        if self.uart:
+            return self.uart.line
         s = self.sms.get(0)
         return s.sm.levels.get(20, 1) if s else 1
 
@@ -237,14 +242,19 @@ class World:
         self.hist.pop(0)
         h_tx, h_rdy = self.hist[0]                  # pad delay + 2-cycle input synchronizer
         lv = {37: h_tx, 38: h_rdy}
+        if self.uart:
+            self.uart.step(h_tx, h_rdy)
         for s in list(self.sms.values()):
             if s.on:
                 s.sm.step(lambda g: lv.get(g, 1))
         for d in self.dmas:
             d.service(self)
-        if self.cycle & 1:
+        if self.cycle & 1 and not self.hold:
             ui = self.ui(c) & ~8 | self.tx_level() << 3
-            c.step(ui, (~c.uio_oe | c.uio_out) & 0xFF)
+            uio = (~c.uio_oe | c.uio_out) & 0xFF
+            if self.pins:
+                ui, uio = self.pins(c, ui, uio)
+            c.step(ui, uio)
             if self.on_clk:
                 self.on_clk(c)
         self.cycle += 1
@@ -269,3 +279,196 @@ def install(chip, **kw):
     jspe._progs = None
     jspe.time = w.time
     return w, jspe
+
+
+class UART:
+    # RP2350 PL011 on the link pins: 8N1, sys_hz / baudrate cycles per bit; with flow=CTS a byte starts only while
+    # H_RDY (CTS) is low. corrupt(i, byte) -> byte alters the i-th byte on the wire (tests).
+    CTS = 2
+
+    def __init__(self, uid, **kw):
+        w = World.cur
+        self.w, w.uart = w, self
+        self.q, self.rxb = bytearray(), bytearray()
+        self.line, self.bits, self.t, self.n = 1, None, 0, 0
+        self.rs, self.rt, self.rv = 0, 0, 0                  # receiver: 0 idle, 1 in frame, 2 wait for idle
+        self.flow, self.div, self.rxbuf, self.txbuf = 0, 32, 256, 32
+        self.corrupt = None
+        self.init(**kw)
+
+    def init(self, baudrate=None, flow=None, rxbuf=None, **_):
+        if baudrate:
+            assert self.w.sys_hz % baudrate == 0, (self.w.sys_hz, baudrate)
+            self.div = self.w.sys_hz // baudrate
+        if flow is not None:
+            self.flow = flow
+        if rxbuf:
+            self.rxbuf = rxbuf
+
+    def step(self, h_tx, h_rdy):
+        if self.bits is None and self.q and not (self.flow & UART.CTS and h_rdy):
+            b = self.q.pop(0)
+            if self.corrupt:
+                b = self.corrupt(self.n, b)
+            self.n += 1
+            self.bits, self.t = [0] + [b >> j & 1 for j in range(8)] + [1], 0
+        if self.bits is not None:
+            self.line = self.bits[self.t // self.div]
+            self.t += 1
+            if self.t == 10 * self.div:
+                self.bits = None
+        d = self.div
+        if self.rs == 0 and h_tx == 0:
+            self.rs, self.rt, self.rv = 1, 0, 0
+        elif self.rs == 1:
+            self.rt += 1
+            k, m = divmod(self.rt, d)
+            if m == d // 2 and 1 <= k <= 8:
+                self.rv |= h_tx << (k - 1)
+            elif m == d // 2 and k == 9:
+                if h_tx and len(self.rxb) < self.rxbuf:
+                    self.rxb.append(self.rv)
+                self.rs = 0 if h_tx else 2                   # framing error / break: drop, wait for idle
+        elif self.rs == 2 and h_tx:
+            self.rs = 0
+
+    def _run_until(self, done):
+        n = 0
+        while not done():
+            self.w.step()
+            n += 1
+            if n > self.w.put_limit:
+                raise TimeoutError("uart blocked")
+
+    def write(self, b):
+        self.q += bytes(b)
+        self._run_until(lambda: len(self.q) <= self.txbuf)
+        return len(b)
+
+    def flush(self):
+        self._run_until(lambda: not self.q and self.bits is None)
+
+    def txdone(self):
+        self.w.run(8)
+        return not self.q and self.bits is None
+
+    def any(self):
+        self.w.run(self.w.poll_cycles)
+        return len(self.rxb)
+
+    def read(self, n=-1):
+        n = len(self.rxb) if n is None or n < 0 else n
+        d = bytes(self.rxb[:n])
+        del self.rxb[:n]
+        return d
+
+
+class Pin(int):
+    IN, OUT = 0, 1
+
+
+class PWM:
+    # square wave on an RP-driven pin of the board (raw_pin = _Raw)
+    def __init__(self, raw, freq, duty_u16):
+        w = World.cur
+        self.raw, self.per = raw, w.sys_hz // freq
+        self.hi = self.per * duty_u16 // 65535
+        self.t0 = w.cycle
+        raw.pwm = self
+
+    def level(self, cycle):
+        return int((cycle - self.t0) % self.per < self.hi)
+
+    def deinit(self):
+        self.raw.pwm = None
+
+
+class _Raw:
+    def __init__(self):
+        self.v, self.pwm = 0, None
+
+    def value(self, v=None):
+        if v is not None:
+            self.v = int(v)
+        return self.v
+
+
+class _TTPin:
+    def __init__(self, board, name):
+        self.board, self.name, self.mode, self.pull, self.raw_pin = board, name, Pin.IN, "down", _Raw()
+
+    def driven(self):
+        return self.mode == Pin.OUT
+
+    def level(self, cycle):
+        return self.raw_pin.pwm.level(cycle) if self.raw_pin.pwm else self.raw_pin.v
+
+    def __call__(self):
+        return self.level(World.cur.cycle) if self.driven() else 0   # released, no pull: reads low here
+
+
+class DemoBoard:
+    # ttboard.demoboard.DemoBoard (tt-micropython-firmware @15ba5ce): only what host/coldstart.py calls
+    inst = None
+
+    def __init__(self, w):
+        self.w, self.mode = w, 0
+        self.clk_hz = None
+        self.pins = types.SimpleNamespace(project_clk_driven_by_RP2=lambda on: None)
+        for nm in ["ui_in%d" % n for n in range(8)] + ["uio%d" % n for n in range(8)] + \
+                  ["uo_out%d" % n for n in range(8)]:
+            setattr(self.pins, nm, _TTPin(self, nm))
+        self.uio_oe_pico = types.SimpleNamespace(value=0)
+        self.shuttle = types.SimpleNamespace(tt_um_notcleo_jspe=types.SimpleNamespace(enable=lambda: None))
+        self.resets = 0
+
+    @classmethod
+    def get(cls):
+        return cls.inst
+
+    def reset_project(self, on):
+        if self.w.hold and not on:
+            self.w.chip.reset()
+            self.resets += 1
+        self.w.hold = bool(on)
+
+    def clock_project_PWM(self, hz):
+        assert hz * 2 == self.w.sys_hz, (hz, self.w.sys_hz)
+        self.clk_hz = hz
+
+    def rp_levels(self, ui, uio):
+        # RP-driven ui / uio pins (other than ui_in3 = UART TX) override the defaults
+        for n in range(8):
+            p = getattr(self.pins, "ui_in%d" % n)
+            if n != 3 and p.driven():
+                ui = ui & ~(1 << n) | p.level(self.w.cycle) << n
+            q = getattr(self.pins, "uio%d" % n)
+            if q.driven():
+                uio = uio & ~(1 << n) | q.level(self.w.cycle) << n
+        return ui, uio
+
+
+def install_board(chip, clk_hz, **kw):
+    # install() plus machine.UART / PWM / Pin and ttboard for host/jspe.py's UART path and host/scenario_board.py;
+    # returns (world, board, modules) with every host module's time on the world clock
+    w, jspe = install(chip, sys_hz=2 * clk_hz, **kw)
+    w.hold = True                                       # power-up: the board holds the project in reset
+    machine = sys.modules["machine"]
+    machine.UART, machine.PWM, machine.Pin = UART, PWM, Pin
+    b = DemoBoard(w)
+    DemoBoard.inst = b
+    tb = types.ModuleType("ttboard")
+    tb.demoboard = types.ModuleType("ttboard.demoboard")
+    tb.demoboard.DemoBoard = DemoBoard
+    tb.mode = types.ModuleType("ttboard.mode")
+    tb.mode.RPMode = types.SimpleNamespace(ASIC_MANUAL_INPUTS=1)
+    sys.modules.update({"ttboard": tb, "ttboard.demoboard": tb.demoboard, "ttboard.mode": tb.mode})
+    w.time.ticks_us = lambda: w.cycle * 1_000_000 // w.sys_hz
+    mods = {"jspe": jspe}
+    for name in ("coldstart", "monitor", "measure", "scenario_board"):
+        sys.modules.pop(name, None)
+        m = __import__(name)
+        m.time = w.time
+        mods[name] = m
+    return w, b, mods
+
