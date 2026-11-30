@@ -115,7 +115,7 @@ All rates are from simulation.
 | WS2812 \* | LED strip driver | the LED's own rate (794 kbit/s) |
 | Manchester \* | TX, and RX with clock recovery | 2.27 Mbit/s TX, 2.78 Mbit/s RX |
 | CAN 2.0A \* | 11-bit IDs, arbitration, bit stuffing, CRC-15, ACK, error flags | 500 kbit/s |
-| [CAN 2.0A/B, listen-only, FD monitor](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/can2b.s) \*\* | 11- and 29-bit IDs, EOF checks, overload frames, optional SJW resynchronisation and triple sampling; listen-only; CAN FD receive without bit-rate switching, CRC on the RP2350 | 1 Mbit/s |
+| [CAN 2.0A/B, listen-only, FD monitor](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/can2b.s) \*\* | 11- and 29-bit IDs, EOF checks, overload frames, optional SJW resynchronisation and triple sampling; listen-only; CAN FD receive without bit-rate switching, CRC on the RP2350 | 1 Mbit/s on a bench bus; 500 kbit/s with a transceiver's loop delay |
 | [USB 2.0 low speed](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s) \*\* | HID keyboard device: NRZI, stuffing, CRC5/16, ACK/NAK/STALL; RP2350 answers SETUPs. Further programs: on-chip CRC-5, bus reset and suspend options, a passive sniffer, a host for one device | 1.5 Mbit/s (fixed by USB LS), 48 MHz clock |
 | [Bridge UART → SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_uart_spi.s) \*\* | UART RX to SPI controller TX through a ring in memory, no host in the data path | 3.57 Mbaud in |
 | [Bridge I2C → UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_i2c_uart.s) \*\* | I2C target writes forwarded to UART TX, SCL stretched while the UART is busy | 400 kHz I2C |
