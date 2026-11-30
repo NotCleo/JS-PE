@@ -4,7 +4,7 @@
 # the link, partners models.Can2Node on the wired-AND bus on uio[4]. F1 node, F2 node SJW + TRIPLE, F3 node SJW,
 # F4 listen-only FD + SJW (checked by host/canfd.py), F5 node in the default slot map next to UART TX + RX (500
 # kbit/s), F6 listen-only in the default slot map next to UART TX + RX, F7 node and F8 listen-only at 1 Mbit/s,
-# F9 node TRIPLE.
+# F9 node TRIPLE, F10 node with an 18-clk loop delay, a second receiver whose ACK is early, a late host byte.
 # 512-word builds only.
 
 import os
@@ -29,16 +29,20 @@ class FBench(CUBench):
     def __init__(self, dut, seed):
         super().__init__(dut, seed)
         self.nodes, self.flip, self.bus_log, self.drove = [], None, [], False
+        self.extra, self.delay, self.wire = None, 0, {}              # extra(t): another driver; delay: loop delay
 
     def pads(self, t):
         self.feed()
         c = self.chip
         own = bool(c.uio_oe >> 4 & 1) and not (c.uio_out >> 4 & 1)
         self.drove |= bool(c.uio_oe >> 4 & 1)
-        bus = 0 if own or any(n.drive(t) == 0 for n in self.nodes) else 1
+        bus = 0 if own or any(n.drive(t) == 0 for n in self.nodes) or (self.extra and self.extra(t) == 0) else 1
         for n in self.nodes:
             n.observe(t, bus)
         self.bus_log.append((t, bus, own))
+        if self.delay:
+            self.wire[t] = bus
+            bus = self.wire.pop(t - self.delay, 1)
         v = bus ^ 1 if self.flip and self.flip(t) else bus
         uio = ((~c.uio_oe | c.uio_out) & 0xEF) | v << 4
         return self.line.level(t + 1 - 1e-6) << 7 | self.hl.level(c) << 3, uio
@@ -363,3 +367,32 @@ async def test_f9_node_triple(dut):
     exp = await two_way(b)
     assert rx_stream(b) == exp and b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng), rx_stream(b)
     cocotb.log.info("F9: node with triple sampling and hard resync, %d clk", b.now)
+
+
+@cocotb.test(skip=NOSRAM)
+async def test_f10_node_delay_second_ack_late_byte(dut):
+    b = await nbench(dut, 810, cls=FBench)
+    await can_load(b, {})
+    b.delay = 18                                                     # TXD -> bus -> RXD
+    exp = await two_way(b)
+    a = b.nodes[0]
+    # a second receiver acknowledges 12 clk before the sender's slot boundary: no re-time, one ACK, good frame
+    a.send(b.now + 23, 0x123, [0x55])
+    ack = int(a.tx["t0"] + (a.tx["n"] + 1) * 100)
+    b.extra = lambda t: 0 if ack - 12 <= t < ack + 88 else 1
+    b.bus_log = []
+    await b.run((len(a.tx["bits"]) + 16) * 100)
+    b.extra = None
+    exp += rx_expect(0x123, [0x55])
+    assert rx_stream(b) == exp and a.errors == [], (rx_stream(b), a.errors)
+    # a transmit byte that is not there when its first bit is due: the frame is given up, the next one is intact
+    b.delay = 0
+    full = can_host_tx2(0x2C3, [0x0F, 0xF0])
+    b.send(ETX, full[:3])
+    await until(b, ETX, 2, 300 * 100, "late byte")
+    b.send(ETX, full[3:] + can_host_tx2(0x111, [7]))
+    await until(b, ETX, 3, 300 * 100, "next frame")
+    await b.run(14 * 100)
+    assert events(b, ETX) == [1, 3, 1] and a.frames[-1] == (0x111, [7], 0, 0), (events(b, ETX), a.frames)
+    assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
+    cocotb.log.info("F10: 18-clk loop delay, early second ACK, late host byte, %d clk", b.now)

@@ -793,13 +793,13 @@ def can_crc_n(bits, width, poly):
     return crc
 
 
-def canfd_frame(ident, data, ext=False, brs=0, esi=0, ack_bits=1):
+def canfd_frame(ident, data, ext=False, brs=0, esi=0, ack_bits=1, res=0):
     # wire bits of an FD frame SOF..EOF; -> (bits, number of dynamic stuff bits)
     dlc = CAN_FD_LEN.index(len(data))
     if ext:
-        b = [0] + can_msb(ident >> 18, 11) + [1, 1] + can_msb(ident, 18) + [0, 1, 0, brs, esi]
+        b = [0] + can_msb(ident >> 18, 11) + [1, 1] + can_msb(ident, 18) + [0, 1, res, brs, esi]
     else:
-        b = [0] + can_msb(ident, 11) + [0, 0, 1, 0, brs, esi]
+        b = [0] + can_msb(ident, 11) + [0, 0, 1, res, brs, esi]
     b += can_msb(dlc, 4) + [y for x in data for y in can_msb(x, 8)]
     out, last, run, count = [], None, 0, 0
     for i, x in enumerate(b):
@@ -831,7 +831,7 @@ def can_host_tx2(ident, data, rtr=False, ext=False):
 
 
 class Can2Node:
-    # ISO 11898-1 node on a wired-AND bus: hard sync in integration / idle / intermission, resynchronisation limited
+    # ISO 11898-1 node on a wired-AND bus: hard sync in integration / idle / intermission bits 2 and 3, resync limited
     # by sjw inside frames (sjw None: hard sync on every edge), 11 / 29 bit data and remote frames, arbitration,
     # ACK, bit / stuff / CRC / form / ACK errors with active error flags, error and overload delimiters, overload
     # flags, receiver valid after EOF bit 6, transmitter after EOF bit 7. No error counters, no retransmission.
@@ -900,7 +900,7 @@ class Can2Node:
             self.sampled = False
 
     def edge(self, t):
-        hard = self.st in ("integ", "idle", "ifs") or self.sjw is None
+        hard = self.st in ("integ", "idle") or (self.st == "ifs" and self.n >= 1) or self.sjw is None
         if self.pending is not None and self.st in ("idle", "ifs"):
             d, i, dd, r, x = self.pending
             self.pending = None

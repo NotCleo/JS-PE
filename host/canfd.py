@@ -33,8 +33,9 @@ def decode(chunk):
     data = list(chunk[pos + 1:pos + 1 + n])
     tail = chunk[pos + 1 + n:]
     groups = 5 if n <= 16 else 6
-    f = {"ident": ident, "ext": ext, "brs": ctl >> 5 & 1, "esi": ctl >> 4 & 1, "data": data, "ok": False}
-    if len(data) != n or len(tail) != groups + 1:
+    f = {"ident": ident, "ext": ext, "brs": ctl >> 5 & 1, "esi": ctl >> 4 & 1, "res": ctl >> 6 & 1, "data": data,
+         "ok": False}
+    if f["res"] or len(data) != n or len(tail) != groups + 1:         # res recessive: not this format (form error)
         return f
     got = []
     for v in tail[:-1]:
