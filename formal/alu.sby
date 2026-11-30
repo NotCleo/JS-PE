@@ -1,0 +1,27 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 2
+cover: mode cover
+cover: depth 4
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal jspe_alu.v
+hierarchy -top jspe_alu
+proc
+expose jspe_alu/r0 jspe_alu/r1 jspe_alu/r2
+prep -top jspe_alu
+read -formal -sv fv_alu.v
+prep -top fv_alu
+
+[files]
+../src/jspe_alu.v
+../src/jspe_isa.vh
+fv_alu.v
+jspe_fv_isa.vh

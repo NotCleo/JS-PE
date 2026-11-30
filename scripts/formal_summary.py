@@ -77,7 +77,7 @@ def main(block, partial=()):
         cs = sorted(c for c in owner if owner[c] == a)
         res = " ".join(s for _, s, _ in asserts[a])
         how = "; ".join(depth.get(t, f"depth {d}") if s == "PASS" else f"step {d}" if s == "FAIL" else "-" for t, s, d in asserts[a])
-        cov = " ".join(f"{c}@{covers[c][1]}" if covers[c][0] == "PASS" else f"{c}:UNREACHED" for c in cs) or "NO COVER"
+        cov = " ".join(f"{c}@{covers[c][1] or 0}" if covers[c][0] == "PASS" else f"{c}:UNREACHED" for c in cs) or "NO COVER"
         bad += any(s != "PASS" for _, s, _ in asserts[a]) or cov == "NO COVER" or "UNREACHED" in cov
         lines.append((a, res, how, cov, desc.get(re.sub(r"\[\d+\]$", "", a), "")))
     extra = [c for c in sorted(covers) if c not in used]
@@ -102,7 +102,7 @@ def write_results(block, lines, extra, covers):
     sec = [f"## {block} ({datetime.date.today()})", "", "| property | meaning | result | depth | covers (step) |", "|---|---|---|---|---|"]
     sec += [f"| {a} | {d} | {r} | {h} | {c} |" for a, r, h, c, d in lines]
     if extra:
-        sec += ["", "Other covers: " + ", ".join(f"{c}@{covers[c][1]}" if covers[c][0] == "PASS" else f"{c} UNREACHED" for c in extra)]
+        sec += ["", "Other covers: " + ", ".join(f"{c}@{covers[c][1] or 0}" if covers[c][0] == "PASS" else f"{c} UNREACHED" for c in extra)]
     parts = re.split(r"(?m)^(?=## )", text)
     parts = [p for p in parts if not p.startswith(f"## {block} ")]
     parts.append("\n".join(sec) + "\n\n")

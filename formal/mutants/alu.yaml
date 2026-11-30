@@ -1,0 +1,22 @@
+# planted RTL mutants of src/jspe_alu.v for formal/alu.sby (make mutate B=alu); old = exact text, must occur once
+rtl: jspe_alu.v
+tasks: [prove]
+mutants:
+  - {name: adc_nocy, old: "(is_alu && op == ALU_ADC && cy)", new: "(is_alu && op == ALU_ADC)"}
+  - {name: cmp_nosub, old: "(op == ALU_SUB || op == ALU_CMP)", new: "(op == ALU_SUB)"}
+  - {name: imcmp_add, old: "(is_im && iop == IMM_CMP)", new: "(is_im && iop == IMM_ADD)"}
+  - {name: sext_cmp, old: "{{8{ir[7] && iop == IMM_ADD}}, ir[7:0]}", new: "{{8{ir[7]}}, ir[7:0]}"}
+  - {name: and_cy, old: "ALU_AND, ALU_TST: begin ares = opa & opb; acy = cy; end", new: "ALU_AND, ALU_TST: begin ares = opa & opb; acy = co; end"}
+  - {name: rlc_fill0, old: "ALU_RLC: begin ares = {opb[14:0], cy};", new: "ALU_RLC: begin ares = {opb[14:0], 1'b0};"}
+  - {name: rrc_cy, old: "ALU_RRC: begin ares = {cy, opb[15:1]}; acy = opb[0];", new: "ALU_RRC: begin ares = {cy, opb[15:1]}; acy = opb[15];"}
+  - {name: shr_arith, old: "ALU_SHR: begin ares = {1'b0, opb[15:1]};", new: "ALU_SHR: begin ares = {opb[15], opb[15:1]};"}
+  - {name: z_sum, old: "assign z_n     = is_alu ? (ares == 16'd0) : (sum == 16'd0);", new: "assign z_n     = (sum == 16'd0);"}
+  - {name: flag_li, old: "(is_im && iop[1])", new: "(is_im && iop != IMM_LI)"}
+  - {name: tst_writes, old: "(op != ALU_CMP && op != ALU_TST)", new: "(op != ALU_CMP)"}
+  - {name: pull_empty, old: "is_pull ? ~rx_empty", new: "is_pull ? 1'b1"}
+  - {name: lih_clr, old: "{bytev, opa[7:0]}", new: "{bytev, 8'd0}"}
+  - {name: wb_wins, old: "    if (wb_en && wb_reg == REG2_R1) r1 <= wb_data;\n    if (wr_en && wr_reg == REG_R1)  r1 <= wr_data;", new: "    if (wr_en && wr_reg == REG_R1)  r1 <= wr_data;\n    if (wb_en && wb_reg == REG2_R1) r1 <= wb_data;"}
+  - {name: mode_s, old: "(ir[2] ? s : {15'd0, ir[1]})", new: "(ir[1] ? s : {15'd0, ir[2]})"}
+  - {name: rcfg_hi, old: "(creg == CREG_LFSR_HI) ? lfsr[31:16]", new: "(creg == CREG_LFSR_HI) ? lfsr[15:0]"}
+  - {name: st_rs, old: "is_mem ? ir[7:5] : ir[2:0]", new: "is_mem ? ir[4:2] : ir[2:0]"}
+  - {name: l_sext, old: "default: opa = {7'd0, l};", new: "default: opa = {{7{l[8]}}, l};"}

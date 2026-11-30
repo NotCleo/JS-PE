@@ -35,5 +35,8 @@
    - sig (fv_sig.v, every input free, any request bits): next G = ARCH 2.6 (`(G | S) & ~C`, S and C ORed over the four engines, a host write replaces the result, reset 0); named: clear wins over set from any engine; a host write replaces the engine result of its clock; a set without a clear makes the flag 1; a flag changes only by a set, a clear, a host write or reset.
    - lfsr (fv_lfsr.v; `poly`, `right` exposed; every input free incl. indices 5–7): next state against ARCH 2.7 for a symbolic LFSR and POLY in both forms (left: fb = bit ^ L[31], L' = (L << 1) ^ (fb ? POLY : 0); right: fb = bit ^ L[0], L' = (L >> 1) ^ (fb ? POLY : 0)); named: any write (any index, any engine) blocks every step; of several writes only the lowest engine's acts; of several steps the lowest engine's bit is used; `right` resets to 0; LFSR and POLY are not compared in a clock after a reset clock (ARCH 9.1: not reset, undefined until written).
 
+8. **alu, mem, timer ghost** (I-14/I-15, after the plan closed; prove, every input free):
+   - alu (fv_alu.v; R0-R2 exposed): write port, write-back port, flag strobe, Z/CY and next R0-R2 against ISA 3, 8.4-8.6, 8.8, 8.9 (12 ALU ops, IM, mov, pull/pullh, rcfg, ld/st address, write-back, ld wins over write-back); `opb` = rs for st, GM and wcfg.
+
 ## Done
 Every row proven or bounded at its depth; every cover reached; RESULTS.md, PROGRESS.md per block.
