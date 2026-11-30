@@ -1,6 +1,63 @@
-; can2b.s - CAN 2.0A/B node: can.s plus 29-bit frames, ACK delimiter / EOF checks, overload frames (D268).
-; words: see the table in PROGRAMS.md; 512-word build only | clk/bit: BIT = 100 (500 kbit/s) | pins: bus = uio[4],
-; open-drain, external pull-up | engines: E_TX (ENG_TX) + E_RX (ENG_RX); SLOTS = 1 gives them all four slots
+; can2b.s - CAN 2.0A/B node and monitor (D268-D272, can_design.md 12): can.s plus 29-bit identifiers, ACK
+; delimiter / EOF checks and overload frames; options for resynchronisation, triple sampling, listen-only and FD
+; monitor. 512-word build only (can.s stays the 128-word program).
+; modes (-D), words, minimum BIT in clk (rate at 50 MHz; ISS battery, tested values), engines:
+;   node (default)                      187   BIT >= 50  (1 Mbit/s; RTL at 50 and 100)   E_TX + E_RX
+;   node SJW=n / TRIPLE=1 / both        238 / 226 / 277   BIT >= 64 / 71 / 80 (781 / 704 / 625 kbit/s)
+;   node SLOTS=0 (/ all options)        187 (/ 277)       BIT >= 67 (/ 140): default slot map, runs next to others
+;   LISTEN=1 (/ SJW + TRIPLE)           91 (/ 178)        BIT >= 50 (/ 64)                 E_RX only, no pad
+;   LISTEN=1 SLOTS=0 (/ with SJW)       91 (/ 139)        BIT >= 64 (/ 100; some values below 100 fail)
+;   LISTEN=1 FD=1 (/ SJW)               170 / 219         tested at BIT 100                FD monitor
+; options: BIT; SPP sample point % (70; 60 with TRIPLE: first of three reads); SJW clk (0 = hard re-time on every
+; falling edge, as can.s); TRIPLE; LISTEN; FD (LISTEN only, not with TRIPLE); SLOTS (1: .slots 0,1,0,1, the other
+; engines get no memory; LISTEN: .slots 1,0,1,0 with ENG_RX = 1, engine 0 holds two slots it does not need);
+; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 315; no data words claimed, MEMMAP.md unchanged).
+; pins: bus = uio[4], open-drain, external pull-up (PINS 5); E_TX owns the pad, E_RX reads it. LISTEN: no .pad, so
+; the image cannot drive anything.
+; RX host, per frame: header, data (min(DLC, 8); none for a remote frame), event. 11 bit, 3 bytes: [x ID10..8]
+; [ID7..0] [ID0 RTR IDE=0 r0 DLC]. 29 bit, 6 bytes: [x ID28..26] [ID25..18] [ID18 SRR IDE=1 ID17..13] [ID12..5]
+; [ID4..0 RTR r1 r0] [ID0 RTR r1 r0 DLC]. x = left-over bits. Byte 2 bit 5 tells the two apart.
+; Events: 1 = frame good (after EOF bit 6; own frames are echoed), 2 = CRC error, 3 = stuff error, 4 = form error
+; (CRC / ACK delimiter, EOF bits 1..6, error delimiter), 5 = overload condition (EOF bit 7, intermission bit 1 or
+; 2, delimiter bit 8). Errors and overloads send a six-bit flag (LISTEN: none) and an eight-bit delimiter.
+; TX host: [NB] [B0] [B1..B_NB]. 11 bit: as can.s. 29 bit: NB | 0x80; B0 = SOF ID28..23 in bits 7:1; B1..B_NB =
+; ID22..18 SRR IDE ID17..0 RTR r1 r0 DLC, data (NB = 4 + data bytes). Events: 1 = sent (after EOF bit 7),
+; 2 = arbitration lost (ID, SRR, IDE, RTR), 3 = bit error (also a dominant delimiter or EOF bit), 4 = ACK error.
+; FD monitor (FD=1, LISTEN): FD frames without bit-rate switching, 0..64 data bytes; no ACK. Stream: 11 bit
+; [ID10..8] [ID7..0] [FDF res BRS ESI DLC], 29 bit [ID28..26] [ID25..18] [ID18 SRR IDE ID17..13] [ID12..5]
+; [ID5..0 RRS FDF] [FDF res BRS ESI DLC]; data; stuff count + CRC as 5 (CRC-17) or 6 (CRC-21) bytes with four new
+; bits each in 3:0, one byte with the last bit in 0; event 6. Fixed stuff bits and delimiters are checked on chip;
+; stuff count and CRC are NOT: the RP2350 checks them (host/canfd.py). BRS = 1: event 7, frame abandoned.
+; Why no FD CRC on chip, hence no ACK, error flag or FD transmit: one shared LFSR holds one CRC, and classic CRC-15,
+; CRC-17 and CRC-21 are told apart only by FDF and DLC, 15..41 bits in; a software CRC-21 step measured 18..46 clk
+; per bit and 20 words in the default map, so a full FD node needs two CRC engines beside E_TX and E_RX (not built).
+; LIMITS (stated, not hidden):
+;   1. E_TX never resynchronises (own grid from SOF). 29-bit arbitration against a node with a different bit time is
+;      clean to 0.8 % relative offset (tested); at -1.0 % with this node winning it fails. A foreign SOF just before
+;      ours is deferred to or arbitrated against (offsets 0..24 clk at BIT 100).
+;   2. SJW > 0: hard sync only in idle, intermission and delimiters. Deviations from ISO 11898-1: no
+;      resynchronisation in CRC delimiter..EOF bit 6; an edge less than NH = 36 - SJW clk (SLOTS=0: 70 - SJW)
+;      before the sample point does not move anything; an edge that arrives while the receiver is still storing the
+;      previous bit is measured short: worst chip - ISO model sample clock at BIT 100, SJW 12: late edges 1 (TRIPLE
+;      3), early edges 5 (TRIPLE 7), made up on the following edge. Tested clock offset passed: at least +-1.8 %
+;      on 8-byte frames in every variant (BIT 100).
+;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
+;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
+;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.
+;   4. fault confinement on the host: always error-active; TEC / REC, error-passive, bus-off, retransmission.
+;   5. a bit error in an own frame that only E_RX sees (a delimiter or EOF read differently) is reported by E_TX as
+;      event 3. An own frame disturbed in EOF bit 7 is echoed good (receiver rule) but reported event 3 by E_TX.
+;   6. no ACK / error / overload state beyond the above: a dominant bit in intermission bit 3 starts reception, but
+;      a queued frame does not join that arbitration (it waits for the next idle).
+;   7. host read rate: up to 6 + 8 bytes + events per frame without waiting: read >= 1 byte per 8 CAN bits; the TX
+;      FIFO is fed ahead of the bits (a late byte stretches a bit).
+;   8. a stuff-bit mismatch inside the arbitration field is reported as arbitration lost (fault case only).
+;   9. ACK and flag edges leave the pad 10..14 clk after the bit boundary (G_DRV relay): at 1 Mbit/s that is a
+;      fifth of the bit, to be added to the transceiver loop delay.
+; The reference node of the tests (sw/tests/models.py Can2Node, FD builder) is written from ISO 11898-1 as
+; understood here, not checked against the standard text; least certain: FD CRC presets and polynomials, stuff count
+; coding, no dynamic stuff bit before the first fixed one, the FD ACK of two bits, triple-sample positions (a
+; controller feature, not ISO).
 
 .equ BIT,    100                ; clk per bit
 .equ SJW,    0                  ; clk; > 0: resynchronisation limited to SJW, 0: hard re-time on every edge
@@ -9,6 +66,7 @@
 .equ LISTEN, 0                  ; 1: E_RX alone, no pad
 .equ FD,     0                  ; 1 (LISTEN only): receive FD frames without bit-rate switching
 .equ SLOTS,  1                  ; 0: default slot map or another file's
+.equ NOMAP,  0                  ; 1: no .slots line here (test sweeps bring their own map)
 .equ ENG_TX, 0
 .equ ENG_RX, 1
 .equ ORG_TX, 0                  ; below 256: `li R1, #arbend` stays one word
@@ -26,10 +84,9 @@
 .equ NH0,    36 + 34 * (1 - SLOTS)
 .equ NH,     (NH0 - SJW) * (SJW < NH0)  ; a late edge closer than this to the sample point does not move it
 .equ TG,     2                  ; nops between triple samples
-.equ SPTX,   SPC + 7 + 3 * (SJW > 0) + 14 * TRIPLE   ; E_TX sample point: after E_RX's sample of its own edge
+.equ SPTX,   SPC + 7 + (3 * (SJW > 0) + 14 * TRIPLE) * (2 - SLOTS)  ; E_TX sample: after E_RX has taken the bit
 .assert SJW < CN, "SJW must be shorter than phase segment 2"
 .assert FD * TRIPLE == 0, "FD samples its last bits and CRC field once: not with TRIPLE"
-.assert (BIT - SPTX >= 14) + LISTEN, "E_TX needs 14 clk between its sample point and the next bit"
 
 .equ BUSPIN, 12                 ; bind source of the bus: uio_in[4]
 .equ G_DRV,  0                  ; signal flags: E_RX requests a dominant bit
@@ -50,7 +107,7 @@
 .equ EV_ACKERR, 4
 .equ HSYNC,  0x0800             ; TCFG: hard sync on the falling edge of p0
 
-.if SLOTS
+.if SLOTS > NOMAP
 .if LISTEN
 .slots ENG_RX, ENG_RX ^ 1, ENG_RX, ENG_RX ^ 1
 .else
@@ -534,6 +591,7 @@ tc1:    @c1   : jhi p1, tc1             ; bus idle, and G_DRV low
 arbend: call  tbits                     ; R1 = 0: control and data, up to the last byte
         li    R1, #15
         @tock : nop                     ; E_RX has stepped the LFSR with the last data bit
+        .deadline BIT - SPTX - 1
         rcfg  S, LFSR_HI                ; CRC14 in S[15]
         call  tbits                     ; CRC sequence (and a stuff bit after it)
         watch #2                        ; MIS off: the ACK slot is a wanted mismatch

@@ -34,7 +34,10 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("crc32", {"ENG": 0}), ("mdio_ctrl", {"ENG": 0}),
          ("mdio_phy", {"ENG": 0}), ("mdio_phy", {"ENG": 0, "C45": 1}), ("usb_sniff", {"ENG": 0, "SLOTS": 0}),
          ("usb_hc", {"SLOTS": 0, "KAT": 20, "RSTLEN": 20, "RSMLEN": 20}),
-         ("usb_ls", {"CRC5": 1, "RSTDET": 1, "PWR": 1, "SUSPT": 200, "WAKEG": 20, "WAKET": 20, "SLOTS": 0})]
+         ("usb_ls", {"CRC5": 1, "RSTDET": 1, "PWR": 1, "SUSPT": 200, "WAKEG": 20, "WAKET": 20, "SLOTS": 0}),
+         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1}), ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1}),
+         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12, "TRIPLE": 1}),
+         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12})]
 
 
 def never(img, a):
@@ -113,6 +116,9 @@ def stress(name, img, ph, seed, live):
         return c
     if name == "can":
         return can_stress(img, ph, r)
+    if name == "can2b":
+        from test_can2b import stress as can2b_stress
+        return can2b_stress(img, ph, r)
     if name == "nec":
         return nec_stress(img, ph, r)
     if name == "jtag_tap":
