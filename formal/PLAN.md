@@ -38,6 +38,7 @@
 8. **alu, mem, timer ghost** (I-14/I-15, after the plan closed; prove, every input free):
    - alu (fv_alu.v; R0-R2 exposed): write port, write-back port, flag strobe, Z/CY and next R0-R2 against ISA 3, 8.4-8.6, 8.8, 8.9 (12 ALU ops, IM, mov, pull/pullh, rcfg, ld/st address, write-back, ld wins over write-back); `opb` = rs for st, GM and wcfg.
    - mem (fv_mem.v, tasks flop and sram): read in the clock after `en & ~we` at symbolic A = last word written to A; SRAM build through fv_sram.v (PDK core model, no specify block).
+   - timer ghost (fv_timer.v a_drift, a_ideal): W = ideal time to the next tick in 1/256 clk; start loads 256 d (V + 1), each running clock −256, each periodic tick + d (256 (P + 1) + frac); invariant 256 × clocks-to-tick + d × FA = W; tick ⇔ W − d × FA = 256 (d = 1, 16, 256).
 
 ## Done
 Every row proven or bounded at its depth; every cover reached; RESULTS.md, PROGRESS.md per block.
