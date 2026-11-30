@@ -223,7 +223,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Known issue: one max-capacitance violation on the SRAM output pin `A_DOUT[13]` (0.081 pF against the macro's 0.064 pF limit, all corners; precheck and timing still pass). Its net runs about 400 µm to a buffer, and the router's estimate before detailed routing is half the final value, so post-route repair misses it; no single flow setting fixes it (D131).
 - I2C has no multi-controller arbitration. CAN leaves fault confinement to the host and flags 29-bit frames as errors.
-- No formal proofs for the ALU and the memory, and no code coverage measured.
+- No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and token keys. Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.
 

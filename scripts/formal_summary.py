@@ -41,7 +41,10 @@ def task_depths(block):
         base = glob.glob(f"{wd}/engine_*/logfile_basecase.txt") or glob.glob(f"{wd}/engine_*/logfile.txt")
         steps = [int(s) for f in base for s in re.findall(r"Checking assertions in step (\d+)", open(f).read())]
         n = max(steps) + 1 if steps else 0
-        if ind and "Temporal induction successful" in open(ind[0]).read():
+        cfg = f"{wd}/config.sby"
+        if os.path.exists(cfg) and "abc pdr" in open(cfg).read():
+            info[task] = "pdr (unbounded)"
+        elif ind and "Temporal induction successful" in open(ind[0]).read():
             k = open(ind[0]).read().count("Trying induction in step")
             info[task] = f"k-induction k={k} (base {n})"
         elif n:
@@ -55,6 +58,8 @@ def main(block, partial=()):
         log = open(f"{BUILD}/{block}.log").read().splitlines() if os.path.exists(f"{BUILD}/{block}.log") else []
         print("\n".join([l for l in log if "ERROR" in l][:5]) or "no status (see build/formal/%s.log)" % block)
         return 1
+    log = open(f"{BUILD}/{block}.log").read() if os.path.exists(f"{BUILD}/{block}.log") else ""
+    errs = [l for l in log.splitlines() if re.search(r"\] DONE \((ERROR|UNKNOWN|TIMEOUT)", l)]
     desc, depth = descriptions(block), task_depths(block)
     asserts, covers = {}, {}
     for r in rows:
@@ -89,6 +94,9 @@ def main(block, partial=()):
         print(f"  {a:<{w}}  {res:<4}  {how}  | {cov}")
     for c in extra:
         print(f"  {c:<{w}}  cover {'@' + covers[c][1] if covers[c][0] == 'PASS' else 'UNREACHED'}")
+    for l in errs:
+        print("  task " + l.split("] DONE")[0].rsplit("/", 1)[-1] + ":" + l.split("] DONE")[1])
+    bad += len(errs)
     if partial:
         print(f"partial run (T={' '.join(partial)}): formal/RESULTS.md not updated, run without T for the record")
     else:

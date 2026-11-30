@@ -4,7 +4,7 @@ What was checked, how, and what is still open. The plan is [docs/spec/VERIF_PLAN
 
 ## 1. Strategy in one paragraph
 
-A cycle-accurate Python ISS ([sw/jspe_iss.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it. The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads. Formal proofs (k-induction) cover every block except the ALU and the memory against properties transcribed from the spec, and mutation testing checks that the proofs can fail. The same 45 system tests then ran on the post-layout netlist.
+A cycle-accurate Python ISS ([sw/jspe_iss.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it. The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads. Formal proofs (k-induction, PDR for the memory) cover every block against properties transcribed from the spec, and mutation testing checks that the proofs can fail. The same 45 system tests then ran on the post-layout netlist.
 
 The weak point is shared: ISS and RTL come from the same reading of the spec. The independent protocol models, the formal properties written from ARCH.md, and a reviewer pass per block and per protocol are the counterweights (VERIF_PLAN 13).
 
@@ -21,7 +21,7 @@ The weak point is shared: ISS and RTL come from the same reading of the spec. Th
 | System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 45/45 |
 | Random full chip | `test_random_system_vs_iss` in [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) | random full-memory programs (512 words; 128 on the flop fallback) on 4 engines (odd seeds with undefined words), random pads, host commands, breaks, mid-run reset + reload | glue between blocks = ISS | 26 seeds / 3.0 M clk clean; 5 seeded glue mutants caught (commit 2d1b3f7); 2 seeds in the default run |
 | Bus models | [sw/tests/models.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
-| Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | 11 blocks (all but `jspe_alu`, `jspe_mem`) | spec properties for all reachable states (k-induction), every cover reached | 149 properties proven, 211 covers reached (section 3) |
+| Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 149 properties proven, 211 covers reached (section 3) |
 | Mutation | `make mutate`, [scripts/mutate.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/mutate.py), [formal/mutants/](https://github.com/NotCleo/JS-PE/tree/main/formal/mutants) | hand-written RTL mutants per block | the proofs detect real faults | 213 mutants: 211 caught, 2 equivalent (explained in `formal/mutants/seq.yaml`) |
 | Gate-level simulation | CI `gl_test` on the netlist of GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) (SRAM build, with the PDK's SRAM model); `make gl-all` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)) on run 44625407065 (flop fallback) | all 45 system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | SRAM build 45/45 (D131); flop fallback PASS 45, FAIL 0, SKIP 0, 2 025 s with 8 jobs (D122, D123) |
 | STA | LibreLane / OpenROAD, GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) | 3 corners, 20 ns | setup and hold met | section 4 |
@@ -46,7 +46,7 @@ From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESUL
 | sig | 5 | k=2 | 5 | 8/8 | none |
 | lfsr | 5 | k=2 | 6 | 11/11 | none |
 
-What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe). The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them. Not covered formally: `jspe_alu` (engine lockstep only), `jspe_mem`, and anything at protocol level.
+What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe). The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them. `jspe_alu` is proven against ISA 8.4–8.9 and `jspe_mem` against ARCH 2.3 in both builds (the SRAM build through the PDK behavioural model). Not covered formally: anything at protocol level.
 
 ## 4. Timing, physical and power sign-off (GDS run 45553919240, SRAM build)
 
@@ -107,7 +107,6 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (2026-11-20):
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 ran 26 seeds, not the planned ≥ 200 |
 | No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests; formal covers seq, timer, shift, epins |
-| `jspe_alu` and `jspe_mem` have no formal proofs | lockstep only |
 | 2 max-slew violations in the slow corner | VERIF_PLAN 9 asks for zero; D082 design repair cut them from 17 to 2 (run 5), none fixed since; precheck passes |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |
