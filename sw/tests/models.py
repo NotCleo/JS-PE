@@ -915,6 +915,86 @@ def usb_crc_preset(pid):
     return s
 
 
+def usb_tok_preset(pid, w16):
+    # usb_hc.s: LFSR preset such that after SYNC | PID the CRC slot sends w16 (token bytes b1 | b2 << 8)
+    word = 0x80 | pid << 8
+    s = w16 ^ 0xFFFF
+    for i in reversed(range(16)):
+        fb = s >> 15 & 1
+        t = s ^ (0xA001 if fb else 0)
+        s = (t << 1 | (fb ^ (word >> i & 1))) & 0xFFFF
+    return s
+
+
+def usb_hc_words(tok, data=None):
+    # the 10-word USB_BUF of usb_hc.s: tok = usb_token(...); data = (pid name, payload) or None
+    pid = tok[0]
+    w = [32, usb_tok_preset(pid, tok[1] | tok[2] << 8), 0x80 | pid << 8]
+    if data:
+        d = list(data[1]) + [0] * (len(data[1]) & 1)
+        w += [32 + 8 * len(data[1]), usb_crc_preset(USB_PID[data[0]]), 0x80 | USB_PID[data[0]] << 8]
+        w += [d[i] | d[i + 1] << 8 for i in range(0, len(d), 2)]
+    assert len(w) <= 10
+    return w + [0] * (10 - len(w))
+
+
+class UsbDevModel:
+    # an LS device seen by a host chip: decodes each burst the chip drives; after IN or after the data packet of a
+    # SETUP / OUT it answers with the next script entry ("data", pid, payload[, bad_crc]) / ("hs", pid) /
+    # ("raw", bytes) / None (silent), `gap` bit times after the SE0 -> J of the chip's EOP
+    def __init__(self, bit=32.0, gap=3.0):
+        self.line, self.gap = UsbHostLine(bit), gap
+        self.log, self.t0, self.script, self.token = None, None, [], None
+        self.packets, self.bursts, self.replies, self.acks, self.clash = [], [], [], [], []
+
+    def state(self, t):
+        return self.line.state(t)
+
+    def tick(self, t, st, chip):
+        if self.log is None:
+            self.log = [USB_J] * t
+        self.log.append(st)
+        if chip and self.line.state(t) is not None:
+            self.clash.append(t)
+        if chip and self.t0 is None:
+            self.t0 = t
+        elif not chip and self.t0 is not None:
+            self.burst(self.t0, t)
+            self.t0 = None
+
+    def burst(self, t0, t1):
+        runs, t = [], t0
+        while t < t1:
+            u = t
+            while u < t1 and self.log[u] == self.log[t]:
+                u += 1
+            runs.append((self.log[t], u - t, t))
+            t = u
+        longk = max([n for s, n, _ in runs if s == USB_K] or [0])
+        se0 = max([n for s, n, _ in runs if s == USB_SE0] or [0])
+        pk = [] if longk > 10 * self.line.bit else usb_decode(self.log, self.line.bit, t0 - 1)
+        if not pk:
+            self.bursts.append((t0, t1, longk, se0))
+            return
+        assert len(pk) == 1 and pk[0][3], "the chip sent a broken packet %s" % pk
+        ts, te, by, _ = pk[0]
+        self.packets.append((ts, te, by))
+        if by[0] == USB_PID["ACK"] and len(by) == 1:
+            self.acks.append((ts - self.replies[-1][1]) / self.line.bit)
+            return
+        if by[0] in (USB_PID["IN"], USB_PID["SETUP"], USB_PID["OUT"]) and len(by) == 3:
+            self.token = by[0]
+            if by[0] != USB_PID["IN"]:
+                return
+        r = self.script.pop(0) if self.script else None
+        if r is None:
+            return
+        out = usb_data(r[1], r[2], *r[3:]) if r[0] == "data" else [USB_PID[r[1]]] if r[0] == "hs" else list(r[1])
+        self.line.t = max(self.line.t, te + self.gap * self.line.bit)
+        self.line.packet(out)
+        self.replies.append((te + self.gap * self.line.bit, self.line.eop_ends[-1], out))
+
+
 class UsbEdges:
     # receiver view of slow D+/D- edges: a rising edge crosses the threshold U[rise] clk late, a falling edge U[fall]
     # (per edge). Rises later than falls: every J<->K transition shows crossover SE0 of rise - fall; the reverse: SE1
