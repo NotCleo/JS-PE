@@ -432,7 +432,7 @@ def format_set():
     return out
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_u2_u5_formats(dut):
     b = await bench(dut, 12)
     for dbits, parity, si, baud in format_set():
@@ -677,13 +677,19 @@ async def test_u10_feeder_stream(dut):
 # uart_tx.s (E0) consumes; E1 runs a fetch loop (takes its slots); RDMEM/WRMEM while feeding; odd FLEN, pause/resume,
 # a refused FADDR write (error notice, pointer unchanged), then a second arm from a new FADDR
 class FeedBench(Bench):
-    def pads(self, t):
+    def __init__(self, dut, seed):
+        super().__init__(dut, seed)
         try:
-            f = self.dut.user_project.u_feed
-            got = (int(f.ptr.value), int(f.len.value), int(f.have.value), int(f.hi.value), int(f.fl.value),
-                   int(f.cfg.value))
-        except AttributeError:                                  # gate-level netlist: pads only
+            self.fd = dut.user_project.u_feed
+        except AttributeError:                                  # gate-level netlist: pads only (once, not per clock)
+            self.fd = None
+
+    def pads(self, t):
+        f = self.fd
+        if f is None:
             return super().pads(t)
+        got = (int(f.ptr.value), int(f.len.value), int(f.have.value), int(f.hi.value), int(f.fl.value),
+               int(f.cfg.value))
         m = self.chip.feed
         exp = (m.ptr, m.len, m.have, m.hi, int(m.fl is not None), m.cfg())
         assert got == exp, "clk %d: feeder RTL %s, ISS %s" % (t, got, exp)

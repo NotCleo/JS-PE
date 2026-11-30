@@ -154,7 +154,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 
 ## 9. CAN
 
-Two programs: [can.s](spec/programs/can.s) (CAN 2.0A, 128 words, also the flop build) and [can2b.s](spec/programs/can2b.s) (512 words, options `SJW`, `TRIPLE`, `LISTEN`, `FD`, `SLOTS`). "BIT" is clocks per bit; rates at 50 MHz, from the ISS battery unless marked R.
+Two programs: [can.s](spec/programs/can.s) (CAN 2.0A, 128 words, also the flop build; **legacy bench demo, superseded by can2b.s**; 3 known bugs, not fixed (128-word image full): a second receiver's early ACK makes this node's ACK destroy the frame (limit 9); loop delay > 3 clk fails every own frame, so no transceiver (limit 10); an own dominant bit read recessive is reported as arbitration lost and a late TX byte can leave the host stream one byte out (limit 11)) and [can2b.s](spec/programs/can2b.s) (512 words, options `SJW`, `TRIPLE`, `LISTEN`, `FD`, `SLOTS`). "BIT" is clocks per bit; rates at 50 MHz, from the ISS battery unless marked R.
 
 | Parameter | Options in practice | Cleo |
 |---|---|---|

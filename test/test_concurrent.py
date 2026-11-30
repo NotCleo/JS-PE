@@ -6,7 +6,7 @@
 
 import cocotb
 
-from test_uart import ESC, GL, img_of, check_tx                      # noqa: E402 (sets sys.path)
+from test_uart import ESC, img_of, check_tx                          # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from test_can import CBench, rx_expect, rx_stream, until_events, BIT  # noqa: E402
 from models import UartSender, can_host_tx                           # noqa: E402
@@ -45,7 +45,7 @@ class CUBench(CBench):
 @cocotb.test()
 async def test_cu1_can_uart_together(dut):
     b = await nbench(dut, 211, cls=CUBench)
-    n = 16 if GL else 48
+    n = 56                                       # UART TX must outlast both CAN frames (~45 bytes); same at GL
     await b.load(img_of(["can", "uart_tx", "uart_rx"], **{"uart_tx.s:ENG": 2, "uart_rx.s:ENG": 3}))
     await b.run(12 * BIT)                        # CAN bus integration
     b.mark_tx()
@@ -72,5 +72,5 @@ async def test_cu1_can_uart_together(dut):
     assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
     last_tx = b.tx_ch[-1][0]
     assert t_rx < last_tx, (t_rx, last_tx)       # both CAN frames finished while UART TX was still sending
-    cocotb.log.info("CU1: CAN chip frame SENT at %d, node frame received at %d; UART %d bytes each way, TX %s",
-                    t_sent, t_rx, n, m)
+    cocotb.log.info("CU1: CAN chip frame SENT at %d, node frame received at %d, last UART TX byte at %d; "
+                    "UART %d bytes each way, TX %s", t_sent, t_rx, last_tx, n, m)

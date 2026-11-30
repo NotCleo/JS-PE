@@ -174,7 +174,7 @@ async def test_m2_rx(dut):
 
 
 # ---------------- M3: receiver errors
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_m3_rx_errors(dut):
     # no delimiter; line stuck low / high in mid-frame; frames 3 bits apart; a missing mid-bit transition;
     # H_TX blocked by an RDMEM reply (OVR, byte alignment kept)

@@ -9,7 +9,7 @@ import random
 
 import cocotb
 
-from test_uart import Bench, PROG                                    # noqa: E402 (sets sys.path)
+from test_uart import Bench, GL, PROG                                # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
 from models import (USB_J, USB_K, USB_PID, UsbHostLine, UsbDevModel, usb_token, usb_data,  # noqa: E402
@@ -18,6 +18,7 @@ from usb_host import UsbHost, Rp2350, bus_state, req, DEV_DESC       # noqa: E40
 
 BIT = 32
 SC = dict(SUSPT=600, WAKEG=200, WAKET=150)                           # scaled: 19 200 / 6 400 / 4 800 clk
+# GL (D274): F3 only; the other option builds are program coverage on the same RTL, run at RTL
 
 
 class FBench(Bench):
@@ -100,17 +101,17 @@ async def power_session(dut, seed, defs):
     cocotb.log.info("%s: 2 control reads, events %s, wake K %d clk, %d clk", defs, events(b), drive, b.now)
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_f1_device_all_options(dut):
     await power_session(dut, 901, dict(CRC5=1, RSTDET=1, PWR=1))
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_f5_device_power_crc16_keys(dut):
     await power_session(dut, 905, dict(RSTDET=1, PWR=1))
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_f6_device_crc5_only(dut):
     # the RP2350 stand-in reads the pins for the bus reset (no RSTDET)
     b = await nbench(dut, 906, cls=FBench)
@@ -123,7 +124,7 @@ async def test_f6_device_crc5_only(dut):
     cocotb.log.info("F6: control read with address-word keys, %d NAKs, %d clk", b.host.naks, b.now)
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_f2_device_reset_only(dut):
     b = await nbench(dut, 902, cls=FBench)
     img = await usb_load(b, "usb_ls", dict(RSTDET=1))
@@ -157,7 +158,7 @@ async def test_f3_sniffer(dut):
     cocotb.log.info("F3: %d packets, %d stream items, %d clk", len(pkts), len(exp), b.now)
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_f4_host(dut):
     b = await nbench(dut, 904, cls=FBench)
     dev = UsbDevModel(BIT, 3.0)
