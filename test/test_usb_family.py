@@ -1,0 +1,191 @@
+# SPDX-FileCopyrightText: © 2026 NotCleo
+# SPDX-License-Identifier: Apache-2.0
+# USB LS family (D261-D265, no RTL change), pads == ISS every clock (test_uart Bench), traffic over the host link at
+# 16 clk per bit. F1 usb_ls.s CRC5 + RSTDET + PWR: reset on chip, control read, suspend, remote wake-up, resume.
+# F2 usb_ls.s RSTDET alone (CRC-16 keys). F3 usb_sniff.s. F4 usb_hc.s against the device model. Cycle-level: images
+# are built for 48 MHz; the testbench clock period does not enter. Tick counts are scaled where noted.
+
+import random
+
+import cocotb
+
+from test_uart import Bench, PROG                                    # noqa: E402 (sets sys.path)
+from test_ws2812 import nbench                                       # noqa: E402
+from jspe_asm import Assembler                                       # noqa: E402
+from models import USB_J, USB_K, USB_PID, UsbHostLine, UsbDevModel, usb_token, usb_data, usb_hc_words, usb_key5  # noqa: E402
+from usb_host import UsbHost, Rp2350, bus_state, req, DEV_DESC       # noqa: E402
+from test_usb_sniff import session, traffic                          # noqa: E402
+
+BIT = 32
+SC = dict(SUSPT=600, WAKEG=200, WAKET=150)                           # scaled: 19 200 / 6 400 / 4 800 clk
+
+
+class FBench(Bench):
+    partner = None                                                   # t -> (D+, D-) on the wires
+
+    def pads(self, t):
+        c = self.chip
+        ui = self.hl.level(c) << 3
+        if self.partner is None:
+            return 0x80 | ui, (~c.uio_oe | c.uio_out) & 0xFF
+        st = self.partner(t)
+        return 0x80 | ui, ((~c.uio_oe | c.uio_out) & 0xCF) | st[0] << 4 | st[1] << 5
+
+
+async def usb_load(b, name, defs):
+    img = Assembler([(PROG + "/%s.s" % name, open(PROG + "/%s.s" % name).read())],
+                    {k: str(v) for k, v in defs.items()}).run()
+    img.clk = None                                                   # cycle-level lockstep (see header)
+    b.partner = lambda t: USB_J                                      # an idle bus while loading
+    await b.load(img)
+    await b.set_link(0)
+    b.hl.got, b.pi, b.items = [], 0, []
+    return img
+
+
+def device(b, img, crc5):
+    b.host = UsbHost(full=None)
+    b.rp = Rp2350(img, b.hl.send, lambda: len(b.hl.q), pins=False, **({"key": usb_key5} if crc5 else {}))
+
+    def partner(t):
+        st, chip = bus_state(b.chip.uio_out, b.chip.uio_oe, b.host.drive(t))
+        b.host.tick(t, st, chip)
+        b.rp.tick(t, st, b.hl.got)
+        return st
+    b.partner = partner
+
+
+def reset_and_read(h, out):
+    yield from h.idle(20)
+    yield from h.bus_reset()
+    out.append((yield from h.control_read(0, req(0x80, 6, 0x0100, 0, 18))))
+    yield from h.idle(20)
+
+
+async def script(b, gen, what):
+    b.host.gen, b.host.done, b.host.wake = gen, False, b.now
+    await b.run(300_000, lambda: b.host.done, what)
+
+
+def events(b):
+    return [e for _, e in b.rp.power]
+
+
+@cocotb.test()
+async def test_f1_device_all_options(dut):
+    b = await nbench(dut, 901, cls=FBench)
+    img = await usb_load(b, "usb_ls", dict(CRC5=1, RSTDET=1, PWR=1, **SC))
+    device(b, img, True)
+    got = []
+    await script(b, reset_and_read(b.host, got), "control read")
+    assert got == [DEV_DESC] and events(b) == [4] and not b.host.clash and b.host.timeouts == 0
+    await b.run(100_000, lambda: events(b)[-1] == 5, "suspend")
+    await b.run(SC["WAKEG"] * BIT + 600)
+    t0 = b.now
+    b.send(1, [1])                                                   # remote wake-up request
+    await b.run(20_000, lambda: events(b)[-1] == 7, "wake event")
+    await b.run(SC["WAKET"] * BIT + 800)
+    drive = sum(b.host.oe[t0:b.now])
+    assert SC["WAKET"] * BIT - 40 <= drive <= SC["WAKET"] * BIT + 80, drive
+    await b.run(100_000, lambda: events(b)[-1] == 5, "second suspend")
+    line = b.host.line
+    line.t = b.now + 200
+    line._seg(10, USB_K)                                             # host resume K, then the LS EOP
+    line.eop()
+    await b.run(int(line.t) - b.now + 600)
+    assert events(b) == [4, 5, 7, 5, 6], events(b)
+    await script(b, reset_and_read(b.host, got), "second control read")
+    assert got == [DEV_DESC] * 2 and events(b) == [4, 5, 7, 5, 6, 4] and not b.host.clash
+    assert b.rp.notes == [] and set(b.rp.ops) == {0x70} and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+    cocotb.log.info("F1: 2 control reads, events %s, wake K %d clk, %d clk", events(b), drive, b.now)
+
+
+@cocotb.test()
+async def test_f2_device_reset_only(dut):
+    b = await nbench(dut, 902, cls=FBench)
+    img = await usb_load(b, "usb_ls", dict(RSTDET=1))
+    device(b, img, False)
+    got = []
+    await script(b, reset_and_read(b.host, got), "control read")
+    assert got == [DEV_DESC] and events(b) == [4] and not b.host.clash and b.host.timeouts == 0
+    assert b.rp.notes == [] and b.chip.eng[1].ovr == 0
+    cocotb.log.info("F2: reset on chip + control read, %d NAKs, %d clk", b.host.naks, b.now)
+
+
+@cocotb.test()
+async def test_f3_sniffer(dut):
+    b = await nbench(dut, 903, cls=FBench)
+    await usb_load(b, "usb_sniff", {})
+    line = UsbHostLine(BIT)
+
+    def partner(t):
+        s = line.state(t)
+        return s if s is not None else USB_J
+    b.partner = partner
+    r = random.Random(5)
+    pkts = session(r, 12) + [("se0", 100), ("se0", 900), usb_data("DATA1", [0x1B] * 8, bad_crc=True),
+                             usb_token("IN", 0x7F, 15), [USB_PID["ACK"]], "ka"]
+    want = traffic(line, pkts, [r.choice((0, 2, 3, 6)) for _ in pkts], b.now + 600)
+    await b.run(int(line.t) - b.now + 40 * BIT)
+    exp = [("ev", v & 63) if v & 0x100 else v for v in want]
+    await b.run(100_000, lambda: len(b.stream(0)) >= len(exp), "sniffer stream")
+    assert b.stream(0) == exp and b.notes() == [] and b.chip.eng[0].ovr == 0
+    assert b.chip.uio_oe == 0
+    cocotb.log.info("F3: %d packets, %d stream items, %d clk", len(pkts), len(exp), b.now)
+
+
+@cocotb.test()
+async def test_f4_host(dut):
+    b = await nbench(dut, 904, cls=FBench)
+    dev = UsbDevModel(BIT, 3.0)
+    drove = []
+
+    def partner(t):
+        c = b.chip
+        chip = bool(c.uio_oe & 0x30)
+        st, _ = bus_state(c.uio_out, c.uio_oe, dev.state(t))
+        dev.tick(t, st, chip)
+        drove.append(chip)
+        return st
+    await usb_load(b, "usb_hc", dict(KAT=300, RSTLEN=60, RSMLEN=90))
+    b.partner = partner
+
+    async def e0(code, ev):
+        n = b.stream(0).count(("ev", ev))
+        b.send(0, [code])
+        await b.run(100_000, lambda: b.stream(0).count(("ev", ev)) > n, "event %d" % ev)
+
+    async def txn(tok, data=None, reply=None):
+        await b.wrmem(465, usb_hc_words(tok, data))
+        n = len(b.stream(1))
+        dev.script = [reply] if reply else []
+        b.send(0, [2 if data else 1])
+        await b.run(100_000, lambda: any(isinstance(x, tuple) for x in b.stream(1)[n:]), "result")
+        await b.run(900)
+        return b.stream(1)[n:]
+
+    await e0(3, 5)                                                   # bus reset
+    assert max(x[3] for x in dev.bursts) >= 60 * BIT
+    setup = req(0x80, 6, 0x0100, 0, 18)
+    assert await txn(usb_token("SETUP", 0, 0), ("DATA0", setup), ("hs", "ACK")) == [USB_PID["ACK"], ("ev", 3)]
+    assert dev.packets[-1][2] == usb_data("DATA0", setup)
+    assert await txn(usb_token("IN", 0, 0), reply=("hs", "NAK")) == [USB_PID["NAK"], ("ev", 3)]
+    pay = [0xFF] * 7 + [0x1B]
+    r = await txn(usb_token("IN", 0x7F, 1), reply=("data", "DATA1", pay))
+    assert r == usb_data("DATA1", pay) + [("ev", 1)] and dev.packets[-1][2] == [USB_PID["ACK"]]
+    r = await txn(usb_token("IN", 5, 1), reply=("data", "DATA0", [1], True))
+    assert r == usb_data("DATA0", [1], True) + [("ev", 2)] and len(dev.acks) == 1
+    assert await txn(usb_token("OUT", 5, 0), ("DATA1", [])) == [("ev", 4)]
+    n = len(dev.bursts)
+    await b.run(300 * BIT * 2 + 600)                                 # two keep-alives
+    assert len(dev.bursts) - n >= 2
+    b.send(0, [4])                                                   # suspend
+    await b.run(2000)
+    n = len(dev.bursts)
+    await b.run(300 * BIT * 2)
+    assert len(dev.bursts) == n
+    await e0(5, 6)                                                   # resume
+    assert max(x[2] for x in dev.bursts[n:]) >= 90 * BIT
+    assert not dev.clash and b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+    assert 2.0 <= dev.acks[0] <= 6.5
+    cocotb.log.info("F4: 5 transactions, ACK %.2f bits, %d bursts, %d clk", dev.acks[0], len(dev.bursts), b.now)
