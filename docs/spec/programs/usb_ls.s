@@ -17,12 +17,13 @@
 ;   Turnaround 2.7-3.4 bits (ISS), <= 4.6 with a 26-clk host SE0. A DATA PID with bit 1 flipped gives EV_CRC alone.
 ; -D RSTDET=1 (172 words; with CRC5 221; D262): bus reset on chip: SE0 >= 231-233 clk (4.8 us, RSTT 5; RSTT 15000 =
 ;   10 ms) writes KEY0 / BUFKEY 0 / KEY1 of address 0 and sends evt 4; the RP2350 needs no pin reads.
-; -D PWR=1 (needs RSTDET; 222 words, with CRC5 271; D263): evt 5 after 3 ms (SUSPT ticks) without a packet or
+; -D PWR=1 (needs RSTDET; 221 words, with CRC5 270; D263): evt 5 after 3 ms (SUSPT ticks) without a packet or
 ;   keep-alive; evt 6 on K (host resume, no debounce beyond the filter); a reset while suspended is evt 4. Remote
 ;   wake-up: >= 2 ms after evt 5 (WAKEG; 5 ms idle in all) one host byte to E1 -> the chip zeroes the IN buffer
-;   count and BUFKEY, E_TX drives K for WAKET (10 ms) and releases, evt 7. Bytes sent earlier are dropped. The
+;   count and BUFKEY, E_TX drives K for WAKET (10 ms) and releases, evt 7. Bytes sent earlier are dropped (1 per tick). The
 ;   host-enabled remote-wake-up feature bit is the RP2350's to honour. Turnaround 2.7-3.5 bits.
-; E1 host stream in these builds: evt 4 reset, 5 suspend, 6 resume, 7 wake-up.
+; E1 host stream in these builds: evt 4 reset, 5 suspend, 6 resume, 7 wake-up. SLOTS = 0: slot map from elsewhere.
+; 50 MHz: not supported, no build tested (BIT = 33.3: the TX grid would be -1 % against the 1.5 % limit).
 
 .equ CLK_HZ, 48000000
 .equ BIT,    CLK_HZ / 1500000   ; 32 clk per bit
@@ -39,7 +40,7 @@
 .equ CRC5,   0                  ; 1: token CRC-5 checked on chip; key words = 0x100 | address | endpoint << 7
 .equ CRC5RES, 12                ; CRC-5 register after a good token, preset 0xFFFF
 .equ RSTDET, 0                  ; 1: SE0 >= RSTT bit ticks is a bus reset: address-0 keys written, evt 4
-.equ RSTT,   5                  ; detects SE0 >= 4.9 us (keep-alive / EOP SE0 1.33 us); 15000 = 10 ms
+.equ RSTT,   5                  ; detects SE0 >= 4.8 us (keep-alive / EOP SE0 1.33 us); 15000 = 10 ms
 .equ RXNEW,  CRC5 | RSTDET      ; the E_RX variant with flag-and-register-safe EOP delays
 .assert RXNEW == 0 | (MEMWORDS > 128 & OWNCHK & PIDCHK & EOPCHK == 3 & TXJK), "CRC5 / RSTDET need the default 512-word checks"
 .equ PWR,    0                  ; 1: suspend (evt 5), resume (evt 6), remote wake-up on a host byte to E1 (evt 7)
@@ -69,7 +70,10 @@
 .equ KEY0_0, 0x7C00 * (CRC5 == 0) + 0x100 * CRC5     ; keys of address 0
 .equ KEY1_0, 0x0860 * (CRC5 == 0) + 0x180 * CRC5
 
+.equ SLOTS,  1                  ; 0: the slot map comes from another file of the image
+.if SLOTS
 .slots 0, 1, 0, 1
+.endif
 .filter uio4, uio5              ; removes crossover SE0 glitches
 
 ; ---------------- transmitter ----------------
@@ -469,12 +473,11 @@ susp:   li    R2, #0                    ; suspended: no expect state survives
         evt   #EV_SUSP
         li    S, #0x10000 - WAKEG
 gap:    @c1 : jhi p0, resum
-        add   S, #1
+        jnrx  gap1
+        pull  R0                        ; bytes sent before the window are dropped (one per tick)
+gap1:   add   S, #1
         jnz   gap
-drain:  jnrx  armw                      ; bytes sent before the window are dropped
-        pull  R0
-        jmp   drain
-armw:   li    R0, #0x0EF0               ; CC1: D+ | host byte
+        li    R0, #0x0EF0               ; CC1: D+ | host byte
         wcfg  CC1, R0
         @c1 : jhi p0, resum
         pull  R0                        ; remote wake-up

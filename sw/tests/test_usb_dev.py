@@ -680,6 +680,57 @@ def test_pwr_bound_vs_iss():
         bound_check(dict(d, **SC), seq)
 
 
+def dev_stress(img, ph, r):
+    # test_sweep: all device options under random packets (bit 3..40 clk, gaps from 0), SE0 runs, host bytes,
+    # armed and disarmed buffers, a blocked host FIFO
+    d = dict(CRC5=1)
+    c = boot(img, ph)
+    host = UsbHostLine(BIT)
+    k0 = img.label("keys")
+    c.mem[k0], c.mem[k0 + 2] = usb_key5(ADDR, 0), usb_key5(ADDR, 1)
+    # in contract: stuff bits inside and right after both token bytes (124/1, 1/9), then a good SETUP and its ACK
+    for a, e in [(124, 1), (1, 9), (0, 15), (0x7F, 15), (0x3F, 14), (0x7E, 7), (ADDR, 0)]:
+        for pid in ("SETUP", "IN"):
+            host.packet(usb_token(pid, a, e), t=max(host.t, c.cycle) + 8 * BIT)
+            if pid == "SETUP":
+                host.packet(usb_data("DATA0", [0xFF] * 8), t=host.t + 4 * BIT)
+            host.idle(40)
+            run(c, host, int(host.t) - c.cycle)
+    for k in range(7):
+        host.bit = r.choice((32, 32, 32, 3, 11, 40))
+        host.t = max(host.t, c.cycle) + r.choice((0, 1, 40))
+        arm(c, img, d, r.randrange(2), r.choice(("DATA0", "DATA1")), [r.getrandbits(8)] * r.randrange(9),
+            addr=r.choice((ADDR, 0)))
+        for _ in range(3):
+            a, e = r.choice((ADDR, 0)), r.randrange(3)
+            tok = usb_token(r.choice(("IN", "OUT", "SETUP")), a, e)
+            if r.random() < 0.2:
+                tok = tok[:r.randint(1, 3)]
+            host.packet(tok, t=host.t + r.choice((0, 2, 8)) * host.bit)
+            host.packet(r.choice((usb_data("DATA0", [r.getrandbits(8)] * r.randrange(9)), [ACK], [0xC1, 5])),
+                        t=host.t + r.choice((0, 2, 8)) * host.bit)
+        host._seg(r.choice((20, 100, 400, 2500)) / host.bit, (0, 0))
+        host._seg(1, (0, 1))
+        host.idle(r.choice((5, 1600 / host.bit)))
+        if r.random() < 0.7:
+            c.host_in[ERX] += [1]
+        c.tx_block[ERX] = k == 4
+        run(c, host, max(int(host.t) - c.cycle, 1) + r.choice((0, 3000)))
+    c.tx_block[ERX] = False
+    for wake in (True, False):                               # suspend, then the wake-up request or a host resume
+        host.t = max(host.t, c.cycle)
+        run(c, host, c.cycle - int(host.t) + 12000)
+        if wake:
+            c.host_in[ERX] += [1]
+            run(c, host, 4000)
+        else:
+            host.t = max(host.t, c.cycle) + 50
+            host._seg(10, (1, 0))
+            host.eop()
+            run(c, host, int(host.t) - c.cycle + 600)
+    return c
+
+
 def test_pwr_enum_all_options():
     c, host, rp = enumerate_iss(full=False, corrupt_req=5, defs=ALL, pins=False, key=usb_key5)
     assert host.result["dev0"] == DEV_DESC and host.result["dev"] == DEV_DESC
