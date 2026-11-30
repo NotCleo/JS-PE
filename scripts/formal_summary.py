@@ -61,6 +61,7 @@ def main(block, partial=()):
     log = open(f"{BUILD}/{block}.log").read() if os.path.exists(f"{BUILD}/{block}.log") else ""
     errs = [l for l in log.splitlines() if re.search(r"\] DONE \((ERROR|UNKNOWN|TIMEOUT)", l)]
     desc, depth = descriptions(block), task_depths(block)
+    need_cov = not partial or "cover" in partial
     asserts, covers = {}, {}
     for r in rows:
         name = norm(r["name"], block)
@@ -83,7 +84,7 @@ def main(block, partial=()):
         res = " ".join(s for _, s, _ in asserts[a])
         how = "; ".join(depth.get(t, f"depth {d}") if s == "PASS" else f"step {d}" if s == "FAIL" else "-" for t, s, d in asserts[a])
         cov = " ".join(f"{c}@{covers[c][1] or 0}" if covers[c][0] == "PASS" else f"{c}:UNREACHED" for c in cs) or "NO COVER"
-        bad += any(s != "PASS" for _, s, _ in asserts[a]) or cov == "NO COVER" or "UNREACHED" in cov
+        bad += any(s != "PASS" for _, s, _ in asserts[a]) or (need_cov and (cov == "NO COVER" or "UNREACHED" in cov))
         lines.append((a, res, how, cov, desc.get(re.sub(r"\[\d+\]$", "", a), "")))
     extra = [c for c in sorted(covers) if c not in used]
     bad += sum(covers[c][0] != "PASS" for c in extra)

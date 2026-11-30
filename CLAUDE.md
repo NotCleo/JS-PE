@@ -26,7 +26,7 @@ If the spec is ambiguous or wrong: stop, state the problem + proposed fix in ≤
 - formal/     SymbiYosys .sby + property files.
 - host/       MicroPython for RP2350 (loader + demos).
 - docs/spec/  specs; docs/spec/programs/*.s example programs. docs/info.md = TT datasheet page.
-- docs/inputs/ raw inputs (gitignored).
+- Raw inputs stay local (see .gitignore); public files never cite their paths.
 
 ## Commands (always use these; they print terse output)
 - `make unit B=<module>`  block test   | `make test` top-level test | `make swtest` pytest for sw/ (skips slow) | `make swtest-all` incl. slow (>20 s)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 REPO = "NotCleo/JS-PE"
@@ -11,6 +11,9 @@ TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".
 STAMPED = {"README.md": "## 8. Verification", "docs/VERIFICATION.md": "## 2. Methods"}
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
+
+
+PRIVATE = "docs/" + "inputs"  # gitignored raw inputs; split so this file does not match
 
 
 def num(s):
@@ -110,6 +113,15 @@ def check_paths(path, text, out):
             out.append(f"{path}: missing `{t}`")
 
 
+def check_private(out):
+    ls = subprocess.run(["git", "ls-files", "-z", "*.md", "*.yaml", "*.yml", "*.json", "*.txt"], capture_output=True,
+                        text=True, check=True).stdout
+    for p in filter(os.path.isfile, ls.split("\0")):
+        for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
+            if PRIVATE in line:
+                out.append(f"{p}:{n}: private path {PRIVATE}")
+
+
 def check_runs(texts, out):
     ids = sorted({m for t in texts.values() for m in re.findall(r"(?<![\d.])(4\d{10})(?![\d.])", t)})
     for i in ids:
@@ -157,6 +169,7 @@ def main():
     check_counts(f, out)
     check_info(out)
     check_stamps(out)
+    check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:
         print(l)

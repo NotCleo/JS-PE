@@ -659,7 +659,7 @@ Approved:
 - Move (git mv) docs/spec/ARCH_CANDIDATES.md, REVIEW.md, RTL_REVIEW.md → docs/history/; update every reference (DECISIONS, ARCH, sw/tests/test_first.py, .claude/commands, PROGRESS). Add docs/history/README.md (3 lines: what these are).
 - Rewrite test/README.md (≤10 lines): how to run make test, swtest, unit, gl-fetch/gl-local/gl-all, formal, mutate.
 - Keep README.md (rewritten at writeup), can_design.md, formal/PLAN.md.
-- Local delete (untracked): build/gds_run, build/gl_*, build/formal, build/asm, build/ivl, build/area.json, build/test_first_results.txt, test/sim_build, test/unit/sim_build, test/tb.fst, test/gate_level_netlist.v, test/last*.log, test/unit/last*.log, test results*.xml, all __pycache__ and .pytest_cache. Keep .venv and docs/inputs.
+- Local delete (untracked): build/gds_run, build/gl_*, build/formal, build/asm, build/ivl, build/area.json, build/test_first_results.txt, test/sim_build, test/unit/sim_build, test/tb.fst, test/gate_level_netlist.v, test/last*.log, test/unit/last*.log, test results*.xml, all __pycache__ and .pytest_cache. Keep .venv and [local raw inputs].
 - .gitignore: dedupe the PE block, add .pytest_cache/.
 Then run make lint, make test, make swtest via test-runner (foreground). Commit, push. Reply ≤4 lines.
 ```

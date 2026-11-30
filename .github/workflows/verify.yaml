@@ -80,7 +80,9 @@ jobs:
           cp formal/fv_timer.v /tmp/fv_timer.v
           sed -i 's/a_tick:   assert (/a_tick:   assert (1'"'"'b0 \&\& /' formal/fv_timer.v
           grep -q "assert (1'b0 && " formal/fv_timer.v
-          if make formal B=timer T=prove; then echo "planted false assert passed"; exit 1; fi
+          if out=$(make formal B=timer T=prove); then echo "planted false assert passed"; exit 1; fi
+          echo "$out"
+          echo "$out" | grep -qE 'a_tick +FAIL'
           cp /tmp/fv_timer.v formal/fv_timer.v
 
       - name: Fetch gold tag

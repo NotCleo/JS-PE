@@ -123,6 +123,7 @@ module fv_feed (
   // a_stop: a FEED write with en = 0 stops the next clock; en falls by itself only when done
   always @(posedge clk) if (!init) begin
     if (rst_n && !$past(rst_n)) a_rst: assert (cfg == 7'd0 && ptr == 9'd0 && len == 11'd0 && !fl && !have && !hi);
+    c_rst: cover (rst_n && !$past(rst_n) && $past(en));
   end
   always @(posedge clk) if (rst_n && ck && $past(rst_n)) begin
     if ($past(we[0])) a_cfg: assert (cfg == $past(wdata[6:0]));
@@ -130,12 +131,27 @@ module fv_feed (
     if ($past(we[0] && !wdata[0])) a_stop: assert (!en);
     if ($fell(en) && !$past(we[0])) a_done: assert ($past(len) == 11'd0);
     if ($past(we[1] && busy)) a_ref_a: assert (ptr == $past(ptr) + {8'd0, $past(take)});
+    c_cfg: cover ($past(we[0]) && cfg != 7'd0);
+    c_auto: cover ($past(en && len == 11'd0 && !we[0]));
+    c_stop: cover ($past(en && we[0] && !wdata[0]));
+    c_ref_a: cover ($past(we[1] && busy && take));
   end
 
   always @(posedge clk) if (rst_n && ck) begin
     c_done: cover ($fell(en) && !$past(we[0]) && $past(len) == 11'd0 && $past(r_k) == 10'd3);
     c_order: cover (go && idx[9:1] == A && idx[0]);
-    c_refused: cover (bad);
+    c_bad: cover (bad);
+    c_off: cover (!en && have);
+    c_ovf: cover (go && rx_full != 4'd0);
+    c_host: cover (req);
+    c_fl: cover (fl);
+    c_ptr: cover (have && !hi && r_k == 10'd2);
+    c_buf: cover (have && ptr - 9'd1 == A);
+    c_len: cover (len == 11'd0 && r_k != 10'd0);
+    c_len_go: cover (go && r_left == 11'd1);
+    c_quiet: cover (quiet && gnt && l_wr);
+    c_prog: cover (fav && fav_q == 2'b11);
+    c_set: cover (set != 8'd0);
     c_resume: cover (paused && go);
   end
 endmodule
