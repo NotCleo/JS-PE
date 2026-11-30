@@ -168,7 +168,7 @@ Two programs: [can.s](spec/programs/can.s) (CAN 2.0A, 128 words, also the flop b
 | Operating modes | Normal, listen-only, loopback, one-shot | DONE normal, self-reception · DONE listen-only (can2b.s `LISTEN=1`: no pad) · HOST one-shot |
 | Acceptance filters | ID masks | HOST |
 | Concurrency | With other protocols | DONE can.s + UART TX + RX, timing identical to alone (I, R) · DONE can2b.s `SLOTS=0` node or listen-only + UART TX + RX (I, R), FD monitor + UART (I); `SLOTS=1` leaves no memory slot for other engines |
-| Electrical | Transceiver or open-drain bench bus | Pmod or open-drain bus |
+| Electrical | Transceiver or open-drain bench bus | DONE open-drain bench bus · PROG transceiver bus: needs separate TXD / RXD pads (program change, not written); loop delay can.s ≤ 3 clk (no transceiver), can2b.s 18 clk at BIT 100 (I) |
 
 ---
 
