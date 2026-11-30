@@ -99,3 +99,24 @@ All within 2–6.5 (detachable cable), ≥ 3.3 bits of margin. Assembler bound v
 - **Fix (+2 words, 147).** `EOPCHK` > 1: the IN test runs first and falls through into the key checks (ACK, SETUP/OUT and corrupted PIDs need no handshake, their branch moves); the KEY0 fallback re-points S with `add S, #-2` (one word, flags dead there). The 128-word build keeps the old test order (it is full at 128/128); it only gains the fall-through and `add S, #-2`.
 - **Measured (ISS, 4 phases, full enumeration).** `late` = 0 in both builds (now asserted in test_usb_enum and scenarios/usb_enum.yaml). Guard armed before SE0 → J by: 512 words NAK KEY0 1–2 clk, NAK KEY1 11–12, DATA 17–18, ACK 15–20; 128 words NAK KEY0 11–12. NAK turnaround 88–89 clk (2.75–2.8 bits).
 - **Bound for shorter SE0.** The arming time is fixed relative to the SE0 start, so an SE0 shorter than the model's 64 clk (host transmits 1.25–1.5 µs = 60–72 clk; slow edges shorten it, §12) makes the KEY0 NAK fire late by L ≤ 63 − d clk. A late `sset` only delays the handshake (it samples nothing): turnaround ≤ 89 + L. The shortest SE0 that `EOPCHK` 3 accepts is 21 clk, so L ≤ 42 and the turnaround ≤ 131 clk = 4.1 bits, inside the 2–6.5 bit window with ≥ 77 clk to spare. `late` > 0 at such SE0 lengths is expected and harmless; test_usb_edges covers SE0 skews up to 10 clk functionally.
+
+## 14. Family 4: device options (512-word build; defaults 0, the default images stay byte-identical)
+All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and `EOPCHK` 3 (assembler `.assert`).
+
+### 14.1 `CRC5=1`: token CRC-5 checked on chip
+- The shared LFSR runs CRC-5 for tokens: E_RX branches after PID bit 1 (0 = token PIDs) and writes `POLY_LO` = 0x14 while PID bits 2..7 arrive; `LFSR_LO` is preset to 0xFFFF after the PID as for data, so the residual of a good token is one constant (upper bits are shifted out in 16 steps). `POLY_LO` 0xA001 is restored in `hunt` and before E_TX shifts.
+- Key words become address words: KEY(addr, ep) = 0x100 | addr | ep << 7 (no CRC on the RP2350). BUFKEY = key of the armed endpoint, 0 = disarmed. No aliasing.
+- Token path: exact PID check, b1 kept in R0, b2 stays in S, R2 = key once both bytes are in. At the EOP: residual, b2 & 7 (EP 0/1), then the old IN / SETUP / OUT dispatch on the key. A truncated token (R2 < 0x100) or a corrupted PID takes the data-packet EOP path.
+- Cost to watch: the IN decision moves ~8 instructions later (turnaround, measured in the tests; window 6.5 bits).
+
+### 14.2 `RSTDET=1`: bus reset on chip
+`hunt` tests the SE0 cell; while SE0 holds E_RX counts bit ticks. At `RSTT` ticks (default 5 = 3.3 us: above the 1.33 us EOP / keep-alive SE0, below the 10 ms a host drives) it writes KEY0 / BUFKEY 0 / KEY1 of address 0, sends evt 4 and waits for the end of the reset. The RP2350 no longer needs the pins.
+
+### 14.3 `PWR=1` (needs RSTDET): suspend, resume, remote wake-up
+- `hunt` waits with `@c1` = D+ | tick and counts ticks in S (values 0x10000 − n, never 0xD2, so the ACK test stays safe). `SUSPT` ticks (3 ms) without a packet or keep-alive: evt 5. Any K: evt 6, back to `hunt`. A reset while suspended reports evt 4.
+- Remote wake-up: after `WAKEG` more ticks (2 ms, so ≥ 5 ms idle) one host byte on E_RX's stream asks for it: E_RX disarms, writes 0 to the IN buffer's bit count, sets G_DAT and sends evt 7; E_TX drives K for `WAKET` ticks (10 ms) and releases. Stale bytes are dropped before the window opens.
+- Delay loads in `eop` target T (the preempted `hunt` / token wait owns R0 and S) and `rcfg` moves behind the last SE0 check.
+
+## 15. LS sniffer (usb_sniff.s) and LS host (usb_hc.s)
+- Sniffer: one engine solo, no `.pad`; every packet's bytes (PID first), then one event with the CRC verdict per PID class; keep-alive, reset and lost-data events. Checked against the independent `usb_decode`.
+- Host: mirror of the device (E_TX drives from a memory buffer, E_RX receives and ACKs). Go only if both engines meet the 32-clk bit path and the 6.5-bit response window in the assembler bound and the ISS; otherwise the matrix row records the number that failed.
