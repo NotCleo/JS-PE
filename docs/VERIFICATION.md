@@ -23,7 +23,7 @@ Counts as of `f4c86fe`, checked against their sources by `scripts/doc_lint.py` (
 | System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 82/82 |
 | Random full chip | `test_random_system_vs_iss` in [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) | random full-memory programs (512 words; 128 on the flop fallback) on 4 engines (odd seeds with undefined words), random pads, host commands, breaks, mid-run reset + reload | glue between blocks = ISS | 26 seeds / 3.0 M clk clean; 5 seeded glue mutants caught (commit 2d1b3f7); 2 seeds in the default run |
 | Bus models | [sw/tests/models.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
-| Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 183 properties proven, 260 covers reached (section 3) |
+| Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 183 properties proven, 272 covers reached (section 3) |
 | Mutation | `make mutate`, [scripts/mutate.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/mutate.py), [formal/mutants/](https://github.com/NotCleo/JS-PE/tree/main/formal/mutants) | hand-written RTL mutants per block | the proofs detect real faults | 274 mutants: 270 caught, 4 equivalent (explained in `formal/mutants/seq.yaml`, `feed.yaml`, `mem.yaml`) |
 | Gate-level simulation | CI `gl_test` on the netlist of GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) (SRAM build, with the PDK's SRAM model); `make gl-all` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)) on run 44625407065 (flop fallback) | all 45 system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | SRAM build 45/45 (D131); flop fallback PASS 45, FAIL 0, SKIP 0, 2 025 s with 8 jobs (D122, D123) |
 | STA | LibreLane / OpenROAD, GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) | 3 corners, 20 ns | setup and hold met | section 4 |
@@ -32,21 +32,25 @@ Counts as of `f4c86fe`, checked against their sources by `scripts/doc_lint.py` (
 
 ## 3. Formal results per block
 
-From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md) (2026-11-19). Properties = assertions + helper invariants, all PASS; method per block in [formal/PLAN.md](https://github.com/NotCleo/JS-PE/blob/main/formal/PLAN.md) and D106–D118.
+From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md) (blocks last run 2026-11-19 to 2026-12-01). Properties = assertions + helper invariants, all PASS; method per block in [formal/PLAN.md](https://github.com/NotCleo/JS-PE/blob/main/formal/PLAN.md) and [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) D106 onward.
 
 | Block | Properties | Depth | Covers | Mutants caught | Environment assumptions |
 |---|---|---|---|---|---|
+| alu | 11 | k=2 | 36 | 18/18 | none on inputs; checked in clocks with at most one of fire / ld_done / st_done, a done strobe only with its ld / st in IR, no fire on an undefined word (other clocks excluded by seq) |
 | arb | 15 | k-induction k=4 | 20 | 6/6 | none beyond the constant slot map |
+| epins | 9 | k=2 | 17 | 26/26 | none, every input free |
+| feed | 19 | k=3 | 20 | 27/28, 1 equivalent | inputs free; memory = one symbolic word returned the clock after its grant (ARCH 2.3, not proven here) |
+| fifo | 8 (7 + 1 helper) | k=2, W = 8 and 9 | 10 | 14/14 | flush in step 0 only |
+| lfsr | 5 | k=2 | 6 | 11/11 | none, every input free |
+| link | 21 (16 + 5 helpers) | k=2 (+ bmc 16 on receiver-cut tasks) | 29 | 37/37 | host bit stream free: holds for any host behaviour |
+| mem | 1 | PDR (unbounded), flop and SRAM builds | 2 | 9/10, 1 equivalent | none; SRAM build uses the PDK behavioural model of the macro |
+| pins | 10 (9 + 1 helper) | k=4 | 15 | 20/20 | none, every input free |
 | seq | 56 (47 + 9 helpers) | k=1 (decoder vs isa.yaml), 2, 3, 7 (fetch latency) | 83 | 47/49, 2 equivalent | arbiter behaviour (proven in arb); host rules discharged by link proofs |
-| pins | 10 | k=4 | 15 | 20/20 | none, every input free |
-| epins | 9 | k=2 | 17 | 26/26 | none |
-| fifo | 8 | k=2, W = 8 and 9 | 10 | 14/14 | flush in step 0 only |
-| link | 20 | k=2 (+ bmc 16 on receiver-cut tasks) | 28 | 34/34 | host bit stream free: holds for any host behaviour |
-| top | 4 | k=4 from an arbitrary state; whole-chip idle bmc 40 | 5 | 6/6 | none (other blocks cut to free outputs) |
-| timer | 10 | k=2 | 14 | 18/18 | none |
-| shift | 7 | k=2 | 8 | 21/21 | none |
-| sig | 5 | k=2 | 5 | 8/8 | none |
-| lfsr | 5 | k=2 | 6 | 11/11 | none |
+| shift | 7 | k=2 | 8 | 21/21 | none, every input free |
+| sig | 5 | k=2 | 5 | 8/8 | none, every input free |
+| timer | 12 (11 + 1 helper) | k=2 | 16 | 20/20 | none, every input free |
+| top | 4 (3 + 1 helper) | k=4 from an arbitrary state; whole-chip idle bmc 40 | 5 | 6/6 | none (other blocks cut to free outputs) |
+| Total | 183 | | 272 | 270/274, 4 equivalent | |
 
 What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe). The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them. `jspe_alu` is proven against ISA 8.4–8.9 and `jspe_mem` against ARCH 2.3 in both builds (the SRAM build through the PDK behavioural model). Not covered formally: anything at protocol level.
 

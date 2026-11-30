@@ -24,15 +24,14 @@ def facts():
     f = {}
     res = open("formal/RESULTS.md").read()
     secs = re.split(r"(?m)^## ", res)[1:]
-    per = {}
-    covers = 0
+    per, cov = {}, {}
     for s in secs:
         b = s.split()[0]
         rows = [l for l in s.splitlines() if re.match(r"\| [ah]_\w+", l)]
         per[b] = len(rows)
-        covers += sum(len(re.findall(r"\bc_\w+@", l)) for l in rows)
-        covers += len(re.findall(r"\bc_\w+@", "".join(l for l in s.splitlines() if l.startswith("Other covers"))))
-    f["blocks"], f["props"], f["covers"], f["per"] = len(per), sum(per.values()), covers, per
+        extra = [l for l in s.splitlines() if l.startswith("Other covers")]
+        cov[b] = len(re.findall(r"\bc_\w+(?:\[\d+\])?@", "\n".join(rows + extra)))  # arb covers are indexed
+    f["blocks"], f["props"], f["covers"], f["per"], f["cov"] = len(per), sum(per.values()), sum(cov.values()), per, cov
     mut = {}
     for b, t, c, e in re.findall(r"(?m)^- (\w+): (\d+) tried, (\d+) caught(?:, \d+ survivors \((\d+) equivalent)?", res):
         mut[b] = (int(t), int(c), int(e or 0))
@@ -95,6 +94,27 @@ def check_counts(f, out):
                 out.append(f"docs/ARCHITECTURE.md: {m.group(1)} '{q.group(0)}': RESULTS.md has {c}/{t} ({e} equivalent)")
         if b in f["per"] and not p and b != "mem":
             out.append(f"docs/ARCHITECTURE.md: {m.group(1)} has a proof in RESULTS.md but no property count")
+
+
+def check_table(f, out):
+    # VERIFICATION 3: one row per RESULTS.md block plus Total; properties, covers, mutants equal the results
+    text = open("docs/VERIFICATION.md").read()
+    i = text.find("## 3. Formal results per block")
+    sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
+    cells = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
+    rows = {c[0]: c for c in cells[2:] if len(c) == 6}
+    want = {b: (f["per"][b], f["cov"][b], f["mut"].get(b)) for b in f["per"]}
+    want["Total"] = (f["props"], f["covers"], (f["mut_tried"], f["mut_caught"], f["mut_eq"]))
+    for b in sorted(set(want) | set(rows)):
+        if b not in rows or b not in want:
+            out.append(f"docs/VERIFICATION.md section 3: row '{b}' {'missing' if b in want else 'not in RESULTS.md'}")
+            continue
+        p, c = re.match(r"\d+", rows[b][1]), re.fullmatch(r"\d+", rows[b][3])
+        m = re.fullmatch(r"(\d+)/(\d+)(?:, (\d+) equivalent)?", rows[b][4])
+        got = (p and int(p.group()), c and int(c.group()), m and (int(m.group(2)), int(m.group(1)), int(m.group(3) or 0)))
+        for name, g, w in zip(("properties", "covers", "mutants (tried, caught, equivalent)"), got, want[b]):
+            if g != w:
+                out.append(f"docs/VERIFICATION.md section 3: {b} {name} {g}, RESULTS.md has {w}")
 
 
 def check_paths(path, text, out):
@@ -167,6 +187,7 @@ def main():
     if "sw_all" not in f:
         out.append("pytest --collect-only gave no count (pytest not installed?)")
     check_counts(f, out)
+    check_table(f, out)
     check_info(out)
     check_stamps(out)
     check_private(out)
