@@ -166,8 +166,26 @@ def test_b4_h_rdy_back_pressure_loopback(tmp_path, pad):
     assert c.eng[0].ovr == 0 and c.eng[1].ovr == 0 and 1 in held
 
 
-def test_b4_blocked_stream_noflow_command(tmp_path):
-    # echo engine stopped: data held by H_RDY; op_noflow drops the held bytes and RUN gets through
+def test_b4_queued_data_then_noflow(tmp_path):
+    # D259: data queued behind H_RDY (uart_tx at 1 Mbaud drains slower than the link) goes out first, still under
+    # H_RDY, then the forced command: no byte dropped, no OVR, the command answered
+    c, w, jspe, k = world(ui=lambda c: (c.uo & 1) << 7)
+    load(k, tmp_path, assemble([os.path.join(PROG, n + ".s") for n in ("uart_tx", "uart_rx")], LOOP))
+    data = bytes([(29 * i + 3) & 0xFF for i in range(60)])
+    k.send(0, data)
+    assert k.port.txsm.sm.txf                            # still queued behind H_RDY
+    k.op_noflow(0x74)                                    # SYNC
+    assert k.wait_reply(0xC4) == bytes([0x10, 0x4A])
+    for _ in range(4000):
+        k.poll()
+        if len(k.rx.get(1, b"")) >= len(data):
+            break
+    assert bytes(k.rx.get(1, b"")) == data and not k.notes
+    assert c.eng[0].ovr == 0 and c.eng[1].ovr == 0
+
+
+def test_b4_noflow_blocked_stream_raises_keeps_data(tmp_path):
+    # echo engine stopped: held data can never drain under H_RDY; cmd_noflow raises, drops nothing, no OVR
     c, w, jspe, k = world()
     img = assemble_text("""
 .engine 0
@@ -182,13 +200,14 @@ l:      @hrx  : pull R0
     data = bytes(range(0x40, 0x48))
     k.send(0, data)
     w.run(2000)
-    assert (c.uo >> 5) & 1 == 1 and 3 <= len(c.rx[0].q) <= 4 and c.eng[0].ovr == 0
     n = len(c.rx[0].q)
-    k.op_noflow(0x31)
-    for _ in range(300):
-        k.poll()
-    assert bytes(k.rx.get(0, b"")) == data[:n] and c.eng[0].ovr == 0
-    k.sync()
+    sm = k.port.txsm.sm
+    held = len(sm.txf) + k.port._held()
+    assert (c.uo >> 5) & 1 == 1 and 3 <= n <= 4 and held == len(data) - n
+    k.port.drain_ms = 1                                  # simulated ms
+    with pytest.raises(OSError, match="does not drain"):
+        k.op_noflow(0x31)
+    assert len(sm.txf) + k.port._held() == held and c.eng[0].ovr == 0 and not c.eng[0].run
 
 
 def test_break_then_sync():

@@ -187,17 +187,30 @@ class PioPort:
             w += [ESC << 1 | 1, ESC << 1] if x == ESC else [x << 1]
         self.txsm.put(array("H", w))
 
+    drain_ms = 200
+    WAIT_RDY = 0x2020                                    # tx program: wait(0, pin, 0), no delay
+
+    def _held(self):
+        # a pulled data byte waits for H_RDY: SMx_INSTR (PIO base + 0x0D8 + 0x18 x sm, RP2350 datasheet) = the wait
+        import machine
+        pio, k = self.smi // 4, self.smi % 4
+        return machine.mem32[0x50200000 + 0x100000 * pio + 0x0D8 + 0x18 * k] & 0xFFFF == self.WAIT_RDY
+
+    def _drained(self):
+        return self.txsm.tx_fifo() == 0 and not self._held()
+
     def cmd_noflow(self, b):
-        # data still held for a blocked stream is dropped (TX restart) once the line is idle, then the command
-        n = self.txsm.tx_fifo()
+        # D259 as UartPort: queued data drains first under H_RDY (FIFO empty, no byte held at the wait; checked
+        # twice so a byte just pulled is seen), never dropped; a stream that never drains raises. Commands are forced.
+        t = time.ticks_ms()
         while True:
-            time.sleep_us(2 * self.byte_us)
-            m = self.txsm.tx_fifo()
-            if m == 0 or m == n:
-                break
-            n = m
-        time.sleep_us(self.byte_us)
-        self._tx_init()
+            if self._drained():
+                time.sleep_us(2)
+                if self._drained():
+                    break
+            if time.ticks_diff(time.ticks_ms(), t) > self.drain_ms:
+                raise OSError("queued data does not drain: stream blocked")
+        time.sleep_us(self.byte_us)                      # the last data byte off the wire
         self.cmd(b)
 
     def txdone(self):

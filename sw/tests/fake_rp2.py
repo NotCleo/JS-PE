@@ -196,6 +196,19 @@ class DMA:
             self._count = self.reload
 
 
+class _Mem32:
+    # machine.mem32: only PIO SMx_INSTR (base 0x50200000 + 0x100000 x pio, 0x0D8 + 0x18 x sm) = word at the SM's PC
+    def __init__(self, w):
+        self.w = w
+
+    def __getitem__(self, a):
+        pio, off = divmod(a - 0x50200000, 0x100000)
+        k, r = divmod(off - 0x0D8, 0x18)
+        assert 0 <= pio < 3 and 0 <= k < 4 and r == 0, hex(a)
+        s = self.w.sms[4 * pio + k].sm
+        return s.prog[s.pc]
+
+
 class World:
     # chip ISS at clk = sys / 2; GPIO20 -> ui_in[3]; uo_out[4] -> GPIO37, uo_out[5] -> GPIO38 (+ pad delay, 2-FF sync)
     cur = None
@@ -272,6 +285,7 @@ def install(chip, **kw):
     machine = types.ModuleType("machine")
     machine.Pin = type("Pin", (int,), {})
     machine.freq = lambda *a: w.sys_hz
+    machine.mem32 = _Mem32(w)
     uct = types.ModuleType("uctypes")
     uct.addressof = w.addressof
     sys.modules.update(rp2=rp2, machine=machine, uctypes=uct)

@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 66/66 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 439 assembler/simulator tests; 183 formal properties proven |
+| Tests | 66/66 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 1 440 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -189,7 +189,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 1 353 in `make swtest` and CI; 86 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 1 354 in `make swtest` and CI; 86 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 66/66 (local run 2026-11-30; last CI run 45825392149 had 55/55) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
