@@ -27,6 +27,7 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | WS2812 / SK6812 LED strip | single-wire NRZ, 3 timer ticks per bit | DOUT `uo_out[2]` | 5 V strip: 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | supported (simulation) |
 | Manchester link (IEEE 802.3 convention or inverted) | TX and RX, clock recovery by windowed timer sync | TX `uo_out[3]`, RX `ui_in[4]` | none (jumper for loop-back) | supported (simulation) |
 | CAN 2.0A bench bus (open-drain wired-AND, no transceiver) | 11-bit ID, data and remote frames, 125–500 kbit/s | bus `uio[4]` `od` | one pull-up: 1 kΩ in can_design.md, 2.2 kΩ in PINS 5 | supported (simulation); uses all 128 words |
+| CAN 2.0A/B bench bus, node or listen-only (can2b.s) | 11 / 29 bit, up to 1 Mbit/s in simulation; listen-only and FD monitor never drive | bus `uio[4]` `od` (listen-only: input only) | as above | supported (simulation only) |
 | CAN bus with a transceiver | CAN 2.0A | TXD and RXD on two pads | 3.3 V CAN transceiver; program change (separate TX/RX pins instead of one `od` pad) | feasible (no program) |
 | 1-Wire device | open-drain, µs-scale slots | one `uio` `od` pad | 4.7 kΩ pull-up | feasible (no program) |
 | 5 V logic device | any | any | level shifter | needs external parts |

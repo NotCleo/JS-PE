@@ -5,7 +5,7 @@
 Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
 
 - Four small engines each hold one instruction, `guard : operation`, and fire it in the clock its event arrives, so a pin edge becomes a pin change in 3–4 clocks.
-- Nothing protocol-specific is built in. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs, with no RTL change.
+- Nothing protocol-specific is built in. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs, with no RTL change.
 - Everything is verified in simulation, at RTL and at gate level. Nothing has run on silicon or a board yet.
 
 **Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Acknowledgements and licence](#13-acknowledgements-and-licence)
@@ -18,7 +18,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 |---|---|
 | Process | IHP SG13 130 nm through the Tiny Tapeout IHP template, 8x4 tiles |
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
-| Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
+| Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
@@ -115,6 +115,7 @@ All rates are from simulation.
 | WS2812 \* | LED strip driver | the LED's own rate (794 kbit/s) |
 | Manchester \* | TX, and RX with clock recovery | 2.27 Mbit/s TX, 2.78 Mbit/s RX |
 | CAN 2.0A \* | 11-bit IDs, arbitration, bit stuffing, CRC-15, ACK, error flags | 500 kbit/s |
+| [CAN 2.0A/B, listen-only, FD monitor](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/can2b.s) \*\* | 11- and 29-bit IDs, EOF checks, overload frames, optional SJW resynchronisation and triple sampling; listen-only; CAN FD receive without bit-rate switching, CRC on the RP2350 | 1 Mbit/s |
 | [USB 2.0 low speed](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s) \*\* | HID keyboard device: NRZI, stuffing, CRC5/16, ACK/NAK/STALL; RP2350 answers SETUPs. Further programs: on-chip CRC-5, bus reset and suspend options, a passive sniffer, a host for one device | 1.5 Mbit/s (fixed by USB LS), 48 MHz clock |
 | [Bridge UART → SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_uart_spi.s) \*\* | UART RX to SPI controller TX through a ring in memory, no host in the data path | 3.57 Mbaud in |
 | [Bridge I2C → UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_i2c_uart.s) \*\* | I2C target writes forwarded to UART TX, SCL stretched while the UART is busy | 400 kHz I2C |
@@ -224,8 +225,8 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Known issue: one max-capacitance violation on the SRAM output pin `A_DOUT[13]` (0.081 pF against the macro's 0.064 pF limit, all corners; precheck and timing still pass). Its net runs about 400 µm to a buffer, and the router's estimate before detailed routing is half the final value, so post-route repair misses it; no single flow setting fixes it (D131).
-- I2C has no multi-controller arbitration. CAN leaves fault confinement to the host and flags 29-bit frames as errors.
-- Not claimed: USB full speed, Ethernet frames or RMII, multi-controller I2C, CAN 2.0B (29-bit) frames, any rate measured on hardware.
+- I2C has no multi-controller arbitration. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
+- Not claimed: USB full speed, Ethernet frames or RMII, multi-controller I2C, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
 - No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub). Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.

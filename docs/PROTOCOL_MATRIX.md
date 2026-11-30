@@ -154,18 +154,20 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 
 ## 9. CAN
 
+Two programs: [can.s](spec/programs/can.s) (CAN 2.0A, 128 words, also the flop build) and [can2b.s](spec/programs/can2b.s) (512 words, options `SJW`, `TRIPLE`, `LISTEN`, `FD`, `SLOTS`). "BIT" is clocks per bit; rates at 50 MHz, from the ISS battery unless marked R.
+
 | Parameter | Options in practice | Cleo |
 |---|---|---|
-| Versions | 2.0A, 2.0B (29-bit), CAN FD, CAN XL | DONE 2.0A · PROG 2.0B (29-bit frames are error-flagged today) · PROG FD without BRS (fit unknown) · RTL FD with BRS · NO XL |
-| Bit rate | 10 kbit/s – 1 Mbit/s | DONE 500 kbit/s (R), 125 kbit/s (I), 625 kbit/s limit (B) · NO 1 Mbit/s with this program |
-| Bit timing | Sample point, SJW, triple sampling | DONE configurable sample point · PART hard resync only (SJW unlimited) · PROG proper SJW, triple sampling |
-| Frames | Data, remote, error, overload, interframe space | DONE data/remote/error flags · PROG overload frames |
-| Arbitration, stuffing, CRC-15, ACK | | DONE on chip |
-| EOF / delimiters | 7 recessive bits, ACK and CRC delimiters | PROG: ACK delimiter and EOF not checked (CRC delimiter checked as form) |
+| Versions | 2.0A, 2.0B (29-bit), CAN FD, CAN XL | DONE 2.0A · DONE 2.0B (can2b.s) · PART FD without BRS: receive monitor only, CRC on the RP2350 (row 5.7) · RTL FD with BRS · NO XL |
+| Bit rate | 10 kbit/s – 1 Mbit/s | DONE can.s 500 kbit/s (R), 125 kbit/s (I), 625 kbit/s limit (B) · DONE can2b.s node 1 Mbit/s (R at BIT 50; ACK leaves 10 clk after the bit edge), with SJW 781, triple 704, both 625 kbit/s, default slot map 746 kbit/s (I) · tested down to 125 kbit/s (I) |
+| Bit timing | Sample point, SJW, triple sampling | DONE configurable sample point · PART SJW resynchronisation (can2b.s `SJW`, receiver only, row 5.2) · DONE triple sampling (data and stuff bits) |
+| Frames | Data, remote, error, overload, interframe space | DONE data/remote/error flags · DONE overload frames (can2b.s) |
+| Arbitration, stuffing, CRC-15, ACK | | DONE on chip, 11- and 29-bit identifiers mixed |
+| EOF / delimiters | 7 recessive bits, ACK and CRC delimiters | DONE can2b.s: form errors, "sent" / "OK" only for a good frame · can.s: ACK delimiter and EOF not checked |
 | Error confinement | Bit/stuff/CRC/form/ACK errors; TEC/REC; passive; bus-off | DONE error detection · HOST counters and states |
-| Operating modes | Normal, listen-only, loopback, one-shot | DONE normal, self-reception · PROG listen-only · HOST one-shot |
+| Operating modes | Normal, listen-only, loopback, one-shot | DONE normal, self-reception · DONE listen-only (can2b.s `LISTEN=1`: no pad) · HOST one-shot |
 | Acceptance filters | ID masks | HOST |
-| Concurrency | With other protocols | DONE CAN + UART TX + RX, timing identical to alone (I, R) |
+| Concurrency | With other protocols | DONE can.s + UART TX + RX, timing identical to alone (I, R) · DONE can2b.s `SLOTS=0` node or monitor + UART TX + RX (I, R); `SLOTS=1` leaves no memory slot for other engines |
 | Electrical | Transceiver or open-drain bench bus | Pmod or open-drain bus |
 
 ---
@@ -195,13 +197,13 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 4.3 | USB | Suspend / resume + remote wake-up | DONE: usb_ls.s `-D RSTDET=1 -D PWR=1` 221 words (278 with CRC5): suspend after 3 ms, resume on K, wake-up K 10 ms on a host byte ≥ 2 ms after the suspend event; USB-F5, F1 lockstep with scaled counts, the as-written counts ISS only; resume has no debounce; a keep-alive ends suspend without evt 6 (D263) |
 | 4.4 | USB | LS sniffer | DONE: usb_sniff.s 74 words, one engine, no pad driven; every packet with a CRC verdict, keep-alive, reset, lost; back-to-back traffic at 16 clk per link bit; USB-F3 lockstep (D264) |
 | 4.5 | USB | LS host | DONE, reduced scope: usb_hc.s 158 words + 10-word buffer, two engines: SETUP / OUT / IN with auto-ACK, timeout, keep-alive, reset, suspend, resume; USB-F4 lockstep against a device model; usb_ls.s enumerated on a second ISS chip. Not covered: hub, PRE, SOF, transfers and toggles (RP2350), token CRC-5 (RP2350), reply length checks (RP2350), attach and remote-wake detection (RP2350 pins) (D265, D267) |
-| 5.1 | CAN | 2.0B 29-bit frames | PROG |
-| 5.2 | CAN | Proper SJW resync | PROG |
-| 5.3 | CAN | EOF / ACK delimiter checks | PROG |
-| 5.4 | CAN | Overload frames | PROG |
-| 5.5 | CAN | Listen-only | PROG |
-| 5.6 | CAN | Triple sampling | PROG |
-| 5.7 | CAN | CAN FD without BRS | PROG |
+| 5.1 | CAN | 2.0B 29-bit frames | DONE: can2b.s (node 187 words, 2 engines): 29-bit data and remote frames both ways, arbitration across 11 / 29 bit including SRR and IDE; 29-bit header 6 bytes, host marks TX with NB \| 0x80; BIT ≥ 50 (1 Mbit/s); 29-bit arbitration clean to 0.8 % relative clock offset (the transmitter does not resynchronise; −1.0 % fails when this node wins); ISS vs an ISO node model, CAN-F1 / F5 / F7 lockstep (D268, D269) |
+| 5.2 | CAN | Proper SJW resync | PART: `-D SJW=n` (+51 words), receiver: phase correction min(error, SJW), hard sync only outside frames; chip vs ISO model sample clock at BIT 100, SJW 12: late edges ≤ 1 clk (≤ 3 with TRIPLE), early edges ≤ 5 clk (≤ 7); an 8-clk glitch loses a bit only on the sample instant (can.s: 28–72 clk). Not covered: no correction in CRC delimiter..EOF bit 6 or for edges < 36 − SJW clk before the sample point; the transmitter never resynchronises: a handler like the receiver's takes 35 clk from edge to timer restart, the transmitter has 16–23 clk between its sample point and the next bit (BIT 100); measured consequence in row 5.1. BIT ≥ 64 (781 kbit/s); SJW without TRIPLE and with it on the RTL (CAN-F3, F2, F4) (D270) |
+| 5.3 | CAN | EOF / ACK delimiter checks | DONE: can2b.s: CRC delimiter, ACK delimiter, EOF bits 1..6 and error delimiter bits 2..7 are form errors; receiver OK after EOF bit 6, transmitter sent only after EOF bit 7, a dominant delimiter or EOF bit is event 3 with an error flag; CAN-F1 lockstep (D269) |
+| 5.4 | CAN | Overload frames | DONE: can2b.s: overload condition at EOF bit 7 (receiver), intermission bits 1 and 2 and delimiter bit 8: six-bit flag, delimiter, event 5; a dominant intermission bit 3 is a start of frame (a queued own frame does not join that arbitration); CAN-F1, F2, F3 lockstep (D269) |
+| 5.5 | CAN | Listen-only | DONE: can2b.s `LISTEN=1`: one engine, 91 words, no `.pad` (the image cannot drive), no ACK or flag; BIT ≥ 50, with SJW + TRIPLE ≥ 64; `SLOTS=0` (BIT ≥ 64, with SJW ≥ 100) runs beside UART TX + RX; CAN-F4, F6, F8 lockstep (D268) |
+| 5.6 | CAN | Triple sampling | DONE: can2b.s `TRIPLE=1` (+39 words): data and stuff bits are the majority of three reads 5–7 clk apart (first at 60 %), BIT ≥ 71; with SJW inverted pulses ≤ 5 clk are removed (BIT 100), alone a falling edge still re-times the receiver; SOF, delimiters, ACK and EOF are single reads; not with FD; CAN-F2 (with SJW), F9 (alone) lockstep (D271) |
+| 5.7 | CAN | CAN FD without BRS | PART: receive monitor only, `LISTEN=1 FD=1` (170 words, 219 with SJW, one engine): 11 / 29 bit, 0..64 data bytes, dynamic and fixed stuff bits and delimiters on chip, stuff count and CRC-17 / CRC-21 by host/canfd.py on the RP2350; BIT ≥ 50, with SJW ≥ 64; CAN-F4 lockstep. Not built: ACK, error flags, FD transmit, on-chip FD CRC: one shared LFSR, CRC-15 / 17 / 21 told apart only 15..41 bits after SOF; a software CRC-21 step measured 18–46 clk per bit and 20 words on one engine in the default map, so an acknowledging node needs two CRC engines beside the two CAN engines. BRS needs RTL (D272) |
 | 6.1 | UART | RTS/CTS | PROG |
 | 6.2 | UART | 9-bit multidrop address match | PROG |
 | 6.3 | UART | Half-duplex single wire | PROG |
