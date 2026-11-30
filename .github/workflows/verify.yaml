@@ -1,0 +1,108 @@
+name: verify
+# I-13: assembler/ISS pytest, every formal prove + cover task, sequential equivalence; mutants on manual dispatch
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'sw/**'
+      - 'host/**'
+      - 'formal/**'
+      - 'scenarios/**'
+      - 'docs/spec/**'
+      - 'scripts/**'
+      - 'test/requirements.txt'
+      - 'info.yaml'
+      - 'Makefile'
+      - '.github/workflows/verify.yaml'
+  workflow_dispatch:
+    inputs:
+      mutants:
+        description: 'also run make mutate for every block (slow)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      # same selection as make swtest, called directly so the exit status is pytest's
+      - name: pytest (not slow)
+        env:
+          JSPE_LINT: error
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: python -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests
+
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install OSS CAD Suite
+        uses: YosysHQ/setup-oss-cad-suite@v3
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install pyyaml
+
+      - name: make formal, every block
+        run: |
+          fail=0
+          for f in formal/*.sby; do
+            b=$(basename "$f" .sby)
+            [ "$b" = equiv ] && continue
+            make formal B="$b" || fail=1
+          done
+          exit $fail
+
+      # vacuity smoke: a planted false assert must turn the run red
+      - name: planted false assert fails
+        run: |
+          cp formal/fv_timer.v /tmp/fv_timer.v
+          sed -i 's/a_tick:   assert (/a_tick:   assert (1'"'"'b0 \&\& /' formal/fv_timer.v
+          grep -q "assert (1'b0 && " formal/fv_timer.v
+          if make formal B=timer T=prove; then echo "planted false assert passed"; exit 1; fi
+          cp /tmp/fv_timer.v formal/fv_timer.v
+
+      - name: Fetch gold tag
+        run: git fetch --force origin tag signoff-v1
+
+      - name: make equiv (signoff-v1 vs src)
+        run: python3 scripts/equiv.py signoff-v1
+
+      - name: make mutate, every block
+        if: github.event_name == 'workflow_dispatch' && inputs.mutants
+        run: |
+          fail=0
+          for f in formal/mutants/*.yaml; do make mutate B=$(basename "$f" .yaml) || fail=1; done
+          exit $fail
+
+      - name: upload formal results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: formal-results
+          path: |
+            formal/RESULTS.md
+            build/formal/*.log
+            build/formal/mutate_*.txt
+            build/equiv/*.log

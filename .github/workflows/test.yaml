@@ -5,10 +5,6 @@ on:
       - 'src/**'
       - 'info.yaml'
       - 'test/**'
-      - 'formal/equiv.sby'
-      - 'formal/fv_equiv.v'
-      - 'formal/equiv_ties.txt'
-      - 'scripts/equiv.py'
       - '.github/workflows/test.yaml'
   workflow_dispatch:
 
@@ -62,27 +58,3 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
-
-  equiv:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Fetch gold tag
-        run: git fetch --force origin tag signoff-v1
-
-      - name: Install OSS CAD Suite
-        uses: YosysHQ/setup-oss-cad-suite@v3
-
-      - name: make equiv (signoff-v1 vs src)
-        run: python3 scripts/equiv.py signoff-v1
-
-      - name: upload equiv logs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: equiv-logs
-          path: build/equiv/*.log
