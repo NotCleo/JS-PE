@@ -12,6 +12,9 @@
 ;   512 words (SRAM, default, D204)                = -D OWNCHK=1 -D PIDCHK=1 -D EOPCHK=3 -D TXJK=1 -> 147 words (buffer at USB_BUF >= 256: 3 two-word li; IN decided first, D228)
 ;   128 words (flop fallback): -D MEMWORDS=128 --mem 128 = -D OWNCHK=1 -D PIDCHK=0 -D EOPCHK=1 -D TXJK=0 -> 128 words
 ;   128: no PID check, crossover SE0 skew <= 8 clk (167 ns), D+ read back; 512: all on, skew <= 10 clk (210 ns).
+; -D CRC5=1 (512 words, 198 words, D261): the chip checks the token CRC-5 on the LFSR (POLY 0x14 from PID bit 2,
+;   residual 12), then address and EP 0/1; KEY words = 0x100 | address | endpoint << 7 (the RP2350 computes no CRC).
+;   Turnaround 2.7-3.4 bits (ISS), <= 4.6 with a 26-clk host SE0. A DATA PID with bit 1 flipped gives EV_CRC alone.
 
 .equ CLK_HZ, 48000000
 .equ BIT,    CLK_HZ / 1500000   ; 32 clk per bit
@@ -25,6 +28,10 @@
                                 ;   an early EOP (crossover skew) leaves BIT - SAMPLE - skew clk to push the last byte
 .equ TOCK,   6                  ; TXJK 0: D+ is read TOCK clk before the drive tick
 .assert (PIDCHK & OWNCHK) == 0 | MEMWORDS > 128, "PIDCHK 1 with OWNCHK 1 needs the 512-word build"
+.equ CRC5,   0                  ; 1: token CRC-5 checked on chip; key words = 0x100 | address | endpoint << 7
+.equ RXNEW,  CRC5               ; the E_RX variant with flag-and-register-safe EOP delays
+.assert RXNEW == 0 | (MEMWORDS > 128 & OWNCHK & PIDCHK & EOPCHK == 3 & TXJK), "CRC5 needs the default 512-word checks"
+.equ CRC5RES, 12                ; CRC-5 register after a good token, preset 0xFFFF
 .equ G_ACK,  0                  ; E_RX -> E_TX: send ACK
 .equ G_NAK,  1                  ; send NAK
 .equ G_DAT,  2                  ; send the IN buffer
@@ -39,6 +46,8 @@
 .equ KEY0,   BUF + 7
 .equ BUFKEY, BUF + 8
 .equ KEY1,   BUF + 9
+.equ KEY0_0, 0x7C00 * (CRC5 == 0) + 0x100 * CRC5     ; keys of address 0
+.equ KEY1_0, 0x0860 * (CRC5 == 0) + 0x180 * CRC5
 
 .slots 0, 1, 0, 1
 .filter uio4, uio5              ; removes crossover SE0 glitches
@@ -167,16 +176,59 @@ tidle:  li    S, #0x80                  ; SYNC
 .code
 .org ORG_RX
 ecrc:   evt   #EV_CRC
-hunt:   li    R1, #0xFFFF               ; no packet yet; CRC init value
+hunt:
+.if CRC5
+        li    R0, #0xA001               ; CRC-16 again after a token
+        wcfg  POLY_LO, R0
+.endif
+        li    R1, #0xFFFF               ; no packet yet; CRC init value
         smp                             ; LV = idle level
         wrst
         @rise p0 : nop                  ; first K
         loop { @tock : shin }
         cmp   S, #0x80                  ; SYNC
         jnz   hunt
+.if CRC5
+        @tock : shin                    ; PID bits 0, 1
+        @tock : shin
+        jb    dpid                      ; bit 1 = 1: DATA or handshake
+        li    R0, #0x14                 ; token: CRC-5, switched while PID bits 2..7 arrive
+        wcfg  POLY_LO, R0
+        loop { @tock : shin }
+        wcfg  LFSR_LO, R1
+        mov   R1, S
+        cmp   R1, #0x69
+        jz    tok
+        cmp   R1, #0x2D
+        jz    tok
+        cmp   R1, #0xE1
+        jnz   twait                     ; not a token PID: the EOP takes the data path (R2 kept)
+tok:    li    R2, #0                    ; R2 < 0x100 until both token bytes are in
+tb1:    @tock : shin
+        jw    t1e
+        mov   R0, S                     ; b1: address, endpoint bit 0
+        lih   R0, #1
+        jnrun tb2
+        @tock : smp
+        jmp   tb2
+t1e:    jnrun tb1
+        @tock : smp
+        jmp   tb1
+tb2:    @tock : shin
+        jw    t2e
+        mov   R2, R0                    ; both bytes: R2 = key
+        jnrun twait
+        @tock : smp
+twait:  @never : nop                    ; the EOP watcher ends the packet
+t2e:    jnrun tb2
+        @tock : smp
+        jmp   tb2
+dpid:   loop { @tock : shin }           ; PID bits 2..7
+        jmp   bend
+.endif
 rb:     @tock : shin                    ; no call: L belongs to the EOPCHK watcher
         jw    rs
-        cmp   R2, #0x2D                 ; CY: DATA expected, push the packet
+bend:   cmp   R2, #0x2D                 ; CY: DATA expected, push the packet
         jnc   rt
         push  S                         ; no taken jump since shin: done before an early EOP (crossover skew)
 rt:     cmp   R1, #0xFF                 ; CY: R1 = 0xFFFF, this byte is the PID
@@ -191,6 +243,16 @@ rs:     jnrun rb
 eret:   ret                             ; crossover SE0: back to the preempted wait (events kept)
 .endif
 eop:                                    ; EOPCHK: no flag may change before the last check (preempted cmp / jcc)
+.if RXNEW
+        ld    T, [R0]                   ; delays only: R0, S, R2 may be live in the preempted code
+        jnc0  eret
+        ld    T, [R0]
+        jnc0  eret
+        ld    T, [R0]
+        nop
+        jnc0  eret
+        rcfg  R0, LFSR_LO
+.else
 .if EOPCHK > 2
         ld    R0, [R0]                  ; delay only
         jnc0  eret
@@ -206,8 +268,33 @@ eop:                                    ; EOPCHK: no flag may change before the 
 .if EOPCHK
         jnc0  eret
 .endif
+.endif
+.if CRC5
+        cmp   R2, #0xFF                 ; CY: R2 = key, a complete token
+        jc    etok
+.endif
         cmp   R2, #0x2D
         jc    edat
+.if CRC5
+        cmp   S, #0xD2                  ; ACK (see below)
+        li    S, #KEY0
+        jz    eack
+        li    R2, #0
+        jmp   hunt
+etok:   cmp   R0, #CRC5RES
+        jnz   tobad
+        li    R0, #0xA001               ; before E_TX can shift
+        wcfg  POLY_LO, R0
+        li    R0, #7
+        and   R0, S                     ; endpoint bits 3:1: only EP0 / EP1
+        jnz   tobad
+        mov   R0, R2                    ; the key, as the CRC-16 builds read it from the LFSR
+        li    R2, #0
+        cmp   R1, #0x69
+        li    S, #KEY0
+        jnz   eout
+.endif
+.if CRC5 == 0
 .if EOPCHK > 1                          ; long SE0 confirmation: decide IN first, its NAK/DATA races the SE0 -> J
         cmp   R1, #0x69
         jnz   notin
@@ -220,6 +307,7 @@ eop:                                    ; EOPCHK: no flag may change before the 
         li    R2, #0
         cmp   R1, #0x69
         jnz   noin                      ; IN falls through: its handshake decision races the EOP's SE0 -> J
+.endif
 .endif
 ein:    ld    R1, [S+1]!                ; BUFKEY
         cmp   R1, R0
@@ -235,18 +323,29 @@ ein:    ld    R1, [S+1]!                ; BUFKEY
 .endif
 inak:   @rise p1 : sset #G_NAK
         jmp   txw
+.if RXNEW
+bad:    jmp   ecrc                      ; out of reach of ecrc
+.endif
 edat:   push  R2                        ; token PID closes the packet
         li    R2, #0
 .if PIDCHK
         cmp   R1, #0xC3
         jz    edpid
         cmp   R1, #0x4B
+.if RXNEW
+        jnz   bad
+.else
         jnz   ecrc                      ; not a DATA PID: no ACK
+.endif
 edpid:
 .endif
         li    R1, #0xB001
         cmp   R1, R0
+.if RXNEW
+        jnz   bad
+.else
         jnz   ecrc
+.endif
         evt   #EV_OK
         @rise p1 : sset #G_ACK          ; SE0 -> J
 txw:    watch #0                        ; own EOP is not a packet
@@ -260,14 +359,18 @@ eack:   cmp   R2, #2
         evt   #EV_INACK
 tohunt: jmp   hunt
 
-.if EOPCHK > 1
+.if CRC5
+tobad:  li    R2, #0
+        jmp   hunt
+.endif
+.if EOPCHK > 1 & CRC5 == 0
 notin:  cmp   S, #0xD2                  ; ACK (see above)
         li    S, #KEY0
         jz    eack
         li    R2, #0
 .endif
 noin:
-.if PIDCHK
+.if PIDCHK & CRC5 == 0
         cmp   R1, #0x2D
         jz    eout
         cmp   R1, #0xE1
@@ -289,4 +392,4 @@ indat:  li    R2, #2
 .reserve BUF, USB_BUF_N
 .org BUF
 inbuf:  .space 7                        ; IN buffer
-keys:   .word 0x7C00, 0, 0x0860         ; KEY0, BUFKEY, KEY1 of address 0 (bus-reset state)
+keys:   .word KEY0_0, 0, KEY1_0         ; KEY0, BUFKEY, KEY1 of address 0 (bus-reset state)

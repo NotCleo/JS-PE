@@ -803,6 +803,11 @@ def usb_key(addr, ep):
     return usb_crc16_reg(usb_token("IN", addr, ep)[1:])
 
 
+def usb_key5(addr, ep):
+    # token key of usb_ls.s -D CRC5=1: the chip checks the CRC-5, the RP2350 writes the address
+    return 0x100 | addr | (ep & 1) << 7
+
+
 def usb_stuffed_bits(data):
     raw = [0] * 7 + [1] + [b >> i & 1 for b in data for i in range(8)]
     out, run = [], 0
