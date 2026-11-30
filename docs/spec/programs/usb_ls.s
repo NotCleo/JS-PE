@@ -15,6 +15,8 @@
 ; -D CRC5=1 (512 words, 198 words, D261): the chip checks the token CRC-5 on the LFSR (POLY 0x14 from PID bit 2,
 ;   residual 12), then address and EP 0/1; KEY words = 0x100 | address | endpoint << 7 (the RP2350 computes no CRC).
 ;   Turnaround 2.7-3.4 bits (ISS), <= 4.6 with a 26-clk host SE0. A DATA PID with bit 1 flipped gives EV_CRC alone.
+; -D RSTDET=1 (172 words; with CRC5 221; D262): bus reset on chip: SE0 >= 231-233 clk (4.8 us, RSTT 5; RSTT 15000 =
+;   10 ms) writes KEY0 / BUFKEY 0 / KEY1 of address 0 and sends evt 4; the RP2350 needs no pin reads.
 
 .equ CLK_HZ, 48000000
 .equ BIT,    CLK_HZ / 1500000   ; 32 clk per bit
@@ -29,9 +31,11 @@
 .equ TOCK,   6                  ; TXJK 0: D+ is read TOCK clk before the drive tick
 .assert (PIDCHK & OWNCHK) == 0 | MEMWORDS > 128, "PIDCHK 1 with OWNCHK 1 needs the 512-word build"
 .equ CRC5,   0                  ; 1: token CRC-5 checked on chip; key words = 0x100 | address | endpoint << 7
-.equ RXNEW,  CRC5               ; the E_RX variant with flag-and-register-safe EOP delays
-.assert RXNEW == 0 | (MEMWORDS > 128 & OWNCHK & PIDCHK & EOPCHK == 3 & TXJK), "CRC5 needs the default 512-word checks"
 .equ CRC5RES, 12                ; CRC-5 register after a good token, preset 0xFFFF
+.equ RSTDET, 0                  ; 1: SE0 >= RSTT bit ticks is a bus reset: address-0 keys written, evt 4
+.equ RSTT,   5                  ; detects SE0 >= 4.9 us (keep-alive / EOP SE0 1.33 us); 15000 = 10 ms
+.equ RXNEW,  CRC5 | RSTDET      ; the E_RX variant with flag-and-register-safe EOP delays
+.assert RXNEW == 0 | (MEMWORDS > 128 & OWNCHK & PIDCHK & EOPCHK == 3 & TXJK), "CRC5 / RSTDET need the default 512-word checks"
 .equ G_ACK,  0                  ; E_RX -> E_TX: send ACK
 .equ G_NAK,  1                  ; send NAK
 .equ G_DAT,  2                  ; send the IN buffer
@@ -39,6 +43,7 @@
 .equ EV_OK,  1
 .equ EV_CRC, 2
 .equ EV_INACK, 3
+.equ EV_RESET, 4
 .include "cleo_mem.inc"
 .equ BUF,    USB_BUF * (MEMWORDS > 128) + USB_BUF_FLOP * (MEMWORDS == 128)  ; MEMMAP.md; >= 256: li is 2 words
 .equ ORG_TX, 0
@@ -169,12 +174,35 @@ tidle:  li    S, #0x80                  ; SYNC
         wcfg  LFSR_LO, R0               ; never a key: an EOP before the first packet matches nothing
         li    R0, #1
         wcfg  LFCFG, R0                 ; right form
+.if RSTDET
+        tsync                           ; ticks before the first D+ edge
+.endif
         li    R2, #0                    ; R2: 0, token PID (expect DATA) or 2 (expect ACK)
         li    S, #0                     ; S is read at EOP (ACK test) before any packet shifted it
         watch #1
 .entry hunt
 .code
 .org ORG_RX
+.if RSTDET
+rstw:   li    R0, #0x0EC1               ; CC1: D- | tick
+        wcfg  CC1, R0
+        li    R0, #RSTT                 ; SE0 at hunt: count bit ticks while it lasts
+        tsync                           ; drops ticks latched while busy (else OVR)
+rst1:   @c1 : jhi p1, hunt              ; J: over at once (the next SYNC may follow 1 bit later)
+        jnc0  hunt
+        add   R0, #-1
+        jnz   rst1
+        li    R2, #0                    ; bus reset: back to address 0, disarmed
+        li    S, #KEY0
+        li    R0, #KEY0_0
+        st    R0, [S]
+        st    R2, [S+1]!
+        li    R0, #KEY1_0
+        st    R0, [S+1]!
+        evt   #EV_RESET
+        @rise p1 : nop                  ; end of the reset (SE0 -> J)
+        jmp   hunt
+.endif
 ecrc:   evt   #EV_CRC
 hunt:
 .if CRC5
@@ -184,6 +212,9 @@ hunt:
         li    R1, #0xFFFF               ; no packet yet; CRC init value
         smp                             ; LV = idle level
         wrst
+.if RSTDET
+        jc0   rstw
+.endif
         @rise p0 : nop                  ; first K
         loop { @tock : shin }
         cmp   S, #0x80                  ; SYNC

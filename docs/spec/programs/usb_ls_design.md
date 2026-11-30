@@ -110,7 +110,7 @@ All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and
 - Cost to watch: the IN decision moves ~8 instructions later (turnaround, measured in the tests; window 6.5 bits).
 
 ### 14.2 `RSTDET=1`: bus reset on chip
-`hunt` tests the SE0 cell; while SE0 holds E_RX counts bit ticks. At `RSTT` ticks (default 5 = 3.3 us: above the 1.33 us EOP / keep-alive SE0, below the 10 ms a host drives) it writes KEY0 / BUFKEY 0 / KEY1 of address 0, sends evt 4 and waits for the end of the reset. The RP2350 no longer needs the pins.
+`hunt` tests the SE0 cell; while SE0 holds E_RX counts bit ticks (timer restarted; `@c1` = D- | tick leaves the loop at once at the J, because a SYNC may follow the EOP's J 1 bit later). At `RSTT` ticks (default 5: detects SE0 >= 4.8 us measured, above the 1.33 us EOP / keep-alive SE0 and the 2.5 us floor, far below the 10 ms a host drives) it writes KEY0 / BUFKEY 0 / KEY1 of address 0, sends evt 4 and waits for the end of the reset. The RP2350 no longer needs the pins.
 
 ### 14.3 `PWR=1` (needs RSTDET): suspend, resume, remote wake-up
 - `hunt` waits with `@c1` = D+ | tick and counts ticks in S (values 0x10000 − n, never 0xD2, so the ACK test stays safe). `SUSPT` ticks (3 ms) without a packet or keep-alive: evt 5. Any K: evt 6, back to `hunt`. A reset while suspended reports evt 4.

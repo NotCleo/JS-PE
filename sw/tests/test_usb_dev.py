@@ -44,6 +44,8 @@ def turn(log, host):
 
 # ---------------- CRC5=1 ----------------
 CFG5 = [dict(CRC5=1)]
+CFGR = [dict(RSTDET=1), dict(CRC5=1, RSTDET=1)]
+CFGD = CFG5 + CFGR                                               # every option set
 
 
 @pytest.mark.parametrize("phase", PHASES)
@@ -199,7 +201,7 @@ def test_crc5_slow_edges(defs, rise, fall, xse0, phase, seed):
     assert v.xmax >= xse0 - 1
 
 
-@pytest.mark.parametrize("defs", CFG5)
+@pytest.mark.parametrize("defs", CFGD)
 def test_dev_protocol_rules(defs):
     # keep-alive, stray ACK, other EP keeps the buffer, resend until ACK, SETUP disarms, min gap, reset mid-packet
     c, host, img = setup(defs)
@@ -224,12 +226,12 @@ def test_dev_protocol_rules(defs):
     host.t = max(host.t, c.cycle)
     host._seg(1500 / BIT, (0, 0))
     host._seg(1, (0, 1))
-    log, _, _ = transaction(c, host, usb_token("SETUP", ADDR, 0), pkt)
+    log, _, _ = transaction(c, host, usb_token("SETUP", 0 if defs.get("RSTDET") else ADDR, 0), pkt)
     got = [v for v in stream(c)[n:] if v != 0x104]
     assert packets(log, host) == [[ACK]] and got == [0x2D, 0x102] + pkt + [0x2D, 0x101]
 
 
-@pytest.mark.parametrize("defs", CFG5)
+@pytest.mark.parametrize("defs", CFGD)
 def test_dev_host_ack_after_2_bits(defs):
     c, host, img = setup(defs)
     arm(c, img, defs, 0, "DATA1", [0xF9])
@@ -280,7 +282,7 @@ def bound_check(defs, seq):
     assert n > 1000 and not bad, (n, bad[:8])
 
 
-@pytest.mark.parametrize("defs", CFG5)
+@pytest.mark.parametrize("defs", CFGD)
 def test_dev_bound_vs_iss(defs):
     bound_check(defs, mixed)
 
@@ -302,7 +304,7 @@ def test_crc5_enum_address():
 
 
 @pytest.mark.parametrize("se0", [26, 40, 60, 72])
-@pytest.mark.parametrize("defs", CFG5)
+@pytest.mark.parametrize("defs", CFGD)
 def test_dev_turnaround_vs_se0_length(defs, se0):
     # the IN decision is fixed to the SE0 start (late > 0): every accepted EOP length answers inside 6.5 bits
     worst = 0
@@ -317,3 +319,158 @@ def test_dev_turnaround_vs_se0_length(defs, se0):
             assert packets(log, host) == [usb_data("DATA1", PAY) if armed else [NAK]] and not clash
             worst = max(worst, turn(log, host))
     assert 2.0 <= worst <= 5.0, worst
+
+
+# ---------------- RSTDET=1 ----------------
+EV_RESET, EV_SUSP, EV_RESUME, EV_WAKE = 0x104, 0x105, 0x106, 0x107
+
+
+def keys0(defs):
+    return [0x100, 0, 0x180] if defs.get("CRC5") else [usb_key(0, 0), 0, usb_key(0, 1)]
+
+
+def hold(c, host, state, clk, before=30, after=40):
+    # host drives `state` for clk, then J one bit
+    host.t = max(host.t, c.cycle) + before * BIT
+    host._seg(clk / BIT, state)
+    host._seg(1, (0, 1))
+    host.idle(after)
+    return run(c, host, int(host.t) - c.cycle)
+
+
+def regs(c, img):
+    k = img.label("keys")
+    return c.mem[k:k + 3]
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_reset_sets_address_0(defs, phase):
+    c, host, img = setup(defs, phase=phase)
+    assert keys0(defs)[0] == img.words[img.label("keys")]                # the boot image holds the same keys
+    arm(c, img, defs, 0, "DATA1", PAY)
+    log, clash, _ = hold(c, host, (0, 0), 1500)
+    assert stream(c) == [EV_RESET] and regs(c, img) == keys0(defs) and packets(log, host) == [] and not clash
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+    assert packets(log, host) == []                                     # the old address is gone
+    log, _, _ = transaction(c, host, usb_token("IN", 0, 0), gap=3, after=160)
+    assert packets(log, host) == [[NAK]]                                # disarmed
+    pkt = usb_data("DATA0", PAY)
+    log, _, _ = transaction(c, host, usb_token("SETUP", 0, 0), pkt)
+    assert packets(log, host) == [[ACK]] and stream(c) == [EV_RESET] + pkt + [0x2D, 0x101]
+    assert c.eng[ERX].ovr == 0
+
+
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_short_se0_is_not_a_reset(defs):
+    # keep-alives and SE0 up to 2.5 us (120 clk): no event, address kept
+    c, host, img = setup(defs)
+    before = regs(c, img)
+    for k in range(6):
+        host.keepalive(host.t + 30 * BIT)
+    run(c, host, int(host.t + 40 * BIT) - c.cycle)
+    for n in (64, 80, 100, 120):
+        for _ in range(3):
+            hold(c, host, (0, 0), n, before=11)
+    assert stream(c) == [] and regs(c, img) == before
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+    assert packets(log, host) == [[NAK]]
+
+
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_threshold(defs, phase):
+    # shortest SE0 detected: above 2.5 us (120 clk), at most 5 us (240 clk) with RSTT = 5
+    def detected(n):
+        c, host, img = setup(defs, phase=phase)
+        for k in range(2):
+            host.keepalive(host.t + (30 + phase) * BIT)
+        hold(c, host, (0, 0), n)
+        return EV_RESET in stream(c)
+    lo = next(n for n in range(121, 300, 2) if detected(n))
+    assert 130 <= lo <= 240, lo
+    assert all(detected(n) for n in (lo + 4, lo + 40, 400, 3000))
+
+
+@pytest.mark.parametrize("defs", CFGR)
+@pytest.mark.parametrize("where", ["token", "data", "idle"])
+def test_rst_mid_transaction(defs, where):
+    c, host, img = setup(defs)
+    host.t = c.cycle + 30 * BIT
+    pkt = usb_data("DATA0", PAY)
+    if where == "token":
+        host.packet(usb_token("SETUP", ADDR, 0)[:2], eop=False)
+    elif where == "data":
+        host.packet(usb_token("SETUP", ADDR, 0))
+        host.idle(4)
+        host.packet(pkt[:5], eop=False)
+    host._seg(1500 / BIT, (0, 0))
+    host._seg(1, (0, 1))
+    host.idle(20)
+    log, clash, _ = run(c, host, int(host.t) - c.cycle)
+    got = stream(c)
+    assert got.count(EV_RESET) == 1 and got[-1] == EV_RESET and regs(c, img) == keys0(defs) and not clash
+    assert packets(log, host) == []
+    n = len(got)
+    log, _, _ = transaction(c, host, usb_token("SETUP", 0, 0), pkt)
+    assert packets(log, host) == [[ACK]] and stream(c)[n:] == pkt + [0x2D, 0x101]
+
+
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_10ms_threshold(defs):
+    # RSTT = 15000 ticks: only the host's full 10 ms reset counts
+    d = dict(defs, RSTT=15000)
+    c, host, img = setup(d)
+    hold(c, host, (0, 0), 470_000)                     # 9.8 ms
+    assert stream(c) == []
+    hold(c, host, (0, 0), 490_000)                     # 10.2 ms
+    assert stream(c) == [EV_RESET] and regs(c, img) == keys0(d)
+
+
+def test_rst_bound_vs_iss():
+    def seq(c, host, img, defs):
+        mixed(c, host, img, defs)
+        hold(c, host, (0, 0), 600)
+        hold(c, host, (0, 0), 100)
+        transaction(c, host, usb_token("SETUP", 0, 0), usb_data("DATA0", PAY))
+    for d in CFGR:
+        bound_check(d, seq)
+
+
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_enum_without_pins(defs):
+    # the RP2350 never reads the lines: the chip's event is its bus reset; address enumeration as before
+    k5 = {"key": usb_key5} if defs.get("CRC5") else {}
+    c, host, rp = enumerate_iss(full=False, corrupt_req=5, defs=defs, pins=False, **k5)
+    assert host.result["dev0"] == DEV_DESC and host.result["dev"] == DEV_DESC
+    common(host, rp, 5)
+    assert [e for _, e in rp.power] == [4] and [e.ovr for e in c.eng] == [0] * 4
+
+
+@pytest.mark.parametrize("defs", CFGD)
+@pytest.mark.parametrize("phase", PHASES)
+def test_dev_back_to_back_after_eop(defs, phase):
+    # the next SYNC follows the EOP's J at once (1 bit), after an ACK, a token and a keep-alive
+    c, host, img = setup(defs, phase=phase)
+    arm(c, img, defs, 0, "DATA1", [5])
+    log, _, _ = transaction(c, host, usb_token("IN", ADDR, 0), after=160)
+    assert packets(log, host) == [usb_data("DATA1", [5])]
+    for first in ([ACK], None):
+        host.t = max(host.t, c.cycle) + 10 * BIT
+        if first:
+            host.packet(first)
+        else:
+            host.keepalive()
+        host.packet(usb_token("IN", ADDR, 1))
+        host.idle(160)
+        log, clash, _ = run(c, host, int(host.t) - c.cycle)
+        assert packets(log, host) == [[NAK]] and not clash, first
+    assert stream(c) == [0x103] and c.eng[ERX].ovr == 0
+
+
+@pytest.mark.parametrize("seed", range(2))
+@pytest.mark.parametrize("phase", PHASES)
+@pytest.mark.parametrize("rise,fall", [((5, 14), (4, 5)), ((4, 5), (5, 14))])
+@pytest.mark.parametrize("defs", CFGR)
+def test_rst_slow_edges(defs, rise, fall, phase, seed):
+    test_crc5_slow_edges(defs, rise, fall, 10 if rise[1] > fall[1] else 0, phase, seed)
