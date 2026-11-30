@@ -60,10 +60,27 @@ def test_uart_sync_set_rate_load_loopback(tmp_path, B):
     assert c.eng[0].ovr == 0 and c.eng[1].ovr == 0 and 1 in held
 
 
-@pytest.mark.xfail(strict=True, reason="I-34 finding (D258): UartPort.cmd_noflow turns CTS off with held data still "
-                   "queued ahead of the command, so it overruns the blocked stream (OVR); open, needs a HOSTIF 1 decision")
-def test_uart_blocked_stream_noflow_command(tmp_path):
-    # echo engine stopped: CTS holds the data; cmd_noflow (flow off for one command) gets RUN through without OVR
+def test_uart_queued_data_then_noflow(tmp_path):
+    # D258: data queued behind CTS (uart_tx at 1 Mbaud drains slower than the link) goes out first, still under
+    # flow control, then the no-flow command: no byte dropped, no OVR, the command answered
+    c, w, k = world(ui=lambda c: (c.uo & 1) << 7)
+    k.sync()
+    k.load(write_bin(tmp_path, loop_img().bin_bytes()))
+    data = bytes([(29 * i + 3) & 0xFF for i in range(60)])
+    k.send(0, data)
+    assert k.port.u.q                                    # still queued behind CTS
+    k.op_noflow(0x74)                                    # SYNC without flow control
+    assert k.wait_reply(0xC4) == bytes([0x10, 0x4A])
+    for _ in range(4000):
+        k.poll()
+        if len(k.rx.get(1, b"")) >= len(data):
+            break
+    assert bytes(k.rx.get(1, b"")) == data and not k.notes
+    assert c.eng[0].ovr == 0 and c.eng[1].ovr == 0
+
+
+def test_uart_noflow_blocked_stream_raises_keeps_data(tmp_path):
+    # echo engine stopped: the queued data can never drain under CTS; cmd_noflow raises, drops nothing, no OVR
     c, w, k = world()
     k.sync()
     k.load(write_bin(tmp_path, assemble_text("""
@@ -78,14 +95,20 @@ l:      @hrx  : pull R0
     data = bytes(range(0x40, 0x48))
     k.send(0, data)
     w.run(20000)
-    assert (c.uo >> 5) & 1 == 1 and 3 <= len(c.rx[0].q) <= 4 and k.port.u.q
     n = len(c.rx[0].q)
-    k.op_noflow(0x31)
-    for _ in range(300):
-        k.poll()
-    got = bytes(k.rx.get(0, b""))
-    assert got[:n] == data[:n] and c.eng[0].ovr == 0
+    assert (c.uo >> 5) & 1 == 1 and 3 <= n <= 4 and len(k.port.u.q) == len(data) - n
+    k.port.drain_ms = 1                                  # simulated ms
+    with pytest.raises(OSError, match="does not drain"):
+        k.op_noflow(0x31)
+    assert len(k.port.u.q) == len(data) - n and c.eng[0].ovr == 0 and not c.eng[0].run
+
+
+def test_uart_load_returns_after_run(tmp_path):
+    # D258: load() returns only once RUN is on the wire: the engines already run, nothing is left queued
+    c, w, k = world()
     k.sync()
+    k.load(write_bin(tmp_path, loop_img().bin_bytes()))
+    assert not k.port.u.q and c.eng[0].run and c.eng[1].run
 
 
 def records(img):
@@ -166,7 +189,7 @@ def board_run(tmp_path, name, capsys):
 
     def load_and_start_clock(self, path):
         load(self, path)
-        self.port.u.flush()                               # load() returns with RUN still queued (D258 finding 2)
+        assert any(e.run for e in c.eng) and not self.port.u.q   # D258: scenario time starts after RUN
         r.t0 = c.cycle                                    # partner time 0 = RUN on the wire, as in the ISS backend
     jspe.Link.load = load_and_start_clock
     capsys.readouterr()

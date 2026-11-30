@@ -60,8 +60,16 @@ class UartPort:
     def data(self, b):
         self.u.write(bytes(b).replace(b"\x1b", b"\x1b\x1b"))
 
+    drain_ms = 200
+
     def cmd_noflow(self, b):
-        # a command for a blocked stream: hardware CTS would hold it back too (HOSTIF 1)
+        # a command for a blocked stream: hardware CTS would hold it back too (HOSTIF 1). Data queued before it is
+        # sent first, still under CTS (D258: never dropped, never sent past a full FIFO); a stream that never drains
+        # raises instead of hanging
+        t = time.ticks_ms()
+        while not self.u.txdone():
+            if time.ticks_diff(time.ticks_ms(), t) > self.drain_ms:
+                raise OSError("queued data does not drain: stream blocked")
         self.u.init(**dict(self.kw, flow=0))
         self.u.write(b)
         self.u.flush()
@@ -328,6 +336,8 @@ class Link(Parser):
                     raise ValueError("image assembled for clk %d Hz, host drives %d Hz" % (hz, self.clk_hz))
             else:
                 raise ValueError("record type %d" % t)
+        while not self.port.txdone():   # D258: return only once RUN is on the wire, so callers time from RUN
+            pass
 
     def send(self, e, data):
         self.op(e)
