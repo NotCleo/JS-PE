@@ -32,7 +32,7 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("lp_tx", {"ENG": 0, "TP": 100, "PW": 3, "NTICK": 36}),
          ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000}),
          ("crc32", {"ENG": 0}), ("mdio_ctrl", {"ENG": 0}),
-         ("mdio_phy", {"ENG": 0}), ("mdio_phy", {"ENG": 0, "C45": 1})]
+         ("mdio_phy", {"ENG": 0}), ("mdio_phy", {"ENG": 0, "C45": 1}), ("usb_sniff", {"ENG": 0, "SLOTS": 0})]
 
 
 def never(img, a):
@@ -147,6 +147,9 @@ def stress(name, img, ph, seed, live):
     if name == "mdio_ctrl":
         from test_mdio import ctrl_scenario
         return ctrl_scenario(img, ph, r.randrange(4), full=True)
+    if name == "usb_sniff":
+        from test_usb_sniff import sniff_stress
+        return sniff_stress(img, ph, r)
     if name == "crc32":
         from test_crc32 import crc_stress
         return crc_stress(img, ph, r)
