@@ -12,6 +12,7 @@ v1 scope: UART, SPI, I2C fully implemented + verified. Everything else is later.
 - Clock from RP2350 host, target 50 MHz (config.json CLOCK_PERIOD=20), stretch 60 MHz. ~10 ns pad round trip.
 - Design loses state when deselected → program must be reloadable from host at any time.
 - Area freeze: from Phase 7 on, RTL changes are bug fixes only. Every RTL commit reports synthesized area delta (make area); any increase >2k µm² synthesized needs my approval first. Prefer program/ISS fixes over RTL.
+- Soft freeze (since D280): src/ and src/config.json change only to fix a real bug, and every such change needs a full GDS run plus a gate-level (GL) re-check.
 - Host = RP2350 on TT demo board (MicroPython). Assembler runs on PC. External parts go on a Pmod, documented.
 
 ## Source of truth
