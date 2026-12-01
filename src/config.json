@@ -27,6 +27,9 @@
   "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
   "RUN_POST_GRT_DESIGN_REPAIR": 1,
 
+  "//": "Setup repair after global routing at all STA corners (D278)",
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
