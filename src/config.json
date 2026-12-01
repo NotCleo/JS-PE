@@ -93,7 +93,7 @@
         "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"]
       },
       "instances": {
-        "u_mem.u_sram": { "location": [3.36, 3.78], "orientation": "FS" }
+        "u_mem.u_sram": { "location": [544.64, 3.78], "orientation": "FS" }
       }
     }
   },
