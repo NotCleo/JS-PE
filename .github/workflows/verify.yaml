@@ -49,13 +49,45 @@ jobs:
   formal:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      OSS_TAG: '2026-11-30'
+      OSS_SHA256: 854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
+      # pinned release fetched by asset URL: setup-oss-cad-suite@v3 queried the API unauthenticated and hit rate limits
+      - name: Restore OSS CAD Suite tarball
+        id: oss
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/oss-cache/oss-cad-suite.tgz
+          key: oss-cad-suite-${{ env.OSS_SHA256 }}
+
+      - name: Download OSS CAD Suite
+        if: steps.oss.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/oss-cache
+          curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors --connect-timeout 30 \
+            --speed-limit 100000 --speed-time 60 -o ~/oss-cache/oss-cad-suite.tgz \
+            "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$OSS_TAG/oss-cad-suite-linux-x64-${OSS_TAG//-/}.tgz"
+          echo "$OSS_SHA256  $HOME/oss-cache/oss-cad-suite.tgz" | sha256sum -c
+
+      # saved here so a later formal failure still leaves the cache filled
+      - name: Save OSS CAD Suite tarball
+        if: steps.oss.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/oss-cache/oss-cad-suite.tgz
+          key: ${{ steps.oss.outputs.cache-primary-key }}
+
       - name: Install OSS CAD Suite
-        uses: YosysHQ/setup-oss-cad-suite@v3
+        run: |
+          mkdir -p ~/tools
+          tar -xzf ~/oss-cache/oss-cad-suite.tgz -C ~/tools
+          echo "$HOME/tools/oss-cad-suite/bin" >> "$GITHUB_PATH"
+          ~/tools/oss-cad-suite/bin/yosys -V
 
       - uses: actions/setup-python@v6
         with:
