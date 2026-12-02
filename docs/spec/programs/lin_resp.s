@@ -1,11 +1,11 @@
 ; lin_resp.s - LIN responder: break (>= 11 bit), sync byte, protected identifier, response from a record table or
 ;              the frame forwarded to the host (uart_options_design.md)
-; words: 61 + NREC x 11 record words at REC | clk/bit: BIT | max: 20 kbaud (LIN) as written; 208 kbaud (BIT >= 240, NREC = 4, ISS)
+; words: 69 (NREC 4) + NREC x 11 record words at REC | clk/bit: BIT | max: 20 kbaud (LIN) as written; 277 kbaud (BIT >= 180, NREC = 4, ISS)
 ; engines: 1 | pins: p0 = TXD (uo_out[0]) to a LIN transceiver, p1 = RXD (ui_in[7]; RXPIN)
 ; mem: NREC records of 11 words at REC (default 372..415), reserved here; the host writes them with WRMEM
 ;      (host/uart_layers.py lin_records): protected identifier (0x100 = empty), byte count 1..9, the bytes (data and
 ;      checksum, classic or enhanced: the host computes it)
-; options: BAUD (nominal bus rate, no autobaud: +-2 %), NREC, RSP (bit times from the end of the identifier's stop
+; options: BAUD (nominal bus rate, no autobaud: +-2 %), NREC 1..4, RSP (bit times from the end of the identifier's stop
 ;          sample to the response, >= 1), REC
 ; host: no host bytes. After a break and a good sync: identifier matching a record (all 8 bits, so its parity is
 ;       checked): the response is sent, then evt 3; other identifier: evt 2, the identifier byte, then every byte on
@@ -25,7 +25,7 @@
 .equ RSP,    1
 .equ REC,    372
 .include "cleo_mem.inc"
-.assert (NREC >= 1) & (NREC <= 255) & (RSP >= 1) & (RSP <= 255), "NREC / RSP"
+.assert (NREC >= 1) & (NREC <= 4) & (RSP >= 1) & (RSP <= 255), "NREC / RSP"
 .assert REC + NREC * 11 <= MEM_DATA, "records below the data map"
 
 .equ ENG,    1                  ; engine and load address: override with -D
@@ -51,6 +51,14 @@
 .entry rx
 .code
 .org ORG
+serr:   li    R1, #0
+        evt   #4
+        jmp   rx
+ferr:   tst   R1, R1
+        jz    rx
+        push  S
+        evt   #1
+        jmp   rx
 rx:     @fall p1 : tsync
         @tock : jhi p1, rx
         loop  { @tock : shin }
@@ -77,13 +85,27 @@ low:    tst   S, S
         @tock : jlo p1, serr
         li    R2, #lo(REC)
         lih   R2, #hi(REC)
-        li    R0, #NREC
-find:   ld    R1, [R2]
+        ld    R1, [R2]                  ; record search, unrolled: the step to the next guard stays bounded
         cmp   R1, S
         jz    resp
+.if NREC > 1
         add   R2, #11
-        add   R0, #-1
-        jnz   find
+        ld    R1, [R2]
+        cmp   R1, S
+        jz    resp
+.endif
+.if NREC > 2
+        add   R2, #11
+        ld    R1, [R2]
+        cmp   R1, S
+        jz    resp
+.endif
+.if NREC > 3
+        add   R2, #11
+        ld    R1, [R2]
+        cmp   R1, S
+        jz    resp
+.endif
         evt   #2                        ; not ours: forward the frame
         push  S
         li    R1, #1
@@ -103,14 +125,6 @@ byte:   ld    S, [R2+1]!
         @tick : nop                     ; its end (also clears the edges of the echo)
         li    R1, #0
         @htx  : evt #3
-        jmp   rx
-serr:   li    R1, #0
-        evt   #4
-        jmp   rx
-ferr:   tst   R1, R1
-        jz    rx
-        push  S
-        evt   #1
         jmp   rx
 .org REC                                ; empty records (the host overwrites them)
         .word 0x100
