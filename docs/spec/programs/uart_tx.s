@@ -1,7 +1,11 @@
-; uart_tx.s - UART transmitter (8N1 default; 5-9 data bits, even/odd parity, 1, 1.5 or 2 stop bits)
+; uart_tx.s - UART transmitter (8N1 default; 5-9 data bits, even/odd/mark/space parity, 1, 1.5 or 2 stop bits)
 ; words: 8 (8N1), 12 max | clk/bit: BIT (50 at 1 Mbaud) | max: 4.5 Mbaud (BIT >= 11) | engines: 1
 ; pins: p0 = TXD (uo_out[0], push-pull; INV = 1 inverts the pad)
 ; options: INV (inverted line), MSB (MSB first), low baud: BAUD < 763 selects timer prescale 16 (256 below 48)
+; mark / space parity: PARITY = 3 (parity bit always 1), 4 (always 0)
+; CTS = 1 (RTS/CTS): p1 = CTS (ui_in[2], low = send); words 10 (8N1); a frame starts from idle only while CTS is low,
+;          and a waiting character follows back to back only if CTS is low in the middle of the last stop bit;
+;          the character in progress always completes. Needs BIT >= 27 (<= 1.85 Mbaud); not with STOP15 or FAULTS
 ; host: one byte per character (9 data bits: low byte, then a byte holding bit 8)
 ; grid: after idle the bit timer is restarted, so the start bit is exact; while characters are
 ;       waiting, frames follow back to back on the same grid (stop bit exactly one bit)
@@ -25,12 +29,17 @@
 .equ INV,    0                  ; 1 = inverted line (idle low)
 .equ MSB,    0                  ; 1 = MSB first
 .equ DBITS,  8                  ; 5..9
-.equ PARITY, 0                  ; 0 none, 1 even, 2 odd
+.equ PARITY, 0                  ; 0 none, 1 even, 2 odd, 3 mark, 4 space
+.equ CTS,    0                  ; 1 = honour CTS
+.equ CTSPIN, 2                  ; ui_in pad of CTS
 .equ STOP2,  0                  ; 1 = two stop bits
 .equ STOP15, 0                  ; 1 = 1.5 stop bits
 .assert STOP2 + STOP15 < 2, "one stop-bit option"
+.assert PARITY <= 4, "PARITY 0..4"
 .equ FAULTS, 0                  ; 1 = fault-injection variant
 .include "cleo_mem.inc"
+.assert (CTS == 0) | (STOP15 + FAULTS == 0), "CTS: no STOP15, no FAULTS"
+.assert (FAULTS == 0) | (PARITY <= 2), "FAULTS: parity none / even / odd"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    0
@@ -50,9 +59,15 @@
         li    R0, #FRAC | (PRE << 8)    ; TCFG: mean bit time = BIT + FRAC/256 steps, prescale
         wcfg  TCFG, R0
 .endif
-.if STOP15
+.if STOP15 | CTS
         li    R0, #BIT - BIT / 2
         mov   C, R0                     ; tock = middle of a bit
+.endif
+.if CTS
+        li    R0, #CTSPIN << 8          ; BIND01: p1 = CTS
+        wcfg  BIND01, R0
+        li    R0, #0x0501               ; CC0 = not p1: CTS asserted (level guard @c0)
+        wcfg  CC0, R0
 .endif
         li    R0, #(DBITS - 1) | ((MSB == 0) << 4) ; SHCFG: word length, bit order
         wcfg  SHCFG, R0
@@ -67,6 +82,9 @@
 .code
 .org ORG
 idle:   @hrx  : nop                     ; line idle: wait for the host
+.if CTS
+        @c0   : nop                     ; and for CTS
+.endif
         tsync                           ; fresh bit grid
 tx:     pull  S                         ; next character (present: checked by @hrx or jrx)
 .if DBITS > 8
@@ -112,8 +130,16 @@ brk:    @tick : nop                     ; one more low bit
 norm:
 .endif
         loop { @tick : p0 <- out }      ; data bits, LSB first
+.if PARITY == 3
+        @tick : p0 <- 1                 ; mark parity
+.else
+.if PARITY == 4
+        @tick : p0 <- 0                 ; space parity
+.else
 .if PARITY
         @tick : p0 <- q                 ; parity bit
+.endif
+.endif
 .endif
 stop:   @tick : p0 <- 1                 ; stop bit
 .if STOP2
@@ -122,8 +148,14 @@ stop:   @tick : p0 <- 1                 ; stop bit
 .if STOP15
         @tock : tsync                   ; mid stop bit: new grid, next tick 1.5 bits after the stop edge
 .endif
+.if CTS
+        @tock : jhi p1, idle            ; CTS in the middle of the stop bit
+        .assume armed (BIT / 2) * DIV - 8
+        .deadline 14, tx
+.else
         .assume armed (BIT * DIV - 5) * (1 - STOP15) + ((BIT / 2) * DIV - 1) * STOP15  ; one bit (STOP15: half a bit) after the previous tick
         .deadline 10, tx
+.endif
         jrx   tx                        ; another character is waiting: back to back
         jmp   idle
 .if FAULTS
