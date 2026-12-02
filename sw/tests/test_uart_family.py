@@ -828,6 +828,18 @@ def test_gap_line_stuck_low(modbus, slot, bits):
     assert bytes_of(c, 1)[n:] == a + [("ev", 4 if modbus else 3)], bytes_of(c, 1)[n:]
 
 
+@pytest.mark.parametrize("gap,good", [(16.2, True), (16.45, True), (18.0, False)])
+def test_gap_modbus_two_stop_bits(gap, good):
+    # 8N2: t1.5 is counted from the end of the second stop bit
+    import uart_layers as ul
+    bit = 50e6 / 19200
+    c = boot(prog("uart_gap", MODBUS=1, BAUD=19200, STOP2=1), 1)
+    a = mb_adu([7, 3])
+    s = mb_wire(bit, c.cycle + 40, 0, [{"data": a, "gaps": {2: gap}}], stop=2)
+    got = ul.modbus_parse(rx_feed(c, s, int(45 * bit)))
+    assert [g for g, _ in got] == [good], (gap, got)
+
+
 # ---------------- 6.12 DMX receive / break by length: uart_brk.s
 @pytest.mark.parametrize("baud,brkb,parity,slot,rate", [(250000, 22, 0, 0, 1.0), (250000, 22, 0, 1, 1.02),
                                                         pytest.param(19200, 11, 0, 2, 0.98, marks=pytest.mark.slow),
