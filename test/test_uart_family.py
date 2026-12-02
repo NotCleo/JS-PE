@@ -3,7 +3,7 @@
 # UART options and layers (docs/spec/programs/uart_options_design.md), RTL == ISS every clock. UF1 DMX512 (uart_frm ->
 # uart_brk), UF2 Modbus RTU (uart_frm CRC, uart_gap), UF3 half duplex + multidrop, UF4 IrDA loop, UF5 ISO 7816 + LIN
 # responder, UF6 CTS / RTS, UF7 idle timeout + 3-sample majority, UF8 mark / space parity, UF9 SDI-12 build at a
-# raised rate, UF10 MIDI. The partner models are those of the ISS tests.
+# raised rate, UF10 MIDI, UF11 LIN controller and listener. The partner models are those of the ISS tests.
 
 import importlib.util
 import os
@@ -60,8 +60,8 @@ def rxd(fn):
     return lambda t, c: (fn(t, c) << 7, released(c))
 
 
-async def start(dut, seed, names, **defs):
-    b = await nbench(dut, seed, cls=FamBench)
+async def start(dut, seed, names, link=2, **defs):
+    b = await nbench(dut, seed, link, cls=FamBench)
     await b.load(img_of(names, **defs))
     await b.run(60)
     b.clear()
@@ -198,23 +198,32 @@ async def test_uart_uf5_iso7816_lin(dut):
 
 @cocotb.test()
 async def test_uart_uf6_cts_rts(dut):
-    b = await start(dut, 936, ["uart_tx", "uart_rx"], **{"uart_tx.s:CTS": 1, "uart_tx.s:BIT": 50,
+    b = await start(dut, 936, ["uart_tx", "uart_rx"], link=0, **{"uart_tx.s:CTS": 1, "uart_tx.s:BIT": 50,
                                                           "uart_tx.s:FRAC": 0, "uart_rx.s:RTS": 1,
-                                                          "uart_rx.s:BIT": 50, "uart_rx.s:FRAC": 0})
-    vals = [b.r.getrandbits(8) for _ in range(6)]
-    s = ref.FlowSender(50, vals, b.now + 100)
+                                                          "uart_rx.s:BIT": 23, "uart_rx.s:FRAC": 0})
+    # host link at 16 clk per bit: a received 0x1B takes 320 clk per 230 clk character, the reply FIFO fills
+    vals = [b.r.getrandbits(8) for _ in range(3)] + [0x1B] * 30 + [b.r.getrandbits(8) for _ in range(3)]
+    s = ref.FlowSender(23, vals, b.now + 100)
+    out = [b.r.getrandbits(8) for _ in range(6)]
     t_on = b.now + 1500
+    off = (t_on + 750, t_on + 3250)                                  # CTS withdrawn inside the second character
 
     def partner(t, c):
-        return s.level(t, c.uo >> 1 & 1) << 7 | (t < t_on) << 2, released(c)
+        cts_off = t < t_on or off[0] <= t < off[1]
+        return s.level(t, c.uo >> 1 & 1) << 7 | cts_off << 2, released(c)
     b.partner = partner
-    b.send(0, vals[:3])
+    b.send(0, out[:3])
     await b.run(int(t_on - b.now) - 4)
     assert b.rec["tx"] == []                                         # CTS high: nothing sent
-    await b.run(10 * 50 * 9)
+    await b.run(600)
+    b.send(0, out[3:])
+    await until(b, lambda: len(b.stream(1)) >= len(vals) and b.now > off[1] + 3000, "characters")
+    await b.run(800)
     assert b.stream(1) == vals, b.stream(1)
+    assert any(v == 1 for _, v in b.rec["p1"]), "RTS never went off"
     it = ref.line_items(b.rec["tx"], 50)
-    assert [x[2] for x in it] == vals[:3] and it[0][1] > t_on, it
+    assert [x[2] for x in it] == out and all(x[4] for x in it) and it[0][1] > t_on, it
+    assert not [x for x in it if off[0] + 10 < x[1] < off[1]] and any(x[1] >= off[1] for x in it), it
     clean(b)
 
 
@@ -282,4 +291,31 @@ async def test_uart_uf10_midi(dut):
     b.send(0, wire)
     await until(b, lambda: len(b.stream(1)) >= len(wire), "characters", 200000)
     assert ul.MidiParser().run(b.stream(1)) == msgs, b.stream(1)
+    clean(b)
+
+
+@cocotb.test()
+async def test_uart_uf11_lin_roles(dut):
+    # controller (uart_frm, LIN preset: break 13, delimiter 1) and listener (uart_brk BRKB 11) on one bus; the
+    # second frame is a header only, answered by the partner
+    b = await start(dut, 941, ["uart_frm", "uart_brk"], **{"uart_frm.s:BAUD": 1000000, "uart_brk.s:BAUD": 1000000,
+                                                            "uart_brk.s:BRKB": 11})
+    resp = [None]
+    b.partner = rxd(lambda t, c: c.uo & 1 & (resp[0].level(t) if resp[0] else 1))
+    d1 = [b.r.getrandbits(8) for _ in range(4)]
+    b.send(0, ul.lin_frame(0x10, d1))
+    await until(b, lambda: b.stream(0).count(("ev", 1)) == 1, "frame")
+    await b.run(300)
+    b.send(0, ul.lin_header(0x22))
+    await until(b, lambda: b.stream(0).count(("ev", 1)) == 2, "header")
+    d2 = ul.lin_response(0x22, [b.r.getrandbits(8), 0x00])
+    s = ref.Seg(50, b.now + 100)
+    for v in d2:
+        s.char(v)
+    resp[0] = s
+    await b.run(int(s.t - b.now) + 600)
+    want = [("ev", 3), 0x55, ul.lin_pid(0x10)] + ul.lin_response(0x10, d1) + [("ev", 3), 0x55, ul.lin_pid(0x22)] + d2
+    assert b.stream(1) == want, (b.stream(1), want)
+    ref.frm_check([(13, [0x55, ul.lin_pid(0x10)] + ul.lin_response(0x10, d1)), (13, [0x55, ul.lin_pid(0x22)])],
+                  b.rec["tx"], b.rec["p1"], 50, tight=False)
     clean(b)

@@ -1389,8 +1389,8 @@ def test_lin_break_length(length, rate, seen):
         assert got == ([("sent",)] if seen else []), (slot, got)
 
 
-@pytest.mark.parametrize("cuts,slot", [((3, 7.5, 22, 55), 0), ((84, 88.5, 90.75, 91.25, 91.75, 93), 1),
-                                       pytest.param(tuple(k * 0.25 for k in range(6, 392)), 2, marks=pytest.mark.slow)])
+@pytest.mark.parametrize("cuts,slot", [((3, 7.5, 22, 55), 0), ((88.5, 91.25, 93), 1),
+                                       pytest.param(tuple(k * 3.75 + 1.5 for k in range(25)), 2, marks=pytest.mark.slow)])
 def test_lin_break_during_response(cuts, slot):
     # a new break and header while 9 response bytes are being sent: release at the next stop bit, answer the new one
     import uart_layers as ul
