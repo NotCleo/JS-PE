@@ -26,6 +26,7 @@ ID = 0x4A10
 CLK = 50e6
 MEM_WORDS = int(os.environ.get("JSPE_MEM_WORDS", "512"))
 GL = os.environ.get("GATES") == "yes"
+GL_SKIP = GL and os.environ.get("GL_ALL") != "1"    # GL_ALL=1: run the D274 GL skips too
 FULL = os.environ.get("JSPE_UART_FULL") == "1"
 IDLE_UI = 0x88                                       # H_RX and RXD idle high
 
@@ -432,7 +433,7 @@ def format_set():
     return out
 
 
-@cocotb.test(skip=GL)
+@cocotb.test(skip=GL_SKIP)
 async def test_u2_u5_formats(dut):
     b = await bench(dut, 12)
     for dbits, parity, si, baud in format_set():

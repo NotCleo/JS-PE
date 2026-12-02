@@ -9,7 +9,7 @@ import bisect
 
 import cocotb
 
-from test_uart import Bench, ESC, GL                                 # noqa: E402 (sets sys.path)
+from test_uart import Bench, ESC, GL, GL_SKIP                                 # noqa: E402 (sets sys.path)
 from test_ws2812 import PROG, image, nbench                    # noqa: E402
 from models import ManchesterSender, level_at                        # noqa: E402
 
@@ -174,7 +174,7 @@ async def test_m2_rx(dut):
 
 
 # ---------------- M3: receiver errors
-@cocotb.test(skip=GL)
+@cocotb.test(skip=GL_SKIP)
 async def test_m3_rx_errors(dut):
     # no delimiter; line stuck low / high in mid-frame; frames 3 bits apart; a missing mid-bit transition;
     # H_TX blocked by an RDMEM reply (OVR, byte alignment kept)

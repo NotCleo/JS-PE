@@ -118,3 +118,30 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (2026-11-20):
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
+
+## 8. Gate-level run, every system test (2026-12-02)
+
+`GL_ALL=1 make gl-all J=16` on the netlist of GDS run [46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) (main 96f02de; `src/` unchanged since), PDK 89d42ee, SRAM build. `GL_ALL=1` also runs the 16 tests CI skips at GL (D274, marked †). As of `0366a3d`.
+
+| Module | Tests | Pass | Fail | Test time, s (from the cocotb results) |
+|---|---|---|---|---|
+| test | 8 | 8 | 0 | errors 21, link_rate_and_pins 46, load_readback 1582, pio_link_b4 60, random_system_vs_iss 1788, reset_and_sync 13, run_after_reset_word0_once 27, uart_loopback_vs_iss 58 |
+| test_bridge | 2 | 2 | 0 | br1_uart_spi 341, br2_i2c_uart 555 |
+| test_can | 4 | 4 | 0 | c1_chip_tx 426, c2_chip_rx 620, c3_arbitration 502, c4_errors 560 |
+| test_can_family | 10 | 10 | 0 | f10_node_delay_second_ack_late_byte† 812, f1_node† 950, f2_node_sjw_triple† 1377, f3_node_sjw† 1308, f4_listen_fd† 1553, f5_node_default_map_with_uart† 603, f6_listen_default_map_with_uart† 507, f7_node_1mbit 543, f8_listen_1mbit† 414, f9_node_triple† 724 |
+| test_concurrent | 1 | 1 | 0 | cu1_can_uart_together 701 |
+| test_debug | 2 | 2 | 0 | dbg_r1_jtag_ctrl_to_tap 466, dbg_r2_swd_host_to_dp 782 |
+| test_eth | 6 | 6 | 0 | eth_f1_feeder_tx 925, eth_p1_manchester_fifo 303, eth_p1_manchester_mem 279, eth_r1_mdio_ctrl_to_phy 562, eth_r2_link_pulses_crc32 929, eth_r3_mii_tx 481 |
+| test_fault | 1 | 1 | 0 | fi1_uart_faults_lockstep 484 |
+| test_i2c | 11 | 11 | 0 | ctrl_tgt_two_engines 430, ic1_ic3_ctrl 370, ic2_ctrl_100k 585, ic4_ctrl_stretch 1375, ic6_ctrl_fmplus 362, it1_tgt_address 431, it2_it3_tgt_rw 391, it4_tgt_start_stop_anywhere 926, it5_tgt_stretch 836, it7_tgt_fm_min 483, it8_tgt_ack_setup 566 |
+| test_manchester | 4 | 4 | 0 | m1_tx 629, m2_rx 1200, m3_rx_errors† 1083, m4_loopback 347 |
+| test_measure | 1 | 1 | 0 | meas_r_meter_freq 675 |
+| test_monitor | 2 | 2 | 0 | mon_r_spi_12m5_mode0 313, mon_r_spi_12m5_mode3 314 |
+| test_ps2 | 1 | 1 | 0 | ps2_r1_host_to_device 674 |
+| test_scenario | 1 | 1 | 0 | scenario_rtl 77 |
+| test_spi | 9 | 9 | 0 | ctrl_tgt_two_engines 318, sc1_ctrl_formats 170, sc2_cs_timing 206, sc3_answer_window 137, sc4_host_late 454, st1_st2_tgt_modes 570, st2_cs_high_min 401, st3_cs_abort 284, st4_st5_shared_bus 331 |
+| test_uart | 10 | 10 | 0 | c2_reload_while_streaming 851, h5_rst_midrun 172, u10_feeder_stream 403, u11_feeder_traffic 408, u1_u4_rates 158, u2_u5_formats† 1232, u3_u7_duplex 389, u4_long 410, u6_rx_errors 210, u8_overflow 1053 |
+| test_usb_family | 6 | 6 | 0 | f1_device_all_options† 979, f2_device_reset_only† 659, f3_sniffer 569, f4_host† 768, f5_device_power_crc16_keys† 941, f6_device_crc5_only† 664 |
+| test_usb_ls | 1 | 1 | 0 | u1_control_read 613 |
+| test_ws2812 | 2 | 2 | 0 | w1_stream 759, w2_pauses 358 |
+| Total | 82 | 82 | 0 | sum 47836 s; wall 3 314 s with 16 jobs (longest: random_system_vs_iss 1 794, load_readback 1 589, f4_listen_fd† 1 559) |

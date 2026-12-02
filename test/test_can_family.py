@@ -12,7 +12,7 @@ import sys
 
 import cocotb
 
-from test_uart import ESC, GL, MEM_WORDS, PROG, check_tx             # noqa: E402 (sets sys.path)
+from test_uart import ESC, GL, GL_SKIP, MEM_WORDS, PROG, check_tx             # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from test_concurrent import CUBench                                  # noqa: E402
 from jspe_asm import assemble                                        # noqa: E402
@@ -139,7 +139,7 @@ async def two_way(b, bit=100):
         rx_expect(0x07C1F07C, [0x07, 0xC1], ext=True)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f1_node(dut):
     b = await nbench(dut, 801, cls=FBench)
     await can_load(b, {})
@@ -239,12 +239,12 @@ async def resync_session(dut, seed, defs, pulses):
                     len(pulses), b.now)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f2_node_sjw_triple(dut):
     await resync_session(dut, 802, dict(SJW=12, TRIPLE=1), [(20, 8), (58, 4), (63, 4), (68, 4), (40, 8)])
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f3_node_sjw(dut):
     await resync_session(dut, 803, dict(SJW=12), [(20, 8), (36, 8), (50, 8), (62, 8), (82, 8)])
 
@@ -265,7 +265,7 @@ def chunks(b):
     return out
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f4_listen_fd(dut):
     b = await nbench(dut, 804, cls=FBench)
     quiet = Can2Node(100, ack=False, flags=False)
@@ -306,7 +306,7 @@ async def with_uart(b, n):
     return utx, urx
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f5_node_default_map_with_uart(dut):
     b = await nbench(dut, 805, cls=FBench)
     await can_load(b, dict(SLOTS=0), uart=True)
@@ -324,7 +324,7 @@ async def test_f5_node_default_map_with_uart(dut):
     cocotb.log.info("F5: 500 kbit/s node in the default map, 24 UART bytes each way, %d clk", b.now)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f6_listen_default_map_with_uart(dut):
     b = await nbench(dut, 806, cls=FBench)
     await can_load(b, dict(LISTEN=1, SLOTS=0), uart=True, nodes=[Can2Node(100), Can2Node(100)])
@@ -350,7 +350,7 @@ async def test_f7_node_1mbit(dut):
     cocotb.log.info("F7: node at 1 Mbit/s, 29- and 11-bit frames both ways, %d clk", b.now)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f8_listen_1mbit(dut):
     b = await nbench(dut, 808, cls=FBench)
     await can_load(b, dict(LISTEN=1), bit=50, nodes=[Can2Node(50, sjw=6), Can2Node(50, sjw=6)])
@@ -361,7 +361,7 @@ async def test_f8_listen_1mbit(dut):
     cocotb.log.info("F8: listen-only at 1 Mbit/s, %d clk", b.now)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f9_node_triple(dut):
     b = await nbench(dut, 809, cls=FBench)
     await can_load(b, dict(TRIPLE=1))
@@ -370,7 +370,7 @@ async def test_f9_node_triple(dut):
     cocotb.log.info("F9: node with triple sampling and hard resync, %d clk", b.now)
 
 
-@cocotb.test(skip=NOSRAM or GL)
+@cocotb.test(skip=NOSRAM or GL_SKIP)
 async def test_f10_node_delay_second_ack_late_byte(dut):
     b = await nbench(dut, 810, cls=FBench)
     await can_load(b, {})
