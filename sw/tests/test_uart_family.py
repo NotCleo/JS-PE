@@ -1618,3 +1618,129 @@ def test_midi(slot, rate):
     assert bytes_of(c, 1) == wire[:6]
     assert ul.MidiParser().run(wire) == MIDI_MSGS
     assert ul.MidiParser().run([5, 6, 0x80, 1, 2, 3, 4, 0xF6, 9]) == [(0x80, 1, 2), (0x80, 3, 4), (0xF6,)]
+
+
+# ---------------- data checks at every stated maximum rate: 4 slot phases, receivers with a sender +-2 % off
+RATES = [(ph, r) for ph in range(4) for r in (0.98, 1.02)]
+
+
+@pytest.mark.parametrize("bit,parity", [(29, 0), (39, 1)])
+def test_max_brk(bit, parity):
+    for ph, rate in RATES:
+        c = boot(prog("uart_brk", BIT=bit, FRAC=0, PARITY=parity), ph)
+        s = Seg(bit, c.cycle + 40, parity, rate)
+        vals = [0x00, 0x55, 0xFF, 0xA3]
+        for v in vals:
+            s.char(v)
+        s.ed += [(s.t + 2 * bit, 0), (s.t + 27 * bit, 1)]
+        s.t += 30 * bit
+        for v in vals:
+            s.char(v)
+        assert rx_feed(c, s, 20 * bit) == vals + [("ev", 3)] + vals, (ph, rate, bytes_of(c, 1))
+
+
+def test_max_gap_idle():
+    for ph, rate in RATES:
+        c = boot(prog("uart_gap", BAUD=1724137, IDLEB=10), ph)                  # BIT 29
+        s = Seg(50e6 / 1724137, c.cycle + 40, 0, rate)
+        for v in (0x00, 0xFF, 0x55, 0xA3):
+            s.char(v)
+        s.char(0x81, gap=16)
+        assert rx_feed(c, s, 30 * 29) == [0x00, 0xFF, 0x55, 0xA3, ("ev", 3), 0x81, ("ev", 3)], (ph, rate, bytes_of(c, 1))
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+def test_max_gap_modbus(parity):
+    import uart_layers as ul
+    for ph, rate in RATES:
+        c = boot(prog("uart_gap", MODBUS=1, BAUD=1562500, PARITY=parity, C15=560, C35=1216), ph)     # BIT 32
+        a = mb_adu([1, 3, 0, 0xFF, 0x55, 10])
+        s = mb_wire(32, c.cycle + 40, parity, [{"data": a}, {"data": a, "lead": 41.0}], rate=rate)
+        got = ul.modbus_parse(rx_feed(c, s, 45 * 32))
+        assert got == [(True, a[:-2])] * 2, (ph, rate, got)
+
+
+@pytest.mark.parametrize("baud,parity", [(555555, 0), (520833, 1)])             # BIT 90, 96
+def test_max_maj(baud, parity):
+    vals = [0x00, 0xFF, 0x55, 0xAA, 0x13, 0x80]
+    for ph, rate in RATES:
+        s = UartSender(50e6 / baud * rate, vals, parity=parity, t0=200 + 0.3 * ph)
+        assert maj_run(s, ph, BAUD=baud, PARITY=parity) == vals, (ph, rate)
+
+
+def test_max_hd():
+    import uart_layers as ul
+    bit = 40
+    tx, rx = [0x55, 0x00, 0xFF, 0xA7], [0x12, 0xFF, 0x00, 0x6C]
+    for ph, rate in RATES:
+        c = boot(prog("uart_hd", BAUD=1250000, PARITY=1), ph)
+        simulate(c, 30)
+        w = Wire1()
+        c.host_in[0] += ul.frm_hd(tx, 0)
+        simulate(c, bit * 13 * 6, w.inputs)
+        it = line_items(wire_changes(c, 1, 0), bit, 8, 1)
+        assert [x[2] for x in it] == tx and all(x[4] and par_ok(x[2], x[3], 1) for x in it), (ph, it)
+        s = UartSender(bit * rate, rx, parity=1, t0=c.cycle + 3 * bit)
+        w.ed = s.edges
+        simulate(c, int(s.end - c.cycle + 3 * bit), w.inputs)
+        assert bytes_of(c, 0) == [("ev", 6)] + rx and c.eng[0].ovr == 0, (ph, rate, bytes_of(c, 0))
+
+
+def test_max_irda_tx():
+    vals = [0x55, 0x00, 0xFF, 0x13, 0x80]
+    bit = 50e6 / 1785714                                                       # BIT 28
+    for ph in range(4):
+        c = boot(prog("irda_tx", BAUD=1785714), ph)
+        simulate(c, 25)
+        c.host_in[0] += vals
+        simulate(c, int(bit * 10 * 6.5))
+        dec = sir_decode([x for x in changes(c, lambda uo, a, b: uo & 1, 0) if x[0] > 25], bit, (28 * 3 + 8) // 16)
+        assert [d[1] for d in dec] == vals and all(d[2] for d in dec) and c.eng[0].ovr == 0, (ph, dec)
+
+
+def test_max_frm_crc():
+    frames = [(13, [0x55, 0x00, 0xFF, 0xA3]), (0, [1, 3, 0, 0, 0, 10])]
+    for ph in range(4):
+        for bit, defs in ((31, {}), (32, {"CRC": 1, "PARITY": 1, "GAP": 39})):
+            c, tx, de = frm_run(frames, ph, BIT=bit, **defs)
+            frm_check(frames, tx, de, bit, 8, defs.get("PARITY", 0), crc=bool(defs.get("CRC")))
+
+
+@pytest.mark.parametrize("ph", range(4))
+def test_max_lin(ph):
+    import uart_layers as ul
+    baud = 277777                                                              # BIT 180
+    bit = 50e6 / baud
+    pub = list(range(0x31, 0x39))
+    for rate in (0.98, 1.02):
+        c = boot(prog("lin_resp", BAUD=baud), ph)
+        for k, w in enumerate(ul.lin_records([(4, [1]), (5, [2]), (6, [3]), (1, pub)])):
+            c.mem[372 + k] = w                                                 # the match is the last record
+        bus = LinBus(bit * rate, c.cycle + 40)
+        bus.low(13).byte(0x55).byte(ul.lin_pid(1)).wait(130)
+        bus.low(13).byte(0x55).byte(ul.lin_pid(2)).byte(0x00).byte(0xFF).byte(0x5A).wait(3)
+        lin_run(c, bus, 20 * bit)
+        got = ul.lin_parse(bytes_of(c, 1))
+        assert got == [("sent",), ("frame", ul.lin_pid(2), [0x00, 0xFF, 0x5A])], (ph, rate, got)
+        tx = line_items(line_of(c), bit)
+        assert [x[2] for x in tx] == ul.lin_response(1, pub) and all(x[4] for x in tx), (ph, rate, tx)
+
+
+@pytest.mark.parametrize("inv", [0, 1])
+def test_max_iso7816(inv):
+    import uart_layers as ul
+    baud = 1086956                                                             # etu 46 clk
+    etu = 50e6 / baud
+    data = [0x3B, 0x00, 0xFF, 0xA5]
+    for ph, rate in RATES:
+        c = boot(prog("iso7816", BAUD=baud, INVC=inv), ph)
+        simulate(c, 30)
+        card = Card(etu, inv, [(v, int(k == 2)) for k, v in enumerate(data)], t0=c.cycle + 3 * etu, rate=rate)
+        card_run(c, card, int(etu * 14 * 7))
+        assert bytes_of(c, 0) == data, (ph, rate, bytes_of(c, 0))
+        card.nak, card.rate = {1: 1}, rate
+        c.host_in[0] += ul.t0_block(data)
+        card_run(c, card, int(etu * 16 * 12))
+        assert bytes_of(c, 0)[len(data):] == [("ev", 6)], (ph, rate, bytes_of(c, 0))
+        want = [data[0], data[1], data[1], data[2], data[3]]
+        assert [x for _, x in card.rx] == [iso_bits(v, inv) for v in want], (ph, rate, card.rx)
