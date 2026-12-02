@@ -7,21 +7,23 @@ runs
 tt_submission
 src/user_config.json
 src/config_merged.json
-test/sim_build
-test/__pycache__/
-test/results.xml
 test/gate_level_netlist.v
 
-# --- Cleo additions ---
-docs/inputs/
-CLAUDE.local.md
+# build and run outputs
 build/
+build/pioemu-venv
+sim_build/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+results.xml
+test/results_*.xml
+test/unit/results_*.xml
 test/last*.log
 test/unit/last*.log
-test/unit/results_*.xml
-test/unit/sim_build/
-.venv/
-__pycache__/
-test/results_*.xml
+
+# local only
+docs/inputs/
+CLAUDE.local.md
 .claude/settings.local.json
-.pytest_cache/
