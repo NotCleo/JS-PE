@@ -96,6 +96,8 @@ Test IDs refer to VERIF_PLAN 7–8. I = ISS (pytest), R = RTL lockstep (cocotb),
 
 ## 6. How to rerun
 
+Run from the repository root with `.venv` active (README.md); `make help` lists every target.
+
 | Claim | Command |
 |---|---|
 | lint clean | `make lint` |

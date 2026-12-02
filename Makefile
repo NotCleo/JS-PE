@@ -8,8 +8,8 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
-test: ## system tests, RTL against the ISS (MEM=flop: flop memory)
+.PHONY: venv-check test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
 gl: ## system tests on test/gate_level_netlist.v (needs the PDK)
@@ -60,7 +60,7 @@ lint: ## verilator -Wall (B=<module>)
 area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 	@MEMDEF=$(MEMDEF) python3 scripts/area.py $(or $(B),$(TOP)) $(LIB)
 
-formal: ## SymbiYosys tasks of formal/B=<block>.sby (T=<task>)
+formal: venv-check ## SymbiYosys tasks of formal/B=<block>.sby (T=<task>)
 	@mkdir -p build/formal; cd formal && PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$(B) $(B).sby $(T) > ../build/formal/$(B).log 2>&1; cd .. && PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $(B) $(T)
 
 mutate: ## mutation check of the properties of B=<block>
@@ -103,14 +103,17 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	@python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW)
 	@python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt; cat $(COVD)/summary.txt
 
-swtest: ## pytest sw/tests without the slow ones
+swtest: venv-check ## pytest sw/tests without the slow ones
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests 2>&1 | tail -15
 
-swtest-all: ## pytest sw/tests including slow ones (> 20 s each)
+swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests 2>&1 | tail -15
 
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
+
+venv-check: ## fail unless this repo's .venv is active
+	@[ -n "$$VIRTUAL_ENV" ] && [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: README.md)" >&2; exit 1; }
 
 help: ## list the targets
 	@sed -n 's/^\([a-z][a-z0-9-]*\):.*## /\1\t/p' $(firstword $(MAKEFILE_LIST)) | awk -F'\t' '{printf "  %-11s %s\n", $$1, $$2}'

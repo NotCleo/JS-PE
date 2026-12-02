@@ -93,8 +93,13 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Python packages
-        run: pip install pyyaml
+      # make formal requires the repo's .venv to be active (Makefile venv-check)
+      - name: Install Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install pyyaml
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: make formal, every block
         run: |
