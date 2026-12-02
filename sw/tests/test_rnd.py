@@ -1049,6 +1049,252 @@ def g_usb_ls(r):
     no_late(c)
 
 
+# ---------------- UART options and layers (test_uart_family.py runners)
+@gen
+def g_uart_frm(r):
+    import test_uart_family as f
+    bit, par, crc = r.choice((32, 50, 100)), r.choice((0, 1, 2)), int(maybe(r))
+    d = dict(BIT=bit, PARITY=par, CRC=crc, STOP2=int(maybe(r, 0.3)), MAB=r.randint(1, 3), LEAD=r.randint(1, 3),
+             TAIL=r.randint(0, 2))
+    frames = [(r.choice((0, 0, 13, 15, 25)), [r.getrandbits(8) for _ in range(r.randint(0, 6))]) for _ in range(3)]
+    frames = [(b, x) if b or x else (13, x) for b, x in frames]
+    late = {(r.randrange(3), 0): r.randint(1, 20 * bit)} if maybe(r, 0.3) else {}
+    c, tx, de = f.frm_run(frames, r.randrange(4), late=late, **d)
+    f.frm_check(frames, tx, de, bit, 8, par, 1 + d["STOP2"], d["MAB"], d["LEAD"], d["TAIL"], bool(crc), not late)
+
+
+@gen
+def g_uart_gap(r):
+    import test_uart_family as f
+    import uart_layers as ul
+    bit = r.choice((50, 100, 434))
+    if maybe(r, 0.4):                                         # idle timeout
+        n = r.randint(10, 25)
+        c = f.boot(prog("uart_gap", BAUD=50000000 // bit, IDLEB=n), r.randrange(4))
+        s, want = f.Seg(bit, c.cycle + 40, 0, r.uniform(0.98, 1.02)), []
+        for k in range(r.randint(2, 8)):
+            gap = r.choice((0, 0.5, n - 2.5, n + 1.5, 2 * n)) if k else 0
+            v = r.getrandbits(8)
+            s.char(v, gap=gap)
+            want += ([("ev", 3)] if k and gap > n else []) + [v]
+        assert f.rx_feed(c, s, (n + 4) * bit + 200) == want + [("ev", 3)], (bit, n, want)
+        return
+    c = f.boot(prog("uart_gap", MODBUS=1, PARITY=1, BAUD=50000000 // bit,
+                    C15=bit * 35 // 2, C35=bit * 38), r.randrange(4))
+    frames, want = [], []
+    for _ in range(r.randint(1, 4)):
+        a = f.mb_adu([r.getrandbits(8) for _ in range(r.randint(2, 8))])
+        o = {"data": a, "lead": r.uniform(39, 45)}
+        err = r.choice((0, 0, 1, 2, 3, 4))
+        if err == 1:
+            a[r.randrange(len(a))] ^= 1 << r.randrange(8)
+        elif err == 2:
+            o["bad_par"] = r.randrange(len(a))
+        elif err == 3:
+            o["gaps"] = {r.randrange(1, len(a)): r.uniform(18.5, 35)}
+        elif err == 4:
+            o["gaps"] = {r.randrange(1, len(a)): r.uniform(0, 15.5)}
+        frames.append(o)
+        want.append((err in (0, 4), a[:-2] if err in (0, 4) else a))
+    s = f.mb_wire(bit, c.cycle + 40, 1, frames, r.uniform(0.99, 1.01))
+    got = ul.modbus_parse(f.rx_feed(c, s, 45 * bit + 200))
+    assert got == want, (bit, frames, got)
+
+
+@gen
+def g_uart_brk(r):
+    import test_uart_family as f
+    bit, brkb = r.choice((40, 100, 200)), r.randint(11, 24)
+    c = f.boot(prog("uart_brk", BAUD=50000000 // bit, BRKB=brkb), r.randrange(4))
+    s, want = f.Seg(bit, c.cycle + 40, 0, r.uniform(0.98, 1.02)), []
+    for _ in range(r.randint(2, 10)):
+        k = r.random()
+        if k < 0.25:
+            long = maybe(r)
+            w = r.uniform(brkb + 0.3, 3 * brkb) if long else r.uniform(9.8, brkb - 1.4) if brkb > 11.4 else 40.0
+            long = long or brkb <= 11.4
+            s.pulse(2, w * bit)
+            s.t += 2 * bit
+            want += [("ev", 3)] if long else [0x00, ("ev", 1)]
+        else:
+            v, bad = r.getrandbits(8) | (k < 0.35), 0.25 <= k < 0.35
+            s.char(v, gap=r.choice((0, 0, 2)) if not want or want[-1] != ("ev", 1) else 2, bad_stop=bad)
+            if bad:
+                s.t += 2 * bit
+            want += [v] + ([("ev", 1)] if bad else [])
+    assert f.rx_feed(c, s, 40 * bit) == want, (bit, brkb, want)
+
+
+@gen
+def g_uart_md(r):
+    import test_uart_family as f
+    bit, addr, bc = r.choice((47, 50, 100, 434)), r.getrandbits(8), r.randrange(2)
+    c = f.boot(prog("uart_md", ADDR=addr, BCAST=bc, BAUD=50000000 // bit), r.randrange(4))
+    stream, want, sel = [], [], False
+    for _ in range(r.randint(1, 10)):
+        a = r.choice((addr, 0, r.getrandbits(8)))
+        stream.append(a | 0x100)
+        sel = a == addr or bool(bc and a == 0)
+        want += [("ev", 4), a] if sel else []
+        for _ in range(r.randint(0, 4)):
+            d = r.choice((addr, r.getrandbits(8)))
+            stream.append(d)
+            want += [d] if sel else []
+    s = UartSender(bit * r.uniform(0.98, 1.02), stream, dbits=9, t0=c.cycle + 40)
+    simulate(c, int(s.end) + 200, lambda t, ch: (8 | s.level(t) << 7, 0))
+    assert f.bytes_of(c, 1) == want and c.eng[1].ovr == 0, (addr, bc, stream)
+
+
+@gen
+def g_uart_maj(r):
+    import test_uart_family as f
+    baud, par = r.choice((115200, 230400, 460800, 500000)), r.randrange(3)
+    bit = 50e6 / baud
+    delta = max(50000000 // baud // 16, 12)
+    vals = [r.getrandbits(8) for _ in range(r.randint(1, 8))]
+    s = UartSender(bit * r.uniform(0.99, 1.01), vals, parity=par, t0=200, gap=r.choice((0, 2 * bit)))
+    spikes, want = [], []
+    for k, v in enumerate(vals):
+        hit = maybe(r, 0.3)
+        if hit:                                               # one disturbed sample in one data bit
+            b, o = r.randrange(8), r.randrange(-1, 2)
+            mid = s.starts[k] + (1.5 + b) * (s.starts[1] - s.starts[0] if 0 else bit) + o * delta + 3
+            w = min(delta - 7, 8)
+            spikes.append((mid - w, mid + w))
+        want += [v] + ([("ev", 5)] if hit else [])
+    got = f.maj_run(s, r.randrange(4), spikes=spikes, BAUD=baud, PARITY=par)
+    if baud in (115200, 230400):                              # DELTA >= 13 clk: +-1 % keeps a hit on its sample
+        assert got == want, (baud, par, got, want)
+    else:
+        assert [x for x in got if x != ("ev", 5)] == vals, (baud, par, got, want)
+
+
+@gen
+def g_uart_hd(r):
+    import test_uart_family as f
+    import uart_layers as ul
+    bit, par = r.choice((50, 100, 434)), r.randrange(3)
+    od = int(maybe(r, 0.6))
+    c = f.boot(prog("uart_hd", BIT=bit, FRAC=0, PARITY=par, OD=od, INV=1 - od), r.randrange(4))
+    simulate(c, 30)
+    w = f.Wire1(od, 1 - od)
+    got_n = 0
+    for _ in range(r.randint(1, 3)):
+        tx = [r.getrandbits(8) for _ in range(r.randint(1, 6))]
+        brk = r.choice((0, 0, 15))
+        w.ed, k0 = [], len(f.wire_changes(c, od, 1 - od))
+        c.host_in[0] += ul.frm_hd(tx, brk)
+        simulate(c, int(bit * (13 * len(tx) + brk + 8)), w.inputs)
+        it = f.line_items(f.wire_changes(c, od, 1 - od)[k0:], bit, 8, par)
+        assert [x[2] for x in it if x[0] == "ch"] == tx and len([x for x in it if x[0] == "brk"]) == (brk > 0), it
+        rx = [r.getrandbits(8) for _ in range(r.randint(1, 6))]
+        s = UartSender(bit * r.uniform(0.98, 1.02), rx, parity=par, t0=c.cycle + 2 * bit)
+        w.ed = s.edges
+        simulate(c, int(s.end - c.cycle + 3 * bit), w.inputs)
+        got = f.bytes_of(c, 0)[got_n:]
+        got_n += len(got)
+        assert got == [("ev", 6)] + rx, (tx, rx, got)
+    assert c.eng[0].ovr == 0
+
+
+@gen
+def g_irda_tx(r):
+    import test_uart_family as f
+    from harness import changes
+    bit = r.choice((32, 50, 434))
+    vals = [r.getrandbits(8) for _ in range(r.randint(1, 8))]
+    c = f.boot(prog("irda_tx", BAUD=50000000 // bit), r.randrange(4))
+    simulate(c, 25)
+    c.host_in[0] += vals
+    simulate(c, bit * 11 * (len(vals) + 2))
+    exact_bit = 50e6 / (50000000 // bit)
+    dec = f.sir_decode([x for x in changes(c, lambda uo, a, b: uo & 1, 0) if x[0] > 25], exact_bit,
+                       (50000000 // (50000000 // bit) * 3 + 8) // 16)
+    assert [d[1] for d in dec] == vals and all(d[2] for d in dec), (bit, vals, dec)
+
+
+@gen
+def g_irda_rx(r):
+    import test_uart_family as f
+    bit = r.choice((50, 100, 434))
+    vals = [r.getrandbits(8) for _ in range(r.randint(1, 10))]
+    width = r.uniform(max(4, bit * 0.1), bit * 0.3)
+    c = f.boot(prog("irda_rx", BAUD=50000000 // bit), r.randrange(4))
+    stop = (r.randrange(len(vals)),) if maybe(r, 0.3) else ()
+    ed, end = f.sir_edges(vals, bit * r.uniform(0.98, 1.02), c.cycle + 40, width, r, jitter=bit * 0.06,
+                          gap=r.choice((0, 0.3, 3)), stop_pulse=stop)
+    want = []
+    for k, v in enumerate(vals):
+        want += [v] + ([("ev", 1)] if k in stop else [])
+    got = f.rx_feed_inv(c, ed, int(end + 3 * bit))
+    assert got == want, (bit, width, vals, stop, got)
+
+
+@gen
+def g_lin_resp(r):
+    import test_uart_family as f
+    import uart_layers as ul
+    bit = r.choice((240, 400, 1000))
+    ids = r.sample(range(64), 6)
+    table = [(i, [r.getrandbits(8) for _ in range(r.randint(1, 8))], maybe(r)) for i in ids[:r.randint(0, 4)]]
+    c = f.boot(prog("lin_resp", BAUD=50000000 // bit, RSP=r.randint(1, 3)), r.randrange(4))
+    for k, w in enumerate(ul.lin_records(table)):
+        c.mem[372 + k] = w
+    bus = f.LinBus(bit * r.uniform(0.985, 1.015), c.cycle + 40)
+    want, tx = [], []
+    for _ in range(r.randint(1, 3)):
+        fid = r.choice(ids)
+        rec = [t for t in table if t[0] == fid]
+        bus.low(r.randint(12, 20), r.choice((1, 2))).byte(0x55, r.choice((0, 2))).byte(ul.lin_pid(fid), r.choice((0, 2)))
+        if rec:
+            resp = ul.lin_response(fid, rec[0][1], rec[0][2])
+            tx += resp
+            want.append(("sent",))
+            bus.wait(12 * len(resp) + 20)
+        else:
+            data = [r.getrandbits(8) | 1 for _ in range(r.randint(0, 5))]
+            for v in data:
+                bus.byte(v, r.choice((0, 0.5, 2)))
+            want.append(("frame", ul.lin_pid(fid), data))
+            bus.wait(3)
+    f.lin_run(c, bus, 20 * bit)
+    got = ul.lin_parse(f.bytes_of(c, 1))
+    assert got == want, (bit, table, want, got)
+    assert [x[2] for x in f.line_items(f.line_of(c), 50e6 / (50000000 // bit)) if x[0] == "ch"] == tx
+
+
+@gen
+def g_iso7816(r):
+    import test_uart_family as f
+    import uart_layers as ul
+    baud, inv = r.choice((115200, 500000, 806451)), r.randrange(2)
+    etu = 50e6 / baud
+    nretry = r.randint(1, 4)
+    c = f.boot(prog("iso7816", BAUD=baud, INVC=inv, NRETRY=nretry, GUARD=r.choice((0, 0, 2))), r.randrange(4))
+    simulate(c, 30)
+    rx = [(r.getrandbits(8), r.choice((0, 0, 0, 1, nretry))) for _ in range(r.randint(1, 4))]
+    card = f.Card(etu, inv, rx, t0=c.cycle + 3 * etu, give_up=nretry + 1, rate=r.uniform(0.99, 1.01))
+    f.card_run(c, card, int(etu * 15 * (sum(b + 1 for _, b in rx) + 2)))
+    assert f.bytes_of(c, 0) == [v for v, _ in rx] and not card.tx, (baud, rx, f.bytes_of(c, 0))
+    tx = [r.getrandbits(8) for _ in range(r.randint(1, 4))]
+    card.nak = {k: 1 for k in r.sample(range(8), r.randint(0, 3))}
+    exp, k, fail = [], 0, False
+    for v in tx:
+        tries = 0
+        while not fail:
+            exp.append(f.iso_bits(v, inv))
+            k += 1
+            if not card.nak.get(k - 1, 0):
+                break
+            tries += 1
+            fail = tries > nretry
+    c.host_in[0] += ul.t0_block(tx)
+    got0 = len(f.bytes_of(c, 0))
+    f.card_run(c, card, int(etu * 16 * 16), until=lambda ch: len(ch.host_out[0]) > got0)
+    assert f.bytes_of(c, 0)[got0:] == [("ev", 7 if fail else 6)], (tx, card.nak)
+    assert [b for _, b in card.rx] == exp, (tx, card.nak, card.rx)
+
+
 PROGS = sorted(GEN)
 
 

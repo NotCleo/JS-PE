@@ -37,7 +37,21 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("usb_ls", {"CRC5": 1, "RSTDET": 1, "PWR": 1, "SUSPT": 200, "WAKEG": 20, "WAKET": 20, "SLOTS": 0}),
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1}), ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1}),
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12, "TRIPLE": 1}),
-         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12})]
+         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12}),
+         ("uart_tx", {"ENG": 0, "CTS": 1, "BIT": 27}), ("uart_tx", {"ENG": 0, "PARITY": 3, "BIT": 11}),
+         ("uart_rx", {"ENG": 0, "RTS": 1, "BIT": 23}), ("uart_rx", {"ENG": 0, "PARITY": 4, "BIT": 19}),
+         ("uart_frm", {"ENG": 0, "BIT": 32, "FRAC": 0, "CRC": 1, "PARITY": 1, "LEAD": 3, "MAB": 3, "TAIL": 2, "GAP": 2}),
+         ("uart_gap", {"ENG": 0, "BIT": 40, "FRAC": 0, "IDLEB": 12, "G1": 480, "PARITY": 1}),
+         ("uart_gap", {"ENG": 0, "BAUD": 1000000, "MODBUS": 1, "PARITY": 1, "C15": 875, "C35": 1900}),
+         ("uart_brk", {"ENG": 0, "BIT": 40, "FRAC": 0, "BRKB": 13, "PARITY": 1}), ("uart_md", {"ENG": 0}),
+         ("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}),
+         ("uart_hd", {"ENG": 0, "BIT": 50, "FRAC": 0, "PARITY": 1, "MARKB": 3}),
+         ("irda_tx", {"ENG": 0, "BIT": 32, "FRAC": 0}), ("irda_rx", {"ENG": 0, "BIT": 50, "FRAC": 0}),
+         ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2})]
+
+
+FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
+          "irda_tx", "irda_rx", "lin_resp", "iso7816")
 
 
 def never(img, a):
@@ -48,7 +62,9 @@ def never(img, a):
 def build(name, m, defs):
     src = open(os.path.join(PROG, name + ".s")).read()
     src += "\n.slots %s\n" % ", ".join(str((m >> (2 * s)) & 3) for s in range(4))
-    return Assembler([(name + ".s", src)], {k: str(v) for k, v in defs.items()}).run()
+    img = Assembler([(name + ".s", src)], {k: str(v) for k, v in defs.items()}).run()
+    img.defs = dict(defs)
+    return img
 
 
 def stimulus(seed, engines):
@@ -73,6 +89,9 @@ def stimulus(seed, engines):
 def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
+    if name in FAMILY:
+        from test_uart_family import fam_stress
+        return fam_stress(name, img, ph, r)
     if name == "spi_tgt":
         T = r.choice((2, 3, 4, 6, 25))
         return run_spi_tgt(img, T, [r.randrange(8) for _ in range(3)], 3, ph, phase=r.random())[0]
@@ -384,6 +403,8 @@ def contract_runs():
         simulate(c, 63 * 8 * 3)
         chips.append(c)
     out.append(("ws2812 back to back + pause", img, chips, [0]))
+    from test_uart_family import contract
+    out += contract(tb.build)
     return out
 
 
