@@ -797,6 +797,27 @@ def test_gap_modbus_short():
     assert [g for g, _ in got] == [True, False, False, True] and got[0][1] == a[:-2], got
 
 
+@pytest.mark.parametrize("modbus,slot,bits", [(0, 0, 400), (1, 1, 400), (0, 2, 10), (1, 3, 60)])
+def test_gap_line_stuck_low(modbus, slot, bits):
+    # a long break or a cable fault: one 0x00 + framing event, the gap is timed from the release
+    defs = dict(MODBUS=1, PARITY=1, C15=875, C35=1900) if modbus else dict(IDLEB=12)
+    c = boot(prog("uart_gap", BAUD=1000000, **defs), slot)
+    t0 = c.cycle + 40
+    release = t0 + bits * 50
+    ed = [(t0, 0), (release, 1)]
+    simulate(c, int(release + 100 * 50 - c.cycle), lambda t, ch: (8 | level_at(ed, t, 1) << 7, 0))
+    end = ("ev", 5 if modbus else 3)
+    assert bytes_of(c, 1) == [0, ("ev", 1), end] and c.eng[1].ovr == 0, bytes_of(c, 1)[:8]
+    assert [t for t, v in c.host_out[1] if v == 0x100 | end[1]][0] > release
+    s = Seg(50, c.cycle + 40, int(modbus))
+    a = mb_adu([1, 3, 0, 0, 0, 10])
+    for v in a:
+        s.char(v)
+    n = len(c.host_out[1])
+    simulate(c, int(s.t + 60 * 50 - c.cycle), lambda t, ch: (8 | s.level(t) << 7, 0))
+    assert bytes_of(c, 1)[n:] == a + [("ev", 4 if modbus else 3)], bytes_of(c, 1)[n:]
+
+
 # ---------------- 6.12 DMX receive / break by length: uart_brk.s
 @pytest.mark.parametrize("baud,brkb,parity,slot,rate", [(250000, 22, 0, 0, 1.0), (250000, 22, 0, 1, 1.02),
                                                         pytest.param(19200, 11, 0, 2, 0.98, marks=pytest.mark.slow),
@@ -1282,7 +1303,7 @@ def test_lin_responder(baud, slot, rate, rsp):
         want += d + [ref_lin_sum(d, 0 if classic or f >= 60 else pid[f])]
     assert [x[2] for x in chars] == want and all(x[4] for x in chars), (chars, want)
     d = chars[0][1] - t_pid                                                # response space after the PID stop bit
-    assert 0 <= d <= (rsp + 0.6) * bit + 150, (d, bit)
+    assert (rsp + 0.3) * bit <= d <= (rsp + 0.6) * bit + 150, (d, bit)
     st = [x[1] for x in chars[:5]]
     assert all(b - a <= 10 * 50e6 / baud + 2 for a, b in zip(st, st[1:]))
 
@@ -1297,6 +1318,51 @@ def test_lin_framing_error_and_empty_table():
     lin_run(c, bus, 30 * bit)
     assert bytes_of(c, 1) == [("ev", 2), 0xC1, 0x12, 0x34, ("ev", 1), 0x56, ("ev", 4)], bytes_of(c, 1)
     assert line_of(c) == []
+
+
+def lin_once(slot, drive, extra=20, bit=400):
+    import uart_layers as ul
+    c = boot(prog("lin_resp", BAUD=125000), slot)
+    for k, w in enumerate(ul.lin_records([(1, [9, 8])])):
+        c.mem[372 + k] = w
+    bus = LinBus(bit, c.cycle + 40)
+    drive(bus, ul.lin_pid(1))
+    lin_run(c, bus, extra * bit)
+    return c, ul.lin_parse(bytes_of(c, 1))
+
+
+@pytest.mark.parametrize("abort,slot", [("break", 0), ("sync", 1), ("pid", 2)])
+def test_lin_aborted_header(abort, slot):
+    # a break in any header state restarts the header: no following frame is lost
+    def drive(bus, pid):
+        bus.low(13)
+        if abort != "break":
+            bus.byte(0x55)
+        if abort == "pid":
+            bus.t += 2 * bus.bit
+            for k in range(4):                          # the identifier is cut after 3 data bits by the next break
+                bus.ed.append((bus.t + k * bus.bit, pid >> (k - 1) & 1 if k else 0))
+            bus.t += 4 * bus.bit
+        else:
+            bus.wait(40)
+        for _ in range(3):
+            bus.low(13).byte(0x55).byte(pid).wait(50)
+    _, got = lin_once(slot, drive)
+    if abort == "pid":                                  # cut mid-byte: the header after the cut one must work
+        assert got[-2:] == [("sent",)] * 2, got
+    else:
+        assert got == [("sync_error",)] + [("sent",)] * 3, got
+
+
+@pytest.mark.parametrize("length,rate,seen", [(11.0, 0.98, True), (11.0, 1.0, True), (11.4, 1.02, True),
+                                              (10.2, 1.0, False)])
+def test_lin_break_length(length, rate, seen):
+    for slot in range(4):
+        def drive(bus, pid):
+            bus.bit *= rate
+            bus.low(length).byte(0x55).byte(pid).wait(50)
+        _, got = lin_once(slot, drive)
+        assert got == ([("sent",)] if seen else []), (slot, got)
 
 
 # ---------------- 6.15 ISO 7816 T=0: iso7816.s
