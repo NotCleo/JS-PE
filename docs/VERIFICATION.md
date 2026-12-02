@@ -4,30 +4,32 @@ What was checked, how, and what is still open. The plan is [docs/spec/VERIF_PLAN
 
 ## 1. Strategy in one paragraph
 
-A cycle-accurate Python ISS ([sw/jspe_iss.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it. The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads. Formal proofs (k-induction, PDR for the memory) cover every block against properties transcribed from the spec, and mutation testing checks that the proofs can fail. The same 45 system tests then ran on the post-layout netlist.
+A cycle-accurate Python ISS ([sw/jspe_iss.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it. The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads. Formal proofs (k-induction, PDR for the memory) cover every block against properties transcribed from the spec, and mutation testing checks that the proofs can fail. Every system test then ran on the post-layout netlist (82/82 on main's netlist, D282).
 
 The weak point is shared: ISS and RTL come from the same reading of the spec. The independent protocol models, the formal properties written from ARCH.md, and a reviewer pass per block and per protocol are the counterweights (VERIF_PLAN 13).
 
 ## 2. Methods
 
-Counts as of `f4c86fe`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `ad406e3`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 | Method | Tool | Scope | Proves | Result |
 |---|---|---|---|---|
 | Lint, structure | verilator `--lint-only -Wall`, yosys `check -assert` | all RTL | no latches, no combinational loops, no warnings | clean (`make lint`) |
 | ISA consistency | `sw/gen_isa.py --check` | isa.yaml → assembler, ISS, `src/jspe_isa.vh` | generated files match the single source | clean |
-| ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 2 086 tests (2026-11-30: 2 086 passed in one run; 334 slow ones more in `make swtest-all`) |
+| ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 2 086 tests (2026-11-30: 2 086 passed in one run; 406 slow ones more in `make swtest-all`, 72 of them RND2 at 2 seeds) |
 | Static bound vs ISS sweep | [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py) (T5), [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py) (T6) | every `.deadline` path; every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases, event spacing down to 0; every `.assume` in contract | the assembler's arming bound is never below the measured arming time | 0 violations (D100) |
-| RTL block tests | cocotb + Icarus, [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit) | arb, engine, fifo, lfsr, link, pins, sig | each block against ARCH.md; engine against the ISS | 58 tests pass |
+| RTL block tests | cocotb + Icarus, [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit) | arb, engine, feed, fifo, lfsr, link, pins, sig | each block against ARCH.md; engine against the ISS | 58 tests pass (2026-12-02; lfsr and link repaired, D284: CI runs no block tests) |
 | Engine lockstep | [test_jspe_engine.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_engine/test_jspe_engine.py) | one engine, internal state compared every clock | RTL engine = ISS engine | 250 random seeds x 20 000 clk clean (PROGRESS, commit 02709c6) |
-| System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 82/82 |
+| System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 85/85 (82 on 2026-11-30, `test_rnd` 2026-12-02; all 85 again under Verilator in `make cov`) |
 | Random full chip | `test_random_system_vs_iss` in [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) | random full-memory programs (512 words; 128 on the flop fallback) on 4 engines (odd seeds with undefined words), random pads, host commands, breaks, mid-run reset + reload | glue between blocks = ISS | 26 seeds / 3.0 M clk clean; 5 seeded glue mutants caught (commit 2d1b3f7); 2 seeds in the default run |
+| Random protocol traffic (RND2) | [sw/tests/test_rnd.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_rnd.py), [test/test_rnd.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_rnd.py) | every program (36): payload, rate, slot phase, line errors per seed; RTL: UART (incl. TX INV/MSB), SPI, I2C both roles | programs meet their headers under random traffic | ISS 7 200/7 200 (200 seeds x 36), RTL 60/60 (20 seeds x 3); first run 32 failures, all root-caused (D283) |
+| Coverage | `make cov` (Verilator), [docs/COVERAGE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md) | 85 system + 58 block tests; formal covers; PROTOCOL_MATRIX DONE rows | what the tests exercise | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732; 83 DONE rows: 83 ISS, RTL 56 full / 21 part / 6 none (D284) |
 | Bus models | [sw/tests/models.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
 | Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 183 properties proven, 272 covers reached (section 3) |
 | Mutation | `make mutate`, [scripts/mutate.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/mutate.py), [formal/mutants/](https://github.com/NotCleo/JS-PE/tree/main/formal/mutants) | hand-written RTL mutants per block | the proofs detect real faults | 274 mutants: 270 caught, 4 equivalent (explained in `formal/mutants/seq.yaml`, `feed.yaml`, `mem.yaml`) |
-| Gate-level simulation | CI `gl_test` on the netlist of GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) (SRAM build, with the PDK's SRAM model); `make gl-all` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)) on run 44625407065 (flop fallback) | all 45 system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | SRAM build 45/45 (D131); flop fallback PASS 45, FAIL 0, SKIP 0, 2 025 s with 8 jobs (D122, D123) |
-| STA | LibreLane / OpenROAD, GDS run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) | 3 corners, 20 ns | setup and hold met | section 4 |
-| Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 45553919240) |
+| Gate-level simulation | `GL_ALL=1 make gl-all J=16` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)) on the netlist of GDS run [46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) (main, SRAM build, PDK SRAM model); CI `gl_test` skips 16 (D274) | every system test on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | 82/82, 0 fail, 0 skip, 3 314 s with 16 jobs (D282, section 8); CI 66 pass / 16 skip; earlier: signoff-v1 45/45, flop fallback 45/45 (D122, D123) |
+| STA | LibreLane / OpenROAD, GDS run [46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) | 3 corners, 20 ns | setup and hold met | section 4 |
+| Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 46595517421) |
 | IR drop | hand estimate, [docs/IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md); PSM | power grid of run 45553919240, macro grid included | drop within budget | worst per net 23.3 mV = 1.9 %; combined VDD+VSS worst 46.6 mV = 3.9 %, realistic 8.9 mV = 0.7 % (estimate); PSM 0.31 mV |
 
 ## 3. Formal results per block
@@ -54,18 +56,21 @@ From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESUL
 
 What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe). The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them. `jspe_alu` is proven against ISA 8.4–8.9 and `jspe_mem` against ARCH 2.3 in both builds (the SRAM build through the PDK behavioural model). Not covered formally: anything at protocol level.
 
-## 4. Timing, physical and power sign-off (GDS run 45553919240, SRAM build)
+## 4. Timing, physical and power sign-off (GDS run 46595517421, main, SRAM build)
 
 | Check | Result | Source |
 |---|---|---|
-| Setup worst slack, slow / typ / fast | 2.68 / 9.08 / 12.66 ns, TNS 0 | PROGRESS ledger, D131 |
-| Hold worst slack, fast / typ / slow | 0.105 / 0.284 / 0.602 ns, TNS 0 | same |
-| Max slew / max cap | 0 / 1 (SRAM pin `A_DOUT[13]` 0.081 vs 0.064 pF, all corners) | same (VERIF_PLAN 9 asks for zero; README limits, D131) |
-| DRC, LVS, antenna | pass | same |
+| Setup worst slack, slow / typ / fast | 0.598 / 7.754 / 11.854 ns, TNS 0 | [flow_sweep.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md) main column, D277, D278 |
+| Hold worst slack, slow / typ / fast | 0.595 / 0.276 / 0.096 ns, TNS 0 | same |
+| Max slew / max cap | 15 (slow corner) / 2 (all corners) | same (VERIF_PLAN 9 asks for zero; precheck passes) |
+| DRC (route, KLayout), LVS, antenna | 0, 0, 0 | same |
 | TT precheck | pass | same |
-| Placed area | 457.9k µm² incl. macro = 37.9 % of core (limit 60 %) | same; D051 |
-| Power (typ) | 10.0 mW | same |
-| Fmax estimate | ≈ 57 MHz slow corner (estimate from 2.68 ns slack) | derived; no run at 16.7 ns |
+| Placed area | 465 319 µm² incl. macro = 38.5 % of core (limit 60 %) | same; D051 |
+| Power (typ) | 9.58 mW | same |
+| IR drop (PSM) | 0.46 / 0.38 mV VPWR / VGND | same |
+| Fmax estimate | ≈ 51.5 MHz slow corner (19.40 ns = 20 − 0.598) | derived |
+
+Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
 
 Flop fallback (`-DJSPE_MEM_FLOP`, run 44625407065): setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns, 2 slow-corner slew violations, 692 464 µm² = 57.3 %, 19.5 mW.
 
@@ -95,26 +100,28 @@ Test IDs refer to VERIF_PLAN 7–8. I = ISS (pytest), R = RTL lockstep (cocotb),
 |---|---|
 | lint clean | `make lint` |
 | ISS/toolchain tests | `make swtest` (`make swtest-all` includes the slow ones, > 20 s each) |
-| block tests | `make unit B=jspe_arb` (… `jspe_engine`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
-| 45 system tests | `make test` |
+| block tests | `make unit B=jspe_arb` (… `jspe_engine`, `jspe_feed`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
+| 85 system tests | `make test` |
 | formal | `make formal B=<block>` (arb, seq, pins, epins, fifo, link, top, timer, shift, sig, lfsr) |
 | mutation | `make mutate B=<block>` |
-| gate level | `make gl-fetch RUN=45553919240`, then `make gl-all` (flop fallback: `RUN=44625407065`, `MEM=flop`) |
+| gate level | `make gl-fetch RUN=46595517421`, then `GL_ALL=1 make gl-all J=16` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
+| random regression | `make rnd N=200` (ISS), `make rnd-rtl N=20 J=16` (RTL) |
+| coverage | `make cov J=16` (Verilator; per-module points in build/cov/summary.txt) |
 | area | `make area LIB=<sg13g2 typ liberty>` |
 | PIO model vs references (not CI) | `.venv/bin/python scripts/pio_check_pico.py`; `python3 -m venv build/pioemu-venv && build/pioemu-venv/bin/pip install rp2040-pio-emulator==0.88.0 && build/pioemu-venv/bin/python scripts/pio_check_xemu.py` |
 
 ## 7. Known gaps
 
-Stated as found in PROGRESS.md and VERIF_PLAN 13 (2026-11-20):
+Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-02):
 
 | Gap | Effect |
 |---|---|
 | No silicon, no board run | every rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
-| No RTL code coverage | VERIF_PLAN 10 asks for ≥ 95 % line coverage; not measured |
+| RTL code coverage below 100 % | measured (D284): line 158/160 (98.8 %), expression 1 061/1 071, toggle 9 387/9 732; unhit: SLOTMAP write refused while busy, bad SLOTMAP value, notices 7 and 11, feeder to E1–E3, unreachable FIFO / link decode terms, upper pad toggles |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
-| Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 ran 26 seeds, not the planned ≥ 200 |
-| No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests; formal covers seq, timer, shift, epins |
-| 2 max-slew violations in the slow corner | VERIF_PLAN 9 asks for zero; D082 design repair cut them from 17 to 2 (run 5), none fixed since; precheck passes |
+| Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 (random programs) ran 26 seeds, not the planned ≥ 200; RND2 (random protocol traffic) ran 200 seeds x 36 programs at ISS, 20 at RTL for UART / SPI / I2C only |
+| No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins; CI runs no block tests |
+| 15 max-slew (slow corner) and 2 max-cap violations on main (run 46595517421) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280 rejected; precheck passes |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |

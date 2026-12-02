@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 82/82 system tests at RTL (lockstep with the simulator), 45/45 at gate level on the sign-off netlist; 2 420 assembler/simulator tests; 183 formal properties proven |
+| Tests | 85/85 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 2 492 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -190,29 +190,31 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 086 in `make swtest` and CI; 334 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 2 086 in `make swtest` and CI; 406 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 82/82 (local run 2026-11-30; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 85/85 (local runs 2026-11-30 and 2026-12-02; last CI run 45825392149 had 55/55) |
+| Random protocol traffic, every program (RND2) | 7 200/7 200 runs in the simulator (200 seeds x 36 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
+| Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
-| The 45 system tests of the sign-off run on its post-layout netlist | 45/45 |
+| Every system test on main's post-layout netlist (GDS run 46595517421) | 82/82 (`test_rnd` added since) |
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
-Counts as of `f4c86fe`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `ad406e3`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
-Sign-off of the shipped SRAM build ([GDS run 45591139824](https://github.com/NotCleo/JS-PE/actions/runs/45591139824) on main, all jobs green; same layout and figures as the sram-retry run 45553919240):
+Sign-off of main ([GDS run 46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421), commit 96f02de, all jobs green; `src/` unchanged since; figures from [flow_sweep.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md)):
 
 | Check | Result |
 |---|---|
 | Tiny Tapeout precheck | pass |
 | DRC (KLayout, route), LVS, antenna | clean |
-| Setup slack at 50 MHz, slow / typ / fast | 2.68 / 9.08 / 12.66 ns |
-| Hold slack, slow / typ / fast | 0.602 / 0.284 / 0.105 ns |
-| Max slew / max cap | 0 / 1 (SRAM output pin, see limits) |
-| Placed area | 37.9 % of the core, macro included |
-| Power (typ) | 10.0 mW |
-| IR drop | PSM 0.31 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | 45/45 on this run's netlist |
+| Setup slack at 50 MHz, slow / typ / fast | 0.598 / 7.754 / 11.854 ns |
+| Hold slack, slow / typ / fast | 0.595 / 0.276 / 0.096 ns |
+| Max slew / max cap | 15 (slow corner) / 2 (see limits) |
+| Placed area | 38.5 % of the core, macro included |
+| Power (typ) | 9.58 mW |
+| IR drop | PSM 0.46 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
+| Gate-level tests | 82/82 on this run's netlist, local, incl. the 16 CI skips (CI: 66 pass, 16 skipped) |
 
 The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, GL 45/45.
 
