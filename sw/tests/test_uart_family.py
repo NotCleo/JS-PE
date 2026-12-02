@@ -606,6 +606,16 @@ def test_modbus_tx_into_rx(baud, slot):
     assert ul.modbus_parse(bytes_of(r, 1)) == [(True, f) for _, f in frames], bytes_of(r, 1)
 
 
+def test_host_midi_t0_edges():
+    import uart_layers as ul
+    items = [0x90, 1, ("ev", 1), 2, 0x101, 3, 4]                  # events in a stream, either form, are not data
+    assert ul.MidiParser().run(items) == [(0x90, 1, 2), (0x90, 3, 4)]
+    for bad in ([], [0] * 256):                                  # uart count 0 would wrap to 65536 in iso7816.s
+        with pytest.raises(ValueError):
+            ul.t0_block(bad)
+    assert ul.t0_block([0x55]) == bytes((1, 0x55))
+
+
 def test_host_lin_modbus_vectors():
     import uart_layers as ul
     assert [ul.lin_pid(i) for i in (0, 1, 0x3C, 0x3D)] == [0x80, 0xC1, 0x3C, 0x7D]
@@ -1363,6 +1373,28 @@ def test_lin_break_length(length, rate, seen):
             bus.low(length).byte(0x55).byte(pid).wait(50)
         _, got = lin_once(slot, drive)
         assert got == ([("sent",)] if seen else []), (slot, got)
+
+
+@pytest.mark.parametrize("cuts,slot", [((3, 7.5, 22, 55), 0), ((84, 88.5, 90.75, 91.25, 91.75, 93), 1),
+                                       pytest.param(tuple(k * 0.25 for k in range(6, 392)), 2, marks=pytest.mark.slow)])
+def test_lin_break_during_response(cuts, slot):
+    # a new break and header while 9 response bytes are being sent: release at the next stop bit, answer the new one
+    import uart_layers as ul
+    bit = 400
+    for cut in cuts:
+        c = boot(prog("lin_resp", BAUD=125000), slot)
+        for k, w in enumerate(ul.lin_records([(1, list(range(1, 9))), (2, [7])])):
+            c.mem[372 + k] = w
+        bus = LinBus(bit, c.cycle + 40)
+        bus.low(13).byte(0x55).byte(ul.lin_pid(1))
+        bus.t += cut * bit
+        new = bus.t
+        bus.low(13).byte(0x55).byte(ul.lin_pid(2)).wait(45)
+        lin_run(c, bus, 10 * bit)
+        got = ul.lin_parse(bytes_of(c, 1))
+        assert got in ([("bit_error",), ("sent",)], [("sent",), ("sent",)]), (cut, got)
+        after = [x for x in line_items(line_of(c), bit) if x[0] == "ch" and x[1] > new + 13 * bit]
+        assert [x[2] for x in after] == [7, ref_lin_sum([7], ul.lin_pid(2))] and all(x[4] for x in after), (cut, after)
 
 
 # ---------------- 6.15 ISO 7816 T=0: iso7816.s

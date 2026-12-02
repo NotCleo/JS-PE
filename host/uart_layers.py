@@ -95,7 +95,7 @@ def lin_records(table, nrec=4):
 
 
 def lin_parse(items):
-    # lin_resp.s stream -> [("sent",), ("frame", pid, [bytes]), ("sync_error",), ("framing",)]
+    # lin_resp.s stream -> [("sent",), ("frame", pid, [bytes]), ("sync_error",), ("framing",), ("bit_error",)]
     out = []
     it = iter(events(items))
     cur = None
@@ -112,6 +112,8 @@ def lin_parse(items):
                 out.append(("sent",))
             elif x[1] == 4:
                 out.append(("sync_error",))
+            elif x[1] == 5:
+                out.append(("bit_error",))
         elif cur is not None:
             if cur[1] is None:
                 out[out.index(cur)] = cur = ("frame", x, cur[2])
@@ -254,7 +256,7 @@ class MidiParser:
         return msg
 
     def run(self, data):
-        return [m for m in (self.feed(b) for b in data if b < EV) if m]
+        return [m for m in (self.feed(b) for b in events(data) if not isinstance(b, tuple)) if m]
 
 
 # ---------------- SDI-12 over uart_hd.s (BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10)
@@ -282,8 +284,8 @@ def frm_hd(data, brk=0):
 
 
 def t0_block(data):
-    if len(data) > 255:
-        raise ValueError("at most 255 bytes")
+    if not 1 <= len(data) <= 255:
+        raise ValueError("1..255 bytes")             # a count of 0 would run 65536 characters
     return bytes((len(data),)) + bytes(data)
 
 
