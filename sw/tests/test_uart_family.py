@@ -811,6 +811,30 @@ def test_brk_threshold(baud, brkb, parity, slot, rate):
     assert rx_feed(c, s, 40 * bit) == want, bytes_of(c, 1)
 
 
+@pytest.mark.parametrize("queued,late,slot", [(4, 1.0, 0), (4, 2.5, 1), (2, 1.0, 2), (4, -1.0, 3)])
+def test_brk_event_blocked(queued, late, slot):
+    # the host drains `late` bits after the break end (MAB 3 bits): the start code must not be lost
+    bit = 200
+    c = boot(prog("uart_brk", BAUD=250000), slot)
+    s = Seg(bit, c.cycle + 40)
+    for v in range(1, queued + 1):
+        s.char(v, stop=2)
+    s.t += 2 * bit
+    s.ed += [(s.t, 0), (s.t + 25 * bit, 1)]
+    rise = s.t + 25 * bit
+    s.t = rise + 3 * bit
+    for v in (0x00, 0x00, 0x22, 0x33):
+        s.char(v, stop=2)
+
+    def inp(t, ch):
+        ch.tx_block[1] = t < rise + late * bit
+        return 8 | s.level(t) << 7, 0
+
+    simulate(c, int(s.t + 40 * bit - c.cycle), inp)
+    assert bytes_of(c, 1) == list(range(1, queued + 1)) + [("ev", 3), 0x00, 0x00, 0x22, 0x33]
+    assert c.eng[1].ovr == (queued == 4), "OVR marks a break that found the FIFO full"
+
+
 @pytest.mark.slow
 def test_dmx_loopback():
     # uart_frm (E0, DMX preset) -> uart_brk (E1) on one chip: two packets, start code and slots
