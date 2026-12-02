@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 85/85 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 2 492 assembler/simulator tests; 183 formal properties proven |
+| Tests | 95/95 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 2 653 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -108,6 +108,7 @@ All rates are from simulation.
 | Protocol | What it does | Fastest rate |
 |---|---|---|
 | UART | TX and RX; 5–9 data bits, parity, 1–2 stop bits, RTS/CTS | 1 Mbaud tested (TX up to 4.5 Mbaud by analysis) |
+| [UART layers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_options_design.md) \*\* | RS-485, Modbus RTU, DMX512, LIN controller and responder, MIDI, SDI-12, ISO 7816 T=0, IrDA SIR, 9-bit multidrop, half duplex, 3-sample majority | 1 to 1.8 Mbaud (majority 555 kbaud, LIN responder 277 kbaud) |
 | SPI controller | modes 0–3, MSB or LSB first, 1–16-bit words | 6.25 MHz |
 | SPI target | register device, modes 0–3 | 4.44 MHz |
 | I2C controller | START, repeated START, STOP, ACK/NACK, clock stretching | 100 and 400 kHz to the standard's timing; 0.83 MHz (Fm+) |
@@ -190,17 +191,17 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 086 in `make swtest` and CI; 406 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 2 189 in `make swtest` and CI; 464 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 85/85 (local runs 2026-11-30 and 2026-12-02; last CI run 45825392149 had 55/55) |
-| Random protocol traffic, every program (RND2) | 7 200/7 200 runs in the simulator (200 seeds x 36 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
+| System tests, RTL and simulator in lockstep | 95/95 (local runs 2026-12-03: 92 in one run, the 3 `test_rnd` tests in a second; last CI run 45825392149 had 55/55) |
+| Random protocol traffic, every program (RND2) | 9 200/9 200 runs in the simulator (200 seeds x 46 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
 | Every system test on main's post-layout netlist (GDS run 46595517421) | 82/82 (`test_rnd` added since) |
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
-Counts as of `ad406e3`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `a148248`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 Sign-off of main ([GDS run 46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421), commit 96f02de, all jobs green; `src/` unchanged since; figures from [flow_sweep.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md)):
 

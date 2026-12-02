@@ -1,6 +1,6 @@
 # Coverage
 
-Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 85 system tests and the 58 block tests, all passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283). Checked by `scripts/doc_lint.py` (D284).
+Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 85 system tests and the 58 block tests, all passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03). Checked by `scripts/doc_lint.py` (D284).
 
 ## 1. Blocks: cover points
 
@@ -27,7 +27,7 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 
 | Section | DONE rows | With an ISS test | RTL test, every DONE item | RTL test, some items | No RTL test |
 |---|---|---|---|---|---|
-| 1. UART | 17 | 17 | 13 | 3 | 1 |
+| 1. UART | 20 | 20 | 15 | 4 | 1 |
 | 2. SPI | 8 | 8 | 6 | 2 | 0 |
 | 3. I²C | 8 | 8 | 6 | 1 | 1 |
 | 4. USB Low Speed | 13 | 13 | 7 | 5 | 1 |
@@ -36,12 +36,12 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 | 7. SWD (ADIv5/ADIv6) | 8 | 8 | 4 | 4 | 0 |
 | 8. PS/2 | 7 | 7 | 4 | 1 | 2 |
 | 9. CAN | 10 | 10 | 9 | 1 | 0 |
-| Total | 83 | 83 | 56 | 21 | 6 |
+| Total | 86 | 86 | 58 | 22 | 6 |
 
 ## 3. Random regression (RND2)
 
 | Level | Programs / tests | Seeds | Runs | Pass | Fail |
 |---|---|---|---|---|---|
-| ISS, every program | 36 | 200 | 7200 | 7200 | 0 |
+| ISS, every program | 46 | 200 | 9200 | 9200 | 0 |
 | RTL lockstep, UART / SPI / I2C | 3 | 20 | 60 | 60 | 0 |
-| Total | 39 | — | 7260 | 7260 | 0 |
+| Total | 49 | — | 9260 | 9260 | 0 |

@@ -42,7 +42,18 @@ Logical pins follow one convention in all programs: **p0 = clock-like pin, p1 = 
 | RTS (chip out, optional) | `uo_out[1]` | E1.p1 | GPIO34, UART0 CTS |
 | CTS (chip in, optional) | `ui_in[2]` | E0.p1, bind source 2 | GPIO19, UART0 RTS |
 
-Inverted lines: TX by pad `inv`, RX by the bind invert bit.
+Inverted lines: TX by pad `inv`, RX by the bind invert bit. RTS and CTS are low = send (uart_rx.s `RTS=1`, uart_tx.s `CTS=1`).
+
+### 3.1a UART layers ([uart_options_design.md](programs/uart_options_design.md))
+| Programs | Pads | External part on a real bus (untested on hardware) |
+|---|---|---|
+| uart_frm.s (+ uart_gap.s, uart_brk.s): RS-485, Modbus RTU, DMX512 | TXD `uo_out[0]`, DE `uo_out[1]` (high = drive), RXD `ui_in[7]` | 3.3 V RS-485 transceiver, DE and /RE on `uo_out[1]` |
+| uart_frm.s (controller), lin_resp.s (responder), uart_brk.s (listener): LIN | TXD `uo_out[0]`, RXD `ui_in[7]` | LIN transceiver with 3.3 V logic (12 V bus supply) |
+| uart_md.s, uart_maj.s | RXD `ui_in[7]`; uart_maj.s uses signal flag G6 | - |
+| uart_hd.s: single wire | `uio[4]` (`PIN2=1`: `uio[7]`) | open drain: pull-up; SDI-12: translator to the 0-5 V bus that follows the pad direction |
+| irda_tx.s, irda_rx.s | TXD `uo_out[0]` (pulse high), RXD `ui_in[7]` (pulse low; `INV=1` for a wire from irda_tx.s); flag G7 | IrDA SIR transceiver (LED driver + receiver) |
+| uart_tx.s / uart_rx.s `BAUD=31250`: MIDI | `uo_out[0]`, `ui_in[7]` | MIDI OUT current loop driver; opto-isolator on MIDI IN |
+| iso7816.s | I/O `uio[4]` open drain | card socket, I/O pull-up, 3 V card supply; CLK and RST from RP2350 GPIOs |
 
 ### 3.2 SPI controller (spi_ctrl.s on E0) — TT Pmod row uio[3:0]
 | Signal | Pad | Engine pin | Pad mode |
