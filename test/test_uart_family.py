@@ -20,7 +20,9 @@ import uart_layers as ul                                             # noqa: E40
 
 _spec = importlib.util.spec_from_file_location("uart_family_ref", os.path.join(ROOT, "sw", "tests", "test_uart_family.py"))
 ref = importlib.util.module_from_spec(_spec)                         # same file name as this module
+_path = list(sys.path)
 _spec.loader.exec_module(ref)
+sys.path[:] = _path                                                  # else later modules resolve to sw/tests
 
 
 class FamBench(Bench):
