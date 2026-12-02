@@ -208,7 +208,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 6.2 | UART | 9-bit multidrop address match | DONE: uart_md.s 24 words, ≤ 1.06 Mbaud, own address + broadcast, silent until addressed (D288) |
 | 6.3 | UART | Half-duplex single wire | DONE: uart_hd.s 55 words, ≤ 1.25 Mbaud, open drain or released push-pull, echo compare / collision event (D289) |
 | 6.4 | UART | Mark/space parity | DONE: `PARITY` 3 / 4 in uart_tx.s and uart_rx.s (also uart_gap.s; uart_frm.s ISS only); default builds unchanged (D286) |
-| 6.5 | UART | RX idle timeout | DONE: uart_gap.s 19 words, event after `IDLEB` idle bit times, ≤ 1.72 Mbaud (D288) |
+| 6.5 | UART | RX idle timeout | DONE: uart_gap.s 21 words, event after `IDLEB` idle bit times, ≤ 1.72 Mbaud (D288) |
 | 6.6 | UART | Break generation in the normal build | DONE: uart_frm.s break 1–255 bit times + mark after break, 29 words (8N1), ≤ 1.6 Mbaud (LIN 13, DMX 25); uart_hd.s also (D287) |
 | 6.7 | UART | 3-sample noise flag | DONE: uart_maj.s 34–39 words, ≤ 555 kbaud (parity 520 kbaud), samples at mid and ± BIT / 16 (≥ 12 clk), event 5 (D288) |
 | 6.8 | UART | RS-485 DE timing | DONE: uart_frm.s DE on `LEAD` bit times before the first low edge, off `TAIL` bit times after the last stop bit (D287) |
