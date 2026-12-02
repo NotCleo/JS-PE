@@ -407,8 +407,7 @@ def contract(build):
 
 @pytest.mark.slow
 def test_maj_parity_sweep():
-    # T6 with parity on slot maps E4, 00, 44. Map 24 is left out: there the assembler bound is 1 clk short when the
-    # stop guard is armed exactly 3 clk before it fires and a jmp follows (out of contract; uart_rx.s PARITY = 1 too)
+    # T6 with parity on slot maps E4, 00, 44; map 24 shows the D294 first-step case (out of contract)
     import test_sweep as S
     S.sweep("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}, (0xE4, 0x00, 0x44), cover=False)
 
@@ -1618,6 +1617,33 @@ def test_midi(slot, rate):
     assert bytes_of(c, 1) == wire[:6]
     assert ul.MidiParser().run(wire) == MIDI_MSGS
     assert ul.MidiParser().run([5, 6, 0x80, 1, 2, 3, 4, 0xF6, 9]) == [(0x80, 1, 2), (0x80, 3, 4), (0xF6,)]
+
+
+@pytest.mark.parametrize("inv,slot", [(0, 0), (1, 2)])
+def test_iso7816_card_role(inv, slot):
+    # the chip as the card: answer to reset, then a command header from the terminal model and the response, which
+    # starts at least 16 etu after the leading edge of the last command character; a refused character is repeated
+    import uart_layers as ul
+    etu = 50e6 / 115200
+    c = boot(prog("iso7816", BAUD=115200, INVC=inv), slot)
+    simulate(c, 30)
+    term = Card(etu, inv, t0=0)
+    atr = [0x3B, 0x02, 0x41, 0x42]
+    c.host_in[0] += ul.t0_block(atr)
+    card_run(c, term, int(etu * 14 * (len(atr) + 1)))
+    assert [x for _, x in term.rx] == [iso_bits(v, inv) for v in atr] and bytes_of(c, 0) == [("ev", 6)]
+    head = [0x00, 0xB0, 0x00, 0x00, 0x02]
+    term.tx, term.next = [[v, 0] for v in head], c.cycle + 4 * etu
+    card_run(c, term, int(etu * 200), until=lambda ch: len(ch.host_out[0]) == 1 + len(head))
+    assert bytes_of(c, 0)[1:] == head, bytes_of(c, 0)
+    resp = [0xB0, 0x11, 0x22, 0x90, 0x00]
+    term.nak = {len(atr) + 2: 1}
+    c.host_in[0] += ul.t0_block(resp)
+    card_run(c, term, int(etu * 14 * 8))
+    got = term.rx[len(atr):]
+    assert [x for _, x in got] == [iso_bits(v, inv) for v in resp[:3] + resp[2:]], got
+    assert got[0][0] - term.attempts[-1][0] >= 16 * etu, (got[0][0] - term.attempts[-1][0]) / etu
+    assert bytes_of(c, 0)[-1] == ("ev", 6)
 
 
 # ---------------- data checks at every stated maximum rate: 4 slot phases, receivers with a sender +-2 % off
