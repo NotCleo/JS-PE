@@ -28,7 +28,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Polarity | Idle-high (TTL), inverted (RS-232 after the level shifter) | DONE TX and RX inverted |
 | Sampling | 16× or 8× oversampling, majority of 3 samples, mid-bit sample | DONE timer mid-bit sample (start edge re-timed) · DONE 3-sample majority (uart_maj.s, ≤ 555 kbaud) |
 | Baud generation | Integer and fractional divider | DONE (fraction in 1/256 bit steps, prescale 16/256 below 763 baud) |
-| Flow control | None, RTS/CTS (hardware), XON/XOFF (0x11/0x13), DTR/DSR | DONE RTS/CTS (uart_tx.s `CTS=1`, uart_rx.s `RTS=1`; the RX FIFO-full path VERIFY (ISS only)) · HOST XON/XOFF · PROG DTR/DSR (the same wires as RTS/CTS; levels from the host) |
+| Flow control | None, RTS/CTS (hardware), XON/XOFF (0x11/0x13), DTR/DSR | DONE RTS/CTS (uart_tx.s `CTS=1`, uart_rx.s `RTS=1`) · HOST XON/XOFF · PROG DTR/DSR (the same wires as RTS/CTS; levels from the host) |
 | Duplex | Full, half (single wire, open drain), simplex | DONE full and simplex · DONE half-duplex single wire with collision detect (uart_hd.s) |
 | Start-bit detection, glitch reject | Mid-start-bit re-check | DONE |
 | Errors detected | Framing, parity, overrun, break, noise | DONE framing/parity/break/overrun (OVR) · DONE noise flag (uart_maj.s) |
@@ -39,7 +39,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | FIFOs | RX/TX FIFOs, thresholds | DONE (4-entry link FIFOs per engine, host link back-pressure) |
 | Physical layers | TTL, RS-232 (external levels), RS-485/422 with driver-enable (DE) pin timing, IrDA SIR (3/16 pulse) | DONE TTL · DONE RS-485 DE control (uart_frm.s `LEAD` / `TAIL`) · DONE IrDA SIR (irda_tx.s, irda_rx.s) · external transceivers, untested on hardware |
 | Roles | TX, RX, loopback, monitor/sniffer, fault injection | DONE TX, RX, monitor (both directions), fault injection, TX → RX loop-back |
-| Built on UART | LIN, Modbus RTU, DMX512, MIDI, ISO 7816 (smartcard), SDI-12 | DONE LIN, Modbus RTU, DMX512, MIDI, SDI-12, ISO 7816 T=0 character layer (section 10, family 6) · VERIFY (ISS only): ISO 7816 inverse convention, SDI-12 at 1200 baud, 512-slot DMX |
+| Built on UART | LIN, Modbus RTU, DMX512, MIDI, ISO 7816 (smartcard), SDI-12 | DONE LIN, Modbus RTU, DMX512, MIDI, SDI-12, ISO 7816 T=0 character layer (section 10, family 6) · VERIFY (ISS only): ISO 7816 card side and inverse convention, SDI-12 at 1200 baud, 512-slot DMX |
 
 ## 2. SPI
 
@@ -204,21 +204,21 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 5.5 | CAN | Listen-only | DONE: can2b.s `LISTEN=1`: one engine, 106 words, no `.pad` (the image cannot drive), no ACK or flag; BIT ≥ 50 (R), with SJW + TRIPLE ≥ 64 (that combination ISS only); `SLOTS=0` (BIT ≥ 64, with SJW ≥ 100) runs beside UART TX + RX; CAN-F4, F6, F8 lockstep (D268) |
 | 5.6 | CAN | Triple sampling | DONE: can2b.s `TRIPLE=1` (+39 words; the transmitter's bit check stays one read): data and stuff bits are the majority of three reads 5–7 clk apart (first at 60 %), BIT ≥ 71 (I; RTL at BIT 100); with SJW inverted pulses ≤ 5 clk are removed (BIT 100), alone a falling edge still re-times the receiver; SOF, delimiters, ACK and EOF are single reads; not with FD; CAN-F2 (with SJW), F9 (alone) lockstep (D271) |
 | 5.7 | CAN | CAN FD without BRS | PART: receive monitor only, `LISTEN=1 FD=1` (186 words, 226 with SJW, one engine): 11 / 29 bit, 0..64 data bytes, dynamic and fixed stuff bits and delimiters on chip, stuff count and CRC-17 / CRC-21 by host/canfd.py on the RP2350; BIT ≥ 50, with SJW ≥ 64; CAN-F4 lockstep. Not built: ACK, error flags, FD transmit, on-chip FD CRC: one shared LFSR, CRC-15 / 17 / 21 told apart only 15..41 bits after SOF; a software CRC-21 step measured 18–46 clk per bit and 20 words on one engine in the default map, so an acknowledging node needs two CRC engines beside the two CAN engines. BRS needs RTL; a BRS frame is reported (event 7) and skipped (data bit 20, 25, 50 clk, I) (D272) |
-| 6.1 | UART | RTS/CTS | DONE: uart_tx.s `CTS=1` 10 words (8N1), BIT ≥ 27 (≤ 1.85 Mbaud); uart_rx.s `RTS=1` 29 words, BIT ≥ 23 (≤ 2.1 Mbaud); default builds unchanged (D286); RX FIFO-full path VERIFY (ISS only) |
+| 6.1 | UART | RTS/CTS | DONE: uart_tx.s `CTS=1` 10 words (8N1), BIT ≥ 27 (≤ 1.85 Mbaud); uart_rx.s `RTS=1` 29 words, BIT ≥ 23 (≤ 2.1 Mbaud); default builds unchanged (D286) |
 | 6.2 | UART | 9-bit multidrop address match | DONE: uart_md.s 24 words, ≤ 1.06 Mbaud, own address + broadcast, silent until addressed (D288) |
 | 6.3 | UART | Half-duplex single wire | DONE: uart_hd.s 55 words, ≤ 1.25 Mbaud, open drain or released push-pull, echo compare / collision event (D289) |
-| 6.4 | UART | Mark/space parity | DONE: `PARITY` 3 / 4 in uart_tx.s and uart_rx.s (also uart_frm.s, uart_gap.s); default builds unchanged (D286) |
+| 6.4 | UART | Mark/space parity | DONE: `PARITY` 3 / 4 in uart_tx.s and uart_rx.s (also uart_gap.s; uart_frm.s ISS only); default builds unchanged (D286) |
 | 6.5 | UART | RX idle timeout | DONE: uart_gap.s 19 words, event after `IDLEB` idle bit times, ≤ 1.72 Mbaud (D288) |
 | 6.6 | UART | Break generation in the normal build | DONE: uart_frm.s break 1–255 bit times + mark after break, 29 words (8N1), ≤ 1.6 Mbaud (LIN 13, DMX 25); uart_hd.s also (D287) |
 | 6.7 | UART | 3-sample noise flag | DONE: uart_maj.s 34–39 words, ≤ 555 kbaud (parity 520 kbaud), samples at mid and ± BIT / 16 (≥ 12 clk), event 5 (D288) |
 | 6.8 | UART | RS-485 DE timing | DONE: uart_frm.s DE on `LEAD` bit times before the first low edge, off `TAIL` bit times after the last stop bit (D287) |
-| 6.9 | UART | IrDA SIR | DONE: irda_tx.s 10 words (≤ 1.78 Mbaud), irda_rx.s 16 words (≤ 1 Mbaud), 3/16 or fixed-width pulses; SIR transceiver external (D290) |
-| 6.10 | UART | LIN | DONE: controller = uart_frm.s (13-bit break) + host PID / classic / enhanced checksum; listener uart_brk.s `BRKB=11`; responder lin_resp.s 69 words + 4 records of 11, ≤ 277 kbaud, no autobaud (D291) |
-| 6.11 | UART | Modbus RTU | DONE: TX uart_frm.s `CRC=1` 39–43 words (BIT ≥ 32); RX uart_gap.s `MODBUS=1` 44–49 words (BIT ≥ 32): t1.5 and t3.5 rules, CRC-16 on the shared LFSR, so one LFSR user at a time (half duplex) (D287, D288) |
-| 6.12 | UART | DMX512 | DONE: TX uart_frm.s 34 words (250 kbaud, break 100 µs, MAB 12 µs), RX uart_brk.s 18 words (`BRKB=22`); lockstep at 1 Mbaud with 6 slots; 512 slots VERIFY (ISS only) (D287, D288) |
+| 6.9 | UART | IrDA SIR | DONE: irda_tx.s 10 words (≤ 1.78 Mbaud), irda_rx.s 18 words (≤ 1 Mbaud), 3/16 or fixed-width pulses, a bouncing pulse does not stop it; SIR transceiver external (D290) |
+| 6.10 | UART | LIN | DONE: controller = uart_frm.s (13-bit break) + host PID / classic / enhanced checksum; listener uart_brk.s `BRKB=11`; responder lin_resp.s 74 words + 4 records of 11, ≤ 277 kbaud, no autobaud: break found in every header state; a bus dominant at a stop bit it sends releases the response (evt 5). Limits: a data bit overridden alone is not seen; a break starting inside a forwarded byte that is not all zero from its start edge is not found (D291, D296) |
+| 6.11 | UART | Modbus RTU | DONE: TX uart_frm.s `CRC=1` 39–44 words (BIT ≥ 32); RX uart_gap.s `MODBUS=1` 46–51 words (BIT ≥ 32): t1.5 and t3.5 rules, CRC-16 on the shared LFSR, so one LFSR user at a time (half duplex). Above 19 200 baud the TX gap is `modbus_gap` (1.75 ms); that preset and `STOP2` (8N2 times) VERIFY (ISS only) (D287, D288, D295) |
+| 6.12 | UART | DMX512 | DONE: TX uart_frm.s 34 words (250 kbaud, break 100 µs, MAB 12 µs), RX uart_brk.s 21 words (`BRKB=22`; a break that finds the reply FIFO full sets OVR and keeps the start code if the host drains before it: VERIFY (ISS only)); lockstep at 1 Mbaud with 6 slots; 512 slots VERIFY (ISS only) (D287, D288) |
 | 6.13 | UART | MIDI | DONE: uart_tx.s / uart_rx.s `BAUD=31250` unchanged; running status and system exclusive in host/uart_layers.py (D293) |
 | 6.14 | UART | SDI-12 | DONE: uart_hd.s preset 66 words (7E1 inverted, break 15 bits, marking, released after the command); lockstep with the rate raised; 1200 baud timing VERIFY (ISS only) (D289) |
-| 6.15 | UART | ISO 7816 T=0 | DONE: iso7816.s 64 words (`GUARD` 68), ≤ 1.08 Mbit/s, error signal and repetition bounded by `NRETRY` both directions, guard time; card clock / RST / ATR / procedure bytes on the RP2350; inverse convention (build `INVC=1`) and the retry limits VERIFY (ISS only) (D292) |
+| 6.15 | UART | ISO 7816 T=0 | DONE (terminal side): iso7816.s 64 words (`GUARD` 68), ≤ 1.08 Mbit/s, error signal and repetition bounded by `NRETRY` both directions, guard time; card clock / RST / ATR / procedure bytes on the RP2350; card side, inverse convention (build `INVC=1`) and the retry limits VERIFY (ISS only) (D292) |
 | 7.1 | I2C | 10-bit addressing | PROG |
 | 7.2 | I2C | General call | PROG |
 | 7.3 | I2C | START byte | PROG |

@@ -24,7 +24,7 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | MIDI IN / OUT | UART 31 250 baud 8N1 | `uo_out[0]`, `ui_in[7]` | current-loop driver (OUT), opto-isolator (IN) | program verified in simulation; external part untested |
 | IrDA SIR | 3/16 pulses | irda_tx.s / irda_rx.s: `uo_out[0]`, `ui_in[7]` | SIR transceiver | program verified in simulation; external part untested |
 | SDI-12 sensor, single-wire UART | half duplex | uart_hd.s: `uio[4]` | pull-up (open drain); SDI-12: 5 V translator following the pad direction | program verified in simulation; external part untested |
-| ISO 7816 smart card | T=0, either side | iso7816.s: I/O `uio[4]`; CLK, RST on the RP2350 | card socket, pull-up, card supply | program verified in simulation; external part untested |
+| ISO 7816 smart card | T=0, either side (card side: ISS only) | iso7816.s: I/O `uio[4]`; CLK, RST on the RP2350 | card socket, pull-up, card supply | program verified in simulation; external part untested |
 | SPI peripheral (flash, ADC, display) | SPI controller, modes 0–3, 1–16-bit words, MSB/LSB first | SCK `uio[3]`, CS `uio[0]`, MOSI `uio[1]`, MISO `uio[2]` | none | supported (simulation) |
 | SPI controller (an MCU reading the chip) | SPI target, register-table device, modes 0–3 | same pads | none | supported (simulation) |
 | I2C target device (EEPROM, sensor) | I2C controller, START / repeated START / STOP, ACK/NACK, clock stretching with timeout | SCL `uio[6]`, SDA `uio[5]`, both `od` | 2 x 4.7 kΩ to 3.3 V for 400 kHz (2.2 kΩ for long wires or 1 MHz); RP2350 internal pull-ups at 100 kHz, functional only | supported (simulation); single controller only (D041) |

@@ -21,10 +21,10 @@ Program/host only. 50 MHz, default slot map. Existing uart_tx.s / uart_rx.s get 
 ## Wire methods
 - CTS: condition cell `!CTS` as a level guard before a frame from idle; sampled again in the middle of the last stop bit (tock) before a back-to-back character. RTS: the byte is pushed at the last data sample; if that fills the TX FIFO, RTS goes off there (before the partner's mid-stop-bit look), and back on at `@htx`. A watcher on the start edge takes one more character from a late partner.
 - Echo transmit (uart_hd, iso7816): `loop { @tock : shin ; @tick : p0 <- d }`, the sampled word replaces the sent one; compare gives collision detection.
-- Gaps: one-shot timer from the stop sample, `@fall` in line, watcher on the tick; the next start edge restarts the periodic bit timer. Modbus: t1.5 then the rest of t3.5 as two one-shots; CRC-16 = shared LFSR with `lfen` (right form, 0xA001), residue 0 after the CRC bytes.
-- Break detect: stop bit low and word 0, then the line still low once per bit up to the threshold.
+- Gaps: one-shot timer from the stop sample (after a framing error: from the line going high), `@fall` in line, watcher on the tick; the next start edge restarts the periodic bit timer. Modbus: t1.5 then the rest of t3.5 as two one-shots; CRC-16 = shared LFSR with `lfen` (right form, 0xA001), residue 0 after the CRC bytes.
+- Break detect: stop bit low and word 0, then the line still low once per bit up to the threshold. uart_brk tests the line level after the (blocking) break event; a full reply FIFO at a break sets OVR. lin_resp: one more sample at 10.5 bit, from every header state; while responding, the bus is checked at the middle and end of every stop bit it sends (a conflict releases it).
 - Majority: three jump-on-pin samples around mid bit (compare moved by +-DELTA), sum in a register, result through signal flag G6 into `shin` (so PAR and the word counter work).
-- IrDA TX: tick = pulse start, tock = pulse end (3/16 bit). RX: call watcher on the pulse edge clears G7; `shin` of G7 once per bit window.
+- IrDA TX: tick = pulse start, tock = pulse end (3/16 bit). RX: abort watcher on the pulse edge, its handler clears G7 and finishes the window (abort, not call: a bouncing pulse restarts it); `shin` of G7 once per bit window; a second watcher reports a pulse in the stop window.
 - ISO 7816: parity error answered by I/O low from 10.5 to 12 etu; the sender looks at 11 etu, repeats at most `NRETRY` times, then event and abort. The receiver signals at most `NRETRY` times in a row.
 
 ## Host protocol
@@ -32,12 +32,12 @@ Program/host only. 50 MHz, default slot map. Existing uart_tx.s / uart_rx.s get 
 |---|---|---|
 | uart_frm | per frame: BRK (bit times, 0 none), n lo, n hi, n bytes | evt 1 sent (DE off, gap over) |
 | uart_gap | - | bytes; evt 1 framing, 2 parity; evt 3 idle. MODBUS: evt 6 t1.5 violation, evt 4 frame good / 5 frame bad at t3.5 |
-| uart_brk | - | evt 3 break, bytes; evt 1 framing |
+| uart_brk | - | evt 3 break, bytes; evt 1 framing, 2 parity |
 | uart_md | - | selected only: evt 4, address byte, data bytes; evt 1 framing |
 | uart_maj | - | byte [evt 5 noise] [evt 2] [evt 1] |
 | uart_hd | per frame: BRK, n, n bytes | received bytes (evt 1, 2); after a frame evt 6 sent or evt 5 collision (rest dropped) |
 | irda_tx / irda_rx | bytes / - | - / bytes, evt 1 |
-| lin_resp | response records written by WRMEM: PID, count, data + checksum | evt 3 published; evt 2 + PID + bytes (subscribed); evt 4 sync error; evt 1 framing |
+| lin_resp | response records written by WRMEM: PID, count, data + checksum | evt 3 published, evt 5 response released (bit error); evt 2 + PID + bytes (subscribed); evt 4 header error; evt 1 framing |
 | iso7816 | per block: n, n bytes | bytes; after a block evt 6 sent or evt 7 failed; evt 8 receive gave up |
 
 ## Host work (host/uart_layers.py, MicroPython and CPython)

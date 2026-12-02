@@ -163,6 +163,14 @@ async def test_uart_uf4_irda_loop(dut):
     dec = ref.sir_decode(b.rec["tx"], 50, (50 * 3 + 8) // 16)
     assert [d[1] for d in dec] == vals, dec
     clean(b)
+    # a bouncing pulse (two edges 6 clk apart) in a data window: that bit reads 0, the receiver stays alive
+    ed, end = ref.sir_edges([0xFF], 50, b.now + 100, 9.4)
+    s = b.now + 100 + 3 * 50
+    e2, end2 = ref.sir_edges([0x55], 50, end + 250, 9.4)
+    ed = sorted(ed + [(s, 1), (s + 3, 0), (s + 6, 1), (s + 9, 0)]) + e2
+    b.partner = rxd(lambda t, c: level_at(ed, t, 0))
+    await b.run(int(end2 - b.now) + 400)
+    assert b.stream(1) == vals + [0xFB, 0x55], b.stream(1)
 
 
 @cocotb.test()
@@ -193,6 +201,19 @@ async def test_uart_uf5_iso7816_lin(dut):
     assert got == [("sent",), ("frame", ul.lin_pid(0x05), [0x21, 0x43])], got
     it = ref.line_items(b.rec["tx"], bit)
     assert [x[2] for x in it] == ul.lin_response(0x10, pub[0][1]), it
+    clean(b)
+    # a header cut after its break, then a new break during the response: bit error, release, new header answered
+    bus2 = ref.LinBus(bit, b.now + 200)
+    bus2.low(13).wait(20)
+    bus2.low(13).byte(0x55).byte(ul.lin_pid(0x10)).wait(15)
+    bus2.low(13).byte(0x55).byte(ul.lin_pid(0x22)).wait(45)
+    n = len(b.stream(1))
+    b.mark()
+    b.partner = lambda t, c: ((level_at(bus2.ed, t, 1) & c.uo & 1) << 7, released(c))
+    await b.run(int(bus2.t - b.now) + 2000)
+    assert ul.lin_parse(b.stream(1)[n:]) == [("sync_error",), ("bit_error",), ("sent",)], b.stream(1)[n:]
+    it = ref.line_items(b.rec["tx"], bit)
+    assert [x[2] for x in it][-2:] == ul.lin_response(0x22, [0x99], True), it
     clean(b)
 
 
@@ -245,6 +266,10 @@ async def test_uart_uf7_gap_idle_majority(dut):
     await b.run(int(max(g.t + 900, m.end + 300) - b.now))
     assert b.stream(0) == [0x41, 0x42, 0x43, ("ev", 2), ("ev", 3), 0x44, ("ev", 3)], b.stream(0)
     assert b.stream(1) == [0x5A, 0x00, 0xFF, ("ev", 5), 0xC3], b.stream(1)
+    t0, n = b.now + 100, len(b.stream(0))                            # the line held low for 40 bits
+    b.partner = lambda t, c: (m.level(t) << 7 | (not t0 <= t < t0 + 2000) << 6, released(c))
+    await b.run(3300)
+    assert b.stream(0)[n:] == [0x00, ("ev", 2), ("ev", 1), ("ev", 3)], b.stream(0)[n:]
     clean(b)
 
 
