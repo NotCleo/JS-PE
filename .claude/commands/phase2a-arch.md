@@ -3,7 +3,7 @@ description: Phase 2a (Fable) — independent architecture candidates
 ---
 Phase 2a. This is the most important thinking in the project. Think deeply; write files as you go so nothing is lost if the session ends.
 
-Read: CLAUDE.md, docs/spec/REQUIREMENTS.md, checklist.md (path in CLAUDE.local.md; skim for the range of protocols).
+Read: CLAUDE.md, docs/spec/REQUIREMENTS.md, the exploration list (path in CLAUDE.local.md; skim for the range of protocols).
 Do not model the design on RP2040 PIO or TI PRU/Sitara.
 
 1. Write docs/history/ARCH_CANDIDATES.md with 2–3 genuinely different architectures. For each:
