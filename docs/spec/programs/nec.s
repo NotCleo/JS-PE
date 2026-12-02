@@ -3,8 +3,10 @@
 ; pins: p0 = IR receiver module output (ui_in[NPIN], active low, 38 kHz demodulated; inverted by BIND: mark = 1)
 ; host: per frame 4 bytes as received (LSB first): address, ~address, command, ~command (host checks the
 ;       complements; extended NEC: 16-bit address). evt 1 = repeat code (key held). evt 2 = frame broken off (a mark
-;       end missing for 3 ms inside the 32 bits): the partial frame is dropped; evt 2 right after 4 bytes = the stop
-;       mark end was missing, the 32 bits are complete.
+;       end missing for 3 ms inside the 32 bits): bits are pushed as 16-bit words, so a frame broken after 16..31
+;       bits sends its first 2 bytes before evt 2 (broken right after bit 15: bit 15 reads 1, sampled in the idle
+;       space); the host drops the partial frame (host/measure.py nec); evt 2
+;       right after 4 bytes = the stop mark end was missing, the 32 bits are complete.
 ; timing (nominal 562.5 us unit): leader mark >= 6.75 ms (9 ms nominal; no upper limit); leader space < 1.69 ms:
 ;       ignored, < 3.375 ms: repeat (2.25 ms), else frame (4.5 ms). Bit = space after a mark, sampled 0.84 ms after
 ;       the mark end: next mark already on = 0 (0.5625 ms space), still space = 1 (1.6875 ms). Margins: a 0 needs

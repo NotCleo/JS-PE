@@ -42,7 +42,7 @@ def send(c, img, data):
 
 def run_frame(c, img, data, extra=200):
     send(c, img, data)
-    for _ in range(TP + 16 * (len(data) + 8) + extra):
+    for _ in range(2 * TP + 16 * (len(data) + 8) + extra):     # header: start <= 2 TP after arming
         c.step()
         if not c.feed.en and c.rx[0].empty() and c.sig >> 7 & 1 and c.uio_oe == 0 and c.cycle > 0:
             break

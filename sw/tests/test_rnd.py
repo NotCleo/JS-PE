@@ -1,0 +1,1059 @@
+# RND2 (docs/spec/rnd_design.md, D283): seeded random regression of every program in the ISS. Payload, rate,
+# slot phase and injected errors drawn per seed; expected results from the stimulus, checked by the directed tests'
+# models. JSPE_RND_SEEDS seeds per program (default 2); 200 for the sign-off run.
+import os
+import random
+import sys
+import zlib
+import pytest
+from harness import ROOT, prog, boot, simulate, changes
+from models import UartSender, uart_decode
+
+sys.path.insert(0, os.path.join(ROOT, "host"))
+SEEDS = range(int(os.environ.get("JSPE_RND_SEEDS", "2")))
+GEN = {}
+
+
+def gen(f):
+    GEN[f.__name__[2:]] = f
+    return f
+
+
+def rev(v, n):
+    return int(format(v, "0%db" % n)[::-1], 2)
+
+
+def maybe(r, p=0.5):
+    return r.random() < p
+
+
+# ---------------- UART
+@gen
+def g_uart_tx(r):
+    if maybe(r, 0.3):
+        return uart_tx_faults(r)
+    db, par = r.choice((5, 6, 7, 8, 8, 9)), r.choice((0, 1, 2))
+    stop = r.choice(("", "STOP2", "STOP15")) if db < 9 else ""
+    baud = r.choice((115200, 460800, 921600, 1000000, 2000000, 3000000))
+    inv, msb = int(maybe(r, 0.2)), int(maybe(r, 0.2))
+    vals = [r.getrandbits(db) for _ in range(r.randint(1, 12))]
+    host = [b for v in vals for b in ([v & 0xFF, v >> 8] if db == 9 else [v])]
+    defs = dict(BAUD=baud, DBITS=db, PARITY=par, INV=inv, MSB=msb, **({stop: 1} if stop else {}))
+    c = boot(prog("uart_tx", **defs), r.randrange(4))
+    simulate(c, 25)
+    c.host_in[0] += host
+    nom = 50e6 / baud
+    simulate(c, int(nom * 14 * (len(vals) + 1)) + 200)
+    line = [x for x in changes(c, lambda uo, a, b: (uo & 1) ^ inv, 1) if x[0] > 30]
+    dec = uart_decode(line, nom, db, par)
+    got = [rev(d[1], db) if msb else d[1] for d in dec]
+    assert got == vals and all(d[2] and d[3] for d in dec), (defs, vals, dec)
+    assert c.eng[0].ovr == 0 and c.eng[0].late == 0
+
+
+def uart_tx_faults(r):
+    from test_faults import uart_loop, fword
+    n, par = r.randint(2, 10), r.choice((0, 1))
+    data = [r.getrandbits(8) for _ in range(n)]
+    faults, want = {}, []
+    for k, ch in enumerate(data):
+        typ = r.choice((0, 0, 2, 3) + ((1,) if par else ()))
+        if typ:
+            faults[k] = fword(typ, arg=r.randint(12, 36)) if typ == 3 else fword(typ)   # uart_loop: 40 bits per char
+        want += {0: [ch], 1: [ch, 0x102], 2: [ch, 0x101], 3: [0x00, 0x101]}[typ]
+    c, rx, dec, fired = uart_loop(data, faults, r.choice((1000000, 1086956, 500000)), r.randrange(4), PARITY=par)
+    assert rx == want and fired == [0] * n, (data, faults, rx)
+
+
+@gen
+def g_uart_rx(r):
+    db, par = r.choice((5, 7, 8, 8, 9)), r.choice((0, 1, 2))
+    baud = r.choice((115200, 460800, 921600, 1000000, 2000000))
+    inv, msb = int(maybe(r, 0.2)), int(maybe(r, 0.2))
+    vals = [r.getrandbits(db) for _ in range(r.randint(1, 10))]
+    bad_stop, bad_par, brk = set(), set(), set()
+    for k in range(len(vals)):
+        e = r.choice((0, 0, 0, 1, 2, 3))
+        if e == 1:
+            bad_stop.add(k)
+        elif e == 2 and par:
+            bad_par.add(k)
+        elif e == 3:
+            brk.add(k)
+    want = []
+    for k, v in enumerate(vals):
+        if k in brk:
+            # odd parity: the all-0 break also fails parity
+            want += [0x00] + ([0x00] if db == 9 else []) + ([0x102] if par == 2 else []) + [0x101]
+            continue
+        want += [v & 0xFF, v >> 8] if db == 9 else [v]
+        want += [0x102] if k in bad_par else []
+        want += [0x101] if k in bad_stop else []
+    nom = 50e6 / baud
+    f = r.uniform(0.98, 1.02)
+    gap = 0.0 if maybe(r) else r.uniform(0, 3) * nom
+    gap = max(gap, nom) if bad_stop else gap           # stop bit 0 then start at once: no start edge
+    sent = [rev(v, db) if msb else v for v in vals]
+    c = boot(prog("uart_rx", BAUD=baud, DBITS=db, PARITY=par, INV=inv, MSB=msb), r.randrange(4))
+    s = UartSender(nom * f, sent, db, par, t0=c.cycle + 20 + r.random() * 5, gap=gap, inv=bool(inv),
+                   bad_stop=bad_stop, bad_parity=bad_par, breaks=brk)
+    simulate(c, int(s.end) + int(4 * nom) + 200, lambda t, ch: (s.level(t) << 7 | 8, 0))
+    got = [v for _, v in c.host_out[1]]
+    assert got == want, (baud, db, par, inv, msb, f, [hex(v) for v in vals], sorted(bad_stop), sorted(bad_par),
+                         sorted(brk), [hex(v) for v in got])
+
+
+# ---------------- SPI
+@gen
+def g_spi_ctrl(r):
+    from test_spi import ctrl_fmt_run
+    bit, smp = r.choice(((8, 6), (10, 5), (12, 8), (13, 6), (16, 8), (50, 25), (200, 100)))
+    xfers = tuple(r.randint(1, 6) for _ in range(r.randint(1, 3)))
+    ctrl_fmt_run(r.randrange(4), r.randrange(2), r.randint(1, 16), r.randrange(4), xfers, bit, smp,
+                 r.choice((6, 7, 8, 12, 16, 40)), r.getrandbits(32))
+
+
+def fields(w):
+    return w >> 12 & 7, w >> 8 & 15, w & 0xFF
+
+
+@gen
+def g_spi_tgt(r):
+    if maybe(r, 0.4):
+        return spi_tgt_faults(r)
+    from test_spi import tgt_run, TAB
+    mode = r.randrange(4)
+    T = r.choice((25, 30, 40, 50, 100))
+    n = r.randint(1, 3)
+    cmds = [r.randrange(8 - n) for _ in range(r.randint(1, 4))]
+    c, img, ctrls, got = tgt_run(T, mode, cmds, n, r.randrange(4), r.random(), MODE12=int(mode in (1, 2)))
+    for cm, g in zip(cmds, got):
+        assert g == [0] + TAB[cm:cm + n], (mode, T, cmds, got)
+    assert c.eng[0].ovr == 0
+
+
+def spi_tgt_faults(r):
+    import fault
+    from models import SpiController
+    from test_first import Seq
+    from test_faults import spi_expect, CS_SETUP
+    n = r.randint(2, 8)
+    camp = dict(fault.campaign(r.getrandbits(16), "spi_tgt", n, r.randint(1, n), pos_max=4))
+    c = boot(prog("spi_tgt", FAULTS=1), r.randrange(4))
+    for k in range(n):
+        cm = r.randrange(3)
+        if k in camp:
+            c.mem[MAPF()] = camp[k]
+        x = SpiController(50, 0, [cm] + [0] * 5, t0=c.cycle + 40, cs_setup=CS_SETUP)
+
+        def inputs(tt, ch, x=x):
+            s = Seq([x])
+            miso = (ch.uio_out >> 2) & (ch.uio_oe >> 2) & 1
+            return 8, (s.sck(tt) if tt >= x.cs_lo else 0) << 3 | s.cs(tt) | s.mosi(tt) << 1 | miso << 2
+        t0 = c.cycle
+        simulate(c, int(x.cs_hi - t0) + 40, inputs)
+        got = x.sample([e for e in changes(c, lambda uo, o, oe: (o >> 2) & (oe >> 2) & 1) if e[0] >= t0])
+        want = spi_expect(cm, 5, *[fields(camp[k])[i] for i in (1, 0, 2)]) if k in camp else spi_expect(cm, 5)
+        assert got == want, (k, camp, got)
+        assert c.mem[MAPF()] == 0
+
+
+def MAPF():
+    from test_faults import MAP
+    return MAP["FAULT_W"]
+
+
+@gen
+def g_spi_mon(r):
+    from test_spi_mon import start, bus, run, stream, expect, no_drive, E_MOSI, E_MISO, CSH, CSH_SLOW
+    mode, slot = r.randrange(4), r.randrange(4)
+    T = r.choice((4, 5, 6, 8, 12.5, 25, 50))
+    frames = []
+    for _ in range(r.randint(1, 5)):
+        nb = r.randint(1, 6)
+        f = ([r.getrandbits(8) for _ in range(nb)], [r.getrandbits(8) for _ in range(nb)])
+        frames.append(f + ((r.randint(1, 8 * nb - 1),) if maybe(r, 0.3) and nb * 8 > 1 else ()))
+    cut = any(len(f) > 2 for f in frames)
+    c = start(slot, mode >> 1, MODE12=int(mode in (1, 2)))
+    xs, ys = bus(T, mode, frames, t0=c.cycle + 40, gap=CSH_SLOW if cut or T < 12.5 else CSH, phase=r.random())
+    run(c, xs, ys)
+    want = expect(xs, ys)
+    assert stream(c, E_MOSI) == want[E_MOSI] and stream(c, E_MISO) == want[E_MISO], (mode, T, frames)
+    assert c.eng[E_MOSI].ovr == 0 and c.eng[E_MISO].ovr == 0
+    no_drive(c)
+
+
+# ---------------- I2C
+def ctrl_script(r, own, tx):
+    # random controller-model script: writes / reads to `own`, writes to other addresses, repeated STARTs;
+    # reads take bytes from tx (appended). Returns the script and the expected address/data bytes per transfer.
+    script, xfers = [], []
+    for _ in range(r.randint(1, 4)):
+        kind = r.choice(("w", "w", "r", "x"))
+        sr = maybe(r, 0.3) and script and script[-1] != ("P",)
+        if script and not sr:
+            script.append(("P",))
+        script.append(("S",))
+        if kind == "x":
+            a = r.choice([x for x in range(1, 0x78) if x != own])
+            script += [("W", a << 1), ("W", r.getrandbits(8))]
+            xfers.append(("x", a << 1, []))
+        elif kind == "w":
+            d = [r.getrandbits(8) for _ in range(r.randint(1, 5))]
+            script += [("W", own << 1)] + [("W", b) for b in d]
+            xfers.append(("w", own << 1, d))
+        else:
+            d = [r.getrandbits(8) for _ in range(r.randint(1, 4))]
+            tx += d
+            script += [("W", own << 1 | 1)] + [("R", int(k == len(d) - 1)) for k in range(len(d))]
+            xfers.append(("r", own << 1 | 1, d))
+    return script + [("P",)], xfers
+
+
+I2C_RATES = ((60, 65, 0), (60, 65, 15), (240, 260, 0), (240, 260, 30))
+
+
+@gen
+def g_i2c_tgt(r):
+    if maybe(r, 0.25):
+        from test_ei1 import test_ei1_i2c
+        return test_ei1_i2c(r.getrandbits(16))
+    from test_i2c import tgt_session
+    tx = []
+    script, xfers = ctrl_script(r, 0x42, tx)
+    thigh, tlow, rise = r.choice(I2C_RATES)
+    c, m, mon, hist, drv = tgt_session(script, tx, r.randrange(4), thigh, tlow, rise, ncyc=400000)
+    want_host, want_acks = [], []
+    for kind, a, d in xfers:
+        if kind == "x":
+            want_acks += [1, 1]
+            continue
+        want_host += [a] + (d if kind == "w" else [])
+        want_acks += [0] + ([0] * len(d) if kind == "w" else [])
+    assert m.done() and m.acks == want_acks and m.read == [b for k, a, d in xfers if k == "r" for b in d], \
+        (script, m.acks, m.read)
+    assert c.host_bytes(0) == want_host and c.eng[0].ovr == 0, (script, c.host_bytes(0))
+
+
+@gen
+def g_i2c_mon(r):
+    from test_i2c_mon import session, stream, expect, plain
+    tx = []
+    script, xfers = ctrl_script(r, 0x42, tx)
+    thigh, tlow, rise = r.choice(I2C_RATES)
+    st = {}
+    if maybe(r, 0.4):
+        st[r.choice((("addr", 8, "data"), ("wr", 8, "ack"), ("wr", r.randint(1, 7))))] = r.choice((40, 400, 1500))
+    nack = r.randint(1, 6) if maybe(r, 0.25) else None
+    c, ctrl, mon, hist = session(script, tx, st, r.randrange(4), thigh, tlow, rise, 600000, nack,
+                                 RATE=400000 if thigh < 100 else 100000)
+    assert ctrl.done() and plain(stream(c)) == expect(mon) and c.eng[0].ovr == 0, (script, st, nack)
+
+
+@gen
+def g_i2c_ctrl(r):
+    from models import I2cTargetModel
+    from test_i2c import ctrl_session, START, BYTE, REL, STOP
+    own = 0x50
+    if maybe(r, 0.1):                                          # stretch past the deadline: event 3, bus released
+        t = I2cTargetModel(own, stretch={("wr", r.randint(1, 7)): 3000})
+        c, img, mon, hist, words = ctrl_session([(START | BYTE | REL, own << 1), (BYTE | REL, r.getrandbits(8)),
+                                                 (STOP, 0)], t, r.randrange(4), ncyc=20000, DEADLINE=2000)
+        assert [v & 63 for _, v in c.host_out[0] if v & 0x100] == [3]
+        return
+    tx, steps, want, rx = [], [], [], []
+    nack_after = r.randint(1, 8) if maybe(r, 0.25) else None
+    nb, idle = 0, False
+    stretch = {}
+    if maybe(r, 0.4):
+        stretch[r.choice((("wr", r.randint(1, 7)), ("addr", 8)))] = r.choice((3, 40, 400))
+    for _ in range(r.randint(1, 4)):
+        kind = r.choice(("w", "w", "r", "x"))
+        a = own if kind != "x" else r.choice([x for x in range(1, 0x78) if x != own])
+        rd = kind == "r"
+        steps.append((START | BYTE | REL, a << 1 | rd))
+        hit = a == own
+        want.append((a << 1 | rd, 0 if hit else 1))
+        idle = not hit
+        n = r.randint(1, 4)
+        for k in range(n):
+            last = k == n - 1
+            if rd:
+                b = r.getrandbits(8)
+                if hit:
+                    tx.append(b)
+                steps.append((BYTE | (REL if last else 0) | (STOP if last else 0), 0xFF))
+                want.append((b if hit else 0xFF, 1 if last else 0))
+            else:
+                b = r.getrandbits(8)
+                steps.append((BYTE | REL | (STOP if last else 0), b))
+                ack = 1
+                if not idle:
+                    nb += 1
+                    rx.append(b)
+                    if nack_after is None or nb < nack_after:
+                        ack = 0
+                    else:
+                        idle = True
+                want.append((b, ack))
+    t = I2cTargetModel(own, tx=tx, stretch=stretch, nack_after=nack_after)
+    rate = r.choice(({}, {"TLOW": 242, "THIGH": 240}, {"THD": 0}))
+    rise = r.choice((0, 15)) if not rate.get("TLOW") else r.choice((0, 30))
+    c, img, mon, hist, words = ctrl_session(steps, t, r.randrange(4), rise, 400000, **rate)
+    assert words == want and t.rx == rx, (steps, nack_after, stretch, words, want)
+    assert not [v for _, v in c.host_out[0] if v & 0x100] and c.eng[0].ovr == 0
+
+
+# ---------------- WS2812, Manchester
+@gen
+def g_ws2812(r):
+    from test_notdesigned import ws_run
+    from models import ws2812_decode
+    third = r.choice((20, 21, 22, 25))
+    data = [r.getrandbits(8) for _ in range(3 * r.randint(1, 10))]
+    pause_at = r.randrange(1, len(data)) if maybe(r, 0.3) else None
+    c, ch = ws_run(data, r.randrange(4), pause_at, r.randint(100, 4000), THIRD=third)
+    got, pulses = ws2812_decode(ch, 1.5 * third)
+    assert got == data, (third, data, pause_at)
+    assert all(hi in (third, 2 * third) for _, hi, _ in pulses) and ch[-1][1] == 0
+    assert c.eng[0].late == 0 and c.eng[0].ovr == 0
+
+
+@gen
+def g_manchester(r):
+    from test_notdesigned import mtx_run, mrx_run
+    from models import manchester_decode
+    if maybe(r, 0.3):
+        bit = r.choice((22, 30, 50, 64))
+        data = [r.getrandbits(8) for _ in range(r.randint(1, 8))]
+        c, ch = mtx_run(data, bit, r.randrange(4))
+        t_start = ch[0][0] - (bit / 2 if data[0] >> 7 else 0)
+        assert manchester_decode(ch, bit, t_start, 8 * len(data)) == [b >> (7 - i) & 1 for b in data for i in range(8)]
+        assert ch[-1][1] == 0
+        return
+    bit = r.choice((18, 22, 30, 50))
+    frames = [[r.choice((0x55, 0xAA))] * r.randint(1, 3) + [0xD5] + [r.getrandbits(8) for _ in range(r.randint(1, 8))]
+              for _ in range(r.randint(1, 3))]
+    want = [v for f in frames for v in f[f.index(0xD5) + 1:] + [0x104]]
+    drop = None
+    if maybe(r, 0.3):                                         # frame 0's payload misses a mid-bit edge (CVCHK 1)
+        p0 = frames[0].index(0xD5) + 1
+        q = frames[0][p0:]
+        drop = r.randrange(8 * p0, 8 * len(frames[0]))
+        good = (drop - 8 * p0 + 1) // 8
+        want = q[:good] + [0x104] + want[len(q) + 1:]
+        rest = want[good + 1:]
+    c, out = mrx_run(frames, bit, r.randrange(4), r.uniform(-0.02, 0.02), (bit / 4 - 2) / 2 * r.random(),
+                     r.randint(3, 8), drop)
+    if drop is not None:                                      # header: the frame's rest may relock as a junk frame
+        junk = out[good + 1:len(out) - len(rest)]
+        assert out[:good + 1] == want[:good + 1] and out[len(out) - len(rest):] == rest and len(out) >= len(want) \
+            and (not junk or junk[-1] == 0x104 and len(junk) - junk.count(0x104) <= len(q) - good), \
+            (bit, frames, drop, [hex(x) for x in out])
+        return
+    assert out == want, (bit, frames, drop, [hex(x) for x in out])
+
+
+# ---------------- CAN
+@gen
+def g_can(r):
+    if maybe(r, 0.2):
+        from test_ei1 import test_ei1_can
+        return test_ei1_can(r.getrandbits(16))
+    from test_can import setup, run, frame_clk, rx_expect, rx_stream, tx_events, ETX, ERX
+    from models import can_host_tx
+    bit = r.choice((80, 100, 100, 125, 200))
+    c, node = setup(bit, r.randrange(4), nbit=bit * r.uniform(0.99, 1.01))
+    nodef, rx, txe = [], [], []
+    for _ in range(r.randint(1, 3)):
+        ident, data = r.getrandbits(11), [r.getrandbits(8) for _ in range(r.randint(0, 8))]
+        if maybe(r):
+            c.host_in[ETX] += can_host_tx(ident, data)
+            nodef.append((ident, data, 0))
+            rx += rx_expect(ident, data)
+            txe.append(0x101)
+        else:
+            rtr = maybe(r, 0.2)
+            node.send(c.cycle + r.randint(5, 3 * bit), ident, [0] * len(data) if rtr else data, rtr=rtr)
+            rx += rx_expect(ident, [0] * len(data) if rtr else data, rtr=int(rtr))
+            nodef.append((ident, [] if rtr else data, int(rtr)))      # CanNode logs its own frames too
+        run(c, node, frame_clk(data, bit) + 5 * bit)
+    assert node.frames == nodef and not node.errors, (bit, node.frames, nodef, node.errors)
+    assert rx_stream(c) == rx and tx_events(c) == txe, ([hex(v) for v in rx_stream(c)], [hex(v) for v in rx])
+    assert c.eng[ETX].ovr == 0 and c.eng[ERX].ovr == 0
+
+
+@gen
+def g_can2b(r):
+    from test_can2b import setup, run, clk, rx_expect, rx_stream, tx_events, check_ovr, bad_crc_bits, V, E, ETX, \
+        EV_CRC, EV_OK
+    from models import can_host_tx2, can_bits, can_stuff
+    var = r.choice(sorted(V))
+    bit = r.choice(({"base": 50, "sjw": 64, "triple": 71, "all": 80}[var], 100, 100, 200))   # header minimum BIT
+    c, node = setup(var, bit, r.randrange(4), nbit=bit * r.uniform(0.996, 1.004))
+    txe, nodef = [], []
+    for _ in range(r.randint(1, 3)):
+        ext = maybe(r, 0.4)
+        ident = r.getrandbits(29 if ext else 11)
+        data = [r.getrandbits(8) for _ in range(r.randint(0, 8))]
+        rtr = maybe(r, 0.15)
+        n0 = len(rx_stream(c))
+        if maybe(r):
+            c.host_in[ETX] += can_host_tx2(ident, [] if rtr else data, rtr, ext)
+            run(c, [node], clk(data, bit, ext) + 5 * bit)
+            nodef.append((ident, [] if rtr else data, int(rtr), int(ext)))
+            txe.append(1)
+            want = rx_expect(ident, [] if rtr else data, int(rtr), ext)
+            assert node.frames == nodef and not node.errors, (var, bit, node.frames, node.errors)
+        elif not ext and not rtr and data and maybe(r, 0.3):     # CRC error injected by the node: event 2
+            node.send(c.cycle + r.randint(5, 3 * bit), ident, data, bits=bad_crc_bits(ident, data))
+            run(c, [node], clk(data, bit) + 30 * bit)
+            got = rx_stream(c)[n0:]
+            assert E | EV_CRC in got and E | EV_OK not in got, (var, bit, [hex(v) for v in got])
+            node.errors.clear()
+            continue
+        else:
+            node.send(c.cycle + r.randint(5, 3 * bit), ident, [] if rtr else data, rtr=rtr, ext=ext,
+                      **({"dlc": len(data)} if rtr else {}))
+            run(c, [node], clk(data, bit, ext) + 5 * bit)
+            assert node.acked and not node.errors, (var, bit, node.errors)
+            want = rx_expect(ident, [] if rtr else data, int(rtr), ext, dlc=len(data) if rtr else None)
+        assert rx_stream(c)[n0:] == want, (var, bit, ext, rtr, [hex(v) for v in rx_stream(c)[n0:]], want)
+    assert tx_events(c) == txe
+    check_ovr(c)
+
+
+# ---------------- measurement, CRC
+@gen
+def g_crc32(r):
+    import zlib as z
+    from test_crc32 import run
+    lens = [r.choice((0, 1, 4, r.randint(1, 300))) for _ in range(r.randint(1, 4))]
+    msgs = [bytes(r.getrandbits(8) for _ in range(n)) for n in lens]
+    c, got = run(msgs, r.randrange(4))
+    assert got == [z.crc32(m) for m in msgs] and c.eng[0].ovr == 0
+
+
+@gen
+def g_autobaud(r):
+    from test_measure import run_ab, ab_check
+    chars = [r.getrandbits(8) for _ in range(r.randint(1, 4))]
+    bit = 50e6 / r.choice((1000000, 921600, 500000, 460800, 230400, 115200, 57600)) * r.uniform(0.98, 1.02)
+    if maybe(r, 0.2):                                         # a sync character far too fast first: evt 3, re-measure
+        import bisect
+        from harness import boot as hboot
+        c = hboot(prog("autobaud", ENG=0, RXPIN=0), r.randrange(4), trace=False)
+        a = UartSender(r.choice((10, 12, 14)), [0x55], t0=c.cycle + 40.3)     # header: evt 3 for BIT < 15
+        b = UartSender(bit, [0x55], t0=a.end + r.uniform(300, 600))
+        d = UartSender(bit, chars, t0=b.end + max(0, 140 - 2 * bit) + r.uniform(0, 3) * bit)
+        edges = a.edges + b.edges + d.edges
+        ts = [e[0] for e in edges]
+        simulate(c, int(d.end - c.cycle) + int(2 * bit) + 20,
+                 lambda t, ch: (edges[bisect.bisect_right(ts, t) - 1][1] if t >= ts[0] else 1, 0))
+        out = [("evt", v & 0xFF) if v & 0x100 else v for _, v in c.host_out[0]]
+        assert out[0] == ("evt", 3) and ab_check(out[1:], bit, chars)[0], (bit, chars, out)
+        return
+    gap = max(0, 140 - 2 * bit) + r.choice((0.0, 400.0, r.uniform(0, 5) * bit))   # header: >= 140 clk after last fall
+    out = run_ab(bit, chars, r.randrange(4), gap, t0=40 + r.random())
+    ok, mean = ab_check(out, bit, chars)
+    assert ok, (bit, chars, out, mean)
+
+
+@gen
+def g_meter(r):
+    from test_measure import meter_errs
+    ext = r.randrange(2)
+    phases = [x for _ in range(r.randint(2, 10)) for x in (r.uniform(10 if ext else 1.5, 4000), r.uniform(22, 4000))]
+    e, n, c = meter_errs(phases, r.randrange(4), r.random(), EXT=ext)
+    assert n == len(phases) and c.eng[0].ovr == 0 and max(map(abs, e)) <= 1, (ext, phases, e)
+    assert abs(sum(e)) <= 1
+
+
+@gen
+def g_freq(r):
+    from test_measure import run_freq, in_bound
+    gate = r.choice((500, 1000, 2500, 5000))
+    period = r.uniform(7, 1000) if maybe(r, 0.85) else r.choice((5, 6))
+    res = run_freq(period, period * r.uniform(0.3, 0.7), r.randrange(4), r.random(), gate, 2)
+    assert res and all((ev == 0 and in_bound(n, gate / period)) or (period < 7 and ev == 1) for n, ev in res), \
+        (period, gate, res)
+
+
+@gen
+def g_nec(r):
+    from test_measure import run_nec, nec_bytes
+    items, want, framed = [], [], False
+    for _ in range(r.randint(1, 4)):
+        k = r.random()
+        if k < 0.5 or not framed and k < 0.7:
+            a, cm = r.getrandbits(8), r.getrandbits(8)
+            items.append(("frame", a, cm))
+            want += nec_bytes(a, cm)
+            framed = True
+        elif k < 0.7:
+            items.append(("repeat",))
+            want.append(("evt", 1))
+        elif k < 0.85:                                        # leader too short: ignored
+            items.append(r.choice((("lead", 4e-3, 4.5e-3), ("lead", 9e-3, 1.0e-3))))
+            framed = False
+        else:                                                 # frame broken off: evt 2
+            a, cm, nb = r.getrandbits(8), r.getrandbits(8), r.randint(1, 31)
+            items.append(("frame", a, cm, nb))
+            w = nec_bytes(a, cm)[:2 if nb >= 16 else 0]           # 16-bit words pushed (header)
+            if nb == 16:
+                w[1] |= 0x80                                      # bit 15 sampled in the idle space: 1 (header)
+            want += w + [("evt", 2)]
+            framed = False
+    got = run_nec(items, r.randrange(4), r.choice((0.0, 0.05, 0.1)), r.uniform(0.85, 1.15), r.getrandbits(16))
+    assert got == want, (items, got)
+
+
+# ---------------- UART monitor, bridges
+@gen
+def g_uart_mon(r):
+    from test_uart_mon import start, run, records, E_A, E_B, EV
+    ts = r.choice((0, 1, 1))
+    baud = r.choice((115200, 230400, 1000000) if ts == 0 else (57600, 115200, 1000000))
+    bit = 50e6 / baud
+    slot = r.randrange(4)
+    c = start(slot, BAUD=baud, TS=ts)
+    lines, want = [], []
+    for k in range(2):
+        n = r.randint(1, 8)
+        ch = [r.getrandbits(8) for _ in range(n)]
+        bad = {j for j in range(n) if maybe(r, 0.15)}
+        brk = {j for j in range(n) if j not in bad and maybe(r, 0.1)}
+        gap = max(0.0, 160 - bit / 2) if ts else 0.0         # TS = 1 rule: next start >= 160 clk after the stop sample
+        gap += r.uniform(0, 2) * bit if maybe(r) else 0.0
+        if bad:
+            gap = max(gap, bit)
+        lines.append(UartSender(bit * r.uniform(0.98, 1.02), ch, t0=c.cycle + 40.3 + r.uniform(0, 5 * bit), gap=gap,
+                                bad_stop=bad, breaks=brk))
+        want.append([(0 if j in brk else v, {1} if j in bad | brk else set()) for j, v in enumerate(ch)])
+    run(c, lines[0], lines[1], int(max(s.end for s in lines) - c.cycle) + 800)
+    for e, s, w in ((E_A, lines[0], want[0]), (E_B, lines[1], want[1])):
+        if ts:
+            got = [(b, fl) for _, b, fl in records(c, e)]
+        else:
+            got = []
+            for _, v in c.host_out[e]:
+                if v & EV:
+                    got[-1][1].add(v & 0x3F)
+                else:
+                    got.append((v, set()))
+        assert got == w, (ts, baud, e, got, w)
+        if ts:
+            off = [tt - st for (tt, _, _), st in zip(records(c, e), s.starts) if st is not None]
+            assert not off or max(off) - min(off) <= 2 + bit * 0.02 * 2 * len(off), off
+    assert c.eng[E_A].ovr == 0 and c.eng[E_B].ovr == 0
+
+
+@gen
+def g_bridge_uart_spi(r):
+    from test_bridge import us_run, drops
+    ubit, sbit = r.choice(((14, 6), (14, 8), (20, 8), (50, 8), (50, 20), (434, 30)))
+    data = [r.getrandbits(8) for _ in range(r.randint(1, 40 if ubit < 100 else 8))]
+    bad = sorted({k for k in range(len(data)) if maybe(r, 0.1)})
+    gap = float(ubit) if bad else (r.uniform(0, 3) * ubit if maybe(r) else 0.0)
+    c, s, got, ev, _ = us_run(data, ubit, sbit, r.randrange(4), gap, tuple(bad), r.uniform(0.98, 1.02))
+    assert got == data and drops(s, ev, 1) == bad and len(ev) == len(bad), (ubit, sbit, bad, ev)
+
+
+@gen
+def g_bridge_i2c_uart(r):
+    from test_bridge import iu_run
+    script, want, acks = [], [], []
+    for _ in range(r.randint(1, 4)):
+        if script and maybe(r, 0.3):
+            pass                                              # repeated START: no STOP before it
+        elif script:
+            script.append(("P",))
+        k = r.random()
+        if k < 0.7:
+            d = [r.getrandbits(8) for _ in range(r.randint(1, 6))]
+            script += [("S",), ("W", 0x84)] + [("W", b) for b in d]
+            want += d
+            acks += [0] * (len(d) + 1)
+        elif k < 0.85:
+            script += [("S",), ("W", 0x85)]                   # read from the bridge: NACKed
+            acks.append(1)
+        else:
+            a = r.choice([x for x in range(1, 0x78) if x != 0x42])
+            script += [("S",), ("W", a << 1), ("W", r.getrandbits(8))]
+            acks += [1, 1]
+    script.append(("P",))
+    ubit = r.choice((50, 100, 434))
+    thigh, tlow = r.choice(((60, 65), (240, 260)))
+    m, mon, hist, got, dt = iu_run(script, ubit, r.randrange(4), thigh, tlow, 2000000)
+    assert got == want and m.acks == acks, (script, got, m.acks)
+
+
+# ---------------- JTAG
+GOTO = ("PDR", "E2DR", "SHDR", "UIR", "PIR", "SIR", "RTI", "UDR", "TLR", "SHIR", "SDR", "CDR")
+
+
+def jtag_session(r, ops):
+    # random host session: scans of IR (user 0xA, IDCODE 0xE, unknown -> BYPASS) and DR, state walks, clocks
+    import debug
+    j = debug.Jtag().reset()
+    for _ in range(ops):
+        k = r.random()
+        if k < 0.3:
+            j.scan(True, r.choice((0xA, 0xE, r.getrandbits(4))), 4)
+        elif k < 0.7:
+            n = r.randint(1, 40)
+            j.scan(False, r.getrandbits(n), n)
+        elif k < 0.85:
+            j.goto(r.choice(GOTO))
+            if j.state in ("SHDR", "SHIR"):
+                j.clocks(r.randint(1, 12))
+            j.goto("RTI")
+        elif k < 0.95:
+            j.clocks(r.randint(1, 6))
+        else:
+            j.reset()
+    return j
+
+
+def jtag_expect(j, ref):
+    from test_jtag import tck_bits, model_tdo
+    want = model_tdo([ref], tck_bits(j))
+    out, pos, k = [0] * j.nscan, [0] * j.nscan, 0
+    for h, v, n, t in j.cmds:
+        if t is not None:
+            for b in want[k:k + n]:
+                out[t] |= (b or 0) << pos[t]
+                pos[t] += 1
+        k += n
+    return out
+
+
+@gen
+def g_jtag_ctrl(r):
+    from test_jtag import run, tap
+    j = jtag_session(r, r.randint(1, 8))
+    bit, smp = r.choice(((12, 6), (8, 6), (6, 4), (50, 25), (20, 10)))
+    want = jtag_expect(j, tap())
+    t = tap()
+    c, res, log = run(j, [t], bit, smp, r.randrange(4), delay=r.uniform(0.5, smp - 3.5))
+    assert res == want, (bit, smp, j.cmds, res, want)
+
+
+@gen
+def g_jtag_tap(r):
+    from test_jtag import tck_bits, model_tdo, emu_run, check_emu, tap
+    j = jtag_session(r, r.randint(1, 8))
+    bits = tck_bits(j)
+    ref = tap()
+    want = model_tdo([ref], bits)
+    c, drv, got, oe = emu_run(bits, r.choice((36, 40, 50, 64, 100)), r.randrange(4), phase=r.random())
+    check_emu(want, got, oe)
+    assert c.host_bytes(0) == [u for _, u in ref.updates] and c.eng[0].ovr == 0, (j.cmds, ref.updates)
+
+
+# ---------------- SWD
+@gen
+def g_swd_host(r):
+    import debug
+    from models import SwdTarget
+    from test_swd import Port, connect, DPIDR
+    waits = {a: r.choice((0, 0, 1, 3, 8)) for a in (0, 4, 8, 0xC)}
+    fault = {a for a in (0, 4, 8, 0xC) if maybe(r, 0.15)}
+    badp = {a for a in (0, 4, 8, 0xC) if a not in fault and maybe(r, 0.15)}
+    left = dict(waits)
+
+    def ack(req):
+        ap, rnw, a = req
+        if not ap:
+            return 1
+        if a in fault:
+            return 4
+        if left[a]:
+            left[a] -= 1
+            return 2
+        left[a] = waits[a]
+        return 1
+    bit, smp = r.choice(((10, 5), (6, 3), (8, 4), (50, 25), (20, 10)))
+    t = SwdTarget(DPIDR, delay=bit - 4.5, ack=ack, bad_parity=lambda q: q[0] == 1 and q[2] in badp and q[1] == 1)
+    p = Port(t, bit, smp, r.randrange(4))
+    assert connect(p) == (1, DPIDR)
+    ap, dp = {}, {4: 0, 8: 0}
+    for _ in range(r.randint(1, 10)):
+        isap, a = r.randrange(2), r.choice((0, 4, 8, 0xC))
+        if not isap and a in (0, 0xC):
+            a = 4
+        if maybe(r):
+            v = r.getrandbits(32)
+            got = debug.swd_xfer(p, "w", isap, a, v)
+            if isap and a in fault:
+                assert got == (4, None)
+                continue
+            assert got == (1, None), got
+            p.raw(debug.swd_raw([0] * 8))
+            (ap if isap else dp)[a] = v
+        else:
+            got = debug.swd_xfer(p, "r", isap, a)
+            if isap and a in fault:
+                assert got == (4, None)
+            elif isap and a in badp:
+                assert got[0] == "parity", got
+            else:
+                assert got == (1, (ap if isap else dp).get(a, 0)), (isap, a, got)
+    assert {k: v for k, v in t.ap.items()} == ap and t.errors == [] and p.line.clash == 0 and p.c.eng[0].ovr == 0
+
+
+@gen
+def g_swd_dp(r):
+    from test_swd import DpBench, dp_img, dp_scenario, CONNECT, DP_ID
+    T, gap = r.choice(((64, 0), (80, 0), (100, 0), (200, 0), (48, 2), (64, 3)))
+    sample, slot, lat = r.choice(("rise", "fall")), r.randrange(4), r.choice((50, 150, 300, 1000))
+    if maybe(r, 0.3):                                         # every error path (write parity, AP error, ABORT)
+        dp_scenario(dp_img(), slot, T, gap, sample, lat)
+        return
+    ops, want, sel, box, last = list(CONNECT), [(1, DP_ID, True)], 0, {}, 0
+    for _ in range(r.randint(1, 12)):
+        k = r.random()
+        if k < 0.15:
+            sel = r.randrange(3) << 24 | r.randrange(2) << 4
+            ops.append(("w", 0, 8, sel))
+            want.append((1, None, None))
+        elif k < 0.25:
+            v = r.choice((0, 0x50000000, 0x10000000, 0x40000000))
+            ops += [("w", 0, 4, v), ("r", 0, 4)]
+            want += [(1, None, None), (1, v | v << 1, True)]
+        elif k < 0.6:
+            a, v = r.choice((0, 4, 8, 0xC)), r.getrandbits(32)
+            ops.append(("w", 1, a, v))
+            box[(sel >> 24, sel & 0xF0 | a)] = v
+            want.append((1, None, None))
+        elif k < 0.9:
+            a = r.choice((0, 4, 8, 0xC))
+            ops.append(("r", 1, a))
+            want.append((1, last, True))                      # posted: the previous AP read
+            last = box.get((sel >> 24, sel & 0xF0 | a), 0)
+        else:
+            ops.append(("r", 0, 0xC))                         # RDBUFF: the last AP read
+            want.append((1, last, True))
+        if maybe(r, 0.2):
+            ops.append(("idle", r.randint(1, 4)))
+    ops.append(("r", 1, 0))                                   # an AP access waits until the box served the last write
+    want.append((1, last, True))
+    b = DpBench(dp_img(), ops, T, slot, sample=sample, gap=gap, lat=lat)
+    got = b.run()
+    assert len(got) == len(want) and all(w[0] == g[0] and (w[1] is None or tuple(g[:3]) == w)
+                                         for g, w in zip(got, want)), (T, gap, sample, lat, ops, got, want)
+    assert b.clash == 0 and b.c.eng[0].ovr == 0 and b.boxes[0].ap == box
+
+
+# ---------------- PS/2
+@gen
+def g_ps2_dev(r):
+    import ps2
+    from test_ps2 import DevRun, dev_ok, dev_scenario, items
+    half = r.choice((28, 40, 60, 100, 200))
+    if maybe(r, 0.3):                                         # PERR, FERR, inhibit abort, RABORT, DROP
+        dev_scenario(prog("ps2_dev", HALF=half, IDLE=half), r.randrange(4), r.randrange(4), half, full=True)
+        return
+    want = [r.getrandbits(8) for _ in range(r.randint(1, 10))]
+    rr = DevRun(ps2.Keyboard(), [], half, r.randrange(4))
+    rr.link.queue(want)
+    rr.run(13 * 2 * half * (len(want) + 2), until=lambda c: len(rr.host.frames) == len(want))
+    rr.run(4 * half)
+    assert [f[0] for f in rr.host.frames] == want and all(all(f[1:]) for f in rr.host.frames), (half, want)
+    assert items(rr.c, 0) == [("ev", ps2.DEV_SENT)] * len(want)
+    dev_ok(rr, half)
+
+
+@gen
+def g_ps2_host(r):
+    from models import Ps2DeviceModel
+    from test_ps2 import HostRun, host_ok, host_scenario, host_defs
+    half = r.choice((14, 28, 40, 100, 300))
+    if maybe(r, 0.3):                                         # inhibit, frame errors + Resend, timeouts, NACK, cut
+        half = max(half, 28)
+        host_scenario(prog("ps2_host", **host_defs(half)), r.randrange(4), r.randrange(4), half, full=True)
+        return
+    data = [r.getrandbits(8) for _ in range(r.randint(1, 10))]
+    d = Ps2DeviceModel(half, [(b, {}) for b in data])
+    rr = HostRun(d, half, r.randrange(4))
+    rr.run(13 * 2 * half * (len(data) + 2), until=lambda c: len(rr.results()) == len(data))
+    rr.run(2 * half)
+    assert rr.results() == [("byte", b, True) for b in data] and d.sent == data and d.aborts == 0, (half, data)
+    host_ok(rr, 0)
+
+
+# ---------------- MDIO
+@gen
+def g_mdio_ctrl(r):
+    import eth
+    from models import MdioPhy
+    from test_mdio import Port
+    bit, smp = r.choice(((20, 10), (6, 3), (8, 4), (50, 25), (12, 6)))
+    a = r.randrange(32)
+    sup = maybe(r, 0.3)                                       # preamble suppression on some frames
+    phy = MdioPhy(addr=a, delay=bit - 4.5, need_pre=not sup)
+    regs, mmd, a45 = list(phy.r), {}, {}
+    e = r.randrange(4)
+    p = Port([phy], r.randrange(4), e=e, BIT=bit, SMP=smp)
+    for _ in range(r.randint(1, 10)):
+        k = r.random()
+        pre = not (sup and maybe(r))
+        if k < 0.1:                                           # nobody at that address: NOPHY, pull-up data
+            o = r.choice([x for x in range(32) if x != a])
+            assert p.xfer(eth.c22_read(o, r.randrange(32), pre=pre)) == (0xFFFF, False)
+        elif k < 0.35:
+            reg, v = r.randint(4, 31), r.getrandbits(16)
+            assert p.xfer(eth.c22_write(a, reg, v, pre=pre)) is None
+            regs[reg] = v
+        elif k < 0.55:
+            reg = r.randrange(32)
+            assert p.xfer(eth.c22_read(a, reg, pre=pre)) == (regs[reg], True), (a, reg)
+        elif k < 0.75:
+            dev, ad, v = r.randint(1, 31), r.getrandbits(16), r.getrandbits(16)
+            p.xfer(eth.c45_addr(a, dev, ad, pre=pre))
+            p.xfer(eth.c45_write(a, dev, v, pre=pre))
+            mmd[(dev, ad)], a45[dev] = v, ad
+        elif mmd:
+            dev, ad = r.choice(sorted(mmd))
+            p.xfer(eth.c45_addr(a, dev, ad, pre=pre))
+            inc = maybe(r)
+            assert p.xfer(eth.c45_read(a, dev, inc=inc, pre=pre)) == (mmd[(dev, ad)], True)
+            a45[dev] = ad + inc & 0xFFFF
+    assert phy.r == regs and phy.mmd == mmd and all(phy.a45[d] == v for d, v in a45.items())
+    assert phy.errors == [] and p.line.clash == 0 and p.c.eng[e].ovr == 0
+
+
+@gen
+def g_mdio_phy(r):
+    import eth
+    from test_mdio import PhyBench, phy_img
+    a, c45 = r.randrange(32), r.randrange(2)
+    init = eth.PhyRegs()
+    regs, mmd, want, ops = list(init.r), {}, [], []
+    for _ in range(r.randint(1, 10)):
+        k = r.random()
+        if k < 0.1:
+            o = r.choice([x for x in range(32) if x != a])
+            ops.append(("r22", o, r.randrange(32)))
+            want.append((False, 0xFFFF))
+        elif k < 0.35:
+            reg, v = r.choice([x for x in range(4, 32) if x not in eth.PhyRegs.RO]), r.getrandbits(16)
+            ops.append(("w22", a, reg, v))
+            regs[reg] = v
+        elif k < 0.55:
+            reg = r.choice((2, 3) + tuple(range(4, 32)))
+            ops.append(("r22", a, reg))
+            want.append((True, regs[reg]))
+        elif k < 0.75:
+            dev, ad, v = r.randint(1, 31), r.getrandbits(16), r.getrandbits(16)
+            ops += [("a45", a, dev, ad), ("w45", a, dev, v)]
+            if c45:
+                mmd[(dev, ad)] = v
+        elif mmd or not c45:
+            dev, ad = r.choice(sorted(mmd)) if mmd else (3, 7)
+            ops += [("a45", a, dev, ad), (r.choice(("r45", "ri45")), a, dev)]
+            want.append((True, mmd[(dev, ad)]) if c45 else (False, 0xFFFF))
+        if maybe(r, 0.15):
+            ops.append(("idle", r.randint(1, 40)))
+    T = r.choice((20, 22, 24, 26, 40, 100))
+    b = PhyBench(phy_img(ADDR=a, C45=c45), ops, T, r.randrange(4), lat=r.randint(20, int(45 * T) - 60),
+                 t0=60.0 + r.random())                        # header rule: host refill < 45.5 MDC periods
+    res = b.run()
+    assert res == want, (a, c45, ops, res, want)
+    assert b.regs.r == regs and b.regs.mmd == mmd and b.clash == 0 and b.c.eng[0].ovr == 0
+
+
+# ---------------- link pulses, SWO Manchester
+@gen
+def g_lp_tx(r):
+    import eth
+    from models import flp_word, flp_positions
+    from test_lp import tx_pulses, bursts, txn_ok
+    tp = r.choice((100, 120, 150, 200, 400))
+    pw, nt = r.randint(2, min(9, tp // 20)), r.choice((36, 40, 48, 64))
+    words = [r.getrandbits(16) for _ in range(r.randint(1, 5))]
+    c = boot(prog("lp_tx", TP=tp, PW=pw, NTICK=nt), r.randrange(4))
+    per = tp * nt
+    c.host_in[0] += eth.lp_cmd(eth.LP_FLP, words[0])
+    for w in words[1:]:
+        simulate(c, per)
+        c.host_in[0] += eth.lp_cmd(eth.LP_FLP, w)
+    simulate(c, 2 * per)
+    bs = bursts(tx_pulses(c), 3 * tp)
+    got = [flp_word([t for t, _ in b], tp) for b in bs]
+    assert all(wd == pw for b in bs for _, wd in b)
+    dedup = [g for k, g in enumerate(got) if k == 0 or g != got[k - 1]]
+    want = [w for k, w in enumerate(words) if k == 0 or w != words[k - 1]]
+    assert dedup == want, (tp, pw, nt, [hex(w) for w in words], [hex(g) for g in got])
+    for b in bs:
+        assert [t - b[0][0] for t, _ in b] == [p * tp for p in flp_positions(flp_word([t for t, _ in b], tp))]
+    assert {b[0][0] - a[0][0] for a, b in zip(bs, bs[1:])} == {per} and txn_ok(c) and c.eng[0].ovr == 0
+
+
+@gen
+def g_lp_rx(r):
+    import eth
+    from test_lp import rx_run, flp_starts, items
+    tp, per = 80, 20480
+    starts, want = [], []
+    for k in range(r.randint(1, 6)):
+        w = r.getrandbits(16)
+        full = flp_starts(w, 0, tp, r.choice((0.0, 4.0, 9.0)), r)
+        e = r.random()
+        if e < 0.7:
+            g, ev = full, ("flp", w)
+        elif e < 0.8:
+            g, ev = full[:r.randint(3, len(full) - 2)], ("bad",)  # truncated
+        elif e < 0.9:
+            g, ev = [0, 80], ("bad",)                         # two pulses
+        else:
+            g, ev = sorted(flp_starts(w, 0, tp) + [34 * tp]), ("bad",)   # 17 clock pulses
+        starts += [k * per + t for t in g]
+        want.append(ev)
+    c, _ = rx_run(starts, int(starts[-1]) + 3000, r.randrange(4))
+    assert eth.rx_parse(items(c, 0)) == want, want
+    assert c.eng[0].ovr == 0
+
+
+@gen
+def g_swo_man(r):
+    import debug
+    from test_swo import itm_stream, man_run, man_gap
+    bit = r.choice((12, 17, 20, 25, 50, 200))
+    pol = r.randrange(2)
+    pk, by = itm_stream(r, r.randint(1, 12) if bit < 100 else 3)
+    jm = (bit / 4 - 2) / 2 * r.random()
+    frames, want, i = [], [], 0
+    while i < len(by):
+        n = len(by[i:i + r.randint(1, 8)])
+        gap = max(man_gap(bit) * 1.02 + 2 * jm / bit, 2 if not frames else 0) + r.random() * 3   # idle rule + jitter
+        if frames and frames[-1][2]:
+            gap = max(gap, 3)
+        o = {}
+        if maybe(r, 0.15) and n > 1:                          # frame cut inside byte k: bytes before it arrive
+            k, j = r.randrange(1, n), r.randint(1, 7)
+            o = {"cut": 1 + 8 * k + j}
+            want += by[i:i + k] + ([by[i + k] & 0x7F | pol << 7] if j == 7 else [])   # header: bit 7 = idle line
+        else:
+            want += by[i:i + n]
+        frames.append((gap, by[i:i + n], o))
+        i += n
+    c, got = man_run(bit, frames, pol, r.uniform(-0.02, 0.02), r.randrange(4), jitter=lambda k: r.uniform(-jm, jm))
+    assert got == want, (bit, pol, frames, got)
+    assert c.eng[1].ovr == 0 and not c.eng[1].trap
+    if want == by:
+        assert debug.itm_decode(bytes(got)) == pk
+
+
+# ---------------- Ethernet TX (10BASE-T), MII TX
+@gen
+def g_eth_tx(r):
+    from test_eth_tx import frame as eframe, with_fcs, chip, run_frame, frames, check, TP
+    c, img = chip(NTICK=r.choice((3, 5)))
+    for _ in range(r.randint(1, 5) * TP):
+        c.step()
+    fs = [with_fcs(eframe(r.randint(60, 300), r.getrandbits(32))) for _ in range(r.randint(1, 2))]
+    for k, f in enumerate(fs):
+        run_frame(c, img, f, extra=10 if k < len(fs) - 1 else 200)
+    got = frames(c)
+    assert len(got) == len(fs), [len(f) for f in fs]
+    for g, f in zip(got, fs):
+        check(g, f)
+    assert not c.eng[0].ovr
+
+
+@gen
+def g_mii_tx(r):
+    from test_eth import mii_run, frame as mframe, check
+    fs = []
+    for _ in range(r.randint(1, 3)):
+        pad = maybe(r)
+        fs.append(mframe(r.randint(46, 180) if pad else r.randint(60, 180), r.getrandbits(32), pad=pad))
+    T = r.choice((16.0, 18.0, 20.0, 25.0, 40.0)) * (1 + r.uniform(-0.0025, 0.0025))
+    ipg = 0 if T >= 18 and maybe(r, 0.2) else r.choice((480, 100, 2000))
+    res = mii_run(fs, T, r.randrange(4), nw=60, duty=r.uniform(0.35, 0.65), jit=r.choice((0.0, 1.0)),
+                  seed=r.getrandbits(16), ipg=ipg, ENGA=2, ENGB=3, ORG=100)
+    check(res, fs)
+
+
+# ---------------- USB low speed
+@gen
+def g_usb_sniff(r):
+    from models import usb_token, usb_data, usb_session, usb_traffic, USB_PID
+    from test_usb_sniff import sniff, run, stream, CFG
+    c, line, _ = sniff(r.choice(CFG), r.randrange(4))
+    line.bit = 32 * (1 + r.uniform(-0.015, 0.015))
+    pkts, gaps = [], []
+    for p in usb_session(r, r.randint(2, 14)):
+        if p != "ka" and maybe(r, 0.1):                       # corrupted: one bit flipped / bad CRC
+            if p[0] & 3 == 3 and len(p) > 1:
+                p = usb_data([k for k, v in USB_PID.items() if v == p[0]][0], p[1:-2], bad_crc=True)
+            else:
+                p = list(p)
+                k = r.randrange(8 * len(p))
+                p[k // 8] ^= 1 << k % 8
+            gaps.append(4)
+        else:
+            gaps.append(r.choice((2, 2, 3, 6, 12)))
+        pkts.append(p)
+    want = usb_traffic(line, pkts, gaps, c.cycle + 600)
+    run(c, line)
+    assert stream(c) == want, pkts
+    assert c.eng[c.run_sniff].ovr == 0
+
+
+@gen
+def g_usb_hc(r):
+    from models import usb_token, usb_data, USB_PID
+    from test_usb_hc import Bench, CFG, HS, OK, BAD, TMO, BIT
+    defs = r.choice(CFG)
+    drift = r.choice((0.0, 0.0, r.uniform(-0.015, 0.015)))
+    # usb_decode (the device model's receiver) has no clock recovery: drift only with chip-received packets (IN)
+    b = Bench(defs, r.randrange(4), BIT * (1 + drift), r.choice((2.0, 3.0, 4.0, 7.5, 12.0)))
+    b.run(300)
+    acks = 0
+    for _ in range(r.randint(1, 6)):
+        a, ep = r.randrange(128), r.randrange(16)
+        pay = [r.choice((0, 0xFF, 0x7E, 0x1B, r.getrandbits(8))) for _ in range(r.randint(0, 8))]
+        pid = r.choice(("DATA0", "DATA1"))
+        k = r.random()
+        if k < 0.35 and not drift:
+            kind, hs = r.choice(("SETUP", "OUT")), r.choice(("ACK", "NAK", "STALL"))
+            tok = usb_token(kind, a, ep)
+            assert b.txn(tok, (pid, pay), ("hs", hs)) == [USB_PID[hs], HS]
+            assert b.sent(2) == [tok, usb_data(pid, pay)]
+        elif k < 0.65 or drift and k < 0.35:
+            got = b.txn(usb_token("IN", a, ep), reply=("data", pid, pay))
+            assert got == usb_data(pid, pay) + [OK], got
+            acks += 1
+        elif k < 0.75:
+            assert b.txn(usb_token("IN", a, ep), reply=("hs", r.choice(("NAK", "STALL")))) [-1] == HS
+        elif k < 0.85:
+            assert b.txn(usb_token("IN", a, ep), reply=("data", pid, pay, True)) == usb_data(pid, pay, True) + [BAD]
+        else:
+            assert b.txn(usb_token("IN", a, ep)) == [TMO]
+            b.run(2000)
+        assert len(b.dev.acks) == acks
+
+
+@gen
+def g_usb_ls(r):
+    from test_usb_enum import enumerate_iss, no_late
+    from usb_host import DEV_DESC
+    # RP2350 latency < the scaled SET_ADDRESS recovery (1 920 clk); its 3 GPIO SE0 reads span more than an EOP's 64 clk
+    c, host, rp = enumerate_iss(r.choice((0, 1, 2)), full=False, corrupt_req=5, lat=r.randint(300, 1600),
+                                poll=r.randint(40, 120))
+    assert host.result["dev0"] == DEV_DESC and host.result["dev"] == DEV_DESC
+    assert rp.resets == 1 and rp.addr == 7 and rp.crc_events == 1 and host.timeouts == 1
+    assert host.dups == 0 and not host.clash and rp.notes == []
+    no_late(c)
+
+
+PROGS = sorted(GEN)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("name", PROGS)
+def test_rnd(name, seed):
+    GEN[name](random.Random(seed * 1000003 + zlib.crc32(name.encode())))

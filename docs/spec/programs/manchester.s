@@ -11,7 +11,9 @@
 ;     the next mid-bit edge restarts it. No edge until tick = timeout.
 ;     CVCHK = 1 (D099): tick 1.25 bits after the last accepted edge. Inside a frame (SFD found) a timeout is
 ;     the end of frame or a code violation (missing mid-bit transition: the next edge is >= 1.5 bits later)
-;     -> watcher 0, event 4, partial byte dropped (from data bit 0 on; a violation inside the SFD is a hunt). While hunting a timeout restarts the hunt silently
+;     -> watcher 0, event 4, partial byte dropped (from data bit 0 on; a violation inside the SFD is a hunt); the rest
+;     of that frame is hunted like any burst and may relock on a 1011 in its data: junk bytes + event 4 (RND2,
+;     D283; at most the bytes left). While hunting a timeout restarts the hunt silently
 ;     (watcher 1, to `rehunt`: watch and SHCFG are already set): a first-bit-0 frame locks half a bit off on its bit-boundary edge, times out at its first
 ;     bit change and relocks on that edge; a burst without SFD gives no event.
 ;     CVCHK = 0: tick 2 bits after the last accepted edge -> event 4 in both phases; the half-bit-off lock

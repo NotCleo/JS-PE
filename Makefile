@@ -8,7 +8,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario
+.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl
 test:
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -74,6 +74,18 @@ ifeq ($(BACKEND),rtl)
 else
 	@python3 host/scenario.py $(S) --backend $(or $(BACKEND),iss) --out build
 endif
+
+# RND2 (D283): N seeds per program in the ISS; rnd-rtl: N seeds of test/test_rnd.py (UART, SPI, I2C), one process per
+# seed, J at a time; results in build/rnd_rtl
+N ?= 200
+rnd:
+	@JSPE_RND_SEEDS=$(N) JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests/test_rnd.py 2>&1 | tail -15
+RD = $(CURDIR)/build/rnd_rtl
+rnd-rtl:
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test sim_build/rtl/sim.vvp > test/last.log 2>&1 || { echo "build failed: test/last.log"; exit 1; }
+	@rm -rf build/rnd_rtl; mkdir -p build/rnd_rtl/res build/rnd_rtl/log
+	@seq 0 $$(($(N) - 1)) | xargs -P $(J) -I{} sh -c 'PWD=$(CURDIR)/test JSPE_RND_SEED0={} JSPE_RND_SEEDS=1 $(MAKE) -s -C test FST=-none COCOTB_TEST_MODULES=test_rnd COCOTB_RESULTS_FILE=$(RD)/res/seed{}.xml > $(RD)/log/seed{}.log 2>&1'
+	@python3 scripts/test_summary.py $(RD)/res $(RD)/log $(NOW)
 
 swtest:
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests 2>&1 | tail -15

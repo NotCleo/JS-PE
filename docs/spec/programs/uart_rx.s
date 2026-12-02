@@ -4,7 +4,8 @@
 ; options: INV (inverted line), MSB (MSB first), low baud: BAUD < 763 selects timer prescale 16 (256 below 48);
 ;          with prescale the sample point and start-edge timing are quantized to one timer step
 ; host: one byte per character (two for 9 data bits). Event 1 = framing error, event 2 = parity error;
-;       both refer to the character just before them in the stream. A break arrives as 0x00 + event 1.
+;       both refer to the character just before them in the stream. A break arrives as 0x00 + event 1
+;       (odd parity: 0x00, event 2, event 1).
 ; spacing: start edge >= BIT/2 - 0.2 BIT after the stop sample (2 % fast sender)
 ; bound: start-edge guard armed 1 clk after the stop sample for BIT >= 15 (19 with parity or 9 data bits, 23 with both):
 ;        the stop guard then waits >= 9 clk, so the folded jmp's target is prefetched (D100)

@@ -14,7 +14,9 @@
 ; spacing: mid-bit edges +-BIT/4 (tested to BIT/4 - 2 with +-2 %); idle low from the end of a frame to the next
 ;          start bit >= 3/4 bit + 8 clk (measured: 17 clk at BIT 12, 46 at BIT 50; the timeout plus the
 ;          hunt's TCFG write must come before the start bit's leading rise)
-; errors: a glitch or a frame cut short gives no partial byte; a code violation inside a frame ends it at the
+; errors: a glitch or a frame cut short gives no partial byte, except a cut right after bit 6 of a byte: the
+;         shifter auto-pushes at the 8th sample, so bit 7 is read from the idle line (0; POL = 1: 1) and that
+;         byte arrives before the timeout (RND2, D283); a code violation inside a frame ends it at the
 ;         timeout; the rest of that frame may relock on a later falling mid-bit edge (at most one junk byte per
 ;         8 bits left), clean again from the next start bit after idle (the ITM decoder resyncs on a sync packet)
 ; bound: first data tock guard armed <= 9 clk after the start bit's mid-bit fall (<= 3/4 bit: BIT >= 12);

@@ -24,7 +24,8 @@ if not files or any(not os.path.exists(f) or os.path.getmtime(f) < t0 for f in f
     sys.exit(1)
 
 cases = [c for f in files for c in ET.parse(f).getroot().iter("testcase")
-         if not os.path.isdir(res) or f'{c.get("classname")}.{c.get("name")}' == os.path.basename(f)[:-4]]  # dir: <module>.<test>.xml
+         if not os.path.isdir(res) or "." not in os.path.basename(f)[:-4]                  # dir: <module>.<test>.xml,
+         or f'{c.get("classname")}.{c.get("name")}' == os.path.basename(f)[:-4]]          # other names: every case
 fails, skips = [], 0
 for c in cases:
     if c.find("skipped") is not None:
