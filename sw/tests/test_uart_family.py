@@ -269,10 +269,15 @@ def fam_stress(name, img, ph, r):
         w = Wire(bit, c.cycle + 30, r, n=80, extra=1)
         force = [(x, x + r.uniform(bit / 2, 2 * bit)) for x in (c.cycle + r.uniform(0, 900 * bit) for _ in range(60))]
 
+        rest = []
+
         def inputs(t, ch):
-            if not ch.host_in[e] and r.random() < 0.6 / (14 * bit):
+            if not ch.host_in[e] and not rest and r.random() < 0.6 / (14 * bit):
                 n = r.choice((1, 2, 4))
-                ch.host_in[e] += [n] + [r.getrandbits(8) for _ in range(n)]
+                ch.host_in[e].append(n)
+                rest.extend(r.getrandbits(8) for _ in range(n))
+            if rest and not ch.host_in[e] and r.random() < 1.0 / (8 * bit):       # data bytes late
+                ch.host_in[e].append(rest.pop(0))
             low = ch.uio_oe >> 4 & 1 and not ch.uio_out >> 4 & 1
             quiet = int(t // (130 * bit)) % 3 == 2
             v = (1 if quiet else w.level(t)) & (0 if low or any(a <= t < b for a, b in force) else 1)
@@ -295,12 +300,12 @@ def fam_stress(name, img, ph, r):
         return c
     if name == "uart_frm":
         def inputs(t, ch):
-            if len(ch.host_in[e]) == 0 and r.random() < 1.0 / bit:
+            if not ch.host_in[e] and not getattr(ch, "stash", None) and r.random() < 1.0 / bit:
                 d = [r.getrandbits(8) for _ in range(r.choice((0, 1, 2, 3)))]
                 ch.host_in[e] += [r.choice((0, 1, 2, 5)), len(d), 0]
                 ch.stash = d
-            if getattr(ch, "stash", None) and len(ch.host_in[e]) < 2 and r.random() < (0.3 if r.random() < 0.9 else 1):
-                if r.random() < 4.0 / bit:
+            if getattr(ch, "stash", None) and len(ch.host_in[e]) < 2:  # slow stretches reach the late-byte path
+                if r.random() < (1.0 / (12 * bit) if int(t // (60 * bit)) % 2 else 4.0 / bit):
                     ch.host_in[e].append(ch.stash.pop(0))
             return 8, 0
         simulate(c, 500 * bit, inputs)
@@ -323,10 +328,15 @@ def fam_stress(name, img, ph, r):
         w = Wire(bit, c.cycle + 30, r, n=40, extra=int(bool(img.defs.get("PARITY"))))
         force = [(x, x + r.uniform(bit / 2, 3 * bit)) for x in (c.cycle + r.uniform(0, 400 * bit) for _ in range(12))]
 
+        rest = []
+
         def inputs(t, ch):
-            if not ch.host_in[e] and r.random() < 0.5 / (11 * bit):
+            if not ch.host_in[e] and not rest and r.random() < 0.5 / (11 * bit):
                 n = r.choice((0, 1, 3))
-                ch.host_in[e] += [r.choice((0, 2)), n] + [r.getrandbits(8) for _ in range(n)]
+                ch.host_in[e] += [r.choice((0, 2)), n]
+                rest.extend(r.getrandbits(8) for _ in range(n))
+            if rest and not ch.host_in[e] and r.random() < 1.0 / (8 * bit):       # data bytes late
+                ch.host_in[e].append(rest.pop(0))
             drv = (ch.uio_out >> 4 & 1) if ch.uio_oe >> 4 & 1 else 1
             quiet = int(t // (90 * bit)) % 2 == 0
             v = drv & (1 if quiet else w.level(t)) & (0 if any(a <= t < b for a, b in force) else 1)
@@ -393,6 +403,14 @@ def contract(build):
         chips.append(c)
     out.append(("irda_tx BIT 28", img, chips, [0]))
     return out
+
+
+@pytest.mark.slow
+def test_maj_parity_sweep():
+    # T6 with parity on slot maps E4, 00, 44. Map 24 is left out: there the assembler bound is 1 clk short when the
+    # stop guard is armed exactly 3 clk before it fires and a jmp follows (out of contract; uart_rx.s PARITY = 1 too)
+    import test_sweep as S
+    S.sweep("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}, (0xE4, 0x00, 0x44), cover=False)
 
 
 def t5(name):

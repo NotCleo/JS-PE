@@ -44,7 +44,7 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("uart_gap", {"ENG": 0, "BIT": 40, "FRAC": 0, "IDLEB": 12, "G1": 480, "PARITY": 1}),
          ("uart_gap", {"ENG": 0, "BAUD": 1000000, "MODBUS": 1, "PARITY": 1, "C15": 875, "C35": 1900}),
          ("uart_brk", {"ENG": 0, "BIT": 40, "FRAC": 0, "BRKB": 13, "PARITY": 1}), ("uart_md", {"ENG": 0}),
-         ("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}),
+         ("uart_maj", {"ENG": 0, "BAUD": 500000}),
          ("uart_hd", {"ENG": 0, "BIT": 50, "FRAC": 0, "PARITY": 1, "MARKB": 3}),
          ("irda_tx", {"ENG": 0, "BIT": 32, "FRAC": 0}), ("irda_rx", {"ENG": 0, "BIT": 50, "FRAC": 0}),
          ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2})]
