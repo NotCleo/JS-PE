@@ -1132,6 +1132,25 @@ def rx_feed_inv(c, ed, end):
     return bytes_of(c, 1)
 
 
+@pytest.mark.parametrize("baud", [115200, 1000000])
+@pytest.mark.parametrize("win", [0, 3, 9])
+def test_irda_rx_bounce(baud, win):
+    # two RXD falls 1..8 clk apart (a bouncing pulse) in the start, a data or the stop window
+    bit = 50e6 / baud
+    want = {0: [0xFF], 3: [0xFB], 9: [0xFF, ("ev", 1)]}[win] + [0x55, 0xA3, 0x00]
+    for g in (1, 2, 3, 4, 6, 8):
+        for ph in range(4):
+            c = boot(prog("irda_rx", BAUD=baud), ph)
+            ed, end = sir_edges([0xFF], bit, c.cycle + 40, bit * 3 / 16)
+            s = c.cycle + 40 + win * bit - (4 * g if win == 0 else 0)
+            ed = sorted(ed + [(s, 1), (s + g, 0), (s + 2 * g, 1), (s + 3 * g, 0)])
+            e2, end2 = sir_edges([0x55, 0xA3, 0x00], bit, end + 5 * bit, bit * 3 / 16)
+            simulate(c, int(end2 + 5 * bit - c.cycle), lambda t, ch, e=ed + e2: (8 | (1 - level_at(e, t, 0)) << 7, 0))
+            got = bytes_of(c, 1)
+            # before the start pulse a spike may cost that character (glitch rule); the next ones must arrive
+            assert (got == want or (win == 0 and got[-3:] == want[1:])) and not c.eng[1].trap, (g, ph, got)
+
+
 def test_irda_loopback():
     img = assemble_two("irda_tx", "irda_rx", {}, {"INV": 1})
     c = boot(img, 1)
