@@ -97,7 +97,7 @@ python sw/jspe_asm.py -D CLK_HZ=48000000 \
     docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
 ```
 
-Other targets: `make unit B=<module>` (block tests), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
+`make help` lists every target. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
 
 ----
 
