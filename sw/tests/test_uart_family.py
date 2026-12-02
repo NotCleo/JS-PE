@@ -157,7 +157,7 @@ def rts_run(bit, slot, data, blocks, look=0.5, rate=1.0, extra=40, bad_stop=()):
     return c, s, rts_log
 
 
-@pytest.mark.parametrize("bit,slot,look,rate", [(50, 0, 0.5, 1.0), (23, 1, 0.5, 1.02), (434, 2, 0.45, 0.98),
+@pytest.mark.parametrize("bit,slot,look,rate", [(50, 0, 0.5, 1.0), (23, 1, 0.5, 1.02), pytest.param(434, 2, 0.45, 0.98, marks=pytest.mark.slow),
                                                 (50, 3, 0.6, 0.98)])
 def test_rx_rts_stops_the_sender(bit, slot, look, rate):
     data = [(37 * k + 5) & 0xFF for k in range(14)]
@@ -169,7 +169,7 @@ def test_rx_rts_stops_the_sender(bit, slot, look, rate):
     assert [v for _, v in rts][:3] == [0, 1, 0] and rts[-1][1] == 0
 
 
-@pytest.mark.parametrize("bit,slot", [(50, 1), (23, 2), (434, 0)])
+@pytest.mark.parametrize("bit,slot", [(50, 1), (23, 2), pytest.param(434, 0, marks=pytest.mark.slow)])
 def test_rx_rts_late_partner(bit, slot):
     # a partner that decides before RTS can move (look = 1.6 bits): one more character, still received
     data = [0x11 * k & 0xFF for k in range(1, 11)]
@@ -554,7 +554,7 @@ def test_frm_late_bytes():
 
 @pytest.mark.parametrize("defs,slot", [({"BIT": 50, "CRC": 1, "PARITY": 1, "GAP": 39}, 0),
                                        ({"BIT": 100, "CRC": 1, "STOP2": 1}, 2),
-                                       ({"BAUD": 115200, "CRC": 1, "PARITY": 1, "GAP": 39}, 3)])
+                                       pytest.param({"BAUD": 115200, "CRC": 1, "PARITY": 1, "GAP": 39}, 3, marks=pytest.mark.slow)])
 def test_frm_crc16(defs, slot):
     assert ref_crc16(b"123456789") == 0x4B37                           # CRC-16/MODBUS check value
     r = random.Random(slot)
@@ -585,6 +585,7 @@ def test_host_lin_modbus_vectors():
         assert ul.modbus_crc(d) == ref_crc16(d)
 
 
+@pytest.mark.slow
 def test_frm_lin_controller():
     import uart_layers as ul
     bit = 2604
@@ -652,7 +653,7 @@ def rx_feed(c, s, extra, e=1, pin=7):
 
 @pytest.mark.parametrize("defs,slot,rate", [({"BAUD": 1000000, "IDLEB": 20}, 0, 1.0),
                                             ({"BAUD": 115200, "IDLEB": 12, "PARITY": 2}, 1, 1.02),
-                                            ({"BAUD": 9600, "IDLEB": 40}, 2, 0.98),
+                                            pytest.param({"BAUD": 9600, "IDLEB": 40}, 2, 0.98, marks=pytest.mark.slow),
                                             ({"BAUD": 1612903, "IDLEB": 10, "PARITY": 1}, 3, 0.98)])
 def test_gap_idle(defs, slot, rate):
     bit, n = 50e6 / defs["BAUD"], defs["IDLEB"]
@@ -706,8 +707,8 @@ def mb_adu(d):
     return list(d) + [c & 255, c >> 8]
 
 
-@pytest.mark.parametrize("baud,parity,stop,slot,rate", [(19200, 1, 1, 0, 1.0),
-                                                        pytest.param(9600, 0, 2, 1, 1.01, marks=pytest.mark.slow),
+@pytest.mark.slow
+@pytest.mark.parametrize("baud,parity,stop,slot,rate", [(19200, 1, 1, 0, 1.0), (9600, 0, 2, 1, 1.01),
                                                         (115200, 1, 1, 2, 0.99), (1000000, 2, 1, 3, 1.0)])
 def test_gap_modbus(baud, parity, stop, slot, rate):
     import uart_layers as ul
@@ -736,6 +737,7 @@ def test_gap_modbus(baud, parity, stop, slot, rate):
     assert got.count(("ev", 6)) == 1
 
 
+@pytest.mark.slow
 def test_gap_modbus_split_at_t35():
     # a frame cut by a gap over t3.5: two bad frames
     import uart_layers as ul
@@ -746,9 +748,23 @@ def test_gap_modbus_split_at_t35():
     assert ul.modbus_parse(got) == [(False, a[:4]), (False, a[4:])], got
 
 
+def test_gap_modbus_short():
+    # the gap rules at a raised rate with shortened t1.5 / t3.5 (17.5 / 38 bit): good, bad CRC, t1.5 violation
+    import uart_layers as ul
+    c = boot(prog("uart_gap", MODBUS=1, PARITY=1, BAUD=1000000, C15=875, C35=1900), 1)
+    a = mb_adu([1, 3, 0, 0, 0, 10])
+    bad = list(a)
+    bad[2] ^= 0x04
+    s = mb_wire(50, c.cycle + 40, 1, [{"data": a}, {"data": bad}, {"data": a, "gaps": {4: 24.0}},
+                                      {"data": a, "gaps": {4: 15.0}}])
+    got = ul.modbus_parse(rx_feed(c, s, 45 * 50))
+    assert [g for g, _ in got] == [True, False, False, True] and got[0][1] == a[:-2], got
+
+
 # ---------------- 6.12 DMX receive / break by length: uart_brk.s
 @pytest.mark.parametrize("baud,brkb,parity,slot,rate", [(250000, 22, 0, 0, 1.0), (250000, 22, 0, 1, 1.02),
-                                                        (19200, 11, 0, 2, 0.98), (500000, 13, 1, 3, 0.98),
+                                                        pytest.param(19200, 11, 0, 2, 0.98, marks=pytest.mark.slow),
+                                                        (500000, 13, 1, 3, 0.98),
                                                         (2272727, 22, 0, 1, 1.02)])
 def test_brk_threshold(baud, brkb, parity, slot, rate):
     bit = 50e6 / baud
@@ -777,6 +793,7 @@ def test_brk_threshold(baud, brkb, parity, slot, rate):
     assert rx_feed(c, s, 40 * bit) == want, bytes_of(c, 1)
 
 
+@pytest.mark.slow
 def test_dmx_loopback():
     # uart_frm (E0, DMX preset) -> uart_brk (E1) on one chip: two packets, start code and slots
     import uart_layers as ul
@@ -990,7 +1007,8 @@ def test_hd_collision(defs, slot, at):
     assert bytes_of(c, 0)[-1] == ("ev", 6)
 
 
-@pytest.mark.parametrize("baud", [19200, pytest.param(1200, marks=pytest.mark.slow)])
+@pytest.mark.slow
+@pytest.mark.parametrize("baud", [19200, 1200])
 def test_hd_sdi12(baud):
     # recorder command (break, marking, 7E1 inverted, push-pull, released afterwards) and the sensor's reply;
     # 19200: the same bit counts at a 16 x rate, so the times scale by 1200 / baud
@@ -1055,7 +1073,7 @@ def sir_edges(vals, bit, t0, width, r=None, jitter=0.0, gap=0.0, stop_pulse=()):
     return ed, t
 
 
-@pytest.mark.parametrize("baud,slot", [(115200, 0), (9600, 1), (57600, 2), (1562500, 3)])
+@pytest.mark.parametrize("baud,slot", [(115200, 0), pytest.param(9600, 1, marks=pytest.mark.slow), (57600, 2), (1562500, 3)])
 def test_irda_tx(baud, slot):
     bit = 50e6 / baud
     vals = [0x55, 0x00, 0xFF, 0x13, 0x80]
@@ -1072,7 +1090,8 @@ def test_irda_tx(baud, slot):
 
 
 @pytest.mark.parametrize("baud,slot,rate,fixed", [(115200, 0, 1.02, False), (115200, 1, 0.98, True),
-                                                  (9600, 2, 1.0, True), (1000000, 3, 1.02, False)])
+                                                  pytest.param(9600, 2, 1.0, True, marks=pytest.mark.slow),
+                                                  (1000000, 3, 1.02, False)])
 def test_irda_rx(baud, slot, rate, fixed):
     bit = 50e6 / baud
     r = random.Random(slot + 5)
@@ -1142,9 +1161,9 @@ def lin_run(c, bus, extra):
     assert c.eng[1].ovr == 0 and not c.eng[1].trap, c.eng[1].ovr
 
 
-@pytest.mark.parametrize("baud,slot,rate,rsp", [(19200, 0, 1.0, 1),
-                                                pytest.param(19200, 1, 1.015, 3, marks=pytest.mark.slow), (115200, 2, 0.99, 1),
-                                                (125000, 3, 1.01, 2)])
+@pytest.mark.parametrize("baud,slot,rate,rsp", [pytest.param(19200, 0, 1.0, 1, marks=pytest.mark.slow),
+                                                pytest.param(19200, 1, 1.015, 3, marks=pytest.mark.slow),
+                                                (115200, 2, 0.99, 1), (125000, 3, 1.01, 2)])
 def test_lin_responder(baud, slot, rate, rsp):
     import uart_layers as ul
     bit = 50e6 / baud
@@ -1290,7 +1309,7 @@ def chip_lows(c):
     return changes(c, lambda uo, out, oe: 0 if (oe >> 4 & 1) and not (out >> 4 & 1) else 1, 1)
 
 
-@pytest.mark.parametrize("baud,inv,slot,rate", [(115200, 0, 0, 1.0), (115200, 1, 1, 1.015), (9600, 0, 2, 0.99),
+@pytest.mark.parametrize("baud,inv,slot,rate", [(115200, 0, 0, 1.0), (115200, 1, 1, 1.015), pytest.param(9600, 0, 2, 0.99, marks=pytest.mark.slow),
                                                 (806451, 1, 3, 1.0)])
 def test_iso7816_receive(baud, inv, slot, rate):
     etu = 50e6 / baud
@@ -1321,7 +1340,8 @@ def test_iso7816_receive_bounded():
 
 
 @pytest.mark.parametrize("baud,inv,slot,signal", [(115200, 0, 0, (10.3, 11.6)), (115200, 1, 1, (10.7, 12.5)),
-                                                  (9600, 0, 2, (10.5, 12.0)), (806451, 0, 3, (10.5, 12.0))])
+                                                  pytest.param(9600, 0, 2, (10.5, 12.0), marks=pytest.mark.slow),
+                                                  (806451, 0, 3, (10.5, 12.0))])
 def test_iso7816_transmit(baud, inv, slot, signal):
     import uart_layers as ul
     etu = 50e6 / baud
@@ -1386,7 +1406,7 @@ MIDI_MSGS = [(0x90, 60, 100), (0x90, 64, 90), (0xF8,), (0x90, 60, 0), (0xB0, 7, 
 MIDI_WIRE = [0x90, 60, 100, 64, 90, 0xF8, 60, 0, 0xB0, 7, 127, 0xC1, 5, 0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7, 0x90, 67, 1]
 
 
-@pytest.mark.parametrize("slot,rate", [(0, 1.01), (2, 0.99)])
+@pytest.mark.parametrize("slot,rate", [(0, 1.01), pytest.param(2, 0.99, marks=pytest.mark.slow)])
 def test_midi(slot, rate):
     import uart_layers as ul
     enc = ul.MidiEncoder()
