@@ -1,5 +1,5 @@
 ; irda_rx.s - IrDA SIR receiver: a pulse in a bit window is a 0, no pulse a 1 (uart_options_design.md)
-; words: 18 | clk/bit: BIT | max: SIR 115200 baud as written; 1 Mbaud (BIT >= 50, ISS) | engines: 1 + signal
+; words: 19 | clk/bit: BIT | max: SIR 115200 baud as written; 1 Mbaud (BIT >= 50, ISS) | engines: 1 + signal
 ; flag G7 (SIGN)
 ; pins: p0 = RXD (ui_in[7]; RXPIN), pulses low as an SIR transceiver's output (INV = 1: pulses high, a wire from
 ;       irda_tx.s), p1 = signal flag SIGN | mem: none
@@ -9,7 +9,8 @@
 ; method: the start pulse restarts the bit timer; the windows are centred on the later pulse positions. An abort
 ;         watcher on the pulse edge clears the flag and finishes the window; once per window the flag is shifted in
 ;         and set again. Abort, not call: a pulse that bounces restarts the handler (no link register); it may
-;         set OVR (a second edge before the first was answered)
+;         set OVR (a second edge before the first was answered). A second watcher takes over for the stop window in
+;         one instruction, so no part of it is blind; the byte is pushed at the end of that window
 ; timing: sender tolerance +-2 %; a pulse that ends within 2 clk of its start is a glitch where the start is awaited
 
 .equ CLK_HZ, 50000000
@@ -47,20 +48,21 @@
 .entry rx
 .code
 .org ORG
-pulse:  sclr  #SIGN                     ; abort handler: this window is a 0
+stoppulse:
+        watch #0                        ; abort handler: a pulse in the stop window
+        @tock : nop
+        push  S
+        evt   #1
+        jmp   rx
+pulse:  sclr  #SIGN                     ; abort handler: this data window is a 0
 bits:   @tock : shin                    ; the flag: 0 if a pulse fell in this window
         sset  #SIGN
         jw    bits
+        watch #2
+        @tock : nop                     ; stop window
         watch #0
         push  S
-        watch #2
-        jmp   stop
-stoppulse:
-        watch #0
-        evt   #1                        ; a pulse in the stop window
-stop:   @tock : nop
-rx:     watch #0
-        @fall p0 : tsync                ; start pulse
+rx:     @fall p0 : tsync                ; start pulse
         jhi   p0, rx                    ; over already: a glitch
         sset  #SIGN
         @tock : nop                     ; end of the start window

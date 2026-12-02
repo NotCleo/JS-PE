@@ -1238,6 +1238,19 @@ def test_irda_rx_bounce(baud, win):
             assert (got == want or (win == 0 and got[-3:] == want[1:])) and not c.eng[1].trap, (g, ph, got)
 
 
+@pytest.mark.parametrize("rate", [0.98, 1.02])
+def test_irda_stop_pulse_at_max_rate(rate):
+    # 1 Mbaud, sender +-2 % and jitter, back to back: every stop-bit pulse is flagged and no byte or start is lost
+    for ph in range(4):
+        r = random.Random(ph)
+        vals = [0x6A, 0x00, 0xFF, 0x0E, 0xA6, 0x80] * 3
+        stop = tuple(range(0, len(vals), 2))
+        c = boot(prog("irda_rx", BAUD=1000000), ph)
+        ed, end = sir_edges(vals, 50 * rate, c.cycle + 40, 7.0, r, jitter=3.0, stop_pulse=stop)
+        got = rx_feed_inv(c, ed, int(end + 150))
+        assert got == [x for k, v in enumerate(vals) for x in [v] + ([("ev", 1)] if k in stop else [])], (ph, got)
+
+
 def test_irda_loopback():
     img = assemble_two("irda_tx", "irda_rx", {}, {"INV": 1})
     c = boot(img, 1)
