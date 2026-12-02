@@ -18,7 +18,7 @@ Counts as of `ad406e3`, checked against their sources by `scripts/doc_lint.py` (
 | ISA consistency | `sw/gen_isa.py --check` | isa.yaml → assembler, ISS, `src/jspe_isa.vh` | generated files match the single source | clean |
 | ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 2 086 tests (2026-11-30: 2 086 passed in one run; 406 slow ones more in `make swtest-all`, 72 of them RND2 at 2 seeds) |
 | Static bound vs ISS sweep | [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py) (T5), [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py) (T6) | every `.deadline` path; every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases, event spacing down to 0; every `.assume` in contract | the assembler's arming bound is never below the measured arming time | 0 violations (D100) |
-| RTL block tests | cocotb + Icarus, [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit) | arb, engine, feed, fifo, lfsr, link, pins, sig | each block against ARCH.md; engine against the ISS | 58 tests pass (2026-12-02; lfsr and link repaired, D284: CI runs no block tests) |
+| RTL block tests | cocotb + Icarus, [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit) | arb, engine, feed, fifo, lfsr, link, pins, sig | each block against ARCH.md; engine against the ISS | 58 tests pass (2026-12-02; lfsr and link repaired, D284; in the CI test workflow since D285) |
 | Engine lockstep | [test_jspe_engine.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_engine/test_jspe_engine.py) | one engine, internal state compared every clock | RTL engine = ISS engine | 250 random seeds x 20 000 clk clean (PROGRESS, commit 02709c6) |
 | System lockstep | cocotb, [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | whole chip through the pads; host link, bus models, ISS in lockstep | 24 pad bits = ISS every clock; protocol checkers pass | `make test`: 85/85 (82 on 2026-11-30, `test_rnd` 2026-12-02; all 85 again under Verilator in `make cov`) |
 | Random full chip | `test_random_system_vs_iss` in [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) | random full-memory programs (512 words; 128 on the flop fallback) on 4 engines (odd seeds with undefined words), random pads, host commands, breaks, mid-run reset + reload | glue between blocks = ISS | 26 seeds / 3.0 M clk clean; 5 seeded glue mutants caught (commit 2d1b3f7); 2 seeds in the default run |
@@ -100,7 +100,7 @@ Test IDs refer to VERIF_PLAN 7–8. I = ISS (pytest), R = RTL lockstep (cocotb),
 |---|---|
 | lint clean | `make lint` |
 | ISS/toolchain tests | `make swtest` (`make swtest-all` includes the slow ones, > 20 s each) |
-| block tests | `make unit B=jspe_arb` (… `jspe_engine`, `jspe_feed`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
+| block tests | `make unit-all` (CI), or one: `make unit B=jspe_arb` (… `jspe_engine`, `jspe_feed`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
 | 85 system tests | `make test` |
 | formal | `make formal B=<block>` (arb, seq, pins, epins, fifo, link, top, timer, shift, sig, lfsr) |
 | mutation | `make mutate B=<block>` |
@@ -120,7 +120,7 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-02):
 | RTL code coverage below 100 % | measured (D284): line 158/160 (98.8 %), expression 1 061/1 071, toggle 9 387/9 732; unhit: SLOTMAP write refused while busy, bad SLOTMAP value, notices 7 and 11, feeder to E1–E3, unreachable FIFO / link decode terms, upper pad toggles |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 (random programs) ran 26 seeds, not the planned ≥ 200; RND2 (random protocol traffic) ran 200 seeds x 36 programs at ISS, 20 at RTL for UART / SPI / I2C only |
-| No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins; CI runs no block tests |
+| No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins |
 | 15 max-slew (slow corner) and 2 max-cap violations on main (run 46595517421) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280 rejected; precheck passes |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |

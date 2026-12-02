@@ -8,7 +8,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov
+.PHONY: test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov
 test:
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -50,6 +50,9 @@ gl-local: $(IVL)/vvp
 
 unit:
 	@$(MAKE) -s -C test/unit B=$(B) > test/unit/last_$(B).log 2>&1; python3 scripts/test_summary.py test/unit/results_$(B).xml test/unit/last_$(B).log $(NOW)
+
+unit-all:
+	@fail=0; for b in $(sort $(notdir $(wildcard test/unit/jspe_*))); do printf '%s ' $$b; $(MAKE) -s unit B=$$b || fail=1; done; exit $$fail
 
 lint:
 	@verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v 2>&1 | grep -E '^%(Error|Warning)' | head -20; echo "lint done"

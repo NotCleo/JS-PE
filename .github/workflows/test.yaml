@@ -5,6 +5,9 @@ on:
       - 'src/**'
       - 'info.yaml'
       - 'test/**'
+      - 'sw/**'
+      - 'scripts/test_summary.py'
+      - 'Makefile'
       - '.github/workflows/test.yaml'
   workflow_dispatch:
 
@@ -58,3 +61,33 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      # exits non-zero if any block fails or does not build
+      - name: Block tests, every test/unit/jspe_*
+        run: make unit-all
+
+      - name: upload block test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-results
+          path: |
+            test/unit/last_*.log
+            test/unit/results_*.xml
