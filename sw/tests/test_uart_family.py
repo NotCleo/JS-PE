@@ -572,7 +572,7 @@ def test_frm_late_bytes():
 
 @pytest.mark.parametrize("defs,slot", [({"BIT": 50, "CRC": 1, "PARITY": 1, "GAP": 39}, 0),
                                        ({"BIT": 100, "CRC": 1, "STOP2": 1}, 2),
-                                       pytest.param({"BAUD": 115200, "CRC": 1, "PARITY": 1, "GAP": 39}, 3, marks=pytest.mark.slow)])
+                                       pytest.param({"BAUD": 115200, "CRC": 1, "PARITY": 1, "GAP": 202}, 3, marks=pytest.mark.slow)])
 def test_frm_crc16(defs, slot):
     assert ref_crc16(b"123456789") == 0x4B37                           # CRC-16/MODBUS check value
     r = random.Random(slot)
@@ -586,6 +586,24 @@ def test_frm_crc16(defs, slot):
     for f in range(len(frames)):
         off = de[2 * f + 1][0]
         assert evt[f] - off >= defs.get("GAP", 0) * bit - bit - 2
+
+
+@pytest.mark.parametrize("baud,slot", [(115200, 0), (250000, 1),
+                                       pytest.param(19200, 2, marks=pytest.mark.slow),
+                                       pytest.param(1000000, 3, marks=pytest.mark.slow)])
+def test_modbus_tx_into_rx(baud, slot):
+    # two queued frames with the documented preset gap must arrive as two good frames at a uart_gap receiver
+    import uart_layers as ul
+    bit = 50e6 / baud
+    t35 = 38.5 * bit if baud <= 19200 else 87500
+    frames = [(0, [1, 3, 0, 0, 0, 10]), (0, [2, 3, 0, 0, 0, 1])]
+    c, tx, de = frm_run(frames, slot, BAUD=baud, CRC=1, PARITY=1, GAP=ul.modbus_gap(baud))
+    assert de[2][0] - de[1][0] >= t35, (de, t35)
+    r = boot(prog("uart_gap", MODBUS=1, BAUD=baud, PARITY=1), 3 - slot)
+    t0 = r.cycle + 100
+    ed = [(t0 + t - tx[0][0], v) for t, v in tx]
+    simulate(r, int(ed[-1][0] + 1.3 * t35 + 12 * bit - r.cycle), lambda t, ch: (8 | level_at(ed, t, 1) << 7, 0))
+    assert ul.modbus_parse(bytes_of(r, 1)) == [(True, f) for _, f in frames], bytes_of(r, 1)
 
 
 def test_host_lin_modbus_vectors():

@@ -136,6 +136,11 @@ def modbus_adu(addr, pdu):
     return d + [c & 0xFF, c >> 8]
 
 
+def modbus_gap(baud):
+    # uart_frm.s GAP for Modbus RTU: t3.5 = 38.5 bit up to 19200 baud, the fixed 1.75 ms above
+    return 39 if baud <= 19200 else baud * 7 // 4000 + 1
+
+
 def modbus_send(addr, pdu):
     # uart_frm.s built with CRC=1 appends the CRC on chip
     return frm([addr] + list(pdu))
