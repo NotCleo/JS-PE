@@ -554,7 +554,8 @@ def frm_check(frames, tx, de, bit, dbits=8, parity=0, stop=1, mab=1, lead=1, tai
 
 @pytest.mark.parametrize("defs,slot", [
     ({"BIT": 50}, 0), ({"BIT": 31, "PARITY": 1}, 1), ({"BIT": 434, "STOP2": 1, "MAB": 3, "LEAD": 4, "TAIL": 2}, 2),
-    ({"BIT": 100, "DBITS": 7, "PARITY": 4, "TAIL": 1, "INV": 1}, 3)])
+    ({"BIT": 100, "DBITS": 7, "PARITY": 4, "TAIL": 1, "INV": 1}, 3),
+    ({"BIT": 60, "PARITY": 3}, 1)])
 def test_frm_break_de(defs, slot):
     db = defs.get("DBITS", 8)
     frames = [(13, [0x55, 0x80, 0x00, 0xFF]), (0, [0x12, 0x34]), (25, []), (30, [0xA5]), (0, [0x7F])]
@@ -1048,28 +1049,30 @@ SDI = {"BAUD": 1200, "DBITS": 7, "PARITY": 1, "INV": 1, "OD": 0, "MARKB": 10}
 
 @pytest.mark.parametrize("defs,slot", [({"BAUD": 115200}, 0), ({"BAUD": 1000000, "PARITY": 1}, 1),
                                        ({"BAUD": 460800, "DBITS": 7, "PARITY": 2}, 2),
-                                       ({"BAUD": 230400, "OD": 0, "INV": 1, "MARKB": 3}, 3)])
+                                       ({"BAUD": 230400, "OD": 0, "INV": 1, "MARKB": 3}, 3),
+                                       ({"BAUD": 460800, "PIN2": 1}, 1)])
 def test_hd_turnaround(defs, slot):
     import uart_layers as ul
     db, par = defs.get("DBITS", 8), defs.get("PARITY", 0)
     od, inv = defs.get("OD", 1), defs.get("INV", 0)
+    pin = 7 if defs.get("PIN2") else 4
     bit = 50e6 / defs["BAUD"]
     mask = (1 << db) - 1
     tx = [v & mask for v in (0x55, 0x00, 0xFF, 0xA7, 0x31)]
     rx = [v & mask for v in (0x12, 0xFF, 0x00, 0x6C)]
     c = boot(prog("uart_hd", **defs), slot)
     simulate(c, 30)
-    w = Wire1(od, inv)
+    w = Wire1(od, inv, pin)
     c.host_in[0] += ul.frm_hd(tx, 0)
     simulate(c, int(bit * 13 * (len(tx) + 2)), w.inputs)
-    n = len(wire_changes(c, od, inv))
-    it = line_items(wire_changes(c, od, inv), bit, db, par)
+    n = len(wire_changes(c, od, inv, pin))
+    it = line_items(wire_changes(c, od, inv, pin), bit, db, par)
     assert [x[2] for x in it] == tx and all(x[4] and par_ok(x[2], x[3], par) for x in it), it
-    assert bytes_of(c, 0) == [("ev", 6)] and not c.uio_oe >> 4 & 1          # released, own frame not returned
+    assert bytes_of(c, 0) == [("ev", 6)] and not c.uio_oe >> pin & 1          # released, own frame not returned
     s = UartSender(bit * 1.015, rx, dbits=db, parity=par, t0=c.cycle + 3 * bit)
     w.ed = s.edges
     simulate(c, int(s.end - c.cycle + 3 * bit), w.inputs)
-    assert bytes_of(c, 0)[1:] == rx and len(wire_changes(c, od, inv)) == n  # silent while receiving
+    assert bytes_of(c, 0)[1:] == rx and len(wire_changes(c, od, inv, pin)) == n  # silent while receiving
     # a frame queued while the partner is sending starts after that character
     s = UartSender(bit, [rx[0]], dbits=db, parity=par, t0=c.cycle + 2 * bit)
     w.ed = s.edges
@@ -1077,7 +1080,7 @@ def test_hd_turnaround(defs, slot):
     c.host_in[0] += ul.frm_hd([tx[3]], 0)
     simulate(c, int(30 * bit), w.inputs)
     assert bytes_of(c, 0)[5:] == [rx[0], ("ev", 6)], bytes_of(c, 0)
-    assert c.eng[0].ovr == 0 and not c.eng[0].trap
+    assert c.eng[0].ovr == 0 and not c.eng[0].trap and not c.uio_oe & ~(1 << pin) & 0xFF & 0xF0
 
 
 @pytest.mark.parametrize("defs,slot,at", [({"BAUD": 115200}, 0, (1, 3.5)), ({"BAUD": 115200, "PARITY": 1}, 1, (0, 9.5)),
