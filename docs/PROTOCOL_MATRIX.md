@@ -22,7 +22,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 |---|---|---|
 | Baud rate | Any; common 300 … 115 200, 230 400, 460 800, 921 600, 1–3 Mbaud | DONE: tested 300 baud (I) to 1 Mbaud (R); limits TX 4.5 Mbaud, RX 3.3 Mbaud 8N1 (B) |
 | Data bits | 5, 6, 7, 8, 9 | DONE 5–9 |
-| Parity | None, even, odd, mark (always 1), space (always 0) | DONE none/even/odd · DONE mark/space (`PARITY` 3 / 4: uart_tx.s, uart_rx.s, uart_frm.s, uart_gap.s) |
+| Parity | None, even, odd, mark (always 1), space (always 0) | DONE none/even/odd · DONE mark/space (`PARITY` 3 / 4: uart_tx.s, uart_rx.s, uart_gap.s) · VERIFY (ISS only): the same in uart_frm.s |
 | Stop bits | 1, 1.5, 2 | DONE (TX all three; RX checks the first stop bit) |
 | Bit order | LSB first (standard), MSB first (some devices) | DONE both |
 | Polarity | Idle-high (TTL), inverted (RS-232 after the level shifter) | DONE TX and RX inverted |
