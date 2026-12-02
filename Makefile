@@ -8,7 +8,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl
+.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov
 test:
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -86,6 +86,19 @@ rnd-rtl:
 	@rm -rf build/rnd_rtl; mkdir -p build/rnd_rtl/res build/rnd_rtl/log
 	@seq 0 $$(($(N) - 1)) | xargs -P $(J) -I{} sh -c 'PWD=$(CURDIR)/test JSPE_RND_SEED0={} JSPE_RND_SEEDS=1 $(MAKE) -s -C test FST=-none COCOTB_TEST_MODULES=test_rnd COCOTB_RESULTS_FILE=$(RD)/res/seed{}.xml > $(RD)/log/seed{}.log 2>&1'
 	@python3 scripts/test_summary.py $(RD)/res $(RD)/log $(NOW)
+
+# Verilator line / branch / expression / toggle coverage (D284) of every system test (J at a time) and every block test;
+# points per module in build/cov/summary.txt (OSS Verilator, the venv's cocotb)
+COV_ARGS = SIM=verilator SIM_BUILD=sim_build/cov FST=
+COVD = $(CURDIR)/build/cov
+cov:
+	@rm -rf build/cov test/sim_build/cov test/unit/sim_build/cov_jspe_*; mkdir -p build/cov/res build/cov/log
+	@export PATH=$(CURDIR)/.venv/bin:$(OSS):$$PATH COMPILE_ARGS="--coverage --timing -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD" JSPE_COV_DIR=$(COVD); \
+	 PWD=$(CURDIR)/test $(MAKE) -s -C test $(COV_ARGS) sim_build/cov/Vtop > $(COVD)/build.log 2>&1 || { echo "cov build failed: build/cov/build.log"; exit 1; }; \
+	 python3 scripts/gl_all.py $(COV_ARGS) -- $(COVD)/res $(COVD)/log $(J) $(GL_TMO) $(M); \
+	 ls -d test/unit/jspe_* | xargs -n1 basename | xargs -P $(J) -I{} sh -c 'COCOTB_PLUSARGS=+verilator+coverage+file+$(COVD)/unit_{}.dat $(MAKE) -s -C test/unit B={} SIM=verilator SIM_BUILD=sim_build/cov_{} COCOTB_RESULTS_FILE=$(COVD)/res/unit_{}.xml > $(COVD)/log/unit_{}.log 2>&1'
+	@python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW)
+	@python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt; cat $(COVD)/summary.txt
 
 swtest:
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests 2>&1 | tail -15

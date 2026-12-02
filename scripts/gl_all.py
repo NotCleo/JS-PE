@@ -25,6 +25,8 @@ def run(mt):
     m, t = mt
     env = dict(os.environ, PWD=os.path.abspath("test"), COCOTB_TEST_FILTER=rf"^{m}\.{t}$",  # test/Makefile pins the module list
                COCOTB_RESULTS_FILE=os.path.abspath(f"{res}/{m}.{t}.xml"))
+    if os.environ.get("JSPE_COV_DIR"):                         # make cov: one Verilator coverage file per test
+        env["COCOTB_PLUSARGS"] = "+verilator+coverage+file+" + os.path.abspath(f"{os.environ['JSPE_COV_DIR']}/{m}.{t}.dat")
     t0 = time.time()
     with open(f"{logd}/{m}.{t}.log", "w") as lg:
         p = subprocess.Popen(["make", "-s", "-C", "test", *make_args], env=env, stdout=lg,

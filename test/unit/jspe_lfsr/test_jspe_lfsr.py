@@ -18,7 +18,7 @@ M32 = 0xFFFFFFFF
 class Bench:
     def __init__(self, dut):
         self.dut = dut
-        self.m = SimpleNamespace(lfsr=0, poly=0, lf_right=0)
+        self.m = SimpleNamespace(lfsr=0, poly=0, lf_right=0, lint=None)   # Chip.lint: no read-before-write check
         self.cov = set()
         self.clk_n = 0
 

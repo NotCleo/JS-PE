@@ -202,6 +202,7 @@ class Bench:
         d.sig.value = ch.sig
         d.mem_rdata.value = self.rd_data if self.rd_data is not None else rng.getrandbits(16)
         d.h_gnt.value = 0
+        d.fd_cfg.value, d.fd_ptr.value, d.fd_len.value, d.fd_bad.value = 0, 0, 0, 0      # feeder off (D249 ports)
         await Timer(1, unit="ns")
         # registered outputs: decided in the previous clock
         x = self.exp

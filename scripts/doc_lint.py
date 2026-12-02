@@ -8,7 +8,7 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("docs/spec/programs/*.md"))
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-STAMPED = {"README.md": "## 8. Verification", "docs/VERIFICATION.md": "## 2. Methods"}
+STAMPED = {"README.md": "## 8. Verification", "docs/VERIFICATION.md": "## 2. Methods", "docs/COVERAGE.md": "# Coverage"}
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -117,6 +117,87 @@ def check_table(f, out):
                 out.append(f"docs/VERIFICATION.md section 3: {b} {name} {g}, RESULTS.md has {w}")
 
 
+def md_rows(text, head):
+    # cells of the table rows of section `head` (header and separator dropped)
+    i = text.find(head)
+    sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
+    rows = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
+    return rows[2:]
+
+
+def matrix_done_rows():
+    rows, sec = [], None
+    for line in open("docs/PROTOCOL_MATRIX.md"):
+        if line.startswith("## 10."):
+            break
+        m = re.match(r"## (\d+)\. ", line)
+        sec = m.group(1) if m else sec
+        c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
+        if len(c) == 3 and "DONE" in c[2]:
+            rows.append("%s|%s" % (sec, c[0]))
+    return rows
+
+
+def check_coverage(f, out):
+    # D284: docs/COVERAGE.md totals; section 1 formal covers = RESULTS.md, sections 2 and 3 recomputed / summed
+    import yaml
+    path = "docs/COVERAGE.md"
+    text = open(path).read()
+    names = {"tt_um_notcleo_jspe": "top"}
+    b1 = md_rows(text, "## 1. ")
+    if not b1:
+        out.append(f"{path}: section 1 table missing")
+    sums = [[0, 0] for _ in range(4)]
+    for r in b1:
+        blk = names.get(r[0], r[0].replace("jspe_", ""))
+        fc = None if r[1] == "—" else num(r[1])
+        if r[0] == "Total":
+            if fc != f["covers"]:
+                out.append(f"{path} section 1: total formal covers {fc}, RESULTS.md has {f['covers']}")
+            for k, c in enumerate(r[2:6]):
+                h, t = (num(x) for x in c.split("/"))
+                if [h, t] != sums[k]:
+                    out.append(f"{path} section 1: total column {k + 3} {h}/{t}, rows sum to {sums[k][0]}/{sums[k][1]}")
+            continue
+        if fc != f["cov"].get(blk):
+            out.append(f"{path} section 1: {r[0]} formal covers {fc}, RESULTS.md has {f['cov'].get(blk)}")
+        for k, c in enumerate(r[2:6]):
+            h, t = (num(x) for x in c.split("/"))
+            sums[k][0] += h
+            sums[k][1] += t
+    m = yaml.safe_load(open("docs/spec/protocol_tests.yaml"))
+    done = matrix_done_rows()
+    if sorted(done) != sorted(m):
+        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the PROTOCOL_MATRIX DONE rows: "
+                   f"{sorted(set(done) ^ set(m))}")
+    for k, v in m.items():
+        for t in v.get("iss", []) + v.get("rtl", []):
+            fn, _, fun = t.partition("::")
+            if not os.path.exists(fn) or fun and not re.search(r"def %s\(" % fun, open(fn).read()):
+                out.append(f"docs/spec/protocol_tests.yaml: {k}: missing {t}")
+    want = {}
+    for k, v in m.items():
+        s = want.setdefault(k.split("|")[0], [0, 0, 0, 0, 0])
+        scope = v.get("rtl_scope") if v.get("rtl") else None
+        for i, c in enumerate((True, bool(v.get("iss")), scope == "full", scope == "part", scope is None)):
+            s[i] += c
+    want["Total"] = [sum(x[i] for x in want.values()) for i in range(5)]
+    got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "## 2. ")}
+    if got != want:
+        out.append(f"{path} section 2: {got}, protocol_tests.yaml gives {want}")
+    tot = [0, 0, 0, 0]
+    for r in md_rows(text, "## 3. "):
+        progs, runs, ok, bad = (num(r[i]) for i in (1, 3, 4, 5))
+        if r[0] == "Total":
+            if [progs, runs, ok, bad] != tot:
+                out.append(f"{path} section 3: total {[progs, runs, ok, bad]}, rows sum to {tot}")
+            continue
+        seeds = num(r[2])
+        if runs != progs * seeds or ok + bad != runs:
+            out.append(f"{path} section 3: {r[0]}: runs {runs} != {progs} x {seeds} or pass + fail != runs")
+        tot = [a + b for a, b in zip(tot, (progs, runs, ok, bad))]
+
+
 def check_paths(path, text, out):
     for m in re.finditer(rf"github\.com/{REPO}/(?:blob|tree)/main/([^)\s#?\"'>]+)", text):
         if not os.path.exists(m.group(1).rstrip("/")):
@@ -189,6 +270,7 @@ def main():
     check_counts(f, out)
     check_table(f, out)
     check_info(out)
+    check_coverage(f, out)
     check_stamps(out)
     check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
