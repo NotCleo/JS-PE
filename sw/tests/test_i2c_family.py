@@ -6,8 +6,9 @@ import sys
 
 import pytest
 
-from harness import PROG, ROOT, prog, boot, record
+from harness import PROG, ROOT, prog, boot, record, simulate
 from jspe_asm import Assembler
+from jspe_iss import Chip
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel, I2cTarget10Model, I2cMultiController,
                     SmbusTargetModel, Eeprom24Ref, RegMapRef, smbus_crc8, i2c_timing, i2c_violations)
 from test_i2c import i2c_run, tgt_session, ctrl_session, low
@@ -717,6 +718,21 @@ def test_mc_stretch_and_deadline(slot):
     # the controller is usable again once the bus is free (the target lets go; no STOP was sent: idle after TTO)
 
 
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+def test_busw_first_free_decision(slot):
+    # loaded on an idle bus: busy until both lines were high for IDLE (50 us), not at once
+    c, uio = boot_live(prog("i2c_busw", ENG=0), slot)
+    t0 = c.cycle
+    while c.sig >> 4 & 1:
+        c.step(8, uio)
+        assert c.cycle < t0 + 4000
+    assert 2500 <= c.cycle - t0 <= 2500 + 256 + 40, c.cycle - t0
+    for lines in ((0, 1), (1, 0)):                     # a line low at the first decision: still busy
+        c, uio = boot_live(prog("i2c_busw", ENG=0, TTO_US=200), slot, lines)
+        simulate(c, 4000, lambda t, ch: (8, uio))
+        assert c.sig >> 4 & 1
+
+
 def tto_clk(us):
     return (us * 50 // 256) * 256                              # (TTO + 1) steps of 256 clk
 
@@ -1412,3 +1428,101 @@ def test_controllers_fm_clock_period(name, slot):
     record("%s TLOW 72 THIGH 32 SCL period, slot %d" % (name, slot), min(bits) >= 125, "%d..%d clk" % (min(bits), max(bits)))
     assert 125 <= min(bits) and sorted(bits)[len(bits) // 2] <= 150, sorted(bits)
     assert not i2c_violations(i2c_timing(bus.hist, rise=0, low_max=low_max("Fm", 0)), "Fm")
+
+
+# ---------------------------------------------------------------- T6 stress for the family builds (test_sweep)
+def stress_script(build, r):
+    f = il.ten_first(0x2A5)
+    x = r.getrandbits(8)
+    if build == "TEN":
+        return [("S",)] + W(f, 0xA5, x) + [("S",)] + W(f | 1) + [("R", 0), ("R", 0), ("R", 1), ("P",), ("S",)] + \
+               W(f, 0x11) + [("S",)] + W(f | 1) + [("P",), ("S",)] + W(0, 6) + [("P",)]
+    own = 0x84
+    return [("S",)] + W(0, 6) + [("P",), ("S",)] + W(1) + [("S",)] + W(own | 1) + [("R", 0), ("R", 0), ("R", 1),
+           ("P",), ("S",)] + W(own, x, x ^ 0x5A) + [("S",)] + W(own | 1) + [("R", 0), ("R", 1), ("P",), ("S",)] + \
+           W(0x86, 1) + [("P",), ("S",)] + W(own, 3) + [("P",)]
+
+
+def boot_live(img, ph, lines=(1, 1), pre=20):
+    # Chip.boot clocks with every pad low: load first, let the real line levels in, then start at slot phase ph
+    c = Chip()
+    for e in c.eng:
+        e.trace = True
+    c.boot(img, run=False)
+    uio = lines[0] << SCL | lines[1] << SDA
+    simulate(c, pre, lambda t, ch: (8, uio))
+    while c.slot != ph:
+        c.step(8, uio)
+    c.start(sorted(img.engines))
+    return c, uio
+
+
+def i2c_stress(name, img, ph, r):
+    if name == "i2c_busw":
+        c = boot_live(img, ph)[0]
+    else:
+        c = boot(img, ph)
+    e = sorted(img.engines)[0]
+    if name == "i2c_tgt":
+        c.host_in[e] += [r.choice((0, 0, 1, r.getrandbits(8))) for _ in range(30)]
+        th = r.choice((3, 8, 60))
+        build = "TEN" if "TEN" in img.defs else "other"
+        script = stress_script(build, r) * 2
+        i2c_run(c, I2cControllerModel(script, th, th + 2), 40000, r.choice((0, 3)))
+        return c
+    if name == "i2c_ctrl":                                       # RECOV: stuck targets and plain transfers
+        t = Stuck(r.choice((1, 3, 9, 12)), r.choice((2, 20)))
+        c.host_in[e] += list(il.flat(il.recover() + il.write(0x50, [1], stop=True)))
+        i2c_run(c, t, 20000, r.choice((0, 15)))
+        t2 = I2cTargetModel(0x50, tx=[0x9C, 0x42], stretch={("wr", 1): r.choice((3, 3000))})
+        c.host_in[e] += list(il.flat(il.recover() + il.write(0x50, [2]) + il.read(0x50, 2)))
+        i2c_run(c, t2, 40000, r.choice((0, 15)))
+        return c
+    if name == "i2c_pec":
+        t = SmbusTargetModel(0x5A, regs={1: [2, 3]}, corrupt=r.random() < 0.5,
+                             stretch={("wr", r.randrange(6)): r.choice((3, 60000))})
+        c.host_in[e] += list(il.flat((il.smbus_write(0x5A, [7, r.getrandbits(8)]) + il.smbus_read(0x5A, 1, 2)) * 3))
+        i2c_run(c, t, 90000, r.choice((0, 15)))
+        return c
+    if name == "i2c_mc":
+        bus = Bus([(c, [(SCL, SDA)])], [TwoTargets(tx_a=[r.getrandbits(8) for _ in range(40)]),
+                  I2cMultiController([op_write(TB, [1, 2]), op_write(TA, [3])] * 6, r.choice((20, 45)), 65,
+                                     join=r.choice((None, 3, 20)))], r.choice((0, 15)))
+        for k in range(50000):
+            if not c.host_in[e]:
+                steps = r.choice((il.write(TA, [r.getrandbits(8)]), il.read(TA, 2, wdata=[1]), il.write(TB, [0])))
+                c.host_in[e] += list(il.flat(il.mc(steps)))
+            if r.random() < 0.0015:                              # GBUSY / GSTK as another engine would drive them
+                c.sig ^= 1 << 4
+            if c.sig >> 5 & 1:
+                if r.random() < 0.01:
+                    c.sig &= ~(1 << 5)
+            elif r.random() < 0.0002:
+                c.sig |= 1 << 5
+            bus.step()
+        return c
+    if name == "i2c_busw":
+        ed, t = [], c.cycle + 800                              # quiet start: the first free decision is reached
+        lv = [1, 1]
+        while t < c.cycle + 30000:
+            k = r.randrange(2)
+            lv[k] ^= 1
+            ed.append((t, lv[0], lv[1]))
+            t += r.choice((1, 2, 5, 20, 60, 300, 1100, 2500))
+        cur = [(1, 1)]
+
+        def inputs(t, ch):
+            while ed and ed[0][0] <= t:
+                cur[0] = ed.pop(0)[1:]
+            return 8, cur[0][0] << SCL | cur[0][1] << SDA
+        simulate(c, 31000, inputs)
+        return c
+    size = img.defs.get("SIZE", 256)
+    if name == "i2c_eeprom":
+        xfers = ee_script(size, 8, r.randrange(1000), 8, 3)[0]
+    else:
+        xfers = reg_script(img.defs.get("NREG", 64), img.defs.get("RO", 32), r.randrange(1000), 10)[0]
+    th = r.choice((8, 45))
+    m = I2cMultiController(xfers, th, th + 20)
+    i2c_run(c, m, 90000, r.choice((0, 3)), done=m.done)
+    return c

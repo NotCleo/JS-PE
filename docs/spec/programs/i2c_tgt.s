@@ -158,6 +158,7 @@ mine:
         jnz   idle                      ; not ours
 .endif
 .endif
+.if (TEN == 0) | GC                      ; the 10-bit build without GC acknowledges in its own block below
         @fall p0 : p0 <- 0              ; eighth clock over: hold SCL
 .if FAULTS
         call  fchk                      ; CY = 0: the slot was handled; Z = 1: NACKed
@@ -168,6 +169,7 @@ mine:
 aack:   @htx  : push S                  ; address byte to the host
         tset  R2                        ; ACK setup
         jb    rd                        ; last bit shifted in = R/W
+.endif
 ; receive
 wr:     @tick : p0 <- 1                 ; release SCL: the controller reads the ACK
         @tick : p1 <- 1                 ; THD after the ninth clock fell: end of the ACK bit

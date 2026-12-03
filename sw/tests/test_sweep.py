@@ -47,11 +47,18 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("uart_maj", {"ENG": 0, "BAUD": 500000}),
          ("uart_hd", {"ENG": 0, "BIT": 50, "FRAC": 0, "PARITY": 1, "MARKB": 3}),
          ("irda_tx", {"ENG": 0, "BIT": 32, "FRAC": 0}), ("irda_rx", {"ENG": 0, "BIT": 50, "FRAC": 0}),
-         ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2})]
+         ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2}),
+         ("i2c_tgt", {"ENG": 0, "TEN": 1, "ADDR": 0x2A5}), ("i2c_tgt", {"ENG": 0, "GC": 1}),
+         ("i2c_tgt", {"ENG": 0, "PEC": 1}), ("i2c_ctrl", {"ENG": 0, "RECOV": 1}),
+         ("i2c_mc", {"ENG": 0, "DEADLINE": 3000}), ("i2c_busw", {"ENG": 0, "TTO_US": 20, "IDLE_US": 6}),
+         ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "DEADLINE": 3000}),
+         ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
           "irda_tx", "irda_rx", "lin_resp", "iso7816")
+
+I2C7 = ("i2c_mc", "i2c_busw", "i2c_pec", "i2c_eeprom", "i2c_regs")
 
 
 def never(img, a):
@@ -89,6 +96,9 @@ def stimulus(seed, engines):
 def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
+    if name in I2C7 or name.startswith("i2c_") and set(img.defs) & {"TEN", "GC", "PEC", "RECOV"}:
+        from test_i2c_family import i2c_stress
+        return i2c_stress(name, img, ph, r)
     if name in FAMILY:
         from test_uart_family import fam_stress
         return fam_stress(name, img, ph, r)
