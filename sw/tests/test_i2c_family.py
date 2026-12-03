@@ -960,6 +960,7 @@ def test_pec_target_timing(slot, mode):
     timing_ok(hist, mode, bus["rise"], stretched=True)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("slots,rise,defs", [((0, 1), R_SM, {}), ((2, 0), R_FM, {"TLOW": 72, "THIGH": 32})])
 def test_pec_two_chips(slots, rise, defs):
     # Cleo controller with PEC <-> Cleo target with PEC (one shared LFSR each): write checked, read checked
@@ -978,6 +979,7 @@ def test_pec_two_chips(slots, rise, defs):
     assert released(a) and released(b) and not a.eng[0].ovr and not b.eng[0].ovr
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("slot", [1, 2])
 def test_pec_smbus_timeouts(slot):
     # SMBT = 1: a 3 ms stretch (past the 1 ms default) passes; past TTO (scaled to 4 ms) the watcher ends it
@@ -1083,7 +1085,7 @@ def ee_check(results, want, polls):
             assert got == w, (got, w)
 
 
-EE_CFG = [(0, {}, FM, "Fm"), (1, {"SIZE": 128, "PAGE": 16}, FM, "Fm"), (2, {"TSU": 60}, SM, "Sm"),
+EE_CFG = [(0, {}, FM, "Fm"), (1, {"SIZE": 128, "PAGE": 16}, FM, "Fm"), pytest.param(2, {"TSU": 60}, SM, "Sm", marks=pytest.mark.slow),
           (3, {"SIZE": 64, "PAGE": 4}, FM, "Fm")]
 
 

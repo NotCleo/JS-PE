@@ -192,7 +192,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 459 in `make swtest` and CI; 510 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 2 454 in `make swtest` and CI; 515 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 105/105 (local run 2026-12-04; last CI run 45825392149 had 55/55) |
 | Random protocol traffic, every program (RND2) | 10 600/10 600 runs in the simulator (200 seeds x 53 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
