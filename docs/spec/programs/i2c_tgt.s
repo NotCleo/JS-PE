@@ -28,7 +28,9 @@
 ;       PEC = 1: SMBus PEC (CRC-8 0x07 over every byte of the message, shared LFSR: one user per chip). Write: all bytes
 ;               incl. the PEC go to the host; at STOP evt 1 = PEC good, evt 2 = bad (the PEC byte itself is acknowledged:
 ;               the target does not know the message length). Read: the host sends two bytes per byte read, control then
-;               data: control 0 = send data, else send the PEC (data ignored). 56 words (58 with GC); 400 kHz (the STOP report needs tBUF >= 65 clk)
+;               data: control 0 = send data, else send the PEC (data ignored). 60 words (62 with GC); 400 kHz (the STOP report needs tBUF >= 65 clk). The first bit
+;               of each received byte is taken when SCL falls (SMBus data hold >= 300 ns), so that a repeated START
+;               set-up does not enter the CRC
 ; FAULTS = 1 (fault_design.md): at every ACK slot the target gives (SCL held, so the check only stretches) the
 ;          fault word FAULT_W + ENG is read; POS = ACK slots to let pass first (counted down in the word), then
 ;          TYPE 1 NACK ARG slots in a row (ARG counted down; a NACKed address returns to idle: no read, nothing
@@ -131,6 +133,10 @@ idle:   p1 <- 1, p0 <- 1                ; release SDA and SCL
         @never : nop                    ; until a START
 start:  p1 <- 1, p0 <- 1                ; a repeated START may arrive while we hold a line
         wrst
+.if PEC
+        @rise p0 : nop                  ; first bit taken at the fall: a repeated START or STOP set-up stays out of the CRC
+        @fall p0 : shin
+.endif
         loop { @rise p0 : shin }        ; address + R/W
         shr   R1, S                     ; R1 <- address
         cmp   R1, R0
@@ -165,6 +171,10 @@ aack:   @htx  : push S                  ; address byte to the host
 ; receive
 wr:     @tick : p0 <- 1                 ; release SCL: the controller reads the ACK
         @tick : p1 <- 1                 ; THD after the ninth clock fell: end of the ACK bit
+.if PEC
+        @rise p0 : nop
+        @fall p0 : shin                 ; (needs the SMBus 300 ns data hold)
+.endif
         loop { @rise p0 : shin }        ; next byte
         @fall p0 : p0 <- 0              ; eighth clock over: hold SCL
 .if FAULTS

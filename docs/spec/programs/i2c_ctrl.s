@@ -21,12 +21,18 @@
 ; slow buses: the high phase is timed from the clock in which SCL reads high (`@c0`), so the rise is
 ;          already absorbed and THIGH stays 32. THIGH 40 is the option for a rise near 300 ns seen
 ;          through a threshold above VDD/2: +160 ns on tHIGH, tSU;STA, tHD;STA, tSU;STO (<= 373 kHz)
+; RECOV = 1 (matrix 7.5, UM10204 3.1.16 bus clear; 67 words, 65 with THD 0): a step with flags bit4 (0x10, data ignored) frees a bus
+;       whose SDA is held low: SDA released, SCL pulses of TLOW / THIGH while SDA reads low (at most 9), a STOP once it
+;       reads high (SDA held low again after it: pulsing goes on; such a STOP uses one of the 9). Event 4 = bus free
+;       (STOP seen on SDA), event 5 = SDA still low (both lines released). SCL held low: event 3 as above. Allowed on
+;       a free bus too (a STOP only). No reply bytes
 ; spacing: phases >= 16 clk; bound: every guard armed <= 14 clk after the previous event
 
 .equ TLOW,     72
 .equ THIGH,    32
 .equ THD,      12               ; SDA hold after SCL low, clk; 0 = none
 .equ DEADLINE, 50000            ; 1 ms stretch timeout
+.equ RECOV,    0                ; 1 = bus recovery step (flags 0x10)
 .assert (THD == 0) | (THD >= 6), "THD is 0 or >= 6"
 
 .equ ENG,    0                  ; engine and load address: override with -D
@@ -61,6 +67,10 @@
 next:   tstop                           ; no phase is running while the host is awaited
         @hrx  : pull R0                 ; flags
         @hrx  : pull S                  ; data
+.if RECOV
+        cmp   R0, #16
+        jc    recov
+.endif
         shr   R0, R0                    ; CY <- START?
         jnc   nost
         p1 <- 1                         ; SDA high (SCL is low after a byte, or the bus is idle)
@@ -100,6 +110,37 @@ clk_hi: tset  R1                        ; low phase (data setup)
         @tock : p0 <- 1                 ; release SCL
         @c0   : tset R2                 ; SCL reads high (a stretching target delays this): high phase
         ret
+
+.if RECOV
+recov:  p1 <- 1
+        call  clk_hi                    ; SCL high (held low: deadline, event 3)
+        li    R0, #9                    ; pulses left
+rchk:   @tock : jhi p1, rstop           ; end of a high phase: SDA free?
+        add   R0, #-1
+        jnc   rfail
+        p0 <- 0
+        call  clk_hi
+        jmp   rchk
+rstop:  p0 <- 0
+.if THD
+        tset  P
+        @tock : p1 <- 0
+.else
+        p1 <- 0
+.endif
+        call  clk_hi
+        @tock : p1 <- 1                 ; STOP
+        tset  R1                        ; bus free time (SDA rise)
+        @tock : jlo p1, ragain
+        evt   #4
+        jmp   next
+ragain: add   R0, #-1                   ; SDA low again: the device has not finished its byte
+        jnc   rfail
+        tset  R2
+        jmp   rchk
+rfail:  evt   #5
+        jmp   next
+.endif
 
 tmo:    p0 <- 1, p1 <- 1                ; deadline passed: release the bus
         evt   #3

@@ -579,7 +579,7 @@ class I2cMultiController:
                 while free < self.tbuf:
                     t, scl, sda = yield
                     ok = t >= self.start
-                    if ok and self.join is not None and self.busy and scl and t - self.since >= self.join:
+                    if ok and self.join is not None and self.since is not None and scl and t - self.since >= self.join:
                         joined = True
                         break
                     free = free + 1 if ok and scl and sda and not self.busy else 0
@@ -598,7 +598,7 @@ class I2cMultiController:
     def _lose(self, k, n, i):
         self.lost.append((k, n, i))
         self.scl_rel = self.sda_rel = 1
-        self.busy, self.since = True, -10 ** 9
+        self.busy, self.join = True, None
         return None
 
     def _xfer(self, k, ops):
@@ -647,6 +647,47 @@ class I2cMultiController:
         if not sda and not self.busy:
             return self._lose(k, nbyte, "P")
         return got
+
+
+def smbus_crc8(data):
+    # SMBus PEC: x^8 + x^2 + x + 1, initial 0, MSB first
+    c = 0
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c << 1 ^ (0x07 if c & 0x80 else 0)) & 0xFF
+    return c
+
+
+class SmbusTargetModel(I2cTargetModel):
+    # SMBus target with PEC: regs = {command: bytes returned}; writes are command + wlen data bytes + PEC (a bad PEC
+    # is not acknowledged); a read returns regs[command] then the PEC (corrupt: with bit 0 flipped)
+    def __init__(self, addr, regs=None, wlen=2, corrupt=False, **kw):
+        super().__init__(addr, **kw)
+        self.regs, self.wlen, self.corrupt = dict(regs or {}), wlen, corrupt
+        self.msg, self.this, self.pec = [], [], []      # message bytes, bytes written to us, PEC verdicts
+
+    def address(self, b):
+        ok = (b >> 1) == self.addr
+        if ok:
+            self.msg.append(b)
+            if b & 1:
+                d = list(self.regs.get(self.this[0] if self.this else None, []))
+                self.tx = d + [smbus_crc8(self.msg + d) ^ int(self.corrupt)]
+        return ok, b & 1
+
+    def received(self, b):
+        self.this.append(b)
+        self.rx.append(b)
+        good = True
+        if len(self.this) == self.wlen + 2:
+            good = smbus_crc8(self.msg) == b
+            self.pec.append(good)
+        self.msg.append(b)
+        return good
+
+    def stop(self):
+        self.msg, self.this = [], []
 
 
 # UM10204 table 10 (ns): minimums, except tVDDAT (data valid after SCL low) which is a maximum

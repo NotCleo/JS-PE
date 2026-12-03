@@ -61,6 +61,104 @@ def recover():
     return [(RECOVER, 0)]
 
 
+# ---------------- i2c_mc.s: as above plus READ and NEW
+READ, NEW = 0x10, 0x20
+EV_DONE, EV_ARBITRATION = 1, 4
+
+
+def mc(steps):
+    # an i2c_ctrl.s step list that is one transaction (START .. STOP) -> i2c_mc.s steps
+    if not steps or not steps[0][0] & START or not steps[-1][0] & STOP:
+        raise ValueError("a transaction runs from a START step to a STOP step")
+    out, rd = [], 0
+    for f, d in steps:
+        if f & START:
+            out.append((f, d))
+            rd = d & 1
+        else:
+            out.append((f | (READ if rd and f & BYTE else 0), d))
+    out[0] = (out[0][0] | NEW, out[0][1])
+    return out
+
+
+def nbytes(steps):
+    return sum(1 for f, d in steps if f & BYTE)
+
+
+class McHost:
+    # one transaction at a time on an i2c_mc.s engine; after an arbitration loss the same transaction is sent again.
+    # feed(items) takes chip -> host items and returns the bytes to send now
+    def __init__(self, transactions, retries=8):
+        self.queue = [mc(t) for t in transactions]
+        self.cur, self.got, self.retries = None, [], retries
+        self.results, self.lost, self.errors = [], 0, []
+
+    def done(self):
+        return self.cur is None and not self.queue
+
+    def feed(self, items):
+        out = b""
+        for x in items:
+            if self.cur is None:
+                continue
+            if not x & EV:
+                self.got.append(x)
+            elif x & 63 == EV_DONE and len(self.got) == 2 * nbytes(self.cur):
+                self.results.append(parse(self.got)[0])
+                self.cur = None
+            elif x & 63 == EV_ARBITRATION and self.retries:
+                self.lost, self.retries, self.got = self.lost + 1, self.retries - 1, []
+                out += flat(self.cur)
+            else:
+                self.errors.append(x & 63)
+                self.cur = None
+        if self.cur is None and self.queue:
+            self.cur, self.got = self.queue.pop(0), []
+            out += flat(self.cur)
+        return out
+
+
+# ---------------- SMBus with PEC: i2c_pec.s (controller), i2c_tgt.s PEC = 1 (target)
+PEC, CHECK = 0x10, 0x20
+EV_PEC_GOOD, EV_PEC_BAD = 5, 6                   # i2c_pec.s
+EV_TGT_GOOD, EV_TGT_BAD = 1, 2                   # i2c_tgt.s PEC = 1, at STOP after a write
+
+
+def crc8(data):
+    # SMBus PEC: x^8 + x^2 + x + 1, initial 0, MSB first
+    c = 0
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c << 1 ^ (0x07 if c & 0x80 else 0)) & 0xFF
+    return c
+
+
+def smbus_write(addr, data):
+    # data = command + bytes; the chip appends the PEC and a STOP
+    return addr_steps(addr, 0) + [(BYTE | REL, d) for d in data] + [(BYTE | REL | PEC | STOP, 0)]
+
+
+def smbus_read(addr, command, n):
+    # command write, repeated START, n data bytes (all acknowledged), the PEC (checked on chip, NACK), STOP
+    return (addr_steps(addr, 0) + [(BYTE | REL, command)] + addr_steps(addr, 1) + [(BYTE, 0xFF)] * n +
+            [(BYTE | REL | CHECK | STOP, 0xFF)])
+
+
+def parse_pec(items):
+    # i2c_pec.s replies: two bytes per byte (value, ninth bit) -> ([(byte, nack)], [event codes])
+    data = [x for x in items if not x & EV]
+    return [(data[k], data[k + 1]) for k in range(0, len(data) - 1, 2)], [x & 63 for x in items if x & EV]
+
+
+def target_read(data, pec=True):
+    # bytes for i2c_tgt.s PEC = 1 reads: (control, byte) per byte the controller reads; the PEC last
+    out = []
+    for d in data:
+        out += [0, d]
+    return bytes(out + ([1, 0] if pec else []))
+
+
 def flat(steps):
     out = []
     for f, d in steps:
