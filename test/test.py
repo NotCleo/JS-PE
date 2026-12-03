@@ -639,3 +639,39 @@ async def test_pio_link_b4(dut):
     p = parsed()
     assert bytes(p.rx[0]) == acc + bytes(more) and not p.notes, (p.rx, p.notes)
     assert 1 in rdy
+
+
+@cocotb.test()
+async def test_first_step_slot_maps(dut):
+    # D294 spot check: a jmp successor read in G's last waiting clock (wait = G) executes; slot maps 0x00, 0x24,
+    # 0x90, every wait and slot phase; pads == ISS every clock, and the ISS shows the case at its worst cost
+    from test_uart import bench                     # test/test_uart.py, before sw/tests joins the path
+    sys.path.insert(0, os.path.join(ROOT, "sw", "tests"))
+    from test_bounds import step_src, toggles, late_cost
+    from harness import arm_steps
+    from jspe_asm import assemble_text, slot_gap, slot_chain, slot_lead
+    b = None
+    for m in (0x00, 0x24, 0x90):
+        img = assemble_text(step_src(m, "jmp", 0, pads=True))
+        if b is None:
+            b = await bench(dut)
+        else:
+            await b.reset()
+            await b.sync()
+            await b.set_link(2)
+        for e in b.chip.eng:
+            e.trace = True
+        await b.load(img)
+        await b.run(60)
+        tg, n = toggles()
+        t0 = b.now
+        b.pads = lambda t: ((sum(t + 1 - t0 >= x for x in tg) % 2) << 7 | b.hl.level(b.chip) << 3,
+                            (~b.chip.uio_oe | b.chip.uio_out) & 0xFF)
+        await b.run(n)
+        for e in img.engines:
+            g = slot_gap(m, e)
+            st = arm_steps(b.chip, img, e, g, slot_chain(m, e), t0=t0, lead=slot_lead(m, e))
+            assert all(s["measured"] <= s["bound"] for s in st), (hex(m), e)
+            late = [s["measured"] for s in st if s["wait"] == g]
+            assert late and (max(late) == late_cost(m, e) or late_cost(m, e) == g + 1 >= max(late)), (hex(m), e, late)
+            cocotb.log.info("map %02X e%d: %d steps, wait G=%d worst %d", m, e, len(st), g, max(late))

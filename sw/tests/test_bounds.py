@@ -163,20 +163,21 @@ PATHS = {"ft": ["nop"], "jmp": ["jmp {N}"], "jmp_nop": ["jmp {M}", "{M}: nop", "
          "call": ["call {F}", "jmp {N}", "{F}: ret"]}
 
 
-def step_src(m, path, gtake):
-    # every engine with slots: rise/fall guards on ui_in[7] (a taken guarded jhi/jlo when gtake), path between them
+def step_src(m, path, gtake, pads=False):
+    # every engine with slots: rise/fall guards on ui_in[7] (a taken guarded jhi/jlo when gtake), path between them;
+    # pads: the guards drive p1 on uo 0/1/2/6 (RTL lockstep shows every firing clock)
     out = []
     for e in [e for e in range(4) if slot_gap(m, e) is not None]:
         lab = lambda x: "%s%d" % (x, e)                                 # noqa: E731
         out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R2, #500", ".entry " + lab("a"),
-                ".code", ".org %d" % (5 + 120 * e)]
+                ".code", ".org %d" % (5 + 120 * e)] + ([".pad uo%d, p1" % (0, 1, 2, 6)[e]] if pads else [])
         for g, nxt, edge, jop in (("a", "b", "rise", "jhi"), ("b", "a", "fall", "jlo")):
             body = [x.replace("{N}", lab(nxt)).replace("{M}", lab("m" + g)).replace("{F}", lab("f" + g))
                     for x in PATHS[path]]
             if gtake:
                 out += ["%s: @%s p0 : %s p0, %s" % (lab(g), edge, jop, lab("t" + g)), "nop", lab("t" + g) + ":"]
             else:
-                out += ["%s: @%s p0 : nop" % (lab(g), edge)]
+                out += ["%s: @%s p0 : %s" % (lab(g), edge, ("p1 <- %d" % (g == "a")) if pads else "nop")]
             out += body
         out += ["jmp " + lab("a")]
     out += [".slots %s" % ", ".join(str((m >> (2 * s)) & 3) for s in range(4))]
