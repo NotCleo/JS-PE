@@ -1,5 +1,7 @@
 # I2C options (PROTOCOL_MATRIX 10, items 7.1-7.9; docs/spec/programs/i2c_options_design.md) against reference models.
 import os
+import random
+import re
 import sys
 
 import pytest
@@ -7,7 +9,7 @@ import pytest
 from harness import PROG, ROOT, prog, boot, record
 from jspe_asm import Assembler
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel, I2cTarget10Model, I2cMultiController,
-                    SmbusTargetModel, smbus_crc8, i2c_timing, i2c_violations)
+                    SmbusTargetModel, Eeprom24Ref, smbus_crc8, i2c_timing, i2c_violations)
 from test_i2c import i2c_run, tgt_session, ctrl_session, low
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -48,8 +50,9 @@ def low_max(mode, rise):
     return (242 if mode == "Sm" else 72) + 12 + 12 + rise
 
 
-def timing_ok(hist, mode, rise, stretched=False):
-    bad = i2c_violations(i2c_timing(hist, rise=rise, low_max=low_max(mode, rise) if stretched else None), mode)
+def timing_ok(hist, mode, rise, stretched=False, low=None):
+    lm = (low or low_max(mode, rise)) if stretched else None
+    bad = i2c_violations(i2c_timing(hist, rise=rise, low_max=lm), mode)
     assert not bad, bad
 
 
@@ -970,3 +973,215 @@ def test_pec_smbus_timeouts(slot):
             assert ev == [il.EV_PEC_GOOD] and events(c, 3) == [], (words, ev)
         else:
             assert ev[0] == il.EV_TIMEOUT and events(c, 3)[:1] == [1], (words, ev, events(c, 3))
+
+
+# ---------------------------------------------------------------- 7.8 EEPROM personality
+DEV = 0xA0                                                  # 0x50 write
+
+
+def ee_img(**defs):
+    d = dict(TWR_US=100)
+    d.update(defs)
+    return prog("i2c_eeprom", **d)
+
+
+def ee_load(c, base, data):
+    for i, w in enumerate(il.eeprom_words(data, len(data))):
+        c.mem[base + i] = w
+
+
+def ee_dump(c, base, n):
+    return [c.mem[base + i] for i in range(n)]
+
+
+def ee_pattern(n, seed=0):
+    return [(7 * i + 13 + seed) & 255 for i in range(n)]
+
+
+def ee_script(size, page, seed, nops, polls):
+    # random operations; returns controller transactions and, per transaction, the expected reply (None = a poll)
+    rnd = random.Random(seed)
+    ref = Eeprom24Ref(ee_pattern(size), page)
+    xfers, want = [], []
+
+    def add(ops, res):
+        xfers.append(ops)
+        want.append(res)
+
+    def acked(*bytes_):
+        return [(b, 0) for b in bytes_]
+
+    def data_read(n):
+        d = ref.read(n)
+        return [(x, 0) for x in d[:-1]] + [(d[-1], 1)]
+
+    kinds = ["write", "random", "current", "setptr", "discard"]
+    for k in range(nops):
+        kind = kinds[k] if k < len(kinds) else rnd.choice(kinds)
+        word = rnd.choice([rnd.randrange(size), size - 1, page - 2])
+        n = rnd.randint(1, 5)
+        if kind == "write":
+            n = rnd.choice([1, page, page + 3, rnd.randint(1, page)])
+            d = [rnd.randrange(256) for _ in range(n)]
+            ref.write(word, d)
+            add(W(DEV, word, *d), acked(DEV, word, *d))
+            for _ in range(polls):
+                add(W(DEV), None)
+        elif kind == "random":
+            add(W(DEV, word) + [("S",)] + W(DEV | 1) + [("R", 0)] * (n - 1) + [("R", 1)], None)
+            ref.ptr = word % size
+            want[-1] = acked(DEV, word, DEV | 1) + data_read(n)
+        elif kind == "current":
+            add(W(DEV | 1) + [("R", 0)] * (n - 1) + [("R", 1)], None)
+            want[-1] = acked(DEV | 1) + data_read(n)
+        elif kind == "setptr":
+            ref.ptr = word % size
+            add(W(DEV, word), acked(DEV, word))
+        else:
+            d = [rnd.randrange(256) for _ in range(rnd.randint(1, page))]
+            ref.discard(word, len(d))
+            add(W(DEV, word, *d) + [("S",)] + W(DEV | 1) + [("R", 1)], None)
+            want[-1] = acked(DEV, word, *d) + acked(DEV | 1) + data_read(1)
+    return xfers, want, ref
+
+
+def ee_check(results, want, polls):
+    assert len(results) == len(want)
+    run = []
+    for got, w in zip(results, want):
+        if w is None:
+            assert [b for b, a in got] == [DEV]
+            run.append(got[0][1])
+            if len(run) == polls:
+                # busy first, then ready for good
+                assert run[0] == 1 and run[-1] == 0 and run == sorted(run, reverse=True), run
+                run = []
+        else:
+            assert got == w, (got, w)
+
+
+EE_CFG = [(0, {}, FM, "Fm"), (1, {"SIZE": 128, "PAGE": 16}, FM, "Fm"), (2, {"TSU": 60}, SM, "Sm"),
+          (3, {"SIZE": 64, "PAGE": 4}, FM, "Fm")]
+
+
+@pytest.mark.parametrize("slot,defs,bus,mode", EE_CFG)
+def test_eeprom_random_operations(slot, defs, bus, mode):
+    size, page = defs.get("SIZE", 256), defs.get("PAGE", 8)
+    img = ee_img(**defs)
+    polls = 8 if bus is FM else 4
+    xfers, want, ref = ee_script(size, page, 100 + slot, 11, polls)
+    c = boot(img, slot, trace=False)
+    base = il.eeprom_base(size, page)
+    ee_load(c, base, ee_pattern(size))
+    guard = [c.mem[base - 1]]
+    m = um(xfers, bus)
+    mon, hist, drv = i2c_run(c, m, 1500000, bus["rise"], done=m.done)
+    assert m.done()
+    ee_check(m.results, want, polls)
+    assert ee_dump(c, base, size) == ref.mem and [c.mem[base - 1]] == guard
+    writes = sum(1 for x in xfers if x[0] == ("W", DEV) and len(x) > 2 and ("S",) not in x)
+    assert events(c, 0) == [il.EV_EE_WRITTEN] * writes and [v for _, v in c.host_out[0] if not v & 0x100] == []
+    # a low phase longer than the controller's own is stretched by us (tVD;DAT then does not apply, tSU;DAT does)
+    timing_ok(hist, mode, bus["rise"], stretched=True, low=bus["tlow"] + bus["rise"] + 2)
+    assert released(c)
+    clean(c)
+
+
+def low_phases(hist):
+    out, fall = [], None
+    for (_, a, _), (t, b, _) in zip(hist, hist[1:]):
+        if a and not b:
+            fall = t
+        elif b and not a and fall is not None:
+            out.append(t - fall)
+    return out
+
+
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+def test_eeprom_max_rate_stretch(slot):
+    # 400 kHz, no pull-up rise (the fastest edges): data correct; SCL low incl. the stretch at a written byte <= 94 clk
+    xfers = [W(DEV, 6, 1, 2, 3, 4), W(DEV, 6) + [("S",)] + W(DEV | 1) + [("R", 0), ("R", 0), ("R", 1)]]
+    c = boot(ee_img(), slot)
+    base = il.eeprom_base()
+    ee_load(c, base, ee_pattern(256))
+    m = um(xfers[:1] + [W(DEV)] * 8 + xfers[1:], dict(thigh=45, tlow=65, rise=0))
+    mon, hist, drv = i2c_run(c, m, 100000, 0, done=m.done)
+    assert m.done() and [b for b, a in m.results[-1]][-3:] == [1, 2, ee_pattern(256)[8]], m.results[-1]
+    assert ee_dump(c, base, 10)[6:8] == [1, 2] and ee_dump(c, base, 4) == [3, 4] + ee_pattern(256)[2:4]
+    worst = max(low_phases(hist))
+    record("i2c_eeprom 400 kHz SCL low incl. stretch, slot %d" % slot, worst <= 94, "%d clk" % worst)
+    assert worst <= 94, worst
+    timing_ok(hist, "Fm", 0, stretched=True, low=67)
+
+
+def test_eeprom_write_cycle_time():
+    # TWR_US sets the busy time after STOP (here 400 us)
+    c = boot(ee_img(TWR_US=400), 0, trace=False)
+    m = um([W(DEV, 0, 9)] + [W(DEV)] * 30, FM)
+    mon, hist, drv = i2c_run(c, m, 200000, R_FM, done=m.done)
+    busy = [r[0][1] for r in m.results[1:]]
+    stop = next(b[0] for a, b in zip(hist, hist[1:]) if b[1] and not a[2] and b[2])
+    ready = c.host_out[0][0][0]
+    assert busy[0] == 1 and busy[-1] == 0
+    assert 20000 - 256 <= ready - stop <= 20000 + 1500, ready - stop
+
+
+@pytest.mark.slow
+def test_eeprom_default_write_cycle():
+    c = boot(prog("i2c_eeprom"), 0, trace=False)
+    m = um([W(DEV, 3, 0x5A)], FM)
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    bus.run(400000, lambda: c.host_out[0])
+    stop = [b[0] for a, b in zip(bus.hist, bus.hist[1:]) if b[1] and not a[2] and b[2]][-1]
+    ms = (c.host_out[0][0][0] - stop) / 50000
+    record("i2c_eeprom write cycle (TWR_US 5000)", 4.9 < ms < 5.2, "%.3f ms" % ms)
+    assert 4.9 < ms < 5.2, ms
+
+
+@pytest.mark.parametrize("slot", [0, 2])
+def test_eeprom_ignores_other_devices(slot):
+    c = boot(ee_img(ADDR=0x57), slot)
+    base = il.eeprom_base()
+    ee_load(c, base, ee_pattern(256))
+    m = um([W(0xA0, 1, 2), W(0xA1) + [("R", 1)], W(0xAE, 1, 2), W(0x00, 6)], FM)
+    mon, hist, drv = i2c_run(c, m, 60000, R_FM, done=m.done)
+    assert [r[0][1] for r in m.results] == [1, 1, 0, 1], m.results
+    assert ee_dump(c, base, 3) == [ee_pattern(256)[0], 2, ee_pattern(256)[2]]
+
+
+@pytest.mark.parametrize("slots", [(0, 2), (1, 0)])
+def test_eeprom_with_cleo_controller(slots):
+    # two chips: i2c_ctrl.s driven by the host layer (page-split writes, ACK polling, sequential read)
+    a = boot(prog("i2c_ctrl", TLOW=72, THIGH=32), slots[0], trace=False)
+    b = boot(ee_img(), slots[1], trace=False)
+    bus = Bus([(a, [(SCL, SDA)]), (b, [(SCL, SDA)])], [], R_FM)
+    bus.run(200)
+    data = ee_pattern(19, 5)
+
+    def txn(steps):
+        a.host_out[0].clear()
+        a.host_in[0] += list(il.flat(steps))
+        n = sum(1 for f, _ in steps if f & il.BYTE)
+        assert bus.run(100000, lambda: len(a.host_out[0]) >= 2 * n), a.host_out[0]
+        bus.run(200)
+        return il.parse([v for _, v in a.host_out[0]])[0]
+
+    for steps in il.eeprom_writes(0x50, 0x1D, data):
+        assert all(n == 0 for _, n in txn(steps))
+        tries = 0
+        while txn(il.eeprom_poll(0x50))[0][1]:
+            tries += 1
+            assert tries < 40
+        assert tries >= 1
+    got = txn(il.eeprom_read(0x50, 0x1D, 19))
+    assert [x for x, _ in got[3:]] == data, got
+    assert ee_dump(b, il.eeprom_base() + 0x1D, 19) == data
+
+
+def test_eeprom_host_layer():
+    img = ee_img()
+    assert img.label("idle") is not None
+    mem = open(os.path.join(PROG, "cleo_mem.inc")).read()
+    assert int(re.search(r"\.equ MEM_DATA,\s+(\d+)", mem).group(1)) == il.MEM_DATA
+    w = il.eeprom_writes(0x50, 6, list(range(12)))
+    assert [len(t) - 1 for t in w] == [3, 9, 3]                 # address word + 2, 8, 2 data bytes

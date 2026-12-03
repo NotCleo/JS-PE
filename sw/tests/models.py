@@ -649,6 +649,31 @@ class I2cMultiController:
         return got
 
 
+class Eeprom24Ref:
+    # 24C01 / 24C02 behaviour: a write goes into one page (wrapping inside it), reads advance through the whole array
+    def __init__(self, data, page=8):
+        self.mem, self.page, self.ptr = list(data), page, 0
+
+    def write(self, word, data):
+        self.ptr = word % len(self.mem)
+        for d in data:
+            self.mem[self.ptr] = d
+            self.ptr = (self.ptr & ~(self.page - 1)) | ((self.ptr + 1) & (self.page - 1))
+
+    def discard(self, word, n):
+        # data bytes followed by a repeated START instead of STOP: the array is unchanged, the pointer has moved
+        self.ptr = word % len(self.mem)
+        for _ in range(n):
+            self.ptr = (self.ptr & ~(self.page - 1)) | ((self.ptr + 1) & (self.page - 1))
+
+    def read(self, n):
+        out = []
+        for _ in range(n):
+            out.append(self.mem[self.ptr])
+            self.ptr = (self.ptr + 1) % len(self.mem)
+        return out
+
+
 def smbus_crc8(data):
     # SMBus PEC: x^8 + x^2 + x + 1, initial 0, MSB first
     c = 0

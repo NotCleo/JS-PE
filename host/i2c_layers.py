@@ -159,6 +159,39 @@ def target_read(data, pec=True):
     return bytes(out + ([1, 0] if pec else []))
 
 
+# ---------------- EEPROM (24C01 / 24C02 class): i2c_eeprom.s as the device, i2c_ctrl.s as the controller
+MEM_DATA = 422                                   # cleo_mem.inc
+EV_EE_WRITTEN = 1                                # a write cycle of i2c_eeprom.s ended
+
+
+def eeprom_base(size=256, page=8):
+    return MEM_DATA - page - size                # WRMEM / RDMEM address of the array
+
+
+def eeprom_words(data, size=256):
+    # array contents for WRMEM: one byte per word, unused cells erased
+    return [b & 255 for b in data] + [0xFF] * (size - len(data))
+
+
+def eeprom_writes(dev, offset, data, page=8):
+    # page-aligned write transactions; after each one poll until the device acknowledges
+    out, k = [], 0
+    while k < len(data):
+        n = min(page - (offset + k) % page, len(data) - k)
+        out.append(write(dev, [(offset + k) & 255] + list(data[k:k + n])))
+        k += n
+    return out
+
+
+def eeprom_poll(dev):
+    # address only: acknowledged when the write cycle is over (starts no write cycle)
+    return write(dev, [])
+
+
+def eeprom_read(dev, offset, n):
+    return read(dev, n, wdata=[offset & 255])    # random + sequential read; read(dev, n) = current address
+
+
 def flat(steps):
     out = []
     for f, d in steps:
