@@ -407,9 +407,9 @@ def contract(build):
 
 @pytest.mark.slow
 def test_maj_parity_sweep():
-    # T6 with parity on slot maps E4, 00, 44; map 24 shows the D294 first-step case (out of contract)
+    # T6 with parity on slot maps E4, 00, 44, 24 (map 24: the D294 first-step case, bounded since D297)
     import test_sweep as S
-    S.sweep("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}, (0xE4, 0x00, 0x44), cover=False)
+    S.sweep("uart_maj", {"ENG": 0, "BAUD": 500000, "PARITY": 1}, (0xE4, 0x00, 0x44, 0x24), cover=False)
 
 
 def t5(name):
