@@ -1295,6 +1295,177 @@ def g_iso7816(r):
     assert [b for _, b in card.rx] == exp, (tx, card.nak, card.rx)
 
 
+# ---------------- I2C options (test_i2c_family.py helpers and reference models)
+@gen
+def g_i2c_tgt_opt(r):
+    import test_i2c_family as f
+    il = f.il
+    kind = r.choice(("TEN", "GC", "PEC"))
+    bus, slot = r.choice((f.FM, f.SM)), r.randrange(4)
+    sm = {"TSU": 60} if bus is f.SM else {}
+    d = [r.getrandbits(8) for _ in range(r.randint(1, 4))]
+    rd = [r.getrandbits(8) for _ in range(r.randint(1, 3))]
+    rops = [("R", 0)] * (len(rd) - 1) + [("R", 1)]
+    got_rd = [(v, int(k == len(rd) - 1)) for k, v in enumerate(rd)]
+    if kind == "TEN":
+        a = r.randrange(1024)
+        head = [il.ten_first(a), a & 255]
+        xfers = [f.W(*head, *d) + [("S",)] + f.W(head[0] | 1) + rops]
+        want = [[(b, 0) for b in head + d + [head[0] | 1]] + got_rd]
+        host, tx, defs = head + d + [head[0] | 1], rd, dict(TEN=1, ADDR=a)
+    elif kind == "GC":
+        a = r.randrange(8, 0x78)
+        xfers = [f.W(0, *d), f.W(1) + [("S",)] + f.W(a << 1 | 1) + rops]
+        want = [[(b, 0) for b in [0] + d], [(1, 1), (a << 1 | 1, 0)] + got_rd]
+        host, tx, defs = [0] + d + [a << 1 | 1], rd, dict(GC=1, ADDR=a)
+    else:
+        a = r.randrange(8, 0x78)
+        bad = r.choice((0, 0, 1 << r.randrange(8)))
+        msg = [a << 1] + d
+        msg2 = [a << 1, d[0], a << 1 | 1] + rd
+        xfers = [f.W(*msg, f.smbus_crc8(msg) ^ bad), f.W(a << 1, d[0]) + [("S",)] + f.W(a << 1 | 1) +
+                 [("R", 0)] * len(rd) + [("R", 1)]]
+        want = [[(b, 0) for b in msg + [f.smbus_crc8(msg) ^ bad]],
+                [(b, 0) for b in msg2[:3]] + [(v, 0) for v in rd] + [(f.smbus_crc8(msg2), 1)]]
+        host = msg + [f.smbus_crc8(msg) ^ bad, ("ev", 2 if bad else 1), a << 1, d[0], a << 1 | 1]
+        tx, defs = il.target_read(rd), dict(PEC=1, ADDR=a)
+    c, m, mon, hist, drv = f.um_session(prog("i2c_tgt", **defs, **sm), xfers, bus, tx, slot, ncyc=600000)
+    got = [v if v & 0x100 == 0 else ("ev", v & 63) for _, v in c.host_out[0]]
+    assert m.results == want and got == host and c.eng[0].ovr == 0, (kind, defs, m.results, want, got)
+
+
+@gen
+def g_i2c_recov(r):
+    import test_i2c_family as f
+    il = f.il
+    if maybe(r):
+        n = r.randint(1, 14)
+        t = f.Stuck(n)
+    else:
+        n, t = None, f.abandoned_read(r.getrandbits(8), r.randrange(8))
+    c, img, mon, hist, words = f.ctrl_session(il.recover(), t, r.randrange(4), rise=r.choice((0, 15)), RECOV=1)
+    want = il.EV_STUCK if n is not None and n > 9 else il.EV_RECOVERED
+    assert f.events(c) == [want] and f.released(c), (n, f.events(c))
+    assert want == il.EV_STUCK or hist[-1][1:] == (1, 1)
+
+
+@gen
+def g_i2c_mc(r):
+    import test_i2c_family as f
+    il = f.il
+    ta, tb = [r.getrandbits(8) for _ in range(8)], [r.getrandbits(8) for _ in range(8)]
+    n = r.randint(1, 4)
+    while True:
+        kinds = r.choice((("w", "w"), ("w", "w"), ("r", "w"), ("w", "r"), ("r", "r")))
+        msgs = []
+        for k in kinds:
+            a = r.choice((f.TA, f.TB))
+            m = n if kinds != ("r", "r") else r.randint(1, 3)
+            msgs.append((k, a, [r.choice((0, 0xFF, r.getrandbits(8))) for _ in range(m)] if k == "w" else m))
+        if msgs[0] != msgs[1]:
+            break
+    (k0, a0, d0), (k1, a1, d1) = msgs
+    mine = il.write(a0, d0) if k0 == "w" else il.read(a0, d0)
+    other = f.op_write(a1, d1) if k1 == "w" else f.op_read(a1, d1)
+    rate = r.choice(sorted(f.RATES))
+    thigh, tlow = f.RATES[rate]
+    skew = r.randint(0, min(24, thigh))
+    c = f.mc_chip(slot=r.randrange(4))
+    tg = f.TwoTargets(tx_a=list(ta), tx_b=list(tb))
+    h = il.McHost([mine])
+    m = f.Joiner([other], thigh, tlow, skew)
+    bus = f.Bus([(c, [(f.SCL, f.SDA)])], [m, tg], f.R_FM)
+    bus.add_host(c, 0, h, start=3000)
+    assert bus.run(600000, bus.idle), (msgs, rate, skew, bus.mon.summary())
+    both = [f.ops_of(mine), other]
+    ok = []
+    for order in ((0, 1), (1, 0)):                       # either winner, but both messages intact
+        tx = {f.TA: list(ta), f.TB: list(tb)}
+        res = [None, None]
+        for i in order:
+            res[i] = f.expected(both[i], tx[both[i][0][1] >> 1])
+        ok.append(([res[i] for i in order], res, (int(order[0] == 1), int(order[0] == 0))))
+    seen = f.transfers(bus.mon)
+    assert any(seen == w and [h.results, m.results] == [[res[0]], [res[1]]] and (h.lost, len(m.lost)) == lost
+               for w, res, lost in ok), (msgs, rate, skew, seen, h.results, m.results, h.lost, m.lost)
+    assert h.errors == [] and f.released(c) and c.eng[0].ovr == 0
+
+
+@gen
+def g_i2c_busw(r):
+    import test_i2c_family as f
+    us = r.randint(100, 400)
+    tto = f.tto_clk(us)
+    which = r.randrange(2)                              # 0 = SCL held low, 1 = SDA held low
+    long = maybe(r)
+    hold = tto + r.randint(100, 4000) if long else r.randint(50, tto - 400)
+    c, _ = f.boot_live(prog("i2c_busw", ENG=0, TTO_US=us), r.randrange(4))
+    t0 = c.cycle + r.randint(2700, 4000)
+    t1 = t0 + hold
+
+    def inputs(t, ch):
+        low = t0 <= t < t1
+        scl, sda = int(not (low and which == 0)), int(not (low and which == 1))
+        return 8, scl << f.SCL | sda << f.SDA
+    simulate(c, t1 - c.cycle + 600, inputs)
+    got = f.events(c)
+    assert got == (([1, 3] if which == 0 else [2]) if long else []) and not c.sig >> 5 & 1, (us, which, hold, got)
+
+
+@gen
+def g_i2c_pec(r):
+    import test_i2c_family as f
+    il = f.il
+    a = r.randrange(8, 0x78)
+    cmd, data = r.getrandbits(8), [r.getrandbits(8) for _ in range(r.randint(1, 6))]
+    reply = [r.getrandbits(8) for _ in range(r.randint(1, 6))]
+    bad = maybe(r, 0.3)
+    t = f.SmbusTargetModel(a, regs={cmd: reply}, wlen=len(data), corrupt=bad)
+    fm = maybe(r, 0.7)
+    d, rise = ({"TLOW": 72, "THIGH": 32}, f.R_FM) if fm else ({}, f.R_SM)
+    steps = il.smbus_write(a, [cmd] + data) + il.smbus_read(a, cmd, len(reply))
+    c, mon, hist, (words, ev) = f.pec_run(prog("i2c_pec", **d), steps, t, r.randrange(4), rise)
+    w = [a << 1, cmd] + data
+    rd = [a << 1, cmd, a << 1 | 1] + reply
+    want = w + [f.smbus_crc8(w)] + rd + [f.smbus_crc8(rd) ^ int(bad)]
+    assert [x for x, n in words] == want and t.pec == [True] and ev == [il.EV_PEC_BAD if bad else il.EV_PEC_GOOD], \
+        (words, want, ev)
+
+
+@gen
+def g_i2c_eeprom(r):
+    import test_i2c_family as f
+    il = f.il
+    size, page = r.choice((64, 128, 256)), r.choice((4, 8, 16))
+    xfers, want, ref = f.ee_script(size, page, r.getrandbits(16), r.randint(5, 9), 8)
+    c = boot(prog("i2c_eeprom", SIZE=size, PAGE=page, TWR_US=100), r.randrange(4), trace=False)
+    base = il.eeprom_base(size, page)
+    f.ee_load(c, base, f.ee_pattern(size))
+    m = f.um(xfers, f.FM)
+    f.i2c_run(c, m, 1500000, r.choice((0, 15)), done=m.done)
+    assert m.done()
+    f.ee_check(m.results, want, 8)
+    assert f.ee_dump(c, base, size) == ref.mem and c.eng[0].ovr == 0
+
+
+@gen
+def g_i2c_regs(r):
+    import test_i2c_family as f
+    il = f.il
+    nreg = r.choice((16, 32, 64, 128))
+    ro = r.choice((0, nreg // 2, min(nreg, 255)))
+    xfers, want, notes, ref = f.reg_script(nreg, ro, r.getrandbits(16), r.randint(5, 10))
+    c = boot(prog("i2c_regs", NREG=nreg, RO=ro), r.randrange(4), trace=False)
+    base = il.regs_base(nreg)
+    for i, w in enumerate(f.reg_pattern(nreg)):
+        c.mem[base + i] = w
+    m = f.um(xfers, f.FM)
+    f.i2c_run(c, m, 1500000, r.choice((0, 15)), done=m.done)
+    got = il.parse_notify([v for _, v in c.host_out[0]])
+    assert m.done() and m.results == want and got == notes, (m.results, want, got, notes)
+    assert [c.mem[base + i] for i in range(nreg)] == ref.mem
+
+
 PROGS = sorted(GEN)
 
 
