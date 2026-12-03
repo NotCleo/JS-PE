@@ -1,6 +1,6 @@
 # Coverage
 
-Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 85 system tests and the 58 block tests, all passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03). Checked by `scripts/doc_lint.py` (D284).
+Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 85 system tests and the 58 block tests, all passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
 
 ## 1. Blocks: cover points
 
@@ -42,6 +42,6 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 
 | Level | Programs / tests | Seeds | Runs | Pass | Fail |
 |---|---|---|---|---|---|
-| ISS, every program | 46 | 200 | 9200 | 9200 | 0 |
+| ISS, every program | 53 | 200 | 10600 | 10600 | 0 |
 | RTL lockstep, UART / SPI / I2C | 3 | 20 | 60 | 60 | 0 |
-| Total | 49 | — | 9260 | 9260 | 0 |
+| Total | 56 | — | 10660 | 10660 | 0 |
