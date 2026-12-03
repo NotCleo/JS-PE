@@ -10,7 +10,7 @@ from harness import PROG, ROOT, prog, boot, record, simulate
 from jspe_asm import Assembler
 from jspe_iss import Chip
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel, I2cTarget10Model, I2cMultiController,
-                    SmbusTargetModel, Eeprom24Ref, RegMapRef, smbus_crc8, i2c_timing, i2c_violations)
+                    SmbusTargetModel, Eeprom24Ref, RegMapRef, smbus_crc8, i2c_timing, i2c_violations, i2c_transfers)
 from test_i2c import i2c_run, tgt_session, ctrl_session, low
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -374,24 +374,6 @@ class Bus:
         return all(h[2].done() for h in self.hosts) and all(m.done() for m in self.models if hasattr(m, "done"))
 
 
-def transfers(mon):
-    # bus transactions as seen: [[(byte, ack) | "Sr"] ...], one list per START .. STOP
-    out, cur = [], None
-    for e in mon.summary():
-        if e == "S":
-            if cur is None:
-                cur = []
-            else:
-                cur.append("Sr")
-        elif e == "P":
-            if cur is not None:
-                out.append(cur)
-            cur = None
-        else:
-            cur.append(e)
-    return out
-
-
 def mc_chip(defs=None, busw=None, slot=0):
     return boot(mc_img(defs or {}, busw=busw or {}), slot)
 
@@ -424,7 +406,7 @@ def test_mc_alone(slot, mode):
     assert h.results == [[(TA << 1, 0), (0x11, 0), (0x22, 0), (TA << 1 | 1, 0), (0x9C, 0), (0x42, 1)],
                          [(TB << 1, 0), (0xFF, 0), (0x00, 0), (0x5A, 0)]], h.results
     assert tg.a.rx == [0x11, 0x22] and tg.b.rx == [0xFF, 0x00, 0x5A] and h.lost == 0 and h.errors == []
-    assert transfers(bus.mon) == [h.results[0][:3] + ["Sr"] + h.results[0][3:], h.results[1]]
+    assert i2c_transfers(bus.mon) == [h.results[0][:3] + ["Sr"] + h.results[0][3:], h.results[1]]
     timing_ok(bus.hist, mode, rise, stretched=True)
     assert released(c) and c.eng[0].ovr == 0 and c.eng[3].ovr == 0
 
@@ -500,7 +482,7 @@ def arb_check(case, c, h, m, tg, bus):
     first, second = (ops_of(mine), other) if winner == "cleo" else (other, ops_of(mine))
     tx = list(TX_A)
     want = [expected(first, tx), expected(second, tx)]
-    assert transfers(bus.mon) == want, (case, transfers(bus.mon), want)      # the winner's bytes are untouched
+    assert i2c_transfers(bus.mon) == want, (case, i2c_transfers(bus.mon), want)      # the winner's bytes are untouched
     mw, ow = (want[0], want[1]) if winner == "cleo" else (want[1], want[0])
     assert h.results == [mw] and m.results == [ow], (case, h.results, m.results)
     assert (h.lost, len(m.lost)) == ((0, 1) if winner == "cleo" else (1, 0)), (case, h.lost, m.lost)
@@ -586,7 +568,7 @@ def test_mc_other_controller_starts_first(case, lead):
     bus = Bus([(c, [(SCL, SDA)])], [m, tg], R_FM)
     bus.add_host(c, 0, h, start=3000)
     assert bus.run(600000, bus.idle), (h.results, m.results, bus.mon.summary())
-    tr = transfers(bus.mon)
+    tr = i2c_transfers(bus.mon)
     a, b = expected(ops_of(mine), list(TX_A)), expected(other, list(TX_A))
     assert sorted(tr) == sorted([a, b]) and h.results == [a] and m.results == [b] and h.errors == [], tr
 
@@ -601,7 +583,7 @@ def test_mc_waits_for_busy_bus(slot, offset):
     bus = Bus([(c, [(SCL, SDA)])], [m, tg], R_FM)
     bus.add_host(c, 0, h, start=3100 + offset)
     assert bus.run(400000, bus.idle), bus.mon.summary()
-    assert transfers(bus.mon) == [expected(op_write(TB, [1, 2, 3, 4]), []), expected(op_write(TA, [0x55]), [])]
+    assert i2c_transfers(bus.mon) == [expected(op_write(TB, [1, 2, 3, 4]), []), expected(op_write(TA, [0x55]), [])]
     assert h.lost == 0 and m.lost == [] and tg.b.rx == [1, 2, 3, 4] and tg.a.rx == [0x55]
     q = i2c_timing(bus.hist, rise=R_FM)
     assert min(q["tBUF"]) >= 65, q["tBUF"]
@@ -624,7 +606,7 @@ def test_mc_loaded_during_a_transfer(when):
     lead.add_host(c, 0, h)
     c.host_out[0].clear()
     assert lead.run(400000, lead.idle), lead.mon.summary()
-    assert transfers(lead.mon) == [expected(other, []), expected(op_write(TA, [0x55]), [])]
+    assert i2c_transfers(lead.mon) == [expected(other, []), expected(op_write(TA, [0x55]), [])]
     assert h.errors == [] and h.lost == 0
 
 
@@ -647,10 +629,10 @@ def test_mc_two_chips(da, db, skew, slots, lost):
     assert bus.run(900000, bus.idle), (ha.results, hb.results, ha.errors, hb.errors, bus.mon.summary())
     wa, wb = [(TA << 1, 0), (0x5A, 0), (0xA1, 0)], [(TA << 1, 0), (0x5A, 0), (0xA0, 0)]
     assert ha.results == [wa] and hb.results == [wb] and not ha.errors and not hb.errors
-    assert sorted(transfers(bus.mon)) == sorted([wa, wb]) and sorted(tg.a.rx) == [0x5A, 0x5A, 0xA0, 0xA1]
+    assert sorted(i2c_transfers(bus.mon)) == sorted([wa, wb]) and sorted(tg.a.rx) == [0x5A, 0x5A, 0xA0, 0xA1]
     assert (ha.lost, hb.lost) == lost, (ha.lost, hb.lost)
     if lost == (1, 0):
-        assert transfers(bus.mon)[0] == wb                       # the 0 bit wins, its bytes untouched
+        assert i2c_transfers(bus.mon)[0] == wb                       # the 0 bit wins, its bytes untouched
     assert released(a) and released(b)
 
 
@@ -689,7 +671,7 @@ def test_mc_loses_at_repeated_start_and_stop():
             bus.add_host(c, 0, h, start=3000)
             assert bus.run(600000, bus.idle), (h.results, m.results, bus.mon.summary())
             assert h.lost == 1 and m.lost == [] and m.results == [expected(other, [])], (h.lost, m.lost, m.results)
-            assert transfers(bus.mon)[0] == expected(other, []) and h.errors == []
+            assert i2c_transfers(bus.mon)[0] == expected(other, []) and h.errors == []
             assert released(c)
 
 

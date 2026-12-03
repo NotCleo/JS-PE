@@ -649,6 +649,24 @@ class I2cMultiController:
         return got
 
 
+def i2c_transfers(mon):
+    # bus transactions of an I2cMonitor: [[(byte, ack) | "Sr"] ...], one list per START .. STOP
+    out, cur = [], None
+    for e in mon.summary():
+        if e == "S":
+            if cur is None:
+                cur = []
+            else:
+                cur.append("Sr")
+        elif e == "P":
+            if cur is not None:
+                out.append(cur)
+            cur = None
+        else:
+            cur.append(e)
+    return out
+
+
 class Eeprom24Ref:
     # 24C01 / 24C02 behaviour: a write goes into one page (wrapping inside it), reads advance through the whole array
     def __init__(self, data, page=8):
