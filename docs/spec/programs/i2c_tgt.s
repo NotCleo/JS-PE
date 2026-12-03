@@ -17,6 +17,18 @@
 ; no timeout: if the controller stops mid-read while a 0 is driven, SDA stays low until the host sends RST
 ; spacing: SCL high and low phases >= 30 clk at 400 kHz (>= 13 clk at 1 MHz); low phase > THD + 3 clk
 ; bound: every guard armed <= 14 clk after the previous SCL edge
+; options (matrix 7.1-7.3, 7.7; defaults 0 keep the words above; i2c_options_design.md):
+;       GC = 1: general call (UM10204 3.1.13): address byte 0x00 is acknowledged as a write, it and the bytes after it
+;               go to the host (second byte 0x06 / 0x04 / hardware general call: the host acts). 0x01, the START byte
+;               (3.1.15), is never acknowledged: the target answers after the repeated START. 34 words
+;       TEN = 1: 10-bit address ADDR (3.1.11): once both match, the host gets both address bytes as on the wire (nothing
+;               for another target of the same A9 A8, whose first byte is acknowledged too). Selected by 11110 A9 A8 W
+;               + A7..A0; a read (repeated START, 11110 A9 A8 R) is acknowledged only while selected; the selection ends
+;               at STOP or at any other first byte. Uses signal flag GSEL (p2). 58 words (59 with GC)
+;       PEC = 1: SMBus PEC (CRC-8 0x07 over every byte of the message, shared LFSR: one user per chip). Write: all bytes
+;               incl. the PEC go to the host; at STOP evt 1 = PEC good, evt 2 = bad (the PEC byte itself is acknowledged:
+;               the target does not know the message length). Read: the host sends two bytes per byte read, control then
+;               data: control 0 = send data, else send the PEC (data ignored). 56 words (58 with GC); 400 kHz (the STOP report needs tBUF >= 65 clk)
 ; FAULTS = 1 (fault_design.md): at every ACK slot the target gives (SCL held, so the check only stretches) the
 ;          fault word FAULT_W + ENG is read; POS = ACK slots to let pass first (counted down in the word), then
 ;          TYPE 1 NACK ARG slots in a row (ARG counted down; a NACKed address returns to idle: no read, nothing
@@ -36,6 +48,17 @@
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    144
 .equ FAULTS, 0                  ; 1 = fault-injection variant
+.equ GC,     0
+.equ TEN,    0
+.equ PEC,    0
+.equ GSEL,   3                  ; TEN: signal flag "selected"
+.assert (TEN == 0) | (PEC == 0), "TEN and PEC are separate builds"
+.assert ((TEN | PEC) == 0) | (FAULTS == 0), "FAULTS is a 7-bit build without PEC"
+.if TEN
+.assert ADDR <= 1023, "10-bit address"
+.else
+.assert ADDR <= 127, "7-bit address"
+.endif
 .include "cleo_mem.inc"
 .equ FW,     FAULT_W + ENG
 .engine ENG
@@ -58,14 +81,52 @@
         wcfg  WV0, R0
         li    R0, #0x1805               ; CC1: rise p1 & level p0, abort (STOP)
         wcfg  CC1, R0
+.if TEN | PEC
+        li    R0, #pstop
+.else
         li    R0, #idle
+.endif
         wcfg  WV1, R0
+.if TEN
+        li    R0, #16 + GSEL            ; BIND23: p2 = signal flag GSEL
+        wcfg  BIND23, R0
+        sclr  #GSEL
+        li    R0, #0x78 | (ADDR >> 8)   ; own first byte 11110 A9 A8
+.else
         li    R0, #ADDR                 ; own address (the host may inject another value)
+.endif
+.if PEC
+        li    R1, #0                    ; shared LFSR: left form, x^8+x^2+x+1 in the top byte
+        wcfg  LFCFG, R1
+        wcfg  POLY_LO, R1
+        wcfg  LFSR_LO, R1
+        wcfg  LFSR_HI, R1
+        li    R1, #0x0700
+        wcfg  POLY_HI, R1
+        li    R1, #0x08                 ; TAPCFG: lfen (every shifted bit)
+        wcfg  TAPCFG, R1
+        li    R1, #0
+.endif
         li    R2, #TSU - 1
         watch #3
 .entry idle
 .code
 .org ORG
+.if TEN
+pstop:  sclr  #GSEL                     ; STOP ends a 10-bit selection
+.endif
+.if PEC
+pstop:  cmp   R1, #0x80                 ; a data byte was written to us
+        jnz   pclr
+        rcfg  R1, LFSR_HI
+        tst   R1, R1                    ; residue 0 after a good PEC
+        jz    pgood
+        evt   #2
+        jmp   pclr
+pgood:  evt   #1
+pclr:   li    R1, #0
+        wcfg  LFSR_HI, R1
+.endif
 idle:   p1 <- 1, p0 <- 1                ; release SDA and SCL
         @never : nop                    ; until a START
 start:  p1 <- 1, p0 <- 1                ; a repeated START may arrive while we hold a line
@@ -73,7 +134,24 @@ start:  p1 <- 1, p0 <- 1                ; a repeated START may arrive while we h
         loop { @rise p0 : shin }        ; address + R/W
         shr   R1, S                     ; R1 <- address
         cmp   R1, R0
+.if TEN
+        jz    ten
+        sclr  #GSEL                     ; any other first byte ends the selection
+.endif
+.if GC
+.if TEN == 0
+        jz    mine
+.endif
+        cmp   S, #0                     ; general call: address 0 with W
+        jnz   idle
+mine:
+.else
+.if TEN
+        jmp   idle
+.else
         jnz   idle                      ; not ours
+.endif
+.endif
         @fall p0 : p0 <- 0              ; eighth clock over: hold SCL
 .if FAULTS
         call  fchk                      ; CY = 0: the slot was handled; Z = 1: NACKed
@@ -93,6 +171,9 @@ wr:     @tick : p0 <- 1                 ; release SCL: the controller reads the 
         call  fchk
         jnc   wack
 .endif
+.if PEC
+        li    R1, #0x80                 ; report the PEC at STOP
+.endif
         @tick : p1 <- 0                 ; THD later: ACK
 wack:   @htx  : push S                  ; stretches while the host FIFO is full
         tset  R2                        ; ACK setup
@@ -101,7 +182,24 @@ wack:   @htx  : push S                  ; stretches while the host FIFO is full
 rd:     @tick : p0 <- 1                 ; release SCL: the controller reads the ACK
 rdbyte: @fall p0 : p0 <- 0              ; ninth clock over: hold SCL
         @tick : p1 <- 1                 ; THD later: SDA released
+.if PEC
+        @hrx  : pull R1                 ; control: 0 = data, else the PEC (SCL stretched meanwhile)
+        @hrx  : pull S
+        tst   R1, R1
+        jz    pdata
+        rcfg  S, LFSR_HI                ; S[15:8] = CRC
+        shr   S, S
+        shr   S, S
+        shr   S, S
+        shr   S, S
+        shr   S, S
+        shr   S, S
+        shr   S, S
+        shr   S, S
+pdata:  li    R1, #0                    ; a read is not reported at STOP
+.else
         @hrx  : pull S                  ; byte from the host (SCL stretched meanwhile)
+.endif
         p1 <- out                       ; bit 7 (SCL has been low for more than THD)
         tset  R2                        ; data setup time
         @tick : p0 <- 1                 ; release SCL
@@ -109,6 +207,32 @@ rdbyte: @fall p0 : p0 <- 0              ; ninth clock over: hold SCL
         @tick : p1 <- 1                 ; THD after the eighth fall: SDA released for the controller's ACK
         @rise p0 : jlo p1, rdbyte       ; ACK: another byte
         jmp   idle                      ; NACK: done, wait for STOP or a new START
+.if TEN
+; own first byte
+ten:    @fall p0 : p0 <- 0
+        jb    rd10
+        sclr  #GSEL                     ; a write selects anew, with the second byte
+        @tick : p1 <- 0
+        tset  R2
+        @tick : p0 <- 1
+        @tick : p1 <- 1
+        loop  { @rise p0 : shin }       ; A7..A0
+        cmp   S, #lo(ADDR)
+        jnz   tnot
+        sset  #GSEL
+        @fall p0 : p0 <- 0
+        @tick : p1 <- 0
+        shl   S, R0                     ; both bytes to the host, only when both matched
+        @htx  : push S
+        li    S, #lo(ADDR)
+        jmp   wack
+rd10:   jhi   p2, rsel                  ; read: only while selected
+tnot:   jmp   idle
+rsel:   @tick : p1 <- 0
+        @htx  : push S
+        tset  R2
+        jmp   rd
+.endif
 .if FAULTS
 ; ACK slot check, SCL held low; R1, R2 scratch, R2 = TSU - 1 again on return
 fchk:   li    R1, #FW

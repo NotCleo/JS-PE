@@ -435,6 +435,8 @@ class I2cTargetModel:
         if pscl and scl and psda != sda:
             self.sda_rel = 1
             self.state, self.phase, self.n, self.sh = ("addr", "data", 0, 0) if sda == 0 else ("idle", None, 0, 0)
+            if sda:
+                self.stop()
             return
         if self.state == "idle":
             return
@@ -452,11 +454,9 @@ class I2cTargetModel:
             if self.state in ("addr", "wr"):
                 if self.phase == "data" and self.n == 8:
                     if self.state == "addr":
-                        self.ok, self.rw = (self.sh >> 1) == self.addr, self.sh & 1
+                        self.ok, self.rw = self.address(self.sh)
                     else:
-                        self.rx.append(self.sh)
-                        self.nbytes += 1
-                        self.ok = self.nack_after is None or self.nbytes < self.nack_after
+                        self.ok = self.received(self.sh)
                     self.sda_rel = 0 if self.ok else 1
                     self.phase = "ack"
                 elif self.phase == "ack":
@@ -480,10 +480,173 @@ class I2cTargetModel:
                     else:
                         self.state, self.sda_rel = "idle", 1
 
+    def address(self, b):
+        return (b >> 1) == self.addr, b & 1
+
+    def received(self, b):
+        self.rx.append(b)
+        self.nbytes += 1
+        return self.nack_after is None or self.nbytes < self.nack_after
+
+    def stop(self):
+        pass
+
     def load(self):
         self.cur = self.tx.pop(0) if self.tx else 0xFF
         self.phase, self.n = "data", 1
         self.sda_rel = (self.cur >> 7) & 1
+
+
+class I2cTarget10Model(I2cTargetModel):
+    # UM10204 3.1.11 / 3.1.13: 10-bit address, optional general call. Selected by both address bytes with W, kept over
+    # repeated STARTs, lost at STOP or any other first byte; the START byte (0x01) is never acknowledged
+    def __init__(self, addr, tx=(), gc=False, **kw):
+        super().__init__(addr, tx, **kw)
+        self.gc, self.selected, self.second, self.gcalls = gc, False, False, 0
+
+    def address(self, b):
+        self.second = False
+        if b >> 1 == 0x78 | self.addr >> 8:
+            if b & 1:
+                return self.selected, 1
+            self.selected, self.second = False, True
+            return True, 0
+        self.selected = False
+        if b == 0 and self.gc:
+            self.gcalls += 1
+            return True, 0
+        return False, b & 1
+
+    def received(self, b):
+        if self.second:
+            self.second = False
+            self.selected = b == (self.addr & 255)
+            return self.selected
+        return super().received(b)
+
+    def stop(self):
+        self.selected = self.second = False
+
+
+class I2cMultiController:
+    # UM10204 controller for a shared bus: waits for a free bus (START / STOP tracked, then tbuf), clock synchronisation
+    # (its high phase ends when SCL falls, 3.1.7), arbitration (a released SDA read low in a bit it sends, 3.1.8), SDA
+    # changes `hold` clk after SCL falls. xfers: [[("W", byte) | ("R", ack) | ("S",)] ...], each a START..STOP
+    # transaction, retried after a loss. join: clk after another's START at which it adds its own (simultaneous START)
+    def __init__(self, xfers, thigh, tlow, start=0, hold=17, tbuf=None, retry=True, join=None):
+        self.xfers = [list(x) for x in xfers]
+        self.thigh, self.tlow, self.start, self.hold = thigh, tlow, start, hold
+        self.tbuf = tlow if tbuf is None else tbuf
+        self.retry, self.join = retry, join
+        self.scl_rel = self.sda_rel = 1
+        self.prev = (1, 1)
+        self.busy, self.since = False, None
+        self.lost = []               # (transfer, byte, bit) of each arbitration loss
+        self.results = []            # per completed transfer: [(byte on the bus, ack)]
+        self.finished = False
+        self.gen = self._run()
+        next(self.gen)
+
+    def done(self):
+        return self.finished
+
+    def step(self, t, scl, sda):
+        pscl, psda = self.prev
+        self.prev = (scl, sda)
+        if pscl and scl and psda != sda:
+            self.busy, self.since = sda == 0, t if sda == 0 else None
+        if not self.finished:
+            self.gen.send((t, scl, sda))
+
+    def _wait(self, n, sync=False):
+        for _ in range(n):
+            t, scl, sda = yield
+            if sync and not scl:
+                return
+
+    def _high(self):
+        self.scl_rel = 1
+        while True:
+            t, scl, sda = yield
+            if scl:
+                return sda
+
+    def _run(self):
+        yield
+        for k, ops in enumerate(self.xfers):
+            while True:
+                free, joined = 0, False
+                while free < self.tbuf:
+                    t, scl, sda = yield
+                    ok = t >= self.start
+                    if ok and self.join is not None and self.busy and scl and t - self.since >= self.join:
+                        joined = True
+                        break
+                    free = free + 1 if ok and scl and sda and not self.busy else 0
+                    if self.join is not None and ok and self.busy and not scl:
+                        free = 0
+                got = yield from self._xfer(k, ops)
+                if got is not None:
+                    self.results.append(got)
+                    break
+                if not self.retry:
+                    break
+        self.finished = True
+        while True:
+            yield
+
+    def _lose(self, k, n, i):
+        self.lost.append((k, n, i))
+        self.scl_rel = self.sda_rel = 1
+        self.busy, self.since = True, -10 ** 9
+        return None
+
+    def _xfer(self, k, ops):
+        self.sda_rel = 0
+        yield from self._wait(self.thigh, sync=True)
+        self.scl_rel = 0
+        got, nbyte = [], 0
+        for op in ops:
+            if op[0] == "S":
+                yield from self._wait(self.hold)
+                self.sda_rel = 1
+                yield from self._wait(self.tlow - self.hold)
+                sda = yield from self._high()
+                for _ in range(self.tlow):            # tSU;STA
+                    t, scl, sda = yield
+                    if not scl:
+                        return self._lose(k, nbyte, "Sr")
+                if not sda:
+                    return self._lose(k, nbyte, "Sr")
+                self.sda_rel = 0
+                yield from self._wait(self.thigh, sync=True)
+                self.scl_rel = 0
+                continue
+            bits = [(op[1] >> (7 - i)) & 1 for i in range(8)] + [1] if op[0] == "W" else [1] * 8 + [op[1]]
+            seen = []
+            for i, b in enumerate(bits):
+                yield from self._wait(self.hold)
+                self.sda_rel = b
+                yield from self._wait(self.tlow - self.hold)
+                sda = yield from self._high()
+                seen.append(sda)
+                if b and not sda and (i < 8) == (op[0] == "W"):
+                    return self._lose(k, nbyte, i)
+                yield from self._wait(self.thigh, sync=True)
+                self.scl_rel = 0
+            got.append((sum(x << (7 - i) for i, x in enumerate(seen[:8])), seen[8]))
+            nbyte += 1
+        yield from self._wait(self.hold)
+        self.sda_rel = 0
+        yield from self._wait(self.tlow - self.hold)
+        yield from self._high()
+        yield from self._wait(self.thigh)
+        self.sda_rel = 1
+        yield from self._wait(self.tbuf)
+        t, scl, sda = yield
+        if not sda and not self.busy:
+            return self._lose(k, nbyte, "P")
+        return got
 
 
 # UM10204 table 10 (ns): minimums, except tVDDAT (data valid after SCL low) which is a maximum
