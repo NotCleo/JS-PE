@@ -55,7 +55,7 @@
 .equ GC,     0
 .equ TEN,    0
 .equ PEC,    0
-.equ GSEL,   3                  ; TEN: signal flag "selected"
+.equ GSEL,   3 - ENG            ; TEN: signal flag "selected", one per instance (E0: G3 ... E3: G0)
 .assert (TEN == 0) | (PEC == 0), "TEN and PEC are separate builds"
 .assert ((TEN | PEC) == 0) | (FAULTS == 0), "FAULTS is a 7-bit build without PEC"
 .if TEN
@@ -122,14 +122,16 @@ pstop:  sclr  #GSEL                     ; STOP ends a 10-bit selection
 .if PEC
 pstop:  cmp   R1, #0x80                 ; a data byte was written to us
         jnz   pclr
+        watch #0                        ; a START may not drop the verdict (it is then not acknowledged)
         rcfg  R1, LFSR_HI
         tst   R1, R1                    ; residue 0 after a good PEC
         jz    pgood
-        evt   #2
+        @htx  : evt #2
         jmp   pclr
-pgood:  evt   #1
-pclr:   li    R1, #0
+pgood:  @htx  : evt #1
+pclr:   li    R1, #0                    ; also: another address, the CRC starts again with ours
         wcfg  LFSR_HI, R1
+        watch #3
 .endif
 idle:   p1 <- 1, p0 <- 1                ; release SDA and SCL
         @never : nop                    ; until a START
@@ -151,13 +153,21 @@ start:  p1 <- 1, p0 <- 1                ; a repeated START may arrive while we h
         jz    mine
 .endif
         cmp   S, #0                     ; general call: address 0 with W
+.if PEC
+        jnz   pclr
+.else
         jnz   idle
+.endif
 mine:
 .else
 .if TEN
         jmp   idle
 .else
+.if PEC
+        jnz   pclr                      ; not ours (a START byte too)
+.else
         jnz   idle                      ; not ours
+.endif
 .endif
 .endif
 .if (TEN == 0) | GC                      ; the 10-bit build without GC acknowledges in its own block below
@@ -171,6 +181,11 @@ mine:
 aack:   @htx  : push S                  ; address byte to the host
         tset  R2                        ; ACK setup
         jb    rd                        ; last bit shifted in = R/W
+.if PEC
+        li    R1, #0                    ; a write address starts a new CRC (no STOP after an abandoned message):
+        wcfg  LFSR_HI, R1
+        loop  { p2 <- out }             ; the address byte again, p2 drives no pad
+.endif
 .endif
 ; receive
 wr:     @tick : p0 <- 1                 ; release SCL: the controller reads the ACK

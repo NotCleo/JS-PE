@@ -541,6 +541,7 @@ class I2cMultiController:
         self.scl_rel = self.sda_rel = 1
         self.prev = (1, 1)
         self.busy, self.since = False, None
+        self.stops = 0
         self.lost = []               # (transfer, byte, bit) of each arbitration loss
         self.results = []            # per completed transfer: [(byte on the bus, ack)]
         self.finished = False
@@ -555,6 +556,7 @@ class I2cMultiController:
         self.prev = (scl, sda)
         if pscl and scl and psda != sda:
             self.busy, self.since = sda == 0, t if sda == 0 else None
+            self.stops += sda
         if not self.finished:
             self.gen.send((t, scl, sda))
 
@@ -641,11 +643,15 @@ class I2cMultiController:
         yield from self._wait(self.tlow - self.hold)
         yield from self._high()
         yield from self._wait(self.thigh)
+        stops, n = self.stops, 0
         self.sda_rel = 1
-        yield from self._wait(self.tbuf)
-        t, scl, sda = yield
-        if not sda and not self.busy:
-            return self._lose(k, nbyte, "P")
+        while self.stops == stops:                    # no STOP: another controller's 0 bit holds SDA or clocks on
+            t, scl, sda = yield
+            n += 1
+            if not scl or n > 120:                    # 120 clk: above any pull-up rise used here
+                return self._lose(k, nbyte, "P")
+        yield from self._wait(max(self.tbuf - n, 0))
+        yield
         return got
 
 

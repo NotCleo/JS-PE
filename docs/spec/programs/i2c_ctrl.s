@@ -132,17 +132,24 @@ rstop:  p0 <- 0
         @tock : p1 <- 1                 ; STOP
         tset  R1                        ; bus free time (SDA rise)
         @tock : jlo p1, ragain
-        evt   #4
+        tstop                           ; no deadline while the host link is busy
+        @htx  : evt #4
         jmp   next
 ragain: add   R0, #-1                   ; SDA low again: the device has not finished its byte
         jnc   rfail
         tset  R2
         jmp   rchk
-rfail:  evt   #5
+rfail:  tstop
+        @htx  : evt #5
         jmp   next
 .endif
 
 tmo:    p0 <- 1, p1 <- 1                ; deadline passed: release the bus
+.if RECOV
+        tstop
+        @htx  : evt #3
+.else
         evt   #3
+.endif
         wrst
         jmp   next

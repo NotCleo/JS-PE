@@ -28,7 +28,9 @@
 .equ TSU,    20
 .equ TWR,    TWR_US * (CLK_HZ / 1000000) / 256 - 1
 .include "cleo_mem.inc"
-.equ PBUF,   MEM_DATA - PAGE
+.equ TOP,    MEM_DATA           ; end of the data region (MEMMAP.md: lower it for a second owner)
+.assert TOP <= MEM_DATA, "TOP"
+.equ PBUF,   TOP - PAGE
 .equ MBASE,  PBUF - SIZE
 .assert (SIZE == 64) | (SIZE == 128) | (SIZE == 256), "SIZE"
 .assert (PAGE == 4) | (PAGE == 8) | (PAGE == 16), "PAGE"

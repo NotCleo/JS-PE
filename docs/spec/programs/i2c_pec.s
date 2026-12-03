@@ -69,7 +69,16 @@
 .org ORG
 next:   tstop
         @hrx  : pull R0                 ; flags
+.if SMBT
+        watch #0                        ; an abort between the two bytes would shift the step pairs
+.endif
         @hrx  : pull S                  ; data
+.if SMBT
+        watch #2
+        jlo   p3, free
+        jmp   tmo                       ; still stuck: GSTK does not rise again
+free:
+.endif
         shr   R0, R0                    ; CY <- START?
         jnc   nost
         p1 <- 1
@@ -119,9 +128,9 @@ ack:    @htx  : push S                  ; its ninth bit
         rcfg  S, LFSR_HI
         tst   S, S                      ; residue 0 after a good PEC
         jz    good
-        evt   #6
+        @htx  : evt #6
         jmp   stopq
-good:   evt   #5
+good:   @htx  : evt #5
         jmp   stopq
 skip:   shr   R0, R0                    ; drop the ninth-bit flag
 stopq:  shr   R0, R0                    ; CY <- STOP?
@@ -141,6 +150,7 @@ clk_hi: tset  R1                        ; low phase
         ret
 
 tmo:    p0 <- 1, p1 <- 1
-        evt   #3
+        tstop
+        @htx  : evt #3
         wrst
         jmp   clr

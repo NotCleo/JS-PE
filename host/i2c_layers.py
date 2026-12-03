@@ -61,6 +61,11 @@ def recover():
     return [(RECOVER, 0)]
 
 
+def stop():
+    # a STOP alone (i2c_ctrl.s, i2c_pec.s): sent on a free bus after event 3, it ends the abandoned message
+    return [(STOP, 0)]
+
+
 # ---------------- i2c_mc.s: as above plus READ and NEW
 READ, NEW = 0x10, 0x20
 EV_DONE, EV_ARBITRATION = 1, 4
@@ -90,7 +95,7 @@ class McHost:
     # feed(items) takes chip -> host items and returns the bytes to send now
     def __init__(self, transactions, retries=8):
         self.queue = [mc(t) for t in transactions]
-        self.cur, self.got, self.retries = None, [], retries
+        self.cur, self.got, self.retries, self.left = None, [], retries, retries
         self.results, self.lost, self.errors = [], 0, []
 
     def done(self):
@@ -106,14 +111,14 @@ class McHost:
             elif x & 63 == EV_DONE and len(self.got) == 2 * nbytes(self.cur):
                 self.results.append(parse(self.got)[0])
                 self.cur = None
-            elif x & 63 == EV_ARBITRATION and self.retries:
-                self.lost, self.retries, self.got = self.lost + 1, self.retries - 1, []
+            elif x & 63 == EV_ARBITRATION and self.left:
+                self.lost, self.left, self.got = self.lost + 1, self.left - 1, []
                 out += flat(self.cur)
             else:
                 self.errors.append(x & 63)
                 self.cur = None
         if self.cur is None and self.queue:
-            self.cur, self.got = self.queue.pop(0), []
+            self.cur, self.got, self.left = self.queue.pop(0), [], self.retries
             out += flat(self.cur)
         return out
 
@@ -147,8 +152,18 @@ def smbus_read(addr, command, n):
 
 def parse_pec(items):
     # i2c_pec.s replies: two bytes per byte (value, ninth bit) -> ([(byte, nack)], [event codes])
-    data = [x for x in items if not x & EV]
-    return [(data[k], data[k + 1]) for k in range(0, len(data) - 1, 2)], [x & 63 for x in items if x & EV]
+    # an event drops half a reply (a timeout between the two pushes), so the pairs stay aligned
+    words, ev, half = [], [], None
+    for x in items:
+        if x & EV:
+            ev.append(x & 63)
+            half = None
+        elif half is None:
+            half = x
+        else:
+            words.append((half, x))
+            half = None
+    return words, ev
 
 
 def target_read(data, pec=True):
@@ -164,8 +179,8 @@ MEM_DATA = 422                                   # cleo_mem.inc
 EV_EE_WRITTEN = 1                                # a write cycle of i2c_eeprom.s ended
 
 
-def eeprom_base(size=256, page=8):
-    return MEM_DATA - page - size                # WRMEM / RDMEM address of the array
+def eeprom_base(size=256, page=8, top=MEM_DATA):
+    return top - page - size                     # WRMEM / RDMEM address of the array
 
 
 def eeprom_words(data, size=256):
@@ -193,8 +208,8 @@ def eeprom_read(dev, offset, n):
 
 
 # ---------------- register-map sensor: i2c_regs.s as the device, i2c_ctrl.s as the controller
-def regs_base(nreg=64):
-    return MEM_DATA - nreg                       # WRMEM / RDMEM address of register 0
+def regs_base(nreg=64, top=MEM_DATA):
+    return top - nreg                            # WRMEM / RDMEM address of register 0
 
 
 def regs_words(values):

@@ -95,18 +95,21 @@ sync:   p0 <- 0                         ; watcher 0: another controller pulled S
         ret
 lost:   watch #0                        ; before the release: watcher 0 would take SCL again
         p0 <- 1, p1 <- 1
-        evt   #4
+        @htx  : evt #4                  ; a late host never loses an event
         wrst
         jmp   idle
 tmo:    watch #0                        ; watcher 1: deadline or stuck bus
         p0 <- 1, p1 <- 1
-        evt   #3
+        @htx  : evt #3
         wrst
         jmp   idle
 ; bus owned, SCL low
 next:   tstop
         @hrx  : pull R0
+        watch #0                        ; an abort between the two bytes would shift the step pairs
         @hrx  : pull S
+        watch #2
+        jhi   p3, tmo                   ; stuck meanwhile
         shr   R0, R0                    ; CY <- repeated START?
         jnc   nost
         p1 <- 1
@@ -150,7 +153,8 @@ stopq:  shr   R0, R0                    ; CY <- STOP?
         call  clk_hi                    ; SCL high; tSU;STO running
         @tock : p1 <- 1                 ; STOP: SDA rises while SCL is high
         @rise p1 : jlo p0, lost         ; rose with SCL low: another controller was still sending
-        evt   #1                        ; STOP is on the bus
+        watch #0
+        @htx  : evt #1                  ; STOP is on the bus
         jmp   idle
 
 clk_hi: tset  R1                        ; low phase

@@ -28,7 +28,9 @@
 .equ THD,    13
 .equ TSU,    20
 .include "cleo_mem.inc"
-.equ MBASE,  MEM_DATA - NREG
+.equ TOP,    MEM_DATA           ; end of the data region (MEMMAP.md: lower it for a second owner)
+.assert TOP <= MEM_DATA, "TOP"
+.equ MBASE,  TOP - NREG
 .assert (NREG == 16) | (NREG == 32) | (NREG == 64) | (NREG == 128) | (NREG == 256), "NREG"
 .assert (RO >= 0) & (RO <= NREG) & (RO <= 255), "RO"
 .assert (ADDR >= 1) & (ADDR <= 127), "ADDR"

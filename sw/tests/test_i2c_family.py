@@ -158,7 +158,8 @@ def test_general_call_ignored(defs):
 
 
 @pytest.mark.parametrize("slot,defs,bus", [(0, {}, FM), (1, {"GC": 1}, SM), (2, {"TEN": 1, "ADDR": 0x2A5}, FM),
-                                           (3, {"GC": 1}, FM), (3, {"TEN": 1, "GC": 1, "ADDR": 0x001}, SM)])
+                                           (3, {"GC": 1}, FM), (3, {"TEN": 1, "GC": 1, "ADDR": 0x001}, SM),
+                                           (1, {"FAULTS": 1}, FM)])
 def test_start_byte_target(slot, defs, bus):
     # START byte not acknowledged, the dummy clock, repeated START, then the target answers
     ten = bool(defs.get("TEN"))
@@ -187,6 +188,29 @@ def test_host_step_ranges():
     for bad in (lambda: il.write(128, []), lambda: il.write(1024, [], ten=True), lambda: il.read(1, 0)):
         with pytest.raises(ValueError):
             bad()
+
+
+@pytest.mark.parametrize("slot,defs", [(0, {"PEC": 1}), (2, {"PEC": 1, "GC": 1})])
+def test_start_byte_pec_target(slot, defs):
+    # the START byte is not acknowledged and not part of the PEC: write, then a read right after another START byte
+    w = [0x84, 0x5A]
+    r = [0x85, 0xC7]
+    script = [("S",)] + W(il.START_BYTE) + [("S",)] + W(*w + [smbus_crc8(w)]) + [("P",), ("S",)] + \
+             W(il.START_BYTE) + [("S",)] + W(0x85) + [("R", 0), ("R", 1), ("P",)]
+    c, m, mon, hist, drv = tgt_session(script, il.target_read([0xC7]), slot, ncyc=200000, **dict(FM, **defs))
+    assert m.done() and m.acks == [1, 0, 0, 0, 1, 0] and m.read == [0xC7, smbus_crc8(r)], (m.acks, m.read)
+    assert c.host_bytes(0) == w + [smbus_crc8(w), 0x85] and events(c) == [il.EV_TGT_GOOD]
+    clean(c)
+
+
+@pytest.mark.parametrize("name,addr", [("i2c_eeprom", 0x50), ("i2c_regs", 0x48)])
+def test_start_byte_personalities(name, addr):
+    script = [("S",)] + W(il.START_BYTE) + [("S",)] + W(addr << 1, 0) + [("P",)]
+    c = boot(prog(name), 1)
+    m = I2cControllerModel(script, 45, 65)
+    i2c_run(c, m, 100000, 0, done=m.done)
+    assert m.done() and m.acks == [1, 0, 0], m.acks
+    clean(c)
 
 
 # ---------------------------------------------------------------- 7.5 bus recovery (i2c_ctrl.s RECOV = 1)
@@ -697,7 +721,17 @@ def test_mc_stretch_and_deadline(slot):
     t = I2cTargetModel(TA, stretch={("wr", 2): 6000})                      # past the 2000 clk deadline
     c, bus = raw_chip(mc_img({"DEADLINE": 2000}), il.mc(il.write(TA, [0x3C])), t, slot, n=20000)
     assert il.parse([v for _, v in c.host_out[0]])[1] == [il.EV_TIMEOUT] and released(c)
-    # the controller is usable again once the bus is free (the target lets go; no STOP was sent: idle after TTO)
+    # the controller is usable again once the bus is free: no STOP was sent, i2c_busw.s frees it after TTO (200 us here)
+    t = I2cTargetModel(TA, stretch={("wr", 2): 6000})
+    c, bus = raw_chip(mc_img({"DEADLINE": 2000}, busw={"TTO_US": 200}), il.mc(il.write(TA, [0x3C])), t, slot, n=20000)
+    assert events(c) == [il.EV_TIMEOUT]
+    bus.run(tto_clk(200) + 2000)
+    assert not c.sig >> 4 & 1
+    c.host_out[0].clear()
+    c.host_in[0] += list(il.flat(il.mc(il.write(TA, [0xA6]))))
+    bus.run(20000)
+    assert il.parse([v for _, v in c.host_out[0]]) == ([(TA << 1, 0), (0xA6, 0)], [il.EV_DONE]) and t.rx == [0xA6]
+    assert released(c)
 
 
 @pytest.mark.parametrize("slot", [0, 1, 2, 3])
@@ -1510,3 +1544,401 @@ def i2c_stress(name, img, ph, r):
     m = I2cMultiController(xfers, th, th + 20)
     i2c_run(c, m, 90000, r.choice((0, 3)), done=m.done)
     return c
+
+
+# ---------------------------------------------------------------- late host: no event may be dropped
+def drip(c, bus, period, n, e=0, until=None):
+    # a host that takes one item from the engine's FIFO every `period` clk
+    c.tx_block[e] = True
+    for _ in range(n):
+        bus.run(period)
+        got = len(c.host_out[e])
+        c.tx_block[e] = False
+        for _ in range(8):
+            bus.step()
+            if len(c.host_out[e]) > got:
+                break
+        c.tx_block[e] = True
+    c.tx_block[e] = False
+    bus.run(3000)
+
+
+def stretch_later(t, nbytes, clk):
+    # the model stretches once, in the written byte that follows `nbytes` received ones
+    orig = t.received
+
+    def received(b):
+        ok = orig(b)
+        if len(t.rx) == nbytes:
+            t.stretch[("wr", 3)] = clk
+        return ok
+    t.received = received
+    return t
+
+
+def items_of(c, e=0):
+    return [v if v & 0x100 == 0 else ("ev", v & 63) for _, v in c.host_out[e]]
+
+
+@pytest.mark.parametrize("slot,period", [(0, 4000), (2, 9000)])
+def test_mc_done_and_lost_with_a_late_host(slot, period):
+    # replies fill the FIFO before the event: STOP sent, arbitration lost (byte 2) and the retry all arrive
+    for data, other in (([1], None), ([1, 0xF0], op_write(0x5A, [1, 0x70]))):
+        c = mc_chip(slot=slot)
+        t = I2cTargetModel(0x5A)
+        h = il.McHost([il.write(0x5A, data), il.write(0x5A, [0x33])])
+        models = [t] + ([Joiner([other], 45, 65, 3)] if other else [])
+        c.tx_block[0] = True
+        bus = Bus([(c, [(SCL, SDA)])], models, R_FM)
+        bus.add_host(c, 0, h, start=3000)
+        drip(c, bus, period, 40)
+        assert h.done() and h.errors == [] and h.lost == (1 if other else 0), (h.errors, h.lost, items_of(c))
+        assert [len(r) for r in h.results] == [1 + len(data), 2] and released(c)
+        clean(c)
+
+
+@pytest.mark.parametrize("slot", [1, 3])
+def test_mc_timeout_with_a_late_host(slot):
+    # four reply bytes fill the FIFO, then the deadline passes
+    c = mc_chip({"DEADLINE": 2000}, slot=slot)
+    t = stretch_later(I2cTargetModel(0x5A), 1, 6000)
+    c.tx_block[0] = True
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(3000)
+    c.host_in[0] += list(il.flat(il.mc(il.write(0x5A, [1, 2, 3]))))
+    bus.run(30000)
+    assert released(c)
+    drip(c, bus, 500, 8)
+    assert items_of(c)[4:] == [("ev", il.EV_TIMEOUT)], items_of(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot,gap", [(0, 20000), (3, 40000)])
+def test_mc_stuck_between_flags_and_data(slot, gap):
+    # the host is late between the two bytes of a step: one event, the step pairs stay aligned
+    c = boot(mc_img(busw={"TTO_US": 200}), slot)
+    t = I2cTargetModel(0x5A)
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(3000)
+    steps = il.mc(il.write(0x5A, [0x61, 0x62]))
+    c.host_in[0] += list(il.flat(steps[:1])) + [steps[1][0]]
+    bus.run(gap)
+    c.host_in[0] += [steps[1][1]] + list(il.flat(steps[2:]))
+    bus.run(30000)
+    assert events(c) == [il.EV_TIMEOUT] and released(c) and not c.host_in[0], events(c)
+    c.host_out[0].clear()
+    c.host_in[0] += list(il.flat(il.mc(il.write(0x5A, [0x77]))))
+    bus.run(60000)
+    assert il.parse([v for _, v in c.host_out[0]]) == ([(0xB4, 0), (0x77, 0)], [il.EV_DONE]) and t.rx[-1] == 0x77
+    clean(c)
+
+
+def test_mc_host_retries_are_per_transaction():
+    h = il.McHost([il.write(1, [1])] * 3, retries=2)
+    h.feed([])
+    for _ in range(3):
+        h.feed([0x100 | il.EV_ARBITRATION])
+        h.feed([0x100 | il.EV_ARBITRATION])
+        h.feed([0, 0, 0, 0, 0x100 | il.EV_DONE])
+    assert h.done() and len(h.results) == 3 and h.errors == [] and h.lost == 6
+    h = il.McHost([il.write(1, [1])], retries=2)
+    h.feed([])
+    for _ in range(3):
+        h.feed([0x100 | il.EV_ARBITRATION])
+    assert h.done() and h.errors == [il.EV_ARBITRATION] and h.lost == 2
+
+
+@pytest.mark.parametrize("thigh", [30, 60])
+def test_reference_controller_notices_a_lost_stop(thigh):
+    # the model itself: its STOP against another controller's 0 bit is a loss, the other message stays whole
+    a = I2cMultiController([op_write(TA, [0x11])], 45, 65)
+    b = I2cMultiController([op_write(TA, [0x11, 0x00, 0x22])], thigh, 65, join=3)
+    t = I2cTargetModel(TA)
+    ls, ld, mon = I2cLine(R_FM), I2cLine(R_FM), I2cMonitor()
+    for n in range(60000):
+        scl = ls.update(n, not (a.scl_rel and b.scl_rel and t.scl_rel))
+        sda = ld.update(n, not (a.sda_rel and b.sda_rel and t.sda_rel))
+        for m in (a, b, t, mon):
+            m.step(n, scl, sda)
+    assert a.done() and b.done() and a.lost == [(0, 2, "P")] and b.lost == [], (a.lost, b.lost)
+    assert i2c_transfers(mon) == [expected(op_write(TA, [0x11, 0x00, 0x22]), []),
+                                  expected(op_write(TA, [0x11]), [])]
+
+
+@pytest.mark.parametrize("slot,period", [(0, 4000), (1, 6000), (2, 9000)])
+def test_pec_verdict_with_a_late_host(slot, period):
+    c = boot(prog("i2c_pec", TLOW=72, THIGH=32), slot)
+    t = SmbusTargetModel(0x5A, regs={7: [1, 2]})
+    c.tx_block[0] = True
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(3000)
+    c.host_in[0] += list(il.flat(il.smbus_read(0x5A, 7, 2) + il.smbus_read(0x5A, 7, 2)))
+    drip(c, bus, period, 36)
+    words, ev = il.parse_pec([v for _, v in c.host_out[0]])
+    assert ev == [il.EV_PEC_GOOD] * 2 and len(words) == 12, (words, ev)
+    clean(c)
+
+
+def test_pec_timeout_with_a_late_host():
+    c = boot(prog("i2c_pec", TLOW=72, THIGH=32, DEADLINE=2000), 2)
+    t = stretch_later(SmbusTargetModel(0x5A, regs={1: [2]}), 1, 6000)
+    c.tx_block[0] = True
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(3000)
+    c.host_in[0] += list(il.flat(il.smbus_write(0x5A, [1, 2, 3])[:3]))
+    bus.run(30000)
+    assert released(c)
+    drip(c, bus, 500, 8)
+    assert items_of(c)[4:] == [("ev", il.EV_TIMEOUT)], items_of(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot,period", [(0, 4000), (1, 6000), (3, 9000)])
+def test_pec_target_verdict_with_a_late_host(slot, period):
+    msg = [0x84, 1, 2]
+    good, bad = msg + [smbus_crc8(msg)], msg + [smbus_crc8(msg) ^ 1]
+    c = boot(prog("i2c_tgt", PEC=1), slot)
+    m = I2cMultiController([W(*good), W(*bad)], 45, 65, start=3000, tbuf=60000)
+    c.tx_block[0] = True
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    drip(c, bus, period, 40)
+    bus.run(150000, m.done)
+    assert items_of(c) == good + [("ev", 1)] + bad + [("ev", 2)], items_of(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot", [0, 2])
+def test_pec_target_busy_while_the_verdict_waits(slot):
+    # FIFO full at STOP: the next message is not acknowledged, the verdict is kept, the one after is served
+    msg = [0x84, 1, 2]
+    good = msg + [smbus_crc8(msg)]
+    c = boot(prog("i2c_tgt", PEC=1), slot)
+    c.tx_block[0] = True
+    m = I2cMultiController([W(*good), W(*good)], 45, 65, start=3000)
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    bus.run(60000, m.done)
+    assert [a for _, a in m.results[0]] == [0] * 4 and [a for _, a in m.results[1]] == [1] * 4, m.results
+    c.tx_block[0] = False
+    bus.run(200)
+    m2 = I2cMultiController([W(*good)], 45, 65, start=c.cycle + 100)
+    bus.models = [m2]
+    bus.run(60000, m2.done)
+    assert [a for _, a in m2.results[0]] == [0] * 4 and items_of(c) == (good + [("ev", 1)]) * 2, items_of(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot,rise", [(s, r) for s in range(4) for r in (0, R_FM)])
+def test_pec_target_back_to_back_at_tbuf(slot, rise):
+    # tBUF 65 clk (1.3 us) between messages: every one is acknowledged and gets its verdict
+    msg = [0x84, 7]
+    good = msg + [smbus_crc8(msg)]
+    r = [0x84, 3, 0x85, 0x5C]
+    xfers = [W(*good)] * 3 + [W(0x84, 3) + [("S",)] + W(0x85) + [("R", 0), ("R", 1)], W(*good)]
+    c, m, mon, hist, drv = um_session(prog("i2c_tgt", PEC=1), xfers, dict(thigh=45, tlow=65, rise=rise),
+                                      il.target_read([0x5C]), slot)
+    assert all(a == 0 for res in m.results[:3] + m.results[4:] for _, a in res), m.results
+    assert [b for b, _ in m.results[3]] == r + [smbus_crc8(r)], m.results[3]
+    assert items_of(c) == (good + [("ev", 1)]) * 3 + [0x84, 3, 0x85] + good + [("ev", 1)], items_of(c)
+    timing_ok(hist, "Fm", rise, stretched=True, low=67 + rise)
+    clean(c)
+
+
+def pec_xfer(c, ops):
+    m = I2cMultiController([ops], 45, 65, start=c.cycle + 100)
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    bus.run(60000, m.done)
+    assert m.done()
+    return m.results[0]
+
+
+def abandon(c, ops):
+    # a controller that stops in the middle of a message and releases the bus without STOP
+    m = I2cControllerModel([("S",)] + ops, 45, 65)
+    i2c_run(c, m, 20000, R_FM, done=m.done)
+
+
+@pytest.mark.parametrize("slot,defs", [(0, {}), (1, {"GC": 1}), (3, {})])
+def test_pec_target_after_an_abandoned_message(slot, defs):
+    msg = [0x84, 1, 2]
+    good = msg + [smbus_crc8(msg)]
+    c = boot(prog("i2c_tgt", PEC=1, **defs), slot)
+    abandon(c, W(0x84, 9))
+    pec_xfer(c, W(*good))
+    assert items_of(c) == [0x84, 9] + good + [("ev", 1)], items_of(c)
+    abandon(c, W(0x84, 9, 8))
+    c.host_in[0] += list(il.target_read([0x42]))
+    got = pec_xfer(c, W(0x84, 3) + [("S",)] + W(0x85) + [("R", 0), ("R", 1)])
+    assert [b for b, _ in got][-2:] == [0x42, smbus_crc8([0x84, 3, 0x85, 0x42])], got
+    # an abandoned message to us, then one to another device: the CRC starts again with ours
+    abandon(c, W(0x84, 9))
+    pec_xfer(c, W(0x20, 1))
+    c.host_in[0] += list(il.target_read([0x17]))
+    got = pec_xfer(c, W(0x85) + [("R", 0), ("R", 1)])
+    assert [b for b, _ in got] == [0x85, 0x17, smbus_crc8([0x85, 0x17])], got
+    # the one case left (headers): abandoned, then directly a read; wrong PEC once, the next message is right
+    abandon(c, W(0x84, 9))
+    c.host_in[0] += list(il.target_read([0x17]))
+    got = pec_xfer(c, W(0x85) + [("R", 0), ("R", 1)])
+    assert [b for b, _ in got][2] != smbus_crc8([0x85, 0x17])
+    c.host_out[0].clear()
+    pec_xfer(c, W(*good))
+    assert items_of(c) == good + [("ev", 1)]
+    clean(c)
+
+
+class Hold:
+    scl_rel = sda_rel = 1
+
+    def step(self, t, scl, sda):
+        pass
+
+
+def smbt_img(tto=200):
+    txt = [("i2c_pec.s", {"TLOW": 72, "THIGH": 32, "SMBT": 1}), ("i2c_busw.s", {"TTO_US": tto})]
+    return Assembler([(n, open(os.path.join(PROG, n)).read()) for n, d in txt],
+                     {"%s:%s" % (n, k): str(v) for n, d in txt for k, v in d.items()}).run()
+
+
+@pytest.mark.parametrize("slot", [0, 3])
+def test_pec_smbt_steps_on_a_stuck_bus(slot):
+    # SMBT = 1: every step sent while the bus is still stuck is answered with event 3, nothing stays driven
+    d = Hold()
+    c = boot(smbt_img(), slot)
+    bus = Bus([(c, [(SCL, SDA)])], [d], R_FM)
+    bus.run(4000)
+    d.scl_rel = 0
+    bus.run(100)
+    steps = il.smbus_write(0x5A, [1])
+    for k in (1, 2):
+        c.host_in[0] += list(il.flat(steps))
+        bus.run(30000)
+        assert events(c) == [il.EV_TIMEOUT] * 3 * k and not c.host_in[0] and released(c), (k, events(c))
+    t = SmbusTargetModel(0x5A, regs={1: [2]})
+    bus.models = [t]
+    bus.run(3000)
+    c.host_out[0].clear()
+    c.host_in[0] += list(il.flat(il.smbus_read(0x5A, 1, 1)))
+    bus.run(30000)
+    assert il.parse_pec([v for _, v in c.host_out[0]])[1] == [il.EV_PEC_GOOD], items_of(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot", [1, 2])
+def test_pec_smbt_stuck_between_flags_and_data(slot):
+    c = boot(smbt_img(), slot)
+    t = SmbusTargetModel(0x5A, regs={1: [2]})
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(3000)
+    steps = il.smbus_write(0x5A, [1, 2])
+    c.host_in[0] += list(il.flat(steps[:1])) + [steps[1][0]]
+    bus.run(30000)
+    c.host_in[0] += [steps[1][1]]
+    bus.run(10000)
+    assert events(c) == [il.EV_TIMEOUT] and released(c) and not c.host_in[0], items_of(c)
+    c.host_out[0].clear()
+    c.host_in[0] += list(il.flat(il.stop() + il.smbus_read(0x5A, 1, 1)))      # STOP: the target ends the old message
+    bus.run(30000)
+    assert il.parse_pec([v for _, v in c.host_out[0]])[1] == [il.EV_PEC_GOOD], items_of(c)
+    clean(c)
+
+
+def test_parse_pec_drops_half_a_reply_at_a_timeout():
+    t = 0x100 | il.EV_TIMEOUT
+    assert il.parse_pec([0xB4, 0, 0x01, t, 0xB4, 0, t]) == ([(0xB4, 0), (0xB4, 0)], [il.EV_TIMEOUT] * 2)
+
+
+@pytest.mark.parametrize("slot", [0, 2])
+def test_recover_report_with_a_late_host(slot):
+    c = boot(prog("i2c_ctrl", RECOV=1, TLOW=72, THIGH=32, DEADLINE=2000), slot)
+    t = I2cTargetModel(0x50)
+    c.tx_block[0] = True
+    bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
+    bus.run(200)
+    c.host_in[0] += list(il.flat(il.write(0x50, [1]) + il.recover()))
+    bus.run(30000)
+    drip(c, bus, 4000, 8)
+    assert items_of(c)[4:] == [("ev", il.EV_RECOVERED)], items_of(c)
+    clean(c)
+
+
+# ---------------------------------------------------------------- two 10-bit targets; personalities in one image
+def two_ten():
+    srcs, defs = [], {}
+    for name, d, pads in (("a.s", dict(TEN=1, ADDR=0x2A5), None), ("b.s", dict(TEN=1, ADDR=0x2A6, ENG=1, ORG=224),
+                                                                    PADS2)):
+        txt = open(os.path.join(PROG, "i2c_tgt.s")).read()
+        srcs.append((name, move_pads(txt, *pads) if pads else txt))
+        defs.update({"%s:%s" % (name, k): str(v) for k, v in d.items()})
+    return Assembler(srcs, defs).run()
+
+
+@pytest.mark.parametrize("slot", [0, 3])
+def test_two_ten_targets_on_one_bus(slot):
+    f = il.ten_first(0x2A5)
+    c = boot(two_ten(), slot)
+    m = I2cMultiController([W(f, 0xA5) + [("S",)] + W(f | 1) + [("R", 1)]], 45, 65)
+    bus = Bus([(c, [(SCL, SDA), PADS2])], [m], R_FM)
+    bus.run(200)
+    c.host_in[0] += [0xFF]
+    c.host_in[1] += [0x00]
+    bus.run(60000, m.done)
+    assert m.results == [[(f, 0), (0xA5, 0), (f | 1, 0), (0xFF, 1)]], m.results
+    assert c.host_bytes(0) == [f, 0xA5, f | 1] and c.host_bytes(1) == [] and not c.rx[1].empty()
+
+
+def test_two_ten_targets_on_two_buses():
+    # traffic on B's bus does not end A's selection
+    f = il.ten_first(0x2A5)
+    c = boot(two_ten(), 1)
+    m = I2cMultiController([W(f, 0xA5, *[0x20] * 6) + [("S",)] + W(f | 1) + [("R", 1)]], 45, 65)
+    m2 = I2cMultiController([W(0x30, 1)], 45, 65, start=2600)
+    ls = [I2cLine(R_FM) for _ in range(4)]
+    c.host_in[0] += [0x5A]
+    for _ in range(60000):
+        t = c.cycle
+        lv = [ls[i].update(t, low(c, pad) or not getattr(mm, attr))
+              for i, (pad, mm, attr) in enumerate(((SCL, m, "scl_rel"), (SDA, m, "sda_rel"), (PADS2[0], m2, "scl_rel"),
+                                                   (PADS2[1], m2, "sda_rel")))]
+        c.step(8, lv[0] << SCL | lv[1] << SDA | lv[2] << PADS2[0] | lv[3] << PADS2[1])
+        m.step(t, lv[0], lv[1])
+        m2.step(t, lv[2], lv[3])
+        if m.done() and m2.done():
+            break
+    assert m.results[0][-2:] == [(f | 1, 0), (0x5A, 1)], m.results
+
+
+def pair_img(eeprom, regs):
+    srcs, defs = [], {}
+    for name, d, pads in (("i2c_eeprom", eeprom, None), ("i2c_regs", regs, PADS2)):
+        txt = open(os.path.join(PROG, name + ".s")).read()
+        srcs.append((name + ".s", move_pads(txt, *pads) if pads else txt))
+        defs.update({"%s.s:%s" % (name, k): str(v) for k, v in d.items()})
+    return Assembler(srcs, defs).run()
+
+
+def test_eeprom_and_register_map_in_one_image():
+    # the -D set of MEMMAP.md; with the defaults the two data regions collide
+    with pytest.raises(Exception, match="reserved"):
+        pair_img({}, {"ENG": 1, "ORG": 104})
+    img = pair_img({"SIZE": 128, "TWR_US": 100}, {"ENG": 1, "ORG": 104, "TOP": 286})
+    lo = {n: min(a for a, v in img.reserved.items() if v[0].endswith(n + ".s")) for n in ("i2c_eeprom", "i2c_regs")}
+    assert lo == {"i2c_eeprom": il.eeprom_base(128), "i2c_regs": il.regs_base(64, 286)}, lo
+    assert max(img.words) < min(lo.values())
+    c = boot(img, 0)
+    c.mem[il.eeprom_base(128) + 3] = 0x3E
+    c.mem[il.regs_base(64, 286) + 3] = 0x6C
+    ma = I2cMultiController([W(DEV, 3) + [("S",)] + W(DEV | 1) + [("R", 1)]], 45, 65, start=3000)
+    mb = I2cMultiController([W(0x90, 3) + [("S",)] + W(0x91) + [("R", 1)]], 45, 65, start=3000)
+    ba = Bus([(c, [(SCL, SDA)])], [ma], R_FM)
+    ls = [I2cLine(R_FM) for _ in range(4)]
+    for _ in range(60000):
+        t = c.cycle
+        lv = [ls[i].update(t, low(c, pad) or not getattr(mm, attr))
+              for i, (pad, mm, attr) in enumerate(((SCL, ma, "scl_rel"), (SDA, ma, "sda_rel"),
+                                                   (PADS2[0], mb, "scl_rel"), (PADS2[1], mb, "sda_rel")))]
+        c.step(8, lv[0] << SCL | lv[1] << SDA | lv[2] << PADS2[0] | lv[3] << PADS2[1])
+        ma.step(t, lv[0], lv[1])
+        mb.step(t, lv[2], lv[3])
+        if ma.done() and mb.done():
+            break
+    assert ma.results[0][-1] == (0x3E, 1) and mb.results[0][-1] == (0x6C, 1), (ma.results, mb.results)
