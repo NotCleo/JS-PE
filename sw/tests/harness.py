@@ -120,7 +120,7 @@ def decode_name_w(w):
     return i["name"] if i else None
 
 
-def arm_steps(chip, img, e, gap, chain, t0=None):
+def arm_steps(chip, img, e, gap, chain, t0=None, lead=None):
     # every final firing of a G on engine e after cycle t0 -> dict(g, wait, measured, bound, target, next, taken):
     # wait = clk G was armed before it fired; measured = clk to the next armed G; bound = the assembler's walk_bound
     # for the path actually executed at that wait. Paths cut by a watcher redirect are skipped.
@@ -181,7 +181,7 @@ def arm_steps(chip, img, e, gap, chain, t0=None):
             if ret is None:                    # call-mode watcher: L = the preempted instruction
                 ix = [i for i, x in enumerate(path) if decode_name_w(img.words[x]) == "ret"][0]
                 ret = seq[ix + 1]
-        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret)
+        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret, lead)
         out.append({"g": gs, "wait": wait, "measured": ncy - cy, "bound": bd, "target": target, "next": npc,
                     "taken": taken, "late": late, "cy": cy, "miss": miss})
     return out

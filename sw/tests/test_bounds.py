@@ -2,7 +2,8 @@
 # slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases x 4 partner phases.
 import os
 import pytest
-from harness import PROG, assemble_text, boot, simulate, deadline_delays, record
+from harness import PROG, assemble_text, boot, simulate, deadline_delays, record, arm_steps
+from jspe_asm import slot_gap, slot_chain, slot_lead
 from models import UartSender, ManchesterSender
 from test_first import run_spi_tgt
 
@@ -152,3 +153,100 @@ def test_t5_bound_covers_measured(name, defs, sc, engdef):
     record("T5 %s %s: bound >= measured, 4 maps x 16 phases" % (name, defs), not bad,
            " ".join("%02X:L%d %s/%s" % r for r in rows))
     assert not bad, bad
+
+
+# ---------------------------------------------------------------- first step on every slot map (D294, D297)
+# path between two guards; {N} next guard, {M} {F} local labels. A jmp successor is the D294 case.
+PATHS = {"ft": ["nop"], "jmp": ["jmp {N}"], "jmp_nop": ["jmp {M}", "{M}: nop", "jmp {N}"],
+         "jmp_ld": ["jmp {M}", "{M}: ld R1, [R2]", "jmp {N}"], "jmp_jmp": ["jmp {M}", "{M}: jmp {N}"],
+         "st": ["st R1, [R2]", "jmp {N}"], "jz": ["cmp R0, #7", "jz {N}", "jmp {N}"],
+         "call": ["call {F}", "jmp {N}", "{F}: ret"]}
+
+
+def step_src(m, path, gtake):
+    # every engine with slots: rise/fall guards on ui_in[7] (a taken guarded jhi/jlo when gtake), path between them
+    out = []
+    for e in [e for e in range(4) if slot_gap(m, e) is not None]:
+        lab = lambda x: "%s%d" % (x, e)                                 # noqa: E731
+        out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R2, #500", ".entry " + lab("a"),
+                ".code", ".org %d" % (5 + 120 * e)]
+        for g, nxt, edge, jop in (("a", "b", "rise", "jhi"), ("b", "a", "fall", "jlo")):
+            body = [x.replace("{N}", lab(nxt)).replace("{M}", lab("m" + g)).replace("{F}", lab("f" + g))
+                    for x in PATHS[path]]
+            if gtake:
+                out += ["%s: @%s p0 : %s p0, %s" % (lab(g), edge, jop, lab("t" + g)), "nop", lab("t" + g) + ":"]
+            else:
+                out += ["%s: @%s p0 : nop" % (lab(g), edge)]
+            out += body
+        out += ["jmp " + lab("a")]
+    out += [".slots %s" % ", ".join(str((m >> (2 * s)) & 3) for s in range(4))]
+    return "\n".join(out)
+
+
+def toggles():
+    # each spacing d after a long settle at every slot phase: the guard fires at every wait 0..13 in every phase
+    t, out = 40, []
+    for d in range(1, 15):
+        for p in range(4):
+            t += 24 + p
+            out.append(t)
+            t += d
+            out.append(t)
+    return out, t + 40
+
+
+def late_cost(m, e):
+    # independent oracle: a jmp successor read in G's last waiting clock (wait = G) arrives in the firing clock and
+    # executes; its target is requested 2 clk after a grant in a slot that ends a largest gap
+    own = [s for s in range(4) if (m >> (2 * s)) & 3 == e]
+    g = slot_gap(m, e)
+    ends = [s for k, s in enumerate(own) if ((s - own[k - 1]) % 4 or 4) == g]
+    return 1 + max(g, max(min(t for t in range(s + 2, s + 6) if t % 4 in own) - s for s in ends))
+
+
+def first_step_check(m, path, gtake):
+    # -> (steps, failures, {engine: worst measured at wait = G after a jmp successor})
+    img = assemble_text(step_src(m, path, gtake))
+    tg, n = toggles()
+    c = boot(img, 0)
+    t0 = c.cycle
+    simulate(c, n, lambda t, ch: (sum(t - t0 >= x for x in tg) % 2 << 7 | 8, 0))
+    steps, bad, late = 0, [], {}
+    for e in img.engines:
+        g = slot_gap(m, e)
+        for s in arm_steps(c, img, e, g, slot_chain(m, e), lead=slot_lead(m, e)):
+            steps += 1
+            if s["bound"] is None or s["measured"] > s["bound"] or s["target"] != s["next"] or s["miss"]:
+                bad.append((hex(m), e, path, gtake, s["wait"], s["measured"], s["bound"]))
+            if path == "jmp" and not gtake and s["wait"] == g:
+                late[e] = max(late.get(e, 0), s["measured"])
+    return steps, bad, late
+
+
+@pytest.mark.parametrize("m", (0x00, 0x24, 0x90))
+def test_first_step_jmp_read_in_firing_clock(m):
+    steps, bad, late = first_step_check(m, "jmp", 0)
+    assert not bad, bad
+    assert late and all(v == late_cost(m, e) for e, v in late.items() if late_cost(m, e) > slot_gap(m, e) + 1), late
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("k", range(16))
+def test_first_step_every_slot_map(k):
+    # all 256 SLOTMAPs (16 per case): bound >= measured on every step; the jmp-successor case is reached on every
+    # engine, and its worst case attained where it exceeds G + 1
+    n, bad, loose = 0, [], []
+    for m in range(16 * k, 16 * k + 16):
+        for path in PATHS:
+            for gtake in (0, 1) if path in ("ft", "jmp", "jmp_nop") else (0,):
+                s, b, late = first_step_check(m, path, gtake)
+                n += s
+                bad += b
+                loose += [(hex(m), e, v) for e, v in late.items()
+                          if late_cost(m, e) > slot_gap(m, e) + 1 and v != late_cost(m, e)]
+                if path == "jmp" and not gtake:
+                    loose += [(hex(m), e, None) for e in range(4) if slot_gap(m, e) is not None and e not in late]
+    record("first step, SLOTMAP %02X-%02X: bound >= measured, late case tight" % (16 * k, 16 * k + 15),
+           not bad and not loose, "%d steps" % n)
+    assert not bad, bad[:10]
+    assert not loose, loose[:10]
