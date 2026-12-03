@@ -674,6 +674,29 @@ class Eeprom24Ref:
         return out
 
 
+class RegMapRef:
+    # register-map device: pointer, auto-increment with wrap; registers below ro ignore bus writes
+    def __init__(self, data, ro=0):
+        self.mem, self.ro, self.ptr = list(data), ro, 0
+
+    def write(self, reg, data):
+        # returns the accepted (register, value) pairs
+        self.ptr, done = reg % len(self.mem), []
+        for d in data:
+            if self.ptr >= self.ro:
+                self.mem[self.ptr] = d
+                done.append((self.ptr, d))
+            self.ptr = (self.ptr + 1) % len(self.mem)
+        return done
+
+    def read(self, n):
+        out = []
+        for _ in range(n):
+            out.append(self.mem[self.ptr])
+            self.ptr = (self.ptr + 1) % len(self.mem)
+        return out
+
+
 def smbus_crc8(data):
     # SMBus PEC: x^8 + x^2 + x + 1, initial 0, MSB first
     c = 0

@@ -192,6 +192,32 @@ def eeprom_read(dev, offset, n):
     return read(dev, n, wdata=[offset & 255])    # random + sequential read; read(dev, n) = current address
 
 
+# ---------------- register-map sensor: i2c_regs.s as the device, i2c_ctrl.s as the controller
+def regs_base(nreg=64):
+    return MEM_DATA - nreg                       # WRMEM / RDMEM address of register 0
+
+
+def regs_words(values):
+    return [v & 255 for v in values]             # one register per word
+
+
+def be16(value):
+    return [(value >> 8) & 255, value & 255]     # a 16-bit reading as two registers, high first
+
+
+def reg_write(dev, reg, data):
+    return write(dev, [reg & 255] + list(data))
+
+
+def reg_read(dev, reg, n):
+    return read(dev, n, wdata=[reg & 255])
+
+
+def parse_notify(items):
+    # i2c_regs.s NOTIFY = 1: (register, value) pairs of accepted bus writes
+    return [(items[k] & 255, items[k + 1] & 255) for k in range(0, len(items) - 1, 2)]
+
+
 def flat(steps):
     out = []
     for f, d in steps:

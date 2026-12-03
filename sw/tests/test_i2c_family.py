@@ -9,7 +9,7 @@ import pytest
 from harness import PROG, ROOT, prog, boot, record
 from jspe_asm import Assembler
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel, I2cTarget10Model, I2cMultiController,
-                    SmbusTargetModel, Eeprom24Ref, smbus_crc8, i2c_timing, i2c_violations)
+                    SmbusTargetModel, Eeprom24Ref, RegMapRef, smbus_crc8, i2c_timing, i2c_violations)
 from test_i2c import i2c_run, tgt_session, ctrl_session, low
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -1209,3 +1209,152 @@ def test_eeprom_host_layer():
     assert int(re.search(r"\.equ MEM_DATA,\s+(\d+)", mem).group(1)) == il.MEM_DATA
     w = il.eeprom_writes(0x50, 6, list(range(12)))
     assert [len(t) - 1 for t in w] == [3, 9, 3]                 # address word + 2, 8, 2 data bytes
+
+
+# ---------------------------------------------------------------- 7.9 register-map sensor personality
+RDEV = 0x90                                                 # 0x48 write
+
+
+def reg_pattern(n, seed=0):
+    return [(11 * i + 5 + seed) & 255 for i in range(n)]
+
+
+def reg_script(nreg, ro, seed, nops):
+    rnd = random.Random(seed)
+    ref = RegMapRef(reg_pattern(nreg), ro)
+    xfers, want, notes = [], [], []
+
+    def data_read(n):
+        d = ref.read(n)
+        return [(x, 0) for x in d[:-1]] + [(d[-1], 1)]
+
+    kinds = ["write", "random", "current", "setptr", "write"]
+    for k in range(nops):
+        kind = kinds[k] if k < len(kinds) else rnd.choice(kinds)
+        reg = rnd.choice([rnd.randrange(nreg), nreg - 1, max(ro - 1, 0), nreg + 3])
+        n = rnd.randint(1, 5)
+        if kind == "write":
+            d = [rnd.randrange(256) for _ in range(n)]
+            notes += ref.write(reg & 255, d)
+            xfers.append(W(RDEV, reg & 255, *d))
+            want.append([(b, 0) for b in [RDEV, reg & 255] + d])
+        elif kind == "random":
+            xfers.append(W(RDEV, reg & 255) + [("S",)] + W(RDEV | 1) + [("R", 0)] * (n - 1) + [("R", 1)])
+            ref.ptr = (reg & 255) % nreg
+            want.append([(RDEV, 0), (reg & 255, 0), (RDEV | 1, 0)] + data_read(n))
+        elif kind == "current":
+            xfers.append(W(RDEV | 1) + [("R", 0)] * (n - 1) + [("R", 1)])
+            want.append([(RDEV | 1, 0)] + data_read(n))
+        else:
+            ref.ptr = (reg & 255) % nreg
+            xfers.append(W(RDEV, reg & 255))
+            want.append([(RDEV, 0), (reg & 255, 0)])
+    return xfers, want, notes, ref
+
+
+REG_CFG = [(0, {}, FM, "Fm"), (1, {"NREG": 16, "RO": 0}, FM, "Fm"), (2, {"TSU": 60, "NREG": 128, "RO": 128}, SM, "Sm"),
+           (3, {"NOTIFY": 0, "NREG": 32, "RO": 8}, FM, "Fm")]
+
+
+@pytest.mark.parametrize("slot,defs,bus,mode", REG_CFG)
+def test_regs_random_operations(slot, defs, bus, mode):
+    nreg, ro = defs.get("NREG", 64), defs.get("RO", 32)
+    img = prog("i2c_regs", **defs)
+    xfers, want, notes, ref = reg_script(nreg, ro, 200 + slot, 12)
+    c = boot(img, slot, trace=False)
+    base = il.regs_base(nreg)
+    for i, w in enumerate(il.regs_words(reg_pattern(nreg))):
+        c.mem[base + i] = w
+    below = c.mem[base - 1]
+    m = um(xfers, bus)
+    mon, hist, drv = i2c_run(c, m, 1500000, bus["rise"], done=m.done)
+    assert m.done() and m.results == want, (m.results, want)
+    assert [c.mem[base + i] for i in range(nreg)] == ref.mem and c.mem[base - 1] == below
+    got = il.parse_notify([v for _, v in c.host_out[0]])
+    assert got == (notes if defs.get("NOTIFY", 1) else []), (got, notes)
+    if ro < nreg:
+        assert notes
+    timing_ok(hist, mode, bus["rise"], stretched=True, low=bus["tlow"] + bus["rise"] + 2)
+    assert released(c)
+    clean(c)
+
+
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+def test_regs_max_rate_stretch(slot):
+    # 400 kHz, ideal edges: data correct; SCL low incl. the stretch at a written byte <= 87 clk
+    xfers = [W(RDEV, 40, 1, 2, 3, 4), W(RDEV, 40) + [("S",)] + W(RDEV | 1) + [("R", 0)] * 3 + [("R", 1)]]
+    c = boot(prog("i2c_regs"), slot)
+    m = um(xfers, dict(thigh=45, tlow=65, rise=0))
+    mon, hist, drv = i2c_run(c, m, 100000, 0, done=m.done)
+    assert m.done() and [b for b, a in m.results[1]][3:] == [1, 2, 3, 4], m.results
+    worst = max(low_phases(hist))
+    record("i2c_regs 400 kHz SCL low incl. stretch, slot %d" % slot, worst <= 87, "%d clk" % worst)
+    assert worst <= 87, worst
+    timing_ok(hist, "Fm", 0, stretched=True, low=67)
+
+
+@pytest.mark.parametrize("slot", [0, 2])
+def test_regs_host_updates_while_running(slot):
+    # the host rewrites a reading between and during burst reads: every byte on the bus is an old or a new value of its
+    # register, and reads after the update see the new one
+    c = boot(prog("i2c_regs"), slot, trace=False)
+    base = il.regs_base()
+    xfers = [W(RDEV, 4) + [("S",)] + W(RDEV | 1) + [("R", 0), ("R", 1)]] * 8
+    m = um(xfers, FM)
+    old, new = il.be16(0x12FF), il.be16(0x1300)
+    for i in range(2):
+        c.mem[base + 4 + i] = old[i]
+    seen = []
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    flip = False
+    while not m.done():
+        bus.step()
+        if not flip and len(m.results) == 3 and bus.hist[-1][1] == 0 and c.cycle % 97 == 0:
+            for i in range(2):
+                c.mem[base + 4 + i] = new[i]
+            flip = True
+        assert c.cycle < 200000
+    values = [tuple(b for b, a in r[3:]) for r in m.results]
+    assert flip and values[:3] == [tuple(old)] * 3 and values[-3:] == [tuple(new)] * 3
+    assert all(v[i] in (old[i], new[i]) for v in values for i in range(2)), values
+
+
+@pytest.mark.parametrize("slot", [1, 3])
+def test_regs_full_host_fifo_stretches(slot):
+    # NOTIFY pairs are never lost: with a host that does not read, SCL is held until it does
+    c = boot(prog("i2c_regs"), slot, trace=False)
+    c.tx_block[0] = True                                       # the host does not read
+    data = list(range(1, 13))
+    m = um([W(RDEV, 40, *data)], FM)
+    bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
+    bus.run(40000)
+    held = not m.done() and bus.hist[-1][1] == 0
+    c.tx_block[0] = False
+    bus.run(60000, m.done)
+    bus.run(200)
+    assert held and m.done() and m.results == [[(b, 0) for b in [RDEV, 40] + data]]
+    assert il.parse_notify([v for _, v in c.host_out[0]]) == [(40 + i, d) for i, d in enumerate(data)]
+    clean(c)
+
+
+@pytest.mark.parametrize("slots", [(0, 2), (3, 1)])
+def test_regs_with_cleo_controller(slots):
+    a = boot(prog("i2c_ctrl", TLOW=72, THIGH=32), slots[0], trace=False)
+    b = boot(prog("i2c_regs"), slots[1], trace=False)
+    base = il.regs_base()
+    vals = reg_pattern(64, 3)
+    for i, w in enumerate(il.regs_words(vals)):
+        b.mem[base + i] = w
+    bus = Bus([(a, [(SCL, SDA)]), (b, [(SCL, SDA)])], [], R_FM)
+    bus.run(200)
+    steps = il.reg_write(0x48, 33, [0xAA, 0x55]) + il.reg_read(0x48, 0, 4) + il.reg_read(0x48, 32, 4)
+    a.host_in[0] += list(il.flat(steps))
+    n = sum(1 for f, _ in steps if f & il.BYTE)
+    assert bus.run(200000, lambda: len(a.host_out[0]) >= 2 * n)
+    bus.run(300)
+    got = il.parse([v for _, v in a.host_out[0]])[0]
+    assert all(k == 0 for b_, k in got[:7]), got
+    vals[33:35] = [0xAA, 0x55]
+    reads = [x for x, _ in got]
+    assert reads[7:11] == vals[0:4] and reads[14:18] == vals[32:36], (reads, vals[:4], vals[32:36])
+    assert il.parse_notify([v for _, v in b.host_out[0]]) == [(33, 0xAA), (34, 0x55)]
