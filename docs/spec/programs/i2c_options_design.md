@@ -16,7 +16,7 @@ Program/host only. 50 MHz, default slot map. i2c_ctrl.s / i2c_tgt.s get `.if` op
 | 7.9 register map | i2c_regs.s + host/i2c_layers.py | 1 + NREG words | 65; 56 | multi-byte values can tear |
 
 ## Methods
-- 10-bit target: the first byte 11110 A9 A8 R/W is compared like a 7-bit address, the second with `cmp S, #imm8`. Signal flag G3 = "selected": set after both bytes match with W, kept over Sr, cleared at STOP and by any other first byte. A read first byte is acknowledged only while selected.
+- 10-bit target: the first byte 11110 A9 A8 R/W is compared like a 7-bit address, the second with `cmp S, #imm8`. Signal flag GSEL (G3 on E0) = "selected": set after both bytes match with W, kept over Sr, cleared at STOP and by any other first byte. A read first byte is acknowledged only while selected.
 - Bus state: a separate engine watches START / STOP (watchers) and the SCL low time (timer restarted by each SCL fall, prescale 256, one-shot TTO). It starts as busy; it declares free at STOP, or after both lines were high for the idle time (first time) / TTO (later). Reason for a second engine: the controller needs both condition cells for clock synchronisation and its deadline.
 - Clock synchronisation: the high phase ends by our own tock; a call-mode watcher on "SCL low" (enabled only in high phases) drives SCL low in the clocks after another controller does, then returns to the tock wait.
 - Arbitration: after the SCL-high sample, `jmis` (bus differs from the driven bit). A mismatch is a loss in a data bit of a write and in the ninth bit of a read (host flag READ); also SDA / SCL low before a repeated START and SDA low after a STOP. On loss both lines are released, evt 4, and steps are dropped until one flagged NEW.

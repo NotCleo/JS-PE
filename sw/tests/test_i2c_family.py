@@ -1561,9 +1561,10 @@ def i2c_stress(name, img, ph, r):
 
 
 # ---------------------------------------------------------------- late host: no event may be dropped
-def drip(c, bus, period, n, e=0, until=None):
-    # a host that takes one item from the engine's FIFO every `period` clk
+def drip(c, bus, period, n, e=0, first=0, tail=3000):
+    # a host that reads nothing for `first` clk, then one item from the engine's FIFO every `period` clk (n items)
     c.tx_block[e] = True
+    bus.run(first)
     for _ in range(n):
         bus.run(period)
         got = len(c.host_out[e])
@@ -1574,7 +1575,7 @@ def drip(c, bus, period, n, e=0, until=None):
                 break
         c.tx_block[e] = True
     c.tx_block[e] = False
-    bus.run(3000)
+    bus.run(tail)
 
 
 def stretch_later(t, nbytes, clk):
@@ -1594,7 +1595,7 @@ def items_of(c, e=0):
     return [v if v & 0x100 == 0 else ("ev", v & 63) for _, v in c.host_out[e]]
 
 
-@pytest.mark.parametrize("slot,period", [(0, 4000), (2, 9000)])
+@pytest.mark.parametrize("slot,period", [(0, 700), (2, 1500)])
 def test_mc_done_and_lost_with_a_late_host(slot, period):
     # replies fill the FIFO before the event: STOP sent, arbitration lost (byte 2) and the retry all arrive
     for data, other in (([1], None), ([1, 0xF0], op_write(0x5A, [1, 0x70]))):
@@ -1605,7 +1606,7 @@ def test_mc_done_and_lost_with_a_late_host(slot, period):
         c.tx_block[0] = True
         bus = Bus([(c, [(SCL, SDA)])], models, R_FM)
         bus.add_host(c, 0, h, start=3000)
-        drip(c, bus, period, 40)
+        drip(c, bus, period, 10, first=20000, tail=20000)
         assert h.done() and h.errors == [] and h.lost == (1 if other else 0), (h.errors, h.lost, items_of(c))
         assert [len(r) for r in h.results] == [1 + len(data), 2] and released(c)
         clean(c)
@@ -1622,7 +1623,7 @@ def test_mc_timeout_with_a_late_host(slot):
     c.host_in[0] += list(il.flat(il.mc(il.write(0x5A, [1, 2, 3]))))
     bus.run(30000)
     assert released(c)
-    drip(c, bus, 500, 8)
+    drip(c, bus, 500, 6)
     assert items_of(c)[4:] == [("ev", il.EV_TIMEOUT)], items_of(c)
     clean(c)
 
@@ -1679,7 +1680,7 @@ def test_reference_controller_notices_a_lost_stop(thigh):
                                   expected(op_write(TA, [0x11]), [])]
 
 
-@pytest.mark.parametrize("slot,period", [(0, 4000), (1, 6000), (2, 9000)])
+@pytest.mark.parametrize("slot,period", [(0, 700), (1, 1500), (2, 2500)])
 def test_pec_verdict_with_a_late_host(slot, period):
     c = boot(prog("i2c_pec", TLOW=72, THIGH=32), slot)
     t = SmbusTargetModel(0x5A, regs={7: [1, 2]})
@@ -1687,7 +1688,7 @@ def test_pec_verdict_with_a_late_host(slot, period):
     bus = Bus([(c, [(SCL, SDA)])], [t], R_FM)
     bus.run(3000)
     c.host_in[0] += list(il.flat(il.smbus_read(0x5A, 7, 2) + il.smbus_read(0x5A, 7, 2)))
-    drip(c, bus, period, 36)
+    drip(c, bus, period, 12, first=20000, tail=15000)
     words, ev = il.parse_pec([v for _, v in c.host_out[0]])
     assert ev == [il.EV_PEC_GOOD] * 2 and len(words) == 12, (words, ev)
     clean(c)
@@ -1707,16 +1708,18 @@ def test_pec_timeout_with_a_late_host():
     clean(c)
 
 
-@pytest.mark.parametrize("slot,period", [(0, 4000), (1, 6000), (3, 9000)])
+@pytest.mark.parametrize("slot,period", [(0, 700), (1, 1500), (3, 2500)])
 def test_pec_target_verdict_with_a_late_host(slot, period):
     msg = [0x84, 1, 2]
     good, bad = msg + [smbus_crc8(msg)], msg + [smbus_crc8(msg) ^ 1]
     c = boot(prog("i2c_tgt", PEC=1), slot)
-    m = I2cMultiController([W(*good), W(*bad)], 45, 65, start=3000, tbuf=60000)
+    m = I2cMultiController([W(*good), W(*bad)], 45, 65, start=3000, tbuf=30000)
     c.tx_block[0] = True
     bus = Bus([(c, [(SCL, SDA)])], [m], R_FM)
-    drip(c, bus, period, 40)
-    bus.run(150000, m.done)
+    drip(c, bus, period, 5, first=45000)                    # both verdicts find the FIFO full
+    c.tx_block[0] = True
+    bus.run(100000, lambda: len(m.results) == 2)
+    drip(c, bus, period, 5)
     assert items_of(c) == good + [("ev", 1)] + bad + [("ev", 2)], items_of(c)
     clean(c)
 
@@ -1870,7 +1873,7 @@ def test_recover_report_with_a_late_host(slot):
     bus.run(200)
     c.host_in[0] += list(il.flat(il.write(0x50, [1]) + il.recover()))
     bus.run(30000)
-    drip(c, bus, 4000, 8)
+    drip(c, bus, 700, 6)
     assert items_of(c)[4:] == [("ev", il.EV_RECOVERED)], items_of(c)
     clean(c)
 
