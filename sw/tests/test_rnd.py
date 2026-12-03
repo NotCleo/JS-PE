@@ -1385,7 +1385,7 @@ def g_i2c_mc(r):
         for i in order:
             res[i] = f.expected(both[i], tx[both[i][0][1] >> 1])
         ok.append(([res[i] for i in order], res, (int(order[0] == 1), int(order[0] == 0))))
-    seen = f.transfers(bus.mon)
+    seen = f.i2c_transfers(bus.mon)
     assert any(seen == w and [h.results, m.results] == [[res[0]], [res[1]]] and (h.lost, len(m.lost)) == lost
                for w, res, lost in ok), (msgs, rate, skew, seen, h.results, m.results, h.lost, m.lost)
     assert h.errors == [] and f.released(c) and c.eng[0].ovr == 0
