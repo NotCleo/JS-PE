@@ -1,6 +1,6 @@
 ; i2c_pec.s - SMBus controller with Packet Error Checking on the shared LFSR (i2c_options_design.md): i2c_ctrl.s with
 ;             8-bit words, the PEC generated and checked on chip
-; words: 75 | clk/bit: 488+ as written (100 kHz), 128+ with TLOW 72, THIGH 32 | max: 400 kHz
+; words: 75 | clk/bit: 488+ as written (100 kHz), 132+ with TLOW 72, THIGH 32 at ideal edges | max: 400 kHz
 ;        (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
 ; mem: none. The shared LFSR: not with another LFSR user on the chip (a PEC target, CRC-16, CAN, USB)

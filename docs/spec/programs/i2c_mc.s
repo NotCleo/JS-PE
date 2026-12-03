@@ -1,7 +1,7 @@
 ; i2c_mc.s - multi-controller I2C controller (i2c_options_design.md): waits for a free bus, clock synchronisation
 ;            (UM10204 3.1.7), arbitration (3.1.8), clock stretching. Needs i2c_busw.s on another engine
-; words: 83 (THD 0: 82) | clk/bit: 140+ with the 400 kHz constants at rise 0 | max: 400 kHz (Fm) and 100 kHz, UM10204
-;        tables checked in the ISS | engines: 1 (+ 1 for i2c_busw.s)
+; words: 83 (THD 0: 82) | clk/bit: 132+ with the 400 kHz constants at ideal edges | max: 400 kHz (Fm) and 100 kHz,
+;        UM10204 tables checked in the ISS | engines: 1 (+ 1 for i2c_busw.s)
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input); p2 = flag GBUSY, p3 = flag GSTK
 ; host: two bytes per step: flags, data. bit0 START before, bit1 transfer a byte, bit2 ninth bit to drive, bit3 STOP
 ;       after (as i2c_ctrl.s), bit4 READ (the byte is read), bit5 NEW (first step of a transaction: START from a free

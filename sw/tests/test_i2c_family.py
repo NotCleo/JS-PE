@@ -410,7 +410,7 @@ class TwoTargets:
         self.scl_rel, self.sda_rel = self.a.scl_rel & self.b.scl_rel, self.a.sda_rel & self.b.sda_rel
 
 
-@pytest.mark.parametrize("slot,mode", [(0, "Fm"), (1, "Sm"), (2, "Fm"), (3, "Sm")])
+@pytest.mark.parametrize("slot,mode", [(0, "Fm"), (1, "Sm"), (2, "Fm"), (3, "Sm"), (1, "Fm"), (3, "Fm")])
 def test_mc_alone(slot, mode):
     # no other controller: write, repeated START, read, STOP; two transactions; UM10204 on the bus
     defs, rise = ({"TLOW": 242, "THIGH": 240}, R_SM) if mode == "Sm" else ({}, R_FM)
@@ -872,7 +872,8 @@ def pec_run(img, steps, tgt, slot=0, rise=R_SM, n=900000):
 
 
 PEC_CFG = [(0, {}, R_SM, "Sm"), (1, {"TLOW": 72, "THIGH": 32}, R_FM, "Fm"), (2, {}, R_SM, "Sm"),
-           (3, {"TLOW": 72, "THIGH": 32}, R_FM, "Fm")]
+           (3, {"TLOW": 72, "THIGH": 32}, R_FM, "Fm"), (0, {"TLOW": 72, "THIGH": 32}, R_FM, "Fm"),
+           (2, {"TLOW": 72, "THIGH": 32}, R_FM, "Fm")]
 
 
 @pytest.mark.parametrize("slot,defs,rise,mode", PEC_CFG)
@@ -1358,3 +1359,56 @@ def test_regs_with_cleo_controller(slots):
     reads = [x for x, _ in got]
     assert reads[7:11] == vals[0:4] and reads[14:18] == vals[32:36], (reads, vals[:4], vals[32:36])
     assert il.parse_notify([v for _, v in b.host_out[0]]) == [(33, 0xAA), (34, 0x55)]
+
+
+# ---------------------------------------------------------------- published maximum rates, all slot phases
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+@pytest.mark.parametrize("build", ["ten", "gc", "pec"])
+def test_target_options_at_400khz(build, slot):
+    f = il.ten_first(0x2A5)
+    if build == "ten":
+        defs, tx = {"TEN": 1, "ADDR": 0x2A5}, [0x96, 0x69]
+        xfers = [W(f, 0xA5, 0x5A, 0xC3) + [("S",)] + W(f | 1) + [("R", 0), ("R", 1)]]
+        want = [(f, 0), (0xA5, 0), (0x5A, 0), (0xC3, 0), (f | 1, 0), (0x96, 0), (0x69, 1)]
+    elif build == "gc":
+        defs, tx = {"GC": 1}, [0x96, 0x69]
+        xfers = [W(0x00, 0x06) + [("S",)] + W(0x85) + [("R", 0), ("R", 1)]]
+        want = [(0, 0), (6, 0), (0x85, 0), (0x96, 0), (0x69, 1)]
+    else:
+        defs, tx = {"PEC": 1}, il.target_read([0x96])
+        pec = smbus_crc8([0x84, 1, 0x85, 0x96])
+        xfers = [W(0x84, 1) + [("S",)] + W(0x85) + [("R", 0), ("R", 1)]]
+        want = [(0x84, 0), (1, 0), (0x85, 0), (0x96, 0), (pec, 1)]
+    for rise in (0, R_FM):
+        c, m, mon, hist, drv = um_session(prog("i2c_tgt", **defs), xfers, dict(thigh=45, tlow=65, rise=rise), tx, slot)
+        assert m.results == [want], (m.results, want)
+        timing_ok(hist, "Fm", rise, stretched=True, low=67 + rise)
+        clean(c)
+
+
+def scl_periods(hist):
+    rises = [t for (_, a, _), (t, b, _) in zip(hist, hist[1:]) if b and not a]
+    return [y - x for x, y in zip(rises, rises[1:])]
+
+
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+@pytest.mark.parametrize("name", ["i2c_pec", "i2c_mc", "i2c_ctrl"])
+def test_controllers_fm_clock_period(name, slot):
+    # 400 kHz constants, ideal edges: data correct and the measured SCL period (the header's clk/bit)
+    data = [0x5A, 0xC3, 0x01]
+    t = SmbusTargetModel(0x5A, wlen=2) if name == "i2c_pec" else I2cTargetModel(0x5A)
+    if name == "i2c_mc":
+        c = mc_chip(slot=slot)
+        steps = il.mc(il.write(0x5A, data))
+    else:
+        c = boot(prog(name, TLOW=72, THIGH=32, **({} if name == "i2c_pec" else {"RECOV": 1})), slot)
+        steps = il.smbus_write(0x5A, data) if name == "i2c_pec" else il.write(0x5A, data)
+    bus = Bus([(c, [(SCL, SDA)])], [t], 0)
+    bus.run(3000)
+    c.host_in[0] += list(il.flat(steps))
+    bus.run(12000)
+    assert t.rx[:3] == data and (name != "i2c_pec" or t.pec == [True]), (t.rx, getattr(t, "pec", None))
+    bits = [p for p in scl_periods(bus.hist) if p < 260]
+    record("%s TLOW 72 THIGH 32 SCL period, slot %d" % (name, slot), min(bits) >= 125, "%d..%d clk" % (min(bits), max(bits)))
+    assert 125 <= min(bits) and sorted(bits)[len(bits) // 2] <= 150, sorted(bits)
+    assert not i2c_violations(i2c_timing(bus.hist, rise=0, low_max=low_max("Fm", 0)), "Fm")
