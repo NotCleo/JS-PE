@@ -1,12 +1,14 @@
 ; i2c_mc.s - multi-controller I2C controller (i2c_options_design.md): waits for a free bus, clock synchronisation
 ;            (UM10204 3.1.7), arbitration (3.1.8), clock stretching. Needs i2c_busw.s on another engine
-; words: 83 (THD 0: 82) | clk/bit: 132+ with the 400 kHz constants at ideal edges | max: 400 kHz (Fm) and 100 kHz,
+; words: 87 (THD 0: 86) | clk/bit: 132+ with the 400 kHz constants at ideal edges | max: 400 kHz (Fm) and 100 kHz,
 ;        UM10204 tables checked in the ISS | engines: 1 (+ 1 for i2c_busw.s)
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input); p2 = flag GBUSY, p3 = flag GSTK
 ; host: two bytes per step: flags, data. bit0 START before, bit1 transfer a byte, bit2 ninth bit to drive, bit3 STOP
 ;       after (as i2c_ctrl.s), bit4 READ (the byte is read), bit5 NEW (first step of a transaction: START from a free
 ;       bus; bit0 set with it; only after a STOP, an event or the program start). Per byte two bytes back as sampled on
 ;       the bus: {d6..d0, ack}, {0000000, d7}.
+;       Events and replies wait for a free host FIFO: none is dropped. Send a step's two bytes together: with only the
+;       flags byte sent SCL stays low until the data byte arrives (a bus found stuck then: event 3).
 ;       Event 1 = STOP sent (the transaction is complete: a loss can still happen at the STOP after the last reply).
 ;       Event 4 = arbitration lost, event 3 = SCL held past the deadline or the bus stuck (GSTK). Both release the bus;
 ;       steps are then read and dropped up to the next NEW step (the host sends the transaction again)

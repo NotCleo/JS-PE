@@ -24,13 +24,18 @@
 ;       TEN = 1: 10-bit address ADDR (3.1.11): once both match, the host gets both address bytes as on the wire (nothing
 ;               for another target of the same A9 A8, whose first byte is acknowledged too). Selected by 11110 A9 A8 W
 ;               + A7..A0; a read (repeated START, 11110 A9 A8 R) is acknowledged only while selected; the selection ends
-;               at STOP or at any other first byte. Uses signal flag GSEL (p2). 53 words (59 with GC)
+;               at STOP or at any other first byte. The selection is signal flag GSEL (p2) = 3 - ENG: two TEN = 1 targets
+;               on one chip must never share a flag (-D GSEL only to a free one). 53 words (59 with GC)
 ;       PEC = 1: SMBus PEC (CRC-8 0x07 over every byte of the message, shared LFSR: one user per chip). Write: all bytes
 ;               incl. the PEC go to the host; at STOP evt 1 = PEC good, evt 2 = bad (the PEC byte itself is acknowledged:
-;               the target does not know the message length). Read: the host sends two bytes per byte read, control then
-;               data: control 0 = send data, else send the PEC (data ignored). The first bit of each received byte is taken
+;               the target does not know the message length). The verdict waits for a free host FIFO and is never
+;               dropped; a message that starts meanwhile is not acknowledged. Read: the host sends two bytes per byte
+;               read, control then data: control 0 = send data, else send the PEC (data ignored). The CRC starts again at
+;               every write address (SMBus uses a repeated START only before a read) and at an address that is not ours,
+;               so a message abandoned without STOP does not spoil the next one; the one case left: abandoned, then
+;               directly a read from us (Receive Byte) gets one wrong PEC. The first bit of each received byte is taken
 ;               when SCL falls (SMBus data hold >= 300 ns), so that a repeated START set-up does not enter the CRC.
-;               60 words (62 with GC)
+;               72 words (74 with GC)
 ;       max rate of the GC / TEN / PEC builds: 400 kHz (UM10204 Fm table, all slot phases, ISS); PEC: tBUF >= 65 clk
 ;               for the STOP report
 ; FAULTS = 1 (fault_design.md): at every ACK slot the target gives (SCL held, so the check only stretches) the
@@ -184,7 +189,14 @@ aack:   @htx  : push S                  ; address byte to the host
 .if PEC
         li    R1, #0                    ; a write address starts a new CRC (no STOP after an abandoned message):
         wcfg  LFSR_HI, R1
-        loop  { p2 <- out }             ; the address byte again, p2 drives no pad
+        p2 <- out                       ; the address byte through the CRC again, p2 drives no pad. Eight words:
+        p2 <- out                       ; an unguarded loop would have no static bound
+        p2 <- out
+        p2 <- out
+        p2 <- out
+        p2 <- out
+        p2 <- out
+        p2 <- out
 .endif
 .endif
 ; receive

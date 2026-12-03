@@ -21,7 +21,7 @@
 ; slow buses: the high phase is timed from the clock in which SCL reads high (`@c0`), so the rise is
 ;          already absorbed and THIGH stays 32. THIGH 40 is the option for a rise near 300 ns seen
 ;          through a threshold above VDD/2: +160 ns on tHIGH, tSU;STA, tHD;STA, tSU;STO (<= 373 kHz)
-; RECOV = 1 (matrix 7.5, UM10204 3.1.16 bus clear; 67 words, 65 with THD 0): a step with flags bit4 (0x10, data
+; RECOV = 1 (matrix 7.5, UM10204 3.1.16 bus clear; 70 words, 68 with THD 0; events 3-5 wait for a free host FIFO): a step with flags bit4 (0x10, data
 ;       ignored) frees a bus whose SDA is held low: SDA released, SCL pulses of TLOW / THIGH while SDA reads low (at
 ;       most 9), a STOP once it reads high (SDA held low again after it: pulsing goes on; such a STOP uses one of the 9). Event 4 = bus free
 ;       (STOP seen on SDA), event 5 = SDA still low (both lines released). SCL held low: event 3 as above. Allowed on

@@ -2,8 +2,8 @@
 ;                wrap, write cycle with ACK polling, current-address, random and sequential read
 ; words: 98 (101 when the array starts above address 255) + SIZE + PAGE data words | clk/bit: external | max: 400 kHz (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
-; mem: array MBASE .. MBASE + SIZE - 1 (one byte per word, low byte), page buffer PBUF .. MEM_DATA - 1; defaults
-;       158..413 and 414..421 (MEMMAP.md: below MEM_DATA). 512-word build only
+; mem: array MBASE .. MBASE + SIZE - 1 (one byte per word, low byte), page buffer PBUF .. TOP - 1; TOP = MEM_DATA,
+;       defaults 158..413 and 414..421 (MEMMAP.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
 ; host: loads the contents with WRMEM at MBASE (host/i2c_layers.py eeprom_words) and reads them with RDMEM at any time;
 ;       no host bytes. Event 1 = a write cycle ended (the array has changed)
 ; protocol (24C02 data sheets; bus per UM10204): device address ADDR (0x50..0x57)
@@ -17,7 +17,7 @@
 ; timing: SDA THD + 3..4 clk after SCL falls (as i2c_tgt.s; bit 7 of a read byte up to 20 clk after). Unlike the
 ;         part, it stretches SCL at the acknowledge of each written byte while it stores it (low phase 94 clk = 1.9 us
 ;         with a 400 kHz controller and ideal edges, ISS): a controller must support clock stretching
-; options: ADDR, SIZE 64 / 128 / 256, PAGE 4 / 8 / 16, TWR_US (<= 335000), THD, TSU
+; options: TOP, ADDR, SIZE 64 / 128 / 256, PAGE 4 / 8 / 16, TWR_US (<= 335000), THD, TSU
 
 .equ CLK_HZ, 50000000
 .equ ADDR,   0x50

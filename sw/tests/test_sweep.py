@@ -49,9 +49,10 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("irda_tx", {"ENG": 0, "BIT": 32, "FRAC": 0}), ("irda_rx", {"ENG": 0, "BIT": 50, "FRAC": 0}),
          ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2}),
          ("i2c_tgt", {"ENG": 0, "TEN": 1, "ADDR": 0x2A5}), ("i2c_tgt", {"ENG": 0, "GC": 1}),
-         ("i2c_tgt", {"ENG": 0, "PEC": 1}), ("i2c_ctrl", {"ENG": 0, "RECOV": 1}),
+         ("i2c_tgt", {"ENG": 0, "PEC": 1}), ("i2c_ctrl", {"ENG": 0, "RECOV": 1, "DEADLINE": 2000}),
          ("i2c_mc", {"ENG": 0, "DEADLINE": 3000}), ("i2c_busw", {"ENG": 0, "TTO_US": 20, "IDLE_US": 6}),
          ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "DEADLINE": 3000}),
+         ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "SMBT": 1}),
          ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0})]
 
 

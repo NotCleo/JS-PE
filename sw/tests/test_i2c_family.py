@@ -1458,7 +1458,7 @@ def stress_script(build, r):
     own = 0x84
     return [("S",)] + W(0, 6) + [("P",), ("S",)] + W(1) + [("S",)] + W(own | 1) + [("R", 0), ("R", 0), ("R", 1),
            ("P",), ("S",)] + W(own, x, x ^ 0x5A) + [("S",)] + W(own | 1) + [("R", 0), ("R", 1), ("P",), ("S",)] + \
-           W(0x86, 1) + [("P",), ("S",)] + W(own, 3) + [("P",)]
+           W(0x86, 1) + [("P",), ("S",)] + W(own, 3) + [("P",), ("S",)] + W(own, x, smbus_crc8([own, x])) + [("P",)]
 
 
 def boot_live(img, ph, lines=(1, 1), pre=20):
@@ -1473,6 +1473,20 @@ def boot_live(img, ph, lines=(1, 1), pre=20):
         c.step(8, uio)
     c.start(sorted(img.engines))
     return c, uio
+
+
+class Flaky:
+    # a bus model that also raises and drops GSTK (flag 5) at random, as i2c_busw.s would
+    def __init__(self, t, c, r):
+        self.t, self.c, self.r = t, c, r
+
+    def __getattr__(self, a):
+        return getattr(self.t, a)
+
+    def step(self, t, scl, sda):
+        if self.r.random() < (0.01 if self.c.sig >> 5 & 1 else 0.0003):
+            self.c.sig ^= 1 << 5
+        self.t.step(t, scl, sda)
 
 
 def i2c_stress(name, img, ph, r):
@@ -1500,7 +1514,7 @@ def i2c_stress(name, img, ph, r):
         t = SmbusTargetModel(0x5A, regs={1: [2, 3]}, corrupt=r.random() < 0.5,
                              stretch={("wr", r.randrange(6)): r.choice((3, 60000))})
         c.host_in[e] += list(il.flat((il.smbus_write(0x5A, [7, r.getrandbits(8)]) + il.smbus_read(0x5A, 1, 2)) * 3))
-        i2c_run(c, t, 90000, r.choice((0, 15)))
+        i2c_run(c, Flaky(t, c, r) if "SMBT" in img.defs else t, 90000, r.choice((0, 15)))
         return c
     if name == "i2c_mc":
         bus = Bus([(c, [(SCL, SDA)])], [TwoTargets(tx_a=[r.getrandbits(8) for _ in range(40)]),

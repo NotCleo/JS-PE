@@ -3,8 +3,8 @@
 ; words: 56 (53 when the map starts below address 256; NOTIFY = 0 or RO = 0: 2 less) + NREG data words | clk/bit:
 ;        external | max: 400 kHz (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
-; mem: register i at MBASE + i (one byte per word, low byte), MBASE = MEM_DATA - NREG (default 358..421, MEMMAP.md).
-;      512-word build only
+; mem: register i at MBASE + i (one byte per word, low byte), MBASE = TOP - NREG, TOP = MEM_DATA (default 358..421;
+;      MEMMAP.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
 ; host: writes values with WRMEM at any time (host/i2c_layers.py regs_words) and reads them with RDMEM. NOTIFY = 1:
 ;       every accepted bus write is reported as two bytes, register then value (SCL stretched while the host FIFO is
 ;       full)
@@ -19,7 +19,7 @@
 ; timing: SDA THD + 3..4 clk after SCL falls (as i2c_tgt.s; bit 7 of a read byte up to 20 clk after). SCL is
 ;         stretched at the acknowledge of each written byte (low phase 87 clk = 1.74 us with a 400 kHz controller and
 ;         ideal edges, ISS)
-; options: ADDR, NREG 16 / 32 / 64 / 128 / 256, RO (0..min(NREG, 255)), NOTIFY, THD, TSU (1 us pull-up rise: 60)
+; options: TOP, ADDR, NREG 16 / 32 / 64 / 128 / 256, RO (0..min(NREG, 255)), NOTIFY, THD, TSU (1 us pull-up rise: 60)
 
 .equ ADDR,   0x48
 .equ NREG,   64

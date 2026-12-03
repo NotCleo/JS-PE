@@ -1,6 +1,6 @@
 ; i2c_pec.s - SMBus controller with Packet Error Checking on the shared LFSR (i2c_options_design.md): i2c_ctrl.s with
 ;             8-bit words, the PEC generated and checked on chip
-; words: 75 | clk/bit: 488+ as written (100 kHz), 132+ with TLOW 72, THIGH 32 at ideal edges | max: 400 kHz
+; words: 76 (SMBT = 1: 80) | clk/bit: 488+ as written (100 kHz), 132+ with TLOW 72, THIGH 32 at ideal edges | max: 400 kHz
 ;        (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
 ; mem: none. The shared LFSR: not with another LFSR user on the chip (a PEC target, CRC-16, CAN, USB)
@@ -11,9 +11,13 @@
 ;       i2c_ctrl.s), bit4 PEC: send the PEC instead of data (data ignored; ninth 1), bit5 CHECK: this byte is the
 ;       received PEC (data 0xFF, ninth 1 = NACK). Not both. Per byte two bytes back: the byte on the bus, then its
 ;       ninth bit (1 = NACK). After a CHECK byte: event 5 = PEC good, event 6 = PEC bad. Event 3 = SCL held past the
-;       deadline: bus released, step abandoned
+;       deadline: bus released, step abandoned.
+;       Replies and events wait for a free host FIFO. After event 3 drop the steps not yet sent and send a STOP step
+;       (host/i2c_layers.py stop()) once the bus is free: a target that restarts its PEC only at STOP needs it
 ; SMBT = 1: SMBus timeouts instead of the 1 ms deadline (a target may stretch up to 25 ms): the abort comes from
-;       i2c_busw.s on another engine (flag GSTK, TTO 30 ms)
+;       i2c_busw.s on another engine (flag GSTK, TTO 30 ms). While the bus stays stuck every further step is consumed and
+;       answered with event 3. Send a step's two bytes together (with only the flags byte sent the bus is held until the
+;       data byte arrives). A verdict still waiting for the host when GSTK rises is replaced by event 3
 ; timing: as i2c_ctrl.s; the default constants are 100 kHz (SMBus 2.0, UM10204 Sm); 400 kHz: -D TLOW=72 -D THIGH=32
 ; spacing: phases >= 16 clk; bound: every guard armed <= 14 clk after the previous event
 
