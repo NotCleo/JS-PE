@@ -113,6 +113,7 @@ All rates are from simulation.
 | SPI target | register device, modes 0–3 | 4.44 MHz |
 | I2C controller | START, repeated START, STOP, ACK/NACK, clock stretching | 100 and 400 kHz to the standard's timing; 0.83 MHz (Fm+) |
 | I2C target | 7-bit address, read and write, clock stretching | 400 kHz |
+| [I2C options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_options_design.md) \*\* | 10-bit addressing, general call, START byte, multi-controller arbitration and clock synchronisation, bus recovery, bus-busy / stuck-low watcher with the SMBus timeout, SMBus PEC, EEPROM and register-map sensor personalities | 400 kHz |
 | WS2812 \* | LED strip driver | the LED's own rate (794 kbit/s) |
 | Manchester \* | TX, and RX with clock recovery | 2.27 Mbit/s TX, 2.78 Mbit/s RX |
 | CAN 2.0A \* | 11-bit IDs, arbitration, bit stuffing, CRC-15, ACK, error flags | 500 kbit/s |
@@ -228,8 +229,8 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Known issue: one max-capacitance violation on the SRAM output pin `A_DOUT[13]` (0.081 pF against the macro's 0.064 pF limit, all corners; precheck and timing still pass). Its net runs about 400 µm to a buffer, and the router's estimate before detailed routing is half the final value, so post-route repair misses it; no single flow setting fixes it (D131).
-- I2C has no multi-controller arbitration. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
-- Not claimed: USB full speed, Ethernet frames or RMII, multi-controller I2C, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
+- I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
+- Not claimed: USB full speed, Ethernet frames or RMII, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
 - No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub). Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.

@@ -29,14 +29,14 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 |---|---|---|---|---|---|
 | 1. UART | 20 | 20 | 15 | 4 | 1 |
 | 2. SPI | 8 | 8 | 6 | 2 | 0 |
-| 3. I²C | 8 | 8 | 6 | 1 | 1 |
+| 3. I²C | 13 | 13 | 12 | 1 | 0 |
 | 4. USB Low Speed | 13 | 13 | 7 | 5 | 1 |
 | 5. 10BASE-T Ethernet | 5 | 5 | 4 | 1 | 0 |
 | 6. JTAG (IEEE 1149.1) | 7 | 7 | 3 | 3 | 1 |
 | 7. SWD (ADIv5/ADIv6) | 8 | 8 | 4 | 4 | 0 |
 | 8. PS/2 | 7 | 7 | 4 | 1 | 2 |
 | 9. CAN | 10 | 10 | 9 | 1 | 0 |
-| Total | 86 | 86 | 58 | 22 | 6 |
+| Total | 91 | 91 | 64 | 22 | 5 |
 
 ## 3. Random regression (RND2)
 

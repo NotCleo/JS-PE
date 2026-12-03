@@ -27,8 +27,8 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | ISO 7816 smart card | T=0, either side (card side: ISS only) | iso7816.s: I/O `uio[4]`; CLK, RST on the RP2350 | card socket, pull-up, card supply | program verified in simulation; external part untested |
 | SPI peripheral (flash, ADC, display) | SPI controller, modes 0–3, 1–16-bit words, MSB/LSB first | SCK `uio[3]`, CS `uio[0]`, MOSI `uio[1]`, MISO `uio[2]` | none | supported (simulation) |
 | SPI controller (an MCU reading the chip) | SPI target, register-table device, modes 0–3 | same pads | none | supported (simulation) |
-| I2C target device (EEPROM, sensor) | I2C controller, START / repeated START / STOP, ACK/NACK, clock stretching with timeout | SCL `uio[6]`, SDA `uio[5]`, both `od` | 2 x 4.7 kΩ to 3.3 V for 400 kHz (2.2 kΩ for long wires or 1 MHz); RP2350 internal pull-ups at 100 kHz, functional only | supported (simulation); single controller only (D041) |
-| I2C controller (an MCU addressing the chip) | I2C target, 7-bit address, clock stretching | same pads | as above | supported (simulation) |
+| I2C / SMBus target device (EEPROM, sensor) | I2C controller, START / repeated START / STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, START byte; bus clear (`RECOV=1`); SMBus PEC (i2c_pec.s); several controllers (i2c_mc.s + i2c_busw.s) | SCL `uio[6]`, SDA `uio[5]`, both `od` | 2 x 4.7 kΩ to 3.3 V for 400 kHz (2.2 kΩ for long wires or 1 MHz); RP2350 internal pull-ups at 100 kHz, functional only | supported (simulation); i2c_ctrl.s alone assumes a single controller (D041) |
+| I2C controller (an MCU addressing the chip) | I2C target, 7- or 10-bit address, general call, SMBus PEC, clock stretching; EEPROM (24C01 / 24C02 class, i2c_eeprom.s) and register-map sensor (i2c_regs.s) personalities | same pads | as above | supported (simulation) |
 | WS2812 / SK6812 LED strip | single-wire NRZ, 3 timer ticks per bit | DOUT `uo_out[2]` | 5 V strip: 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | supported (simulation) |
 | Manchester link (IEEE 802.3 convention or inverted) | TX and RX, clock recovery by windowed timer sync | TX `uo_out[3]`, RX `ui_in[4]` | none (jumper for loop-back) | supported (simulation) |
 | CAN 2.0A bench bus (open-drain wired-AND, no transceiver) | 11-bit ID, data and remote frames, 125–500 kbit/s | bus `uio[4]` `od` | one pull-up: 1 kΩ in can_design.md, 2.2 kΩ in PINS 5 | supported (simulation); uses all 128 words |
@@ -83,7 +83,7 @@ As controller the chip drives SCK, CS, MOSI; as target it drives MISO only while
 flowchart LR
   V[3.3 V] --- R1[4.7 kΩ] --- SCL
   V --- R2[4.7 kΩ] --- SDA
-  subgraph JSPE[Cleo, i2c_ctrl.s or i2c_tgt.s on E0]
+  subgraph JSPE[Cleo, one I2C program on E0]
     SCL[uio 6 SCL od]
     SDA[uio 5 SDA od]
   end

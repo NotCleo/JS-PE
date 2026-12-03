@@ -66,19 +66,19 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Parameter | Options in practice | Cleo |
 |---|---|---|
 | Speed modes | Standard 100 kHz, Fast 400 kHz, Fast-mode Plus 1 MHz, High-speed 3.4 MHz, Ultra-fast 5 MHz (push-pull, write-only) | DONE 100/400 kHz · PART Fm+: controller 0.83 MHz (R), target 1 MHz marginal (B) · NO Hs (current-source pull-up, reaction time) · NO UFm |
-| Roles | Controller, target, multi-controller, monitor | DONE controller/target/monitor · PROG multi-controller |
-| Addressing | 7-bit, 10-bit | DONE 7-bit · PROG 10-bit |
-| Reserved addresses | General call (0x00), START byte, CBUS, device ID, Hs-mode code | PROG general call, START byte, device ID |
+| Roles | Controller, target, multi-controller, monitor | DONE controller, target, monitor, multi-controller (i2c_mc.s + i2c_busw.s) |
+| Addressing | 7-bit, 10-bit | DONE 7-bit · DONE 10-bit (controller: host/i2c_layers.py on i2c_ctrl.s; target: i2c_tgt.s `TEN=1`) |
+| Reserved addresses | General call (0x00), START byte, CBUS, device ID, Hs-mode code | DONE general call (send; targets ignore it, or `GC=1` accepts), START byte (send; never acknowledged) · PROG device ID |
 | Conditions | START, repeated START, STOP | DONE |
 | ACK/NACK | Generate and check | DONE |
 | Clock stretching | Target holds SCL low | DONE (target stretches; controller waits, timeout event 3) |
-| Arbitration and clock synchronisation | Multi-controller, wired-AND | PROG |
-| Bus recovery | 9 SCL pulses + STOP when SDA stuck low | PART host step sequence documented in i2c_ctrl.s, not tested · PROG on chip |
-| Bus busy / stuck-low detection, timeout | SMBus: 25–35 ms clock-low timeout | DONE controller stretch timeout · PROG bus-busy, stuck-low detect |
+| Arbitration and clock synchronisation | Multi-controller, wired-AND | DONE i2c_mc.s, 400 and 100 kHz; UM10204's undefined cases (repeated START or STOP against a data bit) caught only as listed in its header |
+| Bus recovery | 9 SCL pulses + STOP when SDA stuck low | DONE i2c_ctrl.s `RECOV=1` (pulses and STOP on chip, still-stuck report) |
+| Bus busy / stuck-low detection, timeout | SMBus: 25–35 ms clock-low timeout | DONE controller stretch timeout, bus-busy flag, SCL-low timeout 30 ms and stuck-SDA report (i2c_busw.s) · HOST release by a stuck Cleo target (the host restarts its engine) |
 | Spike filter | 50 ns suppression (Fm, Fm+) | PART: hardware 3-sample filter per input (FILT, removes < 40 ns) exists; not exercised by the I2C tests |
 | Timing compliance | tSU/tHD/tLOW/tHIGH per UM10204, rise-time limits | DONE checked by a UM10204 timing checker (Sm, Fm, Fm+ controller) |
-| Higher layers | SMBus (PEC CRC-8, alert, ARP), PMBus, SPD, MCTP | PROG SMBus PEC (LFSR CRC-8); rest HOST |
-| Device personalities | EEPROM, sensor register map, RTC | PROG (target + host model) |
+| Higher layers | SMBus (PEC CRC-8, alert, ARP), PMBus, SPD, MCTP | DONE SMBus PEC on the shared LFSR (i2c_pec.s, i2c_tgt.s `PEC=1`) and the 25–35 ms timeout · HOST PMBus, SPD, MCTP · PROG alert, ARP |
+| Device personalities | EEPROM, sensor register map, RTC | DONE EEPROM 24C01 / 24C02 class (i2c_eeprom.s) and register map (i2c_regs.s), 512-word build · HOST RTC (register map, the host writes the time; not tested as an RTC) |
 
 ## 4. USB Low Speed
 
@@ -219,15 +219,15 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 6.13 | UART | MIDI | DONE: uart_tx.s / uart_rx.s `BAUD=31250` unchanged; running status and system exclusive in host/uart_layers.py (D293) |
 | 6.14 | UART | SDI-12 | DONE: uart_hd.s preset 66 words (7E1 inverted, break 15 bits, marking, released after the command); lockstep with the rate raised; 1200 baud timing VERIFY (ISS only) (D289) |
 | 6.15 | UART | ISO 7816 T=0 | DONE (terminal side): iso7816.s 64 words (`GUARD` 68), ≤ 1.08 Mbit/s, error signal and repetition bounded by `NRETRY` both directions, guard time; card clock / RST / ATR / procedure bytes on the RP2350; card side, inverse convention (build `INVC=1`) and the retry limits VERIFY (ISS only) (D292) |
-| 7.1 | I2C | 10-bit addressing | PROG |
-| 7.2 | I2C | General call | PROG |
-| 7.3 | I2C | START byte | PROG |
-| 7.4 | I2C | Multi-controller arbitration + clock sync | PROG |
-| 7.5 | I2C | Bus recovery | PART |
-| 7.6 | I2C | Bus-busy / stuck-low detect | PROG |
-| 7.7 | I2C | SMBus PEC | PROG |
-| 7.8 | I2C | EEPROM personality | PROG |
-| 7.9 | I2C | Register-map sensor personality | PROG |
+| 7.1 | I2C | 10-bit addressing | DONE: target i2c_tgt.s `TEN=1` 53 words (59 with GC), 400 kHz; controller side is host-only: i2c_ctrl.s unchanged with host/i2c_layers.py steps; lockstep IF1 (D298) |
+| 7.2 | I2C | General call | DONE: send = host steps on i2c_ctrl.s; target i2c_tgt.s `GC=1` 34 words accepts, the default build ignores; lockstep IF1 (accept); ignore and second-byte forwarding in the ISS (D298) |
+| 7.3 | I2C | START byte | DONE: send = host steps (START, 0x01, repeated START); no target build acknowledges 0x01 and each answers after the repeated START; lockstep IF1 (D298) |
+| 7.4 | I2C | Multi-controller arbitration + clock sync | DONE: i2c_mc.s 83 words + i2c_busw.s 25 words on a second engine, 400 kHz (Fm) and 100 kHz; clock synchronisation, loss detected, bus released, winner intact, retry in host/i2c_layers.py; vs a model controller at other SCL rates and skews, two Cleo chips and two engines (ISS), two engines in lockstep IF2. Limits: needs SDA held ≥ 300 ns by the others; a repeated START or STOP against a data bit is caught only in the cases the header lists (D300) |
+| 7.5 | I2C | Bus recovery | DONE: i2c_ctrl.s `RECOV=1` 67 words (65 with THD 0): up to 9 SCL pulses, STOP, evt 4 free / evt 5 still stuck / evt 3 SCL stuck; lockstep IF4 (D299) |
+| 7.6 | I2C | Bus-busy / stuck-low detect | DONE: i2c_busw.s: bus-busy flag (i2c_mc.s sends no START while it is set), SCL low > 30 ms and stuck SDA reported, flag aborts the controller; detection 30.0 ms as written (ISS only), scaled to 200 µs in lockstep IF3. i2c_ctrl.s alone does not watch for a busy bus. The watcher drives no pad: a stuck Cleo target is restarted by the host (D300) |
+| 7.7 | I2C | SMBus PEC | DONE: controller i2c_pec.s 75 words (400 kHz with TLOW 72 THIGH 32, 100 kHz as written), target i2c_tgt.s `PEC=1` 60 words, CRC-8 on the shared LFSR (one LFSR user per chip), generated and checked, bad PEC both ways; lockstep IF5 / IF6; `SMBT=1` timeouts VERIFY (ISS only). The target acknowledges a bad PEC byte and reports it at STOP (D301) |
+| 7.8 | I2C | EEPROM personality | DONE: i2c_eeprom.s 98 words (101) + SIZE + PAGE data words + host/i2c_layers.py: pointer, page write with wrap, current / random / sequential read, ACK polling, 400 kHz with SCL stretched ≤ 1.9 µs at a written byte; lockstep IF7 with a scaled write cycle, the 5 ms cycle ISS only. Up to 256 bytes (one address byte), 512-word build (D302) |
+| 7.9 | I2C | Register-map sensor personality | DONE: i2c_regs.s 56 words + NREG data words + host/i2c_layers.py: pointer, auto-increment, read-only range, writes reported, values updated by WRMEM while the bus runs, 400 kHz with SCL stretched ≤ 1.74 µs at a written byte; lockstep IF8. Multi-byte values are not latched (D303) |
 | 8.1 | SPI | 3-wire | PROG |
 | 8.2 | SPI | Microwire | PROG |
 | 8.3 | SPI | TI SSI | PROG |
@@ -262,7 +262,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | SK6812 | listed with WS2812 (CAPABILITY row 7) | PART: T1H 840 ns is outside SK6812's 0.45–0.75 µs |
 | SPI active-high CS | unverified | PROG: pad invert would do it; no test |
 | I2C spike filter | DONE | PART: FILT exists; the I2C tests run with FILT = 0 |
-| I2C bus recovery | PROG | PART: host step sequence in the i2c_ctrl.s header; untested |
+| I2C bus recovery | PROG | PART: host step sequence in the i2c_ctrl.s header; untested (built 2026-12-04, row 7.5) |
 | CAN FD no BRS | PART | PROG: nothing of FD is implemented |
 | CAN EOF | PART | PROG: ACK delimiter and EOF both unchecked (can.s limit 4) |
 | SWO | PROG | PART: the existing receivers decode it; no test (2026-11-27: NRZ tested, Manchester does not fit manchester.s framing, D234; 2026-11-28: Manchester = swo_man.s, ISS only, D240) |

@@ -85,6 +85,12 @@ RP2350 partner: PIO or `SoftSPI` controller on the same GPIOs. For `machine.SPI(
 
 Open-drain pads never drive high: `uio_oe` is set only while the pin value is 0. A Pmod wired to the TT I2C row (SCL `uio[6]`, SDA `uio[7]`) needs only a different SDA bind/pad line.
 
+### 3.4a I2C options ([i2c_options_design.md](programs/i2c_options_design.md))
+| Programs | Pads | Signal flags | Notes |
+|---|---|---|---|
+| i2c_tgt.s `TEN` / `GC` / `PEC`, i2c_ctrl.s `RECOV=1`, i2c_pec.s, i2c_eeprom.s, i2c_regs.s | as above | G3 (`TEN=1`: selected); G5 (i2c_pec.s `SMBT=1`) | PEC builds own the shared LFSR |
+| i2c_mc.s (controller) + i2c_busw.s (bus state, second engine) | same two lines; i2c_busw.s only reads them | G4 bus busy, G5 bus stuck | a second controller on the same chip uses two other `uio` pads wired to the bus (`.pad` and BIND01 lines changed; lockstep IF2 uses `uio[2]`, `uio[1]`) |
+
 ### 3.5 WS2812 (ws2812.s on E0)
 | Signal | Pad | Engine pin |
 |---|---|---|
