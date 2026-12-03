@@ -7,7 +7,8 @@
 ;        every controller on the chip
 ; events: 1 = SCL low longer than TTO (SMBus tTIMEOUT 25..35 ms; default 30 ms: devices must release the bus, the
 ;        watcher drives no pad: the host restarts a target engine), 2 = SDA stuck low (host: i2c_ctrl.s RECOV = 1),
-;        3 = the stuck line rose again. No host bytes
+;        3 = the stuck line rose again (not sent when SDA rises while SCL is high: that is a STOP, which only clears
+;        the flags). No host bytes
 ; free: at a STOP at once; both lines high for IDLE after the program starts (50 us, the SMBus tHIGH,MAX) or for TTO
 ;       later (a controller that vanished without a STOP). Starts as busy: safe to load in the middle of a transfer
 ; timer: prescale 256 (5.12 us); every SCL fall restarts a one-shot of TTO (windowed sync, C = 0xFFFF); detection

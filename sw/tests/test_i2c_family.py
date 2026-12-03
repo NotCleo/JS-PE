@@ -778,9 +778,33 @@ def test_busw_sda_stuck(slot):
     c.host_in[0] += list(il.flat(il.mc(il.write(TA, [1]))))      # still stuck: refused at once
     bus.run(2000)
     assert events(c, 0) == [il.EV_TIMEOUT] * 2
-    dev.sda_rel = 1                                              # a rise with SCL high is a STOP
+    dev.sda_rel = 1                                              # a rise with SCL high is a STOP: no event 3
     bus.run(4000)
-    assert not c.sig >> 4 & 1 and not c.sig >> 5 & 1
+    assert not c.sig >> 4 & 1 and not c.sig >> 5 & 1 and events(c, 3) == [2]
+
+
+def test_busw_sda_released_during_a_clock():
+    # SDA released while SCL is low (as in a bus clear): event 3, flags cleared; free once both lines stay high
+    class Pull:
+        scl_rel, sda_rel = 1, 1
+
+        def step(self, t, scl, sda):
+            pass
+    dev = Pull()
+    c = boot(mc_img(busw={"TTO_US": 200}), 0)
+    bus = Bus([(c, [(SCL, SDA)])], [dev], R_FM)
+    bus.run(4000)
+    dev.sda_rel = 0
+    bus.run(tto_clk(200) + 600)
+    assert events(c, 3) == [2]
+    dev.scl_rel = 0
+    bus.run(200)
+    dev.sda_rel = 1
+    bus.run(200)
+    assert events(c, 3) == [2, 3] and not c.sig >> 5 & 1
+    dev.scl_rel = 1
+    bus.run(tto_clk(200) + 600)
+    assert not c.sig >> 4 & 1
 
 
 def test_busw_idle_without_stop():
