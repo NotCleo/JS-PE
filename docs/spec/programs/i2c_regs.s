@@ -17,8 +17,8 @@
 ;   is fetched during the acknowledge clock before it). Write both bytes between transactions, or keep a sequence
 ;   register and read it before and after
 ; timing: SDA THD + 3..4 clk after SCL falls (as i2c_tgt.s; bit 7 of a read byte up to 20 clk after). SCL is
-;         stretched at the acknowledge of each written byte (low phase 87 clk = 1.74 us with a 400 kHz controller and ideal
-;         edges, ISS)
+;         stretched at the acknowledge of each written byte (low phase 87 clk = 1.74 us with a 400 kHz controller and
+;         ideal edges, ISS)
 ; options: ADDR, NREG 16 / 32 / 64 / 128 / 256, RO (0..min(NREG, 255)), NOTIFY, THD, TSU (1 us pull-up rise: 60)
 
 .equ ADDR,   0x48

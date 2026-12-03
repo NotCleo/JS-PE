@@ -15,8 +15,8 @@
 ;         Random read = address-only write, repeated START, read. The pointer survives between transactions
 ;         Event 1 is dropped (OVR set) if the host has stopped reading its FIFO
 ; timing: SDA THD + 3..4 clk after SCL falls (as i2c_tgt.s; bit 7 of a read byte up to 20 clk after). Unlike the
-;         part, it stretches SCL at the acknowledge of each written byte while it stores it (low phase 94 clk = 1.9 us with a
-;         400 kHz controller and ideal edges, ISS): a controller must support clock stretching
+;         part, it stretches SCL at the acknowledge of each written byte while it stores it (low phase 94 clk = 1.9 us
+;         with a 400 kHz controller and ideal edges, ISS): a controller must support clock stretching
 ; options: ADDR, SIZE 64 / 128 / 256, PAGE 4 / 8 / 16, TWR_US (<= 335000), THD, TSU
 
 .equ CLK_HZ, 50000000
