@@ -4,7 +4,7 @@ import pytest
 from harness import SW, ROOT, PROG, prog, assemble, assemble_text, decode, AsmError
 from jspe_asm import encode, INSTR, ISA, Assembler
 
-WORDS = {"uart_tx": 8, "uart_rx": 8, "spi_ctrl": 18, "spi_tgt": 20, "i2c_ctrl": 41, "i2c_tgt": 32, "ws2812": 9,
+WORDS = {"uart_tx": 8, "uart_rx": 8, "spi_ctrl": 18, "spi_tgt": 20, "i2c_ctrl": 42, "i2c_tgt": 32, "ws2812": 9,
          "manchester": 23}
 
 

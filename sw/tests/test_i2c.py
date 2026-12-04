@@ -201,6 +201,36 @@ def test_ctrl_stretch_timeout():
     assert mon.summary()[-1] == "P"
 
 
+@pytest.mark.parametrize("slot,defs", [(0, {}), (3, {"THD": 0})])
+def test_ctrl_timeout_with_a_late_host(slot, defs):
+    # the replies of two bytes fill the TX FIFO, then the deadline passes: event 3 waits for room (D308)
+    t = I2cTargetModel(0x50)
+    received = t.received
+
+    def stretch_third(b):
+        ok = received(b)
+        if len(t.rx) == 1:
+            t.stretch[("wr", 3)] = 6000
+        return ok
+    t.received = stretch_third
+    img = prog("i2c_ctrl", DEADLINE=2000, **defs)
+    c = boot(img, slot)
+    c.tx_block[0] = True
+    for fl, d in [(START | BYTE | REL, 0xA0), (BYTE | REL, 0x3C), (BYTE | REL | STOP, 0x5A)]:
+        c.host_in[0] += [fl, d]
+    mon, hist, drv = i2c_run(c, t, 20000)
+    assert c.host_out[0] == [] and not (c.uio_oe >> SCL) & 1 and not (c.uio_oe >> SDA) & 1
+    c.tx_block[0] = False
+    i2c_run(c, t, 4000)
+    out = [v for _, v in c.host_out[0]]
+    assert len(out) == 5 and not any(v & 0x100 for v in out[:4]) and out[4] == 0x103, out
+    assert c.eng[0].ovr == 0
+    c.host_out[0].clear()
+    c.host_in[0] += [START | BYTE | REL | STOP, 0xA0]
+    i2c_run(c, t, 8000)
+    assert c.host_bytes(0) == [0x40, 1] and c.eng[0].ovr == 0          # 0xA0 as {d6..d0, ack}, {d7}
+
+
 def test_ctrl_host_tx_blocked():
     # SCL stays low while the returned bytes cannot be pushed; nothing lost when the host reads again
     t = I2cTargetModel(0x50)

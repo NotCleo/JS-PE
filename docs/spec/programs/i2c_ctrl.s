@@ -1,11 +1,12 @@
 ; i2c_ctrl.s - I2C controller: START, repeated START, STOP, byte write/read, ACK/NACK, clock stretching with timeout
-; words: 41 (40 with THD 0) | clk/bit: 128+ with the 400 kHz constants at rise 0 (THD + fetch + TLOW + SCL rise + THIGH; measured, D096) | max: 0.83 MHz measured (TLOW 20, THIGH 16, THD 0, 120 ns rise: 60 clk/bit since D081, D096, Fm+ tLOW/tHIGH met) | engines: 1
+; words: 42 (41 with THD 0) | clk/bit: 128+ with the 400 kHz constants at rise 0 (THD + fetch + TLOW + SCL rise + THIGH; measured, D096) | max: 0.83 MHz measured (TLOW 20, THIGH 16, THD 0, 120 ns rise: 60 clk/bit since D081, D096, Fm+ tLOW/tHIGH met) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
 ; host: two bytes per step: flags, data.  flags bit0 START before, bit1 transfer a byte, bit2 ninth bit to
 ;       drive (1 = release: every write, and NACK after a read; 0 = ACK after a read), bit3 STOP after.
 ;       data = byte to write, 0xFF to read (ignored without bit1).
 ;       Per transferred byte two bytes come back, as sampled on the bus: {d6..d0, ack}, {0000000, d7}.
-;       Event 3 = SCL held low past the deadline; the bus is released and the step abandoned.
+;       Event 3 = SCL held low past the deadline; the bus is released at once and the step abandoned. The event
+;       waits for room in the host FIFO (a late host delays it and the next step, never loses it, D308).
 ;       Not checked: arbitration (single controller in v1, D041); the host can compare the returned byte
 ;       of a write with the byte it sent. SDA stuck low: one step flags 0x06, data 0xFF clocks nine bits
 ;       with SDA released, then a STOP step.
@@ -21,7 +22,7 @@
 ; slow buses: the high phase is timed from the clock in which SCL reads high (`@c0`), so the rise is
 ;          already absorbed and THIGH stays 32. THIGH 40 is the option for a rise near 300 ns seen
 ;          through a threshold above VDD/2: +160 ns on tHIGH, tSU;STA, tHD;STA, tSU;STO (<= 373 kHz)
-; RECOV = 1 (matrix 7.5, UM10204 3.1.16 bus clear; 70 words, 68 with THD 0; events 3-5 wait for a free host FIFO): a step with flags bit4 (0x10, data
+; RECOV = 1 (matrix 7.5, UM10204 3.1.16 bus clear; 70 words, 68 with THD 0; events 4 and 5 also wait for a free host FIFO): a step with flags bit4 (0x10, data
 ;       ignored) frees a bus whose SDA is held low: SDA released, SCL pulses of TLOW / THIGH while SDA reads low (at
 ;       most 9), a STOP once it reads high (SDA held low again after it: pulsing goes on; such a STOP uses one of the 9). Event 4 = bus free
 ;       (STOP seen on SDA), event 5 = SDA still low (both lines released). SCL held low: event 3 as above. Allowed on
@@ -145,11 +146,7 @@ rfail:  tstop
 .endif
 
 tmo:    p0 <- 1, p1 <- 1                ; deadline passed: release the bus
-.if RECOV
-        tstop
-        @htx  : evt #3
-.else
-        evt   #3
-.endif
+        tstop                           ; no deadline while the host link is busy
+        @htx  : evt #3                  ; a late host delays the event, it is never dropped (D308)
         wrst
         jmp   next
