@@ -116,8 +116,11 @@ def stress(name, img, ph, seed, live):
         return c
     if name == "i2c_ctrl":
         c = boot(img, ph)
+        hold = r.choice((0, 400, 3000))
+        if ph == 3:
+            hold = 55000                                       # past DEADLINE: the event 3 handler (D308)
         t = I2cTargetModel(0x50, tx=[0x9C, 0x42, 0x17],
-                           stretch={("wr", r.randrange(8)): r.choice((3, 40)), ("addr", 8): r.choice((0, 400, 3000))})
+                           stretch={("wr", r.randrange(8)): r.choice((3, 40)), ("addr", 8): hold})
         for st in [(7, 0xA0), (6, 0x11), (14, 0x22), (7, 0xA1), (2, 0xFF), (14, 0xFF), (7, 0xB0), (14, 0x00)]:
             c.host_in[0] += list(st)
         i2c_run(c, t, 60000, r.choice((0, 15)))
