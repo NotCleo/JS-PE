@@ -1511,6 +1511,12 @@ def g_spi_dsmp(r):
 @gen
 def g_spi_3wt(r):
     import test_spi_family as f
+    if maybe(r, 0.35):
+        dw, nreg = r.randint(4, 16), r.choice((8, 16, 32))
+        f.ns_run(r.choice((28, 32, 40, 64, 100)), f.ns_script(r.randrange(9999), nreg, r.randint(3, 8)),
+                 r.randrange(4), r.random(), dw, nreg, r.choice((40, 60, 200)), r.choice((8, 25, 60)),
+                 r.choice((None, 14, 40)), r.getrandbits(16))
+        return
     mode, T = r.randrange(4), r.choice((28, 32, 40, 64, 100))
     nreg = r.choice((8, 16, 32))
     res = f.twt_run(T, mode, f.twt_script(r.randrange(9999), nreg, r.randint(3, 8)), r.randrange(4), r.random(),

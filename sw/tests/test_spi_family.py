@@ -783,6 +783,99 @@ def test_3wire_target_rule():
         assert twt_ok(32, 0, slot, setup=8, gap=30, hold=20), slot
 
 
+# ---------------------------------------------------------------- 8.2 National Microwire device (spi_3wt.s NSM = 1)
+def ns_run(T, script, slot=0, phase=0.0, dw=8, nreg=16, gap=60, setup=25, hold=None, seed=1, img=None,
+           check=True):
+    # script: (control byte, words read). 8 control clocks, one wait clock, then the words, MSB first
+    img = img or prog("spi_3wt", NSM=1, DW=dw, NREG=nreg)
+    c = boot(img, slot)
+    r = random.Random(seed)
+    tab = img.label("table")
+    ref = [r.getrandbits(dw) for _ in range(nreg)]
+    for i, v in enumerate(ref):
+        c.mem[tab + i] = v
+    ms = Masters()
+    t, want = c.cycle + 80 + phase, []
+    for ctl, n in script:
+        f = ms.add(Master(T, 0, bits_of([ctl], 8) + [0] * (1 + n * dw), t, cs_setup=setup, cs_hold=hold))
+        want.append([ref[(ctl + i) % nreg] for i in range(n)])
+        t = f.cs_hi + gap
+    bd = Board([MasterDev(ms, lambda tt, f: False, mosi=1)])
+    simulate(c, int(ms.end + 80 - c.cycle), bd.inputs)
+    if not check:
+        return c
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    got = [words_of(f.sample(line, 1)[9:], dw) for f in ms.f]
+    assert got == want, (got, want)
+    drv = [(t, v) for t, v in changes(c, lambda uo, o, oe: oe >> 2 & 1, 0) if t > c.t_run + 20]
+    on, off = [t for t, v in drv if v], [t for t, v in drv if not v]
+    assert len(on) == len(off) == len(ms.f), (len(on), len(off))
+    for f, a, b in zip(ms.f, on, off):
+        assert f.trail[8] <= a < f.trail[8] + T / 2 and f.cs_hi < b <= f.cs_hi + 14, (a - f.trail[8], b - f.cs_hi)
+    assert not bd.fights and c.eng[0].ovr == 0 and [c.mem[tab + i] for i in range(nreg)] == ref
+    return c
+
+
+def ns_script(seed, nreg=16, n=8):
+    r = random.Random(seed)
+    return [(r.getrandbits(8), r.randint(1, 3)) for _ in range(n)] + [(nreg - 1, 3), (0, 1), (0xFF, 2)]
+
+
+@pytest.mark.parametrize("T,dw,nreg,slot", [(50, 8, 16, 0), (40, 16, 8, 1), (64, 12, 32, 2), (100, 4, 16, 3),
+                                            (40, 9, 64, 0)])
+def test_national_microwire_device(T, dw, nreg, slot):
+    ns_run(T, ns_script(T, nreg), slot, phase=slot / 4, dw=dw, nreg=nreg, seed=slot)
+
+
+def ns_ok(T, slot, **kw):
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        try:
+            ns_run(T, ns_script(5), slot, phase=ph, **kw)
+        except AssertionError:
+            return False
+    return True
+
+
+@pytest.mark.slow
+def test_national_microwire_device_rate_and_rule():
+    # header: max SK T = 26 clk; CS high 30 clk, first rising edge 8 clk after CS falls, CS rises 14 clk after
+    for slot in range(4):
+        assert ns_ok(26, slot) and ns_ok(26, slot, dw=16), slot
+        assert ns_ok(40, slot, setup=8, gap=30, hold=14), slot
+    assert not all(ns_ok(23, s) for s in range(4)) and not all(ns_ok(23, s, dw=16) for s in range(4))
+
+
+@pytest.mark.parametrize("dw,slot", [(8, 0), (16, 1), (5, 2)])
+def test_national_microwire_both_ends(dw, slot):
+    # spi_mw.s NSM = 1 (E0) against spi_3wt.s NSM = 1 (E1) on the same pads
+    from jspe_asm import assemble
+    from harness import PROG
+    img = assemble([os.path.join(PROG, "spi_mw.s"), os.path.join(PROG, "spi_3wt.s")],
+                   {"spi_mw.s:NSM": "1", "spi_mw.s:DW": str(dw), "spi_mw.s:BIT": "40", "spi_mw.s:HI": "20",
+                    "spi_3wt.s:NSM": "1", "spi_3wt.s:DW": str(dw), "spi_mw.s:ENG": "0", "spi_3wt.s:ENG": "1",
+                    "spi_mw.s:ORG": "200"})
+    c = boot(img, slot)
+    r = random.Random(slot)
+    ref = [r.getrandbits(dw) for _ in range(16)]
+    tab = img.label("table")
+    for i, v in enumerate(ref):
+        c.mem[tab + i] = v
+    reads = [(r.getrandbits(8), r.randint(1, 4)) for _ in range(6)]
+    for ctl, n in reads:
+        c.host_in[0] += sl.mw_xfer(ctl, nr=n, dw=dw)
+    exp = [(n, False, [ref[(ctl + i) % 16] for i in range(n)]) for ctl, n in reads]
+    n = mw_items(exp, dw)
+
+    def inputs(t, ch):
+        return 8, pad_levels(ch.uio_out, ch.uio_oe, 0xFF)
+    assert simulate(c, 200000, inputs, lambda ch: len(ch.host_out[0]) >= n), len(c.host_out[0])
+    items = [v for _, v in c.host_out[0]]
+    for n, _, data in exp:
+        (_, got, _), items = sl.mw_reply(items, n, dw)         # the first byte is the released DO line
+        assert got == data, (got, data)
+    assert not items and not any(g.ovr for g in c.eng)
+
+
 # ---------------------------------------------------------------- 8.3 TI SSI controller (spi_ssi.s)
 def ssi_run(wl, xfers, slot=0, bit=8, smp=6, delay=1.0, late=None, check=True, seed=1):
     r = random.Random(seed)
@@ -1619,6 +1712,10 @@ def test_flash_with_controller(slot):
 
 
 # ---------------------------------------------------------------- T5 scenarios (test_bounds.py)
+def t5_3wtns(img, ph, pp):
+    return ns_run(32, [(0x03, 2), (0x0F, 3)], ph, phase=pp * 0.25, dw=12, gap=40, img=img)
+
+
 def t5_3wt(img, ph, pp):
     r = twt_run(32, 0, [(0x03, [0x5A], 0), (0x83, [], 2)], ph, phase=pp * 0.25, gap=40, img=img)
     twt_check(r, r[1])
@@ -1660,6 +1757,9 @@ def spi_stress(name, img, ph, r):
         return mwt_run(T, mwt_ops(d.get("ABITS", 6), d.get("DW", 16), r.randrange(99))[:12], ph, phase=r.random(),
                        gap=gap, twr=d.get("TWR_US", 40), check=False, img=img, abits=d.get("ABITS", 6),
                        dw=d.get("DW", 16))[0]
+    if name == "spi_3wt" and d.get("NSM"):
+        return ns_run(r.choice((4, 10, 27, 60)), ns_script(r.randrange(99), n=4), ph, phase=r.random(),
+                      gap=r.choice((6, 30)), setup=r.choice((2, 25)), dw=d.get("DW", 8), img=img, check=False)
     if name == "spi_3wt":
         return twt_run(r.choice((4, 10, 27, 60)), 0, twt_script(r.randrange(99), n=4), ph, phase=r.random(),
                        gap=r.choice((6, 30)), setup=r.choice((2, 25)), img=img)[0]

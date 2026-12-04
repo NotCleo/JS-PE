@@ -57,7 +57,7 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("spi_ctrl", {"ENG": 0, "NCS": 2, "CSHI": 1}), ("spi_ctrl", {"ENG": 0, "NCS": 4}),
          ("spi_chain", {"ENG": 0}), ("spi_wtgt", {"ENG": 0}), ("spi_wtgt", {"ENG": 0, "BITS": 24}),
          ("spi_hd", {"ENG": 0}), ("spi_hd", {"ENG": 0, "DUAL": 1}), ("spi_hd", {"ENG": 0, "CPHA": 1, "TA": 3}),
-         ("spi_dsmp", {"ENG": 0}), ("spi_3wt", {"ENG": 0}), ("spi_mw", {"ENG": 0, "POLLN": 200}),
+         ("spi_dsmp", {"ENG": 0}), ("spi_3wt", {"ENG": 0}), ("spi_3wt", {"ENG": 0, "NSM": 1, "DW": 12}), ("spi_mw", {"ENG": 0, "POLLN": 200}),
          ("spi_mw", {"ENG": 0, "NSM": 1, "DW": 8}), ("spi_mwt", {"ENG": 0, "TWR_US": 20}),
          ("spi_mwt", {"ENG": 0, "ABITS": 8, "TWR_US": 20}),
          ("spi_ssi", {"ENG": 0}), ("spi_ssi", {"ENG": 0, "WL": 16}), ("spi_ssit", {"ENG": 0}),

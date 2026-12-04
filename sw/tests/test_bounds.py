@@ -133,7 +133,8 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("uart_md", {}, sc_family("uart_md"), "ENG"),
          ("uart_maj", {"BAUD": 500000}, sc_family("uart_maj"), "ENG"),
          ("irda_tx", {"BAUD": 1562500}, sc_family("irda_tx"), "ENG"),
-         ("spi_3wt", {}, sc_spi("3wt"), "ENG"), ("spi_mwt", {"TWR_US": 40}, sc_spi("mwt"), "ENG"),
+         ("spi_3wt", {}, sc_spi("3wt"), "ENG"), ("spi_3wt", {"NSM": 1, "DW": 12}, sc_spi("3wtns"), "ENG"),
+         ("spi_mwt", {"TWR_US": 40}, sc_spi("mwt"), "ENG"),
          ("spi_flash", {"TPP_US": 128, "TSE_US": 256}, sc_spi("flash"), "ENG")]
 
 
