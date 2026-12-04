@@ -1547,10 +1547,14 @@ def g_spi_ssi(r):
 def g_spi_ssit(r):
     import test_spi_family as f
     tx, wl = r.randrange(2), r.randint(4, 16)
-    T = r.choice((40, 50, 64, 100) if tx else (14, 20, 33, 64))
+    T = r.choice(((47, 50, 64, 100) if wl > 8 else (27, 33, 64, 100)) if tx else
+                 ((18, 20, 33, 64) if wl > 8 else (10, 14, 33, 64)))
+    if wl > 8 and maybe(r, 0.3):
+        f.ssit_drain(T, wl, tx, r.randrange(4), r.random(), r.getrandbits(16), host_gap=3 * wl * T * tx)
+        return
     groups = [[r.getrandbits(wl) for _ in range(r.randint(1, 4))] for _ in range(r.randint(2, 5))]
-    f.ssit_run(T, wl, groups, tx, r.randrange(4), r.random(), max(300.0, 3.0 * T), r.choice((0, 0, 3)),
-               r.choice((1.0, 0.7)), seed=r.getrandbits(16))
+    f.ssit_run(T, wl, groups, tx, r.randrange(4), r.random(), r.choice((0.0, 3.0, max(300.0, 3.0 * T))),
+               r.choice((0, 0, 3)), r.choice((1.0, 0.7, (T / 2 + 5) / T)), seed=r.getrandbits(16))
 
 
 @gen

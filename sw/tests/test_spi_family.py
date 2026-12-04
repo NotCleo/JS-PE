@@ -729,6 +729,9 @@ def ssi_rules(c, d, xfers, wl, bit, smp):
             assert all(f - a == smp for a, f in zip(w, fall[i + 1 + k * wl:])), "high time"
         i += n * wl + 1
         j += n
+    for t, v in pads(c, 0):                                       # every FS pulse: high >= 5 clk past its latching edge
+        if not v and t > c.t_run + 20:
+            assert t - max(f for f in fall if f <= t) >= 5, ("FS drops early", t)
     lines = [t for k in (0, 1) for t, v in pads(c, k) if t > c.t_run + 20]
     assert not any(abs(t - f) < 1 for t in lines for f in fall), "FS / TXD change at a falling edge"
 
@@ -799,13 +802,63 @@ def test_ssi_slave_underrun():
     assert sent[2:] == [0, 0]
 
 
-def test_ssi_slave_full_fifo_drops_whole_frames():
-    # negative: the host stops reading: the engine stalls, later frames are lost whole, none misaligned
-    got, flat, sent, resp, c, m = ssit_run(40, 16, [[0x1000 + k for k in range(8)]], tx=0, drain=False, check=False)
+@pytest.mark.parametrize("wl", [8, 16])
+def test_ssi_slave_full_fifo_drops_whole_frames(wl):
+    # negative: the host stops reading: later frames are lost whole, none misaligned, and the loss sets ovr
+    got, flat, sent, resp, c, m = ssit_run(40, wl, [[0x10 + k for k in range(12)]], tx=0, drain=False, check=False)
     c.tx_block[0] = False
     simulate(c, 200)
-    got = wjoin(c.host_bytes(0), 16)
-    assert 1 <= len(got) < 8 and got == flat[:len(got)], got
+    got = wjoin(c.host_bytes(0), wl)
+    it = iter(flat)
+    assert 1 <= len(got) < 12 and all(w in it for w in got) and c.eng[0].ovr, got
+
+
+def ssit_drain(T, wl, tx, slot, phase, seed, host_gap=0):
+    # the host stops and resumes reading in the middle of back-to-back streams; host_gap: TX bytes trickle in
+    r = random.Random(seed)
+    flat = r.sample(range(1 << wl), 60)
+    c = boot(prog("spi_ssit", WL=wl, TX=tx), slot)
+    pend = wbytes([r.getrandbits(wl) for _ in flat], wl) if tx else []
+    if not host_gap:
+        c.host_in[0] += pend
+        pend = []
+    m = SsiMaster(T, wl, [flat[:30], flat[30:50], flat[50:]], c.cycle + 100 + phase, 200.0)
+    bd = Board([m])
+    st = {"flip": c.cycle, "byte": c.cycle}
+
+    def inputs(t, ch):
+        if t >= st["flip"]:
+            ch.tx_block[0] = not ch.tx_block[0]
+            st["flip"] = t + r.uniform(0.2, 6 if ch.tx_block[0] else 3) * wl * T
+        if pend and t >= st["byte"]:
+            ch.host_in[0].append(pend.pop(0))
+            st["byte"] = t + r.uniform(1, host_gap)
+        return bd.inputs(t, ch)
+    simulate(c, int(m.end - c.cycle + 100), inputs)
+    c.tx_block[0] = False
+    simulate(c, 300, bd.inputs)
+    got = wjoin(c.host_bytes(0), wl)
+    it = iter(flat)
+    assert all(w in it for w in got), (seed, [hex(w) for w in got], [hex(w) for w in flat])
+    return got
+
+
+@pytest.mark.parametrize("tx,wl,T", [(0, 8, 10), (0, 16, 18), (1, 8, 27), (1, 16, 47), (0, 8, 40), (1, 16, 70)])
+def test_ssi_slave_host_stops_mid_stream(tx, wl, T):
+    # only whole sent words, in order, whenever the stalled engine resumes
+    n = 0
+    for seed in range(4):
+        n += len(ssit_drain(T, wl, tx, seed, seed / 4 + 0.1, seed))
+    assert n > 20, n
+
+
+@pytest.mark.parametrize("wl,T", [(16, 60), (12, 80)])
+def test_ssi_slave_half_sent_tx_word(wl, T):
+    # WL > 8: the second TX byte arrives after its frame began: no wrong received word
+    n = 0
+    for seed in range(3):
+        n += len(ssit_drain(T, wl, 1, seed, seed / 4 + 0.1, 100 + seed, host_gap=3 * wl * T))
+    assert n > 8, n
 
 
 def ssit_ok(T, tx, slot, wl=8, **kw):
@@ -819,18 +872,22 @@ def ssit_ok(T, tx, slot, wl=8, **kw):
 
 def test_ssi_slave_rates():
     # header rates, every slot phase and partner phase
-    for tx, wl, T in ((1, 8, 32), (1, 4, 32), (1, 16, 40), (0, 8, 11), (0, 4, 11), (0, 16, 14)):
+    for tx, wl, T in ((1, 8, 27), (1, 4, 27), (1, 16, 47), (0, 8, 10), (0, 4, 10), (0, 16, 18)):
         for slot in range(4):
             assert ssit_ok(T, tx, slot, wl=wl, gap=100), (tx, wl, T, slot)
-    assert not all(ssit_ok(28, 1, s, gap=100) for s in range(4))
-    assert not all(ssit_ok(8, 0, s, gap=100) for s in range(4))
+    for tx, wl, T in ((1, 8, 25), (1, 16, 44), (0, 8, 8), (0, 16, 16)):
+        assert not all(ssit_ok(T, tx, s, wl=wl, gap=100) for s in range(4)), (tx, wl, T)
 
 
 def test_ssi_slave_rule():
-    for slot in range(4):
-        assert ssit_ok(32, 1, slot, gap=4, fsw=(16 + 6) / 32), slot          # FS rises T / 2 + 20 after the LSB edge
-        assert ssit_ok(40, 1, slot, wl=16, gap=100, fsw=(20 + 6) / 40), slot
-        assert ssit_ok(14, 0, slot, gap=20, idle=3), slot
+    # FS high >= 5 clk after the falling edge it is latched on; a frame may follow after any gap of idle SCK
+    for tx, wl, T in ((1, 8, 27), (1, 16, 47), (0, 8, 10), (0, 16, 18)):
+        for slot in range(4):
+            for gap in (0, 2):
+                assert ssit_ok(T, tx, slot, wl=wl, gap=gap, fsw=(T / 2 + 5) / T), (tx, wl, T, slot, gap)
+    assert not all(ssit_ok(10, 0, s, gap=0, fsw=(5 + 3) / 10) for s in range(4))
+    assert not any(ssit_ok(27, 1, s, gap=100, fsw=(13.5 + 1) / 27) for s in range(4))
+    assert all(ssit_ok(14, 0, s, gap=0, idle=1) for s in range(4))
 
 
 @pytest.mark.parametrize("wl,slot", [(8, 0), (16, 2)])
@@ -847,6 +904,30 @@ def test_ssi_both_ends(wl, slot):
     c.host_in[0] += [6] + wbytes(w, wl)
     simulate(c, 6000, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)))
     assert wjoin(c.host_bytes(1), wl) == w and not any(g.ovr for g in c.eng)
+
+
+@pytest.mark.parametrize("wl,tx,bit,slot", [(8, 0, 10, 0), (8, 0, 10, 3), (8, 1, 28, 1), (16, 1, 48, 2),
+                                            (16, 0, 18, 1)])
+def test_ssi_both_ends_at_slave_rate(wl, tx, bit, slot):
+    # spi_ssi.s and spi_ssit.s at the slave's maximum rate, several transfers (every one starts on the hunt path)
+    from jspe_asm import assemble
+    from harness import PROG
+    img = assemble([os.path.join(PROG, "spi_ssi.s"), os.path.join(PROG, "spi_ssit.s")],
+                   {"BIT": str(bit), "SMP": str(bit // 2), "WL": str(wl), "TX": str(tx), "spi_ssi.s:ENG": "0",
+                    "spi_ssit.s:ENG": "1", "spi_ssit.s:ORG": "100"})
+    c = boot(img, slot)
+    r = random.Random(bit + slot)
+    out = [[r.getrandbits(wl) for _ in range(n)] for n in (1, 3, 1, 2)]
+    w = [x for g in out for x in g]
+    back = [r.getrandbits(wl) for _ in w]
+    if tx:
+        c.host_in[1] += wbytes(back, wl)
+    for g in out:
+        c.host_in[0] += [len(g)] + wbytes(g, wl)
+    simulate(c, 9000 + 200 * bit, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)))
+    assert wjoin(c.host_bytes(1), wl) == w and not any(g.ovr for g in c.eng)
+    if tx:
+        assert wjoin(c.host_bytes(0), wl) == back
 
 
 # ---------------------------------------------------------------- 8.2 Microwire controller (spi_mw.s)
@@ -1431,12 +1512,17 @@ def spi_stress(name, img, ph, r):
             c.host_in[e] += [n] + wbytes([r.getrandbits(wl) for _ in range(n)], wl)
         simulate(c, 12000, Board([SsiSlave(wl)]).inputs)
         return c
-    if name == "spi_ssit":
-        c.host_in[e] += [r.getrandbits(8) for _ in range(40)]
-        m = SsiMaster(r.choice((4, 8, 12, 33, 60)), wl, ssit_groups(r.randrange(99), wl) * 2, c.cycle + 80,
+    if name == "spi_ssit":                                      # host stalls and TX bytes one at a time
+        m = SsiMaster(r.choice((4, 8, 12, 33, 60)), wl, ssit_groups(r.randrange(99), wl) * 3, c.cycle + 80,
                       r.choice((20, 200)), r.choice((0, 3)), r.choice((0.6, 1.0)))
-        c.tx_block[e] = r.random() < 0.3
-        simulate(c, min(30000, int(m.end - c.cycle + 80)), Board([m]).inputs)
+        bd, p = Board([m]), r.choice((0.0005, 0.005, 0.05))
+
+        def inputs(t, ch):
+            ch.tx_block[e] = r.random() >= p                    # one byte now and then: odd FIFO levels
+            if r.random() < p and len(ch.host_in[e]) < 4:
+                ch.host_in[e] += [r.getrandbits(8) for _ in range(r.choice((1, 1, 2, 3)))]
+            return bd.inputs(t, ch)
+        simulate(c, min(30000, int(m.end - c.cycle + 80)), inputs)
         return c
     raise ValueError(name)
 
