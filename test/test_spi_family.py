@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
 # SPI options (docs/spec/programs/spi_options_design.md), RTL == ISS every clock, one case per matrix item: SF1 3-wire
-# controller and target, SF2 Microwire controller <-> 93C46 emulation, National frame, SF3 TI SSI, SF4 multi-CS, SF5
+# controller and target, SF2 Microwire controller <-> 93C46 emulation, National frame and device, SF3 TI SSI, SF4 multi-CS, SF5
 # daisy-chain device, SF6 32-bit words, SF7 active-high CS, SF8 dual read / write, SF9 serial flash.
 
 import os
@@ -136,6 +136,17 @@ async def test_sf2_national_frame(dut):
     b.send(0, sl.mw_xfer(0x31, [], 1, 8) + sl.mw_xfer(0xC2, [], 1, 8))
     got = await replies(b, 0, 4, "replies")
     assert got[1] == 0x6B and got[3] == 0x98 and [f["ctl"] for f in d.frames] == [0x31, 0xC2], got
+    clean(b)
+
+
+@cocotb.test()
+async def test_sf2_national_device(dut):
+    image = img(("spi_mw", dict(ENG=0, NSM=1, DW=12, BIT=40, HI=20, ORG=200)), ("spi_3wt", dict(ENG=1, NSM=1, DW=12)))
+    b = await start(dut, 995, image)
+    await b.wrmem(image.label("table"), [0xA00 + 0x11 * k for k in range(16)])
+    b.send(0, sl.mw_xfer(0x13, nr=2, dw=12) + sl.mw_xfer(0x2E, nr=1, dw=12))
+    got = await replies(b, 0, 5 + 3, "replies")
+    assert got[1:5] == [0x33, 0x0A, 0x44, 0x0A] and got[6:] == [0xEE, 0x0A], got
     clean(b)
 
 
