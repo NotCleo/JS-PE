@@ -713,7 +713,8 @@ def twt_script(seed, nreg=16, n=6):
             out.append((a, [r.getrandbits(8) for _ in range(r.randint(1, 3))], 0))
         else:
             out.append((0x80 | a, [], r.randint(1, 4)))
-    return out + [(nreg - 1, [0x11, 0x22, 0x33], 0), (0x80 | (nreg - 2), [], 5), (0x80, [], 2)]
+    far = nreg + r.randrange(128 - nreg) if nreg < 128 else 0
+    return out + [(nreg - 1, [0x11, 0x22, 0x33], 0), (0x80 | (nreg - 2), [], 5), (0x80, [], 2), (0x80 | far, [], 3)]
 
 
 def twt_check(r, ms):
@@ -734,6 +735,15 @@ def test_3wire_target(mode, T, slot, cshi, rel, nreg):
     twt_check(r, r[1])
 
 
+@pytest.mark.parametrize("nreg,slot", [(16, 0), (8, 2), (64, 1)])
+def test_3wire_target_start_past_the_table(nreg, slot):
+    # a read starting at a register >= NREG is taken modulo NREG; a write there is ignored
+    script = [(0x80 | nreg, [], 3), (0x80 | (nreg + 5), [], nreg), (0xFF, [], 3), (nreg + 1, [0x5A, 0xA5], 0),
+              (0x80, [], nreg)] if nreg < 128 else []
+    r = twt_run(40, 0, script, slot, nreg=nreg)
+    twt_check(r, r[1])
+
+
 def twt_ok(T, mode=0, slot=0, **kw):
     for ph in (0.0, 0.25, 0.5, 0.75):
         try:
@@ -747,8 +757,8 @@ def twt_ok(T, mode=0, slot=0, **kw):
 def test_3wire_target_rate():
     for mode in (0, 3):
         for slot in range(4):
-            assert twt_ok(26, mode, slot), (mode, slot)
-    assert not all(twt_ok(23, 0, s) for s in range(4))
+            assert twt_ok(27, mode, slot), (mode, slot)
+    assert not all(twt_ok(24, 0, s) for s in range(4))
 
 
 def test_3wire_target_rule():
