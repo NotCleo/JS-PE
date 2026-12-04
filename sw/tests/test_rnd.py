@@ -1472,7 +1472,8 @@ def g_spi_ctrl_opt(r):
     import test_spi_family as f
     ncs, wl, mode = r.choice((2, 4)), r.choice((8, 8, 5, 12, 16)), r.randrange(4)
     cshi = int(ncs == 2 and maybe(r, 0.3))
-    xfers = [(r.randrange(ncs), r.randint(1, 4)) for _ in range(r.randint(2, 6))]
+    xfers = [(r.randrange(ncs) if not maybe(r, 0.1) else r.randrange(ncs, 256), r.randint(1, 4))
+             for _ in range(r.randint(2, 6))]
     c, bd, devs, out, resp, pull = f.ncs_run(ncs, mode, xfers, r.randrange(4), cshi, wl, seed=r.getrandbits(16))
     f.ncs_check(c, bd, devs, xfers, out, resp, pull, mode, wl)
 

@@ -12,10 +12,11 @@
 ;         below; hold (last SCK edge -> CS rise) = CSDLY + 11..16 clk (WL > 8: ..20); inactive (CS rise -> fall)
 ;         = max(CSDLY + 8, 20) clk (WL > 8: + 4) with the next transfer's host bytes waiting, longer otherwise
 ; options (spi_options_design.md): CSHI = 1: CS active high (pad invert; needs a pull-down while the pad is disabled).
-;       NCS = 2: second CS on uio[4], push-pull; the host sends the CS number (0 / 1) in front of each [n].
+;       NCS = 2: second CS on uio[4], push-pull; the host sends the CS number in front of each [n]: 0 or 1,
+;       any other selects none.
 ;       NCS = 4: CS0 uio[0], CS1 uio[4] (from p1), CS2 uio[5], CS3 uio[6] (from p3), open-drain pairs with pull-ups:
 ;       active low only, the released CS rises through its pull-up; CS number 0..3, any other selects none (the words
-;       are clocked with every CS high). Words: NCS = 2: 24 (CPHA 1: 23), NCS = 4: 33 (32); +3 for WL > 8
+;       are clocked with every CS high). Words: NCS = 2: 25 (CPHA 1: 24), NCS = 4: 33 (32); +3 for WL > 8
 ; grid: the bit timer is restarted for every word, so all edges inside a word are exact
 ; first bit of a word (default slots): launch armed <= 5 clk, sample armed <= 9 clk after `tsync`,
 ;         so BIT >= 6 and BIT + SMP >= 10
@@ -102,6 +103,7 @@ xfer:
         cmp   R0, #1
         jz    cs1
 .if NCS == 2
+        jc    csd                       ; 2..255: no CS
         p1 <- 0                         ; CS0 low
         jmp   csd
 cs1:    p3 <- 0                         ; CS1 low

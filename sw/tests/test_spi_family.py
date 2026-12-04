@@ -86,18 +86,28 @@ def test_ncs(ncs, mode, slot, wl):
     ncs_check(c, bd, devs, xf, out, resp, pull, mode, wl)
 
 
-def test_ncs4_unused_number():
-    # NCS = 4: numbers above 3 select nothing; the next transfer is correct
-    xf = [(7, 2), (3, 2), (255, 1), (0, 1)]
-    c, bd, devs, out, resp, pull = ncs_run(4, 0, xf, 1)
+@pytest.mark.parametrize("ncs", [2, 4])
+def test_ncs_unused_number(ncs):
+    # numbers from NCS up select nothing (the clocks run with every CS inactive); the next transfer is correct
+    xf = [(7, 2), (ncs - 1, 2), (ncs, 1), (255, 1), (0, 1)]
+    c, bd, devs, out, resp, pull = ncs_run(ncs, 0, xf, 1)
     ncs_check(c, bd, devs, xf, out, resp, pull, 0)
 
 
-def test_ncs4_slow_pullup_rise():
-    # the released CS needs its pull-up; without one (pads released = low) every CS would stay selected
-    c, bd, devs, out, resp, pull = ncs_run(4, 0, [(1, 2)], 0)
-    bits = [changes(c, lambda uo, o, oe, k=k: (o >> k & 1) if oe >> k & 1 else 2, 2) for k in CS_PINS[4]]
-    assert all(v in (0, 2) for ch in bits for t, v in ch), "an open-drain CS pad drove high"
+@pytest.mark.parametrize("csdly,slot", [(16, 0), (16, 3), (60, 1)])
+def test_ncs4_released_cs_has_csdly_to_rise(csdly, slot):
+    # open-drain CS: never driven high, and CSDLY clk or more pass between releasing one and pulling the next low
+    # (the pull-up rise time is not simulated: this is the time it gets)
+    xf = [(0, 1), (1, 1), (2, 1), (3, 1), (3, 1), (0, 1)]
+    c = ncs_run(4, 0, xf, slot, csdly=csdly)[0]
+    ev = []
+    for k in CS_PINS[4]:
+        ch = changes(c, lambda uo, o, oe, k=k: (o >> k & 1) if oe >> k & 1 else 2, 2)
+        assert all(v in (0, 2) for t, v in ch), "an open-drain CS pad drove high"
+        ev += [(t, v) for t, v in ch if t > c.t_run + 20]
+    ev.sort()
+    gaps = [b[0] - a[0] for a, b in zip(ev, ev[1:]) if a[1] == 2 and b[1] == 0]
+    assert len(gaps) == len(xf) - 1 and min(gaps) >= csdly, gaps
 
 
 @pytest.mark.parametrize("ncs,mode,slot", [(1, 0, 0), (1, 3, 2), (2, 1, 1), (2, 2, 3)])
@@ -634,6 +644,9 @@ def test_dual_read_rate():
     # header rate: BIT 8 (SMP 6) read with a device answering 2.9 clk after the launch edge, every slot phase
     for slot in range(4):
         dual_run(0, [("3B", 3, 16), ("BB", 99, 16)], slot, delay=2.9, seed=slot)
+        c = dual_run(0, [("3B", 0, 128)], slot)[4]
+        data = [t for t, v in pads(c, 3) if v == 1 and t > c.t_run + 20][40:]
+        assert 8.6 < 8 * 128 / (data[-1] - data[0] + 8) * 50 < 8.9                    # Mbit/s streamed
 
 
 @pytest.mark.parametrize("dbit,dsmp", [(16, 9), (20, 12), (40, 20)])
@@ -644,6 +657,10 @@ def test_dual_write_rates(dbit, dsmp):
         lines = sorted(t for k in (1, 2) for t, v in pads(c, k))
         for e in sck:
             assert not any(e - 2 <= t <= e + 1 for t in lines), "data changes at the sampling edge"
+        if dbit == 16:
+            c = dual_run(0, [("A2", 0, [k & 255 for k in range(200)])], slot)[4]
+            sck = [t for t, v in pads(c, 3) if v == 1 and t > c.t_run + 20][32:]
+            assert 4.7 < 8 * 200 / (sck[-1] - sck[0] + 16) * 50 < 4.9                  # Mbit/s streamed
 
 
 def test_dual_sampler_late_host():
@@ -1449,6 +1466,62 @@ def test_flash_rates_and_rule():
     assert not fl_ok(20, 0, phases=(0.0,))
     assert not fl_ok(20, 0, 0, 1, phases=(0.0,))
     assert not fl_ok(32, 0, gap=36, phases=(0.0,))
+
+
+@pytest.mark.parametrize("slot", [0, 1, 2, 3])
+def test_flash_status_frame_across_the_end_of_busy(slot):
+    # one long 05 frame: WIP | WEL, then 0, never a value with WEL set and WIP clear, switching at the end of busy
+    ops = [([0x06], 0), ([0x02, 0, 0, 0x10, 0x55], 0), ([0x05], 30)]
+    c, got, exp = fl_run(40, ops, slot, phase=slot / 4, check=False)[:3]
+    v, f = got[-1], exp[-1][0]
+    n = next(i for i, x in enumerate(v) if x == 0)
+    assert 0 < n < 29 and all(x in (3, 1) for x in v[:n]) and v[n:] == [0] * (30 - n), v
+    done = exp[1][0].cs_hi + 80 * 50 // 256 * 256                                    # TPP_US = 80
+    assert -400 < f.cs_lo + 40 * 8 * (n + 1) - done < 1500, (n, f.cs_lo, done)      # + page write and buffer clear
+
+
+def two_chips(a, b, n, until=None, pull=0xFF):
+    # two chips on the same eight uio wires, same clock
+    fights = []
+    for _ in range(n):
+        ea, eb = a.uio_oe, b.uio_oe
+        if ea & eb & (a.uio_out ^ b.uio_out):
+            fights.append(a.cycle)
+        lv = pull & ~ea & ~eb & 0xFF | a.uio_out & ea | b.uio_out & eb
+        a.step(0x08, lv)
+        b.step(0x08, lv)
+        if until and until():
+            break
+    return fights
+
+
+@pytest.mark.parametrize("slot", [0, 1, 3])
+def test_flash_dual_against_the_dual_controller(slot):
+    # spi_flash.s DUAL = 1 on one chip, spi_hd.s DUAL = 1 + spi_dsmp.s on another: ID, 03, 3B, no line fought over
+    import spi_layers as sl
+    from jspe_asm import assemble
+    from harness import PROG
+    f = boot(prog("spi_flash", DUAL=1), slot)
+    h = boot(assemble([os.path.join(PROG, "spi_hd.s"), os.path.join(PROG, "spi_dsmp.s")],
+                      {"DUAL": "1", "BIT": "32", "SMP": "16", "CSDLY": "120"}), (slot + 1) % 4)
+    r = random.Random(slot)
+    data = [r.getrandbits(8) for _ in range(128)]
+    base = sl.flash_base()
+    f.mem[base:base + 128] = sl.flash_words(data)
+    two_chips(f, h, 800)
+
+    def run(stream, n0, n1):
+        k0, k1 = len(h.host_out[0]), len(h.host_out[1])
+        h.host_in[0] += stream
+        done = lambda: len(h.host_out[0]) >= k0 + n0 and len(h.host_out[1]) >= k1 + n1
+        fights = two_chips(f, h, 40000, done)
+        fights += two_chips(f, h, 600)
+        assert done() and not fights, fights[:3]
+        return h.host_bytes(0)[k0:], h.host_bytes(1)[k1:]
+    assert run(sl.hd_transfer([0x9F], 3, dual=[]), 3, 3)[0] == [0x42, 0x20, 7]
+    assert run(sl.hd_transfer([0x03, 0, 0, 9], 4, dual=[]), 4, 4)[0] == data[9:13]
+    assert sl.dual_join(*run(sl.dual_read(0x7A, 12), 6, 6)) == [data[(0x7A + k) % 128] for k in range(12)]
+    assert not any(g.ovr for c in (f, h) for g in c.eng)
 
 
 @pytest.mark.parametrize("slot,cut", [(0, 40), (1, 48), (3, 56)])
