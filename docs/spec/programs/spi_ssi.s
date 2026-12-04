@@ -7,8 +7,9 @@
 ; host: [n] then n words (1..255), sent as n back-to-back frames; n words come back. WL = 4..16 bits (two bytes, low
 ;       first, above 8), MSB first
 ; timing: SCK high SMP, low BIT - SMP inside a word; SCK is held low longer (about 2 periods) before the LSB and before
-;       the next MSB. FS rises with the rising edge of its clock and falls in the low phase after it (the LSB's frame
-;       sync: after the received word is passed on); TXD of the MSB and the LSB changes in the low phase before their
+;       the next MSB. FS rises with the rising edge of its clock and falls in the low phase after it: the first frame
+;       sync of a transfer one period after its falling edge (SCK low meanwhile), the LSB's after the received word is
+;       passed on (>= 5 clk in every slot map); TXD of the MSB and the LSB changes in the low phase before their
 ;       rising edge. All of FS and TXD is stable >= 1 clk around every falling edge
 ; host late: SCK waits low after the LSB of a frame (RX FIFO full or next TX word missing); nothing is lost
 
@@ -48,6 +49,8 @@ xfer:   @hrx  : pull R1                 ; frames
         tsync
         @tick : p0 <- 1, p1 <- 1        ; the frame-sync clock of the first frame
         @tock : p0 <- 0
+        tsync
+        @tick : p1 <- 0                 ; the slave latches FS: held one period past the falling edge
 frame:  p2 <- d, p1 <- 0                ; MSB, frame sync off
         tsync
         loop {
