@@ -1466,6 +1466,101 @@ def g_i2c_regs(r):
     assert [c.mem[base + i] for i in range(nreg)] == ref.mem
 
 
+# ---------------- SPI options (family 8)
+@gen
+def g_spi_ctrl_opt(r):
+    import test_spi_family as f
+    ncs, cshi, wl, mode = r.choice((2, 4)), int(maybe(r, 0.3)), r.choice((8, 8, 5, 12, 16)), r.randrange(4)
+    xfers = [(r.randrange(ncs), r.randint(1, 4)) for _ in range(r.randint(2, 6))]
+    c, bd, devs, out, resp, pull = f.ncs_run(ncs, mode, xfers, r.randrange(4), cshi, wl, seed=r.getrandbits(16))
+    f.ncs_check(c, bd, devs, xfers, out, resp, pull, mode, wl)
+
+
+@gen
+def g_spi_chain(r):
+    import test_spi_family as f
+    f.rnd_chain(r)
+
+
+@gen
+def g_spi_wtgt(r):
+    import test_spi_family as f
+    f.rnd_wtgt(r)
+
+
+@gen
+def g_spi_hd(r):
+    import test_spi_family as f
+    f.rnd_hd(r)
+
+
+@gen
+def g_spi_dsmp(r):
+    import test_spi_family as f
+    f.rnd_dual(r)
+
+
+@gen
+def g_spi_3wt(r):
+    import test_spi_family as f
+    mode, T = r.randrange(4), r.choice((28, 32, 40, 64, 100))
+    nreg = r.choice((8, 16, 32))
+    res = f.twt_run(T, mode, f.twt_script(r.randrange(9999), nreg, r.randint(3, 8)), r.randrange(4), r.random(),
+                    int(maybe(r, 0.2)), r.choice((40, 60, 200)), r.choice((8, 25, 60)),
+                    rel=r.choice(("samp", "launch")), nreg=nreg, seed=r.getrandbits(16))
+    f.twt_check(res, res[1])
+
+
+@gen
+def g_spi_mw(r):
+    import test_spi_family as f
+    abits, dw = r.choice(((6, 16), (7, 8), (8, 16), (9, 8)))
+    s, exp, mem, ref = f.mw_session(abits, dw, r.getrandbits(16))
+    d = f.Eeprom93(abits, dw, mem, delay=1 + 4 * r.random(), twp=r.choice((200, 3000, 20000)))
+    c, _, items = f.mw_run(s, d, r.randrange(4), f.mw_items(exp, dw), maxc=900000, ABITS=abits, DW=dw)
+    f.mw_replies(items, exp, dw)
+    assert d.mem == ref
+    f.mw_limits(d)
+
+
+@gen
+def g_spi_mwt(r):
+    import test_spi_family as f
+    abits, dw = r.choice(((6, 16), (7, 8), (7, 16)))
+    f.mwt_run(r.choice((28, 40, 50, 80)), f.mwt_ops(abits, dw, r.getrandbits(16)), r.randrange(4), r.random(),
+              abits, dw, int(maybe(r, 0.8)), r.choice((30, 60, 200)), r.choice((None, 10, 100)),
+              r.choice((None, 10, 100)), r.getrandbits(16))
+
+
+@gen
+def g_spi_ssi(r):
+    import test_spi_family as f
+    wl = r.randint(4, 16)
+    bit = r.choice((8, 10, 16, 50))
+    f.ssi_run(wl, [r.randint(1, 6) for _ in range(r.randint(1, 5))], r.randrange(4), bit,
+              6 if bit == 8 else r.randint(bit // 2, bit - 3), 0.5 + 2 * r.random(), seed=r.getrandbits(16))
+
+
+@gen
+def g_spi_ssit(r):
+    import test_spi_family as f
+    tx, wl = r.randrange(2), r.randint(4, 16)
+    T = r.choice((40, 50, 64, 100) if tx else (14, 20, 33, 64))
+    groups = [[r.getrandbits(wl) for _ in range(r.randint(1, 4))] for _ in range(r.randint(2, 5))]
+    f.ssit_run(T, wl, groups, tx, r.randrange(4), r.random(), max(300.0, 3.0 * T), r.choice((0, 0, 3)),
+               r.choice((1.0, 0.7)), seed=r.getrandbits(16))
+
+
+@gen
+def g_spi_flash(r):
+    import test_spi_family as f
+    dual, size, mode = int(maybe(r, 0.3)), r.choice((64, 128)), r.randrange(4)
+    T = r.choice((32, 40, 64) if dual else (24, 28, 40, 64, 120))
+    ops = f.fl_random(r, size, dual)
+    f.fl_run(T, ops, r.randrange(4), mode, dual, size, r.random(), r.choice((100, 200)), r.choice((None, 8)),
+             r.choice((None, 16, 40)), r.getrandbits(16))
+
+
 PROGS = sorted(GEN)
 
 

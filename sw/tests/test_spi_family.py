@@ -8,7 +8,7 @@ import pytest
 from harness import ROOT, prog, boot, simulate, changes
 from models import SpiController, spi_ctrl_check, pad_levels, level_at
 from spi_models import (Board, SpiDev, ChainDev, ThreeWireDev, DualDev, Master, Masters, MasterDev, bits_of,
-                        words_of, released_while, SsiSlave, SsiMaster, Eeprom93, NsDev, MwMaster)
+                        words_of, released_while, SsiSlave, SsiMaster, Eeprom93, NsDev, MwMaster, FlashRef)
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -587,10 +587,11 @@ def test_dual_sampler_late_host():
 
 
 # ---------------------------------------------------------------- 8.1 3-wire target (spi_3wt.s)
-def twt_run(T, mode, script, slot=0, phase=0.0, cshi=0, gap=60, setup=25, hold=None, rel="samp", nreg=16, seed=1):
+def twt_run(T, mode, script, slot=0, phase=0.0, cshi=0, gap=60, setup=25, hold=None, rel="samp", nreg=16, seed=1,
+            img=None):
     # script: (command byte, written bytes, read count). The master releases SDIO after its 8th sampling edge of a
     # read command (rel = "samp") or at the following launch edge ("launch")
-    img = prog("spi_3wt", MODE12=int(mode in (1, 2)), CSHI=cshi, NREG=nreg)
+    img = img or prog("spi_3wt", MODE12=int(mode in (1, 2)), CSHI=cshi, NREG=nreg)
     c = boot(img, slot)
     r = random.Random(seed)
     tab = img.label("table")
@@ -984,9 +985,9 @@ TWR_US = 40                                                   # 2000 clk, test b
 
 
 def mwt_run(T, ops, slot=0, phase=0.0, abits=6, dw=16, cshi=1, gap=60, setup=None, hold=None, seed=1, twr=TWR_US,
-            check=True):
+            check=True, img=None):
     r = random.Random(seed)
-    img = prog("spi_mwt", ABITS=abits, DW=dw, TWR_US=twr, CSHI=cshi)
+    img = img or prog("spi_mwt", ABITS=abits, DW=dw, TWR_US=twr, CSHI=cshi)
     c = boot(img, slot)
     n, m, base = 1 << abits, (1 << dw) - 1, sl.mw_base(abits)
     ref = [r.getrandbits(dw) for _ in range(n)]
@@ -1144,3 +1145,337 @@ def test_mw_both_ends(abits, dw, slot):
     assert simulate(c, 600000, inputs, lambda ch: len(ch.host_out[0]) >= n), len(c.host_out[0])
     mw_replies([v for _, v in c.host_out[0]], exp, dw)
     assert [c.mem[base + i] for i in range(1 << abits)] == ref and not any(g.ovr for g in c.eng)
+
+
+# ---------------------------------------------------------------- 8.9 serial-flash personality (spi_flash.s)
+def fl_frame(ms, T, mode, tx, nr, t, bits=None, setup=None, hold=None, dual=False):
+    nb = 8 * len(tx) + (4 if dual else 8) * nr
+    all_bits = bits_of(tx, 8) + [0] * (nb - 8 * len(tx))
+    if bits is not None and bits > nb:
+        all_bits += [0] * (bits - nb)
+    f = ms.add(Master(T, mode, all_bits, t, cs_setup=setup, cs_hold=hold, cut=bits))
+    f.free = 8 * len(tx) - 1 if dual else None
+    return f
+
+
+def fl_run(T, ops, slot=0, mode=0, dual=0, size=128, phase=0.0, gap=150, setup=None, hold=None, seed=1, check=True,
+           img=None):
+    # ops: (tx bytes, read count[, bits]) or ("wait", clk)
+    r = random.Random(seed)
+    tpp, tse = max(2 * T, 80), max(4 * T, 160)               # us, test build: busy longer than a few frames
+    img = img or prog("spi_flash", DUAL=dual, SIZE=size, TPP_US=tpp, TSE_US=tse, MODE12=int(mode in (1, 2)))
+    c = boot(img, slot)
+    base = sl.flash_base(size)
+    data = [r.getrandbits(8) for _ in range(size)]
+    c.mem[base:base + size] = sl.flash_words(data, size)
+    ref = FlashRef(data, jedec=(0x42, 0x20, 6 + (size >> 7)), tpp=(tpp * 50 // 256) * 256.0,
+                   tse=(tse * 50 // 256) * 256.0)
+    guard = c.mem[base - 4:base]
+    ms, t, exp = Masters(), c.cycle + 600 + phase, []
+    for op in ops:
+        if op[0] == "wait":
+            t += op[1]
+            continue
+        if op[0] == "ready":
+            t = max(t, ref.busy_until + 1500)
+            continue
+        tx, nr, bits = (list(op) + [None])[:3]
+        d = dual and tx[0] == 0x3B
+        f = fl_frame(ms, T, mode, tx, nr, t, bits, setup, hold, d)
+        want = ref.frame(tx, nr, f.cs_lo + 9 * T, f.cs_hi, bits)
+        exp.append((f, tx, nr, want, d))
+        t = f.cs_hi + gap
+
+    def release(tt, f):
+        if tt < f.cs_lo - 20:
+            return True                                      # between frames: free until shortly before CS
+        return f.free is not None and len(f.samp) > f.free and tt >= f.samp[f.free] + 1
+    bd = Board([MasterDev(ms, release)])
+    simulate(c, int(ms.end + 200 - c.cycle), bd.inputs)
+    l2 = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    l1 = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 1 & 1, 1)
+    got = []
+    for f, tx, nr, want, d in exp:
+        a = f.sample(l2, 1)[8 * len(tx):]
+        if d:
+            b = f.sample(l1, 1)[8 * len(tx):]
+            a = [x for pair in zip(a, b) for x in pair]
+        got.append(words_of(a, 8)[:nr])
+    mem = [c.mem[base + i] for i in range(size)]
+    if check:
+        for k, ((f, tx, nr, want, d), g) in enumerate(zip(exp, got)):
+            w = [0xFF if x is None else x for x in want]
+            assert g == w[:len(g)], (k, f.cs_lo, tx, g, w)
+        assert mem == ref.mem, [(i, a, b) for i, (a, b) in enumerate(zip(mem, ref.mem)) if a != b][:6]
+        assert c.mem[base - 4:base] == guard and not bd.fights and not any(g.ovr for g in c.eng), \
+            (bd.fights[:3], [g.ovr for g in c.eng])
+        assert not any(oe & 6 for x, uo, o, oe in c.pad_trace if x > ms.end + 40), "released"
+    return c, got, exp, mem, ref
+
+
+def fl_ops(seed=1, size=128, dual=False):
+    r = random.Random(seed)
+    a = r.randrange(size)
+    d = [r.getrandbits(8) for _ in range(5)]
+    long = [r.getrandbits(8) for _ in range(19)]
+    ops = [([0x9F], 3), ([0x05], 2), ([0x03, 0, 0, a], 4), ([0x0B, 0, 0, size - 2, 0], 4),
+           ([0x02, 0, 0, a] + d, 0), ("wait", 1500), ([0x05], 1),                     # refused: no WEL
+           ([0x06], 0), ([0x05], 1),
+           ([0x02, 0, 0, a] + d, 0), ([0x05], 1), ([0x03, 0, 0, a], 2),             # busy
+           ([0x04], 0), ("ready",), ([0x05], 1), ([0x06], 0), ([0x20, 0, 0, a], 0), ([0x05], 1), ("ready",),
+           ([0x05], 1), ([0x03, 0, 0, a], 6),
+           ([0x06], 0), ([0x20, 0, 0, a], 0), ([0x05], 1), ("ready",), ([0x05], 1), ([0x0B, 0, 0, a, 0], 5),
+           ([0x06], 0), ([0x02, 0, 0, 0x2C] + long, 0), ("ready",), ([0x05], 1), ([0x03, 0, 0, 0x20], 16),
+           ([0x06], 0), ([0x04], 0), ([0x05], 1),
+           ([0xAB], 2), ([0x03, 0, 0, 1], 1)]
+    if dual:
+        ops += [([0x3B, 0, 0, a, 0], 6), ([0x3B, 0, 0, size - 1, 0], 3), ([0x03, 0, 0, a], 2)]
+    return ops
+
+
+def fl_negative():
+    return [([0x06], 0, 9), ([0x05], 1),                                            # 06 with a ninth clock
+            ([0x06], 0), ([0x20, 0, 0, 0x40, 0], 0), ([0x05], 1),                     # 20 followed by a byte
+            ([0x20, 0, 0, 0x40], 0, 31), ([0x05], 1),                               # cut address
+            ([0x02, 0, 0, 0x10, 0x00, 0x00], 0, 45), ("wait", 1500), ([0x05], 1),    # cut data byte
+            ([0x02, 0, 0, 0x10], 0), ([0x05], 1),                                   # no data byte
+            ([0x03, 0, 0, 0x10], 4), ([0x03, 0, 0, 0x40], 2),
+            ([0x02, 0, 0, 0x10, 0x00], 0), ("ready",), ([0x05], 1), ([0x03, 0, 0, 0x10], 2)]
+
+
+@pytest.mark.parametrize("T,mode,slot,dual,size", [(64, 0, 0, 0, 128), (40, 3, 1, 0, 64), (50, 1, 2, 0, 128),
+                                                   (64, 0, 3, 1, 128), (80, 3, 2, 1, 64), (200, 2, 0, 0, 128)])
+def test_flash(T, mode, slot, dual, size):
+    fl_run(T, fl_ops(T + slot, size, dual), slot, mode, dual, size, phase=slot / 4, seed=slot)
+
+
+@pytest.mark.parametrize("slot", [0, 2])
+def test_flash_refused(slot):
+    c, got, exp, mem, ref = fl_run(48, fl_negative(), slot, phase=0.5)
+    assert ref.mem[0x10] == 0 and ref.mem[0x40:0x44] != [0xFF] * 4
+
+
+def fl_ok(T, slot, mode=0, dual=0, ops=None, phases=(0.0, 0.5), **kw):
+    for ph in phases:
+        try:
+            fl_run(T, ops or fl_ops(3, 128, dual), slot, mode, dual, phase=ph, **kw)
+        except AssertionError:
+            return False
+    return True
+
+
+@pytest.mark.slow
+def test_flash_rates_and_rule():
+    # header: T 24 (DUAL build 29) with CS high 100, setup 8, hold 16 clk
+    for slot in range(4):
+        for mode in (0, 3):
+            assert fl_ok(24, slot, mode, gap=100, setup=8, hold=16, phases=(0.25 * slot,)), (slot, mode)
+        assert fl_ok(29, slot, 0, 1, gap=100, setup=8, hold=16, phases=(0.5,)), slot
+    assert not fl_ok(20, 0, phases=(0.0,))
+    assert not fl_ok(20, 0, 0, 1, phases=(0.0,))
+    assert not fl_ok(32, 0, gap=36, phases=(0.0,))
+
+
+@pytest.mark.parametrize("slot", [0, 1])
+def test_flash_with_controller(slot):
+    # spi_ctrl.s (E2, 2.08 MHz) with the host helpers against spi_flash.s (E0 / E1) on the same pads
+    from jspe_asm import assemble
+    from harness import PROG
+    img = assemble([os.path.join(PROG, "spi_flash.s"), os.path.join(PROG, "spi_ctrl.s")],
+                   {"TPP_US": "100", "TSE_US": "200", "spi_ctrl.s:ENG": "2", "spi_ctrl.s:ORG": "200",
+                    "spi_ctrl.s:BIT": "24", "spi_ctrl.s:SMP": "12", "spi_ctrl.s:CSDLY": "120"})
+    c = boot(img, slot)
+    base = sl.flash_base()
+    data = list(range(128))
+    c.mem[base:base + 128] = sl.flash_words(data)
+
+    def run(stream, n):
+        k = len(c.host_out[2])
+        c.host_in[2] += stream
+        assert simulate(c, 60000, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)),
+                        lambda ch: len(ch.host_out[2]) >= k + n)
+        simulate(c, 300, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)))
+        return c.host_bytes(2)[k:]
+    simulate(c, 600)
+    assert run(sl.flash_jedec(), 4)[1:] == [0x42, 0x20, 7]
+    assert run(sl.flash_read(10, 4), 8)[4:] == data[10:14]
+    run(sl.flash_erase(0x20), 5)
+    assert run(sl.flash_status(), 2)[1] == 3
+    simulate(c, 14000)
+    assert run(sl.flash_status(), 2)[1] == 0
+    run(sl.flash_program(0x2E, [0xA5, 0x5A, 0x0F, 0xF0]), 9)
+    simulate(c, 8000)
+    assert run(sl.flash_read(0x20, 16, fast=True), 21)[5:] == [0x0F, 0xF0] + [0xFF] * 12 + [0xA5, 0x5A]
+    assert not any(g.ovr for g in c.eng)
+
+
+# ---------------------------------------------------------------- T5 scenarios (test_bounds.py)
+def t5_3wt(img, ph, pp):
+    r = twt_run(32, 0, [(0x03, [0x5A], 0), (0x83, [], 2)], ph, phase=pp * 0.25, gap=40, img=img)
+    twt_check(r, r[1])
+    return r[0]
+
+
+def t5_mwt(img, ph, pp):
+    ops = [("ewen",), ("write", 3, 0x1234, "nopoll"), ("wait", 2600), ("read", 3, 1)]
+    c, ms, got, exp, mem, ref = mwt_run(32, ops, ph, phase=pp * 0.25, check=False, img=img)
+    assert mem == ref and got[-1] == exp[-1][1], (got, exp[-1][1])
+    return c
+
+
+def t5_flash(img, ph, pp):
+    ops = [([0x9F], 1), ([0x03, 0, 0, 9], 1), ([0x06], 0), ([0x05], 1)]
+    return fl_run(32, ops, ph, phase=pp * 0.25, img=img, check=True)[0]
+
+
+# ---------------------------------------------------------------- T6 stress (test_sweep.py): rates far outside headers
+SPI8 = ("spi_chain", "spi_wtgt", "spi_hd", "spi_dsmp", "spi_3wt", "spi_mw", "spi_mwt", "spi_ssi", "spi_ssit",
+        "spi_flash")
+
+
+def flags_run(c, inputs, n, r, bits, p=0.01):
+    for _ in range(n):
+        if r.random() < p:
+            c.sig ^= 1 << r.choice(bits)
+        simulate(c, 1, inputs)
+    return c
+
+
+def spi_stress(name, img, ph, r):
+    d = img.defs
+    if name == "spi_mwt":
+        T = r.choice((6, 12, 26, 60))
+        return mwt_run(T, mwt_ops(d.get("ABITS", 6), d.get("DW", 16), r.randrange(99))[:12], ph, phase=r.random(),
+                       gap=r.choice((4, 30, 90)), twr=d.get("TWR_US", 40), check=False, img=img)[0]
+    if name == "spi_3wt":
+        return twt_run(r.choice((4, 10, 27, 60)), 0, twt_script(r.randrange(99), n=4), ph, phase=r.random(),
+                       gap=r.choice((6, 30)), setup=r.choice((2, 25)), img=img)[0]
+    if name == "spi_flash":
+        ops = fl_ops(r.randrange(99), 128, d.get("DUAL", 0)) + fl_negative()
+        T = r.choice((6, 14, 24, 40))
+        return fl_run(T, ops[:20] if r.random() < 0.5 else ops[-18:], ph, 0, d.get("DUAL", 0), phase=r.random(),
+                      gap=r.choice((8, 120)), setup=r.choice((3, 30)), hold=r.choice((2, 30)), check=False, img=img)[0]
+    c = boot(img, ph)
+    e = sorted(img.engines)[0]
+    wl = d.get("WL", 8)
+    if name in ("spi_chain", "spi_wtgt"):
+        n = d.get("BITS", 3 * wl if name == "spi_chain" else 32)
+        ms, t = Masters(active=d.get("CSHI", 0)), c.cycle + 60
+        c.host_in[e] += [r.getrandbits(8) for _ in range(40)]
+        for k in range(12):
+            T = r.choice((4, 10, 16, 60))
+            f = ms.add(Master(T, 3 * d.get("MODE12", 0) & 1, [r.getrandbits(1) for _ in range(n * r.choice((1, 2)))],
+                              t, cs_setup=r.choice((3, 30, 80)), cut=r.choice((None, None, 5, n - 1))))
+            t = f.cs_hi + r.choice((8, 40, 100))
+        simulate(c, int(ms.end + 100 - c.cycle), Board([MasterDev(ms)]).inputs)
+        return c
+    if name == "spi_hd":
+        dual = d.get("DUAL", 0)
+        for _ in range(10):
+            w = [r.getrandbits(8) for _ in range(r.randint(1, 3))]
+            c.host_in[e] += sl.hd_transfer(w, r.choice((0, 2, 4)), wl,
+                                           [r.getrandbits(8) for _ in range(r.randint(0, 3))] if dual else None)
+        bd = Board([ThreeWireDev(0, {}, wl)])
+        return flags_run(c, bd.inputs, 14000, r, (2, 3))
+    if name == "spi_dsmp":
+        st = {"v": 0xFF}
+
+        def inputs(t, ch):
+            if r.random() < 0.2:
+                st["v"] ^= 1 << r.choice((3, 3, 3, 2, 2, 0))
+            if r.random() < 0.002:
+                st["v"] |= 1
+            elif r.random() < 0.01:
+                st["v"] &= ~1
+            return 8, st["v"]
+        return flags_run(c, inputs, 12000, r, (2,), 0.004)
+    if name == "spi_mw":
+        nsm, dw = d.get("NSM", 0), d.get("DW", 16)
+        if nsm:
+            dev = NsDev(lambda ctl: [r.getrandbits(dw)] * 3 if ctl & 1 else None, dw)
+            for _ in range(8):
+                c.host_in[e] += sl.mw_xfer(r.getrandbits(8), [r.getrandbits(dw)] * r.choice((0, 2)), r.choice((0, 2)), dw)
+        else:
+            dev = Eeprom93(twp=r.choice((50, 3000, 1e7)))
+            c.host_in[e] += mw_session(seed=r.randrange(99))[0]
+        simulate(c, 40000, Board([dev], 0xFF if nsm else 0xFE).inputs)
+        return c
+    if name == "spi_ssi":
+        for _ in range(10):
+            n = r.randint(1, 4)
+            c.host_in[e] += [n] + wbytes([r.getrandbits(wl) for _ in range(n)], wl)
+        simulate(c, 12000, Board([SsiSlave(wl)]).inputs)
+        return c
+    if name == "spi_ssit":
+        c.host_in[e] += [r.getrandbits(8) for _ in range(40)]
+        m = SsiMaster(r.choice((4, 8, 12, 33, 60)), wl, ssit_groups(r.randrange(99), wl) * 2, c.cycle + 80,
+                      r.choice((20, 200)), r.choice((0, 3)), r.choice((0.6, 1.0)))
+        c.tx_block[e] = r.random() < 0.3
+        simulate(c, min(30000, int(m.end - c.cycle + 80)), Board([m]).inputs)
+        return c
+    raise ValueError(name)
+
+
+# ---------------------------------------------------------------- RND2 cases (test_rnd.py)
+def rnd_chain(r):
+    wl, mode, T = r.choice((8, 8, 5, 12, 16)), r.randrange(4), r.choice((10, 12, 16, 25, 60))
+    cshi, status = int(r.random() < 0.25), r.getrandbits(wl)
+    frames = [([r.getrandbits(wl) for _ in range(r.randint(1, 4))], r.getrandbits(wl) if r.random() < 0.4 else None)
+              for _ in range(r.randint(2, 6))]
+    c, ms, bd, got = chain_dev_run(T, mode, frames, r.randrange(4), wl, cshi, status, r.random(),
+                                   r.choice((80, 150)), setup=r.choice((20, 25, 60)), hold=r.choice((None, 8, 30)))
+    out, host = chain_expect(frames, wl, status)
+    assert got == out and chain_host([v for _, v in c.host_out[0]], wl) == host
+    assert not bd.fights and c.eng[0].ovr == 0
+
+
+def rnd_wtgt(r):
+    bits, mode, T = r.choice((24, 32)), r.randrange(4), r.choice((12, 14, 20, 33, 64))
+    fr = wtgt_frames(r.getrandbits(16), bits, short=r.random() < 0.5)
+    c, ms, bd, got, resp = wtgt_run(T, mode, fr, r.randrange(4), bits, int(r.random() < 0.25), r.random(),
+                                    r.choice((120, 200)), r.choice((30, 60)), r.choice((None, 8, 40)))
+    wtgt_check(c, fr, got, resp, bits)
+    assert not bd.fights and c.eng[0].ovr == 0
+
+
+def rnd_hd(r):
+    wl, mode = r.choice((8, 8, 9, 12, 16)), r.randrange(4)
+    bit, smp = r.choice(((8, 6), (12, 8), (16, 10), (50, 25)))
+    hd_run(mode, hd_script(r.getrandbits(16), wl, r.randint(3, 7)), r.randrange(4), wl, r.choice((0, 0, 1, 3)),
+           int(r.random() < 0.25), int(r.random() < 0.25), bit, smp, 0.5 + 2 * r.random())
+
+
+def rnd_dual(r):
+    ops = []
+    for _ in range(r.randint(2, 6)):
+        k = r.choice(("3B", "3B", "BB", "A2"))
+        a = r.randrange(256)
+        ops.append((k, a, [r.getrandbits(8) for _ in range(r.randint(1, 6))] if k == "A2" else 2 * r.randint(1, 6)))
+    dbit, dsmp = r.choice(((16, 9), (20, 12), (40, 20)))
+    dual_run(r.randrange(4), ops, r.randrange(4), 8, 6, dbit, dsmp, 0.5 + 2 * r.random(), seed=r.getrandbits(16))
+
+
+def fl_random(r, size, dual):
+    ops = [([0x9F], 3)]
+    for _ in range(r.randint(5, 12)):
+        k = r.choice(("read", "fast", "pp", "pp", "se", "refused", "dis", "stat") + (("dual", "dual") if dual else ()))
+        a = r.randrange(size)
+        if k == "read":
+            ops.append(([0x03, 0, 0, a], r.randint(1, 6)))
+        elif k == "fast":
+            ops.append(([0x0B, 0, 0, a, 0], r.randint(1, 6)))
+        elif k == "dual":
+            ops.append(([0x3B, 0, 0, a, 0], r.randint(1, 8)))
+        elif k in ("pp", "se"):
+            body = [0x02, 0, 0, a] + [r.getrandbits(8) for _ in range(r.randint(1, 20))] if k == "pp" else [0x20, 0, 0, a]
+            ops += [([0x06], 0), (body, 0), ([0x05], 1)]
+            if r.random() < 0.4:
+                ops.append(([r.choice((0x06, 0x04))], 0))                # while busy: ignored
+            ops += [("ready",), ([0x05], 1), ([0x03, 0, 0, a & ~15], r.randint(4, 8))]
+        elif k == "refused":
+            ops += [([0x02, 0, 0, a, r.getrandbits(8)], 0), ("wait", 1500), ([0x03, 0, 0, a], 2)]
+        elif k == "dis":
+            ops += [([0x06], 0), ([0x04], 0), ([0x20, 0, 0, a], 0), ([0x05], 1)]
+        else:
+            ops += [([0x05], r.randint(1, 3))]
+    return ops

@@ -56,7 +56,7 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test,test_uart,test_spi,test_i2c,test_ws2812,test_manchester,test_can,test_can_family,test_usb_ls,test_usb_family,test_concurrent,test_bridge,test_fault,test_monitor,test_measure,test_scenario,test_debug,test_ps2,test_eth,test_uart_family,test_i2c_family,test_rnd
+COCOTB_TEST_MODULES = test,test_uart,test_spi,test_i2c,test_ws2812,test_manchester,test_can,test_can_family,test_usb_ls,test_usb_family,test_concurrent,test_bridge,test_fault,test_monitor,test_measure,test_scenario,test_debug,test_ps2,test_eth,test_uart_family,test_i2c_family,test_spi_family,test_rnd
 
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim

@@ -53,7 +53,15 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("i2c_mc", {"ENG": 0, "DEADLINE": 3000}), ("i2c_busw", {"ENG": 0, "TTO_US": 20, "IDLE_US": 6}),
          ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "DEADLINE": 3000}),
          ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "SMBT": 1}),
-         ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0})]
+         ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0}),
+         ("spi_ctrl", {"ENG": 0, "NCS": 2}), ("spi_ctrl", {"ENG": 0, "NCS": 4, "CSHI": 1}),
+         ("spi_chain", {"ENG": 0}), ("spi_wtgt", {"ENG": 0}), ("spi_wtgt", {"ENG": 0, "BITS": 24}),
+         ("spi_hd", {"ENG": 0}), ("spi_hd", {"ENG": 0, "DUAL": 1}), ("spi_hd", {"ENG": 0, "CPHA": 1, "TA": 3}),
+         ("spi_dsmp", {"ENG": 0}), ("spi_3wt", {"ENG": 0}), ("spi_mw", {"ENG": 0, "POLLN": 200}),
+         ("spi_mw", {"ENG": 0, "NSM": 1, "DW": 8}), ("spi_mwt", {"ENG": 0, "TWR_US": 20}),
+         ("spi_ssi", {"ENG": 0}), ("spi_ssi", {"ENG": 0, "WL": 16}), ("spi_ssit", {"ENG": 0}),
+         ("spi_ssit", {"ENG": 0, "TX": 0, "WL": 12}), ("spi_flash", {"ENG": 0, "ENG_W": 1, "TPP_US": 20, "TSE_US": 20}),
+         ("spi_flash", {"ENG": 1, "ENG_W": 0, "TPP_US": 20, "TSE_US": 20, "DUAL": 1})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
@@ -103,6 +111,9 @@ def stress(name, img, ph, seed, live):
     if name in FAMILY:
         from test_uart_family import fam_stress
         return fam_stress(name, img, ph, r)
+    from test_spi_family import SPI8, spi_stress
+    if name in SPI8:
+        return spi_stress(name, img, ph, r)
     if name == "spi_tgt":
         T = r.choice((2, 3, 4, 6, 25))
         return run_spi_tgt(img, T, [r.randrange(8) for _ in range(3)], 3, ph, phase=r.random())[0]

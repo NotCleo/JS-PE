@@ -633,3 +633,53 @@ class MwMaster(Dev):
         self.line(0).set(t, 1 - self.cshi)
         self.t = t + (T if gap is None else gap)
         return f
+
+
+class FlashRef:
+    # serial-flash behaviour from the command set rules: reply(frame bytes, whole, t_cs_rise) -> expected data bytes
+    # (None = line released), applying the frame's effect. `whole` False = CS rose inside a byte or after extra clocks
+    def __init__(self, mem, page=16, sect=32, jedec=(0x42, 0x20, 7), tpp=1800.0, tse=4100.0):
+        self.mem, self.page, self.sect, self.jedec, self.tpp, self.tse = list(mem), page, sect, jedec, tpp, tse
+        self.wel, self.busy_until = False, -1.0
+
+    def status(self, t):
+        busy = t < self.busy_until
+        if not busy and self.busy_until >= 0 and self.clear:
+            self.wel, self.clear = False, False
+        return int(busy) | int(self.wel) << 1
+
+    clear = False
+
+    def frame(self, tx, nr, t_cmd, t, bits=None):
+        # tx = bytes sent (command, address, dummy, data); nr = bytes read after them; t_cmd = 8th clock, t = CS
+        # rise; bits = clocks if not whole
+        op, n = tx[0], len(self.mem)
+        st = self.status(t_cmd)
+        busy = st & 1
+        if op == 0x05:
+            return [st] * nr
+        if busy:
+            return [None] * nr
+        whole = bits is None or bits == 8 * (len(tx) + nr)
+        if op == 0x9F:
+            return (list(self.jedec) + [None] * nr)[:nr]
+        if op in (0x03, 0x0B, 0x3B):
+            return [self.mem[(tx[3] + i) % n] for i in range(nr)]
+        if op in (0x06, 0x04):
+            if len(tx) == 1 and whole and not nr:
+                self.wel = op == 0x06
+        elif op == 0x02 and len(tx) > 4:
+            if self.wel and whole:
+                buf = {}
+                for i, b in enumerate(tx[4:]):
+                    buf[(tx[3] + i) % self.page] = b
+                base = tx[3] % n // self.page * self.page
+                for k, b in buf.items():
+                    self.mem[base + k] &= b
+                self.busy_until, self.clear = t + self.tpp, True
+        elif op == 0x20 and len(tx) == 4 and whole:
+            if self.wel:
+                base = tx[3] % n // self.sect * self.sect
+                self.mem[base:base + self.sect] = [0xFF] * self.sect
+                self.busy_until, self.clear = t + self.tse, True
+        return [None] * nr

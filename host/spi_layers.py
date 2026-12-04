@@ -175,3 +175,46 @@ def mw_base(abits=6, top=422):
     # spi_mwt.s: first word of the array
     n = 1 << abits
     return (top - n) // n * n
+
+
+# ---------------- spi_flash.s (serial-flash personality): contents, and command streams for a controller (spi_ctrl.s)
+def flash_base(size=128, top=422, page=16):
+    return top - page - 1 - size
+
+
+def flash_words(data, size=128):
+    # memory words for WRMEM at flash_base(size): one byte per word, erased bytes 0xFF
+    if len(data) > size:
+        raise ValueError("image too large")
+    return [b & 0xFF for b in data] + [0xFF] * (size - len(data))
+
+
+def _a24(addr):
+    return [(addr >> 16) & 255, (addr >> 8) & 255, addr & 255]
+
+
+def flash_cmd(op, addr=None, data=(), nr=0, dummy=0, cs=None):
+    # one CS frame as a spi_ctrl.s transfer; the reply's first len(frame) - nr bytes are the header
+    head = [op] + ([] if addr is None else _a24(addr)) + [0] * dummy
+    return transfer(head + list(data) + [0] * nr, 8, cs)
+
+
+def flash_jedec(cs=None):
+    return flash_cmd(0x9F, nr=3, cs=cs)
+
+
+def flash_status(cs=None):
+    return flash_cmd(0x05, nr=1, cs=cs)
+
+
+def flash_read(addr, n, fast=False, cs=None):
+    return flash_cmd(0x0B if fast else 0x03, addr, nr=n, dummy=int(fast), cs=cs)
+
+
+def flash_program(addr, data, cs=None):
+    # write enable, then page program (wraps inside the page)
+    return flash_cmd(0x06, cs=cs) + flash_cmd(0x02, addr, data, cs=cs)
+
+
+def flash_erase(addr, cs=None):
+    return flash_cmd(0x06, cs=cs) + flash_cmd(0x20, addr, cs=cs)

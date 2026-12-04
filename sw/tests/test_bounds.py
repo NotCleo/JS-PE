@@ -105,6 +105,13 @@ def sc_mdio_phy(img, ph, pp, eng):
     return phy_scenario(img, ph, pp)
 
 
+def sc_spi(name):
+    def sc(img, ph, pp, eng):
+        import test_spi_family as f
+        return getattr(f, "t5_" + name)(img, ph, pp)
+    return sc
+
+
 def sc_family(name):
     def sc(img, ph, pp, eng):
         from test_uart_family import t5
@@ -125,7 +132,9 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("uart_brk", {"BIT": 40, "FRAC": 0}, sc_family("uart_brk"), "ENG"),
          ("uart_md", {}, sc_family("uart_md"), "ENG"),
          ("uart_maj", {"BAUD": 500000}, sc_family("uart_maj"), "ENG"),
-         ("irda_tx", {"BAUD": 1562500}, sc_family("irda_tx"), "ENG")]
+         ("irda_tx", {"BAUD": 1562500}, sc_family("irda_tx"), "ENG"),
+         ("spi_3wt", {}, sc_spi("3wt"), "ENG"), ("spi_mwt", {"TWR_US": 40}, sc_spi("mwt"), "ENG"),
+         ("spi_flash", {"TPP_US": 128, "TSE_US": 256}, sc_spi("flash"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])
