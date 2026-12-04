@@ -10,7 +10,8 @@
 ;      TOP = MEM_DATA; defaults 277..404, 405, 406..421 (MEMMAP.md per-image regions). 512-word build only
 ; host: loads the contents with WRMEM at MBASE (host/spi_layers.py flash_words) and reads them with RDMEM at any time;
 ;       no host bytes. Signal flags G0 = WIP, G1 = WEL, G2 = erase, G3 = discard
-; protocol: reads advance and wrap at SIZE. 06 / 04 act when CS rises after exactly 8 clocks. 02 acts when CS rises on
+; protocol: reads advance and wrap at SIZE. 06 / 04 act when CS rises after exactly 8 clocks (a select without clocks
+;       does nothing). 02 acts when CS rises on
 ;       a byte boundary after >= 1 data byte; 20 when CS rises right after the address; both need WEL and clear it when
 ;       done. While WIP = 1 (TPP_US / TSE_US) only 05 is answered. A 02 that is refused (no WEL, partial byte) shows
 ;       WIP while the buffer is cleared (under 25 us)

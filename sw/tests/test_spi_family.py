@@ -1244,7 +1244,7 @@ def fl_negative():
 
 
 @pytest.mark.parametrize("T,mode,slot,dual,size", [(64, 0, 0, 0, 128), (40, 3, 1, 0, 64), (50, 1, 2, 0, 128),
-                                                   (64, 0, 3, 1, 128), (80, 3, 2, 1, 64), (200, 2, 0, 0, 128)])
+                                                   (64, 0, 3, 1, 128), (80, 3, 2, 1, 64), (100, 2, 0, 0, 128)])
 def test_flash(T, mode, slot, dual, size):
     fl_run(T, fl_ops(T + slot, size, dual), slot, mode, dual, size, phase=slot / 4, seed=slot)
 

@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 109/109 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 3 018 assembler/simulator tests; 183 formal properties proven |
+| Tests | 122/122 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 3 210 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -111,7 +111,7 @@ All rates are from simulation.
 | [UART layers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_options_design.md) \*\* | RS-485, Modbus RTU, DMX512, LIN controller and responder, MIDI, SDI-12, ISO 7816 T=0, IrDA SIR, 9-bit multidrop, half duplex, 3-sample majority | 1 to 1.8 Mbaud (majority 555 kbaud, LIN responder 277 kbaud) |
 | SPI controller | modes 0–3, MSB or LSB first, 1–16-bit words | 6.25 MHz |
 | SPI target | register device, modes 0–3 | 4.44 MHz |
-| [SPI options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_options_design.md) \*\* | 3-wire, Microwire (controller and 93C46 emulation), TI SSI, 2 or 4 chip selects, active-high CS, daisy chain, 24/32-bit words, dual SPI, serial-flash personality (JEDEC ID, read, program, erase) | controllers 6.25 MHz SCK; targets 1.6 to 5 MHz |
+| [SPI options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_options_design.md) \*\* | 3-wire, Microwire (controller and 93C46 emulation), TI SSI, 2 or 4 chip selects, active-high CS, daisy chain, 24/32-bit words, dual SPI, serial-flash personality (JEDEC ID, read, program, erase) | controllers 6.25 MHz SCK; targets 1.25 to 5 MHz |
 | I2C controller | START, repeated START, STOP, ACK/NACK, clock stretching | 100 and 400 kHz to the standard's timing; 0.83 MHz (Fm+) |
 | I2C target | 7-bit address, read and write, clock stretching | 400 kHz |
 | [I2C options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_options_design.md) \*\* | 10-bit addressing, general call, START byte, multi-controller arbitration and clock synchronisation, bus recovery, bus-busy / stuck-low watcher with the SMBus timeout, SMBus PEC, EEPROM and register-map sensor personalities | 400 kHz |
@@ -193,9 +193,9 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 502 in `make swtest` and CI; 516 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 2 651 in `make swtest` and CI; 559 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 109/109 (local run 2026-12-04; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 122/122 (local run 2026-12-04; last CI run 45825392149 had 55/55) |
 | Random protocol traffic, every program (RND2) | 12 800/12 800 runs in the simulator (200 seeds x 64 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
