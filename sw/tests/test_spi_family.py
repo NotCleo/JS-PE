@@ -1451,6 +1451,15 @@ def test_flash_rates_and_rule():
     assert not fl_ok(32, 0, gap=36, phases=(0.0,))
 
 
+@pytest.mark.parametrize("slot,cut", [(0, 40), (1, 48), (3, 56)])
+def test_flash_program_cut_on_a_byte_boundary(slot, cut):
+    # CS rises on a byte boundary before the last data byte the master had: the bytes clocked in are programmed
+    ops = [([0x06], 0), ([0x20, 0, 0, 0], 0), ("ready",), ([0x06], 0),
+           ([0x02, 0, 0, 0x08, 0x5A, 0x3C, 0x0F, 0xF0], 0, cut), ("ready",), ([0x05], 1), ([0x03, 0, 0, 0x08], 5)]
+    c, got = fl_run(40, ops, slot, phase=0.2 * slot)[:2]
+    assert got[-1][:(cut - 32) // 8 + 1] == [0x5A, 0x3C, 0x0F, 0xF0][:(cut - 32) // 8] + [0xFF], got[-1]
+
+
 @pytest.mark.parametrize("slot,clocks", [(0, 40), (1, 2), (2, 9)])
 def test_flash_write_enable_while_busy_stays_ignored(slot, clocks):
     # 06 received while busy, the select held past the end of the busy time: no write enable, whatever the clock count

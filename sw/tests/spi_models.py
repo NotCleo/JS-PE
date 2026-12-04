@@ -668,10 +668,12 @@ class FlashRef:
         if op in (0x06, 0x04):
             if len(tx) == 1 and whole and not nr:
                 self.wel = op == 0x06
-        elif op == 0x02 and len(tx) > 4:
-            if self.wel and whole:
+        elif op == 0x02:
+            clocks = 8 * (len(tx) + nr) if bits is None else bits
+            data = (list(tx) + [0] * (clocks // 8))[4:clocks // 8]       # the master sends 0 past its bytes
+            if self.wel and clocks % 8 == 0 and data:
                 buf = {}
-                for i, b in enumerate(tx[4:]):
+                for i, b in enumerate(data):
                     buf[(tx[3] + i) % self.page] = b
                 base = tx[3] % n // self.page * self.page
                 for k, b in buf.items():
