@@ -994,6 +994,41 @@ def test_ssi_slave(tx, wl, T, slot, idle):
     ssit_run(T, wl, ssit_groups(T, wl), tx, slot, phase=slot / 4, idle=idle, gap=max(300, 3 * T), seed=slot)
 
 
+def test_ssi_slave_long_frame_sync():
+    # FS may stay high for any length up to the word: it is looked at again only with the LSB
+    for wl, fsw in ((8, 2.0), (8, 5.5), (8, 8.0), (16, 16.0), (4, 3.0)):
+        T = 40 if wl <= 8 else 60
+        ssit_run(T, wl, ssit_groups(wl, wl), 1, wl % 4, fsw=fsw, gap=T * (wl + 4), seed=wl)
+
+
+def test_ssi_slave_frame_sync_past_the_word():
+    # negative: FS still high at the LSB of a frame that nothing follows starts a frame that is not there
+    got, flat = ssit_run(40, 8, [[0x12], [0x34], [0x56]], tx=0, fsw=9.0, idle=12, gap=600, check=False)[:2]
+    assert got != flat
+
+
+@pytest.mark.parametrize("wl,slot", [(8, 0), (13, 2)])
+def test_ssi_lsb_first_by_the_host(wl, slot):
+    # an LSB-first peer is served by reversing every word on the host (spi_layers.reverse), both roles
+    import spi_layers as sl
+    r = random.Random(wl)
+    out, resp = [r.getrandbits(wl) for _ in range(6)], [r.getrandbits(wl) for _ in range(6)]
+    d = SsiSlave(wl, resp, 1.0, lsb=True)
+    bd = Board([d])
+    c = boot(prog("spi_ssi", WL=wl, BIT=16, SMP=9), slot)
+    c.host_in[0] += [6] + wbytes(sl.reverse(out, wl), wl)
+    simulate(c, 4000, bd.inputs, lambda ch: len(ch.host_out[0]) >= len(wbytes(resp, wl)))
+    simulate(c, 100, bd.inputs)
+    assert d.words == out and sl.reverse(wjoin(c.host_bytes(0), wl), wl) == resp
+    c = boot(prog("spi_ssit", WL=wl), slot)
+    c.host_in[0] += wbytes(sl.reverse(resp, wl), wl)
+    m = SsiMaster(60, wl, [out[:1], out[1:4], out[4:]], c.cycle + 100, 600.0, lsb=True)
+    bd = Board([m])
+    simulate(c, int(m.end - c.cycle + 100), bd.inputs)
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    assert sl.reverse(wjoin(c.host_bytes(0), wl), wl) == out and m.sample(line) == resp
+
+
 def test_ssi_slave_underrun():
     got, flat, sent, resp, c, m = ssit_run(50, 8, [[1, 2, 3], [4]], ntx=2)
     assert sent[2:] == [0, 0]

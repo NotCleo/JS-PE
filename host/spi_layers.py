@@ -102,6 +102,17 @@ def dual_join(io1, io0):
     return out
 
 
+def reverse(words, wl=8):
+    # LSB-first peers on an MSB-first program (spi_ssi.s, spi_ssit.s): reverse each word both ways
+    out = []
+    for w in words:
+        r = 0
+        for i in range(wl):
+            r = r << 1 | (w >> i) & 1
+        out.append(r)
+    return out
+
+
 def dual_read(addr, n, dummy_in_read=False):
     # 3B dual output read of n bytes (n even) for spi_hd.s DUAL = 1; drop 2 data bytes per leading dummy word
     if n & 1 or not 2 <= n <= 508:

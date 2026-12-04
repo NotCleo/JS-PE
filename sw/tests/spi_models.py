@@ -382,9 +382,10 @@ class SsiSlave(Dev):
     # TI synchronous serial slave: FS latched on falling edges; FS = 1 outside a frame or on a frame's last bit starts
     # a frame with the next clock; data driven on rising edges (uio2), latched on falling edges (uio1). errors: FS = 1
     # inside a frame before its last bit
-    def __init__(self, wl, resp=(), delay=1.0, sck=3, fs=0, rxd=1, txd=2):
+    def __init__(self, wl, resp=(), delay=1.0, sck=3, fs=0, rxd=1, txd=2, lsb=False):
         super().__init__()
         self.wl, self.resp, self.delay, self.pins = wl, list(resp), delay, (sck, fs, rxd, txd)
+        self.lsb = lsb
         self.words, self.errors, self.fsfall, self.frames = [], [], [], []
         self.prev, self.left, self.next, self.bits, self.n = 0, 0, False, [], 0
 
@@ -398,7 +399,7 @@ class SsiSlave(Dev):
             if self.next:
                 self.next, self.left, self.bits = False, self.wl, []
                 w = self.resp[self.n] if self.n < len(self.resp) else 0
-                self.cur = bits_of([w], self.wl)
+                self.cur = bits_of([w], self.wl)[::-1 if self.lsb else 1]
                 self.n += 1
                 self.frames.append(dict(first=t))
             if self.left:
@@ -410,7 +411,7 @@ class SsiSlave(Dev):
             self.bits.append(lv >> rp & 1)
             self.left -= 1
             if not self.left:
-                self.words.append(words_of(self.bits, self.wl)[0])
+                self.words.append(words_of(self.bits[::-1 if self.lsb else 1], self.wl)[0])
                 self.frames[-1]["last"] = t
                 self.next = bool(fs)
             elif fs:
@@ -423,15 +424,15 @@ class SsiMaster(Dev):
     # TI synchronous serial master waveform: groups of back-to-back words; clock stopped between groups unless
     # `idle` > 0 clocks run there (FS low). FS, data change on rising edges; the master latches TXD of the slave on
     # falling edges. fsw = FS high time after its rising edge, in periods (a master drops it at the next rising edge)
-    def __init__(self, T, wl, groups, t0, gap=200.0, idle=0, fsw=1.0, sck=3, fs=0, txd=1):
+    def __init__(self, T, wl, groups, t0, gap=200.0, idle=0, fsw=1.0, sck=3, fs=0, txd=1, lsb=False):
         super().__init__()
-        self.T, self.wl, self.pins, self.fsw = T, wl, (sck, fs, txd), fsw
+        self.T, self.wl, self.pins, self.fsw, self.lsb = T, wl, (sck, fs, txd), fsw, lsb
         self.rise, self.fsv, self.data, self.words = [], [], [], []
         t = t0
         for g in groups:
             cycles = [(1, 0)]
             for k, w in enumerate(g):
-                b = bits_of([w], wl)
+                b = bits_of([w], wl)[::-1 if lsb else 1]
                 for i, x in enumerate(b):
                     cycles.append((int(i == wl - 1 and k < len(g) - 1), x))
             start = len(self.rise)
@@ -448,18 +449,21 @@ class SsiMaster(Dev):
                 self.data.append(0)
             t += gap + idle * T
         self.end = t
+        self.fsrise = [r for r, f in zip(self.rise, self.fsv) if f]
 
     def drive(self, t):
         sp, fp, tp = self.pins
         k = bisect.bisect_right(self.rise, t) - 1
         sck = int(k >= 0 and t < self.rise[k] + self.T / 2)
-        fs = int(k >= 0 and self.fsv[k] and t < self.rise[k] + self.fsw * self.T)
+        j = bisect.bisect_right(self.fsrise, t) - 1
+        fs = int(j >= 0 and t < self.fsrise[j] + self.fsw * self.T)
         d = self.data[k] if k >= 0 else 0
         return 1 << sp | 1 << fp | 1 << tp, sck << sp | fs << fp | d << tp
 
     def sample(self, changes):
         # slave TXD at the falling edges of each frame's data clocks -> words
-        return [words_of([level_at(changes, t - 1e-9, 1) for t in w], self.wl)[0] for w in self.words]
+        return [words_of([level_at(changes, t - 1e-9, 1) for t in w][::-1 if self.lsb else 1], self.wl)[0]
+                for w in self.words]
 
 
 class Eeprom93(Dev):
