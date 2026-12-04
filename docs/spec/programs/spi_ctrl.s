@@ -11,6 +11,11 @@
 ;         CSDLY + BIT + SMP + 2 (CPHA 0) or CSDLY + BIT + 2 (CPHA 1), exact for CSDLY >= 9, up to 8 clk longer
 ;         below; hold (last SCK edge -> CS rise) = CSDLY + 11..16 clk (WL > 8: ..20); inactive (CS rise -> fall)
 ;         = max(CSDLY + 8, 20) clk (WL > 8: + 4) with the next transfer's host bytes waiting, longer otherwise
+; options (spi_options_design.md): CSHI = 1: CS active high (pad invert; needs a pull-down while the pad is disabled).
+;       NCS = 2: second CS on uio[4], push-pull; the host sends the CS number (0 / 1) in front of each [n].
+;       NCS = 4: CS0 uio[0], CS1 uio[4] (from p1), CS2 uio[5], CS3 uio[6] (from p3), open-drain pairs with pull-ups:
+;       active low only, the released CS rises through its pull-up; CS number 0..3, any other selects none (the words
+;       are clocked with every CS high). Words: NCS = 2: 24 (CPHA 1: 23), NCS = 4: 33 (32); +3 for WL > 8
 ; grid: the bit timer is restarted for every word, so all edges inside a word are exact
 ; first bit of a word (default slots): launch armed <= 5 clk, sample armed <= 9 clk after `tsync`,
 ;         so BIT >= 6 and BIT + SMP >= 10
@@ -25,6 +30,10 @@
 .equ CPOL,  0
 .equ LSB,   0                   ; 1 = LSB first
 .equ WL,    8                   ; bits per word, 1..16
+.equ CSHI,  0                   ; 1 = CS active high
+.equ NCS,   1                   ; CS lines: 1, 2 or 4
+.assert (NCS == 1) | (NCS == 2) | (NCS == 4), "NCS"
+.assert (NCS != 4) | (CSHI == 0), "NCS = 4 is open-drain: active low only"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    32
@@ -34,7 +43,24 @@
 .else
 .pad uio3, p0
 .endif
+.if NCS == 4
+.pad uio0, p1, od
+.pad uio4, p1, od, inv
+.pad uio5, p3, od
+.pad uio6, p3, od, inv
+.else
+.if CSHI
+.pad uio0, p1, inv
+.if NCS == 2
+.pad uio4, p3, inv
+.endif
+.else
 .pad uio0, p1
+.if NCS == 2
+.pad uio4, p3
+.endif
+.endif
+.endif
 .pad uio1, p2
 .init
         li    R0, #BIT - 1
@@ -46,18 +72,54 @@
         li    R0, #10 << 8              ; BIND23: p3 = uio_in[2]
         wcfg  BIND23, R0
         li    R2, #CSDLY - 1
+.if NCS == 4
+        p1 <- z, p0 <- 0                ; SCK idle, every CS released
+        p3 <- z
+.else
         p0 <- 0, p1 <- 1                ; SCK idle, CS high
+.if NCS == 2
+        p3 <- 1
+.endif
+.endif
         p2 <- 0
 .entry xfer
 .code
 .org ORG
-xfer:   @hrx  : pull R1                 ; word count
+xfer:
+.if NCS > 1
+        @hrx  : pull R0                 ; CS number
+.endif
+        @hrx  : pull R1                 ; word count
         @hrx  : pull S                  ; first word
 .if WL > 8
         @hrx  : pullh S
 .endif
         tset  R2                        ; CS inactive time
+.if NCS == 1
         @tick : p1 <- 0                 ; CS low
+.else
+        @tick : nop
+        cmp   R0, #1
+        jz    cs1
+.if NCS == 2
+        p1 <- 0                         ; CS0 low
+        jmp   csd
+cs1:    p3 <- 0                         ; CS1 low
+.else
+        jc    cs23
+        p1 <- 0                         ; CS0: uio0 low
+        jmp   csd
+cs1:    p1 <- 1                         ; CS1: uio4 low
+        jmp   csd
+cs23:   cmp   R0, #3
+        jz    cs3
+        jc    csd                       ; 4..255: no CS
+        p3 <- 0                         ; CS2: uio5 low
+        jmp   csd
+cs3:    p3 <- 1                         ; CS3: uio6 low
+.endif
+csd:
+.endif
         tset  R2                        ; CS setup
         @tick : nop
 byte:   tsync                           ; bit clock: first launch one period from here
@@ -85,5 +147,14 @@ byte:   tsync                           ; bit clock: first launch one period fro
 .endif
         jmp   byte
 done:   tset  R2                        ; CS hold
+.if NCS == 1
         @tick : p1 <- 1                 ; CS high
+.else
+.if NCS == 2
+        @tick : p3 <- 1, p1 <- 1        ; CS high
+.else
+        @tick : p1 <- z                 ; CS released
+        p3 <- z
+.endif
+.endif
         jmp   xfer
