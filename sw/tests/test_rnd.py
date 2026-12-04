@@ -1480,12 +1480,18 @@ def g_spi_ctrl_opt(r):
 @gen
 def g_spi_chain(r):
     import test_spi_family as f
+    if maybe(r, 0.25):
+        f.chain_joins(r.choice((8, 16)), r.choice((0, 300, 900)), r.randrange(4), r.getrandbits(16))
+        return
     f.rnd_chain(r)
 
 
 @gen
 def g_spi_wtgt(r):
     import test_spi_family as f
+    if maybe(r, 0.25):
+        f.wtgt_joins(r.choice((24, 32)), r.choice((0, 900, 2000)), r.randrange(4), r.getrandbits(16))
+        return
     f.rnd_wtgt(r)
 
 

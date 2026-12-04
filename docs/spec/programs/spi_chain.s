@@ -1,7 +1,7 @@
 ; spi_chain.s - daisy-chain SPI device (spi_options_design.md): a WL-bit shift register between DIN and DOUT. CS low:
 ;               DOUT sends the status word, then DIN delayed by WL clocks; CS high: the last WL bits received are
 ;               latched and sent to the host
-; words: 20 (WL > 8: 22) | clk/bit: external | max SCK: 5 MHz (T 10 clk, ISS data test, ideal pads; DOUT 3..4 clk +
+; words: 22 (WL > 8: 24) | clk/bit: external | max SCK: 5 MHz (T 10 clk, ISS data test, ideal pads; DOUT 3..4 clk +
 ;        pad after the falling edge, so the downstream setup is T / 2 - 4 clk - pad) | engines: 1
 ; pins: p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = DOUT (uio[2]), p3 = DIN (uio[1], shift input)
 ; modes: 0 and 3 as written; 1 and 2 with MODE12 = 1 (SCK inverted in BIND01). DOUT changes on the launch edge and is
@@ -9,9 +9,11 @@
 ; host: sends the status word at any time while CS is high (one byte, or two low first for WL > 8); it is kept until
 ;       replaced. Per CS frame: the latched word (one byte, or low and high); evt 1 in front of it = CS rose inside a
 ;       word (the frame was not a multiple of WL clocks; the latched word is the last WL bits all the same)
-; rule: CS high >= 40 clk before the next frame (more with a full host FIFO: a frame that starts then is lost);
-;       first SCK edge >= 20 clk after CS falls; CS rises >= 8 clk after the last SCK edge. A status word that
-;       arrives while CS falls is used by the next frame
+; rule: CS high >= 40 clk before the next frame; first SCK edge >= 20 clk after CS falls; CS rises >= 8 clk after
+;       the last SCK edge. A status word that arrives while CS falls is used by that frame (WL > 8: that frame is
+;       skipped and the word serves the next)
+; late: a frame is served only if CS was seen inactive and then selecting: one that starts while the engine waits for
+;       the host (full FIFO, second status byte) is skipped whole (DOUT released, nothing latched or reported)
 
 .equ MODE12, 0                  ; 1 for SPI modes 1 and 2
 .equ CSHI,   0
@@ -41,12 +43,16 @@
 .org ORG
 idle:   p2 <- z
         watch #0
+chk:    jhi   p1, wait                  ; a frame that was not waited for is never joined
+        @rise p1 : nop
 wait:   @c1   : jlo p1, sel             ; selected, or a new status word
         @hrx  : pull R0
 .if WL > 8
         @hrx  : pullh R0
-.endif
+        jmp   chk                       ; the second byte may have waited
+.else
         jmp   wait
+.endif
 sel:    mov   S, R0
         wrst
         p2 <- d                         ; DOUT: the status word's MSB
@@ -66,4 +72,4 @@ full:   @htx  : push S
 .if WL > 8
         @htx  : pushh S
 .endif
-        jmp   wait
+        jmp   chk

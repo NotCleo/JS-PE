@@ -1,6 +1,6 @@
 ; spi_wtgt.s - SPI target for one 24- or 32-bit word per CS frame (spi_options_design.md): full duplex, the response
 ;              word comes from the host, the received word goes to the host after CS rises
-; words: 27 | clk/bit: external | max SCK: 4.16 MHz (T 12 clk, ISS data test) | engines: 1
+; words: 29 | clk/bit: external | max SCK: 4.16 MHz (T 12 clk, ISS data test) | engines: 1
 ; pins: p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = MISO (uio[2]), p3 = MOSI (uio[1], shift input)
 ; modes: 0 and 3 as written; 1 and 2 with MODE12 = 1 (SCK inverted in BIND01). MSB first. CSHI = 1: CS active high.
 ;        MISO follows the shifter (changes 4-5 clk + pad after each sampling edge), released while CS is high
@@ -9,8 +9,9 @@
 ;       while CS is high, kept until replaced (0 after RUN). Per complete frame: the received word in the same 4
 ;       bytes. evt 1 = CS rose before BITS clocks (nothing else for that frame). Clocks after BITS are ignored
 ; rule: CS high >= 60 clk before the next frame (with the host FIFOs served); first SCK edge >= 20 clk after CS
-;       falls; CS rises >= 8 clk after the last sampling edge. A response that arrives while CS falls is used by the
-;       next frame
+;       falls; CS rises >= 8 clk after the last sampling edge
+; late: a frame is served only if CS was seen inactive and then selecting: one that starts while the engine waits for
+;       the host (result push, response bytes) is skipped whole (MISO released, nothing reported)
 
 .equ BITS,   32                 ; 32 or 24
 .equ MODE12, 0                  ; 1 for SPI modes 1 and 2
@@ -41,12 +42,14 @@
 .org ORG
 idle:   p2 <- z
         watch #0
+chk:    jhi   p1, wait                  ; a frame that was not waited for is never joined
+        @rise p1 : nop
 wait:   @c1   : jlo p1, sel             ; selected, or a new response
         @hrx  : pull R0
         @hrx  : pullh R0
         @hrx  : pull R2
         @hrx  : pullh R2
-        jmp   wait
+        jmp   chk                       ; the pulls may have waited
 sel:    mov   S, R0
         wrst
         p2 <- f                         ; MISO follows the shifter
@@ -61,8 +64,8 @@ sel:    mov   S, R0
         @htx  : pushh R1
         @htx  : push S
         @htx  : pushh S
-        jmp   wait
+        jmp   chk
 short:  p2 <- z
         watch #0
         @htx  : evt #1
-        jmp   wait
+        jmp   chk

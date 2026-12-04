@@ -318,6 +318,83 @@ def test_chain_device_rule():
                 chain_expect(frames, wl, 0x3C), (slot, wl)
 
 
+def joined_late(c, ms):
+    # frames in which the device starts driving after the first sampling edge (it joined a running frame)
+    oe = changes(c, lambda uo, o, e: e >> 2 & 1, 0)
+    return [k for k, f in enumerate(ms.f) if any(v and f.samp[0] <= t < f.cs_hi for t, v in oe)]
+
+
+def target_stalls(name, bits, nbits, seed, slot, trickle=0, **defs):
+    # long frames while the host stops reading in the middle of them (and, trickle, sends its words byte by byte)
+    r = random.Random(seed)
+    c = boot(prog(name, **defs), slot)
+    ms, t, frames = Masters(), c.cycle + 200 + r.random(), []
+    for _ in range(24):
+        frames.append([r.getrandbits(1) for _ in range(nbits)])
+        t = ms.add(Master(24, 0, frames[-1], t, cs_setup=30)).cs_hi + 120
+    bd = Board([MasterDev(ms)])
+    resp = [r.getrandbits(bits) for _ in range(12)]
+    nb = (bits + 7) // 8
+    import spi_layers as sl
+    stream = [b for v in resp for b in (sl.wtgt_response(v, bits) if name == "spi_wtgt" else sl.word_bytes([v], bits))]
+    pend = list(stream) if trickle else []
+    if not trickle:
+        c.host_in[0] += stream[:len(stream) // len(resp)]
+        resp = resp[:1]
+    st = {"flip": c.cycle, "byte": c.cycle}
+
+    def inputs(tt, ch):
+        if tt >= st["flip"]:
+            ch.tx_block[0] = not ch.tx_block[0]
+            st["flip"] = tt + (r.uniform(2000, 6000) if ch.tx_block[0] else r.uniform(100, 900))
+        if pend and tt >= st["byte"]:
+            ch.host_in[0].append(pend.pop(0))
+            st["byte"] = tt + r.uniform(1, trickle)
+        return bd.inputs(tt, ch)
+    simulate(c, int(ms.end + 200 - c.cycle), inputs)
+    c.tx_block[0] = False
+    simulate(c, 400, bd.inputs)
+    miso = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    return c, ms, frames, resp, [f.sample(miso, 1) for f in ms.f]
+
+
+@pytest.mark.parametrize("bits,trickle,slot", [(32, 0, 0), (32, 0, 3), (24, 0, 1), (32, 900, 2), (24, 1500, 0)])
+def test_wide_target_never_joins_a_frame(bits, trickle, slot):
+    wtgt_joins(bits, trickle, slot, bits + trickle + slot)
+
+
+def wtgt_joins(bits, trickle, slot, seed):
+    import spi_layers as sl
+    c, ms, frames, resp, got = target_stalls("spi_wtgt", bits, bits + 40, seed, slot, trickle, BITS=bits)
+    assert not joined_late(c, ms), joined_late(c, ms)
+    words = sl.wtgt_parse([v for _, v in c.host_out[0]], bits)
+    it = iter(words_of(f[:bits], bits)[0] for f in frames)
+    assert len(words) > 1 and None not in words and all(w in it for w in words), words
+    served = {tuple(bits_of([v], bits)) for v in resp + [0]}
+    oe = changes(c, lambda uo, o, e: e >> 2 & 1, 0)
+    for f, g in zip(ms.f, got):
+        if level_at(oe, f.samp[0], 0):
+            assert tuple(g[:bits]) in served, words_of(g[:bits], bits)
+
+
+@pytest.mark.parametrize("wl,trickle,slot", [(8, 0, 0), (8, 0, 2), (16, 0, 1), (16, 700, 3), (8, 300, 1)])
+def test_chain_device_never_joins_a_frame(wl, trickle, slot):
+    chain_joins(wl, trickle, slot, wl + trickle + slot)
+
+
+def chain_joins(wl, trickle, slot, seed):
+    c, ms, frames, resp, got = target_stalls("spi_chain", wl, 3 * wl, seed, slot, trickle, WL=wl)
+    assert not joined_late(c, ms), joined_late(c, ms)
+    host = [w for p, w in chain_host([v for _, v in c.host_out[0]], wl)]
+    it = iter(words_of(f[-wl:], wl)[0] for f in frames)
+    assert len(host) > 1 and not any(p for p, w in chain_host([v for _, v in c.host_out[0]], wl)), host
+    assert all(w in it for w in host), host
+    oe = changes(c, lambda uo, o, e: e >> 2 & 1, 0)
+    for f, g, fr in zip(ms.f, got, frames):
+        if level_at(oe, f.samp[0], 0):
+            assert words_of(g[:wl], wl)[0] in resp + [0] and g[wl:] == fr[:2 * wl], "chain data"
+
+
 # ---------------------------------------------------------------- 8.6 24 / 32-bit words
 @pytest.mark.parametrize("bits,wl,mode,slot", [(24, 8, 0, 0), (24, 12, 3, 1), (32, 16, 0, 2), (32, 8, 1, 3)])
 def test_wide_controller(bits, wl, mode, slot):
