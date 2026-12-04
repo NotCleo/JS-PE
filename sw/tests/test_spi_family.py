@@ -1244,7 +1244,7 @@ def mwt_ops(abits=6, dw=16, seed=1):
 
 
 @pytest.mark.parametrize("T,abits,dw,slot,cshi", [(100, 6, 16, 0, 1), (60, 7, 8, 1, 1), (50, 6, 16, 2, 0),
-                                                  (80, 7, 16, 3, 1)])
+                                                  (80, 7, 16, 3, 1), (60, 8, 16, 1, 1), (100, 8, 16, 2, 1)])
 def test_mw_emulation(T, abits, dw, slot, cshi):
     mwt_run(T, mwt_ops(abits, dw, T), slot, phase=slot / 4, abits=abits, dw=dw, cshi=cshi, seed=slot)
 
@@ -1273,6 +1273,8 @@ def test_mw_emulation_rate_and_rule():
         assert mwt_ok(26, slot), slot
         assert mwt_ok(40, slot, gap=30, setup=10, hold=10), slot
     assert not all(mwt_ok(22, s) for s in range(4))
+    for slot in range(4):
+        assert mwt_ok(26, slot, abits=8, ops=[("read", 254, 4), ("ewen",), ("write", 200, 0xA35C), ("read", 200, 1)]), slot
 
 
 def test_mw_emulation_release():
@@ -1281,7 +1283,7 @@ def test_mw_emulation_release():
         mwt_released(c, ms, 1, within=16)
 
 
-@pytest.mark.parametrize("abits,dw,slot", [(6, 16, 0), (7, 8, 2)])
+@pytest.mark.parametrize("abits,dw,slot", [(6, 16, 0), (7, 8, 2), (8, 16, 1)])
 def test_mw_both_ends(abits, dw, slot):
     # spi_mw.s (E0, 93C46 timing) against spi_mwt.s (E1) on the same pads
     from jspe_asm import assemble
@@ -1289,7 +1291,7 @@ def test_mw_both_ends(abits, dw, slot):
     img = assemble([os.path.join(PROG, "spi_mw.s"), os.path.join(PROG, "spi_mwt.s")],
                    {"spi_mw.s:ABITS": str(abits), "spi_mw.s:DW": str(dw), "spi_mwt.s:ABITS": str(abits),
                     "spi_mwt.s:DW": str(dw), "spi_mwt.s:TWR_US": "100", "spi_mw.s:ENG": "0",
-                    "spi_mwt.s:ENG": "1", "spi_mw.s:ORG": "120"})
+                    "spi_mwt.s:ENG": "1", "spi_mw.s:ORG": "364" if abits > 7 else "120"})
     c = boot(img, slot)
     s, exp, mem, ref = mw_session(abits, dw, slot + 9)
     base = sl.mw_base(abits)
@@ -1530,7 +1532,8 @@ def spi_stress(name, img, ph, r):
         if ph == 0:
             T, gap = 30, 1500                                   # programming ends while deselected
         return mwt_run(T, mwt_ops(d.get("ABITS", 6), d.get("DW", 16), r.randrange(99))[:12], ph, phase=r.random(),
-                       gap=gap, twr=d.get("TWR_US", 40), check=False, img=img)[0]
+                       gap=gap, twr=d.get("TWR_US", 40), check=False, img=img, abits=d.get("ABITS", 6),
+                       dw=d.get("DW", 16))[0]
     if name == "spi_3wt":
         return twt_run(r.choice((4, 10, 27, 60)), 0, twt_script(r.randrange(99), n=4), ph, phase=r.random(),
                        gap=r.choice((6, 30)), setup=r.choice((2, 25)), img=img)[0]

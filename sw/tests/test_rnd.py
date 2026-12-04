@@ -1533,7 +1533,7 @@ def g_spi_mw(r):
 @gen
 def g_spi_mwt(r):
     import test_spi_family as f
-    abits, dw = r.choice(((6, 16), (7, 8), (7, 16)))
+    abits, dw = r.choice(((6, 16), (7, 8), (7, 16), (8, 16)))
     f.mwt_run(r.choice((28, 40, 50, 80)), f.mwt_ops(abits, dw, r.getrandbits(16)), r.randrange(4), r.random(),
               abits, dw, int(maybe(r, 0.8)), r.choice((30, 60, 200)), r.choice((None, 10, 100)),
               r.choice((None, 10, 100)), r.getrandbits(16))
