@@ -24,7 +24,7 @@ Not part of the fixed map: the region ends at `-D TOP` (default `MEM_DATA`) and 
 |---|---|---|---|
 | 158 … 421 | `TOP`, `SIZE`, `PAGE` | i2c_eeprom | array, then the page buffer ending at `TOP` − 1; i2c_tgt's default `ORG` 144 runs into it |
 | 358 … 421 | `TOP`, `NREG` | i2c_regs | register map ending at `TOP` − 1 |
-| 277 … 421 | `TOP`, `SIZE`, `PAGE` | spi_flash | array 277 … 404, mailbox 405, page buffer 406 … 421; the code (189 words, 205 with `DUAL`, `ORG` 0) stays below the array (`.assert`) |
+| 277 … 421 | `TOP`, `SIZE`, `PAGE` | spi_flash | array 277 … 404, mailbox 405, page buffer 406 … 421; the code (190 words, 206 with `DUAL`, `ORG` 0) stays below the array (`.assert`) |
 | 320 … 383 | `TOP`, `ABITS`, `DW` | spi_mwt | array at the highest multiple of 2^`ABITS` that fits below `TOP` (`ABITS` 7: 256 … 383); host/spi_layers.py `mw_base` |
 
 With the defaults the two collide (same top, both `ORG` 0). One image with both: `-D i2c_eeprom.s:SIZE=128 -D i2c_regs.s:ENG=1 -D i2c_regs.s:ORG=104 -D i2c_regs.s:TOP=286` (EEPROM 286 … 421, registers 222 … 285), plus a copy of one program with its `.pad` / `BIND01` lines moved to two other `uio` pads (each target owns its pads). A 256-byte EEPROM and a register map do not fit together.

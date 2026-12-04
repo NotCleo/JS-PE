@@ -1281,6 +1281,15 @@ def test_flash_rates_and_rule():
     assert not fl_ok(32, 0, gap=36, phases=(0.0,))
 
 
+@pytest.mark.parametrize("slot", [0, 2])
+def test_flash_select_without_clocks(slot):
+    # a CS pulse with no SCK edge changes nothing, at start and with a 0x06 data byte left in the shifter
+    empty = ([0x00], 0, 0)
+    ops = [empty, ([0x05], 1), ([0x06], 0), ([0x20, 0, 0, 0], 0), ("ready",), ([0x06], 0),
+           ([0x02, 0, 0, 0x10, 0x06], 0), ("ready",), ([0x05], 1), ([0x03, 0, 0, 0x0F], 1), empty, ([0x05], 1)]
+    fl_run(40, ops, slot, phase=0.3 * slot)
+
+
 @pytest.mark.parametrize("slot", [0, 1])
 def test_flash_with_controller(slot):
     # spi_ctrl.s (E2, 2.08 MHz) with the host helpers against spi_flash.s (E0 / E1) on the same pads
@@ -1474,7 +1483,8 @@ def rnd_dual(r):
 def fl_random(r, size, dual):
     ops = [([0x9F], 3)]
     for _ in range(r.randint(5, 12)):
-        k = r.choice(("read", "fast", "pp", "pp", "se", "refused", "dis", "stat") + (("dual", "dual") if dual else ()))
+        k = r.choice(("read", "fast", "pp", "pp", "se", "refused", "dis", "stat", "empty") +
+                     (("dual", "dual") if dual else ()))
         a = r.randrange(size)
         if k == "read":
             ops.append(([0x03, 0, 0, a], r.randint(1, 6)))
@@ -1490,6 +1500,8 @@ def fl_random(r, size, dual):
             ops += [("ready",), ([0x05], 1), ([0x03, 0, 0, a & ~15], r.randint(4, 8))]
         elif k == "refused":
             ops += [([0x02, 0, 0, a, r.getrandbits(8)], 0), ("wait", 1500), ([0x03, 0, 0, a], 2)]
+        elif k == "empty":
+            ops += [([0x00], 0, 0), ([0x05], 1)]
         elif k == "dis":
             ops += [([0x06], 0), ([0x04], 0), ([0x20, 0, 0, a], 0), ([0x05], 1)]
         else:
