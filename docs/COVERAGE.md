@@ -28,7 +28,7 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 | Section | DONE rows | With an ISS test | RTL test, every DONE item | RTL test, some items | No RTL test |
 |---|---|---|---|---|---|
 | 1. UART | 20 | 20 | 15 | 4 | 1 |
-| 2. SPI | 14 | 14 | 10 | 4 | 0 |
+| 2. SPI | 14 | 14 | 11 | 3 | 0 |
 | 3. I²C | 13 | 13 | 12 | 1 | 0 |
 | 4. USB Low Speed | 13 | 13 | 7 | 5 | 1 |
 | 5. 10BASE-T Ethernet | 5 | 5 | 4 | 1 | 0 |
@@ -36,7 +36,7 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 | 7. SWD (ADIv5/ADIv6) | 8 | 8 | 4 | 4 | 0 |
 | 8. PS/2 | 7 | 7 | 4 | 1 | 2 |
 | 9. CAN | 10 | 10 | 9 | 1 | 0 |
-| Total | 97 | 97 | 68 | 24 | 5 |
+| Total | 97 | 97 | 69 | 23 | 5 |
 
 ## 3. Random regression (RND2)
 

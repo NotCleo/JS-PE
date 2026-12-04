@@ -1,7 +1,7 @@
 ; spi_flash.s - SPI serial-flash personality (spi_options_design.md): 9F JEDEC ID, 03 read, 0B fast read (one dummy
 ;               byte), 05 read status (WIP, WEL), 06 / 04 write enable / disable, 02 page program (wraps in the page,
 ;               AND only), 20 sector erase; DUAL = 1: 3B dual output read
-; words: 190 (DUAL = 1: 206) + SIZE + PAGE + 1 data words | clk/bit: external | max SCK (ISS data tests): 1.61 MHz
+; words: 192 (DUAL = 1: 208) + SIZE + PAGE + 1 data words | clk/bit: external | max SCK (ISS data tests): 1.61 MHz
 ;        (T 31 clk) for 03 / 0B reads that wrap from the last byte to the first, 2.08 MHz (T 24) for everything else;
 ;        DUAL = 1: 3B 1.72 MHz (T 29), 3.4 Mbit/s inside a byte | engines: 2 (bus + writer)
 ; pins: p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = MISO / IO1 (uio[2]), p3 = MOSI (uio[1], shift input; DUAL: IO0 out)

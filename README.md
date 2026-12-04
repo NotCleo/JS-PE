@@ -111,7 +111,7 @@ All rates are from simulation.
 | [UART layers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_options_design.md) \*\* | RS-485, Modbus RTU, DMX512, LIN controller and responder, MIDI, SDI-12, ISO 7816 T=0, IrDA SIR, 9-bit multidrop, half duplex, 3-sample majority | 1 to 1.8 Mbaud (majority 555 kbaud, LIN responder 277 kbaud) |
 | SPI controller | modes 0–3, MSB or LSB first, 1–16-bit words | 6.25 MHz |
 | SPI target | register device, modes 0–3 | 4.44 MHz |
-| [SPI options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_options_design.md) \*\* | 3-wire, Microwire (controller and 93C46 emulation), TI SSI, 2 or 4 chip selects, active-high CS, daisy chain, 24/32-bit words, dual SPI, serial-flash personality (JEDEC ID, read, program, erase) | controllers 6.25 MHz SCK; targets 1.25 to 5 MHz |
+| [SPI options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_options_design.md) \*\* | 3-wire, Microwire (controller, 93C46 / 93C66 emulation, National frame), TI SSI, 2 or 4 chip selects, active-high CS, daisy chain, 24/32-bit words, dual SPI, serial-flash personality (JEDEC ID, read, program, erase) | controllers 6.25 MHz SCK; targets 1.06 to 5 MHz |
 | I2C controller | START, repeated START, STOP, ACK/NACK, clock stretching | 100 and 400 kHz to the standard's timing; 0.83 MHz (Fm+) |
 | I2C target | 7-bit address, read and write, clock stretching | 400 kHz |
 | [I2C options](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_options_design.md) \*\* | 10-bit addressing, general call, START byte, multi-controller arbitration and clock synchronisation, bus recovery, bus-busy / stuck-low watcher with the SMBus timeout, SMBus PEC, EEPROM and register-map sensor personalities | 400 kHz |

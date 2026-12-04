@@ -82,7 +82,8 @@ SPI options (pins in each program header and in [PINS.md](https://github.com/Not
 | Use | Programs | Data wiring | External parts |
 |---|---|---|---|
 | 3-wire | spi_hd.s, spi_3wt.s | SDIO on `uio[1]` | a series resistor (about 330 Ω) is advisable against a misbehaving partner |
-| Dual | spi_hd.s `DUAL=1` + spi_dsmp.s; spi_flash.s `DUAL=1` | IO0 `uio[1]`, IO1 `uio[2]` | — |
+| National Microwire device | spi_3wt.s `NSM=1` | DI `uio[1]`, DO `uio[2]` | pull-up on DO and CS |
+| Dual | spi_hd.s `DUAL=1` + spi_dsmp.s; spi_flash.s `DUAL=1`; dual input received by spi_mon.s | IO0 `uio[1]`, IO1 `uio[2]` | — |
 | Several chip selects | spi_ctrl.s `NCS=2` | CS0 `uio[0]`, CS1 `uio[4]` | — |
 | Four chip selects | spi_ctrl.s `NCS=4` | CS0..CS3 `uio[0]`, `uio[4]`, `uio[5]`, `uio[6]`, open drain | 4.7 kΩ pull-up on each CS |
 | Daisy chain | spi_chain.s | DIN `uio[1]`, DOUT `uio[2]`; DOUT to the next device's DIN | — |

@@ -1,7 +1,7 @@
 ; spi_ssi.s - TI synchronous serial (SSI) controller (spi_options_design.md): SCK idle low; a frame-sync pulse one
 ;             clock before the MSB; data launched on the rising edge and latched on the falling edge; frames of one
 ;             transfer are back to back (the next frame sync lies on the LSB clock, no clock between frames)
-; words: 32 (WL > 8: + 4) | clk/bit: BIT (8) | max: 6.25 MHz (BIT 8, SMP 6: the slave has SMP - 3 clk - 10 ns, ISS data
+; words: 34 (WL > 8: + 4) | clk/bit: BIT (8) | max: 6.25 MHz (BIT 8, SMP 6: the slave has SMP - 3 clk - 10 ns, ISS data
 ;        tests) | engines: 1
 ; pins: p0 = SCK (uio[3]), p1 = FS (uio[0]), p2 = TXD (uio[1]), p3 = RXD (uio[2], shift input)
 ; host: [n] then n words (1..255), sent as n back-to-back frames; n words come back. WL = 4..16 bits (two bytes, low
