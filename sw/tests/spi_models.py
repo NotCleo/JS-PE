@@ -460,3 +460,176 @@ class SsiMaster(Dev):
     def sample(self, changes):
         # slave TXD at the falling edges of each frame's data clocks -> words
         return [words_of([level_at(changes, t - 1e-9, 1) for t in w], self.wl)[0] for w in self.words]
+
+
+class Eeprom93(Dev):
+    # 93C46-class Microwire EEPROM: SK uio3, CS uio0 (active high), DI uio1, DO uio2. DI latched on rising SK; READ
+    # sends a dummy zero after the A0 edge, then data from the following edges (sequential). WRITE / ERASE / WRAL /
+    # ERAL start when CS falls (after EWEN only) and take twp clk; then DO shows busy / ready while CS is high until
+    # a start bit. min: shortest SK high / low, CS setup / low time and DI setup / hold seen
+    def __init__(self, abits=6, dw=16, mem=None, delay=1.0, twp=2000.0):
+        super().__init__()
+        self.abits, self.dw, self.delay, self.twp = abits, dw, delay, twp
+        self.mem = list(mem) if mem else [(1 << dw) - 1] * (1 << abits)
+        self.wen, self.busy_until, self.status, self.pending = False, -1.0, False, None
+        self.log, self.errors, self.min = [], [], {}
+        self.prev = (0, 0, 0)
+        self.tk = self.tkf = self.tcs = self.tcsf = self.tdi = None
+        self.state, self.bits = "off", []
+
+    def note(self, k, v):
+        self.min[k] = min(v, self.min.get(k, 1e9))
+
+    def step(self, t, lv, oe):
+        sk, cs, di = lv >> 3 & 1, lv & 1, lv >> 1 & 1
+        psk, pcs, pdi = self.prev
+        self.prev = (sk, cs, di)
+        if di != pdi:
+            if self.tk is not None and cs:
+                self.note("dih", t - self.tk)
+            self.tdi = t
+        if cs and not pcs:
+            if self.tcsf is not None:
+                self.note("csl", t - self.tcsf)
+            if sk:
+                self.errors.append((t, "CS rose with SK high"))
+            self.tcs, self.tk, self.tkf, self.state, self.bits = t, None, None, "start", []
+            if self.status:
+                if t < self.busy_until:
+                    self.line(2).set(t + self.delay, 0)
+                    self.line(2).set(self.busy_until, 1)
+                else:
+                    self.line(2).set(t + self.delay, 1)
+        elif pcs and not cs:
+            self.tcsf = t
+            if sk:
+                self.errors.append((t, "CS fell with SK high"))
+            self.line(2).set(t + self.delay, None)
+            self.state = "off"
+            if self.pending:
+                op, a, d = self.pending
+                self.pending = None
+                if self.wen:
+                    for i in (range(len(self.mem)) if a is None else [a]):
+                        self.mem[i] = d
+                    self.busy_until, self.status = t + self.twp, True
+        if sk != psk and cs:
+            if sk:
+                if self.tcs is not None and self.tk is None:
+                    self.note("css", t - self.tcs)
+                if self.tkf is not None:
+                    self.note("skl", t - self.tkf)
+                if self.tdi is not None:
+                    self.note("dis", t - self.tdi)
+                self.tk = t
+                self.clock(t, di)
+            else:
+                self.note("skh", t - self.tk)
+                self.tkf = t
+
+    def clock(self, t, di):
+        if t < self.busy_until:
+            return
+        n, w = self.abits, self.dw
+        if self.state == "start":
+            if di:
+                self.state, self.bits, self.status = "cmd", [], False
+                self.line(2).set(t + self.delay, None)
+            return
+        if self.state == "read":
+            if self.k == w:
+                self.k, self.addr = 0, (self.addr + 1) % (1 << n)
+            self.line(2).set(t + self.delay, self.mem[self.addr] >> (w - 1 - self.k) & 1)
+            self.k += 1
+            return
+        if self.state == "done":
+            self.errors.append((t, "clock after the instruction"))
+            return
+        self.bits.append(di)
+        b = self.bits
+        if len(b) < 2 + n:
+            return
+        op, a = b[0] * 2 + b[1], words_of(b[2:2 + n], n)[0]
+        sub = a >> (n - 2)
+        if op == 2:
+            self.state, self.addr, self.k = "read", a, 0
+            self.line(2).set(t + self.delay, 0)
+            self.log.append(("read", a))
+        elif op == 3:
+            self.finish(("erase", a, (1 << w) - 1))
+        elif op == 1 or sub == 1:
+            if len(b) == 2 + n + w:
+                d = words_of(b[2 + n:], w)[0]
+                self.finish(("write" if op == 1 else "wral", a if op == 1 else None, d))
+        elif sub == 2:
+            self.finish(("eral", None, (1 << w) - 1))
+        else:
+            self.wen = sub == 3
+            self.log.append(("ewen" if sub == 3 else "ewds",))
+            self.state = "done"
+
+    def finish(self, p):
+        self.pending, self.state = p, "done"
+        self.log.append(p)
+
+
+class NsDev(Dev):
+    # National Microwire frame slave: SK uio3, CS uio0 (active low), DI uio1, DO uio2. 8 control bits latched on
+    # rising SK; answer(control) = None: the following bits are written data; else one wait clock, then dw bits driven
+    # on falling edges, MSB first, starting with the wait clock's falling edge
+    def __init__(self, answer, dw=8, delay=1.0):
+        super().__init__()
+        self.answer, self.dw, self.delay = answer, dw, delay
+        self.frames = []
+        self.prev = (0, 1)
+
+    def step(self, t, lv, oe):
+        sk, cs, di = lv >> 3 & 1, lv & 1, lv >> 1 & 1
+        psk, pcs = self.prev
+        self.prev = (sk, cs)
+        if pcs and not cs:
+            self.frames.append(dict(bits=[], out=None, falls=0))
+        elif cs and not pcs:
+            self.line(2).set(t + self.delay, None)
+        if cs or sk == psk:
+            return
+        f = self.frames[-1]
+        if sk:
+            f["bits"].append(di)
+            if len(f["bits"]) == 8:
+                f["ctl"] = words_of(f["bits"], 8)[0]
+                r = self.answer(f["ctl"])
+                f["out"] = None if r is None else bits_of(r, self.dw)
+        elif f["out"] is not None and len(f["bits"]) >= 9:
+            k = len(f["bits"]) - 9
+            self.line(2).set(t + self.delay, f["out"][k] if k < len(f["out"]) else None)
+
+
+class MwMaster(Dev):
+    # 93C46-class controller waveform: SK uio3, CS uio0, DI uio1. A frame is one CS-active interval; DI changes with
+    # the falling edge, SK high and low T / 2 each; DO is sampled at the falling edge (`.samp`)
+    def __init__(self, T, t0, cshi=1):
+        super().__init__()
+        self.T, self.t, self.cshi = T, t0, cshi
+        for b, v in ((3, 0), (0, 1 - cshi), (1, 0)):
+            self.line(b).v0 = v
+
+    def frame(self, bits, setup=None, hold=None, gap=None, dwell=0.0):
+        T = self.T
+        f = dict(lo=self.t, rise=[], samp=[])
+        self.line(0).set(self.t, self.cshi)
+        t = self.t + (T if setup is None else setup) + dwell
+        if bits:
+            self.line(1).set(t - T / 2, bits[0])
+        for i, b in enumerate(bits):
+            self.line(3).set(t, 1)
+            self.line(3).set(t + T / 2, 0)
+            self.line(1).set(t + T / 2, bits[i + 1] if i + 1 < len(bits) else 0)
+            f["rise"].append(t)
+            f["samp"].append(t + T / 2)
+            t += T
+        t += T if hold is None else hold
+        f["hi"] = t
+        self.line(0).set(t, 1 - self.cshi)
+        self.t = t + (T if gap is None else gap)
+        return f

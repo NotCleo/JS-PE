@@ -122,3 +122,56 @@ def dual_io_read(addr, n, mode=0):
 def dual_program(addr, data):
     # A2 dual input program
     return hd_transfer([0xA2, (addr >> 16) & 255, (addr >> 8) & 255, addr & 255], 0, dual=list(data))
+
+
+# ---------------- spi_mw.s (Microwire): command word, written words, read count, [ready poll flag]
+MW_EVT_READY, MW_EVT_BUSY = 0x102, 0x103
+
+
+def mw_xfer(cmd, wdata=(), nr=0, dw=16, poll=None):
+    # poll = None: NSM build (no flags byte); False / True: 93C46 build
+    if len(wdata) > 255 or not 0 <= nr <= 255:
+        raise ValueError("0..255 words")
+    out = [cmd & 255, (cmd >> 8) & 255, len(wdata)] + word_bytes(wdata, dw) + [nr]
+    return out if poll is None else out + [int(poll)]
+
+
+def mw_cmd(op, addr, abits=6):
+    # start bit, 2-bit opcode, address
+    return 1 << (abits + 2) | (op & 3) << abits | (addr & ((1 << abits) - 1))
+
+
+def mw_read(addr, n=1, abits=6, dw=16):
+    return mw_xfer(mw_cmd(2, addr, abits), [], n, dw, False)
+
+
+def mw_write(addr, value, abits=6, dw=16, poll=True):
+    return mw_xfer(mw_cmd(1, addr, abits), [value], 0, dw, poll)
+
+
+def mw_erase(addr, abits=6, dw=16, poll=True):
+    return mw_xfer(mw_cmd(3, addr, abits), [], 0, dw, poll)
+
+
+def mw_control(name, value=0, abits=6, dw=16, poll=None):
+    # "ewen", "ewds", "eral", "wral" (wral: value = the word)
+    sub = {"ewds": 0, "wral": 1, "eral": 2, "ewen": 3}[name]
+    if poll is None:
+        poll = name in ("wral", "eral")
+    return mw_xfer(mw_cmd(0, sub << (abits - 2), abits), [value] if name == "wral" else [], 0, dw, poll)
+
+
+def mw_reply(items, nr, dw=16, poll=False):
+    # one frame's items -> (dummy bit, words, None / True = ready / False = still busy), rest
+    n = nr * (2 if dw > 8 else 1)
+    head, data, rest = items[0], items[1:1 + n], items[1 + n:]
+    ready = None
+    if poll:
+        ready, rest = rest[0] == MW_EVT_READY, rest[1:]
+    return (head & 1, join_words(data, dw), ready), rest
+
+
+def mw_base(abits=6, top=422):
+    # spi_mwt.s: first word of the array
+    n = 1 << abits
+    return (top - n) // n * n

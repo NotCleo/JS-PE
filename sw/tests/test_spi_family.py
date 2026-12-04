@@ -8,7 +8,7 @@ import pytest
 from harness import ROOT, prog, boot, simulate, changes
 from models import SpiController, spi_ctrl_check, pad_levels, level_at
 from spi_models import (Board, SpiDev, ChainDev, ThreeWireDev, DualDev, Master, Masters, MasterDev, bits_of,
-                        words_of, released_while, SsiSlave, SsiMaster)
+                        words_of, released_while, SsiSlave, SsiMaster, Eeprom93, NsDev, MwMaster)
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -846,3 +846,301 @@ def test_ssi_both_ends(wl, slot):
     c.host_in[0] += [6] + wbytes(w, wl)
     simulate(c, 6000, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)))
     assert wjoin(c.host_bytes(1), wl) == w and not any(g.ovr for g in c.eng)
+
+
+# ---------------------------------------------------------------- 8.2 Microwire controller (spi_mw.s)
+import spi_layers as sl
+
+
+def mw_run(stream, dev, slot=0, n=None, maxc=400000, **defs):
+    c = boot(prog("spi_mw", **defs), slot)
+    bd = Board([dev], 0xFF & ~(0x01 if defs.get("CSHI", 1 - defs.get("NSM", 0)) else 0))
+    c.host_in[0] += stream
+    simulate(c, maxc, bd.inputs, lambda ch: len(ch.host_out[0]) >= n)
+    simulate(c, 400, bd.inputs)
+    assert not bd.fights and c.eng[0].ovr == 0, bd.fights[:3]
+    return c, c.host_bytes(0), [v for _, v in c.host_out[0]]
+
+
+def mw_session(abits=6, dw=16, seed=1):
+    # (stream, expected replies as (nr, poll, data or None)), reference memory
+    r = random.Random(seed)
+    N, m = 1 << abits, (1 << dw) - 1
+    mem = [r.getrandbits(dw) for _ in range(N)]
+    ref = list(mem)
+    s, exp = [], []
+
+    def rd(a, n):
+        s.extend(sl.mw_read(a, n, abits, dw))
+        exp.append((n, False, [ref[(a + i) % N] for i in range(n)]))
+
+    def op(rec, poll):
+        s.extend(rec)
+        exp.append((0, poll, []))
+    a, b, v = r.randrange(N), N - 1, r.getrandbits(dw)
+    rd(a, 2)
+    op(sl.mw_write(a, v, abits, dw, poll=False), False)          # write disabled: ignored
+    rd(a, 1)
+    op(sl.mw_control("ewen", abits=abits, dw=dw), False)
+    op(sl.mw_write(a, v, abits, dw), True)
+    ref[a] = v
+    rd(a, 1)
+    rd(b, 3)                                                     # sequential, wrapping
+    op(sl.mw_erase(a, abits, dw), True)
+    ref[a] = m
+    rd(a, 1)
+    op(sl.mw_control("wral", v ^ 0x5A, abits, dw), True)
+    ref[:] = [(v ^ 0x5A) & m] * N
+    rd(r.randrange(N), 2)
+    op(sl.mw_control("eral", abits=abits, dw=dw), True)
+    ref[:] = [m] * N
+    op(sl.mw_write(0, 0x1234 & m, abits, dw), True)
+    ref[0] = 0x1234 & m
+    rd(0, 2)
+    op(sl.mw_control("ewds", abits=abits, dw=dw), False)
+    op(sl.mw_erase(0, abits, dw, poll=False), False)
+    rd(0, 1)
+    return s, exp, mem, ref
+
+
+def mw_replies(items, exp, dw):
+    k = 2 if dw > 8 else 1
+    for n, poll, data in exp:
+        (dummy, got, ready), items = sl.mw_reply(items, n, dw, poll)
+        assert got == data and (not n or dummy == 0) and ready == (True if poll else None), (n, poll, got, data, ready)
+    assert not items, items
+
+
+def mw_items(exp, dw):
+    return sum(1 + n * (2 if dw > 8 else 1) + poll for n, poll, _ in exp)
+
+
+def mw_limits(d):
+    # 93C46 at 3.3 V, 1 MHz class, in clk of 20 ns
+    for k, v in (("skh", 12), ("skl", 12), ("css", 10), ("csl", 12), ("dis", 8), ("dih", 8)):
+        assert d.min.get(k, 1e9) >= v - 1e-6, (k, d.min)
+    assert not d.errors, d.errors[:3]
+
+
+@pytest.mark.parametrize("abits,dw,slot", [(6, 16, 0), (7, 8, 1), (6, 16, 3), (8, 16, 2)])
+def test_mw_controller_93c46(abits, dw, slot):
+    s, exp, mem, ref = mw_session(abits, dw, abits + slot)
+    d = Eeprom93(abits, dw, mem, delay=1.0 + slot, twp=4000)
+    c, _, items = mw_run(s, d, slot, mw_items(exp, dw), ABITS=abits, DW=dw)
+    mw_replies(items, exp, dw)
+    assert d.mem == ref
+    mw_limits(d)
+
+
+def test_mw_controller_poll_timeout_and_absent():
+    # a device busy longer than the poll bound: evt 3; no device: the dummy bit reads 1
+    s = sl.mw_control("ewen") + sl.mw_write(5, 0xBEEF)
+    d = Eeprom93(twp=1e8)
+    c, _, items = mw_run(s, d, 0, 3, POLLN=40)
+    assert items[-1] == sl.MW_EVT_BUSY, items
+    c, _, items = mw_run(sl.mw_read(5, 1), SsiSlave(4, txd=6), 0, 3)
+    assert items == [items[0], 0xFF, 0xFF] and items[0] & 1 == 1, items
+
+
+def test_mw_controller_window():
+    # fast build: the device must answer within HI - 3 clk
+    for delay, ok in ((2.5, True), (4.5, False)):
+        res = []
+        for slot in range(4):
+            s, exp, mem, ref = mw_session(seed=3)
+            d = Eeprom93(mem=mem, delay=delay, twp=500)
+            try:
+                c, _, items = mw_run(s, d, slot, mw_items(exp, 16), maxc=30000, BIT=8, HI=6)
+                mw_replies(items, exp, 16)
+                assert d.mem == ref
+                res.append(True)
+            except AssertionError:
+                res.append(False)
+        assert all(res) if ok else not any(res), (delay, res)
+
+
+@pytest.mark.parametrize("dw,slot,bit,hi", [(8, 0, 50, 25), (16, 1, 20, 10), (4, 2, 16, 8), (12, 3, 50, 25)])
+def test_mw_controller_national(dw, slot, bit, hi):
+    r = random.Random(dw)
+    regs = {k: [r.getrandbits(dw) for _ in range(3)] for k in range(128)}
+    d = NsDev(lambda c: regs[c] if c < 128 else None, dw, delay=1.0 + slot)
+    s = sl.mw_xfer(5, [], 1, dw) + sl.mw_xfer(0x83, [7 % (1 << dw), 1], 0, dw) + sl.mw_xfer(0x22, [], 3, dw)
+    n = sl.mw_xfer(5, [], 1, dw)
+    k = 2 if dw > 8 else 1
+    c, _, items = mw_run(s, d, slot, 3 + 4 * k, NSM=1, DW=dw, BIT=bit, HI=hi)
+    got = [sl.mw_reply(items, 1, dw)]
+    (_, a, _), rest = got[0]
+    (_, b, _), rest = sl.mw_reply(rest, 0, dw)
+    (_, e, _), rest = sl.mw_reply(rest, 3, dw)
+    assert a == regs[5][:1] and e == regs[0x22] and not rest, (a, e, rest)
+    assert [f["ctl"] for f in d.frames] == [5, 0x83, 0x22]
+    assert words_of(d.frames[1]["bits"][8:], dw) == [7 % (1 << dw), 1]
+    # clocks per frame: control, one wait clock before a read, the data
+    assert [len(f["bits"]) for f in d.frames] == [9 + dw, 8 + 2 * dw, 9 + 3 * dw]
+
+
+# ---------------------------------------------------------------- 8.2 93C46 emulation (spi_mwt.s)
+TWR_US = 40                                                   # 2000 clk, test build
+
+
+def mwt_run(T, ops, slot=0, phase=0.0, abits=6, dw=16, cshi=1, gap=60, setup=None, hold=None, seed=1, twr=TWR_US,
+            check=True):
+    r = random.Random(seed)
+    img = prog("spi_mwt", ABITS=abits, DW=dw, TWR_US=twr, CSHI=cshi)
+    c = boot(img, slot)
+    n, m, base = 1 << abits, (1 << dw) - 1, sl.mw_base(abits)
+    ref = [r.getrandbits(dw) for _ in range(n)]
+    for i, v in enumerate(ref):
+        c.mem[base + i] = v
+    guard = [c.mem[base + n + i] for i in range(4)] + [c.mem[base - 1 - i] for i in range(4)]
+    ms = MwMaster(T, c.cycle + 100 + phase, cshi)
+    wen, w = False, twr * 50
+    exp = []                                                 # (sample times, expected DO bits)
+
+    def poll(busy, fill=0):
+        f = ms.frame([], setup=w + 300 + fill, hold=0, gap=gap)
+        if busy:
+            exp.append(([f["lo"] + (40 if fill else 24), f["lo"] + w // 2, f["hi"] - 1], [0, 0, 1]))
+        else:
+            exp.append(([f["lo"] + 40, f["hi"] - 1], [1, 1]))
+    for op in ops:
+        if op[0] == "read":
+            a, k = op[1], op[2]
+            f = ms.frame([0] * (r.randrange(3)) + [1, 1, 0] + bits_of([a], abits) + [0] * (k * dw),
+                         setup=setup, hold=hold, gap=gap)
+            s = f["samp"][-(k * dw + 1):]
+            exp.append((s, [0] + bits_of([ref[(a + i) % n] for i in range(k)], dw)))
+        elif op[0] in ("ewen", "ewds"):
+            sub = 3 if op[0] == "ewen" else 0
+            ms.frame([1, 0, 0] + bits_of([sub << (abits - 2) | r.getrandbits(abits - 2)], abits),
+                     setup=setup, hold=hold, gap=gap)
+            wen = sub == 3
+        elif op[0] == "wait":
+            ms.t += op[1]
+        elif op[0] == "busyread":
+            f = ms.frame([1, 1, 0] + bits_of([0], abits) + [0] * dw, setup=setup, hold=hold, gap=gap)
+            exp.append((f["samp"], [0] * len(f["samp"])))
+        else:
+            if op[0] == "write":
+                a, v = op[1], op[2] & m
+                bits = [1, 0, 1] + bits_of([a], abits) + bits_of([v], dw)
+                new = {a: v}
+            elif op[0] == "erase":
+                a = op[1]
+                bits = [1, 1, 1] + bits_of([a], abits)
+                new = {a: m}
+            elif op[0] == "wral":
+                v = op[1] & m
+                bits = [1, 0, 0] + bits_of([1 << (abits - 2)], abits) + bits_of([v], dw)
+                new = {i: v for i in range(n)}
+            else:
+                bits = [1, 0, 0] + bits_of([2 << (abits - 2)], abits)
+                new = {i: m for i in range(n)}
+            ms.frame(bits, setup=setup, hold=hold, gap=gap)
+            if wen:
+                for i, v in new.items():
+                    ref[i] = v
+            if len(op) > 3 or (op[0] == "eral" and len(op) > 1):
+                continue                                     # the caller polls
+            poll(wen, n * 40 if op[0] in ("wral", "eral") else 0)
+    bd = Board([ms])
+    simulate(c, int(ms.t + 100 - c.cycle), bd.inputs)
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    got = [[level_at(line, t - 1e-9, 1) for t in s] for s, _ in exp]
+    mem = [c.mem[base + i] for i in range(n)]
+    if check:
+        for k, (s, want) in enumerate(exp):
+            assert got[k] == want, (k, s[0], got[k], want)
+        assert mem == ref, [(i, a, b) for i, (a, b) in enumerate(zip(mem, ref)) if a != b][:4]
+        assert guard == [c.mem[base + n + i] for i in range(4)] + [c.mem[base - 1 - i] for i in range(4)]
+        assert c.eng[0].ovr == 0 and not bd.fights
+        mwt_released(c, ms, cshi)
+    return c, ms, got, exp, mem, ref
+
+
+def mwt_released(c, ms, cshi, within=30):
+    cs, sel, off = ms.line(0), False, []
+    for t, v in zip(cs.t, cs.v):
+        if v != cshi:
+            off.append([t, 1e18])
+        elif off:
+            off[-1][1] = t
+    tr = c.pad_trace
+    for a, b in off:
+        a += within
+        if a >= b:
+            continue
+        oe = [x[3] for x in tr if x[0] <= a]
+        bad = (oe and oe[-1] >> 2 & 1) or any(x[3] >> 2 & 1 for x in tr if a < x[0] < b)
+        assert not bad, ("DO driven while deselected", a, b)
+
+
+def mwt_ops(abits=6, dw=16, seed=1):
+    r = random.Random(seed)
+    N = 1 << abits
+    a, v = r.randrange(N), r.getrandbits(dw)
+    return [("read", a, 2), ("write", a, v), ("read", a, 1), ("ewen",), ("write", a, v), ("read", a, 1),
+            ("read", N - 2, 4), ("erase", a), ("read", a, 1), ("wral", v ^ 0x33), ("read", r.randrange(N), 2),
+            ("eral",), ("write", 0, 0x5A5A), ("read", 0, 2), ("ewds",), ("erase", 0), ("read", 0, 1)]
+
+
+@pytest.mark.parametrize("T,abits,dw,slot,cshi", [(100, 6, 16, 0, 1), (60, 7, 8, 1, 1), (50, 6, 16, 2, 0),
+                                                  (80, 7, 16, 3, 1)])
+def test_mw_emulation(T, abits, dw, slot, cshi):
+    mwt_run(T, mwt_ops(abits, dw, T), slot, phase=slot / 4, abits=abits, dw=dw, cshi=cshi, seed=slot)
+
+
+def test_mw_emulation_busy_ignores_instructions():
+    mwt_run(60, [("ewen",), ("write", 3, 0x1111, "nopoll"), ("busyread",)], 1, twr=200)
+    mwt_run(60, [("ewen",), ("write", 3, 0x1111, "nopoll"), ("busyread",), ("wait", 3000), ("read", 3, 1)], 2, twr=60)
+
+
+def mwt_ok(T, slot, **kw):
+    kw.setdefault("ops", [("read", 62, 3), ("ewen",), ("write", 5, 0xA35C), ("read", 5, 1), ("erase", 7),
+                          ("read", 7, 1), ("ewds",), ("read", 6, 1)])
+    ops = kw.pop("ops")
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        try:
+            mwt_run(T, ops, slot, phase=ph, **kw)
+        except AssertionError:
+            return False
+    return True
+
+
+@pytest.mark.slow
+def test_mw_emulation_rate_and_rule():
+    # header: max SK T = 26 clk; CS low 30 clk between instructions, setup / hold 10 clk
+    for slot in range(4):
+        assert mwt_ok(26, slot), slot
+        assert mwt_ok(40, slot, gap=30, setup=10, hold=10), slot
+    assert not all(mwt_ok(22, s) for s in range(4))
+
+
+def test_mw_emulation_release():
+    for slot in range(4):
+        c, ms, got, exp, mem, ref = mwt_run(40, mwt_ops(seed=4), slot, gap=100)
+        mwt_released(c, ms, 1, within=16)
+
+
+@pytest.mark.parametrize("abits,dw,slot", [(6, 16, 0), (7, 8, 2)])
+def test_mw_both_ends(abits, dw, slot):
+    # spi_mw.s (E0, 93C46 timing) against spi_mwt.s (E1) on the same pads
+    from jspe_asm import assemble
+    from harness import PROG
+    img = assemble([os.path.join(PROG, "spi_mw.s"), os.path.join(PROG, "spi_mwt.s")],
+                   {"spi_mw.s:ABITS": str(abits), "spi_mw.s:DW": str(dw), "spi_mwt.s:ABITS": str(abits),
+                    "spi_mwt.s:DW": str(dw), "spi_mwt.s:TWR_US": "100", "spi_mw.s:ENG": "0",
+                    "spi_mwt.s:ENG": "1", "spi_mw.s:ORG": "120"})
+    c = boot(img, slot)
+    s, exp, mem, ref = mw_session(abits, dw, slot + 9)
+    base = sl.mw_base(abits)
+    for i, v in enumerate(mem):
+        c.mem[base + i] = v
+    c.host_in[0] += s
+    n = mw_items(exp, dw)
+
+    def inputs(t, ch):
+        return 8, pad_levels(ch.uio_out, ch.uio_oe, 0xFE)
+    assert simulate(c, 600000, inputs, lambda ch: len(ch.host_out[0]) >= n), len(c.host_out[0])
+    mw_replies([v for _, v in c.host_out[0]], exp, dw)
+    assert [c.mem[base + i] for i in range(1 << abits)] == ref and not any(g.ovr for g in c.eng)
