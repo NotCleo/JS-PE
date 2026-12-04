@@ -1657,6 +1657,36 @@ def two_chips(a, b, n, until=None, pull=0xFF):
     return fights
 
 
+@pytest.mark.parametrize("slot", [0, 2])
+def test_dual_input_received_by_the_monitor(slot):
+    # dual-input target side: spi_mon.s (two lanes, two engines) on one chip takes the A2 writes of spi_hd.s DUAL = 1
+    import spi_layers as sl
+    from jspe_asm import assemble
+    from harness import PROG
+    sys.path.insert(0, os.path.join(ROOT, "host"))
+    import monitor
+    m = boot(prog("spi_mon"), slot)
+    h = boot(assemble([os.path.join(PROG, "spi_hd.s"), os.path.join(PROG, "spi_dsmp.s")],
+                      {"DUAL": "1", "BIT": "16", "SMP": "9", "DBIT": "16", "CSDLY": "60"}), (slot + 1) % 4)
+    r = random.Random(slot)
+    writes = [(r.randrange(1 << 24), [r.getrandbits(8) for _ in range(n)]) for n in (2, 8, 40)]
+    two_chips(m, h, 800)
+    for a, data in writes:
+        h.host_in[0] += sl.dual_program(a, data)
+    assert not two_chips(m, h, 12000)
+    frames = monitor.spi(monitor.iss_entries(m, 0), monitor.iss_entries(m, 1))
+    got = [sl.dual_received(f["mosi"], f["miso"], 4) for f in frames if not (f["partial"] or f["lost"])]
+    assert got == [([0xA2, a >> 16, a >> 8 & 255, a & 255], data) for a, data in writes], got
+    assert not any(oe for t, uo, o, oe in m.pad_trace if t > m.t_run + 5) and not any(g.ovr for g in m.eng)
+
+
+def test_flash_dual_io_read_is_not_answered():
+    # BB (address on two lines) is not decoded by spi_flash.s DUAL = 1: ignored, nothing driven
+    ops = [([0xBB, 0, 0, 0], 4), ([0x9F], 3)]
+    c, got = fl_run(40, ops, 1, dual=1, check=False)[:2]
+    assert got == [[0xFF] * 4, [0x42, 0x20, 7]], got
+
+
 @pytest.mark.parametrize("slot", [0, 1, 3])
 def test_flash_dual_against_the_dual_controller(slot):
     # spi_flash.s DUAL = 1 on one chip, spi_hd.s DUAL = 1 + spi_dsmp.s on another: ID, 03, 3B, no line fought over

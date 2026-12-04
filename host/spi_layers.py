@@ -102,6 +102,11 @@ def dual_join(io1, io0):
     return out
 
 
+def dual_received(io0, io1, head):
+    # a monitored frame (spi_mon.s lanes) with `head` single-line bytes, then data on two lines -> (head, data)
+    return list(io0[:head]), dual_join(io1[head:], io0[head:])
+
+
 def reverse(words, wl=8):
     # LSB-first peers on an MSB-first program (spi_ssi.s, spi_ssit.s): reverse each word both ways
     out = []
