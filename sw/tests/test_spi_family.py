@@ -1281,6 +1281,23 @@ def test_mw_emulation_busy_ignores_instructions():
     mwt_run(60, [("ewen",), ("write", 3, 0x1111, "nopoll"), ("busyread",), ("wait", 3000), ("read", 3, 1)], 2, twr=60)
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize("slot", [0, 3])
+def test_mw_emulation_write_time_as_written(slot):
+    # the default image: every programming instruction keeps DO busy for TWR_US = 3 ms (+ at most 2 us)
+    w = 3000 * 50
+    ops = [("ewen",), ("write", 5, 0xA35C), ("read", 5, 1), ("erase", 7), ("read", 7, 1), ("wral", 0x1234),
+           ("read", 9, 1)]
+    c, ms, got, exp, mem, ref = mwt_run(40, ops, slot, twr=3000, img=prog("spi_mwt"))
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    polls = [s for s, want in exp if want == [0, 0, 1]]
+    assert len(polls) == 3
+    for lo24, mid, end in polls[:2]:
+        rise = next(t for t, v in line if t > mid and v == 1)
+        busy = rise - (lo24 - 24 - 60)                      # from the CS fall that started programming
+        assert w <= busy <= w + 100, busy
+
+
 def mwt_ok(T, slot, **kw):
     kw.setdefault("ops", [("read", 62, 3), ("ewen",), ("write", 5, 0xA35C), ("read", 5, 1), ("erase", 7),
                           ("read", 7, 1), ("ewds",), ("read", 6, 1)])
@@ -1346,10 +1363,10 @@ def fl_frame(ms, T, mode, tx, nr, t, bits=None, setup=None, hold=None, dual=Fals
 
 
 def fl_run(T, ops, slot=0, mode=0, dual=0, size=128, phase=0.0, gap=150, setup=None, hold=None, seed=1, check=True,
-           img=None):
+           img=None, times=None):
     # ops: (tx bytes, read count[, bits[, CS hold]]) or ("wait", clk)
     r = random.Random(seed)
-    tpp, tse = max(2 * T, 80), max(4 * T, 160)               # us, test build: busy longer than a few frames
+    tpp, tse = times or (max(2 * T, 80), max(4 * T, 160))    # us; test build: busy longer than a few frames
     img = img or prog("spi_flash", DUAL=dual, SIZE=size, TPP_US=tpp, TSE_US=tse, MODE12=int(mode in (1, 2)))
     c = boot(img, slot)
     base = sl.flash_base(size)
@@ -1398,6 +1415,23 @@ def fl_run(T, ops, slot=0, mode=0, dual=0, size=128, phase=0.0, gap=150, setup=N
             (bd.fights[:3], [g.ovr for g in c.eng])
         assert not any(oe & 6 for x, uo, o, oe in c.pad_trace if x > ms.end + 40), "released"
     return c, got, exp, mem, ref
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("slot", [1])
+def test_flash_program_and_erase_times_as_written(slot):
+    # the default image: WIP still set within 20 us before the end of 0.7 ms / 45 ms, clear within 50 us after
+    tpp, tse = 700 * 50, 45000 * 50
+    d = [0x12, 0x34, 0x56]
+    ops = [([0x06], 0), ([0x02, 0, 0, 0x21] + d, 0), ([0x05], 1), ("wait", tpp - 1700), ([0x05], 1), ("ready",),
+           ([0x05], 1), ([0x03, 0, 0, 0x20], 6),
+           ([0x06], 0), ([0x20, 0, 0, 0x22], 0), ([0x05], 1), ("wait", tse - 1700), ([0x05], 1), ("ready",),
+           ([0x05], 1), ([0x03, 0, 0, 0x20], 6)]
+    got, exp = fl_run(40, ops, slot, img=prog("spi_flash"), times=(700, 45000))[1:3]
+    assert [got[k] for k in (2, 3, 4, 8, 9, 10)] == [[3], [3], [0], [3], [3], [0]], got
+    for k, w, d in ((1, 3, tpp), (7, 9, tse)):
+        at = [exp[j][0].cs_lo + 9 * 40 - exp[k][0].cs_hi - d for j in (w, w + 1)]
+        assert -1000 <= at[0] < 0 < at[1] <= 2500, at
 
 
 def fl_ops(seed=1, size=128, dual=False):
