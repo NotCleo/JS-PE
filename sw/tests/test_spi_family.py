@@ -7,7 +7,8 @@ import sys
 import pytest
 from harness import ROOT, prog, boot, simulate, changes
 from models import SpiController, spi_ctrl_check, pad_levels, level_at
-from spi_models import Board, SpiDev, ChainDev, Master, Masters, MasterDev, bits_of, words_of
+from spi_models import (Board, SpiDev, ChainDev, ThreeWireDev, DualDev, Master, Masters, MasterDev, bits_of,
+                        words_of, released_while)
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -414,3 +415,172 @@ def test_wide_target_rule():
     # the header rule's minima: first SCK edge 20 clk after CS falls, CS high 60, CS hold 8
     for slot in range(4):
         assert wtgt_ok(12, 0, slot, setup=20, gap=60, hold=8), slot
+
+
+# ---------------------------------------------------------------- 8.1 3-wire controller (spi_hd.s)
+def hd_run(mode, script, slot=0, wl=8, ta=0, lsb=0, cshi=0, bit=8, smp=6, delay=1.0, regs=None, check=True):
+    # script: (written words, read count); device: ThreeWireDev
+    import spi_layers as sl
+    img = prog("spi_hd", CPHA=mode & 1, CPOL=mode >> 1, WL=wl, TA=ta, LSB=lsb, CSHI=cshi, BIT=bit, SMP=smp)
+    top = 1 << (wl - 1)
+    r = random.Random(wl + mode)
+    regs = regs if regs is not None else {k: r.getrandbits(wl) for k in range(16)}
+    d = ThreeWireDev(mode, regs, wl, bool(lsb), ta, delay, active=cshi)
+    bd = Board([d], 0xFE if cshi else 0xFF)
+    c = boot(img, slot)
+    ref, want = dict(regs), []
+    for w, nr in script:
+        c.host_in[0] += sl.hd_transfer(w, nr, wl)
+        a = w[0] & (top - 1)
+        if w[0] & top:
+            want += [ref.get(a + i, 0) for i in range(nr)]
+        else:
+            for i, v in enumerate(w[1:]):
+                ref[a + i] = v
+    nb = len(wbytes(want, wl))
+    simulate(c, 400000, bd.inputs, lambda ch: len(ch.host_out[0]) >= nb and not ch.host_in[0])
+    simulate(c, 100 + 60 * max(len(w) + n for w, n in script) * wl // 4, bd.inputs)
+    got = wjoin(c.host_bytes(0), wl)
+    if check:
+        assert got == want, (got, want)
+        assert d.reg == ref and d.frames == [w for w, n in script], (d.frames, script)
+        released_while(c.pad_trace, d.driving, 2)
+        assert not bd.fights and c.eng[0].ovr == 0, bd.fights[:3]
+        sck = [t for t, v in pads(c, 3, bd.pull) if t > c.t_run + 20]
+        assert len(sck) == sum(2 * (wl * (len(w) + n) + (ta if n else 0)) for w, n in script)
+        assert pads(c, 3, bd.pull)[-1][1] == mode >> 1
+    return c, d, bd, got, want
+
+
+def hd_script(seed, wl, n=5):
+    r = random.Random(seed)
+    top = 1 << (wl - 1)
+    out = [([top | 2], 3)]
+    for _ in range(n):
+        a = r.randrange(12)
+        if r.random() < 0.5:
+            out.append(([a] + [r.getrandbits(wl) for _ in range(r.randint(1, 3))], 0))
+        else:
+            out.append(([top | a], r.randint(1, 4)))
+    return out + [([top | 1], 2)]
+
+
+@pytest.mark.parametrize("mode,slot,wl,ta,lsb,cshi", [(0, 0, 8, 0, 0, 0), (1, 1, 8, 1, 0, 0), (2, 2, 16, 0, 0, 0),
+                                                      (3, 3, 9, 3, 0, 0), (0, 1, 8, 0, 1, 0), (0, 2, 8, 2, 0, 1)])
+def test_3wire_controller(mode, slot, wl, ta, lsb, cshi):
+    hd_run(mode, hd_script(slot + wl, wl), slot, wl, ta, lsb, cshi)
+
+
+@pytest.mark.parametrize("mode", [0, 3])
+def test_3wire_controller_window(mode):
+    # as spi_ctrl.s at BIT 8 / SMP 6: a device answering 2.9 clk after the launch edge is read, 4 clk is not
+    for slot in range(4):
+        hd_run(mode, hd_script(slot, 8, 2), slot, delay=2.9)
+    c, d, bd, got, want = hd_run(mode, [([0x82], 4)], 0, delay=4.1, check=False,
+                                 regs={k: 0x55 << (k & 1) & 255 for k in range(16)})
+    assert got != want
+
+
+def test_3wire_controller_slow_device():
+    hd_run(0, hd_script(9, 8, 3), 2, bit=50, smp=25, delay=20.0)
+
+
+def test_3wire_controller_missing_turnaround_clock():
+    # negative: a device with one turnaround clock read by a TA = 0 build is read one bit early (pulled-up first bit)
+    d = ThreeWireDev(0, {1: 0x00, 2: 0x00}, ta=1)
+    bd = Board([d])
+    c = boot(prog("spi_hd"), 0)
+    c.host_in[0] += [1, 0x81, 2]
+    simulate(c, 900, bd.inputs)
+    assert c.host_bytes(0)[0] == 0x80
+
+
+# ---------------------------------------------------------------- 8.8 dual SPI (spi_hd.s DUAL = 1, spi_dsmp.s)
+def dual_img(mode=0, bit=8, smp=6, dbit=16, dsmp=9, sampler=True):
+    from jspe_asm import assemble
+    from harness import PROG
+    files = ["spi_hd"] + (["spi_dsmp"] if sampler else [])
+    d = dict(DUAL=1, CPHA=mode & 1, CPOL=mode >> 1, BIT=bit, SMP=smp, DBIT=dbit, DSMP=dsmp, MODE12=int(mode in (1, 2)))
+    return assemble([os.path.join(PROG, f + ".s") for f in files], {k: str(v) for k, v in d.items()})
+
+
+def dual_run(mode, ops, slot=0, bit=8, smp=6, dbit=16, dsmp=9, delay=1.0, check=True, seed=1):
+    # ops: ("3B" | "BB", addr, n) reads, ("A2", addr, data) writes
+    import spi_layers as sl
+    r = random.Random(seed)
+    mem = [r.getrandbits(8) for _ in range(256)]
+    d = DualDev(mem, mode, delay)
+    bd = Board([d])
+    c = boot(dual_img(mode, bit, smp, dbit, dsmp), slot)
+    n0 = n1 = 0
+    plan = []
+    for k, (op, a, x) in enumerate(ops):
+        if op == "A2":
+            c.host_in[0] += sl.dual_program(a, x)
+            plan.append((op, a, x, 0))
+        else:
+            late = k % 2 and op == "3B"
+            c.host_in[0] += sl.dual_read(a, x, late) if op == "3B" else sl.dual_io_read(a, x)
+            plan.append((op, a, x, 1 if late else 0))
+            n0 += x // 2 + (1 if late else 0)
+    simulate(c, 600000, bd.inputs, lambda ch: len(ch.host_out[0]) >= n0 and len(ch.host_out[1]) >= n0
+             and not ch.host_in[0])
+    simulate(c, 400 + 100 * max([len(x) for op, a, x in ops if op == "A2"] + [8]), bd.inputs)
+    io1, io0 = c.host_bytes(0), c.host_bytes(1)
+    got, want, i = [], [], 0
+    for op, a, x, late in plan:
+        if op != "A2":
+            m = x // 2 + late
+            got.append(sl.dual_join(io1[i:i + m], io0[i:i + m])[2 * late:])
+            want.append([mem[(a + j) % 256] for j in range(x)])
+            i += m
+    if check:
+        assert got == want, (got, want)
+        assert [(q["cmd"], q["addr"]) for q in d.log] == [(int(op, 16), a) for op, a, x in ops]
+        assert [q["din"] for q, (op, a, x) in zip(d.log, ops) if op == "A2"] == [x for op, a, x in ops if op == "A2"]
+        released_while(c.pad_trace, d.driving, 6)
+        assert not bd.fights and not any(g.ovr for g in c.eng), bd.fights[:3]
+        assert len(io1) == len(io0) == n0
+    return got, want, d, bd, c
+
+
+OPS = [("3B", 0x000010, 6), ("3B", 0x000021, 4), ("A2", 0x000040, [0x12, 0xFE, 0x81]), ("BB", 0x000070, 8),
+       ("A2", 0x000005, [0x00, 0xFF, 0x5A, 0xA5]), ("3B", 0x0000FC, 8)]
+
+
+@pytest.mark.parametrize("mode,slot", [(0, 0), (0, 1), (3, 2), (3, 3), (1, 0), (2, 1)])
+def test_dual(mode, slot):
+    dual_run(mode, OPS, slot, seed=slot)
+
+
+def test_dual_read_rate():
+    # header rate: BIT 8 (SMP 6) read with a device answering 2.9 clk after the launch edge, every slot phase
+    for slot in range(4):
+        dual_run(0, [("3B", 3, 16), ("BB", 99, 16)], slot, delay=2.9, seed=slot)
+
+
+@pytest.mark.parametrize("dbit,dsmp", [(16, 9), (20, 12), (40, 20)])
+def test_dual_write_rates(dbit, dsmp):
+    for slot in range(4):
+        got, want, d, bd, c = dual_run(0, [("A2", 0, list(range(0, 250, 17)))], slot, dbit=dbit, dsmp=dsmp)
+        sck = [t for t, v in pads(c, 3) if v == 1 and t > c.t_run + 20][32:]
+        lines = sorted(t for k in (1, 2) for t, v in pads(c, k))
+        for e in sck:
+            assert not any(e - 2 <= t <= e + 1 for t in lines), "data changes at the sampling edge"
+
+
+def test_dual_sampler_late_host():
+    # the second line's stream is not drained for a while: SCK stalls, nothing is lost, no OVR
+    import spi_layers as sl
+    d = DualDev(range(256))
+    bd = Board([d])
+    c = boot(dual_img(), 0)
+    c.tx_block[1] = True
+    c.host_in[0] += sl.dual_read(0, 40)
+    simulate(c, 5000, bd.inputs)
+    n = d.log[0]["clocks"]
+    simulate(c, 500, bd.inputs)
+    assert d.log[0]["clocks"] == n and len(c.host_bytes(0)) <= 6 and not c.host_bytes(1)    # stalled
+    c.tx_block[1] = False
+    simulate(c, 3000, bd.inputs)
+    assert sl.dual_join(c.host_bytes(0), c.host_bytes(1)) == list(range(40)) and not any(g.ovr for g in c.eng)

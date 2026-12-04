@@ -249,3 +249,130 @@ class MasterDev(Dev):
             m |= 1 << mosi
             v |= (f.mosi(t) if sel else 0) << mosi
         return m, v
+
+
+class ThreeWireDev(Dev):
+    # register device on a shared data line (uio1): first word = R/W (top bit, 1 = read) | register. Read: after
+    # `ta` further clocks the device drives reg, reg + 1, ... from the next launch edge until deselect; write: the
+    # following words are stored. Any mode, wl-bit words; `delay` = launch edge -> line, clk
+    def __init__(self, mode, regs=None, wl=8, lsb=False, ta=0, delay=1.0, cs=0, active=0, sck=3, io=1):
+        super().__init__()
+        self.cpol, self.cpha, self.wl, self.lsb, self.ta, self.delay = mode >> 1, mode & 1, wl, lsb, ta, delay
+        self.pins, self.active = (sck, cs, io), active
+        self.reg = dict(regs or {})
+        self.frames, self.driving, self.prev = [], [], None
+
+    def step(self, t, lv, oe):
+        sp, cp, ip = self.pins
+        sck, sel = (lv >> sp & 1) ^ self.cpol, int((lv >> cp & 1) == self.active)
+        psck, psel = self.prev if self.prev else (sck, 0)
+        self.prev = (sck, sel)
+        if sel and not psel:
+            self.bits, self.read, self.k = [], None, 0
+            self.frames.append([])
+        elif psel and not sel:
+            self.line(ip).set(t + self.delay, None)
+            if self.driving and self.driving[-1][1] is None:
+                self.driving[-1][1] = t + self.delay
+        if not sel or sck == psck:
+            return
+        if sck != self.cpha:                                  # sampling edge
+            if not self.read:
+                self.bits.append(lv >> ip & 1)
+                if len(self.bits) == self.wl:
+                    w = words_of(self.bits, self.wl, self.lsb)[0]
+                    self.bits = []
+                    self.frames[-1].append(w)
+                    if self.read is None:
+                        top = 1 << (self.wl - 1)
+                        self.read, self.addr, self.skip = bool(w & top), w & (top - 1), self.ta
+                    else:
+                        self.reg[self.addr] = w
+                        self.addr += 1
+        elif self.read:                                       # launch edge
+            if self.skip:
+                self.skip -= 1
+                return
+            w = self.reg.get(self.addr + self.k // self.wl, 0)
+            b = bits_of([w], self.wl, self.lsb)[self.k % self.wl]
+            if self.k == 0:
+                self.driving.append([t + self.delay, None])
+            self.line(ip).set(t + self.delay, b)
+            self.k += 1
+
+
+class DualDev(Dev):
+    # dual SPI flash-style device, modes 0 / 3: command byte on IO0, then per command
+    #   3B: 3 address bytes on IO0, 8 dummy clocks, data out on IO1 (bits 7 5 3 1) and IO0 (6 4 2 0)
+    #   BB: 3 address bytes + 1 mode byte on both lines (4 clocks each), data out on both lines
+    #   A2: 3 address bytes on IO0, data in on both lines
+    def __init__(self, mem, mode=0, delay=1.0):
+        super().__init__()
+        self.cpol, self.cpha, self.delay = mode >> 1, mode & 1, delay
+        self.mem = list(mem)
+        self.log, self.driving, self.prev = [], [], None
+
+    def step(self, t, lv, oe):
+        sck, cs = (lv >> 3 & 1) ^ self.cpol, lv & 1
+        psck, pcs = self.prev if self.prev else (sck, 1)
+        self.prev = (sck, cs)
+        if pcs and not cs:
+            self.n, self.cmd, self.bits, self.addr, self.out, self.k = 0, None, [], None, False, 0
+            self.log.append(dict(cmd=None, addr=None, mode=None, din=[], clocks=0))
+        elif cs and not pcs:
+            for b in (1, 2):
+                self.line(b).set(t + self.delay, None)
+            if self.driving and self.driving[-1][1] is None:
+                self.driving[-1][1] = t + self.delay
+        if cs or sck == psck:
+            return
+        r = self.log[-1]
+        io0, io1 = lv >> 1 & 1, lv >> 2 & 1
+        if sck != self.cpha:                                  # sampling edge
+            r["clocks"] += 1
+            if self.out:
+                return
+            if self.cmd is None:
+                self.bits.append(io0)
+                if len(self.bits) == 8:
+                    self.cmd = r["cmd"] = words_of(self.bits, 8)[0]
+                    self.bits = []
+            elif self.addr is None:
+                self.bits += [io1, io0] if self.cmd == 0xBB else [io0]
+                if self.cmd == 0xBB and len(self.bits) == 32:
+                    v = words_of(self.bits, 8)
+                    self.addr, r["mode"] = v[0] << 16 | v[1] << 8 | v[2], v[3]
+                    r["addr"], self.bits, self.out = self.addr, [], True
+                elif self.cmd != 0xBB and len(self.bits) == 24:
+                    self.addr = r["addr"] = words_of(self.bits, 24)[0]
+                    self.bits, self.dummy = [], 8 if self.cmd == 0x3B else 0
+            elif self.cmd == 0x3B:
+                self.dummy -= 1
+                self.out = self.dummy == 0
+            elif self.cmd == 0xA2:
+                self.bits += [io1, io0]
+                if len(self.bits) == 8:
+                    r["din"].append(words_of(self.bits, 8)[0])
+                    self.bits = []
+        elif self.out:                                        # launch edge
+            byte = self.mem[(self.addr + self.k // 4) % len(self.mem)]
+            i = 7 - 2 * (self.k % 4)
+            if self.k == 0:
+                self.driving.append([t + self.delay, None])
+            self.line(2).set(t + self.delay, byte >> i & 1)
+            self.line(1).set(t + self.delay, byte >> (i - 1) & 1)
+            self.k += 1
+
+
+def released_while(trace, driving, mask):
+    # the chip never drives the lines of `mask` while the device drives them
+    for a, b in driving:
+        state = 0
+        for t, uo, out, oe in trace:
+            if t <= a:
+                state = oe
+                continue
+            if b is not None and t >= b:
+                break
+            assert not oe & mask, "chip drives %02x at %s while the device drives" % (oe & mask, t)
+        assert not state & mask, "chip still drives %02x when the device starts at %s" % (state & mask, a)
