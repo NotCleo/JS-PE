@@ -1318,7 +1318,7 @@ def fl_frame(ms, T, mode, tx, nr, t, bits=None, setup=None, hold=None, dual=Fals
 
 def fl_run(T, ops, slot=0, mode=0, dual=0, size=128, phase=0.0, gap=150, setup=None, hold=None, seed=1, check=True,
            img=None):
-    # ops: (tx bytes, read count[, bits]) or ("wait", clk)
+    # ops: (tx bytes, read count[, bits[, CS hold]]) or ("wait", clk)
     r = random.Random(seed)
     tpp, tse = max(2 * T, 80), max(4 * T, 160)               # us, test build: busy longer than a few frames
     img = img or prog("spi_flash", DUAL=dual, SIZE=size, TPP_US=tpp, TSE_US=tse, MODE12=int(mode in (1, 2)))
@@ -1337,9 +1337,9 @@ def fl_run(T, ops, slot=0, mode=0, dual=0, size=128, phase=0.0, gap=150, setup=N
         if op[0] == "ready":
             t = max(t, ref.busy_until + 1500)
             continue
-        tx, nr, bits = (list(op) + [None])[:3]
+        tx, nr, bits, late = (list(op) + [None, None])[:4]       # late: extra CS hold, clk
         d = dual and tx[0] == 0x3B
-        f = fl_frame(ms, T, mode, tx, nr, t, bits, setup, hold, d)
+        f = fl_frame(ms, T, mode, tx, nr, t, bits, setup, late if late else hold, d)
         want = ref.frame(tx, nr, f.cs_lo + 9 * T, f.cs_hi, bits)
         exp.append((f, tx, nr, want, d))
         t = f.cs_hi + gap
@@ -1437,6 +1437,15 @@ def test_flash_rates_and_rule():
     assert not fl_ok(20, 0, phases=(0.0,))
     assert not fl_ok(20, 0, 0, 1, phases=(0.0,))
     assert not fl_ok(32, 0, gap=36, phases=(0.0,))
+
+
+@pytest.mark.parametrize("slot,clocks", [(0, 40), (1, 2), (2, 9)])
+def test_flash_write_enable_while_busy_stays_ignored(slot, clocks):
+    # 06 received while busy, the select held past the end of the busy time: no write enable, whatever the clock count
+    held = ([0x06] + [0] * clocks, 0) if clocks < 40 else ([0x06], clocks)
+    ops = [([0x06], 0), ([0x02, 0, 0, 0x10, 0x55], 0), held + (None, 12000), ([0x05], 1),
+           ([0x06], 0), ([0x20, 0, 0, 0], 0), ([0x9F], 3, None, 12000), ([0x05], 1)]
+    fl_run(40, ops, slot, phase=0.3 * slot)
 
 
 @pytest.mark.parametrize("slot", [0, 2])

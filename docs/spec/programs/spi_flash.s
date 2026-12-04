@@ -114,7 +114,7 @@ idle:   p2 <- z
         jz    jedec
         cmp   S, #0x05
         jz    status
-        jhi   p2, ign                   ; busy: only 05 is answered
+        jhi   p2, bsy                   ; busy: only 05 is answered
         mov   R1, S
         loop { @rise p0 : shin }        ; address bits 23..16
         wcfg  WV0, R2                   ; from here a CS rise only ends the frame
@@ -146,7 +146,9 @@ sl:     loop { @rise p0 : shin }
         rcfg  S, SIG
         and   S, R1
         jmp   sl
-jedec:  jhi   p2, ign
+bsy:    wcfg  WV0, R2                   ; the busy time may end before CS rises: this command stays ignored
+        jmp   ign
+jedec:  jhi   p2, bsy
 .if MFR & 0x80
         p2 <- 1                         ; bit 7 first: it is a constant
 .else
