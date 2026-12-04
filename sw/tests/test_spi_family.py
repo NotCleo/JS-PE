@@ -584,3 +584,95 @@ def test_dual_sampler_late_host():
     c.tx_block[1] = False
     simulate(c, 3000, bd.inputs)
     assert sl.dual_join(c.host_bytes(0), c.host_bytes(1)) == list(range(40)) and not any(g.ovr for g in c.eng)
+
+
+# ---------------------------------------------------------------- 8.1 3-wire target (spi_3wt.s)
+def twt_run(T, mode, script, slot=0, phase=0.0, cshi=0, gap=60, setup=25, hold=None, rel="samp", nreg=16, seed=1):
+    # script: (command byte, written bytes, read count). The master releases SDIO after its 8th sampling edge of a
+    # read command (rel = "samp") or at the following launch edge ("launch")
+    img = prog("spi_3wt", MODE12=int(mode in (1, 2)), CSHI=cshi, NREG=nreg)
+    c = boot(img, slot)
+    r = random.Random(seed)
+    tab = img.label("table")
+    ref = [r.getrandbits(8) for _ in range(nreg)]
+    for i, v in enumerate(ref):
+        c.mem[tab + i] = v
+    guard = [c.mem[tab + nreg + i] for i in range(4)]
+    ms = Masters(active=cshi)
+    t, want = c.cycle + 80 + phase, []
+    for cmd, data, n in script:
+        bits = bits_of([cmd] + list(data) + [0] * n, 8)
+        f = ms.add(Master(T, mode, bits, t, cs_setup=max(setup, 0), cs_hold=hold))
+        f.read = bool(cmd & 0x80)
+        reg = cmd & 127
+        if f.read:
+            want.append([ref[(reg + i) % nreg] for i in range(n)])
+        else:
+            for i, v in enumerate(data):
+                if reg + i < nreg:
+                    ref[reg + i] = v
+        t = f.cs_hi + gap
+
+    def release(tt, f):
+        if not f.read or len(f.lead) <= 8:
+            return False
+        edge = f.samp[7] + 1 if rel == "samp" else (f.lead[8] if f.cpha else f.trail[7])
+        return tt >= edge
+    bd = Board([MasterDev(ms, release, mosi=1)], 0xFE if cshi else 0xFF)
+    simulate(c, int(ms.end + 80 - c.cycle), bd.inputs)
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 1 & 1, 1)
+    got = [words_of(f.sample(line, 1)[8:], 8) for f in ms.f if f.read]
+    mem = [c.mem[tab + i] for i in range(nreg)]
+    return c, ms, bd, got, want, mem, ref, guard == [c.mem[tab + nreg + i] for i in range(4)]
+
+
+def twt_script(seed, nreg=16, n=6):
+    r = random.Random(seed)
+    out = [(0x80 | 3, [], 3)]
+    for _ in range(n):
+        a = r.randrange(nreg)
+        if r.random() < 0.5:
+            out.append((a, [r.getrandbits(8) for _ in range(r.randint(1, 3))], 0))
+        else:
+            out.append((0x80 | a, [], r.randint(1, 4)))
+    return out + [(nreg - 1, [0x11, 0x22, 0x33], 0), (0x80 | (nreg - 2), [], 5), (0x80, [], 2)]
+
+
+def twt_check(r, ms):
+    c, ms, bd, got, want, mem, ref, intact = r
+    assert got == want, (got, want)
+    assert mem == ref and intact, (mem, ref)
+    assert c.eng[0].ovr == 0
+    for f in ms.f:
+        free = (f.samp[7] + 1) if f.read else f.cs_hi
+        assert not any(oe >> 1 & 1 for t, uo, o, oe in c.pad_trace if f.cs_lo + 12 < t < free), "SDIO fight"
+
+
+@pytest.mark.parametrize("mode,T,slot,cshi,rel,nreg", [(0, 50, 0, 0, "samp", 16), (3, 32, 1, 0, "launch", 16),
+                                                       (1, 40, 2, 0, "samp", 8), (2, 100, 3, 0, "launch", 16),
+                                                       (0, 32, 2, 1, "samp", 32)])
+def test_3wire_target(mode, T, slot, cshi, rel, nreg):
+    r = twt_run(T, mode, twt_script(T + slot, nreg), slot, phase=slot / 4, cshi=cshi, rel=rel, nreg=nreg)
+    twt_check(r, r[1])
+
+
+def twt_ok(T, mode=0, slot=0, **kw):
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        try:
+            r = twt_run(T, mode, twt_script(5), slot, phase=ph, **kw)
+            twt_check(r, r[1])
+        except AssertionError:
+            return False
+    return True
+
+
+def test_3wire_target_rate():
+    for mode in (0, 3):
+        for slot in range(4):
+            assert twt_ok(26, mode, slot), (mode, slot)
+    assert not all(twt_ok(23, 0, s) for s in range(4))
+
+
+def test_3wire_target_rule():
+    for slot in range(4):
+        assert twt_ok(32, 0, slot, setup=8, gap=30, hold=20), slot
