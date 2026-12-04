@@ -8,7 +8,7 @@ import pytest
 from harness import ROOT, prog, boot, simulate, changes
 from models import SpiController, spi_ctrl_check, pad_levels, level_at
 from spi_models import (Board, SpiDev, ChainDev, ThreeWireDev, DualDev, Master, Masters, MasterDev, bits_of,
-                        words_of, released_while)
+                        words_of, released_while, SsiSlave, SsiMaster)
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -676,3 +676,173 @@ def test_3wire_target_rate():
 def test_3wire_target_rule():
     for slot in range(4):
         assert twt_ok(32, 0, slot, setup=8, gap=30, hold=20), slot
+
+
+# ---------------------------------------------------------------- 8.3 TI SSI controller (spi_ssi.s)
+def ssi_run(wl, xfers, slot=0, bit=8, smp=6, delay=1.0, late=None, check=True, seed=1):
+    r = random.Random(seed)
+    out = [[r.getrandbits(wl) for _ in range(n)] for n in xfers]
+    flat = [w for x in out for w in x]
+    resp = [r.getrandbits(wl) for _ in flat]
+    d = SsiSlave(wl, resp, delay)
+    bd = Board([d])
+    c = boot(prog("spi_ssi", WL=wl, BIT=bit, SMP=smp), slot)
+    host = []
+    for x in out:
+        host += [len(x)] + wbytes(x, wl)
+    k = len(host) if late is None else late[1]
+    c.host_in[0] += host[:k]
+    t0 = c.cycle
+
+    def inputs(t, ch):
+        if late and t > t0 + late[0] and len(host) > k and not getattr(d, "sent", False):
+            d.sent = True
+            ch.host_in[0] += host[k:]
+        return bd.inputs(t, ch)
+    nb = len(wbytes(flat, wl))
+    simulate(c, 400000, inputs, lambda ch: len(ch.host_out[0]) >= nb)
+    simulate(c, 6 * bit + 60, inputs)
+    got = wjoin(c.host_bytes(0), wl)
+    if check:
+        assert d.words == flat, (d.words, flat)
+        assert got == resp, (got, resp)
+        ssi_rules(c, d, xfers, wl, bit, smp)
+        assert not bd.fights and c.eng[0].ovr == 0
+    return got, resp, d, c
+
+
+def ssi_rules(c, d, xfers, wl, bit, smp):
+    sck = [x for x in pads(c, 3) if x[0] > c.t_run + 20]
+    rise = [t for t, v in sck if v == 1]
+    fall = [t for t, v in sck if v == 0]
+    # exactly one clock per bit plus one frame-sync clock per transfer: back-to-back frames add none
+    assert len(rise) == sum(n * wl + 1 for n in xfers) == len(fall) and sck[-1][1] == 0, (len(rise), xfers)
+    assert not d.errors and len(d.fsfall) == sum(xfers), (d.errors, len(d.fsfall))
+    i = j = 0
+    for n in xfers:
+        want = [fall[i]] + [fall[i + wl * k] for k in range(1, n)]
+        assert d.fsfall[j:j + n] == want, "frame sync not on the sync clock / the LSB clocks"
+        for k in range(n):
+            w = rise[i + 1 + k * wl:i + 1 + (k + 1) * wl]
+            assert all(b - a == bit for a, b in zip(w[:-1], w[1:-1])), w             # exact up to the LSB
+            assert all(f - a == smp for a, f in zip(w, fall[i + 1 + k * wl:])), "high time"
+        i += n * wl + 1
+        j += n
+    lines = [t for k in (0, 1) for t, v in pads(c, k) if t > c.t_run + 20]
+    assert not any(abs(t - f) < 1 for t in lines for f in fall), "FS / TXD change at a falling edge"
+
+
+@pytest.mark.parametrize("wl,slot,bit,smp", [(8, 0, 8, 6), (16, 1, 8, 6), (4, 2, 8, 6), (9, 3, 12, 8),
+                                             (12, 0, 50, 25), (5, 1, 10, 7)])
+def test_ssi_controller(wl, slot, bit, smp):
+    ssi_run(wl, (3, 1, 4, 2), slot, bit, smp, seed=wl)
+
+
+def test_ssi_controller_window():
+    for slot in range(4):
+        ssi_run(8, (6,), slot, delay=2.9, seed=slot)
+    got, resp, d, c = ssi_run(8, (6,), 0, delay=4.1, check=False)
+    assert got != resp
+
+
+def test_ssi_controller_host_late():
+    # the second frame's word arrives late: SCK waits after the LSB, nothing lost, still one FS per frame
+    got, resp, d, c = ssi_run(8, (4,), 2, late=(1500, 3))
+    rise = [t for t, v in pads(c, 3) if v == 1 and t > c.t_run + 20]
+    assert max(b - a for a, b in zip(rise, rise[1:])) > 1000
+
+
+# ---------------------------------------------------------------- 8.3 TI SSI slave (spi_ssit.s)
+def ssit_run(T, wl, groups, tx=1, slot=0, phase=0.0, gap=300.0, idle=0, fsw=1.0, ntx=None, drain=True, check=True,
+             seed=1):
+    r = random.Random(seed)
+    c = boot(prog("spi_ssit", WL=wl, TX=tx), slot)
+    n = sum(len(g) for g in groups)
+    resp = [r.getrandbits(wl) for _ in range(n if ntx is None else ntx)]
+    if tx:
+        c.host_in[0] += wbytes(resp, wl)
+    m = SsiMaster(T, wl, groups, c.cycle + 100 + phase, gap, idle, fsw)
+    bd = Board([m])
+    c.tx_block[0] = not drain
+    simulate(c, int(m.end - c.cycle + 100), bd.inputs)
+    line = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    got = wjoin(c.host_bytes(0), wl)
+    flat = [w for g in groups for w in g]
+    sent = m.sample(line) if tx else []
+    if check:
+        assert got == flat, (got, flat)
+        if tx:
+            assert sent == (resp + [0] * n)[:n], (sent, resp)
+            last = m.words[-1][-1]
+            assert not any(oe >> 2 & 1 for t, uo, o, oe in c.pad_trace if t > last + 12), "TXD released"
+        else:
+            assert not any(oe for t, uo, o, oe in c.pad_trace if t > c.t_run + 5), "a receiver drives nothing"
+        assert not bd.fights
+    return got, flat, sent, resp, c, m
+
+
+def ssit_groups(seed, wl):
+    r = random.Random(seed)
+    return [[r.getrandbits(wl) for _ in range(n)] for n in (1, 3, 1, 4)]
+
+
+@pytest.mark.parametrize("tx,wl,T,slot,idle", [(1, 8, 50, 0, 0), (1, 16, 64, 1, 0), (1, 5, 100, 2, 3),
+                                               (0, 8, 24, 3, 0), (0, 16, 30, 0, 4), (0, 4, 40, 1, 0),
+                                               (1, 8, 200, 3, 2)])
+def test_ssi_slave(tx, wl, T, slot, idle):
+    ssit_run(T, wl, ssit_groups(T, wl), tx, slot, phase=slot / 4, idle=idle, gap=max(300, 3 * T), seed=slot)
+
+
+def test_ssi_slave_underrun():
+    got, flat, sent, resp, c, m = ssit_run(50, 8, [[1, 2, 3], [4]], ntx=2)
+    assert sent[2:] == [0, 0]
+
+
+def test_ssi_slave_full_fifo_drops_whole_frames():
+    # negative: the host stops reading: the engine stalls, later frames are lost whole, none misaligned
+    got, flat, sent, resp, c, m = ssit_run(40, 16, [[0x1000 + k for k in range(8)]], tx=0, drain=False, check=False)
+    c.tx_block[0] = False
+    simulate(c, 200)
+    got = wjoin(c.host_bytes(0), 16)
+    assert 1 <= len(got) < 8 and got == flat[:len(got)], got
+
+
+def ssit_ok(T, tx, slot, wl=8, **kw):
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        try:
+            ssit_run(T, wl, ssit_groups(3, wl), tx, slot, phase=ph, **kw)
+        except AssertionError:
+            return False
+    return True
+
+
+def test_ssi_slave_rates():
+    # header rates, every slot phase and partner phase
+    for tx, wl, T in ((1, 8, 32), (1, 4, 32), (1, 16, 40), (0, 8, 11), (0, 4, 11), (0, 16, 14)):
+        for slot in range(4):
+            assert ssit_ok(T, tx, slot, wl=wl, gap=100), (tx, wl, T, slot)
+    assert not all(ssit_ok(28, 1, s, gap=100) for s in range(4))
+    assert not all(ssit_ok(8, 0, s, gap=100) for s in range(4))
+
+
+def test_ssi_slave_rule():
+    for slot in range(4):
+        assert ssit_ok(32, 1, slot, gap=4, fsw=(16 + 6) / 32), slot          # FS rises T / 2 + 20 after the LSB edge
+        assert ssit_ok(40, 1, slot, wl=16, gap=100, fsw=(20 + 6) / 40), slot
+        assert ssit_ok(14, 0, slot, gap=20, idle=3), slot
+
+
+@pytest.mark.parametrize("wl,slot", [(8, 0), (16, 2)])
+def test_ssi_both_ends(wl, slot):
+    # spi_ssi.s (E0) -> spi_ssit.s TX = 0 (E1) on the same pads
+    from jspe_asm import assemble
+    from harness import PROG
+    img = assemble([os.path.join(PROG, "spi_ssi.s"), os.path.join(PROG, "spi_ssit.s")],
+                   {"BIT": "16", "SMP": "8", "WL": str(wl), "TX": "0", "spi_ssi.s:ENG": "0", "spi_ssit.s:ENG": "1",
+                    "spi_ssit.s:ORG": "100"})
+    c = boot(img, slot)
+    r = random.Random(wl)
+    w = [r.getrandbits(wl) for _ in range(6)]
+    c.host_in[0] += [6] + wbytes(w, wl)
+    simulate(c, 6000, lambda t, ch: (8, pad_levels(ch.uio_out, ch.uio_oe)))
+    assert wjoin(c.host_bytes(1), wl) == w and not any(g.ovr for g in c.eng)

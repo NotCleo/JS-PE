@@ -376,3 +376,87 @@ def released_while(trace, driving, mask):
                 break
             assert not oe & mask, "chip drives %02x at %s while the device drives" % (oe & mask, t)
         assert not state & mask, "chip still drives %02x when the device starts at %s" % (state & mask, a)
+
+
+class SsiSlave(Dev):
+    # TI synchronous serial slave: FS latched on falling edges; FS = 1 outside a frame or on a frame's last bit starts
+    # a frame with the next clock; data driven on rising edges (uio2), latched on falling edges (uio1). errors: FS = 1
+    # inside a frame before its last bit
+    def __init__(self, wl, resp=(), delay=1.0, sck=3, fs=0, rxd=1, txd=2):
+        super().__init__()
+        self.wl, self.resp, self.delay, self.pins = wl, list(resp), delay, (sck, fs, rxd, txd)
+        self.words, self.errors, self.fsfall, self.frames = [], [], [], []
+        self.prev, self.left, self.next, self.bits, self.n = 0, 0, False, [], 0
+
+    def step(self, t, lv, oe):
+        sp, fp, rp, tp = self.pins
+        sck, fs = lv >> sp & 1, lv >> fp & 1
+        p, self.prev = self.prev, sck
+        if sck == p:
+            return
+        if sck:
+            if self.next:
+                self.next, self.left, self.bits = False, self.wl, []
+                w = self.resp[self.n] if self.n < len(self.resp) else 0
+                self.cur = bits_of([w], self.wl)
+                self.n += 1
+                self.frames.append(dict(first=t))
+            if self.left:
+                self.line(tp).set(t + self.delay, self.cur[self.wl - self.left])
+            return
+        if fs:
+            self.fsfall.append(t)
+        if self.left:
+            self.bits.append(lv >> rp & 1)
+            self.left -= 1
+            if not self.left:
+                self.words.append(words_of(self.bits, self.wl)[0])
+                self.frames[-1]["last"] = t
+                self.next = bool(fs)
+            elif fs:
+                self.errors.append((t, "FS inside a frame"))
+        elif fs:
+            self.next = True
+
+
+class SsiMaster(Dev):
+    # TI synchronous serial master waveform: groups of back-to-back words; clock stopped between groups unless
+    # `idle` > 0 clocks run there (FS low). FS, data change on rising edges; the master latches TXD of the slave on
+    # falling edges. fsw = FS high time after its rising edge, in periods (a master drops it at the next rising edge)
+    def __init__(self, T, wl, groups, t0, gap=200.0, idle=0, fsw=1.0, sck=3, fs=0, txd=1):
+        super().__init__()
+        self.T, self.wl, self.pins, self.fsw = T, wl, (sck, fs, txd), fsw
+        self.rise, self.fsv, self.data, self.words = [], [], [], []
+        t = t0
+        for g in groups:
+            cycles = [(1, 0)]
+            for k, w in enumerate(g):
+                b = bits_of([w], wl)
+                for i, x in enumerate(b):
+                    cycles.append((int(i == wl - 1 and k < len(g) - 1), x))
+            start = len(self.rise)
+            for f, d in cycles:
+                self.rise.append(t)
+                self.fsv.append(f)
+                self.data.append(d)
+                t += T
+            for k in range(len(g)):
+                self.words.append([self.rise[start + 1 + k * wl + i] + T / 2 for i in range(wl)])
+            for i in range(idle):
+                self.rise.append(t + gap / 2 + i * T)
+                self.fsv.append(0)
+                self.data.append(0)
+            t += gap + idle * T
+        self.end = t
+
+    def drive(self, t):
+        sp, fp, tp = self.pins
+        k = bisect.bisect_right(self.rise, t) - 1
+        sck = int(k >= 0 and t < self.rise[k] + self.T / 2)
+        fs = int(k >= 0 and self.fsv[k] and t < self.rise[k] + self.fsw * self.T)
+        d = self.data[k] if k >= 0 else 0
+        return 1 << sp | 1 << fp | 1 << tp, sck << sp | fs << fp | d << tp
+
+    def sample(self, changes):
+        # slave TXD at the falling edges of each frame's data clocks -> words
+        return [words_of([level_at(changes, t - 1e-9, 1) for t in w], self.wl)[0] for w in self.words]
