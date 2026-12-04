@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz (about 57 MHz possible, estimate) |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 105/105 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 2 969 assembler/simulator tests; 183 formal properties proven |
+| Tests | 109/109 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 3 016 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -192,9 +192,9 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 454 in `make swtest` and CI; 515 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 2 500 in `make swtest` and CI; 516 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 105/105 (local run 2026-12-04; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 109/109 (local run 2026-12-04; last CI run 45825392149 had 55/55) |
 | Random protocol traffic, every program (RND2) | 10 600/10 600 runs in the simulator (200 seeds x 53 programs), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
@@ -202,7 +202,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
-Counts as of `9238ff1`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `4191891`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 Sign-off of main ([GDS run 46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421), commit 96f02de, all jobs green; `src/` unchanged since; figures from [flow_sweep.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md)):
 
