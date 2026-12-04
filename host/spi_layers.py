@@ -55,3 +55,25 @@ def wide_join(words, bits, wl):
 
 def wide_stream(values, bits, wl, cs=None):
     return transfer([w for v in values for w in wide_split(v, bits, wl)], wl, cs)
+
+
+# ---------------- spi_wtgt.s (24 / 32-bit target): 4 bytes, high half first, each half low byte first
+def wtgt_response(value, bits=32):
+    h = bits // 2
+    return word_bytes([(value >> h) & ((1 << h) - 1), value & ((1 << h) - 1)], 16)
+
+
+def wtgt_parse(items, bits=32):
+    # chip -> host items -> list of received words; None = CS rose early (evt 1)
+    out, i, h = [], 0, bits // 2
+    while i < len(items):
+        if items[i] & 0x100:
+            out.append(None)
+            i += 1
+            continue
+        if i + 4 > len(items):
+            break
+        hi, lo = join_words(items[i:i + 4], 16)
+        out.append(hi << h | lo)
+        i += 4
+    return out

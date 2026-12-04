@@ -7,7 +7,7 @@ import sys
 import pytest
 from harness import ROOT, prog, boot, simulate, changes
 from models import SpiController, spi_ctrl_check, pad_levels, level_at
-from spi_models import Board, SpiDev, ChainDev
+from spi_models import Board, SpiDev, ChainDev, Master, Masters, MasterDev, bits_of, words_of
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -186,3 +186,231 @@ def test_chain_controller(n, wl, mode, slot):
     assert d.latched == cmds, (d.latched, cmds)
     assert got == [status, status], got
     assert len(c.host_bytes(0)) == nb and not bd.fights and c.eng[0].ovr == 0
+
+
+# ---------------------------------------------------------------- 8.5 daisy chain, device (spi_chain.s)
+def chain_dev_run(T, mode, frames, slot=0, wl=8, cshi=0, status=0x5A, phase=0.0, gap=80, cut=None, setup=25,
+                  hold=None):
+    # frames: lists of words sent by the master; status may be replaced between frames: (words, status or None)
+    img = prog("spi_chain", WL=wl, MODE12=int(mode in (1, 2)), CSHI=cshi)
+    c = boot(img, slot)
+    c.host_in[0] += wbytes([status], wl)
+    ms = Masters(active=cshi)
+    t, st = c.cycle + 120 + phase, []
+    for k, (words, new) in enumerate(frames):
+        f = ms.add(Master(T, mode, bits_of(words, wl), t, cs_setup=setup, cs_hold=hold,
+                          cut=cut[1] if cut and cut[0] == k else None))
+        if new is not None:
+            status = new
+            st.append((f.cs_lo - gap + 20, wbytes([new], wl)))
+        t = f.cs_hi + gap
+    bd = Board([MasterDev(ms)], 0xFF if not cshi else 0xFE)
+
+    def inputs(tt, ch):
+        while st and tt >= st[0][0]:
+            ch.host_in[0] += st.pop(0)[1]
+        return bd.inputs(tt, ch)
+    simulate(c, int(ms.end + 200 - c.cycle), inputs)
+    miso = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    return c, ms, bd, [f.sample(miso, 1) for f in ms.f]
+
+
+def chain_expect(frames, wl, status, cut=None):
+    # independent oracle: DOUT stream = status word, then DIN delayed by wl clocks; latch = last wl bits of the register
+    out, host = [], []
+    for k, (words, new) in enumerate(frames):
+        status = status if new is None else new
+        din = bits_of(words, wl)
+        if cut and cut[0] == k:
+            din = din[:cut[1]]
+        reg = bits_of([status], wl) + din
+        out.append(reg[:len(din)])
+        lat = words_of(reg[-wl:], wl)[0]
+        host.append((len(din) % wl != 0, lat))
+    return out, host
+
+
+def chain_host(items, wl):
+    out, ev, i = [], False, 0
+    while i < len(items):
+        if items[i] & 0x100:
+            assert items[i] == 0x101
+            ev, i = True, i + 1
+            continue
+        n = 2 if wl > 8 else 1
+        out.append((ev, wjoin(items[i:i + n], wl)[0]))
+        ev, i = False, i + n
+    return out
+
+
+@pytest.mark.parametrize("mode,T,slot,wl,cshi", [(0, 25, 0, 8, 0), (3, 12, 1, 8, 0), (1, 16, 2, 16, 0),
+                                                 (2, 25, 3, 5, 0), (0, 14, 2, 12, 1)])
+def test_chain_device(mode, T, slot, wl, cshi):
+    r = random.Random(T * wl)
+    frames = [([r.getrandbits(wl) for _ in range(n)], r.getrandbits(wl) if k % 2 else None)
+              for k, n in enumerate((1, 3, 4, 1, 2))]
+    for ph in (0.0, 0.5):
+        c, ms, bd, got = chain_dev_run(T, mode, frames, slot, wl, cshi, phase=ph, gap=120)
+        out, host = chain_expect(frames, wl, 0x5A & ((1 << wl) - 1))
+        assert got == out, [(k, g, o) for k, (g, o) in enumerate(zip(got, out)) if g != o][:1]
+        assert chain_host([v for _, v in c.host_out[0]], wl) == host
+        assert not bd.fights and c.eng[0].ovr == 0
+
+
+@pytest.mark.parametrize("cut", [3, 8, 13, 17])
+def test_chain_device_cs_mid_word(cut):
+    # CS rises after a number of clocks that is no multiple of WL: evt 1, the last 8 bits latched, next frame good
+    frames = [([0xC3, 0x99, 0x71], None), ([0x12, 0x34], None)]
+    c, ms, bd, got = chain_dev_run(25, 0, frames, 1, cut=(0, cut))
+    out, host = chain_expect(frames, 8, 0x5A, cut=(0, cut))
+    assert got == out and chain_host([v for _, v in c.host_out[0]], 8) == host
+    assert host[0][0] == (cut % 8 != 0)
+
+
+def test_chain_device_cs_high_ignored():
+    # SCK activity of other devices while CS is high: not shifted, DOUT released
+    img = prog("spi_chain")
+    c = boot(img, 0)
+    c.host_in[0] += [0xA7]
+    t0 = c.cycle + 100
+    ms = Masters([Master(25, 0, bits_of([0x3C, 0x81], 8), t0 + 400, cs_setup=30)])
+
+    def inputs(t, ch):
+        if t < t0 + 330:
+            return 8, 1 | (int(t / 7) & 1) << 3 | (int(t / 11) & 1) << 1
+        f = ms.f[0]
+        return 8, f.cs(t) | f.sck(t) << 3 | f.mosi(t) << 1
+    simulate(c, int(ms.end + 200 - c.cycle), inputs)
+    miso = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    assert words_of(ms.f[0].sample(miso, 1), 8) == [0xA7, 0x3C]
+    assert chain_host([v for _, v in c.host_out[0]], 8) == [(False, 0x81)]
+    assert not any(oe >> 2 & 1 for t, uo, o, oe in c.pad_trace if t < t0 + 330)
+
+
+def chain_ok(T, mode=0, slot=0, wl=8):
+    r = random.Random(7)
+    frames = [([r.getrandbits(wl) for _ in range(3)], None) for _ in range(2)]
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        c, ms, bd, got = chain_dev_run(T, mode, frames, slot, wl, phase=ph, gap=100, setup=30)
+        out, host = chain_expect(frames, wl, 0x5A)
+        if got != out or chain_host([v for _, v in c.host_out[0]], wl) != host:
+            return False
+    return True
+
+
+def test_chain_device_rate():
+    # header rate: T = 10 clk (5 MHz) correct in modes 0 and 3, every slot phase and partner phase; T = 8 fails
+    for mode in (0, 3):
+        for slot in range(4):
+            assert chain_ok(10, mode, slot), (mode, slot)
+    assert not all(chain_ok(8, 0, s) for s in range(4)), "rate claim is far from the limit"
+
+
+def test_chain_device_rule():
+    # the header rule's minima: CS high 40 clk, first SCK edge 20, CS hold 8
+    for slot in range(4):
+        for wl in (8, 16):
+            r = random.Random(slot)
+            frames = [([r.getrandbits(wl)], None), ([r.getrandbits(wl) for _ in range(2)], None)]
+            c, ms, bd, got = chain_dev_run(12, 0, frames, slot, wl, gap=40, setup=20, hold=8, status=0x3C)
+            assert (got, chain_host([v for _, v in c.host_out[0]], wl)) == \
+                chain_expect(frames, wl, 0x3C), (slot, wl)
+
+
+# ---------------------------------------------------------------- 8.6 24 / 32-bit words
+@pytest.mark.parametrize("bits,wl,mode,slot", [(24, 8, 0, 0), (24, 12, 3, 1), (32, 16, 0, 2), (32, 8, 1, 3)])
+def test_wide_controller(bits, wl, mode, slot):
+    # spi_ctrl.s unchanged: bits / wl shifter words under one CS = one wide word at the device
+    import spi_layers as sl
+    r = random.Random(bits + wl)
+    out = [r.getrandbits(bits) for _ in range(3)]
+    back = [r.getrandbits(bits) for _ in range(3)]
+    d = SpiDev(mode, back, bits)
+    bd = Board([d])
+    c = boot(prog("spi_ctrl", WL=wl, CPHA=mode & 1, CPOL=mode >> 1), slot)
+    for v in out:
+        c.host_in[0] += sl.wide_stream([v], bits, wl)
+    nb = 3 * len(sl.word_bytes(sl.wide_split(0, bits, wl), wl))
+    assert simulate(c, 20000, bd.inputs, lambda ch: len(ch.host_out[0]) >= nb)
+    simulate(c, 200, bd.inputs)
+    assert [d.words(k) for k in range(3)] == [[v] for v in out]
+    assert sl.wide_join(sl.join_words(c.host_bytes(0), wl), bits, wl) == back
+    assert all(len(w["edges"]) == 2 * bits for w in d.windows) and not bd.fights
+
+
+def wtgt_run(T, mode, frames, slot=0, bits=32, cshi=0, phase=0.0, gap=120, setup=30, hold=None):
+    # frames: (master word, new response or None, clocks); returns (chip, received at the master, response list)
+    import spi_layers as sl
+    img = prog("spi_wtgt", BITS=bits, MODE12=int(mode in (1, 2)), CSHI=cshi)
+    c = boot(img, slot)
+    ms = Masters(active=cshi)
+    t, st, resp, cur = c.cycle + 200 + phase, [], [], 0
+    for word, new, n in frames:
+        if new is not None:
+            cur = new
+            st.append((t - gap + 8, sl.wtgt_response(new, bits)))
+        resp.append(cur)
+        b = bits_of([word], bits) + [1, 0] * 8
+        f = ms.add(Master(T, mode, b[:n], t, cs_setup=max(setup, T), cs_hold=hold))
+        t = f.cs_hi + gap
+    bd = Board([MasterDev(ms)], 0xFE if cshi else 0xFF)
+
+    def inputs(tt, ch):
+        while st and tt >= st[0][0]:
+            ch.host_in[0] += st.pop(0)[1]
+        return bd.inputs(tt, ch)
+    simulate(c, int(ms.end + 250 - c.cycle), inputs)
+    miso = changes(c, lambda uo, o, oe: pad_levels(o, oe) >> 2 & 1, 1)
+    return c, ms, bd, [f.sample(miso, 1) for f in ms.f], resp
+
+
+def wtgt_check(c, frames, got, resp, bits):
+    import spi_layers as sl
+    want = []
+    for (word, new, n), g, rv in zip(frames, got, resp):
+        assert g[:min(n, bits)] == bits_of([rv], bits)[:min(n, bits)], (n, words_of(g, len(g)), hex(rv))
+        want.append(word if n >= bits else None)
+    assert sl.wtgt_parse([v for _, v in c.host_out[0]], bits) == want, (c.host_out[0], want)
+
+
+def wtgt_frames(seed, bits, short=False):
+    r = random.Random(seed)
+    fr = [(r.getrandbits(bits), r.getrandbits(bits), bits), (r.getrandbits(bits), None, bits),
+          (r.getrandbits(bits), r.getrandbits(bits), bits + 7), (r.getrandbits(bits), None, bits)]
+    if short:
+        fr[1:1] = [(r.getrandbits(bits), None, r.randrange(1, bits)), (r.getrandbits(bits), None, bits)]
+    return fr
+
+
+@pytest.mark.parametrize("bits,mode,T,slot,cshi", [(32, 0, 25, 0, 0), (24, 3, 12, 1, 0), (32, 1, 16, 2, 0),
+                                                   (24, 2, 50, 3, 0), (32, 0, 14, 1, 1)])
+def test_wide_target(bits, mode, T, slot, cshi):
+    fr = wtgt_frames(bits + T, bits, short=True)
+    c, ms, bd, got, resp = wtgt_run(T, mode, fr, slot, bits, cshi, phase=slot / 4)
+    wtgt_check(c, fr, got, resp, bits)
+    assert not bd.fights and c.eng[0].ovr == 0
+
+
+def wtgt_ok(T, mode=0, slot=0, bits=32, **kw):
+    for ph in (0.0, 0.25, 0.5, 0.75):
+        fr = wtgt_frames(3, bits)
+        try:
+            c, ms, bd, got, resp = wtgt_run(T, mode, fr, slot, bits, phase=ph, **kw)
+            wtgt_check(c, fr, got, resp, bits)
+        except AssertionError:
+            return False
+    return True
+
+
+def test_wide_target_rate():
+    # header rate: T = 12 clk correct in modes 0 and 3, every slot phase and partner phase; T = 10 fails
+    for mode in (0, 3):
+        for slot in range(4):
+            assert wtgt_ok(12, mode, slot), (mode, slot)
+    assert not all(wtgt_ok(10, 0, s) for s in range(4))
+
+
+def test_wide_target_rule():
+    # the header rule's minima: first SCK edge 20 clk after CS falls, CS high 60, CS hold 8
+    for slot in range(4):
+        assert wtgt_ok(12, 0, slot, setup=20, gap=60, hold=8), slot

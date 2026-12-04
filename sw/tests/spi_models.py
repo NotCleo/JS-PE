@@ -163,3 +163,89 @@ class ChainDev(Dev):
         else:
             ins = [mosi] + self.out[:-1]
             self.reg = [r[1:] + [b] for r, b in zip(self.reg, ins)]
+
+
+def bits_of(words, wl, lsb=False):
+    return [w >> (i if lsb else wl - 1 - i) & 1 for w in words for i in range(wl)]
+
+
+def words_of(bits, wl, lsb=False):
+    return [sum(x << (i if lsb else wl - 1 - i) for i, x in enumerate(bits[k:k + wl]))
+            for k in range(0, len(bits) - wl + 1, wl)]
+
+
+class Master:
+    # SPI controller waveform in continuous time: bit list, any mode, period T (clk). cs() is the logical select
+    # (0 = selected). cut = CS rises after this many clocks. pause = {bit index: extra clk before that clock}
+    def __init__(self, T, mode, bits, t0, cs_setup=None, cs_hold=None, pause=None, cut=None):
+        self.T, self.mode, self.cpol, self.cpha = T, mode, mode >> 1, mode & 1
+        self.bits = list(bits)
+        self.t0 = self.cs_lo = t0
+        t = t0 + (T if cs_setup is None else cs_setup) + (T / 2 if self.cpha else 0)
+        self.lead = []
+        for i in range(len(self.bits) if cut is None else cut):
+            t += (pause or {}).get(i, 0)
+            self.lead.append(t)
+            t += T
+        self.trail = [x + T / 2 for x in self.lead]
+        last = self.trail[-1] if self.trail else t
+        self.cs_hi = last + (T if cs_hold is None else cs_hold)
+        self.samp = self.lead if not self.cpha else self.trail
+
+    def sck(self, t):
+        k = bisect.bisect_right(self.lead, t) - 1
+        return (1 if k >= 0 and t < self.trail[k] else 0) ^ self.cpol
+
+    def cs(self, t):
+        return 0 if self.cs_lo <= t < self.cs_hi else 1
+
+    def index(self, t):
+        # bit the master holds at t (launched at the edge before its sampling edge)
+        if not self.cpha:
+            return min(bisect.bisect_right(self.trail, t), len(self.bits) - 1)
+        return max(bisect.bisect_right(self.lead, t) - 1, 0)
+
+    def mosi(self, t):
+        return self.bits[self.index(t)] if self.bits and t >= self.cs_lo else 0
+
+    def sample(self, changes, init=0):
+        # level of a chip line just before each sampling edge
+        return [level_at(changes, t - 1e-9, init) for t in self.samp if t < self.cs_hi]
+
+
+class Masters:
+    # frames in time order on SCK uio3, CS uio0, MOSI uio1; active = CS level that selects
+    def __init__(self, frames=(), active=0):
+        self.f, self.active = list(frames), active
+
+    def add(self, f):
+        self.f.append(f)
+        return f
+
+    def at(self, t):
+        for f in self.f:
+            if t < f.cs_hi:
+                return f
+        return self.f[-1]
+
+    @property
+    def end(self):
+        return self.f[-1].cs_hi
+
+
+class MasterDev(Dev):
+    # Masters as a Board party; release(t) -> True frees MOSI (half-duplex phases)
+    def __init__(self, masters, release=None, sck=3, cs=0, mosi=1):
+        super().__init__()
+        self.m, self.release, self.pins = masters, release, (sck, cs, mosi)
+
+    def drive(self, t):
+        f = self.m.at(t)
+        sck, cs, mosi = self.pins
+        sel = f.cs_lo <= t < f.cs_hi
+        m = 1 << sck | 1 << cs
+        v = f.sck(t) << sck | (self.m.active if sel else self.m.active ^ 1) << cs
+        if not (self.release and self.release(t, f)):
+            m |= 1 << mosi
+            v |= (f.mosi(t) if sel else 0) << mosi
+        return m, v
