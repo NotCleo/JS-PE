@@ -1,8 +1,9 @@
 ; spi_flash.s - SPI serial-flash personality (spi_options_design.md): 9F JEDEC ID, 03 read, 0B fast read (one dummy
 ;               byte), 05 read status (WIP, WEL), 06 / 04 write enable / disable, 02 page program (wraps in the page,
 ;               AND only), 20 sector erase; DUAL = 1: 3B dual output read
-; words: 186 (DUAL = 1: 202) + SIZE + PAGE + 1 data words | clk/bit: external | max SCK (ISS data tests): 2.08 MHz
-;        (T 24 clk); DUAL = 1: 1.72 MHz (T 29), 3.4 Mbit/s inside a 3B read | engines: 2 (bus + writer)
+; words: 189 (DUAL = 1: 205) + SIZE + PAGE + 1 data words | clk/bit: external | max SCK (ISS data tests): 1.61 MHz
+;        (T 31 clk) for 03 / 0B reads that wrap from the last byte to the first, 2.08 MHz (T 24) for everything else;
+;        DUAL = 1: 3B 1.72 MHz (T 29), 3.4 Mbit/s inside a byte | engines: 2 (bus + writer)
 ; pins: p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = MISO / IO1 (uio[2]), p3 = MOSI (uio[1], shift input; DUAL: IO0 out)
 ; modes: 0 and 3 as written; 1 and 2 with MODE12 = 1. MSB first. 24-bit addresses; only the bits below SIZE are used
 ; mem: array MBASE .. MBASE + SIZE - 1 (one byte per word, low byte), mailbox MBASE + SIZE, page buffer PBUF .. TOP - 1;
@@ -266,7 +267,8 @@ main:   @rise p0 : nop                  ; WIP set
         and   R1, S
         li    S, #MBASE
         add   R1, S                     ; R1: the page in the array
-w1:     ld    S, [R0+1]!                ; buffer byte
+w1:     @htx  : nop                     ; a guard (always true here) in every pass of these loops (T6)
+        ld    S, [R0+1]!                ; buffer byte
         ld    R2, [R1]
         and   S, R2                     ; program: bits only clear
         st    S, [R1]
@@ -283,7 +285,8 @@ erase:  li    S, #(SIZE - 1) & ~(SECT - 1)
         add   R1, S
         li    R2, #SECT
         li    S, #0xFF
-e1:     st    S, [R1]
+e1:     @htx  : nop
+        st    S, [R1]
         add   R1, #1
         add   R2, #-1
         jnz   e1
@@ -295,7 +298,8 @@ busy:   tset  R2
         sclr  #WIP
         jmp   main
 clr:    li    S, #0xFF
-c1:     st    S, [R0+1]!
+c1:     @htx  : nop
+        st    S, [R0+1]!
         cmp   R0, C
         jnz   c1
         sclr  #DSC

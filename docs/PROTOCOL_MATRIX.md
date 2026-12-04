@@ -48,17 +48,17 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Roles | Controller, target, monitor | DONE all three |
 | Mode (CPOL/CPHA) | 0, 1, 2, 3 | DONE all four, all roles |
 | Bit order | MSB first, LSB first | DONE (controller); target MSB first |
-| Word size | 4–32 bits typical, arbitrary | DONE 1–16 (controller) · PROG 24/32 |
+| Word size | 4–32 bits typical, arbitrary | DONE 1–16 (controller) · DONE 24/32 (controller: 2–3 shifter words under one CS; target spi_wtgt.s) |
 | Clock rate | kHz to 100+ MHz (device dependent) | DONE controller 6.25 MHz (R); target 4.44 MHz (R), 2 MHz guaranteed; monitor 12.5 MHz (R, simulation), ≤ 8 MHz claimed for the bench |
-| Chip select | Active low (standard) or active high; held for a whole transfer or toggled per word | DONE active low, held for n words or per word · PROG active high (pad invert, untested) |
+| Chip select | Active low (standard) or active high; held for a whole transfer or toggled per word | DONE active low or active high (`CSHI=1`), held for n words or per word |
 | CS timing | Setup, hold and inactive time programmable | DONE (CSDLY) |
-| Multiple targets | Separate CS per target | PROG (one engine driving several CS pins) |
-| Daisy chain | Data passes through each device | PROG |
-| 3-wire (bidirectional data, half duplex) | Shared SDIO with turnaround | PROG |
-| Dual / Quad / Octal SPI (QPI, DTR) | 2/4/8 data lines, often DDR | Dual: PROG at low speed · Quad, Octal: RTL (multi-lane shift; one shifter tap per engine) |
-| Command/address/dummy phases | Flash-style transactions, turnaround cycles | PROG (SPI-flash personality) |
+| Multiple targets | Separate CS per target | DONE one controller engine, 2 push-pull or 4 open-drain chip selects (spi_ctrl.s `NCS`) |
+| Daisy chain | Data passes through each device | DONE controller (spi_ctrl.s + host) and chain device (spi_chain.s) |
+| 3-wire (bidirectional data, half duplex) | Shared SDIO with turnaround | DONE controller (spi_hd.s) and register target (spi_3wt.s) |
+| Dual / Quad / Octal SPI (QPI, DTR) | 2/4/8 data lines, often DDR | Dual DONE at low speed (controller: spi_hd.s `DUAL=1` + spi_dsmp.s; target: 3B in spi_flash.s only) · Quad, Octal: RTL (multi-lane shift; one shifter tap per engine) |
+| Command/address/dummy phases | Flash-style transactions, turnaround cycles | DONE SPI-flash personality (spi_flash.s) |
 | Target response delay | Programmable latency | PART fixed: one register byte, then the table |
-| Variants | Microwire, TI SSI (frame-sync pulse) | PROG both |
+| Variants | Microwire, TI SSI (frame-sync pulse) | DONE Microwire (controller, 93C46 emulation; National frame: controller only) · DONE TI SSI (controller and slave) |
 | Errors / robustness | Shared-bus SCK while CS high, short/long words | DONE shared bus · DONE fault injection (target bit flip, short/long word) |
 
 ## 3. I²C
@@ -228,15 +228,15 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 7.7 | I2C | SMBus PEC | DONE: controller i2c_pec.s 76 words (400 kHz with TLOW 72 THIGH 32, 100 kHz as written; `SMBT=1` 80), target i2c_tgt.s `PEC=1` 72 words, CRC-8 on the shared LFSR (one LFSR user per chip), generated and checked, bad PEC both ways; lockstep IF5 / IF6, late host IF9, abandoned message IF10, `SMBT=1` steps on a stuck bus IF11 (200 µs limit); `SMBT=1` with the 30 ms limit and a long legal stretch VERIFY (ISS only). The target acknowledges a bad PEC byte and reports it at STOP; verdicts wait for the host; abandoned message followed directly by a Receive Byte: one wrong PEC (D301, D304, D305) |
 | 7.8 | I2C | EEPROM personality | DONE: i2c_eeprom.s 98 words (101) + SIZE + PAGE data words + host/i2c_layers.py: pointer, page write with wrap, current / random / sequential read, ACK polling, 400 kHz with SCL stretched ≤ 1.9 µs at a written byte; lockstep IF7 with a scaled write cycle, the 5 ms cycle ISS only. Up to 256 bytes (one address byte), 512-word build (D302) |
 | 7.9 | I2C | Register-map sensor personality | DONE: i2c_regs.s 56 words + NREG data words + host/i2c_layers.py: pointer, auto-increment, read-only range, writes reported, values updated by WRMEM while the bus runs, 400 kHz with SCL stretched ≤ 1.74 µs at a written byte; lockstep IF8. Multi-byte values are not latched (D303). One image with row 7.8 needs the `-D` set of MEMMAP.md (ISS) |
-| 8.1 | SPI | 3-wire | PROG |
-| 8.2 | SPI | Microwire | PROG |
-| 8.3 | SPI | TI SSI | PROG |
-| 8.4 | SPI | Multi-CS | PROG |
-| 8.5 | SPI | Daisy chain | PROG |
-| 8.6 | SPI | 24/32-bit words | PROG |
-| 8.7 | SPI | Active-high CS | PROG |
-| 8.8 | SPI | Dual SPI at low speed | PROG |
-| 8.9 | SPI | SPI-flash personality | PROG |
+| 8.1 | SPI | 3-wire | DONE: controller spi_hd.s 30 words (6.25 MHz SCK, `TA` turnaround clocks, line released before the next edge); register target spi_3wt.s 27 + NREG words, ≤ 1.92 MHz; lockstep SF1 (D312, D314) |
+| 8.2 | SPI | Microwire | DONE: controller spi_mw.s 58 words (93C46 class, x8 / x16, ready / busy poll; `NSM=1` National frame 42 words), BIT ≥ 8; 93C46 emulation spi_mwt.s 104 + NW words, SK ≤ 1.92 MHz, ≤ 128 words, CS low ≥ 30 clk; lockstep SF2 (both ends, National frame). Not built: a National Microwire device; the 3 ms write time as written ISS only (D316, D317) |
+| 8.3 | SPI | TI SSI | DONE: controller spi_ssi.s 32 words (WL > 8: 36), 6.25 MHz, back-to-back frames add no clock; slave spi_ssit.s 17 words full duplex ≤ 1.56 MHz (WL > 8: 1.25 MHz), `TX=0` receiver 9 words ≤ 4.5 MHz (3.57 MHz); lockstep SF3 (D315) |
+| 8.4 | SPI | Multi-CS | DONE: spi_ctrl.s `NCS=2` 24 words (push-pull) / `NCS=4` 33 words (open-drain pairs, pull-ups, active low), CS number per transfer; default build unchanged; lockstep SF4 (`NCS=4`), `NCS=2` ISS (D309) |
+| 8.5 | SPI | Daisy chain | DONE: controller = spi_ctrl.s unchanged + host/spi_layers.py; chain device spi_chain.s 20 words (WL > 8: 22), ≤ 5 MHz, CS high ≥ 40 clk; lockstep SF5 (D310) |
+| 8.6 | SPI | 24/32-bit words | DONE: controller = spi_ctrl.s unchanged + host split / join; target spi_wtgt.s 27 words (`BITS` 32 / 24), ≤ 4.16 MHz, one word per CS frame, CS high ≥ 60 clk; lockstep SF6 (32 bit), 24 bit ISS (D311) |
+| 8.7 | SPI | Active-high CS | DONE: `CSHI=1` in spi_ctrl.s and spi_tgt.s (pad / binding invert, same word count; also spi_hd.s, spi_3wt.s, spi_chain.s, spi_wtgt.s); lockstep SF7 (controller with target) (D309) |
+| 8.8 | SPI | Dual SPI at low speed | DONE (controller): spi_hd.s `DUAL=1` 62 words + spi_dsmp.s 5 words on a second engine for reads (3B, BB, A2): reads SCK 6.25 MHz, 8.7 Mbit/s streamed; writes SCK 3.1 MHz, 4.8 Mbit/s; lockstep SF8. PART (target): dual output read 3B in row 8.9 only (≤ 1.72 MHz); a dual-input / dual-I/O target is not built (D313) |
+| 8.9 | SPI | SPI-flash personality | DONE: spi_flash.s 189 words (`DUAL=1` 205) + SIZE + PAGE + 1 data words, 2 engines: 9F, 03, 0B, 05, 06 / 04, 02, 20, 3B, WIP / WEL; ≤ 2.08 MHz, but 1.61 MHz (T 31) for a 03 / 0B read wrapping past the last byte (3B ≤ 1.72 MHz); contents in chip memory, 64 / 128 bytes (256: code 189 words + 273 data words > 422); host-backed contents NO (a host round trip exceeds a dummy byte); lockstep SF9; the 0.7 / 45 ms times as written ISS only (D318) |
 | 9.1 | Extras | 1-Wire (ROM search, CRC-8) | PROG |
 | 9.2 | Extras | DHT22 | PROG |
 | 9.3 | Extras | DShot150/300/600 | PROG |
@@ -260,7 +260,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 |---|---|---|
 | UART RTS/CTS | claimed in CAPABILITY rows 1–2, PROGRAMS, INTERFACING | PROG: neither uart_tx.s nor uart_rx.s reads CTS or drives RTS; no test (built 2026-12-02, row 6.1) |
 | SK6812 | listed with WS2812 (CAPABILITY row 7) | PART: T1H 840 ns is outside SK6812's 0.45–0.75 µs |
-| SPI active-high CS | unverified | PROG: pad invert would do it; no test |
+| SPI active-high CS | unverified | PROG: pad invert would do it; no test (built 2026-12-04, row 8.7) |
 | I2C spike filter | DONE | PART: FILT exists; the I2C tests run with FILT = 0 |
 | I2C bus recovery | PROG | PART: host step sequence in the i2c_ctrl.s header; untested (built 2026-12-04, row 7.5) |
 | CAN FD no BRS | PART | PROG: nothing of FD is implemented |

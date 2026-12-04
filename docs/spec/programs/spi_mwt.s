@@ -18,7 +18,7 @@
 ;       CS goes active; CS goes inactive >= 10 clk after the last rising edge of an instruction. The ready status is
 ;       shown in the first selection after programming ends (later ones leave DO released: reads ready with a pull-up)
 ; options: ABITS 6 with DW 16 (x16, 93C46) or ABITS 7 with DW 8 (x8) or 16; 4..7 (larger arrays do not fit);
-;          TWR_US (<= 20900), TOP, CSHI, WENG
+;          TWR_US (<= 15700), TOP, CSHI, WENG
 
 .equ CLK_HZ, 50000000
 .equ ABITS,  6
@@ -132,7 +132,7 @@ eral:   watch #0
         li    S, #(1 << DW) - 1
 fill:   mov   R1, R0
 f1:     st    S, [R1]
-        jlo   p1, f2
+        @htx  : jlo p1, f2              ; a guard (always true here) in every pass (T6)
         p2 <- 0                         ; busy shown during the fill too
         jmp   f3
 f2:     p2 <- z
@@ -144,11 +144,11 @@ busy:   li    R1, #TWR                  ; programming time: DO follows CS as the
         p2 <- 0
 bhi:    add   R1, #-1
         jz    ready
-        jhi   p1, bhi
+        @htx  : jhi p1, bhi
 brel:   p2 <- z
 blo:    add   R1, #-1
         jz    ready
-        jlo   p1, blo
+        @htx  : jlo p1, blo             ; guards (always true here): a bound for every pass (T6)
         p2 <- 0                         ; selected: busy
         jmp   bhi
 ready:  li    R1, #HOLD

@@ -122,7 +122,7 @@ end:    tset  R2                        ; CS hold
         li    R1, #lo(POLLN)
         lih   R1, #hi(POLLN)
         @tick : nop
-wait:   jhi   p3, ready
+wait:   @htx  : jhi p3, ready           ; a guard in every pass (T6)
         add   R1, #-1
         jnz   wait
         @htx  : evt #3                  ; still busy

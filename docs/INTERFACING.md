@@ -77,6 +77,21 @@ flowchart LR
 
 As controller the chip drives SCK, CS, MOSI; as target it drives MISO only while CS is low (released otherwise).
 
+SPI options (pins in each program header and in [PINS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md) 3.2); SCK stays on `uio[3]`, CS on `uio[0]`:
+
+| Use | Programs | Data wiring | External parts |
+|---|---|---|---|
+| 3-wire | spi_hd.s, spi_3wt.s | SDIO on `uio[1]` | a series resistor (about 330 Ω) is advisable against a misbehaving partner |
+| Dual | spi_hd.s `DUAL=1` + spi_dsmp.s; spi_flash.s `DUAL=1` | IO0 `uio[1]`, IO1 `uio[2]` | — |
+| Several chip selects | spi_ctrl.s `NCS=2` | CS0 `uio[0]`, CS1 `uio[4]` | — |
+| Four chip selects | spi_ctrl.s `NCS=4` | CS0..CS3 `uio[0]`, `uio[4]`, `uio[5]`, `uio[6]`, open drain | 4.7 kΩ pull-up on each CS |
+| Daisy chain | spi_chain.s | DIN `uio[1]`, DOUT `uio[2]`; DOUT to the next device's DIN | — |
+| Microwire | spi_mw.s, spi_mwt.s | DI of the device `uio[1]`, DO `uio[2]` | pull-up on DO (ready / released level); a pull-down on an active-high CS |
+| TI SSI | spi_ssi.s, spi_ssit.s | FS on `uio[0]`; controller: TXD `uio[1]`, RXD `uio[2]`; slave: RXD `uio[1]`, TXD `uio[2]` | — |
+| Serial flash | spi_flash.s | MOSI / IO0 `uio[1]`, MISO / IO1 `uio[2]` | pull-up on CS |
+
+All 3.3 V; parts of 5 V families (older 93C46) need level shifting. None of this is tested on hardware.
+
 ### I2C
 
 ```mermaid

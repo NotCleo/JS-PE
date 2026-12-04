@@ -54,7 +54,7 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "DEADLINE": 3000}),
          ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "SMBT": 1}),
          ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0}),
-         ("spi_ctrl", {"ENG": 0, "NCS": 2}), ("spi_ctrl", {"ENG": 0, "NCS": 4, "CSHI": 1}),
+         ("spi_ctrl", {"ENG": 0, "NCS": 2, "CSHI": 1}), ("spi_ctrl", {"ENG": 0, "NCS": 4}),
          ("spi_chain", {"ENG": 0}), ("spi_wtgt", {"ENG": 0}), ("spi_wtgt", {"ENG": 0, "BITS": 24}),
          ("spi_hd", {"ENG": 0}), ("spi_hd", {"ENG": 0, "DUAL": 1}), ("spi_hd", {"ENG": 0, "CPHA": 1, "TA": 3}),
          ("spi_dsmp", {"ENG": 0}), ("spi_3wt", {"ENG": 0}), ("spi_mw", {"ENG": 0, "POLLN": 200}),
@@ -112,7 +112,7 @@ def stress(name, img, ph, seed, live):
         from test_uart_family import fam_stress
         return fam_stress(name, img, ph, r)
     from test_spi_family import SPI8, spi_stress
-    if name in SPI8:
+    if name in SPI8 or name == "spi_ctrl" and "NCS" in img.defs:
         return spi_stress(name, img, ph, r)
     if name == "spi_tgt":
         T = r.choice((2, 3, 4, 6, 25))

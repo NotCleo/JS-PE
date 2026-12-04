@@ -1271,6 +1271,11 @@ def test_flash_rates_and_rule():
         for mode in (0, 3):
             assert fl_ok(24, slot, mode, gap=100, setup=8, hold=16, phases=(0.25 * slot,)), (slot, mode)
         assert fl_ok(29, slot, 0, 1, gap=100, setup=8, hold=16, phases=(0.5,)), slot
+    wrap = [([0x03, 0, 0, 126], 5), ([0x0B, 0, 0, 127, 0], 3), ([0x03, 0, 0, 125], 6)]
+    for slot in range(4):
+        for data in (1, 2, 3):
+            assert fl_ok(31, slot, ops=wrap, seed=data, phases=(0.25 * slot, 0.9)), (slot, data)
+    assert not all(fl_ok(27, s, ops=wrap, seed=d) for s in range(4) for d in (1, 2, 3))
     assert not fl_ok(20, 0, phases=(0.0,))
     assert not fl_ok(20, 0, 0, 1, phases=(0.0,))
     assert not fl_ok(32, 0, gap=36, phases=(0.0,))
@@ -1345,19 +1350,30 @@ def spi_stress(name, img, ph, r):
     d = img.defs
     if name == "spi_mwt":
         T = r.choice((6, 12, 26, 60))
+        gap = r.choice((4, 30, 90))
+        if ph == 0:
+            T, gap = 30, 1500                                   # programming ends while deselected
         return mwt_run(T, mwt_ops(d.get("ABITS", 6), d.get("DW", 16), r.randrange(99))[:12], ph, phase=r.random(),
-                       gap=r.choice((4, 30, 90)), twr=d.get("TWR_US", 40), check=False, img=img)[0]
+                       gap=gap, twr=d.get("TWR_US", 40), check=False, img=img)[0]
     if name == "spi_3wt":
         return twt_run(r.choice((4, 10, 27, 60)), 0, twt_script(r.randrange(99), n=4), ph, phase=r.random(),
                        gap=r.choice((6, 30)), setup=r.choice((2, 25)), img=img)[0]
     if name == "spi_flash":
         ops = fl_ops(r.randrange(99), 128, d.get("DUAL", 0)) + fl_negative()
         T = r.choice((6, 14, 24, 40))
+        if ph == 0 and d.get("DUAL", 0):
+            ops, T = [([0x3B, 0, 0, r.randrange(128), 0], 6), ([0x3B, 0, 0, 127, 0], 3)] * 2, 40
         return fl_run(T, ops[:20] if r.random() < 0.5 else ops[-18:], ph, 0, d.get("DUAL", 0), phase=r.random(),
                       gap=r.choice((8, 120)), setup=r.choice((3, 30)), hold=r.choice((2, 30)), check=False, img=img)[0]
     c = boot(img, ph)
     e = sorted(img.engines)[0]
     wl = d.get("WL", 8)
+    if name == "spi_ctrl":                                      # NCS options: every chip select, short transfers
+        for k in range(12):
+            n = r.randint(1, 2)
+            c.host_in[e] += [k % d["NCS"] if k < 8 else r.randrange(6), n] + wbytes([r.getrandbits(wl) for _ in range(n)], wl)
+        simulate(c, 12000, Board([]).inputs)
+        return c
     if name in ("spi_chain", "spi_wtgt"):
         n = d.get("BITS", 3 * wl if name == "spi_chain" else 32)
         ms, t = Masters(active=d.get("CSHI", 0)), c.cycle + 60

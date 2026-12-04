@@ -65,6 +65,8 @@ Inverted lines: TX by pad `inv`, RX by the bind invert bit. RTS and CTS are low 
 
 RP2350 partner: PIO SPI target on GPIO25 (CS), 26 (MOSI), 27 (MISO), 28 (SCK).
 
+Options (spi_options_design.md): `CSHI=1` inverts the CS pad; `NCS=2` adds CS1 on `uio[4]` (E0.p3, push-pull); `NCS=4` drives CS0..CS3 open-drain on `uio[0]`, `uio[4]`, `uio[5]`, `uio[6]` (E0.p1 / p3 in pairs, one pad of each inverted; external pull-ups). spi_hd.s uses the same SCK / CS pads with SDIO / IO0 on `uio[1]` and, with `DUAL=1`, IO1 on `uio[2]` (spi_dsmp.s on a second engine listens only). spi_ssi.s and spi_mw.s keep SCK `uio[3]`, CS / FS `uio[0]`, data out `uio[1]`, data in `uio[2]`.
+
 ### 3.3 SPI target (spi_tgt.s on E0)
 | Signal | Pad | Engine pin | Notes |
 |---|---|---|---|
@@ -74,6 +76,8 @@ RP2350 partner: PIO SPI target on GPIO25 (CS), 26 (MOSI), 27 (MISO), 28 (SCK).
 | MOSI | `uio[1]` | E0.p3 (shift input), bind source 9 | |
 
 Timing rule (spi_tgt.s, D101): CS high ≥ 25 clk (500 ns) between transfers, first sampling SCK edge ≥ 7 clk (140 ns) after CS falls, SCK ≤ 2 MHz (MUST; 4 MHz with the default slot map, about 6 MHz solo). Then MISO is driven ≤ 4 clk + pad after CS falls.
+
+Other targets keep SCK `uio[3]` and CS / FS `uio[0]`: spi_chain.s (DIN `uio[1]`, DOUT `uio[2]`), spi_wtgt.s and spi_flash.s (as above; spi_flash.s `DUAL=1` also drives `uio[1]` during 3B data), spi_3wt.s (SDIO on `uio[1]`), spi_mwt.s (DI `uio[1]`, DO `uio[2]`), spi_ssit.s (RXD `uio[1]`, TXD `uio[2]`).
 
 RP2350 partner: PIO or `SoftSPI` controller on the same GPIOs. For `machine.SPI(1)` (SCK GPIO26, TX GPIO27, RX GPIO28) rebind to SCK `uio[1]`, MOSI `uio[2]`, MISO `uio[3]`; no program change.
 

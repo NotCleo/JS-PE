@@ -23,7 +23,20 @@ Program/host only. 50 MHz, default slot map. spi_ctrl.s / spi_tgt.s get `.if` op
 - Flash: opcode decided as late as the protocol allows (05 / 9F after the command byte, writes after the first address byte, reads after the second); a page buffer prefilled with FF makes the page program a plain AND with wrap; WIP and WEL are the signal flags G0 / G1; contents are loaded and read back by the host (no host-backed storage: a host round trip is far longer than one dummy byte).
 
 ## Not covered
-Quad / octal / DDR (RTL); host-backed flash contents; flash with more than 256 bytes (one address byte used); TI SSI LSB first; frame-sync lengths other than one clock; emulated National Microwire device.
+Quad / octal / DDR (RTL); host-backed flash contents; flash with more than 128 bytes (a 256-byte array and the 189-word code do not fit below `MEM_DATA`); 93C46 emulation above 128 words; a dual-I/O target; TI SSI LSB first; frame-sync lengths other than one clock; emulated National Microwire device.
+
+## As built
+| Program | Words | Max rate (ISS data tests) |
+|---|---|---|
+| spi_ctrl.s `NCS=2` / `NCS=4` / `CSHI=1` | 24 / 33 / default | 6.25 MHz |
+| spi_hd.s, `DUAL=1`; spi_dsmp.s | 30, 62; 5 | 6.25 MHz; dual read 8.7 Mbit/s streamed, dual write 4.8 Mbit/s |
+| spi_3wt.s | 27 + NREG | 1.92 MHz |
+| spi_mw.s, `NSM=1`; spi_mwt.s | 58, 42; 104 + NW | 6.25 MHz (93C46: 1 MHz); 1.92 MHz |
+| spi_ssi.s; spi_ssit.s, `TX=0` | 32; 17, 9 | 6.25 MHz; 1.56 MHz, 4.5 MHz |
+| spi_chain.s; spi_wtgt.s | 20; 27 | 5 MHz; 4.16 MHz |
+| spi_flash.s, `DUAL=1` | 189, 205 + SIZE + PAGE + 1 | 2.08 MHz (read wrapping past the end: 1.61 MHz); 3B 1.72 MHz |
+
+spi_mwt.s counts its programming time in a polling loop that also follows CS. Loops that wait for a device or the host carry a guard in every pass, so the T6 sweep measures them as single passes.
 
 ## Test plan
 ISS: sw/tests/test_spi_family.py against reference models in sw/tests/spi_models.py (written from the rules above, independent of the programs): at least two configurations per program, several slot phases, error and negative cases, max rates by data tests. RTL lockstep: test/test_spi_family.py, one representative case per item. Registrations: test_bounds, test_sweep, test_rnd.

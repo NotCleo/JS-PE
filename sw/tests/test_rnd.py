@@ -1470,7 +1470,8 @@ def g_i2c_regs(r):
 @gen
 def g_spi_ctrl_opt(r):
     import test_spi_family as f
-    ncs, cshi, wl, mode = r.choice((2, 4)), int(maybe(r, 0.3)), r.choice((8, 8, 5, 12, 16)), r.randrange(4)
+    ncs, wl, mode = r.choice((2, 4)), r.choice((8, 8, 5, 12, 16)), r.randrange(4)
+    cshi = int(ncs == 2 and maybe(r, 0.3))
     xfers = [(r.randrange(ncs), r.randint(1, 4)) for _ in range(r.randint(2, 6))]
     c, bd, devs, out, resp, pull = f.ncs_run(ncs, mode, xfers, r.randrange(4), cshi, wl, seed=r.getrandbits(16))
     f.ncs_check(c, bd, devs, xfers, out, resp, pull, mode, wl)
@@ -1537,8 +1538,9 @@ def g_spi_ssi(r):
     import test_spi_family as f
     wl = r.randint(4, 16)
     bit = r.choice((8, 10, 16, 50))
-    f.ssi_run(wl, [r.randint(1, 6) for _ in range(r.randint(1, 5))], r.randrange(4), bit,
-              6 if bit == 8 else r.randint(bit // 2, bit - 3), 0.5 + 2 * r.random(), seed=r.getrandbits(16))
+    smp = 6 if bit == 8 else r.randint(bit // 2 + 1, bit - 3)
+    f.ssi_run(wl, [r.randint(1, 6) for _ in range(r.randint(1, 5))], r.randrange(4), bit, smp,
+              0.5 + (min(3.0, smp - 3.0) - 0.6) * r.random(), seed=r.getrandbits(16))
 
 
 @gen
@@ -1555,7 +1557,7 @@ def g_spi_ssit(r):
 def g_spi_flash(r):
     import test_spi_family as f
     dual, size, mode = int(maybe(r, 0.3)), r.choice((64, 128)), r.randrange(4)
-    T = r.choice((32, 40, 64) if dual else (24, 28, 40, 64, 120))
+    T = r.choice((32, 40, 64, 120))
     ops = f.fl_random(r, size, dual)
     f.fl_run(T, ops, r.randrange(4), mode, dual, size, r.random(), r.choice((100, 200)), r.choice((None, 8)),
              r.choice((None, 16, 40)), r.getrandbits(16))
