@@ -3,13 +3,16 @@
 # Extras family (docs/spec/programs/extras_design.md), RTL == ISS every clock, at least one case per matrix item 9.1-9.14:
 # X1 1-Wire master <-> scripted device, X2 DHT22 reader <-> sensor, X3 DShot, X4 SK6812, X5 APA102, X6 IR TX -> IR RX,
 # X7 PWM -> meter + PPM, X8 quadrature, X9 HC-SR04, X10 DALI, X11 HDMI-CEC, X12 SENT TX, X13 SENT RX, X14 Wiegand,
-# X15 I2S duplex. Times are scaled through CLK_HZ where the protocol is slow. Not run with GATES=yes (program-only).
+# X15 I2S duplex, X16 1-Wire no presence + overdrive ROM search, X17 / X18 DShot300 / 150, X19 IR RX decode of NEC,
+# RC5 and RC6, X20 PPM decode + tachometer, X21 servo, X22 HDMI-CEC arbitration loss.
+# Times are scaled through CLK_HZ where the protocol is slow. Not run with GATES=yes (program-only).
 
 import os
 import sys
 
 import cocotb
 from cocotb.clock import Clock
+from cocotb.task import bridge, resume
 
 from test_uart import Bench, GL, ROOT, PROG, MEM_WORDS                # noqa: E402 (sets sys.path)
 from jspe_asm import Assembler                                       # noqa: E402
@@ -275,3 +278,114 @@ async def test_x15_i2s_duplex(dut):
     assert words[:7] == samples[:7], [hex(x) for x in words[:8]]
     assert rx[:6] == adc[:6] or rx[1:7] == adc[:6], [hex(x) for x in rx[:8]]
     assert b.notes() == []
+
+
+@cocotb.test(skip=GL)
+async def test_x16_onewire_no_presence_and_search(dut):
+    hz = 10000000                                                     # the host sends the timing: 5x fewer cycles
+    bus = xm.OwBus([], 4, us=hz / 1e6)
+    b = await start(dut, 916, img(("onewire", {})), bus.inputs, idle=0x08)
+
+    async def exchange(cmds, n):
+        k = len(b.stream(0))
+        b.send(0, cmds)
+        await (expect(b, 0, k + n) if n else b.run(600))
+        await b.run(64)
+        return list(b.stream(0)[k:k + n])
+    await exchange(xl.ow_timing(False, hz), 0)
+    assert await exchange(xl.ow_reset(False, hz), 1) == [("ev", xl.OW_NONE)]
+    assert await exchange(xl.ow_read(1), 1) == [0xFF]
+    roms = [xm.rom_code(0x28, 0x0000041A2B3C), xm.rom_code(0x10, 0x800000000001)]
+    bus.devs = [xm.OwDevice(r, us=hz / 1e6) for r in roms]
+    assert await exchange(xl.ow_reset(False, hz), 1) == [("ev", xl.OW_PRESENCE)]
+    await exchange(xl.ow_write([0x3C]), 1)                            # overdrive skip ROM, then overdrive timing
+    await exchange(xl.ow_timing(True, hz), 0)
+    got = await bridge(xl.ow_search)(resume(exchange), True, hz=hz)
+    assert sorted(got) == sorted(roms) and not bus.viol, (got, bus.viol[:4])
+    clean(b)
+
+
+async def dshot_case(dut, seed, rate):
+    b = await start(dut, seed, img(("dshot", {"RATE": rate})))
+    t0 = b.now
+    b.send(0, xl.dshot_word(1046) + xl.dshot_word(48, 1))
+    await b.run(2 * 20 * 50000 // rate + 1000)
+    fr = xm.dshot_decode(xm.uo_changes(b.chip, 6, t0=t0), rate)
+    assert [f[:3] for f in fr] == [(1046, 0, True), (48, 1, True)], fr
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x17_dshot300(dut):
+    await dshot_case(dut, 917, 300)
+
+
+@cocotb.test(skip=GL)
+async def test_x18_dshot150(dut):
+    await dshot_case(dut, 918, 150)
+
+
+@cocotb.test(skip=GL)
+async def test_x19_ir_rx_nec_rc5_rc6(dut):
+    hz = 1000000
+    demod = xm.IrDemod(6, 38000, hz / 1e6)
+    image = img(("ir_tx", {"CLK_HZ": hz}), ("ir_rx", {"ENG": 1, "ORG": 40, "CLK_HZ": hz, "PRE": 0}))
+    b = await start(dut, 919, image, lambda t, c: (0xA0 | demod.feed(t, c) << 6, 0xFF))
+    for env in (xl.ir_nec(0x59, 0x16), xl.ir_rc5(17, 0x0C, 1), xl.ir_rc6(0x27, 0x5C, 1)):
+        b.send(0, xl.ir_stream(env, 38000, 12000))
+    t0 = b.now
+    while sum(isinstance(x, tuple) for x in b.stream(1)) < 3:
+        assert b.now - t0 < 250000, b.stream(1)
+        await b.run(1000)
+    got = [xl.ir_decode(f[0], 15) for f in xl.ir_frames(b.stream(1), hz=hz, pre=0)]
+    assert [(g["proto"], g["address"], g["command"]) for g in got] == [
+        ("nec", 0x59, 0x16), ("rc5", 17, 0x0C), ("rc6", 0x27, 0x5C)], got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x20_ppm_decode_and_tachometer(dut):
+    hz = 2000000
+    image = img(("ppm", {"CLK_HZ": hz}), ("meter", {"ENG": 1, "ORG": 48, "MPIN": 5, "PRE": 1}),
+                ("freq", {"ENG": 2, "ORG": 80, "GATE": 4000}))
+    b = await start(dut, 920, image, lambda t, c: (0x80 | (c.uo >> 6 & 1) << 5 | (t % 100 < 50), 0xFF), idle=0x80)
+    frames = [[1000, 1500, 1200], [1100, 1900, 1300], [1000, 1500, 1200]]
+    for f in frames:
+        b.send(0, xl.ppm_frame(f, 7500, hz=hz))
+    await b.run(48000)
+    got = xl.ppm_decode(measure.meter(b.stream(1), pre=1), hz=hz)
+    assert got and all(any(all(abs(a - x) <= 20 for a, x in zip(g, f)) and len(g) == 3 for f in frames) for g in got), got
+    win = measure.freq(b.stream(2))
+    assert len(win) >= 8 and all(abs(n - 40) <= 1 for n, lost in win), win
+    assert abs(xl.rpm_from_freq(win[1][0], 4000 / 50e6, 20) - 1500000) <= 40000
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x21_servo(dut):
+    hz = 1000000
+    b = await start(dut, 921, img(("pwm", {"PERIOD": 1250, "PRE": 1})))
+    t0 = b.now
+    b.send(0, xl.servo_us(1500, hz=hz))
+    await b.run(85000)
+    p = xm.high_pulses(xm.uo_changes(b.chip, 6, t0=t0))
+    assert len(p) >= 2 and all(abs(h - 1500) <= 16 and (per is None or per == 20000) for _, h, per in p), p
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x22_cec_arbitration_lost(dut):
+    ms = 500.0
+    m = xm.CecWatch(ms, addr=0)
+    pull = [False]
+
+    def line(t, c):
+        # a second initiator with a lower address wins in the third bit of the first message
+        other = len(m.msgs) == 1 and len(m.bits) == 2 and m.fall is not None and t - m.fall < 1.5 * ms
+        low = xm.drives_low(c, 4) or pull[0] or other
+        pull[0] = m.step(t, int(not low))
+        return 0xE0, 0xEF if low or pull[0] else 0xFF
+    b = await start(dut, 922, img(("cec_init", {"CLK_HZ": 500000, "PRE": 0})), line)
+    b.send(0, xl.cec_message([0x40, 0x04, 0x01]) + xl.cec_message([0x40]))
+    assert xl.cec_status(await expect(b, 0, 2, 150000)) == ["lost", "ok"], b.stream(0)
+    clean(b)
