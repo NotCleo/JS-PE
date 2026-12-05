@@ -82,7 +82,30 @@ def run_onewire_dev(img, ph, r):
     return c
 
 
-RUNS = {"onewire": run_onewire, "onewire_dev": run_onewire_dev}
+def run_dht(img, ph, r):
+    from extras_models import DhtSensor
+    c = boot(img, ph)
+    data = [r.randrange(256) for _ in range(5)]
+    for k, kw in enumerate((dict(), dict(respond=False), dict(nbits=r.randrange(40)), dict(th0=17.0, th1=60.0, low=20.0))):
+        s = DhtSensor(data, us=1.0, **kw)
+        drive(c, 7000, s.inputs, 0, [(0, [k])], [(10, 6500)] if k == 3 else [])
+    drive(c, 600, lambda t, ch: (0x08, 0xEF), 0, [(0, [9])])         # stuck low
+    return c
+
+
+def run_dht_dev(img, ph, r):
+    from extras_models import DhtHost
+    c = boot(img, ph)
+    e = sorted(img.engines)[0]
+    t = c.cycle
+    h = DhtHost([t + 60, t + 7000, t + 7900, t + 15000], 7, 1.0)
+    h.pulses[2] = (t + 7900, t + 8200)                               # a short low: ignored
+    drive(c, 22000, h.inputs, e, [(0, [r.randrange(256) for _ in range(5)]), (6000, [0, 0xFF, 0x5A, 1, 2]),
+                                  (14000, [3, 4, 5, 6, 7])])
+    return c
+
+
+RUNS = {"onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 
 def run(name, img, ph, r):

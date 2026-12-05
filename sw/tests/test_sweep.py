@@ -64,7 +64,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("spi_ssit", {"ENG": 0, "TX": 0, "WL": 12}),
          ("spi_ssit", {"ENG": 0, "WL": 16}), ("spi_flash", {"ENG": 0, "ENG_W": 1, "TPP_US": 20, "TSE_US": 20}),
          ("spi_flash", {"ENG": 1, "ENG_W": 0, "TPP_US": 20, "TSE_US": 20, "DUAL": 1}),
-         ("onewire", {"ENG": 0}), ("onewire_dev", {"ENG": 0, "CLK_HZ": 1000000})]
+         ("onewire", {"ENG": 0}), ("onewire_dev", {"ENG": 0, "CLK_HZ": 1000000}),
+         ("dht", {"ENG": 0, "CLK_HZ": 1000000}), ("dht_dev", {"ENG": 0, "CLK_HZ": 1000000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",

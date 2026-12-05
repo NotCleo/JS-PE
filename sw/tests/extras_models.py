@@ -227,3 +227,69 @@ class OwMaster:
                     self.got[i] = sum(x << k for k, x in enumerate(b))
             self.j += 1
         return 0x08, 0xFF & ~(1 << self.pad) | v << self.pad
+
+
+# ---------------- DHT22
+class DhtSensor:
+    # open drain on uio[pad]: a host low >= 0.8 ms arms it; tgo after the release: 80 / 80 us, bits 50 us low +
+    # th0 / th1 high, tail low. nbits < 40 cuts the frame; respond = False: never answers
+    def __init__(self, data, pad=4, us=US, tgo=30.0, resp=80.0, low=50.0, th0=27.0, th1=70.0, tail=50.0, nbits=40,
+                 respond=True):
+        self.data, self.pad, self.us = data, pad, us
+        self.t = (tgo, resp, low, th0, th1, tail)
+        self.nbits, self.respond = nbits, respond
+        self.m, self.t_fall, self.wave, self.starts = False, 0, [], []
+
+    def inputs(self, t, c):
+        m = drives_low(c, self.pad)
+        assert not (c.uio_oe >> self.pad & 1 and c.uio_out >> self.pad & 1), "DATA driven high"
+        if m and not self.m:
+            self.t_fall = t
+        if self.m and not m:
+            w = (t - self.t_fall) / self.us
+            self.starts.append(w)
+            if w >= 800 and self.respond:
+                self.wave = self.frame(t)
+        self.m = m
+        low = any(a <= t < b for a, b in self.wave)
+        v = 0 if m or low else 1
+        return 0x08, 0xFF & ~(1 << self.pad) | v << self.pad
+
+    def frame(self, t):
+        tgo, resp, low, th0, th1, tail = (x * self.us for x in self.t)
+        t += tgo
+        out = [(t, t + resp)]
+        t += 2 * resp
+        bits = [self.data[i // 8] >> (7 - i % 8) & 1 for i in range(40)][:self.nbits]
+        for b in bits:
+            out.append((t, t + low))
+            t += low + (th1 if b else th0)
+        if self.nbits == 40:
+            out.append((t, t + tail))
+        elif bits:
+            out.append((t, t + tail))               # the last bit sent still ends; then silence
+        return out
+
+
+class DhtHost:
+    # independent DHT22 reader: pulls low `start` us at each t in times, then decodes the answer from the line
+    def __init__(self, times, pad=7, us=US, start=1100.0):
+        self.pulses = [(t, t + start * us) for t in times]
+        self.pad, self.us, self.edges, self.v = pad, us, [], 1
+
+    def inputs(self, t, c):
+        h = any(a <= t < b for a, b in self.pulses)
+        v = 0 if h or drives_low(c, self.pad) else 1
+        if v != self.v:
+            self.v = v
+            self.edges.append((t, v))
+        return 0x08, 0xFF & ~(1 << self.pad) | v << self.pad
+
+    def decode(self, k=0):
+        # -> (gap, response low, response high, [bit highs], [bit lows], final low), all us
+        t0 = self.pulses[k][1]
+        t1 = self.pulses[k + 1][0] if k + 1 < len(self.pulses) else 1e18
+        e = [x for x in self.edges if t0 <= x[0] < t1]
+        d = [(b[0] - a[0]) / self.us for a, b in zip(e, e[1:])]
+        assert e[0][1] == 1 and e[1][1] == 0 and len(e) == 1 + 2 + 80 + 2, len(e)
+        return (e[1][0] - e[0][0]) / self.us, d[1], d[2], d[4::2][:40], d[3::2][:40], d[83]

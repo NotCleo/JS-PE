@@ -144,7 +144,8 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("spi_3wt", {}, sc_spi("3wt"), "ENG"), ("spi_3wt", {"NSM": 1, "DW": 12}, sc_spi("3wtns"), "ENG"),
          ("spi_mwt", {"TWR_US": 40}, sc_spi("mwt"), "ENG"),
          ("spi_flash", {"TPP_US": 128, "TSE_US": 256}, sc_spi("flash"), "ENG"),
-         ("onewire", {}, sc_extra("onewire"), "ENG"), ("onewire_dev", {"CLK_HZ": 1000000}, sc_extra("onewire_dev"), "ENG")]
+         ("onewire", {}, sc_extra("onewire"), "ENG"), ("onewire_dev", {"CLK_HZ": 1000000}, sc_extra("onewire_dev"), "ENG"),
+         ("dht", {"CLK_HZ": 1000000}, sc_extra("dht"), "ENG"), ("dht_dev", {"CLK_HZ": 1000000}, sc_extra("dht_dev"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])

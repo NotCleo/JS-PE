@@ -94,3 +94,27 @@ def ow_search(io, od=False, alarm=False, limit=64, hz=HZ):
         if last < 0:
             break
     return roms
+
+
+# ---------------- dht.s / dht_dev.s
+DHT_OK, DHT_NONE, DHT_CUT, DHT_STUCK = 1, 2, 3, 4
+
+
+def dht_frame(humidity, temperature):
+    # humidity %RH, temperature degC -> the 5 wire bytes (DHT22: tenths, temperature sign-magnitude)
+    h = int(round(humidity * 10))
+    t = int(round(abs(temperature) * 10)) | (0x8000 if temperature < 0 else 0)
+    b = [h >> 8, h & 0xFF, t >> 8, t & 0xFF]
+    return b + [sum(b) & 0xFF]
+
+
+def dht_parse(items):
+    # reply of one read -> (humidity, temperature); raises ValueError
+    if len(items) == 6 and items[5] == (EV, DHT_OK):
+        b = items[:5]
+        if sum(b[:4]) & 0xFF != b[4]:
+            raise ValueError("checksum")
+        t = ((b[2] & 0x7F) << 8 | b[3]) / 10
+        return (b[0] << 8 | b[1]) / 10, -t if b[2] & 0x80 else t
+    names = {DHT_NONE: "no response", DHT_CUT: "frame broken off", DHT_STUCK: "line stuck low"}
+    raise ValueError(names.get(items[-1][1] if items and isinstance(items[-1], tuple) else None, "short reply"))

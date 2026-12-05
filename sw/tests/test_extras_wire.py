@@ -249,3 +249,119 @@ def test_onewire_master_against_device():
     assert io(xl.ow_read(8), 8) == rom and io(xl.ow_crc(), 1) == [0]
     assert entries(c, 1) == [(xl.EV, 1), 0x33] + rom
     clean(c)
+
+
+# ---------------- dht.s / dht_dev.s
+from extras_models import DhtSensor, DhtHost                          # noqa: E402
+
+DHZ = 5000000
+DU = DHZ / 1e6
+
+
+def dht_read(sensor, ph=0, hz=DHZ, n=6, stuck=False, extra=0):
+    c = boot(prog("dht", CLK_HZ=hz), ph, trace=False)
+    sensor.us = hz / 1e6
+    io = Io(c, (lambda t, ch: (0x08, 0xEF)) if stuck else sensor.inputs)
+    got = io([0x00], 1 if n == 1 else n, limit=int(hz * 0.02))
+    io.run(extra)
+    return c, io, got
+
+
+def test_dht_sizes():
+    assert len(prog("dht").words) == 45 and len(prog("dht_dev").words) == 31
+
+
+@pytest.mark.parametrize("hum,temp,ph,tm", [(65.2, 35.1, 0, {}), (3.4, -10.5, 1, dict(tgo=20.0, th0=22.0, th1=68.0,
+                                             low=48.0, resp=75.0)),
+                                            (99.9, 80.0, 2, dict(tgo=40.0, th0=30.0, th1=75.0, low=55.0, resp=85.0))])
+def test_dht_read(hum, temp, ph, tm):
+    d = DhtSensor(xl.dht_frame(hum, temp), **tm)
+    c, io, got = dht_read(d, ph)
+    assert xl.dht_parse(got) == (hum, temp) and 1000 <= d.starts[0] <= 1150
+    clean(c)
+
+
+@pytest.mark.slow
+def test_dht_read_50mhz():
+    d = DhtSensor([0xAA, 0x55, 0x00, 0xFF, 0xFE])
+    c, io, got = dht_read(d, 3, xl.HZ)
+    assert got == [0xAA, 0x55, 0x00, 0xFF, 0xFE, (xl.EV, 1)]
+    clean(c)
+
+
+def test_dht_bad_checksum():
+    c, io, got = dht_read(DhtSensor([1, 2, 3, 4, 11]))
+    with pytest.raises(ValueError, match="checksum"):
+        xl.dht_parse(got)
+
+
+@pytest.mark.parametrize("kw,ev", [(dict(respond=False), 2), (dict(nbits=0), 3), (dict(nbits=17), 3),
+                                   (dict(nbits=39), 3)])
+def test_dht_timeouts(kw, ev):
+    d = DhtSensor([1, 2, 3, 4, 10], **kw)
+    c, io, got = dht_read(d, 1, n=1)
+    assert got == [(xl.EV, ev)]
+    d.respond, d.nbits = True, 40                       # the next read works
+    assert io([0], 6, limit=100000) == [1, 2, 3, 4, 10, (xl.EV, 1)]
+    clean(c)
+
+
+def test_dht_stuck_low_and_late_host():
+    c, io, got = dht_read(DhtSensor([0] * 5), n=1, stuck=True)
+    assert got == [(xl.EV, xl.DHT_STUCK)]
+    d = DhtSensor([9, 8, 7, 6, 30])
+    c = boot(prog("dht", CLK_HZ=DHZ), 2, trace=False)
+    d.us = DU
+    io = Io(c, d.inputs)
+    c.tx_block[0] = True
+    c.host_in[0] += [0]
+    io.run(40000)
+    c.tx_block[0] = False
+    assert io([], 6) == [9, 8, 7, 6, 30, (xl.EV, 1)]
+    clean(c)
+
+
+def dev_dht(frames, times, ph=0, hz=DHZ, run_us=7000, **kw):
+    c = boot(prog("dht_dev", CLK_HZ=hz), ph, trace=False)
+    h = DhtHost([c.cycle + t * hz / 1e6 for t in times], 7, hz / 1e6, **kw)
+    c.host_in[1] += frames
+    while c.cycle < h.pulses[-1][1] + run_us * hz / 1e6:
+        c.step(*h.inputs(c.cycle + 1 - 1e-6, c))
+    return c, h
+
+
+@pytest.mark.parametrize("ph,start", [(0, 1100.0), (3, 10000.0)])
+def test_dht_dev_answers(ph, start):
+    a, b = xl.dht_frame(55.5, -1.2), [0xFF, 0x00, 0xAA, 0x55, 0x33]
+    c, h = dev_dht(a + b, [100, 8000 + start], ph, start=start)
+    for k, f in enumerate((a, b)):
+        gap, rl, rh, highs, lows, tail = h.decode(k)
+        assert 20 <= gap <= 40 and 78 <= rl <= 83 and 78 <= rh <= 83 and 48 <= tail <= 55
+        assert all(48 <= x <= 55 for x in lows) and all(22 <= x <= 30 or 68 <= x <= 75 for x in highs)
+        v = [sum((x > 48) << (7 - i) for i, x in enumerate(highs[j:j + 8])) for j in range(0, 40, 8)]
+        assert v == f
+    clean(c, e=1)
+
+
+def test_dht_dev_ignores_short_low_and_waits_for_data():
+    c, h = dev_dht([1, 2, 3, 4, 10], [100], start=500.0, run_us=2000)
+    assert len(h.edges) == 2                            # only the host's own pulse
+    c, h = dev_dht([], [100], run_us=2000)
+    assert len(h.edges) == 2
+
+
+@pytest.mark.parametrize("hz", [DHZ])
+def test_dht_reader_against_sensor_emulator(hz):
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("dht", "dht_dev")],
+                   {"dht.s:CLK_HZ": str(hz), "dht_dev.s:CLK_HZ": str(hz), "dht_dev.s:ENG": "1"})
+    c = boot(img, 1, trace=False)
+
+    def wire(t, ch):
+        v = 0 if ch.uio_oe & 0x90 else 1
+        return 0x08, 0xFF & ~0x90 | v << 4 | v << 7
+    c.host_in[1] += xl.dht_frame(41.7, 22.3)
+    io = Io(c, wire)
+    io.run(100)                                         # the sensor's data is queued before the start pulse
+    assert xl.dht_parse(io([0], 6)) == (41.7, 22.3)
+    clean(c)
+    clean(c, e=1)
