@@ -516,3 +516,92 @@ def test_wiegand_tx_into_wiegand_rx():
     assert got == [(f, "ok")] and xl.wiegand_parse(got[0][0])["card"] == 54321, got
     clean(c)
     clean(c, e=1)
+
+
+# ---------------- i2s.s
+from extras_models import I2sWire                                    # noqa: E402
+
+
+def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=2000, slots=None):
+    defs = {"HALF": half, "FRAC": frac, "DUPLEX": duplex}
+    if slots is None:
+        img = prog("i2s", **defs)
+    else:
+        from test_sweep import build
+        img = build("i2s", slots, dict(defs, ENG=0))
+    c = boot(img, ph, trace=False)
+    run(c, 30, lambda t, ch: (0x08, 0xFF))
+    w = I2sWire(adc)
+    stream = xl.i2s_pack(samples)
+    if late is None:
+        c.host_in[0] += stream
+    sdin = [0]
+    n = int(len(samples) * 16 * 2 * (half + frac / 256.0)) + extra
+
+    def line(t, ch):
+        sdin[0] = w.feed(t, ch)
+        return 0x08 | sdin[0] << 6, 0xFF
+    k = 0
+    for i in range(n):
+        if late is not None and stream and i >= late(k):
+            c.host_in[0] += stream[:4]
+            del stream[:4]
+            k += 1
+        c.step(*line(c.cycle + 1, c))
+    return c, w
+
+
+def test_i2s_sizes():
+    assert len(prog("i2s").words) == 27 and len(prog("i2s", DUPLEX=1).words) == 31
+
+
+@pytest.mark.parametrize("half,frac,ph", [(16, 71, 0), (17, 184, 1), (40, 0, 2)])
+def test_i2s_tx_standard_format_and_rate(half, frac, ph):
+    r = random.Random(half)
+    s = [0x8001, 0x7FFE] + [r.getrandbits(16) for _ in range(30)]
+    c, w = i2s_run(s, ph=ph, half=half, frac=frac)
+    got = w.words()
+    assert [x[0] for x in got[:32]] == [0, 1] * 16
+    assert [x[1] for x in got[:31]] == s[:31]                        # the last LSB waits for a next sample
+    per = 2 * (half + frac / 256.0)
+    p = [b - a for a, b in zip(w.rises[:512], w.rises[1:512])]
+    assert all(abs(x - per) <= 1.01 for x in p), (sorted(set(p)), w.rises[:4])
+    assert abs((w.rises[480] - w.rises[0]) / 480 - per) < 0.01       # sample rate: no stretch at word changes
+    high = [f - a for a, f in zip(w.rises, w.falls[1:500])]
+    low = [b - f for f, b in zip(w.falls[1:500], w.rises[1:])]
+    assert min(high) >= half - 1 and min(low) >= 9, (min(high), min(low))   # a late fall at a word change
+    clean(c)
+
+
+def test_i2s_underrun_is_silence_and_resumes():
+    s = [0x1111, 0x2222, 0x3333, 0x4444, 0x5555, 0x6666]
+    frame = 64 * 20
+    c, w = i2s_run(s, ph=1, half=20, frac=0, late=lambda k: (0, frame * 1 // 2, frame * 6)[k], extra=6 * frame)
+    got = [x[1] for x in w.words()]
+    want = [0x1111, 0x2222, 0x3333, 0x4444]
+    assert got[:4] == want and set(got[4:9]) == {0}, got[:14]
+    k = got.index(0x5555 & 0xFFFF) if 0x5555 in got else None
+    assert k is not None and k % 2 == 0 and got[k + 1] == 0x6666, got
+    assert all(b - a == 40 for a, b in zip(w.rises, w.rises[1:]))     # BCLK never stops
+    assert c.eng[0].ovr == 0
+
+
+@pytest.mark.parametrize("half,ph", [(16, 0), (24, 3)])
+def test_i2s_duplex(half, ph):
+    r = random.Random(ph)
+    s = [r.getrandbits(16) for _ in range(16)]
+    adc = [r.getrandbits(16) for _ in range(16)]
+    c, w = i2s_run(s, adc, ph, half, 0, 1)
+    assert [x[1] for x in w.words()[:14]] == s[:14]
+    rx = xl.i2s_unpack(entries(c, 0))
+    assert rx[:14] == adc[:14] or rx[1:15] == adc[:14], (rx[:4], adc[:4])
+    clean(c)
+
+
+@pytest.mark.parametrize("duplex,slots,half", [(0, None, 12), (1, None, 16), (0, 0, 7), (1, 0, 9)])
+def test_i2s_shortest_half_period(duplex, slots, half):
+    # header: the shortest half period without a stretched BCLK at a word change
+    for h, ok in ((half, True), (half - 1, False)):
+        c, w = i2s_run([0xA5A5] * 12, half=h, frac=0, duplex=duplex, slots=slots, extra=0)
+        p = {b - a for a, b in zip(w.rises[1:300], w.rises[2:301])}
+        assert (p == {2 * h}) == ok, (h, p)

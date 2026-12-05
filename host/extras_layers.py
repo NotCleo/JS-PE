@@ -618,3 +618,20 @@ def wiegand_receive(items):
             out.append(([], {2: "both", 3: "stuck"}.get(x[1], "short")))
         b = []
     return out
+
+
+# ---------------- i2s.s (the chip shifts 16-bit slots aligned with WS; the standard one-bit delay is made here)
+def i2s_pack(samples, prev=0):
+    # samples: left, right, left, ... (16 bit) -> host bytes
+    out = []
+    for s in samples:
+        s &= 0xFFFF
+        out += le16((prev & 1) << 15 | s >> 1)
+        prev = s
+    return out
+
+
+def i2s_unpack(data):
+    # DUPLEX bytes -> 16-bit samples, left first; the last sample is incomplete and dropped
+    w = [data[i] | data[i + 1] << 8 for i in range(0, len(data) - 1, 2)]
+    return [(w[i] << 1 | w[i + 1] >> 15) & 0xFFFF for i in range(len(w) - 1)]

@@ -77,7 +77,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("cec_fol", {"ENG": 0, "CLK_HZ": 60000, "PRE": 0}), ("sent_rx", {"ENG": 0, "CLK_HZ": 8000000}),
          ("sent_tx", {"ENG": 0, "TICK_NS": 1000}),
          ("wiegand_tx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "INTERVAL_US": 100, "PULSE_US": 20}),
-         ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400})]
+         ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400}), ("i2s", {"ENG": 0}),
+         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",

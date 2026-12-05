@@ -357,7 +357,20 @@ def run_wiegand_rx(img, ph, r):
                  [(2000, 4000)])
 
 
-RUNS = {"wiegand_tx": run_wiegand_tx, "wiegand_rx": run_wiegand_rx, "sent_rx": run_sent_rx, "sent_tx": run_sent_tx, "cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+def run_i2s(img, ph, r):
+    c = boot(img, ph)
+    st = {"sd": 0}
+
+    def f(t, ch):
+        if r.random() < 0.05:
+            st["sd"] ^= 1
+        return 0x08 | st["sd"] << 6, 0xFF
+    host = [(100 + 700 * k, [r.getrandbits(8) for _ in range(r.choice((2, 4, 4, 4, 6)))]) for k in range(14)]
+    host += [(12000 + 1500 * k, [r.getrandbits(8) for _ in range(4)]) for k in range(4)]
+    return drive(c, 19000, f, 0, host, [(3000, 5000)])
+
+
+RUNS = {"i2s": run_i2s, "wiegand_tx": run_wiegand_tx, "wiegand_rx": run_wiegand_rx, "sent_rx": run_sent_rx, "sent_tx": run_sent_tx, "cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

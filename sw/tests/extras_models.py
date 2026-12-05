@@ -660,3 +660,39 @@ def wiegand_pulses(d0, d1):
     for b, ch in enumerate((d0, d1)):
         out += [(t, b, ch[i + 1][0] - t) for i, (t, v) in enumerate(ch[:-1]) if not v]
     return sorted(out)
+
+
+# ---------------- I2S (Philips format): WS low = left; a word's MSB is on the second BCLK rise after the WS change
+class I2sWire:
+    # reference codec: samples WS / SD on BCLK rises; drives its own ADC words on BCLK falls (SDIN)
+    def __init__(self, adc=(), bclk=6, ws=7, sd=3):
+        self.pins, self.bits, self.rises, self.falls, self.v = (bclk, ws, sd), [(1, 0)], [], [], 1
+        self.adc, self.out, self.prev_ws, self.queue, self.n = list(adc), 0, 1, [], 0
+
+    def feed(self, t, c):
+        b, w, d = (c.uo >> p & 1 for p in self.pins)
+        if b and not self.v:
+            self.bits.append((w, d))
+            self.rises.append(t)
+        if self.v and not b:
+            self.falls.append(t)
+            if w != self.prev_ws:                                      # one more bit of the old word, then the new
+                nxt = self.adc.pop(0) if self.adc else 0
+                last = self.queue.pop(0) if self.queue else 0
+                self.queue = [nxt >> i & 1 for i in range(15, -1, -1)]
+                self.out, self.prev_ws = last, w
+            else:
+                self.out = self.queue.pop(0) if self.queue else 0
+        self.v = b
+        return self.out
+
+    def words(self):
+        # -> [(channel, 16-bit word)] of every complete slot
+        out = []
+        for i in range(1, len(self.bits) - 16):
+            if self.bits[i][0] != self.bits[i - 1][0]:
+                v = 0
+                for k in range(1, 17):
+                    v = v << 1 | self.bits[i + k][1]
+                out.append((self.bits[i][0], v))
+        return out
