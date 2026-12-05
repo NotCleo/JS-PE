@@ -684,6 +684,28 @@ def test_wiegand_tx_into_wiegand_rx():
     clean(c, e=1)
 
 
+@pytest.mark.slow
+def test_wiegand_default_builds_50mhz():
+    # both programs as shipped (2 ms interval, 50 us pulses, 5 ms end, prescale 16), wired on one chip
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("wiegand_tx", "wiegand_rx")],
+                   {"wiegand_rx.s:ENG": "1", "wiegand_rx.s:ORG": "64"})
+    c = boot(img, 1, trace=False)
+
+    def wire(t, ch):
+        v = (ch.uo >> 6 & 3) if ch.eng[0].run and ch.cycle > 40 else 3
+        return 0x08 | v << 5, 0xFF
+    run(c, 100, wire)
+    f = [1, 0, 1, 1, 0, 0, 1, 0, 1]                                    # 9 bits: one data byte and a remainder
+    c.host_in[0] += xl.wiegand_stream(f)
+    run(c, 9 * 100000 + 450000, wire)
+    assert xl.wiegand_receive(entries(c, 1)) == [(f, "ok")], entries(c, 1)
+    p = wiegand_pulses(uo_changes(c, 6), uo_changes(c, 7))
+    assert [x[1] for x in p] == f and all(abs(w - 2500) <= 20 for _, _, w in p), p[:3]
+    assert all(abs(b[0] - a[0] - 100000) <= 20 for a, b in zip(p, p[1:]))
+    clean(c)
+    clean(c, e=1)
+
+
 # ---------------- i2s.s
 from extras_models import I2sWire                                    # noqa: E402
 

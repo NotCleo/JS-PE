@@ -405,6 +405,24 @@ def test_sr04_dev_widths_and_short_trigger(ph):
     clean(c, e=e)
 
 
+def test_sr04_default_builds_50mhz():
+    # both programs as shipped (hcsr04_dev: prescale 256, so a one-step trigger check), wired on one chip
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("hcsr04", "hcsr04_dev")])
+    c = boot(img, 2, trace=False)
+    wire = lambda t, ch: (0x08 | (ch.uo >> 6 & 1) << 5 | (ch.uo >> 7 & 1) << 6, 0xFF)
+    c.host_in[1] += xl.sr04_echo(580.0)
+    run(c, 200, wire)
+    c.host_in[0] += [1]
+    run(c, int(0.0013 * xl.HZ), wire)
+    assert abs(xl.sr04_us(entries(c, 0)) - 580.0) <= 11, entries(c, 0)
+    for trig, want in ((2.0, 0), (10.0, 1)):
+        _, p = sr04_trigger(c, xl.HZ, trig, 1300.0, 0)
+        assert len(p) == want, (trig, p)
+    assert abs(p[0][1] - 580.0) <= 5.2 and 450 <= p[0][0] <= 478, p
+    clean(c)
+    clean(c, e=1)
+
+
 def test_sr04_against_sensor_emulator():
     img = assemble([os.path.join(PROG, n + ".s") for n in ("hcsr04", "hcsr04_dev")],
                    {"hcsr04.s:CLK_HZ": str(SHZ), "hcsr04.s:PRE": "1", "hcsr04_dev.s:CLK_HZ": str(SHZ),
