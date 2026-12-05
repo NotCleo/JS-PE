@@ -111,7 +111,14 @@ def run_dshot(img, ph, r):
     return drive(c, 9000, None, 0, host)
 
 
-RUNS = {"dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
+def run_apa102(img, ph, r):
+    c = boot(img, ph)
+    one = [r.randrange(256) for _ in range(4)]
+    host = [(0, [0, 0]), (1500, [2, 0] + one + one), (4000, [40, 0])] + [(4100 + 90 * k, one) for k in range(40)]
+    return drive(c, 14000, None, 0, host)
+
+
+RUNS = {"apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 
 def run(name, img, ph, r):

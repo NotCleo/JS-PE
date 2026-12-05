@@ -321,3 +321,30 @@ def dshot_decode(changes, rate_kbit, us=US):
             cur = []
     assert not cur
     return frames
+
+
+def apa102_decode(chip, cki=6, di=7, t0=0.0):
+    # an LED chain: DI sampled at every CKI rise -> (bits, [(rise time, setup clk, high clk)])
+    ck, d = uo_changes(chip, cki, t0=t0), Wave(uo_changes(chip, di))
+    dt = [e[0] for e in d.edges]
+    bits, tm = [], []
+    for k, (t, v) in enumerate(ck):
+        if v:
+            bits.append(d(t))
+            i = bisect.bisect_right(dt, t)
+            tm.append((t, t - dt[i - 1] if i else t, ck[k + 1][0] - t if k + 1 < len(ck) else None))
+    return bits, tm
+
+
+def apa102_frames(bits, n):
+    # one update of n LEDs -> [(brightness, b, g, r)]; asserts the start frame and the end clocks
+    assert bits[:32] == [0] * 32, "start frame"
+    leds = []
+    for k in range(n):
+        w = bits[32 + 32 * k:64 + 32 * k]
+        assert w[:3] == [1, 1, 1], "LED header"
+        v = [sum(b << (7 - i) for i, b in enumerate(w[j:j + 8])) for j in range(0, 32, 8)]
+        leds.append((v[0] & 31, v[1], v[2], v[3]))
+    end = bits[32 + 32 * n:]
+    assert not any(end) and len(end) >= 32 + n / 2, "end clocks: %d" % len(end)
+    return leds, len(end)

@@ -126,3 +126,15 @@ def dshot_word(throttle, telemetry=False):
     if not 0 <= throttle <= 2047:
         raise ValueError("throttle 0..2047")
     return le16(((throttle << 1) | bool(telemetry)) << 4)
+
+
+# ---------------- apa102.s
+def apa102_frame(leds):
+    # leds = [(r, g, b)] or [(r, g, b, brightness 0..31)] -> the whole host stream of one update
+    if len(leds) > 65535:
+        raise ValueError("at most 65535 LEDs")
+    out = le16(len(leds))
+    for p in leds:
+        br = p[3] if len(p) > 3 else 31
+        out += [p[2] & 0xFF, 0xE0 | (br & 31), p[0] & 0xFF, p[1] & 0xFF]
+    return out

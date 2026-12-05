@@ -118,3 +118,63 @@ def test_ws2812_default_is_not_sk6812():
     c = run_tx(prog("ws2812"), [0xFF], 800)
     with pytest.raises(AssertionError):
         sk_check(c, [0xFF])                         # T1H 840 ns
+
+
+# ---------------- apa102.s
+from extras_models import apa102_decode, apa102_frames               # noqa: E402
+
+
+def apa_run(leds, ph=0, half=6, chunk=0, gap=0):
+    img = prog("apa102", HALF=half)
+    c = boot(img, ph, trace=False)
+    data = xl.apa102_frame(leds)
+    n = 3000 + len(leds) * (64 * half + 120) + (len(leds) // 32 + 3) * (32 * half + 40)
+    if chunk:
+        while data:
+            c.host_in[0] += data[:chunk]
+            data = data[chunk:]
+            simulate(c, gap, idle_in)
+    else:
+        c.host_in[0] += data
+    simulate(c, n, idle_in)
+    return c
+
+
+def test_apa102_size():
+    assert len(prog("apa102").words) == 34
+
+
+@pytest.mark.parametrize("n,half,ph", [(0, 6, 0), (1, 5, 1), (7, 6, 2), (33, 12, 3), (70, 5, 0)])
+def test_apa102_update(n, half, ph):
+    r = random.Random(n + half)
+    leds = [(r.randrange(256), r.randrange(256), r.randrange(256), r.randrange(32)) for _ in range(n)]
+    c = apa_run(leds, ph, half)
+    bits, tm = apa102_decode(c)
+    got, end = apa102_frames(bits, n)
+    assert got == [(b, bl, g, rd) for rd, g, bl, b in leds] and end == 16 * (n // 32 + 3)
+    assert min(t[1] for t in tm) >= half - 2 and min(t[2] for t in tm if t[2]) >= 1
+    steps = [b[0] - a[0] for a, b in zip(tm, tm[1:])]
+    assert steps.count(2 * half) >= 0.9 * len(steps) and min(steps) >= 2 * half
+    assert c.uo >> 6 & 1 == 0
+    clean(c)
+
+
+def test_apa102_two_updates_and_late_host():
+    leds = [(1, 2, 3), (250, 128, 64), (0, 0, 0)]
+    c = apa_run(leds, 2, chunk=3, gap=700)              # the stream dribbles in: the clock waits
+    bits, tm = apa102_decode(c)
+    assert apa102_frames(bits, 3)[0] == [(31, 3, 2, 1), (31, 64, 128, 250), (31, 0, 0, 0)]
+    t1 = c.cycle
+    c.host_in[0] += xl.apa102_frame([(9, 9, 9)])
+    simulate(c, 4000, idle_in)
+    assert apa102_frames(apa102_decode(c, t0=t1)[0], 1)[0] == [(31, 9, 9, 9)]
+    clean(c)
+
+
+@pytest.mark.slow
+def test_apa102_long_chain():
+    leds = [(i & 255, (i * 7) & 255, (i >> 3) & 255) for i in range(300)]
+    c = apa_run(leds, 1)
+    got, end = apa102_frames(apa102_decode(c)[0], 300)
+    assert got == [(31, b, g, r) for r, g, b in leds] and end == 16 * 12
+    clean(c)
