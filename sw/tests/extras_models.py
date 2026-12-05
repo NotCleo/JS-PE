@@ -1,0 +1,229 @@
+# Reference models of the extras family (docs/spec/programs/extras_design.md), written from the protocol timing
+# rules, independent of the chip programs and of host/extras_layers.py. Times in clk (50 MHz: 50 clk = 1 us).
+import bisect
+from models import level_at
+
+US = 50.0
+
+
+def drives_low(c, bit):
+    return bool(c.uio_oe >> bit & 1 and not c.uio_out >> bit & 1)
+
+
+def edges_of(chip, getbit, init=0, t0=0.0):
+    # changes [(t, level)] of one pad bit from the pad trace
+    out, last = [], init
+    for t, uo, uout, uoe in chip.pad_trace:
+        v = getbit(uo, uout, uoe)
+        if v != last:
+            if t >= t0:
+                out.append((t, v))
+            last = v
+    return out
+
+
+def uo_changes(chip, bit, init=0, t0=0.0):
+    return edges_of(chip, lambda uo, o, e: uo >> bit & 1, init, t0)
+
+
+class Wave:
+    # level(t) from [(time, level)]
+    def __init__(self, edges, init=0):
+        self.edges, self.init = edges, init
+        self.ts = [e[0] for e in edges]
+
+    def __call__(self, t):
+        k = bisect.bisect_right(self.ts, t)
+        return self.edges[k - 1][1] if k else self.init
+
+
+# ---------------- 1-Wire
+def maxim_crc8(data):
+    c = 0
+    for b in data:
+        for i in range(8):
+            mix = (c ^ (b >> i)) & 1
+            c = (c >> 1) ^ (0x8C if mix else 0)
+    return c
+
+
+def rom_code(family, serial):
+    r = [family] + [(serial >> (8 * i)) & 0xFF for i in range(6)]
+    return r + [maxim_crc8(r)]
+
+
+class OwDevice:
+    # DS18B20-like slave: reset / presence, ROM commands (33 55 CC F0 3C 69), scratchpad read (BE).
+    # pdh / pdl = presence delay and length (us), hold = how long a read 0 is held, smp = write sample point (us)
+    def __init__(self, rom, scratch=(), od_capable=True, pdh=(30.0, 3.0), pdl=(120.0, 12.0), hold=(15.0, 2.0),
+                 smp=(30.0, 3.0), bad_crc=False, us=US):
+        self.us = us
+        self.rom, self.od_capable = rom, od_capable
+        self.scratch = list(scratch) + [maxim_crc8(scratch)] if scratch else []
+        if bad_crc and self.scratch:
+            self.scratch[-1] ^= 0x40
+        self.pdh, self.pdl, self.hold, self.smp = pdh, pdl, hold, smp
+        self.od, self.state, self.bits = False, "idle", []
+        self.low = None                 # (from, to) while pulling
+        self.sample_at = None
+        self.tx = []
+        self.log = []
+
+    def reset(self, t, od_pulse):
+        if not od_pulse:
+            self.od = False
+        elif not self.od:
+            return
+        k = int(self.od)
+        self.low = (t + self.pdh[k] * self.us, t + (self.pdh[k] + self.pdl[k]) * self.us)
+        self.state, self.bits, self.tx, self.sample_at = "cmd", [], [], None
+
+    def slot(self, t):
+        if self.state in ("idle", "off"):
+            return
+        k = int(self.od)
+        if self.tx:
+            bit = self.tx.pop(0)
+            if not bit:
+                self.low = (t, t + self.hold[k] * self.us)
+            if not self.tx:
+                self.after_tx()
+        else:
+            self.sample_at = t + self.smp[k] * self.us
+
+    def after_tx(self):
+        self.state = {"search": "dir", "send": "off", "readrom": "fn"}.get(self.state, self.state)
+
+    def rombit(self, i):
+        return self.rom[i // 8] >> (i % 8) & 1
+
+    def received(self, b):
+        self.bits.append(b)
+        n = len(self.bits)
+        if self.state in ("cmd", "fn") and n == 8:
+            v = sum(x << i for i, x in enumerate(self.bits))
+            self.bits = []
+            self.log.append(v)
+            if self.state == "fn":
+                if v == 0xBE:
+                    self.state, self.tx = "send", [x >> i & 1 for x in self.scratch for i in range(8)]
+                else:
+                    self.state = "off"
+                return
+            if v == 0x33:
+                self.state, self.tx = "readrom", [self.rombit(i) for i in range(64)]
+            elif v == 0x55:
+                self.state = "match"
+            elif v == 0xCC:
+                self.state = "fn"
+            elif v == 0x3C and self.od_capable:
+                self.od, self.state = True, "fn"
+            elif v == 0xF0:
+                self.n = 0
+                self.state, self.tx = "search", [self.rombit(0), 1 - self.rombit(0)]
+            else:
+                self.state = "off"
+        elif self.state == "match" and n == 64:
+            ok = all(self.bits[i] == self.rombit(i) for i in range(64))
+            self.state, self.bits = "fn" if ok else "off", []
+        elif self.state == "dir":
+            self.bits = []
+            if b != self.rombit(self.n):
+                self.state = "off"
+                return
+            self.n += 1
+            if self.n == 64:
+                self.state = "fn"
+            else:
+                self.state, self.tx = "search", [self.rombit(self.n), 1 - self.rombit(self.n)]
+
+
+class OwBus:
+    # open-drain wire on uio[pad]: the chip, any number of devices, stuck = held low from time `stuck` on.
+    # Checks the master's timing (standard / overdrive limits); viol = list of findings
+    def __init__(self, devs, pad=4, stuck=None, us=US):
+        self.devs, self.pad, self.stuck, self.us = devs, pad, stuck, us
+        for d in devs:
+            d.us = us
+        self.m, self.t_fall, self.t_rise, self.lv = False, None, None, 1
+        self.viol, self.slots, self.resets, self.hist = [], [], [], [(0, 1)]
+        self.od = False
+
+    def inputs(self, t, c):
+        assert not (c.uio_oe >> self.pad & 1 and c.uio_out >> self.pad & 1), "DQ driven high"
+        m = drives_low(c, self.pad)
+        if m and not self.m:
+            if self.t_rise is not None and t - self.t_rise < 0.98 * self.us:
+                self.viol.append(("recovery", t, (t - self.t_rise) / self.us))
+            self.t_fall = t
+            for d in self.devs:
+                d.slot(t)
+        elif self.m and not m:
+            w = (t - self.t_fall) / self.us
+            self.t_rise = t
+            if w >= 480 or ((self.od or any(d.od for d in self.devs)) and 48 <= w <= 80):
+                od = w < 480
+                self.od = od
+                self.resets.append((t, w))
+                for d in self.devs:
+                    d.reset(t, od)
+            else:
+                self.slots.append((self.t_fall, w))
+                hi, lo = (2.0, (6.0, 16.0)) if self.od else (15.0, (60.0, 120.0))
+                if not (0.98 <= w <= hi or lo[0] <= w <= lo[1]):
+                    self.viol.append(("low time", t, w))
+        self.m = m
+        v = 0 if m or (self.stuck is not None and t >= self.stuck) else 1
+        for d in self.devs:
+            if d.sample_at is not None and t >= d.sample_at:
+                d.sample_at = None
+                d.received(0 if m or any(x.low and x.low[0] <= t < x.low[1] for x in self.devs) else v)
+            if d.low and d.low[0] <= t < d.low[1]:
+                v = 0
+        if v != self.lv:
+            self.lv = v
+            self.hist.append((t, v))
+        return 0x08, 0xFF & ~(1 << self.pad) | v << self.pad
+
+
+class OwMaster:
+    # independent 1-Wire master waveform: ops "reset", ("w", byte), ("r", n). Presence and read samples are recorded
+    STD = {"rstl": 480.0, "msp": 70.0, "rsth": 480.0, "w1": 6.0, "w0": 60.0, "smp": 14.0, "slot": 70.0}
+    OD = {"rstl": 70.0, "msp": 8.5, "rsth": 48.0, "w1": 1.0, "w0": 7.5, "smp": 1.9, "slot": 9.0}
+
+    def __init__(self, ops, pad=7, od=False, t0=400.0, us=US, **tm):
+        p = dict(self.OD if od else self.STD, **tm)
+        self.pad, t = pad, t0
+        self.pulses, self.samples = [], []          # (from, to); (time, kind, index)
+        n = 0
+        for op in ops:
+            if op == "reset":
+                self.pulses.append((t, t + p["rstl"] * us))
+                self.samples.append((t + (p["rstl"] + p["msp"]) * us, "presence", None))
+                t += (p["rstl"] + p["rsth"]) * us
+                continue
+            bits = [op[1] >> i & 1 for i in range(8)] if op[0] == "w" else [1] * (8 * op[1])
+            for i, b in enumerate(bits):
+                self.pulses.append((t, t + (p["w1"] if b else p["w0"]) * us))
+                self.samples.append((t + p["smp"] * us, op[0], n + i // 8))
+                t += p["slot"] * us
+            n += (len(bits) + 7) // 8
+        self.end = t
+        self.got, self.presence, self.k, self.j, self.bits = {}, [], 0, 0, {}
+
+    def inputs(self, t, c):
+        while self.k < len(self.pulses) and t >= self.pulses[self.k][1]:
+            self.k += 1
+        m = self.k < len(self.pulses) and self.pulses[self.k][0] <= t
+        v = 0 if m or drives_low(c, self.pad) else 1
+        while self.j < len(self.samples) and t >= self.samples[self.j][0]:
+            _, kind, i = self.samples[self.j]
+            if kind == "presence":
+                self.presence.append(v == 0)
+            else:
+                b = self.bits.setdefault(i, [])
+                b.append(v)
+                if len(b) == 8:
+                    self.got[i] = sum(x << k for k, x in enumerate(b))
+            self.j += 1
+        return 0x08, 0xFF & ~(1 << self.pad) | v << self.pad

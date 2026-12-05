@@ -63,7 +63,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("spi_ssi", {"ENG": 0}), ("spi_ssi", {"ENG": 0, "WL": 16}), ("spi_ssit", {"ENG": 0}),
          ("spi_ssit", {"ENG": 0, "TX": 0, "WL": 12}),
          ("spi_ssit", {"ENG": 0, "WL": 16}), ("spi_flash", {"ENG": 0, "ENG_W": 1, "TPP_US": 20, "TSE_US": 20}),
-         ("spi_flash", {"ENG": 1, "ENG_W": 0, "TPP_US": 20, "TSE_US": 20, "DUAL": 1})]
+         ("spi_flash", {"ENG": 1, "ENG_W": 0, "TPP_US": 20, "TSE_US": 20, "DUAL": 1}),
+         ("onewire", {"ENG": 0}), ("onewire_dev", {"ENG": 0, "CLK_HZ": 1000000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
@@ -107,6 +108,9 @@ def stimulus(seed, engines):
 def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
+    from extras_sweep import RUNS
+    if name in RUNS:
+        return RUNS[name](img, ph, r)
     if name in I2C7 or name.startswith("i2c_") and set(img.defs) & {"TEN", "GC", "PEC", "RECOV"}:
         from test_i2c_family import i2c_stress
         return i2c_stress(name, img, ph, r)

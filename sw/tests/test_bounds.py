@@ -112,6 +112,14 @@ def sc_spi(name):
     return sc
 
 
+def sc_extra(name):
+    def sc(img, ph, pp, eng):
+        import random
+        from extras_sweep import run
+        return run(name, img, ph, random.Random(4 * ph + pp))
+    return sc
+
+
 def sc_family(name):
     def sc(img, ph, pp, eng):
         from test_uart_family import t5
@@ -135,7 +143,8 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("irda_tx", {"BAUD": 1562500}, sc_family("irda_tx"), "ENG"),
          ("spi_3wt", {}, sc_spi("3wt"), "ENG"), ("spi_3wt", {"NSM": 1, "DW": 12}, sc_spi("3wtns"), "ENG"),
          ("spi_mwt", {"TWR_US": 40}, sc_spi("mwt"), "ENG"),
-         ("spi_flash", {"TPP_US": 128, "TSE_US": 256}, sc_spi("flash"), "ENG")]
+         ("spi_flash", {"TPP_US": 128, "TSE_US": 256}, sc_spi("flash"), "ENG"),
+         ("onewire", {}, sc_extra("onewire"), "ENG"), ("onewire_dev", {"CLK_HZ": 1000000}, sc_extra("onewire_dev"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])
