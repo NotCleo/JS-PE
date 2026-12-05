@@ -71,7 +71,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("apa102", {"ENG": 0}), ("apa102", {"ENG": 0, "HALF": 5}),
          ("ir_tx", {"ENG": 0, "CLK_HZ": 5000000}), ("ir_rx", {"ENG": 0, "CLK_HZ": 200000, "PRE": 0}),
          ("pwm", {"ENG": 0}), ("ppm", {"ENG": 0, "CLK_HZ": 5000000}), ("quad", {"ENG": 0}),
-         ("quad_gen", {"ENG": 0, "STEP": 20})]
+         ("quad_gen", {"ENG": 0, "STEP": 20}), ("hcsr04", {"ENG": 0, "CLK_HZ": 200000, "PRE": 1}),
+         ("hcsr04_dev", {"ENG": 0, "CLK_HZ": 200000, "PRE": 1})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",

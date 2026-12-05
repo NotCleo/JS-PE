@@ -429,3 +429,26 @@ class IrDemod:
         if on:
             self.marks[-1][1] = self.rise + self.per
         return 0 if on else 1
+
+
+# ---------------- HC-SR04. Reference sensor: a trigger of >= 10 us is answered after 450 us by an echo of width
+# 58 us per cm (None = nothing)
+class Sr04Sensor:
+    def __init__(self, us_widths, bit=6, delay=450.0, us=US):
+        self.q, self.bit, self.us, self.delay = list(us_widths), bit, us, delay
+        self.v, self.rise, self.pulse, self.trigs = 0, None, None, []
+
+    def feed(self, t, c):
+        v = c.uo >> self.bit & 1
+        if v and not self.v:
+            self.rise = t
+        if self.v and not v:
+            w = (t - self.rise) / self.us
+            self.trigs.append(w)
+            if w >= 10.0 and self.q:
+                e = self.q.pop(0)
+                if e is not None:
+                    a = t + self.delay * self.us
+                    self.pulse = (a, a + e * self.us)
+        self.v = v
+        return int(self.pulse is not None and self.pulse[0] <= t < self.pulse[1])

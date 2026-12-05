@@ -191,7 +191,26 @@ def run_quad_gen(img, ph, r):
     return drive(c, 8000, None, 0, host)
 
 
-RUNS = {"ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+def run_hcsr04(img, ph, r):
+    c = boot(img, ph)                                    # 200 kHz clock, prescale 1: 80 us steps
+    segs = [(20, 0)]
+    for k in range(30):                                  # echoes around each trigger, some missing or too long
+        segs += [(r.randint(5, 60), 0), (r.choice((0, 3, 20, 200, 700)), 1), (r.randint(30, 150), 0)]
+    segs += [(900, 0), (9600, 1), (900, 0), (9600, 1), (900, 0)]       # longer than ECHOMAX
+    f, n = pin_wave(c, 6, segs)
+    return drive(c, n, f, 0, [(150 * k, [k]) for k in range(60)], [(2000, 2300)])
+
+
+def run_hcsr04_dev(img, ph, r):
+    c = boot(img, ph)
+    segs = [(20, 0)]
+    for k in range(40):
+        segs += [(r.choice((1, 3, 6, 30)), 1), (r.randint(20, 400), 0)]
+    f, n = pin_wave(c, 5, segs)
+    return drive(c, n + 300, f, 0, [(0, le(3)), (900, le(0)), (1500, le(40)), (3000, le(1))])
+
+
+RUNS = {"hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

@@ -277,3 +277,106 @@ def test_tachometer_with_freq():
     run(c, 90000, lambda t, ch: (0x08 | (1 if t % per < per / 2 else 0), 0xFF))
     win = measure.freq(measure.iss_entries(c, 0))
     assert win and all(abs(xl.rpm_from_freq(n, 20000 / 50e6, 60) - 125000) <= 2500 for n, lost in win[1:])
+
+
+# ---------------- hcsr04.s / hcsr04_dev.s
+from extras_models import Sr04Sensor                                  # noqa: E402
+
+SHZ = 3125000                                                         # prescale 16: the same 5.12 us steps
+SD = {"CLK_HZ": SHZ, "PRE": 1}
+
+
+def sr04(widths, ph=0, hz=SHZ, defs=SD, echo_stuck=False):
+    c = boot(prog("hcsr04", **defs), ph, trace=False)
+    s = Sr04Sensor(widths, 6, us=hz / 1e6)
+    out = []
+    for w in widths:
+        n = len(c.host_out[0])
+        c.host_in[0] += [1]
+        for _ in range(int(((w or 5000.0) + 2000) * hz / 1e6)):
+            e = 1 if echo_stuck else s.feed(c.cycle + 1, c)
+            c.step(0x08 | e << 6, 0xFF)
+        out.append(entries(c, 0)[n:])
+    return c, s, out
+
+
+def test_sr04_sizes():
+    assert len(prog("hcsr04").words) == 22 and len(prog("hcsr04_dev").words) == 14
+
+
+@pytest.mark.parametrize("ph,widths", [(0, [580.0, None, 3000.0]), (2, [150.0, 7000.0]),
+                                      pytest.param(1, [23200.0, 50000.0, 250.0], marks=pytest.mark.slow)])
+def test_sr04_measure_none_long_and_recover(ph, widths):
+    c, s, out = sr04(widths, ph)
+    assert all(10.0 <= w <= 17.0 for w in s.trigs), s.trigs
+    for w, o in zip(widths, out):
+        if w is None:
+            assert o == [("ev", 1)], o
+        elif w > 45000:
+            assert o == [("ev", 2)], o
+        else:
+            assert abs(xl.sr04_us(o, hz=SHZ, pre=1) - w) <= 5.2, (w, o)
+    if ph == 0:
+        assert abs(xl.sr04_mm(out[0], hz=SHZ, pre=1) - 100) <= 2
+    clean(c)
+
+
+def test_sr04_echo_stuck_high():
+    c, s, out = sr04([580.0], 1, echo_stuck=True)
+    assert out == [[("ev", 3)]] and s.trigs == []
+    clean(c)
+
+
+@pytest.mark.slow
+def test_sr04_50mhz():
+    c, s, out = sr04([580.0, 11600.0], 3, hz=xl.HZ, defs={})
+    assert 10.0 <= s.trigs[0] <= 10.4
+    assert [abs(xl.sr04_us(o) - w) <= 5.2 for o, w in zip(out, (580.0, 11600.0))] == [True, True], out
+    clean(c)
+
+
+def sr04_trigger(c, hz, trig_us, listen_us, ph_line):
+    us = hz / 1e6
+    t0 = c.cycle + 10
+    start = len(uo_changes(c, 7))
+    run(c, int(listen_us * us), lambda t, ch: (0x08 | (1 if t0 <= t < t0 + trig_us * us else 0) << 5, 0xFF))
+    ch = uo_changes(c, 7)[start:]
+    return t0, [((a - t0) / us, (b - a) / us) for (a, v), (b, _) in zip(ch, ch[1:]) if v]
+
+
+@pytest.mark.parametrize("ph", [0, pytest.param(3, marks=pytest.mark.slow)])
+def test_sr04_dev_widths_and_short_trigger(ph):
+    c = boot(prog("hcsr04_dev", **SD), ph, trace=False)
+    e = 1                                                             # host byte port of engine 1
+    _, p = sr04_trigger(c, SHZ, 10.0, 2000.0, ph)
+    assert p == []                                                    # nothing set yet
+    c.host_in[e] += xl.sr04_echo(1160.0, hz=SHZ, pre=1)
+    for trig, want in ((10.0, 1160.0), (2.0, None), (50.0, 1160.0)):
+        _, p = sr04_trigger(c, SHZ, trig, 4000.0, ph)
+        if want is None:
+            assert p == []
+        else:
+            assert len(p) == 1 and abs(p[0][1] - want) <= 5.2 and 450 <= p[0][0] <= 478, p
+    long = 38000.0 if ph == 3 else 7000.0
+    c.host_in[e] += xl.sr04_echo(long, hz=SHZ, pre=1)
+    _, p = sr04_trigger(c, SHZ, 10.0, long + 2000, ph)
+    assert len(p) == 1 and abs(p[0][1] - long) <= 5.2, p
+    c.host_in[e] += xl.sr04_echo(None)
+    _, p = sr04_trigger(c, SHZ, 10.0, 3000.0, ph)
+    assert p == []
+    clean(c, e=e)
+
+
+def test_sr04_against_sensor_emulator():
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("hcsr04", "hcsr04_dev")],
+                   {"hcsr04.s:CLK_HZ": str(SHZ), "hcsr04.s:PRE": "1", "hcsr04_dev.s:CLK_HZ": str(SHZ),
+                    "hcsr04_dev.s:PRE": "1"})
+    c = boot(img, 1, trace=False)
+    wire = lambda t, ch: (0x08 | (ch.uo >> 6 & 1) << 5 | (ch.uo >> 7 & 1) << 6, 0xFF)
+    c.host_in[1] += xl.sr04_echo(2900.0, hz=SHZ, pre=1)
+    run(c, 200, wire)
+    c.host_in[0] += [1]
+    run(c, int(0.006 * SHZ), wire)
+    assert abs(xl.sr04_us(entries(c, 0), hz=SHZ, pre=1) - 2900) <= 11
+    clean(c)
+    clean(c, e=1)

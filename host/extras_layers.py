@@ -424,3 +424,23 @@ def rpm_from_meter(records, pulses_per_rev, hz=HZ, pre=0):
 
 def rpm_from_freq(edges, window_s, pulses_per_rev):
     return 60.0 * edges / (window_s * pulses_per_rev)
+
+
+# ---------------- hcsr04.s / hcsr04_dev.s
+def sr04_us(reply, hz=HZ, pre=2):
+    # hcsr04.s reply -> echo width in us, None on an event
+    if not reply or isinstance(reply[0], tuple):
+        return None
+    return (reply[0] | reply[1] << 8) * (1 << (4 * pre)) * 1000000.0 / hz
+
+
+def sr04_mm(reply, hz=HZ, pre=2, mm_per_us=0.1724):
+    us = sr04_us(reply, hz, pre)
+    return None if us is None else us * mm_per_us
+
+
+def sr04_echo(us, hz=HZ, pre=2):
+    # hcsr04_dev.s host bytes for an echo width in us; None = no echo
+    if us is None:
+        return le16(0)
+    return le16(max(1, min(65535, int(us * hz / 1000000.0 / (1 << (4 * pre)) + 0.5) - 1)))
