@@ -204,8 +204,27 @@ def dev_run(ops, tx, ph=0, od=False, **tm):
     return c, m
 
 
+@pytest.mark.parametrize("od", [False, True])
+def test_onewire_dev_abandoned_read_leaves_nothing_behind(od):
+    # 9 reply bytes queued, the master reads 2 and resets: the next command and reply are untouched
+    hz = xl.HZ if od else HZ                                          # the drain is in clk: overdrive at 50 MHz
+    c = boot(prog("onewire_dev", CLK_HZ=hz, OD=int(od)), 1, trace=False)
+    ops = ["reset", ("w", 0xBE), ("r", 2), "reset", ("w", 0x33), ("r", 2)]
+    m = OwMaster(ops, 7, od, t0=c.cycle + 400, us=hz / 1e6)
+    first, second = [0xFF, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0xFF, 0xA5, 0x3C]
+    replies, n = [first, second], 0
+    while c.cycle < m.end + 200:
+        c.step(*m.inputs(c.cycle + 1 - 1e-6, c))
+        if replies and [x for x in c.host_out[1] if x[1] & 0x100][n:]:
+            n += 1
+            c.host_in[1] += replies.pop(0)
+    assert [m.got[i] for i in range(6)] == [0xBE, 1, 2, 0x33, 0xA5, 0x3C], m.got
+    assert entries(c, 1) == [(xl.EV, 1), 0xBE, 1, 2, (xl.EV, 1), 0x33, 0xA5, 0x3C]
+    clean(c, e=1)
+
+
 def test_onewire_dev_size():
-    assert len(prog("onewire_dev").words) == 25
+    assert len(prog("onewire_dev").words) == 30
 
 
 @pytest.mark.parametrize("od", [False, True])
