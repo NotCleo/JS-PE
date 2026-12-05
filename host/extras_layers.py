@@ -21,8 +21,9 @@ OW_OD = (1.0, 1.8, 7.5, 70.0, 8.5, 40.0)
 
 def ow_timing(od=False, hz=HZ):
     t1, t2, t3, rstl = (OW_OD if od else OW_STD)[:4]
-    c = clk(t2, hz) - clk(t1, hz)
-    return [0x0A] + le16(clk(t2, hz)) + le16(clk(t3, hz) - clk(t2, hz) + c) + le16(c) + le16(clk(rstl, hz))
+    c = max(clk(t2, hz) - clk(t1, hz), clk(1.0, hz) - 5)             # c is also the recovery: >= 1 us (loop 6 clk)
+    v1 = clk(t1, hz) + c
+    return [0x0A] + le16(v1) + le16(clk(t3, hz) - v1 + c) + le16(c) + le16(clk(rstl, hz))
 
 
 def ow_reset(od=False, hz=HZ):

@@ -83,10 +83,8 @@ def rom_and_pad(od, ph, hz):
     assert got == d.scratch and io(xl.ow_crc(), 1) == [0]
     assert bus.od == od and len(bus.slots) >= 8 * 19
     t = [s[0] for s in bus.slots[-8:]]
-    us = hz / 1e6
-    t2, t3 = (xl.OW_OD if od else xl.OW_STD)[1:3]
-    t1 = (xl.OW_OD if od else xl.OW_STD)[0]
-    nominal = (t3 + t2 - t1) * us                  # fall to next fall
+    tm = xl.ow_timing(od, hz)
+    nominal = tm[1] + 256 * tm[2] + tm[3] + 256 * tm[4]         # V1 + V2 = fall to next fall
     assert nominal <= max(b - a for a, b in zip(t, t[1:])) <= nominal + 16, (t, nominal)
     clean(c, bus)
 

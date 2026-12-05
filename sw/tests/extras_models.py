@@ -156,12 +156,13 @@ class OwBus:
             if self.t_rise is not None and t - self.t_rise < 0.98 * self.us:
                 self.viol.append(("recovery", t, (t - self.t_rise) / self.us))
             self.t_fall = t
+            self.od_fall = self.od or any(d.od for d in self.devs)    # speed in force when the slot began
             for d in self.devs:
                 d.slot(t)
         elif self.m and not m:
             w = (t - self.t_fall) / self.us
             self.t_rise = t
-            if w >= 480 or ((self.od or any(d.od for d in self.devs)) and 48 <= w <= 80):
+            if w >= 480 or (self.od_fall and 48 <= w <= 80):
                 od = w < 480
                 self.od = od
                 self.resets.append((t, w))

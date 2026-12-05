@@ -1,6 +1,6 @@
 ; onewire.s - 1-Wire bus master: reset / presence, 1..8 bit slots (read = write 1), CRC-8 on the shared LFSR;
 ;             standard and overdrive timing set by the host (extras_design.md)
-; words: 56 | slot: 70.24 us standard (14.2 kbit/s), 8.56 us overdrive (116 kbit/s) with the host/extras_layers.py
+; words: 56 | slot: 70.24 us standard (14.2 kbit/s), 8.64 us overdrive (116 kbit/s) with the host/extras_layers.py
 ;        timing (ISS; +0.8 us between bytes) | engines: 1
 ; pins: p0 = DQ (uio[4], open drain, external pull-up; DQPAD selects another uio pad)
 ; mem: none. The shared LFSR: not with another LFSR user on the chip
@@ -15,7 +15,7 @@
 ; slot: fall at t = 0; DQ released at V1 - C if the bit is 1; sampled at V1; released at V1 + V2 - C; next slot from
 ;       V1 + V2 on (any later is legal: the host may pause anywhere). V1 - C >= 8 clk, C >= 8 clk, V2 > C + 8
 ;       standard: V1 700, C 400, V2 2800 (release 6 us, sample 14 us, low 62 us), P 24000 (480 us), TMSP 3500,
-;       TREST 20500; overdrive: V1 90, C 40, V2 325 (1 us, 1.8 us, 7.5 us), P 3500 (70 us), TMSP 425, TREST 2000
+;       TREST 20500; overdrive: V1 95, C 45, V2 325 (1 us, 1.9 us, 7.5 us), P 3500 (70 us), TMSP 425, TREST 2000
 ; limits: DQ must read high TMSP / TREST after its release (pull-up rise time); replies wait for a free host FIFO
 ; bound: tock guard armed <= 5 clk after each tset; no polling loop (every wait is a timer tick or the host)
 
