@@ -10,6 +10,7 @@ from harness import ROOT, prog, boot, simulate, changes
 from models import UartSender, uart_decode
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
+import extras_layers as xl                                            # noqa: E402
 SEEDS = range(int(os.environ.get("JSPE_RND_SEEDS", "2")))
 GEN = {}
 
@@ -1578,6 +1579,405 @@ def g_spi_flash(r):
     ops = f.fl_random(r, size, dual)
     f.fl_run(T, ops, r.randrange(4), mode, dual, size, r.random(), r.choice((100, 200)), r.choice((None, 8)),
              r.choice((None, 16, 40)), r.getrandbits(16))
+
+
+# ---------------- extras family (extras_design.md): runners and models of the test_extras_*.py files
+@gen
+def g_onewire(r):
+    import test_extras_wire as f
+    from extras_models import OwDevice, rom_code
+    od, err = maybe(r), r.choice((None, None, "none", "crc"))
+    rom = rom_code(r.randrange(256), r.getrandbits(48))
+    d = OwDevice(rom, [r.randrange(256) for _ in range(8)], bad_crc=err == "crc")
+    c, bus, io = f.ow([] if err == "none" else [d], r.randrange(4), od=od)
+    d.od = bus.od = od
+    assert io(xl.ow_reset(od, f.HZ), 1) == [(xl.EV, xl.OW_NONE if err == "none" else xl.OW_PRESENCE)]
+    if err != "none":
+        assert io(xl.ow_write([0x33]), 1) == [0x33]
+        io(xl.ow_crc(), 1)
+        assert io(xl.ow_read(8), 8) == rom and io(xl.ow_crc(), 1) == [0]
+        assert io(xl.ow_write([0xBE]), 1) == [0xBE]
+        io(xl.ow_crc(), 1)
+        got = io(xl.ow_read(9), 9)
+        assert got == d.scratch and (io(xl.ow_crc(), 1) == [0]) == (err is None)
+    f.clean(c, bus)
+
+
+@gen
+def g_onewire_dev(r):
+    import test_extras_wire as f
+    od, short = maybe(r), maybe(r, 0.2)
+    cmd, tx = r.randrange(256), [r.randrange(256) for _ in range(r.randint(1, 6))]
+    if short:
+        c, m = f.dev_run([("w", cmd), "reset", ("w", tx[0])], [], r.randrange(4), rstl=r.uniform(150.0, 220.0))
+        assert m.presence == [False] and (xl.EV, 1) not in f.entries(c, 1)
+        return
+    c, m = f.dev_run(["reset", ("w", cmd), ("r", len(tx))], [0xFF] + tx, r.randrange(4), od)
+    assert m.presence == [True] and [m.got[i] for i in range(1, 1 + len(tx))] == tx
+    assert f.entries(c, 1) == [(xl.EV, 1), cmd] + tx
+    f.clean(c, e=1)
+
+
+@gen
+def g_dht(r):
+    import test_extras_wire as f
+    from extras_models import DhtSensor
+    data = [r.randrange(256) for _ in range(4)]
+    data.append(sum(data) & 255)
+    err = r.choice((None, None, None, "silent", "cut"))
+    d = DhtSensor(data, tgo=r.uniform(20, 40), resp=r.uniform(75, 85), low=r.uniform(48, 55), th0=r.uniform(22, 30),
+                  th1=r.uniform(68, 75), respond=err != "silent", nbits=r.randrange(40) if err == "cut" else 40)
+    c, io, got = f.dht_read(d, r.randrange(4), n=1 if err else 6)
+    assert got == ([(xl.EV, 2 if err == "silent" else 3)] if err else data + [(xl.EV, 1)]), got
+    f.clean(c)
+
+
+@gen
+def g_dht_dev(r):
+    import test_extras_wire as f
+    if maybe(r, 0.2):
+        c, h = f.dev_dht([1, 2, 3, 4, 10], [100], r.randrange(4), start=r.uniform(50.0, 650.0), run_us=2000)
+        assert len(h.edges) == 2
+        return
+    frames = [[r.randrange(256) for _ in range(5)] for _ in range(2)]
+    start = r.uniform(900.0, 9000.0)
+    c, h = f.dev_dht(frames[0] + frames[1], [100, 8100 + start], r.randrange(4), start=start)
+    for k, fr in enumerate(frames):
+        gap, rl, rh, highs, lows, tail = h.decode(k)
+        assert 20 <= gap <= 40 and 78 <= rl <= 83 and 78 <= rh <= 83 and 48 <= tail <= 55
+        assert all(48 <= x <= 55 for x in lows)
+        assert [sum((x > 48) << (7 - i) for i, x in enumerate(highs[j:j + 8])) for j in range(0, 40, 8)] == fr
+    f.clean(c, e=1)
+
+
+@gen
+def g_dshot(r):
+    import test_extras_pulse as f
+    rate = r.choice((150, 300, 600))
+    vals = [(r.randrange(2048), r.randrange(2)) for _ in range(r.randint(1, 6))]
+    data = [b for v, t in vals for b in xl.dshot_word(v, t)]
+    c = f.run_tx(prog("dshot", RATE=rate), data, 400 + 20 * len(vals) * int(50000 / rate), r.randrange(4))
+    fr = f.dshot_decode(f.uo_changes(c, 6), rate)
+    assert [(x[0], x[1]) for x in fr] == vals and all(x[2] for x in fr)
+    f.clean(c)
+
+
+@gen
+def g_apa102(r):
+    import test_extras_pulse as f
+    n, half = r.randint(0, 40), r.randint(5, 12)
+    leds = [(r.randrange(256), r.randrange(256), r.randrange(256), r.randrange(32)) for _ in range(n)]
+    late = maybe(r)
+    c = f.apa_run(leds, r.randrange(4), half, r.randint(1, 5) if late else 0, r.randint(100, 900) if late else 0)
+    got, end = f.apa102_frames(f.apa102_decode(c)[0], n)
+    assert got == [(b, bl, g, rd) for rd, g, bl, b in leds] and end == 16 * (n // 32 + 3)
+    f.clean(c)
+
+
+def ir_case(r):
+    proto = r.choice(("rc5", "rc6", "sony", "sony", "nec"))
+    if proto == "sony":
+        bits = r.choice((12, 15, 20))
+        return proto, r.randrange(32 if bits != 15 else 256), r.randrange(128), 0, bits
+    hi = {"rc5": (32, 128), "rc6": (256, 256), "nec": (256, 256)}[proto]
+    return proto, r.randrange(hi[0]), r.randrange(hi[1]), r.randrange(2) if proto != "nec" else 0, 12
+
+
+@gen
+def g_ir_tx(r):
+    import test_extras_pulse as f
+    proto, a, cmd, tg, bits = r.choice((("sony", r.randrange(32), r.randrange(128), 0, 12),
+                                        ("rc5", r.randrange(32), r.randrange(128), r.randrange(2), 12),
+                                        ("rc6", r.randrange(256), r.randrange(256), r.randrange(2), 12)))
+    host = xl.ir_sony(a, cmd) if proto == "sony" else {"rc5": xl.ir_rc5, "rc6": xl.ir_rc6}[proto](a, cmd, tg)
+    ref = f.ir_ref(proto, a, cmd, tg)
+    assert [round(x) for x in host] == [round(d) for _, d in ref]
+    f.check_carrier(host, ref, r.choice((36000, 38000, 40000)), r.randrange(4), f.IHZ)
+
+
+@gen
+def g_ir_rx(r):
+    import test_extras_pulse as f
+    cases = [x for x in (ir_case(r) for _ in range(3)) if x[0] != "sony" or x[4] != 20]
+    cases = cases or [("rc5", 3, 4, 1, 12)]
+    refs = [f.ir_ref(*x) for x in cases]
+    cut = maybe(r, 0.25)
+    if cut:
+        refs[0] = refs[0][:r.randrange(5, len(refs[0]) - 3) | 1]
+    stretch = r.uniform(-60.0, 100.0)
+    edges, end = f.ir_receiver_edges(refs, 100, r, r.uniform(0.0, 0.08), r.uniform(0.96, 1.04), stretch, 16000.0, us=0.2)
+    c = f.rx_run(edges, end, r.randrange(4))
+    fr = xl.ir_frames(f.entries(c, 0), hz=f.RHZ, pre=0)
+    assert len(fr) == len(cases) and all(x[1] == "ok" for x in fr)
+    for k, ((segs, _), ref, case) in enumerate(zip(fr, refs, cases)):
+        assert len(segs) == len(ref)
+        if not (cut and k == 0):
+            f.check_decode(xl.ir_decode(segs, stretch), case)
+    f.clean(c)
+
+
+@gen
+def g_pwm(r):
+    import test_extras_meas as f
+    c = f.boot(prog("pwm"), r.randrange(4), trace=False)
+    f.run(c, r.randint(100, 3000))
+    duties = [r.randrange(8, 950) for _ in range(r.randint(2, 6))]
+    marks = []
+    for d in duties:
+        c.host_in[0] += xl.pwm_duty(d)
+        marks.append((c.cycle, d))
+        f.run(c, 5000 + r.randrange(1000))
+    p = f.high_pulses(f.uo_changes(c, 6))
+    assert all(h in duties and (per is None or per % 1000 == 0 and per <= 2000) for _, h, per in p)
+    for k, (t0, d) in enumerate(marks):
+        t1 = marks[k + 1][0] if k + 1 < len(marks) else c.cycle
+        tail = [x for x in p if t0 + 2100 <= x[0] < t1 - 1100 and x[2] is not None]
+        assert tail and all(h == d and per == 1000 for _, h, per in tail), (d, tail[:3])
+    f.clean(c)
+
+
+@gen
+def g_ppm(r):
+    import test_extras_meas as f
+    n = r.randint(4, 8)
+    frames = [[r.randint(900, 2100) for _ in range(n)] for _ in range(2)]
+    c = f.ppm_meter(frames, 2, r.randrange(4))
+    p = f.high_pulses(f.uo_changes(c, 6))
+    assert all(abs(h / 5.0 - 300) <= 3.3 for _, h, _ in p)
+    got = [(p[k + 1][0] - p[k][0]) / 5.0 for k in range(len(p) - 1)]
+    for i, fr in enumerate(frames):
+        seg = got[(n + 1) * i:(n + 1) * i + n]
+        assert len(seg) == n and all(abs(a - b) <= 8 for a, b in zip(seg, fr)), (seg, fr)
+    f.clean(c)
+    f.clean(c, e=1)
+
+
+@gen
+def g_quad(r):
+    import test_extras_meas as f
+    steps = [r.choice((1, 1, -1) if maybe(r) else (-1, -1, 1)) for _ in range(r.randint(20, 150))]
+    if maybe(r, 0.2):
+        steps[r.randrange(len(steps) - 1)] = 2                          # a missed state: off by a few, then tracking
+    gaps = [r.randint(48, 90) for _ in steps]
+    c, got, ed = f.quad_run(steps, gaps, [r.randint(200, 1500)], r.randrange(4), r.randrange(4))
+    c.host_in[0] += [1]
+    f.run(c, 300, lambda t, ch: (0x08 | ed[-1][1][0] << 5 | ed[-1][1][1] << 6, 0xFF))
+    end = xl.quad_pos(f.entries(c, 0)[2:4])
+    assert abs(end - sum(steps)) <= 4 if 2 in steps else end == sum(steps), (end, sum(steps))
+    f.clean(c)
+
+
+@gen
+def g_quad_gen(r):
+    import test_extras_meas as f
+    cycles, back, step = r.randint(1, 60), maybe(r), r.choice((60, 100, 250))
+    c = f.boot(prog("quad_gen", STEP=step), r.randrange(4), trace=False)
+    c.host_in[0] += [0, xl.quad_cmd(-cycles if back else cycles)[0]]
+    f.run(c, step * 4 * cycles + 1000)
+    ev = sorted([(t, 0, v) for t, v in f.uo_changes(c, 6)] + [(t, 1, v) for t, v in f.uo_changes(c, 7)])
+    st, n = [0, 0], 0
+    for t, i, v in ev:
+        k = f.GRAY.index(tuple(st))
+        st[i] = v
+        n += {1: 1, 3: -1}[(f.GRAY.index(tuple(st)) - k) % 4]
+    assert n == (-4 if back else 4) * cycles and len(ev) == 4 * cycles
+    assert all(y[0] - x[0] == step for x, y in zip(ev, ev[1:]))
+    f.clean(c)
+
+
+@gen
+def g_hcsr04(r):
+    import test_extras_meas as f
+    if maybe(r, 0.1):
+        c, s, out = f.sr04([580.0], r.randrange(4), echo_stuck=True)
+        assert out == [[("ev", 3)]] and s.trigs == []
+        return
+    widths = [None if maybe(r, 0.2) else r.uniform(120.0, 9000.0) for _ in range(r.randint(1, 3))]
+    c, s, out = f.sr04(widths, r.randrange(4))
+    for w, o in zip(widths, out):
+        assert o == [("ev", 1)] if w is None else abs(xl.sr04_us(o, hz=f.SHZ, pre=1) - w) <= 5.2, (w, o)
+    f.clean(c)
+
+
+@gen
+def g_hcsr04_dev(r):
+    import test_extras_meas as f
+    ph = r.randrange(4)
+    c = f.boot(prog("hcsr04_dev", **f.SD), ph, trace=False)
+    w, short = r.uniform(120.0, 8000.0), maybe(r, 0.3)
+    c.host_in[1] += xl.sr04_echo(w, hz=f.SHZ, pre=1)
+    f.run(c, 200)
+    _, p = f.sr04_trigger(c, f.SHZ, r.uniform(1.0, 3.0) if short else r.uniform(9.0, 60.0), w + 2000, ph)
+    assert p == [] if short else len(p) == 1 and abs(p[0][1] - w) <= 5.2 and 450 <= p[0][0] <= 478, (w, p)
+    f.clean(c, e=1)
+
+
+@gen
+def g_dali(r):
+    import test_extras_bus as f
+    frames, replies, want = [], [], []
+    for _ in range(r.randint(1, 3)):
+        frames.append((r.randrange(256), r.randrange(256)))
+        kind = r.choice(("reply", "reply", "none", "violation"))
+        b = r.randrange(256)
+        if kind == "reply":
+            replies.append((b, r.randint(8, 20), r.uniform(0.92, 1.08)))
+        elif kind == "none":
+            replies.append(None)
+        else:
+            replies.append(("raw", 12, f.dali_edges(r.getrandbits(16), 16, 0, 1.0)))
+        want.append((kind, b if kind == "reply" else None))
+    c, s, got = f.dali_master(frames, replies, r.randrange(4))
+    assert got == want, (got, want)
+    assert [(x[0], x[1]) for x in f.dali_frames(s.seen, f.TE)] == [(a << 8 | d, 16) for a, d in frames]
+    f.clean(c)
+
+
+@gen
+def g_dali_gear(r):
+    import test_extras_bus as f
+    fac = r.uniform(0.92, 1.08)
+    frames = [(10 + 80 * k, r.randrange(256), r.randrange(256), fac) for k in range(r.randint(1, 3))]
+    k, b = r.randrange(len(frames)), r.randrange(256)
+    c, t0, tx = f.gear_run(frames, {k: (r.uniform(0.3, 11.0), b)}, r.randrange(4))
+    assert xl.dali_commands(f.entries(c, 1)) == [(a, d) for _, a, d, _ in frames]
+    sent = f.dali_frames([x for x in tx if x[0] > t0], f.TE)
+    assert [(s[0], s[1]) for s in sent] == [(b, 8)], sent
+    d = (sent[0][2] - t0) / f.TE - frames[k][0] - 38 * fac             # after the stop bits of that frame
+    assert 7 <= d <= 22, d
+    f.clean(c, e=1)
+
+
+def cec_blocks(r, dest):
+    return [r.randrange(15) << 4 | dest] + [r.randrange(256) for _ in range(r.randint(0, 2))]
+
+
+@gen
+def g_cec_init(r):
+    import test_extras_bus as f
+    if maybe(r, 0.1):
+        c = f.cec_send([([0x04, 0x11], False)], f.CecWatch(f.MSC, addr=4), r.randrange(4), stuck=lambda t: True,
+                       ms_run=300)
+        assert xl.cec_status(f.entries(c, 0)) == ["stuck"]
+        return
+    dests = [r.choice((4, 4, 15, 5)) for _ in range(r.randint(1, 2))]
+    msgs = [(cec_blocks(r, d), maybe(r, 0.3)) for d in dests]
+    m = f.CecWatch(f.MSC, addr=4)
+    c = f.cec_send(msgs, m, r.randrange(4))
+    sent = [b if d != 5 else b[:1] for (b, _), d in zip(msgs, dests)]
+    assert [[x[0] for x in y] for y in m.msgs] == sent
+    assert xl.cec_status(f.entries(c, 0)) == [s for b, d in zip(sent, dests)
+                                              for s in (["ok"] * len(b) if d != 5 else ["nack"])]
+    f.clean(c)
+
+
+@gen
+def g_cec_fol(r):
+    import test_extras_bus as f
+    kw = dict(zip(("start", "low", "period"), r.choice((((3.7, 4.5), (1.5, 0.6), 2.4), ((3.5, 4.3), (1.3, 0.4), 2.05),
+                                                       ((3.9, 4.7), (1.7, 0.8), 2.75)))))
+    dest = r.choice((4, 4, 15, 5))
+    blocks = cec_blocks(r, dest)
+    a = f.CecInit(blocks, 3 * f.MSC, f.MSC, **kw)
+    cut = maybe(r, 0.25) and len(blocks) > 1
+    if cut:
+        a.lows = a.lows[:r.randint(12, 10 * len(blocks) - 2)]           # the initiator dies inside a later block
+    b2 = [0x04, r.randrange(256)]
+    ok = f.CecInit(b2, a.end + 8 * f.MSC, f.MSC, **kw)
+    c, ch = f.cec_fol_run([a, ok], r.randrange(4), ok.end / f.MSC + 5)
+    got = xl.cec_receive(f.entries(c, 1))
+    assert got[-1] == (b2, "ok"), got
+    assert got[0][1] == ("broken" if cut else "ok") and got[0][0] == blocks[:len(got[0][0])]
+    assert ok.acked(ch) == [True, True]
+    if not cut:
+        assert got[0][0] == blocks and a.acked(ch) == [dest == 4] * len(blocks)
+    f.clean(c, e=1)
+
+
+@gen
+def g_sent_rx(r):
+    import test_extras_bus as f
+    nib, tick = r.randint(1, 6), r.choice((3.0, 3.0, 4.0))
+    fr = [f.sent_frame(r, nib) for _ in range(3)]
+    bad = maybe(r, 0.4)
+    if bad:
+        fr[1] = f.sent_frame(r, nib, crc_xor=r.randint(1, 15))
+    factor = r.uniform(0.8, 1.2)
+    c = f.sent_rx([(x[2], r.choice((None, 12, 100)), factor) for x in fr], tick, r.randrange(4), jitter=0.1,
+                  seed=r.getrandbits(16), NIB=nib)
+    got = xl.sent_frames(f.entries(c, 0))
+    assert got == [(s, d, "crc" if bad and k == 1 else "ok") for k, (s, d, _) in enumerate(fr)], got
+    f.clean(c)
+
+
+@gen
+def g_sent_tx(r):
+    import test_extras_bus as f
+    nib, tick = r.randint(1, 6), r.choice((3.0, 5.0, 10.0))
+    hz = 50000000 if tick == 3.0 else 10000000
+    c = f.boot(prog("sent_tx", TICK_NS=int(tick * 1000), CLK_HZ=hz, NIB=nib), r.randrange(4), trace=False)
+    idle = lambda t, ch: (0x08, 0xFF)
+    f.run(c, 30, idle)
+    start, T = len(f.uo_changes(c, 6)), tick * hz / 1e6
+    fr = [f.sent_frame(r, nib) for _ in range(2)]
+    for s, d, _ in fr:
+        c.host_in[0] += xl.sent_bytes(s, d)
+        f.run(c, int((56 + 27 * (nib + 2) + 60) * T), idle)
+    p = f.sent_pulses(f.uo_changes(c, 6)[start:])
+    per = nib + 4
+    assert len(p) == 2 * per - 1
+    for k, (s, d, n) in enumerate(fr):
+        assert [round(x[0] / T) for x in p[per * k:per * k + per - 1]] == [56] + [12 + v for v in n]
+    f.clean(c)
+
+
+@gen
+def g_wiegand_tx(r):
+    import test_extras_bus as f
+    nbits = r.randint(1, 40)
+    c = f.boot(prog("wiegand_tx", **f.WD), r.randrange(4), trace=False)
+    idle = lambda t, ch: (0x08, 0xFF)
+    f.run(c, 30, idle)
+    n6, n7 = len(f.uo_changes(c, 6)), len(f.uo_changes(c, 7))
+    bits = [r.randrange(2) for _ in range(nbits)]
+    c.host_in[0] += xl.wiegand_stream(bits)
+    f.run(c, (nbits + 5) * 2000 + 2000, idle)
+    p = f.wiegand_pulses(f.uo_changes(c, 6)[n6:], f.uo_changes(c, 7)[n7:])
+    assert [x[1] for x in p] == bits and all(49 <= x[2] <= 52 for x in p)
+    assert all(abs(b[0] - a[0] - 2000) <= 1 for a, b in zip(p, p[1:])) and f.entries(c, 0) == [("ev", 1)]
+    f.clean(c)
+
+
+@gen
+def g_wiegand_rx(r):
+    import test_extras_bus as f
+    pulse = r.uniform(12.0, 100.0)
+    kw = dict(pulse=pulse, spacing=r.uniform(max(64.0, pulse + 60.0), 2500.0))
+    frames = [[r.randrange(2) for _ in range(r.randint(1, 48))] for _ in range(r.randint(1, 3))]
+    waves, end = f.wg_frames([(x, kw) for x in frames])
+    both = maybe(r, 0.3)
+    if both:
+        t = end + 3000
+        glitch = [(t, 0), (t + 100, 1)]
+        waves, end = (waves[0] + glitch, waves[1] + glitch), t + 9000
+    c = f.wg_rx(waves, r.randrange(4), end + 200)
+    assert xl.wiegand_receive(f.entries(c, 0)) == [(x, "ok") for x in frames] + ([([], "both")] if both else [])
+    f.clean(c)
+
+
+@gen
+def g_i2s(r):
+    import test_extras_bus as f
+    duplex = int(maybe(r))
+    half, frac = r.randint(16, 40), r.randrange(256)
+    s = [r.getrandbits(16) for _ in range(12)]
+    adc = [r.getrandbits(16) for _ in range(12)]
+    c, w = f.i2s_run(s, adc if duplex else (), r.randrange(4), half, frac, duplex)
+    assert [x[1] for x in w.words()[:11]] == s[:11]
+    if duplex:
+        rx = xl.i2s_unpack(f.entries(c, 0))
+        assert rx[:10] == adc[:10] or rx[1:11] == adc[:10], (rx[:4], adc[:4])
+    f.clean(c)
 
 
 PROGS = sorted(GEN)
