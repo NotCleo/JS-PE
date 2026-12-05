@@ -601,7 +601,7 @@ def wiegand_stream(bits):
 
 
 def wiegand_receive(items):
-    # wiegand_rx.s stream -> [(bits, "ok") | ([], "both") | ([], "stuck")]
+    # wiegand_rx.s stream -> [(bits, "ok" | "short") | ([], "both" | "stuck" | "lost")]
     out, b = [], []
     for x in items:
         if not isinstance(x, tuple):
@@ -616,7 +616,7 @@ def wiegand_receive(items):
             bits += [rest >> i & 1 for i in range(n % 8 - 1, -1, -1)]
             out.append((bits, "ok" if len(bits) % 256 == n % 256 else "short"))
         else:
-            out.append(([], {2: "both", 3: "stuck"}.get(x[1], "short")))
+            out.append(([], {2: "both", 3: "stuck", 4: "lost"}.get(x[1], "short")))
         b = []
     return out
 

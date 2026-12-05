@@ -529,7 +529,7 @@ WD = {"CLK_HZ": WHZ, "PRE": 0}
 
 
 def test_wiegand_sizes_and_parity():
-    assert len(prog("wiegand_tx").words) == 19 and len(prog("wiegand_rx").words) == 37
+    assert len(prog("wiegand_tx").words) == 19 and len(prog("wiegand_rx").words) == 45
     w = xl.wiegand_26(0x5A, 0x1234)
     assert len(w) == 26 and sum(w[:13]) % 2 == 0 and sum(w[13:]) % 2 == 1
     assert xl.wiegand_parse(w) == {"bits": 26, "facility": 0x5A, "card": 0x1234, "parity_ok": True}
@@ -603,6 +603,17 @@ def test_wiegand_rx_both_low_stuck_and_recovery():
     a, b, t = wiegand_edges(good, 50000.3, us=1.0)
     c = wg_rx((d0 + a, b), 2, int(t) + 8000)
     assert xl.wiegand_receive(entries(c, 0)) == [([], "stuck"), (good, "ok")], entries(c, 0)
+    clean(c)
+
+
+@pytest.mark.parametrize("free,kept", [(90000, False), (60000, False), (57000, True)])
+def test_wiegand_rx_late_report_never_joins_the_next_frame(free, kept):
+    # the host reads nothing from inside frame a until `free`: that report waits; frame b is on the lines 64.5 ms on
+    a, b, d = xl.wiegand_26(1, 2), xl.wiegand_26(3, 4), xl.wiegand_26(5, 6)
+    waves, end = wg_frames([(a, {}), (b, {}), (d, {})])
+    c = wg_rx(waves, 1, end + 200, block=lambda t: 1000 <= t < free)
+    got = xl.wiegand_receive(entries(c, 0))
+    assert got == [(a, "ok"), ([], "lost")] + [(b, "ok")] * kept + [(d, "ok")], got
     clean(c)
 
 
