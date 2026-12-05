@@ -665,7 +665,7 @@ def test_wiegand_tx_into_wiegand_rx():
 from extras_models import I2sWire                                    # noqa: E402
 
 
-def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=2000, slots=None):
+def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=2000, slots=None, block=None):
     defs = {"HALF": half, "FRAC": frac, "DUPLEX": duplex}
     if slots is None:
         img = prog("i2s", **defs)
@@ -682,6 +682,7 @@ def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=
     n = int(len(samples) * 16 * 2 * (half + frac / 256.0)) + extra
 
     def line(t, ch):
+        ch.tx_block[0] = bool(block and block(t))
         sdin[0] = w.feed(t, ch)
         return 0x08 | sdin[0] << 6, 0xFF
     k = 0
@@ -727,6 +728,18 @@ def test_i2s_underrun_is_silence_and_resumes():
     assert k is not None and k % 2 == 0 and got[k + 1] == 0x6666, got
     assert all(b - a == 40 for a, b in zip(w.rises, w.rises[1:]))     # BCLK never stops
     assert c.eng[0].ovr == 0
+
+
+@pytest.mark.parametrize("stall", [1100, 1700, 6000])
+def test_i2s_duplex_host_not_reading_stretches_and_keeps_channels(stall):
+    r = random.Random(stall)
+    s = [r.getrandbits(16) for _ in range(20)]
+    adc = [r.getrandbits(16) for _ in range(20)]
+    c, w = i2s_run(s, adc, 1, 16, 0, 1, extra=stall + 3000, block=lambda t: 3000 <= t < 3000 + stall)
+    assert [x[1] for x in w.words()[:18]] == s[:18]
+    rx = xl.i2s_unpack(entries(c, 0))
+    assert rx[:18] == adc[:18] or rx[1:19] == adc[:18], (rx[:20], adc)
+    assert min(b - a for a, b in zip(w.falls[1:], w.rises[1:])) >= 4     # the header's figure after a stretch
 
 
 @pytest.mark.parametrize("half,ph", [(16, 0), (24, 3)])

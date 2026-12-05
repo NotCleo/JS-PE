@@ -6,7 +6,10 @@
 ;       word = (previous channel's LSB << 15) | (sample >> 1) (host/extras_layers.py i2s_pack / i2s_unpack).
 ;       DUPLEX = 1: 4 received bytes per frame in the same form. Send both words of a frame together
 ; underrun: no byte at a frame start -> a silent frame (both words 0), BCLK and WS keep running; a missing right
-;       word stretches BCLK
+;       word stretches BCLK. DUPLEX: nothing is received during silent frames (whole frames: left / right keep)
+; late reader (DUPLEX): a full host FIFO stretches BCLK until there is room; no received byte is lost
+; after a stretch (late reader or late right word): the first BCLK low phase may be as short as 4 clk (80 ns at 48 kHz
+;         timing, measured); every edge is there, so the slots stay aligned. OVR = ticks were lost meanwhile
 ; rate: the host link must carry 4 (DUPLEX 8) bytes per frame; sustained audio needs a host DMA / PIO feeder
 ; timing (ISS): at a word change the BCLK fall comes up to 6 clk late and the rise stays on the grid (low phase >= 9
 ;         clk at 48 kHz). Shortest HALF without a stretched period: 12 (DUPLEX 16) with the default slot map = BCLK
@@ -48,8 +51,8 @@ left:   p1 <- 0
         loop { @tick : p2 <- d, p0 <- 0
                @tick : p0 <- 1, shin }
 .if DUPLEX
-        push  S
-        pushh S
+        @htx  : push S
+        @htx  : pushh S
 .endif
         @hrx  : pull S
         @hrx  : pullh S
@@ -57,8 +60,8 @@ left:   p1 <- 0
         loop { @tick : p2 <- d, p0 <- 0
                @tick : p0 <- 1, shin }
 .if DUPLEX
-        push  S
-        pushh S
+        @htx  : push S
+        @htx  : pushh S
 .endif
         jnrx  quiet
         pull  S
