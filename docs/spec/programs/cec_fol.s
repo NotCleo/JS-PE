@@ -1,12 +1,14 @@
 ; cec_fol.s - HDMI-CEC follower: start bit detect, blocks pushed to the host, ACK for its own logical address
 ;             (extras_design.md)
-; words: 49 | 417 bit/s, timer prescale 16 | engines: 1
+; words: 50 | 417 bit/s, timer prescale 16 | engines: 1
 ; pins: p0 = CEC (uio[CPAD], open drain; same wire as the initiator on a one-chip pair)
 ; mem: none
 ; host: evt 1 = start bit; then per block 2 bytes low first: data = word >> 1, EOM = word & 1
 ;       (host/extras_layers.py cec_receive); evt 2 = message broken off (a bit missing for 3 ms). Blocks of a message
-;       to ADDR are acknowledged unless the host FIFO overflowed (then OVR); broadcast and foreign messages are
-;       received without ACK (a broadcast is therefore never rejected)
+;       to ADDR are acknowledged; broadcast and foreign messages are received without ACK (a broadcast is therefore
+;       never rejected)
+; late host: a start bit with the host FIFO full: that whole message is ignored (no event, no ACK). A block byte that
+;       finds it full sets OVR, gets no ACK, and the rest of the message is ignored (no evt 2)
 ; rx: start bit = low >= 3.5 ms; bits sampled 1.05 ms after their falling edge; ACK driven low until 1.5 ms
 ; bound: no deadline needed: all spacings >= 0.45 ms
 
@@ -54,7 +56,8 @@ idle:   watch #0
         @rise p0 : mov S, T             ; time left of the 3.5 ms
         cmp   S, #1
         jc    idle                      ; shorter low: not a start bit
-        @htx  : evt #1
+        jntx  idle                      ; host FIFO full: the whole message passes by, unanswered
+        evt   #1
         wrst
         li    R2, #2                    ; header block next
         tset  R1
@@ -65,7 +68,7 @@ bit:    @fall p0 : tset R1
         ovclr
         push  S
         pushh S
-        jovr  full                      ; the host did not take it: do not acknowledge
+        jovr  idle                      ; a byte is lost: no ACK, the rest of the message passes by
         cmp   R2, #2
         jnz   known
         li    R2, #1                    ; not ours
@@ -75,14 +78,14 @@ bit:    @fall p0 : tset R1
         jnz   known
         li    R2, #0                    ; ours
 known:  cmp   R2, #0
-        jnz   full
+        jnz   noack
         li    R0, #V15
         @fall p0 : p0 <- 0              ; acknowledge
         watch #0
         tset  R0
         @tick : p0 <- 1
         jmp   eom
-full:   @fall p0 : tset R1              ; ACK bit of someone else, or none
+noack:  @fall p0 : tset R1              ; ACK bit of someone else
         watch #0
         @tock : nop
 eom:    li    R0, #1

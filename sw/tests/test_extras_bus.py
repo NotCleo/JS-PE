@@ -156,7 +156,7 @@ MSC = CHZ / 1000.0
 
 
 def test_cec_sizes():
-    assert len(prog("cec_init").words) == 67 and len(prog("cec_fol").words) == 49
+    assert len(prog("cec_init").words) == 67 and len(prog("cec_fol").words) == 50
 
 
 def cec_send(messages, model, ph=0, intruder=None, stuck=None, ms_run=None):
@@ -284,6 +284,29 @@ def test_cec_follower_short_low_broken_message_and_full_host():
     c, ch = cec_fol_run([m], 0, m.end / MSC + 5, block=lambda t: True)
     a = m.acked(ch)
     assert a[0] and not a[-1] and c.eng[1].ovr == 1, a                # nothing is acknowledged that is not kept
+
+
+@pytest.mark.parametrize("where", [1.5, 3.2])
+def test_cec_follower_ignores_a_message_that_began_with_a_full_host(where):
+    first = CecInit([0x04, 0x11, 0x22], 3 * MSC, MSC)                  # fills the FIFO nobody reads
+    late = CecInit([0x04, 0x40, 0x04, 0x44], first.end + 8 * MSC, MSC)
+    ok = CecInit([0x04, 0x36], late.end + 8 * MSC, MSC)
+    free = late.lows[0][0] + (4.5 + where * 24.0) * MSC                # the host returns inside block `where`
+    c, ch = cec_fol_run([first, late, ok], 1, ok.end / MSC + 5, block=lambda t: t < free)
+    mine = [(t, v) for t, v in ch if late.lows[0][0] <= t < late.end]
+    assert mine == [], mine                                            # never drives into the running message
+    got = xl.cec_receive(entries(c, 1))
+    assert got == [([0x04, 0x36], "ok")] and ok.acked(ch) == [True, True], (got, entries(c, 1))
+
+
+def test_cec_follower_never_takes_a_later_block_for_a_lost_header():
+    first = CecInit([0x05], 3 * MSC, MSC)                              # evt + 2 bytes stay in the FIFO
+    m = CecInit([0x05, 0x11, 0x04, 0x14], first.end + 8 * MSC, MSC)    # not ours; its evt takes the last place
+    free = m.lows[0][0] + (4.5 + 2 * 24.0 - 3) * MSC                   # the host returns before block 3 ends
+    ok = CecInit([0x04, 0x36], m.end + 8 * MSC, MSC)
+    c, ch = cec_fol_run([first, m, ok], 0, ok.end / MSC + 5, block=lambda t: t < free)
+    assert m.acked(ch) == [False] * 4, m.acked(ch)
+    assert xl.cec_receive(entries(c, 1))[-1] == ([0x04, 0x36], "ok") and ok.acked(ch) == [True, True]
 
 
 @pytest.mark.parametrize("hz,pre", [(CHZ, 0), pytest.param(xl.HZ, 1, marks=pytest.mark.slow)])
