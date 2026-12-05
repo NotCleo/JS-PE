@@ -59,6 +59,6 @@ is common to all sinks and cancels.
 3. **Single RC corner** (#11): no action; listed as a sign-off limit next to finding 1.
 4. **Future `negedge` logic** (eth_rtl_design.md, negedge sampler): with a 1/3-duty PWM clock, the `{0 10}` waveform
    would be optimistic for half-cycle paths. That design would then need the real waveform in a project SDC.
-5. Doc fixes (text only): D119 "no OCV derate in the flow" (#3); VERIF_PLAN 9 "unconstrained inputs" (#5);
+5. Doc fixes (text only, applied 2026-12-05, D368; the notes above describe the text before the fix): D119 "no OCV derate in the flow" (#3); VERIF_PLAN 9 "unconstrained inputs" (#5);
    ARCHITECTURE.md 9 still cites run 45553919240 (2.68 ns) as the sign-off, while VERIFICATION.md 4 cites run
    46595517421 (0.598 ns).
