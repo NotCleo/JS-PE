@@ -68,7 +68,11 @@ def test_pwm_zero_and_full():
     c.host_in[0] += xl.pwm_duty(65535)
     run(c, 3000)
     assert c.uo >> 6 & 1
-    c.host_in[0] += xl.pwm_duty(100)
+    c.host_in[0] += xl.pwm_duty(100)[:1]                              # half an update at 100 % duty: stays high
+    t = c.cycle
+    run(c, 3500)
+    assert [x for x in uo_changes(c, 6) if x[0] > t] == [] and c.uo >> 6 & 1
+    c.host_in[0] += xl.pwm_duty(100)[1:]
     t = c.cycle
     run(c, 6000)
     p = [x for x in high_pulses(uo_changes(c, 6, t0=t + 2500))]
@@ -158,6 +162,13 @@ def test_ppm_late_host_only_lengthens_the_gap():
     p = high_pulses(uo_changes(c, 6))
     assert len(p) == 2 and all(abs(h - 1500) <= 16 for _, h, _ in p) and p[0][2] > 29000
     clean(c)
+
+
+def test_ppm_frame_rejects_gaps_that_do_not_fit_16_bits():
+    for ch, frame in (([22000], 50000), ([1000], 22500), ([1500] * 3, 30000)):
+        with pytest.raises(ValueError):
+            xl.ppm_frame(ch, frame)
+    assert len(xl.ppm_frame([1500] * 8)) == 18
 
 
 # ---------------- quadrature

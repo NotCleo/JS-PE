@@ -4,7 +4,7 @@
 ; mem: none. The shared LFSR: not with another LFSR user on the chip
 ; host: 2 bytes per frame, low first: (throttle (11 bits) << 1 | telemetry) << 4 (host/extras_layers.py dshot_word);
 ;       the low nibble is sent as 0 by the host and replaced by the CRC = XOR of the three nibbles
-; timing: T0H = 3/8 bit, T1H = 3/4 bit (600: 31 / 62 clk = 620 / 1240 ns; 150: 125 / 250 clk), bit period with
+; timing: T0H = 3/8 bit, T1H = 3/4 bit (600: 31 / 62 clk = 620 / 1240 ns; 150: 124 / 249 clk), bit period with
 ;         fraction (+-1 clk). Gap between frames >= 2 bit times (the line stays low; any longer pause is legal)
 ; CRC: nibble XOR = x^4 + 1 on the right-form LFSR, one pass over the 16-bit word on padless p3 before the frame
 ;      (bidirectional DShot with its inverted CRC is not built)

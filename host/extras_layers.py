@@ -366,14 +366,16 @@ def servo_us(us, hz=HZ, pre=1):
 def ppm_frame(channels_us, frame_us=22500, pulse_us=300, hz=HZ):
     # one PPM frame: per pulse the gap after it, in 16-clk steps; channel = rise to rise; the sync gap closes the frame
     step = 16000000.0 / hz
-    out, used = [], 0.0
-    for ch in channels_us:
-        out += le16(max(1, int((ch - pulse_us) / step + 0.5) - 1))
-        used += ch
-    sync = frame_us - used
+    sync = frame_us - sum(channels_us)
     if sync < 2500:
         raise ValueError("frame too short for these channels")
-    return out + le16(int((sync - pulse_us) / step + 0.5) - 1)
+    out = []
+    for gap in list(channels_us) + [sync]:
+        n = int((gap - pulse_us) / step + 0.5) - 1
+        if n > 65535:
+            raise ValueError("a channel or the sync gap exceeds 65536 timer steps")
+        out += le16(max(1, n))
+    return out
 
 
 def ppm_decode(meter_records, sync_us=2500, hz=HZ):

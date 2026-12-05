@@ -8,7 +8,8 @@
 ; PWM: PERIOD 1000, PRE 0 = 50 kHz, 0.1 % steps. Servo: -D PERIOD=62500 -D PRE=1 (20 ms, 320 ns steps)
 ; update: taken after the pulse end, effective from the next period. Glitch-free while the old high time leaves
 ;         >= 48 clk of low in the period; after a longer high time one period may be late by <= 48 clk (its pulse that
-;         much shorter). A host that pauses between the two bytes keeps the output low until the second arrives
+;         much shorter). A host that pauses between the two bytes holds the output at its level after the pulse end
+;         (low; high at 100 % duty) until the second arrives
 ; limits: high time (0 and PERIOD apart) 8 clk .. PERIOD - 8 clk at PRE 0; PERIOD 64..65535
 ; bound: end-of-pulse guard armed <= 5 clk after the period start
 

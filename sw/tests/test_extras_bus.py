@@ -741,14 +741,14 @@ def test_i2s_tx_standard_format_and_rate(half, frac, ph):
 
 
 def test_i2s_underrun_is_silence_and_resumes():
-    s = [0x1111, 0x2222, 0x3333, 0x4444, 0x5555, 0x6666]
+    s = [0x1111, 0x2222, 0x3333, 0x4445, 0x5555, 0x6666]             # an odd last right word: its LSB moves
     frame = 64 * 20
     c, w = i2s_run(s, ph=1, half=20, frac=0, late=lambda k: (0, frame * 1 // 2, frame * 6)[k], extra=6 * frame)
     got = [x[1] for x in w.words()]
     want = [0x1111, 0x2222, 0x3333, 0x4444]
-    assert got[:4] == want and set(got[4:9]) == {0}, got[:14]
-    k = got.index(0x5555 & 0xFFFF) if 0x5555 in got else None
+    k = got.index(0x5555) if 0x5555 in got else None
     assert k is not None and k % 2 == 0 and got[k + 1] == 0x6666, got
+    assert got[:4] == want and set(got[4:k - 1]) == {0} and got[k - 1] == 1, got[:14]
     assert all(b - a == 40 for a, b in zip(w.rises, w.rises[1:]))     # BCLK never stops
     assert c.eng[0].ovr == 0
 

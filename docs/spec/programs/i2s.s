@@ -1,12 +1,13 @@
 ; i2s.s - I2S controller, 16-bit stereo: BCLK, WS and SD out, optional receive on the same shift (extras_design.md)
-; words: 27 (DUPLEX 31) | HALF = BCLK half period in clk (+ FRAC / 256); 15 + 71/256 = 48.0 kHz | engines: 1
+; words: 27 (DUPLEX 31) | HALF = BCLK half period in clk (+ FRAC / 256); 16 + 71/256 = 48.0 kHz | engines: 1
 ; pins: p0 = BCLK (uo_out[6]), p1 = WS (uo_out[7]), p2 = SD (uo_out[3]), p3 = SDIN (ui_in[6], DUPLEX = 1)
 ; mem: none
 ; host: per frame 4 bytes: left word, right word, each low byte first. The I2S one-bit delay is made by the host:
 ;       word = (previous channel's LSB << 15) | (sample >> 1) (host/extras_layers.py i2s_pack / i2s_unpack).
 ;       DUPLEX = 1: 4 received bytes per frame in the same form. Send both words of a frame together
 ; underrun: no byte at a frame start -> a silent frame (both words 0), BCLK and WS keep running; a missing right
-;       word stretches BCLK. DUPLEX: nothing is received during silent frames (whole frames: left / right keep)
+;       word stretches BCLK. The last right sample before the silence loses its LSB (it travels with the next word:
+;       it arrives as the LSB of the last silent word). DUPLEX: nothing is received during silent frames (whole frames: left / right keep)
 ; late reader (DUPLEX): a full host FIFO stretches BCLK until there is room; no received byte is lost
 ; after a stretch (late reader or late right word): the first BCLK low phase may be as short as 4 clk (80 ns at 48 kHz
 ;         timing, measured); every edge is there, so the slots stay aligned. OVR = ticks were lost meanwhile
