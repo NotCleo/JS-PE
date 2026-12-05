@@ -145,3 +145,165 @@ def test_dali_master_and_gear_on_one_bus(hz, pre):
     assert xl.dali_answer(entries(c, 0)) == ("reply", 0xE7)
     clean(c)
     clean(c, e=1)
+
+
+# ---------------- cec_init.s / cec_fol.s at a 500 kHz clock, prescale 1
+from extras_models import CecInit, CecWatch, drives_low              # noqa: E402
+
+CHZ = 500000
+CD = {"CLK_HZ": CHZ, "PRE": 0}
+MSC = CHZ / 1000.0
+
+
+def test_cec_sizes():
+    assert len(prog("cec_init").words) == 67 and len(prog("cec_fol").words) == 49
+
+
+def cec_send(messages, model, ph=0, intruder=None, stuck=None, ms_run=None):
+    # messages: [(blocks, retry)]; model: CecWatch; intruder(t) -> True: another device pulls
+    c = boot(prog("cec_init", **CD), ph, trace=False)
+    run(c, 20, lambda t, ch: (0x08, 0xFF))
+    for blocks, retry in messages:
+        c.host_in[0] += xl.cec_message(blocks, retry)
+    nbits = sum(12 + 10 * len(b) for b, _ in messages) * 2.4 + 20 * len(messages)
+    t_end = c.cycle + int((ms_run or nbits) * MSC)
+    pull = False
+    while c.cycle < t_end:
+        t = c.cycle + 1
+        line = not (drives_low(c, 4) or pull or (intruder and intruder(t, model)) or (stuck and stuck(t)))
+        pull = model.step(t, int(line))
+        line = line and not pull
+        c.step(0x08, 0xFF if line else 0xEF)
+    return c
+
+
+@pytest.mark.parametrize("ph", [0, 2])
+def test_cec_initiator_timing_ack_and_broadcast(ph):
+    m = CecWatch(MSC, addr=4)
+    msgs = [([0x04, 0x36], False), ([0x0F, 0x85, 0x00], False), ([0x05, 0x8F], False), ([0x04, 0x44, 0x41], True)]
+    c = cec_send(msgs, m, ph)
+    assert [[b[0] for b in x] for x in m.msgs] == [[0x04, 0x36], [0x0F, 0x85, 0x00], [0x05], [0x04, 0x44, 0x41]]
+    assert [[b[1] for b in x] for x in m.msgs] == [[0, 1], [0, 0, 1], [0], [0, 0, 1]]
+    ev = entries(c, 0)
+    assert xl.cec_status(ev) == ["ok", "ok", "ok", "ok", "ok", "nack", "ok", "ok", "ok"], ev
+    assert all(3.69 <= s <= 3.73 for s in m.starts)
+    assert all(0.58 <= w <= 0.63 or 1.48 <= w <= 1.53 for w in m.lows)
+    inner = [p for p in m.periods if p < 6]
+    assert all(2.39 <= p <= 2.52 or 4.49 <= p <= 4.56 for p in inner), sorted(set(round(p, 3) for p in inner))
+    clean(c)
+
+
+def test_cec_initiator_gaps_between_messages():
+    m = CecWatch(MSC, addr=4)
+    falls, v = [], [1]
+    orig = m.step
+
+    def step(t, line):
+        if v[0] and not line:
+            falls.append(t)
+        v[0] = line
+        return orig(t, line)
+    m.step = step
+    c = cec_send([([0x04], False), ([0x04], False), ([0x04], True)], m, 3)
+    gaps = [(b - a) / MSC for a, b in zip(falls, falls[1:]) if b - a > 6 * MSC]
+    assert len(gaps) == 2 and 16.8 + 2.4 <= gaps[0] <= 16.8 + 2.8 and 7.2 + 2.4 <= gaps[1] <= 7.2 + 2.8, gaps
+    clean(c)
+
+
+def test_cec_initiator_arbitration_lost_and_rest_dropped():
+    m = CecWatch(MSC, addr=0)
+
+    def intruder(t, mod):
+        # a second initiator with a lower address wins in the third bit of the first message
+        return len(mod.msgs) == 1 and len(mod.bits) == 2 and mod.fall is not None and t - mod.fall < 1.5 * MSC
+    c = cec_send([([0x40, 0x04, 0x01], False), ([0x40], False)], m, 0, intruder)
+    assert xl.cec_status(entries(c, 0)) == ["lost", "ok"], entries(c, 0)
+    clean(c)
+
+
+def test_cec_initiator_stuck_bus_and_nack_drops_rest():
+    m = CecWatch(MSC, addr=4, nack_block=0)
+    c = cec_send([([0x04, 0x11, 0x22], False)], m, 2)
+    assert xl.cec_status(entries(c, 0)) == ["nack"] and len(m.msgs[0]) == 1
+    c = cec_send([([0x04, 0x11], False)], CecWatch(MSC, addr=4), 2, stuck=lambda t: True, ms_run=300)
+    assert xl.cec_status(entries(c, 0)) == ["stuck"]
+    assert not drives_low(c, 4)
+    clean(c)
+
+
+def test_cec_broadcast_rejected():
+    c = cec_send([([0x0F, 0x36], False)], CecWatch(MSC, addr=4, reject=True), 1)
+    assert xl.cec_status(entries(c, 0)) == ["nack"]
+
+
+def cec_fol_run(drivers, ph=0, until=None, block=None, **defs):
+    c = boot(prog("cec_fol", **dict(CD, **defs)), ph, trace=False)
+    run(c, 20, lambda t, ch: (0x08, 0xFF))
+    changes, v = [], 1
+    e = 1
+    t_end = c.cycle + int(until * MSC)
+    while c.cycle < t_end:
+        t = c.cycle + 1
+        mine = not drives_low(c, 7)
+        if mine != v:
+            changes.append((t, int(mine)))
+            v = mine
+        line = mine and not any(d.low(t) for d in drivers)
+        c.tx_block[e] = bool(block and block(t))
+        c.step(0x08, 0xFF if line else 0x7F)
+    return c, changes
+
+
+@pytest.mark.parametrize("ph,start,low,period", [(0, (3.7, 4.5), (1.5, 0.6), 2.4), (1, (3.5, 4.3), (1.3, 0.4), 2.05),
+                                                 (3, (3.9, 4.7), (1.7, 0.8), 2.75)])
+def test_cec_follower_tolerances_and_ack(ph, start, low, period):
+    kw = dict(start=start, low=low, period=period)
+    a = CecInit([0x04, 0x36], 3 * MSC, MSC, **kw)
+    b = CecInit([0x05, 0x44, 0x41], a.end + 8 * MSC, MSC, **kw)       # another follower
+    d = CecInit([0x4F, 0x85, 0x10], b.end + 8 * MSC, MSC, **kw)       # broadcast
+    e = CecInit([0x14, 0x9F], d.end + 8 * MSC, MSC, gap=0.5, **kw)
+    c, ch = cec_fol_run([a, b, d, e], ph, (e.end / MSC) + 5)
+    got = xl.cec_receive(entries(c, 1))
+    assert got == [([0x04, 0x36], "ok"), ([0x05, 0x44, 0x41], "ok"), ([0x4F, 0x85, 0x10], "ok"),
+                   ([0x14, 0x9F], "ok")], got
+    assert a.acked(ch) == [True, True] and b.acked(ch) == [False] * 3
+    assert d.acked(ch) == [False] * 3 and e.acked(ch) == [True, True]
+    clean(c, e=1)
+
+
+def test_cec_follower_short_low_broken_message_and_full_host():
+    glitch = CecInit([], 3 * MSC, MSC, start=(3.0, 3.4))
+    cut = CecInit([0x04, 0x99, 0x01], 12 * MSC, MSC)
+    cut.lows = cut.lows[:16]                                          # the initiator dies inside block 2
+    ok = CecInit([0x04, 0x36], cut.end + 8 * MSC, MSC)
+    c, ch = cec_fol_run([glitch, cut, ok], 2, ok.end / MSC + 5)
+    got = xl.cec_receive(entries(c, 1))
+    assert got == [([0x04], "broken"), ([0x04, 0x36], "ok")], got
+    assert ok.acked(ch) == [True, True]
+    m = CecInit([0x04, 1, 2, 3, 4, 5], 3 * MSC, MSC)
+    c, ch = cec_fol_run([m], 0, m.end / MSC + 5, block=lambda t: True)
+    a = m.acked(ch)
+    assert a[0] and not a[-1] and c.eng[1].ovr == 1, a                # nothing is acknowledged that is not kept
+
+
+@pytest.mark.parametrize("hz,pre", [(CHZ, 0), pytest.param(xl.HZ, 1, marks=pytest.mark.slow)])
+def test_cec_initiator_and_follower_on_one_wire(hz, pre):
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("cec_init", "cec_fol")],
+                   {"cec_init.s:CLK_HZ": str(hz), "cec_init.s:PRE": str(pre), "cec_fol.s:CLK_HZ": str(hz),
+                    "cec_fol.s:PRE": str(pre)})
+    c = boot(img, 1, trace=False)
+    msgs = [([0x04, 0x44, 0x41], False)] if hz != CHZ else [([0x04, 0x44, 0x41], False), ([0x05, 0x36], False)]
+
+    def wire(t, ch):
+        low = drives_low(ch, 4) or drives_low(ch, 7)
+        return 0x08, 0x6F if low else 0xFF
+    run(c, 20, wire)
+    for blocks, retry in msgs:
+        c.host_in[0] += xl.cec_message(blocks, retry)
+    run(c, int((20 + 90 * len(msgs)) * hz / 1000), wire)
+    heard = [(msgs[0][0], "ok"), ([0x05], "broken")][:len(msgs)]      # nobody acknowledges 5: aborted
+    assert xl.cec_receive(entries(c, 1)) == heard, entries(c, 1)
+    want = ["ok"] * 3 + (["nack"] if len(msgs) > 1 else [])
+    assert xl.cec_status(entries(c, 0)) == want, entries(c, 0)
+    clean(c)
+    clean(c, e=1)

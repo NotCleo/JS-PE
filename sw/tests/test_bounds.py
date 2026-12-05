@@ -120,6 +120,12 @@ def sc_extra(name):
     return sc
 
 
+def sc_cec(img, ph, pp, eng):
+    import random
+    from extras_sweep import run_cec_init
+    return run_cec_init(img, ph, random.Random(4 * ph + pp), 6000)     # two blocks: both deadlines
+
+
 def sc_family(name):
     def sc(img, ph, pp, eng):
         from test_uart_family import t5
@@ -147,7 +153,8 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("onewire", {}, sc_extra("onewire"), "ENG"), ("onewire_dev", {"CLK_HZ": 1000000}, sc_extra("onewire_dev"), "ENG"),
          ("dht", {"CLK_HZ": 1000000}, sc_extra("dht"), "ENG"), ("dht_dev", {"CLK_HZ": 1000000}, sc_extra("dht_dev"), "ENG"),
          ("dshot", {}, sc_extra("dshot"), "ENG"), ("ws2812", {"QUAD": 1}, sc_ws2812, "ENG"),
-         ("pwm", {}, sc_extra("pwm"), "ENG")]
+         ("pwm", {}, sc_extra("pwm"), "ENG"),
+         ("cec_init", {"CLK_HZ": 60000, "PRE": 0}, sc_cec, "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])

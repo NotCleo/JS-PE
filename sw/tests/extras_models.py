@@ -536,3 +536,81 @@ class DaliSlave:
             if a <= t:
                 bus = v
         return bus & mine
+
+
+# ---------------- HDMI-CEC. Times in ms; line idle 1, wired AND. Bit: low 0.6 (1) / 1.5 (0), period 2.4, sampled
+# 1.05 after the fall; start bit low 3.7, total 4.5; block = 8 data MSB first, EOM, ACK
+class CecInit:
+    # reference initiator: low intervals of one message, tolerance figures as arguments
+    def __init__(self, blocks, t0, ms, start=(3.7, 4.5), low=(1.5, 0.6), period=2.4, gap=0.0):
+        self.ms, self.lows, self.acks = ms, [(t0, t0 + start[0] * ms)], []
+        t = t0 + start[1] * ms
+        for n, data in enumerate(blocks):
+            word = data << 1 | (n == len(blocks) - 1)
+            for i in range(8, -1, -1):
+                self.lows.append((t, t + low[word >> i & 1] * ms))
+                t += period * ms
+            self.lows.append((t, t + low[1] * ms))                    # ACK bit, released
+            self.acks.append(t)
+            t += (period + gap) * ms
+        self.end = t
+
+    def low(self, t):
+        return any(a <= t < b for a, b in self.lows)
+
+    def acked(self, drive_changes):
+        # follower drive [(t, level)] -> per block True if it held the line at 1.05 ms of the ACK bit
+        w = Wave(drive_changes, 1)
+        return [not w(a + 1.05 * self.ms) for a in self.acks]
+
+
+class CecWatch:
+    # reference follower on the line: decodes what an initiator sends and acknowledges address addr (or, with
+    # reject, pulls the ACK of a broadcast); records low / period times in ms
+    def __init__(self, ms, addr=None, reject=False, nack_block=None):
+        self.ms, self.addr, self.reject, self.nack = ms, addr, reject, nack_block
+        self.v, self.fall, self.mode, self.bits, self.msgs = 1, None, "idle", [], []
+        self.lows, self.periods, self.starts, self.pull, self.sample, self.mine = [], [], [], None, None, False
+
+    def step(self, t, line):
+        # line = level with this model's own pull included; returns True while the model pulls low
+        ms = self.ms
+        if self.v and not line:
+            if self.mode != "idle" and self.fall is not None:
+                self.periods.append((t - self.fall) / ms)
+            self.fall = t
+            if self.mode == "bits":
+                if len(self.bits) == 9:
+                    b = len(self.msgs[-1]) == 1
+                    dest = self.msgs[-1][0][0] & 15
+                    if b:
+                        self.mine = dest == self.addr
+                    want = self.mine or (dest == 15 and self.reject)
+                    if want and self.nack != len(self.msgs[-1]) - 1:
+                        self.pull = (t, t + 1.5 * ms)
+                self.sample = t + 1.05 * ms
+        if not self.v and line and self.fall is not None:
+            w = (t - self.fall) / ms
+            if w >= 3.5:
+                self.mode, self.bits = "bits", []
+                self.msgs.append([])
+                self.starts.append(w)
+                self.sample = None
+            elif self.mode == "bits":
+                self.lows.append(w)
+        if self.sample is not None and t >= self.sample:
+            self.sample = None
+            self.bits.append(line)
+            if len(self.bits) == 9:
+                v = 0
+                for x in self.bits:
+                    v = v << 1 | x
+                self.msgs[-1].append((v >> 1, v & 1))
+            elif len(self.bits) == 10:
+                eom = self.msgs[-1][-1][1]
+                self.msgs[-1][-1] = self.msgs[-1][-1] + (line,)
+                self.bits = []
+                if eom:
+                    self.mode = "idle"
+        self.v = line
+        return self.pull is not None and self.pull[0] <= t < self.pull[1]

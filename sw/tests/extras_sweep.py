@@ -256,7 +256,53 @@ def run_dali_gear(img, ph, r):
     return drive(c, int(t - c.cycle) + 3000, f, 0, host, [(9000, 15000)])
 
 
-RUNS = {"dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+def run_cec_init(img, ph, r, total=62000):
+    from extras_models import CecWatch, drives_low
+    c = boot(img, ph)                                    # 60 kHz clock: 60 steps per ms
+    m = CecWatch(60.0, addr=4, nack_block=r.choice((None, 1)))
+    st = {"pull": False, "burst": 0}
+
+    def f(t, ch):
+        if t > 14000 and r.random() < 0.0006:
+            st["burst"] = t + r.randint(5, 1500)         # another device holds the line
+        line = not (drives_low(ch, 4) or st["pull"] or t < st["burst"] or 16000 <= t < 36000)
+        st["pull"] = m.step(t, int(line))
+        return 0x08, 0xFF if line and not st["pull"] else 0xEF
+    host = []
+    for k in range(40):
+        head = r.choice((0x04, 0x0F, 0x05))
+        blocks = [head] + [r.getrandbits(8) for _ in range(r.randrange(3))]
+        w = []
+        for n, d in enumerate(blocks):
+            v = d << 2 | (n == len(blocks) - 1) << 1 | (head & 15 == 15) | ((0x8000 if r.random() < 0.9 else 0) if n == 0 else 0)
+            w += le(v | (0x4000 if n == 0 and k % 3 == 0 else 0))
+        host.append((100 + 1500 * k, w))
+    return drive(c, total, f, 0, host, [(8000, 11000)])
+
+
+def run_cec_fol(img, ph, r):
+    from extras_models import CecInit, drives_low, Wave
+    c = boot(img, ph)
+    ms, t, ds = 60.0, c.cycle + 100.0, []
+    for k in range(10):
+        d = CecInit([r.choice((0x04, 0x0F, 0x15))] + [r.getrandbits(8) for _ in range(r.randrange(3))], t, ms,
+                    gap=r.choice((0.0, 0.3)))
+        if k % 4 == 1:
+            d.lows = d.lows[:r.randint(1, len(d.lows) - 1)]
+        if k % 5 == 2:
+            d.lows = [(t, t + 2.0 * ms)] + d.lows        # a short low before the start bit
+        ds.append(d)
+        t = d.lows[-1][1] + r.choice((5.0, 8.0)) * ms
+
+    w = Wave([x for d in ds for a, b in d.lows for x in ((a, 0), (b, 1))], 1)
+
+    def f(tt, ch):
+        line = w(tt) and not drives_low(ch, 7)
+        return 0x08, 0xFF if line else 0x7F
+    return drive(c, int(t - c.cycle), f, 0, (), [(3000, 9000)])
+
+
+RUNS = {"cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

@@ -480,3 +480,44 @@ def dali_commands(items):
     # dali_gear.s stream -> [(address byte, data)]; events are skipped
     b = [x for x in items if not isinstance(x, tuple)]
     return [(b[i + 1], b[i]) for i in range(0, len(b) - 1, 2)]
+
+
+# ---------------- cec_init.s / cec_fol.s
+CEC_STATUS = {1: "ok", 2: "nack", 3: "lost", 4: "stuck"}
+
+
+def cec_message(blocks, retry=False):
+    # blocks: header (initiator << 4 | destination), opcode, operands -> cec_init.s host bytes
+    out, bcast = [], blocks[0] & 15 == 15
+    for n, d in enumerate(blocks):
+        w = (d & 0xFF) << 2 | (n == len(blocks) - 1) << 1 | bcast
+        if n == 0:
+            w |= 0x8000 | (0x4000 if retry else 0)
+        out += le16(w)
+    return out
+
+
+def cec_status(items):
+    return [CEC_STATUS.get(x[1], x[1]) for x in items if isinstance(x, tuple)]
+
+
+def cec_receive(items):
+    # cec_fol.s stream -> [(blocks, "ok" | "broken")]; an unfinished message is not returned
+    out, cur, b = [], None, []
+    for x in items:
+        if isinstance(x, tuple):
+            if x[1] == 1:
+                cur, b = [], []
+            elif x[1] == 2 and cur is not None:
+                out.append((cur, "broken"))
+                cur = None
+            continue
+        b.append(x)
+        if len(b) == 2:
+            w, b = b[0] | b[1] << 8, []
+            if cur is not None:
+                cur.append(w >> 1 & 0xFF)
+                if w & 1:
+                    out.append((cur, "ok"))
+                    cur = None
+    return out
