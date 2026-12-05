@@ -1,10 +1,11 @@
 ; dali.s - DALI (IEC 62386) master: 16-bit forward frame, 8-bit backward frame with answer window (extras_design.md)
-; words: 51 | 1200 bit/s, TE = 416.67 us (timer prescale 16, fraction) | engines: 1
+; words: 54 | 1200 bit/s, TE = 416.67 us (timer prescale 16, fraction) | engines: 1
 ; pins: p0 = TX (uo_out[6]), p1 = RX (ui_in[RPIN]); both high = bus idle; the DALI bus needs an external interface
 ; mem: none
 ; host: per forward frame 2 bytes: data, address (host/extras_layers.py dali_forward; address goes first on the bus).
 ;       Exactly one answer per frame: byte then evt 2 = backward frame; evt 1 = no backward frame within 12 ms;
-;       evt 3 = broken backward frame (code violation, collision); evt 4 = bus low before sending (frame dropped).
+;       evt 3 = broken backward frame (code violation, collision); evt 4 = bus low before sending (frame dropped), or held low after that for about 67 ms (also 64 edges without a
+;       2.5 TE pause).
 ;       Host rules: >= 22 TE between forward frames, send-twice commands, retries
 ; rx: sampled 3/4 bit after each mid-bit edge, edges before that ignored, no edge by 5/4 bit = violation
 ;     (tolerance measured: TE +-10 %)
@@ -21,6 +22,7 @@
 .equ TPLAIN, (PRE << 8) | FRAC
 .equ TSYNC,  0x5C00 | TPLAIN    ; windowed sync on both edges of p1
 .equ RPIN,   6
+.equ LOWMAX, 64                 ; 64 x 2.5 TE = 67 ms of a bus held low
 .assert (NOANS <= 65535) & (TE >= 64), "timer range"
 
 .equ ENG,    0                  ; engine and load address: override with -D
@@ -87,9 +89,12 @@ viol:   watch #0
         li    R0, #TPLAIN
         wcfg  TCFG, R0
         li    R0, #RXV
-quiet:  tset  R0                        ; report once the bus has been high for 2.5 TE
-        @c0   : jlo p1, quiet
-        @htx  : evt #3
-        jmp   idle
+        li    S, #LOWMAX
+quiet:  tset  R0                        ; evt 3 once the bus has been high for 2.5 TE
+        @c0   : jhi p1, broken
+        add   S, #-1
+        jnz   quiet                     ; LOWMAX falls or 2.5 TE spans without that: the bus is down
 stuck:  @htx  : evt #4
+        jmp   idle
+broken: @htx  : evt #3
         jmp   idle

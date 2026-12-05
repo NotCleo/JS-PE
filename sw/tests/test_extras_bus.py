@@ -23,7 +23,7 @@ TE = DHZ * 416.667e-6
 
 
 def test_dali_sizes():
-    assert len(prog("dali").words) == 51 and len(prog("dali_gear").words) == 58
+    assert len(prog("dali").words) == 54 and len(prog("dali_gear").words) == 58
 
 
 def dali_master(frames, replies, ph=0, per=0.025, stuck=None):
@@ -68,6 +68,29 @@ def test_dali_master_no_answer_violations_and_stuck():
     c, s, got = dali_master(frames, replies, 1, stuck=(3, True))
     assert got == [("none", None), ("violation", None), ("violation", None), ("stuck", None), ("reply", 0x5A)], got
     assert len(dali_frames(s.seen, TE)) == 4                          # nothing sent into a stuck bus
+    clean(c)
+
+
+@pytest.mark.parametrize("at", [8, 45, 60])
+def test_dali_master_bus_held_low_after_the_send_began(at):
+    # `at` TE after the frame starts: inside it, in the answer window, inside the answer
+    c = boot(prog("dali", **DD), 1, trace=False)
+    run(c, 50, lambda t, ch: (0x48, 0xFF))
+    s = DaliSlave([("raw", 12, dali_edges(0xA5, 8, 0, 1.0))], TE)
+    c.host_in[0] += xl.dali_forward(0x01, 0x02)
+    t0 = None
+    while t0 is None or c.cycle < t0 + 400 * TE:
+        bus = s.feed(c.cycle + 1, c)
+        if t0 is None and not c.uo >> 6 & 1:
+            t0 = c.cycle
+        low = t0 is not None and c.cycle > t0 + at * TE
+        c.step(0x08 | (bus and not low) << 6, 0xFF)
+    assert xl.dali_answer(entries(c, 0)) == ("stuck", None) and len(entries(c, 0)) == 1, entries(c, 0)
+    s2 = DaliSlave([(0x3C, 9, 1.0)], TE)
+    c.host_in[0] += xl.dali_forward(0x03, 0x04)
+    for _ in range(int(0.045 * DHZ)):
+        c.step(0x08 | s2.feed(c.cycle + 1, c) << 6, 0xFF)
+    assert xl.dali_answer(entries(c, 0)[1:]) == ("reply", 0x3C), entries(c, 0)
     clean(c)
 
 
