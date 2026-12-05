@@ -348,3 +348,84 @@ def apa102_frames(bits, n):
     end = bits[32 + 32 * n:]
     assert not any(end) and len(end) >= 32 + n / 2, "end clocks: %d" % len(end)
     return leds, len(end)
+
+
+# ---------------- infrared. Reference envelopes written from the protocol descriptions: [(level, us)], 1 = mark
+def ir_ref(proto, address, command, toggle=0, bits=12):
+    if proto == "nec":
+        out = [(1, 9000), (0, 4500)]
+        for byte in (address, address ^ 0xFF, command, command ^ 0xFF):
+            for i in range(8):
+                out += [(1, 562.5), (0, 1687.5 if byte >> i & 1 else 562.5)]
+        return out + [(1, 562.5)]
+    if proto == "sony":
+        v = command | address << 7
+        out = [(1, 2400), (0, 600)]
+        for i in range(bits):
+            out += [(1, 1200 if v >> i & 1 else 600), (0, 600)]
+        return out[:-1]
+    if proto == "rc5":
+        word = 1 << 13 | (0 if command & 64 else 1) << 12 | toggle << 11 | address << 6 | (command & 63)
+        out = []
+        for i in range(13, -1, -1):
+            b = word >> i & 1
+            out += [(1 - b, 889), (b, 889)]
+    if proto == "rc6":
+        t = 444.4
+        out = [(1, 6 * t), (0, 2 * t), (1, t), (0, t)]
+        out += [(0, t), (1, t)] * 3
+        out += [(toggle, 2 * t), (1 - toggle, 2 * t)]
+        v = address << 8 | command
+        for i in range(15, -1, -1):
+            b = v >> i & 1
+            out += [(b, t), (1 - b, t)]
+    m = []
+    for lv, d in out:
+        if m and m[-1][0] == lv:
+            m[-1] = (lv, m[-1][1] + d)
+        elif m or lv:
+            m.append((lv, d))
+    while not m[-1][0]:
+        m.pop()
+    return m
+
+
+def ir_receiver_edges(frames, t0, rng=None, jitter=0.0, scale=1.0, stretch=0.0, gap=30000.0, us=US):
+    # output of an active-low receiver module for reference frames: [(t, level)], idle 1. jitter = fraction of each
+    # segment (uniform), scale = transmitter clock error, stretch = us added to marks and taken from spaces
+    edges, t = [], t0
+    for f in frames:
+        for lv, d in f:
+            d = d * scale + (stretch if lv else -stretch)
+            if rng:
+                d *= 1 + rng.uniform(-jitter, jitter)
+            edges.append((t, 0 if lv else 1))
+            t += d * us
+        edges.append((t, 1))
+        t += gap * us
+    return edges, t
+
+
+class IrDemod:
+    # a receiver module in front of the chip's carrier output: output low while carrier pulses arrive (a pause of
+    # more than 1.5 periods ends the mark). Also records the marks as (start, end, pulses, [high], [period])
+    def __init__(self, bit=6, carrier=38000, us=US):
+        self.bit, self.per = bit, 1e6 / carrier * us
+        self.v, self.rise, self.marks = 0, None, []
+
+    def feed(self, t, c):
+        v = c.uo >> self.bit & 1
+        if v and not self.v:
+            if self.rise is None or t - self.rise > 1.5 * self.per:
+                self.marks.append([t, t, 0, [], []])
+            else:
+                self.marks[-1][4].append(t - self.rise)
+            self.rise = t
+            self.marks[-1][2] += 1
+        if self.v and not v:
+            self.marks[-1][3].append(t - self.rise)
+        self.v = v
+        on = self.rise is not None and t - self.rise < 1.3 * self.per
+        if on:
+            self.marks[-1][1] = self.rise + self.per
+        return 0 if on else 1

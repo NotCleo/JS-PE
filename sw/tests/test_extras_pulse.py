@@ -178,3 +178,166 @@ def test_apa102_long_chain():
     got, end = apa102_frames(apa102_decode(c)[0], 300)
     assert got == [(31, b, g, r) for r, g, b in leds] and end == 16 * 12
     clean(c)
+
+
+# ---------------- ir_tx.s / ir_rx.s
+from extras_models import ir_ref, ir_receiver_edges, IrDemod          # noqa: E402
+
+
+IHZ = 5000000                # carrier tests at a 5 MHz clock (10x fewer ISS cycles)
+
+
+def ir_send(frames_env, carrier=38000, ph=0, hz=IHZ):
+    img = prog("ir_tx", CARRIER=carrier, CLK_HZ=hz)
+    c = boot(img, ph, trace=False)
+    for env in frames_env:
+        c.host_in[0] += xl.ir_stream(env, carrier, 3000)
+    total = sum(sum(e) + 4000 for e in frames_env) * hz / 1e6
+    d = IrDemod(6, carrier, hz / 1e6)
+    simulate(c, int(total), lambda t, ch: (d.feed(t, ch) << 6 | 8, 0))
+    return c, d
+
+
+def test_ir_sizes():
+    assert len(prog("ir_tx").words) == 15 and len(prog("ir_rx").words) == 15
+
+
+@pytest.mark.parametrize("carrier,proto,env,ph", [
+    pytest.param(38000, "nec", ("nec", 0x04, 0x08), 0, marks=pytest.mark.slow), (36000, "rc5", ("rc5", 5, 0x35, 1), 1),
+    (40000, "sony", ("sony", 1, 0x15), 2),
+    (36000, "rc6", ("rc6", 0x27, 0x5C, 1), 3)])
+def test_ir_tx_carrier_and_envelope(carrier, proto, env, ph):
+    ref = ir_ref(*env)
+    host = {"nec": xl.ir_nec, "rc5": xl.ir_rc5, "rc6": xl.ir_rc6, "sony": xl.ir_sony}[proto](*env[1:])
+    assert [round(x) for x in host] == [round(d) for _, d in ref]
+    check_carrier(host, ref, carrier, ph, IHZ)
+
+
+@pytest.mark.slow
+def test_ir_tx_carrier_50mhz():
+    check_carrier(xl.ir_sony(1, 0x15), ir_ref("sony", 1, 0x15), 38000, 1, xl.HZ)
+
+
+def check_carrier(host, ref, carrier, ph, hz):
+    us = hz / 1e6
+    c, d = ir_send([host], carrier, ph, hz)
+    per = hz / carrier
+    marks = [m for m in d.marks]
+    assert len(marks) == (len(ref) + 1) // 2
+    for m, (_, dur) in zip(marks, ref[0::2]):
+        assert abs(m[2] - dur * carrier / 1e6) <= 0.5                 # pulse count
+        assert all(abs(p - per) <= 1.01 for p in m[4][1:]) and per - 7 <= m[4][0] <= per + 1.01
+        assert all(abs(h - per / 3) <= 2 for h in m[3][1:]) and per / 3 - 7 <= m[3][0] <= per / 3 + 2
+    for a, b, (_, mk), (_, sp) in zip(marks, marks[1:], ref[0::2], ref[1::2]):
+        assert abs((b[0] - a[0]) / us - mk - sp) <= 1.5e6 / carrier + 30 / us
+    clean(c)
+
+
+RHZ = 200000                 # receive tests at a 200 kHz clock, prescale 1: the same 5 us steps
+
+
+def rx_run(edges, end, ph=0, e=0, hz=RHZ, pre=0, block=None, **defs):
+    c = boot(prog("ir_rx", CLK_HZ=hz, PRE=pre, **defs), ph, trace=False)
+    w = Wave([(c.cycle + 20 + t, v) for t, v in edges], 1)
+    n = int(end) + int(0.002 * hz)
+    for k in range(n):
+        c.tx_block[e] = bool(block and block[0] <= k < block[1])
+        c.step(w(c.cycle + 1 - 1e-6) << 6 | 8, 0)
+    return c
+
+
+IRCASES = [("nec", 0x59, 0x16, 0, 12), ("rc5", 17, 0x0C, 1, 12), ("rc5", 31, 0x7F, 0, 12), ("rc6", 0x04, 0x0C, 0, 12),
+           ("rc6", 0xFF, 0x00, 1, 12), ("sony", 1, 0x15, 0, 12), ("sony", 0x1A, 0x7F, 0, 15),
+           ("sony", 0x05, 0x00, 0, 12)]
+
+
+def check_decode(got, case):
+    proto, a, cmd, tg, bits = case
+    assert got is not None and got["proto"] == proto and got["address"] == a and got["command"] == cmd, (got, case)
+    if proto in ("rc5", "rc6"):
+        assert got["toggle"] == tg
+    if proto == "sony":
+        assert got["bits"] == bits
+
+
+@pytest.mark.parametrize("jit,scale,stretch,seed", [(0.0, 1.0, 0.0, 0), (0.08, 1.04, 100.0, 1),
+                                                   (0.08, 0.96, -60.0, 2), (0.12, 1.0, 0.0, 3)])
+def test_ir_rx_all_protocols_with_tolerance(jit, scale, stretch, seed):
+    r = random.Random(seed)
+    refs = [ir_ref(p, a, c, t, b) for p, a, c, t, b in IRCASES]
+    edges, end = ir_receiver_edges(refs, 100, r, jit, scale, stretch, 16000.0, us=0.2)
+    c = rx_run(edges, end, seed)
+    fr = xl.ir_frames(entries(c, 0), hz=RHZ, pre=0)
+    assert len(fr) == len(refs) and all(f[1] == "ok" for f in fr)
+    for (segs, _), ref, case in zip(fr, refs, IRCASES):
+        assert len(segs) == len(ref)
+        check_decode(xl.ir_decode(segs, stretch), case)
+    clean(c)
+
+
+@pytest.mark.slow
+def test_ir_rx_50mhz_prescale_256():
+    refs = [ir_ref("rc6", 9, 0x42), ir_ref("sony", 1, 0x15)]
+    edges, end = ir_receiver_edges(refs, 100, gap=16000.0)
+    c = rx_run(edges, end, 1, hz=xl.HZ, pre=2)
+    fr = xl.ir_frames(entries(c, 0))
+    assert [xl.ir_decode(f[0])["command"] for f in fr] == [0x42, 0x15]
+    for (segs, _), ref in zip(fr, refs):
+        assert max(abs(s - d) for s, (_, d) in zip(segs, ref)) <= 5.2
+    clean(c)
+
+
+@pytest.mark.parametrize("proto,keep", [("rc5", 5), ("rc5", 12), ("rc6", 9), ("rc6", 20), ("sony", 14), ("nec", 40)])
+def test_ir_rx_cut_frame_rejected_then_recovers(proto, keep):
+    case = next(x for x in IRCASES if x[0] == proto)
+    ref = ir_ref(*case[:4], case[4])
+    good = ir_ref("rc5", 3, 4, 1)
+    edges, end = ir_receiver_edges([ref[:keep | 1], good], 100, gap=16000.0, us=0.2)
+    c = rx_run(edges, end, 2)
+    fr = xl.ir_frames(entries(c, 0), hz=RHZ, pre=0)
+    assert len(fr) == 2 and xl.ir_decode(fr[1][0]) == {"proto": "rc5", "toggle": 1, "address": 3, "command": 4}
+    d = xl.ir_decode(fr[0][0])
+    assert d is None or d["proto"] != proto or (d["address"], d["command"]) != case[1:3], d
+    clean(c)
+
+
+def test_ir_rx_stuck_input_and_late_host():
+    good = ir_ref("rc5", 3, 4, 1)
+    edges, end = ir_receiver_edges([[(1, 20000)], good], 100, gap=16000.0, us=0.2)
+    c = rx_run(edges, end, 3)
+    fr = xl.ir_frames(entries(c, 0), hz=RHZ, pre=0)
+    assert [f[1] for f in fr] == ["stuck", "ok"] and xl.ir_decode(fr[1][0])["address"] == 3
+    edges, end = ir_receiver_edges([good, good, good], 100, gap=30000.0, us=0.2)
+    c = rx_run(edges, end, 0, block=(0, 20000))            # host away during the first two frames
+    assert c.eng[0].ovr == 1                                # segments lost, reported
+    fr = xl.ir_frames(entries(c, 0), hz=RHZ, pre=0)
+    assert xl.ir_decode(fr[-1][0])["command"] == 4
+
+
+def test_ir_tx_into_ir_rx():
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("ir_tx", "ir_rx")],
+                   {"ir_tx.s:ENG": "0", "ir_rx.s:ENG": "1", "ir_rx.s:ORG": "40", "ir_tx.s:CLK_HZ": str(IHZ),
+                    "ir_rx.s:CLK_HZ": str(IHZ), "ir_rx.s:PRE": "1"})
+    c = boot(img, 1, trace=False)
+    c.host_in[0] += xl.ir_stream(xl.ir_sony(1, 0x15), 38000, 8000)
+    d = IrDemod(6, 38000, IHZ / 1e6)
+    simulate(c, int(36000 * IHZ / 1e6), lambda t, ch: (d.feed(t, ch) << 6 | 8, 0))
+    fr = xl.ir_frames(entries(c, 1), hz=IHZ, pre=1)
+    check_decode(xl.ir_decode(fr[0][0], 15), ("sony", 1, 0x15, 0, 12))
+    clean(c)
+    clean(c, e=1)
+
+
+def test_ir_tx_nec_into_nec_rx():
+    import measure
+    hz = 4000000
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("ir_tx", "nec")],
+                   {"ir_tx.s:ENG": "0", "nec.s:ENG": "1", "nec.s:ORG": "40", "nec.s:NPIN": "6",
+                    "ir_tx.s:CLK_HZ": str(hz), "nec.s:CLK_HZ": str(hz), "nec.s:PRE": "1"})
+    c = boot(img, 2, trace=False)
+    c.host_in[0] += xl.ir_stream(xl.ir_nec(0x59, 0x16), 38000, 12000) + xl.ir_stream(xl.ir_nec_repeat(), 38000, 12000)
+    d = IrDemod(6, 38000, hz / 1e6)
+    simulate(c, int(110000 * hz / 1e6), lambda t, ch: (d.feed(t, ch) << 6 | 8, 0))
+    got = measure.nec(measure.iss_entries(c, 1))
+    assert got == [{"addr": 0x59, "cmd": 0x16, "ext": False, "ok": True}, {"repeat": True}], got
+    clean(c)

@@ -118,7 +118,81 @@ def run_apa102(img, ph, r):
     return drive(c, 14000, None, 0, host)
 
 
-RUNS = {"apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
+def pin_wave(c, bit, segs, other=0x08):
+    # ui_in[bit] follows [(clk, level)] from now; -> line function and total length
+    t, ed = c.cycle, []
+    for n, v in segs:
+        ed.append((t, v))
+        t += n
+
+    def f(tt, ch):
+        lv = 0
+        for a, v in ed:
+            if tt >= a:
+                lv = v
+        return other & ~(1 << bit) | lv << bit, 0xFF
+    return f, t - c.cycle
+
+
+def run_ir_tx(img, ph, r):
+    c = boot(img, ph)
+    host = [(0, le(2, 1)), (900, le(3, 0)), (1800, le(1, 2)), (1810, le(1, 1))]
+    return drive(c, 6000, None, 0, host)
+
+
+def run_ir_rx(img, ph, r):
+    c = boot(img, ph)
+    segs = [(100, 1)]
+    for k in range(40):                                  # SIL = 2400 clk at 200 kHz: frames, a stuck mark, silences
+        segs += [(r.randint(8, 80), 0), (r.randint(8, 80), 1)]
+        if k % 9 == 8:
+            segs.append((2700, 1))
+    segs += [(2700, 0), (100, 1), (30, 0), (2700, 1)]
+    f, n = pin_wave(c, 6, segs)
+    return drive(c, n + 100, f, 0, (), [(300, 1500), (n - 2900, n - 1200)])
+
+
+def run_pwm(img, ph, r):
+    c = boot(img, ph)
+    host = [(100 + 400 * k, le(v)) for k, v in enumerate((500, 0, 0, 1000, 2000, 250, r.randrange(1001), 8, 0, 990))]
+    host += [(4300, [7]), (4600, [0])]
+    return drive(c, 9000, None, 0, host)
+
+
+def run_ppm(img, ph, r):
+    c = boot(img, ph)
+    host = [(0, le(3, 2, 40)), (2000, [5]), (2600, [0])]
+    return drive(c, 6000, None, 0, host)
+
+
+def run_quad(img, ph, r):
+    c = boot(img, ph)
+    seq = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    t, k, ed = c.cycle, 0, []
+    for _ in range(400):
+        k += r.choice((1, 1, 1, -1))
+        if r.random() < 0.02:
+            k += 1                                       # both inputs at once
+        ed.append((t, seq[k % 4]))
+        t += r.choice((8, 24, 40))
+
+    def f(tt, ch):
+        v = (0, 0)
+        for a, x in ed:
+            if tt >= a:
+                v = x
+        return 0x08 | v[0] << 5 | v[1] << 6, 0xFF
+    return drive(c, t - c.cycle, f, 0, [(300 * j, [j]) for j in range(1, 25)], [(2000, 2600)])
+
+
+def run_quad_gen(img, ph, r):
+    c = boot(img, ph)
+    host = [(0, [2]), (1500, [0x83]), (3500, [0, 1, 0x81])]
+    return drive(c, 8000, None, 0, host)
+
+
+RUNS = {"ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+        "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 
 def run(name, img, ph, r):
