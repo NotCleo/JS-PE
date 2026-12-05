@@ -1794,8 +1794,9 @@ def g_hcsr04(r):
         return
     widths = [None if maybe(r, 0.2) else r.uniform(120.0, 9000.0) for _ in range(r.randint(1, 3))]
     c, s, out = f.sr04(widths, r.randrange(4))
+    tol = 5.12 + 4e6 / f.SHZ                                            # one step + a slot at the scaled clock
     for w, o in zip(widths, out):
-        assert o == [("ev", 1)] if w is None else abs(xl.sr04_us(o, hz=f.SHZ, pre=1) - w) <= 5.2, (w, o)
+        assert o == [("ev", 1)] if w is None else abs(xl.sr04_us(o, hz=f.SHZ, pre=1) - w) <= tol, (w, o)
     f.clean(c)
 
 
@@ -1808,7 +1809,7 @@ def g_hcsr04_dev(r):
     c.host_in[1] += xl.sr04_echo(w, hz=f.SHZ, pre=1)
     f.run(c, 200)
     _, p = f.sr04_trigger(c, f.SHZ, r.uniform(1.0, 3.0) if short else r.uniform(9.0, 60.0), w + 2000, ph)
-    assert p == [] if short else len(p) == 1 and abs(p[0][1] - w) <= 5.2 and 450 <= p[0][0] <= 478, (w, p)
+    assert p == [] if short else len(p) == 1 and abs(p[0][1] - w) <= 5.12 + 4e6 / f.SHZ and 450 <= p[0][0] <= 478, (w, p)
     f.clean(c, e=1)
 
 
