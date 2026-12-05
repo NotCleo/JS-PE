@@ -2,6 +2,8 @@
 
 How Claude was used to build this chip, what it cost in tokens, and what I decided or checked myself. Raw material: the session logs of Claude Code on my machine (summarised by [scripts/ai_usage.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/ai_usage.py)), the prompt list by phase ([docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md)), the phase procedures ([.claude/commands/](https://github.com/NotCleo/JS-PE/tree/main/.claude/commands)), the subagent definitions ([.claude/agents/](https://github.com/NotCleo/JS-PE/tree/main/.claude/agents)), [CLAUDE.md](https://github.com/NotCleo/JS-PE/blob/main/CLAUDE.md) and [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md).
 
+Working rules distilled from this (do / don't table and lessons learned): [docs/ai/PROMPTING_GUIDE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPTING_GUIDE.md).
+
 ## 1. Method
 
 | Element | What it is |
