@@ -1,5 +1,5 @@
 ; sent_rx.s - SENT (SAE J2716) receiver: sync pulse calibration, nibble values, CRC-4 (extras_design.md)
-; words: 73 | tick 3..90 us (TICK_NS selects the timer prescale) | engines: 1
+; words: 77 | tick 3..90 us (TICK_NS selects the timer prescale) | engines: 1
 ; pins: p0 = SENT (ui_in[RPIN], idle high; a 5 V sensor needs a level divider)
 ; mem: none. The shared LFSR: not with another LFSR user on the chip (so not with sent_tx.s)
 ; host: per frame the nibbles as bytes (status, NIB data, CRC), then evt 1 = CRC good or evt 2 = CRC bad; evt 3 = a
@@ -9,6 +9,9 @@
 ;        with the 4 augmenting zeros (J2716 recommended form); a pause pulse is skipped by the sync search
 ; bound: no deadline needed: the work after a fall is <= 540 clk (default slot map, measured) and a pulse is >= 12
 ;        ticks (1800 clk at 3 us and 50 MHz; so a slowed clock needs >= 57 clk per tick at -20 %)
+; long pulses: whatever does not fit 16 bits as 8 * length + 4 ticks is a bad pulse (valid ones fit: SMAX < 16600)
+; pause: a legal pause pulse of 42..70 ticks passes the sync test; the real sync after it then reads as a bad pulse:
+;        one spurious evt 3, then that sync is used and no frame is lost
 ; late host: a byte left unread while the next pulses end (H_TX full) delays a capture: that frame fails (evt 2 / 3,
 ;        except for a CRC collision); the receiver recovers at the next sync
 
@@ -20,7 +23,7 @@
 .equ SMAX,    70 * TICK_NS / STEP
 .equ NIB,     6                 ; data nibbles 1..6
 .equ RPIN,    6
-.assert (NIB >= 1) & (NIB <= 6) & (TICK_NS / STEP >= 7) & (SMAX < 16990), "NIB / tick range"
+.assert (NIB >= 1) & (NIB <= 6) & (TICK_NS / STEP >= 7) & (SMAX < 16600), "NIB / tick range"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    16
@@ -82,10 +85,14 @@ nib:    @fall p0 : mov R0, T
         sub   S, R0
         mov   C, S                      ; kept: this pulse may be the next sync
         add   S, S
+        jc    bad                       ; 8 * length leaves 16 bits only far above 27 ticks
         add   S, S
+        jc    bad
         add   S, S
+        jc    bad
         shr   R0, R2                    ; half of 8 ticks, for rounding
         add   R0, S                     ; 8 * length + 4 ticks
+        jc    bad
         li    S, #0
         add   S, #-13
 k:      @htx  : nop

@@ -314,7 +314,7 @@ from extras_models import sent_ref_crc, sent_edges, sent_pulses      # noqa: E40
 
 
 def test_sent_sizes_and_crc_reference():
-    assert len(prog("sent_rx").words) == 73 and len(prog("sent_tx").words) == 48
+    assert len(prog("sent_rx").words) == 77 and len(prog("sent_tx").words) == 48
     r = random.Random(7)
     for _ in range(200):
         d = [r.randrange(16) for _ in range(r.randint(1, 6))]
@@ -365,6 +365,30 @@ def test_sent_rx_bad_crc_bad_pulse_missing_nibble_and_recovery():
     got = xl.sent_frames(entries(c, 0))
     assert [g[2] for g in got] == ["ok", "crc", "pulse", "pulse", "ok", "ok"], got
     assert got[-2] == (a[0], a[1], "ok") and got[-1] == (e[0], e[1], "ok")  # the long pulse was the next sync
+    clean(c)
+
+
+@pytest.mark.parametrize("long", [32, 40, 56, 67, 70, 250, 440])
+def test_sent_rx_long_pulse_inside_a_frame_is_rejected(long):
+    # a pulse of `long` ticks where a nibble belongs: 8 * length wraps 16 bits from 55 ticks on
+    r = random.Random(long)
+    a, b = sent_frame(r), sent_frame(r)
+    bad = a[2][:3] + [long - 12] + a[2][4:]
+    c = sent_rx([(bad, 20, 1.0), (b[2], 20, 1.0), (a[2], 20, 1.0)], 3.0, 1)
+    got = xl.sent_frames(entries(c, 0))
+    assert got[0] == (a[0], a[1][:2], "pulse"), got                    # no nibble made of the long pulse
+    assert [g for g in got if g[2] == "ok"] == got[-2:] == [(b[0], b[1], "ok"), (a[0], a[1], "ok")], got
+    clean(c)
+
+
+@pytest.mark.parametrize("pause", [42, 56, 70])
+def test_sent_rx_pause_in_sync_range_costs_one_event_no_frame(pause):
+    r = random.Random(pause)
+    fr = [sent_frame(r) for _ in range(3)]
+    c = sent_rx([(f[2], pause, 1.0) for f in fr], 3.0, 2)
+    got = xl.sent_frames(entries(c, 0))
+    assert [g for g in got if g[2] == "ok"] == [(s, d, "ok") for s, d, _ in fr], got
+    assert [g[1] for g in got if g[2] != "ok"] == [[]] * (len(got) - 3) and len(got) <= 6, got
     clean(c)
 
 
