@@ -208,4 +208,4 @@ Batch 1 is the v1 scope (REQUIREMENTS). Batch 2 programs were chosen in Phase 1 
 | 2026-12-04 | 5, 6, 49–52 | I2C review fixes (D304–D307): events wait for a late host, PEC target restarts its CRC after an abandoned message, SMBT steps on a stuck bus, step pairs stay aligned, per-instance 10-bit flag, movable data regions; lockstep IF1–IF12; words updated |
 | 2026-12-04 | 53–63 | SPI options (PROTOCOL_MATRIX 10 family 8, D309–D318): ISS + lockstep SF1–SF9 |
 | 2026-12-04 | 54, 56–63 | SPI review fixes (D320–D329): no misaligned or joined frames after a host stall, flash commands while busy, 93C66 x16, National Microwire device, NCS 2 unused numbers; words and rates updated |
-| 2026-12-05 | 7, 64–77 | extras family (PROTOCOL_MATRIX 9.1–9.14): program and host only, rates from the ISS, lockstep X1–X15 |
+| 2026-12-05 | 7, 64–77 | extras family (PROTOCOL_MATRIX 9.1–9.14): program and host only, rates from the ISS, lockstep X1–X22; reviewer findings fixed (D356–D367) |
