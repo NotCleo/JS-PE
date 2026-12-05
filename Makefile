@@ -1,4 +1,7 @@
 # Terse wrappers for Claude Code. Full logs go to files; only summaries hit the terminal.
+# pipefail: a failing test stays a failing recipe through `| tail`
+SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -c
 TOP ?= $(shell sed -n 's/^ *top_module: *"\([^"]*\)".*/\1/p' info.yaml)
 B ?=
 NOW := $(shell date +%s)
