@@ -114,6 +114,20 @@ E0 I2C target on `uio[6:5]`, E1 UART TX on `uo_out[0]`, E2 UART RX on `ui_in[7]`
 ### 3.8 Monitor mode
 The same maps with every pad `en` = 0 and the monitored lines bound as inputs (`ui_in` or `uio`). The chip cannot drive any pad in this configuration.
 
+### 3.9 Extras ([extras_design.md](programs/extras_design.md))
+Each program is a build of its own; headers list the `-D` pad options.
+
+| Program | Pads (default) |
+|---|---|
+| onewire.s / onewire_dev.s, dht.s / dht_dev.s, cec_init.s / cec_fol.s | one open-drain wire: `uio[4]` (master side) / `uio[7]` (device side) |
+| dshot.s, ir_tx.s, pwm.s, ppm.s, sent_tx.s | out `uo_out[6]` |
+| apa102.s, quad_gen.s, wiegand_tx.s | out `uo_out[6]`, `uo_out[7]` (CKI / DI, A / B, D0 / D1) |
+| ir_rx.s, sent_rx.s | in `ui_in[6]` |
+| quad.s, wiegand_rx.s | in `ui_in[5]`, `ui_in[6]` |
+| hcsr04.s / hcsr04_dev.s | TRIG `uo_out[6]`, ECHO `ui_in[6]` / TRIG `ui_in[5]`, ECHO `uo_out[7]` |
+| dali.s / dali_gear.s | TX `uo_out[6]`, RX `ui_in[6]` / TX `uo_out[7]`, RX `ui_in[5]` |
+| i2s.s | BCLK `uo_out[6]`, WS `uo_out[7]`, SD `uo_out[3]`, SDIN `ui_in[6]` |
+
 ## 4. Pads free in every default map
 `ui_in[0]`, `ui_in[1]`, `ui_in[5]`, `ui_in[6]`, `uo_out[6]`, `uo_out[7]`, `uio[4]`, `uio[7]`.
 
@@ -126,7 +140,13 @@ The same maps with every pad `en` = 0 and the monitored lines bound as inputs (`
 | UART, SPI, Manchester | none | push-pull 3.3 V, RP2350 or a jumper is the partner |
 | WS2812 strip at 5 V | 74AHCT1G125 (3.3 V → 5 V data), 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812B VIH = 0.7·VDD; a few LEDs also run directly from 3.3 V without the buffer |
 | CAN bench (stretch) | 1 x 2.2 kΩ pull-up on one `uio` pad | open-drain wired-AND bus between chip and RP2350, no transceiver |
-| Level shifting | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
+| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V on the data pad | open-drain wire |
+| IR transmit / receive | IR LED with a transistor driver on `uo_out[6]`; 3.3 V demodulating receiver module (36..40 kHz) on `ui_in[6]` | the pad cannot drive an IR LED; ir_rx.s needs a demodulated signal |
+| HDMI-CEC | 27 kΩ pull-up to 3.3 V; series protection to the connector | CEC is a 3.3 V open-drain line |
+| DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
+| SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
+| I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
+| Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
 
 v1 hardware demos need no external device: the RP2350 is the bus partner on every map above (D008). The Pmod is one 2x6 header on `uio[7:0]` carrying the two pull-ups.
 

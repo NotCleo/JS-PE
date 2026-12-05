@@ -34,7 +34,18 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | CAN 2.0A bench bus (open-drain wired-AND, no transceiver) | 11-bit ID, data and remote frames, 125–500 kbit/s | bus `uio[4]` `od` | one pull-up: 1 kΩ in can_design.md, 2.2 kΩ in PINS 5 | supported (simulation); uses all 128 words |
 | CAN 2.0A/B bench bus, node or listen-only (can2b.s) | 11 / 29 bit, up to 1 Mbit/s in simulation without a transceiver; loop delay ≤ 3 clk at 1 Mbit/s, 18 at 500 kbit/s; listen-only and FD monitor never drive | bus `uio[4]` `od` (listen-only: input only) | as above | supported (simulation only) |
 | CAN bus with a transceiver | CAN 2.0A/B | TXD and RXD on two pads | 3.3 V CAN transceiver; program change (separate TX/RX pins instead of one `od` pad); can2b.s timing passes an 18-clk loop at 500 kbit/s in simulation, can.s only 3 clk | feasible (no program) |
-| 1-Wire device | open-drain, µs-scale slots | one `uio` `od` pad | 4.7 kΩ pull-up | feasible (no program) |
+| 1-Wire device (DS18B20 class), or a 1-Wire master | master onewire.s (standard / overdrive); scripted device onewire_dev.s | DQ `uio[4]` / `uio[7]` od | 4.7 kΩ pull-up | program verified in simulation; external part untested |
+| DHT22 sensor, or a DHT22 host | dht.s / dht_dev.s | `uio[4]` / `uio[7]` od | 4.7 kΩ pull-up | program verified in simulation; external part untested |
+| BLDC ESC | DShot150 / 300 / 600 | `uo_out[6]` | ESC signal input at 3.3 V (5 V: 74AHCT buffer), common ground | program verified in simulation; untested |
+| SK6812 / APA102 LED strips | ws2812.s `QUAD=1` / apa102.s | `uo_out[2]` / `uo_out[7:6]` | 74AHCT buffer, 5 V supply | program verified in simulation; untested |
+| IR LED and IR receiver module (remote controls) | ir_tx.s; ir_rx.s, nec.s | `uo_out[6]`, `ui_in[6]` | Pmod: IR LED + transistor driver + resistor; 3.3 V demodulating receiver | program verified in simulation; external parts untested |
+| Servo, RC receiver (PPM), PWM source, tachometer, quadrature encoder | pwm.s, ppm.s, quad.s, quad_gen.s; meter.s, freq.s | PINS 3.9 | servo supply; divider for 5 V signals | program verified in simulation; untested |
+| HC-SR04, or the module's host | hcsr04.s / hcsr04_dev.s | PINS 3.9 | divider on a 5 V ECHO | program verified in simulation; untested |
+| DALI bus (control gear or controller) | dali.s / dali_gear.s | PINS 3.9 | Pmod: opto-isolated DALI interface and bus supply | program verified in simulation; interface untested |
+| HDMI-CEC line | cec_init.s / cec_fol.s | `uio[4]` / `uio[7]` od | 27 kΩ pull-up, connector breakout | program verified in simulation; untested |
+| SENT sensor or receiver | sent_rx.s / sent_tx.s | `ui_in[6]` / `uo_out[6]` | 5 V level adaptation | program verified in simulation; untested |
+| Wiegand reader or panel | wiegand_rx.s / wiegand_tx.s | `ui_in[6:5]` / `uo_out[7:6]` | divider (inputs), open-collector buffer (outputs) | program verified in simulation; untested |
+| I2S DAC / ADC | i2s.s (controller) | `uo_out[6]`, `uo_out[7]`, `uo_out[3]`, `ui_in[6]` | 3.3 V module; a host DMA / PIO feeder for sustained audio | program verified in simulation; untested |
 | 5 V logic device | any | any | level shifter | needs external parts |
 | Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | — | — | not supported: beyond the 3–4 clk reaction floor |
 | USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after rtl-freeze-v1; ISS + RTL lockstep; not on hardware |
