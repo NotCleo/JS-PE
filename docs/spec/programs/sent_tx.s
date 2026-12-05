@@ -1,13 +1,14 @@
 ; sent_tx.s - SENT (SAE J2716) transmitter: sync, status, data nibbles, CRC-4 made on the chip, pause pulse
 ;             (extras_design.md)
-; words: 48 | tick TICK_NS (3..90 us) | engines: 1
+; words: 58 | tick TICK_NS (3..90 us) | engines: 1
 ; pins: p0 = SENT (uo_out[6]; DPIN 7 = uo_out[7]), idle high
 ; mem: none. The shared LFSR: not with another LFSR user on the chip
 ; host: per frame 1 + NIB bytes, values in the low 4 bits: status, data nibbles. Send a frame as one write (a data
-;       byte later than one nibble pulse stretches that pulse). No reply
+;       byte that is not queued when the pulse before it ends stretches that pulse). Reply: only evt 1 = such a late
+;       frame: its CRC nibble goes out inverted in bit 0, so a receiver rejects it (status is not under the CRC)
 ; frame: sync 56 ticks, nibbles 12 + v ticks, low 5 ticks in every pulse, CRC (seed 5, data nibbles, augmented),
 ;        then a pause pulse of >= PAUSE ticks that lasts until the next frame's data
-; bound: no deadline needed: work between two ticks < 40 clk, TICK >= 150 clk
+; bound: no deadline needed: work between two ticks <= 80 clk (measured, default slot map), TICK >= 150 clk at 50 MHz
 
 .equ CLK_HZ,  50000000
 .equ TICK_NS, 3000
@@ -15,7 +16,7 @@
 .equ NIB,     6
 .equ PAUSE,   12
 .equ DPIN,    6
-.assert (NIB >= 1) & (NIB <= 6) & (TICK >= 40) & (TICK <= 65536) & (PAUSE >= 12) & (PAUSE <= 255), "NIB / tick"
+.assert (NIB >= 1) & (NIB <= 6) & (TICK >= 80) & (TICK <= 65536) & (PAUSE >= 12) & (PAUSE <= 255), "NIB / tick"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    16
@@ -44,6 +45,8 @@
 .code
 .org ORG
 idle:   @hrx  : pull S                  ; status
+        li    R0, #0
+        mov   C, R0                     ; C = 1: a byte was late
         li    R0, #0x3000               ; T[5]: the seed behind 4 augmenting zeros
         wcfg  LFSR_HI, R0
         tsync
@@ -54,7 +57,10 @@ idle:   @hrx  : pull S                  ; status
         add   R0, #12
         call  pulse                     ; status
         li    R2, #NIB
-data:   @hrx  : pull S
+data:   jrx   have
+        li    R0, #1                    ; not there when its pulse is due: the pulse before it stretches
+        mov   C, R0
+have:   @hrx  : pull S
         li    R0, #15
         and   R0, S
         add   R0, #12
@@ -73,9 +79,14 @@ data:   @hrx  : pull S
         shl   R0, R0
         rlc   S, S
         mov   R0, S
+        xor   R0, C                     ; a late frame goes out with a wrong CRC
         add   R0, #12
         call  pulse                     ; CRC
-        li    R0, #PAUSE
+        mov   R0, C
+        cmp   R0, #1
+        jnz   gap
+        evt   #1
+gap:    li    R0, #PAUSE
         call  pulse                     ; its fall closes the CRC pulse
         jmp   idle
 pulse:  @tick : p0 <- 0                 ; R0 = length in ticks, >= 12

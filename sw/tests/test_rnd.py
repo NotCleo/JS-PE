@@ -1915,20 +1915,32 @@ def g_sent_rx(r):
 def g_sent_tx(r):
     import test_extras_bus as f
     nib, tick = r.randint(1, 6), r.choice((3.0, 5.0, 10.0))
-    hz = 50000000 if tick == 3.0 else 10000000
+    hz = 50000000 if tick < 10.0 else 10000000                      # >= 80 clk per tick
     c = f.boot(prog("sent_tx", TICK_NS=int(tick * 1000), CLK_HZ=hz, NIB=nib), r.randrange(4), trace=False)
     idle = lambda t, ch: (0x08, 0xFF)
     f.run(c, 30, idle)
     start, T = len(f.uo_changes(c, 6)), tick * hz / 1e6
     fr = [f.sent_frame(r, nib) for _ in range(2)]
-    for s, d, _ in fr:
-        c.host_in[0] += xl.sent_bytes(s, d)
+    cut = r.randint(1, nib) if maybe(r, 0.25) else 0                    # frame 0: bytes from `cut` on come late
+    for k, (s, d, _) in enumerate(fr):
+        data = xl.sent_bytes(s, d)
+        if cut and not k:
+            c.host_in[0] += data[:cut]
+            data = data[cut:]
+            f.run(c, int(330 * T), idle)
+        c.host_in[0] += data
         f.run(c, int((56 + 27 * (nib + 2) + 60) * T), idle)
     p = f.sent_pulses(f.uo_changes(c, 6)[start:])
     per = nib + 4
     assert len(p) == 2 * per - 1
     for k, (s, d, n) in enumerate(fr):
-        assert [round(x[0] / T) for x in p[per * k:per * k + per - 1]] == [56] + [12 + v for v in n]
+        want = [56] + [12 + v for v in n]
+        if cut and not k:
+            want[-1] = 12 + (n[-1] ^ 1)
+            want[cut] = round(p[cut][0] / T)                            # the pulse before the missing byte
+            assert want[cut] > 27
+        assert [round(x[0] / T) for x in p[per * k:per * k + per - 1]] == want
+    assert f.entries(c, 0) == ([("ev", 1)] if cut else [])
     f.clean(c)
 
 

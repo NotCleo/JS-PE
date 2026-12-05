@@ -382,7 +382,7 @@ from extras_models import sent_ref_crc, sent_edges, sent_pulses      # noqa: E40
 
 
 def test_sent_sizes_and_crc_reference():
-    assert len(prog("sent_rx").words) == 77 and len(prog("sent_tx").words) == 48
+    assert len(prog("sent_rx").words) == 77 and len(prog("sent_tx").words) == 58
     r = random.Random(7)
     for _ in range(200):
         d = [r.randrange(16) for _ in range(r.randint(1, 6))]
@@ -498,6 +498,29 @@ def test_sent_tx_timing_and_crc(tick, nib, ph):
         assert all(abs(x[0] / T - round(x[0] / T)) <= 1.5 / T and abs(x[1] - 5 * T) <= 2 for x in got), got
         assert [round(x[0] / T) for x in got] == [56] + [12 + v for v in n]
     assert all(p[per * k + per - 1][0] >= 12 * T - 2 for k in range(2))
+    clean(c)
+
+
+@pytest.mark.parametrize("have", [1, 4, 6])
+def test_sent_tx_late_byte_spoils_the_crc_and_reports(have):
+    # a byte missing when its pulse is due: the frame must not read as good
+    r = random.Random(have)
+    c = boot(prog("sent_tx"), 1, trace=False)
+    run(c, 30, lambda t, ch: (0x08, 0xFF))
+    start, T = len(uo_changes(c, 6)), 150
+    (s, d, n), (s2, d2, n2) = sent_frame(r), sent_frame(r)
+    idle = lambda t, ch: (0x08, 0xFF)
+    c.host_in[0] += xl.sent_bytes(s, d)[:have]
+    run(c, 330 * T, idle)                                             # far longer than any pulse
+    c.host_in[0] += xl.sent_bytes(s, d)[have:]
+    run(c, 300 * T, idle)
+    c.host_in[0] += xl.sent_bytes(s2, d2)
+    run(c, 300 * T, idle)
+    p = sent_pulses(uo_changes(c, 6)[start:])
+    v = [round(x[0] / T) - 12 for x in p]
+    assert v[8] == sent_ref_crc(d) ^ 1 and v[11:19] == n2, v          # frame 1 CRC wrong, frame 2 right
+    assert v[have] > 27, v                                            # the stretched pulse
+    assert entries(c, 0) == [("ev", 1)]
     clean(c)
 
 

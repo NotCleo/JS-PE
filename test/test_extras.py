@@ -224,13 +224,13 @@ async def test_x11_cec(dut):
 
 @cocotb.test(skip=GL)
 async def test_x12_sent_tx(dut):
-    b = await start(dut, 912, img(("sent_tx", {"TICK_NS": 1000})))
+    b = await start(dut, 912, img(("sent_tx", {"TICK_NS": 2000})))
     t0 = b.now
     data = [1, 2, 3, 14, 15, 0]
     b.send(0, xl.sent_bytes(9, data))
-    await b.run(15000)
+    await b.run(30000)
     p = xm.sent_pulses(xm.uo_changes(b.chip, 6, t0=t0, init=1))
-    ticks = [round(per / 50) for per, _ in p]
+    ticks = [round(per / 100) for per, _ in p]
     assert ticks == [56] + [12 + v for v in [9] + data + [xm.sent_ref_crc(data)]], ticks
     clean(b)
 

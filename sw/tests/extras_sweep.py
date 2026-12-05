@@ -320,10 +320,10 @@ def run_sent_rx(img, ph, r):
 
 
 def run_sent_tx(img, ph, r):
-    c = boot(img, ph)                                    # TICK 1 us: 50 clk
+    c = boot(img, ph)                                    # TICK 2 us: 100 clk
     host = [(100, [r.randrange(16) for _ in range(7)]), (200, [r.randrange(16) for _ in range(4)]),
-            (21000, [r.randrange(16) for _ in range(10)]), (36000, [r.randrange(16) for _ in range(14)])]
-    return drive(c, 52000, None, 0, host)
+            (42000, [r.randrange(16) for _ in range(10)]), (72000, [r.randrange(16) for _ in range(14)])]
+    return drive(c, 104000, None, 0, host)
 
 
 def run_wiegand_tx(img, ph, r):
