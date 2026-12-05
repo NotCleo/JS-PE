@@ -452,3 +452,87 @@ class Sr04Sensor:
                     self.pulse = (a, a + e * self.us)
         self.v = v
         return int(self.pulse is not None and self.pulse[0] <= t < self.pulse[1])
+
+
+# ---------------- DALI. Bus idle 1; bit 1 = low then high, TE = half bit; start bit 1, then MSB first
+DALI_TE = 416.667                                                      # us
+
+
+def dali_edges(value, nbits, t0, te):
+    # reference frame -> [(t, level)] changes of a driver that releases the bus after it
+    halves = []
+    for b in [1] + [value >> i & 1 for i in range(nbits - 1, -1, -1)]:
+        halves += [0, 1] if b else [1, 0]
+    out, v = [], 1
+    for k, h in enumerate(halves):
+        if h != v:
+            out.append((t0 + k * te, h))
+            v = h
+    if not v:
+        out.append((t0 + len(halves) * te, 1))
+    return out
+
+
+def dali_frames(changes, te):
+    # decode a driver's changes -> [(value, nbits, t_start, t_end of last bit, worst edge offset)]
+    out, i = [], 0
+    while i < len(changes):
+        t0, v = changes[i]
+        assert v == 0, "frame does not start with a fall"
+        j = i
+        while j + 1 < len(changes) and changes[j + 1][0] - changes[j][0] < 2.6 * te:
+            j += 1
+        seg = changes[i:j + 1]
+        err = max(abs((t - t0) / te - round((t - t0) / te)) for t, _ in seg) * te
+
+        def lv(t):
+            x = 1
+            for a, b in seg:
+                if a <= t:
+                    x = b
+            return x
+        bits, k = [], 0
+        while True:
+            a, b = lv(t0 + (2 * k + 0.5) * te), lv(t0 + (2 * k + 1.5) * te)
+            if a == b:
+                assert a == 1, "code violation"
+                break
+            bits.append(b)
+            k += 1
+        assert bits and bits[0] == 1
+        value = 0
+        for x in bits[1:]:
+            value = value << 1 | x
+        out.append((value, len(bits) - 1, t0, t0 + 2 * len(bits) * te, err))
+        i = j + 1
+    return out
+
+
+class DaliSlave:
+    # reference control gear on the master's bus: answers the n-th forward frame from its own list
+    # (chip TX = uo_out[6]); reply: None | (value, delay in TE after the stop bits, te factor) | ("raw", delay, [(dt in TE, level)])
+    def __init__(self, replies, te):
+        self.q, self.tx, self.last, self.seen, self.pending, self.te = list(replies), [], 1, [], None, te
+
+    def feed(self, t, c):
+        mine = c.uo >> 6 & 1
+        if mine != self.last:
+            self.seen.append((t, mine))
+            self.last = mine
+            self.pending = t
+        if self.pending is not None and t - self.pending > 3 * self.te:       # forward frame over
+            end = self.pending if mine else t
+            self.pending = None
+            r = self.q.pop(0) if self.q else None
+            if r is not None:
+                if r[0] == "raw":
+                    t0 = end + r[1] * self.te
+                    self.tx += [(t0 + dt * self.te, v) for dt, v in r[2]]
+                else:
+                    t0 = end + (4 + r[1]) * self.te
+                    self.tx += dali_edges(r[0], 8, t0, self.te * r[2])
+        bus = 1
+        for a, v in self.tx:
+            if a <= t:
+                bus = v
+        return bus & mine

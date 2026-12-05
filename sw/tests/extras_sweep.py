@@ -210,7 +210,53 @@ def run_hcsr04_dev(img, ph, r):
     return drive(c, n + 300, f, 0, [(0, le(3)), (900, le(0)), (1500, le(40)), (3000, le(1))])
 
 
-RUNS = {"hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+DTE = 187500 * 416.667e-6                                 # DALI at 187.5 kHz: TE = 78 clk
+
+
+def run_dali(img, ph, r):
+    from extras_models import DaliSlave, dali_edges
+    c = boot(img, ph)
+    cut = dali_edges(0xA5, 8, 0, 1.0)[:7]
+    replies = [None, (0x5A, 9, 1.0), ("raw", 12, cut + [(cut[-1][0] + 0.6, 1)]),
+               ("raw", 12, dali_edges(0x1234, 16, 0, 1.0)), ("raw", 12, [(0, 0), (40, 1)]),
+               ("raw", 8, [(0, 0), (1.0, 1)]), (r.randrange(256), 7, 1.08), ("raw", 10, [(0, 0), (6, 1)])]
+    s = DaliSlave(replies, DTE)
+    stuck = (62000, 66000)
+
+    def f(t, ch):
+        bus = s.feed(t, ch)
+        if stuck[0] <= t < stuck[1]:
+            bus = 0
+        return 0x08 | bus << 6, 0xFF
+    host = [(100 + 8000 * k, [r.randrange(256), r.randrange(256)]) for k in range(10)]
+    return drive(c, 82000, f, 0, host, [(15000, 19000)])
+
+
+def run_dali_gear(img, ph, r):
+    from extras_models import dali_edges, Wave
+    c = boot(img, ph)
+    t, ed = c.cycle + 300, []
+    for k in range(14):
+        kind = (0, 0, 1, 0, 2, 0, 3, 0)[k % 8]
+        if kind == 0:
+            ed += dali_edges(r.getrandbits(16), 16, t, DTE * r.choice((0.92, 1.0, 1.08)))
+        elif kind == 1:
+            ed += dali_edges(r.getrandbits(8), r.choice((8, 20)), t, DTE)
+        elif kind == 2:
+            ed += [(t, 0), (t + r.randint(3, 40) * DTE, 1)]
+        else:
+            part = dali_edges(0xBEEF, 16, t, DTE)[:r.randint(3, 12)]
+            ed += part + [(part[-1][0] + 0.7 * DTE, 1)]
+        t = ed[-1][0] + r.choice((8, 24, 40)) * DTE
+    w = Wave(ed, 1)
+
+    def f(tt, ch):
+        return 0x08 | (w(tt) & (ch.uo >> 7 & 1)) << 5, 0xFF
+    host = [(r.randrange(100, 60000), [r.randrange(256)]) for k in range(30)]
+    return drive(c, int(t - c.cycle) + 3000, f, 0, host, [(9000, 15000)])
+
+
+RUNS = {"dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

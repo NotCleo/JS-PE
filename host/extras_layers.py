@@ -444,3 +444,39 @@ def sr04_echo(us, hz=HZ, pre=2):
     if us is None:
         return le16(0)
     return le16(max(1, min(65535, int(us * hz / 1000000.0 / (1 << (4 * pre)) + 0.5) - 1)))
+
+
+# ---------------- dali.s / dali_gear.s
+def dali_short(address, command=True):
+    # address byte for short address 0..63; command True: the data byte is a command, False: a direct arc level
+    return (address & 63) << 1 | bool(command)
+
+
+def dali_group(group, command=True):
+    return 0x80 | (group & 15) << 1 | bool(command)
+
+
+def dali_broadcast(command=True):
+    return 0xFE | bool(command)
+
+
+def dali_forward(address_byte, data):
+    return [data & 0xFF, address_byte & 0xFF]
+
+
+def dali_answer(items):
+    # dali.s answer to one forward frame -> ("reply", byte) | ("none"|"violation"|"stuck", None)
+    if not items:
+        return ("pending", None)
+    if isinstance(items[-1], tuple):
+        code = items[-1][1]
+        if code == 2 and len(items) == 2:
+            return ("reply", items[0])
+        return ({1: "none", 3: "violation", 4: "stuck"}[code], None)
+    return ("pending", None)
+
+
+def dali_commands(items):
+    # dali_gear.s stream -> [(address byte, data)]; events are skipped
+    b = [x for x in items if not isinstance(x, tuple)]
+    return [(b[i + 1], b[i]) for i in range(0, len(b) - 1, 2)]
