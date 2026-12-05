@@ -1639,6 +1639,11 @@ def g_dht_dev(r):
         c, h = f.dev_dht([1, 2, 3, 4, 10], [100], r.randrange(4), start=r.uniform(50.0, 650.0), run_us=2000)
         assert len(h.edges) == 2
         return
+    if maybe(r, 0.2):                                                   # a short frame: released and reported
+        c, h = f.dev_dht([r.randrange(256) for _ in range(r.randint(1, 4))], [100], r.randrange(4), run_us=11000)
+        assert f.entries(c, 1) == [(xl.EV, 1)] and not c.uio_oe & 0x80
+        f.clean(c, e=1)
+        return
     frames = [[r.randrange(256) for _ in range(5)] for _ in range(2)]
     start = r.uniform(900.0, 9000.0)
     c, h = f.dev_dht(frames[0] + frames[1], [100, 8100 + start], r.randrange(4), start=start)

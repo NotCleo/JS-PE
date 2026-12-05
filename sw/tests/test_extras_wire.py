@@ -285,7 +285,7 @@ def dht_read(sensor, ph=0, hz=DHZ, n=6, stuck=False, extra=0):
 
 
 def test_dht_sizes():
-    assert len(prog("dht").words) == 45 and len(prog("dht_dev").words) == 32
+    assert len(prog("dht").words) == 45 and len(prog("dht_dev").words) == 43
 
 
 @pytest.mark.parametrize("hum,temp,ph,tm", [(65.2, 35.1, 0, {}), (3.4, -10.5, 1, dict(tgo=20.0, th0=22.0, th1=68.0,
@@ -365,6 +365,27 @@ def test_dht_dev_ignores_short_low_and_waits_for_data():
     assert len(h.edges) == 2                            # only the host's own pulse
     c, h = dev_dht([], [100], run_us=2000)
     assert len(h.edges) == 2
+
+
+@pytest.mark.parametrize("sent,late", [(1, 0), (3, 0), (4, 0), (3, 300)])
+def test_dht_dev_short_frame_releases_the_line_and_keeps_alignment(sent, late):
+    c = boot(prog("dht_dev", CLK_HZ=DHZ), 1, trace=False)
+    h = DhtHost([c.cycle + t * DHZ / 1e6 for t in (100, 20000)], 7, DHZ / 1e6)
+    c.host_in[1] += [0x11, 0x22, 0x33, 0x44, 0x55][:sent]
+    ev, k0 = None, c.cycle
+    while c.cycle < k0 + 28000 * DHZ / 1e6:
+        c.step(*h.inputs(c.cycle + 1 - 1e-6, c))
+        if late and c.cycle == k0 + int((1100 + 100 * 8 * (sent + 1) + late) * DHZ / 1e6):
+            c.host_in[1] += [0x44, 0x55]                          # the rest, shortly after the abort
+        if ev is None and entries(c, 1):
+            ev = c.cycle
+            assert not c.uio_oe & 0x80                            # released before the report
+            c.host_in[1] += [0xA1, 0xB2, 0xC3, 0xD4, 0xE5]        # a full frame after the event
+    assert entries(c, 1) == [(xl.EV, 1)] and ev < k0 + 9000 * DHZ / 1e6, (entries(c, 1), ev)
+    gap, rl, rh, highs, lows, tail = h.decode(1)
+    assert [sum((x > 48) << (7 - i) for i, x in enumerate(highs[j:j + 8])) for j in range(0, 40, 8)] == [
+        0xA1, 0xB2, 0xC3, 0xD4, 0xE5]
+    clean(c, e=1)
 
 
 @pytest.mark.parametrize("hz", [DHZ])

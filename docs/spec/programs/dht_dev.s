@@ -4,8 +4,9 @@
 ; mem: none
 ; host: 5 bytes per read, sent as one write before the start pulse: humidity hi, lo, temperature hi, lo, checksum
 ;       (host/extras_layers.py dht_frame; a wrong checksum or a short frame is up to the host). The first byte is
-;       taken at once, so the write never waits for the start pulse. A missing byte: the frame stalls there until it
-;       arrives (the reader times out); no first byte: the start pulse is ignored
+;       taken at once, so the write never waits for the start pulse. A missing byte: DATA is released there (the reader
+;       times out), the rest is discarded until 1 ms without a byte, then evt 1: send the next whole frame after it;
+;       no first byte: the start pulse is ignored
 ; timing: a start is a low >= TMIN (0.8 ms); TGO (30 us) after the release: low 80 us, high 80 us, per bit low 50 us
 ;         then high 27 us (0) or 70 us (1), a last low 50 us, release
 ; bound: every bit guard <= 14 clk after its timer start
@@ -77,7 +78,18 @@ low:    tset  P
         jw    bit
         add   R1, #-1
         jz    done
+        jnrx  short
         @hrx  : pull S
         jmp   bit
 done:   @tick : p0 <- 1                 ; release after the last low
+        jmp   idle
+short:  p0    <- 1                      ; a byte is missing: release, the reader times out
+drain:  li    R0, #KHZ & 255
+        lih   R0, #KHZ >> 8
+        tset  R0
+        @tick : nop                     ; 1 ms
+        jnrx  clean
+        @hrx  : pull S                  ; the rest of the short frame, late
+        jmp   drain
+clean:  @htx  : evt #1
         jmp   idle
