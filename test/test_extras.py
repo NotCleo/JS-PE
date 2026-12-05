@@ -1,0 +1,277 @@
+# SPDX-FileCopyrightText: © 2026 NotCleo
+# SPDX-License-Identifier: Apache-2.0
+# Extras family (docs/spec/programs/extras_design.md), RTL == ISS every clock, at least one case per matrix item 9.1-9.14:
+# X1 1-Wire master <-> scripted device, X2 DHT22 reader <-> sensor, X3 DShot, X4 SK6812, X5 APA102, X6 IR TX -> IR RX,
+# X7 PWM -> meter + PPM, X8 quadrature, X9 HC-SR04, X10 DALI, X11 HDMI-CEC, X12 SENT TX, X13 SENT RX, X14 Wiegand,
+# X15 I2S duplex. Times are scaled through CLK_HZ where the protocol is slow. Not run with GATES=yes (program-only).
+
+import os
+import sys
+
+import cocotb
+from cocotb.clock import Clock
+
+from test_uart import Bench, GL, ROOT, PROG, MEM_WORDS                # noqa: E402 (sets sys.path)
+from jspe_asm import Assembler                                       # noqa: E402
+import extras_models as xm                                           # noqa: E402
+from models import ws2812_decode                                     # noqa: E402
+
+sys.path.insert(0, os.path.join(ROOT, "host"))
+import extras_layers as xl                                           # noqa: E402
+import measure                                                       # noqa: E402
+
+
+class Ex(Bench):
+    wire = None
+
+    def pads(self, t):
+        ui, uio = self.wire(t + 1, self.chip)
+        return ui & ~0x08 | self.hl.level(self.chip) << 3, uio
+
+
+def img(*parts):
+    # parts: (program, .equ overrides)
+    srcs, defs = [], {}
+    for name, d in parts:
+        srcs.append((name + ".s", open(os.path.join(PROG, name + ".s")).read()))
+        defs.update({"%s.s:%s" % (name, k): str(v) for k, v in d.items()})
+    i = Assembler(srcs, defs).run()
+    i.clk = None                                                      # scaled CLK_HZ builds run on the 50 MHz bench
+    return i
+
+
+async def start(dut, seed, image, wire=None, idle=0xE0):
+    # random memory first, as on silicon; the partner wiring starts after the load
+    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    b = Ex(dut, seed)
+    b.wire = lambda t, c: (idle, 0xFF)
+    await b.reset()
+    await b.sync()
+    await b.set_link(2)
+    for a in range(0, MEM_WORDS, 256):
+        await b.wrmem(a, [b.r.getrandbits(16) for _ in range(256)])
+    await b.load(image)
+    await b.run(60)
+    if wire is not None:
+        b.wire = wire
+    return b
+
+
+async def expect(b, e, n, limit=200000):
+    t0 = b.now
+    while len(b.stream(e)) < n:
+        assert b.now - t0 < limit, "stream %d: %s, waiting for %d entries" % (e, b.stream(e), n)
+        await b.run(200)
+    return b.stream(e)
+
+
+def clean(b):
+    assert b.notes() == [] and not any(g.ovr for g in b.chip.eng), (b.notes(), [g.ovr for g in b.chip.eng])
+
+
+def one_wire(t, c):
+    v = 0 if c.uio_oe & 0x90 else 1                                   # uio[4] and uio[7] open drain on one wire
+    return 0xE0, 0xFF & ~0x90 | v << 4 | v << 7
+
+
+def wire56(t, c):
+    return 0x80 | (c.uo >> 6 & 3) << 5, 0xFF                          # uo_out[7:6] -> ui_in[6:5]
+
+
+@cocotb.test(skip=GL)
+async def test_x1_onewire(dut):
+    b = await start(dut, 901, img(("onewire", {}), ("onewire_dev", {"ENG": 1, "OD": 1})), one_wire)
+    b.send(0, xl.ow_timing(True) + xl.ow_reset(True))
+    assert await expect(b, 0, 1) == [("ev", xl.OW_PRESENCE)]
+    await expect(b, 1, 1)
+    reply = [0x28, 0xA1]
+    b.send(1, [0xFF] + reply)
+    await b.run(400)
+    b.send(0, xl.ow_write([0x33]) + xl.ow_read(2) + xl.ow_crc())
+    got = await expect(b, 0, 5)
+    assert got[1:] == [0x33] + reply + [xl.crc8_maxim([0x33] + reply)], got
+    assert (await expect(b, 1, 4)) == [("ev", 1), 0x33] + reply
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x2_dht22(dut):
+    d = {"CLK_HZ": 1000000}
+    b = await start(dut, 902, img(("dht", d), ("dht_dev", dict(d, ENG=1))), one_wire)
+    b.send(1, xl.dht_frame(41.7, -12.3))
+    await b.run(400)
+    b.send(0, [0])
+    assert xl.dht_parse(await expect(b, 0, 6)) == (41.7, -12.3)
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x3_dshot(dut):
+    b = await start(dut, 903, img(("dshot", {})))
+    t0 = b.now
+    b.send(0, xl.dshot_word(1046))
+    await b.run(3000)
+    fr = xm.dshot_decode(xm.uo_changes(b.chip, 6, t0=t0), 600)
+    assert len(fr) == 1 and fr[0][:3] == (1046, 0, True), fr
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x4_sk6812(dut):
+    b = await start(dut, 904, img(("ws2812", {"QUAD": 1})))
+    b.ws_ch = []
+    data = [0x00, 0xFF, 0x1B, 0x5A, 0x81, 0x7E, 0x01, 0x80]          # two GRBW LEDs
+    b.send(0, data)
+    await b.run(30000, lambda: len(b.ws_ch) >= 16 * len(data), "SK6812 bytes")
+    await b.run(100)
+    got, pulses = ws2812_decode(b.ws_ch, 22.5)
+    assert got == data and all(p[1] in (15, 30) for p in pulses), (got, sorted({p[1] for p in pulses}))
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x5_apa102(dut):
+    b = await start(dut, 905, img(("apa102", {})))
+    t0 = b.now
+    leds = [(1, 2, 3), (200, 100, 50, 7), (255, 0, 128)]
+    b.send(0, xl.apa102_frame(leds))
+    await b.run(4000)
+    got, _ = xm.apa102_frames(xm.apa102_decode(b.chip, t0=t0)[0], 3)
+    assert got == [(31, 3, 2, 1), (7, 50, 100, 200), (31, 128, 0, 255)], got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x6_ir_tx_rx(dut):
+    hz = 1000000
+    demod = xm.IrDemod(6, 38000, hz / 1e6)
+    image = img(("ir_tx", {"CLK_HZ": hz}), ("ir_rx", {"ENG": 1, "ORG": 40, "CLK_HZ": hz, "PRE": 0}))
+    b = await start(dut, 906, image, lambda t, c: (0xA0 | demod.feed(t, c) << 6, 0xFF))
+    b.send(0, xl.ir_stream(xl.ir_sony(1, 0x15), 38000, 3000))
+    t0 = b.now
+    while not any(isinstance(x, tuple) for x in b.stream(1)):
+        assert b.now - t0 < 80000, b.stream(1)
+        await b.run(500)
+    fr = xl.ir_frames(b.stream(1), hz=hz, pre=0)
+    got = xl.ir_decode(fr[0][0], 15)
+    assert got["proto"] == "sony" and (got["address"], got["command"]) == (1, 0x15), got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x7_pwm_meter_ppm(dut):
+    image = img(("pwm", {}), ("meter", {"ENG": 1, "ORG": 48, "MPIN": 5}),
+                ("ppm", {"ENG": 2, "ORG": 80, "OPIN": 7, "CLK_HZ": 1000000}))
+    b = await start(dut, 907, image, lambda t, c: (0x80 | (c.uo >> 6 & 1) << 5, 0xFF), idle=0x80)
+    t0 = b.now
+    b.send(0, xl.pwm_duty(370))
+    b.send(2, xl.ppm_frame([1000, 1500], 5000, hz=1000000)[:4])
+    await b.run(12000)
+    m = measure.meter(b.stream(1))[2:]
+    assert m and all(abs(clk - (370 if lv else 630)) <= 1 for lv, clk, f in m), m[:4]
+    p = xm.high_pulses(xm.uo_changes(b.chip, 7, t0=t0))
+    assert len(p) == 2 and abs(p[0][2] - 1000) <= 20 and all(abs(x[1] - 300) <= 20 for x in p), p
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x8_quadrature(dut):
+    image = img(("quad_gen", {}), ("quad", {"ENG": 1, "ORG": 80}))
+    b = await start(dut, 908, image, wire56, idle=0x80)
+    b.send(0, xl.quad_cmd(20) + xl.quad_cmd(-6))
+    await b.run(100 * 4 * 26 + 1500)
+    b.send(1, [1])
+    assert xl.quad_pos(await expect(b, 1, 2)) == 4 * 14
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x9_hcsr04(dut):
+    d = {"CLK_HZ": 1000000, "PRE": 0}
+    b = await start(dut, 909, img(("hcsr04", d), ("hcsr04_dev", dict(d, ENG=1))),
+                    lambda t, c: (0x80 | (c.uo >> 6 & 1) << 5 | (c.uo >> 7 & 1) << 6, 0xFF), idle=0x80)
+    b.send(1, xl.sr04_echo(1000.0, hz=1000000, pre=0))
+    b.send(0, [1])
+    us = xl.sr04_us(await expect(b, 0, 2), hz=1000000, pre=0)
+    assert abs(us - 1000) <= 3, us
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x10_dali(dut):
+    d = {"CLK_HZ": 500000, "PRE": 0}
+
+    def bus(t, c):
+        v = c.uo >> 6 & c.uo >> 7 & 1
+        return 0x80 | v << 5 | v << 6, 0xFF
+    b = await start(dut, 910, img(("dali", d), ("dali_gear", dict(d, ENG=1))), bus)
+    b.send(0, xl.dali_forward(xl.dali_short(5), 0x90))
+    assert xl.dali_commands(await expect(b, 1, 2)) == [(0x0B, 0x90)]
+    b.send(1, [0xE7])
+    assert xl.dali_answer(await expect(b, 0, 2)) == ("reply", 0xE7)
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x11_cec(dut):
+    d = {"CLK_HZ": 500000, "PRE": 0}
+    b = await start(dut, 911, img(("cec_init", d), ("cec_fol", dict(d, ENG=1))), one_wire)
+    b.send(0, xl.cec_message([0x04, 0x36]))
+    assert xl.cec_status(await expect(b, 0, 2)) == ["ok", "ok"]
+    assert xl.cec_receive(b.stream(1)) == [([0x04, 0x36], "ok")], b.stream(1)
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x12_sent_tx(dut):
+    b = await start(dut, 912, img(("sent_tx", {"TICK_NS": 1000})))
+    t0 = b.now
+    data = [1, 2, 3, 14, 15, 0]
+    b.send(0, xl.sent_bytes(9, data))
+    await b.run(15000)
+    p = xm.sent_pulses(xm.uo_changes(b.chip, 6, t0=t0, init=1))
+    ticks = [round(per / 50) for per, _ in p]
+    assert ticks == [56] + [12 + v for v in [9] + data + [xm.sent_ref_crc(data)]], ticks
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x13_sent_rx(dut):
+    hz = 50000000                                                     # a 12-tick pulse needs >= 540 clk of work
+    b = await start(dut, 913, img(("sent_rx", {})), idle=0xE0)
+    frames = [(3, [8, 7, 6, 5, 4, 3], 0), (5, [15, 0, 15, 0, 1, 2], 6)]
+    wave = [([s] + d + [xm.sent_ref_crc(d) ^ x], 20, f) for (s, d, x), f in zip(frames, (1.0, 1.15))]
+    edges, end = xm.sent_edges(wave, b.now + 100.5, 3.0, us=hz / 1e6)
+    w = xm.Wave(edges, 1)
+    b.wire = lambda t, c: (0xA0 | w(t) << 6, 0xFF)
+    await b.run(int(end - b.now) + 2000)
+    got = xl.sent_frames(b.stream(0))
+    assert got == [(3, frames[0][1], "ok"), (5, frames[1][1], "crc")], got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x14_wiegand(dut):
+    d = {"CLK_HZ": 1000000, "PRE": 0}
+    image = img(("wiegand_tx", dict(d, INTERVAL_US=100, PULSE_US=20)), ("wiegand_rx", dict(d, ENG=1, ORG=64, END_US=400)))
+    b = await start(dut, 914, image, wire56)
+    bits = xl.wiegand_26(0x5A, 1234)
+    b.send(0, xl.wiegand_stream(bits))
+    got = xl.wiegand_receive(await expect(b, 1, 6))
+    assert got == [(bits, "ok")], got
+    assert xl.wiegand_parse(got[0][0]) == {"bits": 26, "facility": 0x5A, "card": 1234, "parity_ok": True}
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_x15_i2s_duplex(dut):
+    samples = [0x8001, 0x7FFE, 0x1234, 0xABCD, 0x0F0F, 0xF0F0, 0x5555, 0xAAAA]
+    adc = [0xC3C3, 0x0001, 0xFFFF, 0x9876, 0x1357, 0x2468, 0x8000, 0x7FFF]
+    codec = xm.I2sWire(adc)
+    b = await start(dut, 915, img(("i2s", {"DUPLEX": 1})), lambda t, c: (0xA0 | codec.feed(t, c) << 6, 0xFF))
+    b.send(0, xl.i2s_pack(samples))
+    rx = xl.i2s_unpack(await expect(b, 0, 16))
+    words = [w for _, w in codec.words()]
+    assert words[:7] == samples[:7], [hex(x) for x in words[:8]]
+    assert rx[:6] == adc[:6] or rx[1:7] == adc[:6], [hex(x) for x in rx[:8]]
+    assert b.notes() == []

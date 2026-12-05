@@ -268,7 +268,7 @@ def dht_read(sensor, ph=0, hz=DHZ, n=6, stuck=False, extra=0):
 
 
 def test_dht_sizes():
-    assert len(prog("dht").words) == 45 and len(prog("dht_dev").words) == 31
+    assert len(prog("dht").words) == 45 and len(prog("dht_dev").words) == 32
 
 
 @pytest.mark.parametrize("hum,temp,ph,tm", [(65.2, 35.1, 0, {}), (3.4, -10.5, 1, dict(tgo=20.0, th0=22.0, th1=68.0,

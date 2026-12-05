@@ -7,7 +7,10 @@
 ; rules: sync accepted from 42 to 70 ticks of the nominal TICK_NS (+-25 %); tick unit = sync / 56 of the same frame
 ;        (tested: tick error +-20 %, pulse jitter +-0.2 tick); CRC: seed 5, x^4 + x^3 + x^2 + 1, data nibbles only,
 ;        with the 4 augmenting zeros (J2716 recommended form); a pause pulse is skipped by the sync search
-; bound: no deadline needed: a pulse is >= 12 ticks (1800 clk at 3 us), work after a fall < 200 clk
+; bound: no deadline needed: the work after a fall is <= 540 clk (default slot map, measured) and a pulse is >= 12
+;        ticks (1800 clk at 3 us and 50 MHz; so a slowed clock needs >= 57 clk per tick at -20 %)
+; late host: a byte left unread while the next pulses end (H_TX full) delays a capture: that frame fails (evt 2 / 3,
+;        except for a CRC collision); the receiver recovers at the next sync
 
 .equ CLK_HZ,  50000000
 .equ TICK_NS, 3000

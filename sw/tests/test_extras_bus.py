@@ -368,6 +368,23 @@ def test_sent_rx_bad_crc_bad_pulse_missing_nibble_and_recovery():
     clean(c)
 
 
+@pytest.mark.parametrize("stall", [35000, 50000])
+def test_sent_rx_late_host_flags_the_frame_and_recovers(stall):
+    r = random.Random(stall)
+    fr = [sent_frame(r) for _ in range(6)]
+    c = boot(prog("sent_rx"), 1, trace=False)
+    run(c, 30, lambda t, ch: (0x48, 0xFF))
+    edges, end = sent_edges([(f[2], 20, 1.0) for f in fr], c.cycle + 200.3, 3.0)
+    w, t0 = Wave(edges, 1), c.cycle + 30000
+    for _ in range(int(end - c.cycle) + 10000):
+        c.tx_block[0] = t0 <= c.cycle < t0 + stall                    # the host takes nothing
+        c.step(0x08 | w(c.cycle + 1 - 1e-6) << 6, 0xFF)
+    got, want = xl.sent_frames(entries(c, 0)), [(s, d, "ok") for s, d, _ in fr]
+    assert all(g in want for g in got if g[2] == "ok"), got          # nothing wrong reported good
+    assert got[0] == want[0] and got[-2:] == want[-2:] and any(g[2] != "ok" for g in got), got
+    clean(c)
+
+
 @pytest.mark.parametrize("tick,nib,ph", [(3.0, 6, 0), (3.0, 1, 3), (10.0, 4, 1)])
 def test_sent_tx_timing_and_crc(tick, nib, ph):
     r = random.Random(ph)

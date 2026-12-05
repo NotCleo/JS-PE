@@ -1,10 +1,11 @@
 ; dht_dev.s - DHT22 sensor emulator: answers the host's start pulse with 40 bits from the RP2350 (extras_design.md)
-; words: 31 | engines: 1
+; words: 32 | engines: 1
 ; pins: p0 = DATA (uio[7], open drain; DPAD selects 2 or 4)
 ; mem: none
 ; host: 5 bytes per read, sent as one write before the start pulse: humidity hi, lo, temperature hi, lo, checksum
-;       (host/extras_layers.py dht_frame; a wrong checksum or a short frame is up to the host). Fewer than 5 queued
-;       bytes: the frame stalls at the missing byte until it arrives (the reader times out)
+;       (host/extras_layers.py dht_frame; a wrong checksum or a short frame is up to the host). The first byte is
+;       taken at once, so the write never waits for the start pulse. A missing byte: the frame stalls there until it
+;       arrives (the reader times out); no first byte: the start pulse is ignored
 ; timing: a start is a low >= TMIN (0.8 ms); TGO (30 us) after the release: low 80 us, high 80 us, per bit low 50 us
 ;         then high 27 us (0) or 70 us (1), a last low 50 us, release
 ; bound: every bit guard <= 14 clk after its timer start
@@ -47,17 +48,17 @@
 .entry idle
 .code
 .org ORG
-idle:   @hrx  : nop                     ; a frame is queued
-        li    R0, #TMIN & 255
+idle:   @hrx  : pull S                  ; first byte taken now: the other four fit the 4-entry FIFO
+arm:    li    R0, #TMIN & 255
         lih   R0, #TMIN >> 8
         li    R1, #5                    ; bytes per frame
-        li    S, #TGO & 255
-        lih   S, #TGO >> 8
 wt:     @fall p0 : tset R0
         @rise p0 : mov R0, T            ; 0 = the one-shot ran out: long enough
         cmp   R0, #0
-        jnz   idle
-        tset  S
+        jnz   arm
+        li    R0, #TGO & 255
+        lih   R0, #TGO >> 8
+        tset  R0
         li    R0, #T80 & 255
         lih   R0, #T80 >> 8
         @tick : p0 <- 0                 ; response low
@@ -66,7 +67,6 @@ wt:     @fall p0 : tset R0
         tset  R0
         @tick : p0 <- 0                 ; first bit low
         tset  P
-byte:   @hrx  : pull S
 bit:    @tick : p0 <- 1
         tset  R2
         .deadline 5
@@ -76,6 +76,8 @@ bit:    @tick : p0 <- 1
 low:    tset  P
         jw    bit
         add   R1, #-1
-        jnz   byte
-        @tick : p0 <- 1                 ; release after the last low
+        jz    done
+        @hrx  : pull S
+        jmp   bit
+done:   @tick : p0 <- 1                 ; release after the last low
         jmp   idle
