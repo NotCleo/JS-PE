@@ -521,3 +521,38 @@ def cec_receive(items):
                     out.append((cur, "ok"))
                     cur = None
     return out
+
+
+# ---------------- sent_rx.s / sent_tx.s
+def sent_crc(nibbles):
+    c = 5
+    for n in list(nibbles) + [0]:                      # data, then 4 augmenting zeros
+        for i in range(3, -1, -1):
+            c = (c << 1 | (n >> i & 1)) ^ (0x1D if c & 8 else 0)
+            c &= 15
+    return c
+
+
+def sent_bytes(status, data):
+    # sent_tx.s host bytes of one frame
+    return [status & 15] + [d & 15 for d in data]
+
+
+def sent_frames(items):
+    # sent_rx.s stream -> [(status, [data], "ok" | "crc" | "pulse")]
+    out, cur = [], []
+    for x in items:
+        if not isinstance(x, tuple):
+            cur.append(x)
+            continue
+        if x[1] == 3:
+            out.append((cur[0] if cur else None, cur[1:], "pulse"))
+        elif len(cur) >= 2:
+            out.append((cur[0], cur[1:-1], "ok" if x[1] == 1 else "crc"))
+        cur = []
+    return out
+
+
+def sent_two_channels(data):
+    # the common 6-nibble layout: 12-bit signal 1 MSN first, 12-bit signal 2 LSN first
+    return data[0] << 8 | data[1] << 4 | data[2], data[5] << 8 | data[4] << 4 | data[3]

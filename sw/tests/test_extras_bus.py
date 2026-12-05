@@ -307,3 +307,106 @@ def test_cec_initiator_and_follower_on_one_wire(hz, pre):
     assert xl.cec_status(entries(c, 0)) == want, entries(c, 0)
     clean(c)
     clean(c, e=1)
+
+
+# ---------------- sent_rx.s / sent_tx.s
+from extras_models import sent_ref_crc, sent_edges, sent_pulses      # noqa: E402
+
+
+def test_sent_sizes_and_crc_reference():
+    assert len(prog("sent_rx").words) == 73 and len(prog("sent_tx").words) == 48
+    r = random.Random(7)
+    for _ in range(200):
+        d = [r.randrange(16) for _ in range(r.randint(1, 6))]
+        assert xl.sent_crc(d) == sent_ref_crc(d)
+
+
+def sent_frame(r, nib=6, crc_xor=0):
+    s, d = r.randrange(16), [r.randrange(16) for _ in range(nib)]
+    return s, d, [s] + d + [sent_ref_crc(d) ^ crc_xor]
+
+
+def sent_rx(frames, tick, ph=0, jitter=0.0, seed=0, hz=xl.HZ, **defs):
+    c = boot(prog("sent_rx", TICK_NS=int(tick * 1000), CLK_HZ=hz, **defs), ph, trace=False)
+    run(c, 30, lambda t, ch: (0x48, 0xFF))
+    edges, end = sent_edges(frames, c.cycle + 200.3, tick, random.Random(seed), jitter, us=hz / 1e6)
+    w = Wave(edges, 1)
+    run(c, int(end - c.cycle) + int(60 * tick * hz / 1e6), lambda t, ch: (0x08 | w(t) << 6, 0xFF))
+    return c
+
+
+@pytest.mark.parametrize("factor,ph", [(1.0, 0), (1.2, 1), (0.8, 2)])
+def test_sent_rx_tick_tolerance_pause_and_jitter(factor, ph):
+    r = random.Random(ph)
+    fr = [sent_frame(r) for _ in range(4)]
+    fr += [(v, [v] * 6, [v] * 7 + [sent_ref_crc([v] * 6)]) for v in (0, 15)]            # shortest and longest
+    wave = [(f[2], (None, 12, 130, 300)[k % 4], factor) for k, f in enumerate(fr)]
+    c = sent_rx(wave, 3.0, ph, jitter=0.1, seed=ph)
+    got = xl.sent_frames(entries(c, 0))
+    assert got == [(s, d, "ok") for s, d, _ in fr], got
+    clean(c)
+
+
+@pytest.mark.parametrize("nib,tick", [(1, 3.0), (3, 12.0), pytest.param(6, 90.0, marks=pytest.mark.slow)])
+def test_sent_rx_lengths_and_ticks(nib, tick):
+    r = random.Random(nib)
+    fr = [sent_frame(r, nib) for _ in range(2)]
+    c = sent_rx([(f[2], 20, 1.0) for f in fr], tick, 3, NIB=nib)
+    assert xl.sent_frames(entries(c, 0)) == [(s, d, "ok") for s, d, _ in fr]
+    clean(c)
+
+
+def test_sent_rx_bad_crc_bad_pulse_missing_nibble_and_recovery():
+    r = random.Random(11)
+    a, b, d, e = sent_frame(r), sent_frame(r, crc_xor=5), sent_frame(r), sent_frame(r)
+    wave = [(a[2], 20, 1.0), (b[2], 20, 1.0), (d[2][:4] + [25] + d[2][5:], 20, 1.0), (e[2][:6], None, 1.0),
+            (a[2], 20, 1.0), (e[2], 20, 1.0)]
+    c = sent_rx(wave, 3.0, 1)
+    got = xl.sent_frames(entries(c, 0))
+    assert [g[2] for g in got] == ["ok", "crc", "pulse", "pulse", "ok", "ok"], got
+    assert got[-2] == (a[0], a[1], "ok") and got[-1] == (e[0], e[1], "ok")  # the long pulse was the next sync
+    clean(c)
+
+
+@pytest.mark.parametrize("tick,nib,ph", [(3.0, 6, 0), (3.0, 1, 3), (10.0, 4, 1)])
+def test_sent_tx_timing_and_crc(tick, nib, ph):
+    r = random.Random(ph)
+    hz = 50000000 if tick == 3.0 else 10000000
+    c = boot(prog("sent_tx", TICK_NS=int(tick * 1000), CLK_HZ=hz, NIB=nib), ph, trace=False)
+    run(c, 30, lambda t, ch: (0x08, 0xFF))
+    assert c.uo >> 6 & 1
+    start = len(uo_changes(c, 6))
+    T = tick * hz / 1e6
+    fr = [sent_frame(r, nib) for _ in range(3)]
+    for s, d, _ in fr:
+        c.host_in[0] += xl.sent_bytes(s, d)
+        run(c, int((56 + 27 * (nib + 2) + 60) * T), lambda t, ch: (0x08, 0xFF))
+    p = sent_pulses(uo_changes(c, 6)[start:])
+    per = nib + 4                                                     # sync, status, data, CRC, pause
+    assert len(p) == 3 * per - 1
+    for k, (s, d, n) in enumerate(fr):
+        got = p[per * k:per * k + per - 1]
+        assert all(abs(x[0] / T - round(x[0] / T)) <= 1.5 / T and abs(x[1] - 5 * T) <= 2 for x in got), got
+        assert [round(x[0] / T) for x in got] == [56] + [12 + v for v in n]
+    assert all(p[per * k + per - 1][0] >= 12 * T - 2 for k in range(2))
+    clean(c)
+
+
+def test_sent_tx_waveform_into_sent_rx():
+    # two chips: both programs need the shared LFSR
+    c = boot(prog("sent_tx"), 2, trace=False)
+    run(c, 30, lambda t, ch: (0x08, 0xFF))
+    start = len(uo_changes(c, 6))
+    r = random.Random(3)
+    fr = [sent_frame(r) for _ in range(3)]
+    t0 = c.cycle
+    for s, d, _ in fr:
+        c.host_in[0] += xl.sent_bytes(s, d)
+    run(c, 3 * 270 * 150 + 3000, lambda t, ch: (0x08, 0xFF))
+    ch = uo_changes(c, 6)[start:]
+    rx = boot(prog("sent_rx"), 1, trace=False)
+    w = Wave([(t - t0 + rx.cycle + 100.4, v) for t, v in ch], 1)
+    run(rx, ch[-1][0] - t0 + 3000, lambda t, _: (0x08 | w(t) << 6, 0xFF))
+    got = xl.sent_frames(entries(rx, 0))
+    assert got == [(s, d, "ok") for s, d, _ in fr], got
+    clean(rx)

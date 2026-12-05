@@ -302,7 +302,31 @@ def run_cec_fol(img, ph, r):
     return drive(c, int(t - c.cycle), f, 0, (), [(3000, 9000)])
 
 
-RUNS = {"cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+def run_sent_rx(img, ph, r):
+    from extras_models import sent_edges, sent_ref_crc, Wave
+    c = boot(img, ph)                                    # 8 MHz: 24 clk per tick
+    frames = []
+    for k in range(14):
+        d = [r.randrange(16) for _ in range(6)]
+        n = [r.randrange(16)] + d + [sent_ref_crc(d) ^ (3 if k % 5 == 1 else 0)]
+        if k % 6 == 2:
+            n[r.randrange(8)] = r.choice((20, 40, 44))   # a long nibble, or one that looks like a sync
+        if k % 7 == 3:
+            n = n[:r.randrange(1, 7)]
+        frames.append((n, r.choice((None, 12, 60, 200)), r.choice((0.9, 1.0, 1.1))))
+    ed, end = sent_edges(frames, c.cycle + 50.5, 3.0, r, 0.1, us=8.0)
+    w = Wave(ed, 1)
+    return drive(c, int(end - c.cycle) + 300, lambda t, ch: (0x08 | w(t) << 6, 0xFF), 0, (), [(4000, 7000)])
+
+
+def run_sent_tx(img, ph, r):
+    c = boot(img, ph)                                    # TICK 1 us: 50 clk
+    host = [(100, [r.randrange(16) for _ in range(7)]), (200, [r.randrange(16) for _ in range(4)]),
+            (21000, [r.randrange(16) for _ in range(10)]), (36000, [r.randrange(16) for _ in range(14)])]
+    return drive(c, 52000, None, 0, host)
+
+
+RUNS = {"sent_rx": run_sent_rx, "sent_tx": run_sent_tx, "cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

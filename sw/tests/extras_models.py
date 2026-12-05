@@ -614,3 +614,31 @@ class CecWatch:
                     self.mode = "idle"
         self.v = line
         return self.pull is not None and self.pull[0] <= t < self.pull[1]
+
+
+# ---------------- SENT (SAE J2716). Reference CRC: table method of the standard (seed 5, final augmentation)
+def sent_ref_crc(data):
+    table = [0, 13, 7, 10, 14, 3, 9, 4, 1, 12, 6, 11, 15, 2, 8, 5]
+    c = 5
+    for n in data:
+        c = n ^ table[c]
+    return table[c]
+
+
+def sent_edges(frames, t0, tick_us, rng=None, jitter=0.0, low=5, us=US):
+    # frames: [(nibbles status..crc, pause ticks or None, tick factor)] -> [(t, level)], idle high; jitter in ticks
+    edges, t = [], t0
+    for nibbles, pause, factor in frames:
+        for n in [56] + [12 + v if v is not None else v for v in nibbles] + ([pause] if pause else []):
+            j = rng.uniform(-jitter, jitter) if rng else 0.0
+            a = t + j * tick_us * factor * us
+            edges += [(a, 0), (a + low * tick_us * factor * us, 1)]
+            t += n * tick_us * factor * us
+    edges += [(t, 0), (t + low * tick_us * us, 1)]                    # closing pulse
+    return edges, t
+
+
+def sent_pulses(changes):
+    # a transmitter's [(t, level)] -> [(period fall to fall, low width)]
+    falls = [(t, i) for i, (t, v) in enumerate(changes) if not v]
+    return [(falls[k + 1][0] - t, changes[i + 1][0] - t) for k, (t, i) in enumerate(falls[:-1])]
