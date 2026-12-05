@@ -98,10 +98,11 @@ def run_dht_dev(img, ph, r):
     c = boot(img, ph)
     e = sorted(img.engines)[0]
     t = c.cycle
-    h = DhtHost([t + 60, t + 7000, t + 7900, t + 15000], 7, 1.0)
+    h = DhtHost([t + 60, t + 7000, t + 7900, t + 15000, t + 22500], 7, 1.0)
     h.pulses[2] = (t + 7900, t + 8200)                               # a short low: ignored
-    drive(c, 22000, h.inputs, e, [(0, [r.randrange(256) for _ in range(5)]), (6000, [0, 0xFF, 0x5A, 1, 2]),
-                                  (14000, [3, 4, 5, 6, 7])])
+    drive(c, 32000, h.inputs, e, [(0, [r.randrange(256) for _ in range(5)]), (6000, [0, 0xFF, 0x5A, 1, 2]),
+                                  (14000, [3, 4, 5, 6, 7]), (22000, [8, 9, 10]), (26500, [11]), (27100, [12])])
+                                                         # the last read: a short frame, then its rest, late
     return c
 
 
@@ -354,7 +355,7 @@ def run_wiegand_rx(img, ph, r):
         t += r.choice((200, 600, 900))
     w0, w1 = Wave(sorted(d[0]), 1), Wave(sorted(d[1]), 1)
     return drive(c, int(t - c.cycle) + 600, lambda tt, ch: (0x08 | w0(tt) << 5 | w1(tt) << 6, 0xFF), 0, (),
-                 [(2000, 4000)])
+                 [(2000, 4000), (6000, 16000)])          # the long window: end-of-frame reports find the FIFO full
 
 
 def run_i2s(img, ph, r):
