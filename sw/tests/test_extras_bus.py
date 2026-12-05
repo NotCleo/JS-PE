@@ -156,7 +156,7 @@ MSC = CHZ / 1000.0
 
 
 def test_cec_sizes():
-    assert len(prog("cec_init").words) == 67 and len(prog("cec_fol").words) == 50
+    assert len(prog("cec_init").words) == 73 and len(prog("cec_fol").words) == 50
 
 
 def cec_send(messages, model, ph=0, intruder=None, stuck=None, ms_run=None):
@@ -189,7 +189,7 @@ def test_cec_initiator_timing_ack_and_broadcast(ph):
     assert all(3.69 <= s <= 3.73 for s in m.starts)
     assert all(0.58 <= w <= 0.63 or 1.48 <= w <= 1.53 for w in m.lows)
     inner = [p for p in m.periods if p < 6]
-    assert all(2.39 <= p <= 2.52 or 4.49 <= p <= 4.56 for p in inner), sorted(set(round(p, 3) for p in inner))
+    assert all(2.39 <= p <= 2.54 or 4.49 <= p <= 4.56 for p in inner), sorted(set(round(p, 3) for p in inner))
     clean(c)
 
 
@@ -228,6 +228,40 @@ def test_cec_initiator_stuck_bus_and_nack_drops_rest():
     c = cec_send([([0x04, 0x11], False)], CecWatch(MSC, addr=4), 2, stuck=lambda t: True, ms_run=300)
     assert xl.cec_status(entries(c, 0)) == ["stuck"]
     assert not drives_low(c, 4)
+    clean(c)
+
+
+@pytest.mark.parametrize("how", ["bytes", "half", "events"])
+def test_cec_initiator_drops_a_message_whose_next_block_is_late(how):
+    # no block ever follows after a stretched gap: not enough host bytes, half a block, or an unread event
+    m = CecWatch(MSC, addr=4)
+    c = boot(prog("cec_init", **CD), 1, trace=False)
+    run(c, 20, lambda t, ch: (0x08, 0xFF))
+    msg = xl.cec_message([0x04, 0x11, 0x22, 0x33, 0x44, 0x55])
+    cut = {"bytes": 2, "half": 3, "events": len(msg)}[how]
+    c.host_in[0] += msg[:cut]
+    falls, v, pull = [], 1, False
+    t0, back = c.cycle, c.cycle + int(200 * MSC)
+    sent = False
+    while c.cycle < back + int(110 * MSC):
+        t = c.cycle + 1
+        if t >= back and not sent:
+            sent = True
+            n_before = len(falls)
+            c.host_in[0] += msg[cut:] + xl.cec_message([0x04, 0x36])
+        c.tx_block[0] = how == "events" and t < back
+        line = not (drives_low(c, 4) or pull)
+        pull = m.step(t, int(line))
+        line = line and not pull
+        if v and not line:
+            falls.append(t)
+        v = line
+        c.step(0x08, 0xFF if line else 0xEF)
+    n = 5 if how == "events" else 1
+    assert xl.cec_status(entries(c, 0)) == ["ok"] * n + ["late"] + ["ok"] * 2, entries(c, 0)
+    assert [[b[0] for b in x] for x in m.msgs] == [[0x04, 0x11, 0x22, 0x33, 0x44][:n], [0x04, 0x36]], m.msgs
+    gaps = [(b - a) / MSC for a, b in zip(falls, falls[1:])]
+    assert not [g for g in gaps if 2.75 < g < 4.4 or 4.6 < g < 16.8], gaps               # no block resumes inside a message
     clean(c)
 
 

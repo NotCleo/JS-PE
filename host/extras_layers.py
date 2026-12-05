@@ -484,7 +484,7 @@ def dali_commands(items):
 
 
 # ---------------- cec_init.s / cec_fol.s
-CEC_STATUS = {1: "ok", 2: "nack", 3: "lost", 4: "stuck"}
+CEC_STATUS = {1: "ok", 2: "nack", 3: "lost", 4: "stuck", 5: "late"}
 
 
 def cec_message(blocks, retry=False):
