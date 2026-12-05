@@ -326,7 +326,38 @@ def run_sent_tx(img, ph, r):
     return drive(c, 52000, None, 0, host)
 
 
-RUNS = {"sent_rx": run_sent_rx, "sent_tx": run_sent_tx, "cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
+def run_wiegand_tx(img, ph, r):
+    c = boot(img, ph)                                    # 1 MHz, interval 100 us
+    host = [(100, [0, 26, 1, 2, 3, 64]), (6000, [8, 0xA5, 1, 0x80]), (9000, [34]), (10500, [1, 2]),
+            (13000, [3, 4, 5]), (17000, [9, 0xFF, 0x80])]
+    return drive(c, 22000, None, 0, host, [(2500, 4500)])
+
+
+def run_wiegand_rx(img, ph, r):
+    from extras_models import Wave
+    c = boot(img, ph)                                    # 1 MHz, END_US 400
+    t, d = c.cycle + 100, [[], []]
+    for k in range(16):
+        n = r.choice((1, 7, 8, 9, 26))
+        for i in range(n):
+            b, w = r.randrange(2), r.choice((10, 30, 60))
+            d[b] += [(t, 0), (t + w, 1)]
+            t += w + r.choice((60, 90, 150))
+        if k % 5 == 2:                                   # both lines
+            d[0] += [(t, 0), (t + 30, 1)]
+            d[1] += [(t, 0), (t + 30, 1)]
+            t += 100
+        if k % 4 == 3:                                   # one line stuck
+            b = r.randrange(2)
+            d[b] += [(t, 0), (t + 900, 1)]
+            t += 950
+        t += r.choice((200, 600, 900))
+    w0, w1 = Wave(sorted(d[0]), 1), Wave(sorted(d[1]), 1)
+    return drive(c, int(t - c.cycle) + 600, lambda tt, ch: (0x08 | w0(tt) << 5 | w1(tt) << 6, 0xFF), 0, (),
+                 [(2000, 4000)])
+
+
+RUNS = {"wiegand_tx": run_wiegand_tx, "wiegand_rx": run_wiegand_rx, "sent_rx": run_sent_rx, "sent_tx": run_sent_tx, "cec_init": run_cec_init, "cec_fol": run_cec_fol, "dali": run_dali, "dali_gear": run_dali_gear, "hcsr04": run_hcsr04, "hcsr04_dev": run_hcsr04_dev, "ir_tx": run_ir_tx, "ir_rx": run_ir_rx, "pwm": run_pwm, "ppm": run_ppm, "quad": run_quad,
         "quad_gen": run_quad_gen, "apa102": run_apa102, "dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 

@@ -642,3 +642,21 @@ def sent_pulses(changes):
     # a transmitter's [(t, level)] -> [(period fall to fall, low width)]
     falls = [(t, i) for i, (t, v) in enumerate(changes) if not v]
     return [(falls[k + 1][0] - t, changes[i + 1][0] - t) for k, (t, i) in enumerate(falls[:-1])]
+
+
+# ---------------- Wiegand. Both lines idle 1; a bit is a low pulse on D0 (0) or D1 (1)
+def wiegand_edges(bits, t0, pulse=50.0, spacing=2000.0, us=US):
+    # reference sender -> ([(t, level)] for D0, for D1, end)
+    d, t = [[], []], t0
+    for b in bits:
+        d[b] += [(t, 0), (t + pulse * us, 1)]
+        t += spacing * us
+    return d[0], d[1], t
+
+
+def wiegand_pulses(d0, d1):
+    # a transmitter's changes -> [(t fall, bit, width)]
+    out = []
+    for b, ch in enumerate((d0, d1)):
+        out += [(t, b, ch[i + 1][0] - t) for i, (t, v) in enumerate(ch[:-1]) if not v]
+    return sorted(out)

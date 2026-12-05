@@ -410,3 +410,109 @@ def test_sent_tx_waveform_into_sent_rx():
     got = xl.sent_frames(entries(rx, 0))
     assert got == [(s, d, "ok") for s, d, _ in fr], got
     clean(rx)
+
+
+# ---------------- wiegand_tx.s / wiegand_rx.s at a 1 MHz clock, prescale 1 step = 1 clk
+from extras_models import wiegand_edges, wiegand_pulses              # noqa: E402
+
+WHZ = 1000000
+WD = {"CLK_HZ": WHZ, "PRE": 0}
+
+
+def test_wiegand_sizes_and_parity():
+    assert len(prog("wiegand_tx").words) == 19 and len(prog("wiegand_rx").words) == 37
+    w = xl.wiegand_26(0x5A, 0x1234)
+    assert len(w) == 26 and sum(w[:13]) % 2 == 0 and sum(w[13:]) % 2 == 1
+    assert xl.wiegand_parse(w) == {"bits": 26, "facility": 0x5A, "card": 0x1234, "parity_ok": True}
+    w = xl.wiegand_34(0xBEEF, 1)
+    w[5] ^= 1
+    assert xl.wiegand_parse(w)["parity_ok"] is False
+
+
+@pytest.mark.parametrize("nbits,ph", [(26, 0), (34, 1), (8, 2), (1, 3)])
+def test_wiegand_tx_pulses(nbits, ph):
+    r = random.Random(nbits)
+    c = boot(prog("wiegand_tx", **WD), ph, trace=False)
+    run(c, 30, lambda t, ch: (0x08, 0xFF))
+    assert c.uo >> 6 & 3 == 3
+    n6, n7 = len(uo_changes(c, 6)), len(uo_changes(c, 7))
+    frames = [[r.randrange(2) for _ in range(nbits)] for _ in range(2)]
+    for f in frames:
+        c.host_in[0] += xl.wiegand_stream(f)
+    run(c, (nbits + 5) * 2000 * 2 + 2000, lambda t, ch: (0x08, 0xFF))
+    p = wiegand_pulses(uo_changes(c, 6)[n6:], uo_changes(c, 7)[n7:])
+    assert [x[1] for x in p] == frames[0] + frames[1]
+    assert all(49 <= x[2] <= 52 for x in p), p[:5]
+    gaps = [b[0] - a[0] for a, b in zip(p, p[1:])]
+    inner = gaps[:nbits - 1] + gaps[nbits:]
+    assert all(abs(g - 2000) <= 1 for g in inner) and (nbits == 0 or gaps[nbits - 1] >= 8000)
+    assert entries(c, 0) == [("ev", 1)] * 2
+    clean(c)
+
+
+def wg_rx(waves, ph=0, until=None, block=None):
+    # waves: (d0 changes, d1 changes)
+    c = boot(prog("wiegand_rx", **WD), ph, trace=False)
+    run(c, 30, lambda t, ch: (0x68, 0xFF))
+    w0, w1 = Wave(sorted(waves[0]), 1), Wave(sorted(waves[1]), 1)
+
+    def line(t, ch):
+        ch.tx_block[0] = bool(block and block(t))
+        return 0x08 | w0(t) << 5 | w1(t) << 6, 0xFF
+    run(c, until, line)
+    return c
+
+
+def wg_frames(specs, t0=500.4):
+    d0, d1, t = [], [], t0
+    for bits, kw in specs:
+        a, b, t = wiegand_edges(bits, t, us=1.0, **kw)
+        d0, d1, t = d0 + a, d1 + b, t + 12000
+    return (d0, d1), int(t)
+
+
+@pytest.mark.parametrize("ph,pulse,spacing", [(0, 50.0, 2000.0), (1, 20.0, 200.0), (2, 100.0, 4000.0), (3, 12.0, 64.0)])
+def test_wiegand_rx_lengths_and_timings(ph, pulse, spacing):
+    r = random.Random(ph)
+    frames = [xl.wiegand_26(7, 4660), [r.randrange(2) for _ in range(34)], [1] * 8, [0], [r.randrange(2) for _ in range(75)]]
+    kw = dict(pulse=pulse, spacing=spacing)
+    waves, end = wg_frames([(f, kw) for f in frames])
+    c = wg_rx(waves, ph, end + 200)
+    assert xl.wiegand_receive(entries(c, 0)) == [(f, "ok") for f in frames]
+    clean(c)
+
+
+def test_wiegand_rx_both_low_stuck_and_recovery():
+    good = xl.wiegand_26(1, 2)
+    waves, end = wg_frames([(good, {}), (good, {}), (good, {})])
+    t1 = 500 + 2000 * 26 + 12000
+    both = ([(t1 - 6000, 0), (t1 - 5900, 1)], [(t1 - 6000, 0), (t1 - 5900, 1)])
+    c = wg_rx((waves[0] + both[0], waves[1] + both[1]), 1, end + 200)
+    got = xl.wiegand_receive(entries(c, 0))
+    assert got == [(good, "ok"), ([], "both"), (good, "ok"), (good, "ok")], got
+    d0 = [(1000, 0), (30000, 1)]                                      # D0 shorted for 29 ms
+    a, b, t = wiegand_edges(good, 50000.3, us=1.0)
+    c = wg_rx((d0 + a, b), 2, int(t) + 8000)
+    assert xl.wiegand_receive(entries(c, 0)) == [([], "stuck"), (good, "ok")], entries(c, 0)
+    clean(c)
+
+
+def test_wiegand_tx_into_wiegand_rx():
+    img = assemble([os.path.join(PROG, n + ".s") for n in ("wiegand_tx", "wiegand_rx")],
+                   {"wiegand_tx.s:CLK_HZ": str(WHZ), "wiegand_tx.s:PRE": "0", "wiegand_rx.s:CLK_HZ": str(WHZ),
+                    "wiegand_rx.s:PRE": "0", "wiegand_rx.s:ENG": "1", "wiegand_rx.s:ORG": "64"})
+    c = boot(img, 2, trace=False)
+
+    def wire(t, ch):
+        v = (ch.uo >> 6 & 3) if ch.eng[0].run and ch.cycle > 40 else 3
+        return 0x08 | v << 5, 0xFF
+    f = xl.wiegand_34(321, 54321)
+    run(c, 100, wire)
+    c.host_in[0] += xl.wiegand_stream(f)
+    got = []
+    for _ in range(34 * 2000 + 12000):
+        c.step(*wire(c.cycle, c))
+    got = xl.wiegand_receive(entries(c, 1))
+    assert got == [(f, "ok")] and xl.wiegand_parse(got[0][0])["card"] == 54321, got
+    clean(c)
+    clean(c, e=1)

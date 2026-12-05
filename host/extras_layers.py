@@ -556,3 +556,65 @@ def sent_frames(items):
 def sent_two_channels(data):
     # the common 6-nibble layout: 12-bit signal 1 MSN first, 12-bit signal 2 LSN first
     return data[0] << 8 | data[1] << 4 | data[2], data[5] << 8 | data[4] << 4 | data[3]
+
+
+# ---------------- wiegand_tx.s / wiegand_rx.s
+def _parity(bits, odd=False):
+    return (sum(bits) + bool(odd)) & 1
+
+
+def wiegand_26(facility, card):
+    d = [facility >> i & 1 for i in range(7, -1, -1)] + [card >> i & 1 for i in range(15, -1, -1)]
+    return [_parity(d[:12])] + d + [_parity(d[12:], True)]
+
+
+def wiegand_34(facility, card):
+    d = [facility >> i & 1 for i in range(15, -1, -1)] + [card >> i & 1 for i in range(15, -1, -1)]
+    return [_parity(d[:16])] + d + [_parity(d[16:], True)]
+
+
+def wiegand_parse(bits):
+    # -> {"bits", "facility", "card", "parity_ok"} for 26 / 34 bit frames, else None
+    if len(bits) not in (26, 34):
+        return None
+    d, half = bits[1:-1], (len(bits) - 2) // 2
+    ok = bits[0] == _parity(d[:half]) and bits[-1] == _parity(d[half:], True)
+    v = 0
+    for b in d:
+        v = v << 1 | b
+    return {"bits": len(bits), "facility": v >> 16, "card": v & 0xFFFF, "parity_ok": ok}
+
+
+def wiegand_stream(bits):
+    # wiegand_tx.s host bytes for 1..255 bits
+    if not 1 <= len(bits) <= 255:
+        raise ValueError("1..255 bits")
+    out = [len(bits)]
+    for k in range(0, len(bits), 8):
+        c = bits[k:k + 8]
+        v = 0
+        for b in c:
+            v = v << 1 | b
+        out.append(v << (8 - len(c)))
+    return out
+
+
+def wiegand_receive(items):
+    # wiegand_rx.s stream -> [(bits, "ok") | ([], "both") | ([], "stuck")]
+    out, b = [], []
+    for x in items:
+        if not isinstance(x, tuple):
+            b.append(x)
+            continue
+        if x[1] == 1 and len(b) >= 2:
+            n, rest = b[-1], b[-2]
+            data = b[:-2]
+            if n % 8 == 0 and n == 0:
+                n = 256
+            bits = [v >> i & 1 for v in data for i in range(7, -1, -1)]
+            bits += [rest >> i & 1 for i in range(n % 8 - 1, -1, -1)]
+            out.append((bits, "ok" if len(bits) % 256 == n % 256 else "short"))
+        else:
+            out.append(([], {2: "both", 3: "stuck"}.get(x[1], "short")))
+        b = []
+    return out
