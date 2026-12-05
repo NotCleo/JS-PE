@@ -118,3 +118,11 @@ def dht_parse(items):
         return (b[0] << 8 | b[1]) / 10, -t if b[2] & 0x80 else t
     names = {DHT_NONE: "no response", DHT_CUT: "frame broken off", DHT_STUCK: "line stuck low"}
     raise ValueError(names.get(items[-1][1] if items and isinstance(items[-1], tuple) else None, "short reply"))
+
+
+# ---------------- dshot.s (CRC-4 on the chip)
+def dshot_word(throttle, telemetry=False):
+    # throttle 0..2047 (0 = disarmed, 1..47 commands) -> the two bytes of one frame
+    if not 0 <= throttle <= 2047:
+        raise ValueError("throttle 0..2047")
+    return le16(((throttle << 1) | bool(telemetry)) << 4)

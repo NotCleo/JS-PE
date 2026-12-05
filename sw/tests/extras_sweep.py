@@ -105,7 +105,13 @@ def run_dht_dev(img, ph, r):
     return c
 
 
-RUNS = {"onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
+def run_dshot(img, ph, r):
+    c = boot(img, ph)
+    host = [(0, [r.randrange(256), r.randrange(256)]), (50, le(0x82C0, 0xFFF0)), (2000, [3]), (4000, [9])]
+    return drive(c, 9000, None, 0, host)
+
+
+RUNS = {"dshot": run_dshot, "onewire": run_onewire, "onewire_dev": run_onewire_dev, "dht": run_dht, "dht_dev": run_dht_dev}
 
 
 def run(name, img, ph, r):

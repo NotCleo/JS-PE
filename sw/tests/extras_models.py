@@ -293,3 +293,31 @@ class DhtHost:
         d = [(b[0] - a[0]) / self.us for a, b in zip(e, e[1:])]
         assert e[0][1] == 1 and e[1][1] == 0 and len(e) == 1 + 2 + 80 + 2, len(e)
         return (e[1][0] - e[0][0]) / self.us, d[1], d[2], d[4::2][:40], d[3::2][:40], d[83]
+
+
+# ---------------- pulse trains
+def high_pulses(changes):
+    # [(rise, high time, time to the next rise or None)]
+    r = [(t, changes[k + 1][0] - t) for k, (t, v) in enumerate(changes) if v and k + 1 < len(changes)]
+    return [(t, h, r[k + 1][0] - t if k + 1 < len(r) else None) for k, (t, h) in enumerate(r)]
+
+
+def dshot_decode(changes, rate_kbit, us=US):
+    # ESC side: a bit is 1 if high longer than 9/16 bit; frames end at a gap > 1.5 bit. Each frame ->
+    # (value 11 bit, telemetry, crc ok, [high / nominal bit])
+    bit = 1000.0 / rate_kbit * us
+    frames, cur = [], []
+    for t, h, per in high_pulses(changes):
+        cur.append((h, per))
+        if per is None or per > 1.5 * bit:
+            assert len(cur) == 16, len(cur)
+            w = 0
+            for h_, p_ in cur:
+                w = w << 1 | (h_ > bit * 9 / 16)
+            v = w >> 4
+            crc = (v ^ v >> 4 ^ v >> 8) & 15
+            frames.append((v >> 1, v & 1, crc == w & 15, [x[0] / bit for x in cur], [x[1] / bit for x in cur[:-1]],
+                           None if per is None else per / bit))
+            cur = []
+    assert not cur
+    return frames
