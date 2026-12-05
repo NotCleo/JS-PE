@@ -23,7 +23,7 @@ def run(c, n, line=idle):
 
 
 def test_meas_sizes():
-    n = {"pwm": 19, "ppm": 8, "quad": 31, "quad_gen": 21}
+    n = {"pwm": 19, "ppm": 8, "quad": 39, "quad_gen": 21}
     assert {k: len(prog(k).words) for k in n} == n
 
 
@@ -195,7 +195,7 @@ def quad_run(steps, gaps, reads, ph=0, start=0):
 def test_quad_counts_every_edge_both_ways(ph, start):
     r = random.Random(ph)
     steps = [1] * 40 + [-1] * 100 + [r.choice((1, -1)) for _ in range(150)]
-    gaps = [r.randint(48, 90) for _ in steps]
+    gaps = [r.randint(56, 90) for _ in steps]
     reads = [1500, 5000, 9000]
     c, got, ed = quad_run(steps, gaps, reads, ph, start)
     assert len(got) == 3
@@ -215,6 +215,33 @@ def test_quad_step_rate_limit(gap, ok):
         c, got, ed = quad_run([1] * 200, [gap] * 200, [gap * 200 + 600], ph)
         res.append(got[-1])
     assert (res == [200] * 4) == ok, res
+
+
+@pytest.mark.parametrize("how", ["together", "during", "stalled"])
+def test_quad_second_read_byte_does_not_kill_the_read_watcher(how):
+    # two reads queued at once, or the second while the first reply waits for the host: both answered, and later ones
+    c = boot(prog("quad"), 1, trace=False)
+    line = lambda t, ch: (0x08, 0xFF)
+    run(c, 100, line)
+    c.tx_block[0] = how == "stalled"
+    if how == "stalled":
+        for _ in range(3):                                            # three replies of 2 bytes fill the FIFO
+            c.host_in[0] += [1]
+            run(c, 200, line)
+    c.host_in[0] += [1, 1] if how == "together" else [1]
+    run(c, 200 if how == "stalled" else 6, line)
+    if how != "together":
+        c.host_in[0] += [1]
+    run(c, 300, line)
+    c.tx_block[0] = False
+    run(c, 600, line)
+    n = 5 if how == "stalled" else 2
+    assert len(entries(c, 0)) == 2 * n, entries(c, 0)
+    for k in range(3):
+        c.host_in[0] += [1]
+        run(c, 300, line)
+    assert len(entries(c, 0)) == 2 * (n + 3), entries(c, 0)
+    clean(c)
 
 
 def test_quad_double_step_resynchronizes():

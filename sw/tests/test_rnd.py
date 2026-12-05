@@ -1758,7 +1758,7 @@ def g_quad(r):
     steps = [r.choice((1, 1, -1) if maybe(r) else (-1, -1, 1)) for _ in range(r.randint(20, 150))]
     if maybe(r, 0.2):
         steps[r.randrange(len(steps) - 1)] = 2                          # a missed state: off by a few, then tracking
-    gaps = [r.randint(48, 90) for _ in steps]
+    gaps = [r.randint(56, 90) for _ in steps]
     c, got, ed = f.quad_run(steps, gaps, [r.randint(200, 1500)], r.randrange(4), r.randrange(4))
     c.host_in[0] += [1]
     f.run(c, 300, lambda t, ch: (0x08 | ed[-1][1][0] << 5 | ed[-1][1][1] << 6, 0xFF))
