@@ -113,6 +113,17 @@ def test_dali_gear_receive_and_answer_windows(ph, f):
     clean(c, e=1)
 
 
+@pytest.mark.parametrize("delay", [45, 55, 70])
+def test_dali_gear_reply_to_one_frame_is_never_the_answer_to_the_next(delay):
+    # the host answers frame 0 only while frame 1 is arriving: nothing may be sent for either
+    frames = [(10, 0x01, 0xA0, 1.0), (90, 0x03, 0x90, 1.0), (170, 0x05, 0x91, 1.0)]
+    c, t0, tx = gear_run(frames, {0: (delay, 0xC4), 2: (1, 0x5A)}, 1)
+    assert xl.dali_commands(entries(c, 1)) == [(a, d) for _, a, d, _ in frames]
+    sent = dali_frames([x for x in tx if x[0] > t0], TE)
+    assert [(s[0], s[1]) for s in sent] == [(0x5A, 8)], sent
+    clean(c, e=1)
+
+
 def test_dali_gear_broken_frame_one_event_then_good():
     bad = dali_edges(0xBEEF, 16, 0, 1.0)[:11]
     bad.append((bad[-1][0] + 0.7, 1))

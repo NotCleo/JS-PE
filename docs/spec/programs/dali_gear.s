@@ -4,8 +4,9 @@
 ; mem: none
 ; host: per good forward frame 2 bytes: data, address. To answer, send 1 byte: within 4.5 ms of receiving them it
 ;       goes out 13.5 TE after the last bit (9.5 TE after the stop bits, inside 7..22 TE counted either way), within
-;       7.5 ms at 20.5 TE; later it is dropped at the next frame. No answer = send nothing. evt 3 = broken forward
-;       frame (discarded, reported when the bus is quiet again)
+;       7.5 ms at 20.5 TE; later it is dropped when the next good frame has arrived, before that frame is handed over
+;       (a reply later still, after that handover, cannot be told from an answer to it). No answer = send nothing.
+;       evt 3 = broken forward frame (discarded, reported when the bus is quiet again)
 ; rx: as dali.s (sample 3/4 bit after a mid-bit edge, no edge by 5/4 bit = violation)
 ; bound: no deadline needed: all spacings >= 1/2 TE = 10 000 clk
 
@@ -59,14 +60,14 @@ idle:   watch #0
         wcfg  TCFG, R2
         li    R0, #0x00AF               ; SHCFG: 16 bits, MSB first, input p1, inverted
         wcfg  SHCFG, R0
-drop:   jnrx  rx                        ; answers that came too late for the frame before
-        @hrx  : pull R0
-        jmp   drop
-rx:     loop { @tock : shin }
+        loop { @tock : shin }
         @tock : jlo p1, viol
         watch #0
-        @c0   : jlo p1, viol
-        @htx  : push S                  ; data
+        @c0   : jlo p1, viol            ; stop bits good
+drop:   jnrx  give                      ; answers still queued are for an earlier frame
+        @hrx  : pull R0
+        jmp   drop
+give:   @htx  : push S                  ; data
         @htx  : pushh S                 ; address
         li    R0, #GAP
         tset  R0
