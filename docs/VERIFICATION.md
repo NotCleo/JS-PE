@@ -68,7 +68,8 @@ What the top-level proof gives: from any state, reset reaches the reset values w
 | Placed area | 465 319 µm² incl. macro = 38.5 % of core (limit 60 %) | same; D051 |
 | Power (typ) | 9.58 mW | same |
 | IR drop (PSM) | 0.46 / 0.38 mV VPWR / VGND | same |
-| Fmax estimate | ≈ 51.5 MHz slow corner (19.40 ns = 20 − 0.598) | derived |
+| Fmax estimate | ≈ 51.5 MHz slow corner (19.40 ns = 20 − 0.598), extrapolated: the worst path has a 3.15 ns slew (library max 2.507) | derived |
+| Rated clock | 48 MHz: ≈ 1.43 ns slow setup slack (0.598 + 0.833) covers the extrapolated delay | derived, D369 |
 
 Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
 
@@ -123,7 +124,8 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-02):
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 (random programs) ran 26 seeds, not the planned ≥ 200; RND2 (random protocol traffic) ran 200 seeds x 87 generators at ISS, 20 at RTL for UART / SPI / I2C only |
 | No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins |
-| 15 max-slew (slow corner) and 2 max-cap violations on main (run 46595517421) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280 rejected; precheck passes |
+| 15 max-slew (slow corner) and 2 max-cap violations on main (run 46595517421) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280, D369 rejected; precheck passes; rated clock 48 MHz (D369) |
+| The TT action's current PDK (e73adb4) fails main's build at the IR-drop step (PSM-0069, SRAM supply pins); sign-off is on PDK 89d42ee | D369; the tapeout run must be re-checked |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
