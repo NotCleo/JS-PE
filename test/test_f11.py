@@ -2,14 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Family 11 (docs/spec/programs/f11_design.md), RTL == ISS every clock. Y4 HX711 reader <-> emulator,
 # Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model,
-# Y12 step / direction with ESTOP.
+# Y12 step / direction with ESTOP,
+# Y8 S/PDIF 48 kHz streamed over the host link at B = 4.
 # Not run with GATES=yes (program-only).
 
 import cocotb
 
 from test_extras import img, start, expect, clean, GL                 # noqa: E402 (sets sys.path)
 import f11_layers as fl                                              # noqa: E402
-from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses                  # noqa: E402
+import extras_models as xm                                           # noqa: E402
+from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check                  # noqa: E402
 
 
 def wire_cross(t, c):
@@ -88,4 +90,17 @@ async def test_y12_stepdir(dut):
     p, _ = stepdir_pulses(b.chip, t0=t0)
     assert [x[2] for x in p] == [1] * 5 + [0] * 3 + [1] * 2 and {x[1] - x[0] for x in p} == {50}, p
     assert [y[0] - x[0] for x, y in zip(p[:5], p[1:5])] == [64] * 4
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y8_spdif(dut):
+    b = await start(dut, 1108, img(("spdif_tx", {})))
+    t0 = b.now
+    smp = [(0x123456 * k & 0xFFFFFF, 0xFEDC00 ^ k << 8) for k in range(24)]
+    b.send(0, list(fl.spdif_stream(smp)))
+    assert await expect(b, 0, 1) == [("ev", 1)]
+    await b.run(400)
+    frames, jitter, ui = spdif_decode([t for t, _ in xm.uo_changes(b.chip, 6, t0=t0)], 50e6 / 6144000)
+    assert spdif_check(frames)[0] == smp and 0.8 < jitter * ui < 1.01, (jitter, ui)
     clean(b)
