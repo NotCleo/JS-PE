@@ -9,6 +9,7 @@ import random
 
 import cocotb
 
+import sigrok_hook as sg
 from test_uart import Bench, GL, GL_SKIP, PROG                                # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
@@ -78,7 +79,9 @@ async def power_session(dut, seed, defs):
     img = await usb_load(b, "usb_ls", dict(defs, **SC))
     device(b, img, bool(defs.get("CRC5")))
     got = []
+    t_sg, n0 = sg.now(), b.now
     await script(b, reset_and_read(b.host, got), "control read")
+    sg.usb(sg.usb_host_log(b.host.log, n0 + b.host.reset_clk), t_sg, label="control read")
     assert got == [DEV_DESC] and events(b) == [4] and not b.host.clash and b.host.timeouts == 0
     await b.run(100_000, lambda: events(b)[-1] == 5, "suspend")
     await b.run(SC["WAKEG"] * BIT + 600)
@@ -95,7 +98,9 @@ async def power_session(dut, seed, defs):
     line.eop()
     await b.run(int(line.t) - b.now + 600)
     assert events(b) == [4, 5, 7, 5, 6], events(b)
+    t_sg, n0 = sg.now(), b.now
     await script(b, reset_and_read(b.host, got), "second control read")
+    sg.usb(sg.usb_host_log(b.host.log, n0 + b.host.reset_clk), t_sg, label="control read after resume")
     assert got == [DEV_DESC] * 2 and events(b) == [4, 5, 7, 5, 6, 4] and not b.host.clash
     assert b.rp.notes == [] and set(b.rp.ops) == {0x70} and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
     cocotb.log.info("%s: 2 control reads, events %s, wake K %d clk, %d clk", defs, events(b), drive, b.now)
@@ -118,7 +123,9 @@ async def test_f6_device_crc5_only(dut):
     img = await usb_load(b, "usb_ls", dict(CRC5=1))
     device(b, img, True, pins=True)
     got = []
+    t_sg, n0 = sg.now(), b.now
     await script(b, reset_and_read(b.host, got), "control read")
+    sg.usb(sg.usb_host_log(b.host.log, n0 + b.host.reset_clk), t_sg, label="control read, address-word keys")
     assert got == [DEV_DESC] and not b.host.clash and b.host.timeouts == 0 and b.rp.resets == 1
     assert b.rp.notes == [] and b.chip.eng[1].ovr == 0
     cocotb.log.info("F6: control read with address-word keys, %d NAKs, %d clk", b.host.naks, b.now)
@@ -130,7 +137,9 @@ async def test_f2_device_reset_only(dut):
     img = await usb_load(b, "usb_ls", dict(RSTDET=1))
     device(b, img, False)
     got = []
+    t_sg, n0 = sg.now(), b.now
     await script(b, reset_and_read(b.host, got), "control read")
+    sg.usb(sg.usb_host_log(b.host.log, n0 + b.host.reset_clk), t_sg, label="control read, reset on chip")
     assert got == [DEV_DESC] and events(b) == [4] and not b.host.clash and b.host.timeouts == 0
     assert b.rp.notes == [] and b.chip.eng[1].ovr == 0
     cocotb.log.info("F2: reset on chip + control read, %d NAKs, %d clk", b.host.naks, b.now)
@@ -149,12 +158,26 @@ async def test_f3_sniffer(dut):
     r = random.Random(5)
     pkts = session(r, 12) + [("se0", 100), ("se0", 900), usb_data("DATA1", [0x1B] * 8, bad_crc=True),
                              usb_token("IN", 0x7F, 15), [USB_PID["ACK"]], "ka"]
+    t_sg = sg.now()
     want = traffic(line, pkts, [r.choice((0, 2, 3, 6)) for _ in pkts], b.now + 600)
     await b.run(int(line.t) - b.now + 40 * BIT)
     exp = [("ev", v & 63) if v & 0x100 else v for v in want]
     await b.run(100_000, lambda: len(b.stream(0)) >= len(exp), "sniffer stream")
     assert b.stream(0) == exp and b.notes() == [] and b.chip.eng[0].ovr == 0
     assert b.chip.uio_oe == 0
+    # one case per stretch between PRE packets (PRE belongs to full-speed segments; `usb_signalling` flips polarity)
+    ends = iter(line.eop_ends[-sum(not isinstance(p, tuple) for p in pkts):])
+    segs, t = [[t_sg, None, []]], None
+    for p in pkts:
+        t = t if isinstance(p, tuple) else next(ends)
+        if p == [0x3C]:                                                # PRE
+            segs[-1][1] = segs[-1][1] or t_sg
+            segs.append([sg.at(b, t) + 100, None, []])
+        elif isinstance(p, list):
+            segs[-1][2].append(sg.usb_text(p))
+            segs[-1][1] = sg.at(b, t) + 2000
+    for k, (t0, t1, seen) in enumerate(x for x in segs if x[2]):
+        sg.usb(seen, t0, t1=t1, label="sniffer bus, random traffic, part %d" % (k + 1))
     cocotb.log.info("F3: %d packets, %d stream items, %d clk", len(pkts), len(exp), b.now)
 
 
@@ -173,6 +196,7 @@ async def test_f4_host(dut):
         return st
     await usb_load(b, "usb_hc", dict(KAT=300, RSTLEN=60, RSMLEN=90))
     b.partner = partner
+    t_sg = sg.now()
 
     async def e0(code, ev):
         n = b.stream(0).count(("ev", ev))
@@ -208,6 +232,8 @@ async def test_f4_host(dut):
     n = len(dev.bursts)
     await b.run(300 * BIT * 2)
     assert len(dev.bursts) == n
+    seen = sorted([(p[0], p[2]) for p in dev.packets] + [(p[0], p[2]) for p in dev.replies])
+    sg.usb([sg.usb_text(p) for _, p in seen], t_sg, label="chip as host, 5 transactions")
     await e0(5, 6)                                                   # resume
     assert max(x[2] for x in dev.bursts[n:]) >= 90 * BIT
     assert not dev.clash and b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0

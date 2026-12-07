@@ -72,6 +72,8 @@ NOT_COVERED = [
     ("dual SPI (3Bh and dual write)", "`spi` samples one data line"),
     ("PS/2 host-to-device frames", "`ps2` samples every bit on the falling clock edge; the host's bits are valid "
      "on the rising edge"),
+    ("USB PRE packets", "PRE belongs to full-speed segments; on one, `usb_signalling` switches to reversed polarity"),
+    ("USB keep-alive, reset, suspend and resume signalling", "only packets are compared"),
     ("SWIM", "`swim` in libsigrokdecode 0.5.3 raises AttributeError in start() before it reads any sample"),
     ("HX711, TM1637, SSI / BiSS-C encoder, J1850 VPW / PWM", "no decoder in libsigrokdecode 0.5.3 (`ssi32` is an "
      "unrelated SPI-based interface)"),

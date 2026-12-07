@@ -73,3 +73,35 @@ def can(frames, t0, bit=100, label="", pad="uio4", **kw):
         exp += ["id %s%d" % ("x" if ext else "", ident), "len %d" % len(data)] + list(data)
     case("CAN", "can:can_rx=@%s:nominal_bitrate=%d" % (pad, 50e6 // bit), CAN_ANN, exp, t0, parse="can",
          label=label or "%d kbit/s" % (50e3 // bit), **kw)
+
+
+USB_ANN = "usb_packet=" + ":".join("packet-" + p for p in (
+    "out", "in", "sof", "setup", "data0", "data1", "ack", "nak", "stall", "pre", "invalid", "reserved"))
+
+
+USB_PIDS = {0xE1: "OUT", 0x69: "IN", 0xA5: "SOF", 0x2D: "SETUP", 0xC3: "DATA0", 0x4B: "DATA1", 0xD2: "ACK",
+            0x5A: "NAK", 0x1E: "STALL", 0x3C: "PRE"}
+
+
+def usb_text(p):
+    # packet bytes -> the `usb_packet` packet line
+    name = USB_PIDS[p[0]]
+    if name in ("OUT", "IN", "SETUP"):
+        return "%s ADDR %d EP %d" % (name, p[1] & 0x7F, p[1] >> 7 | (p[2] & 7) << 1)
+    if name == "SOF":
+        return "SOF %d" % (p[1] | (p[2] & 7) << 8)
+    if name.startswith("DATA"):
+        return "%s [ %s]" % (name, "".join("%02X " % v for v in p[1:-2]))
+    return name
+
+
+def usb_host_log(log, start, bit=32):
+    # packet lines of a UsbHost wire log from cycle `start`, by the repo's own reference decoder
+    from models import usb_decode
+    return [usb_text(p[2]) for p in usb_decode(log, bit, start)]
+
+
+def usb(expected, t0, label="", **kw):
+    # low speed, D+ uio4, D- uio5; the images run 32 clk per bit with a 20 ns clock (built for 48 MHz)
+    case("USB low speed", "usb_signalling:dp=@uio4:dm=@uio5:signalling=low-speed,usb_packet:signalling=low-speed",
+         USB_ANN, expected, t0, parse="text", label=label, scale=50 / 48, **kw)
