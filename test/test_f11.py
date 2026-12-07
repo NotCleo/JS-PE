@@ -3,7 +3,7 @@
 # Family 11 (docs/spec/programs/f11_design.md), RTL == ISS every clock. Y4 HX711 reader <-> emulator,
 # Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model,
 # Y12 step / direction with ESTOP,
-# Y8 S/PDIF 48 kHz streamed over the host link at B = 4.
+# Y8 S/PDIF 48 kHz streamed over the host link at B = 4, Y3 SSI / BiSS-C master <-> encoder emulator.
 # Not run with GATES=yes (program-only).
 
 import cocotb
@@ -103,4 +103,26 @@ async def test_y8_spdif(dut):
     await b.run(400)
     frames, jitter, ui = spdif_decode([t for t, _ in xm.uo_changes(b.chip, 6, t0=t0)], 50e6 / 6144000)
     assert spdif_check(frames)[0] == smp and 0.8 < jitter * ui < 1.01, (jitter, ui)
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y3_ssi_biss(dut):
+    b = await start(dut, 1103, img(("ssi", {}), ("ssi_enc", {})), wire_cross)
+    n = 0
+    for k, (frame, cmd) in enumerate(((fl.ssi_emu(0x2ABCDE5, 26, gray=True), fl.ssi_read(26)),
+                                      (fl.biss_emu(0x155AA33, 26, warning=True), fl.biss_read(26)))):
+        b.send(1, frame[:2])                                          # H_RDY: the command must not wait behind data
+        b.send(0, cmd)
+        b.send(1, frame[2:])
+        got = (await expect(b, 0, n + 7))[n:]
+        n += 7
+        assert got[-1] == ("ev", 1), got
+        if k == 0:
+            assert fl.ssi_value(got, 26, gray=True) == 0x2ABCDE5, got
+        else:
+            assert fl.biss_parse(got, 26) == (0x155AA33, False, True, 0, True), got
+        assert (await expect(b, 1, k + 1))[k] == ("ev", 1)
+    b.send(0, fl.ssi_read(12))                                        # no frame queued: SLO stays high
+    assert (await expect(b, 0, n + 1))[n] == ("ev", 5)
     clean(b)

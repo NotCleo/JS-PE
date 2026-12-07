@@ -138,3 +138,69 @@ def spdif_stream(samples, status=None, first=0):
         put(words[k + 1][0] if k + 1 < len(words) else 0)
         put(words[k][1])
     return out
+
+
+# ---------------- SSI / BiSS-C (ssi.s, ssi_enc.s)
+SSI_EV = {1: "ok", 2: "not ready", 3: "no ACK", 4: "no start bit", 5: "no timeout low", 6: "stuck low"}
+
+
+def gray_encode(v):
+    return v ^ v >> 1
+
+
+def gray_decode(v):
+    r = 0
+    while v:
+        r ^= v
+        v >>= 1
+    return r
+
+
+def crc6(value, nbits):
+    # polynomial x^6 + x + 1 (0x43), MSB first, start 0
+    c = 0
+    for i in range(nbits - 1, -1, -1):
+        c ^= (value >> i & 1) << 5
+        c = ((c << 1) ^ (0x03 if c & 0x20 else 0)) & 0x3F
+    return c
+
+
+def ssi_read(n):
+    return [n]
+
+
+def ssi_value(b, n, gray=False):
+    v = 0
+    for x in b[:6]:
+        v = v << 8 | x
+    v &= (1 << n) - 1
+    return gray_decode(v) if gray else v
+
+
+def biss_read(nb):
+    return [0x80 | (nb + 9)]
+
+
+def biss_parse(b, nb):
+    # (position, error, warning, CDS, CRC ok); nError / nWarning are active low on the wire, the CRC is inverted
+    v = ssi_value(b, nb + 9)
+    pos = v >> 8 & ((1 << nb) - 1)
+    ne, nw = v >> 7 & 1, v >> 6 & 1
+    ok = crc6(pos << 2 | ne << 1 | nw, nb + 2) == (~v & 0x3F)
+    return pos, not ne, not nw, v >> (nb + 8) & 1, ok
+
+
+def _pack(bits):
+    bits = bits + "0" * (-len(bits) % 8)
+    return [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
+
+
+def ssi_emu(pos, n, gray=False):
+    v = gray_encode(pos) if gray else pos
+    return _pack("{:0{}b}".format(v & ((1 << n) - 1), n))
+
+
+def biss_emu(pos, nb, error=False, warning=False, cds=0, ack=3, bad_crc=False):
+    f = pos << 2 | (not error) << 1 | (not warning)
+    crc = ~crc6(f, nb + 2) & 0x3F ^ (1 if bad_crc else 0)
+    return _pack("1" + "0" * ack + "1" + str(cds) + "{:0{}b}".format(f, nb + 2) + "{:06b}".format(crc))

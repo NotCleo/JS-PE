@@ -64,3 +64,38 @@ def run_stepdir(img, ph, r):
 
 
 RUNS["stepdir"] = run_stepdir
+
+
+def run_ssi(img, ph, r):
+    from f11_models import SsiSlave
+    c = boot(img, ph)                                    # HALF = 18
+    drive(c, 20, lambda t, ch: (0x48, 0xFF))
+
+    def slave(**kw):
+        m = SsiSlave([r.randrange(2) for _ in range(60)], us=1.0, td=2.0, tm=100.0, **kw)
+        return m.inputs
+
+    def frame(m):
+        return SsiSlave(m, us=1.0, td=2.0, tm=100.0).inputs
+    bits = [r.randrange(2) for _ in range(20)]
+    drive(c, 3500, frame(bits), 0, [(0, [20])], [(0, 2600)])
+    drive(c, 5000, frame([r.randrange(2) for _ in range(40)]), 0, [(0, [40])])
+    drive(c, 4000, SsiSlave([0] + bits, biss=True, us=1.0, td=2.0, tm=100.0, ack=5).inputs, 0, [(0, [0x80 | 21])])
+    drive(c, 1500, slave(present=False), 0, [(0, [0x80 | 12])], [(0, 700)])
+    drive(c, 9500, slave(biss=True, never_start=True), 0, [(0, [0x80 | 12])], [(8000, 8700)])
+    drive(c, 1500, slave(present=False), 0, [(0, [12])], [(0, 900)])
+    drive(c, 5000, SsiSlave(bits[:12], us=1.0, td=2.0, tm=3700.0).inputs, 0, [(0, [12])], [(3000, 4000)])
+    drive(c, 800, slave(forced=0), 0, [(0, [12])], [(0, 400)])
+    return c
+
+
+def run_ssi_enc(img, ph, r):
+    from f11_models import SsiMaster
+    c = boot(img, ph)                                    # 1 MHz build: TM = 20 clk
+    e = sorted(img.engines)[0]
+    m = SsiMaster([12, 30, 8, 8], half=8, t0=c.cycle + 100, gap=250.0)
+    host = [(0, [0xA5, 0x50]), (350, [r.randrange(256) for _ in range(4)]), (1000, [0x3C]), (1500, [0x81])]
+    return drive(c, 3000, m.inputs, e, host, [(300, 900)])
+
+
+RUNS.update(ssi=run_ssi, ssi_enc=run_ssi_enc)

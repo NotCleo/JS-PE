@@ -332,3 +332,103 @@ def spdif_check(frames, status=None):
         audio.append((a & 0xFFFFFF, b & 0xFFFFFF))
         cbits.append(a >> 26 & 1)
     return audio, cbits
+
+
+# ---------------- SSI and BiSS-C (reference encoder and reference master)
+def poly_crc(bits, poly=(1, 0, 0, 0, 0, 1, 1)):
+    # remainder of bits * x^6 by x^6 + x + 1, by long division
+    r = list(bits) + [0] * (len(poly) - 1)
+    for i in range(len(bits)):
+        if r[i]:
+            for k, p in enumerate(poly):
+                r[i + k] ^= p
+    return r[len(bits):]
+
+
+def int_bits(v, n):
+    return [v >> i & 1 for i in range(n - 1, -1, -1)]
+
+
+class SsiSlave:
+    # SSI: the first falling edge latches, each rising edge puts the next bit; after the last bit SLO is low until tm
+    # after the last clock edge. BiSS-C: ACK from the 2nd rising edge for ack clocks, start, CDS, data, nE, nW,
+    # inverted CRC-6, then the same timeout. td = clock to data delay (cable and driver included)
+    def __init__(self, bits, biss=False, ma=6, slo=6, us=US, td=0.1, tm=20.0, ack=3, present=True, forced=None,
+                 never_start=False):
+        self.frame, self.biss, self.ma_bit, self.slo_bit = list(bits), biss, ma, slo
+        self.us, self.td, self.tm, self.ack = us, td, tm, ack
+        self.present, self.forced, self.never_start = present, forced, never_start
+        self.ma, self.slo, self.active, self.n, self.last = 1, 1, False, 0, 0.0
+        self.pend, self.seq = [], []
+        self.frames, self.edges, self.low_t, self.high_t = 0, [], [], []
+
+    def step(self, t, ma):
+        if ma != self.ma:
+            if self.active:
+                (self.high_t if self.ma else self.low_t).append((t - self.last) / self.us)
+            self.ma, self.last = ma, t
+            if not ma and not self.active and self.slo and self.present:
+                self.active, self.n, self.frames = True, 0, self.frames + 1
+                if not self.biss:
+                    self.seq = list(self.frame)
+                else:
+                    tail = [] if self.never_start else [1] + self.frame
+                    self.seq = [1] + [0] * (self.ack if not self.never_start else 10000) + tail
+            elif ma and self.active:
+                bit = self.seq[self.n] if self.n < len(self.seq) else 0
+                self.n += 1
+                self.pend.append((t + self.td * self.us, bit))
+        while self.pend and t >= self.pend[0][0]:
+            self.slo = self.pend.pop(0)[1]
+        if self.active and self.ma and t - self.last > self.tm * self.us:
+            self.active, self.slo, self.pend = False, 1, []
+        return self.slo if self.forced is None else self.forced
+
+    def inputs(self, t, c):
+        v = self.step(t, c.uo >> self.ma_bit & 1)
+        return 0x08 | v << self.slo_bit, 0xFF
+
+
+class SsiMaster:
+    # reference master: half = MA half period in clk; SLO sampled just before each rising edge
+    def __init__(self, reads, biss=False, ma=5, slo=7, half=25, t0=0.0, gap=2000.0):
+        self.reads, self.biss, self.ma_bit, self.slo_bit = list(reads), biss, ma, slo
+        self.half, self.next, self.gap = half, t0, gap
+        self.ma, self.state, self.got, self.results, self.after = 1, "idle", [], [], []
+        self.phase = ""
+
+    def step(self, t, slo):
+        if t < self.next or not self.reads and self.state == "idle":
+            return self.ma
+        self.next = t + self.half
+        if self.state == "idle":
+            assert slo == 1, "SLO low before a read"
+            self.state, self.got, self.ma = "clock", [], 0
+            self.phase = "ack" if self.biss else "latch"
+        elif self.state == "clock":
+            if self.ma:
+                self.ma = 0
+            else:
+                self.ma = 1                                    # rising edge: slo holds the previous bit
+                if self.phase == "latch":
+                    self.phase = "data"
+                elif self.phase == "ack":
+                    if not slo:
+                        self.phase = "start"
+                elif self.phase == "start":
+                    if slo:
+                        self.phase = "data"
+                else:
+                    self.got.append(slo)
+                    if len(self.got) == self.reads[0]:
+                        self.state = "tail"
+        elif self.state == "tail":
+            self.after.append(slo)
+            self.reads.pop(0)
+            self.results.append(self.got)
+            self.state, self.next = "idle", t + self.gap
+        return self.ma
+
+    def inputs(self, t, c):
+        v = self.step(t, c.uo >> self.slo_bit & 1)
+        return 0x08 | v << self.ma_bit, 0xFF

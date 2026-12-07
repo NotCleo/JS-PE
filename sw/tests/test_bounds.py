@@ -163,7 +163,8 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("dshot", {}, sc_extra("dshot"), "ENG"), ("ws2812", {"QUAD": 1}, sc_ws2812, "ENG"),
          ("pwm", {}, sc_extra("pwm"), "ENG"),
          ("cec_init", {"CLK_HZ": 60000, "PRE": 0}, sc_cec, "ENG"),
-         ("stepdir", {"PRE": 0, "PULSE_NS": 1000}, sc_f11("stepdir"), "ENG")]
+         ("stepdir", {"PRE": 0, "PULSE_NS": 1000}, sc_f11("stepdir"), "ENG"),
+         ("ssi", {"HALF": 18}, sc_f11("ssi"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])
