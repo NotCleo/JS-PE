@@ -565,10 +565,10 @@ def _sd_ok(got, what):
     return got[:-1]
 
 
-def sd_init(do, fast=8, tries=2000):
-    # do(record) sends it and returns the reply up to its event. Returns True for a block-addressed (SDHC) card
-    do_nr = getattr(do, "no_reply", do)
-    do_nr(sd_speed(125))
+def sd_init(do, send, fast=8, tries=2000):
+    # do(record) sends it and returns the reply up to its event; send(record) for the one without a reply.
+    # Returns True for a block-addressed (SDHC) card
+    send(sd_speed(125))
     _sd_ok(do(sd_clocks(10)), "clocks")
     if _sd_ok(do(sd_cmd(0)), "CMD0")[0] != 1:
         raise SdError("CMD0")
@@ -583,7 +583,7 @@ def sd_init(do, fast=8, tries=2000):
     else:
         raise SdError("ACMD41")
     ocr = _sd_ok(do(sd_cmd(58, 0, 4)), "CMD58")
-    do_nr(sd_speed(fast))
+    send(sd_speed(fast))
     return bool(ocr[1] & 0x40)
 
 

@@ -127,6 +127,8 @@ def test_responder_station_delay(baud, slot):
 
 @pytest.mark.parametrize("baud", sorted(fl.PB_MAX_TSDR))
 def test_every_standard_baud_assembles(baud):
-    img = assemble_two("uart_frm", "uart_gap", fl.pb_tx_defs(baud), fl.pb_rx_defs(baud))
-    assert img.words
-    assert abs(50e6 / baud / (50000000 // baud) - 1) < 0.002
+    # the words of the matrix row, and the receive thresholds within 2 % of the bit times asked for
+    rx = fl.pb_rx_defs(baud)
+    assert len(prog("uart_gap", **rx).words) == 51 and len(prog("uart_frm", **fl.pb_tx_defs(baud)).words) == 34
+    assert assemble_two("uart_frm", "uart_gap", fl.pb_tx_defs(baud), rx).words
+    assert abs(rx["C35"] / (30 * 50e6 / baud) - 1) < 0.02

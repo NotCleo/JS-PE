@@ -47,7 +47,7 @@ def test_crc_vectors():
 
 
 def init(h):
-    assert fl.sd_init(h) is True
+    assert fl.sd_init(h, h.no_reply) is True
     assert h.card.cmds == ["CMD0", "CMD8", "CMD55", "ACMD41", "CMD55", "ACMD41", "CMD55", "ACMD41", "CMD58"]
     assert h.card.min_init_period >= 124.9 and h.card.powerclk >= 80 and not h.card.errors, h.card.errors
 
@@ -59,7 +59,7 @@ def test_init_read_write(slot, fast, td, ncr, nac):
     block = bytes(r.randrange(256) for _ in range(512))
     card = SdCard(blocks={7: block}, td=td, ncr=ncr, nac=nac, busy=300 if fast == 8 else 5)
     h = Host(card, slot)
-    assert fl.sd_init(h, fast=fast) is True and not card.errors, card.errors
+    assert fl.sd_init(h, h.no_reply, fast=fast) is True and not card.errors, card.errors
     card.min_period = 1e9
     assert fl.sd_read_block(h, 7) == block
     data = bytes(r.randrange(256) for _ in range(512))
@@ -79,7 +79,7 @@ def test_init_sequence_details():
 def test_read_errors():
     card = SdCard(blocks={1: bytes(512)})
     h = Host(card, 1, WAITN=60, BUSYN=2)
-    fl.sd_init(h)
+    fl.sd_init(h, h.no_reply)
     card.bad_crc = True
     with pytest.raises(fl.SdError, match="read CRC"):
         fl.sd_read_block(h, 1)
@@ -96,7 +96,7 @@ def test_read_errors():
 def test_write_errors_and_no_card():
     card = SdCard()
     h = Host(card, 2, WAITN=40, BUSYN=3)
-    fl.sd_init(h)
+    fl.sd_init(h, h.no_reply)
     card.reject = 0xED                                                # write error
     assert h(fl.sd_cmd(24, 3, keep=True)) == [0, ("ev", 1)]
     assert h(fl.sd_write(bytes(512))) == [0xED, ("ev", 6)] and 3 not in card.blocks
@@ -116,7 +116,7 @@ def test_slow_host_and_full_fifo():
     block = bytes(range(256)) * 2
     card = SdCard(blocks={2: block})
     h = Host(card, 3)
-    fl.sd_init(h)
+    fl.sd_init(h, h.no_reply)
     t = h.c.cycle
     h.block = [(t + 2000, t + 9000), (t + 20000, t + 23000)]
     assert fl.sd_read_block(h, 2) == block and not card.errors
@@ -126,7 +126,7 @@ def test_block_throughput():
     # clocks per 512-byte block with a host that is always ready, SCK 6.25 MHz
     card = SdCard(blocks={0: bytes(512)}, nac=0, busy=0)
     h = Host(card, 0)
-    fl.sd_init(h)
+    fl.sd_init(h, h.no_reply)
     out = {}
     for name, rec, pre in (("read", fl.sd_read(), fl.sd_cmd(17, 0, keep=True)),
                            ("write", fl.sd_write(bytes(512)), fl.sd_cmd(24, 0, keep=True))):
