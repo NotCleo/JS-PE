@@ -577,3 +577,293 @@ class UpdiDevice:
                 for _ in range(8):
                     k.append((yield None))
                 self.keys.append(bytes(k[::-1]))
+
+
+# ---------------- SWIM target on the wire (single wire, low-speed 22 / high-speed 10 SWIM clocks per bit)
+class SwimDevice:
+    def __init__(self, hs=False, mem=None, clk=50.0, rate=1.0, ack_delay=2.0, gap=4.0, pin=4, entered=False,
+                 sync_delay=100.0, h1=500.0):
+        self.sw = clk / 8.0 * rate                       # chip clocks per SWIM clock
+        self.hs, self.nbit = hs, 10 if hs else 22
+        self.mem = mem if mem is not None else {}
+        self.ack_delay, self.gap, self.pin, self.sync_delay = ack_delay, gap, pin, sync_delay
+        self.edges, self.k, self.mine = [], 0, 1
+        self.prev, self.fall, self.busy = 1, None, 0.0
+        self.entered, self.h1 = entered, h1
+        self.lows, self.log, self.widths, self.cmds, self.violations = [], [], [], [], []
+        self.nack, self.badpar, self.mute, self.resets, self.badhdr = 0, 0, False, 0, 0
+        self.script = self._program()
+        self.want = next(self.script)
+        self.got, self.last_fall = [], 0.0
+        self.clk = clk
+
+    def _level(self, t):
+        while self.k < len(self.edges) and self.edges[self.k][0] <= t:
+            self.mine = self.edges[self.k][1]
+            self.k += 1
+        return self.mine
+
+    def inputs(self, t, c):
+        chip = 0 if c.uio_oe >> self.pin & 1 and not c.uio_out >> self.pin & 1 else 1
+        mine = self._level(t)
+        line = chip & mine
+        if chip != (self.log[-1][1] if self.log else 1):
+            self.log.append((t, chip))                   # what the host alone drives
+        if not chip and not mine:
+            self.violations.append(("both drive", t))
+        if chip != self.prev:
+            self.prev = chip
+            if not chip:
+                self.fall = t
+            elif self.fall is not None:
+                self._pulse(t, self.fall, t - self.fall)
+        return 0xE0, 0xFF & ~(1 << self.pin) | line << self.pin
+
+    def _pulse(self, t, fall, low):
+        if not self.entered:
+            self._entry(t, fall, low)
+            return
+        if fall < self.busy:
+            self.violations.append(("host inside a target frame", fall))
+        n = low / self.sw
+        one, zero = (2, 8) if self.hs else (2, 20)
+        if abs(n - one) <= 0.6:
+            b = 1
+        elif abs(n - zero) <= 0.09 * zero:
+            b = 0
+        else:
+            self.violations.append(("low time", n))
+            return
+        self.widths.append((b, n, fall))
+        if self.got and fall - self.last_fall < 0.93 * self.nbit * self.sw:
+            self.violations.append(("short bit", (fall - self.last_fall) / self.sw))
+        self.last_fall = fall
+        self.got.append(b)
+        if len(self.got) == self.want:
+            bits, self.got = self.got, []
+            self._run(bits, fall + self.nbit * self.sw)
+
+    def _entry(self, t, fall, low):
+        us = low / self.clk
+        self.lows.append((fall, us))
+        w = [x[1] for x in self.lows[-9:]]
+        h = self.h1
+        if len(w) == 9 and w[0] >= 16 and all(abs(x - h) < h / 10 for x in w[1:5]) and all(abs(x - h / 2) < h / 20 for x in w[5:]):
+            self.entered = True
+            if not self.mute:
+                a = t + self.sync_delay
+                self.edges += [(a, 0), (a + 128 * self.sw, 1)]
+                self.busy = a + 128 * self.sw
+
+    def _run(self, bits, end):
+        r = self.script.send(bits)
+        while isinstance(r, tuple):
+            a = max(end, self.busy) + (self.ack_delay if len(r[1]) == 1 else self.gap) * self.sw
+            for b in r[1]:
+                low = (2 if b else (8 if self.hs else 20)) * self.sw
+                if not self.mute:
+                    self.edges += [(a, 0), (a + low, 1)]
+                a += self.nbit * self.sw
+            self.busy = a - self.nbit * self.sw + low        # the last release
+            end = a
+            r = self.script.send(None)
+        self.want = r
+
+    def _frame(self, n):
+        # one host frame of n data bits: header 0, data, parity; ACK / NACK until accepted
+        while True:
+            bits = yield n + 2
+            ok = bits[0] == 0 and sum(bits[1:]) % 2 == 0
+            if not ok:
+                self.violations.append(("host frame", bits))
+            if self.nack:
+                self.nack -= 1
+                ok = False
+            yield ("tx", [int(ok)])
+            if ok:
+                return int("".join(map(str, bits[1:-1])), 2)
+
+    def _program(self):
+        while True:
+            cmd = yield from self._frame(3)
+            self.cmds.append(cmd)
+            if cmd == 0:
+                self.resets += 1
+                continue
+            n = yield from self._frame(8)
+            addr = 0
+            for _ in range(3):
+                addr = addr << 8 | (yield from self._frame(8))
+            if cmd == 2:
+                for k in range(n):
+                    self.mem[addr + k] = yield from self._frame(8)
+                continue
+            for k in range(n):
+                v = self.mem.get(addr + k, 0xFF)
+                while True:
+                    par = bin(v).count("1") & 1
+                    if self.badpar:
+                        self.badpar -= 1
+                        par ^= 1
+                    hdr = 1
+                    if self.badhdr:
+                        self.badhdr -= 1
+                        hdr = 0
+                    yield ("tx", [hdr] + [v >> (7 - i) & 1 for i in range(8)] + [par])
+                    ack = yield 1
+                    if ack[0]:
+                        break
+
+
+# ---------------- SD card in SPI mode (mode 0), CRC-7 on commands, CRC-16 on data blocks
+def sd_crc7(data):
+    r = poly_crc([b >> (7 - i) & 1 for b in data for i in range(8)], poly=(1, 0, 0, 0, 1, 0, 0, 1))
+    return int("".join(map(str, r)), 2)
+
+
+def sd_crc16(data):
+    r = 0
+    for b in data:
+        for i in range(8):
+            fb = (r >> 15 ^ b >> (7 - i)) & 1
+            r = (r << 1 & 0xFFFF) ^ (0x1021 if fb else 0)
+    return r
+
+
+class SdCard:
+    def __init__(self, blocks=None, td=2.0, acmd=2, ncr=1, nac=3, busy=5):
+        self.blocks = blocks if blocks is not None else {}
+        self.td, self.acmd, self.ncr, self.nac, self.busy = td, acmd, ncr, nac, busy
+        self.sck, self.cs, self.miso, self.sched = 0, 1, 1, []
+        self.rx, self.nrx, self.out, self.obit, self.nout = 0, 0, 0xFF, 7, 0
+        self.queue, self.cmdbuf, self.cmds, self.errors = [], [], [], []
+        self.state, self.idle, self.powerclk, self.app, self.write = "cmd", None, 0, False, None
+        self.bad_crc, self.reject, self.no_token, self.err_token, self.dead = False, None, False, None, False
+        self.last_rise, self.min_init_period, self.min_period = None, 1e9, 1e9
+
+    def inputs(self, t, c):
+        sck, cs, mosi = c.uio_out >> 3 & 1, c.uio_out & 1, c.uio_out >> 1 & 1
+        if cs != self.cs:
+            self.cs = cs
+            self.nrx, self.rx = 0, 0
+            if cs:
+                self.sched.append((t + self.td, 1))
+                self.queue, self.cmdbuf = [], []
+                if self.state in ("data_in", "token_in"):
+                    self.errors.append("CS released inside a write")
+                self.state = "cmd"
+            else:
+                self.out, self.obit = 0xFF, 7
+                self.sched.append((t + self.td, 1))
+        if sck != self.sck:
+            self.sck = sck
+            if sck:
+                self._rise(t, cs, mosi)
+            elif not cs:
+                self.obit -= 1
+                if self.obit < 0:
+                    self.out, self.obit = self.queue.pop(0) if self.queue else 0xFF, 7
+                self.sched.append((t + self.td, self.out >> self.obit & 1 if not self.dead else 1))
+        while self.sched and self.sched[0][0] <= t:
+            self.miso = self.sched.pop(0)[1]
+        return 0x08, 0xFF & ~4 | self.miso << 2
+
+    def _rise(self, t, cs, mosi):
+        if self.last_rise is not None:
+            p = t - self.last_rise
+            self.min_period = min(self.min_period, p)
+            if self.idle is not False:
+                self.min_init_period = min(self.min_init_period, p)
+        self.last_rise = t
+        if cs:
+            self.powerclk += 1
+            if not mosi:
+                self.errors.append("MOSI low with CS high")
+            return
+        self.rx = self.rx << 1 & 0xFF | mosi
+        self.nrx += 1
+        if self.nrx == 8:
+            self.nrx = 0
+            self._byte(self.rx)
+
+    def _byte(self, v):
+        if self.state == "token_in":
+            if v == 0xFE:
+                self.state, self.buf = "data_in", []
+            elif v != 0xFF:
+                self.errors.append("bad write token %02X" % v)
+        elif self.state == "data_in":
+            self.buf.append(v)
+            if len(self.buf) == 514:
+                self._written()
+        elif self.cmdbuf or v & 0xC0 == 0x40:
+            self.cmdbuf.append(v)
+            if len(self.cmdbuf) == 6:
+                self._command(self.cmdbuf)
+                self.cmdbuf = []
+        elif v != 0xFF:
+            self.errors.append("byte %02X" % v)
+
+    def _written(self):
+        data, crc = bytes(self.buf[:512]), self.buf[512] << 8 | self.buf[513]
+        good = crc == sd_crc16(data)
+        if not good:
+            self.errors.append("write CRC")
+        resp = self.reject if self.reject is not None else (0xE5 if good else 0xEB)
+        if resp & 0x1F == 5:
+            self.blocks[self.write] = data
+        self.queue = [resp] + [0x00] * self.busy
+        self.state = "cmd"
+
+    def _data(self, data):
+        if self.no_token:
+            return []
+        if self.err_token is not None:
+            return [0xFF] * self.nac + [self.err_token]
+        crc = sd_crc16(data) ^ (1 if self.bad_crc else 0)
+        return [0xFF] * self.nac + [0xFE] + list(data) + [crc >> 8, crc & 255]
+
+    def _command(self, c):
+        idx, arg = c[0] & 63, int.from_bytes(bytes(c[1:5]), "big")
+        if c[5] != (sd_crc7(c[:5]) << 1 | 1):
+            self.errors.append("CRC-7 of CMD%d" % idx)
+            return self._r1(0x09)
+        app, self.app = self.app, False
+        self.cmds.append(("A" if app else "") + "CMD%d" % idx)
+        if self.dead:
+            return None
+        if idx == 0:
+            if self.powerclk < 74:
+                self.errors.append("only %d power-up clocks" % self.powerclk)
+                return None
+            self.idle = True
+            return self._r1(0x01)
+        if self.idle is None:
+            return None
+        r = 0x01 if self.idle else 0x00
+        if idx == 8:
+            return self._r1(r, [0, 0, arg >> 8 & 15, arg & 255])
+        if idx == 55:
+            self.app = True
+            return self._r1(r)
+        if idx == 41 and app:
+            if self.acmd:
+                self.acmd -= 1
+                return self._r1(0x01)
+            self.idle = False
+            return self._r1(0x00)
+        if idx == 58:
+            return self._r1(r, [0x00 if self.idle else 0xC0, 0xFF, 0x80, 0x00])
+        if self.idle:
+            return self._r1(0x05)
+        if idx == 9:
+            return self._r1(0x00, self._data(bytes(range(0x40, 0x50))))
+        if idx == 17:
+            return self._r1(0x00, self._data(self.blocks.get(arg, bytes(512))))
+        if idx == 24:
+            self.write, self.state = arg, "token_in"
+            return self._r1(0x00)
+        return self._r1(0x04)
+
+    def _r1(self, r1, rest=()):
+        self.queue = [0xFF] * self.ncr + [r1] + list(rest)

@@ -99,3 +99,59 @@ def run_ssi_enc(img, ph, r):
 
 
 RUNS.update(ssi=run_ssi, ssi_enc=run_ssi_enc)
+
+
+def run_swim(img, ph, r):
+    from f11_models import SwimDevice
+    c = boot(img, ph)                                    # H1US = 20, TOUS = 40
+    d = SwimDevice(hs=bool(img.defs.get("HS")), entered=True, mem={k: r.randrange(256) for k in range(8)}, ack_delay=r.choice((0.0, 2.0)),
+                   gap=r.choice((0.0, 3.0)))
+
+    def rec(frames, nr=0):
+        return [len(frames)] + frames + [nr]
+
+    def run(n, host, block=(), **kw):
+        for k, v in kw.items():
+            setattr(d, k, v)
+        drive(c, n, d.inputs, 0, host, block)
+
+    def fresh():
+        d.script = d._program()
+        d.want, d.got = next(d.script), []
+    run(12000, [(0, rec([0])), (1500, [6, 2, 1, 0]), (3000, [0, 0, 7]), (4000, [0])], [(0, 1400)])
+    run(9000, [(0, rec([1, 3, 0, 0, 0], 3))], [(0, 7500)], nack=1)
+    run(9000, [(0, rec([2, 2, 0, 0, 1, 5, 6]))], nack=9)
+    run(500, [], nack=0)
+    fresh()
+    run(12000, [(0, rec([1, 2, 0, 0, 0], 2))], [(0, 8000)], badpar=2)
+    run(14000, [(0, rec([1, 2, 0, 0, 0], 2))], [(5000, 12000)], badpar=9)
+    run(500, [], badpar=0)
+    fresh()
+    run(9000, [(0, rec([1, 1, 0, 0, 0], 1))], [(5000, 7000)], badhdr=1)
+    fresh()
+    run(5000, [(0, rec([2, 1, 0, 0, 0, 9]))], [(0, 4000)], mute=True)
+    run(5000, [(0, [0])], [(0, 4500)])                   # entry, no sync pulse
+    t1 = c.cycle
+
+    def sync(t, ch):
+        low = ch.uio_oe >> 4 & 1 and not ch.uio_out >> 4 & 1
+        return 0x08, 0xEF if low or 9700 < t - t1 < 10500 else 0xFF
+    drive(c, 14000, sync, 0, [(0, [0])], [(9000, 12000)])
+    return c
+
+
+RUNS["swim"] = run_swim
+
+
+def t5_swim(hs):
+    # test_bounds: every .deadline path (a command, a reply with an ACK and a NACK) in a short in-contract run
+    def run(img, ph, r):
+        from f11_models import SwimDevice
+        c = boot(img, ph)
+        d = SwimDevice(hs=hs, entered=True, mem={0: r.randrange(256), 1: 0x5A}, ack_delay=r.choice((0.0, 2.0)))
+        d.badpar = 1
+        return drive(c, 6000 if hs else 12000, d.inputs, 0, [(0, [5, 1, 2, 0, 0, 0, 2])])
+    return run
+
+
+RUNS.update(swim_t5=t5_swim(False), swim_hs_t5=t5_swim(True))

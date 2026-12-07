@@ -482,3 +482,120 @@ class UpdiTarget:
             self.repeat = v
         elif s == "key":
             self.keys.append(bytes(reversed(self.args)))
+
+
+# ---------------- SWIM (swim.s): record = frames to send, bytes to receive
+SWIM_SRST, SWIM_ROTF, SWIM_WOTF = 0, 1, 2
+SWIM_EV = {1: "ok", 2: "NACK", 3: "timeout", 4: "parity", 5: "header"}
+SWIM_ENTRY = [0]
+
+
+def swim_record(frames, nr=0):
+    return [len(frames)] + list(frames) + [nr]
+
+
+def swim_srst():
+    return swim_record([SWIM_SRST])
+
+
+def _swim_addr(addr):
+    return [addr >> 16 & 255, addr >> 8 & 255, addr & 255]
+
+
+def swim_rotf(addr, n):
+    if not 1 <= n <= 255:
+        raise ValueError("ROTF reads 1..255 bytes")
+    return swim_record([SWIM_ROTF, n] + _swim_addr(addr), n)
+
+
+def swim_wotf(addr, data):
+    if not 1 <= len(data) <= 250:
+        raise ValueError("WOTF writes 1..250 bytes per record")
+    return swim_record([SWIM_WOTF, len(data)] + _swim_addr(addr) + list(data))
+
+
+def swim_sync_clocks(b):
+    # low time of the target's sync pulse in chip clocks (nominal 128 SWIM clocks = 800 at 50 MHz)
+    return 65535 - (b[0] | b[1] << 8)
+
+
+# ---------------- SD card, SPI mode (sd_spi.s): one record per operation, each reply ends with an event
+SD_EV = {1: "ok", 2: "no response", 3: "timeout", 4: "read CRC", 5: "error token", 6: "write rejected"}
+
+
+def sd_crc7(data):
+    r = 0
+    for b in data:
+        for i in range(7, -1, -1):
+            fb = (r >> 6 ^ b >> i) & 1
+            r = (r << 1 & 127) ^ (9 if fb else 0)
+    return r
+
+
+def sd_speed(bit, smp=None):
+    # SCK period in chip clocks (125 = 400 kHz for init, 8 = 6.25 MHz); no reply
+    smp = smp or (6 if bit == 8 else bit // 2)
+    return [0, bit - 1, bit - smp]
+
+
+def sd_clocks(n=10):
+    return [1, n]
+
+
+def sd_cmd(index, arg=0, extra=0, keep=False):
+    c = [0x40 | index] + [arg >> s & 255 for s in (24, 16, 8, 0)]
+    return [2] + c + [sd_crc7(c) << 1 | 1, extra, int(keep)]
+
+
+def sd_read(n=512):
+    return [3, n & 255, n >> 8]
+
+
+def sd_write(data):
+    return [4, len(data) & 255, len(data) >> 8] + list(data)
+
+
+class SdError(Exception):
+    pass
+
+
+def _sd_ok(got, what):
+    if got[-1] != ("ev", 1):
+        raise SdError(what, SD_EV.get(got[-1][1]), got[:-1])
+    return got[:-1]
+
+
+def sd_init(do, fast=8, tries=2000):
+    # do(record) sends it and returns the reply up to its event. Returns True for a block-addressed (SDHC) card
+    do_nr = getattr(do, "no_reply", do)
+    do_nr(sd_speed(125))
+    _sd_ok(do(sd_clocks(10)), "clocks")
+    if _sd_ok(do(sd_cmd(0)), "CMD0")[0] != 1:
+        raise SdError("CMD0")
+    r7 = _sd_ok(do(sd_cmd(8, 0x1AA, 4)), "CMD8")
+    v2 = r7[0] == 1
+    if v2 and r7[3:] != [1, 0xAA]:
+        raise SdError("CMD8 echo", r7)
+    for _ in range(tries):
+        _sd_ok(do(sd_cmd(55)), "CMD55")
+        if _sd_ok(do(sd_cmd(41, 0x40000000 if v2 else 0)), "ACMD41")[0] == 0:
+            break
+    else:
+        raise SdError("ACMD41")
+    ocr = _sd_ok(do(sd_cmd(58, 0, 4)), "CMD58")
+    do_nr(sd_speed(fast))
+    return bool(ocr[1] & 0x40)
+
+
+def sd_read_block(do, lba, block_addressed=True):
+    r1 = _sd_ok(do(sd_cmd(17, lba if block_addressed else lba * 512, keep=True)), "CMD17")
+    if r1[0] != 0:
+        raise SdError("CMD17", r1)                       # CS still low: the next command releases it
+    return bytes(_sd_ok(do(sd_read()), "read"))
+
+
+def sd_write_block(do, lba, data, block_addressed=True):
+    r1 = _sd_ok(do(sd_cmd(24, lba if block_addressed else lba * 512, keep=True)), "CMD24")
+    if r1[0] != 0 or len(data) != 512:
+        raise SdError("CMD24", r1)
+    _sd_ok(do(sd_write(data)), "write")

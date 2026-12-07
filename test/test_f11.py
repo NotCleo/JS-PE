@@ -4,7 +4,9 @@
 # Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model,
 # Y12 step / direction with ESTOP,
 # Y8 S/PDIF 48 kHz streamed over the host link at B = 4, Y3 SSI / BiSS-C master <-> encoder emulator,
-# Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16, Y14 UPDI programmer <-> target emulator at 225 kbaud.
+# Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16, Y14 UPDI programmer <-> target emulator at 225 kbaud,
+# Y15 SWIM low speed (entry, SRST, WOTF, ROTF, NACK, parity) <-> target model, Y16 SWIM high speed,
+# Y17 SD card SPI mode: init at 400 kHz, 512-byte read and write at 6.25 MHz, host link B = 16.
 # Not run with GATES=yes (program-only).
 
 import importlib.util
@@ -17,6 +19,7 @@ from jspe_asm import Assembler                                       # noqa: E40
 import f11_layers as fl                                              # noqa: E402
 import extras_models as xm                                           # noqa: E402
 from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check, pb_line  # noqa: E402
+from f11_models import SwimDevice, SdCard                          # noqa: E402
 
 
 def sw_uart_family():
@@ -222,4 +225,93 @@ async def test_y14_updi(dut):
     for reply in tgt.feed([x for x in b.stream(1)[seen[0]:] if x != ("ev", 6)]):
         b.send(1, reply)
     assert tgt.mem == {0x3F00: 0x1B} and tgt.keys == [b"NVMProg "] and not tgt.errors
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y15_swim(dut):
+    # entry with the pulse times scaled to 20 us (the 500 us ones run in the ISS)
+    d = SwimDevice(h1=20.0, ack_delay=1.0, gap=2.0)
+    b = await start(dut, 1102, img(("swim", {"H1US": 20})), d.inputs)
+    b.send(0, fl.SWIM_ENTRY)
+    got = await expect(b, 0, 3)
+    assert d.entered and got[2] == ("ev", 1) and abs(fl.swim_sync_clocks(got) - 800) <= 8, got
+    n = 3
+
+    async def go(rec, want):
+        nonlocal n
+        b.send(0, rec)
+        got = (await expect(b, 0, n + len(want)))[n:]
+        n += len(want)
+        assert got == want, (got, want, d.violations)
+        await b.run(600)
+    await go(fl.swim_srst(), [("ev", 1)])
+    d.nack = 1
+    await go(fl.swim_wotf(0x7F80, [0x1B, 0xA5, 0x00]), [("ev", 1)])
+    d.badpar = 1
+    await go(fl.swim_rotf(0x7F80, 3), [("ev", 4), 0x1B, 0xA5, 0x00, ("ev", 1)])
+    d.mute = True
+    await go(fl.swim_srst(), [("ev", 3)])
+    assert d.resets == 2 and not d.violations, d.violations          # the muted target still took the SRST
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y16_swim_hs(dut):
+    d = SwimDevice(hs=True, entered=True, ack_delay=0.5, gap=1.0, rate=1.03)
+    b = await start(dut, 1122, img(("swim", {"HS": 1})), d.inputs)
+    b.send(0, fl.swim_wotf(0x5000, [0xFF, 0x00, 0x5A, 0xC3]))
+    assert await expect(b, 0, 1) == [("ev", 1)]
+    b.send(0, fl.swim_rotf(0x5000, 4))
+    assert (await expect(b, 0, 6))[1:] == [0xFF, 0x00, 0x5A, 0xC3, ("ev", 1)], d.violations
+    await b.run(300)
+    assert not d.violations, d.violations
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y17_sd(dut):
+    block = bytes((7 * k + (k >> 8) + 0x1B) & 255 for k in range(512))
+    card = SdCard(blocks={5: block}, acmd=1, busy=40)
+    b = await start(dut, 1109, img(("sd_spi", {})), card.inputs)
+    n = 0
+
+    async def go(rec, want=None, count=None):
+        nonlocal n
+        b.send(0, rec)
+        count = len(want) if want is not None else count
+        got = (await expect(b, 0, n + count, limit=600000))[n:]
+        n += count
+        assert want is None or got == want, (got, want, card.errors)
+        return got
+    ok = ("ev", 1)
+    await go(fl.sd_clocks(10), [ok])
+    await go(fl.sd_cmd(0), [1, ok])
+    await go(fl.sd_cmd(8, 0x1AA, 4), [1, 0, 0, 1, 0xAA, ok])
+    for r1 in (1, 0):
+        await go(fl.sd_cmd(55), [1, ok])
+        await go(fl.sd_cmd(41, 0x40000000), [r1, ok])
+    await go(fl.sd_cmd(58, 0, 4), [0, 0xC0, 0xFF, 0x80, 0, ok])
+    assert card.min_init_period >= 124.9
+    b.send(0, fl.sd_speed(8))
+    await b.run(2000)
+    await b.set_link(0)
+    n = len(b.stream(0))
+    await go(fl.sd_cmd(17, 5, keep=True), [0, ok])
+    t0 = b.now
+    got = await go(fl.sd_read(), count=513)
+    t_read = b.now - t0
+    assert got == list(block) + [ok]
+    data = bytes((11 * k ^ 0x5A) & 255 for k in range(512))
+    await go(fl.sd_cmd(24, 9, keep=True), [0, ok])
+    t0 = b.now
+    await go(fl.sd_write(data), [ok])
+    t_write = b.now - t0
+    assert card.blocks[9] == data
+    cocotb.log.info("512-byte block at link B = 16: read %d clk (%.0f kB/s), write %d clk (%.0f kB/s)",
+                    t_read, 512 * 50000 / t_read, t_write, 512 * 50000 / t_write)
+    card.bad_crc = True
+    await go(fl.sd_cmd(17, 9, keep=True), [0, ok])
+    assert (await go(fl.sd_read(), count=513))[-1] == ("ev", 4)
+    assert not card.errors, card.errors
     clean(b)

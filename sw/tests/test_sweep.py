@@ -84,7 +84,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("tm1637", {"ENG": 0, "Q": 12}), ("stepdir", {"ENG": 0, "PRE": 0, "PULSE_NS": 1000}),
          ("spi_ctrl", {"ENG": 0, "WL": 16, "SMP": 4}),
          ("ssi", {"ENG": 0, "HALF": 18}), ("ssi_enc", {"ENG": 0, "CLK_HZ": 1000000, "TM_US": 60}),
-         ("uart_hd", {"ENG": 0, "PARITY": 1, "STOP2": 1, "BRKU": 3})]
+         ("uart_hd", {"ENG": 0, "PARITY": 1, "STOP2": 1, "BRKU": 3}),
+         ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40}), ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40, "HS": 1})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
