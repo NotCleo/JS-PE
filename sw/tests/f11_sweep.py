@@ -1,8 +1,13 @@
 # Traffic for the family 11 programs in the sweeps: T6 stress (test_sweep.py) and T5 scenarios (test_bounds.py), as
 # extras_sweep.py. Every guard, error paths included.
+import os
+import sys
+
 from extras_sweep import drive, le
-from harness import boot
+from harness import ROOT, boot
 from f11_models import Hx711, HxMaster
+
+sys.path.insert(0, os.path.join(ROOT, "host"))
 
 
 def run_hx711(img, ph, r):
@@ -184,3 +189,85 @@ def run_sd_spi(img, ph, r):
 
 
 RUNS["sd_spi"] = run_sd_spi
+
+
+def j1850_run(img, ph, r, vpw, us):
+    # two engines (TX, RX), a partner node and every host record; forced levels for the error paths
+    from f11_models import VpwNode, PwmNode, msb_bits, j1850_crc
+    import f11_layers as fl
+    c = boot(img, ph)
+    etx = [e for e in img.engines if img.engines[e]["pads"]][0]
+    erx = 1 - etx
+    n = (VpwNode if vpw else PwmNode)(us)
+    st = {"force": None, "dead": False}
+
+    def run(d, tx=(), block=False):
+        c.host_in[etx] += list(tx)
+        c.tx_block[etx] = c.tx_block[erx] = block
+        for _ in range(int(d * us)):
+            t = c.cycle
+            nd = n.drive(t)
+            act = c.uo >> 6 & 1 or nd == 0
+            if st["force"] and st["force"](t / us):
+                act = 1
+            n.observe(t, 0 if act else 1)
+            c.step(0x08 | (0 if st["dead"] else int(bool(act))) << 6, 0xFF)
+        c.tx_block[etx] = c.tx_block[erx] = False
+
+    def force(*spans):
+        t0 = c.cycle / us
+        st["force"] = lambda x: any(a <= x - t0 < b for a, b in spans)
+
+    def frame(d, bad=0):
+        return d + [j1850_crc(d) ^ bad]
+    k = 1.0 if vpw else 0.25                              # PWM symbols are about a quarter as long
+    d = [r.getrandbits(8), 0x6A]
+    run(600 * k)
+    run(5000 * k, fl.j1850_frame(d))
+    run(1500 * k, fl.J_BREAK)
+    n.send(frame(d), c.cycle)
+    run(5000 * k)
+    n.send(frame(d, 1), c.cycle)                          # bad CRC, a response asked for it
+    run(1200 * k)
+    run(5000 * k, fl.j1850_response([0x10]))
+    for long_nb in (False, True):
+        n.send(frame(d), c.cycle)
+        run(1200 * k)
+        run(5000 * k, fl.j1850_response([0x10], long_nb=long_nb))
+    run(300 * k, fl.j1850_frame(d))                       # the node answers our frame
+    if vpw:
+        n.respond([0x21], nb=128.0)
+    else:
+        n.respond([0x21])
+    run(6000 * k)
+    if vpw:
+        n.join = 0.0
+    n.send([0x00, 0x00], c.cycle if vpw else c.cycle + 5)  # arbitration: all zeros wins
+    run(6000 * k, fl.j1850_frame([0xFF, 0xFF]))
+    n.sym = n.bits = None
+    n.out, n.join, n.pending = 0, None, None
+    run(1500 * k)
+    run(4000 * k, fl.j1850_frame(d)[:2])                  # late byte, then the rest is dropped
+    run(3000 * k, fl.j1850_frame(d)[2:])
+    st["dead"] = True                                     # own drive not seen
+    run(1500 * k, fl.j1850_frame(d))
+    st["dead"] = False
+    run(1500 * k)
+    run(2500 * k, block=True, tx=fl.j1850_frame(d))
+    force((0, 12), (600 * k, 600 * k + 4))                # spikes
+    run(2000 * k)
+    force((0, 400))                                       # break from outside
+    run(2000 * k)
+    force((0, 200 * k), (264 * k, 330 * k), (900 * k, 1300 * k))    # cut frame, then a long pulse
+    run(2500 * k)
+    force((0, 200 * k), (264 * k, 300 * k), (330 * k, 800 * k))
+    run(2500 * k)
+    st["force"] = None
+    n.send(frame(d), c.cycle)
+    run(200 * k)
+    run(7000 * k, fl.j1850_frame(d))                      # queued behind a running frame
+    return c
+
+
+RUNS["j1850_vpw"] = lambda img, ph, r: j1850_run(img, ph, r, True, 3.125)
+RUNS["j1850_pwm"] = lambda img, ph, r: j1850_run(img, ph, r, False, 8.0)

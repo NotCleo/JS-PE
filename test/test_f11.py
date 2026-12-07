@@ -7,6 +7,8 @@
 # Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16, Y14 UPDI programmer <-> target emulator at 225 kbaud,
 # Y15 SWIM low speed (entry, SRST, WOTF, ROTF, NACK, parity) <-> target model, Y16 SWIM high speed,
 # Y17 SD card SPI mode: init at 400 kHz, 512-byte read and write at 6.25 MHz, host link B = 16.
+# Y18 J1850 VPW (CLK_HZ 3125000: the timer counts of the 50 MHz build), Y19 J1850 PWM: both engines against a
+# partner node: transmit + echo, arbitration lost, in-frame response sent, break.
 # Not run with GATES=yes (program-only).
 
 import importlib.util
@@ -20,6 +22,7 @@ import f11_layers as fl                                              # noqa: E40
 import extras_models as xm                                           # noqa: E402
 from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check, pb_line  # noqa: E402
 from f11_models import SwimDevice, SdCard                          # noqa: E402
+from f11_models import VpwNode, PwmNode, vpw_decode, pwm_decode, j1850_crc     # noqa: E402
 
 
 def sw_uart_family():
@@ -315,3 +318,58 @@ async def test_y17_sd(dut):
     assert (await go(fl.sd_read(), count=513))[-1] == ("ev", 4)
     assert not card.errors, card.errors
     clean(b)
+
+
+async def j1850_session(dut, seed, name, defs, node, k, decode, us, long_nb):
+    # k: us of bus time per VPW-sized step (PWM symbols are about a quarter as long)
+    log = []
+
+    def wire(t, c):
+        act = node.drive(t) == 0 or c.uo >> 6 & 1
+        node.observe(t, 0 if act else 1)
+        log.append((t, 0 if act else 1))
+        return 0xA0 | int(act) << 6, 0xFF
+    b = await start(dut, seed, img((name, defs)), wire, idle=0xA0)
+
+    async def run(d):
+        await b.run(int(d * k * us))
+
+    def frame(d):
+        return list(d) + [j1850_crc(d)]
+
+    def rx():
+        return fl.j1850_rx([0x100 | x[1] if isinstance(x, tuple) else x for x in b.stream(1)])
+    await run(600)
+    b.send(0, fl.j1850_frame([0x68, 0x6A]))
+    await run(3500)
+    node.send(frame([0x48, 0x6B]), b.now)                             # a foreign frame, answered by the chip
+    await run(1200)
+    b.send(0, fl.j1850_response([0x10], long_nb=long_nb))
+    await run(3800)
+    node.join = 0.0                                                   # the node wins the arbitration
+    node.send(frame([0x08]))
+    b.send(0, fl.j1850_frame([0x68]))
+    await run(3500)
+    node.join = None
+    b.send(0, fl.J_BREAK)
+    await run(1500)
+    await expect(b, 0, 4)
+    assert b.stream(0) == [("ev", 1), ("ev", 1), ("ev", 2), ("ev", 1)], b.stream(0)
+    got = rx()
+    resp = {"response": [0x10], "long_nb": long_nb}
+    assert got[:3] == [{"data": [0x68, 0x6A], "crc_ok": True}, dict({"data": [0x48, 0x6B], "crc_ok": True}, **resp),
+                       {"data": [0x08], "crc_ok": True}] and got[3] == {"error": "break"}, got
+    wires = decode(log, us)
+    assert [w[0] for w in wires] == ["frame", "frame", "frame", "brk"], wires
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y18_j1850_vpw(dut):
+    await j1850_session(dut, 1118, "j1850_vpw", {"CLK_HZ": 3125000, "PRE": 0}, VpwNode(3.125), 1.0, vpw_decode,
+                        3.125, True)
+
+
+@cocotb.test(skip=GL)
+async def test_y19_j1850_pwm(dut):
+    await j1850_session(dut, 1119, "j1850_pwm", {}, PwmNode(50.0), 0.25, pwm_decode, 50.0, False)

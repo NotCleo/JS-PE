@@ -86,7 +86,9 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("ssi", {"ENG": 0, "HALF": 18}), ("ssi_enc", {"ENG": 0, "CLK_HZ": 1000000, "TM_US": 60}),
          ("uart_hd", {"ENG": 0, "PARITY": 1, "STOP2": 1, "BRKU": 3}),
          ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40}), ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40, "HS": 1}),
-         ("sd_spi", {"ENG": 0, "BIT": 8, "SMP": 6, "WAITN": 20, "BUSYN": 2})]
+         ("sd_spi", {"ENG": 0, "BIT": 8, "SMP": 6, "WAITN": 20, "BUSYN": 2}),
+         ("j1850_vpw", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 3125000, "PRE": 0}),
+         ("j1850_pwm", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 8000000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
