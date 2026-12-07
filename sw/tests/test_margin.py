@@ -27,3 +27,9 @@ def test_predicted_region_uses_the_assembler_bounds():
 def test_span_and_tolerance():
     assert mg.span([3, 4, 5, 9]) == "3-5, 9" and mg.span([]) == "none"
     assert mg.tolerance({-2.0: True, -1.0: False, 0.0: True, 1.0: True, 2.0: False}) == (0.0, 1.0)
+
+
+@pytest.mark.parametrize("period,lead,ok", [(25, 12, True), (10, 7, True), (9, 7, False), (14, 6, False)])
+def test_spi_point_on_both_sides_of_the_boundary(period, lead, ok):
+    assert mg.spi_point(period, lead) is ok and mg.spi_derived(period, lead) is ok
+    assert mg.spi_predicted(period, lead) is (ok and period >= 14)

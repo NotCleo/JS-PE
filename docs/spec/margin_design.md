@@ -8,3 +8,8 @@ UART RX (uart_rx.s, 8N1):
 - Derived boundary (δ in [0,1) = start-edge quantization; bit n of 10 sampled at δ + s + n·BIT must lie in [nT, (n+1)T)): s >= 9·BIT·e; s <= BIT·(1+10e) - 1 for e < 0 and s <= BIT·(1+e) - 1 for e >= 0.
 - Assembler bounds (ISA.md 10), read from the assembled image: the first sample's guard is armed <= b0 clk after the start edge, so s >= b0 is proven; the start guard is armed A clk after the stop sample (`.deadline 1`), so back to back needs s <= BIT·(1+10e) - A.
 - Predicted pass region = all of these. Every predicted point must pass (else `make margin` fails); passes outside it are counted and shown.
+
+SPI target (spi_tgt.s, mode 0):
+- x: SCK period T (clk); y: CS fall to first sampling edge L (clk). Pass = three register reads correct, 4 slot phases x 2 edge extremes.
+- Derived: L >= HOLD + 2 (CS fall seen, tick HOLD + 1 clk later drops earlier SCK edges); T >= 10 (the table byte's first bit is on MISO <= 10 clk after the 8th sampling edge, D081).
+- Assembler: `.deadline` HOLD for the tick guard, 14 clk for the sampler re-arm: T >= 14 is the region where the sampler is never late.
