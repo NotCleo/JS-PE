@@ -20,6 +20,7 @@ from test_extras import img, start, expect, clean, GL, PROG           # noqa: E4
 from jspe_asm import Assembler                                       # noqa: E402
 import f11_layers as fl                                              # noqa: E402
 import extras_models as xm                                           # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check, pb_line  # noqa: E402
 from f11_models import SwimDevice, SdCard                          # noqa: E402
 from f11_models import VpwNode, PwmNode, vpw_decode, pwm_decode, j1850_crc     # noqa: E402
@@ -61,8 +62,11 @@ async def test_y4_hx711(dut):
 async def test_y10_max7219(dut):
     b = await start(dut, 1110, img(("spi_ctrl", {"WL": 16, "SMP": 4})))
     t0 = b.now
+    t_sg = sg.now()
     n = 0
+    sent = []
     for f in fl.max_init(2, intensity=3) + [fl.max_frame(1, [0xA5, 0x3C])]:
+        sent += [f[1 + 2 * i] | f[2 + 2 * i] << 8 for i in range(f[0])]
         b.send(0, f)
         n += 2 * f[0]
         await expect(b, 0, n)
@@ -71,6 +75,14 @@ async def test_y10_max7219(dut):
     m.feed(b.chip, t0)
     assert m.regs[0] == {15: 0, 11: 7, 9: 0, 10: 3, 12: 1, 1: 0xA5} and m.regs[1][1] == 0x3C, m.regs
     assert all(m.min[k] >= v for k, v in MAX7219_MIN.items()), m.min
+    # `max7219` reads the first 16 bits of each frame (the far device) and warns on the rest; `spi` checks every word
+    seen = []
+    for t in ("Display test: off", "Scan limit: 8", "Decode: 0b00000000", "Intensity: 3", "Shutdown: off",
+              "Digit 1: 3C"):
+        seen += [t, "Overlong write"]
+    sg.case("MAX7219", "spi:clk=@uio3:mosi=@uio1:cs=@uio0,max7219", "max7219=register:digit:warnings", seen, t_sg,
+            parse="text", label="init and one digit, far device of a chain of 2")
+    sg.spi(sent, None, t_sg, 0, wl=16, family="MAX7219", label="every 16-bit word of the chain")
     clean(b)
 
 
@@ -99,6 +111,7 @@ async def test_y12_stepdir(dut):
         return 0x80 | int(st["n"] >= st["stop"] > 0) << 6, 0xFF
     b = await start(dut, 1112, img(("stepdir", {"PRE": 0, "PULSE_NS": 1000})), wire)
     t0 = b.now
+    t_sg = sg.now()
     b.send(0, fl.step_move(1, 5, 781250, pre=0, pulse_ns=1000))      # the shortest period: 64 clk
     assert await expect(b, 0, 1) == [("ev", 1)]
     b.send(0, fl.step_move(0, 3, 100000, pre=0, pulse_ns=1000))
@@ -116,6 +129,9 @@ async def test_y12_stepdir(dut):
     p, _ = stepdir_pulses(b.chip, t0=t0)
     assert [x[2] for x in p] == [1] * 5 + [0] * 3 + [1] * 4 and {x[1] - x[0] for x in p} == {50}, p
     assert [y[0] - x[0] for x, y in zip(p[:5], p[1:5])] == [64] * 4
+    # the position is printed when the next step arrives, so the 12th pulse is not printed
+    sg.case("Step / direction", "stepper_motor:step=@uo6:dir=@uo7", "stepper_motor=position",
+            ["%d steps" % k for k in (1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5)], t_sg, parse="text")
     clean(b)
 
 
@@ -124,11 +140,18 @@ async def test_y8_spdif(dut):
     b = await start(dut, 1108, img(("spdif_tx", {})))
     t0 = b.now
     smp = [(0x123456 * k & 0xFFFFFF, 0xFEDC00 ^ k << 8) for k in range(24)]
+    t_sg = sg.now()
     b.send(0, list(fl.spdif_stream(smp)))
     assert await expect(b, 0, 1) == [("ev", 1)]
     await b.run(400)
     frames, jitter, ui = spdif_decode([t for t, _ in xm.uo_changes(b.chip, 6, t0=t0)], 50e6 / 6144000)
     assert spdif_check(frames)[0] == smp and 0.8 < jitter * ui < 1.01, (jitter, ui)
+    # window from the first edge of the stream: `spdif` learns the three pulse widths from the first edges
+    first = xm.uo_changes(b.chip, 6, t0=t0)[0][0]
+    # the first subframe goes into learning the widths and the last needs a following edge: 46 of 48 are printed
+    flat = [v for pair in smp for v in pair]
+    sg.case("S/PDIF", "spdif:data=@uo6", "spdif=samples", ["Audio 0x%x" % v for v in flat[1:47]], sg.at(b, first) - 5,
+            parse="text", label="46 of 48 subframes")
     b.send(0, list(fl.spdif_stream(smp))[:2 + 4 * 3])                 # the host is late at a subframe end
     assert await expect(b, 0, 2) == [("ev", 1), ("ev", 2)]
     clean(b)
@@ -171,6 +194,7 @@ async def test_y13_profibus(dut):
     t0 = b.now
     req = fl.pb_sd2(8, 2, 0x7D, [1, 2, 3, 4])
     rsp = fl.pb_sd2(2, 8, 0x08, [(7 * k + 0x1B) & 255 for k in range(51)])
+    t_sg = sg.now()
     s = st["seg"] = Seg(bit, b.now + 200, parity=1)
     for v in req:
         s.char(v)
@@ -186,6 +210,8 @@ async def test_y13_profibus(dut):
     tsdr, host = (out[0][1] - s.ends[-1]) / bit, (known - s.ends[-1]) / bit
     cocotb.log.info("T_SDR %.1f bit, telegram complete on the host %.1f bit after the request", tsdr, host)
     assert 11 <= tsdr <= 150
+    sg.uart("ui7", req, t_sg, 1500000, parity="even", family="Profibus-DP (UART)", label="SD2 request")
+    sg.uart("uo0", rsp, t_sg, 1500000, parity="even", family="Profibus-DP (UART)", label="SD2 response")
     s = st["seg"] = Seg(bit, b.now + 40 * bit, parity=1)             # SYN, then a gap inside the next telegram
     for k, v in enumerate(fl.pb_sd1(8, 2, 0x49)):
         s.char(v, gap=6 if k == 3 else 0)
@@ -213,8 +239,11 @@ async def test_y14_updi(dut):
     tgt = fl.UpdiTarget()
     seen = [0]
 
+    wire_bytes = []
+
     async def go(rec, want):
         n = len(b.stream(0))
+        wire_bytes.extend(rec[2:])
         b.send(0, rec)
         t0 = b.now
         while len(b.stream(0)) < n + want:
@@ -223,10 +252,13 @@ async def test_y14_updi(dut):
             new = b.stream(1)[seen[0]:]
             seen[0] += len(new)
             for reply in tgt.feed([x for x in new if x != ("ev", 6)]):
+                wire_bytes.extend(reply[2:])
                 b.send(1, reply)
         await b.run(900)
         return b.stream(0)[n:]
     assert await go(fl.updi_break(225000), 1) == [("ev", 6)]
+    del wire_bytes[:]
+    t_sg = sg.now()
     assert await go(fl.updi_ldcs(0), 2) == [("ev", 6), 0x30]
     assert await go(fl.updi_sts(0x3F00), 2) == [("ev", 6), fl.UPDI_ACK]
     assert await go(fl.updi_frame([0x1B]), 2) == [("ev", 6), fl.UPDI_ACK]
@@ -236,6 +268,8 @@ async def test_y14_updi(dut):
     for reply in tgt.feed([x for x in b.stream(1)[seen[0]:] if x != ("ev", 6)]):
         b.send(1, reply)
     assert tgt.mem == {0x3F00: 0x1B} and tgt.keys == [b"NVMProg "] and not tgt.errors
+    sg.uart("uio4", wire_bytes, t_sg, 225000, parity="even", family="UPDI (UART)", label="both directions, one wire",
+            opts=":stop_bits=2.0")
     clean(b)
 
 
@@ -305,6 +339,7 @@ async def test_y17_sd(dut):
         n += count
         assert want is None or got == want, (got, want, card.errors)
         return got
+    t_sg = sg.now()
     ok = ("ev", 1)
     await go(fl.sd_clocks(10), [ok])
     await go(fl.sd_cmd(0), [1, ok])
@@ -314,6 +349,15 @@ async def test_y17_sd(dut):
         await go(fl.sd_cmd(41, 0x40000000), [r1, ok])
     await go(fl.sd_cmd(58, 0, 4), [0, 0xC0, 0xFF, 0x80, 0, ok])
     assert card.min_init_period >= 124.9
+    sg.case("SD card (SPI)", "spi:clk=@uio3:miso=@uio2:mosi=@uio1:cs=@uio0,sdcard_spi",
+            "sdcard_spi=" + ":".join("%s" % c for c in ("cmd0", "cmd8", "cmd55", "acmd41", "cmd58", "acmd1")),   # acmd1: where R1 lands
+            [t for cmd, r1 in (("CMD0 (GO_IDLE_STATE): Reset the SD card", 1), ("CMD8: 48 00 00 01 aa 87", 1),
+                               ("CMD55 (APP_CMD): Next command is an application-specific command", 1),
+                               ("ACMD41 (SD_SEND_OP_COND): Send HCS info and activate the card init process", 1),
+                               ("CMD55 (APP_CMD): Next command is an application-specific command", 1),
+                               ("ACMD41 (SD_SEND_OP_COND): Send HCS info and activate the card init process", 0),
+                               ("CMD58: 7a 00 00 00 00 fd", 0)) for t in (cmd, "R1: 0x%02x" % r1)],
+            t_sg, parse="text", label="init at 400 kHz")
     b.send(0, fl.sd_speed(8))
     await b.run(2000)
     await b.set_link(0)

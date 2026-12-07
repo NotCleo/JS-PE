@@ -28,7 +28,10 @@ NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO de
            "test_extras.test_x3_dshot", "test_extras.test_x17_dshot300", "test_extras.test_x18_dshot150",
            "test_extras.test_x12_sent_tx", "test_extras.test_x13_sent_rx", "test_extras.test_x9_hcsr04",
            "test_extras.test_x6_ir_tx_rx", "test_extras.test_x20_ppm_decode_and_tachometer",
-           "test_extras.test_x22_cec_arbitration_lost"}  # checks only the loss status
+           "test_extras.test_x22_cec_arbitration_lost",  # checks only the loss status
+           "test_f11.test_y4_hx711", "test_f11.test_y11_tm1637", "test_f11.test_y3_ssi_biss",
+           "test_f11.test_y15_swim", "test_f11.test_y16_swim_hs", "test_f11.test_y18_j1850_vpw",
+           "test_f11.test_y19_j1850_pwm"}
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
     ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
@@ -69,6 +72,10 @@ NOT_COVERED = [
     ("dual SPI (3Bh and dual write)", "`spi` samples one data line"),
     ("PS/2 host-to-device frames", "`ps2` samples every bit on the falling clock edge; the host's bits are valid "
      "on the rising edge"),
+    ("SWIM", "`swim` in libsigrokdecode 0.5.3 raises AttributeError in start() before it reads any sample"),
+    ("HX711, TM1637, SSI / BiSS-C encoder, J1850 VPW / PWM", "no decoder in libsigrokdecode 0.5.3 (`ssi32` is an "
+     "unrelated SPI-based interface)"),
+    ("SD card data blocks and R3 / R7 payload bytes", "only commands and R1 are compared"),
     ("DShot, SENT, HC-SR04, PPM / tachometer, Sony SIRC, IrDA SIR", "no decoder in libsigrokdecode 0.5.3"),
 ]
 
