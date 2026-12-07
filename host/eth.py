@@ -229,3 +229,38 @@ def mii_load(chip, img, frame):
     ea, eb = img.owner[img.label("fra")], img.owner[img.label("frb")]
     chip.send(eb, st)
     chip.send(ea, st)
+
+
+# 10BASE-T RX block (docs/spec/eth_rx.md): ring set-up and slot read-out (chip: wrreg/rdreg/wrmem/rdmem)
+ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
+RX_FULL, RX_RUNT, RX_TRUNC, RX_ALIGN, RX_CRCOK = 0x8000, 0x4000, 0x2000, 0x1000, 0x0800
+
+
+def erx_ring(img, ns=2):
+    # (ERXB, SW, NS) of the ring an image claims with rx_ring.inc (NS as assembled, default 2)
+    a = sorted(x for x, r in img.reserved.items() if r[1].endswith("rx_ring.inc"))
+    if not a or len(a) % ns or len(a) // ns < 3:
+        raise ValueError("image has no rx_ring.inc ring of %d slots" % ns)
+    return a[0], len(a) // ns, ns
+
+
+def erx_cfg(chip, rxb, sw, ns, rxg=0, loop=0):
+    # eth_rx.md 6: RX off, ring registers, every status word zeroed, then en
+    chip.wrreg(ERXCFG, 0)
+    chip.wrreg(ERXB, rxb)
+    chip.wrreg(ERXS, sw | (ns - 1) << 9)
+    for k in range(ns):
+        chip.wrmem((rxb + k * sw) & 511, [0])
+    chip.wrreg(ERXCFG, 1 | loop << 1 | rxg << 2)
+
+
+def erx_recv(chip, rxb, sw, ns, k):
+    # slot k -> None (empty) or (status word, bytes incl. FCS, at most 2 (SW - 1)); the slot is freed
+    sb = (rxb + k % ns * sw) & 511
+    st = chip.rdmem(sb, 1)[0]
+    if not st & RX_FULL:
+        return None
+    n = min(st & 2047, 2 * (sw - 1))
+    w = chip.rdmem((sb + 1) & 511, (n + 1) // 2) if n else []
+    chip.wrmem(sb, [0])
+    return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))
