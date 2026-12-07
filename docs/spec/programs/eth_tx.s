@@ -1,6 +1,8 @@
-; eth_tx.s - 10BASE-T transmitter at clk = 20 MHz: frames streamed from memory by the feeder (ARCH 2.8, D249),
+; eth_tx.s - 10BASE-T transmitter at clk = 20 MHz (or 40 MHz, -D CLK_HZ=40000000): frames streamed from memory by the feeder (ARCH 2.8, D249),
 ;            normal link pulses (lp_tx.s timing) between frames (802.3 clause 14; eth_rtl_design 1 and 10)
-; words: 18 | engines: 1 | needs: the feeder (FEED.eng = ENG), clk = 20 MHz (1 clk per half-bit)
+; words: 18 (24 at 40 MHz) | engines: 1 | needs: the feeder (FEED.eng = ENG), clk = 20 MHz (1 clk per half-bit) or
+;       40 MHz (2 clk per half-bit: during a frame the timer runs at 4 clk, head on tock, tail on tick, D428; the
+;       first half-bit of the preamble may be up to 2 clk long while the loop is fetched)
 ; pins: p0 = TXP (uio[0]), TXN (uio[1]) = p0 inverted; z releases both (Pmod pull-downs: idle = both low)
 ; memory: the host writes preamble (7 x 0x55), SFD 0xD5, frame, FCS (4 bytes, crc32.s / zlib order) as low-first byte
 ;       words at FBUF (a .reserve of the image, below MEM_DATA), then FADDR = FBUF, FLEN = 8 + frame + 4, FEED = 1 |
@@ -23,16 +25,17 @@
 
 .include "cleo_mem.inc"
 .equ CLK_HZ, 20000000
-.assert CLK_HZ == 20000000, "10BASE-T Manchester: 1 clk per half-bit needs clk = 20 MHz"
+.assert (CLK_HZ == 20000000) | (CLK_HZ == 40000000), "10BASE-T Manchester: 1 clk per half-bit at 20 MHz or 2 at 40 MHz"
+.equ HB,    CLK_HZ / 20000000   ; clk per half-bit
 .equ TP,    CLK_HZ / 16000      ; position spacing 62.5 us (lp_tx.s)
 .equ PW,    CLK_HZ / 10000000   ; NLP width 100 ns
 .equ NTICK, 256                 ; positions per NLP period: 16 ms
-.equ IDL,   3                   ; TP_IDL: tick IDL + 1 clk after tset, so high >= IDL + 2 = 5 clk (250 ns)
+.equ IDL,   5 * HB - 2          ; TP_IDL: tick IDL + 1 clk after tset, so high >= IDL + 2 clk (250 ns)
 .assert (NTICK >= 2) & (NTICK <= 32767), "NTICK 2..32767"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    0
-.equ FBUF,   ORG + 18           ; frame buffer: FBUF .. MEM_DATA - 1 (404 words = 8 + 800 bytes at ORG 0)
+.equ FBUF,   ORG + 18 + 14 * (HB - 1) ; frame buffer: FBUF .. MEM_DATA - 1 (404 words = 8 + 800 bytes at ORG 0, 20 MHz)
 .equ FBUF_N, MEM_DATA - FBUF
 .engine ENG
 .pad uio0, p0
@@ -55,6 +58,26 @@ top:    li    R0, #NTICK
 gap:    @tick : nop
         jnrx  idle
         pull  S                         ; first byte: the preamble
+.if HB == 2
+        li    R2, #3
+        mov   P, R2                     ; period 4 clk
+        li    R2, #2
+        mov   C, R2                     ; tock at T = 2, tick at T = 0: 2 clk apart, tock first after tsync
+        li    R0, #7                    ; R0 (NLP counter) is reloaded at top after the frame
+        tset  R0                        ; one-shot 8 clk: the loop pair is fetched meanwhile
+        @tick : tsync
+        loop {
+          @tock : p0 <- out
+          @tick : p0 <- t
+        }
+        @tick : p0 <- t                 ; last half-bit (the loop ends after the last head)
+        @tock : p0 <- 1                 ; TP_IDL
+        tset  R1
+        li    R2, #TP - 1               ; position period and NLP tock again (the one-shot does not use them)
+        mov   P, R2
+        li    R2, #TP - PW
+        mov   C, R2
+.else
         loop {
           p0 <- out
           p0 <- t
@@ -62,6 +85,7 @@ gap:    @tick : nop
         p0 <- t                         ; last half-bit (the loop ends after the last head); held 2 clk
         p0 <- 1                         ; TP_IDL
         tset  R1
+.endif
         @tick : p0 <- z                 ; armed <= 5 clk after tset: a tick before that is latched
         tsync                           ; next position TP clk later: inter-frame gap
         jmp   top

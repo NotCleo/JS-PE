@@ -126,3 +126,42 @@ def test_nlp_as_written():
     nl = [x for x in decode(line(c)) if x["kind"] == "nlp"]
     assert len(nl) >= 2 and all(x["width"] == 2 for x in nl)
     assert all(y["t"] - x["t"] == 257 * TP for x, y in zip(nl, nl[1:]))   # 16.06 ms (DP83848 T2.21.2: 16 ms)
+
+
+def test_40mhz_two_clk_half_bits_rx_loop():
+    # -D CLK_HZ=40000000 (D428): half-bits of 2 clk, TP_IDL >= 250 ns, frames decoded by the RX block in loop mode
+    c, img = chip(CLK_HZ=40000000)
+    rxb, sw = 300, 64
+    for r, v in ((0x21, rxb), (0x22, sw | 1 << 9)):
+        c.erx.we[r] = v
+        c.step()
+    c.mem[rxb] = c.mem[rxb + sw] = 0
+    c.erx.we[0x20] = 1 | 2
+    c.step()
+    c.erx.frames = []
+    sent = []
+    for seed in range(2):
+        f = with_fcs(frame(60 + 3 * seed, seed))
+        sent.append(f)
+        t = c.cycle
+        send(c, img, f)
+        while not c.erx.frames or c.erx.frames[-1][0] < t:
+            c.step()
+            assert c.cycle < t + 4 * TP + 40 * len(f)
+        while c.uio_oe & 3:
+            c.step()
+        lv = line(c)[t:]
+        runs, k = [], 0
+        for i in range(1, len(lv)):
+            if lv[i] != lv[k]:
+                runs.append((lv[k], i - k))
+                k = i
+        body = [n for v, n in runs if v != 0][2:-3]
+        assert set(body) <= {2, 4}, body
+        assert any(v == 1 and n >= 10 for v, n in runs[-3:]), runs[-4:]
+        c.sig = 0
+    got = []
+    for _, sb, st in c.erx.frames:
+        got.append((st, bytes(c.mem[sb + 1 + i // 2] >> (8 * (i & 1)) & 255 for i in range(st & 2047))))
+    assert got == [(0x8800 | len(f), f) for f in sent], [hex(s) for s, _ in got]
+    assert not c.eng[0].ovr and c.erx.drop == 0

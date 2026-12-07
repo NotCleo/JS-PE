@@ -186,3 +186,29 @@ async def test_eth_rx_off(dut):
     await until_time(b, b.play(line))
     assert all(b.chip.mem[a] == mem0[a] for a in range(512)), "memory written with RX off"
     assert await b.rdreg(ERXST) == 0 and await b.rdreg(ERXCFG) == 0
+
+
+# RX7: eth_tx.s at 40 MHz (2 clk per half-bit) fed by the feeder, received by the RX block from the TXP pad register
+# (ERXCFG loop = 1): the bytes received equal the bytes sent, CRC good
+@cocotb.test()
+async def test_eth_rx_loop(dut):
+    from eth_line import stream_words
+    b = await rxbench(dut, 814)
+    img = img_of(["eth_tx"], CLK_HZ=40000000)
+    img.clk = None                                               # the bench runs at 40 MHz
+    fb = min(img.reserved)
+    await b.load(img)
+    await b.op([ESC, 0x31])
+    rxb, sw, ns = 300, 64, 2
+    await b.arm(rxb, sw, ns, rxg=1, loop=1)
+    frames = [K.arp_request(), K.udp_frame()]
+    for k, f in enumerate(frames):
+        words, n = stream_words(f)
+        await b.wrmem(fb, words)
+        for reg, v in ((0x0D, fb), (0x0E, n), (0x0C, 1)):
+            await b.wrreg(reg, v)
+        await b.run(10 ** 6, lambda: b.chip.erx.ki == (k + 1) % ns and b.chip.erx.fs == 0, "frame %d received" % k)
+        await b.run(10 ** 6, lambda: b.chip.uio_oe & 3 == 0, "line idle")
+    got = await b.frames(rxb, sw, ns)
+    assert [d for _, d in got] == frames and all(st == 0x8840 for st, _ in got), [(hex(s), d[:6].hex()) for s, d in got]
+    assert b.notes() == []
