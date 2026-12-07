@@ -24,6 +24,7 @@ class Bench:
         d.rst_n.value = 0
         d.e_set.value = 0
         d.e_clr.value = 0
+        d.x_set.value = 0
         d.sig_we.value = 0
         d.sig_wdata.value = 0
         await RisingEdge(d.clk)
@@ -36,13 +37,14 @@ class Bench:
             raise AssertionError("clk %d: sig is %s" % (self.clk_n, self.dut.sig.value)) from None
 
     # one clock: st, cl = four 8-bit request masks (engine 0..3); host = None or the byte written
-    async def step(self, st=(0, 0, 0, 0), cl=(0, 0, 0, 0), host=None, rst_n=1):
+    async def step(self, st=(0, 0, 0, 0), cl=(0, 0, 0, 0), host=None, rst_n=1, x=0):
         d = self.dut
         await FallingEdge(d.clk)
         pre = self.get()
         d.rst_n.value = rst_n
         d.e_set.value = sum(m << (8 * e) for e, m in enumerate(st))
         d.e_clr.value = sum(m << (8 * e) for e, m in enumerate(cl))
+        d.x_set.value = x
         d.sig_we.value = int(host is not None)
         d.sig_wdata.value = host or 0
         await Timer(1, unit="ns")
@@ -53,7 +55,7 @@ class Bench:
         for n in range(8):
             self.cov.add((self.sig >> n & 1, s >> n & 1, c >> n & 1, int(host is not None), (host or 0) >> n & 1))
         await RisingEdge(d.clk)
-        self.sig = (self.sig | s) & ~c & 0xFF
+        self.sig = ((self.sig | s) & ~c | x) & 0xFF
         if host is not None:
             self.sig = host
         if not rst_n:
@@ -189,3 +191,16 @@ async def random_traffic(dut):
     want = {(g, s, c, 1, w) for g in (0, 1) for s in (0, 1) for c in (0, 1) for w in (0, 1)}
     want |= {(g, s, c, 0, 0) for g in (0, 1) for s in (0, 1) for c in (0, 1)}
     assert want <= b.cov, sorted(want - b.cov)
+
+
+@cocotb.test()
+async def x_set_wins(dut):
+    # D424: x_set wins over every clear; a host write still replaces all flags
+    b = Bench(dut)
+    await b.start()
+    r = random.Random(5)
+    for _ in range(600):
+        st = [r.randrange(256) for _ in range(4)]
+        cl = [r.randrange(256) for _ in range(4)]
+        host = r.randrange(256) if r.random() < 0.1 else None
+        await b.step(st=st, cl=cl, host=host, x=r.randrange(256) if r.random() < 0.5 else 0)

@@ -45,7 +45,14 @@ module jspe_link (
     input  wire [6:0]  fd_cfg,
     input  wire [8:0]  fd_ptr,
     input  wire [10:0] fd_len,
-    input  wire        fd_bad
+    input  wire        fd_bad,
+    output wire [3:0]  erx_we,      // [0] ERXCFG, [1] ERXB, [2] ERXS, [3] ERXCMD; data on fd_wdata
+    input  wire [4:0]  erx_cfg,
+    input  wire [8:0]  erx_b,
+    input  wire [11:0] erx_s,
+    input  wire [13:0] erx_st,
+    input  wire        erx_bad,
+    output reg         pfm
 );
 /* verilator lint_off UNUSEDPARAM */
 `include "jspe_isa.vh"
@@ -150,6 +157,7 @@ module jspe_link (
   wire       ex_bad   = do_exec && |(ex_oh & (e_runs | e_xm));
   wire       rs_bad   = do_engop && (op_hi == 4'h3 || op_hi == 4'h4) && |(m & e_xm);
   wire       sm_bad   = do_wrreg && (a0 == HREG_SLOTMAP) && busy_any;
+  wire       md_bad   = do_wrreg && (a0 == HREG_MODE) && busy_any;
   // a new bit time applies to a byte that starts in this clock (either direction)
   assign rate_n = (do_wrreg && a0 == HREG_LINK) ? a1[1:0] : rate;
 
@@ -186,6 +194,7 @@ module jspe_link (
   assign pad_wdata = a1[6:0];
   assign fd_we     = {3{do_wrreg}} & {a0 == HREG_FLEN, a0 == HREG_FADDR, a0 == HREG_FEED};
   assign fd_wdata  = {b, a1};
+  assign erx_we    = {4{do_wrreg}} & {a0 == HREG_ERXCMD, a0 == HREG_ERXS, a0 == HREG_ERXB, a0 == HREG_ERXCFG};
 
   // memory write pending (one word)
   reg        wr_pend;
@@ -205,6 +214,7 @@ module jspe_link (
       wr_addr <= 9'd0;
       rate    <= 2'd0;
       slotmap <= HREG_SLOTMAP_RESET[7:0];
+      pfm     <= 1'b0;
       filt    <= 16'h0000;
       wr_pend <= 1'b0;
       pk      <= 3'd0;
@@ -231,6 +241,7 @@ module jspe_link (
       end
       rate <= rate_n;
       if (do_wrreg && a0 == HREG_SLOTMAP && !busy_any) slotmap <= a1;
+      if (do_wrreg && a0 == HREG_MODE && !busy_any) pfm <= a1[0];
       if (do_wrreg && a0 == HREG_FILT) filt <= {b, a1};
       if (wr_word) wr_pend <= 1'b1;
       else if (h_gnt && h_we) wr_pend <= 1'b0;
@@ -281,6 +292,11 @@ module jspe_link (
       HREG_FEED:    reg_rd = {9'd0, fd_cfg};
       HREG_FADDR:   reg_rd = {7'd0, fd_ptr};
       HREG_FLEN:    reg_rd = {5'd0, fd_len};
+      HREG_MODE:    reg_rd = {15'd0, pfm};
+      HREG_ERXCFG:  reg_rd = {11'd0, erx_cfg};
+      HREG_ERXB:    reg_rd = {7'd0, erx_b};
+      HREG_ERXS:    reg_rd = {4'd0, erx_s};
+      HREG_ERXST:   reg_rd = {2'd0, erx_st};
       default:      reg_rd = 16'd0;
     endcase
   end
@@ -297,7 +313,7 @@ module jspe_link (
   reg  [11:0] fl_prev;
   reg  [12:0] nt;
   wire [11:0] fl_now = {e_trap, e_halt, e_ovr};
-  wire        err    = rx_ferr | (data_byte & ~sel_v) | op_bad | wr_lost | ex_bad | rs_bad | sm_bad | fd_bad;
+  wire        err    = rx_ferr | (data_byte & ~sel_v) | op_bad | wr_lost | ex_bad | rs_bad | sm_bad | fd_bad | md_bad | erx_bad;
   wire [12:0] nt_all = nt | {err, fl_now & ~fl_prev};
   wire [12:0] nt_low = nt_all & (~nt_all + 13'd1);
   reg  [3:0]  nt_code;

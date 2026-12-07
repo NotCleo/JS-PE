@@ -1,0 +1,188 @@
+# SPDX-FileCopyrightText: © 2026 NotCleo
+# SPDX-License-Identifier: Apache-2.0
+# 10BASE-T RX block (docs/spec/eth_rx.md, D422) at clk = 40 MHz, RTL == ISS every clock (RX8). RXD (uio_in[2]) is
+# driven from the RX verification kit at its own edge times: the falling-edge sampler sees the level at mid-clock,
+# the pin synchronizer the level at the rising edge, and the ISS gets both (Chip.step uio_neg).
+
+import os
+import sys
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import FallingEdge, RisingEdge, Timer
+from cocotb.utils import get_sim_time
+
+from test_uart import Bench, img_of, ESC, MEM_WORDS, divergence   # noqa: E402 (sets sys.path)
+from jspe_asm import assemble_text                                # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))
+import eth_rx_stim as K                                           # noqa: E402
+
+TCLK = 25.0
+ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
+
+
+class RxBench(Bench):
+    wave, w0 = None, 0.0
+
+    def rxd(self, t):
+        return self.wave.level(t - self.w0) if self.wave is not None else 0
+
+    def play(self, line, lead=0.0):
+        self.wave, self.w0 = line.wave(), get_sim_time(unit="ns") + lead
+        return self.w0 + self.wave.end
+
+    async def driver(self):
+        # after each rising edge: the level the falling-edge sampler will see in the middle of this clock
+        d = self.dut
+        while True:
+            await RisingEdge(d.clk)
+            await Timer(1, unit="ps")
+            t = get_sim_time(unit="ns")
+            v = int(d.uio_in.value)
+            d.uio_in.value = (v & ~4) | self.rxd(t - 0.001 + TCLK / 2) << 2
+
+    async def run(self, n, until=None, what="condition"):
+        d, c, hl = self.dut, self.chip, self.hl
+        for _ in range(n):
+            await FallingEdge(d.clk)
+            exp = (c.uo, c.uio_out, c.uio_oe)
+            try:
+                got = (int(d.uo_out.value), int(d.uio_out.value), int(d.uio_oe.value))
+            except ValueError:
+                got = None
+            if got != exp:
+                raise AssertionError(divergence(c.cycle, d, exp))
+            t = get_sim_time(unit="ns")
+            neg = self.rxd(t)
+            ui = self.hl.level(c) << 3
+            uio = ((~c.uio_oe | c.uio_out) & 0xFB) | self.rxd(t + TCLK / 2) << 2
+            d.ui_in.value = ui
+            d.uio_in.value = uio
+            c.step(ui, uio, neg)
+            hl.sample(c)
+            if until is not None and until():
+                return
+        if until is not None:
+            raise AssertionError("timeout at cycle %d waiting for %s" % (c.cycle, what))
+
+    async def wrreg(self, r, v):
+        await self.op([ESC, 0x72, r, v & 0xFF, v >> 8 & 0xFF])
+
+    async def arm(self, rxb, sw, ns, rxg=0, loop=0):
+        await self.wrreg(ERXB, rxb)
+        await self.wrreg(ERXS, sw | (ns - 1) << 9)
+        for k in range(ns):
+            await self.wrmem((rxb + k * sw) & 511, [0])
+        await self.wrreg(ERXCFG, 1 | loop << 1 | rxg << 2)
+
+    async def frames(self, rxb, sw, ns, first=0, count=None):
+        out = []
+        for k in range(ns if count is None else count):
+            sb = (rxb + ((first + k) % ns) * sw) & 511
+            w = await self.rdmem(sb, sw)
+            if not w[0] & 0x8000:
+                break
+            n = min(w[0] & 2047, 2 * (sw - 1))
+            out.append((w[0], bytes(w[1 + i // 2] >> (8 * (i & 1)) & 255 for i in range(n))))
+        return out
+
+
+async def rxbench(dut, seed):
+    cocotb.start_soon(Clock(dut.clk, TCLK, unit="ns").start())
+    b = RxBench(dut, seed)
+    await b.reset()
+    cocotb.start_soon(b.driver())
+    await b.sync()
+    await b.set_link(2)
+    b.fill = [b.r.getrandbits(16) for _ in range(MEM_WORDS)]
+    for a in range(0, MEM_WORDS, 256):
+        await b.wrmem(a, b.fill[a:a + 256])
+    return b
+
+
+def compare(got, expected):
+    errs = [] if len(got) == len(expected) else ["frame count %d, expected %d" % (len(got), len(expected))]
+    for i, ((st, data), e) in enumerate(zip(got, expected)):
+        if st != K.status_word(e) or data != e.data:
+            errs.append("frame %d: %04x %s.., expected %04x %s.." % (i, st, data[:6].hex(), K.status_word(e),
+                                                                    e.data[:6].hex()))
+    return errs
+
+
+async def until_time(b, t_end):
+    await b.run(10 ** 7, lambda: get_sim_time(unit="ns") > t_end, "end of the line")
+
+
+# RX1 + RX2 + RX3 at system level (RX8 lockstep): golden frames, an impaired line, the status flags
+@cocotb.test()
+async def test_eth_rx_frames(dut):
+    b = await rxbench(dut, 811)
+    rxb, sw, ns = 294, 64, 2
+    await b.arm(rxb, sw, ns, rxg=6)
+    line = K.Line(max_len=2 * (sw - 1), seed=1)
+    line.frame(K.arp_request())
+    line.frame(K.udp_frame())
+    await until_time(b, b.play(line))
+    got = await b.frames(rxb, sw, ns)
+    assert compare(got, line.expected) == [], compare(got, line.expected)
+    assert await b.rdreg(0x03) >> 6 & 1, "flag G6 set by the status writes"
+    await b.op([ESC, 0x72, 0x03, 0, 0])
+    await b.wrmem(rxb, [0])
+    await b.wrmem(rxb + sw, [0])
+    for ppm, jit, pat, data, dribble in ((2000, 10.0, "uniform", K.sized_frame(126, 3), 0),
+                                         (-200, 12.0, "alt", K.corrupt(K.sized_frame(70, 2)), 3)):
+        line = K.Line(ppm=ppm, jitter=jit, pattern=pat, seed=7, max_len=2 * (sw - 1))
+        line.frame(data, dribble=dribble)
+        k0 = (await b.rdreg(ERXST)) >> 11 & 7
+        await until_time(b, b.play(line))
+        got = await b.frames(rxb, sw, ns, first=k0, count=1)
+        assert compare(got, line.expected) == [], (ppm, jit, compare(got, line.expected))
+        await b.wrmem((rxb + k0 * sw) & 511, [0])
+    assert await b.rdreg(ERXST) & 0x1FF == 0
+    assert b.notes() == []
+
+
+# RX5 ring + RX6 host-leg starvation: 4 engines spin on their own slots while a frame arrives; when they stop, the
+# buffered words and the status land (TRUNC, RXUND); a second frame finds the ring full (RXDROP); nothing outside
+# the ring is written
+@cocotb.test()
+async def test_eth_rx_starve(dut):
+    b = await rxbench(dut, 812)
+    for e in range(4):
+        await b.load(assemble_text(".engine %d\n.entry go\n.code\n.org %d\ngo:     jmp   go\n" % (e, 20 + 4 * e)))
+    rxb, sw, ns = 400, 40, 1
+    await b.arm(rxb, sw, ns, rxg=2)
+    mem0 = list(b.chip.mem[a] for a in range(512))
+    await b.op([ESC, 0x3F])                                      # RUN all: every slot taken by its owner
+    line = K.Line(seed=5, max_len=2 * (sw - 1))
+    line.frame(K.sized_frame(64, 9), expect=False)
+    line.frame(K.sized_frame(64, 10), expect=False)
+    t_end = b.play(line)
+    await b.run(10 ** 6, lambda: b.chip.erx.und, "RXUND")
+    await b.op([ESC, 0x2F])                                      # STOP all
+    await until_time(b, t_end)
+    got = await b.frames(rxb, sw, ns)
+    assert len(got) == 1 and got[0][0] & 0xA800 == 0xA800 and got[0][0] & 2047 == 64, hex(got[0][0])
+    assert got[0][1][:4] == K.sized_frame(64, 9)[:4]
+    st = await b.rdreg(ERXST)
+    assert st & 0xFF == 1 and st >> 8 & 1, hex(st)             # second frame dropped, RXUND sticky
+    ring = set(range(rxb, rxb + ns * sw))
+    assert all(b.chip.mem[a] == mem0[a] for a in range(512) if a not in ring), "write outside the ring"
+    await b.wrreg(ERXCMD, 2)
+    assert await b.rdreg(ERXST) & 0x1FF == 0
+    assert b.notes() == []
+
+
+# RX9: RX off (ERXCFG en = 0), kit traffic with link pulses on uio_in[2] while lp_rx.s runs on it: RTL == ISS
+# every clock and no memory write by the RX block
+@cocotb.test()
+async def test_eth_rx_off(dut):
+    b = await rxbench(dut, 813)
+    await b.load(img_of(["lp_rx"]))
+    await b.op([ESC, 0x31])
+    mem0 = list(b.chip.mem[a] for a in range(512))
+    line = K.golden_line(names=["arp_request", "udp"], max_len=126)
+    await until_time(b, b.play(line))
+    assert all(b.chip.mem[a] == mem0[a] for a in range(512)), "memory written with RX off"
+    assert await b.rdreg(ERXST) == 0 and await b.rdreg(ERXCFG) == 0

@@ -44,9 +44,23 @@ module tt_um_notcleo_jspe (
   wire [3:0]  f_wr;
   wire [7:0]  f_byte, f_set;
   wire [7:0]  rx_wdata = (|f_wr) ? f_byte : l_rx_wdata;
-  // host leg of the arbiter: link first, the feeder only when the link has no request (D249)
-  assign h_req  = l_hreq | f_req;
-  assign h_addr = f_req ? fd_ptr : l_haddr;    // f_req implies no link request
+  // 10BASE-T RX (D422)
+  wire [3:0]  erx_we;
+  wire [4:0]  erx_cfg;
+  wire [8:0]  erx_b;
+  wire [11:0] erx_s;
+  wire [13:0] erx_st;
+  wire        erx_bad, x_req, x_we, smp_neg;
+  wire [8:0]  x_addr;
+  wire [15:0] x_wdata, l_wdata;
+  wire [7:0]  x_set, x_clr;
+  wire        l_we, pfm;
+  // host leg of the arbiter: link > RX > feeder (D249, D422); f_req implies neither of the others
+  wire        x_sel = x_req & ~l_hreq;
+  assign h_req   = l_hreq | x_req | f_req;
+  assign h_addr  = f_req ? fd_ptr : x_sel ? x_addr : l_haddr;
+  assign h_we    = x_sel ? x_we : l_we;
+  assign h_wdata = x_sel ? x_wdata : l_wdata;
   // FIFOs (engine e at the low-first slice)
   wire [11:0] rx_free;
   wire [35:0] tx_rdata;
@@ -123,9 +137,9 @@ module tt_um_notcleo_jspe (
       .sig_wdata(l_sig_wdata),
       .lvl      (lvl_raw),
       .h_req    (l_hreq),
-      .h_we     (h_we),
+      .h_we     (l_we),
       .h_addr   (l_haddr),
-      .h_wdata  (h_wdata),
+      .h_wdata  (l_wdata),
       .h_gnt    (h_gnt & l_hreq),
       .mem_rdata(mem_rdata),
       .fd_we    (fd_we),
@@ -133,7 +147,43 @@ module tt_um_notcleo_jspe (
       .fd_cfg   (fd_cfg),
       .fd_ptr   (fd_ptr),
       .fd_len   (fd_len),
-      .fd_bad   (fd_bad)
+      .fd_bad   (fd_bad),
+      .erx_we   (erx_we),
+      .erx_cfg  (erx_cfg),
+      .erx_b    (erx_b),
+      .erx_s    (erx_s),
+      .erx_st   (erx_st),
+      .erx_bad  (erx_bad),
+      .pfm      (pfm)
+  );
+
+  jspe_eth_smp u_esmp (
+      .clk  (clk),
+      .d    (uio_in[2]),
+      .s_neg(smp_neg)
+  );
+
+  jspe_eth_rx u_erx (
+      .clk      (clk),
+      .rst_n    (rst_i),
+      .we       (erx_we),
+      .wdata    (fd_wdata),
+      .cfg      (erx_cfg),
+      .rxb      (erx_b),
+      .slots    (erx_s),
+      .st       (erx_st),
+      .bad      (erx_bad),
+      .s_neg    (smp_neg),
+      .s_pos    (lvl_raw[10]),
+      .lp       (uio_out[0] & uio_oe[0]),
+      .req      (x_req),
+      .x_we     (x_we),
+      .addr     (x_addr),
+      .x_wdata  (x_wdata),
+      .gnt      (h_gnt & x_sel),
+      .mem_rdata(mem_rdata),
+      .sig_set  (x_set),
+      .sig_clr  (x_clr)
   );
 
   jspe_feed u_feed (
@@ -145,7 +195,7 @@ module tt_um_notcleo_jspe (
       .ptr      (fd_ptr),
       .len      (fd_len),
       .bad      (fd_bad),
-      .l_req    (l_hreq),
+      .l_req    (l_hreq | x_req),
       .req      (f_req),
       .gnt      (h_gnt),
       .mem_rdata(mem_rdata),
@@ -261,7 +311,8 @@ module tt_um_notcleo_jspe (
       .clk      (clk),
       .rst_n    (rst_i),
       .e_set    (e_sig_set | {24'd0, f_set}),
-      .e_clr    (e_sig_clr),
+      .e_clr    (e_sig_clr | {24'd0, x_clr}),
+      .x_set    (x_set),
       .sig_we   (l_sig_we),
       .sig_wdata(l_sig_wdata),
       .sig      (sig)
@@ -278,5 +329,5 @@ module tt_um_notcleo_jspe (
       .lfsr   (lfsr)
   );
 
-  wire _unused = &{1'b0, ena, tx_free};
+  wire _unused = &{1'b0, ena, tx_free, pfm};
 endmodule

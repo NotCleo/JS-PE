@@ -25,6 +25,9 @@ class FakeChip:
         self.pad_wr, self.lvl_raw, self.snap = [], 0xFFFF, []
         self.eng = [SimpleNamespace(ovr=1, halted=1, trap=1) for _ in range(4)]
         self.rng = rng
+        self.mode = 0
+        # RX block held off: its register inputs of the link are driven 0 (D422 ports)
+        self.erx = SimpleNamespace(en=0, rxb=0, sw=0, ns=0, we={}, cfg=lambda: 0, st=lambda: 0, refused=lambda r, v: False)
 
 
 class Eng:
@@ -44,7 +47,7 @@ class Bench:
         self.mem = [self.rng.getrandbits(16) for _ in range(512)]
         self.rd_data = None
         self.clk_n = 0
-        self.exp = dict(h_tx=1, h_rdy=0, pulses={}, slotmap=0xE4, filt=0)
+        self.exp = dict(h_tx=1, h_rdy=0, pulses={}, slotmap=0xE4, filt=0, pfm=0)
         self.line = deque()
         self.items = deque()
         self.host_rate = 0
@@ -203,6 +206,7 @@ class Bench:
         d.mem_rdata.value = self.rd_data if self.rd_data is not None else rng.getrandbits(16)
         d.h_gnt.value = 0
         d.fd_cfg.value, d.fd_ptr.value, d.fd_len.value, d.fd_bad.value = 0, 0, 0, 0      # feeder off (D249 ports)
+        d.erx_cfg.value, d.erx_b.value, d.erx_s.value, d.erx_st.value, d.erx_bad.value = 0, 0, 0, 0, 0
         await Timer(1, unit="ns")
         # registered outputs: decided in the previous clock
         x = self.exp
@@ -214,6 +218,7 @@ class Bench:
         if ex:
             self.check("exec_word", ex[0])
         self.check("slotmap", x["slotmap"])
+        self.check("pfm", x["pfm"])
         self.check("filt", x["filt"])
         # memory client
         hreq = lk.mem_req()
@@ -253,7 +258,7 @@ class Bench:
         if ch.pad_wr:
             self.check("pad_idx", ch.pad_wr[0][0])
             self.check("pad_wdata", ch.pad_wr[0][1])
-        self.exp = dict(h_tx=lk.h_tx_next, h_rdy=lk.h_rdy_next, pulses=lk.pulses_next, slotmap=ch.slotmap,
+        self.exp = dict(h_tx=lk.h_tx_next, h_rdy=lk.h_rdy_next, pulses=lk.pulses_next, slotmap=ch.slotmap, pfm=ch.mode,
                         filt=ch.filt)
         if lk.h_rdy_next:
             self.cov.add(("h_rdy",))
