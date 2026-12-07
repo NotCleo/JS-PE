@@ -262,7 +262,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 11.8 | Audio | S/PDIF (IEC 60958) transmit: biphase mark, preambles, parity | PROG |
 | 11.9 | SPI | SD card in SPI mode (init, CMD / R1, CRC-7, block read / write, CRC-16) | PROG |
 | 11.10 | Display | MAX7219 and TM1637 drivers | DONE: MAX7219 = spi_ctrl.s unchanged (`WL=16 BIT=8 SMP=4`, 18 + 3 words, 6.25 MHz; `BIT=7` 7.14 MHz, I) + host layer, cascade as one transfer of n words (the n words read back must be drained); TM1637 tm1637.s 62 words (start / stop, LSB first, ACK, keyscan read), 100 kHz default, 500 kHz at `Q=25` (the part's limit); lockstep Y10 (2-device chain), Y11 (display, keys, no ACK). VERIFY (ISS only): TM1637 stuck-DIO event, late host, `Q` 12 / 50 / 125; MAX7219 chains of 4 and 8, `BIT=7` |
-| 11.11 | Motion | Step / direction pulse generator (programmable rate, count, direction setup) | PROG |
+| 11.11 | Motion | Step / direction pulse generator (programmable rate, count, direction setup) | DONE: stepdir.s 27 words (period, 0..65535 pulses per move, DIR setup / hold, pulse width, ESTOP before each pulse with the count left); max step rate with `PRE=0` 50 MHz / (HIGH + 14): 781 kHz at 1 us pulses (R), 438 kHz at 2 us, 2.08 MHz at 200 ns (I); ramps are lists of moves (a pause at each change); lockstep Y12. VERIFY (ISS only): the default `PRE=1` / `PRE=2` builds, count 0 |
 | 11.12 | CAN | can2b.s with separate TXD / RXD pads for a transceiver | PROG |
 | — | High speed | 10BASE-T frames, CAN FD BRS, I²C Hs/UFm, USB full speed, Quad SPI / SD 4-bit / HUB75 / 8080 LCD | RTL or NO (out of scope) |
 

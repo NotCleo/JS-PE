@@ -51,3 +51,16 @@ def run_tm1637(img, ph, r):
 
 
 RUNS["tm1637"] = run_tm1637
+
+
+def run_stepdir(img, ph, r):
+    c = boot(img, ph)                                    # PRE 0, 1 us pulses
+    host = [(0, [1] + le(4, 70)), (800, [0] + le(0, 64)), (1100, [1] + le(30, 100))]
+
+    def f(t, ch):
+        return 0x08 | (2500 < t % 6000 < 3100) << 6, 0xFF
+    drive(c, 5000, f, 0, host, [(1400, 1900), (2500, 3500)])
+    return drive(c, 3000, None, 0, [(0, [0] + le(3, 80))])
+
+
+RUNS["stepdir"] = run_stepdir

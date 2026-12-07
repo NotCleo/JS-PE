@@ -264,3 +264,71 @@ class Max7219:
 
 
 MAX7219_MIN = {"period": 100, "ch": 50, "cl": 50, "ds": 25, "css": 25, "csh": 0, "csw": 50, "ldck": 50}
+
+
+# ---------------- step / direction driver input
+def stepdir_pulses(chip, step=6, dirb=7, t0=0.0):
+    # pad trace -> [(rise, fall, dir at rise)], [(time, new dir)]
+    pulses, dirs, ps, pd, up = [], [], 0, 0, None
+    for t, uo, o, e in chip.pad_trace:
+        s, d = uo >> step & 1, uo >> dirb & 1
+        if d != pd:
+            if t >= t0:
+                dirs.append((t, d))
+            pd = d
+        if s != ps:
+            if s:
+                up = (t, d)
+            elif up and up[0] >= t0:
+                pulses.append((up[0], t, up[1]))
+            ps = s
+    return pulses, dirs
+
+
+# ---------------- S/PDIF (IEC 60958): biphase mark receiver
+SPDIF_PRE = {(3, 1, 1, 3): "B", (3, 3, 1, 1): "M", (3, 2, 1, 2): "W"}
+
+
+def spdif_decode(edges, ui):
+    # edge times -> [(preamble, 28 data bits as an int, slot 4 = bit 0)], jitter in UI peak to peak, mean UI in clk
+    n = [int(round((b - a) / ui)) for a, b in zip(edges, edges[1:])]
+    assert all(1 <= x <= 3 for x in n), "run lengths %s" % sorted(set(n))
+    idx, k = [0], 0
+    for x in n:
+        k += x
+        idx.append(k)
+    tail = 64 - k % 64
+    if tail != 64:                                    # the last cell has no closing transition
+        n.append(tail)
+    out, i = [], 0
+    while i < len(n):
+        pre = SPDIF_PRE[tuple(n[i:i + 4])]
+        i += 4
+        word, bits = 0, 0
+        while bits < 28:
+            if n[i] == 1:
+                assert i + 1 >= len(n) or n[i + 1] == 1, "biphase violation"
+                word |= 1 << bits
+                i += 2
+            else:
+                i += 1                                 # 2 UI, or the open last cell
+            bits += 1
+        out.append((pre, word))
+    m = len(edges)
+    mx, my = sum(idx) / m, sum(edges) / m
+    slope = sum((x - mx) * (y - my) for x, y in zip(idx, edges)) / sum((x - mx) ** 2 for x in idx)
+    res = [y - my - slope * (x - mx) for x, y in zip(idx, edges)]
+    return out, (max(res) - min(res)) / slope, slope
+
+
+def spdif_check(frames, status=None):
+    # preamble order (B every 192 frames), even parity; -> [(left, right)] 24-bit, the C bits of the left channel
+    audio, cbits = [], []
+    assert len(frames) % 2 == 0
+    for f in range(len(frames) // 2):
+        (pa, a), (pb, b) = frames[2 * f], frames[2 * f + 1]
+        assert (pa, pb) == ("B" if f % 192 == 0 else "M", "W"), (f, pa, pb)
+        assert bin(a).count("1") % 2 == 0 and bin(b).count("1") % 2 == 0, "parity"
+        audio.append((a & 0xFFFFFF, b & 0xFFFFFF))
+        cbits.append(a >> 26 & 1)
+    return audio, cbits
