@@ -79,7 +79,7 @@
   "//": "===== Cleo: 512x16 SRAM macro (D058, D128, D129). Changes above: RUN_KLAYOUT_DRC 1, FP_PDN_VPITCH; the rest is added here =====",
   "//": "jspe_mem builds the macro by default (D131); -DJSPE_MEM_FLOP selects the 128x16 flop fallback.",
 
-  "//": "Program memory u_mem.u_sram, flush bottom-left, FS = signal pins (Metal2) on its top edge, facing the logic.",
+  "//": "Program memory u_mem.u_sram, flush left, 4 rows up (D370: rows below feed VDDARRAY!; CutRows drops a 2-row sliver), FS = signal pins (Metal2) on its top edge.",
   "MACROS": {
     "RM_IHPSG13_1P_512x16_c2_bm_bist": {
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_512x16_c2_bm_bist.gds"],
@@ -93,7 +93,7 @@
         "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"]
       },
       "instances": {
-        "u_mem.u_sram": { "location": [3.36, 3.78], "orientation": "FS" }
+        "u_mem.u_sram": { "location": [3.36, 18.9], "orientation": "FS" }
       }
     }
   },
@@ -106,8 +106,8 @@
     "u_mem\\.u_sram VPWR VGND VDDARRAY! VSS!"
   ],
 
-  "//": "src/pdn_cfg.tcl: column straps above the macro (stdcell grid), then after pdngen one Metal4 strap over each of the",
-  "//": "40 supply columns, overlapping the core strap at macro top + halo (D129). pdngen alone cannot join same-layer macro pins.",
+  "//": "src/pdn_cfg.tcl: column straps over the macro (stdcell grid), then after pdngen one Metal4 strap per macro pin box, joined to the",
+  "//": "core strap past the edge it touches: VDD! up, VDDARRAY! down, never across the Metal4 OBS bar between them (D129, D370).",
   "PDN_CFG": "dir::pdn_cfg.tcl",
 
   "//": "Metal4 base stripes (centreline = core x 2.88 + offset + k*pitch) cross the macro only on supply columns:",
@@ -116,9 +116,8 @@
   "FP_PDN_VOFFSET": 17.39,
   "FP_PDN_VSPACING": 3.52,
 
-  "//": "Magic reads the macro from its LEF, whose Metal4 OBS bar at the VDD!/VDDARRAY! break (local y 39-45) every column strap crosses;",
-  "//": "the GDS has no metal there. Magic DRC off and that overlap waived; KLayout DRC with the CMOS5L precheck deck instead.",
-  "//": "PSM grid check and IR-drop report stay on (template defaults): with the straps the grid is connected (D129).",
+  "//": "Magic DRC off (D129: the straps then crossed the LEF's Metal4 OBS bar; since D370 none does); KLayout DRC with the CMOS5L precheck deck instead.",
+  "//": "PSM grid check and IR-drop report stay on (template defaults): with the straps the grid is connected (D129, D370).",
   "RUN_MAGIC_DRC": 0,
   "RUN_KLAYOUT_DRC": 1,
   "ERROR_ON_ILLEGAL_OVERLAPS": 0

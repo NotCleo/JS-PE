@@ -1,4 +1,4 @@
-# LibreLane 3.1.0.dev4 scripts/openroad/common/pdn_cfg.tcl (Apache-2.0) with Cleo's SRAM supply straps (D058, D060, D128, D129, D130):
+# LibreLane 3.1.0.dev4 scripts/openroad/common/pdn_cfg.tcl (Apache-2.0) with Cleo's SRAM supply straps (D058, D060, D128, D129, D130, D370):
 # no default macro grid; Metal4 straps over every macro supply column are added after pdngen.
 # Copyright 2025 LibreLane Contributors
 #
@@ -253,39 +253,89 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
-# D130: TT precheck needs every power pin within 10 um of the bottom edge, and Magic's LEF keeps one label per stripe,
-# so the core strap's pin box is replaced by one box covering pin + strap (pdngen's pin is rebuilt; dbBox has no setter).
-proc jspe_pin_extend {net layer x1 y1 x2 y2} {
+# Supply pin boxes of a hard macro on the stripe layer, as {net x_um y1_dbu y2_dbu} in die coordinates (D370).
+proc jspe_macro_pins {inst} {
+    set dbu [[ord::get_db_block] getDbUnitsPerMicron]
+    set bb [$inst getBBox]
+    set orient [$inst getOrient]
+    set pins [list]
+    foreach mt [[$inst getMaster] getMTerms] {
+        set sig [$mt getSigType]
+        if { $sig == "POWER" } {
+            set net $::env(VDD_NET)
+        } elseif { $sig == "GROUND" } {
+            set net $::env(GND_NET)
+        } else {
+            continue
+        }
+        foreach mp [$mt getMPins] {
+            foreach box [$mp getGeometry] {
+                set l [$box getTechLayer]
+                if { $l == "NULL" || [$l getName] != $::env(PDN_VERTICAL_LAYER) } { continue }
+                set lx [expr {([$box xMin] + [$box xMax]) / 2.0 / $dbu}]
+                if { $orient == "R0" || $orient == "MX" } {
+                    set x [expr {[$bb xMin] / double($dbu) + $lx}]
+                } elseif { $orient == "MY" || $orient == "R180" } {
+                    set x [expr {[$bb xMax] / double($dbu) - $lx}]
+                } else {
+                    puts "\[WARNING\] Cleo: macro [$inst getName] orientation $orient not handled"
+                    continue
+                }
+                if { $orient == "R0" || $orient == "MY" } {
+                    set y1 [expr {[$bb yMin] + [$box yMin]}]
+                    set y2 [expr {[$bb yMin] + [$box yMax]}]
+                } else {
+                    set y1 [expr {[$bb yMax] - [$box yMax]}]
+                    set y2 [expr {[$bb yMax] - [$box yMin]}]
+                }
+                set p [list $net [expr {round($x * 200.0) / 200.0}] $y1 $y2]
+                if { [lsearch -exact $pins $p] < 0 } { lappend pins $p }
+            }
+        }
+    }
+    return $pins
+}
+
+# D130/D370: TT precheck wants every power pin box within 10 um of both die edges, and Magic's LEF keeps one label per
+# stripe, so pin boxes on the strap's x overlapping [ylo, yhi] are dropped and, if keep, replaced by one box ylo-yhi.
+proc jspe_pin_set {net layer x1 x2 ylo yhi keep} {
+    set n 0
     foreach bterm [$net getBTerms] {
         foreach bpin [$bterm getBPins] {
             set boxes {}
             set hit 0
             foreach box [$bpin getBoxes] {
                 set l [$box getTechLayer]
-                set r [list $l [$box xMin] [$box yMin] [$box xMax] [$box yMax]]
-                if { !$hit && $l == $layer && [$box xMin] == $x1 && [$box xMax] == $x2 && [$box yMin] <= $y2 && [$box yMax] >= $y1 } {
-                    set r [list $l $x1 [expr {min($y1, [$box yMin])}] $x2 [expr {max($y2, [$box yMax])}]]
+                if { $l == $layer && [$box xMin] == $x1 && [$box xMax] == $x2 && [$box yMin] <= $yhi && [$box yMax] >= $ylo } {
                     set hit 1
+                    continue
                 }
-                lappend boxes $r
+                lappend boxes [list $l [$box xMin] [$box yMin] [$box xMax] [$box yMax]]
             }
             if { !$hit } { continue }
+            if { $keep } {
+                lappend boxes [list $layer $x1 $ylo $x2 $yhi]
+                set keep 0
+            }
+            incr n
             set status [$bpin getPlacementStatus]
             odb::dbBPin_destroy $bpin
+            if { [llength $boxes] == 0 } { continue }
             set nbpin [odb::dbBPin_create $bterm]
             $nbpin setPlacementStatus $status
             foreach r $boxes {
                 lassign $r l a b c d
                 odb::dbBox_create $nbpin $l $a $b $c $d
             }
-            return 1
         }
     }
-    return 0
+    return $n
 }
 
-# D128: pdngen keeps core straps clear of a macro's own supply pins, so it cannot join Metal4 straps to Metal4 macro pins.
-# After pdngen, one Metal4 special wire per supply column runs from the macro edge into the core strap that ends at the halo.
+# D128/D370: pdngen keeps core straps clear of a macro's own supply pins, so it cannot join Metal4 straps to Metal4 macro
+# pins. After pdngen, one Metal4 special wire per macro pin box joins the core strap past the macro edge the box touches.
+# The SRAM's VDD! and VDDARRAY! boxes share a column with a Metal4 OBS bar between them; a wire across it is a short for
+# PSM (LibreLane 3.1.0.dev8), so each box gets its own wire: VDD! to the strap above, VDDARRAY! to the rows below.
 proc jspe_macro_straps {} {
     set block [ord::get_db_block]
     set dbu [$block getDbUnitsPerMicron]
@@ -293,49 +343,52 @@ proc jspe_macro_straps {} {
     set hw [expr {round($::env(PDN_VWIDTH) * $dbu / 2.0)}]
     set ovl [expr {round(1.0 * $dbu)}]
     set reach [expr {round(4.0 * $dbu)}]
+    set eps [expr {round(0.01 * $dbu)}]
     foreach inst [$block getInsts] {
         if { [[$inst getMaster] getType] != "BLOCK" } { continue }
         set bb [$inst getBBox]
-        foreach col [jspe_macro_columns $inst] {
-            lassign $col net_name x_um
+        foreach pin [jspe_macro_pins $inst] {
+            lassign $pin net_name x_um y1 y2
             set net [$block findNet $net_name]
             set x [expr {round($x_um * $dbu)}]
             set x1 [expr {$x - $hw}]
             set x2 [expr {$x + $hw}]
-            set y1 [$bb yMin]
-            set y2 [$bb yMax]
-            set joined 0
+            set top [expr {$y2 >= [$bb yMax] - $eps}]
+            set bot [expr {$y1 <= [$bb yMin] + $eps}]
+            set hi ""
+            set lo ""
             foreach sw [$net getSWires] {
                 foreach sb [$sw getWires] {
                     if { [$sb isVia] || [$sb getTechLayer] != $layer } { continue }
                     if { [$sb xMin] > $x || [$sb xMax] < $x } { continue }
-                    set hit 0
-                    if { [$sb yMin] >= [$bb yMax] && [$sb yMin] <= [$bb yMax] + $reach } {
-                        set y2 [expr {max($y2, [$sb yMin] + $ovl)}]
-                        set hit 1
-                    }
-                    if { [$sb yMax] <= [$bb yMin] && [$sb yMax] >= [$bb yMin] - $reach } {
-                        set y1 [expr {min($y1, [$sb yMax] - $ovl)}]
-                        set hit 1
-                    }
-                    if { $hit } {
-                        # continue the core strap at its own x (base-pitch stripes sit off the column centre)
-                        set x1 [$sb xMin]
-                        set x2 [$sb xMax]
-                        incr joined
-                    }
+                    if { $top && [$sb yMin] >= [$bb yMax] && [$sb yMin] <= [$bb yMax] + $reach } { set hi $sb }
+                    if { $bot && [$sb yMax] <= [$bb yMin] && [$sb yMax] >= [$bb yMin] - $reach } { set lo $sb }
                 }
             }
-            if { !$joined } {
-                puts "\[WARNING\] Cleo: no core strap meets [$inst getName] column x = $x_um ($net_name)"
+            # continue the core strap at its own x (base-pitch stripes sit off the column centre)
+            foreach sb [list $hi $lo] {
+                if { $sb == "" } { continue }
+                set x1 [$sb xMin]
+                set x2 [$sb xMax]
             }
+            if { $hi != "" } { set y2 [expr {[$hi yMin] + $ovl}] }
+            if { $lo != "" } { set y1 [expr {[$lo yMax] - $ovl}] }
             set swire [odb::dbSWire_create $net "ROUTED"]
             odb::dbSBox_create $swire $layer $x1 $y1 $x2 $y2 "STRIPE"
-            set pinned [jspe_pin_extend $net $layer $x1 $y1 $x2 $y2]
-            if { !$pinned } {
-                puts "\[WARNING\] Cleo: no power pin on the core strap over [$inst getName] column x = $x_um ($net_name)"
+            # pins: a full-height chain keeps one box; a strap cut by the macro is not a pin
+            if { $hi != "" && $lo != "" } {
+                set pins [jspe_pin_set $net $layer $x1 $x2 [$lo yMin] [$hi yMax] 1]
+                set how "pin [$lo yMin]-[$hi yMax]"
+            } elseif { $hi != "" || $lo != "" } {
+                set sb [expr {$hi != "" ? $hi : $lo}]
+                set pins [jspe_pin_set $net $layer $x1 $x2 [$sb yMin] [$sb yMax] 0]
+                set how "no pin"
+            } else {
+                set pins 0
+                set how "no core strap"
+                puts "\[WARNING\] Cleo: no core strap meets [$inst getName] column x = $x_um ($net_name)"
             }
-            puts "\[INFO\] Cleo: $net_name strap over [$inst getName] column x = $x_um, y [expr {$y1 / double($dbu)}]-[expr {$y2 / double($dbu)}], joins $joined, pin $pinned"
+            puts "\[INFO\] Cleo: $net_name strap over [$inst getName] column x = $x_um, y [expr {$y1 / double($dbu)}]-[expr {$y2 / double($dbu)}], up [expr {$hi != ""}], down [expr {$lo != ""}], $how ($pins pins rebuilt)"
         }
     }
 }
