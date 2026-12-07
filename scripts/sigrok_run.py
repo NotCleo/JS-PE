@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# make sigrok (docs/spec/sigrok_check.md): simulate the tests that record cases, decode their pads, write docs/SIGROK.md.
+# usage: sigrok_run.py [-j N] [--decode-only] [module ...]
+import argparse
+import ast
+import bisect
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEST = os.path.join(ROOT, "test")
+WORK = os.path.join(TEST, "sim_build", "sigrok")
+RATE = 100_000_000                                    # 10 ns samples
+
+
+def modules(only):
+    # module -> tests that reach sigrok_hook (directly or through helpers of the same module)
+    out = {}
+    for path in sorted(glob.glob(os.path.join(TEST, "test*.py"))):
+        m = os.path.basename(path)[:-3]
+        src = open(path).read()
+        if "sigrok_hook" not in src or (only and m not in only):
+            continue
+        fn = {n.name: n for n in ast.walk(ast.parse(src)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        uses = {k: {x.id for x in ast.walk(v) if isinstance(x, ast.Name)}
+                | {x.attr for x in ast.walk(v) if isinstance(x, ast.Attribute)} for k, v in fn.items()}
+        hit = {k for k, u in uses.items() if "sg" in u}
+        while True:
+            more = {k for k, u in uses.items() if u & hit} - hit
+            if not more:
+                break
+            hit |= more
+        out[m] = sorted(k for k in hit if k.startswith("test_"))
+    return out
+
+
+def make(args, env=None, log=None):
+    cmd = ["make", "-s", "-C", TEST, "SIM_BUILD=sim_build/sigrok/build", "JSPE_DEFINES=-DJSPE_SIGROK", "FST="] + args
+    with open(log, "w") as f:
+        return subprocess.call(cmd, env=dict(os.environ, PWD=TEST, **(env or {})), stdout=f, stderr=subprocess.STDOUT)
+
+
+def simulate(item):
+    m, tests = item
+    base = os.path.join(WORK, m)
+    for ext in (".vcd", ".jsonl", ".xml"):
+        if os.path.exists(base + ext):
+            os.remove(base + ext)
+    env = dict(JSPE_SIGROK_OUT=base + ".jsonl", COCOTB_TEST_FILTER=r"'[.](%s)\b'" % "|".join(tests),      # quoted: make pastes it into sh
+               COCOTB_RESULTS_FILE=base + ".xml", COCOTB_PLUSARGS="+vcd=" + base + ".vcd")
+    make(["COCOTB_TEST_MODULES=" + m], env, base + ".log")
+    ok = os.path.exists(base + ".xml") and not re.search(r"<(failure|error)\b", open(base + ".xml").read())
+    return m, ok
+
+
+def read_vcd(path):
+    # signal name -> (times in ns, values as bit strings, msb first)
+    ids, sig, t, scale = {}, {}, 0.0, 1e-3
+    with open(path) as f:
+        for line in f:
+            if line.startswith("$timescale"):
+                text = line + ("" if "$end" in line else next(f))
+                n, unit = re.search(r"(\d+)\s*(ps|ns|us)", text).groups()
+                scale = int(n) * {"ps": 1e-3, "ns": 1.0, "us": 1e3}[unit]
+            elif line.startswith("$var"):
+                p = line.split()
+                ids[p[3]] = p[4]
+                sig[p[4]] = ([], [], int(p[2]))
+            elif line[0] == "#":
+                t = int(line[1:]) * scale
+            elif line[0] in "bB":
+                v, i = line[1:].split()
+                times, vals, width = sig[ids[i]]
+                times.append(t)
+                vals.append(v.rjust(width, "0" if v[0] == "1" else v[0]))
+    return sig
+
+
+def bit_at(sig, name, n, t):
+    times, vals, _ = sig[name]
+    i = bisect.bisect_right(times, t) - 1
+    return "x" if i < 0 else vals[i][-1 - n]
+
+
+def pad_changes(sig, pad):
+    # (times, levels) of one pad: uo<n> / ui<n> / uio<n> (resolved: uio_oe ? uio_out : uio_in)
+    kind, n = re.match(r"(uio|uo|ui)(\d)$", pad).groups()
+    n = int(n)
+    names = {"uo": ["uo_out"], "ui": ["ui_in"], "uio": ["uio_oe", "uio_out", "uio_in"]}[kind]
+    ts, lv = [], []
+    for t in sorted(set(x for name in names for x in sig[name][0])):
+        if kind == "uio":
+            v = bit_at(sig, "uio_out" if bit_at(sig, "uio_oe", n, t) == "1" else "uio_in", n, t)
+        else:
+            v = bit_at(sig, names[0], n, t)
+        if not lv or v != lv[-1]:
+            ts.append(t)
+            lv.append(v)
+    return ts, lv
+
+
+def samples(changes, t0, t1, step):
+    # one byte string per channel, 1 bit per byte
+    n = int((t1 - t0) // step)
+    out = []
+    for ts, lv in changes:
+        buf = bytearray(n)
+        i = bisect.bisect_right(ts, t0 + step / 2) - 1
+        k = 0
+        while k < n:
+            nxt = ts[i + 1] if i + 1 < len(ts) else float("inf")
+            e = n if nxt == float("inf") else min(n, max(k, int((nxt - t0 - step / 2) // step) + 1))
+            if e > k:
+                if i < 0 or lv[i] not in "01":
+                    raise ValueError("pad undefined at %.0f ns" % (t0 + k * step))
+                if lv[i] == "1":
+                    buf[k:e] = b"\x01" * (e - k)
+            k = e
+            i += 1
+        out.append(buf)
+    return out
+
+
+def hexval(line):
+    return int(line.split()[-1], 16)
+
+
+PARSE = {
+    "hex": lambda lines: [hexval(x) for x in lines],
+    "text": lambda lines: [x.split(": ", 1)[1] for x in lines],
+}
+
+
+def decode(case, sig, path):
+    pads = []
+
+    def chan(m):
+        if m.group(1) not in pads:
+            pads.append(m.group(1))
+        return str(pads.index(m.group(1)))
+
+    pd = re.sub(r"@(\w+)", chan, case["pd"])
+    step = 10 * case["div"]
+    cols = samples([pad_changes(sig, p) for p in pads], case["t0"], case["t1"], step)
+    unit = (len(pads) + 7) // 8
+    data = bytearray(len(cols[0]) * unit)
+    for b in range(unit):
+        acc = 0
+        for k, c in enumerate(cols[8 * b:8 * b + 8]):
+            acc |= int.from_bytes(c, "little") << k
+        data[b::unit] = acc.to_bytes(len(cols[0]), "little")
+    with open(path, "wb") as f:
+        f.write(data)
+    cmd = ["sigrok-cli", "-I", "binary:numchannels=%d:samplerate=%d" % (len(pads), RATE // case["div"]), "-i", path,
+           "-P", pd, "-A", case["ann"]]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    os.remove(path)
+    if r.returncode or "Traceback" in r.stderr:
+        raise RuntimeError("sigrok-cli: " + (r.stderr.strip().splitlines() or ["exit %d" % r.returncode])[-1])
+    return PARSE[case["parse"]](r.stdout.splitlines())
+
+
+def diff(got, exp):
+    if got == exp:
+        return ""
+    k = next((i for i, (a, b) in enumerate(zip(got, exp)) if a != b), min(len(got), len(exp)))
+    return "decoded %d items, expected %d; first difference at %d: %s vs %s" % (
+        len(got), len(exp), k, got[k:k + 4], exp[k:k + 4])
+
+
+def check(m):
+    base = os.path.join(WORK, m)
+    if not os.path.exists(base + ".jsonl"):
+        return []
+    cases = [json.loads(x) for x in open(base + ".jsonl")]
+    sig = read_vcd(base + ".vcd")
+    out = []
+    for i, c in enumerate(cases):
+        try:
+            err = diff(decode(c, sig, "%s.%d.bin" % (base, i)), json.loads(json.dumps(c["expected"])))
+        except Exception as e:                        # a broken case is a failed case, not a lost run
+            err = "%s: %s" % (type(e).__name__, e)
+        out.append(dict(c, err=err))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-j", type=int, default=8)
+    ap.add_argument("--decode-only", action="store_true", help="reuse the VCDs of the last run")
+    ap.add_argument("module", nargs="*")
+    a = ap.parse_args()
+    if not shutil.which("sigrok-cli"):
+        sys.exit("sigrok-cli not found: sudo apt-get install sigrok-cli")
+    mods = modules(a.module)
+    os.makedirs(WORK, exist_ok=True)
+    broken = []
+    if not a.decode_only:
+        shutil.rmtree(os.path.join(WORK, "build"), ignore_errors=True)
+        if make(["sim_build/sigrok/build/sim.vvp"], log=os.path.join(WORK, "compile.log")):
+            sys.exit("compile failed: test/sim_build/sigrok/compile.log")
+        with ThreadPoolExecutor(min(a.j, 12)) as ex:
+            broken = [m for m, ok in ex.map(simulate, mods.items()) if not ok]
+    with ThreadPoolExecutor(min(a.j, 12)) as ex:
+        res = [c for r in ex.map(check, mods) for c in r]
+    missing = [m + "." + t for m, ts in mods.items() for t in ts if m + "." + t not in {c["test"] for c in res}]
+    for c in res:
+        if c["err"]:
+            print("FAIL %s %s %s: %s" % (c["family"], c["test"], c["label"], c["err"]))
+    for m in broken:
+        print("SIM FAILED %s: test/sim_build/sigrok/%s.log" % (m, m))
+    for t in missing:
+        print("NO CASE RECORDED %s" % t)
+    bad = sum(bool(c["err"]) for c in res)
+    print("sigrok: %d cases, %d passed, %d failed, %d tests" % (len(res), len(res) - bad, bad, len({c["test"] for c in res})))
+    sys.exit(1 if bad or broken or missing or not res else 0)
+
+
+if __name__ == "__main__":
+    main()
