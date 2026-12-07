@@ -17,10 +17,11 @@ def at(b, cycle):
     return now() + (cycle - b.now) * 20
 
 
-def case(family, pd, ann, expected, t0, parse="hex", label="", t1=None, div=1, scale=1, tail=0):
+def case(family, pd, ann, expected, t0, parse="hex", label="", t1=None, div=1, scale=1, tail=0, contains=False):
     # pd: sigrok -P stack, channels written as @uo0 / @ui7 / @uio4; expected: what the parser must return for the
     # annotation lines `ann` over [t0, t1] (sim ns); div: sample every 10 * div ns; scale: sigrok is told time runs
-    # `scale` times slower (for decoders with a fixed bit rate); tail: ns of the last levels held after t1
+    # `scale` times slower (for decoders with a fixed bit rate); tail: ns of the last levels held after t1;
+    # contains: expected must appear as one run inside the decoded items (framing bytes around it not compared)
     if not OUT:
         return
     test = next(("%s.%s" % (os.path.basename(f.filename)[:-3], f.function)
@@ -28,7 +29,7 @@ def case(family, pd, ann, expected, t0, parse="hex", label="", t1=None, div=1, s
     with open(OUT, "a") as f:
         f.write(json.dumps(dict(test=test, family=family, pd=pd, ann=ann, expected=expected, t0=t0,
                                 t1=now() if t1 is None else t1, parse=parse, label=label, div=div, scale=scale,
-                                tail=tail)) + "\n")
+                                tail=tail, contains=contains)) + "\n")
 
 
 def uart(pad, expected, t0, baud, dbits=8, parity="none", family="UART", label="", opts="", **kw):

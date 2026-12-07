@@ -24,7 +24,11 @@ NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO de
            # wire formats without a sigrok decoder (NOT_COVERED)
            "test_spi_family.test_sf2_national_frame", "test_spi_family.test_sf2_national_device",
            "test_spi_family.test_sf3_ssi_both_ends", "test_spi_family.test_sf3_ssi_slave_full_duplex",
-           "test_spi_family.test_sf8_dual", "test_spi_family.test_sf9_flash_dual_read"}
+           "test_spi_family.test_sf8_dual", "test_spi_family.test_sf9_flash_dual_read",
+           "test_extras.test_x3_dshot", "test_extras.test_x17_dshot300", "test_extras.test_x18_dshot150",
+           "test_extras.test_x12_sent_tx", "test_extras.test_x13_sent_rx", "test_extras.test_x9_hcsr04",
+           "test_extras.test_x6_ir_tx_rx", "test_extras.test_x20_ppm_decode_and_tachometer",
+           "test_extras.test_x22_cec_arbitration_lost"}  # checks only the loss status
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
     ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
@@ -43,11 +47,18 @@ KNOWN = [
     ("test_uart_family.test_uart_uf7_gap_idle_majority", "spike", "decoder limit",
      "an 8-clk spike covers the middle of one data bit; the program votes over 3 samples and reads 0xFF (and flags "
      "it), `uart` samples once and reads 0xF7."),
+    ("test_extras.test_x4_sk6812", "", "decoder limit",
+     "SK6812 T1H 600 ns in a 1200 ns bit (measured on the pad; its nominal timing) is exactly 50 % duty; "
+     "`rgb_led_ws281x` reads a 1 only above 50 %."),
+    ("test_ws2812.test_w2_pauses", "pauses", "decoder limit",
+     "host pauses of 10 and 100 us stretch one low time inside the frame (the LED latches at 280 us). "
+     "`rgb_led_ws281x` takes the bit from high / period, so the stretched 1 reads 0, and it treats > 50 us as reset."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = [
     ("TI SSI, National Microwire frame", "`spi` has no frame-sync or turnaround-bit mode"),
     ("dual SPI (3Bh and dual write)", "`spi` samples one data line"),
+    ("DShot, SENT, HC-SR04, PPM / tachometer, Sony SIRC, IrDA SIR", "no decoder in libsigrokdecode 0.5.3"),
 ]
 
 
@@ -238,7 +249,27 @@ def p_flash(lines):
     return [t for t in texts(lines) if not t.startswith(skip)]
 
 
+def p_ow(lines):
+    # link layer: "reset", then the bytes, LSB first
+    out, bits = [], []
+    for t in texts(lines):
+        if t.startswith("Bit: "):
+            bits.append(int(t[5:]))
+            if len(bits) == 8:
+                out.append(sum(b << i for i, b in enumerate(bits)))
+                bits = []
+        elif t.startswith("Reset"):
+            out, bits = out + ["reset"], []
+        elif t.startswith("Presence"):
+            out.append("presence " + t.split()[-1])
+    return out
+
+
 PARSE = {
+    "ow": p_ow,
+    "bits": lambda lines: [int(t) for t in texts(lines)],
+    "levels": lambda lines: sorted({round(float(t.rstrip("%")) * 2) / 2 for t in texts(lines)}),
+    "last": lambda lines: texts(lines)[-1:],
     "flash": p_flash,
     "eeprom": p_eeprom,
     "i2cb": lambda lines: [x for x in p_i2c(lines) if isinstance(x, list)],
@@ -314,8 +345,8 @@ def report(res):
         f.write("\n".join(out) + "\n")
 
 
-def diff(got, exp):
-    if got == exp:
+def diff(got, exp, contains=False):
+    if got == exp or contains and any(got[i:i + len(exp)] == exp for i in range(len(got) - len(exp) + 1)):
         return ""
     k = next((i for i, (a, b) in enumerate(zip(got, exp)) if a != b), min(len(got), len(exp)))
     return "decoded %d items, expected %d; first difference at %d: %s vs %s" % (
@@ -331,7 +362,7 @@ def check(m):
     out = []
     for i, c in enumerate(cases):
         try:
-            err = diff(decode(c, sig, "%s.%d.bin" % (base, i)), json.loads(json.dumps(c["expected"])))
+            err = diff(decode(c, sig, "%s.%d.bin" % (base, i)), json.loads(json.dumps(c["expected"])), c["contains"])
         except Exception as e:                        # a broken case is a failed case, not a lost run
             err = "%s: %s" % (type(e).__name__, e)
         out.append(dict(c, err=err))
