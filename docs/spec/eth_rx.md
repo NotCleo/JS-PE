@@ -20,10 +20,10 @@ Integer form of the reference decoder (sw/tests/eth_rx_model.py, gain ⅛). Unit
 | State | Per sample x (edge = x ≠ previous sample) |
 |---|---|
 | idle (`ph` invalid) | edge → `ph` = 16, run = 1, last = x |
-| tracking: `ph` += 32, est = `ph` − 16 | edge and est ≥ 192: mid-bit edge, err = est − 256, `ph` ← `ph` − 256 − (err >>> 3) (floor), bit = x |
-| | edge and est < 192: bit-boundary edge; while hunting it restarts the hunt (`ph` = 16, run = 1) |
+| tracking: `ph` += 32, est = `ph` − 16 | edge and est ≥ 192: mid-bit edge, err = est − 256, `ph` ← `ph` − 256 − ((err + 4) >>> 3) (gain ⅛, rounded), bit = x |
+| | edge and est < 192: bit-boundary edge; while hunting it restarts the hunt (`ph` = 16, run = 1, last = x); after carrier it is ignored |
 | | no edge and est > 320: carrier lost → end of frame if in one, back to idle |
-Squelch: carrier comes on after 16 mid-bit edges in a row with alternating bits (run counts them; a repeated bit restarts run at 1). After carrier: the first "1,1" ends the SFD; a "0,0" before it drops back to idle silently. Bits after the SFD (FCS included) pack LSB first into bytes, two bytes (low first) into a word, and step the CRC. CRCOK is taken at the last complete byte.
+Squelch: carrier comes on after 16 mid-bit edges in a row with alternating bits (run counts them; a repeated bit restarts run at 1, last = the bit). After carrier, bits are counted from the next mid-bit edge (the 16th squelch bit is not one of them): the first two consecutive 1s end the SFD; two consecutive 0s before that drop back to idle silently (an addition to the reference decoder). At most one mid-bit edge, SFD or end of frame occurs per clock (after a mid-bit edge `ph` ≤ 100). Bits after the SFD (FCS included) pack LSB first into bytes, two bytes (low first) into a word, and step the CRC. CRCOK is taken at the last complete byte.
 
 ## 4. Frame storage (ring in program memory, host leg of the arbiter)
 Slot k = words RXB + k·SW … RXB + k·SW + SW − 1 (mod 512), k = 0 … NS − 1. Word 0 of a slot = status, words 1 … SW − 1 = data (2(SW − 1) bytes).
@@ -34,19 +34,19 @@ Slot k = words RXB + k·SW … RXB + k·SW + SW − 1 (mod 512), k = 0 … NS �
 | end of frame, ≥ 8 bits after the SFD | write the last odd byte (high byte 0), then the status word; set signal flag `rxg`; next slot (wraps after NS) |
 | end, < 8 bits | nothing written, slot unchanged |
 Status word: [10:0] L = bytes after the SFD incl. FCS (saturates at 2047), [11] CRCOK, [12] ALIGN (bit count not a multiple of 8 and CRC bad), [13] TRUNC, [14] RUNT (L < 64), [15] = 1.
-Buffer and errors: completed words wait in a 2-word buffer; a third word with the buffer full sets RXUND (sticky) and ends the frame's data (TRUNC; L keeps counting). An SFD while the previous frame's writes are still pending is dropped (RXDROP + 1). At most one request in flight; it is held until granted.
+Buffer and errors: completed data words, including the final odd-byte word, wait in a 2-word buffer; a word completing while the buffer held 2 at the start of the clock sets RXUND (sticky) and ends the frame's data (TRUNC; L keeps counting), also for a frame whose status read later returns full. The status word is not buffered: it is formed from the frame registers when it is written. RXDROP counts every frame whose status read returns full (whatever its length). An SFD while the previous frame's writes are still pending is dropped (RXDROP + 1). At most one request in flight; it is held until granted or until `en` = 0. All requests, addresses and data are functions of registered state (no grant-to-request path).
 Host leg: link > RX > feeder (2 grant masks in front of jspe_arb's host client, arbiter unchanged). An RX request waits for engine slots it does not own, so under a busy map frames can end TRUNC + RXUND; never a write outside the ring.
-Flag: the status write sets `rxg` through jspe_sig's set-wins input (an engine or host clear in the same clock does not lose it; a host SIG write still replaces all flags). An engine binds source 16 + `rxg` (ISA 5); a watcher on its rise is the receive interrupt. The consumer scans the ring from its own slot pointer after each clear and frees a slot by writing 0 to its status word.
+Flag: one clock after the status write is granted, `rxg` is set through jspe_sig's set-wins input: `sig ← sig_we ? wdata : ((sig | s) & ~c) | x` (an engine `sclr` or ERXCMD clear in the same clock does not lose it; a host SIG write replaces all flags). An engine binds source 16 + `rxg` (ISA 5); a watcher on its rise is the receive interrupt. The consumer scans the ring from its own slot pointer after each clear and frees a slot by writing 0 to its status word.
 
 ## 5. Host registers (HOSTIF 5)
 | Addr | Name | Acc | Fields (reset 0) |
 |---|---|---|---|
-| 0x20 | ERXCFG | RW | [0] `en`, [1] `loop`, [4:2] `rxg` flag index. `en` = 0 holds the block in its reset state (counters kept) |
+| 0x20 | ERXCFG | RW | [0] `en`, [1] `loop`, [4:2] `rxg` flag index. `en` = 0 holds the block in its reset state: decoder idle, buffer empty, request dropped, slot pointer 0; RXDROP/RXUND kept. While `en` = 1 only writes with `en` = 0 are accepted |
 | 0x21 | ERXB | RW | [8:0] RXB, first slot address |
-| 0x22 | ERXS | RW | [8:0] SW slot words incl. status (3 … 511), [11:9] NS − 1 |
+| 0x22 | ERXS | RW | [8:0] SW slot words incl. status (3 … 511; less is refused), [11:9] NS − 1. Host rule: NS·SW ≤ 512 and the ring does not overlap code |
 | 0x23 | ERXST | R | [7:0] RXDROP (saturating), [8] RXUND, [9] carrier, [10] in frame, [13:11] next slot |
-| 0x24 | ERXCMD | W | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
-ERXB / ERXS writes while `en` = 1 are refused with the error notice (HOSTIF 9). Arming: ERXB, ERXS from the image labels, zero the status word of every slot (WRMEM; memory is undefined after reset), then ERXCFG with `en`.
+| 0x24 | ERXCMD | W | [0] clear flag `rxg` (a clear input of jspe_sig), [1] clear RXDROP and RXUND (wins over an increment in the same clock). Ignored while `en` = 0 |
+Refused writes (error notice, HOSTIF 9; nothing changes): ERXB / ERXS while `en` = 1, ERXS with SW < 3, ERXCFG with `en` = 1 while `en` = 1. Arming (HOSTIF 6): ERXB, ERXS from the image labels, zero the status word of every slot (WRMEM; memory is undefined after reset), then ERXCFG with `en`. A load image sends ERXCFG = 0 after its RST record, before memory is rewritten (as FEED = 0, D252).
 
 ## 6. Memory map (MEMMAP per-image region)
 `ETH_RX` (rx_ring.inc, `.reserve`): defaults NS 2, SW 64, TOP = MEM_DATA → words 294 … 421, frames ≤ 126 bytes (ARP, ping with 56 data bytes).

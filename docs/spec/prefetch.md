@@ -10,9 +10,9 @@ Host register 0x07 MODE: [0] `pfm` (reset 0). A write is accepted only while all
 |---|---|
 | 1 | `req`, `we`, `addr`, `wdata` of an engine depend on registered state only: no guard result, fire, condition cell, pin level, signal flag or watcher input of the current clock |
 | 2 | BT buffer (16-bit word + valid + arrival tag): if the armed IR is a taken-capable jump with a static target (JP/JF pc-relative, `jmpa`, `call`; `ret` uses L), its target word is read into BT. Priority: `ld`/`st` data > IR refill > PF > BT |
-| 3 | Fire of a jump: taken with BT valid (or its word arriving in that clock) → IR ← BT, PC ← target, FP ← target + 1, armed in the next clock; not taken → ordinary advance from PF. BT is invalidated by every advance and redirect |
-| 4 | An access created by a fire (redirect without BT, `ld`/`st` data access, micro-loop redirect, IR refill) is requested from the next clock. A read granted in the fire clock for a word the fire made useless is discarded on arrival |
-| 5 | Watchers compare registered condition cells (`cc_q`): a watcher fires one clock later than with `pfm` = 0; its vector read is requested in the watcher clock |
+| 3 | Fire of a jump: taken with BT valid (or its word arriving in that clock) → IR ← BT, PC ← target, FP ← target + 1, armed in the next clock; a BT read granted in the fire clock is captured into IR in the next clock (armed f + 2). A BT hit is a redirect for `pfv`, `hrv` and reads in flight other than BT. Not taken → ordinary advance from PF. BT is invalidated by every advance and redirect |
+| 4 | An access created by a fire (redirect without BT, `ld`/`st` data access, micro-loop redirect, IR refill, a `jmp` executing in IR) is requested from the next clock, also in a clock where a discarded word arrives. A read granted in the fire clock for a word the fire made useless is discarded on arrival |
+| 5 | Watchers compare registered condition cells: `cc_q ← cc`, `wprev ← cc_q`, fire on `wen & cc_q & ~wprev`, one clock later than with `pfm` = 0; its vector read is requested in the watcher clock. One more instruction can fire (and complete, D046) before the watcher |
 | 6 | Folding a `jmp` held in PF is unchanged (it depends on state only) |
 The arbiter is unchanged. BT reads use only the engine's own slots, so an engine's grant times still depend on the counter and the slot map only; a slot used for BT is not free for the host leg (at most one extra read per armed jump).
 
@@ -20,14 +20,14 @@ The arbiter is unchanged. BT reads use only the engine's own slots, so an engine
 | Term | `pfm` = 0 | `pfm` = 1 |
 |---|---|---|
 | successor in PF | armed ≥ G | same |
-| taken redirect target | never prefetched, x += 1, F = G + 1 | in BT if armed ≥ G + K (`.assume armed`), else x += 1 with F = G + 2 |
-| `jmp` successor at wait exactly G | F = max(G, K1) + 1 | same |
+| taken redirect target | never prefetched, x += 1, F = G + 1 | in BT if armed ≥ G + K (≥ G + 2K when the PF successor is a folded `jmp`), else x += 1 with F = G + 2 |
+| `jmp` successor at wait exactly G (executes in IR) | F = max(G, K1) + 1 | F = max(G, K1) + 2 |
 | each fire-created access | as now | + 1 clk |
-| watcher reaction | as now | + 1 clk |
+| watcher reaction | as now | + 1 clk, one extra instruction |
 Bound: B1 = B_D297(x − [BT hit], j) + r, r = fire-created requests on the path. Evidence as D297: all 256 slot maps x path shapes x waits 0–13 x slot phase in the ISS with `pfm` = 1, then RTL lockstep on maps 0x00, 0x24, 0x90, 0xE4. Assembler `--pfm` checks `.deadline` against B1.
 
 ## 4. Timing sign-off
 The default build is rated at 50 MHz (MODE = 0 keeps today's path). A second STA run with case analysis on the `pfm` flop (= 1) rates the `pfm` = 1 chip; expected ≈ 57 MHz (the next path, pin → fire → timer, has ≈ 3.4 ns slack at 20 ns). Both ratings are documented (D425).
 
 ## 5. Verification
-ISS: `pfm` branch of the engine model (requests from start-of-clock state, BT, `cc_q`); all existing tests at `pfm` = 0 stay bit-identical. Formal: the seq proof suite at `pfm` = 0 and 1; new properties a_bt (BT valid → BT = memory at the target), a_sel (taken with BT valid → IR = BT next clock); a cone check (yosys, `pfm` tied 1: the fan-in cone of the engine's request, address and write data contains no pin level, signal flag, condition cell or guard). Equivalence with rtl-freeze at `pfm` = 0.
+ISS: `pfm` branch of the engine model (requests from start-of-clock state, BT, `cc_q`); all existing tests at `pfm` = 0 stay bit-identical. Formal: the seq proof suite at `pfm` = 0 and 1; new properties a_bt (BT valid and no write to the target since the fill → BT = memory at the target), a_sel (taken with BT valid → IR = BT next clock); a cone check (yosys, `pfm` tied 1: the fan-in cone of the engine's request, address and write data contains no pin level, signal flag, condition cell or guard). Equivalence with rtl-freeze at `pfm` = 0.

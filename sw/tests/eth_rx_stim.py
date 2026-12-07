@@ -285,6 +285,18 @@ def decode(wave, max_len=None, min_pulse=15.0, min_run=16, window=32):
     return frames
 
 
+def status_word(e, len_bits=11):
+    # receiver status word (RX block spec, eth_rx.md 4): L saturates at 2^len_bits - 1
+    n = min(e.length, (1 << len_bits) - 1)
+    return 0x8000 | e.runt << 14 | e.trunc << 13 | e.align << 12 | e.crc_ok << 11 | n
+
+
+def pairs(wave, clk_ns=25.0, phase=0.0):
+    # per clock (falling-edge sample, rising-edge sample) at phase + k * clk_ns + clk_ns / 2 and + clk_ns
+    s = wave.samples(clk_ns / 2, phase)
+    return [(s[2 * k + 1], s[2 * k + 2]) for k in range((len(s) - 1) // 2)]
+
+
 def check(got, expected, fields=Expected._fields):
     # mismatches between received frames (any objects with those attributes) and Line.expected; [] = pass
     out = []

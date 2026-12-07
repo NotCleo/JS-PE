@@ -99,9 +99,10 @@ Engine registers and configuration are not host registers. The host reaches them
 ## 6. Procedures
 
 **Load and start** (after power-up, reset, deselect, or to replace a program):
-1. Pulse `rst_n` (whole chip), or `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID.
+1. Pulse `rst_n` (whole chip), or `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID. `WRREG FEED` = 0 and `WRREG ERXCFG` = 0 before memory is rewritten.
 2. `WRREG SLOTMAP` if the image asks for a non-default map (all engines stopped).
 3. `WRMEM` the image; `RDMEM` it back and compare (load integrity, D016).
+For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image labels and `WRMEM` 0 to every slot status word; `WRREG ERXCFG` with `en` after step 7.
 4. `WRREG FILT`; `WRREG PAD_*` for every pad the program drives, with `en` = 0.
 5. `EXEC` the engine's initialisation instructions (bindings, shifter, timer, constants, initial pin levels, watchers), then `EXEC jmp entry` (absolute form).
 6. `WRREG PAD_*` again with `en` = 1.
@@ -121,7 +122,7 @@ Little-endian. Header: `"JSPE"`, version (1 byte = 1), 0x00, record count (u16).
 | 0x02 REG | reg u8, value u16 | `WRREG` |
 | 0x03 EXEC | engine u8, word u16 | `EXEC` |
 | 0x04 RUN | mask u8 | `RUN` |
-| 0x05 RST | mask u8 | `STOP` + `RST`; the assembler follows it with REG FEED = 0 (the feeder stops before memory is rewritten, D252; the host re-arms it after the load with FADDR, FLEN, FEED) |
+| 0x05 RST | mask u8 | `STOP` + `RST`; the assembler follows it with REG FEED = 0 and REG ERXCFG = 0 (the feeder and the RX block stop before memory is rewritten, D252, D422; the host re-arms it after the load with FADDR, FLEN, FEED) |
 | 0x06 CLK | clk_hz u32 | none on the chip: the host stops if it does not drive `clk` at clk_hz (D089) |
 
 The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree); RST; REG SLOTMAP (only with `.slots`); MEM; REG FILT; REG PAD with `en` = 0; EXEC (`.init`, then `.entry`); REG PAD with `en` = 1; RUN. The `.hex` file is the plain 512-word memory image for simulation.
