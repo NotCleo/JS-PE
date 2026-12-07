@@ -56,6 +56,9 @@ KNOWN = [
     ("test_can_family.test_f4_listen_fd", "FD", "decoder limit",
      "one frame has a 2-bit ACK slot (allowed in CAN FD); `can` warns 'ACK delimiter must be a recessive bit'. "
      "Identifiers, lengths and all data bytes of the 4 frames are equal."),
+    ("test_debug.test_dbg_r1_jtag_ctrl_to_tap", "", "decoder limit",
+     "one walk goes Capture-DR, Exit1-DR, Pause-DR, Exit2-DR, Shift-DR; `jtag` counts a bit in that first Exit1-DR, "
+     "where IEEE 1149.1 shifts none, and reports 5 bits for 4. The other 7 scans are equal."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = [
