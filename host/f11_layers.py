@@ -65,17 +65,19 @@ STEP_EV = {1: "done", 2: "stopped"}
 
 def step_cfg(clk_hz=50000000, pre=1, pulse_ns=2000):
     # (timer step in ns, the program's HIGH, smallest period - 1 in steps)
-    step = (1 << (4 * pre)) * (1000000000 // clk_hz)
-    high = (pulse_ns + step - 1) // step if pre == 0 else pulse_ns // step
+    step = (1 << (4 * pre)) * 1e9 / clk_hz
+    clk = pulse_ns * (clk_hz // 1000)                    # pulse length in clk, x 1e6; the program's arithmetic
+    high = (clk + 999999) // 1000000 if pre == 0 else clk // (1000000 << (4 * pre))
     return step, high, high + (13 if pre == 0 else 1)
 
 
-def step_move(direction, count, hz, clk_hz=50000000, pre=1, pulse_ns=2000):
+def step_move(direction, count, hz, clk_hz=50000000, pre=1, pulse_ns=2000, rearm=False):
+    # rearm: only on the first move after evt 2 (stopped)
     step, high, vmin = step_cfg(clk_hz, pre, pulse_ns)
     v = int(1e9 / (hz * step) + 0.5) - 1
     if not (vmin <= v <= 65535 and 0 <= count <= 65535):
         raise ValueError("rate or count out of range")
-    return [direction & 1, count & 255, count >> 8, v & 255, v >> 8]
+    return [direction & 1 | (2 if rearm else 0), count & 255, count >> 8, v & 255, v >> 8]
 
 
 def step_ramp(direction, hz_from, hz_to, steps, segments, **kw):
@@ -119,25 +121,45 @@ def spdif_subframe(sample, pre, c=0, u=0, valid=True):
     return pre | (d & 0xFFF) << 4, d >> 12
 
 
-def spdif_stream(samples, status=None, first=0):
-    # samples: [(left, right)] 24 bit; first: frame number of samples[0] (192-frame block position)
-    status = status or spdif_status()
-    words = []
-    for k, (left, right) in enumerate(samples):
-        f = (first + k) % 192
-        c = status[f // 8] >> (f % 8) & 1
-        words.append(spdif_subframe(left, SPDIF_B if f == 0 else SPDIF_M, c))
-        words.append(spdif_subframe(right, SPDIF_W, c))
-    out = bytearray()
+class SpdifStream:
+    # chunked encoder: the B of the newest subframe waits for the next A; end() closes the stream
+    def __init__(self, status=None, first=0):
+        self.status = status or spdif_status()
+        self.frame, self.b = first, None                 # first: position of the first frame in the 192-frame block
 
-    def put(w):
-        out.append(w & 255)
-        out.append(w >> 8)
-    put(words[0][0])
-    for k in range(len(words)):
-        put(words[k + 1][0] if k + 1 < len(words) else 0)
-        put(words[k][1])
-    return out
+    def feed(self, samples):
+        # samples: [(left, right)] 24 bit
+        out = bytearray()
+        for left, right in samples:
+            f = self.frame % 192
+            c = self.status[f // 8] >> (f % 8) & 1
+            for a, b in (spdif_subframe(left, SPDIF_B if f == 0 else SPDIF_M, c),
+                         spdif_subframe(right, SPDIF_W, c)):
+                _put16(out, a)
+                if self.b is not None:
+                    _put16(out, self.b)
+                self.b = b
+            self.frame += 1
+        return out
+
+    def end(self):
+        out = bytearray()
+        if self.b is not None:
+            _put16(out, 0)
+            _put16(out, self.b)
+            self.b = None
+        return out
+
+
+def _put16(out, w):
+    out.append(w & 255)
+    out.append(w >> 8)
+
+
+def spdif_stream(samples, status=None, first=0):
+    # one whole stream; do not concatenate two of these (SpdifStream for chunks)
+    s = SpdifStream(status, first)
+    return s.feed(samples) + s.end()
 
 
 # ---------------- SSI / BiSS-C (ssi.s, ssi_enc.s)

@@ -30,7 +30,7 @@ def decode(c, ui, t0=0.0):
 
 
 def test_spdif_words():
-    assert len(prog("spdif_tx").words) == 32
+    assert len(prog("spdif_tx").words) == 34
 
 
 @pytest.mark.parametrize("clk,fs,ph", [(50000000, 48000, 0), (50000000, 44100, 1), (50000000, 32000, 2),
@@ -80,6 +80,45 @@ def test_spdif_bytes_dropped_after_underrun():
     idle(c, 12000)
     assert uo_changes(c, 6, t0=t0) == [] or len(uo_changes(c, 6, t0=t0)) == 0
     assert stream(c) == [("ev", 2)] and not c.host_in[0]
+
+
+@pytest.mark.parametrize("sent", [3, 4, 9])
+def test_spdif_host_late_at_a_subframe_end(sent):
+    # whole subframes sent, then the host stalls: an underrun (not "stream ended"), and no A / B swap
+    c = boot(prog("spdif_tx"), trace=False)
+    s = fl.spdif_stream(samples(40, sent))
+    cut = 2 + 4 * sent
+    c.host_in[0] += s[:cut]
+    idle(c, 4300 + sent * 600)
+    assert stream(c) == [("ev", 2)], stream(c)
+    t0 = c.cycle
+    c.host_in[0] += s[cut:]                                          # the late bytes: dropped
+    idle(c, 15000)
+    assert uo_changes(c, 6, t0=t0) == [] and not c.host_in[0] and stream(c) == [("ev", 2)]
+    t0 = c.cycle
+    smp = samples(8, 5)
+    c.host_in[0] += fl.spdif_stream(smp)
+    idle(c, 4200 + 8 * 128 * 9)
+    assert spdif_check(decode(c, 50e6 / 6144000, t0)[0])[0] == smp and stream(c) == [("ev", 2), ("ev", 1)]
+
+
+def test_spdif_chunked_stream():
+    smp = samples(220, 7)                                            # crosses a block boundary
+    enc = fl.SpdifStream()
+    chunks = [enc.feed(smp[a:b]) for a, b in ((0, 1), (1, 7), (7, 7), (7, 200), (200, 220))]
+    chunks.append(enc.end())
+    assert b"".join(chunks) == fl.spdif_stream(smp)
+    c = boot(prog("spdif_tx"), trace=False)
+    q = [x for x in chunks if x]
+    c.host_in[0] += q.pop(0)
+    t0 = c.cycle
+    while q:                                                         # the next chunk arrives as the FIFO empties
+        if not c.host_in[0]:
+            c.host_in[0] += q.pop(0)
+        idle(c, 1)
+    idle(c, 2000)
+    assert stream(c) == [("ev", 1)]
+    assert spdif_check(decode(c, 50e6 / 6144000, t0)[0])[0] == smp
 
 
 def link_run(fs, B, frames, clk=50000000):

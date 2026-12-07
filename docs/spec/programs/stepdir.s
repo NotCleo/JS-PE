@@ -1,13 +1,15 @@
 ; stepdir.s - step / direction pulse generator: period, pulse count, direction setup and hold, abort (f11_design.md)
-; words: 27 | step period (v + 1) x 16^PRE clk, v from the host; PRE 1 (default): 320 ns steps, 47.7 Hz and up | max
+; words: 35 | step period (v + 1) x 16^PRE clk, v from the host; PRE 1 (default): 320 ns steps, 47.7 Hz and up | max
 ;        step rate with PRE 0: 50 MHz / (HIGH + 14): 781 kHz at 1 us pulses, 438 kHz at 2 us (ISS) | engines: 1
 ; pins: p0 = STEP (uo_out[6]), p1 = DIR (uo_out[7]), p2 = ESTOP (ui_in[6], high = stop; tie low if unused)
 ; mem: none
-; host: per move 5 bytes: direction (bit 0 = DIR level), count (2 bytes, low first, 0..65535), v = period - 1 in
+; host: per move 5 bytes: direction (bit 0 = DIR level, bit 1 = re-arm after a stop), count (2 bytes, low first, 0..65535), v = period - 1 in
 ;       timer steps (2 bytes, low first; v >= HIGH + 13 at PRE 0, >= HIGH + 1 at PRE >= 1: the host checks this,
 ;       host/f11_layers.py step_move; a smaller v gives short or irregular pulses). A ramp is a list of moves
 ; reply: evt 1 = move done (one period after the last rise); or 2 bytes pulses not sent (low first) then evt 2: ESTOP
 ;        was high at a pulse's start. A pulse already started is never cut: latency up to one period
+;        The stop latches: every later move without the re-arm bit (a ramp queued ahead) sends nothing and answers
+;        with its count and evt 2. The host sets the bit only on the first move it queues after seeing evt 2
 ; timing: pulse high PULSE_NS rounded up to whole clk at PRE 0 (HIGH clk); at PRE >= 1 (HIGH + 1) steps - 1 clk
 ;         (2000 ns: 2.22 us); DIR changes >= DIR_NS after the previous move's
 ;         last fall (hold) and >= DIR_NS before the first rise (setup + one period). Between moves STEP stays low for
@@ -16,11 +18,11 @@
 
 .equ CLK_HZ,   50000000
 .equ PRE,      1
-.equ STEP_NS,  (1 << (4 * PRE)) * (1000000000 / CLK_HZ)
+.equ KHZ,      CLK_HZ / 1000
 .equ PULSE_NS, 2000
 .equ DIR_NS,   5000
-.equ HIGH,     ((PULSE_NS + STEP_NS - 1) / STEP_NS) * (PRE == 0) + (PULSE_NS / STEP_NS) * (PRE != 0)
-.equ DT,       (DIR_NS + STEP_NS - 1) / STEP_NS
+.equ HIGH,     ((PULSE_NS * KHZ + 999999) / 1000000) * (PRE == 0) + (PULSE_NS * KHZ / (1000000 << (4 * PRE))) * (PRE != 0)
+.equ DT,       (DIR_NS * KHZ + (1000000 << (4 * PRE)) - 1) / (1000000 << (4 * PRE))
 .assert (HIGH >= 1) & (HIGH <= 255) & (DT >= 1) & (DT <= 255), "PULSE_NS / DIR_NS out of range for PRE"
 .assert (PRE > 0) | (HIGH >= 10), "PRE 0: pulses >= 10 clk"
 
@@ -45,7 +47,7 @@
 .code
 .org ORG
 idle:   @hrx  : pull S                  ; direction
-        @hrx  : pull R0
+go:     @hrx  : pull R0
         @hrx  : pullh R0                ; count
         @hrx  : pull R1
         @hrx  : pullh R1                ; period - 1
@@ -72,4 +74,12 @@ done:   @htx  : evt #1
 stop:   @htx  : push R0
         @htx  : pushh R0
         @htx  : evt #2
-        jmp   idle
+        @hrx  : pull S                  ; stopped: only a move with the re-arm bit runs
+        li    R1, #2
+        tst   S, R1
+        jnz   go
+        @hrx  : pull R0
+        @hrx  : pullh R0
+        @hrx  : pull R1
+        @hrx  : pullh R1
+        jmp   stop

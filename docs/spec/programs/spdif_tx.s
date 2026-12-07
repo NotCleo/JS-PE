@@ -1,13 +1,14 @@
 ; spdif_tx.s - S/PDIF (IEC 60958) transmitter: preambles and biphase mark on the chip (f11_design.md)
-; words: 32 | solo slot map (no other engine runs) | UI = CLK_HZ / (128 FS), fraction on the timer | engines: 1
+; words: 34 | solo slot map (no other engine runs) | UI = CLK_HZ / (128 FS), fraction on the timer | engines: 1
 ; pins: p0 = S/PDIF out (uo_out[6]; coax or optical driver external)
 ; mem: none
 ; host: 16-bit words, low byte first: A0, then per subframe n: A(n+1), B(n); A = preamble mask (bits 3:0: B 0x3,
 ;       M 0xC, W 0x6) + time slots 4..15 in bits 15:4; B = time slots 16..31 (V, U, C, P included). The host builds
-;       preambles, status and parity (host/f11_layers.py spdif_stream); the A after the last subframe is a dummy.
+;       preambles, status and parity (host/f11_layers.py spdif_stream); the A after the last subframe is 0 (no preamble):
+;       the end of the stream. Sending in chunks: f11_layers SpdifStream, which closes only on end().
 ;       4 bytes per subframe = 8 x FS bytes/s (48 kHz: 384 kB/s)
-; reply: evt 1 = stream ended (no byte waiting at a subframe end); evt 2 = underrun inside a subframe (OVR): the rest
-;        of the bytes is dropped until QUIET clk pass without one
+; reply: evt 1 = stream ended (the closing 0 word held and no byte waiting); evt 2 = underrun, inside a subframe (OVR)
+;        or at its end: the rest of the bytes is dropped until QUIET clk pass without one, then a new stream (from A0)
 ; rates (ISS, host link, f11 tests): 48 kHz needs link B <= 8 at 50 MHz; 32 kHz runs at B = 16
 ; jitter: edges lie on the clk grid. Fractional UI (48 kHz at 50 MHz: 8 + 35/256 clk, -165 ppm): 1 clk peak to peak
 ;         = 0.12 UI. 0 only with an integer UI: CLK_HZ = 43000000, FS = 47991 (7 clk, -186 ppm from 48 kHz)
@@ -73,6 +74,8 @@ sub:    @tick : p0 <- t                 ; UI 0
         .deadline 6, sub
         jovr  under
         jrx   sub
+        cmp   R0, #0                    ; the A held: 0 = the closing dummy
+        jnz   under                     ; a real A: the host is only late
         @htx  : evt #1
         jmp   idle
 under:  ovclr

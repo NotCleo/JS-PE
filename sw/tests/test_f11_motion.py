@@ -26,7 +26,7 @@ def run(moves, ph=0, estop=lambda t: 0, limit=3000000, **cfg):
 
 
 def test_step_words():
-    assert len(prog("stepdir").words) == 27
+    assert len(prog("stepdir").words) == 35
 
 
 @pytest.mark.parametrize("pre,pulse,ph", [(0, 1000, 0), (0, 2000, 1), (1, 2000, 2), (1, 5000, 3), (2, 20000, 0)])
@@ -86,14 +86,63 @@ def test_step_estop(stop_after, ph):
     s = stream(c)
     assert len(pulses) == stop_after and s[2] == ("ev", 2) and fl.step_left(s) == 20 - stop_after
     assert all(p[1] - p[0] == 7 * 16 - 1 for p in pulses)
-    # still high: the next move sends nothing; released: it runs
-    c.host_in[0] += fl.step_move(0, 6, 40000)
+    # still high: a re-armed move sends nothing and stops again; released: a re-armed move runs
+    c.host_in[0] += fl.step_move(0, 6, 40000, rearm=True)
     simulate(c, 4000, f)
     assert fl.step_left(stream(c)[3:]) == 6 and len(stepdir_pulses(c)[0]) == stop_after
-    c.host_in[0] += fl.step_move(0, 6, 40000)
+    c.host_in[0] += fl.step_move(0, 6, 40000, rearm=True)
     simulate(c, 12000, line())
     assert stream(c)[-1] == ("ev", 1) and len(stepdir_pulses(c)[0]) == stop_after + 6
     clean(c)
+
+
+def test_step_estop_holds_the_queued_ramp():
+    # a ramp queued ahead, ESTOP pulsed during it: no later segment runs after the release
+    moves = fl.step_ramp(1, 5000, 40000, 40, 8)
+    c = boot(prog("stepdir"), 1, trace=False)
+    for m in moves:
+        c.host_in[0] += m
+    st = {"prev": 0, "n": 0, "t": None}
+
+    def f(t, ch):
+        s = ch.uo >> 6 & 1
+        if s and not st["prev"]:
+            st["n"] += 1
+        st["prev"] = s
+        if st["t"] is None and st["n"] >= 12:
+            st["t"] = t
+        return 0x08 | (st["t"] is not None and t < st["t"] + 20000) << 6, 0xFF
+    simulate(c, 400000, f)
+    got = stream(c)
+    assert len(stepdir_pulses(c)[0]) == 12, len(stepdir_pulses(c)[0])
+    # each of the 8 moves answers: two run whole, then 6 x [pulses not sent, evt 2]
+    assert got[:2] == [("ev", 1)] * 2 and got[4::3] == [("ev", 2)] * 6, got
+    assert sum(fl.step_left(got[k:k + 2]) for k in range(2, len(got), 3)) == 40 - 12
+    c.host_in[0] += fl.step_move(0, 3, 20000)                        # not re-armed: refused
+    simulate(c, 20000, line())
+    assert fl.step_left(stream(c)[len(got):]) == 3 and len(stepdir_pulses(c)[0]) == 12
+    c.host_in[0] += fl.step_move(0, 3, 20000, rearm=True) + fl.step_move(0, 2, 20000)
+    simulate(c, 30000, line())
+    assert stream(c)[-2:] == [("ev", 1)] * 2 and len(stepdir_pulses(c)[0]) == 17
+    clean(c)
+
+
+@pytest.mark.parametrize("clk", [48000000, 43000000, 50000000])
+def test_step_rate_at_other_clocks(clk):
+    # the timer step is not a whole number of ns
+    for pre, pulse in ((0, 1000), (1, 2000)):
+        step, high, _ = fl.step_cfg(clk, pre, pulse)
+        assert abs(step * clk / 1e9 - 16 ** pre) < 1e-9
+        c = boot(prog("stepdir", CLK_HZ=clk, PRE=pre, PULSE_NS=pulse), 0, trace=False)
+        c.host_in[0] += fl.step_move(1, 4, 1000, clk_hz=clk, pre=pre, pulse_ns=pulse) if pre else \
+            fl.step_move(1, 4, 20000, clk_hz=clk, pre=pre, pulse_ns=pulse)
+        simulate(c, 300000, line())
+        p, _ = stepdir_pulses(c)
+        hz = 1000 if pre else 20000
+        per = p[1][0] - p[0][0]
+        assert abs(clk / per / hz - 1) < 0.002, (clk, pre, per)
+        width = p[0][1] - p[0][0]
+        assert width == (high if pre == 0 else (high + 1) * 16 - 1) and width * 10 ** 9 >= pulse * clk, width
 
 
 @pytest.mark.parametrize("high", [10, 50, 100])

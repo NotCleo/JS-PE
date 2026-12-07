@@ -65,7 +65,9 @@ def run_stepdir(img, ph, r):
     def f(t, ch):
         return 0x08 | (2500 < t % 6000 < 3100) << 6, 0xFF
     drive(c, 5000, f, 0, host, [(1400, 1900), (2500, 3500)])
-    return drive(c, 3000, None, 0, [(0, [0] + le(3, 80))])
+    drive(c, 3000, None, 0, [(0, [2] + le(3, 80))])
+    drive(c, 3000, lambda t, ch: (0x48, 0xFF), 0, [(0, [3] + le(3, 80))], [(0, 2500)])      # stopped, latched
+    return drive(c, 4000, None, 0, [(0, [1] + le(2, 90) + [2] + le(3, 80))], [(200, 900)])  # refused, re-armed
 
 
 RUNS["stepdir"] = run_stepdir
