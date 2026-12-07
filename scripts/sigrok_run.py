@@ -79,6 +79,9 @@ NOT_COVERED = [
      "unrelated SPI-based interface)"),
     ("SD card data blocks and R3 / R7 payload bytes", "only commands and R1 are compared"),
     ("DShot, SENT, HC-SR04, PPM / tachometer, Sony SIRC, IrDA SIR", "no decoder in libsigrokdecode 0.5.3"),
+    ("Manchester, 10BASE-T link pulses, MII", "no decoder in libsigrokdecode 0.5.3"),
+    ("test_bridge, test_concurrent, test_fault, test_manchester, test_measure, test_monitor, test_rnd, "
+     "test_scenario, test (top level)", "not decoded: they add no protocol family to the table above"),
 ]
 
 

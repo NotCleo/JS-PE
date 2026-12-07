@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: venv-check test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: venv-check sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -111,6 +111,9 @@ swtest: venv-check ## pytest sw/tests without the slow ones
 
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests 2>&1 | tail -15
+
+sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/SIGROK.md (M="<test modules>" for a part)
+	@python3 scripts/sigrok_run.py $(M)
 
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
