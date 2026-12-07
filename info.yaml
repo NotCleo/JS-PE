@@ -19,6 +19,7 @@ project:
   source_files:
     - "tt_um_notcleo_jspe.v"
     - "jspe_pins.v"
+    - "jspe_eth_smp.v"
     - "jspe_link.v"
     - "jspe_mem.v"
     - "jspe_engine.v"

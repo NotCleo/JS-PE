@@ -45,7 +45,8 @@ module jspe_link (
     input  wire [6:0]  fd_cfg,
     input  wire [8:0]  fd_ptr,
     input  wire [10:0] fd_len,
-    input  wire        fd_bad
+    input  wire        fd_bad,
+    input  wire        smp_neg
 );
 /* verilator lint_off UNUSEDPARAM */
 `include "jspe_isa.vh"
@@ -281,6 +282,7 @@ module jspe_link (
       HREG_FEED:    reg_rd = {9'd0, fd_cfg};
       HREG_FADDR:   reg_rd = {7'd0, fd_ptr};
       HREG_FLEN:    reg_rd = {5'd0, fd_len};
+      8'h07:        reg_rd = {smp_neg, 15'd0};   // gds-smp experiment only: sampler read-back
       default:      reg_rd = 16'd0;
     endcase
   end

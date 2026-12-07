@@ -88,6 +88,13 @@ module tt_um_notcleo_jspe (
       .uio_oe   (uio_oe)
   );
 
+  wire smp_neg;
+  jspe_eth_smp u_esmp (
+      .clk  (clk),
+      .d    (uio_in[2]),
+      .s_neg(smp_neg)
+  );
+
   jspe_link u_link (
       .clk      (clk),
       .rst_n    (rst_i),
@@ -133,7 +140,8 @@ module tt_um_notcleo_jspe (
       .fd_cfg   (fd_cfg),
       .fd_ptr   (fd_ptr),
       .fd_len   (fd_len),
-      .fd_bad   (fd_bad)
+      .fd_bad   (fd_bad),
+      .smp_neg  (smp_neg)
   );
 
   jspe_feed u_feed (
