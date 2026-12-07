@@ -78,7 +78,17 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("sent_tx", {"ENG": 0, "TICK_NS": 2000}),
          ("wiegand_tx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "INTERVAL_US": 100, "PULSE_US": 20}),
          ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400}), ("i2s", {"ENG": 0}),
-         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0})]
+         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0}),
+         ("hx711", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "TO_US": 2000, "HALF": 10}),
+         ("hx711_dev", {"ENG": 0, "CLK_HZ": 1000000}),
+         ("tm1637", {"ENG": 0, "Q": 12}), ("stepdir", {"ENG": 0, "PRE": 0, "PULSE_NS": 1000}),
+         ("spi_ctrl", {"ENG": 0, "WL": 16, "SMP": 4}),
+         ("ssi", {"ENG": 0, "HALF": 18}), ("ssi_enc", {"ENG": 0, "CLK_HZ": 1000000, "TM_US": 60}),
+         ("uart_hd", {"ENG": 0, "PARITY": 1, "STOP2": 1, "BRKU": 3}),
+         ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40}), ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40, "HS": 1}),
+         ("sd_spi", {"ENG": 0, "BIT": 8, "SMP": 6, "WAITN": 20, "BUSYN": 2}),
+         ("j1850_vpw", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 3125000, "PRE": 0}),
+         ("j1850_pwm", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 8000000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
@@ -123,6 +133,9 @@ def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
     from extras_sweep import RUNS
+    from f11_sweep import RUNS as F11
+    if name in F11:
+        return F11[name](img, ph, r)
     if name in RUNS:
         return RUNS[name](img, ph, r)
     if name in I2C7 or name.startswith("i2c_") and set(img.defs) & {"TEN", "GC", "PEC", "RECOV"}:

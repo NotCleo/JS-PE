@@ -5,7 +5,7 @@
 # F4 listen-only FD + SJW (checked by host/canfd.py), F5 node in the default slot map next to UART TX + RX (500
 # kbit/s), F6 listen-only in the default slot map next to UART TX + RX, F7 node and F8 listen-only at 1 Mbit/s,
 # F9 node TRIPLE, F10 node with an 18-clk loop delay, a second receiver whose ACK is early, a late host byte.
-# 512-word builds only.
+# F11 node with transceiver pins (XCVR=1). 512-word builds only.
 
 import os
 import sys
@@ -20,6 +20,9 @@ from models import Can2Node, can_bits, can_stuff, can_host_tx2, canfd_frame, Uar
 
 sys.path.insert(0, os.path.join(PROG, "..", "..", "..", "host"))
 import canfd                                                         # noqa: E402
+
+sys.path.append(os.path.join(PROG, "..", "..", "..", "sw", "tests"))   # append: names clash with test/
+from f11_models import CanXcvrBus                                    # noqa: E402
 
 ETX, ERX, UTX, URX = 0, 1, 2, 3
 NOSRAM = MEM_WORDS < 512
@@ -397,3 +400,69 @@ async def test_f10_node_delay_second_ack_late_byte(dut):
     assert events(b, ETX) == [1, 3, 1] and a.frames[-1] == (0x111, [7], 0, 0), (events(b, ETX), a.frames)
     assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
     cocotb.log.info("F10: 18-clk loop delay, early second ACK, late host byte, %d clk", b.now)
+
+
+class XBench(FBench):
+    # XCVR=1: TXD push-pull on uio[4] (pull-up while not driven), RXD on ui_in[6], delays in clk
+    def __init__(self, dut, seed):
+        super().__init__(dut, seed)
+        self.xbus, self.txd_low = None, 0
+
+    def delays(self, txd, rxd, nodes):
+        self.xbus = CanXcvrBus()
+        self.xbus.port(txd, rxd)
+        for _ in range(nodes):
+            self.xbus.port()
+
+    def pads(self, t):
+        self.feed()
+        c = self.chip
+        txd = c.uio_out >> 4 & 1 if c.uio_oe >> 4 & 1 else 1
+        self.txd_low += not txd
+        rx = 1
+        if self.xbus:
+            rx = self.xbus.step(t, [txd] + [n.drive(t) for n in self.nodes])[0]
+            wire = self.xbus.wire[t]
+            for n in self.nodes:
+                n.observe(t, wire)
+            self.bus_log.append((t, wire, not txd))
+        ui = self.line.level(t + 1 - 1e-6) << 7 | self.hl.level(c) << 3 | rx << 6
+        return ui, (~c.uio_oe | c.uio_out) & 0xFF
+
+
+@cocotb.test(skip=NOSRAM or GL_SKIP)
+async def test_f11_node_transceiver_pins(dut):
+    b = await nbench(dut, 811, cls=XBench)
+    b.line.ed, b.line.end = [], 0.0
+    await b.load(img_of(dict(XCVR=1, BIT=100)))
+    await b.run(100)
+    assert b.txd_low == 0 and b.chip.uio_oe == 0x10 and b.chip.uio_out >> 4 & 1, "TXD not recessive after load"
+    b.nodes = [Can2Node(100, sjw=12)]
+    b.delays(9, 9, 1)
+    await b.run(13 * 100)
+    b.clear()
+    b.bus_log = []
+    assert b.txd_low == 0
+    exp = await two_way(b)
+    a = b.nodes[0]
+    # arbitration lost against the node, then the retry
+    a.send_on_sof(5, 0x100, [0x22])
+    b.send(ETX, can_host_tx2(0x101, [0x11]))
+    await until(b, ETX, 2, 200 * 100, "lost")
+    await b.run(90 * 100)
+    b.send(ETX, can_host_tx2(0x101, [0x11]))
+    await until(b, ETX, 3, 200 * 100, "retry")
+    await b.run(14 * 100)
+    exp += rx_expect(0x100, [0x22]) + rx_expect(0x101, [0x11])
+    assert events(b, ETX) == [1, 2, 1] and rx_stream(b) == exp and a.errors == [], (events(b, ETX), a.errors)
+    # a CRC error: one error flag on TXD
+    a.flags = False
+    bits = can_bits(0x2A5, [1])
+    bits[-3] ^= 1
+    a.send(b.now + 23, 0x2A5, [1], bits=can_stuff(bits))
+    t = b.now
+    await b.run(100 * 100)
+    f = flags(b, t)
+    assert len(f) == 1 and events(b, ERX)[-1] == 2, (f, events(b, ERX))
+    assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
+    cocotb.log.info("CAN-F11: XCVR pins, 18-clk loop, both ways, arbitration, error flag, %d clk", b.now)

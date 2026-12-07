@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 145/145 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 3 613 assembler/simulator tests; 183 formal properties proven |
+| Tests | 159/159 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 3 942 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -124,6 +124,7 @@ All rates are from simulation.
 | [Bridge I2C → UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/bridge_i2c_uart.s) \*\* | I2C target writes forwarded to UART TX, SCL stretched while the UART is busy | 400 kHz I2C |
 | Monitors \*\* ([SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_mon.s), [I2C](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_mon.s), [UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_mon.s)) | passive: every pad stays released; optional timestamps; decoders in [host/monitor.py](https://github.com/NotCleo/JS-PE/blob/main/host/monitor.py) | SPI 12.5 MHz SCK, I2C 1 MHz, UART 2.63 Mbaud both lines |
 | Measurement \*\* ([meter](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/meter.s), [freq](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/freq.s), [NEC](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/nec.s), [autobaud](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/autobaud.s)) | pulse widths ±1 clk, frequency per gate window, NEC IR frames, UART rate lock on 0x55; decoders in [host/measure.py](https://github.com/NotCleo/JS-PE/blob/main/host/measure.py) | input ≤ 7.1 MHz; autobaud 300 baud–1 Mbaud |
+| [Buses, sensors, drivers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/f11_design.md) \*\* | UPDI, SWIM, SSI / BiSS-C (master and encoder), HX711, SAE J1850 VPW and PWM, Profibus-DP UART layer, S/PDIF transmit (link-rate and jitter limits), SD card in SPI mode, MAX7219, TM1637, step / direction | each its own rate: Profibus 1.5 Mbit/s, SD and MAX7219 6.25 MHz SCK, J1850 10.4 / 41.6 kbit/s ([matrix](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) rows 11.x) |
 
 \* Not designed in: run on the frozen RTL with no RTL change. \*\* Added after rtl-freeze-v1, also programs only (simulation: ISS, most also in RTL lockstep). WS2812 and Manchester were sketched while the ISA was being written, so they may have shaped it; CAN was written entirely afterwards. The one RTL change since the freeze is a reset bug fix found by formal verification.
 
@@ -193,9 +194,9 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 2 954 in `make swtest` and CI; 659 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 3 261 in `make swtest` and CI; 681 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 145/145 (local run 2026-12-05; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 159/159 (local run 2026-12-05; last CI run 45825392149 had 55/55) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |

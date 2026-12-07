@@ -16,6 +16,14 @@
 ; usb_*.s) or a program that writes those flags.
 ; pins: bus = uio[4], open-drain, external pull-up (PINS 5); E_TX owns the pad, E_RX reads it. LISTEN: no .pad, so
 ; the image cannot drive anything.
+; XCVR=1 (bus transceiver, external; no extra words): TXD = uio[TXPAD] push-pull, high = recessive; RXD = pad
+; source RXPIN (default ui_in[6]), low = dominant. Before the program is loaded, after rst_n and while a reload
+; reconfigures the pad, TXD is high-Z: fit an external pull-up on TXD (10 k to 3.3 V). The pin is set high before
+; the pad is enabled. A stopped image keeps the last level: the host reloads or resets before leaving it (a
+; transceiver's TXD dominant time-out covers the fault). LISTEN=1 XCVR=1: still no .pad, TXD is not driven at all
+; (the pull-up, or the transceiver's silent pin, holds it recessive). Widest TXD + RXD delay measured with this
+; build (ISS, limit 10): BIT 50: 3 clk, 67: 9, 80: 12, 100: 18 (SJW 17, TRIPLE 15, both 15, SLOTS=0 12), 200: 48,
+; all options SLOTS=0 BIT 140: 15. Lockstep CAN-F11.
 ; RX host, per frame: header, data (min(DLC, 8); none for a remote frame), event. 11 bit, 3 bytes: [x ID10..8]
 ; [ID7..0] [ID0 RTR IDE=0 r0 DLC]. 29 bit, 6 bytes: [x ID28..26] [ID25..18] [ID18 SRR IDE=1 ID17..13] [ID12..5]
 ; [ID4..0 RTR r1 r0] [ID0 RTR r1 r0 DLC]. x = left-over bits. Byte 2 bit 5 tells the two apart.
@@ -85,6 +93,11 @@
 .equ ENG_RX, 1
 .equ ORG_TX, 0                  ; below 256: `li R1, #arbend` stays one word
 .equ ORG_RX, 96
+.equ XCVR,   0                  ; 1: bus transceiver: TXD push-pull on uio[TXPAD], RXD = pad source RXPIN
+.equ TXPAD,  4                  ; XCVR: uio 4 or 7 (never uo: a uo pad is low = dominant until it is enabled)
+.equ RXPIN,  6                  ; XCVR: pad source, 0..7 = ui_in, 8..15 = uio_in
+.assert XCVR * ((TXPAD - 4) * (TXPAD - 7)) == 0, "TXPAD 4 or 7"
+.assert XCVR * ((RXPIN >= 16) + (RXPIN == 3) + (RXPIN == 8 + TXPAD)) == 0, "RXPIN: a pad other than H_RX and TXD"
 .assert FD <= LISTEN, "FD is receive only: set LISTEN = 1"
 
 .equ SPC,    (BIT * SPP) / 100  ; sample point in clk after the bit start
@@ -104,7 +117,7 @@
 .assert SJW < CN, "SJW must be shorter than phase segment 2"
 .assert FD * TRIPLE == 0, "FD samples its last bits and CRC field once: not with TRIPLE"
 
-.equ BUSPIN, 12                 ; bind source of the bus: uio_in[4]
+.equ BUSPIN, 12 + XCVR * (RXPIN - 12)  ; bind source of the bus: uio_in[4], XCVR: RXD
 .equ G_DRV,  0                  ; signal flags: E_RX requests a dominant bit
 .equ G_TXA,  1                  ; E_TX is sending a frame
 .equ G_IDLE, 2                  ; bus idle (E_RX)
@@ -549,7 +562,15 @@ fdlen:  .word 12, 16, 20, 24, 32, 48, 64
 .if LISTEN == 0
 ; ---------------- transmitter ----------------
 .engine ENG_TX
+.if XCVR == 0
 .pad uio4, p0, od
+.else
+.if TXPAD == 4
+.pad uio4, p0
+.else
+.pad uio7, p0
+.endif
+.endif
 .init
         li    R0, #PN
         mov   P, R0
