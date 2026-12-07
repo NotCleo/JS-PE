@@ -21,7 +21,7 @@ from models import Can2Node, can_bits, can_stuff, can_host_tx2, canfd_frame, Uar
 sys.path.insert(0, os.path.join(PROG, "..", "..", "..", "host"))
 import canfd                                                         # noqa: E402
 
-sys.path.insert(0, os.path.join(PROG, "..", "..", "..", "sw", "tests"))
+sys.path.append(os.path.join(PROG, "..", "..", "..", "sw", "tests"))   # append: names clash with test/
 from f11_models import CanXcvrBus                                    # noqa: E402
 
 ETX, ERX, UTX, URX = 0, 1, 2, 3
