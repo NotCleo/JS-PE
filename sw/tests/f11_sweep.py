@@ -155,3 +155,32 @@ def t5_swim(hs):
 
 
 RUNS.update(swim_t5=t5_swim(False), swim_hs_t5=t5_swim(True))
+
+
+def run_sd_spi(img, ph, r):
+    from f11_models import SdCard
+    import f11_layers as fl
+    c = boot(img, ph)                                    # BIT = 8, WAITN = 20, BUSYN = 2
+    card = SdCard(blocks={0: bytes(r.randrange(256) for _ in range(512))}, nac=r.choice((0, 2)), ncr=r.choice((0, 3)))
+    card.idle, card.powerclk = False, 80
+
+    def run(n, recs, block=(), **kw):
+        for k, v in kw.items():
+            setattr(card, k, v)
+        drive(c, n, card.inputs, 0, [(100 * k, v) for k, v in enumerate(recs)], block)
+    keep = lambda i, a=0: fl.sd_cmd(i, a, 0, True)       # noqa: E731
+    run(2500, [fl.sd_speed(8), fl.sd_clocks(2), fl.sd_cmd(58, 0, 4)], [(0, 1500)])
+    run(3000, [keep(9), fl.sd_read(16)], [(500, 2000)])
+    run(3000, [keep(9), fl.sd_read(16)], bad_crc=True)
+    run(1500, [keep(9), fl.sd_read(16)], [(300, 900)], bad_crc=False, err_token=8)
+    run(5000, [keep(9), fl.sd_read(16)], [(300, 3900)], err_token=None, no_token=True)
+    card.blen = 16                                       # short blocks: the program takes any n
+    run(5000, [keep(24, 3), fl.sd_write(bytes(r.randrange(256) for _ in range(16)))], no_token=False, busy=3)
+    run(5000, [keep(24, 4), fl.sd_write(bytes(16))], [(2500, 3900)], reject=0xED)
+    run(14000, [keep(24, 5), fl.sd_write(bytes(16))], [(2500, 12000)], reject=None, busy=2000)
+    run(1500, [fl.sd_cmd(58, 0, 4)], [(0, 1000)], busy=0)
+    run(3000, [fl.sd_cmd(58, 0, 4), fl.sd_cmd(55)], [(0, 2500)], dead=True)
+    return c
+
+
+RUNS["sd_spi"] = run_sd_spi

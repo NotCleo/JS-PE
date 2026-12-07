@@ -740,6 +740,7 @@ class SdCard:
         self.state, self.idle, self.powerclk, self.app, self.write = "cmd", None, 0, False, None
         self.bad_crc, self.reject, self.no_token, self.err_token, self.dead = False, None, False, None, False
         self.last_rise, self.min_init_period, self.min_period = None, 1e9, 1e9
+        self.blen = 512
 
     def inputs(self, t, c):
         sck, cs, mosi = c.uio_out >> 3 & 1, c.uio_out & 1, c.uio_out >> 1 & 1
@@ -794,7 +795,7 @@ class SdCard:
                 self.errors.append("bad write token %02X" % v)
         elif self.state == "data_in":
             self.buf.append(v)
-            if len(self.buf) == 514:
+            if len(self.buf) == self.blen + 2:
                 self._written()
         elif self.cmdbuf or v & 0xC0 == 0x40:
             self.cmdbuf.append(v)
@@ -805,7 +806,7 @@ class SdCard:
             self.errors.append("byte %02X" % v)
 
     def _written(self):
-        data, crc = bytes(self.buf[:512]), self.buf[512] << 8 | self.buf[513]
+        data, crc = bytes(self.buf[:-2]), self.buf[-2] << 8 | self.buf[-1]
         good = crc == sd_crc16(data)
         if not good:
             self.errors.append("write CRC")

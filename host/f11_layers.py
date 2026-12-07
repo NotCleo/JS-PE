@@ -534,7 +534,7 @@ def sd_crc7(data):
 
 def sd_speed(bit, smp=None):
     # SCK period in chip clocks (125 = 400 kHz for init, 8 = 6.25 MHz); no reply
-    smp = smp or (6 if bit == 8 else bit // 2)
+    smp = smp or bit - max(2, bit // 4)                  # the sample instant is the rising edge
     return [0, bit - 1, bit - smp]
 
 
