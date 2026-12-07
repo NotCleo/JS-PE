@@ -216,7 +216,19 @@ def p_midi(lines):
     return out
 
 
+def p_eeprom(lines):
+    # "<operation> (addr=1E, 3 bytes): 11 22 33" -> "<operation> 1E: 11 22 33"
+    out = []
+    for t in texts(lines):
+        m = re.match(r"(.+?) \((?:addr=([0-9A-F]+), )?(\d+) bytes?\): (.*)", t)
+        out.append("%s %s: %s" % (m.group(1), m.group(2) or "-", m.group(4)) if m else t)
+    return out
+
+
 PARSE = {
+    "eeprom": p_eeprom,
+    "i2cb": lambda lines: [x for x in p_i2c(lines) if isinstance(x, list)],
+    "i2cd": lambda lines: [x[0] for x in p_i2c(lines) if isinstance(x, list)],
     "midi": p_midi,
     "dmx": p_dmx,
     "lin": p_lin,

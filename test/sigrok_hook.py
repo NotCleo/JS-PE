@@ -54,8 +54,9 @@ def spi(mosi, miso, t0, mode, lsb=0, wl=8, label="", family="SPI", sck="uio3", c
 I2C_ANN = "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write"
 
 
-def i2c(expected, t0, label="", family="I2C", scl="uio6", sda="uio5", **kw):
-    # expected: "S" (also repeated), (byte, ack bit), "P"; address bytes unshifted
+def i2c(expected, t0, label="", family="I2C", scl="uio6", sda="uio5", parse="i2c", **kw):
+    # expected: "S" (also repeated), (byte, ack bit), "P"; address bytes unshifted. parse "i2cb": (byte, ack) only,
+    # "i2cd": bytes only
     pd = "i2c:scl=@%s:sda=@%s:address_format=unshifted" % (scl, sda)
-    case(family, pd, I2C_ANN, [list(x) if isinstance(x, tuple) else x for x in expected], t0, parse="i2c",
+    case(family, pd, I2C_ANN, [list(x) if isinstance(x, tuple) else x for x in expected], t0, parse=parse,
          label=label, **kw)

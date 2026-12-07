@@ -20,6 +20,7 @@ from jspe_asm import Assembler                                       # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import i2c_layers as il                                              # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 TWO = ((SCL, SDA), E1_PADS)
 FAST = {"TLOW": 72, "THIGH": 32}
@@ -42,6 +43,7 @@ async def start(dut, seed, image, models=(), pairs=((SCL, SDA),), rise=R_FM):
     b.bus = I2cBus(rise, pairs)
     b.bus.models = list(models)
     b.clear()
+    b.t_sg = sg.now()
     return b
 
 
@@ -83,6 +85,7 @@ async def test_i2c_if1_ten_bit_general_call_start_byte(dut):
             (0, 0), (6, 0)]
     assert il.parse(raw(b, 0)) == (want, []), il.parse(raw(b, 0))
     assert b.stream(1) == [f, 0xA5, d[0], d[1], f, 0xA5, f | 1, 0, 6], b.stream(1)
+    sg.i2c(want, b.t_sg, parse="i2cb", label="10-bit, general call, START byte")
     ctrl_timing(b.bus, "Fm")
     clean(b)
 
@@ -122,6 +125,7 @@ async def test_i2c_if2_two_controllers(dut):
     w0, w1 = [(0xD0, 0), (d[0], 0)], [(0xA0, 0), (d[1], 0), (0x5A, 0)]
     assert [h.results for h in hs] == [[w0], [w1]] and i2c_transfers(b.bus.mon)[-2:] == [w1, w0]
     assert ta.rx == [d[1], 0x5A] and tb.rx == [d[0]]
+    sg.i2c(w1 + w0, b.t_sg, parse="i2cb", label="arbitration, two controllers")
     clean(b)
 
 
@@ -157,9 +161,11 @@ async def test_i2c_if3_stuck_bus_and_timeout(dut):
     await b.run(3000)
     assert b.stream(0)[2:] == [("ev", il.EV_TIMEOUT)], b.stream(0)
     b.clear()
+    t_sg = sg.now()
     b.send(0, il.flat(il.mc(il.write(0x50, [0x77]))))
     await until(b, lambda: ("ev", il.EV_DONE) in b.stream(0), "next transaction", 40000)
     assert il.parse(raw(b, 0)) == ([(0xA0, 0), (0x77, 0)], [il.EV_DONE]) and t2.rx[-1] == 0x77, b.stream(0)
+    sg.i2c([(0xA0, 0), (0x77, 0)], t_sg, parse="i2cb", label="after timeout")
     clean(b)
 
 
@@ -172,6 +178,8 @@ async def test_i2c_if4_bus_recovery(dut):
     await until(b, lambda: len(b.stream(0)) >= 5, "recovery then a write", 40000)
     got = il.parse(raw(b, 0))
     assert got == ([(0xA0, 0), (0x77, 0)], [il.EV_RECOVERED]) and t.rx == [0x77], got
+    # from 200 ns: the bus already stuck (the model pulling SDA at the first clock would read as a START)
+    sg.i2c([(0xA0, 0), (0x77, 0)], b.t_sg + 200, parse="i2cb", label="after bus recovery")
     hold = Pull()
     hold.sda_rel = 0
     b.bus.models = [hold]
@@ -193,6 +201,7 @@ async def test_i2c_if5_pec_controller(dut):
     words, ev = il.parse_pec(raw(b, 0))
     w, r = [0xB4, 7, 0xBE, 0xEF], [0xB4, 7, 0xB5, 0x34, 0x3A]
     assert [x for x, _ in words] == w + [smbus_crc8(w)] + r + [smbus_crc8(r)] and t.pec == [True], (words, t.pec)
+    sg.i2c(w + [smbus_crc8(w)] + r + [smbus_crc8(r)], b.t_sg, parse="i2cd", family="SMBus", label="PEC controller")
     t.corrupt = True
     b.clear()
     b.send(0, il.flat(il.smbus_read(0x5A, 7, 2)))
@@ -217,6 +226,7 @@ async def test_i2c_if6_pec_target(dut):
     assert m.results[2] == [(x, 0) for x in msg[:3]] + [(0xCA, 0), (smbus_crc8(msg), 1)], m.results
     bad = good[:3] + [good[3] ^ 1]
     assert b.stream(0) == good + [("ev", 1)] + bad + [("ev", 2)] + [0x84, 1, 0x85], b.stream(0)
+    sg.i2c(good + bad + msg + [smbus_crc8(msg)], b.t_sg, parse="i2cd", family="SMBus", label="PEC target")
     clean(b)
 
 
@@ -239,8 +249,14 @@ async def test_i2c_if7_eeprom(dut):
     busy = [r[0][1] for r in m.results[1:7]]
     assert busy[0] == 1 and busy[-1] == 0 and busy == sorted(busy, reverse=True), busy
     assert [x for x, _ in m.results[7][3:]] == rd and m.results[8][1][0] == ref.read(1)[0], m.results[7:]
+    t_end = sg.now()
     assert await b.rdmem(base + 0x18, 8) == ref.mem[0x18:0x20]
     assert b.stream(0) == [("ev", il.EV_EE_WRITTEN)], b.stream(0)
+    hx = lambda v: " ".join("%02X" % x for x in v)
+    sg.case("I2C EEPROM 24xx", "i2c:scl=@uio6:sda=@uio5,eeprom24xx",
+            "eeprom24xx=byte-write:page-write:cur-addr-read:random-read:seq-random-read:seq-cur-addr-read",
+            ["Page write 1E: " + hx([0x11, 0x22, 0x33]), "Sequential random read 1E: " + hx(rd),
+             "Current address read: " + hx([m.results[8][1][0]])], b.t_sg, parse="eeprom", t1=t_end)
     q = i2c_timing(b.bus.hist, FM400["tlow"] + R_FM + 2, R_FM)
     assert not i2c_violations(q, "Fm"), i2c_violations(q, "Fm")
     clean(b)
@@ -265,6 +281,7 @@ async def test_i2c_if8_register_map(dut):
     assert notes == [(32, 0xBB)] and il.parse_notify(b.stream(0)) == notes, b.stream(0)
     assert [x for x, _ in m.results[1][3:]] == ref.mem[4:6], m.results[1]
     assert [x for x, _ in m.results[5][3:]] == [0xBE, 0xEF], m.results[5]
+    sg.i2c([v for x in m.results for v in x], b.t_sg, parse="i2cb", family="I2C", label="register map")
     assert await b.rdmem(base + 31, 2) == [ref.mem[31], 0xBB]
     clean(b)
 
@@ -295,6 +312,7 @@ async def test_i2c_if9_late_host_keeps_events(dut):
     await until(b, lambda: b.stream(0).count(("ev", il.EV_PEC_GOOD)) == 2, "both verdicts", 200000)
     words, ev = il.parse_pec(raw(b, 0))
     assert ev == [il.EV_PEC_GOOD] * 2 and len(words) == 12, (words, ev)
+    sg.i2c([x for x, _ in words], b.t_sg, parse="i2cd", family="SMBus", label="late host")
     await release_htx(b)
     clean(b)
 
@@ -314,11 +332,13 @@ async def test_i2c_if10_pec_target_abandoned_and_late(dut):
     b.send(0, il.target_read([0x42]))
     await b.run(600)
     await hold_htx(b)                                           # the verdict of the first message waits
+    t_sg = sg.now()
     m.start = b.now
     await until(b, m.done, "controller model", 300000)
     await b.run(2000)
     assert m.results[0] == [(x, 0) for x in good], m.results
     assert [x for x, _ in m.results[1]] == r + [smbus_crc8(r)], m.results[1]
+    sg.i2c(good + r + [smbus_crc8(r)], t_sg, parse="i2cd", family="SMBus", label="PEC target, late host")
     assert b.stream(0) == good + [("ev", 1), 0x84, 3, 0x85], b.stream(0)
     await release_htx(b)
     clean(b)
@@ -341,8 +361,11 @@ async def test_i2c_if11_smbt_stuck_bus(dut):
     b.bus.models = [t]
     await b.run(2000)
     b.clear()
+    t_sg = sg.now()
     b.send(0, il.flat(il.stop() + il.smbus_read(0x5A, 1, 1)))
     await until(b, lambda: ("ev", il.EV_PEC_GOOD) in b.stream(0), "good PEC afterwards", 60000)
+    await b.run(300)
+    sg.i2c([0xB4, 1, 0xB5, 2, smbus_crc8([0xB4, 1, 0xB5, 2])], t_sg, parse="i2cd", family="SMBus", label="after stuck bus")
     clean(b)
 
 
@@ -361,4 +384,5 @@ async def test_i2c_if12_two_ten_bit_targets(dut):
     await b.run(600)
     assert m.results == [[(f, 0), (0xA5, 0), (f | 1, 0), (0xFF, 1)]], m.results
     assert b.stream(0) == [f, 0xA5, f | 1] and b.stream(1) == [], (b.stream(0), b.stream(1))
+    sg.i2c([v for x in m.results for v in x], b.t_sg, parse="i2cb", label="two 10-bit targets")
     clean(b)
