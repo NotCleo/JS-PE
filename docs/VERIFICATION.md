@@ -69,7 +69,7 @@ What the top-level proof gives: from any state, reset reaches the reset values w
 | Power (typ) | 10.24 mW | same |
 | IR drop (PSM) | 0.39 / 0.35 mV VPWR / VGND, every shape connected | same |
 | Fmax estimate | ≈ 54.8 MHz slow corner (18.25 ns = 20 − 1.752); the worst path stays inside the library tables (largest slew ≈ 1.6 ns) | derived |
-| Rated clock | 48 MHz kept (D369); 50 MHz is met with 1.752 ns slow slack on a table-backed worst path | derived, D369, D370 |
+| Rated clock | 50 MHz: 1.752 ns slow setup slack on a table-backed worst path (48 MHz stays the TT host demo default) | derived, D370 (supersedes the D369 rating) |
 
 Previous sign-off (run 46595517421, PDK 89d42ee, LibreLane 3.1.0.dev4, SRAM at y = 3.78 µm; fails under the TT action's e73adb4 / dev8 at the IR-drop step, D369, D370): setup 0.598 / 7.754 / 11.854 ns, hold 0.595 / 0.276 / 0.096 ns, 15 slow-corner slew, 2 max-cap, 465 319 µm² = 38.5 %, 9.58 mW, PSM 0.46 mV. Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
 
@@ -124,7 +124,7 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-02):
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 (random programs) ran 26 seeds, not the planned ≥ 200; RND2 (random protocol traffic) ran 200 seeds x 87 generators at ISS, 20 at RTL for UART / SPI / I2C only |
 | No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins |
-| 12 max-slew pin violations (slow corner; 1 typ, 1 fast), 0 max-cap (run 47765044466) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280, D369 rejected; precheck passes; rated clock 48 MHz (D369) |
+| 12 max-slew pin violations (slow corner; 1 typ, 1 fast), 0 max-cap (run 47765044466) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280, D369 rejected; precheck passes; none on the worst setup path, rated clock 50 MHz (D370) |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 5.4 % |
 | Metastability not simulated | the synchronizer is checked structurally only |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
