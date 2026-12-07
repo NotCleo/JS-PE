@@ -141,9 +141,11 @@ def from_samples(s, step, phase=0.0):
 
 
 class Line:
-    # ppm: TX clock error (+ = slow). jitter: each edge moved by up to +-jitter ns, pattern "uniform" or "alt"
-    def __init__(self, ppm=0.0, jitter=0.0, pattern="uniform", seed=0, start=2000.0, max_len=None):
+    # ppm: TX clock error (+ = slow). jitter: each edge moved by up to +-jitter ns, pattern "uniform" or "alt".
+    # dcd: duty-cycle distortion, rising edges dcd / 2 ns late and falling edges dcd / 2 ns early
+    def __init__(self, ppm=0.0, jitter=0.0, pattern="uniform", seed=0, start=2000.0, max_len=None, dcd=0.0):
         self.k = 1 + ppm * 1e-6
+        self.dcd = dcd
         self.jitter, self.pattern, self.max_len = jitter, pattern, max_len
         self.rnd = random.Random(seed)
         self.t = start
@@ -156,7 +158,7 @@ class Line:
             j = self.rnd.uniform(-self.jitter, self.jitter) if self.pattern == "uniform" else \
                 (self.jitter if self.n % 2 else -self.jitter)
         self.n += 1
-        self.edges.append((t + j, level))
+        self.edges.append((t + j + (self.dcd / 2 if level else -self.dcd / 2), level))
 
     def _drive(self, halves):
         # halves: (level, duration); the line returns to 0 after the last
@@ -295,6 +297,37 @@ def pairs(wave, clk_ns=25.0, phase=0.0):
     # per clock (falling-edge sample, rising-edge sample) at phase + k * clk_ns + clk_ns / 2 and + clk_ns
     s = wave.samples(clk_ns / 2, phase)
     return [(s[2 * k + 1], s[2 * k + 2]) for k in range((len(s) - 1) // 2)]
+
+
+def ring_expect(expected, ns, freed=None):
+    # RX slot ring of ns slots, host frees: freed[i] = slots freed before frame i opens its slot (default none);
+    # -> (frames stored in order, RXDROP count). A frame without a free slot is dropped whole (eth_rx.md 4)
+    free, kept, drops = ns, [], 0
+    for i, e in enumerate(expected):
+        free = min(ns, free + (freed[i] if freed else 0))
+        if free:
+            free -= 1
+            kept.append(e)
+        else:
+            drops += 1
+    return kept, drops
+
+
+def check_lossy(got, line):
+    # glitched line: frames overlapping a glitch may be missing or rejected, never accepted with wrong bytes;
+    # every frame clear of the glitches arrives intact and in order; short bad-CRC fragments are tolerated
+    out, hit = [], [any(a < g1 and g0 < b for g0, g1 in line.glitches) for a, b in line.spans]
+    good = {bytes(e.data) for e in line.expected}
+    for g in got:
+        if g.crc_ok and bytes(g.data) not in good:
+            out.append("accepted wrong bytes: %d B %s.." % (len(g.data), bytes(g.data)[:8].hex()))
+    want = [e for e, h in zip(line.expected, hit) if not h]
+    seq = [g for g in got if g.crc_ok]
+    it = iter(seq)
+    for e in want:
+        if not any(bytes(g.data) == bytes(e.data) for g in it):
+            out.append("missing clean frame %d B %s.." % (len(e.data), bytes(e.data)[:8].hex()))
+    return out
 
 
 def check(got, expected, fields=Expected._fields):
