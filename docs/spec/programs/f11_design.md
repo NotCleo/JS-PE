@@ -26,3 +26,18 @@ Program / host only; 50 MHz, default slot map unless a program says otherwise. H
 
 ## Plan
 Per item: model, program, ISS tests, bounds / sweep registration, lockstep, docs rows, commit.
+
+## 11.7 Profibus-DP, 11.1 UPDI, 11.2 SWIM, 11.9 SD card (second batch)
+
+| Item | Program(s) | Pins | Split chip / host |
+|---|---|---|---|
+| 11.7 | uart_frm.s + uart_gap.s, presets only | TXD `uo_out[0]`, DE `uo_out[1]`, RXD `ui_in[7]` (RS-485 transceiver) | chip: 8E1, DE, SYN time and minimum station delay (LEAD), gap and SYN marks on receive; host: SD1 / SD2 / SD3 / SD4 / SC, FCS, FC, timers |
+| 11.1 | uart_hd.s with new options `STOP2`, `BRKU` (default builds unchanged) | one wire `uio[4]` (emulator: `uio[7]`) | chip: 8E2, break, echo / collision check; host: SYNCH, instructions, ACK, keys. Target emulator = the same program + a host layer |
+| 11.2 | swim.s | SWIM `uio[4]` open drain | chip: entry sequence, sync pulse, bits, parity, ACK / NACK with retry; host: SRST / ROTF / WOTF byte strings |
+| 11.9 | sd_spi.s | SCK `uio[3]`, CS `uio[0]`, MOSI `uio[1]`, MISO `uio[2]` (as spi_ctrl) | chip: dummy clocks, CS held over command, response, token wait, block, busy; CRC-16 both ways; host: CMD numbers, CRC-7, init sequence |
+
+Choices:
+- 11.7 receive: uart_gap `MODBUS=1` with `C15=3`, `C35=30` bit times: event 6 = a start after more than about 2 bit of idle (gap inside a telegram, or a fast reply), event 4 / 5 = SYN time passed (its CRC verdict is ignored). 30 and not 33 so that a start at exactly 33 bit is clear of the timeout handler.
+- 11.7 transmit: `LEAD=34` (master) makes the SYN time part of the frame; `LEAD=13` (responder) makes minimum T_SDR hold for any host speed.
+- 11.2: bit cell by periodic timer with the compare moved between the early and the late release; one build per speed.
+- 11.9: spi_ctrl.s cannot hold CS across the token wait and a 512-byte block (n <= 255 per CS frame), so a separate program; CS is a pin state that only the program's ops change.
