@@ -82,9 +82,9 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x0E | FLEN | RW | 0 | [10:0] bytes still to write (low byte of each word first). FADDR/FLEN writes are refused with the error notice while the feeder is busy (`en` or a read in flight). Arm = FADDR, FLEN, FEED, always with FADDR (it empties the word buffer: an odd FLEN leaves the high byte buffered). The feeder keeps its target RX FIFO near full, so H_RDY stays low while that stream is selected: SEL another stream (or none used for data) before arming |
 | 0x10–0x17 | PAD_UO0–7 | W | 0 | pad configuration of `uo_out[k]`; 0x14, 0x15 (host link) are ignored |
 | 0x18–0x1F | PAD_UIO0–7 | W | 0 | pad configuration of `uio[k]` |
-| 0x20 | ERXCFG | RW | 0 | 10BASE-T RX (eth_rx.md, D422): [0] `en`, [1] `loop` (receive the TXP pad register), [4:2] `rxg` flag index |
+| 0x20 | ERXCFG | RW | 0 | 10BASE-T RX (eth_rx.md, D422): [0] `en`, [1] `loop` (receive the TXP pad register), [4:2] `rxg` flag index. A write with `en` = 1 while `en` is refused with the error notice |
 | 0x21 | ERXB | RW | 0 | [8:0] first RX slot address |
-| 0x22 | ERXS | RW | 0 | [8:0] slot words incl. status (3…511), [11:9] slots − 1. ERXB/ERXS writes are refused with the error notice while `en` |
+| 0x22 | ERXS | RW | 0 | [8:0] slot words incl. status (3…511), [11:9] slots − 1. ERXB/ERXS writes are refused with the error notice while `en`, an ERXS write with SW < 3 always |
 | 0x23 | ERXST | R | 0 | [7:0] RXDROP (saturating), [8] RXUND sticky, [9] carrier, [10] in frame, [13:11] next slot |
 | 0x24 | ERXCMD | W | — | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
 
@@ -102,7 +102,7 @@ Engine registers and configuration are not host registers. The host reaches them
 1. Pulse `rst_n` (whole chip), or `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID. `WRREG FEED` = 0 and `WRREG ERXCFG` = 0 before memory is rewritten.
 2. `WRREG SLOTMAP` if the image asks for a non-default map (all engines stopped).
 3. `WRMEM` the image; `RDMEM` it back and compare (load integrity, D016).
-For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image labels and `WRMEM` 0 to every slot status word; `WRREG ERXCFG` with `en` after step 7.
+For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image labels and `WRMEM` 0 to every slot status word; `WRREG ERXCFG` with `en` after step 7, then `WRREG ERXCMD` = 2 (clears RXDROP / RXUND; ignored while `en` = 0).
 4. `WRREG FILT`; `WRREG PAD_*` for every pad the program drives, with `en` = 0.
 5. `EXEC` the engine's initialisation instructions (bindings, shifter, timer, constants, initial pin levels, watchers), then `EXEC jmp entry` (absolute form).
 6. `WRREG PAD_*` again with `en` = 1.
@@ -151,7 +151,7 @@ Reload next to running engines (D088): a reply holds H_TX, and the streams of ru
 | Unknown op after ESC | ignored | `ESC 0x8C` |
 | Data byte with no engine selected | dropped | `ESC 0x8C` |
 | Data byte for a full RX FIFO | dropped, engine OVR set | `ESC 0x80\|e` |
-| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; FADDR or FLEN write while the feeder is busy (FEED `en` or a read in flight); ERXB or ERXS write while ERXCFG `en`; MODE write while an engine is running or has an injected instruction pending; lost memory write | ignored | `ESC 0x8C` |
+| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; FADDR or FLEN write while the feeder is busy (FEED `en` or a read in flight); ERXB or ERXS write while ERXCFG `en`; ERXS write with SW < 3; ERXCFG write with `en` = 1 while `en`; MODE write while an engine is running or has an injected instruction pending; lost memory write | ignored | `ESC 0x8C` |
 | Engine overrun (missed event, FIFO misuse) | OVR sticky | `ESC 0x80\|e` once per setting |
 | `halt` / undefined instruction | engine stops | `ESC 0x84\|e` / `ESC 0x88\|e` |
 | Host loses chip → host bytes | none (no back-pressure in this direction) | host resynchronizes: wait for idle, `SYNC` |

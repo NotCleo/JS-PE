@@ -66,3 +66,20 @@ def test_erx_host_ring_roundtrip():
             k += 1
         assert eth.erx_recv(h, rxb, sw, ns, k) is None
     assert h.rdreg(eth.ERXST) & 0x1FF == 0
+
+
+def test_erx_ring_from_image_symbols_and_rearm_clears_counters():
+    name = os.path.join(os.path.dirname(eth.__file__), "..", "docs", "spec", "programs", "rxr.s")
+    img = assemble_text(SRC, {"RX_NS": "4", "RX_SW": "40"}, name=name)
+    assert eth.erx_ring(img) == (422 - 160, 40, 4)
+    rxb, sw, ns = eth.erx_ring(img)
+    c = boot(img, trace=False)
+    h = _Host(c)
+    eth.erx_cfg(h, rxb, sw, ns)
+    line = K.Line(max_len=2 * (sw - 1))
+    for k in range(ns + 1):                                   # one frame more than slots: RXDROP = 1
+        line.frame(K.sized_frame(60, k))
+    play(c, line)
+    assert h.rdreg(eth.ERXST) & 0xFF == 1
+    eth.erx_cfg(h, rxb, sw, ns)
+    assert h.rdreg(eth.ERXST) & 0x1FF == 0

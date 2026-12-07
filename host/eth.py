@@ -236,22 +236,24 @@ ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
 RX_FULL, RX_RUNT, RX_TRUNC, RX_ALIGN, RX_CRCOK = 0x8000, 0x4000, 0x2000, 0x1000, 0x0800
 
 
-def erx_ring(img, ns=2):
-    # (ERXB, SW, NS) of the ring an image claims with rx_ring.inc (NS as assembled, default 2)
+def erx_ring(img):
+    # (ERXB, SW, NS) of the ring an image claims with rx_ring.inc (its RX_B, RX_SW, RX_NS symbols)
+    rxb, sw, ns = (img.symbol(n) for n in ("RX_B", "RX_SW", "RX_NS"))
     a = sorted(x for x, r in img.reserved.items() if r[1].endswith("rx_ring.inc"))
-    if not a or len(a) % ns or len(a) // ns < 3:
-        raise ValueError("image has no rx_ring.inc ring of %d slots" % ns)
-    return a[0], len(a) // ns, ns
+    if a != list(range(rxb, rxb + ns * sw)):
+        raise ValueError("image has no rx_ring.inc ring at RX_B")
+    return rxb, sw, ns
 
 
 def erx_cfg(chip, rxb, sw, ns, rxg=0, loop=0):
-    # eth_rx.md 6: RX off, ring registers, every status word zeroed, then en
+    # eth_rx.md 6: RX off, ring registers, every status word zeroed, then en and counters cleared
     chip.wrreg(ERXCFG, 0)
     chip.wrreg(ERXB, rxb)
     chip.wrreg(ERXS, sw | (ns - 1) << 9)
     for k in range(ns):
         chip.wrmem((rxb + k * sw) & 511, [0])
     chip.wrreg(ERXCFG, 1 | loop << 1 | rxg << 2)
+    chip.wrreg(ERXCMD, 2)                    # RXDROP / RXUND of an earlier session (ignored while en = 0)
 
 
 def erx_recv(chip, rxb, sw, ns, k):

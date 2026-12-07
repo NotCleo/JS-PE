@@ -215,3 +215,24 @@ async def rx_random_regs(dut):
         if b.m.frames:
             b.take_frames(b.m.sw)
     dut._log.info("RXR frames %d drop %d und %d bad %d" % (b.cov["frames"], b.m.drop, b.m.und, b.cov["bad"]))
+
+
+@cocotb.test()
+async def rx_sfd_while_closing(dut):
+    # status write of frame 0 starved past the next SFD (96 bit times): frame 1 ignored (RXDROP + 1), frame 2 normal
+    await start(dut)
+    b = Bench(dut, SEED + 17, p_gnt=1.0)
+    await b.reset()
+    await b.arm(300, 40, 4, rxg=2)
+    line = K.Line(seed=6, max_len=78)
+    for i in range(3):
+        line.frame(K.sized_frame(64 + 4 * i, i), gap=K.IFG - 300.0)
+    seen_ign = False
+    for sn, sp in K.pairs(line.wave(), 25.0, 7.0):
+        hold = b.m.fs == 2 and b.m.drop == 0
+        seen_ign |= bool(b.m.ign)
+        await b.clock(sn, sp, grant=False if hold else None)
+    got = b.take_frames(40)
+    exp = [line.expected[0], line.expected[2]]
+    assert compare(got, exp) == [], compare(got, exp)[:4]
+    assert seen_ign and b.m.drop == 1 and not b.m.ign, (seen_ign, b.m.drop, b.m.ign)

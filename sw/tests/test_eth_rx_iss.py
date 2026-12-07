@@ -18,7 +18,7 @@ RX_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "d
 
 def bench(src=SRC, **defs):
     img = assemble_text(src, {k: str(v) for k, v in defs.items()}, name=RX_SRC)
-    rxb, sw, ns = eth.erx_ring(img, defs.get("RX_NS", 2))
+    rxb, sw, ns = eth.erx_ring(img)
     c = boot(img, trace=False)
     h = _Host(c)
     eth.erx_cfg(h, rxb, sw, ns)
