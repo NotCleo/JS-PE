@@ -115,3 +115,152 @@ class HxMaster:
     def inputs(self, t, c):
         v = self.step(t, c.uo >> self.dout_bit & 1)
         return 0x08 | v << self.sck_bit, 0xFF
+
+
+# ---------------- TM1637 (two-wire, LSB first, ACK from the chip)
+class Tm1637:
+    # start: DIO falls while CLK high; stop: DIO rises while CLK high; bits sampled at the CLK rise; ACK driven from
+    # the 8th fall to the 9th fall; command 0x42 then returns the key byte, changing at the falls
+    def __init__(self, key=0xFF, us=US, resp=0.2, rise=0.0, nack_at=None, present=True, stuck=False):
+        self.key, self.us, self.resp, self.rise = key, us, resp, rise
+        self.nack_at, self.present, self.stuck = nack_at, present, stuck
+        self.clk, self.dio, self.released = 1, 1, -1e12
+        self.t_clk, self.t_dio = None, None
+        self.frames, self.cur, self.k, self.byte = [], None, 0, 0
+        self.pull, self.pend, self.reading, self.rbit = False, None, False, 0
+        self.ram, self.addr, self.auto, self.display = [0] * 6, 0, True, None
+        self.highs, self.lows, self.setups, self.holds = [], [], [], []
+        self.nbytes = 0
+
+    def want(self, t, low, after=None):
+        self.pend = (t + (self.resp if after is None else after) * self.us, low)
+
+    def command(self):
+        f = self.cur
+        if not f:
+            return
+        c = f[0]
+        if c & 0xC0 == 0x40 and c != 0x42:
+            self.auto = not c & 4
+        elif c & 0xC0 == 0xC0:
+            a = c & 7
+            for b in f[1:]:
+                self.ram[a % 6] = b
+                a += self.auto
+        elif c & 0xC0 == 0x80:
+            self.display = (c >> 3 & 1, c & 7)
+
+    def step(self, t, clk, drive_low):
+        if self.pend and t >= self.pend[0]:
+            self.pull, self.pend = self.pend[1], None
+        raw = 0 if drive_low or self.pull or self.stuck else 1
+        if raw == 0:
+            self.released = None
+            dio = 0
+        else:
+            if self.released is None:
+                self.released = t
+            dio = int(t - self.released >= self.rise * self.us)
+        clk_edge, dio_edge = clk != self.clk, dio != self.dio
+        if clk_edge:
+            if self.t_clk is not None and self.cur is not None:
+                (self.highs if self.clk else self.lows).append((t - self.t_clk) / self.us)
+            if clk:
+                if self.cur is not None:
+                    if self.t_dio is not None:
+                        self.setups.append((t - self.t_dio) / self.us)
+                    self.k += 1
+                    if self.k <= 8 and not self.reading:
+                        self.byte |= dio << (self.k - 1)
+            elif self.cur is not None:
+                if self.k == 8 and not self.reading:
+                    self.cur.append(self.byte)
+                    self.nbytes += 1
+                    if self.present and self.nbytes != self.nack_at:
+                        self.want(t, True)
+                elif self.k == 9:
+                    self.k, self.byte = 0, 0
+                    self.want(t, False)
+                    if self.reading:
+                        self.reading = False
+                    elif self.cur == [0x42] and self.present:
+                        self.reading = True
+                        self.want(t, not self.key & 1)
+                elif self.reading and self.k >= 1:
+                    self.want(t, self.k < 8 and not self.key >> self.k & 1)
+            self.clk, self.t_clk = clk, t
+        if dio_edge:
+            if clk and not clk_edge and not self.pull and not self.pend:
+                if dio == 0:                                         # START
+                    self.cur, self.k, self.byte, self.nbytes, self.reading = [], 0, 0, 0, False
+                else:                                                # STOP
+                    if self.cur is not None:
+                        assert self.k == 1, "STOP inside a byte"      # the stop itself has one CLK rise
+                        self.frames.append(self.cur)
+                        self.command()
+                    self.cur, self.pull = None, False
+            elif not clk:
+                if self.t_clk is not None:
+                    self.holds.append((t - self.t_clk) / self.us)
+            self.dio, self.t_dio = dio, t
+        return dio
+
+    def inputs(self, t, c):
+        low = bool(c.uio_oe >> 4 & 1 and not c.uio_out >> 4 & 1)
+        v = self.step(t, c.uo >> 6 & 1, low)
+        return 0x08, 0xFF if v else 0xEF
+
+
+# ---------------- MAX7219 (16-bit words, LOAD, daisy chain)
+class Max7219:
+    # DIN sampled at the CLK rise; the LOAD rise latches the last 16 bits of every device. Device 0 is wired to DIN
+    def __init__(self, n=1, clk=3, load=0, din=1, ns=20.0):
+        self.n, self.clk_bit, self.load_bit, self.din_bit, self.ns = n, clk, load, din, ns
+        self.sr, self.clk, self.load, self.din = 0, 0, 1, 0
+        self.regs = [dict() for _ in range(n)]
+        self.latches, self.bits = [], 0
+        self.t = {"rise": None, "fall": None, "load_up": None, "load_dn": None, "din": None}
+        self.min = {}
+
+    def meas(self, name, t, ref):
+        if self.t[ref] is not None:
+            self.min[name] = min(self.min.get(name, 1e9), (t - self.t[ref]) * self.ns)
+
+    def step(self, t, clk, load, din):
+        if din != self.din:
+            self.din, self.t["din"] = din, t
+        if load != self.load:
+            if load:
+                self.meas("csh", t, "rise")
+                for d in range(self.n):
+                    w = self.sr >> (16 * d) & 0xFFFF
+                    self.regs[d][w >> 8 & 15] = w & 255
+                self.latches.append(self.bits)
+                self.bits, self.t["load_up"] = 0, t
+            else:
+                self.meas("csw", t, "load_up")
+                self.t["load_dn"] = t
+            self.load = load
+        if clk != self.clk:
+            if clk:
+                self.meas("period", t, "rise")
+                self.meas("cl", t, "fall")
+                self.meas("ds", t, "din")
+                self.meas("css", t, "load_dn")
+                self.meas("ldck", t, "load_up")
+                self.sr = (self.sr << 1 | din) & ((1 << (16 * self.n)) - 1)
+                self.bits += 1
+                self.t["rise"] = t
+            else:
+                self.meas("ch", t, "rise")
+                self.t["fall"] = t
+            self.clk = clk
+
+    def feed(self, chip, t0=0.0):
+        for t, uo, o, oe in chip.pad_trace:
+            if t >= t0:
+                self.step(t, o >> self.clk_bit & 1, o >> self.load_bit & 1 if oe >> self.load_bit & 1 else 1,
+                          o >> self.din_bit & 1)
+
+
+MAX7219_MIN = {"period": 100, "ch": 50, "cl": 50, "ds": 25, "css": 25, "csh": 0, "csw": 50, "ldck": 50}

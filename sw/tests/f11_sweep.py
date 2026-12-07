@@ -35,3 +35,19 @@ def run_hx711_dev(img, ph, r):
 
 
 RUNS = {"hx711": run_hx711, "hx711_dev": run_hx711_dev}
+
+
+def run_tm1637(img, ph, r):
+    from f11_models import Tm1637
+    c = boot(img, ph)                                    # Q = 12
+    m = Tm1637(key=r.randrange(256), us=1.0, resp=2.0, nack_at=None)
+    drive(c, 3000, m.inputs, 0, [(0, [2, 0xC0, 0x5A]), (900, [0x81, 0x42]), (1900, [1])], [(1500, 2400)])
+    drive(c, 800, m.inputs, 0, [(0, [0x88])])
+    m.present = False
+    drive(c, 2000, m.inputs, 0, [(0, [3, 1, 2, 3]), (900, [1, 7]), (1400, [2, 8]), (1700, [9])], [(0, 1800)])
+    m.stuck = True
+    drive(c, 1500, m.inputs, 0, [(0, [3, 1]), (300, [2, 3]), (900, [1, 5])], [(0, 700)])
+    return c
+
+
+RUNS["tm1637"] = run_tm1637

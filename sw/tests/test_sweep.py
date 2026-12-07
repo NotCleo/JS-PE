@@ -80,7 +80,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400}), ("i2s", {"ENG": 0}),
          ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0}),
          ("hx711", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "TO_US": 2000, "HALF": 10}),
-         ("hx711_dev", {"ENG": 0, "CLK_HZ": 1000000})]
+         ("hx711_dev", {"ENG": 0, "CLK_HZ": 1000000}),
+         ("tm1637", {"ENG": 0, "Q": 12}), ("spi_ctrl", {"ENG": 0, "WL": 16, "SMP": 4})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",

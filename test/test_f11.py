@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Family 11 (docs/spec/programs/f11_design.md), RTL == ISS every clock. Y4 HX711 reader <-> emulator.
+# Family 11 (docs/spec/programs/f11_design.md), RTL == ISS every clock. Y4 HX711 reader <-> emulator,
+# Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model.
 # Not run with GATES=yes (program-only).
 
 import cocotb
 
 from test_extras import img, start, expect, clean, GL                 # noqa: E402 (sets sys.path)
 import f11_layers as fl                                              # noqa: E402
+from f11_models import Tm1637, Max7219, MAX7219_MIN                  # noqa: E402
 
 
 def wire_cross(t, c):
@@ -29,4 +31,35 @@ async def test_y4_hx711(dut):
     b.send(0, fl.hx_read())
     got = (await expect(b, 0, 9))[5:]
     assert fl.hx_value(got) == 0x654321, got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y10_max7219(dut):
+    b = await start(dut, 1110, img(("spi_ctrl", {"WL": 16, "SMP": 4})))
+    t0 = b.now
+    n = 0
+    for f in fl.max_init(2, intensity=3) + [fl.max_frame(1, [0xA5, 0x3C])]:
+        b.send(0, f)
+        n += 2 * f[0]
+        await expect(b, 0, n)
+    await b.run(300)
+    m = Max7219(2)
+    m.feed(b.chip, t0)
+    assert m.regs[0] == {15: 0, 11: 7, 9: 0, 10: 3, 12: 1, 1: 0xA5} and m.regs[1][1] == 0x3C, m.regs
+    assert all(m.min[k] >= v for k, v in MAX7219_MIN.items()), m.min
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y11_tm1637(dut):
+    m = Tm1637(key=0xF7)
+    b = await start(dut, 1111, img(("tm1637", {"Q": 25})), m.inputs)
+    b.send(0, fl.tm_display([0x3F, 0x06, 0x5B, 0x4F]) + fl.tm_keys())
+    got = await expect(b, 0, 5)
+    assert got == [("ev", 1)] * 3 + [0xF7, ("ev", 1)], got
+    assert m.ram[:4] == [0x3F, 0x06, 0x5B, 0x4F] and m.display == (1, 7)
+    m.nack_at = 2
+    b.send(0, fl.tm_write(0xC0, 1, 2))
+    assert (await expect(b, 0, 6))[5] == ("ev", 2)
     clean(b)
