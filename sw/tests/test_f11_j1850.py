@@ -495,3 +495,97 @@ def pwm_delay_battery(delay):
     if b.tx_ev()[-1] != 1 or b.rx()[-1] != good(F1, [0x10]):
         return "response %s %s" % (b.tx_ev(), b.rx())
     return None
+
+
+# ---------------- a queued response never outlives its frame
+def j_case(kind, **kw):
+    # bus, node, clk per us, us into an F1 frame at which it is still running, us for one whole frame with margin
+    if kind == "vpw":
+        n = VpwNode(US)
+        return vpw(nodes=[n], **kw), n, 1000, 8000
+    n = PwmNode(50.0)
+    return pwm(nodes=[n], **kw), n, 400, 2000
+
+
+def cut(b, n, kind):
+    n.bits = n.sym = None
+    n.out = 0
+
+
+@pytest.mark.parametrize("how", ["cut", "break"])
+@pytest.mark.parametrize("kind", ["vpw", "pwm"])
+def test_response_dropped_with_a_broken_frame(kind, how):
+    b, n, mid, full = j_case(kind)
+    n.send(framed(F1), b.t)
+    b.run(mid)
+    b.send(fl.j1850_response([0x10]))
+    b.run(mid // 2 if kind == "vpw" else 110)
+    if how == "break":
+        t = b.t / b.us
+        b.force = lambda x: t <= x < t + (400 if kind == "vpw" else 100)
+        b.run(500 if kind == "vpw" else 120)
+    cut(b, n, kind)
+    b.run(full // 4)
+    b.force = None
+    b.run(full // 4)
+    assert b.tx_ev() == [5], (b.tx_ev(), b.rx())
+    n.send(framed([0xE8, 0x55]), b.t)                  # an unrelated frame: nothing is appended
+    b.run(full)
+    assert b.tx_ev() == [5] and b.rx()[-1] == good([0xE8, 0x55]), (b.tx_ev(), b.rx())
+    assert any("error" in x for x in b.rx()), b.rx()
+
+
+@pytest.mark.parametrize("kind", ["vpw", "pwm"])
+def test_response_queued_after_another_nodes_window_is_dropped(kind):
+    b, n, mid, full = j_case(kind)
+    other = framed([0x33])
+    n.send(framed(F1), b.t)
+    b.run(mid)
+    n.respond(other)
+    while not any(v & 0x100 for _, v in b.c.host_out[ERX]):
+        b.run(2)
+    b.run(60 if kind == "vpw" else 20)                 # the window is taken by the other node
+    b.send(fl.j1850_response([0x10]))
+    b.run(full)
+    n.send(framed([0xE8, 0x55]), b.t)
+    b.run(full)
+    assert b.tx_ev() == [5], b.tx_ev()
+    assert b.rx() == [good(F1, other), good([0xE8, 0x55])], b.rx()
+    b.clean()
+
+
+@pytest.mark.parametrize("kind", ["vpw", "pwm"])
+def test_response_on_time_with_a_full_reply_fifo_at_the_event(kind):
+    b, n, mid, full = j_case(kind)
+    data = [1, 2, 3]                                   # 4 bytes fill the FIFO, the CRC event blocks
+    b.c.tx_block[ERX] = True
+    n.send(framed(data), b.t)
+    b.run(mid // 2)
+    b.send(fl.j1850_response([0x10]))
+    b.run(full)
+    assert b.tx_ev() == [1], b.tx_ev()
+    kind_dec = vpw_decode if kind == "vpw" else pwm_decode
+    f = kind_dec(b.log, b.us)
+    assert len(f) == 1 and f[0][1] == framed(data) and f[0][2] is not None, f
+    n_pulses = len(pulses_of(b.log, b.us))
+    b.c.tx_block[ERX] = False
+    b.run(full)
+    assert len(pulses_of(b.log, b.us)) == n_pulses and b.tx_ev() == [1]
+
+
+@pytest.mark.parametrize("kind", ["vpw", "pwm"])
+def test_response_dropped_with_a_full_reply_fifo_at_a_byte(kind):
+    b, n, mid, full = j_case(kind)
+    data = [1, 2, 3, 4]                                # 5 bytes: the CRC byte does not fit
+    b.c.tx_block[ERX] = True
+    n.send(framed(data), b.t)
+    b.run(mid // 2)
+    b.send(fl.j1850_response([0x10]))
+    b.run(full)
+    n_pulses = len(pulses_of(b.log, b.us))
+    b.c.tx_block[ERX] = False
+    b.run(full)
+    assert b.tx_ev() == [5] and len(pulses_of(b.log, b.us)) == n_pulses, b.tx_ev()
+    n.send(framed(F1), b.t)
+    b.run(full)
+    assert b.tx_ev() == [5] and b.rx()[-1] == good(F1), (b.tx_ev(), b.rx())

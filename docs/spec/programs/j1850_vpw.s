@@ -1,5 +1,5 @@
 ; j1850_vpw.s - SAE J1850 VPW node, 10.4 kbit/s: transmit with arbitration, receive, break, in-frame response
-; words: 160 (transmit 84, receive 76) | engines: 2 (0 = transmit, 1 = receive; default slot map) | fixed protocol rate, clk 50 MHz
+; words: 171 (transmit 84, receive 87) | engines: 2 (0 = transmit, 1 = receive; default slot map) | fixed protocol rate, clk 50 MHz
 ; pins: TXD uo_out[6] (high = drive the bus active; low after reset = passive), RXD ui_in[RPIN] (high = active).
 ;       The bus transceiver is external.
 ; mem: none. Owns the shared LFSR and flags G4..G7.
@@ -9,19 +9,23 @@
 ;       [0] = break; [0x80 | n] [B1..Bn] = in-frame response of n bytes after the next end of data
 ;       (0xC0 | n: long normalisation bit, else short). Queue it while the frame it answers is still running.
 ;       Events: 1 sent, 2 arbitration lost, 3 own drive not seen on RXD, 4 a byte was late (frame cut off),
-;       5 response dropped (CRC of the frame bad). After 2..5 the rest of the command is read and dropped.
+;       5 response dropped (nothing to answer: below). After 2..5 the rest of the command is read and dropped.
 ; RX host: every frame on the bus, own ones too: its bytes (CRC byte included), then evt 1 (CRC good) or 2 (bad).
 ;       evt 4 after that: in-frame response follows (evt 6 first if its normalisation bit is long), then its bytes
 ;       and one more evt 1 / 2 (a CRC over the response: only meaningful if the response carries one).
 ;       evt 3 bad symbol or not a whole byte, evt 7 break. After 3 or 7 it waits for 300 us of passive bus.
-;       A response command holds the transmitter until a frame ends; queued less than 25 us (derived) before that frame's
-;       end-of-data flag it answers the next frame. A receive FIFO the host leaves full stalls the receiver.
+;       A response command holds the transmitter until the next end of data (or receive error); queued less than 25 us
+;       (derived) before it, it waits for the one after. Dropped (evt 5), nothing driven: the frame's CRC is bad; it
+;       ends in a bad symbol or break; the end of data closes a response (J1850 has no second window); the host left
+;       the receive FIFO full at one of the frame's bytes. A command that arrives after its frame's window and with
+;       no response following stays queued for the next frame. A receive FIFO the host leaves full stalls the
+;       receiver (the window is raised before the CRC event, so a response is not delayed by it).
 ; rx: pulse width in 5.12 us steps: < 34 us bad, <= 97 us short, up to 179 us long; SOF 164..239 us.
 ; TDEL: us from TXD to RXD of the transceiver, taken off every passive pulse sent. With TDEL = that delay the node
 ;       passes transmit, echo and arbitration up to 30 us, not at 32 (ISS).
 ; limits: no retransmission, no arbitration retry between responders, frame length not limited on the chip; a
 ;       frame queued when another node's SOF is already on the bus waits for the next idle (it does not join);
-;       a response starts about 200 us after the last edge (203.6 measured at 50 MHz).
+;       a response starts about 200 us after the last edge (203.8..203.9 measured at 50 MHz).
 ; bound: no deadline needed: edges are >= 34 us = 1700 clk apart
 
 .equ CLK_HZ, 50000000
@@ -198,6 +202,9 @@ berr:   p0 <- 0
 .entry quiet
 .code
 .org ORG_RX
+err:    sclr  #G_OK                     ; broken frame: a pending response is dropped (evt 5)
+        sset  #G_EOD
+        sclr  #G_EOD
 quiet:  li    R0, #IFST
         tset  R0
         @c0   : jlo p0, free            ; 300 us passive
@@ -212,6 +219,7 @@ sof:    li    R0, #LSOF
         cmp   R0, #LSOF - SOFMIN
         jc    bad
         wcfg  LFSR_HI, R2
+        mov   C, R2                     ; C = R1: this frame takes no response
         wrst
 pas:    tset  R1
         @c0   : jlo p0, eod
@@ -236,30 +244,37 @@ psh:    shin                            ; a byte never ends on a passive pulse
 a_1:    sset  #G_BIT
 ash:    shin
         jw    pas
-        @htx  : push S
+        jtx   put
+        mov   C, R1                     ; the host is a FIFO behind: too late to answer this frame
+put:    @htx  : push S
         jmp   pas
 bad:    @htx  : evt #3
-        jmp   quiet
+        jmp   err
 rbrk:   @htx  : evt #7
         @c1   : nop
-        jmp   quiet
+        jmp   err
 eod:    jw    bad
+        sclr  #G_OK
         rcfg  S, LFSR_HI
         li    R0, #0xC400               ; residue over data + CRC
-        cmp   S, R0
-        jz    good
-        sclr  #G_OK
-        @htx  : evt #2
-        jmp   window
-good:   sset  #G_OK
-        @htx  : evt #1
-window: sset  #G_EOD
+        xor   S, R0                     ; S = 0: CRC good
+        jnz   window
+        cmp   C, R1
+        jz    window                    ; this ends a response (or a byte was late): nothing to answer
+        sset  #G_OK
+window: sset  #G_EOD                    ; before the event: a full FIFO must not delay the window
         li    R0, #EOFT - LIM
         tset  R0
-        @c0   : jlo p0, eof
+        cmp   S, #0
+        jz    good
+        @htx  : evt #2
+        jmp   ewait
+good:   @htx  : evt #1
+ewait:  @c0   : jlo p0, eof
         tset  R1                        ; in-frame response: normalisation bit
         sclr  #G_EOD
         wcfg  LFSR_HI, R2
+        mov   C, R1
         @htx  : evt #4
         @c1   : jhi p0, rbrk
         mov   R0, T
