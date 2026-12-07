@@ -204,3 +204,113 @@ def biss_emu(pos, nb, error=False, warning=False, cds=0, ack=3, bad_crc=False):
     f = pos << 2 | (not error) << 1 | (not warning)
     crc = ~crc6(f, nb + 2) & 0x3F ^ (1 if bad_crc else 0)
     return _pack("1" + "0" * ack + "1" + str(cds) + "{:0{}b}".format(f, nb + 2) + "{:06b}".format(crc))
+
+
+# ---------------- Profibus-DP UART layer (uart_frm.s + uart_gap.s presets)
+PB_SD1, PB_SD2, PB_SD3, PB_SD4, PB_SC, PB_ED = 0x10, 0x68, 0xA2, 0xDC, 0xE5, 0x16
+PB_MAX_TSDR = {9600: 60, 19200: 60, 45450: 60, 93750: 60, 187500: 60, 500000: 100, 1500000: 150}  # bit times
+
+
+def pb_tx_defs(baud, master=True):
+    # LEAD makes SYN (33 bit) resp. minimum T_SDR (11 bit, the request's last byte arrives 1.5 bit early) hold
+    return {"BAUD": baud, "PARITY": 1, "LEAD": 34 if master else 13}
+
+
+def pb_rx_defs(baud, clk_hz=50000000):
+    cpb = clk_hz // baud
+    return {"BAUD": baud, "PARITY": 1, "MODBUS": 1, "C15": 3 * cpb, "C35": 30 * cpb}
+
+
+def pb_fcs(b):
+    return sum(b) & 255
+
+
+def pb_sd1(da, sa, fc):
+    return [PB_SD1, da, sa, fc, pb_fcs((da, sa, fc)), PB_ED]
+
+
+def pb_sd2(da, sa, fc, data):
+    u = [da, sa, fc] + list(data)
+    if not 4 <= len(u) <= 249:
+        raise ValueError("SD2 carries 1..246 data bytes")
+    return [PB_SD2, len(u), len(u), PB_SD2] + u + [pb_fcs(u), PB_ED]
+
+
+def pb_sd3(da, sa, fc, data):
+    u = [da, sa, fc] + list(data)
+    if len(u) != 11:
+        raise ValueError("SD3 carries 8 data bytes")
+    return [PB_SD3] + u + [pb_fcs(u), PB_ED]
+
+
+def pb_token(da, sa):
+    return [PB_SD4, da, sa]
+
+
+def pb_send(tg):
+    # uart_frm record: no break, 16-bit count, the telegram
+    return [0, len(tg) & 255, len(tg) >> 8] + list(tg)
+
+
+def _pb_length(b):
+    # total characters of the telegram that starts with b, None = not known yet, 0 = bad start
+    if b[0] in (PB_SD1, PB_SD3, PB_SD4, PB_SC):
+        return {PB_SD1: 6, PB_SD3: 14, PB_SD4: 3, PB_SC: 1}[b[0]]
+    if b[0] != PB_SD2:
+        return 0
+    if len(b) < 4:
+        return None
+    return b[1] + 6 if b[1] == b[2] and b[3] == PB_SD2 and 4 <= b[1] <= 249 else 0
+
+
+def _pb_decode(b):
+    if b[0] == PB_SC:
+        return ("SC",)
+    if b[0] == PB_SD4:
+        return ("SD4", b[1], b[2])
+    body = b[4:] if b[0] == PB_SD2 else b[1:]
+    u, fcs, ed = body[:-2], body[-2], body[-1]
+    if ed != PB_ED:
+        return ("error", "ED")
+    if fcs != pb_fcs(u):
+        return ("error", "FCS")
+    return ({PB_SD1: "SD1", PB_SD2: "SD2", PB_SD3: "SD3"}[b[0]], u[0], u[1], u[2], u[3:])
+
+
+class PbRx:
+    # stream of uart_gap (bytes, ("ev", c)) -> [(syn, telegram)]; syn = SYN time seen before it
+    def __init__(self):
+        self.buf, self.syn, self.skip = [], True, False
+
+    def feed(self, items):
+        out = []
+        for k, x in enumerate(items):
+            if not isinstance(x, tuple):
+                if self.skip:
+                    continue
+                self.buf.append(x)
+                n = _pb_length(self.buf)
+                nx = items[k + 1] if k + 1 < len(items) else None
+                if n == 0:
+                    self._fail(out, "start delimiter")
+                elif n == len(self.buf) and nx not in (("ev", 1), ("ev", 2)):
+                    out.append((self.syn, _pb_decode(self.buf)))
+                    self.buf, self.syn = [], False
+                continue
+            c = x[1]
+            if c in (4, 5):                              # SYN time passed (the CRC verdict means nothing here)
+                if self.buf:
+                    self._fail(out, "short")
+                self.syn, self.skip = True, False
+            elif c == 6:                                 # a start after idle, SYN time not reached
+                if self.buf:
+                    self._fail(out, "gap")
+                else:
+                    self.skip = False
+            elif c in (1, 2) and not self.skip:
+                self._fail(out, "framing" if c == 1 else "parity")
+        return out
+
+    def _fail(self, out, why):
+        out.append((self.syn, ("error", why)))
+        self.buf, self.syn, self.skip = [], False, True

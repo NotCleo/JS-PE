@@ -3,15 +3,28 @@
 # Family 11 (docs/spec/programs/f11_design.md), RTL == ISS every clock. Y4 HX711 reader <-> emulator,
 # Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model,
 # Y12 step / direction with ESTOP,
-# Y8 S/PDIF 48 kHz streamed over the host link at B = 4, Y3 SSI / BiSS-C master <-> encoder emulator.
+# Y8 S/PDIF 48 kHz streamed over the host link at B = 4, Y3 SSI / BiSS-C master <-> encoder emulator,
+# Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16.
 # Not run with GATES=yes (program-only).
+
+import importlib.util
+import os
 
 import cocotb
 
 from test_extras import img, start, expect, clean, GL                 # noqa: E402 (sets sys.path)
 import f11_layers as fl                                              # noqa: E402
 import extras_models as xm                                           # noqa: E402
-from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check                  # noqa: E402
+from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check, pb_line  # noqa: E402
+
+
+def sw_uart_family():
+    # sw/tests/test_uart_family.py: test/ has a module of the same name
+    path = os.path.join(os.path.dirname(__file__), "..", "sw", "tests", "test_uart_family.py")
+    spec = importlib.util.spec_from_file_location("sw_uart_family", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.Seg, m.line_items
 
 
 def wire_cross(t, c):
@@ -125,4 +138,44 @@ async def test_y3_ssi_biss(dut):
         assert (await expect(b, 1, k + 1))[k] == ("ev", 1)
     b.send(0, fl.ssi_read(12))                                        # no frame queued: SLO stays high
     assert (await expect(b, 0, n + 1))[n] == ("ev", 5)
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y13_profibus(dut):
+    # request on RXD, the response goes out as soon as the host has the telegram: T_SDR, no gap over 60 characters
+    Seg, line_items = sw_uart_family()
+    bit = 50e6 / 1500000
+    st = {"seg": None}
+
+    def wire(t, c):
+        return 0x60 | (st["seg"].level(t) if st["seg"] else 1) << 7, 0xFF
+    rx_d, tx_d = fl.pb_rx_defs(1500000), fl.pb_tx_defs(1500000, master=False)
+    b = await start(dut, 1107, img(("uart_frm", tx_d), ("uart_gap", rx_d)), wire)
+    await b.set_link(0)
+    t0 = b.now
+    req = fl.pb_sd2(8, 2, 0x7D, [1, 2, 3, 4])
+    rsp = fl.pb_sd2(2, 8, 0x08, [(7 * k + 0x1B) & 255 for k in range(51)])
+    s = st["seg"] = Seg(bit, b.now + 200, parity=1)
+    for v in req:
+        s.char(v)
+    got = await expect(b, 1, len(req))
+    known = b.now
+    assert fl.PbRx().feed(got) == [(True, ("SD2", 8, 2, 0x7D, [1, 2, 3, 4]))], got
+    b.send(0, fl.pb_send(rsp))
+    assert await expect(b, 0, 1) == [("ev", 1)]
+    await b.run(300)
+    line = [x for x in xm.uo_changes(b.chip, 0, 1, t0=t0)]
+    out = pb_line(line_items(line, bit, 8, 1), bit)
+    assert [o[2] for o in out] == [rsp]
+    tsdr, host = (out[0][1] - s.ends[-1]) / bit, (known - s.ends[-1]) / bit
+    cocotb.log.info("T_SDR %.1f bit, telegram complete on the host %.1f bit after the request", tsdr, host)
+    assert 11 <= tsdr <= 150
+    s = st["seg"] = Seg(bit, b.now + 40 * bit, parity=1)             # SYN, then a gap inside the next telegram
+    for k, v in enumerate(fl.pb_sd1(8, 2, 0x49)):
+        s.char(v, gap=6 if k == 3 else 0)
+    n = len(b.stream(1))
+    await b.run(int(s.t - b.now + 45 * bit))
+    got = b.stream(1)[n - 1:] if b.stream(1)[n - 1] in (("ev", 4), ("ev", 5)) else b.stream(1)[n:]
+    assert ("ev", 6) in got and ("error", "gap") in [g[1] for g in fl.PbRx().feed(got)], got
     clean(b)

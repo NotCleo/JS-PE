@@ -432,3 +432,28 @@ class SsiMaster:
     def inputs(self, t, c):
         v = self.step(t, c.uo >> self.slo_bit & 1)
         return 0x08 | v << self.ma_bit, 0xFF
+
+
+# ---------------- Profibus-DP line check (EN 50170 FDL character and telegram rules)
+def pb_line(chars, bit):
+    # [("ch", start, value, parity, stop_ok)] -> [(idle_before_in_bits, start, characters)]; raises on a rule break
+    out, k, end = [], 0, None
+    while k < len(chars):
+        c = chars[k]
+        sd = c[2]
+        n = {0x10: 6, 0xA2: 14, 0xDC: 3, 0xE5: 1}.get(sd) or (chars[k + 1][2] + 6 if sd == 0x68 else 0)
+        assert n and k + n <= len(chars), ("delimiter", sd, n)
+        tg = chars[k:k + n]
+        for x in tg:
+            assert x[0] == "ch" and x[4] and x[3] == bin(x[2]).count("1") % 2, ("character", x)
+        for a, b in zip(tg, tg[1:]):
+            assert abs(b[1] - a[1] - 11 * bit) <= 2, ("gap inside a telegram", (b[1] - a[1]) / bit - 11)
+        v = [x[2] for x in tg]
+        if sd == 0x68:
+            assert v[1] == v[2] and v[3] == 0x68 and v[-1] == 0x16 and v[-2] == sum(v[4:-2]) % 256, v
+        elif sd in (0x10, 0xA2):
+            assert v[-1] == 0x16 and v[-2] == sum(v[1:-2]) % 256, v
+        out.append((None if end is None else (tg[0][1] - end) / bit, tg[0][1], v))
+        end = tg[-1][1] + 11 * bit
+        k += n
+    return out
