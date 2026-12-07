@@ -29,3 +29,16 @@ def uart(pad, expected, t0, baud, dbits=8, parity="none", family="UART", label="
     pd = "uart:rx=@%s:baudrate=%d:data_bits=%d:parity=%s:format=hex%s" % (pad, round(baud), dbits, parity, opts)
     case(family, pd, "uart=rx-data:rx-parity-err:rx-warnings", list(expected), t0,
          label=label or "%s %d %d%s" % (pad, round(baud), dbits, parity[0].upper()), **kw)
+
+
+def spi(mosi, miso, t0, mode, lsb=0, wl=8, label="", family="SPI", sck="uio3", cs="uio0", si="uio1", so="uio2",
+        cs_high=False, **kw):
+    # one case per data line; None skips a line, cs=None decodes without chip select
+    for line, pad, exp in (("mosi", si, mosi), ("miso", so, miso)):
+        if exp is None:
+            continue
+        pd = "spi:clk=@%s:%s=@%s%s:cpol=%d:cpha=%d:bitorder=%s:wordsize=%d%s" % (
+            sck, line, pad, ":cs=@" + cs if cs else "", mode >> 1, mode & 1, "lsb-first" if lsb else "msb-first", wl,
+            ":cs_polarity=active-high" if cs_high else "")
+        case(family, pd, "spi=%s-data" % line, list(exp), t0,
+             label=("%s %s mode %d%s WL %d" % (label, line.upper(), mode, " LSB" if lsb else "", wl)).strip(), **kw)
