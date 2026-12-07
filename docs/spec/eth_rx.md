@@ -46,7 +46,7 @@ Flag: one clock after the status write is granted, `rxg` is set through jspe_sig
 | 0x22 | ERXS | RW | [8:0] SW slot words incl. status (3 … 511; less is refused), [11:9] NS − 1. Host rule: NS·SW ≤ 512 and the ring does not overlap code |
 | 0x23 | ERXST | R | [7:0] RXDROP (saturating), [8] RXUND, [9] carrier, [10] in frame, [13:11] next slot |
 | 0x24 | ERXCMD | W | [0] clear flag `rxg` (a clear input of jspe_sig), [1] clear RXDROP and RXUND (wins over an increment in the same clock). Ignored while `en` = 0 |
-Refused writes (error notice, HOSTIF 9; nothing changes): ERXB / ERXS while `en` = 1, ERXS with SW < 3, ERXCFG with `en` = 1 while `en` = 1. Arming (HOSTIF 6): ERXB, ERXS from the image labels, zero the status word of every slot (WRMEM; memory is undefined after reset), then ERXCFG with `en`. A load image sends ERXCFG = 0 after its RST record, before memory is rewritten (as FEED = 0, D252).
+Refused writes (error notice, HOSTIF 9; nothing changes): ERXB / ERXS while `en` = 1, ERXS with SW < 3, ERXCFG with `en` = 1 while `en` = 1. ERXS resets to 0: `en` = 1 before any ERXS write gives SW = 0, so every frame ends as a status-only TRUNC frame written at ERXB (nothing else in memory is written; the formal proof covers it). Arming (HOSTIF 6): ERXB, ERXS from the image labels, zero the status word of every slot (WRMEM; memory is undefined after reset), then ERXCFG with `en`. A load image sends ERXCFG = 0 after its RST record, before memory is rewritten (as FEED = 0, D252).
 
 ## 6. Memory map (MEMMAP per-image region)
 `ETH_RX` (rx_ring.inc, `.reserve`): defaults NS 2, SW 64, TOP = MEM_DATA → words 294 … 421, frames ≤ 126 bytes (ARP, ping with 56 data bytes).
