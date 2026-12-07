@@ -20,7 +20,11 @@ RATE = 100_000_000                                    # 10 ns samples
 REPORT = os.path.join(ROOT, "docs", "SIGROK.md")
 # tests that reach the hook but record nothing by design
 NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO deliberately too late
-           "test_i2c.test_it4_tgt_start_stop_anywhere"}  # START / STOP mid-byte: no complete expected stream
+           "test_i2c.test_it4_tgt_start_stop_anywhere",  # START / STOP mid-byte: no complete expected stream
+           # wire formats without a sigrok decoder (NOT_COVERED)
+           "test_spi_family.test_sf2_national_frame", "test_spi_family.test_sf2_national_device",
+           "test_spi_family.test_sf3_ssi_both_ends", "test_spi_family.test_sf3_ssi_slave_full_duplex",
+           "test_spi_family.test_sf8_dual", "test_spi_family.test_sf9_flash_dual_read"}
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
     ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
@@ -41,7 +45,10 @@ KNOWN = [
      "it), `uart` samples once and reads 0xF7."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
-NOT_COVERED = []
+NOT_COVERED = [
+    ("TI SSI, National Microwire frame", "`spi` has no frame-sync or turnaround-bit mode"),
+    ("dual SPI (3Bh and dual write)", "`spi` samples one data line"),
+]
 
 
 def modules(only):
@@ -225,7 +232,14 @@ def p_eeprom(lines):
     return out
 
 
+def p_flash(lines):
+    # the per-operation summary lines (data included); the step-by-step ones are dropped
+    skip = ("Command:", "Address:", "Data (", "Status register", "Read identification (RDID):")
+    return [t for t in texts(lines) if not t.startswith(skip)]
+
+
 PARSE = {
+    "flash": p_flash,
     "eeprom": p_eeprom,
     "i2cb": lambda lines: [x for x in p_i2c(lines) if isinstance(x, list)],
     "i2cd": lambda lines: [x[0] for x in p_i2c(lines) if isinstance(x, list)],
