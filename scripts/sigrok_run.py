@@ -19,7 +19,8 @@ WORK = os.path.join(TEST, "sim_build", "sigrok")
 RATE = 100_000_000                                    # 10 ns samples
 REPORT = os.path.join(ROOT, "docs", "SIGROK.md")
 # tests that reach the hook but record nothing by design
-NO_CASE = {"test_spi.test_sc3_answer_window"}          # negative test: MISO deliberately too late
+NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO deliberately too late
+           "test_i2c.test_it4_tgt_start_stop_anywhere"}  # START / STOP mid-byte: no complete expected stream
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
     ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
@@ -142,7 +143,25 @@ def hexval(line):
     return int(line.split()[-1], 16)
 
 
+def p_i2c(lines):
+    out, byte = [], None
+    for x in lines:
+        t = x.split(": ", 1)[1]
+        if t.startswith("Start"):
+            out.append("S")
+        elif t == "Stop":
+            out.append("P")
+        elif t.startswith(("Address", "Data")):
+            byte = hexval(t)
+        elif t in ("ACK", "NACK"):
+            out.append([byte, int(t == "NACK")])
+        elif t not in ("Read", "Write"):
+            raise ValueError("i2c annotation " + t)
+    return out
+
+
 PARSE = {
+    "i2c": p_i2c,
     "hex": lambda lines: [hexval(x) for x in lines],
     "text": lambda lines: [x.split(": ", 1)[1] for x in lines],
 }
