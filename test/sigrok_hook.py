@@ -61,3 +61,15 @@ def i2c(expected, t0, label="", family="I2C", scl="uio6", sda="uio5", parse="i2c
     pd = "i2c:scl=@%s:sda=@%s:address_format=unshifted" % (scl, sda)
     case(family, pd, I2C_ANN, [list(x) if isinstance(x, tuple) else x for x in expected], t0, parse=parse,
          label=label, **kw)
+
+
+CAN_ANN = "can=id:ext-id:full-id:dlc:data:warnings"
+
+
+def can(frames, t0, bit=100, label="", pad="uio4", **kw):
+    # frames: (identifier, extended, data bytes) in bus order; bit time in clk of 20 ns
+    exp = []
+    for ident, ext, data in frames:
+        exp += ["id %s%d" % ("x" if ext else "", ident), "len %d" % len(data)] + list(data)
+    case("CAN", "can:can_rx=@%s:nominal_bitrate=%d" % (pad, 50e6 // bit), CAN_ANN, exp, t0, parse="can",
+         label=label or "%d kbit/s" % (50e3 // bit), **kw)

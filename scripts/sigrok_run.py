@@ -53,6 +53,9 @@ KNOWN = [
     ("test_ws2812.test_w2_pauses", "pauses", "decoder limit",
      "host pauses of 10 and 100 us stretch one low time inside the frame (the LED latches at 280 us). "
      "`rgb_led_ws281x` takes the bit from high / period, so the stretched 1 reads 0, and it treats > 50 us as reset."),
+    ("test_can_family.test_f4_listen_fd", "FD", "decoder limit",
+     "one frame has a 2-bit ACK slot (allowed in CAN FD); `can` warns 'ACK delimiter must be a recessive bit'. "
+     "Identifiers, lengths and all data bytes of the 4 frames are equal."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = [
@@ -265,7 +268,26 @@ def p_ow(lines):
     return out
 
 
+def p_can(lines):
+    out = []
+    for t in texts(lines):
+        v = re.match(r"(Identifier|Extended Identifier|Full Identifier|Data length code|Data byte \d+): (\w+)", t)
+        if not v:
+            out.append(t)                              # a warning
+        elif v.group(1) == "Identifier":
+            out.append("id %d" % int(v.group(2)))
+        elif v.group(1) == "Full Identifier":
+            out[-1] = "id x%d" % int(v.group(2))       # replaces the base identifier
+        elif v.group(1) == "Data length code":
+            n = int(v.group(2))
+            out.append("len %d" % (n if n <= 8 else (12, 16, 20, 24, 32, 48, 64)[n - 9]))
+        elif v.group(1).startswith("Data byte"):
+            out.append(int(v.group(2), 16))
+    return out
+
+
 PARSE = {
+    "can": p_can,
     "ow": p_ow,
     "bits": lambda lines: [int(t) for t in texts(lines)],
     "levels": lambda lines: sorted({round(float(t.rstrip("%")) * 2) / 2 for t in texts(lines)}),
