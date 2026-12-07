@@ -21,7 +21,9 @@
 ; reconfigures the pad, TXD is high-Z: fit an external pull-up on TXD (10 k to 3.3 V). The pin is set high before
 ; the pad is enabled. A stopped image keeps the last level: the host reloads or resets before leaving it (a
 ; transceiver's TXD dominant time-out covers the fault). LISTEN=1 XCVR=1: still no .pad, TXD is not driven at all
-; (the pull-up, or the transceiver's silent pin, holds it recessive).
+; (the pull-up, or the transceiver's silent pin, holds it recessive). Widest TXD + RXD delay measured with this
+; build (ISS, limit 10): BIT 50: 3 clk, 67: 9, 80: 12, 100: 18 (SJW 17, TRIPLE 15, both 15, SLOTS=0 12), 200: 48,
+; all options SLOTS=0 BIT 140: 15. Lockstep CAN-F11.
 ; RX host, per frame: header, data (min(DLC, 8); none for a remote frame), event. 11 bit, 3 bytes: [x ID10..8]
 ; [ID7..0] [ID0 RTR IDE=0 r0 DLC]. 29 bit, 6 bytes: [x ID28..26] [ID25..18] [ID18 SRR IDE=1 ID17..13] [ID12..5]
 ; [ID4..0 RTR r1 r0] [ID0 RTR r1 r0 DLC]. x = left-over bits. Byte 2 bit 5 tells the two apart.
