@@ -888,3 +888,239 @@ class CanXcvrBus:
         self.wire[t] = 0 if dom else 1
         self.log.append((t, self.wire[t]))
         return [self.wire.get(t - rxd, 1) for _, rxd, _ in self.ports]
+
+
+# ---------------- SAE J1850, from the symbol definitions (bus level 1 = active) ----------------
+def j1850_crc(data):
+    r = 0xFF
+    for b in data:
+        r ^= b
+        for _ in range(8):
+            r = (r << 1 ^ (0x1D if r & 0x80 else 0)) & 0xFF
+    return r ^ 0xFF
+
+
+def msb_bits(data):
+    return [b >> (7 - i) & 1 for b in data for i in range(8)]
+
+
+def vpw_symbols(data, nb=None):
+    # pulses (level, us): SOF (or the normalisation bit of a response), then one pulse per bit
+    out = [(1, 200.0 if nb is None else nb)]
+    for i, bit in enumerate(msb_bits(data)):
+        level = i & 1
+        out.append((level, 64.0 if bit == level else 128.0))
+    return out
+
+
+class VpwNode:
+    MARGIN = 32.0
+
+    def __init__(self, us, scale=1.0):
+        self.us, self.scale = us, scale                  # clk per us; scale: this node's clock (>1: slow)
+        self.sym, self.out, self.result = None, 0, []
+        self.level, self.since, self.ifr = 0, 0, None
+        self.idle, self.join = 0, None                   # join: us after another SOF's edge at which to join it
+
+    def clk(self, d):
+        return d * self.us * self.scale
+
+    def send(self, data, t=0, nb=None, brk=False):
+        self.pending = (t, [(1, 300.0)] if brk else vpw_symbols(data, nb))
+
+    def respond(self, data, nb=64.0, after=200.0):
+        self.ifr = (data, nb, after)                     # answer the next end of data
+
+    pending = None
+
+    def _next(self, t):
+        self.i += 1
+        if self.i == len(self.sym):
+            self.sym, self.out = None, 0
+            self.result.append("sent")
+        else:
+            self.start, self.out, self.released = t, self.sym[self.i][0], None
+
+    def drive(self, t):
+        # 0: drives the bus active (open-collector style, as the other nodes of the bus models)
+        start = t >= self.pending[0] and not self.level and t - self.since >= self.clk(300.0) if self.pending else 0
+        if self.pending and self.join is not None:
+            start = self.level and self.idle >= self.clk(300.0) and t - self.since >= self.clk(self.join)
+        if self.sym is None and start:
+            self.sym, self.i, self.start, self.released = self.pending[1], 0, t, None
+            self.out, self.pending = 1, None
+        if self.sym is None and self.ifr and not self.level and self.since and \
+                t - self.since >= self.clk(self.ifr[2]):
+            data, nb, _ = self.ifr
+            self.sym, self.i, self.start, self.released, self.out, self.ifr = vpw_symbols(data, nb), 0, t, None, 1, None
+        return 0 if self.out else 1
+
+    def observe(self, t, wire):
+        bus = 1 - wire
+        if bus != self.level:
+            self.idle = t - self.since
+            self.level, self.since = bus, t
+        if self.sym is None:
+            return
+        level, d = self.sym[self.i]
+        el = t - self.start
+        if level:
+            if self.released is None:
+                if el >= self.clk(d):
+                    self.out, self.released = 0, t
+                    if self.i + 1 == len(self.sym) and self.sym[0][1] == 300.0:
+                        self._next(t)
+            elif not bus:
+                self._next(t)
+            elif t - self.released > self.clk(self.MARGIN):
+                self.lose()
+        elif bus:
+            if self.clk(d) - el > self.clk(self.MARGIN):
+                self.lose()
+            else:
+                self._next(t)
+        elif el >= self.clk(d):
+            self._next(t)
+
+    def lose(self):
+        self.sym, self.out = None, 0
+        self.result.append("lost")
+
+
+class PwmNode:
+    def __init__(self, us, scale=1.0):
+        self.us, self.scale = us, scale
+        self.bits, self.out, self.result, self.pending, self.ifr = None, 0, [], None, None
+        self.level, self.rise, self.join, self.idle = 0, None, None, 0     # join: as VpwNode
+
+    def clk(self, d):
+        return d * self.us * self.scale
+
+    def send(self, data, t=0, brk=False):
+        self.pending = (t, ["brk"] if brk else ["sof"] + msb_bits(data))
+
+    def respond(self, data, after=48.0):
+        self.ifr = (data, after)
+
+    def _begin(self, t):
+        self.start, self.out = t, 1
+
+    def drive(self, t):
+        idle = not self.level and (self.rise is None or t - self.rise >= self.clk(96.0))
+        start = self.pending and t >= self.pending[0] and idle
+        if self.pending and self.join is not None:
+            start = self.level and self.idle >= self.clk(96.0) and t - self.rise >= self.clk(self.join)
+        if self.bits is None and start:
+            self.bits, self.i, self.pending = self.pending[1], 0, None
+            self._begin(t)
+        if self.bits is None and self.ifr and self.rise is not None and not self.level and \
+                t - self.rise >= self.clk(self.ifr[1]):
+            self.bits, self.i, self.ifr = msb_bits(self.ifr[0]), 0, None
+            self._begin(t)
+        return 0 if self.out else 1
+
+    def observe(self, t, wire):
+        bus = 1 - wire
+        up = bus and not self.level
+        self.level = bus
+        if up:
+            self.idle = t - (self.rise or 0)
+            self.rise = t
+        if self.bits is None:
+            return
+        s = self.bits[self.i]
+        act = {"sof": 32.0, "brk": 40.0, 1: 8.0, 0: 16.0}[s]
+        period = 48.0 if s == "sof" else 24.0
+        el = t - self.start
+        if self.out and el >= self.clk(act):
+            self.out = 0
+        if s == 1 and bus and self.clk(12.0) <= el < self.clk(12.0) + 1:
+            self.bits, self.out = None, 0
+            self.result.append("lost")
+            return
+        last = self.i + 1 == len(self.bits)
+        if last:
+            if el >= self.clk(act + 4.0):
+                self.bits = None
+                self.result.append("sent")
+        elif el >= self.clk(period) or (up and el > self.clk(period - 6.0)):
+            self.i += 1
+            self._begin(t)
+
+
+def pulses_of(log, us):
+    # [(t, wire)] with wire 0 = active -> [(active, start_us, width_us)]
+    out, level, t0 = [], 0, None
+    for t, w in log:
+        a = 1 - w
+        if a != level:
+            if t0 is not None:
+                out.append((level, t0 / us, (t - t0) / us))
+            level, t0 = a, t
+    if t0 is not None:
+        out.append((level, t0 / us, 1e9))
+    return out
+
+
+def vpw_decode(log, us, tol=34.0):
+    # -> [("brk",) | ("frame", bytes, ifr)] with ifr = None or (nb_us, bytes); raises on a bad symbol
+    p, out, i = pulses_of(log, us), [], 0
+
+    def bits(i):
+        got, level = [], 0
+        while True:
+            a, _, w = p[i]
+            assert a == level
+            if not a and w > 163:
+                assert len(got) % 8 == 0, ("bits", len(got))
+                return [int("".join(map(str, got[k:k + 8])), 2) for k in range(0, len(got), 8)], i, w
+            nom = 64.0 if w <= 96 else 128.0
+            assert abs(w - nom) <= tol, ("width", a, w)
+            got.append(int((nom == 128.0) != bool(a)))
+            i, level = i + 1, level ^ 1
+
+    while i < len(p):
+        a, _, w = p[i]
+        if not a:
+            i += 1
+        elif w > 239:
+            out.append(("brk", w))
+            i += 1
+        else:
+            assert 163 < w, ("sof", w)
+            data, i, gap = bits(i + 1)
+            ifr = None
+            if gap < 280:
+                nb = p[i + 1][2]
+                resp, i, _ = bits(i + 2)
+                ifr = (nb, resp)
+            out.append(("frame", data, ifr))
+            i += 1
+    return out
+
+
+def pwm_decode(log, us):
+    p, out, cur, ifr = pulses_of(log, us), [], None, None
+    for k, (a, t, w) in enumerate(p):
+        if not a:
+            continue
+        if 36 < w:
+            out.append(("brk", w))
+            continue
+        gap = t - p[k - 2][1] if k >= 2 else 1e9
+        if 28 <= w:
+            assert cur is None
+            cur, ifr = [], None
+        else:
+            assert 4 <= w <= 20, ("width", w)
+            if ifr is None and cur and gap > 36:
+                ifr = []
+            (cur if ifr is None else ifr).append(int(w <= 12))
+        nxt = p[k + 2][1] - t if k + 2 < len(p) else 1e9
+        if nxt >= 72:
+            def by(b):
+                assert len(b) % 8 == 0, ("bits", len(b))
+                return [int("".join(map(str, b[j:j + 8])), 2) for j in range(0, len(b), 8)]
+            out.append(("frame", by(cur), None if ifr is None else by(ifr)))
+            cur = None
+    return out

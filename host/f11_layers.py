@@ -599,3 +599,59 @@ def sd_write_block(do, lba, data, block_addressed=True):
     if r1[0] != 0 or len(data) != 512:
         raise SdError("CMD24", r1)
     _sd_ok(do(sd_write(data)), "write")
+
+
+# ---------------- SAE J1850 (j1850_vpw.s, j1850_pwm.s)
+J_BREAK = [0]
+J_TX_EV = {1: "sent", 2: "arbitration lost", 3: "bit error", 4: "late byte", 5: "response dropped"}
+J_RX_EV = {1: "crc ok", 2: "crc bad", 3: "bad symbol", 4: "response follows", 6: "long normalisation bit",
+           7: "break"}
+
+
+def j1850_crc(data):
+    c = 0xFF
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c << 1 ^ (0x1D if c & 0x80 else 0)) & 0xFF
+    return c ^ 0xFF
+
+
+def j1850_frame(data, crc=True):
+    d = list(data) + ([j1850_crc(data)] if crc else [])
+    if not 0 < len(d) < 128:
+        raise ValueError("frame length")
+    return [len(d)] + d
+
+
+def j1850_response(data, long_nb=False, crc=False):
+    # in-frame response; long_nb: VPW normalisation bit
+    d = list(data) + ([j1850_crc(data)] if crc else [])
+    if not 0 < len(d) < 64:
+        raise ValueError("response length")
+    return [0x80 | (0x40 if long_nb else 0) | len(d)] + d
+
+
+def j1850_rx(items, ev=lambda x: x >= 0x100):
+    # engine 1 stream (events as 0x100 | code) -> [dict]; the response is attached to the frame before it
+    out, buf, resp = [], [], None
+    for x in items:
+        if not ev(x):
+            buf.append(x)
+            continue
+        code = x & 0x3F
+        if code in (1, 2):
+            if resp is None:
+                out.append({"data": buf[:-1], "crc_ok": code == 1})
+            else:
+                out[-1].update(response=buf, **resp)
+                resp = None
+        elif code == 4:
+            resp = {"long_nb": False}
+        elif code == 6:
+            resp["long_nb"] = True
+        else:
+            out.append({"error": J_RX_EV[code]})
+            resp = None
+        buf = []
+    return out
