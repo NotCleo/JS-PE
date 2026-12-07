@@ -79,3 +79,36 @@ def test_pfm_mode_write_refused_while_running():
     c.link.wrreg(0x07, 1)
     c.step(0x08, 0)
     assert c.mode == 0 and c.link.rdreg(0x07) == 0
+
+
+WATCH = """.engine 0
+.init
+        li    R0, #0x04                     ; p0 <- ui_in[4]
+        wcfg  BIND01, R0
+        li    R0, #0x0A04 | (1 << 12)       ; CC0: rise p0, abort
+        wcfg  CC0, R0
+        li    R0, #h0
+        wcfg  WV0, R0
+        watch #1
+.entry go
+.code
+go:     @never : nop
+h0:     @never : nop
+"""
+
+
+@pytest.mark.parametrize("phase", range(4))
+def test_pfm_watcher_one_clk_later_vector_read_kept(phase):
+    # rule 5: cc_q delays the watcher 1 clk; its vector read goes out in the watcher clock and is used
+    lat = []
+    for pfm in (0, 1):
+        img = assemble_text(WATCH)
+        img.slotmap = 0x00
+        c = boot(img, phase=phase)
+        c.mode = pfm
+        s0 = c.cycle
+        simulate(c, 60, lambda t, ch: ((1 if t > s0 + 20 else 0) << 4 | 8, 0))
+        arm = [t for t, pc, _ in c.eng[0].arms if pc == img.label("h0")]
+        assert arm, pfm
+        lat.append(arm[0] - s0)
+    assert lat[1] == lat[0] + 1, lat

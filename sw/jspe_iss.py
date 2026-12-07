@@ -389,7 +389,7 @@ class Engine:
                 if req[0] == "ld":
                     n.memop = dict(n.memop, granted=True)
                 if pfm:
-                    n.flight = self.pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit)
+                    n.flight = self.pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit, wf)
 
         # ---------- event flags (ARCH 6)
         if not active:
@@ -524,10 +524,10 @@ class Engine:
         return None
 
     @staticmethod
-    def pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit):
+    def pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit, wf):
         # rule 4: a read granted in a clock whose events made its word useless is discarded on arrival
         kind = req[0]
-        if kind == "ld":
+        if kind == "ld" or wf is not None:            # a watcher's vector read is its redirect target
             return (kind, req[1], d)
         if kind == "fold":
             return ("fetch", req[1], d) if fold is not None else None
