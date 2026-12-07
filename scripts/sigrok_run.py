@@ -59,11 +59,16 @@ KNOWN = [
     ("test_debug.test_dbg_r1_jtag_ctrl_to_tap", "", "decoder limit",
      "one walk goes Capture-DR, Exit1-DR, Pause-DR, Exit2-DR, Shift-DR; `jtag` counts a bit in that first Exit1-DR, "
      "where IEEE 1149.1 shifts none, and reports 5 bits for 4. The other 7 scans are equal."),
+    ("test_ps2.test_ps2_r1_host_to_device", "byte 9 of 9", "decoder limit",
+     "`ps2` prints a word only when a 12th falling clock edge arrives; a PS/2 frame has 11 and this is the last "
+     "frame of the run."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = [
     ("TI SSI, National Microwire frame", "`spi` has no frame-sync or turnaround-bit mode"),
     ("dual SPI (3Bh and dual write)", "`spi` samples one data line"),
+    ("PS/2 host-to-device frames", "`ps2` samples every bit on the falling clock edge; the host's bits are valid "
+     "on the rising edge"),
     ("DShot, SENT, HC-SR04, PPM / tachometer, Sony SIRC, IrDA SIR", "no decoder in libsigrokdecode 0.5.3"),
 ]
 

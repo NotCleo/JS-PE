@@ -16,11 +16,14 @@ from test_ws2812 import nbench                                       # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import ps2                                                           # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 HALF = 100
 
 
 class Ps2Bench(Bench):
+    falls, hostd, last = [], [], 1                                    # CLK falling edges, cycles the host drives DATA
+
     def pads(self, t):
         c = self.chip
         assert not (c.uio_oe & c.uio_out & 0xF0), "PS/2 line driven high at cycle %d" % t
@@ -29,6 +32,11 @@ class Ps2Bench(Bench):
             return c.uio_oe >> k & 1 and not c.uio_out >> k & 1
         clk = 0 if lo(6) or lo(4) else 1
         dat = 0 if lo(5) or lo(7) else 1
+        if self.last and not clk:
+            self.falls.append(t)
+        self.last = clk
+        if lo(5):
+            self.hostd.append(t)
         uio = ((~c.uio_oe | c.uio_out) & 0x0F) | clk << 6 | clk << 4 | dat << 5 | dat << 7
         return 0x80 | self.hl.level(c) << 3, uio
 
@@ -96,3 +104,15 @@ async def test_ps2_r1_host_to_device(dut):
     assert ("ev", ps2.DEV_DROP) in b.stream(1) and b.link.cmds == [0xFF, 0xED, 0x06, 0xF2, 0xEE]
     assert b.link.sent == [0xFA, 0xAA, 0xFA, 0xFA, 0xFA, 0xAB, 0x83, 0xEE, 0x1C]
     assert b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+    bursts = [[]]                                                     # device -> host frames only, one case each
+    for t in b.falls:
+        if bursts[-1] and t - bursts[-1][-1] > 3 * HALF:
+            bursts.append([])
+        bursts[-1].append(t)
+    d2h = [x for x in bursts if len(x) == 11 and not any(x[0] - HALF <= t <= x[-1] + HALF for t in b.hostd)]
+    assert len(d2h) == len(b.link.sent), [len(x) for x in bursts]
+    for k, (x, v) in enumerate(zip(d2h, b.link.sent)):
+        # `ps2` prints a word only at a 12th falling edge: the window runs to the first edge of the next burst
+        end = next((t for t in b.falls if t > x[-1]), x[-1]) + 20
+        sg.case("PS/2", "ps2:clk=@uio6:data=@uio5", "ps2=word:parity-err", ["Data: %02x" % v], sg.at(b, x[0] - HALF),
+                t1=sg.at(b, end), parse="text", label="device to host byte %d of %d" % (k + 1, len(d2h)))
