@@ -255,7 +255,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 11.1 | Debug | UPDI programmer (single wire, 8E2, break, SYNCH 0x55, ACK) and target emulator if it fits | PROG |
 | 11.2 | Debug | SWIM host (single wire, low-speed bit format, entry sequence, parity, ACK / NACK) | PROG |
 | 11.3 | Encoder | SSI / BiSS-C absolute encoder: master (clock, ACK / start / CDS, data, CRC-6) and encoder emulator | PROG |
-| 11.4 | Sensor | HX711 24-bit ADC reader (gain / channel pulses, power-down) and emulator | PROG |
+| 11.4 | Sensor | HX711 24-bit ADC reader (gain / channel pulses, power-down) and emulator | DONE: reader hx711.s 46 words (ready wait + timeout, 25 / 26 / 27 clocks, power-down, stuck DOUT), SCK 500 kHz default, 2.5 MHz at `HALF=10` (the part's 0.2 us minimum, I); emulator hx711_dev.s 38 words; lockstep Y4 (pair, gain B32, power-down and wake). VERIFY (ISS only): A64, timeout / stuck / bad-command events, `HALF` other than 50, the emulator's cut frame |
 | 11.5 | Vehicle | SAE J1850 VPW (10.4 kbit/s): transmit, receive, arbitration, CRC-8 | PROG |
 | 11.6 | Vehicle | SAE J1850 PWM (41.6 kbit/s): transmit, receive, arbitration, CRC-8, in-frame response | PROG |
 | 11.7 | UART | Profibus-DP UART layer (8E1, SYN idle, telegram delimiting, FCS, RS-485 DE) | PROG |

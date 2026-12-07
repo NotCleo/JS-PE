@@ -78,7 +78,9 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("sent_tx", {"ENG": 0, "TICK_NS": 2000}),
          ("wiegand_tx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "INTERVAL_US": 100, "PULSE_US": 20}),
          ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400}), ("i2s", {"ENG": 0}),
-         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0})]
+         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0}),
+         ("hx711", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "TO_US": 2000, "HALF": 10}),
+         ("hx711_dev", {"ENG": 0, "CLK_HZ": 1000000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
@@ -123,6 +125,9 @@ def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
     from extras_sweep import RUNS
+    from f11_sweep import RUNS as F11
+    if name in F11:
+        return F11[name](img, ph, r)
     if name in RUNS:
         return RUNS[name](img, ph, r)
     if name in I2C7 or name.startswith("i2c_") and set(img.defs) & {"TEN", "GC", "PEC", "RECOV"}:
