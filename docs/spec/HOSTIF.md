@@ -75,12 +75,18 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x04 | FILT | W | 0 | input filter enable, [7:0] `ui_in`, [15:8] `uio_in` |
 | 0x05 | PINS | R | — | synchronized input levels, [7:0] `ui_in`, [15:8] `uio_in` |
 | 0x06 | ECLR | W | — | [3:0] clear the overrun flag, [7:4] clear `halted` and `trap`, of the engines in the mask; a clear wins over the engine setting that flag in the same clock (D065, D084) |
+| 0x07 | MODE | RW | 0 | [0] `pfm` branch-target prefetch mode (prefetch.md, D425). Accepted only while all engines are stopped and none has an injected instruction pending |
 | 0x08–0x0B | EST0–EST3 | R | 0 | engine status, below |
 | 0x0C | FEED | RW | 0 | feeder (ARCH 2.8, D249): [0] `en`, [2:1] `eng` target RX FIFO, [3] `dsig`, [6:4] `sidx`. `en` clears itself when FLEN reaches 0 (then flag `sidx` is set if `dsig`); clearing it pauses, setting it resumes |
 | 0x0D | FADDR | RW | 0 | [8:0] next word the feeder reads (advances per word, wraps at 512); a write empties the word buffer |
 | 0x0E | FLEN | RW | 0 | [10:0] bytes still to write (low byte of each word first). FADDR/FLEN writes are refused with the error notice while the feeder is busy (`en` or a read in flight). Arm = FADDR, FLEN, FEED, always with FADDR (it empties the word buffer: an odd FLEN leaves the high byte buffered). The feeder keeps its target RX FIFO near full, so H_RDY stays low while that stream is selected: SEL another stream (or none used for data) before arming |
 | 0x10–0x17 | PAD_UO0–7 | W | 0 | pad configuration of `uo_out[k]`; 0x14, 0x15 (host link) are ignored |
 | 0x18–0x1F | PAD_UIO0–7 | W | 0 | pad configuration of `uio[k]` |
+| 0x20 | ERXCFG | RW | 0 | 10BASE-T RX (eth_rx.md, D422): [0] `en`, [1] `loop` (receive the TXP pad register), [4:2] `rxg` flag index |
+| 0x21 | ERXB | RW | 0 | [8:0] first RX slot address |
+| 0x22 | ERXS | RW | 0 | [8:0] slot words incl. status (3…511), [11:9] slots − 1. ERXB/ERXS writes are refused with the error notice while `en` |
+| 0x23 | ERXST | R | 0 | [7:0] RXDROP (saturating), [8] RXUND sticky, [9] carrier, [10] in frame, [13:11] next slot |
+| 0x24 | ERXCMD | W | — | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
 
 Unlisted addresses: writes ignored, reads 0. Write-only registers read 0.
 
@@ -144,7 +150,7 @@ Reload next to running engines (D088): a reply holds H_TX, and the streams of ru
 | Unknown op after ESC | ignored | `ESC 0x8C` |
 | Data byte with no engine selected | dropped | `ESC 0x8C` |
 | Data byte for a full RX FIFO | dropped, engine OVR set | `ESC 0x80\|e` |
-| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; FADDR or FLEN write while the feeder is busy (FEED `en` or a read in flight); lost memory write | ignored | `ESC 0x8C` |
+| `EXEC` to a running engine; `EXEC`, `RUN` or `STEP` to an engine whose injected instruction is still pending; SLOTMAP write while an engine is running or has an injected instruction pending; FADDR or FLEN write while the feeder is busy (FEED `en` or a read in flight); ERXB or ERXS write while ERXCFG `en`; MODE write while an engine is running or has an injected instruction pending; lost memory write | ignored | `ESC 0x8C` |
 | Engine overrun (missed event, FIFO misuse) | OVR sticky | `ESC 0x80\|e` once per setting |
 | `halt` / undefined instruction | engine stops | `ESC 0x84\|e` / `ESC 0x88\|e` |
 | Host loses chip → host bytes | none (no back-pressure in this direction) | host resynchronizes: wait for idle, `SYNC` |

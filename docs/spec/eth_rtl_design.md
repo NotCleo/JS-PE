@@ -40,6 +40,7 @@ At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarde
 - **Rejected:** a fifth pad owner in PAD (needs an eighth PAD bit and a wider owner mux on all 16 pads, against 2 mux bits on 2 fixed pads); TX at 20 MHz through the memory → RX FIFO feeder of section 1 (fewer cells, kept as the fallback in section 9, but the whole chip at 20 MHz and still no RX).
 
 ## 3. RX
+Superseded for rtl-v2 by eth_rx.md (D422): TX is the feeder (section 10), so the registers of section 5 are replaced by ERXCFG…ERXCMD; the decoder below is kept.
 Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_rx.s already uses). Choices below are measured on the sample-level model sw/tests/eth_rx_model.py (test_eth_rx_model.py, 5 tests: 40 frames of 64 random bytes per point, random sampling phase, ±200 ppm). That model becomes the golden RX reference once it is rewritten in the RTL's integer arithmetic (section 8).
 
 **Sampler (dual edge, 4 samples per half-bit).** RXD enters jspe_pins' shared synchronizer twice: the existing posedge 2-FF (`lvl[10]`) and a new negedge 2-FF chain plus one posedge retiming flop. In clock k+2 the block gets the pair (sample at the falling edge in clock k, sample at the rising edge k+1), in time order, 12.5 ns apart at 40 MHz. Edge detection compares neighbouring samples, so an edge is known to one sample (12.5 ns). Measured: posedge only (2 samples per half-bit) loses frames even with no jitter. The negedge chain is the only exception to single-edge clocking, and section 6 covers it.

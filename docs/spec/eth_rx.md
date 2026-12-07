@@ -1,0 +1,55 @@
+# 10BASE-T RX block — spec (rtl-v2, 2026-12-08)
+
+Supersedes the RX parts of eth_rtl_design.md sections 3 and 5 (TX stays on the feeder, section 10 there). Every new bit resets to 0; with ERXCFG `en` = 0 and MODE = 0 the chip is equivalent to tag rtl-freeze (D421).
+
+## 1. Line and external parts
+RXD = `uio_in[2]`; TXP = `uio[0]`, TXN = `uio[1]` (eth_tx.s with the feeder, 2 clk per half-bit at 40 MHz). The chip does Manchester, framing and CRC only. The Pmod carries the analog part: RJ45 with integrated magnetics, the TX resistor network driving the pair from TXP/TXN, and an RX line receiver (comparator with hysteresis) whose 3.3 V output idles low (PINS 5). Full duplex, no collision handling, no link-pulse generation in hardware (NLPs from a program, lp_tx.s).
+Clock: the RX block assumes clk = 40 MHz (8 samples per bit); at other clocks it decodes nothing valid (no damage, it only writes inside its ring).
+
+## 2. Blocks
+| Module | Contents |
+|---|---|
+| jspe_eth_smp | 2 falling-edge flops + 1 rising-edge retiming flop on RXD: `s_neg` = RXD sampled half a clock before jspe_pins' `lvl_raw[10]` (`s_pos`), both valid in the same clock. The only falling-edge flops in the design (ARCH 2.10) |
+| jspe_eth_crc | reflected CRC-32 (polynomial 0xEDB88320, preset all ones), one bit per step; good-frame residue 0xDEBB20E3 |
+| jspe_eth_rx | source select (`loop`), edge detect, DPLL, squelch, SFD, packer, 2-word write buffer, slot ring, status, host registers' state |
+
+`loop` = 1: both samples come from the TXP pad register (`uio_out[0]` & `uio_oe[0]`) instead of the pin: a TX program is received without a cable.
+
+## 3. Decoder (two steps per clock, `s_neg` first)
+Integer form of the reference decoder (sw/tests/eth_rx_model.py, gain ⅛). Units: 1/32 sample, T = one bit = 8 samples = 256.
+| State | Per sample x (edge = x ≠ previous sample) |
+|---|---|
+| idle (`ph` invalid) | edge → `ph` = 16, run = 1, last = x |
+| tracking: `ph` += 32, est = `ph` − 16 | edge and est ≥ 192: mid-bit edge, err = est − 256, `ph` ← `ph` − 256 − (err >>> 3) (floor), bit = x |
+| | edge and est < 192: bit-boundary edge; while hunting it restarts the hunt (`ph` = 16, run = 1) |
+| | no edge and est > 320: carrier lost → end of frame if in one, back to idle |
+Squelch: carrier comes on after 16 mid-bit edges in a row with alternating bits (run counts them; a repeated bit restarts run at 1). After carrier: the first "1,1" ends the SFD; a "0,0" before it drops back to idle silently. Bits after the SFD (FCS included) pack LSB first into bytes, two bytes (low first) into a word, and step the CRC. CRCOK is taken at the last complete byte.
+
+## 4. Frame storage (ring in program memory, host leg of the arbiter)
+Slot k = words RXB + k·SW … RXB + k·SW + SW − 1 (mod 512), k = 0 … NS − 1. Word 0 of a slot = status, words 1 … SW − 1 = data (2(SW − 1) bytes).
+| Step | Access |
+|---|---|
+| SFD seen | read the status word of the next slot. Bit 15 = 1 (full): frame dropped, RXDROP + 1, no write |
+| every 2 bytes | write one data word (one per 64 clk at line rate); data beyond 2(SW − 1) bytes are not written (TRUNC) |
+| end of frame, ≥ 8 bits after the SFD | write the last odd byte (high byte 0), then the status word; set signal flag `rxg`; next slot (wraps after NS) |
+| end, < 8 bits | nothing written, slot unchanged |
+Status word: [10:0] L = bytes after the SFD incl. FCS (saturates at 2047), [11] CRCOK, [12] ALIGN (bit count not a multiple of 8 and CRC bad), [13] TRUNC, [14] RUNT (L < 64), [15] = 1.
+Buffer and errors: completed words wait in a 2-word buffer; a third word with the buffer full sets RXUND (sticky) and ends the frame's data (TRUNC; L keeps counting). An SFD while the previous frame's writes are still pending is dropped (RXDROP + 1). At most one request in flight; it is held until granted.
+Host leg: link > RX > feeder (2 grant masks in front of jspe_arb's host client, arbiter unchanged). An RX request waits for engine slots it does not own, so under a busy map frames can end TRUNC + RXUND; never a write outside the ring.
+Flag: the status write sets `rxg` through jspe_sig's set-wins input (an engine or host clear in the same clock does not lose it; a host SIG write still replaces all flags). An engine binds source 16 + `rxg` (ISA 5); a watcher on its rise is the receive interrupt. The consumer scans the ring from its own slot pointer after each clear and frees a slot by writing 0 to its status word.
+
+## 5. Host registers (HOSTIF 5)
+| Addr | Name | Acc | Fields (reset 0) |
+|---|---|---|---|
+| 0x20 | ERXCFG | RW | [0] `en`, [1] `loop`, [4:2] `rxg` flag index. `en` = 0 holds the block in its reset state (counters kept) |
+| 0x21 | ERXB | RW | [8:0] RXB, first slot address |
+| 0x22 | ERXS | RW | [8:0] SW slot words incl. status (3 … 511), [11:9] NS − 1 |
+| 0x23 | ERXST | R | [7:0] RXDROP (saturating), [8] RXUND, [9] carrier, [10] in frame, [13:11] next slot |
+| 0x24 | ERXCMD | W | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
+ERXB / ERXS writes while `en` = 1 are refused with the error notice (HOSTIF 9). Arming: ERXB, ERXS from the image labels, zero the status word of every slot (WRMEM; memory is undefined after reset), then ERXCFG with `en`.
+
+## 6. Memory map (MEMMAP per-image region)
+`ETH_RX` (rx_ring.inc, `.reserve`): defaults NS 2, SW 64, TOP = MEM_DATA → words 294 … 421, frames ≤ 126 bytes (ARP, ping with 56 data bytes).
+
+## 7. Verification
+ISS `EthRx` (sw/jspe_iss.py) stepped after the link, before the feeder; `Chip.step(ui, uio, uio_neg=None)`, None = the rising-edge level (existing tests unchanged). formal/eth_rx.sby: off, address range, handshake, flag, length/TRUNC, drop, underrun, refused config, CRC step. cocotb RX1–RX9 on the RX verification kit (eth_rx_kit.md): golden frames, impairments (ppm, jitter, DCD), status flags, noise, ring overflow, host-leg starvation, TX→RX loop, RTL = ISS lockstep, `en` = 0 equivalence.

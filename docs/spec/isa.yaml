@@ -308,6 +308,7 @@ host:
     FILT:    {addr: 0x04, access: w,  reset: 0, fields: {ui: [7, 0], uio: [15, 8]}}
     PINS:    {addr: 0x05, access: r,  fields: {ui: [7, 0], uio: [15, 8]}}
     ECLR:    {addr: 0x06, access: w,  fields: {ovr: [3, 0], stopflags: [7, 4]}}
+    MODE:    {addr: 0x07, access: rw, reset: 0, fields: {pfm: [0, 0]}}
     EST0:    {addr: 0x08, access: r}
     EST1:    {addr: 0x09, access: r}
     EST2:    {addr: 0x0A, access: r}
@@ -317,6 +318,11 @@ host:
     FLEN:    {addr: 0x0E, access: rw, reset: 0, fields: {n: [10, 0]}}
     PAD_UO:  {addr: 0x10, count: 8, access: w, reset: 0}
     PAD_UIO: {addr: 0x18, count: 8, access: w, reset: 0}
+    ERXCFG:  {addr: 0x20, access: rw, reset: 0, fields: {en: [0, 0], loop: [1, 1], rxg: [4, 2]}}
+    ERXB:    {addr: 0x21, access: rw, reset: 0, fields: {a: [8, 0]}}
+    ERXS:    {addr: 0x22, access: rw, reset: 0, fields: {sw: [8, 0], ns: [11, 9]}}
+    ERXST:   {addr: 0x23, access: r,  reset: 0, fields: {drop: [7, 0], und: [8, 8], carrier: [9, 9], frame: [10, 10], slot: [13, 11]}}
+    ERXCMD:  {addr: 0x24, access: w,  fields: {clrg: [0, 0], clrst: [1, 1]}}
   est_fields: {pc: [8, 0], run: [9, 9], wait: [10, 10], ovr: [11, 11], trap: [12, 12], halted: [13, 13], rx_ne: [14, 14], tx_ne: [15, 15]}
   pad_fields: {lp: [1, 0], eng: [3, 2], inv: [4, 4], od: [5, 5], en: [6, 6]}
   image:              # load image record types (.bin)

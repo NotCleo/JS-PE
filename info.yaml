@@ -58,9 +58,9 @@ pinout:
   uo[7]: "GPO7"
 
   # Bidirectional pins
-  uio[0]: "IO0 / SPI CS"
-  uio[1]: "IO1 / SPI MOSI"
-  uio[2]: "IO2 / SPI MISO"
+  uio[0]: "IO0 / SPI CS / ETH TXP"
+  uio[1]: "IO1 / SPI MOSI / ETH TXN"
+  uio[2]: "IO2 / SPI MISO / ETH RXD"
   uio[3]: "IO3 / SPI SCK"
   uio[4]: "IO4"
   uio[5]: "IO5 / I2C SDA"

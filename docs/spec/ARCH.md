@@ -38,7 +38,7 @@ Top module `tt_um_notcleo_jspe`: synchronizes `rst_n` (2 FF) into the internal s
 
 ## 2. Shared blocks and interfaces
 
-All ports are synchronous to `clk`. Widths in bits. "pulse" = high for one clock.
+All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_smp, 2.10). Widths in bits. "pulse" = high for one clock.
 
 ### 2.1 jspe_pins — pin plane (D014, D033)
 | Port | Dir | W | Meaning |
@@ -124,6 +124,12 @@ State `LFSR[31:0]`, polynomial `POLY[31:0]`, `right` (form). Inputs per engine: 
 ### 2.8 jspe_feed — memory → RX FIFO feeder (D249, eth_rtl_design 10)
 Host registers FEED (`en`, `eng`, `dsig`, `sidx`), FADDR (word pointer), FLEN (bytes left), all reset 0. While `en` & FLEN ≠ 0 & word buffer empty & no read in flight & the link has no memory request, it requests a read of FADDR on the arbiter's host leg (2:1 mux in front of jspe_arb, link first; grant = `h_gnt & ~l_req`); the word arrives the next clock. Bytes leave low first into RX FIFO `eng` when that FIFO is not full and the link writes no RX FIFO in that clock (shared write-data mux). FLEN = 0 with `en` = 1: `en` clears, and with `dsig` flag `sidx` is set (OR into jspe_sig's set inputs). `en` = 0: no request, FIFO write or flag. FADDR/FLEN writes while busy (`en` or read in flight) are refused (`bad` → link error notice). Host rules (HOSTIF 5, 7): arm with FADDR every time; SEL a stream other than the target before arming (the target FIFO stays near full, H_RDY low); a load sends FEED = 0 after its RST.
 
+### 2.9 jspe_eth_rx — 10BASE-T receiver (D422, eth_rx.md)
+Host registers ERXCFG, ERXB, ERXS, ERXST, ERXCMD (HOSTIF 5), reset 0; `en` = 0 holds it in reset (no request, no flag). Decodes two RXD samples per clock (`s_neg`, `s_pos`) with an integer DPLL, squelch by preamble pattern, SFD, CRC-32 (jspe_eth_crc), and writes frames into a slot ring in program memory. Host leg of jspe_arb, 3:1 in front of it: link > RX > feeder (`x_gnt = h_gnt & ~l_req`, feeder `h_gnt & ~l_req & ~x_req`); a granted read's word is on `mem_rdata` the next clock. The status write sets flag `rxg` through jspe_sig's set-wins input (D424).
+
+### 2.10 jspe_eth_smp — half-clock RXD sampler (D423)
+Two falling-edge flops (synchronizer) and one rising-edge retiming flop on RXD (`uio_in[2]`); `s_neg` is the level half a clock before `lvl_raw[10]`, both valid in the same clock. The only falling-edge flops in the design; their output is ignored while ERXCFG `en` = 0.
+
 ## 3. Engine
 
 ### 3.1 Sub-blocks
@@ -178,6 +184,8 @@ A pad level that changes during clock −1 is in FF1 during clock 0 and on `lvl`
 | timer event → pad out | pad register changes one clock after the end of the tick/tock clock: cycle-exact, no jitter |
 
 ### 4.2 Memory slots and fetch (D018, D025, D027)
+This section describes MODE `pfm` = 0 (reset). With `pfm` = 1 requests depend on registered state only and taken-jump targets are prefetched into BT (prefetch.md, D425).
+
 - An engine raises one request at a time. Priority inside the engine: data access of the executing `ld`/`st`, then IR refill, then prefetch into PF. A new read is requested only when none is in flight, except that a redirect retargets or replaces a pending or in-flight fetch in the same clock.
 - A read granted in clock g is on `mem_rdata` during g+1 and captured at the end of g+1 into IR (if IR is empty or being emptied in g+1), else PF, or into the destination register of a `ld`. A fetched instruction is armed in g+2.
 - IR refill (after a redirect, or when an instruction completes with PF empty and nothing in flight) is requested in the clock that causes it, so *request → armed* = 2 clk + slot wait = **2–5 clk** with the default map, 2 clk solo.
