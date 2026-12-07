@@ -93,6 +93,26 @@ def test_rx_errors(baud, slot):
     assert got[-1][0]
 
 
+@pytest.mark.parametrize("last", [{"bad_par": True}, {"bad_stop": True}])
+@pytest.mark.parametrize("tg", [fl.pb_token(3, 2), [fl.PB_SC]])
+def test_rx_error_on_the_last_character_in_a_later_feed(tg, last):
+    # the host reads the stream one item at a time: no good telegram first and the error after it
+    bit = 50e6 / 1500000
+    c = boot(prog("uart_gap", **fl.pb_rx_defs(1500000)), 0)
+    simulate(c, 40)
+    s = Seg(bit, c.cycle + 100, parity=1)
+    for k, v in enumerate(tg):
+        s.char(v, **(last if k == len(tg) - 1 else {}))
+    for k, v in enumerate(tg):
+        s.char(v, gap=40 if k == 0 else 0)
+    simulate(c, int(s.t - c.cycle + 40 * bit), lambda t, ch: (8 | s.level(t) << 7, 0xFF))
+    rx, got = fl.PbRx(), []
+    for x in bytes_of(c, 1):
+        got += rx.feed([x])
+    why = "parity" if "bad_par" in last else "framing"
+    assert [g[1][0] if g[1][0] != "error" else g[1][1] for g in got] == [why, "SD4" if len(tg) == 3 else "SC"], got
+
+
 @pytest.mark.parametrize("baud,slot", [(1500000, 1), (500000, 3), (187500, 0)])
 def test_responder_station_delay(baud, slot):
     # the host answers the moment the telegram is complete: T_SDR >= 11 bit by LEAD, and close to it

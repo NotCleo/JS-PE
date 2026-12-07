@@ -300,13 +300,22 @@ def _pb_decode(b):
 
 
 class PbRx:
-    # stream of uart_gap (bytes, ("ev", c)) -> [(syn, telegram)]; syn = SYN time seen before it
+    # stream of uart_gap (bytes, ("ev", c)) -> [(syn, telegram)]; syn = SYN time seen before it.
+    # A token or SC (no FCS) waits for the next item (a character error, or the SYN mark); SD1..SD3 are returned at
+    # once (T_SDR): a character error on their ED that comes with a later feed() is reported after the telegram
     def __init__(self):
-        self.buf, self.syn, self.skip = [], True, False
+        self.buf, self.syn, self.skip, self.held = [], True, False, None
 
     def feed(self, items):
         out = []
         for k, x in enumerate(items):
+            if self.held:
+                (syn, tg), self.held = self.held, None
+                if x in (("ev", 1), ("ev", 2)):
+                    out.append((syn, ("error", "framing" if x[1] == 1 else "parity")))
+                    self.skip = True
+                    continue
+                out.append((syn, tg))
             if not isinstance(x, tuple):
                 if self.skip:
                     continue
@@ -316,7 +325,11 @@ class PbRx:
                 if n == 0:
                     self._fail(out, "start delimiter")
                 elif n == len(self.buf) and nx not in (("ev", 1), ("ev", 2)):
-                    out.append((self.syn, _pb_decode(self.buf)))
+                    tg = _pb_decode(self.buf)
+                    if self.buf[0] in (PB_SD4, PB_SC):
+                        self.held = (self.syn, tg)
+                    else:
+                        out.append((self.syn, tg))
                     self.buf, self.syn = [], False
                 continue
             c = x[1]
@@ -509,7 +522,8 @@ class UpdiTarget:
 # ---------------- SWIM (swim.s): record = frames to send, bytes to receive
 SWIM_SRST, SWIM_ROTF, SWIM_WOTF = 0, 1, 2
 SWIM_EV = {1: "ok", 2: "NACK", 3: "timeout", 4: "parity", 5: "header"}
-SWIM_ENTRY = [0]
+SWIM_ENTRY = [0, 8]                                      # activation, 4 + 4 pulses, sync
+SWIM_RESET = [0, 0]                                      # communication reset, sync; after evt 2, 3 or 5
 
 
 def swim_record(frames, nr=0):
@@ -605,8 +619,11 @@ def sd_init(do, send, fast=8, tries=2000):
     else:
         raise SdError("ACMD41")
     ocr = _sd_ok(do(sd_cmd(58, 0, 4)), "CMD58")
+    hc = bool(ocr[1] & 0x40)
+    if not hc and _sd_ok(do(sd_cmd(16, 512)), "CMD16")[0] != 0:
+        raise SdError("CMD16")
     send(sd_speed(fast))
-    return bool(ocr[1] & 0x40)
+    return hc
 
 
 def sd_read_block(do, lba, block_addressed=True):
@@ -617,8 +634,10 @@ def sd_read_block(do, lba, block_addressed=True):
 
 
 def sd_write_block(do, lba, data, block_addressed=True):
+    if len(data) != 512:                                 # before CMD24: the card would be left waiting
+        raise ValueError("a block is 512 bytes")
     r1 = _sd_ok(do(sd_cmd(24, lba if block_addressed else lba * 512, keep=True)), "CMD24")
-    if r1[0] != 0 or len(data) != 512:
+    if r1[0] != 0:
         raise SdError("CMD24", r1)
     _sd_ok(do(sd_write(data)), "write")
 

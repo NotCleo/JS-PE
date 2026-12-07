@@ -107,8 +107,14 @@ async def test_y12_stepdir(dut):
     b.send(0, fl.step_move(1, 9, 100000, pre=0, pulse_ns=1000))
     got = await expect(b, 0, 5)
     assert fl.step_left(got[2:4]) == 7 and got[4] == ("ev", 2), got
+    st["stop"] = 0                                                     # released: still latched
+    b.send(0, fl.step_move(1, 4, 100000, pre=0, pulse_ns=1000))
+    got = (await expect(b, 0, 8))[5:]
+    assert fl.step_left(got[:2]) == 4 and got[2] == ("ev", 2), got
+    b.send(0, fl.step_move(1, 2, 100000, pre=0, pulse_ns=1000, rearm=True))
+    assert (await expect(b, 0, 9))[8] == ("ev", 1)
     p, _ = stepdir_pulses(b.chip, t0=t0)
-    assert [x[2] for x in p] == [1] * 5 + [0] * 3 + [1] * 2 and {x[1] - x[0] for x in p} == {50}, p
+    assert [x[2] for x in p] == [1] * 5 + [0] * 3 + [1] * 4 and {x[1] - x[0] for x in p} == {50}, p
     assert [y[0] - x[0] for x, y in zip(p[:5], p[1:5])] == [64] * 4
     clean(b)
 
@@ -123,6 +129,8 @@ async def test_y8_spdif(dut):
     await b.run(400)
     frames, jitter, ui = spdif_decode([t for t, _ in xm.uo_changes(b.chip, 6, t0=t0)], 50e6 / 6144000)
     assert spdif_check(frames)[0] == smp and 0.8 < jitter * ui < 1.01, (jitter, ui)
+    b.send(0, list(fl.spdif_stream(smp))[:2 + 4 * 3])                 # the host is late at a subframe end
+    assert await expect(b, 0, 2) == [("ev", 1), ("ev", 2)]
     clean(b)
 
 
@@ -256,6 +264,16 @@ async def test_y15_swim(dut):
     d.mute = True
     await go(fl.swim_srst(), [("ev", 3)])
     assert d.resets == 2 and not d.violations, d.violations          # the muted target still took the SRST
+    d.mute, d.badpar = False, 5                                      # reply NACK limit, then a communication reset
+    await go(fl.swim_rotf(0x7F80, 1), [("ev", 4)] * 5 + [("ev", 2)])
+    b.send(0, fl.SWIM_RESET)
+    got = (await expect(b, 0, n + 3))[n:]
+    n += 3
+    assert got[2] == ("ev", 1) and d.comm_resets == 1 and abs(fl.swim_sync_clocks(got) - 800) <= 8, got
+    assert all(v[0] == "both drive" for v in d.violations), d.violations
+    del d.violations[:]
+    await go(fl.swim_srst(), [("ev", 1)])
+    assert d.resets == 3 and not d.violations, d.violations
     clean(b)
 
 
@@ -361,6 +379,23 @@ async def j1850_session(dut, seed, name, defs, node, k, decode, us, long_nb):
                        {"data": [0x08], "crc_ok": True}] and got[3] == {"error": "break"}, got
     wires = decode(log, us)
     assert [w[0] for w in wires] == ["frame", "frame", "frame", "brk"], wires
+    node.send(frame([0x48, 0x6B]), b.now)                             # cut frame: the queued response is dropped
+    await run(1200)
+    b.send(0, fl.j1850_response([0x10]))
+    await run(100)
+    node.sym = node.bits = None
+    node.out = 0
+    await run(1500)
+    await expect(b, 0, 5)
+    n = len(b.stream(1))
+    node.send(frame([0x68]), b.now)                                   # another node answers: a late command is dropped
+    node.respond(frame([0x33]))
+    await expect(b, 1, n + 3)
+    await run(60)
+    b.send(0, fl.j1850_response([0x10]))
+    await run(3500)
+    assert b.stream(0)[4:] == [("ev", 5), ("ev", 5)], b.stream(0)
+    assert rx()[-1] == {"data": [0x68], "crc_ok": True, "response": frame([0x33]), "long_nb": False}, rx()
     clean(b)
 
 

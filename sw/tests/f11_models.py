@@ -592,6 +592,7 @@ class SwimDevice:
         self.entered, self.h1 = entered, h1
         self.lows, self.log, self.widths, self.cmds, self.violations = [], [], [], [], []
         self.nack, self.badpar, self.mute, self.resets, self.badhdr = 0, 0, False, 0, 0
+        self.comm_resets = 0
         self.script = self._program()
         self.want = next(self.script)
         self.got, self.last_fall = [], 0.0
@@ -623,6 +624,9 @@ class SwimDevice:
         if not self.entered:
             self._entry(t, fall, low)
             return
+        if low >= 0.98 * 128 * self.sw:                  # communication reset: low >= 128 SWIM clocks
+            self._comm_reset(t)
+            return
         if fall < self.busy:
             self.violations.append(("host inside a target frame", fall))
         n = low / self.sw
@@ -642,6 +646,18 @@ class SwimDevice:
         if len(self.got) == self.want:
             bits, self.got = self.got, []
             self._run(bits, fall + self.nbit * self.sw)
+
+    def _comm_reset(self, t):
+        # whatever the target was sending or expecting is gone; it answers with the sync pulse
+        self.comm_resets += 1
+        self._level(t)
+        self.edges, self.mine = self.edges[:self.k], 1
+        self.script = self._program()
+        self.want, self.got, self.busy = next(self.script), [], t
+        if not self.mute:
+            a = t + self.sync_delay
+            self.edges += [(a, 0), (a + 128 * self.sw, 1)]
+            self.busy = a + 128 * self.sw
 
     def _entry(self, t, fall, low):
         us = low / self.clk
@@ -731,7 +747,8 @@ def sd_crc16(data):
 
 
 class SdCard:
-    def __init__(self, blocks=None, td=2.0, acmd=2, ncr=1, nac=3, busy=5):
+    def __init__(self, blocks=None, td=2.0, acmd=2, ncr=1, nac=3, busy=5, sdsc=False):
+        self.sdsc = sdsc                                 # byte addressed, block length 1024 until CMD16
         self.blocks = blocks if blocks is not None else {}
         self.td, self.acmd, self.ncr, self.nac, self.busy = td, acmd, ncr, nac, busy
         self.sck, self.cs, self.miso, self.sched = 0, 1, 1, []
@@ -740,7 +757,7 @@ class SdCard:
         self.state, self.idle, self.powerclk, self.app, self.write = "cmd", None, 0, False, None
         self.bad_crc, self.reject, self.no_token, self.err_token, self.dead = False, None, False, None, False
         self.last_rise, self.min_init_period, self.min_period = None, 1e9, 1e9
-        self.blen = 512
+        self.blen = 1024 if sdsc else 512
 
     def inputs(self, t, c):
         sck, cs, mosi = c.uio_out >> 3 & 1, c.uio_out & 1, c.uio_out >> 1 & 1
@@ -854,13 +871,16 @@ class SdCard:
             self.idle = False
             return self._r1(0x00)
         if idx == 58:
-            return self._r1(r, [0x00 if self.idle else 0xC0, 0xFF, 0x80, 0x00])
+            return self._r1(r, [0x00 if self.idle else 0x80 if self.sdsc else 0xC0, 0xFF, 0x80, 0x00])
         if self.idle:
             return self._r1(0x05)
+        if idx == 16:
+            self.blen = arg if self.sdsc else 512
+            return self._r1(0x00)
         if idx == 9:
             return self._r1(0x00, self._data(bytes(range(0x40, 0x50))))
         if idx == 17:
-            return self._r1(0x00, self._data(self.blocks.get(arg, bytes(512))))
+            return self._r1(0x00, self._data(self.blocks.get(arg, bytes(self.blen))[:self.blen].ljust(self.blen, b"\0")))
         if idx == 24:
             self.write, self.state = arg, "token_in"
             return self._r1(0x00)

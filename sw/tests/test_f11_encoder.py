@@ -32,7 +32,7 @@ def read(c, m, cmd, n=7, limit=100000, e=0):
 
 
 def test_ssi_words():
-    assert len(prog("ssi").words) == 69 and len(prog("ssi_enc").words) == 13
+    assert len(prog("ssi").words) == 69 and len(prog("ssi_enc").words) == 18
 
 
 def test_crc6_models_agree():
@@ -163,3 +163,24 @@ def test_ssi_round_trip_limit(half, biss):
         m = SsiSlave(biss_bits(v, 17) if biss else int_bits(v, 17), biss=biss, td=(2 * half - 5) / 50.0)
         got = read(c, m, fl.biss_read(17) if biss else [17])
         assert got[-1] == ("ev", 1) and (fl.biss_parse(got, 17)[0] if biss else fl.ssi_value(got, 17)) == v
+
+
+@pytest.mark.parametrize("n,k", [(24, 8), (40, 12), (96, 5)])
+def test_enc_master_reads_fewer_bits_than_the_string(n, k):
+    # the rest of the string is dropped with its frame: the next frame starts with its own first bit
+    c = boot(prog("ssi_enc"), 0, trace=False)
+    r = random.Random(n)
+    a, b = r.getrandbits(n), r.getrandbits(24)
+    for frame, nbits, want in ((fl.ssi_emu(a, n), k, a >> (n - k)), (fl.ssi_emu(b, 24), 24, b),
+                               (fl.ssi_emu(a, n), n, a), (fl.ssi_emu(b, 24), 24, b)):
+        m = SsiMaster([nbits], half=25, t0=c.cycle + 600, gap=3000.0)
+        rest, done = list(frame), len(c.host_out[1])
+
+        def line(t, ch):
+            if rest and len(ch.host_in[1]) < 4:
+                ch.host_in[1].append(rest.pop(0))
+            return m.inputs(t, ch)
+        simulate(c, 50 * nbits + 5000, line)
+        assert m.results == [int_bits(want, nbits)], (n, k, nbits)
+        assert len(c.host_out[1]) == done + 1 and not c.host_in[1]
+    clean(c)

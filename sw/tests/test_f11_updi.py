@@ -1,5 +1,6 @@
 # 11.1 UPDI: uart_hd.s presets (STOP2, BRKU) as programmer and as target emulator, host/f11_layers.py.
 import os
+import re
 import sys
 import pytest
 from harness import ROOT, PROG, prog, simulate, assemble
@@ -128,3 +129,12 @@ def test_programmer_against_the_emulator(baud, slot):
     go(fl.updi_repeat(2), 1)
     assert tgt.mem[0x3F00] == 0x5A and tgt.keys == [b"NVMErase"] and not tgt.errors
     assert not any(e.ovr or e.trap for e in c.eng)
+
+
+def test_uart_hd_header_preset_matches_the_host():
+    with open(os.path.join(ROOT, "docs", "spec", "programs", "uart_hd.s")) as f:
+        head = f.read().split(".equ")[0]
+    got = re.findall(r"([\d.]+) kbaud: BRKU=(\d+)", head)
+    assert [g[0] for g in got] == ["225", "115.2"], got
+    for k, u in got:
+        assert int(u) == fl.updi_brku({"225": 225000, "115.2": 115200}[k])

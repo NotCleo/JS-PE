@@ -137,13 +137,20 @@ def run_swim(img, ph, r):
     run(9000, [(0, rec([1, 1, 0, 0, 0], 1))], [(5000, 7000)], badhdr=1)
     fresh()
     run(5000, [(0, rec([2, 1, 0, 0, 0, 9]))], [(0, 4000)], mute=True)
-    run(5000, [(0, [0])], [(0, 4500)])                   # entry, no sync pulse
+    run(5000, [(0, [0, 8])], [(0, 4500)])                # entry, no sync pulse
     t1 = c.cycle
 
     def sync(t, ch):
         low = ch.uio_oe >> 4 & 1 and not ch.uio_out >> 4 & 1
         return 0x08, 0xEF if low or 9700 < t - t1 < 10500 else 0xFF
-    drive(c, 14000, sync, 0, [(0, [0])], [(9000, 12000)])
+    drive(c, 14000, sync, 0, [(0, [0, 8])], [(9000, 12000)])
+    drive(c, 14000, None, 0, [])                          # the second entry ends without a sync pulse
+    t2 = c.cycle
+
+    def sync2(t, ch):
+        low = ch.uio_oe >> 4 & 1 and not ch.uio_out >> 4 & 1
+        return 0x08, 0xEF if low or 1400 < t - t2 < 2200 else 0xFF
+    drive(c, 4000, sync2, 0, [(0, [0, 0])])               # communication reset, answered
     return c
 
 

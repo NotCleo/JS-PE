@@ -73,6 +73,22 @@ def test_srst_wotf_rotf(hs, slot, rate, ack_delay, gap):
     assert per and all(abs(x - (10 if hs else 22) * sw) <= (8 if hs else 3) for x in per), sorted(set(per))
 
 
+def comm_reset(c, d):
+    # both ends may be low during it (open drain); nothing else may be wrong, and nothing after it
+    n, k = len(d.violations), d.comm_resets
+    got = xfer(c, d, fl.SWIM_RESET)
+    assert got[-1] == ("ev", 1) and abs(fl.swim_sync_clocks(got) - 800) <= 8 and d.comm_resets == k + 1, got
+    assert all(v[0] == "both drive" for v in d.violations[n:]), d.violations[n:]
+    del d.violations[n:]
+
+
+def test_comm_reset_without_target():
+    d = SwimDevice(entered=True)
+    c, _ = start(0, d)
+    d.mute = True
+    assert xfer(c, d, fl.SWIM_RESET) == [("ev", 3)] and not c.uio_oe >> 4 & 1
+
+
 @pytest.mark.parametrize("hs,slot", [(0, 1), (1, 1)])
 def test_nack_resend_and_limit(hs, slot):
     d = SwimDevice(hs=bool(hs), entered=True)
@@ -83,9 +99,8 @@ def test_nack_resend_and_limit(hs, slot):
     assert xfer(c, d, fl.swim_wotf(0x20, [1, 2, 3])) == [("ev", 2)] and 0x20 not in d.mem
     assert not d.violations, d.violations
     d.nack = 0
-    d.script = d._program()
-    d.want = next(d.script)
-    assert xfer(c, d, fl.swim_srst()) == [("ev", 1)]                  # the dropped record left nothing behind
+    comm_reset(c, d)                                                  # the target still waits for frame 1
+    assert xfer(c, d, fl.swim_srst()) == [("ev", 1)] and d.resets == 1
 
 
 @pytest.mark.parametrize("hs,slot", [(0, 2), (1, 0)])
@@ -97,6 +112,10 @@ def test_reply_parity_error(hs, slot):
     assert not d.violations, d.violations
     d.badpar = 5
     assert xfer(c, d, fl.swim_rotf(0, 3)) == [("ev", 4)] * 5 + [("ev", 2)]
+    d.badpar = 0                                                      # the target is still resending byte 0
+    comm_reset(c, d)
+    assert xfer(c, d, fl.swim_srst()) == [("ev", 1)] and d.resets == 1
+    assert xfer(c, d, fl.swim_rotf(0, 3)) == [0x12, 0x34, 0x56, ("ev", 1)]
 
 
 def test_silent_target_and_slow_host():
@@ -105,8 +124,7 @@ def test_silent_target_and_slow_host():
     d.mute = True
     assert xfer(c, d, fl.swim_wotf(0, [1, 2, 3]), limit=80000) == [("ev", 3)] and not c.host_in[0]
     d.mute = False
-    d.script = d._program()
-    d.want, d.got = next(d.script), []
+    comm_reset(c, d)
     rec = fl.swim_wotf(0x30, [9, 10])
     c.host_in[0] += rec[:3]
     simulate(c, 20000, d.inputs)
@@ -121,6 +139,7 @@ def test_reply_without_header():
 
 
 def test_host_records():
+    assert fl.SWIM_ENTRY == [0, 8] and fl.SWIM_RESET == [0, 0]
     assert fl.swim_srst() == [1, 0, 0] and fl.swim_rotf(0x012345, 2) == [5, 1, 2, 1, 0x23, 0x45, 2]
     assert fl.swim_wotf(0x7F80, [1]) == [6, 2, 1, 0, 0x7F, 0x80, 1, 0]
     for bad in (lambda: fl.swim_rotf(0, 0), lambda: fl.swim_wotf(0, [0] * 251)):

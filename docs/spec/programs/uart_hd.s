@@ -13,7 +13,8 @@
 ;       character); the wire is released at the end of the last stop bit
 ; presets: SDI-12 BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10 (recorder: BRK 15 = 12.5 ms; sensor: BRK 0;
 ;          the marking is 8.33 ms; host/uart_layers.py sdi_command / sdi_reply)
-;          UPDI programmer PARITY=1 STOP2=1 BRKU=16 (225 kbaud: BRK 255 = 18 ms; 115200: BRK 178 = 24.7 ms);
+;          UPDI programmer PARITY=1 STOP2=1 (225 kbaud: BRKU=22, BRK 252 = 24.6 ms; 115.2 kbaud: BRKU=12, BRK 237 =
+;          24.7 ms; f11_layers updi_defs picks BRKU);
 ;          target emulator the same plus PIN2=1 or its own chip (host/f11_layers.py updi_*, UpdiTarget)
 ; bound: the echo needs the pad round trip inside half a bit
 

@@ -76,6 +76,26 @@ def test_init_sequence_details():
     init(h)
 
 
+def test_byte_addressed_card():
+    card = SdCard(sdsc=True, blocks={7 * 512: bytes(range(256)) * 2})
+    h = Host(card, 1)
+    assert fl.sd_init(h, h.no_reply) is False and card.cmds[-1] == "CMD16" and not card.errors, card.cmds
+    assert fl.sd_read_block(h, 7, False) == bytes(range(256)) * 2
+    fl.sd_write_block(h, 9, bytes(512), False)
+    assert card.blocks[9 * 512] == bytes(512) and not card.errors, card.errors
+
+
+def test_write_length_is_checked_before_the_command():
+    h = Host(SdCard(), 2)
+    fl.sd_init(h, h.no_reply)
+    simulate(h.c, 2000, h.card.inputs)
+    n = len(h.card.cmds)
+    for data in (bytes(511), bytes(513)):
+        with pytest.raises(ValueError):
+            fl.sd_write_block(h, 3, data)
+    assert len(h.card.cmds) == n and h.c.uio_out & 1 and not h.c.host_in[0]
+
+
 def test_read_errors():
     card = SdCard(blocks={1: bytes(512)})
     h = Host(card, 1, WAITN=60, BUSYN=2)
