@@ -868,3 +868,23 @@ class SdCard:
 
     def _r1(self, r1, rest=()):
         self.queue = [0xFF] * self.ncr + [r1] + list(rest)
+
+
+class CanXcvrBus:
+    # CAN bus behind transceivers: a port's TXD reaches the wire txd clk later, the wire its RXD rxd clk later
+    def __init__(self):
+        self.ports, self.wire, self.log = [], {}, []
+
+    def port(self, txd=0, rxd=0):
+        self.ports.append((txd, rxd, {}))
+        return len(self.ports) - 1
+
+    def step(self, t, levels):
+        # levels: TXD of every port at clk t (1 recessive) -> RXD of every port
+        dom = 0
+        for (txd, _, hist), v in zip(self.ports, levels):
+            hist[t] = v
+            dom |= not hist.pop(t - txd, 1)
+        self.wire[t] = 0 if dom else 1
+        self.log.append((t, self.wire[t]))
+        return [self.wire.get(t - rxd, 1) for _, rxd, _ in self.ports]

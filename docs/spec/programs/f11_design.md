@@ -41,3 +41,19 @@ Choices:
 - 11.7 transmit: `LEAD=34` (master) makes the SYN time part of the frame; `LEAD=13` (responder) makes minimum T_SDR hold for any host speed.
 - 11.2: bit cell by periodic timer with the compare moved between the early and the late release; one build per speed.
 - 11.9: spi_ctrl.s cannot hold CS across the token wait and a 512-byte block (n <= 255 per CS frame), so a separate program; CS is a pin state that only the program's ops change.
+
+## 11.12 CAN transceiver pins, 11.5 J1850 VPW, 11.6 J1850 PWM (third batch)
+
+| Item | Program(s) | Pins | Split chip / host |
+|---|---|---|---|
+| 11.12 | can2b.s `XCVR=1` (`TXPAD`, `RXPIN`); other builds bit-identical | TXD `uio[4]` or `uio[7]` push-pull, RXD `ui_in[6]` (any pad source) | as can2b.s |
+| 11.5 | j1850_vpw.s, 2 engines | TXD `uo_out[6]` high = active, RXD `ui_in[6]` high = active (bus transceiver external) | chip: SOF, pulse widths, arbitration, break, EOD / EOF / IFS, CRC check, IFR timing; host: header, CRC byte, whether to answer |
+| 11.6 | j1850_pwm.s, 2 engines | as 11.5 (the differential pair is the transceiver's) | as 11.5 |
+
+Choices:
+- XCVR TXD only on `uio`: a `uo` pad is low (dominant) from reset until it is enabled; a `uio` pad is high-Z and takes an external pull-up. LISTEN keeps no `.pad`.
+- J1850: engine 1 receives everything (own frames too) and owns the LFSR; engine 0 only transmits and arbitrates, so the host appends the transmit CRC.
+- IFR is the host's decision: header bytes reach it while the frame is still running, and it queues an IFR command; the chip sends it after EOD only if the CRC was good.
+- J1850 flags: end-of-data window, CRC verdict, bus idle (engine 1 to engine 0); VPW also uses one for the decoded bit.
+
+Rejected: on-chip transmit CRC (one shared LFSR, taken by the receiver); on-chip address match for IFR (the host has about a byte time).
