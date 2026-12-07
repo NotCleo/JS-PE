@@ -1,10 +1,10 @@
 ; uart_hd.s - half-duplex single-wire UART with echo check: open drain, or push-pull while sending and released
 ;             otherwise (SDI-12) (uart_options_design.md)
-; words: 55 (8N1), 66 (SDI-12 preset) | clk/bit: BIT | max: 1.25 Mbaud (BIT >= 40, ISS) | engines: 1
+; words: 55 (8N1), 66 (SDI-12 preset), 66 (UPDI preset) | clk/bit: BIT | max: 1.25 Mbaud (BIT >= 40, ISS) | engines: 1
 ; pins: p0 = the wire (uio[4]; PIN2 = 1: uio[7]), od with a pull-up (OD = 1) or push-pull / z (OD = 0) | mem: none
 ; options: DBITS 5..8, PARITY 0/1/2, INV (inverted wire), OD, MARKB (bit times of driven idle before the first
-;          character of a frame, >= 1), BAUD (prescale as uart_tx), PIN2
-; host: per frame BRK (break length in bit times, 0 = none), n (0..255), n bytes (DBITS < 8: upper bits 0).
+;          character of a frame, >= 1), BAUD (prescale as uart_tx), PIN2, STOP2 (two stop bits sent), BRKU (break unit)
+; host: per frame BRK (break length in units of BRKU bit times, 0 = none), n (0..255), n bytes (DBITS < 8: upper bits 0).
 ;       evt 6 when the frame is out and the wire released; evt 5 collision: an echoed data or parity bit differs from
 ;       the sent one, or the wire is low at the middle of a stop bit; the wire is released, the rest of the frame is
 ;       read and dropped. Otherwise every character on the wire is received: byte [evt 2 parity] [evt 1 framing]
@@ -13,6 +13,8 @@
 ;       character); the wire is released at the end of the last stop bit
 ; presets: SDI-12 BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10 (recorder: BRK 15 = 12.5 ms; sensor: BRK 0;
 ;          the marking is 8.33 ms; host/uart_layers.py sdi_command / sdi_reply)
+;          UPDI programmer PARITY=1 STOP2=1 BRKU=16 (225 kbaud: BRK 255 = 18 ms; 115200: BRK 178 = 24.7 ms);
+;          target emulator the same plus PIN2=1 or its own chip (host/f11_layers.py updi_*, UpdiTarget)
 ; bound: the echo needs the pad round trip inside half a bit
 
 .equ CLK_HZ, 50000000
@@ -26,9 +28,12 @@
 .equ DBITS,  8
 .equ PARITY, 0                  ; 0 none, 1 even, 2 odd
 .equ MARKB,  1
+.equ STOP2,  0                  ; 1 = two stop bits sent (receive checks the first)
+.equ BRKU,   1                  ; break unit: BRK counts of BRKU bit times (1..255)
 .equ PIN2,   0                  ; 1 = the wire on uio[7] (second instance)
 .assert (DBITS >= 5) & (DBITS <= 8) & (PARITY <= 2), "format"
 .assert (MARKB >= 1) & (MARKB <= 255), "MARKB"
+.assert (BRKU >= 1) & (BRKU <= 255), "BRKU"
 
 .equ ENG,    0                  ; engine and load address: override with -D
 .equ ORG,    0
@@ -115,12 +120,24 @@ tx0:    watch #0
         tsync
         tst   R0, R0
         jz    mark
+.if BRKU > 1
+        @tick : p0 <- 0                 ; break, BRK x BRKU bit times
+bru:    li    R1, #BRKU - 1
+brk:    @tick : nop
+        add   R1, #-1
+        jnz   brk
+        add   R0, #-1
+        jz    mark
+        @tick : nop
+        jmp   bru
+.else
         @tick : p0 <- 0                 ; break
         add   R0, #-1
         jz    mark
 brk:    @tick : nop
         add   R0, #-1
         jnz   brk
+.endif
 mark:   @tick : p0 <- 1                 ; driven idle
 .if MARKB > 1
         li    R1, #MARKB - 1
@@ -150,6 +167,9 @@ got:    pull  S
         xor   R1, S
         jnz   coll
         @tock : jlo p0, coll
+.if STOP2
+        @tick : nop                     ; second stop bit
+.endif
         add   R2, #-1
         jnz   byte
 done:   @tick : p0 <- z                 ; end of the last stop bit: released

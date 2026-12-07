@@ -4,7 +4,7 @@
 # Y10 MAX7219 chain on spi_ctrl.s (WL 16), Y11 TM1637 <-> model,
 # Y12 step / direction with ESTOP,
 # Y8 S/PDIF 48 kHz streamed over the host link at B = 4, Y3 SSI / BiSS-C master <-> encoder emulator,
-# Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16.
+# Y13 Profibus-DP responder at 1.5 Mbaud, host link B = 16, Y14 UPDI programmer <-> target emulator at 225 kbaud.
 # Not run with GATES=yes (program-only).
 
 import importlib.util
@@ -12,7 +12,8 @@ import os
 
 import cocotb
 
-from test_extras import img, start, expect, clean, GL                 # noqa: E402 (sets sys.path)
+from test_extras import img, start, expect, clean, GL, PROG           # noqa: E402 (sets sys.path)
+from jspe_asm import Assembler                                       # noqa: E402
 import f11_layers as fl                                              # noqa: E402
 import extras_models as xm                                           # noqa: E402
 from f11_models import Tm1637, Max7219, MAX7219_MIN, stepdir_pulses, spdif_decode, spdif_check, pb_line  # noqa: E402
@@ -178,4 +179,47 @@ async def test_y13_profibus(dut):
     await b.run(int(s.t - b.now + 45 * bit))
     got = b.stream(1)[n - 1:] if b.stream(1)[n - 1] in (("ev", 4), ("ev", 5)) else b.stream(1)[n:]
     assert ("ev", 6) in got and ("error", "gap") in [g[1] for g in fl.PbRx().feed(got)], got
+    clean(b)
+
+
+@cocotb.test(skip=GL)
+async def test_y14_updi(dut):
+    # engine 0 programmer on uio[4], engine 1 uart_hd + UpdiTarget on uio[7], one open-drain wire
+    src = open(os.path.join(PROG, "uart_hd.s")).read()
+    defs = {"uart_hd.s:%s" % k: str(v) for k, v in fl.updi_defs(225000).items()}
+    defs.update({"uart_hd2.s:%s" % k: str(v) for k, v in fl.updi_defs(225000, pin2=True).items()})
+    defs.update({"uart_hd2.s:ENG": "1", "uart_hd2.s:ORG": "96"})
+    image = Assembler([("uart_hd.s", src), ("uart_hd2.s", src)], defs).run()
+    image.clk = None
+
+    def wire(t, c):
+        low = any(c.uio_oe >> p & 1 and not c.uio_out >> p & 1 for p in (4, 7))
+        return 0xE0, 0x6F if low else 0xFF
+    b = await start(dut, 1101, image, wire)
+    tgt = fl.UpdiTarget()
+    seen = [0]
+
+    async def go(rec, want):
+        n = len(b.stream(0))
+        b.send(0, rec)
+        t0 = b.now
+        while len(b.stream(0)) < n + want:
+            assert b.now - t0 < 200000, b.stream(0)[n:]
+            await b.run(200)
+            new = b.stream(1)[seen[0]:]
+            seen[0] += len(new)
+            for reply in tgt.feed([x for x in new if x != ("ev", 6)]):
+                b.send(1, reply)
+        await b.run(900)
+        return b.stream(0)[n:]
+    assert await go(fl.updi_break(225000), 1) == [("ev", 6)]
+    assert await go(fl.updi_ldcs(0), 2) == [("ev", 6), 0x30]
+    assert await go(fl.updi_sts(0x3F00), 2) == [("ev", 6), fl.UPDI_ACK]
+    assert await go(fl.updi_frame([0x1B]), 2) == [("ev", 6), fl.UPDI_ACK]
+    assert await go(fl.updi_lds(0x3F00), 2) == [("ev", 6), 0x1B]
+    assert await go(fl.updi_key("nvmprog"), 1) == [("ev", 6)]
+    await b.run(3000)
+    for reply in tgt.feed([x for x in b.stream(1)[seen[0]:] if x != ("ev", 6)]):
+        b.send(1, reply)
+    assert tgt.mem == {0x3F00: 0x1B} and tgt.keys == [b"NVMProg "] and not tgt.errors
     clean(b)

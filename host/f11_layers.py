@@ -314,3 +314,171 @@ class PbRx:
     def _fail(self, out, why):
         out.append((self.syn, ("error", why)))
         self.buf, self.syn, self.skip = [], False, True
+
+
+# ---------------- UPDI (uart_hd.s: programmer and target emulator)
+UPDI_SYNCH, UPDI_ACK = 0x55, 0x40
+UPDI_BREAK_US = 24600                                    # long enough for a target at any baud rate
+UPDI_KEYS = {"nvmprog": b"NVMProg ", "chiperase": b"NVMErase", "userrow": b"NVMUs&te"}
+
+
+def updi_brku(baud):
+    # break unit of the preset, so that one record (BRK <= 255) can hold the long break
+    return max(2, (UPDI_BREAK_US * baud // 1000000 + 254) // 255)
+
+
+def updi_defs(baud, pin2=False):
+    d = {"BAUD": baud, "PARITY": 1, "STOP2": 1, "BRKU": updi_brku(baud)}
+    if pin2:
+        d["PIN2"] = 1
+    return d
+
+
+def updi_frame(data, brk=0):
+    return [brk, len(data)] + list(data)
+
+
+def updi_break(baud, long=False):
+    u = updi_brku(baud)
+    bits = UPDI_BREAK_US * baud // 1000000 + 1 if long else 12
+    return updi_frame((), min(255, (bits + u - 1) // u))
+
+
+def _updi(op, *args):
+    return updi_frame([UPDI_SYNCH, op] + list(args))
+
+
+def _addr(a, n):
+    return [(a >> (8 * k)) & 255 for k in range(n)]
+
+
+def updi_ldcs(cs):
+    return _updi(0x80 | cs)
+
+
+def updi_stcs(cs, v):
+    return _updi(0xC0 | cs, v)
+
+
+def updi_lds(addr, n=2):
+    return _updi((n - 1) << 2, *_addr(addr, n))
+
+
+def updi_sts(addr, n=2):
+    # then, after the ACK, updi_frame([value]) and a second ACK
+    return _updi(0x40 | (n - 1) << 2, *_addr(addr, n))
+
+
+def updi_set_ptr(addr, n=2):
+    return _updi(0x68 | (n - 1), *_addr(addr, n))
+
+
+def updi_repeat(count):
+    return _updi(0xA0, count - 1)
+
+
+def updi_ld_inc():
+    return _updi(0x24)
+
+
+def updi_st_inc(value):
+    # one ACK; further bytes of a repeated store: updi_frame([value]) each, one ACK each
+    return _updi(0x64, value)
+
+
+def updi_key(name):
+    return _updi(0xE0, *reversed(UPDI_KEYS[name]))
+
+
+def updi_sib():
+    return _updi(0xE5)                                   # 16 bytes back
+
+
+class UpdiTarget:
+    # behind uart_hd.s on the wire: feed its stream (bytes, ("ev", c)), send what comes back
+    def __init__(self, mem=None, sib=b"tinyAVR P:0D:0-3"):
+        self.mem, self.cs, self.sib, self.keys = mem if mem is not None else {}, {0: 0x30}, sib, []
+        self.ptr, self.repeat, self.last, self.errors = 0, 0, None, 0
+        self.reset()
+
+    def reset(self):
+        self.state, self.args, self.repeat = "synch", [], 0
+
+    def feed(self, items):
+        out = []
+        for x in items:
+            if isinstance(x, tuple):
+                if x[1] == 1 and self.last == 0:         # a break
+                    self.reset()
+                elif x[1] in (1, 2):
+                    self.errors += 1
+                    self.state = "dead"                  # until a break
+                continue
+            self.last = x
+            if self.state == "synch":
+                if x == UPDI_SYNCH:
+                    self.state = "op"
+            elif self.state == "op":
+                self._op(x, out)
+            elif self.state != "dead":
+                self.args.append(x)
+                if len(self.args) == self.need:
+                    self._args(out)
+        return out
+
+    def _want(self, n, state):
+        self.need, self.state, self.args = n, state, []
+
+    def _reply(self, out, data):
+        out.append(updi_frame(data))
+
+    def _op(self, op, out):
+        self.op, self.state, g = op, "synch", op >> 5
+        if g == 4:
+            self._reply(out, [self.cs.get(op & 15, 0)])
+        elif g == 6:
+            self._want(1, "stcs")
+        elif g in (0, 2):
+            self._want((op >> 2 & 3) + 1, "addr")
+        elif g == 1:
+            n = self.repeat + 1
+            self.repeat = 0
+            self._reply(out, [self.mem.get(self.ptr + k, 0xFF) for k in range(n)])
+            self.ptr += n
+        elif g == 3:
+            self._want((op & 3) + 1, "ptr") if op & 8 else self._want(1, "stinc")
+        elif g == 5:
+            self._want(1, "repeat")
+        elif op & 4:
+            self._reply(out, list(self.sib))
+        else:
+            self._want(8, "key")
+
+    def _args(self, out):
+        v = sum(b << (8 * k) for k, b in enumerate(self.args))
+        s, self.state = self.state, "synch"
+        if s == "stcs":
+            self.cs[self.op & 15] = v
+        elif s == "addr" and self.op >> 5 == 0:
+            self._reply(out, [self.mem.get(v, 0xFF)])
+        elif s == "addr":
+            self.addr = v
+            self._reply(out, [UPDI_ACK])
+            self._want(1, "data")
+        elif s == "data":
+            self.mem[self.addr] = v
+            self._reply(out, [UPDI_ACK])
+        elif s == "ptr":
+            self.ptr = v
+            self._reply(out, [UPDI_ACK])
+        elif s == "stinc":
+            self.mem[self.ptr] = v
+            self.ptr += 1
+            self._reply(out, [UPDI_ACK])
+            if self.repeat:
+                self.repeat -= 1
+                self._want(1, "stinc")
+        elif s == "repeat":
+            self.repeat = v
+        elif s == "key":
+            self.keys.append(bytes(reversed(self.args)))

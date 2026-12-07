@@ -457,3 +457,123 @@ def pb_line(chars, bit):
         end = tg[-1][1] + 11 * bit
         k += n
     return out
+
+
+# ---------------- UPDI target on the wire (8E2, break, SYNCH, ACK 0x40, guard time)
+class UpdiDevice:
+    def __init__(self, bit, guard=2.0, pin=4, mem=None, rate=1.0):
+        self.bit, self.guard, self.pin, self.mem = bit * rate, guard, pin, mem if mem is not None else {}
+        self.edges, self.rx, self.sent, self.bad, self.breaks, self.keys = [], [], [], [], [], []
+        self.cs, self.ptr, self.rep = {0: 0x30}, 0, 0
+        self.prev, self.low, self.start, self.samples, self.busy = 1, None, None, [], 0.0
+        self.script = self._program()
+        next(self.script)
+        self.mute = False
+        self.log = []                                    # (time, line level) changes, both drivers
+
+    def level(self, t):
+        v = 1
+        for a, x in self.edges:
+            if a > t:
+                break
+            v = x
+        return v
+
+    def inputs(self, t, c):
+        chip = 0 if c.uio_oe >> self.pin & 1 and not c.uio_out >> self.pin & 1 else 1
+        mine = self.level(t)
+        line = chip & mine
+        if not self.log or self.log[-1][1] != line:
+            self.log.append((t, line))
+        if t >= self.busy:
+            self._listen(t, line)
+        else:
+            self.prev, self.low, self.start = line, None, None
+        return 8, 0xFF & ~(1 << self.pin) | line << self.pin
+
+    def _listen(self, t, line):
+        b = self.bit
+        if self.prev and not line:
+            self.low = t
+            if self.start is None:
+                self.start, self.samples = t, []
+        if line and not self.prev and self.low is not None and t - self.low > 11.5 * b:
+            self.breaks.append((t - self.low) / b)
+            self.start = None
+            self.script = self._program()
+            next(self.script)
+        self.prev = line
+        if self.start is None or t < self.start + (len(self.samples) + 0.5) * b:
+            return
+        self.samples.append(line)
+        if len(self.samples) < 12:
+            return
+        s = self.samples
+        v = sum(x << i for i, x in enumerate(s[1:9]))
+        if s[0] or not s[10] or not s[11] or sum(s[1:10]) & 1:
+            if any(s):
+                self.bad.append((self.start, s))
+        else:
+            self.rx.append(v)
+            reply = self.script.send(v)
+            if reply and not self.mute:
+                self._send(self.start + 12 * b + self.guard * b, reply)
+        if any(s):
+            self.start = None
+        else:
+            self.start, self.samples = t + 1e9, []       # a break: wait for the line to rise
+
+    def _send(self, t, data):
+        self.edges = []
+        for v in data:
+            p = bin(v).count("1") & 1
+            for x in [0] + [v >> i & 1 for i in range(8)] + [p, 1, 1]:
+                self.edges.append((t, x))
+                t += self.bit
+            self.sent.append(v)
+        self.busy = t
+
+    def _program(self):
+        reply = None
+        while True:
+            while (yield reply) != 0x55:
+                reply = None
+            op = yield None
+            reply = None
+            kind = op >> 5
+            if kind == 4:
+                reply = [self.cs.get(op & 15, 0)]
+            elif kind == 6:
+                self.cs[op & 15] = yield None
+            elif kind in (0, 2):
+                a = 0
+                for k in range((op >> 2 & 3) + 1):
+                    a |= (yield None) << (8 * k)
+                if kind == 0:
+                    reply = [self.mem.get(a, 0xFF)]
+                else:
+                    self.mem[a] = yield [0x40]
+                    reply = [0x40]
+            elif kind == 1:
+                reply = [self.mem.get(self.ptr + k, 0xFF) for k in range(self.rep + 1)]
+                self.ptr, self.rep = self.ptr + self.rep + 1, 0
+            elif kind == 3 and op & 8:
+                a = 0
+                for k in range((op & 3) + 1):
+                    a |= (yield None) << (8 * k)
+                self.ptr, reply = a, [0x40]
+            elif kind == 3:
+                n, self.rep = self.rep + 1, 0
+                for k in range(n):
+                    self.mem[self.ptr] = yield ([0x40] if k else None)
+                    self.ptr += 1
+                reply = [0x40]
+            elif kind == 5:
+                self.rep = yield None
+            elif op & 4:
+                reply = list(b"tinyAVR P:0D:0-3")
+            else:
+                k = []
+                for _ in range(8):
+                    k.append((yield None))
+                self.keys.append(bytes(k[::-1]))
