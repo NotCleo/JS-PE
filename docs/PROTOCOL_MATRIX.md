@@ -252,6 +252,18 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 9.13 | Extras | Wiegand | DONE: wiegand_tx.s 19 words, wiegand_rx.s 45 words (any length up to 255 bits, 26 / 34-bit parity on the host, both-low and stuck events); level shifting external; lockstep X14 (26 bit). VERIFY (ISS only): 34-bit and other lengths, both-low and stuck events, late host, the 50 MHz default builds |
 | 9.14 | Extras | I2S at low rate (one engine) | DONE: i2s.s 27 words (`DUPLEX=1` 31), controller, 16-bit stereo, 48 kHz default; shortest BCLK half period 12 clk (DUPLEX 16) with the default slot map = 65 kHz frames, 7 (9) with all slots = 111 (86) kHz (I); one-bit I2S delay by host packing; a host feeder for sustained audio (192 kB/s at 48 kHz) is not written; no target mode, no MCLK; lockstep X15 (duplex). VERIFY (ISS only): transmit-only build, underrun silence, a late reader, other `HALF` values |
 | 10.1 | Debug | cJTAG (IEEE 1149.7), optional | PROG |
+| 11.1 | Debug | UPDI programmer (single wire, 8E2, break, SYNCH 0x55, ACK) and target emulator if it fits | PROG |
+| 11.2 | Debug | SWIM host (single wire, low-speed bit format, entry sequence, parity, ACK / NACK) | PROG |
+| 11.3 | Encoder | SSI / BiSS-C absolute encoder: master (clock, ACK / start / CDS, data, CRC-6) and encoder emulator | PROG |
+| 11.4 | Sensor | HX711 24-bit ADC reader (gain / channel pulses, power-down) and emulator | PROG |
+| 11.5 | Vehicle | SAE J1850 VPW (10.4 kbit/s): transmit, receive, arbitration, CRC-8 | PROG |
+| 11.6 | Vehicle | SAE J1850 PWM (41.6 kbit/s): transmit, receive, arbitration, CRC-8, in-frame response | PROG |
+| 11.7 | UART | Profibus-DP UART layer (8E1, SYN idle, telegram delimiting, FCS, RS-485 DE) | PROG |
+| 11.8 | Audio | S/PDIF (IEC 60958) transmit: biphase mark, preambles, parity | PROG |
+| 11.9 | SPI | SD card in SPI mode (init, CMD / R1, CRC-7, block read / write, CRC-16) | PROG |
+| 11.10 | Display | MAX7219 and TM1637 drivers | PROG |
+| 11.11 | Motion | Step / direction pulse generator (programmable rate, count, direction setup) | PROG |
+| 11.12 | CAN | can2b.s with separate TXD / RXD pads for a transceiver | PROG |
 | — | High speed | 10BASE-T frames, CAN FD BRS, I²C Hs/UFm, USB full speed, Quad SPI / SD 4-bit / HUB75 / 8080 LCD | RTL or NO (out of scope) |
 
 ## 11. Corrections made while checking (2026-11-27)
