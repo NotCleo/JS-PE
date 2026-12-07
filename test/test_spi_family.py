@@ -18,6 +18,7 @@ from models import pad_levels, level_at                              # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import spi_layers as sl                                              # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 
 class SpiFam(Bench):
@@ -50,6 +51,7 @@ async def start(dut, seed, image, devs=(), pull=0xFF):
         await b.wrmem(a, [b.r.getrandbits(16) for _ in range(256)])
     await b.load(image)
     await b.run(40)
+    b.t_sg = sg.now()
     return b
 
 
@@ -92,6 +94,7 @@ async def test_sf1_3wire_controller(dut):
     b.send(0, sl.hd_transfer([0x82], 3) + sl.hd_transfer([0x05, 0xA7, 0x19], 0) + sl.hd_transfer([0x85], 2))
     got = await replies(b, 0, 5, "reads")
     assert got == [0x32, 0x33, 0x34, 0xA7, 0x19], got
+    sg.spi([0x82, 0x32, 0x33, 0x34, 0x05, 0xA7, 0x19, 0x85, 0xA7, 0x19], None, b.t_sg, 0, label="3-wire controller")
     clean(b)
 
 
@@ -114,6 +117,7 @@ async def test_sf1_3wire_target(dut):
     await b.run(int(t - b.now) + 100)
     got = words_of(fr[1].sample(line(b, 1), 1)[8:], 8)
     assert got == [0xC4, 0x5E], got
+    sg.spi([0x03, 0xC4, 0x5E, 0x83, 0xC4, 0x5E], None, b.t_sg, 0, label="3-wire target")
     clean(b)
 
 
@@ -126,6 +130,11 @@ async def test_sf2_microwire_both_ends(dut):
     b.send(0, sl.mw_read(2, 2) + sl.mw_control("ewen") + sl.mw_write(3, 0xBEEF) + sl.mw_read(3, 2))
     got = await replies(b, 0, 5 + 1 + 2 + 5, "replies")
     assert got[1:5] == [0x02, 0x11, 0x03, 0x11] and got[7] == sl.MW_EVT_READY and got[9:] == [0xEF, 0xBE, 0x04, 0x11], got
+    sg.case("Microwire 93C46", "microwire:cs=@uio0:sk=@uio3:si=@uio1:so=@uio2,eeprom93xx:addresssize=6:wordsize=16",
+            "eeprom93xx=si-data:so-data:warning",
+            ["Read word", "Address: 0x0002", "Data: 0x1102", "Data: 0x1103", "Write enable", "Write word",
+             "Address: 0x0003", "Data: 0xbeef", "Read word", "Address: 0x0003", "Data: 0xbeef", "Data: 0x1104"],
+            b.t_sg, parse="text")
     clean(b)
 
 
@@ -179,6 +188,8 @@ async def test_sf4_multi_cs(dut):
     b.send(0, sl.transfer([0xA1, 0xA2], cs=2) + sl.transfer([0xB1], cs=0) + sl.transfer([0xC1], cs=3))
     got = await replies(b, 0, 4, "replies")
     assert got == [0x42, 0x52, 0x40, 0x43] and devs[2].words(0) == [0xA1, 0xA2] and devs[3].words(0) == [0xC1], got
+    for cs, mo, mi in (("uio5", [0xA1, 0xA2], got[:2]), ("uio0", [0xB1], got[2:3]), ("uio6", [0xC1], got[3:])):
+        sg.spi(mo, mi, b.t_sg, 0, cs=cs, label="CS " + cs)
     clean(b)
 
 
@@ -190,6 +201,7 @@ async def test_sf7_active_high_cs_both_ends(dut):
     b.send(0, sl.transfer([1, 0, 0]) + sl.transfer([3, 0]))
     got = await replies(b, 0, 5, "replies")
     assert got[1:3] == [0x5A, 0x01] and got[4] == 0x02, got
+    sg.spi([1, 0, 0, 3, 0], [0, 0x5A, 0x01, 0, 0x02], b.t_sg, 0, cs_high=True, label="CS active high")
     clean(b)
 
 
@@ -202,6 +214,7 @@ async def test_sf5_daisy_chain_device(dut):
     b.send(0, sl.transfer([0x12, 0x34, 0x56]) + sl.transfer([0x9A]))
     got = await replies(b, 0, 4, "replies")
     assert got == [0x7E, 0x12, 0x34, 0x7E] and raw(b, 1) == [0x56, 0x9A], (got, raw(b, 1))
+    sg.spi([0x12, 0x34, 0x56, 0x9A], got, b.t_sg, 0, label="daisy chain device")
     clean(b)
 
 
@@ -215,6 +228,7 @@ async def test_sf6_wide_words(dut):
     got = await replies(b, 0, 8, "replies")
     assert sl.wide_join(sl.join_words(got, 16), 32, 16) == [0xCAFE1234] * 2, got
     assert sl.wtgt_parse(raw(b, 1)) == [0x89ABCDEF, 0x01234567], raw(b, 1)
+    sg.spi([0x89ABCDEF, 0x01234567], [0xCAFE1234] * 2, b.t_sg, 0, wl=32, label="32-bit words")
     clean(b)
 
 
@@ -254,6 +268,12 @@ async def test_sf9_flash_with_controller(dut):
     await go(sl.flash_erase(0x00), 5)
     await b.run(14000)
     assert (await go(sl.flash_read(0x10, 2), 6))[4:] == [0xFF, 0xFF]
+    sg.case("SPI flash", "spi:clk=@uio3:cs=@uio0:mosi=@uio1:miso=@uio2,spiflash:chip=macronix_mx25l1605d",
+            "spiflash=rdid:read:wren:pp:rdsr:fast/read:se:field:warning",
+            ["Manufacturer ID: 0x42", "Memory type: 0x20", "Device ID: 0x07",
+             "Read data (addr 0x00000a, 3 bytes): 0a 0b 0c", "Page program (addr 0x00001e, 3 bytes): 0f f0 33",
+             "Fast read data (addr 0x00001e, 2 bytes): 0e 10", "Erase sector 0 (0x000000)",
+             "Read data (addr 0x000010, 2 bytes): ff ff"], b.t_sg, parse="flash")
     clean(b)
 
 

@@ -12,6 +12,7 @@ import sys
 
 import cocotb
 
+import sigrok_hook as sg
 from test_uart import ESC, GL, GL_SKIP, MEM_WORDS, PROG, check_tx             # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from test_concurrent import CUBench                                  # noqa: E402
@@ -131,6 +132,7 @@ async def two_way(b, bit=100):
     # 29-bit and 11-bit frames both ways -> expected receive stream
     c = b.nodes[0]
     await b.run(3 * bit)
+    t_sg = sg.now()
     b.send(ETX, can_host_tx2(0x1ABCDE5, [0x00, 0xFF, 0xA5], ext=True))
     await until(b, ETX, 1, 220 * bit, "chip 29-bit frame")
     await b.run(14 * bit)
@@ -138,6 +140,8 @@ async def two_way(b, bit=100):
     await node_sends(b, 0x07C1F07C, [0x07, 0xC1], ext=True, bit=bit)
     assert events(b, ETX) == [1] and c.frames == [(0x1ABCDE5, [0x00, 0xFF, 0xA5], 0, 1)] and c.acked, \
         (events(b, ETX), c.frames, c.errors)
+    sg.can([(0x1ABCDE5, True, [0x00, 0xFF, 0xA5]), (0x0F8, False, [0xFF] * 4), (0x07C1F07C, True, [0x07, 0xC1])],
+           t_sg, bit, pad="ui6" if isinstance(b, XBench) else "uio4")
     return rx_expect(0x1ABCDE5, [0x00, 0xFF, 0xA5], ext=True) + rx_expect(0x0F8, [0xFF] * 4) + \
         rx_expect(0x07C1F07C, [0x07, 0xC1], ext=True)
 
@@ -274,11 +278,13 @@ async def test_f4_listen_fd(dut):
     quiet = Can2Node(100, ack=False, flags=False)
     await can_load(b, dict(LISTEN=1, FD=1, SJW=12), nodes=[quiet])
     want = []
+    t_sg = sg.now()
     for ext, ident, n, kw in ((False, 0x123, 0, {}), (False, 0x555, 20, dict(esi=1, ack_bits=2)),
                               (True, 0x1ABCDE5, 64, {}), (True, 0x00000007, 8, dict(ack_bits=0))):
         data = [(7 * i + n) & 0xFF if i % 4 else 0 for i in range(n)]
         await fd_send(b, canfd_frame(ident, data, ext, **kw)[0])
         want.append((ident, ext, data))
+    sg.can([(i, e, d) for i, e, d in want], t_sg, label="CAN FD 0..64 bytes, listen only")
     got = chunks(b)
     assert [e for _, e in got] == [6] * 4, got
     for (chunk, _), (ident, ext, data) in zip(got, want):
@@ -314,6 +320,7 @@ async def test_f5_node_default_map_with_uart(dut):
     b = await nbench(dut, 805, cls=FBench)
     await can_load(b, dict(SLOTS=0), uart=True)
     a = b.nodes[0]
+    t_sg = sg.now()
     utx, urx = await with_uart(b, 24)
     b.pend = {ETX: list(can_host_tx2(0x1ABCDE5, [0x00, 0xFF], ext=True)), UTX: list(utx)}
     await until(b, ETX, 1, 200 * 100, "chip frame")
@@ -324,6 +331,9 @@ async def test_f5_node_default_map_with_uart(dut):
     assert rx_stream(b) == rx_expect(0x1ABCDE5, [0x00, 0xFF], ext=True) + rx_expect(0x0F8, [0xFF] * 2)
     check_tx(b.tx_ch, 50, utx)
     assert b.stream(URX) == urx and b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
+    sg.can([(0x1ABCDE5, True, [0x00, 0xFF]), (0x0F8, False, [0xFF] * 2)], t_sg, label="beside UART")
+    sg.uart("uo0", utx, t_sg, 1_000_000, family="CAN + UART", label="UART TX beside CAN")
+    sg.uart("ui7", urx, t_sg, 50e6 / 51, family="CAN + UART", label="UART RX beside CAN")
     cocotb.log.info("F5: 500 kbit/s node in the default map, 24 UART bytes each way, %d clk", b.now)
 
 
@@ -332,6 +342,7 @@ async def test_f6_listen_default_map_with_uart(dut):
     b = await nbench(dut, 806, cls=FBench)
     await can_load(b, dict(LISTEN=1, SLOTS=0), uart=True, nodes=[Can2Node(100), Can2Node(100)])
     a = b.nodes[0]
+    t_sg = sg.now()
     utx, urx = await with_uart(b, 24)
     b.pend = {UTX: list(utx)}
     await node_sends(b, 0x1ABCDE5, [0x55] * 8, ext=True)
@@ -341,6 +352,7 @@ async def test_f6_listen_default_map_with_uart(dut):
     assert rx_stream(b) == rx_expect(0x1ABCDE5, [0x55] * 8, ext=True) + rx_expect(0x0F8, [0xFF] * 4)
     check_tx(b.tx_ch, 50, utx)
     assert b.stream(URX) == urx and b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng)
+    sg.can([(0x1ABCDE5, True, [0x55] * 8), (0x0F8, False, [0xFF] * 4)], t_sg, label="listen only beside UART")
     cocotb.log.info("F6: listen-only beside UART, %d clk", b.now)
 
 
@@ -357,10 +369,12 @@ async def test_f7_node_1mbit(dut):
 async def test_f8_listen_1mbit(dut):
     b = await nbench(dut, 808, cls=FBench)
     await can_load(b, dict(LISTEN=1), bit=50, nodes=[Can2Node(50, sjw=6), Can2Node(50, sjw=6)])
+    t_sg = sg.now()
     await node_sends(b, 0x1ABCDE5, [0x55] * 8, ext=True, bit=50)
     await node_sends(b, 0x0F8, [0xFF] * 8, bit=50)
     assert rx_stream(b) == rx_expect(0x1ABCDE5, [0x55] * 8, ext=True) + rx_expect(0x0F8, [0xFF] * 8)
     assert not b.drove and not b.nodes[0].errors and b.notes() == [] and b.chip.eng[ERX].ovr == 0
+    sg.can([(0x1ABCDE5, True, [0x55] * 8), (0x0F8, False, [0xFF] * 8)], t_sg, 50, label="1 Mbit/s listen only")
     cocotb.log.info("F8: listen-only at 1 Mbit/s, %d clk", b.now)
 
 

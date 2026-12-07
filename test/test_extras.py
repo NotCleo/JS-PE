@@ -22,6 +22,13 @@ from models import ws2812_decode                                     # noqa: E40
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import extras_layers as xl                                           # noqa: E402
 import measure                                                       # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
+
+OW = "onewire_link:owr=@%s%s"
+
+
+def msbits(data):
+    return [v >> (7 - i) & 1 for v in data for i in range(8)]
 
 
 class Ex(Bench):
@@ -57,6 +64,7 @@ async def start(dut, seed, image, wire=None, idle=0xE0):
     await b.run(60)
     if wire is not None:
         b.wire = wire
+    b.t_sg = sg.now()
     return b
 
 
@@ -94,6 +102,8 @@ async def test_x1_onewire(dut):
     got = await expect(b, 0, 5)
     assert got[1:] == [0x33] + reply + [xl.crc8_maxim([0x33] + reply)], got
     assert (await expect(b, 1, 4)) == [("ev", 1), 0x33] + reply
+    sg.case("1-Wire", OW % ("uio4", ":overdrive=yes"), "onewire_link=reset:presence:bit",
+            ["reset", "presence true", 0x33] + reply, b.t_sg, parse="ow", label="overdrive, master and device")
     clean(b)
 
 
@@ -105,6 +115,10 @@ async def test_x2_dht22(dut):
     await b.run(400)
     b.send(0, [0])
     assert xl.dht_parse(await expect(b, 0, 6)) == (41.7, -12.3)
+    await b.run(500)
+    sg.case("DHT22", "am230x:sda=@uio4", "am230x=humidity:temperature:checksum",
+            ["Humidity: 41.7 %", "Temperature: -12.3 °C", "Checksum: OK"], b.t_sg, parse="text", scale=50,
+            tail=10_000)
     clean(b)
 
 
@@ -129,6 +143,9 @@ async def test_x4_sk6812(dut):
     await b.run(100)
     got, pulses = ws2812_decode(b.ws_ch, 22.5)
     assert got == data and all(p[1] in (15, 30) for p in pulses), (got, sorted({p[1] for p in pulses}))
+    # 32-bit GRBW: compared bit by bit (the decoder's colour grouping is 24-bit)
+    sg.case("SK6812", "rgb_led_ws281x:din=@uo2", "rgb_led_ws281x=bit", msbits(data), b.t_sg, parse="bits",
+            tail=400_000)
     clean(b)
 
 
@@ -141,6 +158,8 @@ async def test_x5_apa102(dut):
     await b.run(4000)
     got, _ = xm.apa102_frames(xm.apa102_decode(b.chip, t0=t0)[0], 3)
     assert got == [(31, 3, 2, 1), (7, 50, 100, 200), (31, 128, 0, 255)], got
+    sg.case("APA102", "spi:clk=@uo6:mosi=@uo7", "spi=mosi-data",
+            [0, 0, 0, 0] + [v for br, bl, gr, rd in got for v in (0xE0 | br, bl, gr, rd)], b.t_sg, contains=True)
     clean(b)
 
 
@@ -169,7 +188,10 @@ async def test_x7_pwm_meter_ppm(dut):
     t0 = b.now
     b.send(0, xl.pwm_duty(370))
     b.send(2, xl.ppm_frame([1000, 1500], 5000, hz=1000000)[:4])
-    await b.run(12000)
+    await b.run(3000)
+    t_sg = sg.now()
+    await b.run(9000)
+    sg.case("PWM", "pwm:data=@uo6", "pwm=duty-cycle", [37.0], t_sg, parse="levels", label="37 %")
     m = measure.meter(b.stream(1))[2:]
     assert m and all(abs(clk - (370 if lv else 630)) <= 1 for lv, clk, f in m), m[:4]
     p = xm.high_pulses(xm.uo_changes(b.chip, 7, t0=t0))
@@ -185,6 +207,10 @@ async def test_x8_quadrature(dut):
     await b.run(100 * 4 * 26 + 1500)
     b.send(1, [1])
     assert xl.quad_pos(await expect(b, 1, 2)) == 4 * 14
+    # graycode prints a count only when the next edge arrives, so the final 56 is not printed: 0..80 up, then 79..57
+    sg.case("Quadrature", "graycode:d0=@uo6:d1=@uo7", "graycode=count",
+            [str(k) for k in list(range(4 * 20 + 1)) + list(range(4 * 20 - 1, 4 * 14, -1))], b.t_sg, parse="text",
+            label="+20, -6 detents, every count")
     clean(b)
 
 
@@ -212,6 +238,10 @@ async def test_x10_dali(dut):
     assert xl.dali_commands(await expect(b, 1, 2)) == [(0x0B, 0x90)]
     b.send(1, [0xE7])
     assert xl.dali_answer(await expect(b, 0, 2)) == ("reply", 0xE7)
+    await b.run(2000)
+    sg.case("DALI", "dali:dali=@ui5", "dali=raw",
+            ["Startbit: 1", "Raw data: %02X" % xl.dali_short(5), "Raw data: 90", "Startbit: 1", "Reply: E7"], b.t_sg,
+            parse="text", scale=100, tail=20_000)
     clean(b)
 
 
@@ -222,6 +252,9 @@ async def test_x11_cec(dut):
     b.send(0, xl.cec_message([0x04, 0x36]))
     assert xl.cec_status(await expect(b, 0, 2)) == ["ok", "ok"]
     assert xl.cec_receive(b.stream(1)) == [([0x04, 0x36], "ok")], b.stream(1)
+    await b.run(2000)
+    sg.case("HDMI-CEC", "cec:cec=@uio4", "cec=frames:warnings", ["04:36"], b.t_sg, parse="text", scale=100,
+            tail=100_000)
     clean(b)
 
 
@@ -262,6 +295,8 @@ async def test_x14_wiegand(dut):
     b.send(0, xl.wiegand_stream(bits))
     got = xl.wiegand_receive(await expect(b, 1, 6))
     assert got == [(bits, "ok")], got
+    sg.case("Wiegand", "wiegand:d0=@uo6:d1=@uo7:bitwidth_ms=1", "wiegand=state",
+            ["26 bits " + "".join(map(str, bits))], b.t_sg, parse="text", scale=50, tail=100_000)
     assert xl.wiegand_parse(got[0][0]) == {"bits": 26, "facility": 0x5A, "card": 1234, "parity_ok": True}
     clean(b)
 
@@ -277,6 +312,8 @@ async def test_x15_i2s_duplex(dut):
     words = [w for _, w in codec.words()]
     assert words[:7] == samples[:7], [hex(x) for x in words[:8]]
     assert rx[:6] == adc[:6] or rx[1:7] == adc[:6], [hex(x) for x in rx[:8]]
+    for pad, exp, what in (("uo3", samples[:7], "to the codec"), ("ui6", adc[:6], "from the codec")):
+        sg.case("I2S", "i2s:sck=@uo6:ws=@uo7:sd=@" + pad, "i2s=left:right", exp, b.t_sg, contains=True, label=what)
     assert b.notes() == []
 
 
@@ -302,6 +339,13 @@ async def test_x16_onewire_no_presence_and_search(dut):
     await exchange(xl.ow_timing(True, hz), 0)
     got = await bridge(xl.ow_search)(resume(exchange), True, hz=hz)
     assert sorted(got) == sorted(roms) and not bus.viol, (got, bus.viol[:4])
+    seen = ["Reset/presence: false", "ROM command: 0xff 'unrecognized'", "Reset/presence: true",
+            "ROM command: 0x3c 'Overdrive skip ROM'"]
+    for r in got:
+        seen += ["Reset/presence: true", "ROM command: 0xf0 'Search ROM'",
+                 "ROM: 0x%016x" % int.from_bytes(bytes(r), "little")]
+    sg.case("1-Wire", OW % ("uio4", "") + ",onewire_network", "onewire_network=text", seen, b.t_sg, parse="text",
+            scale=5, label="ROM search, 2 devices")
     clean(b)
 
 
@@ -333,6 +377,7 @@ async def test_x19_ir_rx_nec_rc5_rc6(dut):
     b = await start(dut, 919, image, lambda t, c: (0xA0 | demod.feed(t, c) << 6, 0xFF))
     for env in (xl.ir_nec(0x59, 0x16), xl.ir_rc5(17, 0x0C, 1), xl.ir_rc6(0x27, 0x5C, 1)):
         b.send(0, xl.ir_stream(env, 38000, 12000))
+    t_sg = sg.now()
     t0 = b.now
     while sum(isinstance(x, tuple) for x in b.stream(1)) < 3:
         assert b.now - t0 < 250000, b.stream(1)
@@ -340,6 +385,18 @@ async def test_x19_ir_rx_nec_rc5_rc6(dut):
     got = [xl.ir_decode(f[0], 15) for f in xl.ir_frames(b.stream(1), hz=hz, pre=0)]
     assert [(g["proto"], g["address"], g["command"]) for g in got] == [
         ("nec", 0x59, 0x16), ("rc5", 17, 0x0C), ("rc6", 0x27, 0x5C)], got
+    # one window per frame: bursts of the carrier on uo6 separated by > 5000 clk (each decoder knows one protocol)
+    edges = [t for t, _ in xm.uo_changes(b.chip, 6, t0=0)]
+    starts = [t for p, t in zip([0] + edges, edges) if t - p > 5000 and t > t0 - 30000]
+    ends = [t for t, n in zip(edges, edges[1:] + [edges[-1] + 10 ** 6]) if n - t > 5000 and t > starts[0]]
+    assert len(starts) == 3 == len(ends), (starts, ends)
+    win = [dict(t0=sg.at(b, s - 400), t1=sg.at(b, e + 2000), tail=100_000, parse="text", scale=50)
+           for s, e in zip(starts, ends)]
+    sg.case("IR NEC", "ir_nec:ir=@uo6:polarity=active-high:cd_freq=38000", "ir_nec=addr:cmd:warnings",
+            ["Address: 0x59", "Command: 0x16"], **win[0])
+    sg.case("IR RC5", "ir_rc5:ir=@ui6", "ir_rc5=address:command",
+            ["Address: 17 (Radio tuner)", "Command: 12 (Standby)"], **win[1])
+    sg.case("IR RC6", "ir_rc6:ir=@ui6", "ir_rc6=address:command", ["Address: 27", "Data: 5C"], **win[2])
     clean(b)
 
 
@@ -370,6 +427,8 @@ async def test_x21_servo(dut):
     await b.run(85000)
     p = xm.high_pulses(xm.uo_changes(b.chip, 6, t0=t0))
     assert len(p) >= 2 and all(abs(h - 1500) <= 16 and (per is None or per == 20000) for _, h, per in p), p
+    sg.case("Servo PWM", "pwm:data=@uo6", "pwm=duty-cycle", [7.5], b.t_sg, parse="levels", scale=50,
+            label="1500 us in 20 ms")
     clean(b)
 
 

@@ -15,6 +15,7 @@ from cocotb.triggers import FallingEdge
 from test_uart import Bench, img_of, ESC, GL, MEM_WORDS                       # noqa: E402 (sets sys.path)
 from models import SpiController, SpiTargetOnline, spi_ctrl_check, pad_levels   # noqa: E402
 from jspe_asm import assemble_text                                              # noqa: E402
+import sigrok_hook as sg                                                        # noqa: E402
 
 FULL = os.environ.get("JSPE_SPI_FULL") == "1"
 TAB = [0xA5, 0x5A, 1, 2, 3, 4, 5, 6]          # spi_tgt.s table
@@ -156,6 +157,7 @@ async def ctrl_xfers(b, cfg, xfers, delay=1.0, tw=None, late=None, check=True):
     tgt.skip(b.chip.pad_trace)
     b.partner = TgtPartner(tgt)
     t0 = b.now
+    t_sg = sg.now()
     b.clear()
     hb = [[len(x)] + hbytes(x, wl) for x in xfers]
     if late:
@@ -175,6 +177,7 @@ async def ctrl_xfers(b, cfg, xfers, delay=1.0, tw=None, late=None, check=True):
     assert b.notes() == [] and b.chip.eng[0].ovr == 0, b.notes()
     if check:
         assert got == flat, "host received %s, target sent %s" % (got[:8], flat[:8])
+        sg.spi([w for x in xfers for w in x], flat, t_sg, cmode(cfg), lsb, wl, label="ctrl BIT %d" % cfg["BIT"])
     return tr, got, flat
 
 
@@ -354,6 +357,7 @@ def margins(x, miso):
 async def tgt_run(b, bus, want, T=None):
     # run until the bus is done; check each full transfer's MISO bytes, drive / release, setup / hold
     t0 = b.now
+    t_sg = sg.now()
     b.clear()
     b.partner = bus
     await b.run(int(bus.end - b.now) + 40)
@@ -367,6 +371,19 @@ async def tgt_run(b, bus, want, T=None):
     drive_check(b.lv(2, t0, lambda o, oe: oe >> 2 & 1), [w for w in bus.windows() if w[0] > t0])
     assert b.notes() == [] and not any(g.ovr for g in b.chip.eng), b.notes()
     b.partner = None
+    sg_tgt(bus, want, t_sg, t0, T)
+
+
+def sg_tgt(bus, want, t_sg, t0, T):
+    # one decode over the run, or one per checked transfer when the bus also carries aborted ones
+    mode = want[0][0].mode
+    label = "target T %s" % T
+    if len(want) == len(bus.x):
+        sg.spi([v for x, w in want for v in x.tx], [v for x, w in want for v in w], t_sg, mode, label=label)
+        return
+    for x, w in want:
+        a, z = (t_sg + (c - t0) * 20 for c in (x.cs_lo - 3, x.cs_hi + 3))
+        sg.spi(x.tx, w, a, mode, label=label + " after abort", t1=z)
 
 
 async def rst_tgt(b):
@@ -502,8 +519,11 @@ async def test_ctrl_tgt_two_engines(dut):
         t0 = b.now
         b.clear()
         cmds = CMDS[:1] if GL else CMDS
+        t_sg, sent = sg.now(), []
         for c, n in cmds:
-            b.send(0, [1 + n, c] + [b.r.getrandbits(8) for _ in range(n)])
+            x = [c] + [b.r.getrandbits(8) for _ in range(n)]
+            sent += x
+            b.send(0, [1 + n] + x)
         want = [x for c, n in cmds for x in [0] + TAB[c:c + n]]
         await b.run(10 ** 6, lambda: len(b.rx_data(0)) >= len(want) and b.chip.uio_out & 1, "two-engine SPI")
         await b.run(20)
@@ -512,6 +532,7 @@ async def test_ctrl_tgt_two_engines(dut):
         assert len(tr) == len(cmds) and [w["mosi"][0] for w in tr] == [c for c, n in cmds], [w["mosi"] for w in tr]
         drive_check(b.lv(2, t0, lambda o, oe: oe >> 2 & 1), [(w["lo"], w["hi"]) for w in tr])
         assert b.notes() == [] and not any(g.ovr for g in b.chip.eng), b.notes()
+        sg.spi(sent, want, t_sg, mode, label="two engines")
         cocotb.log.info("two engines mode %d: %s", mode, b.rx_data(0))
 
 

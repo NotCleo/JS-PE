@@ -13,6 +13,8 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
 
+import sigrok_hook as sg
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
 sys.path.append(os.path.join(ROOT, "sw"))             # appended: sw/tests has its own test_*.py
@@ -350,6 +352,11 @@ def burst(b, n, nom, pct, t0, dbits=8, parity=0, stop=1.0, esc=True):
     return out
 
 
+def chars(bs, dbits):
+    # host byte stream -> characters
+    return [bs[k] | bs[k + 1] << 8 for k in range(0, len(bs), 2)] if dbits == 9 else list(bs)
+
+
 def host_bytes(vals, dbits):
     out = []
     for v in vals:
@@ -402,6 +409,7 @@ async def test_u1_u4_rates(dut):
         await b.load(img_of(["uart_tx", "uart_rx"], BAUD=baud))
         await b.run(50)
         b.mark_tx()
+        t_sg = sg.now()
         tx = [0x55] * 3 + ([0xA3] if GL else [b.r.getrandbits(8) for _ in range(4)] + [ESC])
         b.send(0, tx)
         t, rx = b.now + 20, []
@@ -415,6 +423,8 @@ async def test_u1_u4_rates(dut):
         m = check_tx(b.tx_ch, nom, tx)
         assert b.stream(1) == rx, (b.stream(1), rx)
         assert b.notes() == [], b.notes()
+        sg.uart("uo0", tx, t_sg, baud)
+        sg.uart("ui7", rx, t_sg, baud)
         cocotb.log.info("U1 %d baud: %s", baud, {k: round(v, 4) for k, v in m.items()})
 
 
@@ -445,6 +455,7 @@ async def test_u2_u5_formats(dut):
         await b.load(img_of(["uart_tx", "uart_rx"], **defs))
         await b.run(50)
         b.mark_tx()
+        t_sg = sg.now()
         tx = [b.r.getrandbits(dbits) for _ in range(4)]
         tx[0] = end_low(tx[0], dbits, parity)            # a frame for the TX drift measurement
         b.send(0, host_bytes(tx, dbits))
@@ -461,6 +472,9 @@ async def test_u2_u5_formats(dut):
         m = check_tx(b.tx_ch, nom, tx, dbits, parity, stop)
         assert b.stream(1) == rx, (defs, b.stream(1), rx)
         assert b.notes() == [], b.notes()
+        pn = ("none", "even", "odd")[parity]
+        sg.uart("uo0", tx, t_sg, baud, dbits, pn)
+        sg.uart("ui7", chars(rx, dbits), t_sg, baud, dbits, pn)
         cocotb.log.info("U2 %s: %s", defs, {k: round(v, 4) for k, v in m.items()})
 
 
@@ -474,6 +488,7 @@ async def test_u3_u7_duplex(dut):
     await b.load(img_of(["uart_tx", "uart_rx"]))
     await b.run(200)
     b.mark_tx()
+    t_sg = sg.now()
     tx = [0x55] + [b.r.choice((ESC, b.r.getrandbits(8))) for _ in range(n - 1)]
     b.send(0, tx)
     rx = [b.r.choice((ESC, b.r.getrandbits(8))) for _ in range(n)]
@@ -487,6 +502,9 @@ async def test_u3_u7_duplex(dut):
     assert b.stream(1) == rx
     assert b.notes() == [], b.notes()
     assert b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+    await b.run(int(2 * nom))
+    sg.uart("uo0", tx, t_sg, 1_000_000)
+    sg.uart("ui7", rx, t_sg, 1_000_000)
     cocotb.log.info("U3/U7 %d bytes each way: %s", n, m)
     if GL:
         return
@@ -499,6 +517,7 @@ async def test_u3_u7_duplex(dut):
     await b.load(img_of(["uart_tx"], BAUD=115_200))
     await b.run(50)
     b.mark_tx()
+    t_sg = sg.now()
     tx2 = [b.r.getrandbits(8) for _ in range(ntx)]
     b.send(0, tx2)
     await b.run(10 ** 7, lambda: b.notes() or len(b.rx_data()) >= k and b.tx_done(ntx, nom2), "TX 115200 + RX")
@@ -506,6 +525,7 @@ async def test_u3_u7_duplex(dut):
     m = check_tx(b.tx_ch, nom2, tx2)
     assert b.stream(1) == rx2
     assert b.notes() == [], b.notes()
+    sg.uart("uo0", tx2, t_sg, 115_200)
     cocotb.log.info("U7 TX 115200 with RX 1M: %s", m)
 
 
@@ -516,11 +536,13 @@ async def test_u4_long(dut):
     await rst_midrun(b)
     n = 1000 if FULL else 100
     await b.load(img_of(["uart_rx"]))
+    t_sg = sg.now()
     rx = burst(b, n, 50.0, 0.02, b.now + 50)
     b.clear()
     await b.run(10 ** 7, lambda: len(b.rx_data()) >= n and b.now > b.line.end + 100, "RX characters")
     assert b.stream(1) == rx
     assert b.notes() == [] and b.chip.eng[1].ovr == 0
+    sg.uart("ui7", rx, t_sg, 1_000_000)
 
 
 # ---------------- U6: receive errors

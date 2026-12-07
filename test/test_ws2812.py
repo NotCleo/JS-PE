@@ -12,6 +12,7 @@ from cocotb.clock import Clock
 from test_uart import Bench, GL, MEM_WORDS, PROG                     # noqa: E402 (sets sys.path)
 from models import ws2812_decode                                     # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 NS = 20.0
 ESC = 0x1B
@@ -57,6 +58,13 @@ async def ws_load(b):
 
 
 # ---------------- checks
+def sg_ws(data, t0, label, **kw):
+    # wire order G, R, B; the decoder prints #rrggbb
+    exp = ["#%02x%02x%02x" % (data[k + 1], data[k], data[k + 2]) for k in range(0, len(data), 3)]
+    sg.case("WS2812", "rgb_led_ws281x:din=@uo2", "rgb_led_ws281x=rgb", exp, t0, parse="text", tail=400_000,
+            label=label, **kw)
+
+
 def ws_check(ch, data, gaps=0):
     # decoded bytes; every bit's high / low time in its REQUIREMENTS window; bit period 63 clk across byte
     # boundaries (no underrun) except `gaps` host pauses, each at a byte boundary with the line low throughout
@@ -108,17 +116,21 @@ async def test_w1_stream(dut):
     await ws_load(b)
     n = 8 if GL else 256
     d1 = leds_of(b, n)
+    t_sg = sg.now()
     await ws_frame(b, d1, "frame 1")
     end = b.ws_ch[-1][0]
     await b.run(RESET + 100)
     assert b.ws_ch[-1][0] == end and b.ws_lv == 0, "line not low for the reset time"
     m, _ = ws_check(b.ws_ch, d1)
     cocotb.log.info("W1 %d LEDs at link B = 16: ns (min, max) %s; reset low >= %d clk", n, m, b.now - end)
+    sg_ws(d1, t_sg, "256 LEDs")
     d2 = leds_of(b, 2 if GL else 8)
     b.ws_ch = []
+    t_sg = sg.now()
     await ws_frame(b, d2, "frame 2")
     await b.run(100)
     ws_check(b.ws_ch, d2)
+    sg_ws(d2, t_sg, "second frame")
     assert b.ws_ch[0][0] - end >= RESET
     assert b.notes() == [] and not b.chip.eng[0].ovr
 
@@ -131,6 +143,7 @@ async def test_w2_pauses(dut):
     b = await nbench(dut, 82)
     await ws_load(b)
     d = leds_of(b, 6)
+    t_sg = sg.now()
     sent = 0
     for upto, pause in ((5, 500), (11, 5000)):
         b.send(0, d[sent:upto])
@@ -141,6 +154,7 @@ async def test_w2_pauses(dut):
     await b.run(100)
     m, gaps = ws_check(b.ws_ch, d, gaps=2)
     assert [k for k, _ in gaps] == [39, 87], gaps
+    sg_ws(d, t_sg, "host pauses inside the frame")
     assert gaps[0][1] >= 500 and gaps[1][1] >= 5000, gaps
     assert min(hi for _, hi, _ in ws2812_decode(b.ws_ch, 31.5)[1]) >= 21
     assert b.notes() == []

@@ -6,12 +6,14 @@
 */
 module tb ();
 
+`ifndef JSPE_SIGROK
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
   initial begin
     $dumpfile("tb.fst");
     $dumpvars(0, tb);
     #1;
   end
+`endif
 
   // Wire up the inputs and outputs:
   reg clk;
@@ -22,6 +24,16 @@ module tb ();
   wire [7:0] uo_out;
   wire [7:0] uio_out;
   wire [7:0] uio_oe;
+
+`ifdef JSPE_SIGROK
+  // make sigrok: pads only, VCD named by +vcd=
+  reg [8*512-1:0] vcd_file;
+  initial begin
+    if (!$value$plusargs("vcd=%s", vcd_file)) vcd_file = "sigrok.vcd";
+    $dumpfile(vcd_file);
+    $dumpvars(0, ui_in, uio_in, uo_out, uio_out, uio_oe);
+  end
+`endif
 
   tt_um_notcleo_jspe user_project (
       .ui_in  (ui_in),    // Dedicated inputs

@@ -14,6 +14,7 @@ from test_uart import Bench, img_of, ROOT, ESC                       # noqa: E40
 from test_ws2812 import nbench                                       # noqa: E402
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
+import sigrok_hook as sg                                             # noqa: E402
 import eth                                                           # noqa: E402
 from jspe_asm import assemble_text                                   # noqa: E402
 from eth_probe_src import SRC_FIFO_DLY, SRC_MEM, FIFO_CFG, MEM_CFG, line, runs, decode, to_bits  # noqa: E402
@@ -67,6 +68,7 @@ async def test_eth_r1_mdio_ctrl_to_phy(dut):
     b.regs, b.k1, b.buf = eth.PhyRegs(), 0, []
     await b.wrmem(eth.MDIO_BOX, b.regs.image())
     r = b.regs
+    t_sg = sg.now()
     assert await xfer(b, eth.c22_read(1, 2)) == (r.r[2], True)
     await xfer(b, eth.c22_write(1, 4, 0x0061))
     await xfer(b, eth.c22_write(1, 0, 0x9200))                    # reset: self-clearing on the host
@@ -78,6 +80,15 @@ async def test_eth_r1_mdio_ctrl_to_phy(dut):
     assert await xfer(b, eth.c45_read(1, 7, inc=True)) == (0xC0DE, True)
     assert await xfer(b, eth.c45_read(1, 7)) == (0, True)         # address 0x11 after the increment
     assert r.mmd == {(7, 0x10): 0xC0DE} and r.addr == {7: 0x11}
+    await b.run(200)
+    c22 = "%-6s %04X PHYAD: %02d REGAD: %02d"
+    c45 = "ADDR: %04X %-6s %04X PRTAD: 01 DEVAD: 07"
+    sg.case("MDIO", "mdio:mdc=@uio4:mdio=@uio5", "mdio=decode:frame-error",
+            [c22 % ("READ:", r.r[2], 1, 2), c22 % ("WRITE:", 0x0061, 1, 4), c22 % ("WRITE:", 0x9200, 1, 0),
+             c22 % ("READ:", 0x0061, 1, 4), c22 % ("READ:", 0x1000, 1, 0),
+             "TA invalid (bit2)", c22 % ("READ:", 0xFFFF, 2, 0) + " ERROR",      # nobody at address 2
+             c45 % (0x10, "WRITE:", 0xC0DE), c45 % (0x10, "READ:", 0xC0DE), c45 % (0x11, "READ:", 0)],
+            t_sg, parse="text", label="clause 22 and 45")
     assert b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
 
 
