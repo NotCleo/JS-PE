@@ -45,7 +45,7 @@ module jspe_eth_rx (
   assign slots = {ns, sw};
 
   wire [7:0] g_oh = 8'd1 << rxg;
-  assign sig_set = {8{setq}} & g_oh;
+  assign sig_set = {8{setq & en}} & g_oh;
   assign sig_clr = {8{we[3] & en & wdata[0]}} & g_oh;
 
   // ---------------- decoder: two steps, the falling-edge sample first ----------------

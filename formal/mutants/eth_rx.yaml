@@ -1,0 +1,38 @@
+# planted RTL mutants of src/jspe_eth_rx.v for formal/eth_rx.sby (make mutate B=eth_rx); old = exact text, must occur once
+rtl: jspe_eth_rx.v
+tasks: [prove_cut]
+depth: 52   # base case on the cut decoder (contract assumed): a frame with TRUNC / RXUND fits in 52 clocks
+mutants:
+  - {name: req_no_en, old: "assign req     = en & (rq_r | rq_d | rq_s);", new: "assign req     = (rq_r | rq_d | rq_s);"}
+  - {name: write_before_read, old: "wire rq_d = ok & (cnt != 2'd0);", new: "wire rq_d = (cnt != 2'd0);"}
+  - {name: status_no_ok, old: "wire rq_s = closing & ok & (len != 11'd0);", new: "wire rq_s = closing & (len != 11'd0);"}
+  - {name: status_silent, old: "wire rq_s = closing & ok & (len != 11'd0);", new: "wire rq_s = closing & ok;"}
+  - {name: read_is_write, old: "assign x_we    = ~rq_r;", new: "assign x_we    = 1'b1;"}
+  - {name: data_addr_off, old: "rq_d ? sb + 9'd1 + wa : sb;", new: "rq_d ? sb + wa : sb;"}
+  - {name: data_addr_two, old: "rq_d ? sb + 9'd1 + wa : sb;", new: "rq_d ? sb + 9'd2 + wa : sb;"}
+  - {name: wdata_status, old: "assign x_wdata = rq_d ? buf0 : status;", new: "assign x_wdata = status;"}
+  - {name: take_d_over_r, old: "wire take_d   = gnt & ~rq_r & rq_d;", new: "wire take_d   = gnt & rq_d;", equivalent: "o_pend (rq_r) and ok (needed by rq_d) are never both set (a_rd), so ~rq_r is redundant"}
+  - {name: full_bit, old: "wire full_ret = rd_fl & mem_rdata[15];", new: "wire full_ret = rd_fl & mem_rdata[14];"}
+  - {name: ok_on_full, old: "wire ok_ret   = rd_fl & ~mem_rdata[15];", new: "wire ok_ret   = rd_fl;"}
+  - {name: fin_with_ok, old: "(~ok | (len == 11'd0));", new: "(len == 11'd0);"}
+  - {name: start_closing, old: "wire start    = sfd & ~closing;", new: "wire start    = sfd;"}
+  - {name: room_cap, old: "wire        room      = wn < cap;", new: "wire        room      = wn <= cap;"}
+  - {name: no_full0, old: "wire        push_ok   = live & room & ~full0;", new: "wire        push_ok   = live & room;"}
+  - {name: live_drop, old: "wire        live      = push & ~trunc & ~(dropf | full_ret);", new: "wire        live      = push & ~trunc & ~dropf;"}
+  - {name: sw_min, old: "wire sw_ok   = wdata[8:0] >= 9'd3;", new: "wire sw_ok   = 1'b1;"}
+  - {name: rxb_while_en, old: "wire rxb_we  = we[1] & ~en;", new: "wire rxb_we  = we[1];"}
+  - {name: sw_while_en, old: "wire sw_we   = we[2] & ~en & sw_ok;", new: "wire sw_we   = we[2] & sw_ok;"}
+  - {name: cfg_while_en, old: "wire cfg_we  = we[0] & ~(en & wdata[0]);", new: "wire cfg_we  = we[0];"}
+  - {name: set_no_en, old: "assign sig_set = {8{setq & en}} & g_oh;", new: "assign sig_set = {8{setq}} & g_oh;"}
+  - {name: clr_no_en, old: "assign sig_clr = {8{we[3] & en & wdata[0]}} & g_oh;", new: "assign sig_clr = {8{we[3] & wdata[0]}} & g_oh;"}
+  - {name: setq_any_take, old: "setq  <= take_s;", new: "setq  <= take_s | take_d;"}
+  - {name: ring_no_wrap, old: "ki <= (ki == ns) ? 3'd0 : ki + 3'd1;", new: "ki <= ki + 3'd1;"}
+  - {name: ring_stride, old: "sb <= (ki == ns) ? rxb : sb + sw;", new: "sb <= (ki == ns) ? rxb : sb + sw + 9'd1;"}
+  - {name: sb_reset, old: "wn <= 9'd0; wa <= 9'd0; cnt <= 2'd0; setq <= 1'b0; ki <= 3'd0; sb <= rxb;", new: "wn <= 9'd0; wa <= 9'd0; cnt <= 2'd0; setq <= 1'b0; ki <= 3'd0; sb <= 9'd0;"}
+  - {name: wa_no_inc, old: "if (take_d)  wa <= wa + 9'd1;", new: "if (take_d & wa[0])  wa <= wa + 9'd1;"}
+  - {name: wn_no_inc, old: "if (push_ok) wn <= wn + 9'd1;", new: "if (push_ok & ~wn[0]) wn <= wn + 9'd1;"}
+  - {name: cnt_no_pop, old: "else          cnt <= cnt - {1'b0, take_d} + {1'b0, push_ok};", new: "else          cnt <= cnt + {1'b0, push_ok};"}
+  - {name: o_pend_stays, old: "else if (take_r) o_pend <= 1'b0;", new: "else if (1'b0) o_pend <= 1'b0;"}
+  - {name: rdfl_from_req, old: "rd_fl <= take_r;", new: "rd_fl <= rq_r;"}
+  - {name: und_no_full0, old: "if (live & room & full0) und <= 1'b1;", new: "if (live & room) und <= 1'b1;"}
+  - {name: buf_pop_wrong, old: "if (take_d) buf0 <= (cnt == 2'd2) ? buf1 : pw;", new: "if (take_d) buf0 <= pw;"}

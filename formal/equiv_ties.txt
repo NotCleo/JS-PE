@@ -1,9 +1,19 @@
 # make equiv: gate-side nets tied before the check, one per line: <flattened net> [sized constant, default 1'b0]
 # e.g. a new config register or its write strobe: u_link.eth_we 1'b0 (no RTL ifdef). Empty = src/ unchanged vs REF.
-# feeder (D249): no host write reaches it; with no write since reset its state is the reset state (formal feed a_quiet),
-# so its enable and the read-back nets are tied too (the induction cannot see that unmatched state otherwise)
-u_link.fd_we 3'b000
-u_feed.en 1'b0
-u_link.fd_cfg 7'd0
-u_link.fd_ptr 9'd0
-u_link.fd_len 11'd0
+# REF = rtl-freeze (feeder on both sides). rtl-v2 (D421): no WRREG to 0x07 or 0x20-0x24 reaches the new state; with
+# no write since reset the RX block and MODE hold their reset state, so the enable, the read-back nets and the MODE
+# register and refusal are tied too (the induction cannot see that unmatched state otherwise); ties name registers,
+# not port aliases of a concatenation (a tie on such an alias is lost; make equiv checks every tie still holds)
+u_link.erx_we 4'b0000
+u_erx.en 1'b0
+u_erx.loop 1'b0
+u_erx.rxg 3'd0
+u_erx.rxb 9'd0
+u_erx.sw 9'd0
+u_erx.ns 3'd0
+u_erx.ki 3'd0
+u_erx.und 1'b0
+u_erx.drop 8'd0
+u_erx.d 22'd0
+u_link.pfm 1'b0
+u_link.md_bad 1'b0

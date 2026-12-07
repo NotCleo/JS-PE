@@ -28,8 +28,8 @@ def ties():
 
 def prep(name, d, files, tie):
     s = [f"read_verilog -sv -I{d} " + " ".join(f"{d}/{f}" for f in files),
-         "hierarchy -check -top tt_um_notcleo_jspe", "proc", "flatten"]
-    s += [f"connect -set \\{n} {v}" for n, v in tie]
+         "hierarchy -check -top tt_um_notcleo_jspe", "proc", "flatten", "opt_clean"]   # merge aliases first:
+    s += [f"connect -set \\{n} {v}" for n, v in tie]                     # a tie on an alias name is lost
     s += ["memory", "opt_clean", f"expose -evert t:{SRAM}"]
     s += ["cd tt_um_notcleo_jspe"] + [f"rename \\u_mem.u_sram.{p} sram_{p}" for p in SRAM_PORTS]
     s += ["cd ..", "opt_clean", f"rename tt_um_notcleo_jspe {name}", f"write_rtlil {B}/{name}.il"]
@@ -59,6 +59,12 @@ def main():
                  prep("gate", GATE, gate_files, tie), "prep"):
         print("equiv: prep FAILED", *tail("prep"), sep="\n  ")
         return 1
+    il = open(f"{B}/gate.il").read()
+    kept = [(n, v) for n, v in tie if f"# \\{n}\n" in il]           # a tie whose wire survived must still hold
+    if kept and not yosys([f"read_rtlil {B}/gate.il"] + [f"sat -prove {n} {v} -seq 1 -set-init-zero -verify"
+                                                          for n, v in kept], "ties"):
+        print("equiv: tie check FAILED", *tail("ties", r"ERROR|FAIL"), sep="\n  ")
+        return 1
     print(f"equiv: gold {REF} ({len(gold_files)} files), gate {GATE} ({len(gate_files)}), ties {len(tie)}")
     ok = yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "equiv_make gold gate equiv",
                 "hierarchy -top equiv", "equiv_simple -seq 5", "equiv_induct -seq 5",
@@ -69,7 +75,8 @@ def main():
     print(f"  induct: {'PROVEN' if ok else 'NOT PROVEN'} ({n} $equiv cells, equiv_simple -seq 5 + equiv_induct)")
     if not ok:
         print(*tail("induct", r"ERROR|Unproven \$equiv"), sep="\n    ")
-    if not yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "zinit -all gold gate",
+    if not yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "splitcells", "opt_clean",
+                  "zinit -all gold gate",                       # split: a tie may make some Q bits of a flop constant
                   "miter -equiv -flatten -make_assert gold gate miter", "hierarchy -top miter",
                   f"write_rtlil {B}/miter.il"], "miter"):
         print("  miter: FAILED", *tail("miter"), sep="\n    ")

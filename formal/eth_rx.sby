@@ -1,0 +1,40 @@
+[tasks]
+prove
+prove_cut
+cover
+cover_dec
+
+[options]
+prove: mode prove
+prove: depth 12
+prove_cut: mode prove
+prove_cut: depth 16
+cover: mode cover
+cover: depth 64
+cover_dec: mode cover
+cover_dec: depth 80
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal jspe_eth_rx.v jspe_eth_dpll.v jspe_eth_crc.v
+hierarchy -top jspe_eth_rx
+proc
+expose jspe_eth_rx/en jspe_eth_rx/fs jspe_eth_rx/ign jspe_eth_rx/o_pend jspe_eth_rx/rd_fl jspe_eth_rx/ok jspe_eth_rx/dropf jspe_eth_rx/cnt jspe_eth_rx/wn jspe_eth_rx/wa jspe_eth_rx/sb jspe_eth_rx/ki jspe_eth_rx/len jspe_eth_rx/trunc jspe_eth_rx/setq jspe_eth_rx/d jspe_eth_rx/d1 jspe_eth_rx/dv1 jspe_eth_rx/sfd1 jspe_eth_rx/eof1 jspe_eth_rx/dv2 jspe_eth_rx/sfd2 jspe_eth_rx/eof2 jspe_eth_rx/crc jspe_eth_rx/dbit jspe_eth_rx/bstep jspe_eth_rx/und jspe_eth_rx/drop jspe_eth_rx/hb jspe_eth_rx/buf0 jspe_eth_rx/buf1 jspe_eth_rx/push_ok jspe_eth_rx/pw
+cover: cutpoint jspe_eth_rx/u_d0 jspe_eth_rx/u_d1
+prove_cut: cutpoint jspe_eth_rx/u_d0 jspe_eth_rx/u_d1
+prep -top jspe_eth_rx
+prove: read -formal -sv fv_eth_rx.v
+cover: read -formal -sv -DERX_CUT fv_eth_rx.v
+prove_cut: read -formal -sv -DERX_CUT fv_eth_rx.v
+cover_dec: read -formal -sv -DERX_DEC fv_eth_rx.v
+prep -top fv_eth_rx
+cover: chformal -assert -remove
+cover_dec: chformal -assert -remove
+
+[files]
+../src/jspe_eth_rx.v
+../src/jspe_eth_dpll.v
+../src/jspe_eth_crc.v
+fv_eth_rx.v
