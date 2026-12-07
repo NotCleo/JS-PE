@@ -93,7 +93,7 @@
         "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib"]
       },
       "instances": {
-        "u_mem.u_sram": { "location": [3.36, 18.9], "orientation": "FS" }
+        "u_mem.u_sram": { "location": [743.52, 18.9], "orientation": "FS" }
       }
     }
   },
@@ -113,7 +113,7 @@
   "//": "Metal4 base stripes (centreline = core x 2.88 + offset + k*pitch) cross the macro only on supply columns:",
   "//": "pitch 67.66, offset 17.39 put 4 pairs on columns at local x 15.5/21.12, 82.94/88.56, 151.05/156.67, 218.49/224.11.",
   "FP_PDN_VPITCH": 67.66,
-  "FP_PDN_VOFFSET": 17.39,
+  "FP_PDN_VOFFSET": 13.29,
   "FP_PDN_VSPACING": 3.52,
 
   "//": "Magic DRC off (D129: the straps then crossed the LEF's Metal4 OBS bar; since D370 none does); KLayout DRC with the CMOS5L precheck deck instead.",
