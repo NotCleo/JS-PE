@@ -26,6 +26,19 @@ KNOWN = [
     ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
      "a noise pulse returns SCK to idle in the clock in which CS falls (2 times); sigrok counts that edge as bit 0, "
      "the chip does not. Moving the two edges 10 ns earlier makes both cases pass."),
+    ("test_uart_family.test_uart_uf1_dmx", "packet", "decoder limit",
+     "`dmx512` loses sync when a slot follows the two stop bits with no mark time (allowed by DMX512-A; the program "
+     "sends none). It does the same on an ideal generated waveform, and decodes it once 1 sample of mark is added. "
+     "The slot bytes of the same packets pass with `uart`."),
+    ("test_uart_family.test_uart_uf2_modbus", "t1.5", "decoder limit",
+     "the third response has a 25-bit gap inside the frame, which the receiver must reject (t1.5); `modbus` splits "
+     "frames only at 28 bits (`framegap`) and reports its CRC as correct."),
+    ("test_uart_family.test_uart_uf5_iso7816_lin", "with 2 error signals", "decoder limit",
+     "T=0 error signal: the receiver pulls I/O low from 10.5 etu; `uart` has no such rule and reads the pulse as a "
+     "start bit. The characters without an error signal pass."),
+    ("test_uart_family.test_uart_uf7_gap_idle_majority", "spike", "decoder limit",
+     "an 8-clk spike covers the middle of one data bit; the program votes over 3 samples and reads 0xFF (and flags "
+     "it), `uart` samples once and reads 0xF7."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = []
@@ -160,7 +173,54 @@ def p_i2c(lines):
     return out
 
 
+def texts(lines):
+    return [x.split(": ", 1)[1] for x in lines]
+
+
+def p_dmx(lines):
+    return [int(t.split(" /")[0]) if " / " in t else t for t in texts(lines)]
+
+
+def p_lin(lines):
+    out = []
+    for t in texts(lines):
+        if t.startswith("ID:"):
+            out.append("id %02X %s" % (int(t.split()[1], 16), t.split("(")[1].rstrip(")")))
+        elif t.startswith("Data:"):
+            out.append(hexval(t))
+        elif t.startswith("Checksum:"):
+            out.append("sum %02X" % hexval(t))
+        elif t != "Sync":
+            out.append(t)
+    return out
+
+
+def p_modbus(lines):
+    # slave id, function code and CRC verdict of every frame; the bytes themselves are the UART cases
+    out = []
+    for t in texts(lines):
+        if t.startswith("Slave ID"):
+            out.append("id %s" % t.split()[-1])
+        elif t.startswith("Function"):
+            out.append("fn %s" % t.split()[1].rstrip(":"))
+        elif t.startswith("CRC"):
+            out.append("crc ok" if t == "CRC correct" else "crc bad")
+    return out
+
+
+def p_midi(lines):
+    out = []
+    for t in texts(lines):
+        m = re.match(r"Channel (\d+): note (on|off) \(note = (\d+).*velocity = (\d+)\)", t)
+        out.append("ch%s note %s %s %s" % m.groups() if m else t)
+    return out
+
+
 PARSE = {
+    "midi": p_midi,
+    "dmx": p_dmx,
+    "lin": p_lin,
+    "modbus": p_modbus,
     "i2c": p_i2c,
     "hex": lambda lines: [hexval(x) for x in lines],
     "text": lambda lines: [x.split(": ", 1)[1] for x in lines],
@@ -178,6 +238,7 @@ def decode(case, sig, path):
     pd = re.sub(r"@(\w+)", chan, case["pd"])
     step = 10 * case["div"]
     cols = samples([pad_changes(sig, p) for p in pads], case["t0"], case["t1"], step)
+    cols = [c + c[-1:] * int(case["tail"] // step) for c in cols]
     unit = (len(pads) + 7) // 8
     data = bytearray(len(cols[0]) * unit)
     for b in range(unit):
@@ -187,7 +248,7 @@ def decode(case, sig, path):
         data[b::unit] = acc.to_bytes(len(cols[0]), "little")
     with open(path, "wb") as f:
         f.write(data)
-    cmd = ["sigrok-cli", "-I", "binary:numchannels=%d:samplerate=%d" % (len(pads), RATE // case["div"]), "-i", path,
+    cmd = ["sigrok-cli", "-I", "binary:numchannels=%d:samplerate=%d" % (len(pads), RATE // case["div"] // case["scale"]), "-i", path,
            "-P", pd, "-A", case["ann"]]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     os.remove(path)

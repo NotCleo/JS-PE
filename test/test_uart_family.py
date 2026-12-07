@@ -17,6 +17,7 @@ from models import UartSender, level_at                              # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import uart_layers as ul                                             # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("uart_family_ref", os.path.join(ROOT, "sw", "tests", "test_uart_family.py"))
 ref = importlib.util.module_from_spec(_spec)                         # same file name as this module
@@ -87,9 +88,17 @@ async def test_uart_uf1_dmx(dut):
         "uart_brk.s:BAUD": 1000000, "uart_brk.s:BRKB": 22})
     b.partner = rxd(lambda t, c: c.uo & 1)
     packets = [[b.r.getrandbits(8) for _ in range(6)] for _ in range(2)]
+    marks = []
     for k, p in enumerate(packets):
+        marks.append(sg.now())
         b.send(0, ul.dmx_packet(p))
         await until(b, lambda: b.stream(0).count(("ev", 1)) == k + 1, "packet sent")
+        await b.run(100)
+        # sigrok's DMX rate is fixed at 250 kbaud: this 1 Mbaud line decoded with time x4
+        sg.case("DMX512", "dmx512:dmx=@uo0", "dmx512=break:data:error", ["Break", 0] + p, marks[-1], parse="dmx",
+                scale=4, tail=2000, label="packet %d" % k)
+        slot0 = [t for t, v in b.rec["tx"] if sg.at(b, t) > marks[-1] and not v][1]      # first fall after the break
+        sg.uart("uo0", [0] + p, sg.at(b, slot0 - 25), 1_000_000, family="DMX512", label="slot bytes %d" % k)
     await b.run(200)
     assert ul.dmx_parse(b.stream(1)) == [(0, p) for p in packets], b.stream(1)
     ref.frm_check([(25, [0] + p) for p in packets], b.rec["tx"], b.rec["p1"], 50, 8, 0, 2, 3, 1, 1, False, False)
@@ -103,8 +112,15 @@ async def test_uart_uf2_modbus(dut):
         "uart_gap.s:BAUD": 1000000, "uart_gap.s:PARITY": 1, "uart_gap.s:MODBUS": 1,
         "uart_gap.s:C15": 875, "uart_gap.s:C35": 1900})
     req = [1, 3, 0, 0, 0, 10]
+    t_sg = sg.now()
     b.send(0, ul.modbus_send(req[0], req[1:]))
     await until(b, lambda: ("ev", 1) in b.stream(0), "request sent")
+    await b.run(100)
+    sg.uart("uo0", ref.mb_adu(req), t_sg, 1_000_000, parity="even", family="Modbus RTU", label="request bytes")
+    sg.case("Modbus RTU", "uart:tx=@uo0:baudrate=1000000:parity=even,modbus",
+            "modbus=cs-server-id:cs-function:cs-crc:cs-error", ["id 1", "fn 3", "crc ok"], t_sg, parse="modbus",
+            tail=100_000, label="request frame")
+    t_sg = sg.now()
     it = ref.line_items(b.rec["tx"], 50, 8, 1)
     assert [x[2] for x in it] == ref.mb_adu(req) and all(x[4] for x in it), it
     good = ref.mb_adu([1, 3, 2, b.r.getrandbits(8), 0x1B])
@@ -115,6 +131,10 @@ async def test_uart_uf2_modbus(dut):
     await b.run(int(s.t - b.now) + 2600)
     got = ul.modbus_parse(b.stream(1))
     assert got[0] == (True, good[:-2]) and [g for g, _ in got] == [True, False, False], got
+    sg.case("Modbus RTU", "uart:rx=@ui7:baudrate=1000000:parity=even,modbus",
+            "modbus=sc-server-id:sc-function:sc-crc:sc-error",
+            [x for ok in ("ok", "bad", "bad") for x in ("id 1", "fn 3", "crc " + ok)], t_sg, parse="modbus",
+            tail=100_000, label="responses: good, bad CRC, gap > t1.5")
     clean(b)
 
 
@@ -129,16 +149,21 @@ async def test_uart_uf3_half_duplex_multidrop(dut):
         lv = w.level(t, c)
         return md.level(t) << 7, released(c) & 0xEF | lv << 4
     b.partner = partner
+    t_sg = sg.now()
     tx = [0x55, 0xA7, 0x00]
     b.send(0, ul.frm_hd(tx, 12))
     await until(b, lambda: ("ev", 6) in b.stream(0), "frame sent")
     n = len(b.rec["io"])
     it = ref.line_items(b.rec["io"], 50, 8, 1)
     assert it[0][0] == "brk" and [x[2] for x in it[1:]] == tx, it
+    sg.uart("uio4", tx, sg.at(b, it[1][1] - 25), 1_000_000, parity="even", label="half duplex TX after break")
+    t_rx = sg.now()
     s = UartSender(50 * 0.99, [0x12, 0xFE], parity=1, t0=b.now + 150)
     w.ed = s.edges
     await b.run(int(s.end - b.now) + 150)
     assert b.stream(0) == [("ev", 6), 0x12, 0xFE] and len(b.rec["io"]) == n, b.stream(0)
+    sg.uart("uio4", [0x12, 0xFE], t_rx, 1_000_000, parity="even", label="half duplex reply")
+
     w.ed = []
     b.send(0, ul.frm_hd([0x7F] * 3, 0))                              # another driver takes a bit: collision
     await b.run(3000, lambda: len(b.rec["io"]) > n)
@@ -147,6 +172,9 @@ async def test_uart_uf3_half_duplex_multidrop(dut):
     await b.run(2000)
     assert b.stream(0)[-1] == ("ev", 5) and not b.chip.uio_oe >> 4 & 1, b.stream(0)
     assert b.stream(1) == [("ev", 4), 0x42, 0x22, 0x33, ("ev", 4), 0x00, 0x44], b.stream(1)
+    assert b.now > md.end
+    sg.uart("ui7", [0x141, 0x11, 0x142, 0x22, 0x33, 0x100, 0x44, 0x1FF, 0x55], t_sg, 50e6 / 50.5, 9,
+            label="9-bit multidrop")
     clean(b)
 
 
@@ -189,8 +217,16 @@ async def test_uart_uf5_iso7816_lin(dut):
         v = card.step(t, low)
         return (level_at(bus.ed, t, 1) & c.uo & 1) << 7, released(c) & 0xEF | (0 if low else v) << 4
     b.partner = partner
+    t_sg = sg.now()
     await b.run(int(100 * 14 * 5))
     assert b.stream(0) == [0x3B, 0xA5], b.stream(0)
+    assert [v for _, v in card.attempts] == [0x3B, 0xA5, 0xA5, 0xA5]
+    sg.uart("uio4", [0x3B, 0xA5, 0xA5, 0xA5], t_sg, 500_000, parity="even", family="ISO 7816",
+            label="card to chip with 2 error signals")
+    for k in (0, 3):                                                 # the characters without an error signal
+        t = card.attempts[k][0]
+        sg.uart("uio4", [card.attempts[k][1]], sg.at(b, t - 50), 500_000, parity="even", family="ISO 7816",
+                label="card to chip, clean character %d" % k, t1=sg.at(b, t + 1150))
     assert card.seen_err == [False, True, True, False], card.seen_err
     card.nak = {1: 1}
     b.send(0, ul.t0_block([0x00, 0xA4, 0x04]))
@@ -233,6 +269,7 @@ async def test_uart_uf6_cts_rts(dut):
         cts_off = t < t_on or off[0] <= t < off[1]
         return s.level(t, c.uo >> 1 & 1) << 7 | cts_off << 2, released(c)
     b.partner = partner
+    t_sg = sg.now()
     b.send(0, out[:3])
     await b.run(int(t_on - b.now) - 4)
     assert b.rec["tx"] == []                                         # CTS high: nothing sent
@@ -241,6 +278,8 @@ async def test_uart_uf6_cts_rts(dut):
     await until(b, lambda: len(b.stream(1)) >= len(vals) and b.now > off[1] + 3000, "characters")
     await b.run(800)
     assert b.stream(1) == vals, b.stream(1)
+    sg.uart("uo0", out, t_sg, 1_000_000, label="TX with CTS")
+    sg.uart("ui7", vals, t_sg, 50e6 / 23, label="RX with RTS")
     assert any(v == 1 for _, v in b.rec["p1"]), "RTS never went off"
     it = ref.line_items(b.rec["tx"], 50)
     assert [x[2] for x in it] == out and all(x[4] for x in it) and it[0][1] > t_on, it
@@ -263,9 +302,11 @@ async def test_uart_uf7_gap_idle_majority(dut):
         v = m.level(t) ^ (spike - 4 <= t < spike + 4)
         return v << 7 | g.level(t) << 6, released(c)
     b.partner = partner
+    t_sg = sg.now()
     await b.run(int(max(g.t + 900, m.end + 300) - b.now))
     assert b.stream(0) == [0x41, 0x42, 0x43, ("ev", 2), ("ev", 3), 0x44, ("ev", 3)], b.stream(0)
     assert b.stream(1) == [0x5A, 0x00, 0xFF, ("ev", 5), 0xC3], b.stream(1)
+    sg.uart("ui7", vals, t_sg, 500_000, label="spike on a mid-bit sample")
     t0, n = b.now + 100, len(b.stream(0))                            # the line held low for 40 bits
     b.partner = lambda t, c: (m.level(t) << 7 | (not t0 <= t < t0 + 2000) << 6, released(c))
     await b.run(3300)
@@ -280,11 +321,14 @@ async def test_uart_uf8_mark_space(dut):
     vals = [0x00, 0xFF, 0x5A, 0x81]
     s = UartSender(50 * 1.015, [v | (k != 2) << 8 for k, v in enumerate(vals)], dbits=9, t0=b.now + 100, gap=50)
     b.partner = rxd(lambda t, c: s.level(t))
+    t_sg = sg.now()
     b.send(0, vals)
     await b.run(int(s.end - b.now) + 400)
     assert b.stream(1) == [0x00, 0xFF, 0x5A, ("ev", 2), 0x81], b.stream(1)
     it = ref.line_items(b.rec["tx"], 50, 8, 1)
     assert [(x[2], x[3], x[4]) for x in it] == [(v, 0, True) for v in vals], it
+    sg.uart("uo0", vals, t_sg, 1_000_000, parity="zero", label="space parity TX")
+    sg.uart("ui7", [v | (k != 2) << 8 for k, v in enumerate(vals)], t_sg, 50e6 / 50.75, 9, label="parity bit as bit 8")
     clean(b)
 
 
@@ -299,10 +343,14 @@ async def test_uart_uf9_sdi12_build(dut):
     await until(b, lambda: ("ev", 6) in b.stream(0), "command sent")
     it = ref.line_items(b.rec["inv"], 50, 7, 1)
     assert it[0][0] == "brk" and "".join(chr(x[2]) for x in it[1:]) == "0M!" and not b.chip.uio_oe >> 4 & 1, it
+    sg.uart("uio4", list(b"0M!"), sg.at(b, it[1][1] - 25), 1_000_000, 7, "even", family="SDI-12", label="command",
+            opts=":invert_rx=yes")
+    t_sg = sg.now()
     s = UartSender(50 * 0.99, [ord(x) for x in "003\r\n"], dbits=7, parity=1, t0=b.now + 400)
     w.ed = s.edges
     await b.run(int(s.end - b.now) + 200)
     assert ul.sdi_text(b.stream(0)) == "003\r\n", b.stream(0)
+    sg.uart("uio4", list(b"003\r\n"), t_sg, 1_000_000, 7, "even", family="SDI-12", label="reply", opts=":invert_rx=yes")
     clean(b)
 
 
@@ -313,9 +361,15 @@ async def test_uart_uf10_midi(dut):
     enc = ul.MidiEncoder()
     msgs = [(0x90, 60, 100), (0x90, 64, 0)]
     wire = list(b"".join(enc.encode(m) for m in msgs))
+    t_sg = sg.now()
     b.send(0, wire)
     await until(b, lambda: len(b.stream(1)) >= len(wire), "characters", 200000)
     assert ul.MidiParser().run(b.stream(1)) == msgs, b.stream(1)
+    await b.run(2000)
+    # note on with velocity 0 is a note off (MIDI 1.0), which is how the decoder names it
+    sg.case("MIDI", "uart:rx=@uo0:baudrate=31250,midi", "midi=text-verbose:text-error",
+            ["ch1 note %s %d %d" % ("on" if v else "off", n, v) for _, n, v in msgs], t_sg, parse="midi",
+            tail=1_000_000, div=4)
     clean(b)
 
 
@@ -328,6 +382,7 @@ async def test_uart_uf11_lin_roles(dut):
     resp = [None]
     b.partner = rxd(lambda t, c: c.uo & 1 & (resp[0].level(t) if resp[0] else 1))
     d1 = [b.r.getrandbits(8) for _ in range(4)]
+    t_sg = sg.now()
     b.send(0, ul.lin_frame(0x10, d1))
     await until(b, lambda: b.stream(0).count(("ev", 1)) == 1, "frame")
     await b.run(300)
@@ -341,6 +396,11 @@ async def test_uart_uf11_lin_roles(dut):
     await b.run(int(s.t - b.now) + 600)
     want = [("ev", 3), 0x55, ul.lin_pid(0x10)] + ul.lin_response(0x10, d1) + [("ev", 3), 0x55, ul.lin_pid(0x22)] + d2
     assert b.stream(1) == want, (b.stream(1), want)
+    lin = []
+    for pid, rsp in ((ul.lin_pid(0x10), ul.lin_response(0x10, d1)), (ul.lin_pid(0x22), d2)):
+        lin += ["id %02X ok" % (pid & 63)] + rsp[:-1] + ["sum %02X" % rsp[-1]]
+    sg.case("LIN", "uart:rx=@ui7:baudrate=1000000,lin", "lin=data:error:inline_error", lin, t_sg, parse="lin",
+            tail=100_000, label="controller frame + partner response")
     ref.frm_check([(13, [0x55, ul.lin_pid(0x10)] + ul.lin_response(0x10, d1)), (13, [0x55, ul.lin_pid(0x22)])],
                   b.rec["tx"], b.rec["p1"], 50, tight=False)
     clean(b)
