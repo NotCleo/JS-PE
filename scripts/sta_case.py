@@ -36,9 +36,19 @@ def main():
            "set per [get_property [get_clocks clk] period]",
            "if {abs($per - %.4f) > 0.001} { puts \"sta_case: clock period $per\"; exit 2 }" % PERIOD,
            "report_parasitic_annotation",
-           "set q [get_pins -of_objects [get_nets {u_link.pfm}] -filter {direction == output}]",
-           "if {[llength $q] != 1} { puts \"sta_case: pfm driver not found; nets: [get_full_name [get_nets *pfm*]]\"; "
-           "exit 2 }",
+           # the MODE flop's Q net is named after one of its loads: trace every *pfm* net back through buffers
+           "proc root {n} { set d [get_pins -of_objects $n -filter {direction == output}]; "
+           "if {[llength $d] != 1} { return {} }; set c [get_cells -of_objects $d]; "
+           "if {[string match *buf* [get_property $c ref_name]]} "
+           "{ return [root [get_nets -of_objects [get_pins -of_objects $c -filter {direction == input}]]] }; return $d }",
+           "set roots {}",
+           "foreach n [get_nets *pfm*] { set r [root $n]; if {$r ne {}} { lappend roots [get_full_name $r] } }",
+           "set roots [lsort -unique $roots]",
+           "if {[llength $roots] != 1} { puts \"sta_case: pfm drivers $roots (nets [get_full_name [get_nets *pfm*]]), "
+           "expected 1\"; exit 2 }",
+           "set q [get_pins [lindex $roots 0]]",
+           "if {![string match *df* [get_property [get_cells -of_objects $q] ref_name]]} "
+           "{ puts \"sta_case: pfm driver [get_full_name $q] is not a flop\"; exit 2 }",
            "puts \"sta_case: case analysis pfm = 1 on [get_full_name $q], period %.2f ns, corner %s\"" % (PERIOD, CORNER),
            "set_case_analysis 1 $q",
            "report_checks -path_delay max -format full_clock_expanded -digits 3",
