@@ -32,7 +32,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 |---|---|---|
 | sigrok 362 cases, 350 pass, 12 explained failures | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [MARGIN.md](MARGIN.md) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
-| mutation score 270/274, 4 equivalent | [formal/RESULTS.md](../formal/RESULTS.md) | `make mutate`; the CI input `mutants` has never been dispatched |
+| mutation score 270/274, 4 equivalent | [MUTATION.md](MUTATION.md), [formal/RESULTS.md](../formal/RESULTS.md) | local run 2026-12-09; the CI input `mutants` has never been dispatched |
 | coverage: line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 | [COVERAGE.md](COVERAGE.md) | `make cov`; as of d1bf59d, with 85 system tests (165 now) |
 | IR drop hand estimate (1.9 % per net, 3.9 % combined) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
