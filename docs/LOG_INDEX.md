@@ -1,6 +1,6 @@
 # Log index
 
-Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
+Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-09. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
 
 | Kind | Meaning |
 |---|---|
@@ -16,10 +16,10 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 |---|---|
 | 165/165 system tests, RTL against the ISS | [run 48059261034, test](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948): `TESTS=165 PASS=165` |
 | 58 block tests | [run 48059261034, unit](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452753450): 9+12+2+8+8+5+7+7, 0 failed |
-| 3 448 assembler / simulator tests (not slow) | [run 48059261956, swtest](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755634): `3448 passed` |
+| 3 459 assembler / simulator tests (not slow) | [run 48144232106, swtest](https://github.com/NotCleo/JS-PE/actions/runs/48144232106/job/147753731863): `3459 passed` (commit 4be039c) |
 | 183 formal properties, 272 covers, 14 blocks, and the per-block table | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
 | `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | same job |
-| counts in README and VERIFICATION equal their sources (3 448 / 4 140, 165, 58, 183, 270/274) | [run 48059261289, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/48059261289/job/147452753142): consistency only, not that anything passes |
+| counts in README and VERIFICATION equal their sources (3 459 / 4 154, 165, 58, 183, 270/274) | [run 48144286636, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/48144286636/job/147754040434): consistency only, not that anything passes |
 | setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, slew 12 / 1 / 1, max cap 0, area 38.7 %, 10.24 mW, PSM 0.39 mV, DRC, LVS, antenna 0 | [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), artifact `tt_submission/stats/metrics.csv` (checked 2026-12-08); 54.8 MHz is 1 / (20 − 1.752 ns) |
 | Tiny Tapeout precheck; gate level 104 pass, 0 fail, 41 skipped | same run, jobs precheck and [gl_test](https://github.com/NotCleo/JS-PE/actions/runs/47765044466/job/146472020650) |
 | previous netlist, gate level in CI: 66 pass, 16 skipped | [run 46595517421, gl_test](https://github.com/NotCleo/JS-PE/actions/runs/46595517421/job/142500378246) |
