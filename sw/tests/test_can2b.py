@@ -439,13 +439,31 @@ def step_bits(bits):
 SJW_TOL = {"sjw": (1, 5), "all": (3, 7)}
 
 
+def field_starts():
+    # stuffed indices of the first bit of each field of STEPF (11 bit: ID, RTR IDE, r0 DLC, data bytes, CRC)
+    want = [1, 12, 14] + [19 + 8 * k for k in range(len(STEPF[1]) + 1)]
+    plain, run, last, out = 0, 0, None, []
+    for k, x in enumerate(can_stuff(can_bits(*STEPF))):
+        stuff = run == 5
+        if not stuff:
+            if plain in want:
+                out.append(k)
+            plain += 1
+        run, last = 1 if stuff or x != last else run + 1, x
+    return out
+
+
 def sjw_compare(var, d, which):
     c, node, j, diff, nom = step_run(d, which, var=var)
     n = len(can_stuff(can_bits(*STEPF)))
     base = diff[0]                                                 # constant delay of the undisturbed bits
     assert rx_stream(c) == rx_expect(*STEPF), [hex(v) for v in rx_stream(c)]
     assert len(diff) == n - 1 and all(abs(x - base) <= 1 for x in diff[:j - 1]), diff
-    worst = max(abs(x - base) for x in diff[j - 1:])
+    # D521 (plain SJW build): an early step that lands on a field start, with no early edge seen before it, can be
+    # corrected only on the next edge
+    late = 4 if var == "sjw" and d < 0 and j in field_starts() else 0
+    assert all(abs(x - base) <= 12 for x in diff[j - 1:j - 1 + late]), (j, base, diff)
+    worst = max(abs(x - base) for x in diff[j - 1 + late:])
     assert worst <= SJW_TOL[var][d < 0] and abs(diff[-1] - base) <= 3, (j, base, diff)
     assert max(abs(x) for x in nom[:j]) <= 12 + 3                  # at most SJW at the first edge
     if d >= 12:

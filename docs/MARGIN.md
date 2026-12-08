@@ -85,23 +85,23 @@ The derived boundary equals the measurement at 315 of 315 points. Between 10 and
 
 Listen-only build, BIT 100 clk, SJW 12 clk. A point passes only if three frames (321 bits with long runs and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is open loop with its own bit period; ISS pad levels, no transceiver or wire delay.
 
-**Unlike UART and SPI, there is no proven pass region here, and the chip does not reach the theoretical boundary.**
+**Unlike UART and SPI, there is no proven pass region here.** At the default sample point the chip reaches the theoretical window to within 0.30 % on both sides; away from it the gap is wider.
 
 | at sample point 70 % (0.05 % steps) | sender error range |
 |---|---|
 | theoretical | -2.10 .. +2.60 % |
-| measured | -1.20 .. +2.30 % |
+| measured | -1.80 .. +2.30 % |
 
 | grid (891 points) | count |
 |---|---|
 | inside the theoretical boundary | 509 |
-| of them passing | 278 |
+| of them passing | 290 |
 | passing outside it | 0 |
 
-- Sample points that pass every swept error within +-1 %: 38-71 %.
+- Sample points that pass every swept error within +-1 %: 38-77 %.
 - Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant edges up to the CRC, none after it, no processing time.
-- Assembler: only the start-of-frame sample is proven (s >= 11). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
-- Late sample points: the receiver watches for the next edge 6..39 clk after a sample (median 11; the long ones follow the header fields). An edge that comes sooner is seen late. The boundary with this added agrees with the measurement at 699 of 891 points.
+- Assembler: only the start-of-frame sample is proven (s >= 19). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
+- The rest of the gap: the receiver watches for an edge only some clocks after a sample (processing); an edge that comes sooner is measured late. Since D521 a receiver that has seen an early edge watches at the end of each field before processing it.
 - Early sample points: restarting the bit timer after an edge takes longer than the time left to the new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).
-- The frames matter: can2b.s passes +-1.75 % on all-00, all-FF and all-AA frames (its tests), but less on the mixed frames used here.
+- D521 applies to the SJW build with the 0,1,0,1 slot map; the triple-sampling, FD and default-map builds are unchanged (the change narrowed their loop delay or minimum bit time).
 - Receiver margin against one sender only: error flags and the transmit side are not swept.

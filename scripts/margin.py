@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/MARGIN.md + SVGs
 import argparse
-import bisect
 import functools
 import os
 import sys
@@ -10,7 +9,7 @@ from multiprocessing import Pool
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "sw"), os.path.join(ROOT, "sw", "tests")]
 from harness import PROG, boot, changes, simulate                 # noqa: E402
-from jspe_asm import assemble_text, is_guarded                    # noqa: E402
+from jspe_asm import assemble_text                                # noqa: E402
 from models import SpiController, UartSender, can_bits, can_stuff  # noqa: E402
 from test_can2b import rx_expect, rx_stream                       # noqa: E402
 from test_first import Seq, uio_spi                               # noqa: E402
@@ -264,44 +263,23 @@ def can_point(s, err):
     return True
 
 
-def can_derived(s, err, rearm=None):
+def can_derived(s, err):
     # ideal sampler: hard sync at SOF, jump <= SJW on recessive->dominant edges up to the CRC; every checked
-    # sample reads its own bit value. rearm[f][i]: clk after sample i of frame f until edges are watched again
-    # (an earlier edge is seen late): the part of the program's timing that this model can include
+    # sample reads its own bit value; no processing time
     period = CAN_BIT * (1 + err / 100)
-    for f, (ext, ident, data) in enumerate(CAN_FRAMES):
+    for ext, ident, data in CAN_FRAMES:
         bits, body = can_wire(ext, ident, data)
         for delta in (0.0, 0.999):
             d = s + delta                                         # sample time after the true start of bit i
             for i in range(len(bits) - 1):
                 if i:
-                    last, d = d, d + CAN_BIT - period
+                    d += CAN_BIT - period
                     if i < body and bits[i - 1] and not bits[i]:
-                        seen = d - (max(0, last + rearm[f][i - 1] - period) if rearm else 0)
-                        d -= max(-CAN_SJW, min(CAN_SJW, seen - s - delta))
+                        d -= max(-CAN_SJW, min(CAN_SJW, d - s - delta))
                 j = i + int(d // period)
                 if i != body + 1 and (bits[j] if 0 <= j < len(bits) else 1) != bits[i]:   # ACK slot not checked
                     return False
     return True
-
-
-@functools.lru_cache(maxsize=None)
-def can_rearm():
-    # clk from each data / stuff sample to the next guard being armed, from one run at the nominal rate (SPP 50)
-    img = can_image(50)
-    c = boot(img, 0, trace=True)
-    level, end = can_line(c.cycle + 14 * CAN_BIT + 0.02, CAN_BIT)
-    simulate(c, int(end) - c.cycle, lambda t, ch: (8, level(t) << 4))
-    arms = [cy for cy, pc, ir in c.eng[1].arms if is_guarded(ir)]
-    samples = (img.label("dsmp"), img.label("ssmp"))
-    d = [arms[bisect.bisect_right(arms, cy)] - cy for cy, pc, *_ in c.eng[1].fires if pc in samples]
-    out, k = [], 0
-    for f in CAN_FRAMES:
-        body = can_wire(*f)[1]
-        out.append([0] + d[k:k + body - 1])                       # index 0 = SOF (dominant: no edge follows)
-        k += body - 1
-    assert k == len(d), "can2b.s changed: %d samples, %d bits" % (len(d), k)
-    return out
 
 
 def can_bound():
@@ -316,9 +294,6 @@ def can_section(res):
     grid = {(e, s): res[("can", s, e)] for s in ys for e in xs}
     ideal = {p for p in grid if can_derived(p[1], p[0])}
     beyond = [p for p, v in grid.items() if v and p not in ideal]
-    r = can_rearm()
-    fit = sum(v == can_derived(s, e, r) for (e, s), v in grid.items())
-    arm = sorted(v for f in r for v in f[1:])
     with open(os.path.join(ROOT, "docs", "images", "margin_can_rx.svg"), "w") as f:
         f.write(svg("can2b.s receive margin, 500 kbit/s, SJW = %d clk" % CAN_SJW, xs, ys, grid, ideal,
                     [[(-0.5, b0), (len(xs) - 0.5, b0)]], "assembler bound (s &gt;= %d at SOF)" % b0,
@@ -326,14 +301,15 @@ def can_section(res):
                     70, "default sample point 70 %", inside_text="theoretical boundary"))
     ranges = [("theoretical", tolerance({e: can_derived(70, e) for e in CAN_FINE})),
               ("measured", tolerance({e: res[("can", 70, e)] for e in CAN_FINE}))]
+    gap = max(abs(a - b) for a, b in zip(ranges[0][1], ranges[1][1]))
     safe = [s for s in ys if all(grid[(e, s)] for e in xs if abs(e) <= 1)]
     text = ["", "## CAN receiver (can2b.s, SJW resynchronisation)", "", "![can2b margin](images/margin_can_rx.svg)", "",
             "Listen-only build, BIT %d clk, SJW %d clk. A point passes only if three frames (%d bits with long runs "
             "and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is "
             "open loop with its own bit period; ISS pad levels, no transceiver or wire delay." %
             (CAN_BIT, CAN_SJW, sum(len(can_wire(*f)[0]) for f in CAN_FRAMES)), "",
-            "**Unlike UART and SPI, there is no proven pass region here, and the chip does not reach the theoretical "
-            "boundary.**", "",
+            "**Unlike UART and SPI, there is no proven pass region here.** At the default sample point the chip "
+            "reaches the theoretical window to within %.2f %% on both sides; away from it the gap is wider." % gap, "",
             "| at sample point 70 % (0.05 % steps) | sender error range |", "|---|---|"]
     text += ["| %s | %+.2f .. %+.2f %% |" % ((k,) + v) for k, v in ranges]
     text += ["", "| grid (%d points) | count |" % len(grid), "|---|---|",
@@ -344,14 +320,13 @@ def can_section(res):
              "edges up to the CRC, none after it, no processing time.",
              "- Assembler: only the start-of-frame sample is proven (s >= %d). Paths that return from the receive "
              "subroutine have no static bound, so it guarantees nothing about the rest of the frame." % b0,
-             "- Late sample points: the receiver watches for the next edge %d..%d clk after a sample (median %d; the "
-             "long ones follow the header fields). An edge that comes sooner is seen late. The boundary with this "
-             "added agrees with the measurement at %d of %d points." % (arm[0], arm[-1], arm[len(arm) // 2], fit,
-                                                                       len(grid)),
+             "- The rest of the gap: the receiver watches for an edge only some clocks after a sample (processing); an "
+             "edge that comes sooner is measured late. Since D521 a receiver that has seen an early edge watches at "
+             "the end of each field before processing it.",
              "- Early sample points: restarting the bit timer after an edge takes longer than the time left to the "
              "new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).",
-             "- The frames matter: can2b.s passes +-1.75 % on all-00, all-FF and all-AA frames (its tests), but less "
-             "on the mixed frames used here.",
+             "- D521 applies to the SJW build with the 0,1,0,1 slot map; the triple-sampling, FD and default-map builds "
+             "are unchanged (the change narrowed their loop delay or minimum bit time).",
              "- Receiver margin against one sender only: error flags and the transmit side are not swept."]
     return text, [("can",) + p for p in beyond]
 

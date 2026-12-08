@@ -17,4 +17,9 @@ SPI target (spi_tgt.s, mode 0):
 CAN receiver (can2b.s, LISTEN=1, SJW=12, BIT 100; D520):
 - x: sender bit-period error; y: sample point `SPP` (% = clk). Open-loop sender, three frames with long runs and mixed data; pass = the exact receive stream, 2 slot phases (the map 1,0,1,0 has only two) x 2 edge extremes.
 - Theoretical boundary: a continuous-time sampler with hard sync at SOF and jumps <= SJW on recessive-to-dominant edges up to the CRC. No point may pass outside it (else `make margin` fails).
-- Assembler: only the SOF sample has a static bound; there is no predicted pass region, and the report says so. A model with the program's re-arm times is quoted as an explanation, with its agreement count, not as a bound.
+- Assembler: only the SOF sample has a static bound; there is no predicted pass region, and the report says so.
+
+CAN resynchronisation at field ends (D521, closes the gap of D520):
+- Cause (ISS trace at -1.5 %): the field processing (up to 39 clk after the DLC) delays the edge watch, an early edge is measured as late and the sample point moves the wrong way. Ordinary resyncs are within 1 clk; sample point placement and hard sync on SOF are not involved.
+- Fix: once an early edge is seen in a frame, the receiver watches `~bus | tick` at the end of each field before processing it; until then it behaves as before. Plain SJW build only.
+- Rejected: always watching at the field end (on-time edges after the tick were measured late); correcting only early edges there (+2.3 fell to +2.0 %); leaving the mode again on a late edge (the extra instructions raised the lowest usable sample point from 38 to 41 %).

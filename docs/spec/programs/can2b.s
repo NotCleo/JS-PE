@@ -3,7 +3,7 @@
 ; monitor. 512-word build only (can.s stays the 128-word program).
 ; modes (-D), words, minimum BIT in clk (rate at 50 MHz; ISS battery with no loop delay, see limit 10), engines:
 ;   node (default)                      215   BIT >= 50  (1 Mbit/s on a bench bus; RTL at 50 and 100)  E_TX + E_RX
-;   node SJW=n / TRIPLE=1 / both        255 / 254 / 294   BIT >= 64 / 71 / 80 (781 / 704 / 625 kbit/s)
+;   node SJW=n / TRIPLE=1 / both        289 / 254 / 294   BIT >= 64 / 71 / 80 (781 / 704 / 625 kbit/s)
 ;   node SLOTS=0 (/ all options)        215 (/ 294)       BIT >= 67 (/ 140): default slot map, runs next to others
 ;   LISTEN=1 (/ SJW + TRIPLE)           106 (/ 185)       BIT >= 50 (/ 64)                 E_RX only, no pad
 ;   LISTEN=1 SLOTS=0 (/ with SJW)       106 (/ 146)       BIT >= 64 (/ 100; some values below 100 fail)
@@ -12,7 +12,7 @@
 ; falling edge, as can.s); TRIPLE; LISTEN; FD (LISTEN only, not with TRIPLE); SLOTS (1: .slots 0,1,0,1, the other
 ; engines get no memory; LISTEN: .slots 1,0,1,0 with ENG_RX = 1, engine 0 holds two slots it does not need);
 ; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 322; no data words claimed, MEMMAP.md unchanged).
-; Uses the shared LFSR and signal flags G0..G4: not in one image with another LFSR user (can.s, crc32.s,
+; Uses the shared LFSR and signal flags G0..G4 (plain SJW build: G5): not in one image with another LFSR user (can.s, crc32.s,
 ; usb_*.s) or a program that writes those flags.
 ; pins: bus = uio[4], open-drain, external pull-up (PINS 5); E_TX owns the pad, E_RX reads it. LISTEN: no .pad, so
 ; the image cannot drive anything.
@@ -52,9 +52,11 @@
 ;      resynchronisation in CRC delimiter..EOF bit 6; an edge less than NH = 36 - SJW clk (SLOTS=0: 70 - SJW)
 ;      before the sample point does not move anything; an edge that arrives while the receiver is still storing the
 ;      previous bit is measured short: worst chip - ISO model sample clock at BIT 100, SJW 12: late edges 1 (TRIPLE
-;      3), early edges 5 (TRIPLE 7), made up on the following edge. Clock offset +-1.75 % passes on all-00, all-FF
-;      and all-AA 8-byte frames in every variant (BIT 100); mixed frames fail earlier: the SJW node loses some from
-;      -1.25 % (fast peer; docs/MARGIN.md).
+;      3), early edges 5 (TRIPLE 7), made up on the following edge. Plain SJW build (D521): after an early edge it
+;      watches at the end of each field before processing it; a first early edge that lands on a field start can be
+;      corrected only on the next edge (up to SJW). Clock offset passed (ISS, BIT 100, SJW 12, steps of 0.125 %), plain
+;      SJW node: all-00 / FF / AA 8-byte frames -2.0..+2.25 %, two mixed frames -1.75..+2.375 %; other variants +-1.75 %
+;      on all-00 / FF / AA (mixed frames fail earlier there). Receive margin by sample point: docs/MARGIN.md.
 ;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
 ;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
 ;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.
@@ -109,6 +111,9 @@
 .equ KE,     7 + 6 * (1 - SLOTS)    ; clk from `mov P, T` to `tsync`, plus 1
 .equ ELAT,   2 + 2 * (1 - SLOTS)    ; early edge: |phase error| = T captured + ELAT
 .equ EM,     6                  ; T within EM of CN: the tock itself
+; FE: early-edge watch at the end of a field (its processing is long). Plain SJW build only: with TRIPLE or FD it
+; narrows the loop delay and the minimum BIT.
+.equ FE,     (SJW > 0) * SLOTS * (1 - TRIPLE) * (1 - FD)
 .equ NH0,    36 + 34 * (1 - SLOTS)
 .equ NH,     (NH0 - SJW) * (SJW < NH0)  ; a late edge closer than this to the sample point does not move it
 .equ TG,     2                  ; nops between triple samples
@@ -124,6 +129,7 @@
 .equ G_IDLE, 2                  ; bus idle (E_RX)
 .equ G_MAJ,  3                  ; TRIPLE: voted bit, E_RX's shifter input
 .equ G_C21,  4                  ; FD: more than 16 data bytes (CRC-21)
+.equ G_FAST, 5                  ; FE: an early edge was seen in this frame (the sender is fast)
 .equ EV_OK, 1
 .equ EV_CRC, 2
 .equ EV_STUFF, 3
@@ -160,7 +166,7 @@
         li    R0, #BUSPIN | ((16 + G_TXA) << 8)  ; p0 = bus, p1 = G_TXA
 .endif
         wcfg  BIND01, R0
-        li    R0, #(16 + G_MAJ) | (24 << 8)      ; p2 = G_MAJ, p3 = 0 (stuff booking, no pad)
+        li    R0, #(16 + G_MAJ) | ((24 - 3 * FE) << 8)  ; p2 = G_MAJ, p3 = 0 or G_FAST (stuff booking, no pad)
         wcfg  BIND23, R0
         li    R0, #0x000F | (TRIPLE << 6)        ; SHCFG: 16 bits, MSB first, input p0 (TRIPLE: p2)
         wcfg  SHCFG, R0
@@ -192,6 +198,11 @@ idl:    @tock : jlo p0, idr
 free:   sset  #G_IDLE
         @fall p0 : sclr #G_IDLE         ; SOF edge (it also re-times the timer)
 sof:    wrst
+.if FE
+        sclr  #G_FAST
+        li    R0, #0x0DC0               ; CC0: ~p0 | tick (early edge at a field end)
+        wcfg  CC0, R0
+.endif
         li    R0, #0
         wcfg  LFSR_HI, R0
 .if SJW
@@ -203,26 +214,26 @@ sof:    wrst
         @tock : jhi p0, glitch          ; recessive at the sample point
         smp                             ; SOF: booked for stuffing, not shifted
         li    R1, #11
-        call  rbits                     ; ID (base)
+        call  rfld                      ; ID (base)
         pushh S
         push  S
         li    R1, #2
-        call  rbits                     ; RTR / SRR, IDE
+        call  rfld                      ; RTR / SRR, IDE
         li    R0, #1
         tst   R0, S
         jnz   ext
 .if FD
         li    R1, #1
-        call  rbits                     ; r0 / FDF
+        call  rfld                      ; r0 / FDF
         li    R0, #1
         tst   R0, S
         jz    cdlc
         jmp   fdctl
 cdlc:   li    R1, #4
-        call  rbits                     ; DLC
+        call  rfld                      ; DLC
 .else
         li    R1, #5
-        call  rbits                     ; r0 DLC
+        call  rfld                      ; r0 DLC
 .endif
         jmp   dlc
 glitch:
@@ -232,27 +243,27 @@ glitch:
 .endif
         jmp   free
 ext:    li    R1, #5
-        call  rbits                     ; ID17..13
+        call  rfld                      ; ID17..13
         push  S                         ; ID18 SRR IDE ID17..13
         li    R1, #8
-        call  rbits
+        call  rfld 
         push  S                         ; ID12..5
 .if FD
         li    R1, #7
-        call  rbits                     ; ID4..0 RTR FDF
+        call  rfld                      ; ID4..0 RTR FDF
         li    R0, #1
         tst   R0, S
         jz    cext
         jmp   fdext
 cext:   li    R1, #1
-        call  rbits                     ; r0
+        call  rfld                      ; r0
 .else
         li    R1, #8
-        call  rbits                     ; ID4..0 RTR r1 r0
+        call  rfld                      ; ID4..0 RTR r1 r0
 .endif
         push  S
         li    R1, #4
-        call  rbits                     ; DLC
+        call  rfld                      ; DLC
 dlc:    push  S                         ; x RTR x x DLC3..0
         li    R2, #15
         and   R2, S
@@ -266,12 +277,12 @@ rtr:    li    R0, #0x40
 data:   add   R2, #-1
         jnc   crc
 dbyte:  li    R1, #8
-        call  rbits
+        call  rfld 
         push  S
         add   R2, #-1
         jc    dbyte                     ; carry: R2 was not yet 0
 crc:    li    R1, #15
-        call  rbits                     ; CRC sequence (and a stuff bit after it)
+        call  rfld                      ; CRC sequence (and a stuff bit after it)
 .if SJW == 0
         li    R0, #0                    ; no re-time from here to EOF bit 6: another receiver's early ACK edge
         wcfg  TCFG, R0                  ; must not move the tick that drives ours
@@ -297,6 +308,10 @@ eof:    @tock : jlo p0, ferr            ; EOF bits 1..6
         evt   #EV_OK
 tail:   li    R0, #HSYNC
         wcfg  TCFG, R0                  ; hard sync again from here
+.if FE
+        li    R0, #0x0ED8               ; CC0 back: fall p0 | tock
+        wcfg  CC0, R0
+.endif
         @tock : jhi p0, ifs             ; EOF bit 7
 .if LISTEN
         jmp   ovld
@@ -322,6 +337,10 @@ crcerr: evt   #EV_CRC
 .if LISTEN
 errf:   li    R0, #HSYNC                ; never drives: 10 recessive bits (a falling edge counts again), then
         wcfg  TCFG, R0                  ; intermission bit 3, where a dominant bit is a start of frame
+.if FE
+        li    R0, #0x0ED8
+        wcfg  CC0, R0
+.endif
 lq:     li    R1, #10
 lq1:    @c0   : jlo p0, lq
         add   R1, #-1
@@ -334,6 +353,10 @@ cw:     @tick : nop
         jnz   cw
 errf:   li    R0, #0
         wcfg  TCFG, R0                  ; no re-time inside the flag
+.if FE
+        li    R0, #0x0ED8
+        wcfg  CC0, R0
+.endif
         li    R1, #7                    ; flag: 6 dominant bits from the next tick
 ef:     @tick : sset #G_DRV
         add   R1, #-1
@@ -373,7 +396,11 @@ lt2:    add   R0, #-KL
         add   R0, T                     ; new count = count + min(error, SJW) - KL
         mov   P, R0
         jmp   eset
-early:  add   R0, #ELAT                 ; |phase error| = clk left to the bit start
+early:
+.if FE
+        sset  #G_FAST
+.endif
+        add   R0, #ELAT                 ; |phase error| = clk left to the bit start
         cmp   R0, #SJW
         jnc   er1
         li    R0, #SJW
@@ -391,6 +418,13 @@ eret:   jnrun edat
 edat:   jmp   dsmp
 .endif
 ; ---- R1 data bits with stuff bits removed. A recessive previous bit (B) selects the edge-watching wait.
+.if FE
+fskip:  jmp   dsmp
+.endif
+rfld:                                   ; entry of a field. Fast sender: its first edge was the field end's
+.if FE
+        jhi   p3, fskip
+.endif
 rbits:
 .if SJW
         jnb   dsmp
@@ -442,7 +476,15 @@ dsmp:   @tock : shin
 rchk:   jrun  stuff
 rnext:  add   R1, #-1
         jnz   rbits
+.if FE
+        jhi   p3, fwin                  ; no early edge yet: processing first, edges as inside a field
+.endif
+fret:   ret
+.if FE
+fwin:   jnb   fret
+        @c0   : jlo p0, fend            ; falls through at the tick
         ret
+.endif
 stuff:
 .if SJW
         jnb   ssmp
@@ -494,17 +536,37 @@ ssmp:   @tock : p3 <- q                 ; stuff bit: booked as ~B, p3 has no pad
         jmis  serr2                     ; bus = previous bit: stuff error
         jmp   rnext
 serr2:  jmp   serr
+.if FE
+; ---- fast sender: an early edge between the last sample of a field and the nominal bit start
+fend:   mov   R0, T
+        cmp   R0, #CN
+        jc    fret                      ; at or past the bit start
+        add   R0, #ELAT
+        cmp   R0, #SJW
+        jnc   fe1
+        li    R0, #SJW
+fe1:    add   R0, #KE
+        mov   P, T
+        sub   P, R0
+        jc    fe2
+        li    R0, #BIT
+        add   P, R0
+fe2:    tsync
+        li    R0, #PN
+        mov   P, R0
+        ret
+.endif
 
 .if FD
 ; ---- FD frame (no bit-rate switching): control, data, fixed stuff bits; CRC and stuff count go to the host
 fdext:  push  S                         ; ID5..0 RRS FDF
 fdctl:  li    R1, #2
-        call  rbits                     ; res BRS
+        call  rfld                      ; res BRS
         li    R0, #1
         tst   R0, S
         jnz   brs
         li    R1, #4
-        call  rbits                     ; ESI DLC3..1
+        call  rfld                      ; ESI DLC3..1
         @tock : shin                    ; DLC0: with no data a fixed stuff bit follows, not a dynamic one
         push  S                         ; FDF res BRS ESI DLC3..0
         li    R2, #15
@@ -523,7 +585,7 @@ fdl2:   add   R2, #0
 fdd:    li    R1, #1
         call  rchk                      ; stuff bit after the previous data / DLC bit
         li    R1, #7
-        call  rbits
+        call  rfld 
         @tock : shin                    ; bit 0: the stuff check is made only if more data follows
         push  S
         add   R2, #-1
