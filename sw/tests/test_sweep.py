@@ -38,6 +38,9 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1}), ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1}),
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12, "TRIPLE": 1}),
          ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12}),
+         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12}),          # the D521 field-end watch (FE = 1)
+         ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1, "SJW": 12}),
+         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "SJW": 12}),
          ("uart_tx", {"ENG": 0, "CTS": 1, "BIT": 27}), ("uart_tx", {"ENG": 0, "PARITY": 3, "BIT": 11}),
          ("uart_rx", {"ENG": 0, "RTS": 1, "BIT": 23}), ("uart_rx", {"ENG": 0, "PARITY": 4, "BIT": 19}),
          ("uart_frm", {"ENG": 0, "BIT": 32, "FRAC": 0, "CRC": 1, "PARITY": 1, "LEAD": 3, "MAB": 3, "TAIL": 2, "GAP": 2}),
@@ -88,7 +91,12 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40}), ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40, "HS": 1}),
          ("sd_spi", {"ENG": 0, "BIT": 8, "SMP": 6, "WAITN": 20, "BUSYN": 2}),
          ("j1850_vpw", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 3125000, "PRE": 0}),
-         ("j1850_pwm", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 8000000})]
+         ("j1850_pwm", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 8000000}),
+         ("irig_tx", {"ENG": 0, "ELEM_US": 20}), ("irig_tx", {"ENG": 0, "ELEM_US": 20, "PPS": 1}),
+         ("irig_rx", {"ENG": 0, "ELEM_US": 20}), ("psi5_tx", {"ENG": 0, "BAUD": 1250000}),
+         ("psi5_tx", {"ENG": 0, "BAUD": 1250000, "NBITS": 31, "SYNC": 1, "SLOT_US": 4}),
+         ("psi5_rx", {"ENG": 0, "BAUD": 1250000}), ("psi5_rx", {"ENG": 0, "BAUD": 1250000, "NBITS": 16}),
+         ("spw_tx", {"ENG": 0}), ("spw_rx", {"ENG": 0}), ("qspi_smp", {"ENG0": 0, "ENG2": 1, "ENG3": 2})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
@@ -134,6 +142,9 @@ def stress(name, img, ph, seed, live):
     r = random.Random(seed)
     from extras_sweep import RUNS
     from f11_sweep import RUNS as F11
+    from f12_sweep import RUNS as F12
+    if name in F12:
+        return F12[name](img, ph, r)
     if name in F11:
         return F11[name](img, ph, r)
     if name in RUNS:

@@ -128,6 +128,14 @@ def sc_f11(name):
     return sc
 
 
+def sc_f12(name):
+    def sc(img, ph, pp, eng):
+        import random
+        from f12_sweep import RUNS
+        return RUNS[name](img, ph, random.Random(4 * ph + pp))
+    return sc
+
+
 def sc_cec(img, ph, pp, eng):
     import random
     from extras_sweep import run_cec_init
@@ -166,7 +174,9 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("stepdir", {"PRE": 0, "PULSE_NS": 1000}, sc_f11("stepdir"), "ENG"),
          ("ssi", {"HALF": 18}, sc_f11("ssi"), "ENG"),
          ("swim", {"H1US": 20, "TOUS": 40}, sc_f11("swim_t5"), "ENG"),
-         ("swim", {"H1US": 20, "TOUS": 40, "HS": 1}, sc_f11("swim_hs_t5"), "ENG")]
+         ("swim", {"H1US": 20, "TOUS": 40, "HS": 1}, sc_f11("swim_hs_t5"), "ENG"),
+         ("irig_tx", {"ELEM_US": 20, "PPS": 1}, sc_f12("irig_tx"), "ENG"),
+         ("spw_tx", {}, sc_f12("spw_tx"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])
