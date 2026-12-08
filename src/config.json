@@ -97,8 +97,8 @@
       }
     }
   },
-  "FP_MACRO_HORIZONTAL_HALO": 2.0,
-  "FP_MACRO_VERTICAL_HALO": 0.48,
+  "FP_MACRO_HORIZONTAL_HALO": 10.0,
+  "FP_MACRO_VERTICAL_HALO": 10.0,
 
   "//": "Macro supplies: VDD! (periphery) and VDDARRAY! (bit cells) both to VPWR, VSS! to VGND.",
   "PDN_MACRO_CONNECTIONS": [
