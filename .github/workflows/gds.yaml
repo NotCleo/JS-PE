@@ -15,6 +15,8 @@ concurrency:
 jobs:
   gds:
     runs-on: ubuntu-26.04
+    outputs:
+      built: ${{ steps.built.outputs.ok }}
     steps:
       - name: checkout repo
         uses: actions/checkout@v7
@@ -26,6 +28,15 @@ jobs:
         with:
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
 
+      # precheck and GL run whenever the GDS built, whatever the pfm case-analysis result (D437)
+      - name: GDS built
+        id: built
+        run: echo "ok=true" >> $GITHUB_OUTPUT
+
+      - name: STA pfm = 1 by case analysis at 18.18 ns (55 MHz, information only, D437)
+        continue-on-error: true
+        run: s=0; python3 scripts/sta_case.py 18.18 nom_slow_1p08V_125C >> $GITHUB_STEP_SUMMARY || s=$?; mkdir -p build/c55; cp build/sta_case.* build/c55/; exit $s
+
       - name: STA pfm = 1 by case analysis at 17.5 ns (57 MHz rating, D431)
         run: python3 scripts/sta_case.py 17.5 nom_slow_1p08V_125C >> $GITHUB_STEP_SUMMARY
 
@@ -34,10 +45,13 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: sta_case
-          path: build/sta_case.*
+          path: |
+            build/sta_case.*
+            build/c55/
 
   precheck:
     needs: gds
+    if: ${{ !cancelled() && needs.gds.outputs.built == 'true' }}
     runs-on: ubuntu-26.04
     steps:
       - name: Run Tiny Tapeout Precheck
@@ -45,6 +59,7 @@ jobs:
 
   gl_test:
     needs: gds
+    if: ${{ !cancelled() && needs.gds.outputs.built == 'true' }}
     runs-on: ubuntu-26.04
     steps:
       - name: checkout repo
@@ -57,6 +72,7 @@ jobs:
 
   viewer:
     needs: gds
+    if: ${{ !cancelled() && needs.gds.outputs.built == 'true' }}
     runs-on: ubuntu-26.04
     permissions:
       pages: write # to deploy to Pages
