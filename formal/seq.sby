@@ -46,7 +46,7 @@ dec_p1: depth 4
 smtbmc yices
 
 [script]
-read -formal jspe_seq.v
+read -formal jspe_seq.v jspe_pfsel.v
 hierarchy -top jspe_seq
 proc
 expose jspe_seq/irv jspe_seq/pfv jspe_seq/hrv jspe_seq/fl_v jspe_seq/fl_ld jspe_seq/mo_v jspe_seq/redir jspe_seq/target jspe_seq/arr_ir jspe_seq/fp jspe_seq/hr jspe_seq/pf jspe_seq/arr_pf jspe_seq/f jspe_seq/d jspe_seq/wf jspe_seq/wabort jspe_seq/undef jspe_seq/cv0 jspe_seq/cv1 jspe_seq/wen jspe_seq/wprev jspe_seq/ccq jspe_seq/btv jspe_seq/fl_bt jspe_seq/p_bt jspe_seq/kill jspe_seq/bt_hit jspe_seq/bt_tgt jspe_seq/cc0 jspe_seq/cc1 jspe_seq/wv0 jspe_seq/wv1 jspe_seq/stepm jspe_seq/adv jspe_seq/fold jspe_seq/f_e jspe_seq/f_jp jspe_seq/f_jf jspe_seq/f_gm jspe_seq/f_rx jspe_seq/is_mem jspe_seq/is_st jspe_seq/is_jmpa jspe_seq/is_call jspe_seq/is_wcfg jspe_seq/is_ret jspe_seq/is_halt jspe_seq/is_ovclr jspe_seq/is_watch jspe_seq/is_txw jspe_seq/is_pull
@@ -71,6 +71,7 @@ dec_g: prep -top fv_seq_dec
 
 [files]
 ../src/jspe_seq.v
+../src/jspe_pfsel.v
 ../src/jspe_isa.vh
 fv_seq_dut.vh
 fv_seq_fetch.v

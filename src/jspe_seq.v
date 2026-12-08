@@ -174,7 +174,8 @@ module jspe_seq (
   wire arr_bt = arr_v & fl_bt;
   wire mo_now = (mo_v | (fire & is_mem)) & ~wf & ~rst;
   wire p_mem  = act & mo_v & ~arr_v & ~wf & ~rst;
-  wire mem_req = pfm ? p_mem : mo_now & act & ~arr_v;
+  wire mem_req_0 = mo_now & act & ~arr_v;
+  wire mem_req = pfm ? p_mem : mem_req_0;  // st_done; the port select is in jspe_pfsel
   wire gq = req & gnt;
   assign ld_done = mo_now & arr_v & fl_ld;
   assign st_done = mem_req & is_st & gq;
@@ -216,7 +217,7 @@ module jspe_seq (
   wire req_pf  = other & ~adv_q & irv & ~pfv;
   wire req_red = act & redir & ~xm;
   wire req_fld = fold_pre & ~mo_now;
-  wire req_0  = mem_req | req_red | req_fld | req_ir | req_pf;
+  wire req_0  = mem_req_0 | req_red | req_fld | req_ir | req_pf;
 
   // pfm: watcher > fold > ld/st > IR > PF > BT, none a function of this clock's fire, guard, cells or pins
   wire [8:0] bt_rel = pc + {{2{rel[6]}}, rel} + 9'd1;
@@ -232,14 +233,22 @@ module jspe_seq (
   // rule 4: a read granted in this clock whose word this clock made useless is not taken (fl_v stays 0)
   wire kill = pfm & ((p_fld & ~fold) | ((p_ir | p_pf) & redir) | (p_bt & ~jump & (redir | advance)));
 
-  assign req  = pfm ? req_p : req_0;
-  assign we   = mem_req & is_st;
-  // one address mux; with pfm = 1 every select is a function of registered state (s_red = 0)
-  wire s_red = ~pfm & redir;
-  wire s_fld = pfm ? p_fld : fold_pre;
-  wire s_fp  = pfm ? p_pf : (req_pf | adv_q);
-  assign addr = mem_req ? maddr : (pfm & p_wf) ? (wf0 ? wv0 : wv1) : s_red ? target : s_fld ? ftarget :
-                s_fp ? fp : (pfm & p_bt) ? bt_tgt : pc;
+  // one request per mode; the pfm select sits in jspe_pfsel, kept as its own synthesis block so the STA
+  // case analysis pfm = 1 cuts every pfm = 0 path at that mux (D435)
+  wire [8:0] addr_0 = mem_req_0 ? maddr : redir ? target : fold_pre ? ftarget : (req_pf | adv_q) ? fp : pc;
+  wire [8:0] addr_p = p_mem ? maddr : p_wf ? (wf0 ? wv0 : wv1) : p_fld ? ftarget : p_pf ? fp : p_bt ? bt_tgt : pc;
+  jspe_pfsel u_pfsel (
+    .pfm    (pfm),
+    .req_0  (req_0),
+    .we_0   (mem_req_0 & is_st),
+    .addr_0 (addr_0),
+    .req_p  (req_p),
+    .we_p   (p_mem & is_st),
+    .addr_p (addr_p),
+    .req    (req),
+    .we     (we),
+    .addr   (addr)
+  );
 
   // ---------------- event flags (ARCH 6)
   wire fclr = ~act | wait_now | wabort;

@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = tt_um_notcleo_jspe.v jspe_pins.v jspe_eth_smp.v jspe_eth_rx.v jspe_eth_dpll.v jspe_eth_crc.v jspe_link.v jspe_mem.v jspe_engine.v jspe_seq.v jspe_alu.v jspe_timer.v jspe_shift.v jspe_epins.v jspe_arb.v jspe_fifo.v jspe_sig.v jspe_lfsr.v jspe_feed.v RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v
+PROJECT_SOURCES = tt_um_notcleo_jspe.v jspe_pins.v jspe_eth_smp.v jspe_eth_rx.v jspe_eth_dpll.v jspe_eth_crc.v jspe_link.v jspe_mem.v jspe_engine.v jspe_seq.v jspe_pfsel.v jspe_alu.v jspe_timer.v jspe_shift.v jspe_epins.v jspe_arb.v jspe_fifo.v jspe_sig.v jspe_lfsr.v jspe_feed.v RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v
 # PDK behavioural model of the SRAM macro (Apache-2.0, vendored: the CI test job has no PDK)
 SRAM_MODELS = $(PWD)/ihp_sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v $(PWD)/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v
 

@@ -27,6 +27,7 @@ project:
     - "jspe_mem.v"
     - "jspe_engine.v"
     - "jspe_seq.v"
+    - "jspe_pfsel.v"
     - "jspe_alu.v"
     - "jspe_timer.v"
     - "jspe_shift.v"

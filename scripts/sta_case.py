@@ -53,8 +53,7 @@ def main():
            "set_case_analysis 1 $q",
            "report_checks -path_delay max -format full_clock_expanded -digits 3",
            "report_checks -path_delay min -format full_clock_expanded -digits 3",
-           "puts -nonewline \"sta_case: setup \"", "report_worst_slack -max -digits 3",
-           "puts -nonewline \"sta_case: hold \"", "report_worst_slack -min -digits 3"]
+           "report_worst_slack -max -digits 3", "report_worst_slack -min -digits 3"]
     open("build/sta_case.tcl", "w").write("\n".join(tcl) + "\n")
     img = subprocess.run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"], capture_output=True,
                          text=True).stdout.split()
@@ -66,9 +65,11 @@ def main():
                img[0]] + cmd
     r = subprocess.run(cmd, capture_output=True, text=True)
     open("build/sta_case.rpt", "w").write(r.stdout + r.stderr)
+    # report_worst_slack prints "worst slack max|min <ns>" (max = setup, min = hold)
+    ws = re.findall(r"^worst slack (max|min) (-?[\d.]+)", r.stdout, re.M)
     lines = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith("sta_case:")]
+    lines += ["sta_case: %s worst slack %s ns" % ("setup" if k == "max" else "hold", v) for k, v in ws]
     print("\n".join(lines) or (r.stdout + r.stderr)[-2000:])
-    ws = re.findall(r"sta_case: (setup|hold) worst slack (-?[\d.]+)", r.stdout)
     if r.returncode or len(ws) != 2:
         return 2
     return 0 if all(float(v) >= 0 for _, v in ws) else 1

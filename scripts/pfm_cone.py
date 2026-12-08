@@ -4,7 +4,7 @@ import subprocess
 import sys
 import tempfile
 
-SRC = ["jspe_engine.v", "jspe_seq.v", "jspe_alu.v", "jspe_timer.v", "jspe_shift.v", "jspe_epins.v"]
+SRC = ["jspe_engine.v", "jspe_seq.v", "jspe_pfsel.v", "jspe_alu.v", "jspe_timer.v", "jspe_shift.v", "jspe_epins.v"]
 FF = "$dff,$sdff,$adff,$dffe,$sdffe,$sdffce,$aldff,$adffe,$dffsr"
 
 
