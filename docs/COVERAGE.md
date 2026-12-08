@@ -1,6 +1,6 @@
 # Coverage
 
-Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 85 system tests and the 58 block tests, all passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
+Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 164 system tests and the 62 block tests, 226/226 passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
 
 ## 1. Blocks: cover points
 
@@ -10,18 +10,22 @@ Numbers only; as of `d1bf59d` (2026-12-02). Sources: formal/RESULTS.md (formal c
 | jspe_arb | 20 | 1/1 | 2/2 | 14/14 | 372/372 |
 | jspe_engine | — | 0/0 | 8/8 | 37/37 | 852/852 |
 | jspe_epins | 17 | 9/9 | 16/16 | 41/41 | 347/362 |
+| jspe_eth_crc | — | 2/2 | 2/2 | 0/0 | 136/136 |
+| jspe_eth_dpll | — | 8/8 | 7/8 | 28/29 | 284/284 |
+| jspe_eth_rx | 44 | 12/12 | 73/74 | 150/152 | 887/988 |
+| jspe_eth_smp | — | 2/2 | 0/0 | 0/0 | 10/10 |
 | jspe_feed | 20 | 7/7 | 14/14 | 33/33 | 250/250 |
 | jspe_fifo | 10 | 7/7 | 10/10 | 24/25 | 146/146 |
 | jspe_lfsr | 6 | 3/3 | 6/6 | 24/24 | 578/578 |
-| jspe_link | 29 | 45/47 | 162/162 | 225/231 | 1476/1554 |
+| jspe_link | 29 | 50/52 | 164/164 | 232/241 | 1512/1648 |
 | jspe_mem | 2 | 0/0 | 0/0 | 0/0 | 88/88 |
 | jspe_pins | 15 | 7/7 | 10/10 | 28/28 | 760/760 |
 | jspe_seq | 83 | 38/38 | 90/90 | 380/380 | 982/984 |
 | jspe_shift | 8 | 2/2 | 64/64 | 124/124 | 535/536 |
-| jspe_sig | 5 | 4/4 | 0/0 | 2/2 | 198/198 |
+| jspe_sig | 6 | 4/4 | 0/0 | 2/2 | 214/214 |
 | jspe_timer | 16 | 7/7 | 18/18 | 54/54 | 364/364 |
-| tt_um_notcleo_jspe | 5 | 1/1 | 4/4 | 7/10 | 1587/1836 |
-| Total | 272 | 158/160 | 480/480 | 1061/1071 | 9387/9732 |
+| tt_um_notcleo_jspe | 5 | 1/1 | 10/10 | 15/18 | 1761/2052 |
+| Total | 317 | 187/189 | 570/572 | 1254/1270 | 10930/11476 |
 
 ## 2. Protocol modes: PROTOCOL_MATRIX DONE rows
 
