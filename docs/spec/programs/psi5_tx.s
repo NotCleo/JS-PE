@@ -9,6 +9,7 @@
 ;       (host/f12_layers.py psi5_frame). All bytes of a frame within 4 bit times of the first
 ; line: idle low; two start bits 0; 0 = low then high, 1 = high then low; after the frame >= 1.5 bit low
 ; reply: evt 1 = frame sent
+; late byte: it corrupts that frame and the next, and both still report evt 1; only the OVR flag shows it
 ; bound: every guard is armed before its half-bit tick (HALF >= 15 clk)
 
 .equ CLK_HZ,  50000000

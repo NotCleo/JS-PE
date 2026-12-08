@@ -162,46 +162,64 @@ def spw_bits(chars):
 
 
 def spw_burst(chars, lead=4, tail=2):
-    # -> the byte stream of one spw_tx.s burst: lead Nulls, the characters, tail Nulls, padded with Null bits
-    all_chars = ["NULL"] * lead + list(chars) + ["NULL"] * tail
-    n = len(spw_bits(all_chars))
-    m = (n + 1 + 7) // 8
-    bits = [0] + spw_bits(all_chars + ["NULL"] * 2)[:8 * m - 1]
-    return [sum(b << i for i, b in enumerate(bits[8 * k:8 * k + 8])) for k in range(m)]
+    # -> the byte stream of one spw_tx.s burst: lead Nulls, the characters, tail Nulls, then a data character that is
+    # never finished (parity 1, flag 0, zeros), so the burst's end adds no character at the receiver
+    b = spw_bits(["NULL"] * lead + list(chars) + ["NULL"] * tail)
+    m = (len(b) + 1 + 7) // 8
+    bits = [0] + (b + [1] + [0] * (8 * m - len(b) - 1))[:8 * m - 1]
+    return [sum(v << i for i, v in enumerate(bits[8 * k:8 * k + 8])) for k in range(m)]
 
 
 def spw_parse(data):
-    # spw_rx.s bytes -> characters after the first Null (Nulls left out); ("error", "parity" / "esc") ends the list
+    # spw_rx.s bytes -> characters after the first Null (Nulls left out). Four 0x2E bytes after another byte are the
+    # lead Nulls of a new spw_tx.s burst (lead >= 4): parity restarts there and the unfinished character before it is dropped.
+    # ("error", "parity" / "esc") skips to the next burst
+    data = list(data)
     bits = [b >> i & 1 for b in data for i in range(8)]
+    starts = [8 * k for k in range(1, len(data) - 3) if data[k:k + 4] == [0x2E] * 4 and data[k - 1] != 0x2E]
     for k in range(1, len(bits) - 6):
         if bits[k:k + 7] == [1, 1, 1, 0, 1, 0, 0] and bits[k - 1] == 0:
             break
     else:
         return []
-    i, ones, esc, out = k - 1, 0, False, []
+    i, ones, esc, added, out = k - 1, 0, False, False, []
     while i + 2 <= len(bits):
+        if i in starts:
+            ones, esc, added = 0, False, False
+        nxt = ([s for s in starts if s > i] or [None])[0]
         flag = bits[i + 1]
         n = 2 if flag else 8
+        if nxt is not None and i + 2 + n > nxt:
+            i = nxt
+            continue
         if i + 2 + n > len(bits):
             break
-        if (ones + bits[i] + flag) & 1 == 0:
-            return out + [("error", "parity")]
+        bad = None
         body = bits[i + 2:i + 2 + n]
-        ones = sum(body)
-        if flag:
-            ch = [c for c, v in _SPW_CTL.items() if list(v) == body][0]
-        else:
-            ch = sum(b << j for j, b in enumerate(body))
+        ch = [c for c, v in _SPW_CTL.items() if list(v) == body][0] if flag else sum(b << j for j, b in enumerate(body))
+        if (ones + bits[i] + flag) & 1 == 0:
+            bad = "parity"                              # the parity bit covers the character before: drop that one
+            if added:
+                out.pop()
+        elif esc and ch != "FCT" and not isinstance(ch, int):
+            bad = "esc"
+        if bad:
+            out.append(("error", bad))
+            if nxt is None:
+                break
+            i = nxt
+            continue
+        ones, added = sum(body), False
         if esc:
             if ch != "FCT":
-                if not isinstance(ch, int):
-                    return out + [("error", "esc")]
                 out.append(("TIME", ch))
+                added = True
             esc = False
         elif ch == "ESC":
             esc = True
         else:
             out.append(ch)
+            added = True
         i += 2 + n
     return out
 

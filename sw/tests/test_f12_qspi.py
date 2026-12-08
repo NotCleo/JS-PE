@@ -44,7 +44,7 @@ def run(reads, ph=0, tv=0.3, qe=True, block=(), **kw):
 
 
 def test_qspi_words():
-    assert len(prog("qspi_smp").words) == 23 and len(prog("spi_hd", DUAL=1).words) == 62
+    assert len(prog("qspi_smp").words) == 24 and len(prog("spi_hd", DUAL=1).words) == 62
 
 
 @pytest.mark.parametrize("bit,smp,ph,tv", [(8, 6, 0, 0.3), (8, 6, 1, 1.0), (6, 5, 2, 0.3), (6, 5, 3, 1.0),
@@ -83,4 +83,4 @@ def test_qspi_rate():
     c, _ = run([(0, 256)], BIT=8, SMP=6)
     t = [x for x, _ in c.host_out[3]]
     clk = (t[-1] - t[0]) / (len(t) - 1) / 4                             # clk per data byte, host always ready
-    assert clk == 28.0, clk
+    assert clk == 29.0, clk

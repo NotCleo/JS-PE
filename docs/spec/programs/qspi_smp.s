@@ -1,7 +1,7 @@
 ; qspi_smp.s - three of the four lines of a quad SPI read (f12_design.md): samples IO0, IO2, IO3 on the rising SCK edges
 ;              of the read words of spi_hd.s DUAL = 1 (which clocks, sends command / address / dummy and samples IO1)
-; words: 23 | clk/bit: external (spi_hd.s) | max: SCK 8.3 MHz (BIT 6, SMP 5; BIT 5 fails, ISS) | engines: 3 (4 with spi_hd.s)
-; rate: 28 clk per data byte at BIT 8 (1.79 MB/s at 50 MHz), 24 at BIT 6, with a host that always reads; over the
+; words: 24 | clk/bit: external (spi_hd.s) | max: SCK 8.3 MHz (BIT 6, SMP 5; BIT 5 fails, ISS) | engines: 3 (4 with spi_hd.s)
+; rate: 29 clk per data byte at BIT 8 (1.72 MB/s at 50 MHz), 25 at BIT 6, with a host that always reads; over the
 ;       host link the four streams change on every byte, so the link is the limit and SCK stops between words
 ; pins (inputs only): p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = signal flag G[RDG], p3 = IO0 (uio[1], engine ENG0),
 ;       IO2 (uio[4], ENG2), IO3 (uio[5], ENG3). IO1 = uio[2] is spi_hd.s's. IO2 / IO3 are WP / HOLD while the command
@@ -86,7 +86,8 @@ r2:     loop { @rise p0 : shin }
 i3:     @rise p2 : wrst
 r3:     loop { @rise p0 : shin }
         @htx  : push S
-w3:     rcfg  R0, SIG
+w3:     @htx  : nop                     ; one guard per round: a bound per round
+        rcfg  R0, SIG
         and   R0, R1
         cmp   R0, #MASK
         jnz   w3

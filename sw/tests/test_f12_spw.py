@@ -70,7 +70,7 @@ def test_spw_tx_two_bursts_and_starved_feed():
     simulate(c, 40 * len(b) + 400)
     bits = ds_decode(c)[0]
     assert n == 8 * len(a) and len(bits) == 8 * (len(a) + len(b))
-    assert fl.spw_parse(pack(bits[:n])) == [0x11, "EOP"] and fl.spw_parse(pack(bits[n:])) == [0x22, 0x33, "EOP"]
+    assert fl.spw_parse(pack(bits)) == [0x11, "EOP", 0x22, 0x33, "EOP"]  # as one stream: no boundary event
     assert stream(c) == [("ev", 1)] * 2 and not c.uo >> 6 & 3
     c.host_in[0] += fl.spw_burst([0x44])[:3]                             # a host stream that stops early
     simulate(c, 600)
@@ -80,6 +80,26 @@ def test_spw_tx_two_bursts_and_starved_feed():
 
 def pack(bits):
     return [sum(b << i for i, b in enumerate(bits[k:k + 8])) for k in range(0, len(bits) - 7, 8)]
+
+
+def received(data):
+    # what spw_rx.s returns for one spw_tx.s burst: bit 0 is not sent, one 0 follows
+    return pack([b >> i & 1 for b in data for i in range(8)][1:] + [0])
+
+
+def test_spw_bursts_as_one_stream():
+    # every padding length (the characters end 0, 2, 4, 6 bits past a byte boundary): no character appears or is lost
+    sets = [[1], [1, 2], [1, 2, "FCT"], [1, 2, 3],
+            [0x2E, 0x2E, 0x2E, 0x2E, "EOP"], [("TIME", 5), "EEP"], [], [0xFF] * 7]
+    for a in sets:
+        for b in sets:
+            got = fl.spw_parse(received(fl.spw_burst(a)) + received(fl.spw_burst(b)) + received(fl.spw_burst([9])))
+            assert got == a + b + [9], (a, b, got)
+    assert len({len(fl.spw_bits(a)) % 8 for a in sets}) == 4
+    bad = received(fl.spw_burst([1, 2, 3, "EOP"]))
+    bad[5] ^= 0x10                                                      # a data bit of the second character
+    got = fl.spw_parse(bad + received(fl.spw_burst([7, "EOP"])))
+    assert got[-3:] == [("error", "parity"), 7, "EOP"] and 2 not in got, got
 
 
 @pytest.mark.parametrize("bit,ph", [(2.0, 0), (3.0, 1), (4.0, 2), (5.0, 3), (5.37, 0), (50.0, 1)])
@@ -102,7 +122,7 @@ def test_spw_rx_parity_error_and_overrun():
     line = DsLine(bits, 5.0, c.cycle + 100)
     simulate(c, int(line.end - c.cycle + 100), line.inputs)
     got = fl.spw_parse([b for _, b in c.host_out[1]])
-    assert got[0] == 1 and got[-1] == ("error", "parity"), got
+    assert got == [1, ("error", "parity")], got                          # the corrupted 2 is not returned
     c = boot(prog("spw_rx"), 0, trace=False)
     c.tx_block[1] = True                                                  # the host does not read
     line = DsLine(spw_wire(["NULL"] * 20), 5.0, c.cycle + 100)

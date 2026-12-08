@@ -147,3 +147,22 @@ def test_psi5_loopback(ph):
     simulate(c, 6000, lambda t, ch: (0x08 | (ch.uo >> 6 & 1) << 6, 0xFF))
     got = [("ev", v & 63) if v >> 8 else v for _, v in c.host_out[1]]
     assert fl.psi5_parse(got, 10) == [0x2A5, 0x15A, 0x3FF], got
+
+
+def test_psi5_fastest():
+    # the header maxima: 1.67 Mbit/s transmit, 1.85 Mbit/s receive
+    data = [0x2A5, 0x15A, 0x3FF, 0]
+    c = boot(prog("psi5_tx", BAUD=1666666), 1, trace=False)
+    todo = [b for d in data for b in fl.psi5_frame(d, 10)]
+
+    def f(t, ch):
+        while todo and len(ch.host_in[0]) < 4:
+            ch.host_in[0].append(todo.pop(0))
+        return 0x08, 0xFF
+    simulate(c, 4 * 20 * 30, f)
+    got = psi5_decode(edges(c, lambda uo, a, b: uo >> 6 & 1), 30.0, 11)
+    assert [g[1] for g in got] == [psi5_wire(d, 10) for d in data]
+    clean(c)
+    c = rx([psi5_wire(d, 10) for d in data], 50e6 / 1850000, 2, 1850000, tail=8, gap=1.05)
+    assert fl.psi5_parse(stream(c, 1), 10) == data
+    clean(c)

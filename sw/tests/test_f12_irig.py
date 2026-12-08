@@ -19,7 +19,7 @@ def frame(t):
 
 
 def test_irig_words():
-    assert len(prog("irig_tx").words) == 27 and len(prog("irig_tx", PPS=1).words) == 30
+    assert len(prog("irig_tx").words) == 28 and len(prog("irig_tx", PPS=1).words) == 31
     assert len(prog("irig_rx").words) == 74
 
 
@@ -68,6 +68,46 @@ def test_irig_tx_pps_start():
     c = tx([8, 2], 40, pps=3000)
     p = pulses(c)
     assert 3016 <= p[0][0] <= 3028 and p[1][0] - p[0][0] == 2000, p
+    clean(c)
+
+
+def test_irig_tx_pps_edge_before_the_byte_does_not_count():
+    for ph in range(4):
+        c = boot(prog("irig_tx", ELEM_US=40, PPS=1), ph, trace=False)
+        t0 = c.cycle
+        c.host_in[0] += [8]
+
+        def f(t, ch):                                                  # one rise 5 clk after the byte, one later
+            return 0x08 | int(t0 + 5 <= t < t0 + 60 or 5000 <= t < 5500) << 7, 0xFF
+        simulate(c, 9000, f)
+        p = pulses(c)
+        assert len(p) == 1 and 5016 <= p[0][0] <= 5028, (ph, t0, p)
+        clean(c)
+
+
+@pytest.mark.parametrize("us,widths", [(36, [9, 9, 9, 1, 9, 1, 1, 9, 9, 5, 9, 8, 9]), (18, [8, 8, 8, 2, 8, 5, 8, 8, 2])])
+def test_irig_tx_shortest_element(us, widths):
+    for ph in range(4):
+        c = tx(widths, us, ph)
+        p = pulses(c)
+        assert [b - a for a, b in p] == [w * us * 5 for w in widths], (ph, p)
+        assert {b[0] - a[0] for a, b in zip(p, p[1:])} == {us * 50}
+        clean(c)
+
+
+def test_irig_tx_prescaled_pps():
+    c = tx([2, 5], 1600, pps=3000, tail=1)                             # 80 000 clk per element: PRE = 1
+    p = pulses(c)
+    assert [b - a for a, b in p] == [16000, 40000] and p[1][0] - p[0][0] == 80000 and 3000 < p[0][0] < 3100, p
+    clean(c)
+
+
+@pytest.mark.parametrize("us", [8, 700])
+def test_irig_rx_shortest_and_prescaled(us):
+    e = us * 50
+    sent = [8, 8, 2, 5, 8, 5, 2]
+    c, _ = rx([w * e // 10 for w in sent], e, elem_us=us)
+    assert stream(c, 1) == [2, ("ev", 1), 2, 0, 1, 2, 1, 0, ("ev", 3)], stream(c, 1)
     clean(c)
 
 
