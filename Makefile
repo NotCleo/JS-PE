@@ -70,7 +70,7 @@ mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
 
 # sequential equivalence: src/ at REF vs working src/ with formal/equiv_ties.txt applied
-REF ?= signoff-v1
+REF ?= dc6012e
 equiv: ## sequential equivalence of src/ against REF=<tag>
 	@PATH=$(OSS):$$PATH python3 scripts/equiv.py $(REF)
 

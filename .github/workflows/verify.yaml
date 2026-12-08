@@ -123,10 +123,11 @@ jobs:
           cp /tmp/fv_timer.v formal/fv_timer.v
 
       - name: Fetch gold tag
-        run: git fetch --force origin tag signoff-v1
+        run: git fetch --force origin tag signoff-v1   # tag kept for main's history; the gold is a fixed commit (D429)
 
-      - name: make equiv (signoff-v1 vs src)
-        run: python3 scripts/equiv.py signoff-v1
+      # D429: gold = dc6012e (rtl-freeze before rtl-v2; proven = signoff-v1 by main's CI), a SHA because the tag moves
+      - name: make equiv (dc6012e vs src)
+        run: python3 scripts/equiv.py dc6012e
 
       - name: make mutate, every block
         if: github.event_name == 'workflow_dispatch' && inputs.mutants

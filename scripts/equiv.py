@@ -4,7 +4,7 @@
 # registers. (2) SBY miter bmc from reset, all flops zero-init (formal/equiv.sby). usage: equiv.py [REF] [GATE_DIR]
 import os, re, shutil, subprocess, sys, tarfile, io, time
 
-REF = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else "signoff-v1"
+REF = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else "dc6012e"
 GATE = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else "src"
 B = "build/equiv"
 SRAM = "RM_IHPSG13_1P_512x16_c2_bm_bist"
