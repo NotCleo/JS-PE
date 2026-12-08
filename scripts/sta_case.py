@@ -1,5 +1,5 @@
 # CI, gds job after Build GDS (prefetch.md 4, D431): post-route STA at the slow corner of runs/wokwi, clock scaled to
-# PERIOD ns, MODE pfm = 1 by case analysis on the pfm flop. Reuses the run's own env, netlist, SPEF and resolved SDC.
+# PERIOD ns (IO delays kept absolute: pad and TT mux budgets do not shrink), MODE pfm = 1 by case analysis on the pfm flop. Reuses the run's own env, netlist, SPEF and resolved SDC.
 # usage: sta_case.py [PERIOD] [CORNER]  -> build/sta_case.rpt; exit 1 on negative setup or hold slack
 import glob
 import os
@@ -15,12 +15,12 @@ RUN = "runs/wokwi"
 def main():
     step = sorted(glob.glob(RUN + "/*-openroad-stapostpnr"))[-1]
     envtcl = sorted(glob.glob("%s/%s/_env_*.tcl" % (step, CORNER)))[0]
-    period0 = float(re.search(r"set ::env\(CLOCK_PERIOD\) ([\d.]+)", open(envtcl).read()).group(1))
     nl = glob.glob(RUN + "/final/nl/*.nl.v")[0]
-    k = PERIOD / period0
     sdc = open("%s/%s/resolved.sdc" % (step, CORNER)).read()
-    sdc = re.sub(r"(create_clock .*-period )([\d.]+)", lambda m: m.group(1) + "%.4f" % PERIOD, sdc)
-    sdc = re.sub(r"(set_(?:input|output)_delay )([\d.]+)", lambda m: m.group(1) + "%.4f" % (float(m.group(2)) * k), sdc)
+    sdc, n = re.subn(r"(create_clock .*-period )([\d.]+)", lambda m: m.group(1) + "%.4f" % PERIOD, sdc)
+    if n != 1:
+        print("sta_case: %d create_clock lines in resolved.sdc, expected 1" % n)
+        return 2
     os.makedirs("build", exist_ok=True)
     open("build/sta_case.sdc", "w").write(sdc)
     c = CORNER
@@ -29,8 +29,13 @@ def main():
            "dict for {name m} $::env(MACROS) { if {[dict exists $m lib]} { foreach {pat p} [dict get $m lib] "
            "{ if {[string match $pat %s]} { read_liberty $p } } } }" % c,
            "read_verilog %s" % nl, "link_design $::env(DESIGN_NAME)",
-           "foreach {pat p} $::env(CURRENT_SPEF) { if {[string match $pat %s]} { read_spef $p } }" % c,
+           "set ns 0",
+           "foreach {pat p} $::env(CURRENT_SPEF) { if {[string match $pat %s]} { read_spef $p; incr ns } }" % c,
+           "if {$ns != 1} { puts \"sta_case: $ns SPEF files for the corner, expected 1\"; exit 2 }",
            "read_sdc build/sta_case.sdc", "set_propagated_clock [all_clocks]",
+           "set per [get_property [get_clocks clk] period]",
+           "if {abs($per - %.4f) > 0.001} { puts \"sta_case: clock period $per\"; exit 2 }" % PERIOD,
+           "report_parasitic_annotation",
            "set q [get_pins -of_objects [get_nets {u_link.pfm}] -filter {direction == output}]",
            "if {[llength $q] != 1} { puts \"sta_case: pfm driver not found; nets: [get_full_name [get_nets *pfm*]]\"; "
            "exit 2 }",
