@@ -211,7 +211,8 @@ def step_src(m, path, gtake, pads=False):
     out = []
     for e in [e for e in range(4) if slot_gap(m, e) is not None]:
         lab = lambda x: "%s%d" % (x, e)                                 # noqa: E731
-        out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R2, #500", ".entry " + lab("a"),
+        out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R1, #0", "li R2, #500",
+                ".entry " + lab("a"),
                 ".code", ".org %d" % (5 + 120 * e)] + ([".pad uo%d, p1" % (0, 1, 2, 6)[e]] if pads else [])
         for g, nxt, edge, jop in (("a", "b", "rise", "jhi"), ("b", "a", "fall", "jlo")):
             body = [x.replace("{N}", lab(nxt)).replace("{M}", lab("m" + g)).replace("{F}", lab("f" + g))
