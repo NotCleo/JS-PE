@@ -60,3 +60,7 @@ mutants:
   - {name: p06_no_kill_redirect, task: fetch_p1, old: "((p_ir | p_pf) & redir)", new: "((p_ir | p_pf) & 1'b0)"}
   - {name: p07_hit_takes_memory, task: fetch_p1, old: "      if (bt_hit) ir <= btv ? hr : mem_rdata;\n", new: "      if (bt_hit) ir <= mem_rdata;\n"}
   - {name: p08_bt_tag_on_jump, task: fetch_p1, old: "      fl_bt <= pfm & p_bt & ~jump;\n", new: "      fl_bt <= pfm & p_bt;\n"}
+  - {name: p09_no_kill_fold, task: fetch_p1, old: "(p_fld & ~fold)", new: "(p_fld & 1'b0)"}
+  - {name: p10_no_kill_bt_advance, task: fetch_p1, old: "(p_bt & ~jump & (redir | advance))", new: "(p_bt & ~jump & redir)"}
+  - {name: p11_bt_tgt_ret_rel, task: fetch_p1, old: "  wire [8:0] bt_tgt = is_ret ? l :", new: "  wire [8:0] bt_tgt = 1'b0 ? l :"}
+  - {name: p12_bt_tgt_abs_rel, task: fetch_p1, old: "(is_jmpa | is_call) ? ir[8:0] : bt_rel;", new: "is_jmpa ? ir[8:0] : bt_rel;", equivalent: "call and jmpa have no guard (RX format) and fire in the clock they are armed, before a BT read can be granted (a BT read needs IR and PF valid first; cover sel_q after a call fire unreachable at depth 16, ISS: btv never set under a call), so bt_tgt of a call is never used"}

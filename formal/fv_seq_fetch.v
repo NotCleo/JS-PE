@@ -112,7 +112,7 @@ module fv_seq_fetch (
   reg [8:0] paddr_q, gaddr_q, waddr_q;
   reg [2:0] pcnt_q;
   reg [15:0] word_q, selw_q, btw_q;
-  reg [8:0]  selt_q, bta_q;
+  reg [8:0]  selt_q, bta_q, sela_q;
   reg        sel_q, hita_q;
   always @(posedge clk) begin
     pend_q  <= req & ~gnt & ~pulse;
@@ -130,6 +130,7 @@ module fv_seq_fetch (
     hita_q  <= fire & redir & ~wf & fl_v & fl_bt & ~xm & ~pulse;   // a taken jump fires while its BT word arrives
     selw_q  <= btv ? hr : mem_rdata;
     selt_q  <= target;
+    sela_q  <= btv ? bta_q : gaddr_q;                          // address the selected word was read at
     if (fl_v & fl_bt) begin btw_q <= mem_rdata; bta_q <= gaddr_q; end
     pulse_q <= pulse;
   end
@@ -167,6 +168,7 @@ module fv_seq_fetch (
 `ifdef PFM1
     a_red:     assert (!red_q || ((!irv || sel_q) && !pfv && !hrv)); // a redirect empties IR (unless a BT hit), PF and HR
     a_sel:     assert (!sel_q || (irv && ir == selw_q && pc == selt_q)); // BT hit: IR armed at the target with the BT word
+    a_sela:    assert (!sel_q || pc == sela_q);              // BT hit: the selected word was read at the target
     a_hitarr:  assert (!hita_q || sel_q);                 // rule 2: the BT word arriving in the firing clock is taken
     a_bt:      assert (!btv || (hr == btw_q && bta_q == bt_tgt && irv)); // BT valid: HR = the word read at the armed jump's target
 `else
@@ -222,7 +224,8 @@ module fv_seq_fetch (
     c_rst:     cover (rst_q && !rst && run_p);
 `ifdef PFM1
     c_bt:      cover (btv && irv && run);                 // a BT word held for the armed jump
-    c_sel:     cover (sel_q && irv);                      // a taken jump armed from BT
+    c_sel:     cover (sel_q && irv);
+    c_sela:    cover (sel_q && hita_q);                   // BT hit on the word arriving in the firing clock                      // a taken jump armed from BT
     c_hitarr:  cover (hita_q);
     c_btx:     cover (btv && !xm);
     c_fbt:     cover (fl_v && fl_bt);                     // a BT read in flight
