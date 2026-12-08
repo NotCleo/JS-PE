@@ -26,6 +26,16 @@ jobs:
         with:
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
 
+      - name: STA pfm = 1 by case analysis at 17.5 ns (57 MHz rating, D431)
+        run: python3 scripts/sta_case.py 17.5 nom_slow_1p08V_125C >> $GITHUB_STEP_SUMMARY
+
+      - name: upload STA case report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sta_case
+          path: build/sta_case.*
+
   precheck:
     needs: gds
     runs-on: ubuntu-26.04
