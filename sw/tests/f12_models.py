@@ -234,3 +234,68 @@ class DsLine:
             _, self.d, self.s = self.tr[self.i]
             self.i += 1
         return 0x08 | self.d << self.dbit | self.s << self.sbit, 0xFF
+
+
+# ---------------- quad SPI NOR flash, W25Q128JV: 50h, 31h, 35h, 6Bh; SPI mode 0, MSB first
+class QspiFlash:
+    # pads: SCK uio3, CS uio0, IO0..IO3 uio1, uio2, uio4, uio5; outputs change tv clk after the SCK fall
+    IO = (1, 2, 4, 5)
+
+    def __init__(self, mem, tv=0.3):
+        self.mem, self.tv = mem, tv
+        self.sr2, self.vwe = 0, False
+        self.sck, self.cs = 0, 1
+        self.drive, self.pend = {}, None
+        self.reads, self.cmds = [], []
+        self._reset()
+
+    def _reset(self):
+        self.bits, self.n, self.out = [], 0, None
+
+    def _byte(self, i):
+        return sum(b << (7 - k) for k, b in enumerate(self.bits[8 * i:8 * i + 8]))
+
+    def inputs(self, t, c):
+        pad = lambda k: (c.uio_out >> k & 1) if c.uio_oe >> k & 1 else None        # noqa: E731
+        sck, cs = pad(3) or 0, 1 if pad(0) is None else pad(0)
+        if cs != self.cs:
+            self.cs = cs
+            if cs:
+                if self.bits:
+                    self.cmds.append(self._byte(0))
+                    if self._byte(0) == 0x50:
+                        self.vwe = True
+                    elif self._byte(0) == 0x31 and len(self.bits) == 16 and self.vwe:
+                        self.sr2, self.vwe = self._byte(1), False
+                self.drive, self.pend = {}, None
+            self._reset()
+        if sck != self.sck:
+            self.sck = sck
+            if not cs and sck:
+                io0 = pad(1)
+                if len(self.bits) < 40:
+                    self.bits.append(io0 if io0 is not None else 1)
+                self.n += 1
+            elif not cs:
+                op = self._byte(0) if len(self.bits) >= 8 else None
+                if op == 0x35 and self.n >= 8:
+                    self.pend = (t + self.tv, {2: self.sr2 >> (7 - (self.n - 8) % 8) & 1})
+                elif op == 0x6B and self.n >= 40 and self.sr2 & 2:
+                    addr = self._byte(1) << 16 | self._byte(2) << 8 | self._byte(3)
+                    k = self.n - 40
+                    v = self.mem[(addr + k // 2) % len(self.mem)]
+                    nib = v >> 4 if k % 2 == 0 else v & 15
+                    if k % 2 == 0:
+                        self.reads.append(addr + k // 2)
+                    self.pend = (t + self.tv, {pin: nib >> i & 1 for i, pin in enumerate(self.IO)})
+        if self.pend and t >= self.pend[0]:
+            self.drive, self.pend = self.pend[1], None
+        uio = 0xFF
+        for k in range(8):
+            v = pad(k)
+            if k in self.drive:
+                assert v is None, "uio%d driven by both ends" % k
+                uio &= ~(1 << k) | self.drive[k] << k
+            elif v is not None:
+                uio &= ~(1 << k) | v << k
+        return 0x08, uio

@@ -204,3 +204,25 @@ def spw_parse(data):
             out.append(ch)
         i += 2 + n
     return out
+
+
+# ---------------- quad SPI flash read 6Bh (spi_hd.s DUAL=1 + qspi_smp.s), W25Q128JV: SR2 bit 1 = QE
+QSPI_HD = {"DUAL": 1}
+QSPI_QE_ON = ([1, 0x50, 0, 0], [2, 0x31, 0x02, 0, 0])      # volatile write enable, then status register 2 (engine 0)
+
+
+def qspi_cmd(addr, n):
+    # engine 0 bytes for n data bytes (rounded up to 4, at most 1020): command, address, 8 dummy clocks, read words
+    words = (n + 3) // 4
+    if not 0 < words <= 255:
+        raise ValueError("1..1020 bytes per read")
+    return [5, 0x6B, addr >> 16 & 255, addr >> 8 & 255, addr & 255, 0, 0, words]
+
+
+def qspi_join(io0, io1, io2, io3):
+    # the four line streams (engine 1, engine 0, engine 2, engine 3) -> data bytes
+    out = []
+    for a, b, c, d in zip(io0, io1, io2, io3):
+        nib = [(a >> k & 1) | (b >> k & 1) << 1 | (c >> k & 1) << 2 | (d >> k & 1) << 3 for k in range(7, -1, -1)]
+        out += [nib[i] << 4 | nib[i + 1] for i in (0, 2, 4, 6)]
+    return out
