@@ -264,6 +264,16 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 11.10 | Display | MAX7219 and TM1637 drivers | DONE: MAX7219 = spi_ctrl.s unchanged (`WL=16 BIT=8 SMP=4`, 18 + 3 words, 6.25 MHz; `BIT=7` 7.14 MHz, I) + host layer, cascade as one transfer of n words (the n words read back must be drained); TM1637 tm1637.s 62 words (start / stop, LSB first, ACK, keyscan read), 100 kHz default, 500 kHz at `Q=25` (the part's limit); lockstep Y10 (2-device chain), Y11 (display, keys, no ACK). VERIFY (ISS only): TM1637 stuck-DIO event, late host, `Q` 12 / 50 / 125; MAX7219 chains of 4 and 8, `BIT=7` |
 | 11.11 | Motion | Step / direction pulse generator (programmable rate, count, direction setup) | DONE: stepdir.s 35 words (period, 0..65535 pulses per move, DIR setup / hold, pulse width, ESTOP before each pulse with the count left; the stop latches: queued moves are refused until a re-arm bit); max step rate with `PRE=0` 50 MHz / (HIGH + 14): 781 kHz at 1 us pulses (R), 438 kHz at 2 us, 2.08 MHz at 200 ns (I); ramps are lists of moves (a pause at each change); lockstep Y12. VERIFY (ISS only): the default `PRE=1` / `PRE=2` builds, count 0 |
 | 11.12 | CAN | can2b.s with separate TXD / RXD pads for a transceiver | DONE: `XCVR=1` (no extra words; other builds bit-identical, test): TXD push-pull `uio[4]` or `uio[7]` (`TXPAD`), RXD any pad (`RXPIN`, default `ui_in[6]`); transceiver external, 10 k pull-up on TXD (the pad is high-Z until the program runs); `LISTEN=1` drives nothing; widest TXD + RXD delay (I): BIT 50: 3 clk, 67: 9, 80: 12, 100: 18 (360 ns at 500 kbit/s; SJW 17, TRIPLE 15, both 15, `SLOTS=0` 12), 200: 48; lockstep CAN-F11 (18 clk: both ways, arbitration lost, error flag). VERIFY (ISS only): other delays and BIT, `TXPAD=7`, other `RXPIN`, listen-only, two chips |
+| 12.1 | Time | IRIG-B (B00x DC level shift) transmit and receive | PROG |
+| 12.2 | Sensor | PSI5 sensor (Manchester transmitter) and ECU receiver, 125 / 189 kbit/s | PROG |
+| 12.3 | UART | Futaba S.BUS transmit and receive | PROG |
+| 12.4 | Serial | SpaceWire transmit (data-strobe); receive if feasible | PROG |
+| 12.5 | SPI | Quad SPI flash read (1-1-4 / 1-4-4) as controller | PROG |
+| 12.6 | Ethernet | Gratuitous ARP and UDP datagram transmit (host layer) | PROG |
+| 12.7 | High speed | USB full speed feasibility probe | PROG |
+| 12.8 | Serial | Differential Manchester transmit and receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
+| 12.9 | Time | SMPTE LTC transmit and receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
+| 12.10 | Audio | S/PDIF (IEC 60958) receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
 | — | High speed | 10BASE-T frames, CAN FD BRS, I²C Hs/UFm, USB full speed, Quad SPI / SD 4-bit / HUB75 / 8080 LCD | RTL or NO (out of scope) |
 
 ## 11. Corrections made while checking (2026-11-27)
