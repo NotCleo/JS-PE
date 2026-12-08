@@ -80,6 +80,11 @@ def tolerance(points):
     return tuple(out)
 
 
+def window(t, digits):
+    # t: a tolerance() result; None when the point fails even at 0 % error
+    return "none (fails at 0 %)" if t is None else "%+.*f .. %+.*f %%" % (digits, t[0], digits, t[1])
+
+
 def outline(region, xs, ys, step, px, py, cw, ch, style):
     cells = {(i, y) for i, x in enumerate(xs) for y in ys if (x, y) in region}
     edge = []
@@ -301,25 +306,31 @@ def can_section(res):
                     70, "default sample point 70 %", inside_text="theoretical boundary"))
     ranges = [("theoretical", tolerance({e: can_derived(70, e) for e in CAN_FINE})),
               ("measured", tolerance({e: res[("can", 70, e)] for e in CAN_FINE}))]
-    gap = max(abs(a - b) for a, b in zip(ranges[0][1], ranges[1][1]))
+    both = ranges[0][1] and ranges[1][1]
+    gap = max(abs(a - b) for a, b in zip(ranges[0][1], ranges[1][1])) if both else None
     safe = [s for s in ys if all(grid[(e, s)] for e in xs if abs(e) <= 1)]
     sup = [s for s in ys if all(grid[(e, s)] for e in xs if -1.75 <= e <= 2.0)]
-    dead = [s for s in ys if s > max(sup) and not grid[(0, s)]]
+    dead = [s for s in ys if s > max(sup, default=0) and not grid[(0, s)]]
     text = ["", "## CAN receiver (can2b.s, SJW resynchronisation)", "", "![can2b margin](images/margin_can_rx.svg)", "",
             "Listen-only build, BIT %d clk, SJW %d clk. A point passes only if three frames (%d bits with long runs "
             "and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is "
             "open loop with its own bit period; ISS pad levels, no transceiver or wire delay." %
             (CAN_BIT, CAN_SJW, sum(len(can_wire(*f)[0]) for f in CAN_FRAMES)), "",
-            "**Unlike UART and SPI, there is no proven pass region here.** At the default sample point the chip "
-            "reaches the theoretical window to within %.2f %% on both sides; away from it the gap is wider." % gap, "",
+            "**Unlike UART and SPI, there is no proven pass region here.** %s" % (
+                "At the default sample point the chip fails even with a nominal sender." if gap is None else
+                "At the default sample point the chip reaches the theoretical window to within %.2f %% on both sides; "
+                "away from it the gap is wider." % gap), "",
             "| at sample point 70 % (0.05 % steps) | sender error range |", "|---|---|"]
-    text += ["| %s | %+.2f .. %+.2f %% |" % ((k,) + v) for k, v in ranges]
+    text += ["| %s | %s |" % (k, window(v, 2)) for k, v in ranges]
     text += ["", "| grid (%d points) | count |" % len(grid), "|---|---|",
-             "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid.values()),
+             "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid[p] for p in ideal),
              "| passing outside it | %d |" % len(beyond), "",
-             "- **Supported sample point: %s %%** (default 70 %%; every 3 %% grid step passes -1.75..+2.0 %% sender error; "
-             "SJW resynchronisation as of [D521](DECISIONS.md)). Higher is not supported (%s %% fails even with a nominal "
+             "- **Supported sample point: %s %%** (default 70 %%; every 3 %% grid step passes -1.75..+2.0 %% sender error "
+             "on the swept frames; SJW resynchronisation as of [D524](DECISIONS.md)). Higher is not supported (%s %% fails even with a nominal "
              "sender, so not 87.5 %%); below 30 %% is out of scope." % (span_step(sup, 3), span_step(dead, 3)),
+             "- The swept frames are not the worst case: an 8-byte frame with the most stuff bits (one resynchronising "
+             "edge in 10 bits) passes at 70 % only from -1.25 to +1.5 % (`test_sjw_max_stuff_clock_offset`; "
+             "SJW / 10 bits = 1.2 %).",
              "- Sample points that pass every swept error within +-1 %%: %s %%." % span_step(safe, 3),
              "- Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant "
              "edges up to the CRC, none after it, no processing time.",
@@ -330,8 +341,9 @@ def can_section(res):
              "the end of each field before processing it.",
              "- Early sample points: restarting the bit timer after an edge takes longer than the time left to the "
              "new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).",
-             "- D521 applies to the SJW build with the 0,1,0,1 slot map; the triple-sampling, FD and default-map builds "
-             "are unchanged (the change narrowed their loop delay or minimum bit time).",
+             "- D521 / D524 apply to the SJW builds with their own slot map (node 0,1,0,1, listen-only 1,0,1,0); the "
+             "triple-sampling, FD and default-map builds are unchanged (the change narrowed their loop delay or "
+             "minimum bit time).",
              "- Receiver margin against one sender only: error flags and the transmit side are not swept."]
     return text, [("can",) + p for p in beyond]
 
@@ -384,8 +396,8 @@ def main(argv=None):
         mid = bit // 2
         pred = [e for e in fine if predicted(bit, mid, e, b0, arm)]
         meas = tolerance({e: res[(bit, mid, e)] for e in fine})
-        summary.append("| %d | %.3g | %d | %+.1f .. %+.1f %% | %+.1f .. %+.1f %% | %d | %d | %d |" % (
-            bit, 50 / bit, mid, min(pred), max(pred), meas[0], meas[1], len(inside), len(bad),
+        summary.append("| %d | %.3g | %d | %s | %s | %d | %d | %d |" % (
+            bit, 50 / bit, mid, window((min(pred), max(pred)) if pred else None, 1), window(meas, 1), len(inside), len(bad),
             sum(v for p, v in grid.items() if p not in inside)))
         exact = sum([s for s in ys if derived(bit, e)[0] - 1e-9 <= s <= derived(bit, e)[1] + 1e-9]
                     == [s for s in ys if grid[(e, s)]] for e in OFFSETS)
@@ -401,7 +413,7 @@ def main(argv=None):
         for e in OFFSETS[::2]:
             p = [s for s in ys if predicted(bit, s, e, b0, arm)]
             m = [s for s in ys if grid[(e, s)]]
-            tables.append("| %+g | %s | %s |" % (e, span(p), span(m)))
+            tables.append("| %+g | %s | %s |" % (e, span_step(p, 1), span_step(m, 1)))
     spi, spi_bad = spi_section(res)
     can, can_bad = can_section(res)
     doc += summary + tables + spi + can
@@ -412,18 +424,6 @@ def main(argv=None):
     for p in broken[:20]:
         print("  predicted but failing (CAN: passing beyond theory):", p)
     return 1 if broken else 0
-
-
-def span(v):
-    # [3,4,5,9] -> "3-5, 9"
-    out, i = [], 0
-    while i < len(v):
-        j = i
-        while j + 1 < len(v) and v[j + 1] == v[j] + 1:
-            j += 1
-        out.append("%d" % v[i] if i == j else "%d-%d" % (v[i], v[j]))
-        i = j + 1
-    return ", ".join(out) or "none"
 
 
 if __name__ == "__main__":

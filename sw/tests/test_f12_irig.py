@@ -3,8 +3,8 @@
 import os
 import sys
 import pytest
-from harness import prog, boot, simulate, ROOT
-from f12_models import edges, irig_ms, IrigLine
+from harness import prog, boot, simulate, ROOT, changes
+from f12_models import irig_ms, IrigLine
 from test_f11_sensor import stream, clean
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -41,7 +41,7 @@ def tx(widths, elem_us, ph=0, pps=None, tail=3):
 
 
 def pulses(c, bit=6):
-    e = edges(c, lambda uo, a, b: uo >> bit & 1)
+    e = changes(c, lambda uo, a, b: uo >> bit & 1)
     return [(e[i][0], e[i + 1][0]) for i in range(0, len(e) - 1, 2)]
 
 
@@ -142,7 +142,7 @@ def test_irig_rx_frames(elem_us, ph, scale):
     got = fl.irig_parse(stream(c, 1))
     want = [dict(t, control=0) for t in (T1, T2)]
     assert got == want + [("error", 3)], got
-    one = edges(c, lambda uo, a, b: uo >> 7 & 1)
+    one = changes(c, lambda uo, a, b: uo >> 7 & 1)
     rises = [t for t, v in one if v]
     refs = [line.spans[1 + 100 * k][0] for k in range(1, 3)]             # the first Pr locks, later ones are marked
     assert len(rises) == 2 and all(2 <= r - ref <= 8 for r, ref in zip(rises, refs)), (rises, refs)

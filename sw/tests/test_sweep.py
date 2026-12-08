@@ -38,6 +38,9 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1}), ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1}),
          ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12, "TRIPLE": 1}),
          ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12}),
+         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12}),          # the D521 field-end watch (FE = 1)
+         ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1, "SJW": 12}),
+         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "SJW": 12}),
          ("uart_tx", {"ENG": 0, "CTS": 1, "BIT": 27}), ("uart_tx", {"ENG": 0, "PARITY": 3, "BIT": 11}),
          ("uart_rx", {"ENG": 0, "RTS": 1, "BIT": 23}), ("uart_rx", {"ENG": 0, "PARITY": 4, "BIT": 19}),
          ("uart_frm", {"ENG": 0, "BIT": 32, "FRAC": 0, "CRC": 1, "PARITY": 1, "LEAD": 3, "MAB": 3, "TAIL": 2, "GAP": 2}),

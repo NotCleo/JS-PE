@@ -3,8 +3,8 @@ import os
 import random
 import sys
 import pytest
-from harness import prog, boot, simulate, ROOT
-from f12_models import edges, sbus_bytes, sbus_cells, SbusLine, sbus_decode
+from harness import prog, boot, simulate, ROOT, changes
+from f12_models import sbus_bytes, sbus_cells, SbusLine, sbus_decode
 from test_f11_sensor import stream, clean
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -37,7 +37,7 @@ def test_sbus_tx(ph):
             ch.host_in[0].append(todo.pop(0))
         return 0x08, 0xFF
     simulate(c, 26 * 12 * 500, f)
-    got = sbus_decode(edges(c, lambda uo, a, b: uo & 1))
+    got = sbus_decode(changes(c, lambda uo, a, b: uo & 1))
     assert [b for _, b in got] == want == sbus_bytes(chans(ph), fl.SBUS_CH18)
     assert {b[0] - a[0] for a, b in zip(got, got[1:])} == {6000}       # back to back: 12 bits of 10 us
     clean(c)

@@ -25,8 +25,10 @@ def test_predicted_region_uses_the_assembler_bounds():
 
 
 def test_span_and_tolerance():
-    assert mg.span([3, 4, 5, 9]) == "3-5, 9" and mg.span([]) == "none"
+    assert mg.span_step([3, 4, 5, 9], 1) == "3-5, 9" and mg.span_step([], 1) == "none"
     assert mg.tolerance({-2.0: True, -1.0: False, 0.0: True, 1.0: True, 2.0: False}) == (0.0, 1.0)
+    assert mg.tolerance({0.0: False}) is None and mg.window(None, 1) == "none (fails at 0 %)"
+    assert mg.window((-1.0, 2.0), 1) == "-1.0 .. +2.0 %"
 
 
 @pytest.mark.parametrize("period,lead,ok", [(25, 12, True), (10, 7, True), (9, 7, False), (14, 6, False)])
@@ -47,5 +49,5 @@ def test_can_theory_ends_where_expected():
 
 
 def test_can_assembler_bound_and_span():
-    assert mg.can_bound() == 19
+    assert mg.can_bound() == 21
     assert mg.span_step([26, 29, 32, 50], 3) == "26-32, 50" and mg.span_step([], 3) == "none"

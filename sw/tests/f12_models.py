@@ -2,16 +2,6 @@
 # the chip programs and of host/f12_layers.py. Times in clk (50 MHz).
 
 
-def edges(chip, getbit, init=0):
-    out, last = [], init
-    for t, uo, uout, uoe in chip.pad_trace:
-        v = getbit(uo, uout, uoe)
-        if v != last:
-            out.append((t, v))
-            last = v
-    return out
-
-
 # ---------------- IRIG-B: RCC 200-16 table 5-4, bit time (element index) of every weight
 IRIG_WEIGHTS = {"sec": {1: 1, 2: 2, 3: 4, 4: 8, 6: 10, 7: 20, 8: 40},
                 "min": {10: 1, 11: 2, 12: 4, 13: 8, 15: 10, 16: 20, 17: 40},

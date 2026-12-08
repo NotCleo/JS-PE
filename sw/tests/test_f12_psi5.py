@@ -3,8 +3,8 @@ import os
 import random
 import sys
 import pytest
-from harness import prog, boot, simulate, assemble, ROOT, PROG
-from f12_models import edges, psi5_wire, Psi5Line, psi5_decode
+from harness import prog, boot, simulate, assemble, ROOT, PROG, changes
+from f12_models import psi5_wire, Psi5Line, psi5_decode
 from test_f11_sensor import stream, clean
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
@@ -37,7 +37,7 @@ def test_psi5_tx(baud, n, crc, ph):
         simulate(c, 20)
     bit = 50e6 / baud
     simulate(c, int(5 * (nbits + 5) * bit))
-    tr = edges(c, lambda uo, a, b: uo >> 6 & 1)
+    tr = changes(c, lambda uo, a, b: uo >> 6 & 1)
     got = psi5_decode(tr, bit, nbits)
     assert [g[1] for g in got] == [psi5_wire(d, n, crc) for d in data]
     assert all(g[2] >= 1.0 for g in got[1:]), [g[2] for g in got]
@@ -61,7 +61,7 @@ def test_psi5_sync_slot(slot, ph):
                 queued.add(k)
         return 0x08 | int(any(s <= t < s + 500 for s in syncs)) << 6, 0xFF
     simulate(c, 90000, f)
-    got = psi5_decode(edges(c, lambda uo, a, b: uo >> 6 & 1), 400.0, 11)
+    got = psi5_decode(changes(c, lambda uo, a, b: uo >> 6 & 1), 400.0, 11)
     assert [g[1] for g in got] == [psi5_wire(frames[k], 10) for k in (0, 2, 3)]
     delay = [g[0] - syncs[k] for g, k in zip(got, (0, 2, 3))]
     assert all(slot * 50 <= d <= slot * 50 + 8 for d in delay), delay
@@ -160,7 +160,7 @@ def test_psi5_fastest():
             ch.host_in[0].append(todo.pop(0))
         return 0x08, 0xFF
     simulate(c, 4 * 20 * 30, f)
-    got = psi5_decode(edges(c, lambda uo, a, b: uo >> 6 & 1), 30.0, 11)
+    got = psi5_decode(changes(c, lambda uo, a, b: uo >> 6 & 1), 30.0, 11)
     assert [g[1] for g in got] == [psi5_wire(d, 10) for d in data]
     clean(c)
     c = rx([psi5_wire(d, 10) for d in data], 50e6 / 1850000, 2, 1850000, tail=8, gap=1.05)
