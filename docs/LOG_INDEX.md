@@ -41,7 +41,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Where | What exists |
 |---|---|---|
-| 692 slow tests (part of the 4 140) pass | README 1 and 8, VERIFICATION 2 | only their count; no recorded full run |
+| 695 slow tests (part of the 4 154) pass | README 1 and 8, VERIFICATION 2 | only their count; no recorded full run |
 | RND2 17 400/17 400 (ISS) and 60/60 (RTL) | README 8, VERIFICATION 2 | no log; [COVERAGE.md](COVERAGE.md) section 3 records 12 800 runs of 64 programs |
 | 82/82 at gate level, every test | README 1 and 8, VERIFICATION 2 and 8 | a hand-copied table of a local run on the previous netlist |
 | random full chip, 26 seeds / 3.0 M clocks | README 8, VERIFICATION 2 | commit message 2d1b3f7 (128-word images) |
