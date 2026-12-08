@@ -1,4 +1,4 @@
-# make cone: with MODE pfm = 1 the engine's memory request (req, we, addr) depends on no input but rst (prefetch.md 5)
+# make cone: with MODE pfm = 1 the engine's memory request (req, we, addr, wdata) depends on no input but rst (prefetch.md 5)
 import os
 import subprocess
 import sys
@@ -13,9 +13,9 @@ def cone(pfm):
         out = os.path.join(d, "cone.txt")
         script = ["read_verilog -I src " + " ".join("src/" + f for f in SRC), "hierarchy -top jspe_engine", "proc",
                   "flatten", "opt_clean"] + (["connect -set pfm 1'b1"] if pfm else []) + [
-                  "opt -full", "opt_clean", "tee -q -o %s select -list w:req w:we w:addr %%ci*:-%s i:* %%i" % (out, FF)]
+                  "opt -full", "opt_clean", "tee -q -o %s select -list w:req w:we w:addr w:wdata %%u %%u %%u %%ci*:-%s i:* %%i" % (out, FF)]
         subprocess.run(["yosys", "-q", "-p", "; ".join(script)], check=True)
-        return {l.strip().split("/")[-1] for l in open(out) if l.strip()} - {"req", "we", "addr"}
+        return {l.strip().split("/")[-1] for l in open(out) if l.strip()} - {"req", "we", "addr", "wdata"}
 
 
 def main():
