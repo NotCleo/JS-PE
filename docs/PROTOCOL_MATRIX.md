@@ -290,3 +290,35 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | SWO | PROG | PART: the existing receivers decode it; no test (2026-11-27: NRZ tested, Manchester does not fit manchester.s framing, D234; 2026-11-28: Manchester = swo_man.s, ISS only, D240) |
 | 9-bit multidrop | PROG | PART: 9-bit frames done, address match missing |
 | SPI target response delay | DONE | PART: fixed one-byte latency |
+
+## 12. Flexibility trial pool
+
+One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool number n). None is built, and nothing may be written for any of them before the draw (2026-12-17 12:00 UTC); the pass bar is the pool table, not this one.
+
+| # | id | Protocol | Status |
+|---|---|---|---|
+| T.1 | `dcf77` | DCF77 time code | VERIFY: not built, feasibility not measured; held until the draw |
+| T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; held until the draw |
+| T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; held until the draw |
+| T.4 | `qi` | Qi receiver backchannel | VERIFY: not built, feasibility not measured; held until the draw |
+| T.5 | `em4100` | EM4100 RFID | VERIFY: not built, feasibility not measured; held until the draw |
+| T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; held until the draw |
+| T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; held until the draw |
+| T.8 | `miller` | modified Miller (ISO/IEC 14443-2 type A) | VERIFY: not built, feasibility not measured; held until the draw |
+| T.9 | `usbpd` | USB Power Delivery (CC line) | VERIFY: not built, feasibility not measured; held until the draw |
+| T.10 | `pdi` | Atmel PDI | VERIFY: not built, feasibility not measured; held until the draw |
+| T.11 | `sd1bit` | SD card, SD bus mode, 1 bit | VERIFY: not built, feasibility not measured; held until the draw |
+| T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; held until the draw |
+| T.13 | `lpc` | Low Pin Count bus | VERIFY: not built, feasibility not measured; held until the draw |
+| T.14 | `maple` | SEGA Maple bus | VERIFY: not built, feasibility not measured; held until the draw |
+| T.15 | `tdm` | TDM audio | VERIFY: not built, feasibility not measured; held until the draw |
+| T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; held until the draw |
+| T.17 | `unio` | UNI/O | VERIFY: not built, feasibility not measured; held until the draw |
+| T.18 | `hdq` | TI HDQ | VERIFY: not built, feasibility not measured; held until the draw |
+| T.19 | `dcc` | NMRA DCC | VERIFY: not built, feasibility not measured; held until the draw |
+| T.20 | `adb` | Apple Desktop Bus | VERIFY: not built, feasibility not measured; held until the draw |
+| T.21 | `milstd1553` | MIL-STD-1553B | VERIFY: not built, feasibility not measured; held until the draw |
+| T.22 | `arinc429` | ARINC 429 | VERIFY: not built, feasibility not measured; held until the draw |
+| T.23 | `i3c` | MIPI I3C, SDR | VERIFY: not built, feasibility not measured; held until the draw |
+| T.24 | `endat` | EnDat 2.2 | VERIFY: not built, feasibility not measured; held until the draw |
+| T.25 | `bdc` | HCS08 background debug (BDC) | VERIFY: not built, feasibility not measured; held until the draw |

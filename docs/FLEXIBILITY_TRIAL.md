@@ -62,6 +62,52 @@ Allowed: engine programs, host (RP2350) code, partner models and tests; external
 - Every failure is reported as it is, with its cause, next to the passes.
 - The work is AI-assisted like the rest of the project ([AI_USAGE.md](AI_USAGE.md)); the result lists the commits.
 
+## Run checklist
+
+Added 2026-12-08, before the draw. It changes no rule, pool entry or pass criterion; where it differs from them, they hold. Row numbers T.n are in [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) section 12.
+
+At the draw:
+
+- [ ] Run the draw command, copy randomness, signature and its output under Results, commit and push (the "draw commit").
+- [ ] `git diff --exit-code rtl-freeze HEAD -- src` is empty; record `git rev-parse rtl-freeze`.
+- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (on 2026-12-08: run 47765044466, artifact kept until 2027-03-07).
+
+For each of the five (`<id>` = pool id):
+
+- [ ] Design note and program: `docs/spec/programs/<id>_design.md`, `docs/spec/programs/<id>.s`.
+- [ ] Partner model from the specification; rows 16-25 also a reference decoder in its own file.
+- [ ] Criteria 1 and 2: `JSPE_LINT=error python3 -m pytest sw/tests/test_trial_<id>.py`, no warnings, notes or overruns.
+- [ ] Criterion 3: `test/test_trial_<id>.py`, added to `COCOTB_TEST_MODULES` in `test/Makefile`; `make -C test COCOTB_TEST_MODULES=test_trial_<id>`, then `python3 -m cocotb_tools.check_results test/results.xml` (make alone does not fail).
+- [ ] Criterion 4: `make gl-all M=test_trial_<id>`.
+- [ ] Criterion 5, rows 1-15: a `sigrok_hook.case` whose annotation list includes every warning and error class of the decoder; `make sigrok M=test_trial_<id>` (`ook_oregon` is stacked on `ook`). Rows 16-25: the reference decoder on the RTL pad levels.
+- [ ] Criterion 6: `git diff --exit-code rtl-freeze HEAD -- src` and `git diff --exit-code <draw commit> HEAD -- sw/jspe_asm.py sw/jspe_iss.py sw/gen_isa.py docs/spec/isa.yaml`, both empty.
+- [ ] Log entry (form below), commit, push.
+
+Before the end of the time box:
+
+- [ ] Results table and the T.n matrix rows filled; full `make sigrok` (rewrites [SIGROK.md](SIGROK.md)).
+- [ ] CI green on the pushed commit; its run ids in the log entries. Pushed before 2026-12-20 12:00 UTC.
+
 ## Results
 
-Not drawn yet.
+Not drawn yet. Dry run of the draw command (2026-12-08, not the trial): drand round 1000000 gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); the signature check passes.
+
+| draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | | | | |
+| 2 | | | | | | | | | | |
+| 3 | | | | | | | | | | |
+| 4 | | | | | | | | | | |
+| 5 | | | | | | | | | | |
+
+Log entry, one per drawn protocol:
+
+```
+### <draw>. <id>: PASS or FAIL
+- commits:
+- command and last output line for criteria 1-6:
+- CI runs (test, verify):
+- netlist GDS run:
+- external parts, scaled clock constant:
+- cause of a FAIL, decoder limitations:
+```
