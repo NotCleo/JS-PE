@@ -19,7 +19,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Process | IHP SG13 130 nm through the Tiny Tapeout IHP template, 8x4 tiles |
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
 | Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
-| Clock | 50 MHz (about 57 MHz possible, estimate) |
+| Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
 | Tests | 165/165 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 4 140 assembler/simulator tests; 183 formal properties proven |
@@ -206,19 +206,19 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 Counts as of `2b6a02a`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
-Sign-off of main ([GDS run 46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421), commit 96f02de, all jobs green; `src/` unchanged since; figures from [flow_sweep.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md)):
+Sign-off of main ([GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), commit 0c7382c, all jobs green; TT action `ttihp27a` = LibreLane 3.1.0.dev8, PDK e73adb4; D370):
 
 | Check | Result |
 |---|---|
 | Tiny Tapeout precheck | pass |
 | DRC (KLayout, route), LVS, antenna | clean |
-| Setup slack at 50 MHz, slow / typ / fast | 0.598 / 7.754 / 11.854 ns |
-| Hold slack, slow / typ / fast | 0.595 / 0.276 / 0.096 ns |
-| Max slew / max cap | 15 (slow corner) / 2 (see limits) |
-| Placed area | 38.5 % of the core, macro included |
-| Power (typ) | 9.58 mW |
-| IR drop | PSM 0.46 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | 82/82 on this run's netlist, local, incl. the 16 CI skips (CI: 66 pass, 16 skipped) |
+| Setup slack at 50 MHz, slow / typ / fast | 1.752 / 8.531 / 12.379 ns |
+| Hold slack, slow / typ / fast | 0.591 / 0.278 / 0.102 ns |
+| Max slew / max cap | 12 pins slow / 1 typ / 1 fast, none on the worst setup path / 0 |
+| Placed area | 38.7 % of the core, macro included |
+| Power (typ) | 10.24 mW |
+| IR drop | PSM 0.39 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
+| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; the full local run incl. the CI skips (82/82) was on the previous netlist (run 46595517421) |
 
 The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, GL 45/45.
 

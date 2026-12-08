@@ -1,12 +1,12 @@
 # IR drop — hand estimate (VERIF_PLAN §9)
 
-This is a hand estimate, not a signed-off analysis. It covers the shipped SRAM build (D131, run 45553919240). PSM runs on that build again (D129): it reports every VPWR and VGND shape connected and a worst IR drop of 0.31 mV VPWR / 0.27 mV VGND, but without `VSRC_LOC_FILES` it treats the stripes as ideal sources and sees only rails and vias.
+This is a hand estimate, not a signed-off analysis. It covers the shipped SRAM build (D131; power grid as of D370, run 47765044466). PSM runs on that build again (D129, D370): it reports every VPWR and VGND shape connected and a worst IR drop of 0.39 mV VPWR / 0.35 mV VGND, but without `VSRC_LOC_FILES` it treats the stripes as ideal sources and sees only rails and vias.
 
 ## Inputs
 - Power: 10.0 mW (typ corner, 50 MHz, vectorless activity), so I = 8.33 mA. The slow corner draws less (P ∝ V²). A 2× margin covers the fast corner and the worst protocol mix.
 - Core: 1718.4 × 703.1 µm.
 - PDN (TT template, `FP_PDN_MULTILAYER` 0): Metal4 stripes only, 2.1 µm wide at a 67.66 µm pitch (D058), 25 per net. Metal1 rails are 0.44 µm wide.
-- Macro grid (D128–D130): the 512x16 SRAM sits bottom-left. pdngen stops the core stripes at the macro top + halo (y = 195.60 µm), so src/pdn_cfg.tcl adds one Metal4 strap on each of the macro's 40 supply columns, overlapping the core stripe above it, and D060's 32 column straps feed the logic over the macro. Each of those stripes is one pin box from the macro's bottom (y = 3.78 µm) to the die top, so the harness reaches it from both ends.
+- Macro grid (D128–D130, D370): the 512x16 SRAM sits at the left edge, 4 rows up (y = 18.90 µm). pdngen stops the core stripes at the macro edges + halo, so src/pdn_cfg.tcl adds one Metal4 strap per macro supply pin box: VSS! and the 4 full-height VDD! columns join the stripes above and below (one die-height pin box each); the 16 split columns join VDD! (top 39 µm) to the stripe above and VDDARRAY! (the rest) to the rows below, never across the Metal4 OBS bar between them. Stripes cut by the macro are not pins. D060's 32 column straps feed the logic over the macro.
 - Resistance (sg13cmos5l tech LEF): Metal4 0.103 Ω/□, Metal1 0.135 Ω/□, 20 Ω per via cut.
 
 ## Assumptions
