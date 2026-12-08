@@ -2,6 +2,7 @@
 
 Environment assumptions and where they are discharged (assume-guarantee):
 - seq: `gnt` = `req` ∧ own slot of a constant map (jspe_arb, proven); the engine owns ≥ 1 slot (ARCH 2.2).
+- seq: `wr_en` only with `fire` or `ld_done` (structural: jspe_alu `wr_en = ld_done | fire & wr_fire`); with `-DPFM1` the tasks *_p1 tie `pfm` = 1, otherwise 0 (MODE changes only with every engine stopped, link a_mode).
 - seq: EXEC only to a stopped engine without a pending injection; RUN/STEP never while one is pending; at most one pulse kind per clock (HOSTIF 9, D077, D107) — discharged by link a_exec, a_rsx, a_one (k-induction with the host bit stream free, so they hold for any host behaviour: no host rule needed).
 - link: host bit stream free; engine side only as proven without the link env (seq a_run_up, a_xm_up) and arb a_hgnt (`h_gnt` ⇒ `h_req`); tasks cover and bmc cut the receiver to bytes at most every other clock and free the transmitter's busy flag (proofs keep the real receiver and transmitter). Reply escapes are uninterrupted only under the HOSTIF 3 host rule (one reply at a time): by D085 a new reply drops an owed reply code, which a_esc exempts; notice, stream and event escapes have no exception.
 - pins: none, every input free (reset in step 0 only).
