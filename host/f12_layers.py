@@ -1,0 +1,141 @@
+# Host side of family 12 (docs/spec/programs/f12_design.md). MicroPython and CPython.
+# Stream items: a data byte (int) or ("ev", code).
+
+# ---------------- IRIG-B (irig_tx.s, irig_rx.s), RCC 200-16 table 5-4: BCD time of year, year, SBS; LSB first
+IRIG_END = 1
+IRIG_REF, IRIG_BAD, IRIG_LOST = 1, 2, 3
+_IRIG_BCD = (("sec", (1, 2, 3, 4, 6, 7, 8)), ("min", (10, 11, 12, 13, 15, 16, 17)), ("hour", (20, 21, 22, 23, 25, 26)),
+             ("day", (30, 31, 32, 33, 35, 36, 37, 38, 40, 41)), ("year", (50, 51, 52, 53, 55, 56, 57, 58)))
+_IRIG_CF = tuple(range(60, 69)) + tuple(range(70, 79))
+_IRIG_SBS = tuple(range(80, 89)) + tuple(range(90, 98))
+
+
+def _bcd(v):
+    return v % 10 | (v // 10 % 10) << 4 | (v // 100) << 8
+
+
+def irig_frame(sec, min, hour, day, year=0, control=0, sbs=None):
+    # -> the 100 element bytes of irig_tx.s (2 / 5 / 8 tenths), element 0 = Pr
+    bits = [0] * 100
+    val = {"sec": sec, "min": min, "hour": hour, "day": day, "year": year % 100}
+    for name, pos in _IRIG_BCD:
+        v = _bcd(val[name])
+        for k, p in enumerate(pos):
+            bits[p] = v >> k & 1
+    for k, p in enumerate(_IRIG_CF):
+        bits[p] = control >> k & 1
+    s = hour * 3600 + min * 60 + sec if sbs is None else sbs
+    for k, p in enumerate(_IRIG_SBS):
+        bits[p] = s >> k & 1
+    return [8 if i == 0 or i % 10 == 9 else 5 if bits[i] else 2 for i in range(100)]
+
+
+def irig_fields(sym):
+    # 100 symbols (0, 1, 2 = identifier) -> dict, or None if an identifier is missing or misplaced
+    if len(sym) != 100 or any((sym[i] == 2) != (i == 0 or i % 10 == 9) for i in range(100)):
+        return None
+    out = {}
+    for name, pos in _IRIG_BCD:
+        v = sum(sym[p] << k for k, p in enumerate(pos))
+        out[name] = (v & 15) + 10 * (v >> 4 & 15) + 100 * (v >> 8)
+    out["control"] = sum(sym[p] << k for k, p in enumerate(_IRIG_CF))
+    out["sbs"] = sum(sym[p] << k for k, p in enumerate(_IRIG_SBS))
+    return out
+
+
+def irig_parse(items):
+    # irig_rx stream -> [frame dict | ("error", code)]; a frame needs evt 1, 100 symbols and no error
+    out, cur = [], None
+    for it in items:
+        if isinstance(it, tuple):
+            if it[1] == IRIG_REF:
+                cur = []
+            else:
+                out.append(("error", it[1]))
+                cur = None
+        elif cur is not None:
+            cur.append(it)
+            if len(cur) == 100:
+                f = irig_fields(cur)
+                out.append(f if f else ("error", "format"))
+                cur = None
+    return out
+
+
+# ---------------- PSI5 (psi5_tx.s, psi5_rx.s): data LSB first, even parity or CRC-3 (x^3 + x + 1, seed 111, C2 first)
+PSI5_OK, PSI5_ERR = 1, 2
+
+
+def psi5_crc3(data, n):
+    r = 7
+    for k in range(n + 3):
+        top = r >> 2
+        r = (r << 1 | (data >> k & 1 if k < n else 0)) & 7
+        if top:
+            r ^= 3
+    return r
+
+
+def psi5_bits(data, n, crc=False):
+    if crc:
+        c = psi5_crc3(data, n)
+        return data | (c >> 2 | (c & 2) | (c & 1) << 2) << n, n + 3
+    return data | (bin(data).count("1") & 1) << n, n + 1
+
+
+def psi5_frame(data, n, crc=False):
+    # -> the bytes of one psi5_tx.s frame; assemble with NBITS = n + 1 (parity) or n + 3 (CRC)
+    v, k = psi5_bits(data, n, crc)
+    return [v >> i & 255 for i in range(0, k, 8)]
+
+
+def psi5_parse(items, n, crc=False):
+    # psi5_rx stream -> [data | ("error", "code" / "check")]
+    out, cur = [], []
+    for it in items:
+        if not isinstance(it, tuple):
+            cur.append(it)
+            continue
+        if it[1] == PSI5_OK:
+            v = sum(b << 8 * i for i, b in enumerate(cur))
+            d = v & ((1 << n) - 1)
+            out.append(d if v == psi5_bits(d, n, crc)[0] else ("error", "check"))
+        else:
+            out.append(("error", "code"))
+        cur = []
+    return out
+
+
+# ---------------- S.BUS (uart_tx.s / uart_gap.s presets): 100 kbaud 8E2 inverted, 25 bytes
+SBUS_TX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1}
+SBUS_RX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1, "IDLEB": 20}
+SBUS_CH17, SBUS_CH18, SBUS_LOST, SBUS_FAILSAFE = 1, 2, 4, 8
+_UART_GAP = 3                                           # uart_gap.s: idle after a burst
+
+
+def sbus_frame(channels, flags=0, end=0x00):
+    # 16 channels of 11 bits, LSB first, packed into 22 bytes
+    v = 0
+    for k, c in enumerate(channels):
+        v |= (c & 0x7FF) << 11 * k
+    return [0x0F] + [v >> 8 * i & 255 for i in range(22)] + [flags, end]
+
+
+def sbus_parse(items):
+    # uart_gap stream -> [(channels, flags) | ("error", why)] per burst that the idle event has closed
+    out, cur, bad = [], [], None
+    for it in items:
+        if not isinstance(it, tuple):
+            cur.append(it)
+        elif it[1] != _UART_GAP:
+            bad = "framing" if it[1] == 1 else "parity"
+        else:
+            if bad is None and (len(cur) != 25 or cur[0] != 0x0F or (cur[24] != 0x00 and cur[24] & 0x0F != 0x04)):
+                bad = "format"
+            if bad:
+                out.append(("error", bad))
+            else:
+                v = sum(b << 8 * i for i, b in enumerate(cur[1:23]))
+                out.append(([v >> 11 * k & 0x7FF for k in range(16)], cur[23]))
+            cur, bad = [], None
+    return out
