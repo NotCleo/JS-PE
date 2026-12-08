@@ -645,13 +645,14 @@ async def test_pio_link_b4(dut):
 async def test_first_step_slot_maps(dut):
     # D294 spot check: a jmp successor read in G's last waiting clock (wait = G) executes; slot maps 0x00, 0x24,
     # 0x90, every wait and slot phase; pads == ISS every clock, and the ISS shows the case at its worst cost
-    await first_step_maps(dut, (0x00, 0x24, 0x90), ("jmp",), 0)
+    await first_step_maps(dut, (0x00, 0x24, 0x90), (("jmp", 0),), 0)
 
 
 @cocotb.test()
 async def test_first_step_slot_maps_pfm(dut):
-    # prefetch.md 3: B1 first-step evidence in RTL lockstep with MODE pfm = 1, maps 0x00, 0x24, 0x90, 0xE4
-    await first_step_maps(dut, (0x00, 0x24, 0x90, 0xE4), ("jmp", "call"), 1)
+    # prefetch.md 3: B1 first-step evidence in RTL lockstep with MODE pfm = 1, maps 0x00, 0x24, 0x90, 0xE4; taken
+    # guard (BT hit / kill on advance) and a 2-jmp fall-through chain (gtake 3) besides the not-taken paths
+    await first_step_maps(dut, (0x00, 0x24, 0x90, 0xE4), (("jmp", 0), ("jmp", 1), ("jmp", 3), ("call", 0)), 1)
 
 
 async def first_step_maps(dut, maps, paths, pfm):
@@ -661,8 +662,8 @@ async def first_step_maps(dut, maps, paths, pfm):
     from harness import arm_steps
     from jspe_asm import assemble_text, slot_gap, slot_chain, slot_lead
     b = None
-    for m, path in [(m, p) for m in maps for p in paths]:
-        img = assemble_text(step_src(m, path, 0, pads=True))
+    for m, (path, gtake) in [(m, p) for m in maps for p in paths]:
+        img = assemble_text(step_src(m, path, gtake, pads=True))
         if b is None:
             b = await bench(dut)
         else:
@@ -684,7 +685,7 @@ async def first_step_maps(dut, maps, paths, pfm):
             st = arm_steps(b.chip, img, e, g, slot_chain(m, e), t0=t0, lead=slot_lead(m, e))
             assert st and all(s["measured"] <= s["bound"] for s in st), (hex(m), e, path, pfm)
             late = [s["measured"] for s in st if s["wait"] == g]
-            if not pfm:
+            if not pfm and not gtake:
                 assert late and (max(late) == late_cost(m, e) or late_cost(m, e) == g + 1 >= max(late)), \
                     (hex(m), e, late)
             cocotb.log.info("map %02X %s pfm %d e%d: %d steps, wait G=%d worst %s", m, path, pfm, e, len(st), g,

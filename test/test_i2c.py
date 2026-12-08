@@ -120,7 +120,7 @@ def move_pads(txt, scl, sda):
     return txt
 
 
-def i2c_img(ctrl=None, tgt=None):
+def i2c_img(ctrl=None, tgt=None, pfm=False):
     # ctrl / tgt: .equ overrides (None = not loaded); "PADS": (scl, sda) moves the program's pads
     srcs, defs = [], {}
     for name, d in (("i2c_ctrl", ctrl), ("i2c_tgt", tgt)):
@@ -133,7 +133,9 @@ def i2c_img(ctrl=None, tgt=None):
         if name in ORGS:
             d.setdefault("ORG", ORGS[name])
         defs.update({"%s.s:%s" % (name, k): str(v) for k, v in d.items()})
-    return Assembler(srcs, defs).run()
+    a = Assembler(srcs, defs)
+    a.pfm = pfm                                   # --pfm: B1 deadlines, REG MODE = 1 in the image (D432)
+    return a.run()
 
 
 async def ibench(dut, seed):
@@ -344,6 +346,26 @@ async def test_ic1_ic3_ctrl(dut):
     assert bus.mon.summary() == bus_of(steps, want), bus.mon.summary()
     sg.i2c(bus_of(steps, want), bus.t_sg, label="ctrl NACKs")
     ctrl_timing(bus, "Fm")
+
+
+@cocotb.test()
+async def test_ic1_ctrl_pfm(dut):
+    # IC1 at MODE pfm = 1 (image assembled with --pfm): watchers on registered cells (ccq), BT prefetch on every
+    # redirect; 400 kHz writes and reads with ACK / final NACK, Fm timing on the bus, RTL = ISS every clock
+    b = await ibench(dut, 52)
+    await iload(b, i2c_img(ctrl={}, pfm=True))
+    assert await b.rdreg(0x07) & 1 == 1
+    r = b.r
+    d, e = [r.getrandbits(8) for _ in range(2)], [r.getrandbits(8) for _ in range(2)]
+    steps = wr(TA, d) + rd(TA, 2)
+    want = [(TA << 1, 0)] + [(x, 0) for x in d] + [(TA << 1 | 1, 0), (e[0], 0), (e[1], 1)]
+    tgt = I2cTargetModel(TA, tx=e)
+    words, bus = await ctrl_run(b, steps, tgt, R_FM)
+    assert words == want, ("returned", words, want)
+    assert bus.mon.summary() == bus_of(steps, want), bus.mon.summary()
+    assert tgt.rx == d, (tgt.rx, d)
+    q, hold = ctrl_timing(bus, "Fm")
+    cocotb.log.info("IC1 pfm = 1: %s; SDA hold %d..%d clk", summary_ns(q), min(hold), max(hold))
 
 
 @cocotb.test()

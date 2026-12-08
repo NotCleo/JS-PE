@@ -91,3 +91,31 @@ jobs:
           path: |
             test/unit/last_*.log
             test/unit/results_*.xml
+
+  unit_pfm:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      # every engine scenario recorded and replayed with MODE pfm = 1 (prefetch.md; timing asserts logged, D431)
+      - name: Engine lockstep at pfm = 1
+        run: JSPE_PFM=1 make unit B=jspe_engine
+
+      - name: upload engine pfm log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-pfm-results
+          path: test/unit/last_jspe_engine.log
