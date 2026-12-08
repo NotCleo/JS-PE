@@ -52,8 +52,9 @@
 ;      resynchronisation in CRC delimiter..EOF bit 6; an edge less than NH = 36 - SJW clk (SLOTS=0: 70 - SJW)
 ;      before the sample point does not move anything; an edge that arrives while the receiver is still storing the
 ;      previous bit is measured short: worst chip - ISO model sample clock at BIT 100, SJW 12: late edges 1 (TRIPLE
-;      3), early edges 5 (TRIPLE 7), made up on the following edge. Tested clock offset passed: at least +-1.8 %
-;      on 8-byte frames in every variant (BIT 100).
+;      3), early edges 5 (TRIPLE 7), made up on the following edge. Clock offset +-1.75 % passes on all-00, all-FF
+;      and all-AA 8-byte frames in every variant (BIT 100); mixed frames fail earlier: the SJW node loses some from
+;      -1.25 % (fast peer; docs/MARGIN.md).
 ;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
 ;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
 ;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.

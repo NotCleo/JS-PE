@@ -33,3 +33,20 @@ def test_span_and_tolerance():
 def test_spi_point_on_both_sides_of_the_boundary(period, lead, ok):
     assert mg.spi_point(period, lead) is ok and mg.spi_derived(period, lead) is ok
     assert mg.spi_predicted(period, lead) is (ok and period >= 14)
+
+
+@pytest.mark.parametrize("s,err,ok", [(70, 0.0, True), (70, -1.5, False), (86, 0.0, False)])
+def test_can_point_matches_the_boundary_with_rearm_time(s, err, ok):
+    assert mg.can_point(s, err) is ok
+    assert mg.can_derived(s, err, mg.can_rearm()) is ok
+
+
+def test_can_theory_is_wider_than_the_chip_and_ends_where_expected():
+    assert mg.can_derived(86, 0.0) and mg.can_derived(70, -1.5)   # the chip fails both
+    assert not mg.can_derived(70, 6.0) and not mg.can_derived(70, -6.0)
+    assert not mg.can_point(14, -1.0) and mg.can_derived(14, -1.0)
+
+
+def test_can_assembler_bound_and_span():
+    assert mg.can_bound() == 11
+    assert mg.span_step([26, 29, 32, 50], 3) == "26-32, 50" and mg.span_step([], 3) == "none"

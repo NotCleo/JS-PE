@@ -78,3 +78,30 @@ A point passes only if the three register reads return the table bytes for all 4
 | measured | >= 7 | >= 10 |
 
 The derived boundary equals the measurement at 315 of 315 points. Between 10 and 13 clk the sampler is armed late and still samples inside the data window.
+
+## CAN receiver (can2b.s, SJW resynchronisation)
+
+![can2b margin](images/margin_can_rx.svg)
+
+Listen-only build, BIT 100 clk, SJW 12 clk. A point passes only if three frames (321 bits with long runs and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is open loop with its own bit period; ISS pad levels, no transceiver or wire delay.
+
+**Unlike UART and SPI, there is no proven pass region here, and the chip does not reach the theoretical boundary.**
+
+| at sample point 70 % (0.05 % steps) | sender error range |
+|---|---|
+| theoretical | -2.10 .. +2.60 % |
+| measured | -1.20 .. +2.30 % |
+
+| grid (891 points) | count |
+|---|---|
+| inside the theoretical boundary | 509 |
+| of them passing | 278 |
+| passing outside it | 0 |
+
+- Sample points that pass every swept error within +-1 %: 38-71 %.
+- Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant edges up to the CRC, none after it, no processing time.
+- Assembler: only the start-of-frame sample is proven (s >= 11). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
+- Late sample points: the receiver watches for the next edge 6..39 clk after a sample (median 11; the long ones follow the header fields). An edge that comes sooner is seen late. The boundary with this added agrees with the measurement at 699 of 891 points.
+- Early sample points: restarting the bit timer after an edge takes longer than the time left to the new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).
+- The frames matter: can2b.s passes +-1.75 % on all-00, all-FF and all-AA frames (its tests), but less on the mixed frames used here.
+- Receiver margin against one sender only: error flags and the transmit side are not swept.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/MARGIN.md + SVGs
 import argparse
+import bisect
 import functools
 import os
 import sys
@@ -9,8 +10,9 @@ from multiprocessing import Pool
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "sw"), os.path.join(ROOT, "sw", "tests")]
 from harness import PROG, boot, changes, simulate                 # noqa: E402
-from jspe_asm import assemble_text                                # noqa: E402
-from models import SpiController, UartSender                      # noqa: E402
+from jspe_asm import assemble_text, is_guarded                    # noqa: E402
+from models import SpiController, UartSender, can_bits, can_stuff  # noqa: E402
+from test_can2b import rx_expect, rx_stream                       # noqa: E402
 from test_first import Seq, uio_spi                               # noqa: E402
 
 DATA = [0x55, 0xAA, 0x00, 0xFF, 0x55]
@@ -19,6 +21,12 @@ BITS = {50: range(1, 50), 16: range(1, 16)}                       # BIT -> sampl
 SAMPLE = "li    R0, #BIT - BIT / 2"
 SPI_T, SPI_LEAD = range(6, 27), range(2, 17)                      # SCK period and CS lead swept, clk
 SPI_MISO = 10                                                     # MISO pad changes <= 10 clk after the 8th edge
+CAN_BIT, CAN_SJW = 100, 12                                        # 500 kbit/s; resync jump width, clk
+CAN_OFFSETS = [k / 4 for k in range(-16, 17)]                     # sender bit-period error, %
+CAN_S = range(8, 87, 3)                                           # sample point, clk (= %) after the bit start
+CAN_FINE = [k / 20 for k in range(-60, 61)]
+CAN_FRAMES = [(False, 0x123, [0x00, 0xFF, 0xA5]), (False, 0x7C1, [0x07, 0xC1, 0xF0, 0x7C, 0x1F]),
+              (True, 0x1FFFFFFF, [0xFF] * 8)]
 
 
 @functools.lru_cache(maxsize=None)
@@ -73,9 +81,23 @@ def tolerance(points):
     return tuple(out)
 
 
-def svg(title, xs, ys, grid, inside, blue, blue_text, xlabel, ylabel, xtick, ytick, ref=None, ref_text=""):
+def outline(region, xs, ys, step, px, py, cw, ch, style):
+    cells = {(i, y) for i, x in enumerate(xs) for y in ys if (x, y) in region}
+    edge = []
+    for i, y in cells:
+        x0, y0 = px(i) - cw / 2, py(y) - ch / 2
+        for nb, seg in (((i - 1, y), "M%g %g v%g" % (x0, y0, ch)), ((i + 1, y), "M%g %g v%g" % (x0 + cw, y0, ch)),
+                        ((i, y + step), "M%g %g h%g" % (x0, y0, cw)),
+                        ((i, y - step), "M%g %g h%g" % (x0, y0 + ch, cw))):
+            if nb not in cells:
+                edge.append(seg)
+    return '<path d="%s" %s fill="none"/>' % (" ".join(sorted(edge)), style)
+
+
+def svg(title, xs, ys, grid, inside, blue, blue_text, xlabel, ylabel, xtick, ytick, ref=None, ref_text="",
+        inside_text="predicted pass region"):
     # grid {(x, y): pass}; inside: predicted points; blue: polylines in (column index, y value) coordinates
-    cw, ch = 18, max(9, 360 // len(ys))
+    cw, ch, step = 18, max(9, 360 // len(ys)), ys[1] - ys[0]
     left, top, w, h = 62, 78, cw * len(xs), ch * len(ys)
     width, height = max(left + w, 640) + 24, top + h + 52
 
@@ -83,7 +105,7 @@ def svg(title, xs, ys, grid, inside, blue, blue_text, xlabel, ylabel, xtick, yti
         return left + i * cw + cw / 2
 
     def py(v):
-        return top + (ys[-1] - v) * ch + ch / 2
+        return top + (ys[-1] - v) / step * ch + ch / 2
 
     out = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
            'font-family="system-ui, sans-serif" font-size="11" fill="#191919">' % (width, height, width, height),
@@ -91,7 +113,7 @@ def svg(title, xs, ys, grid, inside, blue, blue_text, xlabel, ylabel, xtick, yti
            '<text x="12" y="20" font-size="14" font-weight="600">%s</text>' % title,
            '<rect x="12" y="34" width="10" height="10" fill="#0aac23"/><text x="26" y="43">pass</text>',
            '<path d="M64 36 l6 6 m0 -6 l-6 6" stroke="#dc3c3d" stroke-width="1.5"/><text x="76" y="43">fail</text>',
-           '<path d="M112 39 h20" stroke="#191919" stroke-width="2"/><text x="136" y="43">predicted pass region</text>',
+           '<path d="M112 39 h20" stroke="#191919" stroke-width="2"/><text x="136" y="43">%s</text>' % inside_text,
            '<path d="M268 39 h20" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3"/>'
            '<text x="292" y="43">%s</text>' % blue_text]
     if ref is not None:
@@ -108,15 +130,7 @@ def svg(title, xs, ys, grid, inside, blue, blue_text, xlabel, ylabel, xtick, yti
                 cx, cy, r = px(i), py(y), min(ch, 8) / 2 - 1
                 out.append('<path d="M%.1f %.1f l%.1f %.1f m0 %.1f l%.1f %.1f" stroke="#dc3c3d" stroke-width="1.2" '
                            'fill="none">%s</path>' % (cx - r, cy - r, 2 * r, 2 * r, -2 * r, -2 * r, 2 * r, tip))
-    cells = {(i, y) for i, x in enumerate(xs) for y in ys if (x, y) in inside}
-    edge = []
-    for i, y in cells:
-        x0, y0 = px(i) - cw / 2, py(y) - ch / 2
-        for nb, seg in (((i - 1, y), "M%g %g v%g" % (x0, y0, ch)), ((i + 1, y), "M%g %g v%g" % (x0 + cw, y0, ch)),
-                        ((i, y + 1), "M%g %g h%g" % (x0, y0, cw)), ((i, y - 1), "M%g %g h%g" % (x0, y0 + ch, cw))):
-            if nb not in cells:
-                edge.append(seg)
-    out.append('<path d="%s" stroke="#191919" stroke-width="2" fill="none"/>' % " ".join(sorted(edge)))
+    out.append(outline(inside, xs, ys, step, px, py, cw, ch, 'stroke="#191919" stroke-width="2"'))
     for line in blue:
         out.append('<polyline points="%s" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3" fill="none"/>' %
                    " ".join("%g,%g" % (px(i), py(v)) for i, v in line))
@@ -207,8 +221,156 @@ def spi_section(res):
     return text, [("spi",) + p for p in bad]
 
 
+def can_wire(ext, ident, data):
+    # (bits SOF..intermission, number of bits before the CRC delimiter)
+    body = can_stuff(can_bits(ident, data, ext=ext))
+    return body + [1, 0, 1] + [1] * 10, len(body)                 # delimiter, ACK by another node, EOF, IFS
+
+
+@functools.lru_cache(maxsize=None)
+def can_image(s):
+    path = os.path.join(PROG, "can2b.s")
+    defs = {"BIT": CAN_BIT, "SJW": CAN_SJW, "LISTEN": 1, "SPP": s}
+    return assemble_text(open(path).read(), {k: str(v) for k, v in defs.items()}, name=path)
+
+
+def can_line(t0, period):
+    wires = [can_wire(*f)[0] for f in CAN_FRAMES]
+    starts, t = [], t0
+    for w in wires:
+        starts.append((t, w))
+        t += len(w) * period
+
+    def level(x):
+        for a, w in reversed(starts):
+            if x >= a:
+                k = int((x - a) / period)
+                return w[k] if k < len(w) else 1
+        return 1
+
+    return level, t
+
+
+def can_point(s, err):
+    img = can_image(s)
+    want = [v for ext, ident, data in CAN_FRAMES for v in rx_expect(ident, data, ext=ext)]
+    for phase in (0, 1):                                          # slot map 1,0,1,0: two distinct phases
+        for frac in (0.02, 0.98):
+            c = boot(img, phase, trace=False)
+            level, end = can_line(c.cycle + 14 * CAN_BIT + frac, CAN_BIT * (1 + err / 100))
+            simulate(c, int(end) - c.cycle + 3 * CAN_BIT, lambda t, ch: (8, level(t) << 4))
+            if rx_stream(c) != want or c.eng[1].ovr:
+                return False
+    return True
+
+
+def can_derived(s, err, rearm=None):
+    # ideal sampler: hard sync at SOF, jump <= SJW on recessive->dominant edges up to the CRC; every checked
+    # sample reads its own bit value. rearm[f][i]: clk after sample i of frame f until edges are watched again
+    # (an earlier edge is seen late): the part of the program's timing that this model can include
+    period = CAN_BIT * (1 + err / 100)
+    for f, (ext, ident, data) in enumerate(CAN_FRAMES):
+        bits, body = can_wire(ext, ident, data)
+        for delta in (0.0, 0.999):
+            d = s + delta                                         # sample time after the true start of bit i
+            for i in range(len(bits) - 1):
+                if i:
+                    last, d = d, d + CAN_BIT - period
+                    if i < body and bits[i - 1] and not bits[i]:
+                        seen = d - (max(0, last + rearm[f][i - 1] - period) if rearm else 0)
+                        d -= max(-CAN_SJW, min(CAN_SJW, seen - s - delta))
+                j = i + int(d // period)
+                if i != body + 1 and (bits[j] if 0 <= j < len(bits) else 1) != bits[i]:   # ACK slot not checked
+                    return False
+    return True
+
+
+@functools.lru_cache(maxsize=None)
+def can_rearm():
+    # clk from each data / stuff sample to the next guard being armed, from one run at the nominal rate (SPP 50)
+    img = can_image(50)
+    c = boot(img, 0, trace=True)
+    level, end = can_line(c.cycle + 14 * CAN_BIT + 0.02, CAN_BIT)
+    simulate(c, int(end) - c.cycle, lambda t, ch: (8, level(t) << 4))
+    arms = [cy for cy, pc, ir in c.eng[1].arms if is_guarded(ir)]
+    samples = (img.label("dsmp"), img.label("ssmp"))
+    d = [arms[bisect.bisect_right(arms, cy)] - cy for cy, pc, *_ in c.eng[1].fires if pc in samples]
+    out, k = [], 0
+    for f in CAN_FRAMES:
+        body = can_wire(*f)[1]
+        out.append([0] + d[k:k + body - 1])                       # index 0 = SOF (dominant: no edge follows)
+        k += body - 1
+    assert k == len(d), "can2b.s changed: %d samples, %d bits" % (len(d), k)
+    return out
+
+
+def can_bound():
+    # the assembler's bound from the SOF edge to the arming of the first sample's guard
+    img = can_image(70)
+    return img.bounds[next(a for a in sorted(img.words) if "@fall p0" in img.src[a][2])]
+
+
+def can_section(res):
+    b0 = can_bound()
+    xs, ys = CAN_OFFSETS, list(CAN_S)
+    grid = {(e, s): res[("can", s, e)] for s in ys for e in xs}
+    ideal = {p for p in grid if can_derived(p[1], p[0])}
+    beyond = [p for p, v in grid.items() if v and p not in ideal]
+    r = can_rearm()
+    fit = sum(v == can_derived(s, e, r) for (e, s), v in grid.items())
+    arm = sorted(v for f in r for v in f[1:])
+    with open(os.path.join(ROOT, "docs", "images", "margin_can_rx.svg"), "w") as f:
+        f.write(svg("can2b.s receive margin, 500 kbit/s, SJW = %d clk" % CAN_SJW, xs, ys, grid, ideal,
+                    [[(-0.5, b0), (len(xs) - 0.5, b0)]], "assembler bound (s &gt;= %d at SOF)" % b0,
+                    "sender bit-period error, % (positive = slow sender)", "sample point, % of the bit", 4, 5,
+                    70, "default sample point 70 %", inside_text="theoretical boundary"))
+    ranges = [("theoretical", tolerance({e: can_derived(70, e) for e in CAN_FINE})),
+              ("measured", tolerance({e: res[("can", 70, e)] for e in CAN_FINE}))]
+    safe = [s for s in ys if all(grid[(e, s)] for e in xs if abs(e) <= 1)]
+    text = ["", "## CAN receiver (can2b.s, SJW resynchronisation)", "", "![can2b margin](images/margin_can_rx.svg)", "",
+            "Listen-only build, BIT %d clk, SJW %d clk. A point passes only if three frames (%d bits with long runs "
+            "and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is "
+            "open loop with its own bit period; ISS pad levels, no transceiver or wire delay." %
+            (CAN_BIT, CAN_SJW, sum(len(can_wire(*f)[0]) for f in CAN_FRAMES)), "",
+            "**Unlike UART and SPI, there is no proven pass region here, and the chip does not reach the theoretical "
+            "boundary.**", "",
+            "| at sample point 70 % (0.05 % steps) | sender error range |", "|---|---|"]
+    text += ["| %s | %+.2f .. %+.2f %% |" % ((k,) + v) for k, v in ranges]
+    text += ["", "| grid (%d points) | count |" % len(grid), "|---|---|",
+             "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid.values()),
+             "| passing outside it | %d |" % len(beyond), "",
+             "- Sample points that pass every swept error within +-1 %%: %s %%." % span_step(safe, 3),
+             "- Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant "
+             "edges up to the CRC, none after it, no processing time.",
+             "- Assembler: only the start-of-frame sample is proven (s >= %d). Paths that return from the receive "
+             "subroutine have no static bound, so it guarantees nothing about the rest of the frame." % b0,
+             "- Late sample points: the receiver watches for the next edge %d..%d clk after a sample (median %d; the "
+             "long ones follow the header fields). An edge that comes sooner is seen late. The boundary with this "
+             "added agrees with the measurement at %d of %d points." % (arm[0], arm[-1], arm[len(arm) // 2], fit,
+                                                                       len(grid)),
+             "- Early sample points: restarting the bit timer after an edge takes longer than the time left to the "
+             "new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).",
+             "- The frames matter: can2b.s passes +-1.75 % on all-00, all-FF and all-AA frames (its tests), but less "
+             "on the mixed frames used here.",
+             "- Receiver margin against one sender only: error flags and the transmit side are not swept."]
+    return text, [("can",) + p for p in beyond]
+
+
+def span_step(v, step):
+    # [26,29,32,50] with step 3 -> "26-32, 50"
+    out, i = [], 0
+    while i < len(v):
+        j = i
+        while j + 1 < len(v) and v[j + 1] == v[j] + step:
+            j += 1
+        out.append("%d" % v[i] if i == j else "%d-%d" % (v[i], v[j]))
+        i = j + 1
+    return ", ".join(out) or "none"
+
+
 def run(task):
-    return task, spi_point(*task[1:]) if task[0] == "spi" else uart_point(*task)
+    point = {"spi": spi_point, "can": can_point}.get(task[0])
+    return task, point(*task[1:]) if point else uart_point(*task)
 
 
 def main(argv=None):
@@ -219,6 +381,8 @@ def main(argv=None):
     tasks = {(bit, s, e) for bit, ys in BITS.items() for s in ys for e in OFFSETS}
     tasks |= {(bit, bit // 2, e) for bit in BITS for e in fine}
     tasks |= {("spi", t, y) for t in SPI_T for y in SPI_LEAD}
+    tasks |= {("can", s, e) for s in CAN_S for e in CAN_OFFSETS}
+    tasks |= {("can", 70, e) for e in CAN_FINE}
     with Pool(min(a.j, 12)) as pool:
         res = dict(pool.map(run, sorted(tasks, key=str), chunksize=4))
     doc = ["# Timing margin", "",
@@ -259,13 +423,14 @@ def main(argv=None):
             m = [s for s in ys if grid[(e, s)]]
             tables.append("| %+g | %s | %s |" % (e, span(p), span(m)))
     spi, spi_bad = spi_section(res)
-    doc += summary + tables + spi
-    broken += spi_bad
+    can, can_bad = can_section(res)
+    doc += summary + tables + spi + can
+    broken += spi_bad + can_bad
     with open(os.path.join(ROOT, "docs", "MARGIN.md"), "w") as f:
         f.write("\n".join(doc) + "\n")
-    print("margin: %d points, %d predicted-but-failing" % (len(tasks), len(broken)))
+    print("margin: %d points, %d outside their bound" % (len(tasks), len(broken)))
     for p in broken[:20]:
-        print("  predicted but failing:", p)
+        print("  predicted but failing (CAN: passing beyond theory):", p)
     return 1 if broken else 0
 
 
