@@ -303,6 +303,8 @@ def can_section(res):
               ("measured", tolerance({e: res[("can", 70, e)] for e in CAN_FINE}))]
     gap = max(abs(a - b) for a, b in zip(ranges[0][1], ranges[1][1]))
     safe = [s for s in ys if all(grid[(e, s)] for e in xs if abs(e) <= 1)]
+    sup = [s for s in ys if all(grid[(e, s)] for e in xs if -1.75 <= e <= 2.0)]
+    dead = [s for s in ys if s > max(sup) and not grid[(0, s)]]
     text = ["", "## CAN receiver (can2b.s, SJW resynchronisation)", "", "![can2b margin](images/margin_can_rx.svg)", "",
             "Listen-only build, BIT %d clk, SJW %d clk. A point passes only if three frames (%d bits with long runs "
             "and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is "
@@ -315,6 +317,9 @@ def can_section(res):
     text += ["", "| grid (%d points) | count |" % len(grid), "|---|---|",
              "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid.values()),
              "| passing outside it | %d |" % len(beyond), "",
+             "- **Supported sample point: %s %%** (default 70 %%; every 3 %% grid step passes -1.75..+2.0 %% sender error; "
+             "SJW resynchronisation as of [D521](DECISIONS.md)). Higher is not supported (%s %% fails even with a nominal "
+             "sender, so not 87.5 %%); below 30 %% is out of scope." % (span_step(sup, 3), span_step(dead, 3)),
              "- Sample points that pass every swept error within +-1 %%: %s %%." % span_step(safe, 3),
              "- Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant "
              "edges up to the CRC, none after it, no processing time.",

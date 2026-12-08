@@ -98,6 +98,7 @@ Listen-only build, BIT 100 clk, SJW 12 clk. A point passes only if three frames 
 | of them passing | 290 |
 | passing outside it | 0 |
 
+- **Supported sample point: 47-77 %** (default 70 %; every 3 % grid step passes -1.75..+2.0 % sender error; SJW resynchronisation as of [D521](DECISIONS.md)). Higher is not supported (83-86 % fails even with a nominal sender, so not 87.5 %); below 30 % is out of scope.
 - Sample points that pass every swept error within +-1 %: 38-77 %.
 - Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant edges up to the CRC, none after it, no processing time.
 - Assembler: only the start-of-frame sample is proven (s >= 19). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
