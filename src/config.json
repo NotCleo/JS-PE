@@ -29,6 +29,10 @@
 
   "//": "Timing-driven global placement: pulls the pin -> engine -> arbiter -> SRAM nets together (integration GDS, slow-corner setup)",
   "PL_TIMING_DRIVEN": 1,
+  "//": "Setup repair margin 4 ns at placement and after global routing (estimated slow slack is optimistic)",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 4.0,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 4.0,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
