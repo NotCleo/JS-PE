@@ -29,6 +29,9 @@
 
   "//": "Timing-driven global placement: pulls the pin -> engine -> arbiter -> SRAM nets together (integration GDS, slow-corner setup)",
   "PL_TIMING_DRIVEN": 1,
+
+  "//": "No IO pad cells inside the tile (LibreLane 3.1.0rc1 / Yosys 0.71 mapped buffers to IOPadOut16mA; timing-driven placement then fails RSZ-2001, D434)",
+  "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
   "//": "Slew/cap repair 50 % below the library limits: upsizes weak drivers on long nets (slow-corner setup)",
   "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
   "DESIGN_REPAIR_MAX_CAP_PCT": 50,
