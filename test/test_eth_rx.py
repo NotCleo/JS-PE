@@ -212,3 +212,26 @@ async def test_eth_rx_loop(dut):
     got = await b.frames(rxb, sw, ns)
     assert [d for _, d in got] == frames and all(st == 0x8840 for st, _ in got), [(hex(s), d[:6].hex()) for s, d in got]
     assert b.notes() == []
+
+
+# link memory traffic during reception: WRMEM / RDMEM bursts outside the ring while frames arrive (host-leg mux,
+# link > rx), RTL == ISS every clock; the frames and the burst data both arrive intact
+@cocotb.test()
+async def test_eth_rx_link_contention(dut):
+    b = await rxbench(dut, 813)
+    rxb, sw, ns = 294, 64, 2
+    await b.arm(rxb, sw, ns, rxg=5)
+    line = K.Line(max_len=2 * (sw - 1), seed=3)
+    line.frame(K.sized_frame(120, 4))
+    line.frame(K.udp_frame())
+    t_end = b.play(line)
+    n = 0
+    while get_sim_time(unit="ns") < t_end:
+        a = 20 + 4 * (n % 48)
+        words = [b.r.getrandbits(16) for _ in range(4)]
+        await b.wrmem(a, words)
+        assert await b.rdmem(a, 4) == words, "burst %d at %d" % (n, a)
+        n += 1
+    got = await b.frames(rxb, sw, ns)
+    assert compare(got, line.expected) == [], compare(got, line.expected)
+    assert n >= 6 and await b.rdreg(ERXST) & 0x1FF == 0 and b.notes() == [], n

@@ -36,3 +36,6 @@ mutants:
   - {name: rdfl_from_req, old: "rd_fl <= take_r;", new: "rd_fl <= rq_r;"}
   - {name: und_no_full0, old: "if (live & room & full0) und <= 1'b1;", new: "if (live & room) und <= 1'b1;"}
   - {name: buf_pop_wrong, old: "if (take_d) buf0 <= (cnt == 2'd2) ? buf1 : pw;", new: "if (take_d) buf0 <= pw;"}
+  - {name: drop_no_sfd_ign, old: "wire [1:0] dinc = {1'b0, full_ret} + {1'b0, sfd_ign};", new: "wire [1:0] dinc = {1'b0, full_ret};"}
+  - {name: und_kept_on_clr, old: "        und  <= 1'b0;\n", new: ""}
+  - {name: trunc_not_on_full0, old: "if (live & (~room | full0)) trunc <= 1'b1;", new: "if (live & ~room) trunc <= 1'b1;"}

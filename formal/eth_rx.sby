@@ -21,7 +21,7 @@ smtbmc yices
 read -formal jspe_eth_rx.v jspe_eth_dpll.v jspe_eth_crc.v
 hierarchy -top jspe_eth_rx
 proc
-expose jspe_eth_rx/en jspe_eth_rx/fs jspe_eth_rx/ign jspe_eth_rx/o_pend jspe_eth_rx/rd_fl jspe_eth_rx/ok jspe_eth_rx/dropf jspe_eth_rx/cnt jspe_eth_rx/wn jspe_eth_rx/wa jspe_eth_rx/sb jspe_eth_rx/ki jspe_eth_rx/len jspe_eth_rx/trunc jspe_eth_rx/setq jspe_eth_rx/d jspe_eth_rx/d1 jspe_eth_rx/dv1 jspe_eth_rx/sfd1 jspe_eth_rx/eof1 jspe_eth_rx/dv2 jspe_eth_rx/sfd2 jspe_eth_rx/eof2 jspe_eth_rx/crc jspe_eth_rx/dbit jspe_eth_rx/bstep jspe_eth_rx/und jspe_eth_rx/drop jspe_eth_rx/hb jspe_eth_rx/buf0 jspe_eth_rx/buf1 jspe_eth_rx/push_ok jspe_eth_rx/pw
+expose jspe_eth_rx/en jspe_eth_rx/fs jspe_eth_rx/ign jspe_eth_rx/o_pend jspe_eth_rx/rd_fl jspe_eth_rx/ok jspe_eth_rx/dropf jspe_eth_rx/cnt jspe_eth_rx/wn jspe_eth_rx/wa jspe_eth_rx/sb jspe_eth_rx/ki jspe_eth_rx/len jspe_eth_rx/trunc jspe_eth_rx/setq jspe_eth_rx/d jspe_eth_rx/d1 jspe_eth_rx/dv1 jspe_eth_rx/sfd1 jspe_eth_rx/eof1 jspe_eth_rx/dv2 jspe_eth_rx/sfd2 jspe_eth_rx/eof2 jspe_eth_rx/crc jspe_eth_rx/dbit jspe_eth_rx/bstep jspe_eth_rx/und jspe_eth_rx/drop jspe_eth_rx/hb jspe_eth_rx/buf0 jspe_eth_rx/buf1 jspe_eth_rx/push_ok jspe_eth_rx/pw jspe_eth_rx/live
 cover: cutpoint jspe_eth_rx/u_d0 jspe_eth_rx/u_d1
 prove_cut: cutpoint jspe_eth_rx/u_d0 jspe_eth_rx/u_d1
 prep -top jspe_eth_rx

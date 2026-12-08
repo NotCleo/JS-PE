@@ -18,7 +18,7 @@ module fv_eth_rx (
   wire [13:0] st;
   wire [15:0] x_wdata;
   wire [7:0]  sig_set, sig_clr, drop;
-  wire        bad, req, x_we, en, ign, o_pend, rd_fl, ok, dropf, trunc, setq, dbit, bstep, und, hb, push_ok;
+  wire        bad, req, x_we, en, ign, o_pend, rd_fl, ok, dropf, trunc, setq, dbit, bstep, und, hb, push_ok, live;
   wire [15:0] buf0, buf1, pw;
   wire [1:0]  fs, cnt;
   wire [2:0]  ki;
@@ -35,23 +35,25 @@ module fv_eth_rx (
       .en(en), .fs(fs), .ign(ign), .o_pend(o_pend), .rd_fl(rd_fl), .ok(ok), .dropf(dropf), .cnt(cnt), .wn(wn),
       .wa(wa), .sb(sb), .ki(ki), .len(len), .trunc(trunc), .setq(setq), .d(d), .d1(d1), .dv1(dv1), .sfd1(sfd1),
       .eof1(eof1), .dv2(dv2), .sfd2(sfd2), .eof2(eof2), .crc(crc), .dbit(dbit), .bstep(bstep), .und(und),
-      .drop(drop), .hb(hb), .buf0(buf0), .buf1(buf1), .push_ok(push_ok), .pw(pw)
+      .drop(drop), .hb(hb), .buf0(buf0), .buf1(buf1), .push_ok(push_ok), .pw(pw), .live(live)
   );
 
   reg init = 1'b1;
   always @(posedge clk) init <= 1'b0;
   always @(*) if (init) assume (!rst_n);
   always @(*) assume ($onehot0(we));            // the link writes one host register per clock
+  reg ck = 1'b0;
+  always @(posedge clk) ck <= rst_n;
+  wire        framing = (fs == 2'd1), closing = (fs == 2'd2);
+  wire        e1 = dv1 | sfd1 | eof1, e2 = dv2 | sfd2 | eof2;
 `ifdef ERX_CUT
   // tasks prove_cut / cover: the decoder steps are cut to free outputs (squelch + SFD + 8 samples per bit need
   // > 230 clocks to a TRUNC), constrained by the decoder contract proven in task prove: one event per step and per
   // clock (a_one); SFD only outside data, data bit and end only in data, data = framing | ign (a_dat)
   wire vd = framing | ign;
-  always @(*) assume ((dv1 + sfd1 + eof1 <= 2'd1) && (dv2 + sfd2 + eof2 <= 2'd1) && !(e1 && e2) &&
+  always @(*) if (rst_n && ck && en) assume ((dv1 + sfd1 + eof1 <= 2'd1) && (dv2 + sfd2 + eof2 <= 2'd1) && !(e1 && e2) &&
                       (!(sfd1 || sfd2) || !vd) && (!(dv1 || dv2 || eof1 || eof2) || vd));
 `endif
-  reg ck = 1'b0;
-  always @(posedge clk) ck <= rst_n;
 
   // memory: the word read at A (granted in the previous clock) is D
   (* anyconst *) reg [8:0]  A;
@@ -70,12 +72,18 @@ module fv_eth_rx (
   wire [11:0] kxs  = {9'd0, ki} * {3'd0, sw};
   wire [8:0]  base = rxb + kxs[8:0];
   wire [8:0]  off  = addr - sb;
-  wire        framing = (fs == 2'd1), closing = (fs == 2'd2);
-  wire        e1 = dv1 | sfd1 | eof1, e2 = dv2 | sfd2 | eof2;
   // decoder state fields (jspe_eth_dpll): {prv, dat, pb, pbv, on, last, run, phv, ph}
   wire              dat = d[20], pbv = d[18], on = d[17], phv = d[10];
   wire [4:0]        run = d[15:11];
   wire signed [9:0] ph  = d[9:0];
+
+  // RXDROP / RXUND / flag clear: +1 per full slot and per SFD while closing, saturating; ERXCMD wins
+  wire       full_ret_f = rd_fl & mem_rdata[15];
+  wire       sfd_ign_f  = (sfd1 | sfd2) & closing;
+  wire       cmd_clr_f  = we[3] & en & wdata[1];
+  wire [1:0] dinc_f     = en ? {1'b0, full_ret_f} + {1'b0, sfd_ign_f} : 2'd0;
+  wire [8:0] dsum_f     = {1'b0, drop} + {7'd0, dinc_f};
+  wire [7:0] dnext_f    = dsum_f[8] ? 8'hFF : dsum_f[7:0];
 
   // data integrity: the K-th word pushed in a frame is the K-th data word written (symbolic K)
   (* anyconst *) reg [8:0] K;
@@ -117,6 +125,7 @@ module fv_eth_rx (
       a_dat:  assert (!(ign && framing));
 `endif
       a_one:  assert (!(e1 && e2));
+      a_sclr: assert (sig_clr == ((we[3] && wdata[0]) ? (8'd1 << cfg[4:2]) : 8'd0));
       if (framing || closing) a_crc: assert (crc == rcrc);
       // the read in flight is of the current slot; a slot whose status reads full (D[15]) is never opened
       if (rd_fl) a_gfl: assert (g_v && g_a == sb);
@@ -140,6 +149,12 @@ module fv_eth_rx (
     if (sig_set != 8'd0) a_set1: assert ($past(gnt && x_we && addr == sb && closing && cnt == 2'd0));
     if (!$past(und) && und) a_und: assert ($past(cnt) == 2'd2 && $past(en) && !$past(dropf) &&
                                            !$past(rd_fl && mem_rdata[15]));
+    if ($past(cmd_clr_f)) a_clr: assert (drop == 8'd0 && !und);
+    else begin
+      a_drop: assert (drop == $past(dnext_f));
+      if ($past(und)) a_undh: assert (und);
+    end
+    if ($past(en && live && !push_ok) && en) a_trunc: assert (trunc);
     if ($past(en && closing && !o_pend && !rd_fl && (!ok || len == 11'd0)) && en) a_fin: assert (fs == 2'd0);
     if ($past(gnt && x_we && cnt == 2'd0 && closing) && $past(en) && en) a_adv: assert (setq && !closing);
   end
@@ -178,6 +193,9 @@ module fv_eth_rx (
     c_cfg_c:  cover ($past(we[0] && en && wdata[0]));
     c_hs:     cover ($past(req && !gnt && en) && en);
     c_set1:   cover (sig_set != 8'd0 && ki == 3'd0);
+    c_clr:    cover ($past(cmd_clr_f) && $past(drop) != 8'd0);
+    c_sclr:   cover (sig_clr != 8'd0);
+    c_undh:   cover ($past(und) && und && en);
     c_data:   cover (req && x_we && ok && cnt != 2'd0 && wa == K && K != 9'd0);
     c_gv:     cover (gv && wn > K + 9'd1);
     c_buf0:   cover (cnt != 2'd0 && wa == K && K != 9'd0);
