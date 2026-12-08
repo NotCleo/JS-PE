@@ -226,3 +226,42 @@ def qspi_join(io0, io1, io2, io3):
         nib = [(a >> k & 1) | (b >> k & 1) << 1 | (c >> k & 1) << 2 | (d >> k & 1) << 3 for k in range(7, -1, -1)]
         out += [nib[i] << 4 | nib[i + 1] for i in (0, 2, 4, 6)]
     return out
+
+
+# ---------------- Ethernet II frames for eth_tx.s / mii_tx.s (host/eth.py mii_frame adds preamble, SFD, pad, FCS)
+# gratuitous ARP = ARP announcement (RFC 826, RFC 5227); UDP over IPv4 (RFC 768, RFC 791), no fragments, no options
+BROADCAST = b"\xff" * 6
+
+
+def ip4(s):
+    return bytes(int(x) for x in s.split("."))
+
+
+def _be(v, n=2):
+    return v.to_bytes(n, "big")
+
+
+def _csum(data):
+    if len(data) & 1:
+        data = data + b"\x00"
+    s = sum(data[i] << 8 | data[i + 1] for i in range(0, len(data), 2))
+    while s >> 16:
+        s = (s & 0xFFFF) + (s >> 16)
+    return ~s & 0xFFFF
+
+
+def arp_announce(mac, ip):
+    return BROADCAST + mac + _be(0x0806) + _be(1) + _be(0x0800) + bytes((6, 4)) + _be(1) + mac + ip4(ip) + \
+        bytes(6) + ip4(ip)
+
+
+def udp_frame(src_mac, dst_mac, src_ip, dst_ip, sport, dport, payload, ident=0, ttl=64):
+    payload = bytes(payload)
+    if len(payload) > 1472:
+        raise ValueError("no fragmentation: at most 1472 payload bytes")
+    s, d, n = ip4(src_ip), ip4(dst_ip), 8 + len(payload)
+    udp = _be(sport) + _be(dport) + _be(n) + b"\x00\x00" + payload
+    ck = _csum(s + d + bytes((0, 17)) + _be(n) + udp) or 0xFFFF
+    udp = udp[:6] + _be(ck) + payload
+    hdr = b"\x45\x00" + _be(20 + n) + _be(ident) + _be(0x4000) + bytes((ttl, 17))
+    return dst_mac + src_mac + _be(0x0800) + hdr + _be(_csum(hdr + s + d)) + s + d + udp

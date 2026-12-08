@@ -299,3 +299,49 @@ class QspiFlash:
             elif v is not None:
                 uio &= ~(1 << k) | v << k
         return 0x08, uio
+
+
+# ---------------- Ethernet frame checker: FCS (bitwise CRC-32), ARP (RFC 826), IPv4 / UDP checksums (RFC 791 / 768)
+def crc32_bits(data):
+    r = 0xFFFFFFFF
+    for byte in data:
+        for k in range(8):
+            fb = (r ^ byte >> k) & 1
+            r >>= 1
+            if fb:
+                r ^= 0xEDB88320
+    return r ^ 0xFFFFFFFF
+
+
+def ones_sum(data):
+    data = bytes(data) + bytes(len(data) & 1)
+    s = 0
+    for i in range(0, len(data), 2):
+        s += int.from_bytes(data[i:i + 2], "big")
+        s = (s & 0xFFFF) + (s >> 16)
+    return s
+
+
+def parse_frame(f):
+    # destination .. FCS -> dict; asserts every length and checksum
+    f = bytes(f)
+    assert len(f) >= 64, "runt: %d" % len(f)
+    assert crc32_bits(f[:-4]).to_bytes(4, "little") == f[-4:], "FCS"
+    out = {"dst": f[0:6], "src": f[6:12], "type": int.from_bytes(f[12:14], "big")}
+    p = f[14:-4]
+    if out["type"] == 0x0806:
+        assert p[:6] == bytes((0, 1, 8, 0, 6, 4)), p[:6]
+        out.update(oper=int.from_bytes(p[6:8], "big"), sha=p[8:14], spa=p[14:18], tha=p[18:24], tpa=p[24:28])
+        assert not any(p[28:]), "padding"
+    elif out["type"] == 0x0800:
+        assert p[0] == 0x45 and ones_sum(p[:20]) == 0xFFFF, "IPv4 header"
+        total = int.from_bytes(p[2:4], "big")
+        assert p[9] == 17 and not int.from_bytes(p[6:8], "big") & 0x3FFF and total <= len(p), "IPv4"
+        u = p[20:total]
+        n = int.from_bytes(u[4:6], "big")
+        assert n == len(u) and u[6:8] != b"\x00\x00", "UDP length / checksum absent"
+        assert ones_sum(p[12:20] + bytes((0, 17)) + u[4:6] + u) == 0xFFFF, "UDP checksum"
+        assert not any(p[total:]), "padding"
+        out.update(ttl=p[8], ident=int.from_bytes(p[4:6], "big"), sip=p[12:16], dip=p[16:20],
+                   sport=int.from_bytes(u[0:2], "big"), dport=int.from_bytes(u[2:4], "big"), data=u[8:])
+    return out
