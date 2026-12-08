@@ -6,7 +6,9 @@
   wire [9:0]  f, d;
   wire [13:0] cc0, cc1;
   wire [8:0]  wv0, wv1;
-  wire [1:0]  wen, wprev;
+  wire [1:0]  wen, wprev, ccq;
+  wire        btv, fl_bt, p_bt, kill, bt_hit;
+  wire [8:0]  bt_tgt;
   wire        stepm, adv, fold;
   wire        f_e, f_jp, f_jf, f_gm, f_rx, is_mem, is_st, is_jmpa, is_call, is_wcfg, is_ret, is_halt, is_ovclr, is_watch, is_txw, is_pull;
 `ifdef PFM1
@@ -88,6 +90,13 @@
       .cv1      (cv1),
       .wen      (wen),
       .wprev    (wprev),
+      .ccq      (ccq),
+      .btv      (btv),
+      .fl_bt    (fl_bt),
+      .p_bt     (p_bt),
+      .kill     (kill),
+      .bt_hit   (bt_hit),
+      .bt_tgt   (bt_tgt),
       .cc0      (cc0),
       .cc1      (cc1),
       .wv0      (wv0),

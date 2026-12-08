@@ -7,12 +7,12 @@ mutants:
   - {name: m02_no_prefetch, task: fetch, old: "  wire req_pf  = other & ~adv_q & irv & ~pfv;\n", new: "  wire req_pf  = 1'b0;\n"}
   - {name: m03_red_keeps_pf, task: fetch, old: "  wire pfv_n = ~redir & (arr_pf | (pfv & ~adv & ~fold));\n", new: "  wire pfv_n = (arr_pf | (pfv & ~adv & ~fold));\n"}
   - {name: m04_read_overlap, task: fetch, old: "  wire other   = act & ~arr_v & ~mo_now & ~xm & ~redir & ~fold_pre;\n", new: "  wire other   = act & ~mo_now & ~xm & ~redir & ~fold_pre;\n"}
-  - {name: m05_pf_addr, task: fetch, old: "  assign addr = mem_req ? maddr : redir ? target : fold_pre ? ftarget : req_pf ? fp : adv_q ? fp : pc;\n", new: "  assign addr = mem_req ? maddr : redir ? target : fold_pre ? ftarget : req_pf ? pc : adv_q ? fp : pc;\n"}
-  - {name: m06_red_addr, task: fetch, old: "  assign addr = mem_req ? maddr : redir ? target : fold_pre ? ftarget : req_pf ? fp : adv_q ? fp : pc;\n", new: "  assign addr = mem_req ? maddr : redir ? fp : fold_pre ? ftarget : req_pf ? fp : adv_q ? fp : pc;\n"}
+  - {name: m05_pf_addr, task: fetch, old: "                s_fp ? fp : (pfm & p_bt) ? bt_tgt : pc;\n", new: "                s_fp ? pc : (pfm & p_bt) ? bt_tgt : pc;\n"}
+  - {name: m06_red_addr, task: fetch, old: "s_red ? target : s_fld ? ftarget :", new: "s_red ? fp : s_fld ? ftarget :"}
   - {name: m07_fold_late, task: fetch, old: "  wire req_fld = fold_pre & ~mo_now;\n", new: "  wire req_fld = 1'b0;\n"}
-  - {name: m08_drop_pending, task: fetch, old: "  assign req  = mem_req | req_red | req_fld | req_ir | req_pf;\n", new: "  assign req  = mem_req | req_red | req_fld | req_ir | (req_pf & ~waiting);\n"}
+  - {name: m08_drop_pending, task: fetch, old: "  wire req_0  = mem_req | req_red | req_fld | req_ir | req_pf;\n", new: "  wire req_0  = mem_req | req_red | req_fld | req_ir | (req_pf & ~waiting);\n"}
   - {name: m09_pc_not_adv, task: fetch, old: "      else if (adv) pc <= (pfv & fold) ? ftarget : fp;\n", new: "      else if (adv & pfv) pc <= (pfv & fold) ? ftarget : fp;\n"}
-  - {name: m10_ld_succ_late, task: fetch, old: "  wire arr_f  = arr_v & ~fl_ld;\n", new: "  wire arr_f  = arr_v & ~fl_ld & ~mo_v;\n", equivalent: "an instruction read in flight implies no ld/st in progress (h_fi, proven), so ~mo_v is 1 whenever arr_f is"}
+  - {name: m10_ld_succ_late, task: fetch, old: "  wire arr_f  = arr_v & ~fl_ld & ~fl_bt;\n", new: "  wire arr_f  = arr_v & ~fl_ld & ~fl_bt & ~mo_v;\n", equivalent: "at pfm = 0 an instruction read in flight implies no ld/st in progress (h_fi, proven), so ~mo_v is 1 whenever arr_f is"}
   - {name: m11_ld_succ_late, task: fetch, old: "  wire other   = act & ~arr_v & ~mo_now & ~xm & ~redir & ~fold_pre;\n", new: "  reg ld_q; always @(posedge clk) ld_q <= ld_done; wire other   = act & ~arr_v & ~mo_now & ~xm & ~redir & ~fold_pre & ~ld_q;\n"}
   - {name: m12_pf_late, task: fetch, old: "  wire req_pf  = other & ~adv_q & irv & ~pfv;\n", new: "  reg a_q; always @(posedge clk) a_q <= irv & ~adv & ~redir; wire req_pf  = other & ~adv_q & irv & ~pfv & a_q;\n"}
   - {name: e01_wait_noclr, task: evt, old: "  wire fclr = ~act | wait_now | wabort;\n", new: "  wire fclr = ~act | wabort;\n"}
@@ -28,11 +28,11 @@ mutants:
   - {name: e11_dbl_no_ovr, task: evt, old: "  wire ovr_set = fire & ((gev_v & d[gev]) | (is_txw & ~htx) | (is_pull & ~hrx));\n", new: "  wire ovr_set = fire & ((is_txw & ~htx) | (is_pull & ~hrx));\n"}
   - {name: e12_tick_tock_swap, task: evt, old: "  wire [3:0] gev = g[3] ? {1'b0, g[2:0]} : (g == G_TICK) ? 4'd8 : 4'd9;\n", new: "  wire [3:0] gev = g[3] ? {1'b0, g[2:0]} : (g == G_TICK) ? 4'd9 : 4'd8;\n"}
   - {name: e13_host_beats_rxovf, task: evt, old: "      ovr <= rx_ovf | (~clr_ovr & ((ovr & ~(fire & is_ovclr)) | ovr_set));\n", new: "      ovr <= ~clr_ovr & (rx_ovf | (ovr & ~(fire & is_ovclr)) | ovr_set);\n"}
-  - {name: w01_level_fire, task: wch, old: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cv0 & ~wprev[0];\n", new: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cv0;\n"}
+  - {name: w01_level_fire, task: wch, old: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cw[0] & ~wprev[0];\n", new: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cw[0];\n"}
   - {name: w02_vec_prio, task: wch, old: "  wire [8:0] target = wf0 ? wv0 : wf1 ? wv1 : (jump & jabs) ? (is_ret ? l : ir[8:0]) : pcrel;\n", new: "  wire [8:0] target = wf1 ? wv1 : wf0 ? wv0 : (jump & jabs) ? (is_ret ? l : ir[8:0]) : pcrel;\n", equivalent: "wf1 already contains ~wf0 (jspe_seq.v:102), the watcher fires are exclusive, so the target mux order cannot matter"}
-  - {name: w03_mode3_on, task: wch, old: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cv0 & ~wprev[0];\n", new: "  wire wf0 = wrun & wen[0] & (cc0[13] | cc0[12]) & cv0 & ~wprev[0];\n"}
+  - {name: w03_mode3_on, task: wch, old: "  wire wf0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & cw[0] & ~wprev[0];\n", new: "  wire wf0 = wrun & wen[0] & (cc0[13] | cc0[12]) & cw[0] & ~wprev[0];\n"}
   - {name: w04_fire_in_exec, task: wch, old: "  wire wrun = run & ~xm & ~rst;\n", new: "  wire wrun = (run | xm) & ~rst;\n"}
-  - {name: w05_wprev_run, task: wch, old: "      wprev <= {cv1, cv0};\n", new: "      if (run) wprev <= {cv1, cv0};\n"}
+  - {name: w05_wprev_run, task: wch, old: "      wprev <= pfm ? ccq : {cv1, cv0};\n", new: "      if (run) wprev <= pfm ? ccq : {cv1, cv0};\n"}
   - {name: w06_call_link, task: wch, old: "      if (wf & wcall) l <= pc;\n", new: "      if (wf & wcall) l <= pcrel;\n"}
   - {name: w07_lut_ab_swap, task: wch, old: "  wire cv0 = cc0[4'd8 + {2'd0, ccv[cc0[7:4]], ccv[cc0[3:0]]}];\n", new: "  wire cv0 = cc0[4'd8 + {2'd0, ccv[cc0[3:0]], ccv[cc0[7:4]]}];\n"}
   - {name: w08_halt_no_adv, task: wch, old: "  wire fire_adv = fire & ~is_mem & ~jump & ~loop;\n", new: "  wire fire_adv = fire & ~is_mem & ~jump & ~loop & ~is_halt;\n"}
@@ -52,3 +52,11 @@ mutants:
   - {name: d06_call, task: dec, old: "  wire is_call  = f_rx & (ir[11:9] == 3'b011);\n", new: "  wire is_call  = f_rx & (ir[11:9] == 3'b010);\n"}
   - {name: d07_alu3, task: dec, old: "  wire undef_rx = (sub == 2'd0 & (ir[9:6] == 4'd3 | ir[9:6] > ALU_RRC)) |\n", new: "  wire undef_rx = (sub == 2'd0 & (ir[9:6] > ALU_RRC)) |\n"}
   - {name: fp_reset0, task: fetch, old: "      fp      <= 9'd1;\n", new: "      fp      <= 9'd0;\n"}
+  - {name: p01_cells_direct, task: wch_p1, old: "  wire [1:0] cw = pfm ? ccq : {cv1, cv0};\n", new: "  wire [1:0] cw = {cv1, cv0};\n"}
+  - {name: p02_bt_hit_no_arrival, task: fetch_p1, old: "  wire bt_hit   = pfm & jump & ~xm & (btv | arr_bt);\n", new: "  wire bt_hit   = pfm & jump & ~xm & btv;\n"}
+  - {name: p03_bt_keep_on_advance, task: fetch_p1, old: "  wire bt_keep  = arr_bt & ~advance & ~loop & ~redir;\n", new: "  wire bt_keep  = arr_bt & ~loop & ~redir;\n", equivalent: "btv_n has its own ~advance, and HR is read only with btv or hrv (loop writes to HR take priority), so the word kept on an advance is never used"}
+  - {name: p04_btv_kept_on_redirect, task: fetch_p1, old: "  wire btv_n = (btv | bt_keep) & ~redir & ~advance & ~loop & irv_n;\n", new: "  wire btv_n = (btv | bt_keep) & ~advance & ~loop & irv_n;\n"}
+  - {name: p05_bt_over_loop, task: fetch_p1, old: "  wire p_bt   = p_oth & irv & pfv & ~btv & ~hrv & bt_cap;\n", new: "  wire p_bt   = p_oth & irv & pfv & ~btv & bt_cap;\n"}
+  - {name: p06_no_kill_redirect, task: fetch_p1, old: "((p_ir | p_pf) & redir)", new: "((p_ir | p_pf) & 1'b0)"}
+  - {name: p07_hit_takes_memory, task: fetch_p1, old: "      if (bt_hit) ir <= btv ? hr : mem_rdata;\n", new: "      if (bt_hit) ir <= mem_rdata;\n"}
+  - {name: p08_bt_tag_on_jump, task: fetch_p1, old: "      fl_bt <= pfm & p_bt & ~jump;\n", new: "      fl_bt <= pfm & p_bt;\n"}

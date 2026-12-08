@@ -122,6 +122,9 @@ jobs:
           echo "$out" | grep -qE 'a_tick +FAIL'
           cp /tmp/fv_timer.v formal/fv_timer.v
 
+      - name: pfm cone check
+        run: make cone
+
       - name: Fetch gold tag
         run: git fetch --force origin tag signoff-v1   # tag kept for main's history; the gold is a fixed commit (D429)
 
