@@ -234,6 +234,7 @@ class Image:
         self.engines = {}
         self.slotmap = None
         self.pfm = False         # assembled with --pfm: REG MODE record value (HOSTIF 7)
+        self.warnings = []
         self.filt = 0
         self.clk = None          # CLK_HZ of the sources (HOSTIF 7 CLK record)
         self.labels = {}
@@ -851,7 +852,12 @@ class Assembler:
             return [encode(mn, n=self.chk(self.imm(a[0]), 0, 7), g=g)], "gm"
         if mn == "watch":
             nargs(1)
-            return [encode(mn, m=self.chk(self.imm(a[0]), 0, 3), g=g)], "gm"
+            m = self.chk(self.imm(a[0]), 0, 3)
+            if m and self.pfm and self.strict:
+                self.img.warnings.append("'%s': with --pfm the watcher reacts 1 clk later, one more instruction runs "
+                                         "before its abort or call (prefetch.md 3 rule 4); .deadline cannot see it"
+                                         % " ".join(str(op).split()))
+            return [encode(mn, m=m, g=g)], "gm"
         if mn == "evt":
             nargs(1)
             return [encode(mn, c=self.chk(self.imm(a[0]), 0, 63), g=g)], "gm"
@@ -941,8 +947,11 @@ class Assembler:
             img.bounds[g[1]] = b if b is not None else "?"
         for d in img.deadlines:
             ed = img.engines[d["engine"]]
-            b, t, seq = path_bound(img, d["g"], d["label_addr"], ed.get("gap") or 4, ed.get("chain") or 4,
-                                   0 if d["ungd"] else img.assume.get(d["g"][1], 0), ed.get("lead"), self.pfm)
+            try:
+                b, t, seq = path_bound(img, d["g"], d["label_addr"], ed.get("gap") or 4, ed.get("chain") or 4,
+                                       0 if d["ungd"] else img.assume.get(d["g"][1], 0), ed.get("lead"), self.pfm)
+            except AsmError as ex:
+                raise AsmError("%s:%d: .deadline %s" % (os.path.basename(d["file"]), d["line"], ex))
             d["bound"], d["target"], d["path"] = b, t, seq
             if b is None:
                 raise AsmError("%s:%d: .deadline path cannot be bounded" % (os.path.basename(d["file"]), d["line"]))
@@ -1007,9 +1016,14 @@ def first_step(img, g_end, taken, wait, gap, chain, lead=None, pfm=False):
     if taken:
         start, x = jump_target(g_end, w), 1
         if pfm:
-            # BT hit: the target was read into BT, after PF (after the fold of a jmp successor: one more chained step)
-            nf = _name(img, (g_end + 1) & 511) in ("jmp", "jmpa")
-            if wait >= gap + chain * (2 if nf else 1):
+            # BT hit: the target was read into BT after PF, and after one more chained step per folded jmp of
+            # G's fall-through chain (a jmp loop never settles: no hit)
+            n, a, seen = 0, (g_end + 1) & 511, set()
+            while _name(img, a) in ("jmp", "jmpa") and a not in seen and n < 8:
+                seen.add(a)
+                n, a = n + 1, jump_target(a, img.words[a]) & 511
+            nf = n if _name(img, a) not in ("jmp", "jmpa") else None
+            if nf is not None and wait >= gap + chain * (nf + 1):
                 return start, 0, None          # armed in the next clock; a jmp there executes in IR (walked as j)
             x = 1
     else:
@@ -1083,7 +1097,22 @@ def path_bound(img, g, label_addr, gap, chain, wait=0, lead=None, pfm=False):
             st["took"] = True
             return True
         return False
-    return walk_bound(img, g[-1], decide, gap, chain, wait, lead=lead, pfm=pfm)
+    taken, ret = False, None
+    if g[0] == "one":                       # G's own jump: unconditional ones are taken, a conditional one to label
+        w = img.words[g[1]]
+        i, _ = decode(w)
+        if i["name"] == "ret":
+            return None, None, None         # return address unknown statically
+        if i["name"] in ("jmp", "jmpa", "call"):
+            taken, ret = True, (g[1] + 1) & 511 if i["name"] == "call" else None
+        elif i["format"] in ("JF", "JP"):
+            taken = label_addr is not None and jump_target(g[1], w) == label_addr
+        if taken and jump_target(g[1], w) == label_addr:
+            st["took"] = True
+    r = walk_bound(img, g[-1], decide, gap, chain, wait, taken, ret, lead, pfm)
+    if not st["took"]:
+        raise AsmError("label not on the path (no conditional jump to it before the next guarded instruction)")
+    return r
 
 
 def assemble(paths, defines=None, mem=MEMSZ, pfm=False):
@@ -1093,8 +1122,10 @@ def assemble(paths, defines=None, mem=MEMSZ, pfm=False):
     return a.run()
 
 
-def assemble_text(text, defines=None, mem=MEMSZ, name="inline.s"):
-    return Assembler([(name, text)], defines, mem).run()
+def assemble_text(text, defines=None, mem=MEMSZ, name="inline.s", pfm=False):
+    a = Assembler([(name, text)], defines, mem)
+    a.pfm = pfm
+    return a.run()
 
 
 def main(argv):
@@ -1134,6 +1165,8 @@ def main(argv):
         f.write(img.bin_bytes())
     with open(base + ".lst", "w") as f:
         f.write(img.lst_text())
+    for w in img.warnings:
+        print("warning:", w)
     print("%d words, %d engines, %d deadlines ok" % (len(img.words), len(img.engines), len(img.deadlines)))
     return 0
 

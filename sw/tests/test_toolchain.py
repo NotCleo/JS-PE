@@ -149,6 +149,35 @@ far:    @never : nop
     assert w[11] == encode("addi", rd=2, imm=0xFD)
 
 
+def test_deadline_guard_own_jump():
+    # reviewer P3: a .deadline label that G's own guarded jump reaches walks the taken path (target not
+    # prefetched: G + 1 at 0xE4), even with .assume armed; a label off the path is an error
+    src = """.engine 0
+.entry a
+.code
+a:      @rise p0 : jhi p0, t
+        .assume armed 4
+        .deadline %s
+        @fall p0 : nop
+t:      @fall p0 : nop
+        jmp a
+"""
+    img = assemble_text(src % "5, t")
+    d = img.deadlines[0]
+    assert d["target"] == img.labels[("inline.s", "t")] == 2 and d["bound"] == 5
+    with pytest.raises(AsmError, match="deadline 4 exceeded: bound 5"):
+        assemble_text(src % "4, t")
+    with pytest.raises(AsmError, match="label not on the path"):
+        assemble_text(src % "5, a")
+
+
+def test_pfm_image():
+    # --pfm: REG MODE = 1 in the image (D432), a warning per enabled watcher (reviewer P7)
+    img = assemble_text(open(os.path.join(PROG, "i2c_ctrl.s")).read(), name="i2c_ctrl.s", pfm=True)
+    assert img.pfm and img.warnings and all("watcher reacts 1 clk later" in w for w in img.warnings)
+    assert not assemble_text(open(os.path.join(PROG, "i2c_ctrl.s")).read(), name="i2c_ctrl.s").warnings
+
+
 def test_deadline_violation_detected():
     src = open(os.path.join(PROG, "uart_tx.s")).read().replace("tx:     pull  S", "tx:     pull  S\n        nop")
     with pytest.raises(AsmError, match="deadline 10 exceeded: bound 14"):
