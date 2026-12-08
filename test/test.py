@@ -671,8 +671,7 @@ async def first_step_maps(dut, maps, paths, pfm):
             await b.set_link(2)
         for e in b.chip.eng:
             e.trace = True
-        if pfm:
-            await b.op([ESC, 0x72, 0x07, 1, 0])            # MODE pfm = 1, engines stopped
+        img.pfm = bool(pfm)                                # REG MODE record (HOSTIF 7)
         await b.load(img)
         await b.run(60)
         tg, n = toggles()

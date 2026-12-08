@@ -330,6 +330,11 @@ class Link(Parser):
             elif t == 2:
                 r, v = struct.unpack_from("<BH", d, p)
                 p += 3
+                if r == 0x07:                   # MODE (HOSTIF 7): written only if it differs, never under running engines
+                    if self.rdreg(r) & 1 == v & 1:
+                        continue
+                    if running:
+                        raise ValueError("image needs MODE pfm = %d: stop all engines first" % (v & 1))
                 self.wrreg(r, v)
             elif t == 3:
                 e, w = struct.unpack_from("<BH", d, p)

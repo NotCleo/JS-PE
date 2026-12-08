@@ -238,9 +238,14 @@ class Bench:
         for e in range(4):
             running |= bool(await self.rdreg(0x08 + e) >> 9 & 1)
         chunk = (200 // self.hl.B - 3) // 2 if running else 256
-        if PFM and not running:                                  # JSPE_PFM=1: MODE pfm = 1 (prefetch.md) before
-            await self.op([ESC, 0x72, 0x07, 1, 0])               # each load with all engines stopped
+        mode = await self.rdreg(0x07) & 1
         for o in play_bin(img.bin_bytes()):
+            if o[:3] == bytes([ESC, 0x72, 0x07]):                # MODE as host/jspe.py; JSPE_PFM=1 forces pfm = 1
+                v = 1 if PFM else o[3] & 1
+                assert v == mode or not running, "image needs MODE %d under running engines" % v
+                if v != mode:
+                    await self.op([ESC, 0x72, 0x07, v, 0])
+                continue
             await self.op(o)
             if o[1] == 0x70:
                 a, n = o[2] | o[3] << 8, o[4] + 1

@@ -100,7 +100,7 @@ Engine registers and configuration are not host registers. The host reaches them
 
 **Load and start** (after power-up, reset, deselect, or to replace a program):
 1. Pulse `rst_n` (whole chip), or `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID. `WRREG FEED` = 0 and `WRREG ERXCFG` = 0 before memory is rewritten.
-2. `WRREG SLOTMAP` if the image asks for a non-default map (all engines stopped).
+2. `WRREG SLOTMAP` if the image asks for a non-default map (all engines stopped). `WRREG MODE` if the image's mode differs from MODE (all engines stopped; prefetch.md).
 3. `WRMEM` the image; `RDMEM` it back and compare (load integrity, D016).
 For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image labels and `WRMEM` 0 to every slot status word; `WRREG ERXCFG` with `en` after step 7, then `WRREG ERXCMD` = 2 (clears RXDROP / RXUND; ignored while `en` = 0).
 4. `WRREG FILT`; `WRREG PAD_*` for every pad the program drives, with `en` = 0.
@@ -125,7 +125,7 @@ Little-endian. Header: `"JSPE"`, version (1 byte = 1), 0x00, record count (u16).
 | 0x05 RST | mask u8 | `STOP` + `RST`; the assembler follows it with REG FEED = 0 and REG ERXCFG = 0 (the feeder and the RX block stop before memory is rewritten, D252, D422; the host re-arms it after the load with FADDR, FLEN, FEED) |
 | 0x06 CLK | clk_hz u32 | none on the chip: the host stops if it does not drive `clk` at clk_hz (D089) |
 
-The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree); RST; REG SLOTMAP (only with `.slots`); MEM; REG FILT; REG PAD with `en` = 0; EXEC (`.init`, then `.entry`); REG PAD with `en` = 1; RUN. The `.hex` file is the plain 512-word memory image for simulation.
+The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree); RST; REG SLOTMAP (only with `.slots`); REG MODE (`pfm` = 1 only for an image assembled with `--pfm`, whose `.deadline` checks used the B1 bounds; the loader writes it only if MODE differs, and refuses the load if it differs while any engine runs); MEM; REG FILT; REG PAD with `en` = 0; EXEC (`.init`, then `.entry`); REG PAD with `en` = 1; RUN. The `.hex` file is the plain 512-word memory image for simulation.
 
 ## 8. Stream FIFOs and bandwidth
 

@@ -233,6 +233,7 @@ class Image:
         self.file = {}           # address -> program file that stored it
         self.engines = {}
         self.slotmap = None
+        self.pfm = False         # assembled with --pfm: REG MODE record value (HOSTIF 7)
         self.filt = 0
         self.clk = None          # CLK_HZ of the sources (HOSTIF 7 CLK record)
         self.labels = {}
@@ -277,6 +278,7 @@ class Image:
         recs.append((2, struct.pack("<BH", HOST["regs"]["ERXCFG"]["addr"], 0)))  # RX off too (D422)
         if self.slotmap is not None:
             recs.append((2, struct.pack("<BH", HOST["regs"]["SLOTMAP"]["addr"], self.slotmap)))
+        recs.append((2, struct.pack("<BH", HOST["regs"]["MODE"]["addr"], int(self.pfm))))  # the mode the bounds assume
         addrs = sorted(self.words)
         k = 0
         while k < len(addrs):
@@ -913,6 +915,7 @@ class Assembler:
     # static arming bound (ISA.md 10)
     def analyse(self):
         img = self.img
+        img.pfm = self.pfm
         sm = img.slots()
         for e, ed in img.engines.items():
             ed["gap"] = slot_gap(sm, e)
