@@ -1,14 +1,24 @@
 # ISS trace recorder for the engine lockstep (VERIF_PLAN 3, 5): per clock the inputs one engine sees in the ISS
 # and what it must answer. Scenarios are plain ISS code (sw/tests); the cocotb test replays the traces on the DUT.
+import os
 import random
 
 import jspe_iss
 from jspe_iss import Chip, Engine
 from jspe_asm import decode
 
+# JSPE_PFM=1: every Chip starts with MODE pfm = 1 (prefetch.md), so each scenario replays in that mode
+if os.environ.get("JSPE_PFM") == "1":
+    _init = Chip.__init__
+
+    def _pfm_init(self, *a, **k):
+        _init(self, *a, **k)
+        self.mode = 1
+    Chip.__init__ = _pfm_init
+
 STIM = [("rst", 1), ("run", 1), ("stop", 1), ("step", 1), ("exec", 1), ("exec_word", 16), ("lvl", 16), ("sig", 8),
         ("gnt", 1), ("mem_v", 1), ("mem_rdata", 16), ("rx_rdata", 8), ("rx_empty", 1), ("rx_ovf", 1),
-        ("tx_full", 1), ("tx_empty", 1), ("lfsr", 32), ("clr_ovr", 1), ("clr_ht", 1)]
+        ("tx_full", 1), ("tx_empty", 1), ("lfsr", 32), ("clr_ovr", 1), ("clr_ht", 1), ("pfm", 1)]
 EXP = [("req", 1), ("we", 1), ("addr", 9), ("wd_v", 1), ("wdata", 16), ("tx_wr", 1), ("tx_wdata", 9), ("rx_rd", 1),
        ("val", 4), ("oe", 4), ("sig_set", 8), ("sig_clr", 8), ("lf_step", 1), ("lf_bit", 1), ("lf_we", 1),
        ("lf_idx", 3), ("lf_wdata", 16), ("stat", 16), ("ovr", 1), ("halted", 1), ("trap", 1)]
@@ -18,7 +28,7 @@ STATE = [("u_seq.run", 1), ("u_seq.xm", 1), ("u_seq.stepm", 1), ("u_seq.irv", 1)
          ("u_seq.fl_v", 1), ("u_seq.fl_ld", 1), ("u_seq.mo_v", 1), ("u_seq.wen", 2), ("u_seq.wprev", 2),
          ("u_seq.f", 10), ("u_seq.d", 10), ("u_seq.ovr", 1), ("u_seq.z", 1), ("u_seq.cy", 1), ("u_seq.halted", 1),
          ("u_seq.trap", 1), ("u_seq.waiting", 1), ("u_seq.cc0", 14), ("u_seq.cc1", 14), ("u_seq.wv0", 9),
-         ("u_seq.wv1", 9),
+         ("u_seq.wv1", 9), ("u_seq.btv", 1), ("u_seq.ccq", 2),
          ("u_alu.r0", 16), ("u_alu.r1", 16), ("u_alu.r2", 16),
          ("u_shift.s", 16), ("u_shift.n", 4), ("u_shift.b", 1), ("u_shift.par", 1), ("u_shift.runl", 3),
          ("u_shift.lvq", 1), ("u_shift.ldq", 1), ("u_shift.shcfg", 11), ("u_shift.tapcfg", 8),
@@ -68,7 +78,7 @@ def vals(e):
     return (e.run, e.xm, e.stepm, e.irv, e.IR or 0, e.PC, e.hrv, e.HR or 0, e.pfv, e.PF or 0, e.FP, e.L,
             1 if fl is not None else 0, 1 if fl is not None and fl[0] == "ld" else 0,
             1 if e.memop is not None else 0, e.wen, bits(e.wprev), bits(e.F), bits(e.D), e.ovr, e.Z, e.Cy,
-            e.halted, e.trap, e.waiting, c[5] & 0x3FFF, c[6] & 0x3FFF, c[7] & 511, c[8] & 511,
+            e.halted, e.trap, e.waiting, c[5] & 0x3FFF, c[6] & 0x3FFF, c[7] & 511, c[8] & 511, e.btv, bits(e.ccq),
             e.R[0], e.R[1], e.R[2],
             e.S, e.N, e.B, e.PAR, e.RUN, e.LV, e.LD, c[0] & 0x7FF, c[1] & 0xFF,
             e.T, e.P, e.C, e.FA, e.PSC, e.trun, e.tone, e.skip, c[2] & 0x7FFF,
@@ -137,7 +147,8 @@ def _eng_step(self, env):
                 step=1 if pul.get("step") else 0, exec=1 if "exec" in pul else 0, exec_word=pul.get("exec", 0),
                 lvl=env.lvl, sig=env.sig, gnt=env.owner == e, mem_v=fl is not None,
                 mem_rdata=(fl[2] or 0) if fl is not None else 0, rx_rdata=rx.head(), rx_empty=rx.empty(),
-                tx_full=tx.full(), tx_empty=tx.empty(), lfsr=jspe_iss.ctx_lfsr[0])
+                tx_full=tx.full(), tx_empty=tx.empty(), lfsr=jspe_iss.ctx_lfsr[0],
+                pfm=1 if getattr(env, "pfm", 0) else 0)
     stat = (self.PC | self.run << 9 | self.waiting << 10 | self.ovr << 11 | self.trap << 12 | self.halted << 13 |
             int(not rx.empty()) << 14 | int(not tx.empty()) << 15)
     pre = dict(stat=stat, ovr=self.ovr, halted=self.halted, trap=self.trap, val=bits(self.val), oe=bits(self.oe))  # registered (D081)

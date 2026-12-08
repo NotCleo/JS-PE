@@ -9,7 +9,13 @@
   wire [1:0]  wen, wprev;
   wire        stepm, adv, fold;
   wire        f_e, f_jp, f_jf, f_gm, f_rx, is_mem, is_st, is_jmpa, is_call, is_wcfg, is_ret, is_halt, is_ovclr, is_watch, is_txw, is_pull;
+`ifdef PFM1
+  wire        pfm = 1'b1;   // tasks *_p1: MODE pfm = 1 (prefetch.md)
+`else
+  wire        pfm = 1'b0;
+`endif
   jspe_seq dut (
+      .pfm      (pfm),
       .clk      (clk),
       .rst      (rst),
       .run_p    (run_p),

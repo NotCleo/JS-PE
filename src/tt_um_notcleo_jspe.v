@@ -236,6 +236,7 @@ module tt_um_notcleo_jspe (
       jspe_engine u_eng (
           .clk      (clk),
           .rst      (eng_rst[e]),
+          .pfm      (pfm),
           .run      (l_run[e]),
           .stop     (l_stop[e]),
           .step     (l_step[e]),
@@ -329,5 +330,5 @@ module tt_um_notcleo_jspe (
       .lfsr   (lfsr)
   );
 
-  wire _unused = &{1'b0, ena, tx_free, pfm};
+  wire _unused = &{1'b0, ena, tx_free};
 endmodule

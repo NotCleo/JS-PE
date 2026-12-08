@@ -503,7 +503,7 @@ class Engine:
         if not o.pfv:
             return ("fetch", o.FP)
         t = self.bt_target(o)
-        if t is not None and not o.btv:
+        if t is not None and not o.btv and not o.hrv:           # BT lives in HR (prefetch.md 6)
             return ("bt", t)
         return None
 

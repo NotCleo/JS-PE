@@ -1,5 +1,6 @@
 # jspe_engine lockstep against the ISS (VERIF_PLAN 3, 5): ISS scenarios are recorded per clock and replayed on the DUT.
-# JSPE_SEEDS / JSPE_CLK size the random run (VERIF: 200 x 20000); JSPE_FULL=1 replays every recorded trace.
+# JSPE_SEEDS / JSPE_CLK size the random run (VERIF: 200 x 20000); JSPE_FULL=1 replays every recorded trace;
+# JSPE_PFM=1 records and replays every scenario with MODE pfm = 1 (prefetch.md).
 import inspect
 import os
 import random
@@ -32,7 +33,7 @@ for _m in (test_iss, test_blocks, test_timing, test_first, test_uart, test_spi, 
         _m.record = lambda *a, **k: None
 
 INPUTS = ("run", "stop", "step", "exec", "exec_word", "lvl", "sig", "gnt", "rx_rdata", "rx_empty", "rx_ovf",
-          "tx_full", "tx_empty", "lfsr", "clr_ovr", "clr_ht")
+          "tx_full", "tx_empty", "lfsr", "clr_ovr", "clr_ht", "pfm")
 OUTS = ("req", "tx_wr", "rx_rd", "val", "oe", "sig_set", "sig_clr", "lf_step", "lf_we", "stat", "ovr", "halted",
         "trap")
 COND = (("req", ("we", "addr")), ("wd_v", ("wdata",)), ("tx_wr", ("tx_wdata",)), ("lf_step", ("lf_bit",)),
@@ -192,6 +193,7 @@ async def test_decode_all_words(dut):
     b = Bench(dut)
     await b.start()
     dut.rst.value = 0
+    dut.pfm.value = 0
     await RisingEdge(dut.clk)
     bad = []
     for w in range(65536):

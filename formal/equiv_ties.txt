@@ -17,3 +17,11 @@ u_erx.drop 8'd0
 u_erx.d 22'd0
 u_link.pfm 1'b0
 u_link.md_bad 1'b0
+g_eng[0].u_eng.u_seq.btv 1'b0
+g_eng[0].u_eng.u_seq.fl_bt 1'b0
+g_eng[1].u_eng.u_seq.btv 1'b0
+g_eng[1].u_eng.u_seq.fl_bt 1'b0
+g_eng[2].u_eng.u_seq.btv 1'b0
+g_eng[2].u_eng.u_seq.fl_bt 1'b0
+g_eng[3].u_eng.u_seq.btv 1'b0
+g_eng[3].u_eng.u_seq.fl_bt 1'b0
