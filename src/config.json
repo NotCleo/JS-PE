@@ -39,6 +39,9 @@
   "DESIGN_REPAIR_MAX_CAP_PCT": 50,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 50,
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 50,
+  "//": "experiment gds-wl: buffer wires over 200 um (rc1 run: X1 drivers 100-250 um from SRAM A_WEN/A_MEN/A_DIN[1], post-route slew 1.12 ns vs 0.595 limit)",
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 200,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 200,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
