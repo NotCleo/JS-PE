@@ -107,6 +107,10 @@ module jspe_seq (
   wire wf  = wf0 | wf1;
   wire wcall  = wf0 ? cc0[13] : cc1[13];
   wire wabort = wf & ~wcall;
+  // pfm request side: the same fire from ccq only (= wf at pfm = 1), so no pfm select sits inside the *_p cones (D435)
+  wire wq0 = wrun & wen[0] & (cc0[13] ^ cc0[12]) & ccq[0] & ~wprev[0];
+  wire wq1 = wrun & wen[1] & (cc1[13] ^ cc1[12]) & ccq[1] & ~wprev[1] & ~wq0;
+  wire wq  = wq0 | wq1;
 
   // ---------------- guard
   wire [3:0] g = (f_e | f_jp | f_gm) ? ir[3:0] : G_ALWAYS;
@@ -173,7 +177,7 @@ module jspe_seq (
   wire arr_f  = arr_v & ~fl_ld & ~fl_bt;
   wire arr_bt = arr_v & fl_bt;
   wire mo_now = (mo_v | (fire & is_mem)) & ~wf & ~rst;
-  wire p_mem  = act & mo_v & ~arr_v & ~wf & ~rst;
+  wire p_mem  = act & mo_v & ~arr_v & ~wq & ~rst;
   wire mem_req_0 = mo_now & act & ~arr_v;
   wire mem_req = pfm ? p_mem : mem_req_0;  // st_done; the port select is in jspe_pfsel
   wire gq = req & gnt;
@@ -223,9 +227,9 @@ module jspe_seq (
   wire [8:0] bt_rel = pc + {{2{rel[6]}}, rel} + 9'd1;
   wire [8:0] bt_tgt = is_ret ? l : (is_jmpa | is_call) ? ir[8:0] : bt_rel;
   wire bt_cap = irv & ~undef & (f_jp | f_jf | is_jmpa | is_call | is_ret);
-  wire p_wf   = act & wf;
-  wire p_fld  = act & ~xm & pfv & ~arr_v & ~mo_v & (pf_jmp | pf_jmpa) & ~wf;
-  wire p_oth  = act & ~arr_v & ~mo_v & ~xm & ~wf & ~p_fld;
+  wire p_wf   = act & wq;
+  wire p_fld  = act & ~xm & pfv & ~arr_v & ~mo_v & (pf_jmp | pf_jmpa) & ~wq;
+  wire p_oth  = act & ~arr_v & ~mo_v & ~xm & ~wq & ~p_fld;
   wire p_ir   = p_oth & ~irv;
   wire p_pf   = p_oth & irv & ~pfv;
   wire p_bt   = p_oth & irv & pfv & ~btv & ~hrv & bt_cap;
@@ -236,14 +240,15 @@ module jspe_seq (
   // one request per mode; the pfm select sits in jspe_pfsel, kept as its own synthesis block so the STA
   // case analysis pfm = 1 cuts every pfm = 0 path at that mux (D435)
   wire [8:0] addr_0 = mem_req_0 ? maddr : redir ? target : fold_pre ? ftarget : (req_pf | adv_q) ? fp : pc;
-  wire [8:0] addr_p = p_mem ? maddr : p_wf ? (wf0 ? wv0 : wv1) : p_fld ? ftarget : p_pf ? fp : p_bt ? bt_tgt : pc;
+  wire       we_p   = p_mem & is_st;
+  wire [8:0] addr_p = p_mem ? maddr : p_wf ? (wq0 ? wv0 : wv1) : p_fld ? ftarget : p_pf ? fp : p_bt ? bt_tgt : pc;
   jspe_pfsel u_pfsel (
     .pfm    (pfm),
     .req_0  (req_0),
     .we_0   (mem_req_0 & is_st),
     .addr_0 (addr_0),
     .req_p  (req_p),
-    .we_p   (p_mem & is_st),
+    .we_p   (we_p),
     .addr_p (addr_p),
     .req    (req),
     .we     (we),
