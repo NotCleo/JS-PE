@@ -33,13 +33,13 @@ The default build is rated at 50 MHz (MODE = 0 keeps today's path). A second STA
 ISS: `pfm` branch of the engine model (requests from start-of-clock state, BT, `cc_q`); all existing tests at `pfm` = 0 stay bit-identical. Formal: the seq proof suite at `pfm` = 0 and 1; new properties a_bt (BT valid and no write to the target since the fill → BT = memory at the target), a_sel (taken with BT valid → IR = BT next clock); a cone check (yosys, `pfm` tied 1: the fan-in cone of the engine's request, address and write data contains no pin level, signal flag, condition cell or guard). Equivalence with rtl-freeze at `pfm` = 0.
 
 ## 6. RTL mapping (jspe_seq, input `pfm` from jspe_link MODE)
-New flops per engine: `bt[15:0]`, `btv`, `fl_bt` (the read in flight is a BT read), `ccq[1:0]`.
+New flops per engine: `btv`, `fl_bt` (the read in flight is a BT read), `ccq[1:0]`; the BT word is held in the existing HR register (D431), so a BT read needs `~hrv`. Synthesized +2.7k µm² per engine (jspe_seq 18 918 → 21 595).
 | Item | `pfm` = 0 (unchanged) | `pfm` = 1 |
 |---|---|---|
 | watcher fire | `cc & ~wprev`, `wprev ← cc` | `ccq & ~wprev`, `wprev ← ccq`, `ccq ← cc` |
 | request order | mem > redirect > fold > IR > PF | watcher > fold > mem (`mo_v`) > IR > PF > BT; no term from fire, guard, jump, loop, `cc`, pin |
-| BT read | — | IR armed, a static-target jump (JP, JF, `jmpa`, `call`, `ret`), PF valid, `~btv`; address = the jump's target |
+| BT read | — | IR armed, a static-target jump (JP, JF, `jmpa`, `call`, `ret`), PF valid, `~btv`, `~hrv` (HR holds no loop word); address = the jump's target |
 | read granted, word made useless by this clock (rule 4) | — | `fl_v` not set: fold read without fold; IR/PF read with a redirect; BT read with advance or redirect (except its own jump taken: then it is an IR read, armed f + 2) |
-| fire of a taken jump with `btv` or BT arriving | redirect | IR ← BT word, `irv` = 1, PC ← target, FP ← target + 1 |
-| BT arrival otherwise | — | `bt` ← word, `btv` = 1 if no advance, loop or redirect |
+| fire of a taken jump with `btv` or BT arriving | redirect | IR ← HR (or the arriving word), `irv` = 1, PC ← target, FP ← target + 1 |
+| BT arrival otherwise | — | HR ← word, `btv` = 1 if no advance, loop or redirect |
 | `btv` cleared | — | redirect, advance, loop step, IR empty, EXEC |
