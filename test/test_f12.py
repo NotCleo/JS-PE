@@ -15,6 +15,7 @@ from test_uart import img_of, ESC                                     # noqa: E4
 from test_ws2812 import nbench                                        # noqa: E402
 from test_eth import MiiBench, mii_frames                             # noqa: E402
 import f12_layers as fl                                               # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 import eth                                                            # noqa: E402
 from f12_models import QspiFlash, parse_frame                         # noqa: E402
 
@@ -53,9 +54,12 @@ async def test_z3_sbus(dut):
     await b.run(2000)
     r = random.Random(1203)
     ch = [r.randrange(2048) for _ in range(16)]
+    t0 = sg.now()
     b.send(0, fl.sbus_frame(ch, fl.SBUS_LOST))
     got = await expect(b, 1, 26, limit=400000)
     assert fl.sbus_parse(got) == [(ch, fl.SBUS_LOST)], got
+    sg.uart("uo0", fl.sbus_frame(ch, fl.SBUS_LOST), t0, 100000, parity="even", opts=":invert_rx=yes",
+            family="S.BUS (UART)", label="25-byte frame")
     clean(b)
 
 
@@ -84,15 +88,24 @@ async def test_z5_qspi_flash(dut):
     mem = [r.randrange(256) for _ in range(1024)]
     m = QspiFlash(mem, 0.3)
     b = await start(dut, 1205, img(("spi_hd", fl.QSPI_HD), ("qspi_smp", {})), m.inputs)
+    t0 = sg.now()
     for cmd in fl.QSPI_QE_ON:
         b.send(0, cmd)
         await b.run(1500)
+    t1 = sg.now()
     b.send(0, fl.qspi_cmd(0x000123, 16))
     for e in range(4):
         await expect(b, e, 4)
     await b.run(500)
     got = fl.qspi_join(b.stream(1), b.stream(0), b.stream(2), b.stream(3))
     assert got == mem[0x123:0x133] and m.sr2 == 2 and m.cmds == [0x50, 0x31, 0x6B], (got, m.cmds)
+    # `spi` reads one line at a time: the commands on IO0, then each line's bits of the 16 data bytes
+    sg.spi([0x50, 0x31, 0x02, 0x6B, 0x00, 0x01, 0x23], None, t0, 0, si="uio1", family="Quad SPI flash read",
+           label="commands, IO0", contains=True)
+    nib = [v >> s & 15 for v in mem[0x123:0x133] for s in (4, 0)]
+    for k, pad in enumerate(("uio1", "uio2", "uio4", "uio5")):
+        line = [sum((nib[j + i] >> k & 1) << (7 - i) for i in range(8)) for j in range(0, 32, 8)]
+        sg.spi(line, None, t1, 0, si=pad, family="Quad SPI flash read", label="data, IO%d" % k, contains=True)
     clean(b)
 
 
