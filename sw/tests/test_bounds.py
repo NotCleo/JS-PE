@@ -246,11 +246,12 @@ def late_cost(m, e):
     return 1 + max(g, max(min(t for t in range(s + 2, s + 6) if t % 4 in own) - s for s in ends))
 
 
-def first_step_check(m, path, gtake):
-    # -> (steps, failures, {engine: worst measured at wait = G after a jmp successor})
+def first_step_check(m, path, gtake, pfm=0):
+    # -> (steps, failures, {engine: worst measured at wait = G after a jmp successor}); pfm: MODE pfm = 1, B1 bounds
     img = assemble_text(step_src(m, path, gtake))
     tg, n = toggles()
     c = boot(img, 0)
+    c.mode = pfm
     t0 = c.cycle
     simulate(c, n, lambda t, ch: (sum(t - t0 >= x for x in tg) % 2 << 7 | 8, 0))
     steps, bad, late = 0, [], {}
@@ -259,7 +260,7 @@ def first_step_check(m, path, gtake):
         for s in arm_steps(c, img, e, g, slot_chain(m, e), lead=slot_lead(m, e)):
             steps += 1
             if s["bound"] is None or s["measured"] > s["bound"] or s["target"] != s["next"] or s["miss"]:
-                bad.append((hex(m), e, path, gtake, s["wait"], s["measured"], s["bound"]))
+                bad.append((hex(m), e, path, gtake, pfm, s["wait"], s["measured"], s["bound"]))
             if path == "jmp" and not gtake and s["wait"] == g:
                 late[e] = max(late.get(e, 0), s["measured"])
     return steps, bad, late
@@ -292,3 +293,29 @@ def test_first_step_every_slot_map(k):
            not bad and not loose, "%d steps" % n)
     assert not bad, bad[:10]
     assert not loose, loose[:10]
+
+
+# ---------------------------------------------------------------- B1: the same first-step sweep with MODE pfm = 1
+@pytest.mark.parametrize("m", (0x00, 0x24, 0x90, 0xE4))
+def test_first_step_pfm(m):
+    n, bad = 0, []
+    for path in PATHS:
+        for gtake in (0, 1) if path in ("ft", "jmp", "jmp_nop") else (0,):
+            s, b, _ = first_step_check(m, path, gtake, pfm=1)
+            n, bad = n + s, bad + b
+    assert n and not bad, bad[:10]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("k", range(16))
+def test_first_step_every_slot_map_pfm(k):
+    # all 256 SLOTMAPs with pfm = 1: B1 (prefetch.md 3) >= measured on every step and every wait 0..13
+    n, bad = 0, []
+    for m in range(16 * k, 16 * k + 16):
+        for path in PATHS:
+            for gtake in (0, 1) if path in ("ft", "jmp", "jmp_nop") else (0,):
+                s, b, _ = first_step_check(m, path, gtake, pfm=1)
+                n, bad = n + s, bad + b
+    record("B1 first step, SLOTMAP %02X-%02X, pfm = 1: bound >= measured" % (16 * k, 16 * k + 15), not bad,
+           "%d steps" % n)
+    assert not bad, bad[:10]

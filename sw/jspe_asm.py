@@ -381,6 +381,7 @@ class Assembler:
         self.defines = defines or {}      # {"NAME": expr} or {"file.s:NAME": expr}
         self.mem = mem
         self.check = True                 # False: report .deadline bounds without failing (measurement)
+        self.pfm = False                  # True: bounds for MODE pfm = 1 (prefetch.md 3, --pfm)
 
     def run(self):
         prev = None
@@ -915,8 +916,8 @@ class Assembler:
         sm = img.slots()
         for e, ed in img.engines.items():
             ed["gap"] = slot_gap(sm, e)
-            ed["chain"] = slot_chain(sm, e)
-            ed["lead"] = slot_lead(sm, e)
+            ed["chain"] = slot_chain(sm, e, 3 if self.pfm else 2)
+            ed["lead"] = slot_lead(sm, e, 3 if self.pfm else 2)
         seen = set()
         for a in sorted(img.words):
             w = img.words[a]
@@ -933,18 +934,18 @@ class Assembler:
                 continue
             ed = img.engines.get(img.owner[a], {})
             b, _, _ = path_bound(img, g, None, ed.get("gap") or 4, ed.get("chain") or 4, img.assume.get(g[1], 0),
-                               ed.get("lead"))
+                               ed.get("lead"), self.pfm)
             img.bounds[g[1]] = b if b is not None else "?"
         for d in img.deadlines:
             ed = img.engines[d["engine"]]
             b, t, seq = path_bound(img, d["g"], d["label_addr"], ed.get("gap") or 4, ed.get("chain") or 4,
-                                   0 if d["ungd"] else img.assume.get(d["g"][1], 0), ed.get("lead"))
+                                   0 if d["ungd"] else img.assume.get(d["g"][1], 0), ed.get("lead"), self.pfm)
             d["bound"], d["target"], d["path"] = b, t, seq
             if b is None:
                 raise AsmError("%s:%d: .deadline path cannot be bounded" % (os.path.basename(d["file"]), d["line"]))
             if b > d["n"] and self.check:
                 pf, _, _ = path_bound(img, d["g"], d["label_addr"], ed.get("gap") or 4, ed.get("chain") or 4, 1 << 16,
-                                   ed.get("lead"))
+                                   ed.get("lead"), self.pfm)
                 hint = "" if d["ungd"] or pf > d["n"] else \
                     " (%d if the guard waits long enough: state its minimum wait with .assume armed, ISA.md 10)" % pf
                 raise AsmError("%s:%d: deadline %d exceeded: bound %d clk%s" % (os.path.basename(d["file"]), d["line"],
@@ -958,31 +959,34 @@ def slot_gap(slotmap, e):
     return max(((own[(k + 1) % len(own)] - own[k]) % 4) or 4 for k in range(len(own)))
 
 
-def slot_chain(slotmap, e):
-    # chained access: requested 2 clk after a grant in own slot s, waits for the first own slot >= s + 2 (D054)
+def slot_chain(slotmap, e, d=2):
+    # chained access: requested d clk after a grant in own slot s, waits for the first own slot >= s + d (D054);
+    # d = 3 with pfm = 1 (the request comes from the state after the arrival, prefetch.md 3)
     own = [s for s in range(4) if (slotmap >> (2 * s)) & 3 == e]
     if not own:
         return None
-    return max(min(t for t in range(s + 2, s + 6) if t % 4 in own) - s for s in own)
+    return max(min(t for t in range(s + d, s + d + 4) if t % 4 in own) - s for s in own)
 
 
-def slot_lead(slotmap, e):
+def slot_lead(slotmap, e, d=2):
     # max(G, K1), K1 = chained step from an own slot that ends a largest gap: a jmp successor read with wait = G is
-    # granted there, arrives in the firing clock, executes, and its target waits K1 (D294, D297)
+    # granted there, arrives in the firing clock, executes, and its target waits K1 (D294, D297); d as slot_chain
     own = [s for s in range(4) if (slotmap >> (2 * s)) & 3 == e]
     if not own:
         return None
     g = slot_gap(slotmap, e)
     ends = [s for k, s in enumerate(own) if ((s - own[k - 1]) % 4 or 4) == g]
-    return max(g, max(min(t for t in range(s + 2, s + 6) if t % 4 in own) - s for s in ends))
+    return max(g, max(min(t for t in range(s + d, s + d + 4) if t % 4 in own) - s for s in ends))
 
 
-def fetch_cost(j, gap, chain, x=0, first=None):
+def fetch_cost(j, gap, chain, x=0, first=None, pfm=False):
     # j accesses after G's successor; x = 1 or 2 more because the successor (and a jmp's target) was not prefetched;
-    # first = cost of the first missing access (gap + 1 unless a jmp successor executed)
+    # first = cost of the first missing access (gap + 1 unless a jmp successor executed).
+    # pfm (prefetch.md 3): every access created by a fire is requested one clock later
+    miss = gap + (2 if pfm else 1)              # with pfm, chain is slot_chain(..., d = 3)
     if x == 0:
-        return 1 if j == 0 else 1 + (gap + 1) + (j - 1) * chain
-    return (first or gap + 1) + (x - 1 + j) * chain
+        return 1 if j == 0 else 1 + miss + (j - 1) * chain
+    return (first or miss) + (x - 1 + j) * chain
 
 
 def _name(img, addr):
@@ -991,7 +995,7 @@ def _name(img, addr):
     return i["name"] if i else None
 
 
-def first_step(img, g_end, taken, wait, gap, chain, lead=None):
+def first_step(img, g_end, taken, wait, gap, chain, lead=None, pfm=False):
     # (successor address, x, first): G's successor is in PF when G was armed >= gap clk before it fired; a jmp
     # successor is folded only if it arrived before the firing clock (wait > gap; at wait = gap it executes: first =
     # lead + 1), its target is in PF after >= gap + 1 + chain clk; a taken guarded jump's target is never prefetched
@@ -999,6 +1003,12 @@ def first_step(img, g_end, taken, wait, gap, chain, lead=None):
     w = img.words.get(g_end & 511)
     if taken:
         start, x = jump_target(g_end, w), 1
+        if pfm:
+            # BT hit: the target was read into BT, after PF (after the fold of a jmp successor: one more chained step)
+            nf = _name(img, (g_end + 1) & 511) in ("jmp", "jmpa")
+            if wait >= gap + chain * (2 if nf else 1):
+                return start, 0, None          # armed in the next clock; a jmp there executes in IR (walked as j)
+            x = 1
     else:
         start = (g_end + 1) & 511
         x = 0 if wait >= gap else 1
@@ -1008,17 +1018,17 @@ def first_step(img, g_end, taken, wait, gap, chain, lead=None):
         elif wait < gap + 1 + chain:
             x = 1
             if wait == gap:
-                first = (max(gap, chain) if lead is None else lead) + 1
+                first = (max(gap, chain) if lead is None else lead) + (2 if pfm else 1)
         start = jump_target(start, img.words[start])
     return start, x, first
 
 
-def walk_bound(img, g_end, decide, gap, chain, wait=0, taken=False, ret_addr=None, lead=None):
+def walk_bound(img, g_end, decide, gap, chain, wait=0, taken=False, ret_addr=None, lead=None, pfm=False):
     # bound of the path from G (last word g_end) to the next guarded instruction; decide(addr, target) -> taken for
     # each conditional jump on the path; ret_addr: where a `ret` with no `call` on the path returns (None: unbounded)
     # lead: slot_lead of the map (None: max(gap, chain), sound on every map)
     # -> (bound, target address, executed addresses) or (None, None, None)
-    addr, x, first = first_step(img, g_end, taken, wait, gap, chain, lead)
+    addr, x, first = first_step(img, g_end, taken, wait, gap, chain, lead, pfm)
     j, stack, seq = 0, [], []
     for _ in range(256):
         w = img.words.get(addr)
@@ -1028,7 +1038,7 @@ def walk_bound(img, g_end, decide, gap, chain, wait=0, taken=False, ret_addr=Non
         if i is None:
             return None, None, None
         if is_guarded(w):
-            return fetch_cost(j, gap, chain, x, first), addr, seq
+            return fetch_cost(j, gap, chain, x, first, pfm), addr, seq
         n = i["name"]
         seq.append(addr)
         if i["format"] == "E" and f["rr"]:
@@ -1061,7 +1071,7 @@ def walk_bound(img, g_end, decide, gap, chain, wait=0, taken=False, ret_addr=Non
     return None, None, None
 
 
-def path_bound(img, g, label_addr, gap, chain, wait=0, lead=None):
+def path_bound(img, g, label_addr, gap, chain, wait=0, lead=None, pfm=False):
     # .deadline path: straight-line, or taking the first conditional jump to label_addr (earlier ones not taken)
     st = {"took": label_addr is None}
 
@@ -1070,12 +1080,14 @@ def path_bound(img, g, label_addr, gap, chain, wait=0, lead=None):
             st["took"] = True
             return True
         return False
-    return walk_bound(img, g[-1], decide, gap, chain, wait, lead=lead)
+    return walk_bound(img, g[-1], decide, gap, chain, wait, lead=lead, pfm=pfm)
 
 
-def assemble(paths, defines=None, mem=MEMSZ):
+def assemble(paths, defines=None, mem=MEMSZ, pfm=False):
     srcs = [(p, open(p).read()) for p in paths]
-    return Assembler(srcs, defines, mem).run()
+    a = Assembler(srcs, defines, mem)
+    a.pfm = pfm
+    return a.run()
 
 
 def assemble_text(text, defines=None, mem=MEMSZ, name="inline.s"):
@@ -1083,7 +1095,7 @@ def assemble_text(text, defines=None, mem=MEMSZ, name="inline.s"):
 
 
 def main(argv):
-    defines, mem, out, files = {}, MEMSZ, None, []
+    defines, mem, out, files, pfm = {}, MEMSZ, None, [], False
     k = 0
     while k < len(argv):
         x = argv[k]
@@ -1096,6 +1108,8 @@ def main(argv):
         elif x == "--mem":
             k += 1
             mem = int(argv[k], 0)
+        elif x == "--pfm":
+            pfm = True
         elif x == "-o":
             k += 1
             out = argv[k]
@@ -1103,10 +1117,10 @@ def main(argv):
             files.append(x)
         k += 1
     if not files:
-        print("usage: jspe_asm.py [-D [file.s:]NAME=expr] [--mem n] [-o base] file.s {file.s}")
+        print("usage: jspe_asm.py [-D [file.s:]NAME=expr] [--mem n] [--pfm] [-o base] file.s {file.s}")
         return 2
     try:
-        img = assemble(files, defines, mem)
+        img = assemble(files, defines, mem, pfm)
     except AsmError as e:
         print("error:", e)
         return 1
