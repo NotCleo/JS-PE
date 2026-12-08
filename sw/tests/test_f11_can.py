@@ -10,8 +10,8 @@ from jspe_asm import AsmError
 from test_can2b import V, ETX, ERX, E, EV_CRC, rx_expect, rx_stream, tx_events, clk, bad_crc_bits
 
 SLOW = pytest.mark.slow
-# words, init, pads and slot map of the builds without XCVR, taken before the option was added (SJW: since D521)
-IDENT = {"0277821d9f5df6a7": {}, "365abda7d4b7dcfc": {"SJW": 12}, "30e87a7751b865d7": {"TRIPLE": 1},
+# words, init, pads and slot map of the builds without XCVR, taken before the option was added (SJW: since D524)
+IDENT = {"0277821d9f5df6a7": {}, "72020fdcc07e4552": {"SJW": 12}, "30e87a7751b865d7": {"TRIPLE": 1},
          "88018e0631ab6f61": {"SJW": 12, "TRIPLE": 1}, "619c6ee1623eec25": {"SLOTS": 0},
          "0f18a0a3b3e95547": {"SLOTS": 0, "SJW": 16, "TRIPLE": 1, "BIT": 140}, "89289e6d3904140d": {"LISTEN": 1},
          "ba98d420688df279": {"LISTEN": 1, "SJW": 12, "TRIPLE": 1}, "f1bc53a1acca1a6c": {"LISTEN": 1, "SLOTS": 0},

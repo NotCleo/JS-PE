@@ -459,11 +459,11 @@ def sjw_compare(var, d, which):
     base = diff[0]                                                 # constant delay of the undisturbed bits
     assert rx_stream(c) == rx_expect(*STEPF), [hex(v) for v in rx_stream(c)]
     assert len(diff) == n - 1 and all(abs(x - base) <= 1 for x in diff[:j - 1]), diff
-    # D521 (plain SJW build): an early step that lands on a field start, with no early edge seen before it, can be
-    # corrected only on the next edge
-    late = 4 if var == "sjw" and d < 0 and j in field_starts() else 0
-    assert all(abs(x - base) <= 12 for x in diff[j - 1:j - 1 + late]), (j, base, diff)
-    worst = max(abs(x - base) for x in diff[j - 1 + late:])
+    # D521 / D524 (plain SJW build, early step): at a field start from the step on, the edge can arrive before the
+    # receiver watches again; it is then read as late (or, on the step itself, early not at all): <= SJW for 4 bits
+    loose = {k for f in field_starts() if f >= j for k in range(f - 1, f + 3)} if var == "sjw" and d < 0 else set()
+    assert all(abs(diff[k] - base) <= 12 + 1 for k in loose if k < len(diff)), (j, base, diff)
+    worst = max(abs(diff[k] - base) for k in range(j - 1, len(diff)) if k not in loose)
     assert worst <= SJW_TOL[var][d < 0] and abs(diff[-1] - base) <= 3, (j, base, diff)
     assert max(abs(x) for x in nom[:j]) <= 12 + 3                  # at most SJW at the first edge
     if d >= 12:
@@ -476,7 +476,7 @@ def sjw_compare(var, d, which):
 def test_sjw_sample_point_follows_reference(var, d):
     worst = sjw_compare(var, d, 0)
     record("CAN %s SJW 12, BIT 100: phase step %+d clk, chip vs ISO model sample clock" % (var, d), True,
-           "worst %d clk over the frame" % worst)
+           "worst %d clk (plain SJW, early step: field starts apart, <= 13)" % worst)
 
 
 @pytest.mark.slow
@@ -562,6 +562,118 @@ def test_slower_rates(bit, var):
         run(c, [node], clk([0], bit))
         assert tx_events(c) == [1] and node.frames == [(0x012, [k], 0, 0)] and not node.errors
         assert rx_stream(c) == rx_expect(ident, data, ext=ext) + rx_expect(0x012, [k])
+
+
+# ---------------- D521 / D524: a late edge must still resynchronise after an early one
+class ArbTx:
+    # arbitrating transmitter whose bit grid resynchronises to the bus (ISO; Can2Node keeps its transmit grid fixed)
+    def __init__(self, bit, ident, data, t0, ext=False, sjw=12):
+        body = can_stuff(can_bits(ident, data, 0, ext))
+        self.bits, self.ack_k, self.t0 = body + [1] * 10, len(body) + 1, t0
+        self.bit, self.sp, self.sjw = float(bit), 0.75 * bit, sjw
+        self.k, self.phase, self.prev, self.last = 0, 0.0, 1, 1
+        self.synced, self.sampled, self.lost, self.acked, self.errors = False, False, None, False, []
+
+    def drive(self, t):
+        return 1 if t < self.t0 or self.lost is not None or self.k >= len(self.bits) else self.bits[self.k]
+
+    def observe(self, t, b):
+        fall, self.prev = self.prev == 1 and b == 0, b
+        if t < self.t0 or self.k >= len(self.bits):
+            return
+        if fall and t > self.t0 and not self.synced and self.last:
+            if self.sampled:                                       # early edge: shorten this bit
+                self.phase += min(self.bit - self.phase, self.sjw)
+                self.synced = True
+            elif self.drive(t):                                    # late edge, not from an own dominant bit
+                self.phase -= min(self.phase, self.sjw)
+                self.synced = True
+        if self.phase >= self.sp and not self.sampled:
+            self.sampled, self.synced, self.last = True, False, b
+            if self.lost is None and self.k == self.ack_k:
+                self.acked = b == 0
+            elif self.lost is None and b != self.bits[self.k]:
+                if self.bits[self.k] and self.k < self.arb:
+                    self.lost = self.k
+                else:
+                    self.errors.append(self.k)
+        self.phase += 1.0
+        if self.phase >= self.bit:
+            self.phase -= self.bit
+            self.k, self.sampled = self.k + 1, False
+
+    arb = 45
+
+
+def stuffy(n=8):
+    # data bytes with the most stuff bits: every free bit repeats the level on the wire
+    head, bits = can_bits(0x0F0F0F0F, [0] * n, 0, True)[:39], []
+    for _ in range(8 * n):
+        bits.append(can_stuff(head + bits)[-1])
+    return [int("".join(map(str, bits[8 * k:8 * k + 8])), 2) for k in range(n)]
+
+
+# winner data: falling edges only on the first bit of each byte / most stuff bits
+LATE_DATA = {"field-edges": [0x0F] * 8, "max-stuff": stuffy()}
+# one clean sender passes (fast, slow) up to this: with the most stuff bits an edge comes only every 10 bits
+LATE_WIN = {"field-edges": (-0.0175, 0.02), "max-stuff": (-0.0125, 0.015)}
+# (loser, winner, extended): they differ in the last identifier bit
+LATE_ID = {"base": (0x2AB, 0x2AA, False), "ext": (0x0AAAAAAB, 0x0AAAAAAA, True)}
+
+
+def arb_run(fast, slow, kind, data, delta=0, phase=0):
+    lose, win, ext = LATE_ID[kind]
+    c, _ = setup("sjw", phase=phase)
+    a = ArbTx(100 * (1 + fast), lose, LATE_DATA[data], c.cycle + 40, ext)
+    b = ArbTx(100 * (1 + slow), win, LATE_DATA[data], c.cycle + 40 + delta, ext)
+    log, fast_seen = [], False
+    for _ in range(clk(LATE_DATA[data], 103, ext) // 500 + 1):
+        run(c, [a, b], 500, log=log)
+        fast_seen |= bool(c.sig & 0x20)
+    ok = rx_stream(c) == rx_expect(win, LATE_DATA[data], ext=ext) and b.acked and not b.errors
+    return ok, a, fast_seen
+
+
+@pytest.mark.parametrize("data", list(LATE_DATA))
+@pytest.mark.parametrize("kind", list(LATE_ID))
+def test_sjw_arbitration_fast_loser_slow_winner(kind, data):
+    bad, (lo, hi) = [], LATE_WIN[data]
+    for fast, slow, delta, phase in ((lo, hi, 0, 0), (lo, -lo, 4, 1), (-0.01, 0.01, 0, 2)):
+        ok, a, fast_seen = arb_run(fast, slow, kind, data, delta, phase)
+        assert a.lost is not None and fast_seen, (a.lost, fast_seen)   # the case is exercised
+        if not ok:
+            bad.append((fast, slow, delta, phase))
+    assert not bad, bad
+
+
+def early_then_slow(data, off, j, d, phase=0):
+    # extended 8-byte frame from a slow sender; every bit boundary from bit j on comes d clk early
+    c, _ = setup("sjw", phase=phase)
+    bits = can_stuff(can_bits(0x0AAAAAAA, LATE_DATA[data], 0, True))
+    run(c, [], 40 + clk(LATE_DATA[data], 103, True), line=wave(bits + [1] * 12, c.cycle + 40, 100 * (1 + off), j, -d))
+    return rx_stream(c) == rx_expect(0x0AAAAAAA, LATE_DATA[data], ext=True)
+
+
+@pytest.mark.parametrize("data", list(LATE_DATA))
+def test_sjw_early_edge_then_slow_sender(data):
+    bits = can_stuff(can_bits(0x0AAAAAAA, LATE_DATA[data], 0, True))
+    edges = [k for k in range(2, 45) if bits[k - 1] == 1 and bits[k] == 0][::3]
+    hi = LATE_WIN[data][1]
+    assert early_then_slow(data, hi, edges[0], 0)                  # control: no early edge
+    bad = [(off, j, d) for off in (0.01, hi) for j in edges for d in (6, 12)
+           if not early_then_slow(data, off, j, d)]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("kind", list(LATE_ID))
+def test_sjw_max_stuff_clock_offset(kind):
+    _, ident, ext = LATE_ID[kind]
+    for off in LATE_WIN["max-stuff"]:
+        c, _ = setup("sjw")
+        bits = can_stuff(can_bits(ident, LATE_DATA["max-stuff"], 0, ext))
+        run(c, [], 40 + clk(LATE_DATA["max-stuff"], 103, ext),
+            line=wave(bits + [1] * 12, c.cycle + 40, 100 * (1 + off)))
+        assert rx_stream(c) == rx_expect(ident, LATE_DATA["max-stuff"], ext=ext), off
 
 
 # ---------------- 5.6: triple sampling

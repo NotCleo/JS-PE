@@ -3,7 +3,7 @@
 ; monitor. 512-word build only (can.s stays the 128-word program).
 ; modes (-D), words, minimum BIT in clk (rate at 50 MHz; ISS battery with no loop delay, see limit 10), engines:
 ;   node (default)                      215   BIT >= 50  (1 Mbit/s on a bench bus; RTL at 50 and 100)  E_TX + E_RX
-;   node SJW=n / TRIPLE=1 / both        289 / 254 / 294   BIT >= 64 / 71 / 80 (781 / 704 / 625 kbit/s)
+;   node SJW=n / TRIPLE=1 / both        292 / 254 / 294   BIT >= 64 / 71 / 80 (781 / 704 / 625 kbit/s)
 ;   node SLOTS=0 (/ all options)        215 (/ 294)       BIT >= 67 (/ 140): default slot map, runs next to others
 ;   LISTEN=1 (/ SJW + TRIPLE)           106 (/ 185)       BIT >= 50 (/ 64)                 E_RX only, no pad
 ;   LISTEN=1 SLOTS=0 (/ with SJW)       106 (/ 146)       BIT >= 64 (/ 100; some values below 100 fail)
@@ -12,8 +12,9 @@
 ; falling edge, as can.s); TRIPLE; LISTEN; FD (LISTEN only, not with TRIPLE); SLOTS (1: .slots 0,1,0,1, the other
 ; engines get no memory; LISTEN: .slots 1,0,1,0 with ENG_RX = 1, engine 0 holds two slots it does not need);
 ; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 322; no data words claimed, MEMMAP.md unchanged).
-; Uses the shared LFSR and signal flags G0..G4 (plain SJW build: G5): not in one image with another LFSR user (can.s, crc32.s,
-; usb_*.s) or a program that writes those flags.
+; Uses the shared LFSR and signal flags G0..G4; with SJW and SLOTS=1 and neither TRIPLE nor FD (node and LISTEN=1
+; monitor, D521) also G5. Not in one image with another LFSR user (can.s, crc32.s, usb_*.s) or a program that writes
+; those flags.
 ; pins: bus = uio[4], open-drain, external pull-up (PINS 5); E_TX owns the pad, E_RX reads it. LISTEN: no .pad, so
 ; the image cannot drive anything.
 ; XCVR=1 (bus transceiver, external; no extra words): TXD = uio[TXPAD] push-pull, high = recessive; RXD = pad
@@ -52,11 +53,13 @@
 ;      resynchronisation in CRC delimiter..EOF bit 6; an edge less than NH = 36 - SJW clk (SLOTS=0: 70 - SJW)
 ;      before the sample point does not move anything; an edge that arrives while the receiver is still storing the
 ;      previous bit is measured short: worst chip - ISO model sample clock at BIT 100, SJW 12: late edges 1 (TRIPLE
-;      3), early edges 5 (TRIPLE 7), made up on the following edge. Plain SJW build (D521): after an early edge it
-;      watches at the end of each field before processing it; a first early edge that lands on a field start can be
-;      corrected only on the next edge (up to SJW). Clock offset passed (ISS, BIT 100, SJW 12, steps of 0.125 %), plain
-;      SJW node: all-00 / FF / AA 8-byte frames -2.0..+2.25 %, two mixed frames -1.75..+2.375 %; other variants +-1.75 %
-;      on all-00 / FF / AA (mixed frames fail earlier there). Receive margin by sample point: docs/MARGIN.md.
+;      3), early edges 5 (TRIPLE 7), made up on the following edge. Plain SJW build (D521, D524): after an early edge it
+;      watches at the end of each field before processing it. A first early edge on a field start is corrected only
+;      on the next edge, and a later field-start edge that arrives during the processing is read as late (up to SJW,
+;      4 bits). Clock offset passed (ISS, BIT 100, SJW 12, steps of 0.125 %), plain SJW node: all-00 / FF / AA 8-byte
+;      frames -2.0..+2.0 %, two mixed frames -2.125..+2.75 %; other variants +-1.75 % on all-00 / FF / AA (mixed frames
+;      fail earlier there); the most-stuffed 8-byte frame (3C bytes, an edge only every 10 bits) only -1.25..+1.5 %.
+;      Receive margin by sample point: docs/MARGIN.md.
 ;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
 ;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
 ;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.
@@ -127,7 +130,7 @@
 .equ G_DRV,  0                  ; signal flags: E_RX requests a dominant bit
 .equ G_TXA,  1                  ; E_TX is sending a frame
 .equ G_IDLE, 2                  ; bus idle (E_RX)
-.equ G_MAJ,  3                  ; TRIPLE: voted bit, E_RX's shifter input
+.equ G_MAJ,  3                  ; TRIPLE: voted bit, E_RX's shifter input; FE: field-start edge consumed
 .equ G_C21,  4                  ; FD: more than 16 data bytes (CRC-21)
 .equ G_FAST, 5                  ; FE: an early edge was seen in this frame (the sender is fast)
 .equ EV_OK, 1
@@ -200,6 +203,7 @@ free:   sset  #G_IDLE
 sof:    wrst
 .if FE
         sclr  #G_FAST
+        sclr  #G_MAJ                    ; FE: G_MAJ = the field-end watch consumed the next field's first edge
         li    R0, #0x0DC0               ; CC0: ~p0 | tick (early edge at a field end)
         wcfg  CC0, R0
 .endif
@@ -419,11 +423,12 @@ edat:   jmp   dsmp
 .endif
 ; ---- R1 data bits with stuff bits removed. A recessive previous bit (B) selects the edge-watching wait.
 .if FE
-fskip:  jmp   dsmp
+fskip:  sclr  #G_MAJ
+        jmp   dsmp
 .endif
-rfld:                                   ; entry of a field. Fast sender: its first edge was the field end's
+rfld:                                   ; entry of a field; no second resync on an edge the field end used
 .if FE
-        jhi   p3, fskip
+        jhi   p2, fskip
 .endif
 rbits:
 .if SJW
@@ -554,6 +559,7 @@ fe1:    add   R0, #KE
 fe2:    tsync
         li    R0, #PN
         mov   P, R0
+        sset  #G_MAJ
         ret
 .endif
 

@@ -4,7 +4,7 @@
 <rect x="12" y="34" width="10" height="10" fill="#0aac23"/><text x="26" y="43">pass</text>
 <path d="M64 36 l6 6 m0 -6 l-6 6" stroke="#dc3c3d" stroke-width="1.5"/><text x="76" y="43">fail</text>
 <path d="M112 39 h20" stroke="#191919" stroke-width="2"/><text x="136" y="43">theoretical boundary</text>
-<path d="M268 39 h20" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3"/><text x="292" y="43">assembler bound (s &gt;= 19 at SOF)</text>
+<path d="M268 39 h20" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3"/><text x="292" y="43">assembler bound (s &gt;= 21 at SOF)</text>
 <path d="M12 59 h20" stroke="#666666" stroke-width="1" stroke-dasharray="2 3"/><text x="36" y="63">default sample point 70 %</text>
 <path d="M68.0 419.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -4, y = 8: fail</title></path>
 <path d="M68.0 406.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -4, y = 11: fail</title></path>
@@ -244,7 +244,7 @@
 <path d="M212.0 172.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 65: fail</title></path>
 <path d="M212.0 159.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 68: fail</title></path>
 <path d="M212.0 146.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 71: fail</title></path>
-<path d="M212.0 133.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 74: fail</title></path>
+<rect x="207.0" y="130.5" width="16" height="12" fill="#0aac23"><title>x = -2, y = 74: pass</title></rect>
 <path d="M212.0 120.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 77: fail</title></path>
 <path d="M212.0 107.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 80: fail</title></path>
 <path d="M212.0 94.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -2, y = 83: fail</title></path>
@@ -382,7 +382,7 @@
 <rect x="297.0" y="130.5" width="16" height="12" fill="#0aac23"><title>x = -0.75, y = 74: pass</title></rect>
 <rect x="297.0" y="117.5" width="16" height="12" fill="#0aac23"><title>x = -0.75, y = 77: pass</title></rect>
 <rect x="297.0" y="104.5" width="16" height="12" fill="#0aac23"><title>x = -0.75, y = 80: pass</title></rect>
-<rect x="297.0" y="91.5" width="16" height="12" fill="#0aac23"><title>x = -0.75, y = 83: pass</title></rect>
+<path d="M302.0 94.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.75, y = 83: fail</title></path>
 <path d="M302.0 81.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.75, y = 86: fail</title></path>
 <path d="M320.0 419.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 8: fail</title></path>
 <path d="M320.0 406.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 11: fail</title></path>
@@ -393,7 +393,7 @@
 <path d="M320.0 341.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 26: fail</title></path>
 <path d="M320.0 328.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 29: fail</title></path>
 <path d="M320.0 315.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 32: fail</title></path>
-<rect x="315.0" y="299.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 35: pass</title></rect>
+<path d="M320.0 302.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 35: fail</title></path>
 <rect x="315.0" y="286.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 38: pass</title></rect>
 <rect x="315.0" y="273.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 41: pass</title></rect>
 <rect x="315.0" y="260.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 44: pass</title></rect>
@@ -409,7 +409,7 @@
 <rect x="315.0" y="130.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 74: pass</title></rect>
 <rect x="315.0" y="117.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 77: pass</title></rect>
 <rect x="315.0" y="104.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 80: pass</title></rect>
-<rect x="315.0" y="91.5" width="16" height="12" fill="#0aac23"><title>x = -0.5, y = 83: pass</title></rect>
+<path d="M320.0 94.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 83: fail</title></path>
 <path d="M320.0 81.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.5, y = 86: fail</title></path>
 <path d="M338.0 419.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 8: fail</title></path>
 <path d="M338.0 406.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 11: fail</title></path>
@@ -420,7 +420,7 @@
 <path d="M338.0 341.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 26: fail</title></path>
 <path d="M338.0 328.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 29: fail</title></path>
 <path d="M338.0 315.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 32: fail</title></path>
-<rect x="333.0" y="299.5" width="16" height="12" fill="#0aac23"><title>x = -0.25, y = 35: pass</title></rect>
+<path d="M338.0 302.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = -0.25, y = 35: fail</title></path>
 <rect x="333.0" y="286.5" width="16" height="12" fill="#0aac23"><title>x = -0.25, y = 38: pass</title></rect>
 <rect x="333.0" y="273.5" width="16" height="12" fill="#0aac23"><title>x = -0.25, y = 41: pass</title></rect>
 <rect x="333.0" y="260.5" width="16" height="12" fill="#0aac23"><title>x = -0.25, y = 44: pass</title></rect>
@@ -898,7 +898,7 @@
 <path d="M644.0 94.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 4, y = 83: fail</title></path>
 <path d="M644.0 81.5 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 4, y = 86: fail</title></path>
 <path d="M170 299 h18 M170 299 v13 M170 312 v13 M170 325 v13 M170 338 v13 M170 351 v13 M170 364 v13 M170 377 v13 M170 390 v13 M170 403 v13 M170 416 v13 M170 429 h18 M188 182 h18 M188 182 v13 M188 195 v13 M188 208 v13 M188 221 v13 M188 234 v13 M188 247 v13 M188 260 v13 M188 273 v13 M188 286 v13 M188 429 h18 M206 117 h18 M206 117 v13 M206 130 v13 M206 143 v13 M206 156 v13 M206 169 v13 M206 429 h18 M224 104 h18 M224 104 v13 M224 429 h18 M242 429 h18 M242 91 h18 M242 91 v13 M260 429 h18 M260 78 h18 M260 78 v13 M278 429 h18 M278 78 h18 M296 429 h18 M296 78 h18 M314 429 h18 M314 78 h18 M332 429 h18 M332 78 h18 M350 429 h18 M350 78 h18 M368 429 h18 M368 78 h18 M386 429 h18 M386 78 h18 M404 429 h18 M404 78 h18 M422 429 h18 M422 78 h18 M440 429 h18 M440 78 h18 M458 429 h18 M458 78 h18 M476 416 h18 M476 416 v13 M476 78 h18 M494 403 h18 M494 403 v13 M494 78 h18 M512 325 h18 M512 325 v13 M512 338 v13 M512 351 v13 M512 364 v13 M512 377 v13 M512 390 v13 M512 78 h18 M530 221 h18 M530 221 v13 M530 234 v13 M530 247 v13 M530 260 v13 M530 273 v13 M530 286 v13 M530 299 v13 M530 312 v13 M530 78 h18 M548 104 v13 M548 117 v13 M548 130 v13 M548 143 v13 M548 156 v13 M548 169 v13 M548 182 v13 M548 195 v13 M548 208 v13 M548 78 v13 M548 91 v13" stroke="#191919" stroke-width="2" fill="none"/>
-<polyline points="62,374.833 656,374.833" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+<polyline points="62,366.167 656,366.167" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
 <path d="M62 153.833 h594" stroke="#666666" stroke-width="1" stroke-dasharray="2 3"/>
 <path d="M62 78 v351 h594" stroke="#666666" fill="none"/>
 <text x="71" y="445" text-anchor="middle" fill="#666666">-4</text>

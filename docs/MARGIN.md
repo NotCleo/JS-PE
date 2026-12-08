@@ -95,14 +95,15 @@ Listen-only build, BIT 100 clk, SJW 12 clk. A point passes only if three frames 
 | grid (891 points) | count |
 |---|---|
 | inside the theoretical boundary | 509 |
-| of them passing | 290 |
+| of them passing | 287 |
 | passing outside it | 0 |
 
-- **Supported sample point: 47-77 %** (default 70 %; every 3 % grid step passes -1.75..+2.0 % sender error; SJW resynchronisation as of [D521](DECISIONS.md)). Higher is not supported (83-86 % fails even with a nominal sender, so not 87.5 %); below 30 % is out of scope.
+- **Supported sample point: 47-77 %** (default 70 %; every 3 % grid step passes -1.75..+2.0 % sender error on the swept frames; SJW resynchronisation as of [D524](DECISIONS.md)). Higher is not supported (83-86 % fails even with a nominal sender, so not 87.5 %); below 30 % is out of scope.
+- The swept frames are not the worst case: an 8-byte frame with the most stuff bits (one resynchronising edge in 10 bits) passes at 70 % only from -1.25 to +1.5 % (`test_sjw_max_stuff_clock_offset`; SJW / 10 bits = 1.2 %).
 - Sample points that pass every swept error within +-1 %: 38-77 %.
 - Theoretical boundary: hard sync at the start of frame, jumps of at most SJW on recessive-to-dominant edges up to the CRC, none after it, no processing time.
-- Assembler: only the start-of-frame sample is proven (s >= 19). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
+- Assembler: only the start-of-frame sample is proven (s >= 21). Paths that return from the receive subroutine have no static bound, so it guarantees nothing about the rest of the frame.
 - The rest of the gap: the receiver watches for an edge only some clocks after a sample (processing); an edge that comes sooner is measured late. Since D521 a receiver that has seen an early edge watches at the end of each field before processing it.
 - Early sample points: restarting the bit timer after an edge takes longer than the time left to the new sample point, and a bit is lost (seen in the ISS trace at 14 %, -1 %).
-- D521 applies to the SJW build with the 0,1,0,1 slot map; the triple-sampling, FD and default-map builds are unchanged (the change narrowed their loop delay or minimum bit time).
+- D521 / D524 apply to the SJW builds with their own slot map (node 0,1,0,1, listen-only 1,0,1,0); the triple-sampling, FD and default-map builds are unchanged (the change narrowed their loop delay or minimum bit time).
 - Receiver margin against one sender only: error flags and the transmit side are not swept.
