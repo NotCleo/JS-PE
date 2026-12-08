@@ -139,3 +139,68 @@ def sbus_parse(items):
                 out.append(([v >> 11 * k & 0x7FF for k in range(16)], cur[23]))
             cur, bad = [], None
     return out
+
+
+# ---------------- SpaceWire (spw_tx.s, spw_rx.s), ECSS-E-ST-50-12C Rev.1 5.4.3: parity, flag, data LSB first
+SPW_SENT = 1
+_SPW_CTL = {"FCT": (0, 0), "EOP": (0, 1), "EEP": (1, 0), "ESC": (1, 1)}
+
+
+def spw_bits(chars):
+    # chars: data byte (int), "FCT", "EOP", "EEP", "NULL", ("TIME", byte) -> line bits from a reset link
+    out, ones = [], 0
+    for ch in chars:
+        parts = ["ESC", "FCT"] if ch == "NULL" else ["ESC", ch[1]] if isinstance(ch, tuple) else [ch]
+        for p in parts:
+            flag = 0 if isinstance(p, int) else 1
+            body = _SPW_CTL[p] if flag else [p >> i & 1 for i in range(8)]
+            out.append((ones + flag + 1) & 1)                   # odd parity over the previous body, P and the flag
+            out.append(flag)
+            out.extend(body)
+            ones = sum(body)
+    return out
+
+
+def spw_burst(chars, lead=4, tail=2):
+    # -> the byte stream of one spw_tx.s burst: lead Nulls, the characters, tail Nulls, padded with Null bits
+    all_chars = ["NULL"] * lead + list(chars) + ["NULL"] * tail
+    n = len(spw_bits(all_chars))
+    m = (n + 1 + 7) // 8
+    bits = [0] + spw_bits(all_chars + ["NULL"] * 2)[:8 * m - 1]
+    return [sum(b << i for i, b in enumerate(bits[8 * k:8 * k + 8])) for k in range(m)]
+
+
+def spw_parse(data):
+    # spw_rx.s bytes -> characters after the first Null (Nulls left out); ("error", "parity" / "esc") ends the list
+    bits = [b >> i & 1 for b in data for i in range(8)]
+    for k in range(1, len(bits) - 6):
+        if bits[k:k + 7] == [1, 1, 1, 0, 1, 0, 0] and bits[k - 1] == 0:
+            break
+    else:
+        return []
+    i, ones, esc, out = k - 1, 0, False, []
+    while i + 2 <= len(bits):
+        flag = bits[i + 1]
+        n = 2 if flag else 8
+        if i + 2 + n > len(bits):
+            break
+        if (ones + bits[i] + flag) & 1 == 0:
+            return out + [("error", "parity")]
+        body = bits[i + 2:i + 2 + n]
+        ones = sum(body)
+        if flag:
+            ch = [c for c, v in _SPW_CTL.items() if list(v) == body][0]
+        else:
+            ch = sum(b << j for j, b in enumerate(body))
+        if esc:
+            if ch != "FCT":
+                if not isinstance(ch, int):
+                    return out + [("error", "esc")]
+                out.append(("TIME", ch))
+            esc = False
+        elif ch == "ESC":
+            esc = True
+        else:
+            out.append(ch)
+        i += 2 + n
+    return out

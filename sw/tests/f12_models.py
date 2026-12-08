@@ -184,3 +184,53 @@ def sbus_decode(trans, bit=500.0):
         out.append((tt, sum(v << i for i, v in enumerate(cells[1:9]))))
         t_free = tt + 11.5 * bit
     return out
+
+
+# ---------------- SpaceWire: ECSS-E-ST-50-12C Rev.1 figures 5-11 .. 5-15 as literal bit strings (wire order)
+SPW_CTL = {"FCT": "100", "EOP": "101", "EEP": "110", "ESC": "111"}      # data-control flag + type
+
+
+def spw_wire(chars):
+    s, prev = "", ""
+    for ch in chars:
+        for p in (["ESC", "FCT"] if ch == "NULL" else ["ESC", ch[1]] if isinstance(ch, tuple) else [ch]):
+            body = SPW_CTL[p] if isinstance(p, str) else "0" + format(p, "08b")[::-1]
+            par = "1" if (prev + body[0]).count("1") % 2 == 0 else "0"
+            s += par + body
+            prev = body[1:]
+    return [int(x) for x in s]
+
+
+def ds_decode(chip, dbit=6, sbit=7):
+    # data-strobe receiver on the pad trace -> (line bits, edge times); one of D / S changes per bit
+    d = s = 0
+    bits, times = [], []
+    for t, uo, uout, uoe in chip.pad_trace:
+        nd, ns = uo >> dbit & 1, uo >> sbit & 1
+        if (nd, ns) == (d, s):
+            continue
+        assert nd == d or ns == s, "D and S changed together at %d" % t
+        d, s = nd, ns
+        bits.append(d)
+        times.append(t)
+    return bits, times
+
+
+class DsLine:
+    # bits -> D / S levels on two inputs, `bit` clk per bit
+    def __init__(self, bits, bit, t0, dbit=6, sbit=5):
+        self.tr, d, s, t = [], 0, 0, float(t0)
+        for b in bits:
+            if b == d:
+                s ^= 1
+            else:
+                d = b
+            self.tr.append((t, d, s))
+            t += bit
+        self.end, self.i, self.d, self.s, self.dbit, self.sbit = t, 0, 0, 0, dbit, sbit
+
+    def inputs(self, t, c):
+        while self.i < len(self.tr) and t >= self.tr[self.i][0]:
+            _, self.d, self.s = self.tr[self.i]
+            self.i += 1
+        return 0x08 | self.d << self.dbit | self.s << self.sbit, 0xFF
