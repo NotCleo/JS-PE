@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 154 assembler/simulator tests (the 3 459 not slow pass in CI); 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 158 assembler/simulator tests (the 3 463 not slow pass in CI); 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,7 +194,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 459 in `make swtest` and CI, all pass ([run 48144232106](https://github.com/NotCleo/JS-PE/actions/runs/48144232106/job/147753731863)); 695 slow ones more in `make swtest-all`, which CI does not run, so no pass count is claimed for them |
+| Assembler and simulator tests | 3 463 in `make swtest` and CI, all pass ([run 48233771814](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093)); 695 slow ones more in `make swtest-all`, which CI does not run, so no pass count is claimed for them |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
 | Random protocol traffic, every program (RND2) | `make rnd` (simulator) and `make rnd-rtl` are not run in CI; sweeps were run locally and no log is kept, so no pass count is claimed |
