@@ -19,6 +19,9 @@ for f in sorted(glob.glob(f"test/{mod[0] if mod else 'test*'}.py")):
     tests += [(m, t) for t in pat.findall(open(f).read())]
 if not tests:
     sys.exit("no tests found")
+if os.environ.get("GL_SHARD"):                                # GL_SHARD=k/n: every n-th test from k (CI sharding)
+    k, n = map(int, os.environ["GL_SHARD"].split("/"))
+    tests = tests[k::n]
 
 
 def run(mt):
