@@ -229,6 +229,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
+- Rated 50 MHz. A prefetcher was tried and removed. <!-- TODO: link D438 here once A6 records it -->
 - Known issue: 12 max-slew pin violations at the slow corner, none on the worst setup path; no max-capacitance violations (GDS run 47765044466); precheck passes.
 - I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
 - Not claimed: USB full speed, Ethernet frames or RMII, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
