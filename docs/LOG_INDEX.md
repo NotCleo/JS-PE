@@ -49,16 +49,3 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | flop fallback gate level 45/45 | README 8 | local run; CI of run 44625407065 shows 19 pass, 26 skipped |
 | token counts (≈ 5.7 M and per stage) | README 10, [AI_USAGE.md](AI_USAGE.md) | `scripts/ai_usage.py` reads logs that exist only on the author's machine |
 | "about 40 of the ~120 logged decisions" | README 10 | no marking of who decided; DECISIONS has over 300 entries now |
-
-## Contradicted by a newer source (to fix)
-
-| Where | Says | Source says |
-|---|---|---|
-| README 1 | area 37.9 % | 38.7 % (metrics of run 47765044466) |
-| README 1 | 82/82 at gate level "on main's netlist" | that was run 46595517421; the current netlist has 104 pass, 41 skipped |
-| README 8 | "last CI run 45825392149 had 55/55" | run 48059261034 has 165/165 |
-| README 9 | one max-capacitance violation on `A_DOUT[13]` | 0 max-cap violations in run 47765044466 |
-| README 9 | "No code coverage measured" | README 8 and [COVERAGE.md](COVERAGE.md) give coverage |
-| VERIFICATION 2 | 83 DONE matrix rows (56 / 21 / 6) | [COVERAGE.md](COVERAGE.md) section 2: 97 (69 / 23 / 5) |
-| VERIFICATION 6 | "95 system tests" | 165 |
-| VERIFICATION 7 | IR drop combined worst case 5.4 % | 5.4 % is the flop fallback; the shipped build is 3.9 % ([IR_DROP.md](IR_DROP.md)) |

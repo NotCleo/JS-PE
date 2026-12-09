@@ -20,9 +20,9 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
 | Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
-| Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
+| Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 82/82 at gate level on main's netlist; 4 154 assembler/simulator tests; 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 154 assembler/simulator tests; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -196,7 +196,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 |---|---|
 | Assembler and simulator tests | 3 459 in `make swtest` and CI; 695 slow ones more in `make swtest-all` |
 | RTL block tests | 58 |
-| System tests, RTL and simulator in lockstep | 165/165 (local runs: 159 by 2026-12-07, the 6 family 12 tests on 2026-12-08; last CI run 45825392149 had 55/55) |
+| System tests, RTL and simulator in lockstep | 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
@@ -230,10 +230,9 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
-- Known issue: one max-capacitance violation on the SRAM output pin `A_DOUT[13]` (0.081 pF against the macro's 0.064 pF limit, all corners; precheck and timing still pass). Its net runs about 400 µm to a buffer, and the router's estimate before detailed routing is half the final value, so post-route repair misses it; no single flow setting fixes it (D131).
+- Known issue: 12 max-slew pin violations at the slow corner, none on the worst setup path; no max-capacitance violations (GDS run 47765044466); precheck passes.
 - I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
 - Not claimed: USB full speed, Ethernet frames or RMII, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
-- No code coverage measured.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub). Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.
 
