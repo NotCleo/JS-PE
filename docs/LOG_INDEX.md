@@ -39,26 +39,4 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 ## No source
 
-| Claim | Where | What exists |
-|---|---|---|
-| 695 slow tests (part of the 4 154) pass | README 1 and 8, VERIFICATION 2 | only their count; no recorded full run |
-| RND2 17 400/17 400 (ISS) and 60/60 (RTL) | README 8, VERIFICATION 2 | no log; [COVERAGE.md](COVERAGE.md) section 3 records 12 800 runs of 64 programs |
-| 82/82 at gate level, every test | README 1 and 8, VERIFICATION 2 and 8 | a hand-copied table of a local run on the previous netlist |
-| random full chip, 26 seeds / 3.0 M clocks | README 8, VERIFICATION 2 | commit message 2d1b3f7 (128-word images) |
-| engine lockstep, 250 seeds x 20 000 clocks | VERIFICATION 2 | a PROGRESS entry (commit 02709c6) |
-| flop fallback gate level 45/45 | README 8 | local run; CI of run 44625407065 shows 19 pass, 26 skipped |
-| token counts (≈ 5.7 M and per stage) | README 10, [AI_USAGE.md](AI_USAGE.md) | `scripts/ai_usage.py` reads logs that exist only on the author's machine |
-| "about 40 of the ~120 logged decisions" | README 10 | no marking of who decided; DECISIONS has over 300 entries now |
-
-## Contradicted by a newer source (to fix)
-
-| Where | Says | Source says |
-|---|---|---|
-| README 1 | area 37.9 % | 38.7 % (metrics of run 47765044466) |
-| README 1 | 82/82 at gate level "on main's netlist" | that was run 46595517421; the current netlist has 104 pass, 41 skipped |
-| README 8 | "last CI run 45825392149 had 55/55" | run 48059261034 has 165/165 |
-| README 9 | one max-capacitance violation on `A_DOUT[13]` | 0 max-cap violations in run 47765044466 |
-| README 9 | "No code coverage measured" | README 8 and [COVERAGE.md](COVERAGE.md) give coverage |
-| VERIFICATION 2 | 83 DONE matrix rows (56 / 21 / 6) | [COVERAGE.md](COVERAGE.md) section 2: 97 (69 / 23 / 5) |
-| VERIFICATION 6 | "95 system tests" | 165 |
-| VERIFICATION 7 | IR drop combined worst case 5.4 % | 5.4 % is the flop fallback; the shipped build is 3.9 % ([IR_DROP.md](IR_DROP.md)) |
+Claims that had no source were removed from README and VERIFICATION on 2026-12-09 or reworded to what CI shows: the 695 slow tests passing, RND2 17 400 and 60, the 82/82 gate-level table, the 3.0 M full-chip clocks, the 250-seed engine lockstep, the flop fallback 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one remaining figure without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. `make swtest-all`, `make rnd`, `make rnd-rtl` and `make gl-all` are not run in CI.
