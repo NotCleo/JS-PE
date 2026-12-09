@@ -75,7 +75,7 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 | Arbitration and clock synchronisation | Multi-controller, wired-AND | DONE i2c_mc.s, 400 and 100 kHz; UM10204's undefined cases (repeated START or STOP against a data bit) caught only as listed in its header |
 | Bus recovery | 9 SCL pulses + STOP when SDA stuck low | DONE i2c_ctrl.s `RECOV=1` (pulses and STOP on chip, still-stuck report) |
 | Bus busy / stuck-low detection, timeout | SMBus: 25–35 ms clock-low timeout | DONE controller stretch timeout, bus-busy flag, SCL-low timeout 30 ms and stuck-SDA report (i2c_busw.s) · HOST release by a stuck Cleo target (the host restarts its engine) |
-| Spike filter | 50 ns suppression (Fm, Fm+) | PART: hardware 3-sample filter per input (FILT, removes < 40 ns) exists; not exercised by the I2C tests |
+| Spike filter | 50 ns suppression (Fm, Fm+) | PART: hardware 3-sample filter per input (FILT, removes < 40 ns, the spec asks 50 ns); i2c_tgt.s with `.filter` on SCL and SDA suppresses 1-clk spikes (ISS test, COVERAGE section 4) |
 | Timing compliance | tSU/tHD/tLOW/tHIGH per UM10204, rise-time limits | DONE checked by a UM10204 timing checker (Sm, Fm, Fm+ controller) |
 | Higher layers | SMBus (PEC CRC-8, alert, ARP), PMBus, SPD, MCTP | DONE SMBus PEC on the shared LFSR (i2c_pec.s, i2c_tgt.s `PEC=1`) and the 25–35 ms timeout · HOST PMBus, SPD, MCTP · PROG alert, ARP |
 | Device personalities | EEPROM, sensor register map, RTC | DONE EEPROM 24C01 / 24C02 class (i2c_eeprom.s) and register map (i2c_regs.s), 512-word build · HOST RTC (register map, the host writes the time; not tested as an RTC) |
