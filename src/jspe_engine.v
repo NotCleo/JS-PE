@@ -3,7 +3,6 @@
 module jspe_engine (
     input  wire        clk,
     input  wire        rst,
-    input  wire        pfm,
     input  wire        run,
     input  wire        stop,
     input  wire        step,
@@ -60,7 +59,7 @@ module jspe_engine (
   wire htx = ~tx_full;
 
   jspe_seq u_seq (
-      .clk(clk), .rst(rst), .pfm(pfm), .run_p(run), .stop_p(stop), .step_p(step), .exec_p(exec), .exec_word(exec_word),
+      .clk(clk), .rst(rst), .run_p(run), .stop_p(stop), .step_p(step), .exec_p(exec), .exec_word(exec_word),
       .clr_ovr(clr_ovr), .clr_ht(clr_ht), .rx_ovf(rx_ovf),
       .lv(lv), .rise(rise), .fall(fall), .tick(tick), .tock(tock), .t_start(t_start), .mis(mis),
       .hrx(hrx), .htx(htx), .fb(fb), .fpar(fpar), .frun(frun), .fw(fw), .loop_end(loop_end),

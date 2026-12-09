@@ -74,8 +74,6 @@ class Engine:
         self.memop = None             # ld/st in progress
         self.wen = 0
         self.wprev = [0, 0]
-        self.ccq = [0, 0]             # pfm: registered condition cells (prefetch.md rule 5)
-        self.BT, self.btv = 0, 0      # pfm: branch-target word of the armed jump
         self.F, self.D = [0] * 10, [0] * 10
         self.ovr = self.Z = self.Cy = self.halted = self.trap = 0
         self.cfg = [7, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -102,7 +100,6 @@ class Engine:
         n = SimpleNamespace(**self.__dict__)
         n.F, n.D, n.oe, n.val, n.fol, n.R = o.F[:], o.D[:], o.oe[:], o.val[:], o.fol[:], o.R[:]
         n.cfg, n.wprev = o.cfg[:], o.wprev[:]
-        pfm = bool(getattr(env, "pfm", 0))
         n.bsup = [0] * 4
         n.flight = None
         cyc = env.cycle
@@ -157,15 +154,14 @@ class Engine:
             ccmode[k] = (reg >> 12) & 3
 
         active = o.run or o.xm
-        arrive = arrive_o = o.flight
+        arrive = o.flight
         if active and o.irv and o.IR is None:
             raise IssError("e%d armed an unwritten word at %d, clk %d" % (e, o.PC, cyc))
 
         wf = None
-        ccw = o.ccq if pfm else cc
         if o.run and not o.xm:
             for k in (0, 1):
-                if (o.wen >> k) & 1 and ccmode[k] in (1, 2) and ccw[k] and not o.wprev[k]:
+                if (o.wen >> k) & 1 and ccmode[k] in (1, 2) and cc[k] and not o.wprev[k]:
                     wf = k
                     break
 
@@ -253,7 +249,6 @@ class Engine:
                     if res is not None and res[0] == "halt":
                         n.run, n.halted = 0, 1
 
-        jtaken = bool(fire and redirect is not None and wf is None)
         if fire and self.trace:
             late = gev is not None and not live[gev] and o.F[gev]
             self.fires.append((cyc, o.PC, bool(late), ins["name"], loopctl is None or bool(loopctl[1])))
@@ -266,7 +261,7 @@ class Engine:
                 self.mem_done(n, mo, arrive[2])
                 n.memop = None
                 complete = advance = True
-            elif not mo["granted"] and active and arrive is None and env.owner == e and (not pfm or o.memop is not None):
+            elif not mo["granted"] and active and arrive is None and env.owner == e:
                 if mo["kind"] == "st":
                     st_written = (mo["addr"], o.getreg(mo["reg"]))      # rs read at completion (D066)
                     self.mem_done(n, mo, None)
@@ -275,13 +270,9 @@ class Engine:
 
         # ---------- next instruction
         fold = None
-        bt_hit = False
         if redirect is not None:
             n.irv = n.pfv = n.hrv = 0
             n.PC, n.FP = redirect, (redirect + 1) & 511
-            if pfm and jtaken and not o.xm and (o.btv or (arrive is not None and arrive[0] == "bt")):
-                n.IR, n.irv, bt_hit = (o.BT if o.btv else arrive[2]), 1, True     # rule 3: select the target word
-                self.armed(n, cyc)
             arrive = None
             if o.xm:
                 n.xm = 0
@@ -348,18 +339,12 @@ class Engine:
                     self.armed(n, cyc)
                 else:
                     n.PF, n.pfv = arrive[2], 1
-            elif arrive is not None and arrive[0] == "bt" and not advance and loopctl is None:
-                n.BT, n.btv = arrive[2], 1
-        if redirect is not None or advance or loopctl is not None or not n.irv:
-            n.btv = 0
         if complete and o.stepm and not o.xm:
             n.run, n.stepm = 0, 0
 
         # ---------- fetch request and grant
         req = None
-        if pfm:
-            req = self.req_pfm(o, active, wf, arrive_o, redirect if wf is not None else None)
-        elif active:
+        if active:
             if redirect is not None and not o.xm:
                 req = ("fetch", redirect)
             elif fold is not None:
@@ -388,8 +373,6 @@ class Engine:
                 n.flight = (req[0], req[1], d)
                 if req[0] == "ld":
                     n.memop = dict(n.memop, granted=True)
-                if pfm:
-                    n.flight = self.pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit, wf)
 
         # ---------- event flags (ARCH 6)
         if not active:
@@ -448,8 +431,7 @@ class Engine:
             if o.fol[k] and k not in ctx.acts and n.fol[k]:
                 n.val[k] = dcur
         n.prev = lv
-        n.wprev = o.ccq[:] if pfm else cc
-        n.ccq = cc
+        n.wprev = cc
 
         # ---------- host control pulses (take effect at the end of this clock)
         if pul.get("stop"):
@@ -462,7 +444,7 @@ class Engine:
         if pul.get("step"):
             n.run, n.stepm, n.halted = 1, 1, 0
         if "exec" in pul:
-            n.IR, n.irv, n.xm, n.pfv, n.hrv, n.btv = pul["exec"], 1, 1, 0, 0, 0
+            n.IR, n.irv, n.xm, n.pfv, n.hrv = pul["exec"], 1, 1, 0, 0
             n.FP = (n.PC + 1) & 511               # a loaded loop pair had FP behind its tail (D069)
             n.flight = None
             n.memop = None            # an ungranted ld/st is dropped (D067)
@@ -481,61 +463,6 @@ class Engine:
             env.lint.engine(e, o, ins, fl, fire, wf is not None and ccmode[wf] == 2, auto, reload, wl, lsb, alt,
                             apull)
         self.__dict__.update(n.__dict__)
-
-    def req_pfm(self, o, active, wf, arrive, wtarget):
-        # prefetch.md rules 1-2: a function of the state at the start of the clock only
-        if not active:
-            return None
-        if wf is not None and not o.xm:
-            return ("fetch", wtarget)
-        pj = decode(o.PF)[0] if o.pfv and o.PF is not None else None
-        if not o.xm and o.pfv and arrive is None and o.memop is None and pj is not None and pj["name"] in ("jmp", "jmpa"):
-            pf = decode(o.PF)[1]
-            return ("fold", (o.FP + 1 + sext7(pf["rel"])) & 511 if pj["name"] == "jmp" else pf["addr"])
-        if arrive is not None:
-            return None
-        if o.memop is not None and not o.memop["granted"]:
-            return (o.memop["kind"], o.memop["addr"])
-        if o.xm:
-            return None
-        if not o.irv:
-            return ("fetch", o.PC)
-        if not o.pfv:
-            return ("fetch", o.FP)
-        t = self.bt_target(o)
-        if t is not None and not o.btv and not o.hrv:           # BT lives in HR (prefetch.md 6)
-            return ("bt", t)
-        return None
-
-    @staticmethod
-    def bt_target(o):
-        # taken-capable jump with a static target armed in IR (JP / JF pc-relative, jmpa, call, ret)
-        if not o.irv or o.IR is None:
-            return None
-        ins, fl = decode(o.IR)
-        if ins is None:
-            return None
-        if ins["format"] in ("JP", "JF"):
-            return (o.PC + 1 + sext7(fl["rel"])) & 511
-        if ins["name"] in ("jmpa", "call"):
-            return fl["addr"]
-        if ins["name"] == "ret":
-            return o.L & 511
-        return None
-
-    @staticmethod
-    def pfm_flight(o, req, d, fold, redirect, advance, jtaken, bt_hit, wf):
-        # rule 4: a read granted in a clock whose events made its word useless is discarded on arrival
-        kind = req[0]
-        if kind == "ld" or wf is not None:            # a watcher's vector read is its redirect target
-            return (kind, req[1], d)
-        if kind == "fold":
-            return ("fetch", req[1], d) if fold is not None else None
-        if kind == "bt":
-            if jtaken and not bt_hit:
-                return ("fetch", req[1], d)          # the taken jump's target: into IR next clock
-            return ("bt", req[1], d) if redirect is None and not advance else None
-        return None if redirect is not None else ("fetch", req[1], d)    # IR / PF fetch overtaken by a redirect
 
     def armed(self, n, cyc):
         if self.trace:
@@ -1256,11 +1183,6 @@ class Link:
                     chip.eng[e].ovr = 0
                 if v >> (4 + e) & 1:
                     chip.eng[e].halted = chip.eng[e].trap = 0
-        elif r == 0x07:
-            if any(x.run or x.xm for x in chip.snap):
-                self.err()
-            else:
-                chip.mode = v & 1
         elif r in (0x0C, 0x0D, 0x0E):
             if r != 0x0C and chip.feed.busy():
                 self.err()
@@ -1289,8 +1211,6 @@ class Link:
         if 0x08 <= r <= 0x0B:
             e = r - 8
             return chip.snap[e].est
-        if r == 0x07:
-            return chip.mode
         if r == 0x0C:
             return chip.feed.cfg()
         if r == 0x20:
@@ -1414,7 +1334,6 @@ class Chip:
         self.link = Link(self)
         self.feed = Feed(self)
         self.erx = EthRx(self)
-        self.mode = 0
         self.pulses = {}
         self.host_in = [[] for _ in range(4)]      # direct mode: bytes waiting for the RX FIFO
         self.host_out = [[] for _ in range(4)]     # direct mode: (cycle, entry) popped from the TX FIFO
@@ -1485,7 +1404,7 @@ class Chip:
             s_neg, s_pos = self.erx.ng2, sync >> 10 & 1
         self.lvl_raw = sync
         filtered, newheld = pin_filter(sync, self.fhist[0], self.fhist[1], self.fheld, self.filt)
-        env = SimpleNamespace(cycle=self.cycle, lvl=filtered, lvl_raw=sync, sig=self.sig, mem=self.mem, pfm=self.mode,
+        env = SimpleNamespace(cycle=self.cycle, lvl=filtered, lvl_raw=sync, sig=self.sig, mem=self.mem,
                               owner=(self.slotmap >> (2 * self.slot)) & 3, rx=self.rx, tx=self.tx,
                               pulses=self.link.pulses_next, flush={}, tx_push={},
                               rx_pop={}, sig_set=0, sig_clr=0, sig_xset=0, lf=[], mem_write=None, mem_write_h=None,

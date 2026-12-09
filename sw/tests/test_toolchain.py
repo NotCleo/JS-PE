@@ -149,35 +149,6 @@ far:    @never : nop
     assert w[11] == encode("addi", rd=2, imm=0xFD)
 
 
-def test_deadline_guard_own_jump():
-    # reviewer P3: a .deadline label that G's own guarded jump reaches walks the taken path (target not
-    # prefetched: G + 1 at 0xE4), even with .assume armed; a label off the path is an error
-    src = """.engine 0
-.entry a
-.code
-a:      @rise p0 : jhi p0, t
-        .assume armed 4
-        .deadline %s
-        @fall p0 : nop
-t:      @fall p0 : nop
-        jmp a
-"""
-    img = assemble_text(src % "5, t")
-    d = img.deadlines[0]
-    assert d["target"] == img.labels[("inline.s", "t")] == 2 and d["bound"] == 5
-    with pytest.raises(AsmError, match="deadline 4 exceeded: bound 5"):
-        assemble_text(src % "4, t")
-    with pytest.raises(AsmError, match="label not on the path"):
-        assemble_text(src % "5, a")
-
-
-def test_pfm_image():
-    # --pfm: REG MODE = 1 in the image (D432), a warning per enabled watcher (reviewer P7)
-    img = assemble_text(open(os.path.join(PROG, "i2c_ctrl.s")).read(), name="i2c_ctrl.s", pfm=True)
-    assert img.pfm and img.warnings and all("watcher reacts 1 clk later" in w for w in img.warnings)
-    assert not assemble_text(open(os.path.join(PROG, "i2c_ctrl.s")).read(), name="i2c_ctrl.s").warnings
-
-
 def test_deadline_violation_detected():
     src = open(os.path.join(PROG, "uart_tx.s")).read().replace("tx:     pull  S", "tx:     pull  S\n        nop")
     with pytest.raises(AsmError, match="deadline 10 exceeded: bound 14"):
@@ -202,12 +173,9 @@ def test_images():
     assert p == len(b)
     assert img.clk is None and 6 not in types                # clocked from outside: no CLK record
     k = types.index(3)
-    assert types[:6] == [5, 2, 2, 2, 1, 2] and types[6] == 2 and types[-1] == 4 and types[-2] == 2
+    assert types[:5] == [5, 2, 2, 1, 2] and types[5] == 2 and types[-1] == 4 and types[-2] == 2
     assert b[8 + 2:8 + 2 + 4] == bytes([2, 0x0C, 0, 0])        # REG FEED = 0 right after RST (D252)
     assert b[8 + 6:8 + 6 + 4] == bytes([2, 0x20, 0, 0])        # then REG ERXCFG = 0 (D422)
-    assert b[8 + 10:8 + 10 + 4] == bytes([2, 0x07, 0, 0])      # then REG MODE = image mode (D432)
-    img.pfm = True
-    assert img.bin_bytes()[8 + 10:8 + 10 + 4] == bytes([2, 0x07, 1, 0])
     assert types[k:k + len(img.exec_words(0))] == [3] * len(img.exec_words(0))
     assert "next guard armed" in img.lst_text()
 

@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 37.9 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 166/166 system tests at RTL (lockstep with the simulator; 164 under Verilator in `make cov` 2026-12-08, 160 in CI under Icarus; the 2 pfm tests added since pass on their own), 82/82 at gate level on main's netlist; 4 008 assembler/simulator tests; 231 formal properties proven |
+| Tests | 164/164 system tests at RTL (lockstep with the simulator; all 164 under Verilator in `make cov` 2026-12-08, 160 in CI under Icarus), 82/82 at gate level on main's netlist; 3 973 assembler/simulator tests; 223 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,15 +194,15 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 310 in `make swtest` and CI; 698 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 3 291 in `make swtest` and CI; 682 slow ones more in `make swtest-all` |
 | RTL block tests | 65 |
-| System tests, RTL and simulator in lockstep | 166/166 (164 in `make cov` under Verilator 2026-12-08; 160/160 under Icarus in CI run 47928349675; the 2 pfm tests added since pass on their own) |
+| System tests, RTL and simulator in lockstep | 164/164 (`make cov` under Verilator 2026-12-08; 160/160 under Icarus in CI run 47928349675) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 3 M clocks clean |
 | Every system test on main's post-layout netlist (GDS run 46595517421) | 82/82 (`test_rnd` added since) |
-| Formal proofs (SymbiYosys, 15 blocks) | 231 properties proven |
-| Mutation testing of the proofs | 317 of 324 mutants caught, 7 equivalent |
+| Formal proofs (SymbiYosys, 15 blocks) | 223 properties proven |
+| Mutation testing of the proofs | 307 of 312 mutants caught, 5 equivalent |
 
 Counts as of `2b6a02a`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 

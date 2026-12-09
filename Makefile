@@ -66,9 +66,6 @@ area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 formal: venv-check ## SymbiYosys tasks of formal/B=<block>.sby (T=<task>)
 	@mkdir -p build/formal; cd formal && PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$(B) $(B).sby $(T) > ../build/formal/$(B).log 2>&1; cd .. && PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $(B) $(T)
 
-cone: ## pfm = 1: engine memory request depends on no input but rst (prefetch.md 5)
-	@PATH=$(OSS):$$PATH python3 scripts/pfm_cone.py
-
 mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
 

@@ -92,18 +92,12 @@ module fv_seq_wch (
   endfunction
   wire mc0 = cellv(m_cc0, src);
   wire mc1 = cellv(m_cc1, src);
-  reg  mp0, mp1, mq0, mq1;
-  always @(posedge clk) {mq1, mq0} <= rst ? 2'b00 : {mc1, mc0};   // pfm = 1: registered cells (prefetch.md rule 4)
-`ifdef PFM1
-  wire mv0 = mq0, mv1 = mq1;                                      // the watchers see the cells one clock late
-`else
-  wire mv0 = mc0, mv1 = mc1;
-`endif
-  always @(posedge clk) {mp1, mp0} <= rst ? 2'b00 : {mv1, mv0};   // previous cell value, every clock (ARCH 5 rule 11)
+  reg  mp0, mp1;
+  always @(posedge clk) {mp1, mp0} <= rst ? 2'b00 : {mc1, mc0};   // previous cell value, every clock (ARCH 5 rule 11)
   wire on0   = m_cc0[13:12] == 2'd1 || m_cc0[13:12] == 2'd2;
   wire on1   = m_cc1[13:12] == 2'd1 || m_cc1[13:12] == 2'd2;
-  wire mw0   = run_w & m_wen[0] & on0 & mv0 & ~mp0;
-  wire mw1   = run_w & m_wen[1] & on1 & mv1 & ~mp1 & ~mw0;       // watcher 0 wins
+  wire mw0   = run_w & m_wen[0] & on0 & mc0 & ~mp0;
+  wire mw1   = run_w & m_wen[1] & on1 & mc1 & ~mp1 & ~mw0;       // watcher 0 wins
   wire mwf   = mw0 | mw1;
   wire mcall = mw0 ? (m_cc0[13:12] == 2'd2) : (m_cc1[13:12] == 2'd2);
   wire [8:0] mvec = mw0 ? m_wv0 : m_wv1;
@@ -159,7 +153,7 @@ module fv_seq_wch (
     a_cfg:     assert (cc0 == m_cc0 && cc1 == m_cc1 && wv0 == m_wv0 && wv1 == m_wv1 && wen == m_wen); // CC0/1, WV0/1 only by wcfg, wen only by watch
     a_cell:    assert (cv0 == mc0 && cv1 == mc1);       // cell k = lut[{b, a}] of the selected sources (ISA 6)
     a_wf:      assert (wf == mwf && (!mwf || wabort == !mcall)); // watcher fires iff enabled, abort/call, rising cell, running; 0 wins
-    a_wf_only: assert (!wf || (run_w && ((m_wen[0] && on0 && mv0 && !mp0) || (m_wen[1] && on1 && mv1 && !mp1)))); // fires only enabled, rising, running
+    a_wf_only: assert (!wf || (run_w && ((m_wen[0] && on0 && mc0 && !mp0) || (m_wen[1] && on1 && mc1 && !mp1)))); // fires only enabled, rising, running
     a_wf_blk:  assert (!wf || (!fire && !we && !ld_done && !st_done)); // watcher clock: no fire, no store written, no ld/st completes
     a_wf_red:  assert (!wf_q || (pc == vec_q && !irv && !mo_v)); // PC <- WV_k; armed instruction and ld/st in progress dropped
     a_wf_call: assert (!call_q || l == pc_q);           // call mode: L <- PC of the preempted instruction
@@ -176,16 +170,14 @@ module fv_seq_wch (
     a_run_up:  assert (!run || run_q || rup_q);         // run rises only by RUN or STEP
     a_xm_up:   assert (!xm || xm_q || xup_q);           // xm rises only by EXEC (link proof assumption, D114)
     h_wprev:   assert (wprev == {mp1, mp0});            // wprev <- cell values every clock, also when stopped
-    h_ccq:     assert (ccq == {mq1, mq0});              // ccq <- cell values every clock, both modes
   end
 
   always @(*) if (f_past) begin
     c_cfg:      cover (x_wcfg && creg == CREG_WV1 && opb[8:0] != 9'd0);
     c_cell:     cover (mc0 && m_cc0[11:8] == 4'h8 && m_cc0[3:0] != m_cc0[7:4]);
     c_wf:       cover (mw0 && !mcall && irv);
-    c_ccq:      cover (ccq == 2'b11 && run);
     c_wf_call:  cover (mw1 && mcall);
-    c_wf_both:  cover (mw0 && m_wen[1] && on1 && mv1 && !mp1);
+    c_wf_both:  cover (mw0 && m_wen[1] && on1 && mc1 && !mp1);
     c_wf_only:  cover (!wf && run_w && m_wen[0] && on0 && mc0 && mp0);
     c_wf_blk:   cover (wf && arm == 1'b0 && irv && !mo_v && act);
     c_wf_blk_m: cover (wf && mo_v);

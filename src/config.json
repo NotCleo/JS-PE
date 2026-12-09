@@ -32,9 +32,6 @@
 
   "//": "No IO pad cells inside the tile (LibreLane 3.1.0rc1 / Yosys 0.71 mapped buffers to IOPadOut16mA; timing-driven placement then fails RSZ-2001, D434)",
   "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
-  "//": "pfm request select as library mux2 cells in synthesis only (jspe_pfsel): STA case analysis pfm = 1 cuts every pfm = 0 request path at S; lint keeps the RTL mux (D435)",
-  "VERILOG_DEFINES": ["JSPE_PFSEL_CELLS"],
-  "LINTER_DEFINES": ["JSPE_LINT_RTL"],
   "//": "Slew/cap repair 50 % below the library limits: upsizes weak drivers on long nets (slow-corner setup)",
   "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
   "DESIGN_REPAIR_MAX_CAP_PCT": 50,

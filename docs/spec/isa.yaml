@@ -308,7 +308,6 @@ host:
     FILT:    {addr: 0x04, access: w,  reset: 0, fields: {ui: [7, 0], uio: [15, 8]}}
     PINS:    {addr: 0x05, access: r,  fields: {ui: [7, 0], uio: [15, 8]}}
     ECLR:    {addr: 0x06, access: w,  fields: {ovr: [3, 0], stopflags: [7, 4]}}
-    MODE:    {addr: 0x07, access: rw, reset: 0, fields: {pfm: [0, 0]}}
     EST0:    {addr: 0x08, access: r}
     EST1:    {addr: 0x09, access: r}
     EST2:    {addr: 0x0A, access: r}

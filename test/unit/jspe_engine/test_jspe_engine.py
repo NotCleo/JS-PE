@@ -1,6 +1,5 @@
 # jspe_engine lockstep against the ISS (VERIF_PLAN 3, 5): ISS scenarios are recorded per clock and replayed on the DUT.
-# JSPE_SEEDS / JSPE_CLK size the random run (VERIF: 200 x 20000); JSPE_FULL=1 replays every recorded trace;
-# JSPE_PFM=1 records and replays every scenario with MODE pfm = 1 (prefetch.md).
+# JSPE_SEEDS / JSPE_CLK size the random run (VERIF: 200 x 20000); JSPE_FULL=1 replays every recorded trace.
 import inspect
 import os
 import random
@@ -33,7 +32,7 @@ for _m in (test_iss, test_blocks, test_timing, test_first, test_uart, test_spi, 
         _m.record = lambda *a, **k: None
 
 INPUTS = ("run", "stop", "step", "exec", "exec_word", "lvl", "sig", "gnt", "rx_rdata", "rx_empty", "rx_ovf",
-          "tx_full", "tx_empty", "lfsr", "clr_ovr", "clr_ht", "pfm")
+          "tx_full", "tx_empty", "lfsr", "clr_ovr", "clr_ht")
 OUTS = ("req", "tx_wr", "rx_rd", "val", "oe", "sig_set", "sig_clr", "lf_step", "lf_we", "stat", "ovr", "halted",
         "trap")
 COND = (("req", ("we", "addr")), ("wd_v", ("wdata",)), ("tx_wr", ("tx_wdata",)), ("lf_step", ("lf_bit",)),
@@ -136,12 +135,7 @@ class Bench:
 
     async def run(self, label, fn, *a, **kw):
         with T.Recorder(label) as rec:
-            try:
-                fn(*a, **kw)
-            except AssertionError as e:              # JSPE_PFM=1: scenario timing may miss by B1's 1 clk; the
-                if os.environ.get("JSPE_PFM") != "1":  # traces up to the assert still replay in lockstep
-                    raise
-                self.dut._log.warning("%s: scenario assert at pfm = 1: %s" % (label, str(e).splitlines()[0][:120]))
+            fn(*a, **kw)
         total = rec.clocks()
         traces = [t for t in rec.traces if t.recs]
         if not FULL and total > CAP:                 # thin evenly, keep it deterministic
@@ -198,7 +192,6 @@ async def test_decode_all_words(dut):
     b = Bench(dut)
     await b.start()
     dut.rst.value = 0
-    dut.pfm.value = 0
     await RisingEdge(dut.clk)
     bad = []
     for w in range(65536):

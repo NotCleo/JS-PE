@@ -29,7 +29,6 @@ CLK = 50e6
 MEM_WORDS = int(os.environ.get("JSPE_MEM_WORDS", "512"))
 GL = os.environ.get("GATES") == "yes"
 GL_SKIP = GL and os.environ.get("GL_ALL") != "1"    # GL_ALL=1: run the D274 GL skips too
-PFM = os.environ.get("JSPE_PFM") == "1"             # run the lockstep suites with MODE pfm = 1
 FULL = os.environ.get("JSPE_UART_FULL") == "1"
 IDLE_UI = 0x88                                       # H_RX and RXD idle high
 
@@ -238,14 +237,7 @@ class Bench:
         for e in range(4):
             running |= bool(await self.rdreg(0x08 + e) >> 9 & 1)
         chunk = (200 // self.hl.B - 3) // 2 if running else 256
-        mode = await self.rdreg(0x07) & 1
         for o in play_bin(img.bin_bytes()):
-            if o[:3] == bytes([ESC, 0x72, 0x07]):                # MODE as host/jspe.py; JSPE_PFM=1 forces pfm = 1
-                v = 1 if PFM else o[3] & 1
-                assert v == mode or not running, "image needs MODE %d under running engines" % v
-                if v != mode:
-                    await self.op([ESC, 0x72, 0x07, v, 0])
-                continue
             await self.op(o)
             if o[1] == 0x70:
                 a, n = o[2] | o[3] << 8, o[4] + 1

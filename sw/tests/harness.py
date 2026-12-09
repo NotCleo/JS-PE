@@ -6,7 +6,7 @@ SW = os.path.dirname(HERE)
 ROOT = os.path.dirname(SW)
 sys.path.insert(0, SW)
 sys.path.insert(0, HERE)
-from jspe_asm import assemble, assemble_text, decode, is_guarded, AsmError, jump_target, walk_bound, slot_chain, slot_lead  # noqa: E402
+from jspe_asm import assemble, assemble_text, decode, is_guarded, AsmError, jump_target, walk_bound  # noqa: E402
 from jspe_iss import Chip                                                     # noqa: E402
 
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
@@ -125,9 +125,6 @@ def arm_steps(chip, img, e, gap, chain, t0=None, lead=None):
     # wait = clk G was armed before it fired; measured = clk to the next armed G; bound = the assembler's walk_bound
     # for the path actually executed at that wait. Paths cut by a watcher redirect are skipped.
     t0 = getattr(chip, "t_run", 0) if t0 is None else t0
-    pfm = bool(getattr(chip, "mode", 0))
-    if pfm:                                    # B1: chained steps requested one clock later (prefetch.md 3)
-        chain, lead = slot_chain(img.slots(), e, 3), slot_lead(img.slots(), e, 3)
     eng = chip.eng[e]
     gm = g_map(img)
     starts = {v[0] for v in gm.values()}
@@ -184,7 +181,7 @@ def arm_steps(chip, img, e, gap, chain, t0=None, lead=None):
             if ret is None:                    # call-mode watcher: L = the preempted instruction
                 ix = [i for i, x in enumerate(path) if decode_name_w(img.words[x]) == "ret"][0]
                 ret = seq[ix + 1]
-        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret, lead, pfm)
+        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret, lead)
         out.append({"g": gs, "wait": wait, "measured": ncy - cy, "bound": bd, "target": target, "next": npc,
                     "taken": taken, "late": late, "cy": cy, "miss": miss})
     return out

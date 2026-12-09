@@ -1,6 +1,6 @@
 # 10BASE-T RX block — spec (rtl-v2, 2026-12-08)
 
-Supersedes the RX parts of eth_rtl_design.md sections 3 and 5 (TX stays on the feeder, section 10 there). Every new bit resets to 0; with ERXCFG `en` = 0 and MODE = 0 the chip is equivalent to tag rtl-freeze (D421).
+Supersedes the RX parts of eth_rtl_design.md sections 3 and 5 (TX stays on the feeder, section 10 there). Every new bit resets to 0; with ERXCFG `en` = 0 the chip is equivalent to tag rtl-freeze (D421).
 
 ## 1. Line and external parts
 RXD = `uio_in[2]`; TXP = `uio[0]`, TXN = `uio[1]` (eth_tx.s with the feeder, 2 clk per half-bit at 40 MHz). The chip does Manchester, framing and CRC only. The Pmod carries the analog part: RJ45 with integrated magnetics, the TX resistor network driving the pair from TXP/TXN, and an RX line receiver (comparator with hysteresis) whose 3.3 V output idles low (PINS 5). Full duplex, no collision handling, no link-pulse generation in hardware (NLPs from a program, lp_tx.s).

@@ -45,8 +45,6 @@ def run(block, cfg, sby, files, i, m):
     failed = sorted({n.rsplit(".", 1)[-1] for n in re.findall(r"failed assertion (\S+(?: \.\w+)?) at", out)})
     if "FAIL" in st.values():
         return name, "caught", " ".join(failed)
-    if "UNKNOWN" in st.values() and "equivalent" in m:   # no trace at base depth, explained as unreachable
-        return name, "survivor", "equivalent (induction inconclusive, no base trace): " + m["equivalent"]
     if "UNKNOWN" in st.values():
         return name, "unproven", f"induction fails, no trace at base depth {depth or 'of the .sby'} ({' '.join(failed)})"
     if all(v == "PASS" for v in st.values()):

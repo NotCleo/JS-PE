@@ -54,7 +54,7 @@ module tt_um_notcleo_jspe (
   wire [8:0]  x_addr;
   wire [15:0] x_wdata, l_wdata;
   wire [7:0]  x_set, x_clr;
-  wire        l_we, pfm;
+  wire        l_we;
   // host leg of the arbiter: link > RX > feeder (D249, D422); f_req implies neither of the others
   wire        x_sel = x_req & ~l_hreq;
   assign h_req   = l_hreq | x_req | f_req;
@@ -153,8 +153,7 @@ module tt_um_notcleo_jspe (
       .erx_b    (erx_b),
       .erx_s    (erx_s),
       .erx_st   (erx_st),
-      .erx_bad  (erx_bad),
-      .pfm      (pfm)
+      .erx_bad  (erx_bad)
   );
 
   jspe_eth_smp u_esmp (
@@ -236,7 +235,6 @@ module tt_um_notcleo_jspe (
       jspe_engine u_eng (
           .clk      (clk),
           .rst      (eng_rst[e]),
-          .pfm      (pfm),
           .run      (l_run[e]),
           .stop     (l_stop[e]),
           .step     (l_step[e]),

@@ -206,22 +206,17 @@ PATHS = {"ft": ["nop"], "jmp": ["jmp {N}"], "jmp_nop": ["jmp {M}", "{M}: nop", "
 
 def step_src(m, path, gtake, pads=False):
     # every engine with slots: rise/fall guards on ui_in[7] (a taken guarded jhi/jlo when gtake), path between them;
-    # gtake 2 / 3: G's (never executed) fall-through is a chain of 1 / 2 jmp (each fold delays the pfm BT read);
     # pads: the guards drive p1 on uo 0/1/2/6 (RTL lockstep shows every firing clock)
     out = []
     for e in [e for e in range(4) if slot_gap(m, e) is not None]:
         lab = lambda x: "%s%d" % (x, e)                                 # noqa: E731
-        out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R1, #0", "li R2, #500",
-                ".entry " + lab("a"),
+        out += [".engine %d" % e, ".init", "li R0, #7", "wcfg BIND01, R0", "li R2, #500", ".entry " + lab("a"),
                 ".code", ".org %d" % (5 + 120 * e)] + ([".pad uo%d, p1" % (0, 1, 2, 6)[e]] if pads else [])
         for g, nxt, edge, jop in (("a", "b", "rise", "jhi"), ("b", "a", "fall", "jlo")):
             body = [x.replace("{N}", lab(nxt)).replace("{M}", lab("m" + g)).replace("{F}", lab("f" + g))
                     for x in PATHS[path]]
             if gtake:
-                fall = ["nop"] if gtake == 1 else \
-                    ["jmp " + lab("u" + g)] + (["%s: jmp %s" % (lab("u" + g), lab("v" + g)), lab("v" + g) + ": nop"]
-                                               if gtake == 3 else [lab("u" + g) + ": nop"])
-                out += ["%s: @%s p0 : %s p0, %s" % (lab(g), edge, jop, lab("t" + g))] + fall + [lab("t" + g) + ":"]
+                out += ["%s: @%s p0 : %s p0, %s" % (lab(g), edge, jop, lab("t" + g)), "nop", lab("t" + g) + ":"]
             else:
                 out += ["%s: @%s p0 : %s" % (lab(g), edge, ("p1 <- %d" % (g == "a")) if pads else "nop")]
             out += body
@@ -251,12 +246,11 @@ def late_cost(m, e):
     return 1 + max(g, max(min(t for t in range(s + 2, s + 6) if t % 4 in own) - s for s in ends))
 
 
-def first_step_check(m, path, gtake, pfm=0):
-    # -> (steps, failures, {engine: worst measured at wait = G after a jmp successor}); pfm: MODE pfm = 1, B1 bounds
+def first_step_check(m, path, gtake):
+    # -> (steps, failures, {engine: worst measured at wait = G after a jmp successor})
     img = assemble_text(step_src(m, path, gtake))
     tg, n = toggles()
     c = boot(img, 0)
-    c.mode = pfm
     t0 = c.cycle
     simulate(c, n, lambda t, ch: (sum(t - t0 >= x for x in tg) % 2 << 7 | 8, 0))
     steps, bad, late = 0, [], {}
@@ -265,7 +259,7 @@ def first_step_check(m, path, gtake, pfm=0):
         for s in arm_steps(c, img, e, g, slot_chain(m, e), lead=slot_lead(m, e)):
             steps += 1
             if s["bound"] is None or s["measured"] > s["bound"] or s["target"] != s["next"] or s["miss"]:
-                bad.append((hex(m), e, path, gtake, pfm, s["wait"], s["measured"], s["bound"]))
+                bad.append((hex(m), e, path, gtake, s["wait"], s["measured"], s["bound"]))
             if path == "jmp" and not gtake and s["wait"] == g:
                 late[e] = max(late.get(e, 0), s["measured"])
     return steps, bad, late
@@ -286,7 +280,7 @@ def test_first_step_every_slot_map(k):
     n, bad, loose = 0, [], []
     for m in range(16 * k, 16 * k + 16):
         for path in PATHS:
-            for gtake in (0, 1, 2, 3) if path in ("ft", "jmp", "jmp_nop") else (0,):
+            for gtake in (0, 1) if path in ("ft", "jmp", "jmp_nop") else (0,):
                 s, b, late = first_step_check(m, path, gtake)
                 n += s
                 bad += b
@@ -298,29 +292,3 @@ def test_first_step_every_slot_map(k):
            not bad and not loose, "%d steps" % n)
     assert not bad, bad[:10]
     assert not loose, loose[:10]
-
-
-# ---------------------------------------------------------------- B1: the same first-step sweep with MODE pfm = 1
-@pytest.mark.parametrize("m", (0x00, 0x24, 0x90, 0xE4))
-def test_first_step_pfm(m):
-    n, bad = 0, []
-    for path in PATHS:
-        for gtake in (0, 1, 2, 3) if path in ("ft", "jmp", "jmp_nop") else (0,):
-            s, b, _ = first_step_check(m, path, gtake, pfm=1)
-            n, bad = n + s, bad + b
-    assert n and not bad, bad[:10]
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize("k", range(16))
-def test_first_step_every_slot_map_pfm(k):
-    # all 256 SLOTMAPs with pfm = 1: B1 (prefetch.md 3) >= measured on every step and every wait 0..13
-    n, bad = 0, []
-    for m in range(16 * k, 16 * k + 16):
-        for path in PATHS:
-            for gtake in (0, 1, 2, 3) if path in ("ft", "jmp", "jmp_nop") else (0,):
-                s, b, _ = first_step_check(m, path, gtake, pfm=1)
-                n, bad = n + s, bad + b
-    record("B1 first step, SLOTMAP %02X-%02X, pfm = 1: bound >= measured" % (16 * k, 16 * k + 15), not bad,
-           "%d steps" % n)
-    assert not bad, bad[:10]

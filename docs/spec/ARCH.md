@@ -184,8 +184,6 @@ A pad level that changes during clock −1 is in FF1 during clock 0 and on `lvl`
 | timer event → pad out | pad register changes one clock after the end of the tick/tock clock: cycle-exact, no jitter |
 
 ### 4.2 Memory slots and fetch (D018, D025, D027)
-This section describes MODE `pfm` = 0 (reset). With `pfm` = 1 requests depend on registered state only and taken-jump targets are prefetched into BT (prefetch.md, D425).
-
 - An engine raises one request at a time. Priority inside the engine: data access of the executing `ld`/`st`, then IR refill, then prefetch into PF. A new read is requested only when none is in flight, except that a redirect retargets or replaces a pending or in-flight fetch in the same clock.
 - A read granted in clock g is on `mem_rdata` during g+1 and captured at the end of g+1 into IR (if IR is empty or being emptied in g+1), else PF, or into the destination register of a `ld`. A fetched instruction is armed in g+2.
 - IR refill (after a redirect, or when an instruction completes with PF empty and nothing in flight) is requested in the clock that causes it, so *request → armed* = 2 clk + slot wait = **2–5 clk** with the default map, 2 clk solo.
