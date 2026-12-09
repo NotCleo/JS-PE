@@ -18,7 +18,7 @@ Working rules distilled from this (do / don't table and lessons learned): [docs/
 
 ## 2. Stages
 
-Tokens are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
+Token figures come from the author's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
 
 | Stage | Model, effort, mode | Prompt (short form) | Tokens | Outcome | My decisions |
 |---|---|---|---|---|---|

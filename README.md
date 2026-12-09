@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 154 assembler/simulator tests; 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 154 assembler/simulator tests (the 3 459 not slow pass in CI); 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,13 +194,12 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 459 in `make swtest` and CI; 695 slow ones more in `make swtest-all` |
+| Assembler and simulator tests | 3 459 in `make swtest` and CI, all pass ([run 48144232106](https://github.com/NotCleo/JS-PE/actions/runs/48144232106/job/147753731863)); 695 slow ones more in `make swtest-all`, which CI does not run, so no pass count is claimed for them |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
-| Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) |
+| Random protocol traffic, every program (RND2) | `make rnd` (simulator) and `make rnd-rtl` are not run in CI; sweeps were run locally and no log is kept, so no pass count is claimed |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
-| Random programs on the full chip against the simulator | 3 M clocks clean |
-| Every system test on main's post-layout netlist (GDS run 46595517421) | 82/82 (`test_rnd` added since) |
+| Random programs on the full chip against the simulator | 2 seeds in every `make test` run (part of the 165); longer sweeps were local and are not claimed |
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
@@ -218,9 +217,9 @@ Sign-off of main ([GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions
 | Placed area | 38.7 % of the core, macro included |
 | Power (typ) | 10.24 mW |
 | IR drop | PSM 0.39 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; the full local run incl. the CI skips (82/82) was on the previous netlist (run 46595517421) |
+| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped |
 
-The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, GL 45/45.
+The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, gate level in CI 19 pass, 26 skipped.
 
 Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md), [formal results](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md).
 
@@ -248,24 +247,23 @@ I built Cleo with Claude Code in seven days (2026-11-14 to 2026-11-20). The work
 
 Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
 
-| Stage | Model | Mode | Output tokens | Result |
-|---|---|---|---|---|
-| 0 plan | Claude (chat) | — | not recorded | rules, phase commands, plan |
-| 1 requirements | Opus 5.5 | accept edits | 63k | requirements and scope |
-| 2 architecture + spec | Fable 5.2 | accept edits | 1.0M | three candidate designs, one chosen; full spec |
-| 3 spec review | Fable 5.2 | accept edits | 470k | adversarial review, ISA trimmed |
-| 4 assembler + simulator | Opus 5.5 | auto | 529k | assembler, simulator, protocol models |
-| 5 skeleton | Opus 5.5 | auto | 167k | first GDS runs |
-| 6 RTL | Opus 5.5, Fable 5.2 | plan, auto | 854k | all blocks, integrated |
-| 7 protocols | Opus 5.5 | auto | 1.7M | 9 programs running |
-| 8 sign-off | Opus 5.5 | auto | 815k | formal proofs, timing closure, gate-level tests |
-| 9 write-up | Opus 5.5 | auto | 106k | docs |
-| **Total** | | | **≈ 5.7M** | |
+| Stage | Model | Mode | Result |
+|---|---|---|---|
+| 0 plan | Claude (chat) | — | rules, phase commands, plan |
+| 1 requirements | Opus 5.5 | accept edits | requirements and scope |
+| 2 architecture + spec | Fable 5.2 | accept edits | three candidate designs, one chosen; full spec |
+| 3 spec review | Fable 5.2 | accept edits | adversarial review, ISA trimmed |
+| 4 assembler + simulator | Opus 5.5 | auto | assembler, simulator, protocol models |
+| 5 skeleton | Opus 5.5 | auto | first GDS runs |
+| 6 RTL | Opus 5.5, Fable 5.2 | plan, auto | all blocks, integrated |
+| 7 protocols | Opus 5.5 | auto | 9 programs running |
+| 8 sign-off | Opus 5.5 | auto | formal proofs, timing closure, gate-level tests |
+| 9 write-up | Opus 5.5 | auto | docs |
 
 | Work | Me | Claude |
 |---|---|---|
 | Scope and architecture | answered the open questions, chose the architecture and changed it | proposed the questions, wrote three candidates and the spec |
-| Decisions | about 40 of the ~120 logged decisions | proposed the rest |
+| Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; I accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
 | Images | drew the two images in this README | — |
