@@ -14,15 +14,21 @@ permissions:
   contents: read
   actions: read
 
+# bash -e -o pipefail: a failing test behind `| tee` fails its step
+defaults:
+  run:
+    shell: bash
+
 env:
   GDS_RUN: ${{ inputs.gds_run || '47765044466' }}
-  JSPE_LINT: error
-  PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
 
 jobs:
   slow:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
+    env:
+      JSPE_LINT: error
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +56,9 @@ jobs:
   rnd:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
+    env:
+      JSPE_LINT: error
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
     strategy:
       fail-fast: false
       matrix:

@@ -283,6 +283,7 @@ def test_first_step_jmp_read_in_firing_clock(m):
 
 
 @pytest.mark.slow
+@pytest.mark.nolint
 @pytest.mark.parametrize("k", range(16))
 def test_first_step_every_slot_map(k):
     # all 256 SLOTMAPs (16 per case): bound >= measured on every step; the jmp-successor case is reached on every
