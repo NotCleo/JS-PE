@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped); 4 158 assembler/simulator tests (the 3 463 not slow pass in CI); 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped; 10 tests fail at gate level when the skips are enabled, fix pending); 4 158 assembler/simulator tests, all passing in CI; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,12 +194,12 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 463 in `make swtest` and CI, all pass ([run 48233771814](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093)); 695 slow ones more in `make swtest-all`, which CI does not run, so no pass count is claimed for them |
+| Assembler and simulator tests | 3 463 in `make swtest` and CI, all pass ([run 48233771814](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093)); 695 slow ones more in `make swtest-all`, all pass ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), weekly) |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
-| Random protocol traffic, every program (RND2) | `make rnd` (simulator) and `make rnd-rtl` are not run in CI; sweeps were run locally and no log is kept, so no pass count is claimed |
+| Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
-| Random programs on the full chip against the simulator | 2 seeds in every `make test` run (part of the 165); longer sweeps were local and are not claimed |
+| Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
 | Formal proofs (SymbiYosys, 14 blocks) | 183 properties proven |
 | Mutation testing of the proofs | 270 of 274 mutants caught, 4 equivalent |
 
@@ -217,7 +217,7 @@ Sign-off of main ([GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions
 | Placed area | 38.7 % of the core, macro included |
 | Power (typ) | 10.24 mW |
 | IR drop | PSM 0.39 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped |
+| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; every test with the skips enabled ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)): 155 pass, 10 fail (an output reads X), fix pending |
 
 The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, gate level in CI 19 pass, 26 skipped.
 
