@@ -433,13 +433,14 @@ def test_dp_rate_too_fast_fails():
         dp_scenario(dp_img(), 0, 60, 0)
 
 
-def test_dp_csw_waits_while_busy_and_tsel_parity():
-    # CTRL/STAT write while the box is busy: WAIT (only DPIDR / CTRL-STAT reads and ABORT skip it); MDROP: a TARGETSEL
+def test_dp_csw_while_busy_and_tsel_parity():
+    # CTRL/STAT write while the box is busy: OK, no WAIT (it does not touch the box; OpenOCD sends one right after a
+    # SELECT write, before it has enabled overrun detection, D527); MDROP: a TARGETSEL
     # with a data parity error deselects (both DPs silent), no WDATAERR
     ops = CONNECT + [("w", 1, 0, 1), ("w", 0, 4, 0x50000000), ("r", 0, 4)]
     b = DpBench(dp_img(), ops, 80, 1, lat=4000)
     r = b.run()
-    assert [x[0] for x in r] == [1, 1, 1, 1] and r[3][1] == 0xF0000000 and b.host.waits >= 1
+    assert [x[0] for x in r] == [1, 1, 1, 1] and r[3][1] == 0xF0000000 and b.host.waits == 0
     bad = [1, 0, 0, 1, 1, 0, 0, 1] + [None] * 5 + [(0x0C1E0001 >> i) & 1 for i in range(32)] + [0]   # parity wrong (7 ones)
     ops = [("reset",), ("idle", 2), ("bits", bad), ("r", 0, 0), ("reset",), ("idle", 2), ("tsel", 0x0C1E0001),
            ("r", 0, 0), ("r", 0, 4)]

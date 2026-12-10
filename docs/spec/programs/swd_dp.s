@@ -21,7 +21,7 @@
 ;       (protocol error: start/stop/park/request parity, or anything but a DPIDR read after a line reset) -> lockout
 ;       until a line reset: >= 50 ones from a transaction boundary, then a 0 (while locked out, 44 ones after any 0
 ;       already count; ones sent inside a write data phase are taken as data: a line reset there needs ~90 ones). Write data parity error ->
-;       WDATAERR, write ignored. CTRL/STAT writes WAIT while the box is busy. MDROP = 1 (SWD v2 multidrop): TARGETSEL after a line reset gets no ACK and
+;       WDATAERR, write ignored. CTRL/STAT writes do not wait for the box (D527). MDROP = 1 (SWD v2 multidrop): TARGETSEL after a line reset gets no ACK and
 ;       selects (data = TSEL) or deselects (lockout; also on a data parity error) this DP
 ; rule: SWCLK period >= 64 clk with transactions back to back (no idle cycles), >= 48 clk with >= 2 idle cycles
 ;       after each; host bits change at the falling edge; the DP drives ACK/data <= 6 clk + pad after a rising edge,
@@ -88,8 +88,8 @@ abw:    cmp   R2, #0xFF
         @rise p0 : p1 <- 1
         li    R0, #eab
         jmp   ackw
-csw:    cmp   R2, #1
-        jc    nk1                       ; busy: WAIT (only DPIDR/CTRL-STAT reads and ABORT skip it)
+csw:    cmp   R2, #0x20
+        jc    nk1                       ; sticky flag: FAULT. A busy box is no reason to WAIT: it is not touched
         @rise p0 : p1 <- 1
         li    R0, #ecsw
         jmp   ackw
