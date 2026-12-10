@@ -36,6 +36,7 @@ class _Host:
             self.c.mem[(a + i) & 511] = w
 
     def rdmem(self, a, n):
+        assert 1 <= n <= 256                    # RDMEM length field is one byte (HOSTIF 3)
         return [self.c.mem[(a + i) & 511] for i in range(n)]
 
 
@@ -83,3 +84,26 @@ def test_erx_ring_from_image_symbols_and_rearm_clears_counters():
     assert h.rdreg(eth.ERXST) & 0xFF == 1
     eth.erx_cfg(h, rxb, sw, ns)
     assert h.rdreg(eth.ERXST) & 0x1FF == 0
+
+
+def test_erx_recv_long_slot_reads_in_chunks():
+    name = os.path.join(os.path.dirname(eth.__file__), "..", "docs", "spec", "programs", "rxr.s")
+    img = assemble_text(SRC, {"RX_NS": "1", "RX_SW": "400"}, name=name)
+    rxb, sw, ns = eth.erx_ring(img)
+    c = boot(img, trace=False)
+    h = _Host(c)
+    eth.erx_cfg(h, rxb, sw, ns)
+    line = K.Line(max_len=2 * (sw - 1))
+    line.frame(K.sized_frame(600, 1))
+    play(c, line)
+    e = line.expected[0]
+    assert eth.erx_recv(h, rxb, sw, ns, 0) == (K.status_word(e), e.data) and len(e.data) > 512
+
+
+def test_erx_recv_underrun_trunc_returns_no_bytes():
+    c = boot(assemble_text(SRC, name=os.path.join(os.path.dirname(eth.__file__), "..", "docs", "spec", "programs",
+                                                   "rxr.s")), trace=False)
+    h = _Host(c)
+    h.wrmem(294, [eth.RX_FULL | eth.RX_TRUNC | 70] + [0xBEEF] * 35)       # L 70 within the 126-byte slot
+    assert eth.erx_recv(h, 294, 64, 2, 0) == (eth.RX_FULL | eth.RX_TRUNC | 70, None)
+    assert c.mem[294] == 0

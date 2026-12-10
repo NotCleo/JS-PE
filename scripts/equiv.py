@@ -60,12 +60,13 @@ def main():
         print("equiv: prep FAILED", *tail("prep"), sep="\n  ")
         return 1
     il = open(f"{B}/gate.il").read()
-    kept = [(n, v) for n, v in tie if f"# \\{n}\n" in il]           # a tie whose wire survived must still hold
+    # a tie whose wire survived must still hold; yosys 0.33 writes "wire $pub@N  # \\n", newer "wire width W \\n"
+    kept = [(n, v) for n, v in tie if re.search(r"^\s*wire\b.*\s\\" + re.escape(n) + "$", il, re.M)]
     if kept and not yosys([f"read_rtlil {B}/gate.il"] + [f"sat -prove {n} {v} -seq 1 -set-init-zero -verify"
                                                           for n, v in kept], "ties"):
         print("equiv: tie check FAILED", *tail("ties", r"ERROR|FAIL"), sep="\n  ")
         return 1
-    print(f"equiv: gold {REF} ({len(gold_files)} files), gate {GATE} ({len(gate_files)}), ties {len(tie)}")
+    print(f"equiv: gold {REF} ({len(gold_files)} files), gate {GATE} ({len(gate_files)}), ties {len(tie)} ({len(kept)} proven to hold)")
     ok = yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "equiv_make gold gate equiv",
                 "hierarchy -top equiv", "equiv_simple -seq 5", "equiv_induct -seq 5",
                 f"tee -o {B}/status.txt equiv_status", "equiv_status -assert"], "induct")

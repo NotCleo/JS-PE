@@ -257,12 +257,18 @@ def erx_cfg(chip, rxb, sw, ns, rxg=0, loop=0):
 
 
 def erx_recv(chip, rxb, sw, ns, k):
-    # slot k -> None (empty) or (status word, bytes incl. FCS, at most 2 (SW - 1)); the slot is freed
+    # slot k -> None (empty) or (status word, bytes incl. FCS, at most 2 (SW - 1)); the slot is freed.
+    # TRUNC with L within the slot can only be an underrun: the written length is unknown, so no bytes (None)
     sb = (rxb + k % ns * sw) & 511
     st = chip.rdmem(sb, 1)[0]
     if not st & RX_FULL:
         return None
     n = min(st & 2047, 2 * (sw - 1))
-    w = chip.rdmem((sb + 1) & 511, (n + 1) // 2) if n else []
+    if st & RX_TRUNC and n == st & 2047:
+        chip.wrmem(sb, [0])
+        return st, None
+    w = []
+    for a in range(0, (n + 1) // 2, 256):                 # RDMEM length field is one byte (HOSTIF 3)
+        w += chip.rdmem((sb + 1 + a) & 511, min(256, (n + 1) // 2 - a))
     chip.wrmem(sb, [0])
     return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))

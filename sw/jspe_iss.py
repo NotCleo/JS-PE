@@ -766,6 +766,7 @@ class EthRx:
         self.crc = 0xFFFFFFFF
         self.buf, self.setq = [], 0
         self.ki, self.sb = 0, self.rxb
+        self.idle = True                        # reset state; only sb follows rxb until en
 
     def cfg(self):
         return self.en | self.loop << 1 | self.rxg << 2
@@ -816,7 +817,10 @@ class EthRx:
         if self.setq and en0:
             env.sig_xset |= 1 << self.rxg
         if en0:
+            self.idle = False
             self._run(env, take, s_neg, s_pos)
+        elif self.idle:
+            self.sb = self.rxb
         else:
             self.off()
         if cmd & 2:

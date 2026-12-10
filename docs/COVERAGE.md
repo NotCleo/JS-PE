@@ -17,7 +17,7 @@ Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (
 | jspe_feed | 20 | 7/7 | 14/14 | 33/33 | 250/250 |
 | jspe_fifo | 10 | 7/7 | 10/10 | 24/25 | 146/146 |
 | jspe_lfsr | 6 | 3/3 | 6/6 | 24/24 | 578/578 |
-| jspe_link | 29 | 50/52 | 164/164 | 232/241 | 1512/1648 |
+| jspe_link | 30 | 50/52 | 164/164 | 232/241 | 1512/1648 |
 | jspe_mem | 2 | 0/0 | 0/0 | 0/0 | 88/88 |
 | jspe_pins | 15 | 7/7 | 10/10 | 28/28 | 760/760 |
 | jspe_seq | 83 | 38/38 | 90/90 | 380/380 | 982/984 |
@@ -25,7 +25,7 @@ Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (
 | jspe_sig | 6 | 4/4 | 0/0 | 2/2 | 214/214 |
 | jspe_timer | 16 | 7/7 | 18/18 | 54/54 | 364/364 |
 | tt_um_notcleo_jspe | 5 | 1/1 | 10/10 | 15/18 | 1761/2052 |
-| Total | 317 | 187/189 | 570/572 | 1254/1270 | 10930/11476 |
+| Total | 318 | 187/189 | 570/572 | 1254/1270 | 10930/11476 |
 
 ## 2. Protocol modes: PROTOCOL_MATRIX DONE rows
 
