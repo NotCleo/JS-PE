@@ -17,6 +17,10 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | 165/165 system tests, RTL against the ISS | [run 48059261034, test](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948): `TESTS=165 PASS=165` |
 | 58 block tests | [run 48059261034, unit](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452753450): 9+12+2+8+8+5+7+7, 0 failed |
 | 3 463 assembler / simulator tests (not slow) | [run 48233771814, swtest](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093): `3463 passed` (commit 2ecc3b5) |
+| 695 slow assembler / simulator tests (4 158 with the 3 463) | [full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), jobs slow (8 shards): 695 pass, 0 fail (commit 31456ff) |
+| RND2 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3) | same run, jobs rnd (6 shards) and rnd-rtl (4 shards), 0 fail |
+| random full chip: 200 seeds, 27 911 734 clk | same run, jobs fullchip (8 shards), 0 fail |
+| engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, [job lockstep](https://github.com/NotCleo/JS-PE/actions/runs/48384384956/job/148590759299): 12 pass, 0 fail |
 | 183 formal properties, 272 covers, 14 blocks, and the per-block table | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
 | `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | same job |
 | counts in README and VERIFICATION equal their sources (3 463 / 4 158, 165, 58, 183, 270/274) | [run 48144286636, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/48144286636/job/147754040434): consistency only, not that anything passes |
@@ -37,6 +41,12 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | IR drop hand estimate (1.9 % per net, 3.9 % combined) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
 
+## Pending
+
+| Claim | State |
+|---|---|
+| every system test passes at gate level | **pending A6 fix**: [full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), jobs gl (6 shards), netlist of run 47765044466, skips enabled: 155 pass, 10 fail (outputs X; listed in [VERIFICATION.md](VERIFICATION.md) section 8). The run is red for this reason only (jobs gl and collect); every other job passed |
+
 ## No source
 
-Claims that had no source were removed from README and VERIFICATION on 2026-12-09 or reworded to what CI shows: the 695 slow tests passing, RND2 17 400 and 60, the 82/82 gate-level table, the 3.0 M full-chip clocks, the 250-seed engine lockstep, the flop fallback 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one remaining figure without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. `make swtest-all`, `make rnd`, `make rnd-rtl` and `make gl-all` are not run in CI.
+Removed on 2026-12-09 and not restored: the 82/82 gate-level table (see Pending), the flop fallback gate level 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one figure left without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. The slow tests, RND2, the long random runs and gate level with the skips enabled run in [full.yaml](../.github/workflows/full.yaml), weekly and on dispatch.
