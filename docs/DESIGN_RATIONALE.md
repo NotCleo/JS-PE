@@ -87,4 +87,4 @@ GDS run 44184771880 failed setup in the slow corner by 1.17 ns, all on one path:
 | Clock check in the image | `.bin` CLK record; the loader refuses a wrong `clk` | D089 |
 | Formal method | wrappers around unmodified RTL, assume-guarantee: link proven against a free host, so the sequencer's host obligations need no host rule | D106, D107, D114, D116 |
 | Flow tuning | AREA synthesis and fanout limits tried and reverted after failing slow-corner setup | D119, D120, D121 |
-| Gate-level sign-off | all 45 tests on the netlist, locally, with the PDK flop models | D122, D123 |
+| Gate-level sign-off | all 45 tests on the netlist (CI `gl_test`, run 45553919240) | D122, D123 |

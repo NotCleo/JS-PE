@@ -1,0 +1,348 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="664" height="490" viewBox="0 0 664 490" font-family="system-ui, sans-serif" font-size="11" fill="#191919">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="12" y="20" font-size="14" font-weight="600">spi_tgt.s margin, SPI mode 0, default slot map</text>
+<rect x="12" y="34" width="10" height="10" fill="#0aac23"/><text x="26" y="43">pass</text>
+<path d="M64 36 l6 6 m0 -6 l-6 6" stroke="#dc3c3d" stroke-width="1.5"/><text x="76" y="43">fail</text>
+<path d="M112 39 h20" stroke="#191919" stroke-width="2"/><text x="136" y="43">predicted pass region</text>
+<path d="M268 39 h20" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3"/><text x="292" y="43">assembler bounds (tick 5 clk after CS; sampler armed &lt;= 14 clk)</text>
+<path d="M68.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 2: fail</title></path>
+<path d="M68.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 3: fail</title></path>
+<path d="M68.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 4: fail</title></path>
+<path d="M68.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 5: fail</title></path>
+<path d="M68.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 6: fail</title></path>
+<path d="M68.0 303.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 7: fail</title></path>
+<path d="M68.0 279.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 8: fail</title></path>
+<path d="M68.0 255.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 9: fail</title></path>
+<path d="M68.0 231.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 10: fail</title></path>
+<path d="M68.0 207.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 11: fail</title></path>
+<path d="M68.0 183.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 12: fail</title></path>
+<path d="M68.0 159.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 13: fail</title></path>
+<path d="M68.0 135.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 14: fail</title></path>
+<path d="M68.0 111.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 15: fail</title></path>
+<path d="M68.0 87.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 6, y = 16: fail</title></path>
+<path d="M86.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 2: fail</title></path>
+<path d="M86.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 3: fail</title></path>
+<path d="M86.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 4: fail</title></path>
+<path d="M86.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 5: fail</title></path>
+<path d="M86.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 6: fail</title></path>
+<path d="M86.0 303.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 7: fail</title></path>
+<path d="M86.0 279.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 8: fail</title></path>
+<path d="M86.0 255.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 9: fail</title></path>
+<path d="M86.0 231.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 10: fail</title></path>
+<path d="M86.0 207.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 11: fail</title></path>
+<path d="M86.0 183.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 12: fail</title></path>
+<path d="M86.0 159.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 13: fail</title></path>
+<path d="M86.0 135.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 14: fail</title></path>
+<path d="M86.0 111.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 15: fail</title></path>
+<path d="M86.0 87.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 7, y = 16: fail</title></path>
+<path d="M104.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 2: fail</title></path>
+<path d="M104.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 3: fail</title></path>
+<path d="M104.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 4: fail</title></path>
+<path d="M104.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 5: fail</title></path>
+<path d="M104.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 6: fail</title></path>
+<path d="M104.0 303.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 7: fail</title></path>
+<path d="M104.0 279.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 8: fail</title></path>
+<path d="M104.0 255.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 9: fail</title></path>
+<path d="M104.0 231.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 10: fail</title></path>
+<path d="M104.0 207.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 11: fail</title></path>
+<path d="M104.0 183.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 12: fail</title></path>
+<path d="M104.0 159.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 13: fail</title></path>
+<path d="M104.0 135.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 14: fail</title></path>
+<path d="M104.0 111.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 15: fail</title></path>
+<path d="M104.0 87.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 8, y = 16: fail</title></path>
+<path d="M122.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 2: fail</title></path>
+<path d="M122.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 3: fail</title></path>
+<path d="M122.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 4: fail</title></path>
+<path d="M122.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 5: fail</title></path>
+<path d="M122.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 6: fail</title></path>
+<path d="M122.0 303.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 7: fail</title></path>
+<path d="M122.0 279.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 8: fail</title></path>
+<path d="M122.0 255.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 9: fail</title></path>
+<path d="M122.0 231.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 10: fail</title></path>
+<path d="M122.0 207.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 11: fail</title></path>
+<path d="M122.0 183.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 12: fail</title></path>
+<path d="M122.0 159.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 13: fail</title></path>
+<path d="M122.0 135.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 14: fail</title></path>
+<path d="M122.0 111.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 15: fail</title></path>
+<path d="M122.0 87.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 9, y = 16: fail</title></path>
+<path d="M140.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 10, y = 2: fail</title></path>
+<path d="M140.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 10, y = 3: fail</title></path>
+<path d="M140.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 10, y = 4: fail</title></path>
+<path d="M140.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 10, y = 5: fail</title></path>
+<path d="M140.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 10, y = 6: fail</title></path>
+<rect x="135.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 7: pass</title></rect>
+<rect x="135.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 8: pass</title></rect>
+<rect x="135.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 9: pass</title></rect>
+<rect x="135.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 10: pass</title></rect>
+<rect x="135.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 11: pass</title></rect>
+<rect x="135.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 12: pass</title></rect>
+<rect x="135.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 13: pass</title></rect>
+<rect x="135.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 14: pass</title></rect>
+<rect x="135.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 15: pass</title></rect>
+<rect x="135.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 10, y = 16: pass</title></rect>
+<path d="M158.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 11, y = 2: fail</title></path>
+<path d="M158.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 11, y = 3: fail</title></path>
+<path d="M158.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 11, y = 4: fail</title></path>
+<path d="M158.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 11, y = 5: fail</title></path>
+<path d="M158.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 11, y = 6: fail</title></path>
+<rect x="153.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 7: pass</title></rect>
+<rect x="153.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 8: pass</title></rect>
+<rect x="153.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 9: pass</title></rect>
+<rect x="153.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 10: pass</title></rect>
+<rect x="153.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 11: pass</title></rect>
+<rect x="153.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 12: pass</title></rect>
+<rect x="153.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 13: pass</title></rect>
+<rect x="153.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 14: pass</title></rect>
+<rect x="153.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 15: pass</title></rect>
+<rect x="153.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 11, y = 16: pass</title></rect>
+<path d="M176.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 12, y = 2: fail</title></path>
+<path d="M176.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 12, y = 3: fail</title></path>
+<path d="M176.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 12, y = 4: fail</title></path>
+<path d="M176.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 12, y = 5: fail</title></path>
+<path d="M176.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 12, y = 6: fail</title></path>
+<rect x="171.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 7: pass</title></rect>
+<rect x="171.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 8: pass</title></rect>
+<rect x="171.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 9: pass</title></rect>
+<rect x="171.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 10: pass</title></rect>
+<rect x="171.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 11: pass</title></rect>
+<rect x="171.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 12: pass</title></rect>
+<rect x="171.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 13: pass</title></rect>
+<rect x="171.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 14: pass</title></rect>
+<rect x="171.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 15: pass</title></rect>
+<rect x="171.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 12, y = 16: pass</title></rect>
+<path d="M194.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 13, y = 2: fail</title></path>
+<path d="M194.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 13, y = 3: fail</title></path>
+<path d="M194.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 13, y = 4: fail</title></path>
+<path d="M194.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 13, y = 5: fail</title></path>
+<path d="M194.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 13, y = 6: fail</title></path>
+<rect x="189.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 7: pass</title></rect>
+<rect x="189.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 8: pass</title></rect>
+<rect x="189.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 9: pass</title></rect>
+<rect x="189.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 10: pass</title></rect>
+<rect x="189.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 11: pass</title></rect>
+<rect x="189.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 12: pass</title></rect>
+<rect x="189.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 13: pass</title></rect>
+<rect x="189.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 14: pass</title></rect>
+<rect x="189.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 15: pass</title></rect>
+<rect x="189.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 13, y = 16: pass</title></rect>
+<path d="M212.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 14, y = 2: fail</title></path>
+<path d="M212.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 14, y = 3: fail</title></path>
+<path d="M212.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 14, y = 4: fail</title></path>
+<path d="M212.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 14, y = 5: fail</title></path>
+<path d="M212.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 14, y = 6: fail</title></path>
+<rect x="207.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 7: pass</title></rect>
+<rect x="207.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 8: pass</title></rect>
+<rect x="207.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 9: pass</title></rect>
+<rect x="207.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 10: pass</title></rect>
+<rect x="207.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 11: pass</title></rect>
+<rect x="207.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 12: pass</title></rect>
+<rect x="207.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 13: pass</title></rect>
+<rect x="207.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 14: pass</title></rect>
+<rect x="207.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 15: pass</title></rect>
+<rect x="207.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 14, y = 16: pass</title></rect>
+<path d="M230.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 15, y = 2: fail</title></path>
+<path d="M230.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 15, y = 3: fail</title></path>
+<path d="M230.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 15, y = 4: fail</title></path>
+<path d="M230.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 15, y = 5: fail</title></path>
+<path d="M230.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 15, y = 6: fail</title></path>
+<rect x="225.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 7: pass</title></rect>
+<rect x="225.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 8: pass</title></rect>
+<rect x="225.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 9: pass</title></rect>
+<rect x="225.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 10: pass</title></rect>
+<rect x="225.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 11: pass</title></rect>
+<rect x="225.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 12: pass</title></rect>
+<rect x="225.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 13: pass</title></rect>
+<rect x="225.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 14: pass</title></rect>
+<rect x="225.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 15: pass</title></rect>
+<rect x="225.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 15, y = 16: pass</title></rect>
+<path d="M248.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 16, y = 2: fail</title></path>
+<path d="M248.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 16, y = 3: fail</title></path>
+<path d="M248.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 16, y = 4: fail</title></path>
+<path d="M248.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 16, y = 5: fail</title></path>
+<path d="M248.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 16, y = 6: fail</title></path>
+<rect x="243.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 7: pass</title></rect>
+<rect x="243.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 8: pass</title></rect>
+<rect x="243.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 9: pass</title></rect>
+<rect x="243.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 10: pass</title></rect>
+<rect x="243.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 11: pass</title></rect>
+<rect x="243.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 12: pass</title></rect>
+<rect x="243.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 13: pass</title></rect>
+<rect x="243.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 14: pass</title></rect>
+<rect x="243.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 15: pass</title></rect>
+<rect x="243.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 16, y = 16: pass</title></rect>
+<path d="M266.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 17, y = 2: fail</title></path>
+<path d="M266.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 17, y = 3: fail</title></path>
+<path d="M266.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 17, y = 4: fail</title></path>
+<path d="M266.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 17, y = 5: fail</title></path>
+<path d="M266.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 17, y = 6: fail</title></path>
+<rect x="261.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 7: pass</title></rect>
+<rect x="261.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 8: pass</title></rect>
+<rect x="261.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 9: pass</title></rect>
+<rect x="261.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 10: pass</title></rect>
+<rect x="261.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 11: pass</title></rect>
+<rect x="261.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 12: pass</title></rect>
+<rect x="261.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 13: pass</title></rect>
+<rect x="261.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 14: pass</title></rect>
+<rect x="261.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 15: pass</title></rect>
+<rect x="261.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 17, y = 16: pass</title></rect>
+<path d="M284.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 18, y = 2: fail</title></path>
+<path d="M284.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 18, y = 3: fail</title></path>
+<path d="M284.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 18, y = 4: fail</title></path>
+<path d="M284.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 18, y = 5: fail</title></path>
+<path d="M284.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 18, y = 6: fail</title></path>
+<rect x="279.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 7: pass</title></rect>
+<rect x="279.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 8: pass</title></rect>
+<rect x="279.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 9: pass</title></rect>
+<rect x="279.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 10: pass</title></rect>
+<rect x="279.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 11: pass</title></rect>
+<rect x="279.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 12: pass</title></rect>
+<rect x="279.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 13: pass</title></rect>
+<rect x="279.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 14: pass</title></rect>
+<rect x="279.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 15: pass</title></rect>
+<rect x="279.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 18, y = 16: pass</title></rect>
+<path d="M302.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 19, y = 2: fail</title></path>
+<path d="M302.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 19, y = 3: fail</title></path>
+<path d="M302.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 19, y = 4: fail</title></path>
+<path d="M302.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 19, y = 5: fail</title></path>
+<path d="M302.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 19, y = 6: fail</title></path>
+<rect x="297.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 7: pass</title></rect>
+<rect x="297.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 8: pass</title></rect>
+<rect x="297.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 9: pass</title></rect>
+<rect x="297.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 10: pass</title></rect>
+<rect x="297.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 11: pass</title></rect>
+<rect x="297.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 12: pass</title></rect>
+<rect x="297.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 13: pass</title></rect>
+<rect x="297.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 14: pass</title></rect>
+<rect x="297.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 15: pass</title></rect>
+<rect x="297.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 19, y = 16: pass</title></rect>
+<path d="M320.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 20, y = 2: fail</title></path>
+<path d="M320.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 20, y = 3: fail</title></path>
+<path d="M320.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 20, y = 4: fail</title></path>
+<path d="M320.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 20, y = 5: fail</title></path>
+<path d="M320.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 20, y = 6: fail</title></path>
+<rect x="315.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 7: pass</title></rect>
+<rect x="315.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 8: pass</title></rect>
+<rect x="315.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 9: pass</title></rect>
+<rect x="315.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 10: pass</title></rect>
+<rect x="315.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 11: pass</title></rect>
+<rect x="315.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 12: pass</title></rect>
+<rect x="315.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 13: pass</title></rect>
+<rect x="315.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 14: pass</title></rect>
+<rect x="315.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 15: pass</title></rect>
+<rect x="315.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 20, y = 16: pass</title></rect>
+<path d="M338.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 21, y = 2: fail</title></path>
+<path d="M338.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 21, y = 3: fail</title></path>
+<path d="M338.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 21, y = 4: fail</title></path>
+<path d="M338.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 21, y = 5: fail</title></path>
+<path d="M338.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 21, y = 6: fail</title></path>
+<rect x="333.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 7: pass</title></rect>
+<rect x="333.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 8: pass</title></rect>
+<rect x="333.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 9: pass</title></rect>
+<rect x="333.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 10: pass</title></rect>
+<rect x="333.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 11: pass</title></rect>
+<rect x="333.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 12: pass</title></rect>
+<rect x="333.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 13: pass</title></rect>
+<rect x="333.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 14: pass</title></rect>
+<rect x="333.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 15: pass</title></rect>
+<rect x="333.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 21, y = 16: pass</title></rect>
+<path d="M356.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 22, y = 2: fail</title></path>
+<path d="M356.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 22, y = 3: fail</title></path>
+<path d="M356.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 22, y = 4: fail</title></path>
+<path d="M356.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 22, y = 5: fail</title></path>
+<path d="M356.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 22, y = 6: fail</title></path>
+<rect x="351.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 7: pass</title></rect>
+<rect x="351.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 8: pass</title></rect>
+<rect x="351.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 9: pass</title></rect>
+<rect x="351.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 10: pass</title></rect>
+<rect x="351.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 11: pass</title></rect>
+<rect x="351.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 12: pass</title></rect>
+<rect x="351.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 13: pass</title></rect>
+<rect x="351.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 14: pass</title></rect>
+<rect x="351.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 15: pass</title></rect>
+<rect x="351.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 22, y = 16: pass</title></rect>
+<path d="M374.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 23, y = 2: fail</title></path>
+<path d="M374.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 23, y = 3: fail</title></path>
+<path d="M374.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 23, y = 4: fail</title></path>
+<path d="M374.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 23, y = 5: fail</title></path>
+<path d="M374.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 23, y = 6: fail</title></path>
+<rect x="369.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 7: pass</title></rect>
+<rect x="369.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 8: pass</title></rect>
+<rect x="369.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 9: pass</title></rect>
+<rect x="369.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 10: pass</title></rect>
+<rect x="369.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 11: pass</title></rect>
+<rect x="369.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 12: pass</title></rect>
+<rect x="369.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 13: pass</title></rect>
+<rect x="369.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 14: pass</title></rect>
+<rect x="369.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 15: pass</title></rect>
+<rect x="369.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 23, y = 16: pass</title></rect>
+<path d="M392.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 24, y = 2: fail</title></path>
+<path d="M392.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 24, y = 3: fail</title></path>
+<path d="M392.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 24, y = 4: fail</title></path>
+<path d="M392.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 24, y = 5: fail</title></path>
+<path d="M392.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 24, y = 6: fail</title></path>
+<rect x="387.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 7: pass</title></rect>
+<rect x="387.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 8: pass</title></rect>
+<rect x="387.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 9: pass</title></rect>
+<rect x="387.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 10: pass</title></rect>
+<rect x="387.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 11: pass</title></rect>
+<rect x="387.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 12: pass</title></rect>
+<rect x="387.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 13: pass</title></rect>
+<rect x="387.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 14: pass</title></rect>
+<rect x="387.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 15: pass</title></rect>
+<rect x="387.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 24, y = 16: pass</title></rect>
+<path d="M410.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 25, y = 2: fail</title></path>
+<path d="M410.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 25, y = 3: fail</title></path>
+<path d="M410.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 25, y = 4: fail</title></path>
+<path d="M410.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 25, y = 5: fail</title></path>
+<path d="M410.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 25, y = 6: fail</title></path>
+<rect x="405.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 7: pass</title></rect>
+<rect x="405.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 8: pass</title></rect>
+<rect x="405.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 9: pass</title></rect>
+<rect x="405.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 10: pass</title></rect>
+<rect x="405.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 11: pass</title></rect>
+<rect x="405.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 12: pass</title></rect>
+<rect x="405.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 13: pass</title></rect>
+<rect x="405.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 14: pass</title></rect>
+<rect x="405.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 15: pass</title></rect>
+<rect x="405.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 25, y = 16: pass</title></rect>
+<path d="M428.0 423.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 26, y = 2: fail</title></path>
+<path d="M428.0 399.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 26, y = 3: fail</title></path>
+<path d="M428.0 375.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 26, y = 4: fail</title></path>
+<path d="M428.0 351.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 26, y = 5: fail</title></path>
+<path d="M428.0 327.0 l6.0 6.0 m0 -6.0 l-6.0 6.0" stroke="#dc3c3d" stroke-width="1.2" fill="none"><title>x = 26, y = 6: fail</title></path>
+<rect x="423.0" y="294.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 7: pass</title></rect>
+<rect x="423.0" y="270.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 8: pass</title></rect>
+<rect x="423.0" y="246.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 9: pass</title></rect>
+<rect x="423.0" y="222.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 10: pass</title></rect>
+<rect x="423.0" y="198.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 11: pass</title></rect>
+<rect x="423.0" y="174.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 12: pass</title></rect>
+<rect x="423.0" y="150.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 13: pass</title></rect>
+<rect x="423.0" y="126.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 14: pass</title></rect>
+<rect x="423.0" y="102.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 15: pass</title></rect>
+<rect x="423.0" y="78.5" width="16" height="23" fill="#0aac23"><title>x = 26, y = 16: pass</title></rect>
+<path d="M206 102 v24 M206 126 v24 M206 150 v24 M206 174 v24 M206 198 v24 M206 222 v24 M206 246 v24 M206 270 v24 M206 294 v24 M206 318 h18 M206 78 h18 M206 78 v24 M224 318 h18 M224 78 h18 M242 318 h18 M242 78 h18 M260 318 h18 M260 78 h18 M278 318 h18 M278 78 h18 M296 318 h18 M296 78 h18 M314 318 h18 M314 78 h18 M332 318 h18 M332 78 h18 M350 318 h18 M350 78 h18 M368 318 h18 M368 78 h18 M386 318 h18 M386 78 h18 M404 318 h18 M404 78 h18 M422 318 h18 M422 78 h18 M440 102 v24 M440 126 v24 M440 150 v24 M440 174 v24 M440 198 v24 M440 222 v24 M440 246 v24 M440 270 v24 M440 294 v24 M440 78 v24" stroke="#191919" stroke-width="2" fill="none"/>
+<polyline points="206,318 206,78" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+<polyline points="62,318 440,318" stroke="#257de0" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+<path d="M62 78 v360 h378" stroke="#666666" fill="none"/>
+<text x="71" y="454" text-anchor="middle" fill="#666666">6</text>
+<text x="107" y="454" text-anchor="middle" fill="#666666">8</text>
+<text x="143" y="454" text-anchor="middle" fill="#666666">10</text>
+<text x="179" y="454" text-anchor="middle" fill="#666666">12</text>
+<text x="215" y="454" text-anchor="middle" fill="#666666">14</text>
+<text x="251" y="454" text-anchor="middle" fill="#666666">16</text>
+<text x="287" y="454" text-anchor="middle" fill="#666666">18</text>
+<text x="323" y="454" text-anchor="middle" fill="#666666">20</text>
+<text x="359" y="454" text-anchor="middle" fill="#666666">22</text>
+<text x="395" y="454" text-anchor="middle" fill="#666666">24</text>
+<text x="431" y="454" text-anchor="middle" fill="#666666">26</text>
+<text x="54" y="430" text-anchor="end" fill="#666666">2</text>
+<text x="54" y="382" text-anchor="end" fill="#666666">4</text>
+<text x="54" y="334" text-anchor="end" fill="#666666">6</text>
+<text x="54" y="286" text-anchor="end" fill="#666666">8</text>
+<text x="54" y="238" text-anchor="end" fill="#666666">10</text>
+<text x="54" y="190" text-anchor="end" fill="#666666">12</text>
+<text x="54" y="142" text-anchor="end" fill="#666666">14</text>
+<text x="54" y="94" text-anchor="end" fill="#666666">16</text>
+<text x="251" y="476" text-anchor="middle">SCK period, clk (50 MHz: 10 clk = 5 MHz)</text>
+<text transform="translate(18 258) rotate(-90)" text-anchor="middle">CS fall to first sampling edge, clk</text>
+</svg>

@@ -1,0 +1,284 @@
+name: full
+# The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep and
+# every test at gate level on the netlist of a GDS run (random power-up, 3 seeds; X power-up apart). Weekly and on manual dispatch. Each job uploads counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      gds_run:
+        description: 'GDS run whose tt_submission artifact holds the gate-level netlist'
+        default: '47765044466'
+  schedule:
+    - cron: '0 3 * * 0'
+
+permissions:
+  contents: read
+  actions: read
+
+# bash -e -o pipefail: a failing test behind `| tee` fails its step
+defaults:
+  run:
+    shell: bash
+
+# TODO after Gate 2 (~2026-12-13): switch both defaults (here and gds_run above) from 47765044466 (src/ of dc6012e) to the new main GDS run
+env:
+  GDS_RUN: ${{ inputs.gds_run || '47765044466' }}
+
+jobs:
+  slow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      JSPE_LINT: error
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      # make swtest-all minus the tests verify already runs: the slow ones, every 8th from this shard
+      - name: pytest, slow tests
+        run: |
+          python -m pytest --collect-only -q -m slow sw/tests | grep '::' | awk -v s=${{ matrix.shard }} 'NR % 8 == s' > ids.txt
+          python -m pytest -q -p xdist.plugin -n auto @ids.txt 2>&1 | tee run.log | tail -5
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line slow ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-slow-${{ matrix.shard }}
+          path: summary.json
+
+  rnd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      JSPE_LINT: error
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      # make rnd N=200 (200 seeds x 87 generators), every 6th test from this shard
+      - name: pytest, RND2 in the ISS
+        env:
+          JSPE_RND_SEEDS: '200'
+        run: |
+          python -m pytest --collect-only -q sw/tests/test_rnd.py | grep '::' | awk -v s=${{ matrix.shard }} 'NR % 6 == s' > ids.txt
+          python -m pytest -q -p xdist.plugin -n auto @ids.txt 2>&1 | tee run.log | tail -5
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line rnd-iss ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-rnd-iss-${{ matrix.shard }}
+          path: summary.json
+
+  rnd-rtl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      # make rnd-rtl N=20: 5 seeds per shard, each of UART, SPI and I2C
+      - name: make rnd-rtl
+        run: make rnd-rtl N=5 S0=$(( ${{ matrix.shard }} * 5 )) J=4 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line rnd-rtl ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-rnd-rtl-${{ matrix.shard }}
+          path: summary.json
+
+  fullchip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      # random programs on four engines, 25 seeds per shard (seeds 1 + 25 x shard ...), default 30 000 clk per seed
+      - name: test_random_system_vs_iss
+        env:
+          JSPE_SYS_SEEDS: '25'
+          COCOTB_TEST_FILTER: '^test\.test_random_system_vs_iss$'
+        run: |
+          JSPE_SYS_SEED=$(( 1 + 25 * ${{ matrix.shard }} )) make -s -C test FST=-none > sim.log 2>&1 || true
+          { python scripts/test_summary.py test/results.xml sim.log 0; cat sim.log; } | tee run.log | head -3
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line fullchip ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-fullchip-${{ matrix.shard }}
+          path: summary.json
+
+  lockstep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: engine lockstep, 250 seeds x 20 000 clk
+        env:
+          JSPE_SEEDS: '250'
+          JSPE_CLK: '20000'
+        run: |
+          make unit B=jspe_engine 2>&1 | tee run.log
+          grep 'clk in lockstep' test/unit/last_jspe_engine.log >> run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line lockstep 0 run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-lockstep-0
+          path: summary.json
+
+  gl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt ciel
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # netlist and PDK version of the chosen GDS run, range-read out of its artifact (never the whole zip);
+      # every test, the D274 skips included, as its own simulation
+      - name: netlist
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+      - name: make gl-all, random power-up (D441)
+        env:
+          GL_RAND: '1'
+          JSPE_SEED: ${{ matrix.seed }}
+          GL_ALL: '1'
+          GL_SHARD: ${{ matrix.shard }}/6
+          GL_TMO: '5400'
+        run: make gl-all J=4 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line gl-rand-seed${{ matrix.seed }} ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-gl-rand-${{ matrix.seed }}-${{ matrix.shard }}
+          path: summary.json
+
+  # PDK X power-up, for the record: tests that read an unreset flop or SRAM word see X (D441), so it does not fail the run
+  gl-x:
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt ciel
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # netlist and PDK version of the chosen GDS run, range-read out of its artifact (never the whole zip);
+      # every test, the D274 skips included, as its own simulation
+      - name: netlist
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+      - name: make gl-all, X power-up
+        env:
+          GL_RAND: '0'
+          GL_ALL: '1'
+          GL_SHARD: ${{ matrix.shard }}/6
+          GL_TMO: '5400'
+        run: make gl-all J=4 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line gl-x ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-gl-x-${{ matrix.shard }}
+          path: summary.json
+
+  collect:
+    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: summary-*
+          path: counts
+      - name: table
+        run: |
+          echo "GDS run $GDS_RUN, commit $GITHUB_SHA" > summary.txt
+          python scripts/full_summary.py merge counts | tee -a summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-all
+          path: summary.txt

@@ -198,6 +198,26 @@ def check_coverage(f, out):
         tot = [a + b for a, b in zip(tot, (progs, runs, ok, bad))]
 
 
+def check_mode_programs(out):
+    # P12: every program named in a DONE / PART row of PROTOCOL_MATRIX sections 10+ is run by a test in sw/tests
+    sw = "".join(open(f).read() for f in glob.glob("sw/tests/*.py"))
+    sec, n, miss = 0, 0, []
+    for line in open("docs/PROTOCOL_MATRIX.md"):
+        m = re.match(r"## (\d+)\. ", line)
+        sec = int(m.group(1)) if m else sec
+        c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
+        if sec >= 10 and len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
+            n += 1
+            for p in sorted(set(re.findall(r"`?([a-z][a-z0-9_]+)\.s\b", c[3]))):
+                if not re.search(r"[\"']%s[\"']|\b%s\.s\b" % (p, p), sw):
+                    miss.append(f"{c[0]} {p}")
+    out += [f"docs/PROTOCOL_MATRIX.md: row {x}: no test in sw/tests names the program" for x in miss]
+    t = open("docs/COVERAGE.md").read()
+    m = re.search(r"(\d+) DONE/PART rows of sections 10", t)
+    if not m or int(m.group(1)) != n:
+        out.append(f"docs/COVERAGE.md section 4: {m and m.group(1)} DONE/PART rows of sections 10+, matrix has {n}")
+
+
 def check_paths(path, text, out):
     for m in re.finditer(rf"github\.com/{REPO}/(?:blob|tree)/main/([^)\s#?\"'>]+)", text):
         if not os.path.exists(m.group(1).rstrip("/")):
@@ -271,6 +291,7 @@ def main():
     check_table(f, out)
     check_info(out)
     check_coverage(f, out)
+    check_mode_programs(out)
     check_stamps(out)
     check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0

@@ -550,11 +550,14 @@ async def test_random_system_vs_iss(dut):
     seeds = int(os.environ.get("JSPE_SYS_SEEDS", "2"))
     nclk = int(os.environ.get("JSPE_SYS_CLK", "30000"))
     base = int(os.environ.get("JSPE_SYS_SEED", "1"))
+    total = 0
     cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
     dut.ena.value = 1
     for s in range(base, base + seeds):
         cov = await random_system(dut, s, nclk, undef=bool(s & 1))
         cocotb.log.info("seed %d: %s", s, cov)
+        total += cov["clk"]
+    cocotb.log.info("random system: %d seeds, %d clk", seeds, total)
 
 
 @cocotb.test()

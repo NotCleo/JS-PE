@@ -18,7 +18,7 @@ Working rules distilled from this (do / don't table and lessons learned): [docs/
 
 ## 2. Stages
 
-Tokens are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
+Token figures come from the author's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
 
 | Stage | Model, effort, mode | Prompt (short form) | Tokens | Outcome | My decisions |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Tokens are approximate (section 3). "Out" = output tokens including thinking; "r
 
 Human decisions are the lines in DECISIONS.md marked "user decision", "user request" or "approved" (40 lines explicitly, plus the architecture approval D017 and the requirement answers D001–D008); every other line was proposed by Claude and accepted when I approved the step.
 
-## 3. Tokens: method and totals
+## 3. Tokens: method and totals (self-reported, local logs)
 
 `python scripts/ai_usage.py` reads `~/.claude/projects/<this repo>/*.jsonl` (32 main sessions) and `<session>/subagents/agent-*.jsonl`, keeps one record per API message id (a message split over several log lines repeats its usage), and assigns each message to a stage by its timestamp: a stage runs from the last commit of the previous stage to its own last commit (the commit list is at the top of the script). Effort comes from each assistant record, permission mode from each typed prompt ("not recorded" in older log lines). Limits: the claude.ai chat before the repo is not included; output tokens include thinking; cache reads dominate because every turn re-reads the cached context, so they are not comparable to fresh input; the write-up stage was still running when this table was made. Totals are approximate.
 

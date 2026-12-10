@@ -49,3 +49,15 @@ Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (
 | ISS, every program | 64 | 200 | 12800 | 12800 | 0 |
 | RTL lockstep, UART / SPI / I2C | 3 | 20 | 60 | 60 | 0 |
 | Total | 67 | — | 12860 | 12860 | 0 |
+
+## 4. Protocol mode rows outside the DONE mapping (P12, 2026-12-09)
+
+Every row of PROTOCOL_MATRIX sections 1-9 with a DONE item is mapped to its tests in [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (section 2). The other rows:
+
+| Rows | Test |
+|---|---|
+| 2, Target response delay (PART: fixed, one register byte, then the table) | `sw/tests/test_spi.py::test_tgt_modes` (spi_tgt.s register byte then table) |
+| 3, Spike filter (PART: the filter removes < 40 ns, the spec asks 50 ns) | `sw/tests/test_modes_cover.py` (i2c_tgt.s with `.filter` on SCL and SDA: 1-clk spikes suppressed; the same spikes break the unfiltered build) |
+| 8 rows of sections 1-9 with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
+
+Sections 10 and 11: 90 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is.

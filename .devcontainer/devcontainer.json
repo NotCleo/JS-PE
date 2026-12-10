@@ -1,0 +1,12 @@
+{
+  "name": "cleo",
+  "build": { "dockerfile": "Dockerfile", "options": ["--platform=linux/amd64"] },
+  "runArgs": ["--platform=linux/amd64"],
+  "remoteUser": "vscode",
+  "mounts": ["source=cleo-venv-${devcontainerId},target=${containerWorkspaceFolder}/.venv,type=volume"],
+  "postCreateCommand": "sudo chown vscode:vscode .venv && python3 -m venv .venv && .venv/bin/pip install -r test/requirements.txt",
+  "remoteEnv": {
+    "VIRTUAL_ENV": "${containerWorkspaceFolder}/.venv",
+    "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
+  }
+}

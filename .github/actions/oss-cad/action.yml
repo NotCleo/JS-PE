@@ -1,0 +1,32 @@
+name: oss-cad
+description: pinned OSS CAD Suite (D281) from the cache, downloaded on a miss, unpacked to ~/tools/oss-cad-suite (not put on PATH)
+runs:
+  using: composite
+  steps:
+    - name: Restore tarball
+      id: oss
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/oss-cache/oss-cad-suite.tgz
+        key: oss-cad-suite-854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5
+    - name: Download on a miss
+      if: steps.oss.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/oss-cache
+        curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors --connect-timeout 30 \
+          --speed-limit 100000 --speed-time 60 -o ~/oss-cache/oss-cad-suite.tgz \
+          "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-30/oss-cad-suite-linux-x64-20261130.tgz"
+        echo "854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5  $HOME/oss-cache/oss-cad-suite.tgz" | sha256sum -c
+    - name: Save tarball
+      if: steps.oss.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/oss-cache/oss-cad-suite.tgz
+        key: ${{ steps.oss.outputs.cache-primary-key }}
+    - name: Unpack
+      shell: bash
+      run: |
+        mkdir -p ~/tools
+        tar -xzf ~/oss-cache/oss-cad-suite.tgz -C ~/tools
+        ~/tools/oss-cad-suite/bin/iverilog -V | head -1
