@@ -26,6 +26,8 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | counts in README and VERIFICATION equal their sources (3 463 / 4 158, 165, 58, 183, 270/274) | [run 48144286636, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/48144286636/job/147754040434): consistency only, not that anything passes |
 | setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, slew 12 / 1 / 1, max cap 0, area 38.7 %, 10.24 mW, PSM 0.39 mV, DRC, LVS, antenna 0 | [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), artifact `tt_submission/stats/metrics.csv` (checked 2026-12-08); 54.8 MHz is 1 / (20 − 1.752 ns) |
 | Tiny Tapeout precheck; gate level 104 pass, 0 fail, 41 skipped | same run, jobs precheck and [gl_test](https://github.com/NotCleo/JS-PE/actions/runs/47765044466/job/146472020650) |
+| every system test passes at gate level, random power-up (`GL_RAND=1`, skips enabled): 165/165 on each of seeds 1, 2 and 3 | [full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), jobs gl (3 seeds x 6 shards), netlist of run 47765044466 (`src/` of dc6012e), commit 1458370 |
+| the same with X start-up (`GL_RAND=0`): 155 pass, 10 fail, the 10 known X-pessimism cases (D439 on branch rtl-v2, D441; listed in [VERIFICATION.md](VERIFICATION.md) section 8) | [same run](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), jobs gl-x (6 shards): red, and set not to fail the run |
 | previous netlist, gate level in CI: 66 pass, 16 skipped | [run 46595517421, gl_test](https://github.com/NotCleo/JS-PE/actions/runs/46595517421/job/142500378246) |
 | signoff-v1 gate level 45/45 | [run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), job gl_test (the run is red: its viewer job failed) |
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |
@@ -41,12 +43,6 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | IR drop hand estimate (1.9 % per net, 3.9 % combined) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
 
-## Pending
-
-| Claim | State |
-|---|---|
-| every system test passes at gate level | **pending A6 fix**: [full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), jobs gl (6 shards), netlist of run 47765044466, skips enabled: 155 pass, 10 fail (outputs X; listed in [VERIFICATION.md](VERIFICATION.md) section 8). The run is red for this reason only (jobs gl and collect); every other job passed |
-
 ## No source
 
-Removed on 2026-12-09 and not restored: the 82/82 gate-level table (see Pending), the flop fallback gate level 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one figure left without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. The slow tests, RND2, the long random runs and gate level with the skips enabled run in [full.yaml](../.github/workflows/full.yaml), weekly and on dispatch.
+Removed on 2026-12-09 and not restored: the 82/82 gate-level table (superseded by the gate-level rows above), the flop fallback gate level 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one figure left without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. The slow tests, RND2, the long random runs and gate level with the skips enabled (3 random seeds, and X start-up) run in [full.yaml](../.github/workflows/full.yaml), weekly and on dispatch.
