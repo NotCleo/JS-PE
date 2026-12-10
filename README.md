@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 104 gate-level tests pass in CI (41 skipped; 10 tests fail at gate level when the skips are enabled, fix pending); 4 158 assembler/simulator tests, all passing in CI; 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 165/165 at gate level with random power-up on 3 seeds (10 of them fail with X start-up, a simulation-model effect); 4 158 assembler/simulator tests, all passing in CI; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -217,7 +217,7 @@ Sign-off of main ([GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions
 | Placed area | 38.7 % of the core, macro included |
 | Power (typ) | 10.24 mW |
 | IR drop | PSM 0.39 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; every test with the skips enabled ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)): 155 pass, 10 fail (an output reads X), fix pending |
+| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; every test with the skips enabled ([full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493)): random power-up 165/165 on each of 3 seeds; X start-up 155 pass, 10 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
 
 The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, gate level in CI 19 pass, 26 skipped.
 
