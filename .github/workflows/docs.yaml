@@ -2,6 +2,7 @@ name: docs
 
 on:
   push:
+    branches: ['**']  # branches only: a tag push (rtl-freeze move) runs nothing (D445)
     paths:
       - 'docs/**'
       - '**.md'
