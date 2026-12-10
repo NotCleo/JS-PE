@@ -34,11 +34,12 @@ Limits:
 |---|---|---|
 | ISS | Linux 7.0 kernel (`vhci-hcd`, `usbip attach`) and `lsusb -v` ([CI run 48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) | "new low-speed USB device", idVendor 1209, idProduct 0001, configured; `lsusb` lists the device, configuration, HID boot-keyboard interface, endpoint 0x81 and the 63-byte report descriptor; detached cleanly |
 | ISS | `usbip list`, and a client sending the kernel's requests (`make interop-usbip`) | every descriptor byte compared; STALL for the missing string descriptor; interrupt IN held while the device NAKs, then unlinked; key reports in order |
+| RTL, equal to the ISS every clock | `usbip list` where installed, and the same client (`make interop-usbip-rtl`) | the same enumeration, every descriptor byte compared |
 
 Limits:
 
 - The kernel gives a control request 5 s. In that CI run the slowest (the report descriptor) took 4.9 s, so a slower machine can miss it. Whether the kernel's HID driver finished binding an input device was not checked.
-- A real attach works only with the ISS: the RTL simulation is too slow for the 5 s.
+- The kernel attach was run with the ISS only: the RTL simulation is too slow for the 5 s.
 - The server does the bus reset and SET_ADDRESS itself: a USB/IP server never receives the attaching kernel's SET_ADDRESS.
 - A control request with an OUT data stage (a keyboard's LED report) is not carried to the wire; the firmware takes none, and the answer is STALL.
 - The chip's clock runs only while a request is in progress, so there are no keep-alives or suspend between requests.

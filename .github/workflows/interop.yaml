@@ -33,6 +33,10 @@ jobs:
         run: |
           . .venv/bin/activate
           make interop || { tail -60 test/last_interop.log; cat test/sim_build/openocd_*.log; exit 1; }
+      - name: make interop-usbip-rtl
+        run: |
+          . .venv/bin/activate
+          make interop-usbip-rtl || { tail -60 test/last_interop.log; exit 1; }
 
   # Linux's USB/IP client and its kernel attach the USB device program running in the simulator; needs root
   usbip:
