@@ -38,6 +38,20 @@ VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL
 # this gets copied in by the GDS action workflow
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 
+# Random power-up (D441, default on): every reset flop and the SRAM array / read register start from seeded random
+# 0/1 as on silicon, instead of the models' X. Seed printed at time 0; JSPE_SEED=<n> repeats a run, GL_RAND=0 = PDK X.
+GL_RAND ?= 1
+ifeq ($(GL_RAND),1)
+ifeq ($(origin JSPE_SEED),undefined)
+JSPE_SEED := $(shell echo $$(($$(od -An -N4 -tu4 /dev/urandom) % 2147483647)))
+endif
+GL_CELLS_SRC = $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
+GL_CELLS = $(SIM_BUILD)/stdcell_rand.v
+VERILOG_SOURCES := $(filter-out $(GL_CELLS_SRC),$(VERILOG_SOURCES)) $(GL_CELLS) $(PWD)/gl_rand.v
+COMPILE_ARGS    += -DJSPE_GL_RAND
+COCOTB_PLUSARGS += +JSPE_SEED=$(JSPE_SEED)
+endif
+
 endif
 
 VERILOG_SOURCES += $(SRAM_MODELS)
@@ -60,3 +74,13 @@ COCOTB_TEST_MODULES = test,test_uart,test_spi,test_i2c,test_ws2812,test_manchest
 
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim
+
+# D441: the cell library with ihp_dff_r replaced by the random power-up flop (after the include: not the default goal)
+ifeq ($(GATES)$(GL_RAND),yes1)
+$(GL_CELLS): $(GL_CELLS_SRC)
+	@mkdir -p $(@D)
+	@sed 's/\bihp_dff_r (/jspe_gl_dff_r u_rnd (/' $< > $@
+	@test $$(grep -c 'jspe_gl_dff_r u_rnd' $@) -ge 8 || { echo "D441: no ihp_dff_r flops rewritten in $<"; rm -f $@; exit 1; }
+	@! grep -qE '$(PDK_CELL_PREFIX)_(dl[a-z]*|s?lgcp|sdfbbp)_[0-9]' $(PWD)/gate_level_netlist.v || \
+	 { echo "D441: netlist has a latch / set flop the random power-up does not cover"; rm -f $@; exit 1; }
+endif
