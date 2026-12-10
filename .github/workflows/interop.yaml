@@ -1,0 +1,34 @@
+name: interop
+# Off-the-shelf software against the design (docs/INTEROP.md): OpenOCD over JTAG and SWD on the RTL simulation.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  openocd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt
+      - name: make interop
+        run: |
+          . .venv/bin/activate
+          make interop || { tail -60 test/last_interop.log; cat test/sim_build/openocd_*.log; exit 1; }
