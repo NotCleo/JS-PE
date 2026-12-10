@@ -25,3 +25,30 @@ Limits:
 - **A WAIT reply breaks an OpenOCD session.** The test answers each AP request before SWCLK moves again, so OpenOCD never sees WAIT. With the host's answer delayed, OpenOCD reconnected and then failed with `Failed to read memory`. A likely reason, not verified on the wire: OpenOCD turns overrun detection on, so it expects a data phase after WAIT, and `swd_dp.s` does not clock one. On hardware the host must answer within the idle cycles OpenOCD inserts after an AP access.
 - Simulation only: OpenOCD has not been run against a chip or an RP2350.
 - OpenOCD's TCK / SWCLK speed setting does nothing through `remote_bitbang`; the bridge fixes it at 625 kHz.
+
+## USB/IP (USB low speed)
+
+`scripts/usbip_cleo.py` is a USB/IP server. Behind it `usb_ls.s` (the 48 MHz build) runs in the simulator; every request Linux sends becomes packets on D+/D−, put there by the host model in `sw/tests/usb_host.py`. The RP2350's part (descriptors, filling the IN buffer over the host link) is the model in the same file. So the descriptors Linux reads are the RP2350 model's, and Cleo does the packet layer: SYNC, PID, CRC, handshakes, NAK until the buffer is armed.
+
+| Simulator | Other end | Result |
+|---|---|---|
+| ISS | Linux 7.0 kernel (`vhci-hcd`, `usbip attach`) and `lsusb -v` ([CI run 48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) | "new low-speed USB device", idVendor 1209, idProduct 0001, configured; `lsusb` lists the device, configuration, HID boot-keyboard interface, endpoint 0x81 and the 63-byte report descriptor; detached cleanly |
+| ISS | `usbip list`, and a client sending the kernel's requests (`make interop-usbip`) | every descriptor byte compared; STALL for the missing string descriptor; interrupt IN held while the device NAKs, then unlinked; key reports in order |
+
+Limits:
+
+- The kernel gives a control request 5 s. In that CI run the slowest (the report descriptor) took 4.9 s, so a slower machine can miss it. Whether the kernel's HID driver finished binding an input device was not checked.
+- A real attach works only with the ISS: the RTL simulation is too slow for the 5 s.
+- The server does the bus reset and SET_ADDRESS itself: a USB/IP server never receives the attaching kernel's SET_ADDRESS.
+- A control request with an OUT data stage (a keyboard's LED report) is not carried to the wire; the firmware takes none, and the answer is STALL.
+- The chip's clock runs only while a request is in progress, so there are no keep-alives or suspend between requests.
+
+On a Linux machine (a fast one, see above):
+
+```
+.venv/bin/python scripts/usbip_cleo.py                # terminal 1; --keys types "abcde" into the attaching machine
+sudo modprobe vhci-hcd                                # terminal 2
+sudo usbip attach -r 127.0.0.1 -b 1-1
+lsusb -v -d 1209:0001
+sudo usbip detach -p 0
+```
