@@ -46,7 +46,9 @@ jobs:
       - name: usbip, the vhci driver, lsusb
         run: |
           sudo apt-get update
-          sudo apt-get install -y linux-modules-extra-$(uname -r) linux-tools-$(uname -r) usbutils
+          sudo apt-get install -y linux-tools-$(uname -r) linux-tools-common usbutils
+          # vhci-hcd: in linux-modules from kernel 7.0, in linux-modules-extra before
+          modinfo vhci-hcd > /dev/null || sudo apt-get install -y linux-modules-extra-$(uname -r)
           sudo modprobe vhci-hcd
           sudo "$(command -v usbip)" version
       - name: Python packages in .venv
