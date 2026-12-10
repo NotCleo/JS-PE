@@ -22,6 +22,8 @@ OPENOCD = os.environ.get("OPENOCD") or shutil.which("openocd")
 HALF = 40                                    # clk per TCK / SWCLK level
 IDCODE, DPIDR, AP_IDR = 0x1C1E0001, 0x0C001001, 0x24770011
 SWD_BOX = 455
+OK, WAIT = 1, 2
+SLOW = 40_000                                # clk the slow host takes per AP request (0.8 ms at 50 MHz)
 
 
 class Wires(Bench):
@@ -68,7 +70,8 @@ async def openocd(b, commands, after_clock=None):
     try:
         conn = srv.accept()[0]
         conn.settimeout(60)
-        quit_ = False
+        quit_, turn = False, None
+        b.acks = []                          # per SWD transaction, as sampled after the host released SWDIO
         while not quit_:
             data = conn.recv(4096)
             if not data:
@@ -82,10 +85,17 @@ async def openocd(b, commands, after_clock=None):
                     b.tck, b.swdio = v >> 1, v & 1
                 elif ch in "Oo":
                     b.drive = int(ch == "O")
+                    if ch == "o":
+                        turn = []
                     continue
                 elif ch in "RcBb":
                     if ch in "Rc":
-                        conn.sendall(b"%d" % (b.tdo() if ch == "R" else b.level()))
+                        v = b.tdo() if ch == "R" else b.level()
+                        conn.sendall(b"%d" % v)
+                        if ch == "c" and turn is not None and len(turn) < 4:
+                            turn.append(v)
+                            if len(turn) == 4:               # turnaround, ACK[0..2]
+                                b.acks.append(turn[1] | turn[2] << 1 | turn[3] << 2)
                     continue
                 elif ch in "rstu":
                     b.trst = "rstu".index(ch) >> 1
@@ -194,23 +204,25 @@ class MemAp:
                 self._step()
 
 
-@cocotb.test()
-async def test_openocd_swd(dut):
-    b = await nbench(dut, 902, cls=Wires)
+async def swd_session(dut, seed, late):
+    # memory through OpenOCD's mem_ap target; `late` = clk the host takes to answer each AP request
+    b = await nbench(dut, seed, cls=Wires)
     b.swd = True
     await b.load(img_of(["swd_dp"]))
     b.clear()
     mem = {0x20000100 + 4 * k: 0x11111111 * (k + 1) for k in range(4)}
     box = debug.DpBox(SWD_BOX)
     box.ap = MemAp(mem)
-    served = [0]
+    served, due = [0], []
 
     async def serve():
         # the RP2350's part: one box request at a time, SWCLK holding meanwhile (SWD is static)
         s = b.stream(0)
         while served[0] < len(s):
-            req = s[served[0]]
+            due.append((b.now + late, s[served[0]]))
             served[0] += 1
+        while due and due[0][0] <= b.now:
+            req = due.pop(0)[1]
             data = None if req >> 1 & 1 else await b.rdmem(SWD_BOX + 3, 2)
             writes = []
             box.serve(req, lambda a, n: data, lambda a, w: writes.append((a, w)))
@@ -237,4 +249,18 @@ async def test_openocd_swd(dut):
     assert r["back"] == want and [mem[0x20000000 + 4 * k] for k in range(5)] == want, r
     assert b.clashes == 0, "SWDIO driven from both ends for %d clk" % b.clashes
     assert b.notes() == [] and b.chip.eng[0].ovr == 0
-    cocotb.log.info("%d box requests served", served[0])
+    waits = b.acks.count(WAIT)
+    cocotb.log.info("%d box requests served, %d WAIT replies of %d", served[0], waits, len(b.acks))
+    assert set(b.acks) <= {OK, WAIT}, sorted(set(b.acks))
+    return waits
+
+
+@cocotb.test()
+async def test_openocd_swd(dut):
+    assert await swd_session(dut, 902, 0) == 0
+
+
+@cocotb.test()
+async def test_openocd_swd_wait(dut):
+    # the slow host: OpenOCD gets WAIT, clocks the data phase, writes ABORT and retries until the answer is there
+    assert await swd_session(dut, 904, SLOW) >= 10
