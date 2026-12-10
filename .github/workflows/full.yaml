@@ -19,6 +19,7 @@ defaults:
   run:
     shell: bash
 
+# TODO after Gate 2 (~2026-12-13): switch both defaults (here and gds_run above) from 47765044466 (src/ of dc6012e) to the new main GDS run
 env:
   GDS_RUN: ${{ inputs.gds_run || '47765044466' }}
 
