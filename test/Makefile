@@ -43,7 +43,7 @@ VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 GL_RAND ?= 1
 ifeq ($(GL_RAND),1)
 ifeq ($(origin JSPE_SEED),undefined)
-JSPE_SEED := $(shell od -An -N4 -tu4 /dev/urandom | tr -d ' ')
+JSPE_SEED := $(shell echo $$(($$(od -An -N4 -tu4 /dev/urandom) % 2147483647)))
 endif
 GL_CELLS_SRC = $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
 GL_CELLS = $(SIM_BUILD)/stdcell_rand.v
