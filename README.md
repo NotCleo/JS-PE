@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 170/170 system tests at RTL (lockstep with the simulator; main's 165 plus the 5 10BASE-T RX tests, CI on the rtl-v2 merge commit), gate level with random power-up on 3 seeds on main's netlist 165/165 (10 of them fail with X start-up, a simulation-model effect), on the rtl-v2 netlist pending the full run on rtl-v2; 4 176 assembler/simulator tests; 224 formal properties proven |
+| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 176 assembler/simulator tests, all passing in CI; 224 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,30 +194,32 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 480 in `make swtest` and CI after the rtl-v2 merge (2026-12-10); 696 slow ones more in `make swtest-all`; before it on main 3 463 + 695, all pass ([run 48233771814](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093), [full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
+| Assembler and simulator tests | 3 480 in `make swtest` and CI, all pass ([verify run 48608903792](https://github.com/NotCleo/JS-PE/actions/runs/48608903792)); 696 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly) |
 | RTL block tests | 65 |
-| System tests, RTL and simulator in lockstep | 170/170 after the rtl-v2 merge (CI on the merge commit); before it main 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
-| Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
+| System tests, RTL and simulator in lockstep | 170/170 (167 in [CI run 48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943), the 3 RND2 tests in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
+| Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
-| Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
+| Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 224 properties proven |
 | Mutation testing of the proofs | 309 of 314 mutants caught, 5 equivalent |
 
-Counts as of `2b6a02a`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `652e2c2`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
-Sign-off of main ([GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), commit 0c7382c, all jobs green; TT action `ttihp27a` = LibreLane 3.1.0.dev8, PDK e73adb4; D370):
+Sign-off of main since Gate 2 ([GDS run 48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905), commit e5fdadb = tag rtl-freeze, all jobs green; TT action `ttihp27a` = LibreLane 3.1.0rc1 (D434), PDK e73adb4; D438-D441, D444):
 
 | Check | Result |
 |---|---|
 | Tiny Tapeout precheck | pass |
-| DRC (KLayout, route), LVS, antenna | clean |
-| Setup slack at 50 MHz, slow / typ / fast | 1.752 / 8.531 / 12.379 ns |
-| Hold slack, slow / typ / fast | 0.591 / 0.278 / 0.102 ns |
-| Max slew / max cap | 12 pins slow / 1 typ / 1 fast, none on the worst setup path / 0 |
-| Placed area | 38.7 % of the core, macro included |
-| Power (typ) | 10.24 mW |
-| IR drop | PSM 0.39 mV; hand estimate 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | CI `gl_test` on this run's netlist: 104 pass, 0 fail, 41 skipped; every test with the skips enabled ([full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493)): random power-up 165/165 on each of 3 seeds; X start-up 155 pass, 10 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
+| DRC (route), LVS, antenna | clean |
+| Setup slack at 50 MHz, slow / typ / fast | 2.059 / 6.194 / 6.045 ns |
+| Hold slack, slow / typ / fast | 0.601 / 0.283 / 0.104 ns |
+| Max slew / max cap | 0 / 0, every corner |
+| Placed area | 41.1 % of the core, macro included |
+| Power (typ) | 10.86 mW |
+| IR drop | PSM 0.38 mV; hand estimate for the previous layout 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
+| Gate-level tests | CI `gl_test` on this run's netlist: 109 pass, 0 fail, 52 skipped; every test with the skips enabled ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)): random power-up 167/167 on each of 3 seeds; X start-up 164 pass, 3 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
+
+Before Gate 2 (tag rtl-freeze-g1, commit dc6012e): [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), setup slack 1.752 ns slow, hold 0.591 / 0.278 / 0.102 ns, 38.7 % placed, 10.24 mW; gate level 165/165 random power-up x 3 seeds ([full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493)).
 
 The 128 x 16 flip-flop fallback (`-DJSPE_MEM_FLOP`) was signed off before on [run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065): 57.3 % placed, setup slack 1.18 ns slow, gate level in CI 19 pass, 26 skipped.
 

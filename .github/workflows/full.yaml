@@ -6,7 +6,7 @@ on:
     inputs:
       gds_run:
         description: 'GDS run whose tt_submission artifact holds the gate-level netlist'
-        default: '47765044466'
+        default: '48488557905'
   schedule:
     - cron: '0 3 * * 0'
 
@@ -19,9 +19,9 @@ defaults:
   run:
     shell: bash
 
-# TODO after Gate 2 (~2026-12-13): switch both defaults (here and gds_run above) from 47765044466 (src/ of dc6012e) to the new main GDS run
+# default netlist: GDS run 48488557905 (src/ of tag rtl-freeze since Gate 2; before it 47765044466, src/ of dc6012e)
 env:
-  GDS_RUN: ${{ inputs.gds_run || '47765044466' }}
+  GDS_RUN: ${{ inputs.gds_run || '48488557905' }}
 
 jobs:
   slow:
