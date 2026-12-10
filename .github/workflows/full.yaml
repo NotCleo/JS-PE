@@ -1,6 +1,6 @@
 name: full
 # The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep and
-# every test at gate level on the netlist of a GDS run. Weekly and on manual dispatch. Each job uploads counts only.
+# every test at gate level on the netlist of a GDS run (random power-up, 3 seeds; X power-up apart). Weekly and on manual dispatch. Each job uploads counts only.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +19,7 @@ defaults:
   run:
     shell: bash
 
+# TODO after Gate 2 (~2026-12-13): switch both defaults (here and gds_run above) from 47765044466 (src/ of dc6012e) to the new main GDS run
 env:
   GDS_RUN: ${{ inputs.gds_run || '47765044466' }}
 
@@ -174,6 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        seed: [1, 2, 3]
         shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v6
@@ -197,23 +199,72 @@ jobs:
         env:
           PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
         run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
-      - name: make gl-all
+      - name: make gl-all, random power-up (D441)
         env:
+          GL_RAND: '1'
+          JSPE_SEED: ${{ matrix.seed }}
           GL_ALL: '1'
           GL_SHARD: ${{ matrix.shard }}/6
           GL_TMO: '5400'
         run: make gl-all J=4 2>&1 | tee run.log
       - name: counts
         if: always()
-        run: python scripts/full_summary.py line gl ${{ matrix.shard }} run.log | tee summary.json
+        run: python scripts/full_summary.py line gl-rand-seed${{ matrix.seed }} ${{ matrix.shard }} run.log | tee summary.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: summary-gl-${{ matrix.shard }}
+          name: summary-gl-rand-${{ matrix.seed }}-${{ matrix.shard }}
+          path: summary.json
+
+  # PDK X power-up, for the record: tests that read an unreset flop or SRAM word see X (D441), so it does not fail the run
+  gl-x:
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt ciel
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # netlist and PDK version of the chosen GDS run, range-read out of its artifact (never the whole zip);
+      # every test, the D274 skips included, as its own simulation
+      - name: netlist
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+      - name: make gl-all, X power-up
+        env:
+          GL_RAND: '0'
+          GL_ALL: '1'
+          GL_SHARD: ${{ matrix.shard }}/6
+          GL_TMO: '5400'
+        run: make gl-all J=4 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line gl-x ${{ matrix.shard }} run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-gl-x-${{ matrix.shard }}
           path: summary.json
 
   collect:
-    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl]
+    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x]
     if: always()
     runs-on: ubuntu-24.04
     steps:
