@@ -11,13 +11,19 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: interop venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: interop interop-usbip interop-usbip-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
 interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/INTEROP.md; OPENOCD=<path>)
 	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
+
+interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/INTEROP.md)
+	@PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q test/interop_usbip.py
+
+interop-usbip-rtl: venv-check ## the same against the RTL simulation
+	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_usbip_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
 gl: ## system tests on test/gate_level_netlist.v (needs the PDK)
 	@$(MAKE) -s -C test GATES=yes JSPE_MEM=$(MEM) > test/last_gl.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_gl.log $(NOW)

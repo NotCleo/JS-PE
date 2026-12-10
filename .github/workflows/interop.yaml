@@ -1,5 +1,6 @@
 name: interop
-# Off-the-shelf software against the design (docs/INTEROP.md): OpenOCD over JTAG and SWD on the RTL simulation.
+# Off-the-shelf software against the design (docs/INTEROP.md): OpenOCD over JTAG and SWD on the RTL simulation,
+# and the Linux USB/IP stack on the USB device program in the ISS.
 on:
   pull_request:
   push:
@@ -32,3 +33,32 @@ jobs:
         run: |
           . .venv/bin/activate
           make interop || { tail -60 test/last_interop.log; cat test/sim_build/openocd_*.log; exit 1; }
+
+  # Linux's USB/IP client and its kernel attach the USB device program running in the simulator; needs root
+  usbip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: usbip, the vhci driver, lsusb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-modules-extra-$(uname -r) linux-tools-$(uname -r) usbutils
+          sudo modprobe vhci-hcd
+          sudo "$(command -v usbip)" version
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt
+      - name: make interop-usbip
+        run: |
+          . .venv/bin/activate
+          make interop-usbip
+      - name: kernel attach, enumerate, list the descriptors
+        run: .venv/bin/python -u test/interop_usbip.py attach
+      - name: kernel log
+        if: always()
+        run: sudo dmesg | grep -iE "usb|vhci|hid|input" | tail -40 || true
