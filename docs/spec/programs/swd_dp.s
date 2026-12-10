@@ -1,13 +1,15 @@
 ; swd_dp.s - SWD DP emulator (ADIv5 debug port, target side): DPIDR, CTRL/STAT, ABORT, SELECT, RDBUFF on chip,
 ;            AP accesses and SELECT through a memory box served by the RP2350; WAIT, FAULT, parity, line reset
-; words: 189 + 5 box (MDROP = 1: 209 + 5) | clk/SWCLK: external | max SWCLK: 781 kHz back to back, 1.04 MHz with
+; words: 222 + 5 box (MDROP = 1: 244 + 5; ORUN = 0: 189 / 209) | clk/SWCLK: external | max SWCLK: 781 kHz back to back, 1.04 MHz with
 ;        >= 2 idle cycles after each transaction (default slot map, ISS) | engines: 1
 ;        per DP (2 on one bus: MDROP = 1, DIO = 4 and TSEL for the second)
 ; pins: p0 = SWCLK (uio_in[3]), p1 = SWDIO (uio[1], DIO = 4: uio[4]; driven only for ACK and read data, also
 ;       the shift input)
 ; registers: DPIDR (read A0, value DPIDR); ABORT (write A0: STKERRCLR clears STICKYERR, WDERRCLR clears WDATAERR);
 ;       CTRL/STAT (A4: CSYSPWRUPREQ/CDBGPWRUPREQ stored, their ACKs read back equal, WDATAERR, STICKYERR; DPBANKSEL
-;       ignored); SELECT (write A8) and AP accesses go to the host; RDBUFF (read AC) = value of the last AP read;
+;       ignored); ORUNDETECT (bit 0) stored, STICKYORUN (bit 1; ABORT ORUNERRCLR clears): while ORUNDETECT is set,
+;       WAIT and FAULT are followed by a data phase (34 cycles, released, ignored) and set STICKYORUN, which FAULTs
+;       like the other sticky flags (D527); SELECT (write A8) and AP accesses go to the host; RDBUFF (read AC) = value of the last AP read;
 ;       RESEND (read A8) answers as RDBUFF; ABORT DAPABORT is ignored (a stalled host box keeps
 ;       AP accesses at WAIT). AP reads are posted: they return the previous AP read's value
 ; box (MEMMAP SWD_BOX + 5 * ENG): RDB_L, RDB_H (host), ST (chip: 0x10 | request = busy; host: 0 done, 0x20 done
@@ -28,6 +30,7 @@
 ;       (the line floats high). MDROP: after a line reset a DPIDR read is answered without TARGETSEL
 
 .equ MDROP,  0
+.equ ORUN,   1                  ; overrun detection (D527); 0: ORUNDETECT ignored (two DPs fit one image only so)
 .equ DPIDR,  0x0C001001 + (MDROP << 12)  ; RAO bit 0, version 1 (MDROP: 2), PARTNO 0xC0, RES0 [19:17]
 .equ TSEL,   0x0C1E0001         ; TARGETSEL value that selects this DP (MDROP)
 .equ DIO,    1                  ; SWDIO pad: 1 or 4
@@ -158,7 +161,20 @@ nk2:    cmp   R2, #0xFF
 flt:    @rise p0 : p1 <- 0              ; FAULT
         @rise p0 : p1 <- 1
 rel:    @rise p0 : p1 <- z
-        @rise p0 : nop                  ; turnaround cycle
+.if ORUN
+        li    R0, #orw
+        ld    R0, [R0]
+        cmp   R0, #0
+        jz    rel1                      ; no overrun detection: turnaround, done
+        li    R0, #0x42
+        or    C, R0                     ; STICKYORUN: bit 1 as read, bit 6 so that it FAULTs
+        li    R0, #SHC | 15
+        wcfg  SHCFG, R0
+        loop  { @rise p0 : shin }       ; data phase: 32 + parity + turnaround
+        loop  { @rise p0 : shin }
+        @rise p0 : nop
+.endif
+rel1:   @rise p0 : nop                  ; turnaround cycle
         jmp   idle
 
 ; ---------------- reads: ACK OK at the turnaround edge, 32 bits + parity, release
@@ -166,18 +182,26 @@ dpidr:  @rise p0 : p1 <- 1              ; ACK bit 0
         li    R0, #idv
         ld    R1, [R0]
         ld    R2, [R0+1]!
-        li    R0, #0x80
-        and   C, R0                     ; reset state left
+        li    R0, #0xC2
+        and   C, R0                     ; reset state left, sticky flags kept
         jmp   ack1
 csr:    cmp   R2, #0xFF
         jc    lck
         @rise p0 : p1 <- 1
-        li    R0, #0xA0
+        li    R0, #0xA2
         and   R2, R0
-        mov   R1, R2                    ; [15:0]: WDATAERR, STICKYERR
+        mov   R1, R2                    ; [15:0]: WDATAERR, STICKYERR, STICKYORUN
         shl   R2, P
         or    R2, P                     ; [31:16]: requests and their ACKs
+.if ORUN
+        li    R0, #orw
+        @rise p0 : p1 <- 0              ; ACK bit 1 here: the load goes into the next bit time
+        ld    R0, [R0]
+        or    R1, R0                    ; ORUNDETECT
+        jmp   ack2
+.else
         jmp   ack1
+.endif
 rdb:    cmp   R2, #1
         jc    nk1
         @rise p0 : p1 <- 1
@@ -224,16 +248,40 @@ eab:    li    R0, #4
         jnz   ab1
         li    R0, #0
         st    R0, [R1]                  ; host-reported STICKYERR cleared (ST is not busy then)
+.if ORUN
+ab1:    li    R0, #0x18
+        and   R0, R2                    ; WDERRCLR, ORUNERRCLR
+        jz    ab2
+        cmp   R0, #0x18
+        jnz   ab5
+        xor   C, C                      ; both (what debuggers write): C holds nothing else outside the reset state
+        jmp   idle
+ab4:    or    C, R0
+        xor   C, R0
+        jmp   idle
+ab5:    cmp   R0, #0x10
+        li    R0, #0x80                 ; WDERRCLR alone
+        jnz   ab4
+        li    R0, #0x42                 ; ORUNERRCLR alone
+        jmp   ab4
+.else
 ab1:    li    R0, #8
         tst   R2, R0                    ; WDERRCLR
         jz    ab2
         li    R0, #0x80
         or    C, R0
         xor   C, R0
+.endif
 ab2:    jmp   idle
 ecsw:   li    R0, #0x5000
         and   R0, S
         mov   P, R0
+.if ORUN
+        li    R0, #1
+        and   R2, R0
+        li    R0, #orw
+        st    R2, [R0]                  ; ORUNDETECT
+.endif
         jmp   idle
 eapw:   li    R0, #BOX + 2
         add   R1, #0x10
@@ -257,6 +305,9 @@ tsv:    .word TSEL & 0xFFFF, TSEL >> 16
 .endif
 tab:    .word abw, apw, dpidr, apr, csw, apw, csr, apr, apw, apw, rdb, apr, tsl, apw, rdb, apr
 idv:    .word DPIDR & 0xFFFF, DPIDR >> 16
+.if ORUN
+orw:    .word 0                         ; CTRL/STAT.ORUNDETECT
+.endif
 .reserve BOX, 5
 .org BOX
         .word 0, 0, 0, 0, 0             ; RDB_L, RDB_H, ST idle, DL, DH (loaded with the image)

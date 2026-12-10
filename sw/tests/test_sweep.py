@@ -216,7 +216,9 @@ def stress(name, img, ph, seed, live):
         from test_swo import man_stress
         return man_stress(img, ph, r)
     if name == "swd_dp":
-        from test_swd import dp_scenario
+        from test_swd import dp_scenario, overrun_detection
+        if ph & 1:                                                 # CTRL/STAT.ORUNDETECT set (D527)
+            return overrun_detection(img, ph, r.choice((100, 200)))
         return dp_scenario(img, ph, r.choice((100, 200)), r.choice((0, 2)), r.choice(("rise", "fall")),
                            r.choice((150, 20000)))                 # 20000: the box is slow, WAIT paths
     if name == "swd_host":

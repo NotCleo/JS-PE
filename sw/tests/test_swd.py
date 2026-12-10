@@ -306,6 +306,40 @@ def test_dp_wait_while_host_busy():
     b = DpBench(dp_img(), ops, 60, 1, lat=3000)
     r = b.run()
     assert [x[0] for x in r] == [1, 1, 1, 1] and r[3] == (1, 0x11, True) and b.host.waits >= 2
+    overrun_detection()
+
+
+class OrunHost(SwdHost):
+    # a host with CTRL/STAT.ORUNDETECT set: it clocks the data phase after WAIT and FAULT too (OpenOCD does)
+    def _txn(self, ap, rnw, a, v=0, badp=0):
+        res = yield from super()._txn(ap, rnw, a, v, badp)
+        if res[0] in (2, 4):
+            for i in range(33):
+                yield None if rnw else v >> i & 1
+        return res
+
+
+def overrun_detection(img=None, slot=1, T=64, sample="fall"):
+    # D527: WAIT sets STICKYORUN, which FAULTs AP accesses until ABORT.ORUNERRCLR; WDERRCLR alone leaves it;
+    # the access then goes through. FAULT under overrun detection carries the data phase too
+    ops = CONNECT + [("w", 0, 4, 0x50000001), ("r", 0, 4),
+                     ("w", 1, 0, 0x11), ("r", 1, 0),                  # box busy: WAIT
+                     ("r", 0, 4), ("r", 0, 0), ("w", 1, 4, 5),        # CTRL/STAT, DPIDR OK; AP write FAULT
+                     ("w", 0, 0, 0x08), ("r", 0, 4), ("w", 0, 0, 0x10), ("r", 0, 4), ("idle", 80),
+                     ("r", 1, 0), ("idle", 80), ("r", 0, 0xC),
+                     ("w", 1, 0, 0x22), ("w", 1, 0, 0x33), ("w", 0, 0, 0x1E), ("r", 0, 4), ("idle", 80),
+                     ("w", 1, 0, 0x33), ("idle", 80), ("w", 0, 4, 0x50000000), ("r", 0, 4)]
+    b = DpBench(img or dp_img(), ops, T, slot, lat=50 * T)
+    b.host = OrunHost(T, ops, t0=b.host.t0, sample=sample, retries=1)
+    r = b.run()
+    acks = [x[0] for x in r]
+    assert acks == [1, 1, 1, 1, 2, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1], acks
+    assert r[2] == (1, 0xF0000001, True)                              # ORUNDETECT reads back
+    assert r[5] == (1, 0xF0000003, True) and r[9] == (1, 0xF0000003, True), (r[5], r[9])   # STICKYORUN
+    assert r[11] == (1, 0xF0000001, True) and r[17] == (1, 0xF0000001, True)               # cleared
+    assert r[13] == (1, 0x11, True) and r[-1] == (1, 0xF0000000, True)
+    assert b.boxes[0].ap[(0, 0)] == 0x33 and b.clash == 0 and b.c.eng[0].ovr == 0
+    return b.c
 
 
 def test_dp_fault_sticky_and_abort():
@@ -349,6 +383,7 @@ def mdrop_img():
     src = open(os.path.join(PROG, "swd_dp.s")).read()
     return Assembler([("swd_dp.s", src), ("swd_dp1.s", src)],
                      {"swd_dp.s:MDROP": "1", "swd_dp.s:ORG": "0", "swd_dp1.s:MDROP": "1", "swd_dp1.s:ENG": "1",
+                      "swd_dp.s:ORUN": "0", "swd_dp1.s:ORUN": "0",
                       "swd_dp1.s:ORG": "212",
                       "swd_dp1.s:DIO": "4", "swd_dp1.s:TSEL": "0x1C1E0001", "swd_dp1.s:DPIDR": "0x2C002001"}).run()
 
