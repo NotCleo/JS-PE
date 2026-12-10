@@ -15,6 +15,24 @@ module tb ();
   end
 `endif
 
+`ifdef JSPE_GL_RAND
+  // GL random power-up (D441): one seeded stream for every flop (test/gl_rand.v) and the SRAM model; seed printed
+  integer jspe_seed;
+  reg     jspe_seeded;
+  function [31:0] jspe_rand;
+    input dummy;
+    begin
+      if (jspe_seeded !== 1'b1) begin
+        jspe_seeded = 1'b1;
+        if (!$value$plusargs("JSPE_SEED=%d", jspe_seed)) jspe_seed = 1;
+        $display("GL random power-up: JSPE_SEED=%0d", jspe_seed);
+        $fflush;
+      end
+      jspe_rand = $random(jspe_seed);
+    end
+  endfunction
+`endif
+
   // Wire up the inputs and outputs:
   reg clk;
   reg rst_n;
