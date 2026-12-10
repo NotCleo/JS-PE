@@ -181,8 +181,8 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 1.1 | Debug | JTAG controller (TAP walk, IR/DR shift streamed from the host) | DONE: jtag_ctrl.s 23 words, ≤ 6.25 MHz (D230) |
 | 1.2 | Debug | JTAG TAP emulator (IDCODE, BYPASS, IR/DR lengths, chains, TLR by TMS / TRST) | DONE: jtag_tap.s 94 words, ≤ 1.39 MHz (D231) |
 | 1.3 | Debug | SWD host (request, ACK, WAIT/FAULT, parity, line reset, JTAG-to-SWD) | DONE: swd_host.s 68 words, ≤ 8.3 MHz (D232) |
-| 1.4 | Debug | SWD DP emulator (DPIDR, CTRL/STAT, SELECT, RDBUFF, WAIT/FAULT, parity error) | DONE: swd_dp.s 189 + 5 box words, ≤ 781 kHz back to back (D233) |
-| 1.5 | Debug | SWD v2 multidrop (TARGETSEL) | DONE: swd_dp.s `MDROP=1` (+20 words), host raw sequence (D233) |
+| 1.4 | Debug | SWD DP emulator (DPIDR, CTRL/STAT, SELECT, RDBUFF, WAIT/FAULT, parity error) | DONE: swd_dp.s 222 + 5 box words, ≤ 781 kHz back to back (D233), ADIv5 overrun detection (D527) |
+| 1.5 | Debug | SWD v2 multidrop (TARGETSEL) | DONE: swd_dp.s `MDROP=1` (+22 words; two DPs in one image need `ORUN=0`), host raw sequence (D233) |
 | 1.6 | Debug | SWO receive (UART/NRZ and Manchester, reusing uart_rx / manchester) | PART: NRZ DONE (uart_rx unchanged, ITM tests); Manchester VERIFY (ISS only): swo_man.s 6 words (manchester.s needs a 0x55 preamble + SFD and is MSB first, so a separate start-bit variant), BIT ≥ 12 = 4.17 Mbit/s by the deadline check, ITM / ±2 % / jitter / min-gap / glitch, cut and code-violation tests, both polarities, T5/T6 (D234, D240) |
 | 2.1 | PS/2 | Device: keyboard and mouse framing, clock generation, request-to-send, ACK | DONE: ps2_dev.s 70 words, 12.5 kHz as written, ≤ 893 kHz (D236, D238) |
 | 2.2 | PS/2 | Host: inhibit, request-to-send, receive, parity/timeout errors | DONE: ps2_host.s 57 words, device clock phases ≥ 14 clk; PS2-R1 lockstep with ps2_dev (D237, D238); framing-error retry bounded (3 Resends, then evt FERR): VERIFY (ISS only) (D239) |

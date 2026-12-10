@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       gds_run:
-        description: 'GDS run whose tt_submission artifact is the gate-level netlist'
+        description: 'GDS run whose tt_submission artifact holds the gate-level netlist'
         default: '47765044466'
   schedule:
     - cron: '0 3 * * 0'
@@ -186,11 +186,17 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r test/requirements.txt ciel
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-      # netlist and PDK version of the chosen GDS run; every test, the D274 skips included, as its own simulation
-      - name: make gl-fetch
+      # netlist and PDK version of the chosen GDS run, range-read out of its artifact (never the whole zip);
+      # every test, the D274 skips included, as its own simulation
+      - name: netlist
+        id: netlist
         env:
           GH_TOKEN: ${{ github.token }}
-        run: make gl-fetch RUN=$GDS_RUN
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
       - name: make gl-all
         env:
           GL_ALL: '1'
