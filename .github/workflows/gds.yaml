@@ -34,16 +34,16 @@ jobs:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
 
-  # gate level on this run's netlist in 4 shards (D446): every test its own sim (scripts/gl_all.py), D274 skips kept,
-  # random power-up (D441); one shard is ~1/4 of the old single job, which reached GitHub's 6 h limit on slow runners
+  # gate level on this run's netlist in 6 shards (D446): every test its own sim (scripts/gl_all.py), the D274 skips
+  # included (a test picked by COCOTB_TEST_FILTER runs despite skip=), random power-up (D441)
   gl_test:
     needs: gds
     runs-on: ubuntu-26.04
-    timeout-minutes: 120
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - name: checkout repo
         uses: actions/checkout@v7
@@ -63,9 +63,9 @@ jobs:
         run: |
           cp tt_submission/*.v test/gate_level_netlist.v
           ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$(jq -r .PDK_VERSION tt_submission/pdk.json)" 2>&1 | tail -1
-      - name: make gl-all, shard ${{ matrix.shard }}/4
+      - name: make gl-all, shard ${{ matrix.shard }}/6
         env:
-          GL_SHARD: ${{ matrix.shard }}/4
+          GL_SHARD: ${{ matrix.shard }}/6
           GL_TMO: '3600'
         run: set -o pipefail; make gl-all J=4 2>&1 | tee run.log
       - uses: actions/upload-artifact@v7
