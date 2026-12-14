@@ -34,17 +34,63 @@ jobs:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
 
+  # gate level on this run's netlist in 6 shards (D446): every test its own sim (scripts/gl_all.py), the D274 skips
+  # included (a test picked by COCOTB_TEST_FILTER runs despite skip=), random power-up (D441)
   gl_test:
     needs: gds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt ciel
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: netlist and PDK
+        run: |
+          cp tt_submission/*.v test/gate_level_netlist.v
+          ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$(jq -r .PDK_VERSION tt_submission/pdk.json)" 2>&1 | tail -1
+      - name: make gl-all, shard ${{ matrix.shard }}/6
+        env:
+          GL_SHARD: ${{ matrix.shard }}/6
+          GL_TMO: '3600'
+        run: set -o pipefail; make gl-all J=4 2>&1 | tee run.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gl-results-${{ matrix.shard }}
+          path: test/sim_build/gl_local/res/
+
+  # one check for all shards: fails if any shard failed, was cancelled or timed out
+  gl_summary:
+    needs: gl_test
+    if: always()
     runs-on: ubuntu-26.04
     steps:
       - name: checkout repo
         uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          submodules: recursive
-
-      - name: GL test
-        uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+          pattern: gl-results-*
+          path: res
+          merge-multiple: true
+      - name: counts over all shards
+        run: python3 scripts/test_summary.py res none 0 || true
+      - name: every shard passed
+        run: test "${{ needs.gl_test.result }}" = success
 
   viewer:
     needs: gds
