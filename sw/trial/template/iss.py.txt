@@ -1,0 +1,52 @@
+# @ID@ (pool row @ROW@: @PROTO@): docs/spec/programs/@ID@.s against a partner model written from the specification, not
+# from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md). TEMPLATE: replace Partner and the checks.
+import bisect
+from harness import prog, boot, simulate
+
+BIT = 50
+
+
+class Partner:
+    # reads the pad the program drives (here uo_out[0]) and decodes it from the specification (here 8N1, LSB first)
+    def __init__(self):
+        self.edges = []                                # (cycle, level) of every pad change, as the RTL bench records them
+        self.lv = 0                                    # the pad is low until the program first drives it
+
+    def step(self, chip):
+        v = chip.uo & 1
+        if v != self.lv:
+            self.lv = v
+            self.edges.append((chip.cycle, v))
+
+    def level(self, t):
+        k = bisect.bisect_right(self.edges, (t, 2))
+        return self.edges[k - 1][1] if k else 1
+
+    def frames(self):
+        out, end = [], -1
+        for c, v in self.edges:
+            if v == 0 and c > end:                     # falling edge: start bit
+                out.append(sum(self.level(c + BIT * (k + 1) + BIT // 2) << k for k in range(8)))
+                assert self.level(c + BIT * 9 + BIT // 2) == 1, "stop bit low at cycle %d" % c
+                end = c + BIT * 10 - 1
+        return out
+
+
+def run(data, n, **defs):
+    c = boot(prog("@ID@", **defs))
+    c.host_in[0] += list(data)                         # bytes for engine 0's RX FIFO
+    p = Partner()
+
+    def inputs(t, ch):
+        p.step(ch)
+        return 0x08, 0xFF                              # idle pads: H_RX high, uio released high
+    simulate(c, n, inputs)
+    return c, p
+
+
+def test_bytes_arrive_back_to_back():
+    data = [0x55, 0xA5, 0x00, 0xFF, 0x01]
+    c, p = run(data, 10 * BIT * len(data) + 400)
+    assert p.frames() == data
+    assert c.host_out[0] == [], "events or notes from the chip"      # no notes
+    assert not any(e.ovr for e in c.eng), "overrun"

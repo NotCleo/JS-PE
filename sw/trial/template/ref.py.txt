@@ -1,0 +1,21 @@
+# @ID@ (pool row @ROW@: @PROTO@): reference decoder written from the specification, in its own file, for criterion 5
+# of docs/FLEXIBILITY_TRIAL.md. Input: the RTL pad levels as (cycle, level) changes. TEMPLATE: replace decode.
+import bisect
+
+BIT = 50
+
+
+def level(edges, t):
+    k = bisect.bisect_right(edges, (t, 2))
+    return edges[k - 1][1] if k else 1
+
+
+def decode(edges, bit=BIT):
+    # here 8N1, LSB first; returns the data bytes, raises AssertionError on a framing error
+    out, end = [], -1
+    for c, v in edges:
+        if v == 0 and c > end:
+            out.append(sum(level(edges, c + bit * (k + 1) + bit // 2) << k for k in range(8)))
+            assert level(edges, c + bit * 9 + bit // 2) == 1, "stop bit low at cycle %d" % c
+            end = c + bit * 10 - 1
+    return out
