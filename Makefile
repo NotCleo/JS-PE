@@ -34,11 +34,10 @@ PDK_ROOT ?= $(HOME)/.ciel
 CIEL ?= $(if $(wildcard .venv/bin/ciel),.venv/bin/ciel,ciel)
 RUN ?=
 GL_MOD = $(basename $(notdir $(firstword $(shell grep -lw "def $(T)" test/test*.py))))
-gl-fetch: ## download the netlist of GDS run RUN=<id> and enable its PDK
+gl-fetch: ## netlist of GDS run RUN=<id> by range requests (never the whole artifact) and its PDK enabled
 	@test -n "$(RUN)" || { echo "usage: make gl-fetch RUN=<gds run id>"; exit 1; }
-	@d=build/gl_$(RUN); rm -rf $$d; gh run download $(RUN) -n tt_submission -D $$d && cp $$d/tt_submission/*.v test/gate_level_netlist.v && \
-	 jq -r '"commit \(.commit)"' $$d/tt_submission/commit_id.json && v=$$(jq -r .PDK_VERSION $$d/tt_submission/pdk.json) && echo "pdk $$v" && \
-	 $(CIEL) enable --pdk-root $(PDK_ROOT) --pdk-family ihp-sg13 $$v 2>&1 | tail -1
+	@mkdir -p build && python3 scripts/gl_netlist.py $(RUN) test/gate_level_netlist.v > build/gl_$(RUN).txt && cat build/gl_$(RUN).txt && \
+	 $(CIEL) enable --pdk-root $(PDK_ROOT) --pdk-family ihp-sg13 $$(sed -n 's/^pdk //p' build/gl_$(RUN).txt) 2>&1 | tail -1
 # shim: OSS iverilog, OSS vvp binary on system libs (the OSS vvp wrapper swaps in its own Python and breaks cocotb)
 IVL = $(abspath build/ivl)
 OSS_TOP = $(abspath $(OSS)/..)

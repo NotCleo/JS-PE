@@ -70,10 +70,11 @@ At the draw:
 
 - [ ] Run the draw command, copy randomness, signature and its output under Results, commit and push (the "draw commit").
 - [ ] `git diff --exit-code rtl-freeze HEAD -- src` is empty; record `git rev-parse rtl-freeze`.
-- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (on 2026-12-08: run 47765044466, artifact kept until 2027-03-07).
+- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (range requests, about 1 MB; prints the run's commit, and `git diff --exit-code <that commit> rtl-freeze -- src` must be empty; on 2026-12-08: run 47765044466, artifact kept until 2027-03-07; if the tag moved with the next sign-off, the run of the new `src/`).
 
 For each of the five (`<id>` = pool id):
 
+- [ ] Work folder: `python3 sw/trial/new_protocol.py <id>` writes the stubs below from `sw/trial/template/` (checked by `sw/tests/test_trial_template.py`) and adds the cocotb module to `test/Makefile`; it refuses a pool id before the draw.
 - [ ] Design note and program: `docs/spec/programs/<id>_design.md`, `docs/spec/programs/<id>.s`.
 - [ ] Partner model from the specification; rows 16-25 also a reference decoder in its own file.
 - [ ] Criteria 1 and 2: `JSPE_LINT=error python3 -m pytest sw/tests/test_trial_<id>.py`, no warnings, notes or overruns.
@@ -90,7 +91,7 @@ Before the end of the time box:
 
 ## Results
 
-Not drawn yet. Dry run of the draw command (2026-12-08, not the trial): drand round 1000000 gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); the signature check passes.
+Not drawn yet. Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); round 12345678 (2026-12-14, 2024-10-25 07:13:18 UTC) gives `usbpd`, `unio`, `iec`, `oregon`, `endat` (rows T.9, T.17, T.12, T.7, T.24); the signature check passes in both.
 
 | draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
