@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 165/165 system tests at RTL (lockstep with the simulator), 165/165 at gate level with random power-up on 3 seeds (10 of them fail with X start-up, a simulation-model effect); 4 158 assembler/simulator tests, all passing in CI; 183 formal properties proven |
+| Tests | 165/165 system tests at RTL (lockstep with the simulator), 165/165 at gate level with random power-up on 3 seeds (10 of them fail with X start-up, a simulation-model effect); 4 165 assembler/simulator tests, all passing in CI; 183 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,7 +194,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 463 in `make swtest` and CI, all pass ([run 48233771814](https://github.com/NotCleo/JS-PE/actions/runs/48233771814/job/148063738093)); 695 slow ones more in `make swtest-all`, all pass ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), weekly) |
+| Assembler and simulator tests | 3 470 in `make swtest` and CI, all pass ([run 49340254634](https://github.com/NotCleo/JS-PE/actions/runs/49340254634/job/151833241807)); 695 slow ones more in `make swtest-all`, all pass ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956), weekly) |
 | RTL block tests | 58 |
 | System tests, RTL and simulator in lockstep | 165/165 ([CI run 48059261034](https://github.com/NotCleo/JS-PE/actions/runs/48059261034/job/147452752948)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48384384956](https://github.com/NotCleo/JS-PE/actions/runs/48384384956)) |
