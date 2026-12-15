@@ -3,7 +3,7 @@
 # Linux ARP against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451), RTL == ISS every clock.
 # Frames from the TAP device become Manchester on RXD; the host model (host/eth.py, f12_layers.arp_answer) reads them
 # over the UART host link and answers ARP requests for IP through eth_tx.s; TXP/TXN are decoded back to the TAP device.
-# CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping unless CLEO_ARPING=0); unset: a test client.
+# CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f, one request a second until the first reply, unless CLEO_ARPING=0); unset: a test client.
 # `make interop-arp-rtl`.
 
 import fcntl
@@ -121,7 +121,7 @@ def linux_client(dev, log):
     log("Linux neighbour table after %.1f s: %s" % (out["neigh_s"], out["neigh"]))
     if os.environ.get("CLEO_ARPING", "1") != "0":
         t0 = time.time()
-        r = subprocess.run(["arping", "-c", "1", "-w", "600", "-I", dev, IP], capture_output=True, text=True)
+        r = subprocess.run(["arping", "-f", "-w", "600", "-I", dev, IP], capture_output=True, text=True)
         log("arping (%.1f s, exit %d):\n%s" % (time.time() - t0, r.returncode, r.stdout.strip()))
         assert r.returncode == 0 and MAC_TXT.upper() in r.stdout.upper(), r.stdout + r.stderr
         out["arping"] = r.stdout
