@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -59,6 +59,14 @@ gl-all: $(IVL)/vvp ## gate level, every test as its own sim, J in parallel (M=mo
 	@rm -rf $(GLD)/res $(GLD)/log; mkdir -p $(GLD)/res $(GLD)/log
 	@python3 scripts/gl_all.py $(GL_ARGS) -- $(GLD)/res $(GLD)/log $(J) $(GL_TMO) $(M)
 	@python3 scripts/test_summary.py $(GLD)/res $(GLD)/log $(NOW)
+PWR = power_idle power_uart_spi power_eth_rx
+power-vcd: $(IVL)/vvp ## activity windows of the power scenarios at gate level (D453): build/power/<test>.vcd
+	@mkdir -p build/power; rm -f build/power/raw.vcd; fail=0; for t in $(PWR); do \
+	 PWD=$(CURDIR)/test COCOTB_PLUSARGS="+vcd=$(CURDIR)/build/power/raw.vcd" $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_power FST= JSPE_DEFINES=-DJSPE_POWER GL_RAND=1 JSPE_SEED=1 COCOTB_TEST_MODULES=power_gl \
+	  COCOTB_TEST_FILTER="\.$$t$$" COCOTB_RESULTS_FILE=$(CURDIR)/build/power/$$t.xml > build/power/$$t.log 2>&1; \
+	 python3 scripts/test_summary.py build/power/$$t.xml build/power/$$t.log $(NOW) || fail=1; \
+	 python3 scripts/vcd_window.py build/power/raw.vcd build/power/$$t.vcd || fail=1; rm -f build/power/raw.vcd; done; exit $$fail
+
 gl-local: $(IVL)/vvp ## gate level on this machine (T=<test> for one)
 	@test -f test/gate_level_netlist.v || { echo "no netlist: make gl-fetch RUN=<id>"; exit 1; }
 	@$(MAKE) -s -C test $(GL_ARGS) $(if $(T),COCOTB_TEST_MODULES=$(GL_MOD) COCOTB_TEST_FILTER='\.$(T)$$$$') > test/last_gl.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_gl.log $(NOW)
