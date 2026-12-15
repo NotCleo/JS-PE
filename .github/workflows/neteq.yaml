@@ -59,7 +59,7 @@ jobs:
           one() {
             if NETEQ_DIR=build/mut$1 NETEQ_MUT=$1 python scripts/neteq.py test/gate_level_netlist.v \
               $D/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib > mut$1.log 2>&1; then r=MISSED; else r=caught; fi
-            grep -q "NOT EQUIVALENT" mut$1.log || r=MISSED
+            grep -q "^proof 2" mut$1.log || r=INVALID   # must reach the proof
             echo "$r $(grep mutant mut$1.log)"; rm -rf build/mut$1
           }
           export -f one

@@ -74,8 +74,8 @@ class Side:
         return b, inv
 
 
-SWAP = {"nand2_1": "nor2_1", "nor2_1": "nand2_1", "and2_1": "or2_1", "or2_1": "and2_1", "xor2_1": "xnor2_1",
-        "xnor2_1": "xor2_1", "nand3_1": "nor3_1", "nor3_1": "nand3_1", "a21oi_1": "o21ai_1", "o21ai_1": "a21oi_1"}
+SWAP = {"nand2_1": "nor2_1", "nor2_1": "nand2_1", "and2_1": "or2_1", "or2_1": "and2_1", "xor2_1": "or2_1",
+        "xnor2_1": "nand2_1", "nand3_1": "nor3_1", "nor3_1": "nand3_1", "a21oi_1": "o21ai_1", "o21ai_1": "a21oi_1"}
 
 
 def mutate(seed):                                            # NETEQ_MUT=<seed>: one random gate replaced, must fail
