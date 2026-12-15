@@ -110,3 +110,28 @@ def test_erx_recv_underrun_trunc_returns_no_bytes():
     h.wrmem(294, [eth.RX_FULL | eth.RX_TRUNC | 70] + [0xBEEF] * 35)       # L 70 within the 126-byte slot
     assert eth.erx_recv(h, 294, 64, 2, 0) == (eth.RX_FULL | eth.RX_TRUNC | 70, None)
     assert c.mem[294] == 0
+
+
+def test_erx_recv_trunc_discarded_while_rxund():
+    # D449: a slot-end TRUNC frame keeps its 2 (SW - 1) bytes only while RXUND is 0; RXUND stays until the host clears it
+    img = assemble_text(SRC, name=os.path.join(os.path.dirname(eth.__file__), "..", "docs", "spec", "programs",
+                                              "rxr.s"))
+    rxb, sw, ns = eth.erx_ring(img)
+    c = boot(img, trace=False)
+    h = _Host(c)
+    eth.erx_cfg(h, rxb, sw, ns)
+    got = []
+    for k in range(3):
+        line = K.Line(max_len=2 * (sw - 1), seed=k + 1)
+        line.frame(K.sized_frame(200, k + 1))
+        play(c, line)
+        e = line.expected[0]
+        assert K.status_word(e) & eth.RX_TRUNC and len(e.data) == 2 * (sw - 1)
+        if k == 1:
+            c.erx.und = 1                                    # an underrun somewhere since the last clear
+        if k == 2:
+            h.wrreg(eth.ERXCMD, 2)
+        got.append((eth.erx_recv(h, rxb, sw, ns, k), (K.status_word(e), e.data)))
+    assert got[0][0] == got[0][1]
+    assert got[1][0] == (got[1][1][0], None) and h.rdreg(eth.ERXST) >> 8 & 1 == 0  # cleared by the k = 2 write
+    assert got[2][0] == got[2][1]

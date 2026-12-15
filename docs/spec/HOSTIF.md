@@ -84,7 +84,7 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x20 | ERXCFG | RW | 0 | 10BASE-T RX (eth_rx.md, D422): [0] `en`, [1] `loop` (receive the TXP pad register), [4:2] `rxg` flag index. A write with `en` = 1 while `en` is refused with the error notice |
 | 0x21 | ERXB | RW | 0 | [8:0] first RX slot address |
 | 0x22 | ERXS | RW | 0 | [8:0] slot words incl. status (3…511), [11:9] slots − 1. ERXB/ERXS writes are refused with the error notice while `en`, an ERXS write with SW < 3 always |
-| 0x23 | ERXST | R | 0 | [7:0] RXDROP (saturating), [8] RXUND sticky, [9] carrier, [10] in frame, [13:11] next slot |
+| 0x23 | ERXST | R | 0 | [7:0] RXDROP (saturating), [8] RXUND sticky (while set, the host discards the data of every TRUNC frame, eth_rx.md 4, D449), [9] carrier, [10] in frame, [13:11] next slot |
 | 0x24 | ERXCMD | W | — | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
 
 Unlisted addresses: writes ignored, reads 0. Write-only registers read 0.
