@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 184 assembler/simulator tests, all passing in CI; 225 formal properties proven |
+| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 187 assembler/simulator tests, all passing in CI; 225 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -194,7 +194,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 488 in `make swtest` and CI, all pass ([verify run 49454757818](https://github.com/NotCleo/JS-PE/actions/runs/49454757818/job/152236985523)); 696 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly) |
+| Assembler and simulator tests | 3 491 in `make swtest` and CI, all pass ([verify run 49502835796](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406)); 696 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly) |
 | RTL block tests | 65 |
 | System tests, RTL and simulator in lockstep | 170/170 (167 in [CI run 48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943), the 3 RND2 tests in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
