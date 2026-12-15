@@ -13,7 +13,7 @@ endmodule
 module tb;
   reg  clk = 0, d = 0, s = 0, a0 = 0, a1 = 1;
   wire q, mr, mp;
-  integer bad = 0, n_setup = 0, n_hold = 0, n_width = 0;
+  integer bad = 0, x_n = 0, n_setup = 0, n_hold = 0, n_width = 0;
   real    setup_min = 1000.0, hold_min = 1000.0;
   reg [8*64-1:0] setup_at, hold_at;
   realtime tq, tr, tp, td, tc;

@@ -47,13 +47,14 @@ module tb ();
 
 `ifdef JSPE_SDF
   // sdf.yaml (D454): slow-corner SDF on the netlist, timing checks by scripts/sdf_prep.py + test/sdf_check.v
-  integer tchk_n, tchk_start;
+  integer tchk_n, tchk_start, x_n;
   real    setup_min, hold_min;
   reg [8*64-1:0] setup_at, hold_at;
   reg [8*512-1:0] sdf_file;
   initial begin
     tchk_n     = 0;
     tchk_start = 0;
+    x_n        = 0;
     setup_min  = 1000.0;
     hold_min   = 1000.0;
     if (!$value$plusargs("sdf=%s", sdf_file)) sdf_file = "top.sdf";
@@ -67,8 +68,8 @@ module tb ();
     end
   endtask
   jspe_sdf_checks u_checks ();
-  final $display("TCHK summary: %0d violations, %0d at the first clock edge; least margin setup %.3f ns (%0s), hold %.3f ns (%0s)",
-                 tchk_n, tchk_start, setup_min, setup_at, hold_min, hold_at);
+  final $display("TCHK summary: %0d violations, %0d at the first clock edge, %0d X captured after 150 ns; least margin setup %.3f ns (%0s), hold %.3f ns (%0s)",
+                 tchk_n, tchk_start, x_n, setup_min, setup_at, hold_min, hold_at);
 `endif
 
   // Wire up the inputs and outputs:
@@ -93,12 +94,21 @@ module tb ();
 
 `ifdef JSPE_SDF
   // inputs reach the pads 4 ns after the bench sets them = set_input_delay of the SDC; at 0 ns they would beat the clock tree
-  real in_delay, t_clk, t_rst, pad_max;
+  // no clock for the first 40 ns: an edge before the logic has settled loads X and undoes the random power-up (D441)
+  real in_delay, clk_hold, t_clk, t_rst, pad_max;
+  reg  clk_on;
   reg [17:0] in_d;
   initial begin
     if (!$value$plusargs("in_delay=%f", in_delay)) in_delay = 4.0;
     pad_max = 0.0;
+    if (!$value$plusargs("clk_hold=%f", clk_hold)) clk_hold = 40.0;
+    clk_on = (clk_hold == 0.0);
+    if (!clk_on) begin
+      #(clk_hold);
+      @(negedge clk) clk_on = 1'b1;
+    end
   end
+  wire clk_p = clk & clk_on;
   always @(ui_in, uio_in, ena, rst_n) in_d <= #(in_delay) {ui_in, uio_in, ena, rst_n};
   always @(posedge clk) t_clk = $realtime;
   always @(posedge rst_n) t_rst = $realtime;
@@ -120,7 +130,7 @@ module tb ();
       .uio_out(uio_out),  // IOs: Output path
       .uio_oe (uio_oe),   // IOs: Enable path (active high: 0=input, 1=output)
       .ena    (`JSPE_IN(ena, ena_p)),  // enable - goes high when design is selected
-      .clk    (clk),      // clock
+      .clk    (`JSPE_IN(clk, clk_p)),  // clock
       .rst_n  (`JSPE_IN(rst_n, rst_p))  // not reset
   );
 

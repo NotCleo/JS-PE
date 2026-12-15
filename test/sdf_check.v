@@ -29,6 +29,11 @@ module jspe_tchk #(
   always @(posedge c) begin
     tc = $realtime;
     on = (en !== 1'b0);
+    // before 150 ns (in reset) only the falling-edge sampler may hold X: the clock's X -> 0 at time 0 is an edge for it
+    if (on && d === 1'bx && $realtime > 150.0) begin
+      tb.x_n = tb.x_n + 1;
+      if (tb.x_n <= 40) $display("XCAP %0s at %.3f ns", NAME, $realtime);
+    end
     if (on && !PIN && tc > 100.0 && tc - td - (d ? SR : SF) < tb.setup_min) begin
       tb.setup_min = tc - td - (d ? SR : SF);
       tb.setup_at  = NAME;
