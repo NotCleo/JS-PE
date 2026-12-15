@@ -70,7 +70,7 @@ At the draw:
 
 - [ ] Run the draw command, copy randomness, signature and its output under Results, commit and push (the "draw commit").
 - [ ] `git diff --exit-code rtl-freeze HEAD -- src` is empty; record `git rev-parse rtl-freeze`.
-- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (range requests, about 1 MB; prints the run's commit, and `git diff --exit-code <that commit> rtl-freeze -- src` must be empty; on 2026-12-08: run 47765044466, artifact kept until 2027-03-07; if the tag moved with the next sign-off, the run of the new `src/`).
+- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (range requests, about 1 MB; prints the run's commit, and `git diff --exit-code <that commit> rtl-freeze -- src` must be empty; since Gate 2: run 49389605957 (commit 451bfdc, `src/` = tag rtl-freeze 2387fee), artifact kept until about 2027-03-14; if the tag moves again, the run of the new `src/`).
 
 For each of the five (`<id>` = pool id):
 
