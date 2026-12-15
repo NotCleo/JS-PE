@@ -41,7 +41,7 @@ I optimised for one thing: running protocols that were not designed in.
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg?raw=true)
 
-*Author's drawing, simplified.*
+*Author's drawing, simplified; the Ethernet RX strip was added on 2026-12-15.*
 
 | Part | What it does |
 |---|---|
