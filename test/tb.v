@@ -91,15 +91,37 @@ module tb ();
   end
 `endif
 
+`ifdef JSPE_SDF
+  // inputs reach the pads 4 ns after the bench sets them = set_input_delay of the SDC; at 0 ns they would beat the clock tree
+  real in_delay, t_clk, t_rst, pad_max;
+  reg [17:0] in_d;
+  initial begin
+    if (!$value$plusargs("in_delay=%f", in_delay)) in_delay = 4.0;
+    pad_max = 0.0;
+  end
+  always @(ui_in, uio_in, ena, rst_n) in_d <= #(in_delay) {ui_in, uio_in, ena, rst_n};
+  always @(posedge clk) t_clk = $realtime;
+  always @(posedge rst_n) t_rst = $realtime;
+  always @(posedge user_project.\rst_s[0] ) if ($realtime > 100.0)
+    $display("SDF reset: rst_n set at %.3f ns, first synchronizer flop high %.3f ns later", t_rst, $realtime - t_rst);
+  always @(uo_out, uio_out, uio_oe) if ($realtime > 100.0 && $realtime - t_clk > pad_max) pad_max = $realtime - t_clk;
+  final $display("SDF pads: latest change %.3f ns after the rising clock edge, inputs delayed %.3f ns", pad_max, in_delay);
+  wire [7:0] ui_p = in_d[17:10], uio_p = in_d[9:2];
+  wire ena_p = in_d[1], rst_p = in_d[0];
+`define JSPE_IN(pad, late) late
+`else
+`define JSPE_IN(pad, late) pad
+`endif
+
   tt_um_notcleo_jspe user_project (
-      .ui_in  (ui_in),    // Dedicated inputs
+      .ui_in  (`JSPE_IN(ui_in, ui_p)),  // Dedicated inputs
       .uo_out (uo_out),   // Dedicated outputs
-      .uio_in (uio_in),   // IOs: Input path
+      .uio_in (`JSPE_IN(uio_in, uio_p)),  // IOs: Input path
       .uio_out(uio_out),  // IOs: Output path
       .uio_oe (uio_oe),   // IOs: Enable path (active high: 0=input, 1=output)
-      .ena    (ena),      // enable - goes high when design is selected
+      .ena    (`JSPE_IN(ena, ena_p)),  // enable - goes high when design is selected
       .clk    (clk),      // clock
-      .rst_n  (rst_n)     // not reset
+      .rst_n  (`JSPE_IN(rst_n, rst_p))  // not reset
   );
 
 endmodule

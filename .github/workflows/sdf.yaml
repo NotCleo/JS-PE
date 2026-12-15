@@ -74,7 +74,6 @@ jobs:
       - name: ${{ matrix.t }} ${{ matrix.ns }}
         env:
           JSPE_ETH_TCLK: ${{ matrix.ns || '25' }}
-          JSPE_RXD_LAG_PS: '4000'
           JSPE_SEED: '1'
           GL_ALL: '1'
         run: |
