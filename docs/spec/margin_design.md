@@ -1,4 +1,4 @@
-# Margin (shmoo) framework (A3, D422)
+# Margin (shmoo) framework (A3, D443)
 
 `make margin` sweeps a program on the ISS over two timing parameters, marks every point pass / fail, overlays the predicted boundary and writes docs/MARGIN.md with SVGs. ISS first; an RTL backend can bind the same point function later. The programs are not changed: a sweep patches the one constant it varies into a copy of the source.
 

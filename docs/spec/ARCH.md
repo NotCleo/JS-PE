@@ -38,7 +38,7 @@ Top module `tt_um_notcleo_jspe`: synchronizes `rst_n` (2 FF) into the internal s
 
 ## 2. Shared blocks and interfaces
 
-All ports are synchronous to `clk`. Widths in bits. "pulse" = high for one clock.
+All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_smp, 2.10). Widths in bits. "pulse" = high for one clock.
 
 ### 2.1 jspe_pins — pin plane (D014, D033)
 | Port | Dir | W | Meaning |
@@ -122,7 +122,13 @@ Eight flags G0–G7. Inputs: `set`, `clr` (8 bits each) from every engine, `sig_
 State `LFSR[31:0]`, polynomial `POLY[31:0]`, `right` (form). Inputs per engine: `step`, `bit`, and a 16-bit configuration write port (halves of LFSR and POLY, LFCFG). One step: left form `fb = bit ^ LFSR[31]; LFSR' = (LFSR << 1) ^ (fb ? POLY : 0)`; right form `fb = bit ^ LFSR[0]; LFSR' = (LFSR >> 1) ^ (fb ? POLY : 0)`. In one clock any write (any index, any engine) blocks every step; of several writes the lowest-numbered engine's wins, of several steps the lowest-numbered engine's bit is used (D074, D084). Output `lfsr[31:0]` to all engines (`rcfg`).
 
 ### 2.8 jspe_feed — memory → RX FIFO feeder (D249, eth_rtl_design 10)
-Host registers FEED (`en`, `eng`, `dsig`, `sidx`), FADDR (word pointer), FLEN (bytes left), all reset 0. While `en` & FLEN ≠ 0 & word buffer empty & no read in flight & the link has no memory request, it requests a read of FADDR on the arbiter's host leg (2:1 mux in front of jspe_arb, link first; grant = `h_gnt & ~l_req`); the word arrives the next clock. Bytes leave low first into RX FIFO `eng` when that FIFO is not full and the link writes no RX FIFO in that clock (shared write-data mux). FLEN = 0 with `en` = 1: `en` clears, and with `dsig` flag `sidx` is set (OR into jspe_sig's set inputs). `en` = 0: no request, FIFO write or flag. FADDR/FLEN writes while busy (`en` or read in flight) are refused (`bad` → link error notice). Host rules (HOSTIF 5, 7): arm with FADDR every time; SEL a stream other than the target before arming (the target FIFO stays near full, H_RDY low); a load sends FEED = 0 after its RST.
+Host registers FEED (`en`, `eng`, `dsig`, `sidx`), FADDR (word pointer), FLEN (bytes left), all reset 0. While `en` & FLEN ≠ 0 & word buffer empty & no read in flight & the link has no memory request, it requests a read of FADDR on the arbiter's host leg (3:1 mux in front of jspe_arb, link > RX > feeder: the request also waits for an RX request, grant = `h_gnt & ~l_req & ~x_req`, D422); the word arrives the next clock. Bytes leave low first into RX FIFO `eng` when that FIFO is not full and the link writes no RX FIFO in that clock (shared write-data mux). FLEN = 0 with `en` = 1: `en` clears, and with `dsig` flag `sidx` is set (OR into jspe_sig's set inputs). `en` = 0: no request, FIFO write or flag. FADDR/FLEN writes while busy (`en` or read in flight) are refused (`bad` → link error notice). Host rules (HOSTIF 5, 7): arm with FADDR every time; SEL a stream other than the target before arming (the target FIFO stays near full, H_RDY low); a load sends FEED = 0 after its RST.
+
+### 2.9 jspe_eth_rx — 10BASE-T receiver (D422, eth_rx.md)
+Host registers ERXCFG, ERXB, ERXS, ERXST, ERXCMD (HOSTIF 5), reset 0; `en` = 0 holds it in reset (no request, no flag). Decodes two RXD samples per clock (`s_neg`, `s_pos`) with an integer DPLL, squelch by preamble pattern, SFD, CRC-32 (jspe_eth_crc), and writes frames into a slot ring in program memory. Host leg of jspe_arb, 3:1 in front of it: link > RX > feeder (`x_gnt = h_gnt & ~l_req`, feeder `h_gnt & ~l_req & ~x_req`); a granted read's word is on `mem_rdata` the next clock. The status write sets flag `rxg` through jspe_sig's set-wins input (D424).
+
+### 2.10 jspe_eth_smp — half-clock RXD sampler (D423)
+Two falling-edge flops (synchronizer) and one rising-edge retiming flop on RXD (`uio_in[2]`); `s_neg` is the level half a clock before `lvl_raw[10]`, both valid in the same clock. The only falling-edge flops in the design; their output is ignored while ERXCFG `en` = 0.
 
 ## 3. Engine
 

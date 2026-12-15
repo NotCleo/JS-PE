@@ -146,6 +146,7 @@ Each program is a build of its own; headers list the `-D` pad options.
 | DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
 | SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
 | I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
+| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer (both low = idle); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
 | Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
 
 v1 hardware demos need no external device: the RP2350 is the bus partner on every map above (D008). The Pmod is one 2x6 header on `uio[7:0]` carrying the two pull-ups.
@@ -153,9 +154,9 @@ v1 hardware demos need no external device: the RP2350 is the bus partner on ever
 ## 6. `info.yaml` pinout names
 | Pad | Name | Pad | Name | Pad | Name |
 |---|---|---|---|---|---|
-| ui[0] | GPI0 | uo[0] | GPO0 / UART TXD | uio[0] | IO0 / SPI CS |
-| ui[1] | GPI1 | uo[1] | GPO1 / UART RTS | uio[1] | IO1 / SPI MOSI |
-| ui[2] | GPI2 / UART CTS | uo[2] | GPO2 / WS2812 | uio[2] | IO2 / SPI MISO |
+| ui[0] | GPI0 | uo[0] | GPO0 / UART TXD | uio[0] | IO0 / SPI CS / ETH TXP |
+| ui[1] | GPI1 | uo[1] | GPO1 / UART RTS | uio[1] | IO1 / SPI MOSI / ETH TXN |
+| ui[2] | GPI2 / UART CTS | uo[2] | GPO2 / WS2812 | uio[2] | IO2 / SPI MISO / ETH RXD |
 | ui[3] | H_RX (host link) | uo[3] | GPO3 / Manchester TX | uio[3] | IO3 / SPI SCK |
 | ui[4] | GPI4 / Manchester RX | uo[4] | H_TX (host link) | uio[4] | IO4 |
 | ui[5] | GPI5 | uo[5] | H_RDY (host link, active low) | uio[5] | IO5 / I2C SDA |

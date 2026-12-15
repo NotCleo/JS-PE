@@ -4,7 +4,7 @@
 # registers. (2) SBY miter bmc from reset, all flops zero-init (formal/equiv.sby). usage: equiv.py [REF] [GATE_DIR]
 import os, re, shutil, subprocess, sys, tarfile, io, time
 
-REF = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else "signoff-v1"
+REF = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else "dc6012e"
 GATE = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else "src"
 B = "build/equiv"
 SRAM = "RM_IHPSG13_1P_512x16_c2_bm_bist"
@@ -28,8 +28,8 @@ def ties():
 
 def prep(name, d, files, tie):
     s = [f"read_verilog -sv -I{d} " + " ".join(f"{d}/{f}" for f in files),
-         "hierarchy -check -top tt_um_notcleo_jspe", "proc", "flatten"]
-    s += [f"connect -set \\{n} {v}" for n, v in tie]
+         "hierarchy -check -top tt_um_notcleo_jspe", "proc", "flatten", "opt_clean"]   # merge aliases first:
+    s += [f"connect -set \\{n} {v}" for n, v in tie]                     # a tie on an alias name is lost
     s += ["memory", "opt_clean", f"expose -evert t:{SRAM}"]
     s += ["cd tt_um_notcleo_jspe"] + [f"rename \\u_mem.u_sram.{p} sram_{p}" for p in SRAM_PORTS]
     s += ["cd ..", "opt_clean", f"rename tt_um_notcleo_jspe {name}", f"write_rtlil {B}/{name}.il"]
@@ -59,7 +59,8 @@ def main():
                  prep("gate", GATE, gate_files, tie), "prep"):
         print("equiv: prep FAILED", *tail("prep"), sep="\n  ")
         return 1
-    print(f"equiv: gold {REF} ({len(gold_files)} files), gate {GATE} ({len(gate_files)}), ties {len(tie)}")
+    # the ties hold by fv_eth_rx a_quiet (D447); a sat check on gate.il would be vacuous (connect -set cut the drivers)
+    print(f"equiv: gold {REF} ({len(gold_files)} files), gate {GATE} ({len(gate_files)}), ties {len(tie)} (held without ERX writes: fv_eth_rx a_quiet)")
     ok = yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "equiv_make gold gate equiv",
                 "hierarchy -top equiv", "equiv_simple -seq 5", "equiv_induct -seq 5",
                 f"tee -o {B}/status.txt equiv_status", "equiv_status -assert"], "induct")
@@ -69,7 +70,8 @@ def main():
     print(f"  induct: {'PROVEN' if ok else 'NOT PROVEN'} ({n} $equiv cells, equiv_simple -seq 5 + equiv_induct)")
     if not ok:
         print(*tail("induct", r"ERROR|Unproven \$equiv"), sep="\n    ")
-    if not yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "zinit -all gold gate",
+    if not yosys([f"read_rtlil {B}/gold.il", f"read_rtlil {B}/gate.il", "splitcells", "opt_clean",
+                  "zinit -all gold gate",                       # split: a tie may make some Q bits of a flop constant
                   "miter -equiv -flatten -make_assert gold gate miter", "hierarchy -top miter",
                   f"write_rtlil {B}/miter.il"], "miter"):
         print("  miter: FAILED", *tail("miter"), sep="\n    ")

@@ -229,3 +229,50 @@ def mii_load(chip, img, frame):
     ea, eb = img.owner[img.label("fra")], img.owner[img.label("frb")]
     chip.send(eb, st)
     chip.send(ea, st)
+
+
+# 10BASE-T RX block (docs/spec/eth_rx.md): ring set-up and slot read-out (chip: wrreg/rdreg/wrmem/rdmem)
+ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
+RX_FULL, RX_RUNT, RX_TRUNC, RX_ALIGN, RX_CRCOK = 0x8000, 0x4000, 0x2000, 0x1000, 0x0800
+
+
+def erx_ring(img):
+    # (ERXB, SW, NS) of the ring an image claims with rx_ring.inc (its RX_B, RX_SW, RX_NS symbols)
+    rxb, sw, ns = (img.symbol(n) for n in ("RX_B", "RX_SW", "RX_NS"))
+    a = sorted(x for x, r in img.reserved.items() if r[1].endswith("rx_ring.inc"))
+    if a != list(range(rxb, rxb + ns * sw)):
+        raise ValueError("image has no rx_ring.inc ring at RX_B")
+    return rxb, sw, ns
+
+
+def erx_cfg(chip, rxb, sw, ns, rxg=0, loop=0):
+    # eth_rx.md 6: RX off, ring registers, every status word zeroed, then en and counters cleared
+    chip.wrreg(ERXCFG, 0)
+    chip.wrreg(ERXB, rxb)
+    chip.wrreg(ERXS, sw | (ns - 1) << 9)
+    for k in range(ns):
+        chip.wrmem((rxb + k * sw) & 511, [0])
+    chip.wrreg(ERXCFG, 1 | loop << 1 | rxg << 2)
+    chip.wrreg(ERXCMD, 2)                    # RXDROP / RXUND of an earlier session (ignored while en = 0)
+
+
+def erx_recv(chip, rxb, sw, ns, k):
+    # slot k -> None (empty) or (status word, bytes incl. FCS, at most 2 (SW - 1)); the slot is freed.
+    # TRUNC frame -> no bytes (None) unless L > 2 (SW - 1) and RXUND reads 0 after the status word (eth_rx.md 4, D449);
+    # RXUND is left set for the caller to clear at a quiet point (ERXCMD 2 or erx_cfg)
+    sb = (rxb + k % ns * sw) & 511
+    st = chip.rdmem(sb, 1)[0]
+    if not st & RX_FULL:
+        return None
+    n = min(st & 2047, 2 * (sw - 1))
+    if st & RX_TRUNC and (n == st & 2047 or chip.rdreg(ERXST) >> 8 & 1):
+        chip.wrmem(sb, [0])
+        return st, None
+    # RDMEM length is one byte (HOSTIF 3); while any engine runs, short reads as in load() (HOSTIF 8, D088)
+    running = any(chip.rdreg(0x08 + e) >> 9 & 1 for e in range(4))
+    step = (200 // chip.B - 3) // 2 if running else 256
+    w = []
+    for a in range(0, (n + 1) // 2, step):
+        w += chip.rdmem((sb + 1 + a) & 511, min(step, (n + 1) // 2 - a))
+    chip.wrmem(sb, [0])
+    return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))

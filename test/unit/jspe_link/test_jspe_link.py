@@ -25,6 +25,8 @@ class FakeChip:
         self.pad_wr, self.lvl_raw, self.snap = [], 0xFFFF, []
         self.eng = [SimpleNamespace(ovr=1, halted=1, trap=1) for _ in range(4)]
         self.rng = rng
+        # RX block held off: its register inputs of the link are driven 0 (D422 ports)
+        self.erx = SimpleNamespace(en=0, rxb=0, sw=0, ns=0, we={}, cfg=lambda: 0, st=lambda: 0, refused=lambda r, v: False)
 
 
 class Eng:
@@ -203,6 +205,7 @@ class Bench:
         d.mem_rdata.value = self.rd_data if self.rd_data is not None else rng.getrandbits(16)
         d.h_gnt.value = 0
         d.fd_cfg.value, d.fd_ptr.value, d.fd_len.value, d.fd_bad.value = 0, 0, 0, 0      # feeder off (D249 ports)
+        d.erx_cfg.value, d.erx_b.value, d.erx_s.value, d.erx_st.value, d.erx_bad.value = 0, 0, 0, 0, 0
         await Timer(1, unit="ns")
         # registered outputs: decided in the previous clock
         x = self.exp

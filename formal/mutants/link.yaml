@@ -38,6 +38,8 @@ mutants:
   - {name: wr_addr_skew, old: "      wr_paddr <= wr_addr;", new: "      wr_paddr <= wr_addr + 9'd1;"}
   - {name: rd_dropped, old: "wire rd_req = !rp_have && !rd_fl && (rd_left != 9'd0);", new: "wire rd_req = !rp_have && !rd_fl && (rd_left != 9'd0) && !h_rx_s;"}
   - {name: rp_hdr_twice, old: "rp_hdr  <= take_rp ? 2'd1 : 2'd2;", new: "rp_hdr  <= 2'd2;"}
-  - {name: fd_bad_silent, old: "| ex_bad | rs_bad | sm_bad | fd_bad;", new: "| ex_bad | rs_bad | sm_bad;"}
+  - {name: fd_bad_silent, old: "| sm_bad | fd_bad | erx_bad;", new: "| sm_bad | erx_bad;"}
+  - {name: erx_bad_silent, old: "| fd_bad | erx_bad;", new: "| fd_bad;"}
+  - {name: erx_addr_swap, old: "a0 == HREG_ERXS, a0 == HREG_ERXB,", new: "a0 == HREG_ERXB, a0 == HREG_ERXS,"}
   - {name: fd_addr_swap, old: "{a0 == HREG_FLEN, a0 == HREG_FADDR, a0 == HREG_FEED}", new: "{a0 == HREG_FADDR, a0 == HREG_FLEN, a0 == HREG_FEED}"}
   - {name: fd_data_lo, old: "assign fd_wdata  = {b, a1};", new: "assign fd_wdata  = {a1, a1};"}

@@ -236,6 +236,7 @@ class Image:
         self.filt = 0
         self.clk = None          # CLK_HZ of the sources (HOSTIF 7 CLK record)
         self.labels = {}
+        self.equ = {}            # program file -> {.equ name: value}
         self.deadlines = []
         self.guarded = []        # (engine, G descriptor) for every guarded instruction / loop
         self.bounds = {}
@@ -253,6 +254,14 @@ class Image:
                 return a
         raise KeyError(name)
 
+    def symbol(self, name, file=None):
+        # value of an .equ; one value over all programs (or the given one) or KeyError
+        vals = {e[name] for f, e in self.equ.items()
+                if name in e and (file is None or os.path.basename(f) == os.path.basename(file))}
+        if len(vals) != 1:
+            raise KeyError("%s: %s" % (name, "undefined" if not vals else "differs between programs"))
+        return vals.pop()
+
     def hex_text(self, mem=MEMSZ):
         return "".join("%04x\n" % self.words.get(a, 0) for a in range(mem))
 
@@ -265,6 +274,7 @@ class Image:
             recs.append((6, struct.pack("<I", self.clk)))
         recs.append((5, struct.pack("<B", mask)))
         recs.append((2, struct.pack("<BH", HOST["regs"]["FEED"]["addr"], 0)))   # feeder off before memory is rewritten (D252)
+        recs.append((2, struct.pack("<BH", HOST["regs"]["ERXCFG"]["addr"], 0)))  # RX off too (D422)
         if self.slotmap is not None:
             recs.append((2, struct.pack("<BH", HOST["regs"]["SLOTMAP"]["addr"], self.slotmap)))
         addrs = sorted(self.words)
@@ -484,6 +494,7 @@ class Assembler:
                     raise AsmError("%s: CLK_HZ %d differs from %d in an earlier file"
                                    % (os.path.basename(path), fc.equ["CLK_HZ"], self.img.clk))
                 self.img.clk = fc.equ["CLK_HZ"]
+            self.img.equ[path] = dict(fc.equ)
         self.all_labels = new_labels
         return new_labels
 
