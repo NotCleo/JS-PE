@@ -47,6 +47,7 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | Wiegand reader or panel | wiegand_rx.s / wiegand_tx.s | `ui_in[6:5]` / `uo_out[7:6]` | divider (inputs), open-collector buffer (outputs) | program verified in simulation; untested |
 | I2S DAC / ADC | i2s.s (controller) | `uo_out[6]`, `uo_out[7]`, `uo_out[3]`, `ui_in[6]` | 3.3 V module; a host DMA / PIO feeder for sustained audio | program verified in simulation; untested |
 | 5 V logic device | any | any | level shifter | needs external parts |
+| Ethernet 10BASE-T Pmod (RJ45 + magnetics, TX resistors, RX comparator) | 10 Mbit/s Manchester, ARP over a TAP device in simulation (section 4) | TXP `uio[0]`, TXN `uio[1]`, RXD `uio[2]` | the Pmod of section 4 | simulation only; the Pmod is not built |
 | Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | — | — | not supported: beyond the 3–4 clk reaction floor |
 | USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after rtl-freeze-v1; ISS + RTL lockstep; not on hardware |
 
@@ -162,10 +163,12 @@ Program [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs
 - Builds: 128 words ignores crossover SE0 up to 167 ns and reads D+ back for the J/K state; 512 words covers the 210 ns USB limit, keeps J/K in a register and checks PIDs (usb_ls_design.md 12).
 - Fallback if the raw pads misbehave (edges, crossover, EMI): a USB 1.1 full/low-speed transceiver of the USB1T11A class on the Pmod; its single-ended receive outputs then feed `uio[4]`/`uio[5]` (program pin binds unchanged except the drive path, which needs the transceiver's VP/VM/OE inputs on spare pads: a program change).
 
-## 4. Not supported: Ethernet (concept only)
+## 4. Ethernet 10BASE-T (Pmod, simulation only)
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet_concept.jpeg?raw=true)
+![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg?raw=true)
 
-*Concept only — not implemented: RMII needs 2 bits every clock at 50 MHz, beyond the 3–4 clk reaction floor.*
+*10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts only on the Pmod. Simulation only; the Pmod has not been built.*
 
-The reaction floor is pad edge → pad change in 3–4 clk + pad (ARCH 4.1). A protocol that needs a new bit on every clock, or a reaction faster than that, is out of reach for this architecture at 50 MHz. 10BASE-T Manchester at 10 Mbit/s would need BIT = 5 clk; the Manchester program's limits are BIT ≥ 22 (TX) and BIT ≥ 18 (RX) ([manchester.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/manchester.s) header).
+The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmod carries only the analog part: an RJ45 with integrated magnetics, a resistor network that drives the pair from TXP `uio[0]` and TXN `uio[1]`, and a line receiver (comparator with hysteresis, 3.3 V output idling low) into RXD `uio[2]`. Transmit is `eth_tx.s` on one engine (frames from program memory by the feeder, link pulses by `lp_tx.s`); receive is the hardware block `jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc` (a slot ring in program memory, host registers 0x20–0x24); both need clk = 40 MHz. Design: [eth_rx.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rx.md) (receive, section 1 for the parts), [eth_rtl_design.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rtl_design.md). Evidence: RTL equal to the simulator every clock, and Linux ARP over a TAP device on the RTL simulation ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx)). No collision handling, no autonegotiation arbitration, no run on a real cable.
+
+Not supported: RMII (a PHY chip with a MAC on the chip side). It needs a new 2-bit value every clock at 50 MHz, beyond the reaction floor of pad edge → pad change in 3–4 clk + pad (ARCH 4.1); 10BASE-T works because the receive decoder is hardware and the transmitter is a tight loop of 2 clk per half-bit at 40 MHz (a program on its own, not the general Manchester program, whose limits are BIT ≥ 22 for TX and BIT ≥ 18 for RX, [manchester.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/manchester.s) header).

@@ -19,8 +19,8 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Process | IHP SG13 130 nm through the Tiny Tapeout IHP template, 8x4 tiles |
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
 | Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
-| Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
-| Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
+| Clock | 50 MHz rated (about 55.7 MHz possible, slow-corner estimate); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
+| Area | 41.1 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
 | Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 187 assembler/simulator tests, all passing in CI; 225 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
@@ -205,7 +205,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 Counts as of `652e2c2`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
-Sign-off of main since Gate 2 ([GDS run 48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905), commit e5fdadb = tag rtl-freeze, all jobs green; TT action `ttihp27a` = LibreLane 3.1.0rc1 (D434), PDK e73adb4; D438-D441, D444):
+Sign-off of main since Gate 2 ([GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), commit 451bfdc, `src/` = tag rtl-freeze (2387fee), all jobs green; TT action `ttihp27a` = LibreLane 3.1.0rc1 (D434), PDK e73adb4; D438-D441, D444):
 
 | Check | Result |
 |---|---|
@@ -217,7 +217,7 @@ Sign-off of main since Gate 2 ([GDS run 48488557905](https://github.com/NotCleo/
 | Placed area | 41.1 % of the core, macro included |
 | Power (typ) | 10.86 mW |
 | IR drop | PSM 0.38 mV; hand estimate for the previous layout 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
-| Gate-level tests | CI `gl_test` on this run's netlist: 109 pass, 0 fail, 52 skipped; every test with the skips enabled ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)): random power-up 167/167 on each of 3 seeds; X start-up 164 pass, 3 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
+| Gate-level tests | CI `gl_test` on this run's netlist, 6 shards, every test: 167 pass, 0 fail, 0 skipped; the same with 3 random power-up seeds and with X start-up ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), same `src/`): random power-up 167/167 on each of 3 seeds; X start-up 164 pass, 3 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
 
 Before Gate 2 (tag rtl-freeze-g1, commit dc6012e): [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), setup slack 1.752 ns slow, hold 0.591 / 0.278 / 0.102 ns, 38.7 % placed, 10.24 mW; gate level 165/165 random power-up x 3 seeds ([full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493)).
 
@@ -232,15 +232,16 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Rated 50 MHz. A prefetcher was tried and removed. <!-- TODO: link D438 here once A6 records it -->
-- Known issue: 12 max-slew pin violations at the slow corner, none on the worst setup path; no max-capacitance violations (GDS run 47765044466); precheck passes.
+- Flow: no max-slew or max-capacitance violation at any corner (GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); precheck passes.
 - I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
-- Not claimed: USB full speed, Ethernet frames or RMII, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
+- Ethernet 10BASE-T receive and transmit is claimed in simulation: Linux's neighbour resolution and `arping` got ARP replies from a Cleo address through a TAP device on the RTL simulation (`ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE`; `arping`: unicast reply), RTL equal to the simulator every clock ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx), [CI run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560), arp job). The chip does the Manchester coding, framing and CRC; the analog Pmod (RJ45 with magnetics, TX resistors, RX comparator) is described in [INTERFACING](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md) and has not been built.
+- Not claimed: USB full speed, RMII (needs a new bit every clock at 50 MHz), Ethernet collisions, autonegotiation arbitration or any Ethernet on a real cable, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
-- USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub). Ethernet is not supported: it needs faster reactions than 3–4 clocks at 50 MHz.
+- USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub).
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet_concept.jpeg?raw=true)
+![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg?raw=true)
 
-*Concept only, not implemented: RMII needs 2 bits every clock at 50 MHz.*
+*10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts only on the Pmod (simulation only; RMII is not supported). Drawn for this README with ImageMagick.*
 
 ----
 
