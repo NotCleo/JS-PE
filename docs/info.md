@@ -4,7 +4,7 @@ Cleo is a reprogrammable protocol emulator. Four identical engines (E0–E3) run
 
 The host (the RP2350 on the demo board) loads programs and streams data over a 3-pin UART-style link: H_RX `ui[3]`, H_TX `uo[4]`, H_RDY `uo[5]` (0 = ready), 8N1 at 16 clk/bit after reset (8 or 4 selectable). Programs are written in assembly and assembled on a PC (`sw/jspe_asm.py`), which also checks each program's timing claims. Shipped programs: UART TX/RX, SPI controller/target, I2C controller/target, and ones not designed in: WS2812, Manchester, CAN 2.0A/B. The chip loses its program when deselected; reload it from the host.
 
-Sign-off (GDS run 45553919240): 37.9 % of the core placed including the SRAM macro, setup slack 2.68 ns at 50 MHz in the slow corner, DRC/LVS/antenna/precheck pass, 45/45 system tests at gate level. All protocol rates so far are from simulation. Full documentation: the repository README.
+Sign-off (GDS run 49389605957, main since Gate 2): 41.1 % of the core placed including the SRAM macro, setup slack 2.06 ns at 50 MHz in the slow corner (6.19 typical, 6.05 fast), hold slack 0.10 ns worst (fast corner), 10.9 mW typical, no max-slew or max-capacitance violations, DRC/LVS/antenna/precheck pass. All 167 system tests pass at gate level with random power-up on 3 seeds (with X start-up 164 pass and 3 fail, an X-pessimism effect of the simulation models). A 10BASE-T receiver (`jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc`) decodes frames on `uio[2]` into a slot ring in program memory (host registers 0x20-0x24); it is verified in simulation only. All protocol rates so far are from simulation. Full documentation: the repository README.
 
 ## How to test
 

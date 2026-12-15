@@ -30,7 +30,15 @@ Four identical engines (E0–E3) run 16-bit `guard : operation` instructions fro
    └────────────────────┬────────────────────────────┘ host req └───────────┘  H_RDY = uo_out[5]
                    ┌────▼─────┐
                    │ jspe_mem │  512x16 SRAM macro (shipped, D131); 128x16 flops with -DJSPE_MEM_FLOP
-                   └──────────┘
+                   └────▲─────┘
+                        │ host leg of jspe_arb: req/gnt, address, data (RX frame slot ring)
+   ┌───────────────┐  ┌─┴────────────────────┐   ┌───────────────┐
+ ─►│ jspe_eth_smp  ├─►│ jspe_eth_rx          │◄─►│ jspe_eth_crc  │   RXD = uio_in[2]
+   │ negedge 2-FF  │  │ DPLL, SFD, packer,   │   │ CRC-32        │   (s_pos = lvl_raw[10])
+   └───────────────┘  │ slot ring, status    │   └───────────────┘
+                      └──────────▲─────────┬─┘
+        host regs 0x20-0x24 ─────┘         └─► flag rxg set/clear ─► jspe_sig
+        (ERXCFG ERXB ERXS ERXST ERXCMD, from jspe_link)
 ```
 
 The top module [src/tt_um_notcleo_jspe.v](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks. There is one clock, `clk`; no gated or generated clocks.

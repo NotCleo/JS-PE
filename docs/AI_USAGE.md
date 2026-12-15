@@ -77,6 +77,6 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
 | Judgement calls | every "stop and ask" during the build: 40 DECISIONS lines | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
-| Images | the two README images ([floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet concept](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet_concept.jpeg)) | Diagrams drawn by the author; simplified. |
+| Images | the two README images ([floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet concept](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet_concept.jpeg)) | Diagrams drawn by the author; simplified. The Ethernet RX strip of the floorplan was added 2026-12-15 with ImageMagick (boxes and text drawn by script, matching the original style). |
 
 Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 40+ logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
