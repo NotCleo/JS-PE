@@ -32,7 +32,15 @@ Four identical engines E0–E3 execute 16-bit `guard : operation` instructions f
    └────────────────────┬────────────────────────────┘ host req └───────────┘  H_RDY = uo_out[5]
                    ┌────▼─────┐
                    │ jspe_mem │  1P 512x16 SRAM macro (shipped, D131), or 128x16 flops (-DJSPE_MEM_FLOP)
-                   └──────────┘
+                   └────▲─────┘
+                        │ host leg of jspe_arb: req/gnt, address, data (RX frame slot ring)
+   ┌───────────────┐  ┌─┴────────────────────┐   ┌───────────────┐
+ ─►│ jspe_eth_smp  ├─►│ jspe_eth_rx          │◄─►│ jspe_eth_crc  │   RXD = uio_in[2]
+   │ negedge 2-FF  │  │ DPLL, SFD, packer,   │   │ CRC-32        │   (s_pos = lvl_raw[10])
+   └───────────────┘  │ slot ring, status    │   └───────────────┘
+                      └──────────▲─────────┬─┘
+        host regs 0x20-0x24 ─────┘         └─► flag rxg set/clear ─► jspe_sig
+        (ERXCFG ERXB ERXS ERXST ERXCMD, from jspe_link)
 ```
 Top module `tt_um_notcleo_jspe`: synchronizes `rst_n` (2 FF) into the internal synchronous active-low reset, instantiates the blocks, ties `ena` and unused inputs into `_unused`.
 
