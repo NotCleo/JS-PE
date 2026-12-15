@@ -54,3 +54,31 @@ sudo usbip attach -r 127.0.0.1 -b 1-1
 lsusb -v -d 1209:0001
 sudo usbip detach -p 0
 ```
+
+## ARP over a TAP device (10BASE-T RX and TX)
+
+`test/interop_arp_rtl.py` is a bridge between a Linux TAP device and the RTL simulation ([design note](spec/arp_tap_design.md), D451). Each frame Linux sends on tap0 is padded to 60 bytes, given its FCS and played as a Manchester waveform on RXD (the RX kit's line model, [eth_rx_kit.md](spec/eth_rx_kit.md)). The RX block puts it in the ring; the host model, host/eth.py over the UART host link (`erx_recv`, then `f12_layers.arp_answer`, then `etx_send`), answers an ARP request for 198.18.7.2 with MAC 02:c1:e0:00:00:02; eth_tx.s (40 MHz) sends the reply on TXP/TXN; the bridge decodes the pads, checks the FCS and writes the frame to tap0. The ISS runs beside the RTL and every output is compared every clock.
+
+| Simulator | Other end | Result |
+|---|---|---|
+| RTL, equal to the ISS every clock | Linux 7.0 kernel (tap0 198.18.7.1/24, neighbour resolution started by a UDP datagram) and iputils `arping` 20240117 ([CI run 49504582209](https://github.com/NotCleo/JS-PE/actions/runs/49504582209/job/152403347046)) | `ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE` 3.9 s after the datagram; `arping`: "Unicast reply from 198.18.7.2 [02:C1:E0:00:00:02]", exit 0; the queued UDP datagram received and ignored; 2 replies, 15 387 and 15 038 clk each (385 / 376 µs at 40 MHz), 3.7 and 3.6 s of simulation |
+| RTL, equal to the ISS every clock | a test client in the bridge (`make interop-arp-rtl` without `CLEO_TAP`) | a UDP frame for another MAC ignored; an ARP request answered, the reply byte-equal to `arp_answer`'s frame padded to 60 bytes, FCS good |
+
+Limits:
+
+- Linux's ARP gives up after 3 probes 1 s apart (`mcast_solicit` 3, `retrans_time_ms` 1000), and the RTL simulation needs 3.6–5.0 s per exchange (CI runs above and 49502866094; 4.6 s on a laptop). So the CI job sets `net.ipv4.neigh.tap0.retrans_time_ms` = 120 000 on tap0; the kernel's code is unchanged. In simulated time an exchange is 385 µs at 40 MHz with the host link at 2 clk per bit (request on the line, read-out, reply written and sent); the host's own time to build the reply is not counted, and nothing is measured on silicon.
+- `arping` sends a request every second until the first reply; its requests queue in the bridge, the first is answered, and arping times the reply from its latest request (67 ms in that run), not from the one answered.
+- The clock runs only while a frame is played, received, answered and sent: no link pulses between frames, so no link-integrity check by a PHY.
+- The waits on the reply (done flag, line idle) are clock-level conditions of the bench; a real host would poll SIG over the link.
+- Frames over 126 bytes are truncated by the default 2 x 64-word ring and dropped by the host; only ARP requests for 198.18.7.2 are answered.
+- IPv6 is turned off on tap0 so that only IPv4 traffic reaches the bridge. Simulation only; no TAP run on a laptop (needs root).
+
+On a Linux machine with root:
+
+```
+sudo ip tuntap add dev tap0 mode tap user "$(id -un)"
+sudo sysctl -w net.ipv6.conf.tap0.disable_ipv6=1 net.ipv4.neigh.tap0.retrans_time_ms=120000
+sudo ip addr add 198.18.7.1/24 dev tap0 && sudo ip link set tap0 up
+sudo setcap cap_net_raw+ep "$(command -v arping)"
+CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arping; log in test/last_interop.log
+```
