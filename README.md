@@ -194,7 +194,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 488 in `make swtest` and CI, all pass (verify on the PR #15 head, VERIFY_RUN); 696 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly) |
+| Assembler and simulator tests | 3 488 in `make swtest` and CI, all pass ([verify run 49454757818](https://github.com/NotCleo/JS-PE/actions/runs/49454757818/job/152236985523)); 696 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly) |
 | RTL block tests | 65 |
 | System tests, RTL and simulator in lockstep | 170/170 (167 in [CI run 48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943), the 3 RND2 tests in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
