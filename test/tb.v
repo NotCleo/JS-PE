@@ -7,13 +7,13 @@
 module tb ();
 
 `ifdef JSPE_POWER
-  // power.yaml (D453): the netlist's own nets, only while the test holds vcd_on; VCD named by +vcd=
+  // power.yaml (D453): the cell pins (OpenSTA matches activity by pin), only while the test holds vcd_on; VCD named by +vcd=
   reg           vcd_on = 1'b0;
   reg [8*512-1:0] pwr_file;
   initial begin
     if (!$value$plusargs("vcd=%s", pwr_file)) pwr_file = "power.vcd";
     $dumpfile(pwr_file);
-    @(posedge vcd_on) $dumpvars(1, user_project);
+    @(posedge vcd_on) $dumpvars(2, user_project);
     @(negedge vcd_on) $dumpoff;
     $dumpflush;
   end

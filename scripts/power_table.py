@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # usage: power_table.py <dir>: table of the power.yaml reports (<scenario>_<corner>.rpt, mW); exit 1 if the run without
-# activity differs from the flow's own report by more than 1 %, or a net of a scenario has no activity (D453)
+# activity differs from the flow's own report by more than 1 %, or less than 99 % of the pins of a scenario have VCD activity (D453)
 import re
 import sys
 
@@ -17,7 +17,7 @@ def groups(path):
     return out, t
 
 
-bad = []
+bad, pins = [], []
 print("| corner | scenario | sequential | combinational | clock | SRAM | internal | switching | leakage | total mW |")
 print("|---|---|---|---|---|---|---|---|---|---|")
 for c in ("slow", "typ"):
@@ -31,8 +31,11 @@ for c in ("slow", "typ"):
         elif s == "default" and abs(tot[3] / ref - 1) > 0.01:
             bad.append("%s: %.3f mW without activity, flow %.3f" % (c, tot[3], ref))
         if s not in ("flow", "default"):
-            for k in re.findall(r"(?m)^(?:vcd|unannotated)\s+\d+.*$", t):
-                print("<!-- %s %s: %s -->" % (c, s, k))
+            v, u = (int(re.search(r"(?m)^%s\s+(\d+)" % k, t).group(1)) for k in ("vcd", "unannotated"))
+            pins.append("%s %s: %d of %d pins annotated" % (c, s, v, v + u))
+            if v < 0.99 * (v + u):
+                bad.append(pins[-1])
+print("\n" + "; ".join(pins))
 for b in bad:
     print("ERROR:", b)
 sys.exit(bool(bad))
