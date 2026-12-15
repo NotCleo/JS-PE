@@ -27,10 +27,10 @@ Counts as of `2b6a02a`, checked against their sources by `scripts/doc_lint.py` (
 | Bus models | [sw/tests/models.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
 | Formal | SymbiYosys, [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 225 properties proven, 319 covers reached (section 3) |
 | Mutation | `make mutate`, [scripts/mutate.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/mutate.py), [formal/mutants/](https://github.com/NotCleo/JS-PE/tree/main/formal/mutants) | hand-written RTL mutants per block | the proofs detect real faults | 316 mutants: 311 caught, 5 equivalent (explained in `formal/mutants/seq.yaml`, `feed.yaml`, `mem.yaml`) |
-| Gate-level simulation | `GL_ALL=1 make gl-all J=16` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)), in CI the gl jobs of full.yaml, on the netlist of GDS run [48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905) (Gate 2, PDK e73adb4); CI `gl_test` of that run (old single job) skipped 52 (D274), the 6-shard job since D446 runs them too | the system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | every test, skips enabled, random power-up: 167/167 on each of 3 seeds; X start-up: 164 pass, 3 X-pessimism cases (section 8, [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)); CI `gl_test`: 109 pass, 0 fail, 52 skipped; before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466)) 165/165 x 3 seeds, CI 104 pass / 41 skipped; signoff-v1 45/45 ([run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240)); flop fallback 19 pass / 26 skipped ([run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)) |
-| STA | LibreLane 3.1.0.dev8 / OpenROAD, PDK e73adb4, GDS run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466) | 3 corners, 20 ns | setup and hold met | section 4 |
-| Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 47765044466, D370) |
-| IR drop | hand estimate, [docs/IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md); PSM | power grid of run 47765044466 (D370), macro grid included | drop within budget | worst per net 23.3 mV = 1.9 %; combined VDD+VSS worst 46.6 mV = 3.9 %, realistic 8.9 mV = 0.7 % (estimate); PSM 0.39 mV |
+| Gate-level simulation | `GL_ALL=1 make gl-all J=16` ([scripts/gl_all.py](https://github.com/NotCleo/JS-PE/blob/main/scripts/gl_all.py)), in CI the gl jobs of full.yaml, on the netlist of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, PDK e73adb4); CI `gl_test` of that run: 6 shards, every test, the D274 skips included (D446) | the system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | every test, skips enabled, random power-up: 167/167 on each of 3 seeds; X start-up: 164 pass, 3 X-pessimism cases (section 8, [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)); CI `gl_test` (49389605957): 167 pass, 0 fail, 0 skipped; before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466)) 165/165 x 3 seeds, CI 104 pass / 41 skipped; signoff-v1 45/45 ([run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240)); flop fallback 19 pass / 26 skipped ([run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)) |
+| STA | LibreLane 3.1.0rc1 / OpenROAD, PDK e73adb4, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) | 3 corners, 20 ns | setup and hold met | section 4 |
+| Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 49389605957) |
+| IR drop | hand estimate, [docs/IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md); PSM | power grid of run 49389605957 (D370 grid), macro grid included | drop within budget | worst per net 25.3 mV = 2.1 %; combined VDD+VSS worst 50.6 mV = 4.2 %, realistic 9.7 mV = 0.8 % (estimate at the Gate 2 power of 10.86 mW); PSM 0.38 mV |
 
 ## 3. Formal results per block
 
@@ -57,22 +57,22 @@ From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESUL
 
 What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe). The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them. `jspe_alu` is proven against ISA 8.4–8.9 and `jspe_mem` against ARCH 2.3 in both builds (the SRAM build through the PDK behavioural model). Not covered formally: anything at protocol level.
 
-## 4. Timing, physical and power sign-off (GDS run 47765044466, SRAM build, PDK e73adb4, D370)
+## 4. Timing, physical and power sign-off (GDS run 49389605957, Gate 2, SRAM build, PDK e73adb4)
 
 | Check | Result | Source |
 |---|---|---|
-| Setup worst slack, slow / typ / fast | 1.752 / 8.531 / 12.379 ns, TNS 0 | run metrics, D370 |
-| Hold worst slack, slow / typ / fast | 0.591 / 0.278 / 0.102 ns, TNS 0 | same |
-| Max slew / max cap | 12 pins slow / 1 typ / 1 fast (4 nets: SRAM `A_DIN[15]` 1.43 ns vs 0.595, three logic nets ≤ 3.33 ns vs 2.507; none on the worst setup path) / 0 | same (VERIF_PLAN 9 asks for zero; precheck passes) |
+| Setup worst slack, slow / typ / fast | 2.059 / 6.194 / 6.045 ns, TNS 0 | run metrics (`final/metrics.json`) |
+| Hold worst slack, slow / typ / fast | 0.601 / 0.283 / 0.104 ns, TNS 0 | same |
+| Max slew / max cap | 0 / 0 at every corner | same (VERIF_PLAN 9 asks for zero) |
 | DRC (route, KLayout), LVS, antenna | 0, 0, 0 | same |
 | TT precheck | pass | same |
-| Placed area | ≈ 467 700 µm² incl. macro = 38.7 % of core (limit 60 %) | same; D051 |
-| Power (typ) | 10.24 mW | same |
-| IR drop (PSM) | 0.39 / 0.35 mV VPWR / VGND, every shape connected | same |
-| Fmax estimate | ≈ 54.8 MHz slow corner (18.25 ns = 20 − 1.752); the worst path stays inside the library tables (largest slew ≈ 1.6 ns) | derived |
-| Rated clock | 50 MHz: 1.752 ns slow setup slack on a table-backed worst path (48 MHz stays the TT host demo default) | derived, D370 (supersedes the D369 rating) |
+| Placed area | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %); standard cells alone 38.8 % | same; D051 |
+| Power (typ) | 10.86 mW (internal 8.95, switching 1.86, leakage 0.05) | same |
+| IR drop (PSM) | worst 0.38 mV | same |
+| Fmax estimate | ≈ 55.7 MHz slow corner (17.94 ns = 20 − 2.059) | derived |
+| Rated clock | 50 MHz: 2.059 ns slow setup slack (48 MHz stays the TT host demo default; 10BASE-T runs at 40 MHz) | derived, D370 (supersedes the D369 rating) |
 
-Previous sign-off (run 46595517421, PDK 89d42ee, LibreLane 3.1.0.dev4, SRAM at y = 3.78 µm; fails under the TT action's e73adb4 / dev8 at the IR-drop step, D369, D370): setup 0.598 / 7.754 / 11.854 ns, hold 0.595 / 0.276 / 0.096 ns, 15 slow-corner slew, 2 max-cap, 465 319 µm² = 38.5 %, 9.58 mW, PSM 0.46 mV. Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
+Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins (1 typ, 1 fast; 4 nets, none on the worst setup path), 0 max-cap, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier sign-off (run 46595517421, PDK 89d42ee, LibreLane 3.1.0.dev4, SRAM at y = 3.78 µm; fails under the TT action's e73adb4 / dev8 at the IR-drop step, D369, D370): setup 0.598 / 7.754 / 11.854 ns, hold 0.595 / 0.276 / 0.096 ns, 15 slow-corner slew, 2 max-cap, 465 319 µm² = 38.5 %, 9.58 mW, PSM 0.46 mV. Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
 
 Flop fallback (`-DJSPE_MEM_FLOP`, run 44625407065): setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns, 2 slow-corner slew violations, 692 464 µm² = 57.3 %, 19.5 mW.
 
@@ -108,7 +108,7 @@ Run from the repository root with `.venv` active (README.md); `make help` lists 
 | 165 system tests | `make test` |
 | formal | `make formal B=<block>` (arb, seq, pins, epins, fifo, link, top, timer, shift, sig, lfsr) |
 | mutation | `make mutate B=<block>` |
-| gate level | `make gl-fetch RUN=46595517421`, then `GL_ALL=1 make gl-all J=16` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
+| gate level | `make gl-fetch RUN=49389605957`, then `GL_ALL=1 make gl-all J=16` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
 | random regression | `make rnd N=200` (ISS), `make rnd-rtl N=20 J=16` (RTL) |
 | coverage | `make cov J=16` (Verilator; per-module points in build/cov/summary.txt) |
 | area | `make area LIB=<sg13g2 typ liberty>` |
@@ -125,14 +125,13 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-02):
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Not run at RTL: H3, H6, C1, MON1, EI1 (EI1/MON1 are SHOULD) | these exist at ISS level or not at all; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs only in `full`, at RTL for UART / SPI / I2C only |
 | No block tests for `jspe_mem`, and none separately for `jspe_alu`/`timer`/`shift`/`epins`/`seq` | covered through engine lockstep and the system tests (line and branch coverage of each 100 %, D284); formal covers seq, timer, shift, epins |
-| 12 max-slew pin violations (slow corner; 1 typ, 1 fast), 0 max-cap (run 47765044466) | VERIF_PLAN 9 asks for zero; flow attempts D279, D280, D369 rejected; precheck passes; none on the worst setup path, rated clock 50 MHz (D370) |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 3.9 % (5.4 % on the flop fallback) |
 | Metastability not simulated | the synchronizer is checked structurally only |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
 
 ## 8. Gate-level run
 
-CI `gl_test` on GDS run [48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905/job/148990186217) (Gate 2 netlist, src/ = tag rtl-freeze): 109 pass, 0 fail, 52 skipped by the GL skip list (D274). Since D446 the gds workflow runs `gl_test` in 6 shards, every test, the skips included.
+CI `gl_test` on GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/job/152092274129) (Gate 2, src/ = tag rtl-freeze, 6 shards, gl_summary job): 167 pass, 0 fail, 0 skipped (every test, the D274 skips included, since D446). The first Gate 2 run, [48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905/job/148990186217) (same `src/`), had 109 pass, 0 fail, 52 skipped in its single job.
 
 The [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344) (commit 652e2c2) runs every test on the same netlist with the skips enabled (`GL_ALL=1`), twice over:
 
