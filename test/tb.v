@@ -45,6 +45,24 @@ module tb ();
   endfunction
 `endif
 
+`ifdef JSPE_SDF
+  // sdf.yaml (D454): slow-corner SDF on the netlist, timing checks by scripts/sdf_prep.py + test/sdf_check.v
+  integer tchk_n;
+  reg [8*512-1:0] sdf_file;
+  initial begin
+    tchk_n = 0;
+    if (!$value$plusargs("sdf=%s", sdf_file)) sdf_file = "top.sdf";
+    $sdf_annotate(sdf_file, user_project);
+  end
+  task tchk(input [8*8-1:0] kind, input real dt, input [8*64-1:0] name);
+    begin
+      tchk_n = tchk_n + 1;
+      if (tchk_n <= 500) $display("TCHK %0s %0s %.3f ns at %.3f ns", kind, name, dt, $realtime);
+    end
+  endtask
+  jspe_sdf_checks u_checks ();
+`endif
+
   // Wire up the inputs and outputs:
   reg clk;
   reg rst_n;
