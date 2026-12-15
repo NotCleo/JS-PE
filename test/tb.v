@@ -6,7 +6,19 @@
 */
 module tb ();
 
-`ifndef JSPE_SIGROK
+`ifdef JSPE_POWER
+  // power.yaml (D453): the cell pins (OpenSTA matches activity by pin), only while the test holds vcd_on; VCD named by +vcd=
+  reg           vcd_on = 1'b0;
+  reg [8*512-1:0] pwr_file;
+  initial begin
+    if (!$value$plusargs("vcd=%s", pwr_file)) pwr_file = "power.vcd";
+    $dumpfile(pwr_file);
+    @(posedge vcd_on) $dumpvars(2, user_project);
+    @(negedge vcd_on) $dumpoff;
+    $dumpflush;
+  end
+`elsif JSPE_SIGROK
+`else
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
   initial begin
     $dumpfile("tb.fst");
