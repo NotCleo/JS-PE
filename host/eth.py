@@ -276,3 +276,18 @@ def erx_recv(chip, rxb, sw, ns, k):
         w += chip.rdmem((sb + 1 + a) & 511, min(step, (n + 1) // 2 - a))
     chip.wrmem(sb, [0])
     return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))
+
+
+# eth_tx.s (feeder, HOSTIF 5): preamble, SFD, frame (padded to 60 bytes) and FCS as low-first words at FBUF, then
+# FADDR, FLEN, FEED with the done flag sidx. Host rules of eth_tx.s: SEL another stream first, line idle before
+FADDR, FLEN, FEED = 0x0D, 0x0E, 0x0C
+
+
+def etx_send(chip, fbuf, frame, eng=0, sidx=7):
+    b = mii_frame(frame)
+    w = [b[k] | (b[k + 1] if k + 1 < len(b) else 0) << 8 for k in range(0, len(b), 2)]
+    for a in range(0, len(w), 256):
+        chip.wrmem(fbuf + a, w[a:a + 256])
+    chip.wrreg(FADDR, fbuf)
+    chip.wrreg(FLEN, len(b))
+    chip.wrreg(FEED, 1 | eng << 1 | 1 << 3 | sidx << 4)

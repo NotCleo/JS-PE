@@ -273,6 +273,16 @@ def arp_announce(mac, ip):
         bytes(6) + ip4(ip)
 
 
+def arp_answer(frame, mac, ip):
+    # Ethernet II frame (no FCS, padding allowed) -> the ARP reply to its sender if it asks for ip, else None
+    p = bytes(frame[14:42])
+    if len(frame) < 42 or frame[12:14] != _be(0x0806) or p[:8] != _be(1) + _be(0x0800) + bytes((6, 4)) + _be(1) \
+            or p[24:28] != ip4(ip):
+        return None
+    sha, spa = p[8:14], p[14:18]
+    return sha + mac + _be(0x0806) + _be(1) + _be(0x0800) + bytes((6, 4)) + _be(2) + mac + ip4(ip) + sha + spa
+
+
 def udp_frame(src_mac, dst_mac, src_ip, dst_ip, sport, dport, payload, ident=0, ttl=64):
     payload = bytes(payload)
     if len(payload) > 1472:
