@@ -1,6 +1,6 @@
 name: interop
 # Off-the-shelf software against the design (docs/INTEROP.md): OpenOCD over JTAG and SWD on the RTL simulation,
-# and the Linux USB/IP stack on the USB device program in the ISS.
+# the Linux USB/IP stack on the USB device program in the ISS, and Linux ARP over a TAP device on the 10BASE-T RTL.
 on:
   pull_request:
   push:
@@ -68,3 +68,39 @@ jobs:
       - name: kernel log
         if: always()
         run: sudo dmesg | grep -iE "usb|vhci|hid|input" | tail -40 || true
+
+  # Linux's ARP (kernel neighbour resolution, then arping) over tap0 against the RX block and eth_tx.s in the RTL
+  # simulation (docs/spec/arp_tap_design.md, D451); needs root for the TAP device, the sysctls and arping's capability
+  arp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y iverilog iputils-arping libcap2-bin
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt
+      - name: tap0 198.18.7.1/24, IPv6 off, kernel ARP retry 120 s (the simulation takes seconds per exchange)
+        run: |
+          sudo ip tuntap add dev tap0 mode tap user "$(id -un)"
+          sudo sysctl -w net.ipv6.conf.tap0.disable_ipv6=1
+          sudo sysctl -w net.ipv4.neigh.tap0.retrans_time_ms=120000
+          sudo ip addr add 198.18.7.1/24 dev tap0
+          sudo ip link set tap0 up
+          sudo setcap cap_net_raw+ep "$(command -v arping)"
+          arping -V || true
+          uname -r
+          sysctl net.ipv4.neigh.tap0.retrans_time_ms net.ipv4.neigh.tap0.mcast_solicit
+      - name: make interop-arp-rtl
+        run: |
+          . .venv/bin/activate
+          CLEO_TAP=tap0 make interop-arp-rtl || { tail -60 test/last_interop.log; exit 1; }
+      - name: bridge log, neighbour table
+        if: always()
+        run: |
+          grep -E "frame [0-9]|exchange|neighbour|arping|reply from|Sent|Received|ARP over" test/last_interop.log | cut -c1-240 || true
+          ip neigh show dev tap0
