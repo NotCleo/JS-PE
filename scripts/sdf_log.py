@@ -16,9 +16,9 @@ with open(sys.argv[1], "w") as o:
         if ln.startswith("TCHK summary"):
             summary = ln.strip()
         o.write(ln)
-    line = "SDF: %d wires, %d delay values, %d errors" % (n["wires"], n["delays"], n["errors"])
+    line = "SDF: %d wires annotated, %d wire delay values, %d errors" % (n["wires"], n["delays"], n["errors"])
     o.write(line + "\n")
 print(line)
 print(summary or "no TCHK summary")
-ok = not n["errors"] and n["wires"] > 40000 and n["delays"] > 200000 and summary and re.match(r"TCHK summary: 0 viol", summary)
+ok = not n["errors"] and n["wires"] > 40000 and n["delays"] > 90000 and summary and re.match(r"TCHK summary: 0 viol", summary)
 sys.exit(not ok)

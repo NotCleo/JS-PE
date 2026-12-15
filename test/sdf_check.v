@@ -3,7 +3,7 @@
 // Setup / hold of one data pin (D454): limits in ns per data edge (rise, fall); reports, never corrupts
 module jspe_tchk #(
     parameter real SR = 0.0, parameter real SF = 0.0, parameter real HR = 0.0, parameter real HF = 0.0,
-    parameter NAME = ""
+    parameter PIN = 0, parameter NAME = ""
 ) (
     input wire c,
     input wire d,
@@ -16,9 +16,10 @@ module jspe_tchk #(
     tc = -1000.0;
     on = 1'b0;
   end
-  // margins are kept only for edges after the first 100 ns: the first clock edge samples the random power-up state
+  // margins are kept only for edges after the first 100 ns: the first clock edge samples the random power-up state.
+  // PIN = 1: data timed by the test bench (first register behind an input pin), no margin
   always @(d) begin
-    if (on && $realtime > 100.0 && $realtime - tc - (d ? HR : HF) < tb.hold_min) begin
+    if (on && !PIN && $realtime > 100.0 && $realtime - tc - (d ? HR : HF) < tb.hold_min) begin
       tb.hold_min = $realtime - tc - (d ? HR : HF);
       tb.hold_at  = NAME;
     end
@@ -28,7 +29,7 @@ module jspe_tchk #(
   always @(posedge c) begin
     tc = $realtime;
     on = (en !== 1'b0);
-    if (on && tc > 100.0 && tc - td - (d ? SR : SF) < tb.setup_min) begin
+    if (on && !PIN && tc > 100.0 && tc - td - (d ? SR : SF) < tb.setup_min) begin
       tb.setup_min = tc - td - (d ? SR : SF);
       tb.setup_at  = NAME;
     end

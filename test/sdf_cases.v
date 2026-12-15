@@ -18,7 +18,7 @@ module tb;
   reg [8*64-1:0] setup_at, hold_at;
   realtime tq, tr, tp, td, tc;
   dut u (clk, d, s, a0, a1, q, mr, mp);
-  jspe_tchk #(0.5, 0.5, 0.4, 0.4, "f0/D") c0 (.c(tb.u.f0.CLK), .d(tb.u.f0.D), .en(1'b1));
+  jspe_tchk #(0.5, 0.5, 0.4, 0.4, 0, "f0/D") c0 (.c(tb.u.f0.CLK), .d(tb.u.f0.D), .en(1'b1));
   jspe_twid #(0.2, 0.6, "f0/CLK") w0 (.c(tb.u.f0.CLK));
   task tchk(input [8*8-1:0] kind, input real dt, input [8*64-1:0] name);
     case (kind)
