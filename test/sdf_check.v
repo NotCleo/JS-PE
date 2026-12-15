@@ -16,13 +16,22 @@ module jspe_tchk #(
     tc = -1000.0;
     on = 1'b0;
   end
+  // margins are kept only for edges after the first 100 ns: the first clock edge samples the random power-up state
   always @(d) begin
+    if (on && $realtime > 100.0 && $realtime - tc - (d ? HR : HF) < tb.hold_min) begin
+      tb.hold_min = $realtime - tc - (d ? HR : HF);
+      tb.hold_at  = NAME;
+    end
     if (on && ($realtime - tc < (d ? HR : HF) || $realtime == tc)) tb.tchk("hold", $realtime - tc, NAME);
     td = $realtime;
   end
   always @(posedge c) begin
     tc = $realtime;
     on = (en !== 1'b0);
+    if (on && tc > 100.0 && tc - td - (d ? SR : SF) < tb.setup_min) begin
+      tb.setup_min = tc - td - (d ? SR : SF);
+      tb.setup_at  = NAME;
+    end
     if (on && $realtime - td < (d ? SR : SF)) tb.tchk("setup", $realtime - td, NAME);
   end
 endmodule

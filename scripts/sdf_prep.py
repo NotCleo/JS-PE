@@ -16,7 +16,7 @@ PAIR = re.compile(r"\((SETUP|HOLD|RECOVERY|REMOVAL) %s %s %s\)" % (ARG, r"(?:\(C
 WIDTH = re.compile(r"\(WIDTH \((posedge|negedge) (\w+)\) %s\)" % NUM)
 ACC = {"A_MEN": "{i}.A_MEN", "A_W_ACCESS": "({i}.A_MEN & {i}.A_WEN)", "A_RW_ACCESS": "({i}.A_MEN & ({i}.A_WEN | {i}.A_REN))"}
 
-cell, inst, held, dout = None, None, [], []
+cell, inst, held, dout, tc = None, None, [], [], False
 checks, widths, n = {}, {}, {"moved": 0, "entries": 0, "wires": 0, "zero": 0}
 
 
@@ -55,7 +55,13 @@ with open(src) as f, open(out, "w") as o:
                 continue
             o.write("".join(held))
             held = []
-        o.write(ln)
+        if s == "(TIMINGCHECK":                              # ignored or a syntax error (COND) in Icarus
+            o.write("".join(held))
+            held, tc = [], True
+        if not tc:
+            o.write(ln)
+        elif s == ")":
+            tc = False
         if s.startswith(("(SETUP", "(HOLD", "(RECOVERY", "(REMOVAL")):
             m = PAIR.fullmatch(s)
             assert m, s

@@ -18,7 +18,8 @@ from jspe_asm import assemble_text                                # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))
 import eth_rx_stim as K                                           # noqa: E402
 
-TCLK = 25.0
+TCLK = float(os.environ.get("JSPE_ETH_TCLK", "25"))             # 20: line and clock both 5/4 faster (sdf.yaml)
+LAG = int(os.environ.get("JSPE_RXD_LAG_PS", "1"))               # RXD change after the rising edge; > clock latency with SDF
 ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
 
 
@@ -26,21 +27,21 @@ class RxBench(Bench):
     wave, w0 = None, 0.0
 
     def rxd(self, t):
-        return self.wave.level(t - self.w0) if self.wave is not None else 0
+        return self.wave.level((t - self.w0) * 25.0 / TCLK) if self.wave is not None else 0
 
     def play(self, line, lead=0.0):
         self.wave, self.w0 = line.wave(), get_sim_time(unit="ns") + lead
-        return self.w0 + self.wave.end
+        return self.w0 + self.wave.end * TCLK / 25.0
 
     async def driver(self):
         # after each rising edge: the level the falling-edge sampler will see in the middle of this clock
         d = self.dut
         while True:
             await RisingEdge(d.clk)
-            await Timer(1, unit="ps")
+            await Timer(LAG, unit="ps")
             t = get_sim_time(unit="ns")
             v = int(d.uio_in.value)
-            d.uio_in.value = (v & ~4) | self.rxd(t - 0.001 + TCLK / 2) << 2
+            d.uio_in.value = (v & ~4) | self.rxd(t - LAG / 1000.0 + TCLK / 2) << 2
 
     async def run(self, n, until=None, what="condition"):
         d, c, hl = self.dut, self.chip, self.hl

@@ -1,0 +1,91 @@
+name: sdf
+# A7 (D454): gate level with the slow-corner SDF of the Gate 2 GDS run at 50 MHz. Icarus applies wire and cell delays;
+# setup, hold and pulse width come from test/sdf_check.v (limits out of the same SDF). Annotation takes ~8 min per test.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'scripts/sdf_prep.py'
+      - 'scripts/sdf_log.py'
+      - 'test/sdf_*'
+      - '.github/workflows/sdf.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: sdf-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GDS_RUN: '49389605957'
+
+jobs:
+  sdf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        # ns: clock period of the Ethernet RX tests (the others run at 20 ns); 25 = the rate of the RX block, 20 = line and clock 5/4 faster
+        include:
+          - {t: test.test_reset_and_sync}
+          - {t: test.test_load_readback}
+          - {t: test.test_run_after_reset_word0_once}
+          - {t: test_uart.test_u3_u7_duplex}
+          - {t: test_spi.test_sc1_ctrl_formats}
+          - {t: test_spi.test_st1_st2_tgt_modes}
+          - {t: test_i2c.test_ctrl_tgt_two_engines}
+          - {t: test_can.test_c2_chip_rx}
+          - {t: test_eth_rx.test_eth_rx_frames, ns: 25}
+          - {t: test_eth_rx.test_eth_rx_frames, ns: 20}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt ciel
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: netlist and SDF (range requests)
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/sdf
+          python scripts/gl_netlist.py $GDS_RUN
+          c=nom_slow_1p08V_125C
+          python scripts/gds_file.py $GDS_RUN GDS_logs runs/wokwi/56-openroad-stapostpnr/$c/tt_um_notcleo_jspe__$c.sdf=build/sdf/flow.sdf
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+      - name: directed cases
+        run: make sdf-cases
+      - name: ${{ matrix.t }} ${{ matrix.ns }}
+        env:
+          JSPE_ETH_TCLK: ${{ matrix.ns || '25' }}
+          JSPE_RXD_LAG_PS: '4000'
+          JSPE_SEED: '1'
+          GL_ALL: '1'
+        run: |
+          set -o pipefail
+          make sdf T=${{ matrix.t }} 2>&1 | tee run.log || { tail -30 build/sdf/${{ matrix.t }}.log; exit 1; }
+          { echo "### ${{ matrix.t }} ${{ matrix.ns }}"; cat run.log; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sdf-${{ matrix.t }}-${{ matrix.ns || '20' }}
+          path: |
+            run.log
+            build/sdf/*.log
+            build/sdf/*.xml

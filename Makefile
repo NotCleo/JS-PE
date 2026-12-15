@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -66,6 +66,18 @@ power-vcd: $(IVL)/vvp ## activity windows of the power scenarios at gate level (
 	  COCOTB_TEST_FILTER="\.$$t$$" COCOTB_RESULTS_FILE=$(CURDIR)/build/power/$$t.xml > build/power/$$t.log 2>&1; \
 	 python3 scripts/test_summary.py build/power/$$t.xml build/power/$$t.log $(NOW) || fail=1; \
 	 python3 scripts/vcd_window.py build/power/raw.vcd build/power/$$t.vcd || fail=1; rm -f build/power/raw.vcd; done; exit $$fail
+
+# back-annotated gate level (D454): build/sdf/flow.sdf = slow-corner SDF of the netlist's GDS run
+SDF = $(CURDIR)/build/sdf
+CELLS_V = $(addprefix $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_,udp.v stdcell.v)
+sdf-cases: $(IVL)/vvp ## directed cases: what Icarus applies from an SDF file, and the timing checkers
+	@mkdir -p $(SDF); cd test && $(IVL)/iverilog -g2012 -gspecify -ginterconnect -Tmax -s tb -o $(SDF)/cases.vvp $(CELLS_V) sdf_check.v sdf_cases.v > $(SDF)/cases.log 2>&1 && \
+	 $(IVL)/vvp -n $(SDF)/cases.vvp | tee -a $(SDF)/cases.log | grep -v finish; grep -q "SDF cases: ok" $(SDF)/cases.log
+sdf: $(IVL)/vvp ## one test with the slow-corner SDF: T=<module>.<test>
+	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v $(SDF)
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) SDF_VERBOSE=-sdf-verbose COCOTB_TEST_MODULES=$(basename $(T)) \
+	 COCOTB_TEST_FILTER="\.$(patsubst .%,%,$(suffix $(T)))$$" COCOTB_RESULTS_FILE=$(SDF)/$(T).xml 2>&1 | python3 scripts/sdf_log.py $(SDF)/$(T).log
+	@python3 scripts/test_summary.py $(SDF)/$(T).xml $(SDF)/$(T).log $(NOW)
 
 gl-local: $(IVL)/vvp ## gate level on this machine (T=<test> for one)
 	@test -f test/gate_level_netlist.v || { echo "no netlist: make gl-fetch RUN=<id>"; exit 1; }
