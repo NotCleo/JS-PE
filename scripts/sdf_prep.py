@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-# usage: sdf_prep.py <in.sdf> <netlist.v> <out dir>   (D454): <out dir>/top.sdf, checks.v, net.v
+# usage: sdf_prep.py <in.sdf> <netlist.v> <sram model.v> <out dir>   (D454): <out dir>/top.sdf, checks.v, net.v, sram.v
 # Three gaps of Icarus Verilog closed outside the simulator: (1) an unconditional IOPATH overwrites every COND IOPATH in
 # front of it, so it is moved before them; (2) IOPATH to a bit of a bus is a syntax error (SRAM
 # A_DOUT[k]), so the 16 entries become one with the slowest value of each edge; (3) TIMINGCHECK is ignored, so every SETUP / HOLD / WIDTH entry of a live
 # pin becomes a checker instance on the annotated pins (test/sdf_check.v). Negative limits count as 0.
+# The SRAM model loses its timing checks (newer Icarus rejects $setuphold on a bus); its *_DELAY nets become the pins.
 # For speed (annotation searches every instance): INTERCONNECT entries of 0.000 ns and the filler / decap cells are dropped.
 import re
 import sys
 
-src, net, d = sys.argv[1:4]
+src, net, sram, d = sys.argv[1:5]
 out, chk = d + "/top.sdf", d + "/checks.v"
 NUM = r"\(([-\d.]+):([-\d.]+):([-\d.]+)\)"
 ARG = r"(?:\(COND (\w+) )?\(?(posedge |negedge |)([\w\[\]]+)\)?\)?"
@@ -116,6 +117,11 @@ with open(net) as f, open(d + "/net.v", "w") as o:
     ls = f.readlines()
     keep = [x for x in ls if not FILL.fullmatch(x)]
     o.writelines(keep)
+with open(sram) as f, open(d + "/sram.v", "w") as o:
+    t, k = re.subn(r"(?m)^\s*\$(setuphold|width)\(.*\n", "", f.read())
+    dly = sorted(set(re.findall(r"wire\s*(?:\[[\d:]+\])?\s*(\w+)_DELAY;", t)))
+    assert k > 20 and len(dly) == 14 and t.count("    specify\n") == 1, (k, dly)
+    o.write(t.replace("    specify\n", "".join("    assign %s_DELAY = %s;\n" % (x, x) for x in dly) + "    specify\n"))
 assert len(checks) > 1000 and n["moved"] > 100, (len(checks), n)
 print("%d registers fed from an input pin" % len(pins))
 assert 18 <= len(pins) <= 24, pins

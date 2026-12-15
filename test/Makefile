@@ -60,7 +60,7 @@ ifeq ($(JSPE_SDF),)
 COMPILE_ARGS    += -DFUNCTIONAL
 else
 COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -Tmax
-VERILOG_SOURCES := $(patsubst %/gate_level_netlist.v,$(JSPE_SDF)/net.v,$(VERILOG_SOURCES)) $(PWD)/sdf_check.v $(JSPE_SDF)/checks.v
+VERILOG_SOURCES := $(patsubst %/gate_level_netlist.v,$(JSPE_SDF)/net.v,$(patsubst %/RM_IHPSG13_1P_512x16_c2_bm_bist.v,$(JSPE_SDF)/sram.v,$(VERILOG_SOURCES))) $(PWD)/sdf_check.v $(JSPE_SDF)/checks.v
 COCOTB_PLUSARGS += +sdf=$(JSPE_SDF)/top.sdf $(SDF_VERBOSE)
 endif
 # SRAM build by default (D131); flop fallback: make JSPE_MEM=flop (128 words)

@@ -74,7 +74,7 @@ sdf-cases: $(IVL)/vvp ## directed cases: what Icarus applies from an SDF file, a
 	@mkdir -p $(SDF); cd test && $(IVL)/iverilog -g2012 -gspecify -ginterconnect -Tmax -s tb -o $(SDF)/cases.vvp $(CELLS_V) sdf_check.v sdf_cases.v > $(SDF)/cases.log 2>&1 && \
 	 $(IVL)/vvp -n $(SDF)/cases.vvp | tee -a $(SDF)/cases.log | grep -v finish; grep -q "SDF cases: ok" $(SDF)/cases.log
 sdf: $(IVL)/vvp ## one test with the slow-corner SDF: T=<module>.<test>
-	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v $(SDF)
+	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF)
 	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) SDF_VERBOSE=-sdf-verbose COCOTB_TEST_MODULES=$(basename $(T)) \
 	 COCOTB_TEST_FILTER="\.$(patsubst .%,%,$(suffix $(T)))$$" COCOTB_RESULTS_FILE=$(SDF)/$(T).xml 2>&1 | python3 scripts/sdf_log.py $(SDF)/$(T).log
 	@python3 scripts/test_summary.py $(SDF)/$(T).xml $(SDF)/$(T).log $(NOW)
