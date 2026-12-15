@@ -3,7 +3,8 @@
 # Linux ARP against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451), RTL == ISS every clock.
 # Frames from the TAP device become Manchester on RXD; the host model (host/eth.py, f12_layers.arp_answer) reads them
 # over the UART host link and answers ARP requests for IP through eth_tx.s; TXP/TXN are decoded back to the TAP device.
-# CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f, one request a second until the first reply, unless CLEO_ARPING=0); unset: a test client.
+# CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f: a request a second until the first reply;
+# CLEO_ARPING=0 skips it); unset: a test client.
 # `make interop-arp-rtl`.
 
 import fcntl
