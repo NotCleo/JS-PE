@@ -138,6 +138,13 @@ module fv_eth_rx (
   end
 
 
+  // no host register write since reset: every register make equiv ties (formal/equiv_ties.txt) is at its reset value
+  reg quiet = 1'b0;
+  always @(posedge clk) quiet <= !rst_n | (quiet & (we == 4'd0));
+  always @(*) if (rst_n && quiet) a_quiet: assert (cfg == 5'd0 && rxb == 9'd0 && slots == 12'd0 && ki == 3'd0 && !und &&
+                                                 drop == 8'd0 && d == 22'd0);
+  always @(*) if (rst_n && ck) c_quiet: cover (quiet && we != 4'd0);   // the first write ends the quiet stretch
+
   always @(posedge clk) if (!init && rst_n && ck && $past(rst_n)) begin
     if (!$past(en) && !en) a_rst: assert (fs == 2'd0 && !o_pend && !rd_fl && !ok && cnt == 2'd0 && ki == 3'd0 &&
                                           !setq && d == 22'd0);

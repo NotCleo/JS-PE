@@ -267,8 +267,11 @@ def erx_recv(chip, rxb, sw, ns, k):
     if st & RX_TRUNC and n == st & 2047:
         chip.wrmem(sb, [0])
         return st, None
+    # RDMEM length is one byte (HOSTIF 3); while any engine runs, short reads as in load() (HOSTIF 8, D088)
+    running = any(chip.rdreg(0x08 + e) >> 9 & 1 for e in range(4))
+    step = (200 // chip.B - 3) // 2 if running else 256
     w = []
-    for a in range(0, (n + 1) // 2, 256):                 # RDMEM length field is one byte (HOSTIF 3)
-        w += chip.rdmem((sb + 1 + a) & 511, min(256, (n + 1) // 2 - a))
+    for a in range(0, (n + 1) // 2, step):
+        w += chip.rdmem((sb + 1 + a) & 511, min(step, (n + 1) // 2 - a))
     chip.wrmem(sb, [0])
     return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))

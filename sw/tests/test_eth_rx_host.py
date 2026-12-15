@@ -21,8 +21,8 @@ go:     jmp   go
 
 
 class _Host:
-    def __init__(self, c):
-        self.c = c
+    def __init__(self, c, B=16):
+        self.c, self.B, self.reads = c, B, []
 
     def wrreg(self, r, v):
         self.c.link.wrreg(r, v)
@@ -37,6 +37,7 @@ class _Host:
 
     def rdmem(self, a, n):
         assert 1 <= n <= 256                    # RDMEM length field is one byte (HOSTIF 3)
+        self.reads.append(n)
         return [self.c.mem[(a + i) & 511] for i in range(n)]
 
 
@@ -98,6 +99,8 @@ def test_erx_recv_long_slot_reads_in_chunks():
     play(c, line)
     e = line.expected[0]
     assert eth.erx_recv(h, rxb, sw, ns, 0) == (K.status_word(e), e.data) and len(e.data) > 512
+    running = any(h.rdreg(0x08 + k) >> 9 & 1 for k in range(4))
+    assert max(h.reads[1:]) == ((200 // h.B - 3) // 2 if running else 256)      # HOSTIF 8 / D088 while engines run
 
 
 def test_erx_recv_underrun_trunc_returns_no_bytes():

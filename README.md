@@ -22,7 +22,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 54.8 MHz possible, slow-corner estimate); host demos run at 48 MHz |
 | Area | 38.7 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 183 assembler/simulator tests, all passing in CI; 224 formal properties proven |
+| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 183 assembler/simulator tests, all passing in CI; 225 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -200,8 +200,8 @@ The simulator was written from the spec before the RTL. Every program was proven
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| Formal proofs (SymbiYosys, 15 blocks) | 224 properties proven |
-| Mutation testing of the proofs | 309 of 314 mutants caught, 5 equivalent |
+| Formal proofs (SymbiYosys, 15 blocks) | 225 properties proven |
+| Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |
 
 Counts as of `652e2c2`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 

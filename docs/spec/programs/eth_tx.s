@@ -1,6 +1,6 @@
 ; eth_tx.s - 10BASE-T transmitter at clk = 20 MHz (or 40 MHz, -D CLK_HZ=40000000): frames streamed from memory by the feeder (ARCH 2.8, D249),
 ;            normal link pulses (lp_tx.s timing) between frames (802.3 clause 14; eth_rtl_design 1 and 10)
-; words: 18 (24 at 40 MHz) | engines: 1 | needs: the feeder (FEED.eng = ENG), clk = 20 MHz (1 clk per half-bit) or
+; words: 18 (31 at 40 MHz) | engines: 1 | needs: the feeder (FEED.eng = ENG), clk = 20 MHz (1 clk per half-bit) or
 ;       40 MHz (2 clk per half-bit: during a frame the timer runs at 4 clk, head on tock, tail on tick, D428; the
 ;       first half-bit of the preamble may be up to 2 clk long while the loop is fetched)
 ; pins: p0 = TXP (uio[0]), TXN (uio[1]) = p0 inverted; z releases both (Pmod pull-downs: idle = both low)
