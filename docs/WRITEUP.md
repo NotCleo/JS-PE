@@ -172,7 +172,21 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 
 ## Interop
 
-Intent: show that software we did not write talks to our programs, and where that testing stops ([INTEROP.md](INTEROP.md)).
+Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([INTEROP.md](INTEROP.md)).
+
+| Partner | Link | Simulation | Result | Run |
+|---|---|---|---|---|
+| OpenOCD 0.12.0+dev | JTAG | RTL | chain scan finds IDCODE 0x1C1E0001; words written and read back | [49590575074] |
+| OpenOCD 0.12.0+dev | SWD | RTL | memory reads and writes through its `mem_ap`; recovers from WAIT when the host is slow | [49590575074] |
+| Linux kernel, `lsusb` | USB low speed | instruction-set simulator only | attached as a low-speed device, keyboard descriptors listed | [48482964318] |
+| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [49590575074] |
+
+Where it stops:
+
+- Simulation only: no chip, board or cable.
+- The kernel allows 5 s per USB control request, and the RTL simulation is too slow for that. On the RTL, our own client replays the kernel's requests instead, and every descriptor byte matches ([49590575074]).
+- The kernel's ARP retry time was raised from 1 s to 120 s for the same reason.
+- Ethernet answers ARP only, and there are no link pulses between frames.
 
 ## What was tried and removed
 
@@ -228,7 +242,26 @@ Two checks passed for the wrong reason and were replaced.
 
 ## AI usage
 
-Intent: say which work AI did, how it was checked, and what the human decided ([AI_USAGE.md](AI_USAGE.md)).
+Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rules, made the judgement calls and checked the evidence. Details: [AI_USAGE.md](AI_USAGE.md).
+
+| Who | Did | Model |
+|---|---|---|
+| Me | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
+| Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
+| Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
+| Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
+| Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
+
+From 20 Nov to 16 Dec, 296 of 616 commits carry an Opus 5.5 co-author line and 269 a Sonnet 5.5 line.
+
+| Check | What it catches |
+|---|---|
+| CI | RTL against the simulator in every clock; gate level; layout checks; a guard on the frozen RTL |
+| Formal proofs and planted errors | bugs the tests miss, and properties that prove nothing |
+| Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
+| Me | summaries and CI results; I did not read every RTL line |
+
+Where the models failed is listed in [LLM_FAILURES.md](ai/LLM_FAILURES.md): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
 
 ## Limits
 
@@ -249,6 +282,7 @@ No silicon, no board and no real cable so far. The full list, one line each: [LI
 [48120352923]: https://github.com/NotCleo/JS-PE/actions/runs/48120352923
 [48153335233]: https://github.com/NotCleo/JS-PE/actions/runs/48153335233
 [48230954600]: https://github.com/NotCleo/JS-PE/actions/runs/48230954600
+[48482964318]: https://github.com/NotCleo/JS-PE/actions/runs/48482964318
 [48608903943]: https://github.com/NotCleo/JS-PE/actions/runs/48608903943
 [48608906344]: https://github.com/NotCleo/JS-PE/actions/runs/48608906344
 [49389605957]: https://github.com/NotCleo/JS-PE/actions/runs/49389605957
