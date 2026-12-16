@@ -4,7 +4,7 @@ The reader's version of the instruction set. Normative text: [docs/spec/ISA.md](
 
 ## 1. Execution model
 
-Each engine holds one armed instruction `guard : operation`. It waits until the guard is true, does the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk with the default slot map). Formats without a guard field act as `always`. Two watchers can preempt any wait. Pin edges and timer events that occur while the engine is busy are latched and answered late; a second one while the first is pending sets the sticky OVR flag.
+Each engine holds one armed instruction `guard : operation`. It waits until the guard is true, does the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk with the default slot map). Formats without a guard field act as `always`. Two watchers can preempt any wait. Pin edges and timer events that occur while the engine is busy are latched and answered late; a second one while the first is pending sets the sticky OVR flag. Section 10 follows one edge through the chip clock by clock.
 
 ## 2. Formats
 
@@ -124,3 +124,40 @@ The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every st
 ## 9. Encoding summary
 
 The bit-level table is ISA.md 11; the decode masks and values are the `instructions:` list of isa.yaml. Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
+
+## 10. Worked timing example
+
+Engine 0 copies an input pin to an output pin. Logical pin p0 is bound to `ui_in[0]`, and p1 drives `uo_out[0]`.
+
+```
+        .org  0x40
+again:  @rise p0 : p1 <- 1      ; address 0x040, word 0x2808
+        @fall p0 : p1 <- 0      ; address 0x041, word 0x240C
+        jmp   again             ; address 0x042, word 0xC07D
+```
+
+At the start the first instruction is waiting and the second is already prefetched. The input filter is off (it would add 2 clocks). The slot map is the default: slot 0 belongs to engine 0, slot 1 to engine 1 and so on. "Clock 0" is the clock in which the input pad changes.
+
+| Clock | Slot | Pin path | Engine 0 | Fetch |
+|---|---|---|---|---|
+| 0 | 3 | **the input pad rises** | waits at `@rise p0` | `@fall` is prefetched |
+| 1 | 0 | first synchronizer flip-flop = 1 | waits | - |
+| 2 | 1 | second flip-flop = 1: the engine sees the level and the edge | **the guard is true, the operation runs** | - |
+| 3 | 2 | pin state p1 = 1 | `@fall p0` is armed | asks for address 0x042; not its slot |
+| 4 | 3 | **the output pad rises** | waits | request waits |
+| 5 | 0 | - | waits | **own slot: granted**, address goes to the memory |
+| 6 | 1 | - | waits | the memory delivers 0xC07D |
+| 7 | 2 | - | waits | the word is prefetched. It is a `jmp`, so the engine asks for its target, 0x040, right away |
+| 8 | 3 | - | waits | request waits |
+| 9 | 0 | - | waits | **own slot: granted** |
+| 10 | 1 | - | waits | the memory delivers 0x2808 |
+| 11 | 2 | - | waits | `@rise` is prefetched; the `jmp` never took a clock of its own |
+
+What to read from it:
+
+- **Reaction: 3 to 4 clocks.** The output pad changes at the start of clock 4. The input may have changed at the end of clock 0 (3 clocks earlier) or at its start (4 clocks). That is 60 to 80 ns at 50 MHz, plus the pads.
+- **No fetch in the reaction path.** The next instruction was armed in clock 3, one clock after the guard, because it was already prefetched.
+- **The fetch waits for the slot, not for other engines.** Here the guard fired in slot 1 and the grant came in clock 5. Fired in slot 3, the grant comes in clock 3 (best case); fired in slot 0, in clock 6 (worst case).
+- **An early edge is not lost.** If the pin falls before clock 11, `@fall` fires on time, and only the instruction after it arrives later. Section 8 gives the bound for that.
+
+The clock numbers were read from an RTL simulation of the whole chip (`src/` at tag `rtl-freeze`, a local run on 2026-12-16). The signals are `s1`, `lvl` and `uo_out` in `jspe_pins`, `val` in `jspe_epins`, `fire`, `req`, `gnt`, `ir` and `pf` in `jspe_seq`, and `slot` in `jspe_arb`.

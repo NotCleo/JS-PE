@@ -8,7 +8,41 @@ Code identifiers use the prefix jspe_ (the project's working name); the chip is 
 
 Four identical engines (E0–E3) run 16-bit `guard : operation` instructions from one shared 512 x 16 program memory (an IHP SRAM macro). An engine holds one *armed* instruction and waits until its guard (a pin edge, a timer event, a FIFO level, a condition) is true; the whole operation then happens in that clock. Nothing protocol-specific is in hardware: the hardware gives events, a timer, a shifter with taps, an ALU, pin actions and byte FIFOs to the host, and the program decides what a "bit", a "frame" or an "acknowledge" is. The reaction from a pad edge to a pad change is 3–4 clk + pad (70–90 ns at 50 MHz) with no instruction fetch in between (ARCH 4.1, D081).
 
-## 2. Block diagram
+## 2. Data paths
+
+![Cleo data paths: pins, engines, arbiter, memory, host link and Ethernet receiver](images/architecture.svg)
+
+**From a pin to a pin**
+
+1. Every input pad goes through two flip-flops, and through a 3-sample filter if the host switched it on.
+2. The 16 clean levels go to all four engines. Each engine picks the pins it needs.
+3. When the waiting instruction's guard is true, the engine changes its pin state in that clock.
+4. Each output pad takes the state of the one engine that owns it, through an output flip-flop. Only the host can enable a pad.
+
+**Fetching the next instruction**
+
+5. The engine sends a request and an address to the arbiter. For a store, the data goes the same way.
+6. The slot counter picks one engine per clock. That engine's address goes to the memory.
+7. The word comes back one clock later. The same memory output also serves the host interface, the feeder and the Ethernet receiver.
+
+**Host**
+
+8. The RP2350 talks over three pins: H_RX in, H_TX and H_RDY out. They use the same input synchronizer and output flip-flops as all other pins.
+9. Bytes for a running program go to and from the FIFOs.
+10. Each engine reads its own input FIFO and writes its own output FIFO.
+11. The host interface starts, stops and configures the engines and sets up the pads.
+12. Program load and memory reads take a slot no engine uses, so they never delay an engine.
+
+**Ethernet receive**
+
+13. The receive line is sampled twice per clock: at the falling edge by the sampler, at the rising edge by the pin synchronizer.
+14. The receiver recovers the bit clock, finds the frame, checks its CRC and writes it to a ring in the memory, again in free slots. The host interface goes first.
+15. A flag tells engines and host that a frame is complete.
+
+Not drawn: the memory feeder (`jspe_feed`), the configuration wires to the pads, the arbiter and the Ethernet receiver, and the flag access of the host. Ethernet transmit has no block of its own: it is a program on an engine.
+
+<details>
+<summary>The same in text form, with signal names and register addresses</summary>
 
 ```
  ui_in[7:0] ──┐  jspe_pins                                  ┌── uo_out[7:0]
@@ -40,6 +74,34 @@ Four identical engines (E0–E3) run 16-bit `guard : operation` instructions fro
         host regs 0x20-0x24 ─────┘         └─► flag rxg set/clear ─► jspe_sig
         (ERXCFG ERXB ERXS ERXST ERXCMD, from jspe_link)
 ```
+
+</details>
+
+### Module map
+
+Lines of each file in `src/` at tag `rtl-freeze`, comments included; 19 modules, 2 445 lines. Area, proofs and tests per module are in section 3.
+
+| Module | Lines | Purpose |
+|---|---|---|
+| `tt_um_notcleo_jspe` | [332](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) | top level: reset synchronizer, wiring, host leg of the arbiter |
+| `jspe_pins` | [92](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_pins.v) | input synchronizers and filter, pad ownership, output flip-flops |
+| `jspe_engine` | [121](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_engine.v) | one engine: connects the five blocks below |
+| `jspe_seq` | [344](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_seq.v) | fetch, decode, guards, watchers, jumps, run control |
+| `jspe_alu` | [134](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_alu.v) | registers R0 to R2, 16-bit arithmetic, memory addresses |
+| `jspe_timer` | [88](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_timer.v) | bit timer with fraction, prescaler and sync to a pin edge |
+| `jspe_shift` | [149](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_shift.v) | shift register, bit counter, parity and run-length taps |
+| `jspe_epins` | [98](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_epins.v) | four logical pins: source select, edge detect, pin state |
+| `jspe_arb` | [47](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_arb.v) | four-slot time-division arbiter for the memory port |
+| `jspe_mem` | [41](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_mem.v) | 512 x 16 SRAM macro (or a flip-flop memory as a build option) |
+| `jspe_link` | [488](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_link.v) | host link: serial framing, commands, registers, byte streams |
+| `jspe_fifo` | [45](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_fifo.v) | 4-entry byte FIFO, one in and one out per engine |
+| `jspe_sig` | [23](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_sig.v) | eight flags shared by engines and host |
+| `jspe_lfsr` | [55](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_lfsr.v) | shared 32-bit shift register for CRCs |
+| `jspe_feed` | [84](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_feed.v) | memory feeder: copies bytes from memory into one engine's FIFO |
+| `jspe_eth_smp` | [17](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_smp.v) | samples the Ethernet input on the falling clock edge |
+| `jspe_eth_rx` | [192](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) | 10BASE-T receiver: finds the frame, stores it in the memory ring |
+| `jspe_eth_dpll` | [76](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_dpll.v) | recovers the bit clock, decodes Manchester |
+| `jspe_eth_crc` | [19](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_crc.v) | CRC-32 check of the received frame |
 
 The top module [src/tt_um_notcleo_jspe.v](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks. There is one clock, `clk`; no gated or generated clocks.
 
@@ -116,7 +178,7 @@ What makes it fast enough for bit-level protocols without a high clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md) section 6). At run time OVR is the witness when an event was missed.
+Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md) section 8). At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
 
