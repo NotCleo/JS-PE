@@ -222,7 +222,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 | `uio[4]` | CAN (open-drain) |
 | `uo_out[2]` | WS2812 data |
 | `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
-| `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (through the Pmod of [INTERFACING](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md); shares pads with the SPI defaults) |
+| `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (through the Pmod of [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md), not built; shares pads with the SPI defaults) |
 
 All I/O is 3.3 V with no on-chip pull-ups, and only `uio` pads can be open-drain or tri-state.
 
