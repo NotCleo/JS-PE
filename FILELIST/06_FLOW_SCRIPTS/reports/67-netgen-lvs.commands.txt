@@ -1,0 +1,1 @@
+netgen -noconsole -batch source /home/runner/work/JS-PE/JS-PE/runs/wokwi/67-netgen-lvs/lvs_script.lvs

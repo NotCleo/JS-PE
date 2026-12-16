@@ -1,0 +1,48 @@
+Reading technology LEF file at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef'…
++ read_lef /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef
+[INFO ODB-0227] LEF file: /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef, created 15 layers, 52 vias
+Reading cell LEF file at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef'…
++ read_lef /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef
+[INFO ODB-0227] LEF file: /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef, created 84 library cells
+Reading macro LEF file at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x16_c2_bm_bist.lef'…
++ read_lef /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x16_c2_bm_bist.lef
+[INFO ODB-0227] LEF file: /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x16_c2_bm_bist.lef, created 1 library cells
+Reading gpio pad LEF file at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef'…
++ read_lef /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef
+[INFO ODB-0227] LEF file: /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef, created 22 library cells
+[INFO ODB-0127] Reading DEF file: /home/runner/work/JS-PE/JS-PE/runs/wokwi/54-odb-cellfrequencytables/tt_um_notcleo_jspe.def
+[INFO ODB-0128] Design: tt_um_notcleo_jspe
+[INFO ODB-0094] 		Created 100000 Insts
+[INFO ODB-0130]     Created 45 pins.
+[INFO ODB-0131]     Created 107529 components and 317882 component-terminals.
+[INFO ODB-0132]     Created 2 special nets and 215059 connections.
+[INFO ODB-0133]     Created 33490 nets and 102815 connections.
+[INFO ODB-0134] Finished DEF file: /home/runner/work/JS-PE/JS-PE/runs/wokwi/54-odb-cellfrequencytables/tt_um_notcleo_jspe.def
+Using RCX ruleset '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/librelane/IHP_rcx_patterns.rules'…
+[INFO RCX-0431] Defined process_corner CURRENT_CORNER with ext_model_index 0
+[INFO RCX-0029] Defined extraction corner CURRENT_CORNER
++ extract_parasitics  -lef_res
+[INFO RCX-0435] Reading extraction model file /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/librelane/IHP_rcx_patterns.rules ...
+[INFO RCX-0436] RC segment generation tt_um_notcleo_jspe (max_merge_res 50.0) ...
+[INFO RCX-0040] Final 149892 rc segments
+[INFO RCX-0439] Coupling Cap extraction tt_um_notcleo_jspe ...
+[INFO RCX-0440] Coupling threshhold is 0.1000 fF, coupling capacitance less than 0.1000 fF will be grounded.
+[INFO RCX-0442] 47% of 229726 wires extracted
+[INFO RCX-0442] 64% of 229726 wires extracted
+[INFO RCX-0442] 86% of 229726 wires extracted
+[INFO RCX-0442] 100% of 229726 wires extracted
+[INFO RCX-0045] Extract 33490 nets, 183381 rsegs, 183381 caps, 299315 ccs
+Setting global connections for newly added cells…
+[INFO] Setting global connections...
+u_mem\.u_sram matched with u_mem.u_sram
+u_mem\.u_sram matched with u_mem.u_sram
+[INFO ODB-0403] 0 connections made, 0 conflicts skipped.
+Updating metrics…
+Cell type report:                        Count         Area
+  Macro                                      1     45309.31
+  Fill cell                              74055    709341.49
+  Antenna cell                              10        54.43
+  Standard cell                          33463    451696.69
+  Total                                 107529   1206401.93
+Writing extracted parasitics to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/55-openroad-rcx/nom/tt_um_notcleo_jspe.nom.spef'…
+[INFO RCX-0443] 33490 nets finished

@@ -1,0 +1,12 @@
+Total number of Clock Roots: 3.
+Total number of Buffers Inserted: 429.
+Total number of Clock Subnets: 429.
+Total number of Sinks: 2575.
+Cells used:
+  sg13cmos5l_buf_16: 72
+  sg13cmos5l_buf_2: 1
+  sg13cmos5l_buf_4: 1
+  sg13cmos5l_buf_8: 362
+Dummys used:
+  sg13cmos5l_buf_8: 2
+  sg13cmos5l_inv_1: 6

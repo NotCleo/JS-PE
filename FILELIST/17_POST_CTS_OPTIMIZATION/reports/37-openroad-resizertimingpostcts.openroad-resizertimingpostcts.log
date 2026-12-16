@@ -1,0 +1,466 @@
++ define_corners nom_fast_1p32V_m40C nom_slow_1p08V_125C nom_typ_1p20V_25C
+Reading timing models for corner nom_fast_1p32V_m40C…
+Reading timing library for the 'nom_fast_1p32V_m40C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_fast_1p32V_m40C.lib'…
++ read_liberty -corner nom_fast_1p32V_m40C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_fast_1p32V_m40C.lib
+Reading timing library for the 'nom_fast_1p32V_m40C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_fast_1p32V_3p6V_m40C.lib'…
++ read_liberty -corner nom_fast_1p32V_m40C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_fast_1p32V_3p6V_m40C.lib
+Reading timing library for the 'nom_fast_1p32V_m40C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_fast_1p32V_m55C.lib'…
++ read_liberty -corner nom_fast_1p32V_m40C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_fast_1p32V_m55C.lib
+Reading timing models for corner nom_slow_1p08V_125C…
+Reading timing library for the 'nom_slow_1p08V_125C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib'…
++ read_liberty -corner nom_slow_1p08V_125C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib
+Reading timing library for the 'nom_slow_1p08V_125C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_slow_1p08V_3p0V_125C.lib'…
++ read_liberty -corner nom_slow_1p08V_125C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_slow_1p08V_3p0V_125C.lib
+Reading timing library for the 'nom_slow_1p08V_125C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib'…
++ read_liberty -corner nom_slow_1p08V_125C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_slow_1p08V_125C.lib
+Reading timing models for corner nom_typ_1p20V_25C…
+Reading timing library for the 'nom_typ_1p20V_25C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib'…
++ read_liberty -corner nom_typ_1p20V_25C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+Reading timing library for the 'nom_typ_1p20V_25C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib'…
++ read_liberty -corner nom_typ_1p20V_25C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib
+Reading timing library for the 'nom_typ_1p20V_25C' corner at '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_typ_1p20V_25C.lib'…
++ read_liberty -corner nom_typ_1p20V_25C /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_typ_1p20V_25C.lib
+Reading OpenROAD database at '/home/runner/work/JS-PE/JS-PE/runs/wokwi/35-openroad-cts/tt_um_notcleo_jspe.odb'…
++ read_db /home/runner/work/JS-PE/JS-PE/runs/wokwi/35-openroad-cts/tt_um_notcleo_jspe.odb
++ read_current_sdc 
+Reading design constraints file at '/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc'…
++ read_sdc /nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc
+[INFO] Using clock clk
+[INFO] Setting output delay to: 4.0
+[INFO] Setting input delay to: 4.0
+[INFO] Setting load to: 0.006
+[INFO] Setting clock uncertainty to: 0.25
+[INFO] Setting clock transition to: 0.15
+[INFO] Setting timing derate to: 5.0%
+%OL_CREATE_REPORT resolved.sdc
+###############################################################################
+# Created by write_sdc
+# Mon Dec 14 21:00:07 2026
+###############################################################################
+current_design tt_um_notcleo_jspe
+###############################################################################
+# Timing Constraints
+###############################################################################
+create_clock -name clk -period 20.0000 [get_ports {clk}]
+set_clock_transition 0.1500 [get_clocks {clk}]
+set_clock_uncertainty 0.2500 clk
+set_propagated_clock [get_clocks {clk}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ena}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {rst_n}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[0]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[1]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[2]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[3]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[4]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[5]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[6]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[7]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[0]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[1]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[2]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[3]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[4]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[5]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[6]}]
+set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_in[7]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[0]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[1]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[2]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[3]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[4]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[5]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[6]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_oe[7]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[0]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[1]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[2]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[3]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[4]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[5]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[6]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uio_out[7]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[0]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[1]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[2]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[3]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[4]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[5]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[6]}]
+set_output_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {uo_out[7]}]
+###############################################################################
+# Environment
+###############################################################################
+set_load -pin_load 0.0060 [get_ports {uio_oe[7]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[6]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[5]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[4]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[3]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[2]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[1]}]
+set_load -pin_load 0.0060 [get_ports {uio_oe[0]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[7]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[6]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[5]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[4]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[3]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[2]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[1]}]
+set_load -pin_load 0.0060 [get_ports {uio_out[0]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[7]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[6]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[5]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[4]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[3]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[2]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[1]}]
+set_load -pin_load 0.0060 [get_ports {uo_out[0]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {clk}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ena}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {rst_n}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[7]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[6]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[5]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[4]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[3]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[2]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[1]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {ui_in[0]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[7]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[6]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[5]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[4]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[3]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[2]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[1]}]
+set_driving_cell -lib_cell sg13cmos5l_buf_4 -pin {X} -input_transition_rise 0.0000 -input_transition_fall 0.0000 [get_ports {uio_in[0]}]
+set_timing_derate -early 0.9500
+set_timing_derate -late 1.0500
+###############################################################################
+# Design Rules
+###############################################################################
+set_max_fanout 10.0000 [current_design]
+%OL_END_REPORT
++ repair_timing -verbose -setup -setup_margin 0.05000000000000000277555756156289135105907917022705078125 -max_buffer_percent 50.0
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove BufferMove CloneMove SplitLoadMove 
+[INFO RSZ-0098] No setup violations found
+[INFO RSZ-0505] Runtime: 1.92s
++ repair_timing -verbose -hold -setup_margin 0.05000000000000000277555756156289135105907917022705078125 -hold_margin 0.1 -max_buffer_percent 50.0
+[INFO RSZ-0046] Found 2498 endpoints with hold violations.
+Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | Endpoint
+--------------------------------------------------------------------------------------
+        0 |       0 |       0 |            0 |    +0.0% |  -0.375 | -81.045 | u_mem.u_sram/A_DIN[8]
+       10 |       0 |      30 |            0 |    +0.1% |  -0.239 | -78.248 | u_mem.u_sram/A_DIN[5]
+       20 |       0 |      46 |            0 |    +0.2% |  -0.126 | -76.625 | _60829_/D
+       30 |       0 |      62 |            0 |    +0.2% |  -0.118 | -75.376 | _60807_/D
+       40 |       0 |      75 |            0 |    +0.3% |  -0.101 | -74.070 | _60795_/D
+       50 |       0 |      94 |            0 |    +0.3% |  -0.091 | -72.834 | _59931_/D
+       60 |       0 |     116 |            0 |    +0.4% |  -0.085 | -71.735 | _60834_/D
+       70 |       0 |     135 |            0 |    +0.5% |  -0.080 | -70.859 | _59276_/D
+       80 |       0 |     153 |            0 |    +0.6% |  -0.076 | -69.800 | _58319_/D
+       90 |       0 |     171 |            0 |    +0.6% |  -0.074 | -68.974 | _59885_/D
+      100 |       0 |     188 |            0 |    +0.7% |  -0.073 | -68.299 | _58931_/D
+      110 |       0 |     205 |            0 |    +0.8% |  -0.073 | -67.626 | _60394_/D
+      120 |       0 |     224 |            0 |    +0.8% |  -0.072 | -66.707 | _59261_/D
+      130 |       0 |     241 |            0 |    +0.9% |  -0.071 | -65.919 | _58918_/D
+      140 |       0 |     257 |            0 |    +1.0% |  -0.070 | -65.104 | _59935_/D
+      150 |       0 |     274 |            0 |    +1.0% |  -0.069 | -64.316 | _59940_/D
+      160 |       0 |     293 |            0 |    +1.1% |  -0.069 | -63.478 | _59818_/D
+      170 |       0 |     313 |            0 |    +1.2% |  -0.067 | -62.718 | _59268_/D
+      180 |       0 |     328 |            0 |    +1.2% |  -0.066 | -61.870 | _60333_/D
+      190 |       0 |     342 |            0 |    +1.3% |  -0.066 | -61.220 | _58645_/D
+      200 |       0 |     361 |            0 |    +1.3% |  -0.065 | -60.584 | _59675_/D
+      210 |       0 |     375 |            0 |    +1.4% |  -0.065 | -59.920 | _59357_/D
+      220 |       0 |     390 |            0 |    +1.4% |  -0.064 | -59.258 | _60582_/D
+      230 |       0 |     405 |            0 |    +1.5% |  -0.063 | -58.566 | _59677_/D
+      240 |       0 |     418 |            0 |    +1.6% |  -0.063 | -57.859 | _58382_/D
+      250 |       0 |     435 |            0 |    +1.6% |  -0.062 | -57.204 | _59015_/D
+      260 |       0 |     449 |            0 |    +1.7% |  -0.062 | -56.493 | _59021_/D
+      270 |       0 |     465 |            0 |    +1.7% |  -0.062 | -55.748 | _58893_/D
+      280 |       0 |     482 |            0 |    +1.8% |  -0.061 | -55.142 | _60507_/D
+      290 |       0 |     492 |            0 |    +1.8% |  -0.061 | -54.582 | _59128_/D
+      300 |       0 |     510 |            0 |    +1.9% |  -0.060 | -53.869 | _58985_/D
+      310 |       0 |     524 |            0 |    +1.9% |  -0.060 | -53.162 | _58307_/D
+      320 |       0 |     543 |            0 |    +2.0% |  -0.059 | -52.428 | _60093_/D
+      330 |       0 |     563 |            0 |    +2.1% |  -0.059 | -51.786 | _59523_/D
+      340 |       0 |     575 |            0 |    +2.1% |  -0.059 | -51.190 | _60628_/D
+      350 |       0 |     594 |            0 |    +2.2% |  -0.059 | -50.488 | _60336_/D
+      360 |       0 |     606 |            0 |    +2.2% |  -0.058 | -49.896 | _59668_/D
+      370 |       0 |     620 |            0 |    +2.3% |  -0.058 | -49.292 | _58439_/D
+      380 |       0 |     631 |            0 |    +2.3% |  -0.058 | -48.712 | _60258_/D
+      390 |       0 |     645 |            0 |    +2.4% |  -0.057 | -48.143 | _60121_/D
+      400 |       0 |     662 |            0 |    +2.5% |  -0.057 | -47.513 | _60508_/D
+      410 |       0 |     673 |            0 |    +2.5% |  -0.057 | -46.904 | _58840_/D
+      420 |       0 |     691 |            0 |    +2.6% |  -0.057 | -46.307 | _60166_/D
+      430 |       0 |     705 |            0 |    +2.6% |  -0.056 | -45.637 | _60839_/D
+      440 |       0 |     719 |            0 |    +2.7% |  -0.056 | -44.954 | _58349_/D
+      450 |       0 |     737 |            0 |    +2.7% |  -0.055 | -44.219 | _60171_/D
+      460 |       0 |     753 |            0 |    +2.8% |  -0.055 | -43.620 | _59186_/D
+      470 |       0 |     769 |            0 |    +2.9% |  -0.055 | -43.074 | _59666_/D
+      480 |       0 |     782 |            0 |    +2.9% |  -0.054 | -42.645 | _60002_/D
+      490 |       0 |     796 |            0 |    +3.0% |  -0.054 | -42.189 | _59917_/D
+      500 |       0 |     813 |            0 |    +3.0% |  -0.054 | -41.529 | _60231_/D
+      510 |       0 |     827 |            0 |    +3.1% |  -0.054 | -40.990 | _59592_/D
+      520 |       0 |     842 |            0 |    +3.1% |  -0.054 | -40.341 | _58693_/D
+      530 |       0 |     852 |            0 |    +3.2% |  -0.054 | -39.953 | _60128_/D
+      540 |       0 |     865 |            0 |    +3.2% |  -0.054 | -39.567 | _58338_/D
+      550 |       0 |     881 |            0 |    +3.3% |  -0.053 | -39.010 | _58765_/D
+      560 |       0 |     893 |            0 |    +3.3% |  -0.053 | -38.436 | _60330_/D
+      570 |       0 |     908 |            0 |    +3.4% |  -0.053 | -37.959 | _60013_/D
+      580 |       0 |     924 |            0 |    +3.4% |  -0.053 | -37.460 | _59722_/D
+      590 |       0 |     934 |            0 |    +3.5% |  -0.053 | -37.089 | _59428_/D
+      600 |       0 |     946 |            0 |    +3.5% |  -0.053 | -36.614 | _60000_/D
+      610 |       0 |     957 |            0 |    +3.6% |  -0.053 | -36.148 | _60096_/D
+      620 |       0 |     969 |            0 |    +3.6% |  -0.053 | -35.779 | _59715_/D
+      630 |       0 |     980 |            0 |    +3.6% |  -0.052 | -35.323 | _59425_/D
+      640 |       0 |     995 |            0 |    +3.7% |  -0.052 | -34.851 | _59976_/D
+      650 |       0 |    1008 |            0 |    +3.7% |  -0.052 | -34.364 | _59102_/D
+      660 |       0 |    1019 |            0 |    +3.8% |  -0.052 | -33.897 | _59665_/D
+      670 |       0 |    1033 |            0 |    +3.8% |  -0.052 | -33.432 | _58666_/D
+      680 |       0 |    1042 |            0 |    +3.9% |  -0.052 | -33.054 | _58634_/D
+      690 |       0 |    1053 |            0 |    +3.9% |  -0.051 | -32.562 | _59716_/D
+      700 |       0 |    1070 |            0 |    +4.0% |  -0.051 | -32.067 | _59215_/D
+      710 |       0 |    1081 |            0 |    +4.0% |  -0.051 | -31.658 | _60046_/D
+      720 |       0 |    1094 |            0 |    +4.1% |  -0.051 | -31.149 | _58977_/D
+      730 |       0 |    1104 |            0 |    +4.1% |  -0.051 | -30.675 | _60095_/D
+      740 |       0 |    1122 |            0 |    +4.2% |  -0.050 | -30.143 | _59023_/D
+      750 |       0 |    1136 |            0 |    +4.2% |  -0.050 | -29.609 | _58423_/D
+      760 |       0 |    1156 |            0 |    +4.3% |  -0.050 | -29.155 | _59212_/D
+      770 |       0 |    1168 |            0 |    +4.3% |  -0.050 | -28.710 | _59928_/D
+      780 |       0 |    1179 |            0 |    +4.4% |  -0.049 | -28.199 | _58411_/D
+      790 |       0 |    1192 |            0 |    +4.4% |  -0.049 | -27.696 | _59975_/D
+      800 |       0 |    1207 |            0 |    +4.5% |  -0.049 | -27.299 | _60178_/D
+      810 |       0 |    1222 |            0 |    +4.5% |  -0.048 | -26.814 | _59232_/D
+      820 |       0 |    1235 |            0 |    +4.6% |  -0.048 | -26.381 | _59130_/D
+      830 |       0 |    1253 |            0 |    +4.7% |  -0.048 | -25.912 | _58773_/D
+      840 |       0 |    1270 |            0 |    +4.7% |  -0.047 | -25.436 | _60420_/D
+      850 |       0 |    1287 |            0 |    +4.8% |  -0.047 | -24.940 | _60573_/D
+      860 |       0 |    1303 |            0 |    +4.8% |  -0.047 | -24.471 | _60568_/D
+      870 |       0 |    1320 |            0 |    +4.9% |  -0.046 | -23.983 | _58910_/D
+      880 |       0 |    1338 |            0 |    +5.0% |  -0.046 | -23.520 | _59717_/D
+      890 |       0 |    1353 |            0 |    +5.0% |  -0.046 | -23.002 | _60418_/D
+      900 |       0 |    1368 |            0 |    +5.1% |  -0.046 | -22.635 | _59064_/D
+      910 |       0 |    1383 |            0 |    +5.1% |  -0.045 | -22.186 | _58351_/D
+      920 |       0 |    1401 |            0 |    +5.2% |  -0.045 | -21.855 | _58777_/D
+      930 |       0 |    1419 |            0 |    +5.3% |  -0.045 | -21.358 | _59961_/D
+      940 |       0 |    1431 |            0 |    +5.3% |  -0.044 | -20.883 | _59057_/D
+      950 |       0 |    1447 |            0 |    +5.4% |  -0.044 | -20.418 | _60125_/D
+      960 |       0 |    1460 |            0 |    +5.4% |  -0.044 | -20.024 | _60416_/D
+      970 |       0 |    1473 |            0 |    +5.5% |  -0.043 | -19.615 | _59328_/D
+      980 |       0 |    1486 |            0 |    +5.5% |  -0.043 | -19.177 | _58844_/D
+      990 |       0 |    1499 |            0 |    +5.6% |  -0.042 | -18.776 | _58846_/D
+     1000 |       0 |    1515 |            0 |    +5.6% |  -0.042 | -18.359 | _60426_/D
+     1010 |       0 |    1532 |            0 |    +5.7% |  -0.041 | -17.937 | _58532_/D
+     1020 |       0 |    1548 |            0 |    +5.7% |  -0.041 | -17.555 | _59060_/D
+     1030 |       0 |    1561 |            0 |    +5.8% |  -0.041 | -17.179 | _59504_/D
+     1040 |       0 |    1578 |            0 |    +5.9% |  -0.040 | -16.790 | _59253_/D
+     1050 |       0 |    1592 |            0 |    +5.9% |  -0.040 | -16.428 | _60723_/D
+     1060 |       0 |    1603 |            0 |    +5.9% |  -0.040 | -16.091 | _60105_/D
+     1070 |       0 |    1618 |            0 |    +6.0% |  -0.039 | -15.737 | _59233_/D
+     1080 |       0 |    1632 |            0 |    +6.1% |  -0.039 | -15.349 | _60772_/D
+     1090 |       0 |    1646 |            0 |    +6.1% |  -0.038 | -14.974 | _59568_/D
+     1100 |       0 |    1660 |            0 |    +6.2% |  -0.038 | -14.640 | _58801_/D
+     1110 |       0 |    1672 |            0 |    +6.2% |  -0.037 | -14.311 | _59388_/D
+     1120 |       0 |    1682 |            0 |    +6.2% |  -0.037 | -13.960 | _58545_/D
+     1130 |       0 |    1694 |            0 |    +6.3% |  -0.036 | -13.630 | _60750_/D
+     1140 |       0 |    1709 |            0 |    +6.3% |  -0.036 | -13.235 | _60756_/D
+     1150 |       0 |    1719 |            0 |    +6.4% |  -0.035 | -12.911 | _59196_/D
+     1160 |       0 |    1731 |            0 |    +6.4% |  -0.035 | -12.700 | _60280_/D
+     1170 |       0 |    1741 |            0 |    +6.5% |  -0.035 | -12.434 | _60301_/D
+     1180 |       0 |    1755 |            0 |    +6.5% |  -0.034 | -12.068 | _60441_/D
+     1190 |       0 |    1772 |            0 |    +6.6% |  -0.034 | -11.787 | _60555_/D
+     1200 |       0 |    1784 |            0 |    +6.6% |  -0.034 | -11.517 | _60734_/D
+     1210 |       0 |    1797 |            0 |    +6.7% |  -0.033 | -11.215 | _60490_/D
+     1220 |       0 |    1815 |            0 |    +6.7% |  -0.033 | -10.911 | _58807_/D
+     1230 |       0 |    1827 |            0 |    +6.8% |  -0.033 | -10.553 | _58891_/D
+     1240 |       0 |    1838 |            0 |    +6.8% |  -0.032 | -10.240 | _59287_/D
+     1250 |       0 |    1851 |            0 |    +6.9% |  -0.031 |  -9.953 | _59837_/D
+     1260 |       0 |    1862 |            0 |    +6.9% |  -0.031 |  -9.639 | _58358_/D
+     1270 |       0 |    1873 |            0 |    +7.0% |  -0.031 |  -9.393 | _60268_/D
+     1280 |       0 |    1888 |            0 |    +7.0% |  -0.030 |  -9.163 | _58637_/D
+     1290 |       0 |    1900 |            0 |    +7.1% |  -0.030 |  -8.884 | _60762_/D
+     1300 |       0 |    1914 |            0 |    +7.1% |  -0.029 |  -8.593 | _60198_/D
+     1310 |       0 |    1926 |            0 |    +7.1% |  -0.029 |  -8.358 | _59437_/D
+     1320 |       0 |    1940 |            0 |    +7.2% |  -0.028 |  -8.091 | _60461_/D
+     1330 |       0 |    1950 |            0 |    +7.2% |  -0.028 |  -7.816 | _59249_/D
+     1340 |       0 |    1961 |            0 |    +7.3% |  -0.028 |  -7.585 | _59831_/D
+     1350 |       0 |    1973 |            0 |    +7.3% |  -0.028 |  -7.325 | _60466_/D
+     1360 |       0 |    1987 |            0 |    +7.4% |  -0.027 |  -7.096 | _58521_/D
+     1370 |       0 |    1999 |            0 |    +7.4% |  -0.027 |  -6.870 | _59841_/D
+     1380 |       0 |    2014 |            0 |    +7.5% |  -0.026 |  -6.639 | _59420_/D
+     1390 |       0 |    2030 |            0 |    +7.5% |  -0.026 |  -6.370 | _60296_/D
+     1400 |       0 |    2046 |            0 |    +7.6% |  -0.026 |  -6.113 | _58887_/D
+     1410 |       0 |    2065 |            0 |    +7.7% |  -0.025 |  -5.884 | _58889_/D
+     1420 |       0 |    2076 |            0 |    +7.7% |  -0.025 |  -5.619 | _59117_/D
+     1430 |       0 |    2090 |            0 |    +7.8% |  -0.024 |  -5.364 | _58652_/D
+     1440 |       0 |    2105 |            0 |    +7.8% |  -0.024 |  -5.171 | _58886_/D
+     1450 |       0 |    2121 |            0 |    +7.9% |  -0.023 |  -4.950 | _60721_/D
+     1460 |       0 |    2134 |            0 |    +7.9% |  -0.023 |  -4.776 | _60247_/D
+     1470 |       0 |    2148 |            0 |    +8.0% |  -0.023 |  -4.582 | _60017_/D
+     1480 |       0 |    2161 |            0 |    +8.0% |  -0.022 |  -4.381 | _60262_/D
+     1490 |       0 |    2174 |            0 |    +8.1% |  -0.022 |  -4.221 | _59739_/D
+     1500 |       0 |    2190 |            0 |    +8.1% |  -0.021 |  -4.028 | _60480_/D
+     1510 |       0 |    2203 |            0 |    +8.2% |  -0.021 |  -3.837 | _59460_/D
+     1520 |       0 |    2216 |            0 |    +8.2% |  -0.020 |  -3.656 | _59859_/D
+     1530 |       0 |    2228 |            0 |    +8.3% |  -0.020 |  -3.516 | _60652_/D
+     1540 |       0 |    2241 |            0 |    +8.3% |  -0.020 |  -3.319 | _60612_/D
+     1550 |       0 |    2253 |            0 |    +8.4% |  -0.019 |  -3.143 | _59121_/D
+     1560 |       0 |    2266 |            0 |    +8.4% |  -0.019 |  -2.982 | _59700_/D
+     1570 |       0 |    2277 |            0 |    +8.5% |  -0.019 |  -2.825 | _59737_/D
+     1580 |       0 |    2289 |            0 |    +8.5% |  -0.018 |  -2.714 | _59116_/D
+     1590 |       0 |    2302 |            0 |    +8.5% |  -0.017 |  -2.572 | _59354_/D
+     1600 |       0 |    2311 |            0 |    +8.6% |  -0.017 |  -2.419 | _59863_/D
+     1610 |       0 |    2322 |            0 |    +8.6% |  -0.016 |  -2.272 | _60465_/D
+     1620 |       0 |    2335 |            0 |    +8.7% |  -0.016 |  -2.150 | _60026_/D
+     1630 |       0 |    2349 |            0 |    +8.7% |  -0.015 |  -2.054 | _60506_/D
+     1640 |       0 |    2361 |            0 |    +8.8% |  -0.015 |  -1.919 | _60786_/D
+     1650 |       0 |    2372 |            0 |    +8.8% |  -0.014 |  -1.832 | _58821_/D
+     1660 |       0 |    2383 |            0 |    +8.8% |  -0.014 |  -1.707 | _60448_/D
+     1670 |       0 |    2396 |            0 |    +8.9% |  -0.013 |  -1.611 | _58502_/D
+     1680 |       0 |    2409 |            0 |    +8.9% |  -0.013 |  -1.502 | _58469_/D
+     1690 |       0 |    2421 |            0 |    +9.0% |  -0.012 |  -1.398 | _60442_/D
+     1700 |       0 |    2433 |            0 |    +9.0% |  -0.012 |  -1.291 | _58440_/D
+     1710 |       0 |    2445 |            0 |    +9.1% |  -0.011 |  -1.198 | _60473_/D
+     1720 |       0 |    2456 |            0 |    +9.1% |  -0.011 |  -1.131 | _59119_/D
+     1730 |       0 |    2469 |            0 |    +9.2% |  -0.011 |  -1.029 | _59248_/D
+     1740 |       0 |    2481 |            0 |    +9.2% |  -0.010 |  -0.945 | _60132_/D
+     1750 |       0 |    2492 |            0 |    +9.2% |  -0.010 |  -0.865 | _59864_/D
+     1760 |       0 |    2503 |            0 |    +9.3% |  -0.009 |  -0.795 | _59744_/D
+     1770 |       0 |    2514 |            0 |    +9.3% |  -0.009 |  -0.721 | _60294_/D
+     1780 |       0 |    2524 |            0 |    +9.4% |  -0.009 |  -0.632 | _60595_/D
+     1790 |       0 |    2534 |            0 |    +9.4% |  -0.008 |  -0.564 | _60477_/D
+     1800 |       0 |    2546 |            0 |    +9.4% |  -0.007 |  -0.501 | _60100_/D
+     1810 |       0 |    2558 |            0 |    +9.5% |  -0.007 |  -0.432 | _60134_/D
+     1820 |       0 |    2567 |            0 |    +9.5% |  -0.007 |  -0.368 | _60824_/D
+     1830 |       0 |    2578 |            0 |    +9.6% |  -0.006 |  -0.322 | _58404_/D
+     1840 |       0 |    2589 |            0 |    +9.6% |  -0.006 |  -0.267 | _60590_/D
+     1850 |       0 |    2602 |            0 |    +9.7% |  -0.005 |  -0.213 | _58400_/D
+     1860 |       0 |    2611 |            0 |    +9.7% |  -0.005 |  -0.171 | _58403_/D
+     1870 |       0 |    2622 |            0 |    +9.7% |  -0.004 |  -0.130 | _59084_/D
+     1880 |       0 |    2633 |            0 |    +9.8% |  -0.004 |  -0.104 | _59770_/D
+     1890 |       0 |    2645 |            0 |    +9.8% |  -0.004 |  -0.076 | _59540_/D
+     1900 |       0 |    2660 |            0 |    +9.9% |  -0.003 |  -0.053 | _60680_/D
+     1910 |       0 |    2666 |            0 |    +9.9% |  -0.003 |  -0.041 | _59606_/D
+     1920 |       0 |    2677 |            0 |    +9.9% |  -0.002 |  -0.025 | _60686_/D
+     1930 |       0 |    2688 |            0 |   +10.0% |  -0.001 |  -0.012 | _60060_/D
+     1940 |       0 |    2698 |            0 |   +10.0% |  -0.001 |  -0.003 | _59339_/D
+     1950 |       0 |    2711 |            0 |   +10.1% |   0.000 |   0.000 | _58415_/D
+     1960 |       0 |    2723 |            0 |   +10.1% |   0.001 |   0.000 | _60597_/D
+     1970 |       0 |    2735 |            0 |   +10.2% |   0.002 |   0.000 | _60040_/D
+     1980 |       0 |    2744 |            0 |   +10.2% |   0.002 |   0.000 | _59536_/D
+     1990 |       0 |    2753 |            0 |   +10.2% |   0.003 |   0.000 | _60758_/D
+     2000 |       0 |    2762 |            0 |   +10.3% |   0.003 |   0.000 | _60311_/D
+     2010 |       0 |    2772 |            0 |   +10.3% |   0.004 |   0.000 | _60302_/D
+     2020 |       0 |    2783 |            0 |   +10.3% |   0.005 |   0.000 | _60752_/D
+     2030 |       0 |    2795 |            0 |   +10.4% |   0.005 |   0.000 | _59385_/D
+     2040 |       0 |    2805 |            0 |   +10.4% |   0.006 |   0.000 | _59617_/D
+     2050 |       0 |    2816 |            0 |   +10.5% |   0.007 |   0.000 | _60599_/D
+     2060 |       0 |    2829 |            0 |   +10.5% |   0.008 |   0.000 | _59171_/D
+     2070 |       0 |    2841 |            0 |   +10.5% |   0.009 |   0.000 | _59310_/D
+     2080 |       0 |    2852 |            0 |   +10.6% |   0.010 |   0.000 | _60736_/D
+     2090 |       0 |    2861 |            0 |   +10.6% |   0.010 |   0.000 | _59296_/D
+     2100 |       0 |    2872 |            0 |   +10.7% |   0.012 |   0.000 | _59155_/D
+     2110 |       0 |    2882 |            0 |   +10.7% |   0.013 |   0.000 | _58433_/D
+     2120 |       0 |    2894 |            0 |   +10.7% |   0.013 |   0.000 | _59632_/D
+     2130 |       0 |    2903 |            0 |   +10.8% |   0.015 |   0.000 | _59174_/D
+     2140 |       0 |    2920 |            0 |   +10.8% |   0.018 |   0.000 | _59542_/D
+     2150 |       0 |    2926 |            0 |   +10.9% |   0.019 |   0.000 | _59733_/D
+     2160 |       0 |    2934 |            0 |   +10.9% |   0.019 |   0.000 | _59412_/D
+     2170 |       0 |    2945 |            0 |   +10.9% |   0.020 |   0.000 | _59363_/D
+     2180 |       0 |    2951 |            0 |   +11.0% |   0.020 |   0.000 | _60751_/D
+     2190 |       0 |    2962 |            0 |   +11.0% |   0.021 |   0.000 | _60290_/D
+     2200 |       0 |    2972 |            0 |   +11.0% |   0.022 |   0.000 | _60771_/D
+     2210 |       0 |    2979 |            0 |   +11.1% |   0.023 |   0.000 | _60739_/D
+     2220 |       0 |    2990 |            0 |   +11.1% |   0.024 |   0.000 | _59410_/D
+     2230 |       0 |    3000 |            0 |   +11.1% |   0.025 |   0.000 | _60766_/D
+     2240 |       0 |    3008 |            0 |   +11.2% |   0.025 |   0.000 | _59855_/D
+     2250 |       0 |    3020 |            0 |   +11.2% |   0.026 |   0.000 | _59409_/D
+     2260 |       0 |    3031 |            0 |   +11.2% |   0.027 |   0.000 | _59381_/D
+     2270 |       0 |    3040 |            0 |   +11.3% |   0.028 |   0.000 | _60767_/D
+     2280 |       0 |    3051 |            0 |   +11.3% |   0.029 |   0.000 | _60527_/D
+     2290 |       0 |    3058 |            0 |   +11.3% |   0.030 |   0.000 | _60522_/D
+     2300 |       0 |    3067 |            0 |   +11.4% |   0.031 |   0.000 | _60315_/D
+     2310 |       0 |    3077 |            0 |   +11.4% |   0.032 |   0.000 | _59413_/D
+     2320 |       0 |    3087 |            0 |   +11.5% |   0.033 |   0.000 | _58463_/D
+     2330 |       0 |    3094 |            0 |   +11.5% |   0.034 |   0.000 | _59285_/D
+     2340 |       0 |    3103 |            0 |   +11.5% |   0.036 |   0.000 | _60307_/D
+     2350 |       0 |    3107 |            0 |   +11.5% |   0.039 |   0.000 | _58813_/D
+     2360 |       0 |    3115 |            0 |   +11.6% |   0.040 |   0.000 | _59164_/D
+     2370 |       0 |    3121 |            0 |   +11.6% |   0.042 |   0.000 | _58455_/D
+     2380 |       0 |    3129 |            0 |   +11.6% |   0.044 |   0.000 | _59162_/D
+     2390 |       0 |    3134 |            0 |   +11.6% |   0.046 |   0.000 | _59599_/D
+     2400 |       0 |    3141 |            0 |   +11.7% |   0.048 |   0.000 | _59345_/D
+     2410 |       0 |    3147 |            0 |   +11.7% |   0.052 |   0.000 | _59607_/D
+     2420 |       0 |    3152 |            0 |   +11.7% |   0.057 |   0.000 | _59990_/D
+     2430 |       0 |    3156 |            0 |   +11.7% |   0.061 |   0.000 | _59611_/D
+     2440 |       0 |    3162 |            0 |   +11.7% |   0.064 |   0.000 | _59160_/D
+     2450 |       0 |    3168 |            0 |   +11.8% |   0.072 |   0.000 | _59313_/D
+     2460 |       0 |    3176 |            0 |   +11.8% |   0.075 |   0.000 | _59690_/D
+     2470 |       0 |    3181 |            0 |   +11.8% |   0.078 |   0.000 | _60720_/D
+     2480 |       0 |    3185 |            0 |   +11.8% |   0.083 |   0.000 | _60840_/D
+     2490 |       0 |    3191 |            0 |   +11.8% |   0.083 |   0.000 | _60840_/D
+     2500 |       0 |    3198 |            0 |   +11.9% |   0.089 |   0.000 | _60808_/D
+    final |       0 |    3206 |            0 |   +11.9% |   0.100 |   0.000 | _60671_/D
+--------------------------------------------------------------------------------------
+[INFO RSZ-0032] Inserted 3206 hold buffers.
+[INFO RSZ-0506] Runtime: 41.72s
++ detailed_placement -max_displacement  500 100 
+[INFO DPL-0006] Core area: 1208172.67 um^2
+[INFO DPL-0007] Movable instances area: 447053.64 um^2
+[INFO DPL-0008] Fixed instances area within core: 45309.31 um^2
+[INFO DPL-0009] Utilization: 40.8%
+[INFO DPL-0005] Diamond search max displacement: +/- 1041 sites horizontally, +/- 26 rows vertically.
+[INFO DPL-1102] Legalizing using negotiation legalizer.
+[INFO DPL-1103] Negotiation base search window: +/-20 sites horizontally, +/-5 rows vertically 
+	Automatic search window extension enabled.
+	Search window extendable up to the max displacement cap of +/-1041 sites, +/-26 rows near walls.
+[INFO DPL-1104] NegotiationLegalizer DRC penalty: 5.
+[INFO DPL-0392] Negotiation cell height distribution (2 unique row-count(s)):
+[INFO DPL-0393]   height 1 row(s): 32845 cells
+[INFO DPL-0393]   height 51 row(s): 1 cells
+          |      Total |  Illegal |  Illegal
+Iteration | Violations |    Cells |    Sites
+---------------------------------------------
+        0 |       8346 |      1436 |      6910
+        1 |        450 |        94 |       356
+        2 |        163 |        15 |       148
+        3 |         30 |         4 |        26
+        4 |         22 |         2 |        20
+        5 |          0 |         0 |         0
+Negotiation phase 1 converged at iteration 5.
+[INFO DPL-0500] Runtime: 0.53s
+Detailed Placement Analysis
+---------------------------------
+legalizer            negotiation
+total moves               28189
+total displacement      48701.0 u
+average displacement        1.5 u
+max displacement           22.7 u
+original HPWL         1267111.1 u
+legalized HPWL        1294504.6 u
+delta HPWL                    2 %
+
+[INFO DPL-0020] Mirrored 15006 instances
+[INFO DPL-0021] HPWL before          1294504.6 u
+[INFO DPL-0022] HPWL after           1269798.0 u
+[INFO DPL-0023] HPWL delta               -1.9 %
+Setting global connections for newly added cells…
+[INFO] Setting global connections...
+u_mem\.u_sram matched with u_mem.u_sram
+u_mem\.u_sram matched with u_mem.u_sram
+[INFO ODB-0403] 6412 connections made, 0 conflicts skipped.
+Updating metrics…
+Cell type report:                       Count        Area
+  Macro                                     1    45309.31
+  Buffer                                    1        7.26
+  Clock buffer                            438    11875.25
+  Timing Repair Buffer                   7478    87664.55
+  Inverter                                891     4920.65
+  Clock inverter                            8       43.55
+  Sequential cell                        2573   126048.18
+  Multi-Input combinational cell        21456   216494.21
+  Total                                 32846   492362.96
+Writing OpenROAD database to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_notcleo_jspe.odb'…
+Writing netlist to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_notcleo_jspe.nl.v'…
+Writing powered netlist to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_notcleo_jspe.pnl.v'…
+Writing layout to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_notcleo_jspe.def'…
+Writing timing constraints to '/home/runner/work/JS-PE/JS-PE/runs/wokwi/37-openroad-resizertimingpostcts/tt_um_notcleo_jspe.sdc'…
