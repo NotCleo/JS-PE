@@ -2,6 +2,8 @@
 
 Start with the manual of your board: [Arty A7-100T](../../docs/FPGA_MANUAL_ARTY_A7.md) or [Arty S7-25](../../docs/FPGA_MANUAL_ARTY_S7.md). It has the equipment list, loading, tests, pin table, troubleshooting and the results table. The first tests need only the board, its USB cable and a PC. Not yet run on a board.
 
+Arty S7-25 with Linux and Vivado: the one-page [quick start](arty_s7_25/QUICKSTART_ARTY_S7.md) ([PDF](arty_s7_25/QUICKSTART_ARTY_S7.pdf)) has the two tests that need only the USB cable.
+
 ## Files
 
 | File | Arty A7-100T | Arty S7-25 |
