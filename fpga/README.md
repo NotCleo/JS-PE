@@ -1,6 +1,6 @@
-# Cleo on an FPGA (Digilent Arty A7-100T)
+# Cleo on an FPGA (Digilent Arty A7-100T or Arty S7-25)
 
-The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real design at 50 MHz on a bench before silicon exists. How to use the board: [FPGA_MANUAL](../docs/FPGA_MANUAL.md).
+The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real design at 50 MHz on a bench before silicon exists. How to use a board: [FPGA_MANUAL](../docs/FPGA_MANUAL.md).
 
 ## What the wrapper adds
 
@@ -20,9 +20,10 @@ The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real
 | `src/` is read, never copied or edited | it is frozen; the FPGA must run the same RTL as the chip |
 | The player's streams are recorded from `host/jspe.py` `Link.load()` | the same bytes the RP2350 would send, including the read-back requests |
 | sw3 picks ROM or PC mode, sw1-0 the image, btn0 starts it | no PC software needed for the four demos |
-| In ROM mode the USB-UART is wired to the echo program's pins | the echo demo needs only a serial terminal |
+| In ROM mode with image 0 the USB-UART is wired to the echo program's pins | the first test needs only the USB cable and a serial terminal (115200, 8N1) |
 | H_RDY hold-back gives up after 50 ms per byte | a blocked stream can still be stopped from the PC |
 | JD carries the pins of the chosen image | the logic analyzer is wired once |
+| One top module for both boards, one pin file per board (`constraints/<board>.xdc`), the rest in `constraints/common.xdc` | both boards have the same clock, switches, buttons, LEDs, Pmods and USB-UART |
 | 40 MHz is for PC mode only | the stored images are built for 50 MHz |
 
 ## Image store (`rom/images.mem`)
@@ -35,7 +36,9 @@ The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real
 |---|---|
 | `make -C fpga rom` | assemble the images, write `rom/images.mem` |
 | `make -C fpga sim` | wrapper simulation (cocotb, Icarus) |
-| `make -C fpga netsim` | simulate the synthesized netlist running image 0 (Vivado) |
+| `make -C fpga netsim BOARD=<board>` | simulate the synthesized netlist running image 0 (Vivado) |
 | `python3 fpga/tools/expected.py` | pictures and decoder output for the manual (sigrok-cli) |
 | `python3 fpga/tools/cleo_pc.py` | PC mode: load and drive programs |
-| `make -C fpga bit` | Vivado batch build: reports in `fpga/build/`, bitstreams in `fpga/handover/` |
+| `make -C fpga bit BOARD=<board>` | Vivado batch build: reports in `fpga/build/<board>/`; `.bit`, `.bin`, `SHA256SUMS`, `utilization.txt` and `timing_summary.txt` in `fpga/handover/<board>/` |
+
+`BOARD` is `arty_a7_100` (default) or `arty_s7_25`. Vivado needs the device support of that FPGA family: "Artix-7" for the A7, "Spartan-7" for the S7. Add it with the Vivado installer, "Add Design Tools or Devices".

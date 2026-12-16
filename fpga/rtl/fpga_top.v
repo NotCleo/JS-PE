@@ -1,5 +1,5 @@
 `default_nettype none
-// Cleo on the Arty A7-100T (fpga/README.md): unchanged chip top + clock, reset, host player, PC bridge, probes, LEDs.
+// Cleo on the Arty A7-100T or S7-25 (fpga/README.md): unchanged chip top + clock, reset, host player, PC bridge, probes, LEDs.
 // Pmod JA = ui_in, JB = uo_out, JC = uio, JD = logic-analyzer header (pins 1-4 = [3:0], 7-10 = [7:4]).
 module fpga_top #(
     parameter ROM    = "images.mem",
