@@ -32,7 +32,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns on the simulator. The 250 ns minimum is met, but the typical value is 300 ns and an upper limit was not checked. |
 | Ethernet link supervision during traffic | The receiver ignores link pulses. The program that checks them (`lp_rx.s`) has not run together with frame transmit and receive. |
 | A swapped Ethernet receive pair | There is no polarity correction. |
-| A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, no autonegotiation, and receive needs a 40 MHz clock. |
+| A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, autonegotiation only as FLP send/decode in simulation (arbitration only on the host, never against a real PHY), and receive needs a 40 MHz clock. |
 | USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([INTEROP.md](INTEROP.md)). |
 | USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
 | A SpaceWire link | Partial: bits are sent and received, but there is no link start-up, flow control or disconnect detection. LVDS drivers are external. |

@@ -61,7 +61,7 @@ sudo usbip detach -p 0
 
 | Simulator | Other end | Result |
 |---|---|---|
-| RTL, equal to the ISS every clock | Linux 7.0 kernel (tap0 198.18.7.1/24, neighbour resolution started by a UDP datagram) and iputils `arping` 20240117 ([CI run 49504582209](https://github.com/NotCleo/JS-PE/actions/runs/49504582209/job/152403347046)) | `ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE` 3.9 s after the datagram; `arping`: "Unicast reply from 198.18.7.2 [02:C1:E0:00:00:02]", exit 0; the queued UDP datagram received and ignored; 2 replies, 15 387 and 15 038 clk each (385 / 376 µs at 40 MHz), 3.7 and 3.6 s of simulation |
+| RTL, equal to the ISS every clock | Linux 7.0 kernel (tap0 198.18.7.1/24, neighbour resolution started by a UDP datagram) and iputils `arping` 20240117 ([CI run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560)) | `ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE` 3.9 s after the datagram; `arping`: "Unicast reply from 198.18.7.2 [02:C1:E0:00:00:02]", exit 0; the queued UDP datagram received and ignored; 2 replies, 15 387 and 15 038 clk each (385 / 376 µs at 40 MHz), 3.8 s of simulation each |
 | RTL, equal to the ISS every clock | a test client in the bridge (`make interop-arp-rtl` without `CLEO_TAP`) | a UDP frame for another MAC ignored; an ARP request answered, the reply byte-equal to `arp_answer`'s frame padded to 60 bytes, FCS good |
 
 Limits:

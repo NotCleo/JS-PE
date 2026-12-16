@@ -48,7 +48,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Process | IHP SG13 130 nm through the Tiny Tapeout IHP template, 8x4 tiles |
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
 | Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
-| Clock | 50 MHz rated (about 55.7 MHz possible, slow-corner estimate); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
+| Clock | 50 MHz rated (≈55.7 MHz estimate from slack; a 55.6 MHz layout run failed); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
 | Area | 41.1 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
 | Tests at RTL | 170/170 system tests at RTL, in lockstep with the simulator (167 in CI, the 3 random-traffic ones in the full run) |
@@ -259,12 +259,12 @@ The simulator was written from the spec before the RTL. Every program was proven
 | RTL block tests | 65 |
 | System tests, RTL and simulator in lockstep | 170/170 (167 in [CI run 48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943), the 3 RND2 tests in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
+| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 225 properties proven |
 | Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |
 
-Counts as of `652e2c2`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
+Counts as of `b3cea74`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
 Sign-off of main since Gate 2 ([GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), commit 451bfdc, `src/` = tag rtl-freeze (2387fee), all jobs green; TT action `ttihp27a` = LibreLane 3.1.0rc1 (D434), PDK e73adb4; D438-D441, D444):
 
@@ -277,7 +277,7 @@ Sign-off of main since Gate 2 ([GDS run 49389605957](https://github.com/NotCleo/
 | Max slew / max cap | 0 / 0, every corner |
 | Placed area | 41.1 % of the core, macro included |
 | Power (typ) | 10.86 mW |
-| IR drop | PSM 0.38 mV; hand estimate for the previous layout 1.9 % worst per net ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
+| IR drop | PSM 0.38 mV; hand estimate 2.1 % worst per net, 4.2 % VDD+VSS ([IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md)) |
 | Gate-level tests | CI `gl_test` on this run's netlist, 6 shards, every test: 167 pass, 0 fail, 0 skipped; the same with 3 random power-up seeds and with X start-up ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), same `src/`): random power-up 167/167 on each of 3 seeds; X start-up 164 pass, 3 fail (X pessimism of the models, [VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
 
 Before Gate 2 (tag rtl-freeze-g1, commit dc6012e): [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), setup slack 1.752 ns slow, hold 0.591 / 0.278 / 0.102 ns, 38.7 % placed, 10.24 mW; gate level 165/165 random power-up x 3 seeds ([full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493)).
@@ -298,7 +298,7 @@ Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCl
 - Flow: no max-slew or max-capacitance violation at any corner (GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); precheck passes.
 - I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
 - Ethernet 10BASE-T receive and transmit is claimed in simulation: Linux's neighbour resolution and `arping` got ARP replies from a Cleo address through a TAP device on the RTL simulation (`ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE`; `arping`: unicast reply), RTL equal to the simulator every clock ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx), [CI run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560), arp job). The chip does the Manchester coding, framing and CRC; the analog Pmod (RJ45 with magnetics, TX resistors, RX comparator) is designed in [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md) and has not been built.
-- Not claimed: USB full speed, RMII (needs a new bit every clock at 50 MHz), Ethernet collisions, autonegotiation arbitration or any Ethernet on a real cable, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
+- Not claimed: USB full speed, RMII (needs a new bit every clock at 50 MHz), Ethernet collisions, autonegotiation (FLP send/decode in simulation; arbitration only on the host, never against a real PHY), any Ethernet on a real cable, I2C Hs-mode or Ultra-fast mode, CAN FD transmit, acknowledge or bit-rate switching, any rate measured on hardware.
 - The simulator and the RTL come from the same spec, so a misreading could be shared; the independent protocol models, formal proofs and reviews are the check against that.
 - USB low speed runs only in simulation (ISS and RTL lockstep, 48 MHz, [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/usb_ls.s)); the RP2350 handles descriptors and, in the default build, token keys (`-D CRC5=1` checks the CRC-5 on chip). The host program serves one directly attached device (no hub).
 
@@ -310,7 +310,7 @@ Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCl
 
 ## 10. How it was built
 
-I built Cleo with Claude Code in seven days (2026-11-14 to 2026-11-20). The history before 20 Nov was squashed; older commit hashes in these documents refer to the local repository. The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
+I built Cleo with Claude Code. The first tape-out-ready version took seven days (2026-11-14 to 2026-11-20); work was then extended to 16 December. The history before 20 Nov was squashed; older commit hashes in these documents refer to the local repository. The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
 
 Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
 
@@ -333,7 +333,7 @@ Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 
 | Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; I accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
-| Images | drew the two images in this README | — |
+| Images | — | made both: the layout render with its labels, and the Ethernet figure (ImageMagick) |
 
 More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 

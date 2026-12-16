@@ -1,6 +1,6 @@
 # Coverage
 
-Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 164 system tests and the 62 block tests, 226/226 passing; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
+Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 167 system tests and the 65 block tests, 232/232 passing; the 3 RND2 tests are skipped; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
 
 ## 1. Blocks: cover points
 
@@ -17,15 +17,15 @@ Numbers only; as of `67057fe` (2026-12-08, rtl-v2). Sources: formal/RESULTS.md (
 | jspe_feed | 20 | 7/7 | 14/14 | 33/33 | 250/250 |
 | jspe_fifo | 10 | 7/7 | 10/10 | 24/25 | 146/146 |
 | jspe_lfsr | 6 | 3/3 | 6/6 | 24/24 | 578/578 |
-| jspe_link | 30 | 50/52 | 164/164 | 232/241 | 1512/1648 |
+| jspe_link | 30 | 49/51 | 162/162 | 225/232 | 1510/1644 |
 | jspe_mem | 2 | 0/0 | 0/0 | 0/0 | 88/88 |
 | jspe_pins | 15 | 7/7 | 10/10 | 28/28 | 760/760 |
 | jspe_seq | 83 | 38/38 | 90/90 | 380/380 | 982/984 |
 | jspe_shift | 8 | 2/2 | 64/64 | 124/124 | 535/536 |
 | jspe_sig | 6 | 4/4 | 0/0 | 2/2 | 214/214 |
 | jspe_timer | 16 | 7/7 | 18/18 | 54/54 | 364/364 |
-| tt_um_notcleo_jspe | 5 | 1/1 | 10/10 | 15/18 | 1761/2052 |
-| Total | 319 | 187/189 | 570/572 | 1254/1270 | 10930/11476 |
+| tt_um_notcleo_jspe | 5 | 1/1 | 10/10 | 15/18 | 1769/2050 |
+| Total | 319 | 186/188 | 568/570 | 1247/1261 | 10936/11470 |
 
 ## 2. Protocol modes: PROTOCOL_MATRIX DONE rows
 

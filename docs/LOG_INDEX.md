@@ -37,7 +37,8 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | power from simulated activity, typical corner: idle 10.78 mW, UART + SPI busy 11.32 mW, Ethernet RX 8.76 mW at 40 MHz; slow corner 8.72 / 9.11 / 7.08 mW; 102 866 of 102 866 pins annotated; flow figure reproduced (10.861 / 8.627 mW) | [power run 49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e, netlist + SPEF of GDS run 49389605957; [POWER.md](POWER.md)) |
 | post-route netlist = RTL: 2 691 output and next-state functions and 18 reset functions equivalent, 47 cell types and the flop liberty = Verilog model, 20/20 netlist mutants fail the proof | [neteq run 49625708540](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) (commit f17577e, netlist of GDS run 49389605957, `src/` = tag rtl-freeze; [NETLIST_EQUIV.md](NETLIST_EQUIV.md)) |
 | gate level with the slow-corner SDF, 50 MHz: 10 of 10 runs pass (reset, SRAM, UART, SPI controller and target, I2C, CAN, Ethernet RX at 40 and 50 MHz), 0 setup / hold / width violations, 0 X captured after 150 ns | [sdf run 49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) (commit 8f64f0d, netlist and SDF of GDS run 49389605957; [SDF_SIM.md](SDF_SIM.md)) |
-| Linux ARP over a TAP device against the RTL (RX block + eth_tx.s): `ip neigh` shows 02:c1:e0:00:00:02 REACHABLE, `arping` reply, 15 387 / 15 038 clk per exchange | [run 49504582209, interop / arp](https://github.com/NotCleo/JS-PE/actions/runs/49504582209/job/152403347046) (commit d1a0bf1; [INTEROP.md](INTEROP.md)); same result on main after the merge: [run 49590575074, interop / arp](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560) (e7ed0a9) |
+| Linux ARP over a TAP device against the RTL (RX block + eth_tx.s): `ip neigh` shows 02:c1:e0:00:00:02 REACHABLE, `arping` reply, 15 387 / 15 038 clk per exchange | [run 49590575074, interop / arp](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560) (e7ed0a9; [INTEROP.md](INTEROP.md)) |
+| mutation score 311/316, 5 equivalent | [run 49746331012, verify](https://github.com/NotCleo/JS-PE/actions/runs/49746331012/job/153246757366) with `mutants` ticked (b3cea74); per-mutant files in its `formal-results` artifact ([MUTATION.md](MUTATION.md)) |
 | previous netlist, gate level in CI: 66 pass, 16 skipped | [run 46595517421, gl_test](https://github.com/NotCleo/JS-PE/actions/runs/46595517421/job/142500378246) |
 | signoff-v1 gate level 45/45 | [run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), job gl_test (the run is red: its viewer job failed) |
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |
@@ -70,9 +71,8 @@ Worst slow-corner setup slack at the run's own clock, from `runs/wokwi/final/met
 |---|---|---|
 | sigrok 362 cases, 350 pass, 12 explained failures | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [MARGIN.md](MARGIN.md) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
-| mutation score 270/274, 4 equivalent | [MUTATION.md](MUTATION.md), [formal/RESULTS.md](../formal/RESULTS.md) | local run 2026-12-09; the CI input `mutants` has never been dispatched |
-| coverage: line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 | [COVERAGE.md](COVERAGE.md) | `make cov`; as of d1bf59d, with 85 system tests (170 now) |
-| IR drop hand estimate (1.9 % per net, 3.9 % combined) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
+| coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 | [COVERAGE.md](COVERAGE.md) | local `make cov`, 2026-12-16 on b3cea74: 167 system + 65 block tests |
+| IR drop hand estimate (2.1 % per net, 4.2 % combined, at the Gate 2 power) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
 
 ## No source
