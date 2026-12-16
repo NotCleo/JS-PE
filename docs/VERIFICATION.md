@@ -6,7 +6,7 @@ What was checked, how, and what is still open. The plan is [docs/spec/VERIF_PLAN
 
 A cycle-accurate Python ISS ([sw/jspe_iss.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it. The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads. Formal proofs (k-induction, PDR for the memory) cover every block against properties transcribed from the spec, and mutation testing checks that the proofs can fail. The system tests then ran on the post-layout netlist in CI (section 8).
 
-The weak point is shared: ISS and RTL come from the same reading of the spec. The independent protocol models, the formal properties written from ARCH.md, and a reviewer pass per block and per protocol are the counterweights (VERIF_PLAN 13).
+The weak point is shared: ISS and RTL come from the same reading of the spec. The independent protocol models, the formal properties written from ARCH.md, and a reviewer pass per block and per protocol are the counterweights (VERIF_PLAN 13). Section 9 lists what all of this does not prove.
 
 ## 2. Methods
 
@@ -153,3 +153,16 @@ The [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/4860890
 Each of the 3 is a lockstep divergence where the netlist drives X: `test_eth_r3_mii_tx` and `test_z6_arp_udp_mii` (`uio_out[3]` at cycle 64 149), `test_ctrl_tgt_two_engines` (`uio_oe[1]` at cycle 70 101). They are X pessimism of the models, not the design (D439, D441): the PDK flop primitives and the SRAM read register start at X, which silicon never does (it powers up at random 0/1), and the mapped mux logic holds that X through defined writes. The X job stays in the weekly run and is reported, but does not fail it.
 
 Before Gate 2, on the netlist of GDS run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466) (dc6012e, tag rtl-freeze-g1), [full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493): random power-up 165/165 on each of 3 seeds; X 155 pass, 10 fail, all X pessimism (`test_it1_tgt_address`, `test_it2_it3_tgt_rw`, `test_it4_tgt_start_stop_anywhere`, `test_it5_tgt_stretch`, `test_it7_tgt_fm_min`, `test_it8_tgt_ack_setup`, `test_i2c_if7_eeprom`, `test_i2c_if8_register_map`, `test_i2c_if12_two_ten_bit_targets`, `test_dbg_r2_swd_host_to_dp`).
+
+## 9. What this does not prove
+
+| Not proven | Why | What reduces the risk |
+|---|---|---|
+| That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([INTEROP.md](INTEROP.md)) |
+| That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
+| Anything analog | Pads, supply noise, crosstalk, cable effects and metastability are not simulated. The IR drop is a hand estimate. | 2-flop synchronizers on every input, optional input filters |
+| Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
+| Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([SDF_SIM.md](SDF_SIM.md)). | 2.059 ns setup slack in the slow corner at 50 MHz |
+| That the FPGA version works on a board | Bitstreams for two boards meet timing and pass simulation, but none has been loaded into a board ([FPGA_MANUAL.md](FPGA_MANUAL.md)). A board run would show the logic, not the chip's speed, power or pads. | simulation of the FPGA netlist |
+
+The formal proofs cover the hardware blocks, not the programs: no protocol is proven. More limits, with reasons: [LIMITS.md](LIMITS.md).
