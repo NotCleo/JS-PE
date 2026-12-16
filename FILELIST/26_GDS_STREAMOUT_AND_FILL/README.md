@@ -8,7 +8,7 @@
 
 ## Outputs
 
-- GDS (KLayout stream is the submitted one), OAS, LEF, layout render ([docs/images/floorplan.jpeg](../../docs/images/floorplan.jpeg) is the repository image)
+- GDS (KLayout stream is the submitted one), OAS, LEF, layout render ([docs/images/floorplan.jpeg](../../docs/images/floorplan.jpeg) is the labelled render in the repository, from the `gds_render` artifact)
 
 ## Template files
 
