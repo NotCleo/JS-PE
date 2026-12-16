@@ -83,7 +83,12 @@ def main():
     except serial.SerialException as e:
         sys.exit("cannot open %s: %s" % (a.port, e))
     ser.reset_input_buffer()
-    run(PcLink(ser, clk), a)
+    try:
+        run(PcLink(ser, clk), a)
+    except FileNotFoundError as e:
+        sys.exit("file not found: %s (run this in the project folder)" % e.filename)
+    except OSError as e:
+        sys.exit("no link to the chip (%s): SW3 up? SW2 %s? JP2 open? Then press BTN0 and try again" % (e, "up" if a.clk == 40 else "down"))
 
 
 def run(k, a):

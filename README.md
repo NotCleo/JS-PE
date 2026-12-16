@@ -6,6 +6,10 @@ gds = layout build, Tiny Tapeout precheck and gate-level tests; docs = datasheet
 
 Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
 
+![](../../workflows/fpga/badge.svg) ![](https://img.shields.io/badge/FPGA-bitstreams_for_Arty_A7--100T_%2B_Arty_S7--25%2C_not_yet_run_on_a_board-blue)
+
+**FPGA status:** bitstreams of the unchanged RTL are ready for the Digilent Arty A7-100T and Arty S7-25; both meet timing at 50 MHz and pass simulation, not yet run on a board. Manuals for beginners: [Arty A7-100T](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_A7.md), [Arty S7-25](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md). The first tests need only a USB cable.
+
 - Four small engines each hold one instruction, `guard : operation`, and fire it in the clock its event arrives, so a pin edge becomes a pin change in 3–4 clocks.
 - The only protocol hardware is one small 10BASE-T Ethernet receive block, added 8 Dec (Gate 2). Apart from it and a generic memory feeder, the RTL has had no new feature since the 18 Nov program freeze: every other protocol is a program. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs.
 - Everything is verified in simulation, at RTL and at gate level. Nothing has run on silicon or a board yet.
@@ -288,7 +292,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md). The main points:
 
-- No hardware results: every rate is from simulation, and the host code has never run on an RP2350. An FPGA version for the Arty A7-100T is built and simulated but not yet run on a board ([manual](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL.md)).
+- No hardware results: every rate is from simulation, and the host code has never run on an RP2350. The [FPGA version](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL.md) is built and simulated but not yet run on a board.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Rated 50 MHz. A prefetcher was tried and removed ([D438](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)).
 - Flow: no max-slew or max-capacitance violation at any corner (GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); precheck passes.

@@ -1,5 +1,6 @@
 # fpga/tools/cleo_pc.py against the simulator: assemble, load with read-back, start, send (pytest)
-import argparse, os, sys
+import argparse, os, sys, types
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "fpga", "tools"), os.path.join(ROOT, "sw")]
@@ -56,3 +57,31 @@ def test_show_decodes_notices(capsys):
     s.write(b"\x1b\x7f")                    # undefined operation: link error notice
     cleo_pc.run(k, args(cmd="listen", listen=0.2))
     assert "0x8c (link error)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cmd, said", [(["sync"], "no link to the chip (no reply c4)"), (["load", "nofile.bin"], "file not found: nofile.bin")])
+def test_errors_are_one_line(monkeypatch, cmd, said):
+    # a port that never answers; "load" then gets a chip that only answers sync
+    class Dead:
+        in_waiting = 0
+
+        def __init__(self, *a, **k):
+            pass
+
+        def write(self, b):
+            pass
+
+        def read(self, n):
+            return b"\x1b\xc4\x10\x4a" if cmd[0] == "load" else b""
+
+        def flush(self):
+            pass
+
+        reset_input_buffer = flush
+
+    monkeypatch.setitem(sys.modules, "serial", types.SimpleNamespace(Serial=Dead, SerialException=OSError))
+    monkeypatch.setattr(sys, "argv", ["cleo_pc.py"] + cmd)
+    monkeypatch.setattr(cleo_pc.PcLink, "timeout_ms", 50)
+    with pytest.raises(SystemExit) as e:
+        cleo_pc.main()
+    assert str(e.value).startswith(said) and "\n" not in str(e.value)

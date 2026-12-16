@@ -30,4 +30,5 @@ CLAUDE.local.md
 
 # FPGA build and simulation outputs
 fpga/build/
+fpga/vivado/
 fpga/sim/*.log
