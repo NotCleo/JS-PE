@@ -14,7 +14,7 @@ Intent: explain why running protocols that were not designed in is the goal, and
 
 ## Architecture
 
-Four identical engines share one 512 x 16 program memory. Each engine holds one instruction, `guard : operation`, and waits until the guard is true: a pin edge, a timer event, a FIFO level. The whole operation then happens in that clock. The hardware knows no protocol; the program decides what a bit, a frame or an acknowledge is.
+Four identical engines share one 512 x 16 program memory. Each engine holds one instruction, `guard : operation`, and waits until the guard is true: a pin edge, a timer event, a FIFO level. The whole operation then happens in that clock. The engines know no protocol; the program decides what a bit, a frame or an acknowledge is. The one protocol block in hardware is the Ethernet receiver (below).
 
 | Part | What it does |
 |---|---|

@@ -164,7 +164,7 @@ Ranks 1–8 add up to 13.5 days, ranks 1–14 to 22.5 days.
 
 ## 5. Recommendation
 
-**(i) Program and host only.** Keep rtl-freeze-v1 + D109 as the shipped src/; plan nothing that needs an RTL change.
+**(i) Program and host only.** Keep the 18 Nov freeze + D109 as the shipped src/; plan nothing that needs an RTL change.
 
 Why:
 - Every measured gap closes in software: capture exists (3.3), a software DMA outruns the host link (3.1), bridges run on chip (3.4), the profile shows no shipped row limited by a fusable pair (3.2).

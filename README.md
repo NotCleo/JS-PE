@@ -5,7 +5,7 @@
 Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
 
 - Four small engines each hold one instruction, `guard : operation`, and fire it in the clock its event arrives, so a pin edge becomes a pin change in 3–4 clocks.
-- Nothing protocol-specific is built in. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs, with no RTL change.
+- The only protocol hardware is one small 10BASE-T Ethernet receive block, added 8 Dec (Gate 2). Apart from it and a generic memory feeder, the RTL has had no new feature since the 18 Nov program freeze: every other protocol is a program. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs.
 - Everything is verified in simulation, at RTL and at gate level. Nothing has run on silicon or a board yet.
 
 **Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Acknowledgements and licence](#13-acknowledgements-and-licence)
@@ -126,7 +126,7 @@ All rates are from simulation.
 | Measurement \*\* ([meter](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/meter.s), [freq](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/freq.s), [NEC](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/nec.s), [autobaud](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/autobaud.s)) | pulse widths ±1 clk, frequency per gate window, NEC IR frames, UART rate lock on 0x55; decoders in [host/measure.py](https://github.com/NotCleo/JS-PE/blob/main/host/measure.py) | input ≤ 7.1 MHz; autobaud 300 baud–1 Mbaud |
 | [Buses, sensors, drivers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/f11_design.md) \*\* | UPDI, SWIM, SSI / BiSS-C (master and encoder), HX711, SAE J1850 VPW and PWM, Profibus-DP UART layer, S/PDIF transmit (link-rate and jitter limits), SD card in SPI mode, MAX7219, TM1637, step / direction | each its own rate: Profibus 1.5 Mbit/s, SD and MAX7219 6.25 MHz SCK, J1850 10.4 / 41.6 kbit/s ([matrix](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) rows 11.x) |
 
-\* Not designed in: run on the frozen RTL with no RTL change. \*\* Added after rtl-freeze-v1, also programs only (simulation: ISS, most also in RTL lockstep). WS2812 and Manchester were sketched while the ISA was being written, so they may have shaped it; CAN was written entirely afterwards. The one RTL change since the freeze is a reset bug fix found by formal verification.
+\* Not designed in: run on the frozen RTL with no RTL change. \*\* Added after the 18 Nov freeze, also programs only (simulation: ISS, most also in RTL lockstep). WS2812 and Manchester were sketched while the ISA was being written, so they may have shaped it; CAN was written entirely afterwards. Since the 18 Nov freeze the RTL changed in three ways: a reset bug fix found by formal verification (D109), the memory feeder (D249, 30 Nov) and the 10BASE-T receive block (8 Dec). No row in this table uses the receive block.
 
 Unique capabilities:
 
@@ -190,6 +190,17 @@ Full pin table and wiring diagrams: [PINS.md](https://github.com/NotCleo/JS-PE/b
 
 ## 8. Verification and sign-off
 
+Names used in this repository (`D123` is a decision number in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)):
+
+| Name | Meaning |
+|---|---|
+| 18 Nov program freeze | the RTL on which the first protocols were brought up; it predates the public history. Older records call it `rtl-freeze-v1`, which is not a tag here |
+| tag `signoff-v1` (27 Nov) | first public sign-off point: that RTL plus the reset fix D109, built with the 512-word SRAM |
+| tag `rtl-freeze-g1` (dc6012e, 7 Dec) | the first freeze tag: adds the memory feeder |
+| tag `rtl-freeze` (2387fee) | the Gate 2 final RTL: adds the 10BASE-T receive block; `src/` on main must equal it |
+| Gate 2 | the second sign-off, of the RTL with the receive block ([GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)) |
+| rtl-v2 | the working name of that RTL, now tag `rtl-freeze` |
+
 The simulator was written from the spec before the RTL. Every program was proven on it against independent protocol models, and the RTL was then compared with it on every output pad in every clock.
 
 | Method | Result |
@@ -249,7 +260,7 @@ Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCl
 
 ## 10. How it was built
 
-I built Cleo with Claude Code in seven days (2026-11-14 to 2026-11-20). The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
+I built Cleo with Claude Code in seven days (2026-11-14 to 2026-11-20). The history before 20 Nov was squashed; older commit hashes in these documents refer to the local repository. The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
 
 Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
 
