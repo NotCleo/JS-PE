@@ -41,7 +41,7 @@ I optimised for one thing: running protocols that were not designed in.
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg?raw=true)
 
-*Author's drawing, simplified; the Ethernet RX strip was added on 2026-12-15.*
+*Layout of the Gate 2 chip, rendered from the GDS of CI run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); title and labels added. Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).*
 
 | Part | What it does |
 |---|---|
