@@ -1,6 +1,6 @@
 # Program catalogue
 
-Every shipped assembly program, one row each. New programs add a row at the end of section 2 (and, if they need it, a row in section 3); existing rows do not change. Rates and test configurations are in [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md); this page is about using the programs.
+Every shipped assembly program, one row each. New programs add a row at the end of section 2 (and, if they need it, a row in section 3); existing rows do not change. Rates and test configurations are in [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md); this page is about using the programs. The same programs grouped by protocol family, with speed, demo and tests per role: [PROGRAMS_BY_PROTOCOL.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS_BY_PROTOCOL.md).
 
 Programs live in [docs/spec/programs/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec/programs). Each file starts with a header that states its words, clocks per bit, maximum rate, engines, pins, host stream format, events and timing assumptions; the `.deadline` and `.assume` lines inside make the assembler check the timing claims.
 

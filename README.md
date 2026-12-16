@@ -21,7 +21,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Deliverable | Where |
 |---|---|
 | Write-up | [WRITEUP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/WRITEUP.md) |
-| Protocol coverage | [headline protocols](#headline-protocols), [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md), [PROTOCOL_MATRIX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) |
+| Protocol coverage | [headline protocols](#headline-protocols), [PROGRAMS_BY_PROTOCOL.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS_BY_PROTOCOL.md) (every program by family, with its demo and tests), [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md), [PROTOCOL_MATRIX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) |
 | Flexibility: protocols not designed in | [DESIGN_RATIONALE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DESIGN_RATIONALE.md); [FLEXIBILITY_TRIAL.md](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md) (rules fixed before the draw, results whatever they are) |
 | RTL | [src/](https://github.com/NotCleo/JS-PE/tree/main/src), [ARCHITECTURE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md) |
 | Tests | [test/](https://github.com/NotCleo/JS-PE/tree/main/test), [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) |
@@ -203,7 +203,7 @@ mpremote cp uart.bin host/jspe.py :
 mpremote run host/examples/uart.py
 ```
 
-Demos for UART, SPI, I2C, WS2812 and Manchester are in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples). The RP2350 acts as the bus partner, so no external device is needed. Details: [host interface](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md).
+Demos for UART, SPI, I2C, CAN, WS2812, Manchester, the bridges, USB and Ethernet are in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples); its table says which need outside hardware. Details: [host interface](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md).
 
 Optional faster link: `host/jspe.py` can run the host link on the RP2350's PIO at 4 clk per bit (12 Mbaud, about 1.2 MB/s each way, 4x the UART), with a DMA ring and a pass-through mode that forwards raw bytes to the PC over USB. **Emulated, not run on hardware:** the host code runs on a PIO model with the ISS and the RTL, and the model is cross-checked against the pico-examples UART programs and an independent PIO emulator ([design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)).
 
