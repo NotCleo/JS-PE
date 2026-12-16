@@ -8,6 +8,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 |---|---|
 | Working silicon | The chip has not been manufactured yet. Every result is simulation, formal proof or layout sign-off. |
 | Any rate measured on hardware | No board, cable or external part has been connected. |
+| A run on an FPGA board | The [FPGA version](FPGA_MANUAL.md) meets timing at 50 MHz and passes simulation, but it has not been loaded into a board yet. It shows the RTL at work, not the chip's speed, power or pads. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 
@@ -25,7 +26,12 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 
 | Not claimed | Why |
 |---|---|
-| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built. |
+| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built ([ETHERNET_PMOD.md](ETHERNET_PMOD.md)). |
+| A compliant 10BASE-T transmitter | The Pmod's driver does not meet the harmonic and return-loss limits of 802.3, and 100 m of cable is not a target. |
+| Both Ethernet transmit pins driven low when idle | The program releases them, so the Pmod must pull them down. |
+| A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns on the simulator. The 250 ns minimum is met, but the typical value is 300 ns and an upper limit was not checked. |
+| Ethernet link supervision during traffic | The receiver ignores link pulses. The program that checks them (`lp_rx.s`) has not run together with frame transmit and receive. |
+| A swapped Ethernet receive pair | There is no polarity correction. |
 | A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, autonegotiation only as FLP send/decode in simulation (arbitration only on the host, never against a real PHY), and receive needs a 40 MHz clock. |
 | USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([INTEROP.md](INTEROP.md)). |
 | USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |

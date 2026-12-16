@@ -1,0 +1,40 @@
+name: fpga
+# FPGA wrapper (fpga/): the image store matches its sources, wrapper simulation, PC tool on the simulator. No Vivado here.
+on:
+  pull_request:
+    paths: ['fpga/**', 'src/**', 'sw/*.py', 'host/jspe.py', 'docs/spec/programs/**', '.github/workflows/fpga.yaml', '.github/actions/**']
+  push:
+    branches: [main]
+    paths: ['fpga/**', 'src/**', 'sw/*.py', 'host/jspe.py', 'docs/spec/programs/**', '.github/workflows/fpga.yaml', '.github/actions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt
+      - name: image store equals its sources
+        run: |
+          . .venv/bin/activate
+          make -C fpga rom
+          git diff --exit-code fpga/rom
+      - name: wrapper simulation
+        run: |
+          . .venv/bin/activate
+          make -C fpga sim || { tail -60 fpga/sim/last.log; exit 1; }
+      - name: PC tool
+        run: |
+          . .venv/bin/activate
+          python -m pytest -q -p no:cacheprovider fpga/sim/test_pc_tool.py
