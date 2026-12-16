@@ -1,6 +1,8 @@
 # Cleo: a programmable protocol emulator
 
-Skeleton. Numbers are filled in after content freeze, only from [LOG_INDEX.md](LOG_INDEX.md).
+Results are simulation, formal proof and layout sign-off. There is no silicon yet: [LIMITS.md](LIMITS.md) lists what is not claimed.
+
+An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
 ## What Cleo is
 
@@ -12,39 +14,204 @@ Intent: explain why running protocols that were not designed in is the goal, and
 
 ## Architecture
 
-Intent: show the engines, shared memory, pin plane and host link, and why timing is predictable ([ARCHITECTURE.md](ARCHITECTURE.md)).
+Four identical engines share one 512 x 16 program memory. Each engine holds one instruction, `guard : operation`, and waits until the guard is true: a pin edge, a timer event, a FIFO level. The whole operation then happens in that clock. The hardware knows no protocol; the program decides what a bit, a frame or an acknowledge is.
+
+| Part | What it does |
+|---|---|
+| 4 engines | one waiting instruction each, a timer, a shifter, a 16-bit ALU, 4 logical pins |
+| Memory | 512 x 16 SRAM macro for code, tables and buffers of all engines |
+| Arbiter | four fixed time slots; a slot nobody uses serves the host |
+| Pins | 2-flop synchronizer and optional filter on every input; each output pad has exactly one owner |
+| Host link | 3-pin serial link to the RP2350: load, start, stop, byte streams |
+| Signal flags, CRC | 8 flags between engines, one shared 32-bit LFSR |
+| Ethernet receiver | 10BASE-T frames into a ring in the program memory |
+
+Two properties matter most.
+
+- **Fast reaction.** The waiting instruction is already fetched. From a pad edge to a pad change takes 3 to 4 clocks plus the pads, 70 to 90 ns at 50 MHz.
+- **Predictable timing.** An engine's fetch time depends only on the slot counter and a map set at load time, never on what the other engines do. With the default map a fetch takes 2 to 5 clocks. So the assembler can compute, for every path marked with a deadline, the latest clock at which the next instruction is waiting, and it rejects a program that can be late.
+
+An event that arrives while an engine is busy is stored and answered late. A second one sets an overrun flag, so a missed event is visible.
+
+Only the host can enable an output pad. A monitor program loaded with every enable at 0 cannot drive the bus.
+
+More: [ARCHITECTURE.md](ARCHITECTURE.md), reasons in [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md).
 
 ## ISA
 
-Intent: show the few ideas a program author needs, with one short example ([ISA_REFERENCE.md](ISA_REFERENCE.md)).
+Instructions are 16 bits wide, in 6 formats with 67 entries. One file, [isa.yaml](spec/isa.yaml), generates the assembler tables, the simulator tables and the Verilog encodings.
+
+This is the complete default UART transmitter, 8 words ([uart_tx.s](spec/programs/uart_tx.s)):
+
+```
+idle:   @hrx  : nop                 ; wait for a byte from the host
+        tsync                       ; start the bit timer
+tx:     pull  S                     ; byte into the shifter
+        @tick : p0 <- 0             ; start bit
+        loop { @tick : p0 <- out }  ; 8 data bits, one per tick
+stop:   @tick : p0 <- 1             ; stop bit
+        jrx   tx                    ; next byte is waiting: back to back
+        jmp   idle
+```
+
+| Idea | In the example | Why |
+|---|---|---|
+| Guard | `@tick`, `@hrx` | waiting costs no loop and no polling jitter |
+| Loop inside the instruction | `loop { ... }` | no fetch between bits; it ends when the shifter completes the word |
+| Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
+| Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
+
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA_REFERENCE.md](ISA_REFERENCE.md).
+
+## RTL
+
+The design is 19 Verilog-2005 modules, about 2 400 lines, one module per file.
+
+| Rule | Reason |
+|---|---|
+| one clock, no gated clocks, no latches | one timing problem to sign off; the cost is power that barely depends on the load |
+| every input through a 2-flop synchronizer | no metastable level reaches the logic |
+| every output pad driven by a flop | glitch-free pins, short output paths |
+| encodings generated from isa.yaml | assembler, simulator and RTL cannot disagree on an opcode |
+| simulator first, RTL second | the RTL has to match the simulator in every clock |
+
+One exception: two flops sample the Ethernet input on the falling edge, for two samples per clock.
+
+| Layout result ([49389605957]) | |
+|---|---|
+| Standard cells | 33 473, of which 2 573 flip-flops |
+| Placed area with the SRAM macro | 497 059 µm², 41.1 % of the core |
+
+The RTL is frozen at tag `rtl-freeze`. A CI job on main fails if `src/` differs from it.
+
+## Ethernet RX
+
+10BASE-T receive is the one protocol block in hardware. At 40 MHz a bit is 4 clocks, so a half-bit is 2 rising edges. In the line model that is too few samples: frames were lost even without jitter ([design note](spec/eth_rtl_design.md), section 3). Transmit needs no such block: it is a program ([eth_tx.s](spec/programs/eth_tx.s)) fed from memory.
+
+| Step | What the block does |
+|---|---|
+| Sample | both clock edges: 8 samples per bit at 40 MHz |
+| Recover the clock | a digital PLL moves by 1/8 of the error at each mid-bit edge |
+| Find the frame | 16 alternating preamble bits open it, then the start delimiter |
+| Check | CRC-32 over the frame |
+| Store | a ring of slots in the program memory; each slot starts with a status word |
+| Signal | sets a flag that engines and the host can see |
+
+All its registers reset to off. As long as the host never writes its registers, the chip is proven equivalent to the design before it was added (11 630 points by induction) ([49467240692]).
+
+| Evidence | Result | Run |
+|---|---|---|
+| Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49504582209] |
+| Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
+| Formal | 40 properties proven; 37 of 38 mutants caught, the other is equivalent | [49467240692] (proofs), [RESULTS](../formal/RESULTS.md) (mutants) |
+| Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [49666909540] |
+
+The kernel's ARP retry time had to be raised from 1 s to 120 s, because the simulation needs seconds per exchange. The analog front end (magnetics, line receiver) is an external Pmod that has not been built.
+
+## Timing and sign-off
+
+Everything here is for one layout, GDS run [49389605957], whose `src/` is the frozen RTL.
+
+**Static timing (STA)** at 20 ns, 50 MHz. This is the timing sign-off.
+
+| Corner | Setup slack | Hold slack |
+|---|---|---|
+| slow, 1.08 V, 125 °C | 2.059 ns | 0.601 ns |
+| typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns |
+| fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns |
+
+Slew and capacitance violations are 0 at every corner. DRC, LVS and antenna checks are clean, and the Tiny Tapeout precheck passes.
+
+| Cross-check | Question | Result | Run |
+|---|---|---|---|
+| Simulation with layout delays (SDF) | does the netlist work at slow-corner delays? | 10 of 10 runs pass, 0 setup, hold or pulse-width violations | [49666909540] |
+| Netlist equivalence | is the routed netlist still the RTL? | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted errors found | [49625708540] |
+| Power from simulated activity | is the flow's 10.86 mW realistic? | idle 10.78 mW, UART and SPI busy 11.32 mW, Ethernet receive at 40 MHz 8.76 mW (typical corner) | [49619252415] |
+
+What these do not show:
+
+- SDF simulation covers only the paths the tests toggle, at one corner.
+- The equivalence proof treats the SRAM macro as a black box.
+- Power leaves out glitches, pads and the board. It hardly changes with the load because the clock is never gated.
+
+Details: [SDF_SIM.md](SDF_SIM.md), [NETLIST_EQUIV.md](NETLIST_EQUIV.md), [POWER.md](POWER.md).
 
 ## Verification evidence
 
-Intent: state what was proven, simulated and checked at gate level, each claim traced to a run in [LOG_INDEX.md](LOG_INDEX.md).
+The instruction-set simulator was written from the spec before the RTL. Programs were tested on it first, against bus models that share no code with it. The RTL then runs beside the simulator, and every output pin is compared in every clock.
+
+| Layer | Result | Run |
+|---|---|---|
+| Assembler and simulator tests | 3 491 pass | [49502835796] |
+| The slow ones | 696 pass | [48608906344] |
+| RTL system tests against the simulator | 167 pass | [48608903943] |
+| RTL block tests | 65 pass | [48608903943] |
+| Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
+| Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
+| Formal, 15 blocks | 225 properties proven | [49467240692] |
+| Gate level, all system tests | 167 pass, 0 skipped | [49389605957] |
+| Gate level, random power-up | 167 pass on each of 3 seeds | [48608906344] |
+| Gate level, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
+
+- The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8).
+- Tests were tested too. Of 316 errors planted in the RTL, the proofs catch 311; the other 5 do not change the behaviour ([RESULTS](../formal/RESULTS.md), local run).
+- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([INTEROP.md](INTEROP.md)) are the counterweight.
 
 ## Interop
 
 Intent: show that software we did not write talks to our programs, and where that testing stops ([INTEROP.md](INTEROP.md)).
 
-## Ethernet RX
+## What was tried and removed
 
-Intent: explain why receive needed hardware when the other protocols are programs, and how it was tested.
-
-## Decisions that failed
-
-Intent: report what was tried and dropped, the evidence that killed it, and what was kept instead ([DECISIONS.md](DECISIONS.md)).
+| Idea | Goal | What happened | Kept instead |
+|---|---|---|---|
+| Prefetching branch targets | about 57 MHz | slow-corner setup failed at 50 MHz | rated 50 MHz |
+| SRAM macro at the bottom centre | shorter wires | routing errors and supply shorts, twice | macro at the bottom left |
+| Clock target of 55.6 or 60 MHz | a faster rating | layout unchanged, setup failed | 50 MHz |
+| Other synthesis settings | timing or area | slow-corner setup failed | flow default strategy |
+| Program memory in flip-flops | avoid the SRAM macro | worked, but 128 words and 57.3 % of the core | 512-word SRAM; flip-flops stay as a build option |
 
 ### Prefetcher
 
-Intent: what the branch-target prefetcher was meant to fix and why it was removed.
+The slowest path starts at a pin and ends at the memory. An optional mode was meant to take the pins out of that path by fetching the target of a branch early. All runs below have a 20 ns clock.
+
+| Build | Slow setup slack | Run |
+|---|---|---|
+| Ethernet RX + prefetcher, default flow | −2.683 ns | [48022639828] |
+| with timing-driven placement and wider repair margins | +0.509 ns | [48056753344] |
+| a later version, after a tool update | +0.275 ns | [48120352923] |
+| the next version | −1.215 ns | [48153335233] |
+| **Ethernet RX only (shipped)** | **+2.059 ns** | [48230954600] |
+
+The 57 MHz check failed in both runs that passed at 50 MHz. Even with the mode switched off, its logic made the 50 MHz result depend on placement luck. It had a fixed time limit and was removed before that limit (D438).
 
 ### Floorplan
 
-Intent: why moving the memory macro was tried and why sign-off rejected it.
+The macro sits at the left edge, so some wires cross the die. Centring it left 1 195 routing errors ([47908081007]), and 822 with more space around it ([47968427731]). Both runs also had supply shorts at the macro's top edge. A third try would have needed a new power grid, so the macro stayed (D430).
 
 ### Flow experiments
 
-Intent: which tool settings were tried for timing and area, and why the shipped settings won.
+Slow-corner setup slack at each run's own clock target. The baselines differ, so compare only within a group.
+
+| Group | Change | Clock | Slack | Run |
+|---|---|---|---|---|
+| SRAM build | baseline | 20 ns | +0.598 ns | [46595517421] |
+| | faster clock | 18 ns | −1.402 ns | [46596211885] |
+| | faster clock | 16.67 ns | −2.732 ns | [46596211927] |
+| | 16.67 ns and SRAM moved right | 16.67 ns | −3.477 ns | [46598171502] |
+| | 16.67 ns and synthesis strategy DELAY 1 | 16.67 ns | −13.314 ns | [46598171398] |
+| Flip-flop build | AREA 0 synthesis, fan-out 16 | 20 ns | −4.983 ns | [44563418098] |
+| | fan-out 16 only | 20 ns | −0.499 ns | [44600383906] |
+| | neither (signed off) | 20 ns | +1.183 ns | [44625407065] |
+
+A faster clock target gave the same cell area and wire length as the baseline: the repair step most likely looks only at the typical corner ([flow_sweep.md](spec/flow_sweep.md)). What helped later was timing-driven placement with wider slew and capacitance margins. Both are in the shipped flow.
+
+### Checks that checked nothing
+
+Two checks passed for the wrong reason and were replaced.
+
+- An equivalence step compared a constant with itself. A formal property now does that job (D447).
+- The first power run had activity on only 43 ports. CI now fails below 99 % of all pins ([POWER.md](POWER.md)).
 
 ## AI usage
 
@@ -52,4 +219,29 @@ Intent: say which work AI did, how it was checked, and what the human decided ([
 
 ## Limits
 
-Intent: list plainly what is untested, simulation-only or unfinished.
+No silicon, no board and no real cable so far. The full list, one line each: [LIMITS.md](LIMITS.md).
+
+[44563418098]: https://github.com/NotCleo/JS-PE/actions/runs/44563418098
+[44600383906]: https://github.com/NotCleo/JS-PE/actions/runs/44600383906
+[44625407065]: https://github.com/NotCleo/JS-PE/actions/runs/44625407065
+[46595517421]: https://github.com/NotCleo/JS-PE/actions/runs/46595517421
+[46596211885]: https://github.com/NotCleo/JS-PE/actions/runs/46596211885
+[46596211927]: https://github.com/NotCleo/JS-PE/actions/runs/46596211927
+[46598171398]: https://github.com/NotCleo/JS-PE/actions/runs/46598171398
+[46598171502]: https://github.com/NotCleo/JS-PE/actions/runs/46598171502
+[47908081007]: https://github.com/NotCleo/JS-PE/actions/runs/47908081007
+[47968427731]: https://github.com/NotCleo/JS-PE/actions/runs/47968427731
+[48022639828]: https://github.com/NotCleo/JS-PE/actions/runs/48022639828
+[48056753344]: https://github.com/NotCleo/JS-PE/actions/runs/48056753344
+[48120352923]: https://github.com/NotCleo/JS-PE/actions/runs/48120352923
+[48153335233]: https://github.com/NotCleo/JS-PE/actions/runs/48153335233
+[48230954600]: https://github.com/NotCleo/JS-PE/actions/runs/48230954600
+[48608903943]: https://github.com/NotCleo/JS-PE/actions/runs/48608903943
+[48608906344]: https://github.com/NotCleo/JS-PE/actions/runs/48608906344
+[49389605957]: https://github.com/NotCleo/JS-PE/actions/runs/49389605957
+[49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
+[49502835796]: https://github.com/NotCleo/JS-PE/actions/runs/49502835796
+[49504582209]: https://github.com/NotCleo/JS-PE/actions/runs/49504582209
+[49619252415]: https://github.com/NotCleo/JS-PE/actions/runs/49619252415
+[49625708540]: https://github.com/NotCleo/JS-PE/actions/runs/49625708540
+[49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540

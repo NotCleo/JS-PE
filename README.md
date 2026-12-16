@@ -229,6 +229,8 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 ## 9. Limits
 
+Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md). The main points:
+
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
 - Rated 50 MHz. A prefetcher was tried and removed ([D438](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)).
