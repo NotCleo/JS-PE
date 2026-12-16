@@ -255,7 +255,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 | RTL block tests | 65 |
 | System tests, RTL and simulator in lockstep | 170/170 (167 in [CI run 48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943), the 3 RND2 tests in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| Coverage of the RTL by the tests (Verilator) | line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
+| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 225 properties proven |
 | Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |

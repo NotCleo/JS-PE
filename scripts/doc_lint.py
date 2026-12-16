@@ -66,6 +66,7 @@ COUNTS = [
     ("docs/VERIFICATION.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["sw_fast", "sw_slow"]),
     ("docs/VERIFICATION.md", r"engine against the ISS \| ([\d ]+) tests pass", ["unit"]),
     ("docs/VERIFICATION.md", r"`make test`: ([\d ]+)/([\d ]+)", ["cocotb", "cocotb"]),
+    ("docs/VERIFICATION.md", r"\| ([\d ]+) system tests \| `make test`", ["cocotb"]),
 ]
 
 
@@ -252,6 +253,51 @@ def check_runs(texts, out):
     return len(ids)
 
 
+def check_mutation(f, out):
+    # MUTATION.md: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
+    path = "docs/MUTATION.md"
+    text = open(path).read()
+    got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "# Mutation") if len(r) == 4}
+    want = {b: (t, c, t - c) for b, (t, c, e) in f["mut"].items()}
+    want["total"] = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"])
+    for b in sorted(set(got) | set(want)):
+        if got.get(b) != want.get(b):
+            out.append(f"{path}: {b} (mutants, caught, survivors) {got.get(b)}, RESULTS.md has {want.get(b)}")
+    m = re.search(r"\*\*(\d+) mutants: (\d+) caught, (\d+) survive, all (\d+) equivalent", text)
+    head = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"], f["mut_eq"])
+    if not m or tuple(map(int, m.groups())) != head:
+        out.append(f"{path}: headline {m and m.groups()}, RESULTS.md has {head}")
+
+
+# line, branch (optional), expression, toggle as quoted outside COVERAGE.md
+COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
+
+
+def check_quoted(out):
+    # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; README and VERIFICATION share one stamp
+    cov = open("docs/COVERAGE.md").read()
+    total = next((r for r in md_rows(cov, "## 1. ") if r[0] == "Total"), None)
+    base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
+    if not total or not base:
+        out.append("docs/COVERAGE.md: Total row or 'N system tests and the M block tests' missing")
+        return
+    want = [num(x) for c in total[2:6] for x in c.split("/")]
+    for path in ("README.md", "docs/VERIFICATION.md", "docs/LOG_INDEX.md"):
+        ms = list(re.finditer(COVQ, open(path).read()))
+        if not ms:
+            out.append(f"{path}: quoted coverage totals not found")
+        for m in ms:
+            bad = [g for g, w in zip(m.groups(), want) if g is not None and num(g) != w]
+            if bad:
+                out.append(f"{path}: '{m.group(0)}' differs from docs/COVERAGE.md section 1 {total[2:6]}")
+    m = re.search(r"(\d+) system \+ (\d+) block tests", open("docs/VERIFICATION.md").read())
+    if not m or m.groups() != base.groups():
+        out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, docs/COVERAGE.md has {base.groups()}")
+    stamps = {p: re.findall(r"Counts as of `([0-9a-f]+)`", open(p).read()) for p in ("README.md", "docs/VERIFICATION.md")}
+    if stamps["README.md"] != stamps["docs/VERIFICATION.md"]:
+        out.append(f"'Counts as of' commits differ: {stamps}")
+
+
 def check_info(out):
     # HOSTIF 6 load order as worded in info.md step 2: sync, write + read back, pads en = 0, init, pads on, run
     info = open("docs/info.md").read()
@@ -291,6 +337,8 @@ def main():
     check_table(f, out)
     check_info(out)
     check_coverage(f, out)
+    check_mutation(f, out)
+    check_quoted(out)
     check_mode_programs(out)
     check_stamps(out)
     check_private(out)
