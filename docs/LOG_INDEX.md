@@ -1,6 +1,6 @@
 # Log index
 
-Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-09; Gate 2 rows 2026-12-15. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
+Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-16; Gate 2 rows 2026-12-15; rows for [WRITEUP.md](WRITEUP.md) 2026-12-16. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
 
 | Kind | Meaning |
 |---|---|
@@ -16,15 +16,18 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 |---|---|
 | 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
-| 3 488 assembler / simulator tests (not slow) | [run 49467240692, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300): `3488 passed` (main 0171235, Gate 2) |
-| 696 slow assembler / simulator tests (4 184 with the 3 488) | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs slow (8 shards): 0 fail (commit 652e2c2) |
+| 3 491 assembler / simulator tests (not slow) | [run 49502835796, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406): `3491 passed` (commit f69ee31, branch arp-tap, merged as e7ed0a9); 3 488 before the ARP tests in [run 49467240692](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300) (main 0171235, Gate 2) |
+| 696 slow assembler / simulator tests (4 187 with the 3 491) | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs slow (8 shards): 0 fail (commit 652e2c2) |
 | RND2 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3) | same run, jobs rnd (6 shards) and rnd-rtl (4 shards), 0 fail |
 | random full chip: 200 seeds, 27.9 M clk | same run, jobs fullchip (8 shards), 0 fail |
 | engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, [job lockstep](https://github.com/NotCleo/JS-PE/actions/runs/48608906344/job/149375524449): 12 pass, 0 fail |
 | formal, 15 blocks (225 properties, 319 covers, mutants 311/316: counts from formal/RESULTS.md, checked by doc_lint) | [run 49467240692, formal](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584645): all blocks pass (main 0171235) |
+| Ethernet RX off (no write to its registers) = the design before it (dc6012e): `induct: PROVEN (11630 $equiv cells)` | same run and job, step make equiv |
+| 10BASE-T RX edge displacement: 12 ns received, 13 ns lost | swtest of the same run ([test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py)) |
 | before Gate 2: 183 properties, 272 covers, 14 blocks; `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
 | counts in README and VERIFICATION equal their sources (3 488 / 4 184, 170, 65, 225, 311/316) | [run 49468628918, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/49468628918/job/152283146710) (main dd4c114): consistency only, not that anything passes |
 | Gate 2 sign-off: setup 2.059 / 6.194 / 6.045 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.104 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 10.86 mW, DRC, LVS, antenna 0 | [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (commit 451bfdc, `src/` = tag rtl-freeze 2387fee; TT action `ttihp27a`, LibreLane 3.1.0rc1, PDK e73adb4), `runs/wokwi/final/metrics.json` of artifact GDS_logs, read by range requests 2026-12-15 |
+| Gate 2 layout: 33 473 standard cells, 2 573 flip-flops, 497 059 µm² placed with the macro | same run, same file (read again 2026-12-16) |
 | Tiny Tapeout precheck pass; gate level 167 pass, 0 fail, 0 skipped (6 shards, skips enabled) | same run, jobs precheck, gl_test (6 shards) and [gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/job/152092274129) |
 | every system test passes at gate level on the Gate 2 netlist, random power-up (`GL_RAND=1`): 167/167 on each of seeds 1, 2 and 3; X start-up (`GL_RAND=0`): 164 pass, 3 fail, X pessimism (D439, D441; [VERIFICATION.md](VERIFICATION.md) section 8) | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs gl (3 seeds x 6 shards) and gl-x (red, set not to fail the run), netlist of run 48488557905 (same `src/` as 49389605957), commit 652e2c2 |
 | before Gate 2 (dc6012e): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, slew 12 / 1 / 1, max cap 0, area 38.7 %, 10.24 mW, PSM 0.39 mV, DRC, LVS, antenna 0 | [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), artifact `tt_submission/stats/metrics.csv` (checked 2026-12-08); 54.8 MHz is 1 / (20 − 1.752 ns) |
@@ -39,6 +42,28 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | signoff-v1 gate level 45/45 | [run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), job gl_test (the run is red: its viewer job failed) |
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |
 
+## Dropped experiments
+
+Worst slow-corner setup slack at the run's own clock, from `runs/wokwi/final/metrics.json` of each run's GDS_logs artifact, read by range requests on 2026-12-16. Runs 46595517421, 44625407065 and 48230954600 are green. The others are red: 48056753344 and 48120352923 met 50 MHz and failed the 57 MHz check of the prefetcher, the rest failed the checks shown.
+
+| Experiment | Run | Commit | Clock | Setup slack |
+|---|---|---|---|---|
+| Ethernet RX + prefetcher, default flow (D433) | [48022639828](https://github.com/NotCleo/JS-PE/actions/runs/48022639828) | 8ed87b5 | 20 ns | −2.683 ns |
+| the same, timing-driven placement, slew / cap margins 50 % (D433) | [48056753344](https://github.com/NotCleo/JS-PE/actions/runs/48056753344) | aee9dd6 | 20 ns | +0.509 ns |
+| the same, LibreLane 3.1.0rc1 and later prefetcher version (D437) | [48120352923](https://github.com/NotCleo/JS-PE/actions/runs/48120352923) | c3d9eac | 20 ns | +0.275 ns |
+| the same, last prefetcher version (D438) | [48153335233](https://github.com/NotCleo/JS-PE/actions/runs/48153335233) | d6f5d8d | 20 ns | −1.215 ns |
+| Ethernet RX only (D438) | [48230954600](https://github.com/NotCleo/JS-PE/actions/runs/48230954600) | ab5abb0 | 20 ns | +2.059 ns |
+| SRAM build, baseline of the flow sweep (D277) | [46595517421](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) | 96f02de | 20 ns | +0.598 ns |
+| clock 18 ns | [46596211885](https://github.com/NotCleo/JS-PE/actions/runs/46596211885) | c13f59b | 18 ns | −1.402 ns |
+| clock 16.67 ns | [46596211927](https://github.com/NotCleo/JS-PE/actions/runs/46596211927) | bdca9bb | 16.67 ns | −2.732 ns |
+| clock 16.67 ns, SRAM at x = 544.64 µm | [46598171502](https://github.com/NotCleo/JS-PE/actions/runs/46598171502) | d0ac004 | 16.67 ns | −3.477 ns |
+| clock 16.67 ns, SYNTH_STRATEGY DELAY 1 | [46598171398](https://github.com/NotCleo/JS-PE/actions/runs/46598171398) | a040e13 | 16.67 ns | −13.314 ns |
+| flip-flop build, AREA 0 and fan-out 16 (D119) | [44563418098](https://github.com/NotCleo/JS-PE/actions/runs/44563418098) | 557fc2b | 20 ns | −4.983 ns |
+| flip-flop build, fan-out 16 (D120) | [44600383906](https://github.com/NotCleo/JS-PE/actions/runs/44600383906) | 3310011 | 20 ns | −0.499 ns |
+| flip-flop build as signed off (D121), 57.3 % of the core | [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) | 13478f6 | 20 ns | +1.183 ns |
+| SRAM at the bottom centre (D430): 1 195 routing errors | [47908081007](https://github.com/NotCleo/JS-PE/actions/runs/47908081007) | 474fbd9 | 20 ns | not reached |
+| the same with 10 µm macro halos: 822 routing errors | [47968427731](https://github.com/NotCleo/JS-PE/actions/runs/47968427731) | 5910c66 | 20 ns | not reached |
+
 ## Committed output of a local run
 
 | Claim | File | Command, and what CI checks |
@@ -46,7 +71,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | sigrok 362 cases, 350 pass, 12 explained failures | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [MARGIN.md](MARGIN.md) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
 | mutation score 270/274, 4 equivalent | [MUTATION.md](MUTATION.md), [formal/RESULTS.md](../formal/RESULTS.md) | local run 2026-12-09; the CI input `mutants` has never been dispatched |
-| coverage: line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 | [COVERAGE.md](COVERAGE.md) | `make cov`; as of d1bf59d, with 85 system tests (165 now) |
+| coverage: line 158/160, branch 480/480, expression 1 061/1 071, toggle 9 387/9 732 | [COVERAGE.md](COVERAGE.md) | `make cov`; as of d1bf59d, with 85 system tests (170 now) |
 | IR drop hand estimate (1.9 % per net, 3.9 % combined) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
 
