@@ -8,6 +8,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 |---|---|
 | Working silicon | The chip has not been manufactured yet. Every result is simulation, formal proof or layout sign-off. |
 | Any rate measured on hardware | No board, cable or external part has been connected. |
+| A run on an FPGA board | The [FPGA version](FPGA_MANUAL.md) meets timing at 50 MHz and passes simulation, but it has not been loaded into a board yet. It shows the RTL at work, not the chip's speed, power or pads. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 

@@ -27,3 +27,7 @@ test/unit/last*.log
 docs/inputs/
 CLAUDE.local.md
 .claude/settings.local.json
+
+# FPGA build and simulation outputs
+fpga/build/
+fpga/sim/*.log
