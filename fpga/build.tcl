@@ -1,23 +1,12 @@
 # Vivado batch build, non-project mode: run in fpga/build/<board>/ (make -C fpga bit BOARD=<board>). Reports here, results in
 # fpga/handover/<board>/
-set parts {arty_a7_100 xc7a100tcsg324-1 arty_s7_25 xc7s25csga324-1}
-set board [expr {[llength $argv] ? [lindex $argv 0] : "arty_a7_100"}]
-if {![dict exists $parts $board]} { puts "ERROR: unknown board $board, known: [dict keys $parts]"; exit 1 }
-set part [dict get $parts $board]
-if {![llength [get_parts -quiet $part]]} { puts "ERROR: this Vivado has no device support for $part (fpga/README.md)"; exit 1 }
+source [file join [file dirname [file normalize [info script]]] files.tcl]
 set_param general.maxThreads 8
-set f [file dirname [file normalize [info script]]]
-set r [file dirname $f]
-# the chip's own source list, without the SRAM macro's port stub
-set fp [open $r/info.yaml]; set y [read $fp]; close $fp
-set src {}
-foreach {_ n} [regexp -all -inline -- {- "([a-zA-Z0-9_]+\.v)"} $y] { if {![string match *_bb.v $n]} { lappend src $r/src/$n } }
 read_verilog $src
 read_verilog [glob $f/rtl/*.v]
 read_mem $f/rom/images.mem
 read_xdc $f/constraints/$board.xdc
 read_xdc $f/constraints/common.xdc
-set gen [list ROM=$f/rom/images.mem]
 if {[info exists netsim]} { lappend gen MS50=5000 MS40=4000 DEBMS=1 DEB100=20 }
 synth_design -top fpga_top -part $part -include_dirs $r/src -generic $gen
 if {[info exists netsim]} { write_verilog -force -mode funcsim net.v; return }

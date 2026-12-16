@@ -4,9 +4,9 @@
 
 Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
 
-![](../../workflows/fpga/badge.svg) ![](https://img.shields.io/badge/FPGA-bitstream_for_Arty_A7--100T%2C_not_yet_run_on_a_board-blue)
+![](../../workflows/fpga/badge.svg) ![](https://img.shields.io/badge/FPGA-bitstreams_for_Arty_A7--100T_%2B_Arty_S7--25%2C_not_yet_run_on_a_board-blue)
 
-**FPGA status:** the same RTL runs at 50 MHz on a Digilent Arty A7-100T in simulation and meets timing; not yet run on a board. A version for the Arty S7-25 is prepared, its bitstream is not built yet. Manuals for beginners: [Arty A7-100T](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_A7.md), [Arty S7-25](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md). The first test needs only a USB cable.
+**FPGA status:** bitstreams of the unchanged RTL are ready for the Digilent Arty A7-100T and Arty S7-25; both meet timing at 50 MHz and pass simulation, not yet run on a board. Manuals for beginners: [Arty A7-100T](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_A7.md), [Arty S7-25](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md). The first tests need only a USB cable.
 
 - Four small engines each hold one instruction, `guard : operation`, and fire it in the clock its event arrives, so a pin edge becomes a pin change in 3–4 clocks.
 - Nothing protocol-specific is built in. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs, with no RTL change.

@@ -90,6 +90,10 @@ def main():
         assert r.returncode == 0 and len(lines) > 4, r.stderr
         text.append("%s\n  %s\n%s\n" % (title, dec, "\n".join("    " + l for l in lines[:40] if l)))
         svg(ev, te - pre * 1000, te + post * 1000, NAMES + names, title, os.path.join(OUT, test + ".svg"))
+        if test == "rom0_uart_echo":            # the simulation's millisecond is half as long (sim/tb.v MS50)
+            first = [t for (t, v), (_, u) in zip(ev[1:], ev) if u & 1 and not v & 1][0]
+            svg(ev, first - 400000, run + 900000, NAMES + [""] * 4, "After BTN0: the program is loaded (D0, D1), then D3 goes high and stays high. The pauses are longer on a board",
+                os.path.join(OUT, "load.svg"))
     open(os.path.join(TMP, "decoded.txt"), "w").write("\n".join(text))
     print("\n".join(text))
 

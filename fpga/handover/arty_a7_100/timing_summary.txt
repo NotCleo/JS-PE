@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2023 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2023.2 (lin64) Build 4029153 Fri Oct 13 20:13:54 MDT 2023
-| Date         : Wed Dec 16 14:47:31 2026
+| Date         : Wed Dec 16 15:08:38 2026
 | Command      : report_timing_summary -no_detailed_paths -return_string
 | Design       : fpga_top
 | Device       : 7a100t-csg324

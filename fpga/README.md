@@ -40,5 +40,6 @@ The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real
 | `python3 fpga/tools/expected.py` | pictures and decoder output for the manual (sigrok-cli) |
 | `python3 fpga/tools/cleo_pc.py` | PC mode: load and drive programs |
 | `make -C fpga bit BOARD=<board>` | Vivado batch build: reports in `fpga/build/<board>/`; `.bit`, `.bin`, `SHA256SUMS`, `utilization.txt` and `timing_summary.txt` in `fpga/handover/<board>/` |
+| `make -C fpga project BOARD=<board>` | Vivado project for the GUI: `fpga/vivado/<board>/cleo_<board>.xpr`, not in git |
 
 `BOARD` is `arty_a7_100` (default) or `arty_s7_25`. Vivado needs the device support of that FPGA family: "Artix-7" for the A7, "Spartan-7" for the S7. Add it with the Vivado installer, "Add Design Tools or Devices".
