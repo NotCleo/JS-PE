@@ -1,0 +1,1 @@
+openroad -exit -threads 4 -no_splash -metrics /home/runner/work/JS-PE/JS-PE/runs/wokwi/55-openroad-rcx/or_metrics_out.json /nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/openroad/rcx.tcl
