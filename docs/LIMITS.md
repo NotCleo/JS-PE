@@ -1,0 +1,51 @@
+# Limits
+
+What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_INDEX.md); limits of each program are in [CAPABILITY.md](CAPABILITY.md).
+
+## Hardware
+
+| Not claimed | Why |
+|---|---|
+| Working silicon | The chip has not been manufactured yet. Every result is simulation, formal proof or layout sign-off. |
+| Any rate measured on hardware | No board, cable or external part has been connected. |
+| A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
+| The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
+
+## Timing and power
+
+| Not claimed | Why |
+|---|---|
+| Measured timing margins | Timing is signed off by static analysis (STA) with library models. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([SDF_SIM.md](SDF_SIM.md)). |
+| More than 50 MHz | Slow-corner setup slack is 2.059 ns at 50 MHz. Every layout run with a faster clock target failed. |
+| Measured power | 8.76 to 11.32 mW (typical corner) comes from simulated activity; glitches, pads and the board are not included ([POWER.md](POWER.md)). |
+| A signed-off IR drop | It is a hand estimate. The tool's own figure treats the power stripes as ideal sources ([IR_DROP.md](IR_DROP.md)). |
+| Behaviour under metastability | Not simulated; the input synchronizers are checked by structure only. |
+
+## Protocols
+
+| Not claimed | Why |
+|---|---|
+| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built. |
+| A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, no autonegotiation, and receive needs a 40 MHz clock. |
+| USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([INTEROP.md](INTEROP.md)). |
+| USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
+| A SpaceWire link | Partial: bits are sent and received, but there is no link start-up, flow control or disconnect detection. LVDS drivers are external. |
+| S/PDIF within its jitter limit | Transmit is partial: at 50 MHz edges move by 0.12 of a unit interval at 48 kHz, against the 0.05 usually quoted. No receiver has been connected. |
+| S/PDIF receive, differential Manchester, SMPTE LTC | Not built: held back until the draw of the [flexibility trial](FLEXIBILITY_TRIAL.md). |
+| CAN FD as a full node | Receive only, without bit-rate switching and without acknowledge; the RP2350 checks the CRC. |
+| CAN error counters on the chip | Fault confinement is left to the host. |
+| I2C High-speed and Ultra-fast modes | High-speed mode needs a current-source pull-up and a faster reaction. Fast-mode Plus is reached only in part: the controller runs at 0.83 MHz. |
+| RMII | It needs a new bit in every clock at 50 MHz. |
+| Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit. |
+| Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) says which. |
+
+## Verification
+
+| Not claimed | Why |
+|---|---|
+| Two independent readings of the spec | Simulator and RTL follow the same one. Independent bus models, formal properties and outside software reduce the risk. |
+| Formal proof of protocols | The proofs cover the hardware blocks, not the programs. |
+| A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([NETLIST_EQUIV.md](NETLIST_EQUIV.md)). |
+| A clean gate-level run from X start-up | 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8). |
+| Full code coverage | Two lines and some expressions are never hit ([COVERAGE.md](COVERAGE.md)). |
+| Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off at Gate 2. |
