@@ -14,4 +14,4 @@ Sign-off (GDS run 49389605957, main since Gate 2): 41.1 % of the core placed inc
 
 ## External hardware
 
-None for UART, SPI, Manchester or the I2C 100 kHz demo (RP2350 internal pull-ups, functional only). I2C 400 kHz: Pmod on `uio` with 2 x 4.7 kΩ pull-ups to 3.3 V on SDA `uio[5]` and SCL `uio[6]`. WS2812 strip at 5 V: 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF. CAN bench: one pull-up on `uio[4]` (open-drain bus with the RP2350, no transceiver). All I/O is 3.3 V.
+None for UART, SPI, Manchester or the I2C 100 kHz demo (RP2350 internal pull-ups, functional only). I2C 400 kHz: Pmod on `uio` with 2 x 4.7 kΩ pull-ups to 3.3 V on SDA `uio[5]` and SCL `uio[6]`. WS2812 strip at 5 V: 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF. CAN bench: one pull-up on `uio[4]` (open-drain bus with the RP2350, no transceiver). 10BASE-T (simulation only): a Pmod with line driver, magnetics and line receiver, not built yet ([parts and circuit](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md)). All I/O is 3.3 V.
