@@ -15,7 +15,7 @@ module fpga_top #(
     output wire [3:0] led,
     output wire       led0_g,
     input  wire       uart_txd_in,
-    output reg        uart_rxd_out,
+    output reg        uart_rxd_out = 1'b1,   // idle from configuration on
     input  wire [7:0] ja,
     output wire [7:0] jb,
     inout  wire [7:0] jc,

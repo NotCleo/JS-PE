@@ -22,4 +22,10 @@ module tb #(parameter ROM = "images.mem");
       .uart_txd_in(uart_txd_in), .uart_rxd_out(uart_rxd_out), .ja(ja), .jb(jb), .jc(jc), .jd(jd));
   wire [1:0] i2c = {jc[6], jc[5]};          // SCL, SDA
   wire cs = jc[0], mosi = jc[1], sck = jc[3], pwm = jb[6], h_tx = jb[4], txd = jb[0];
+  // +jd=<file>: the JD header as a logic analyzer would see it (tools/expected.py)
+  reg [8*256-1:0] jdf;
+  initial if ($value$plusargs("jd=%s", jdf)) begin
+    $dumpfile(jdf);
+    $dumpvars(1, jd);
+  end
 endmodule

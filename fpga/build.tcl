@@ -6,12 +6,15 @@ set part xc7a100tcsg324-1
 # the chip's own source list, without the SRAM macro's port stub
 set fp [open $r/info.yaml]; set y [read $fp]; close $fp
 set src {}
-foreach {_ n} [regexp -all -inline {- "([a-zA-Z0-9_]+\.v)"} $y] { if {![string match *_bb.v $n]} { lappend src $r/src/$n } }
+foreach {_ n} [regexp -all -inline -- {- "([a-zA-Z0-9_]+\.v)"} $y] { if {![string match *_bb.v $n]} { lappend src $r/src/$n } }
 read_verilog $src
 read_verilog [glob $f/rtl/*.v]
 read_mem $f/rom/images.mem
 read_xdc $f/constraints/arty_a7_100.xdc
-synth_design -top fpga_top -part $part -include_dirs $r/src -generic ROM=$f/rom/images.mem
+set gen [list ROM=$f/rom/images.mem]
+if {[info exists netsim]} { lappend gen MS50=5000 MS40=4000 DEBMS=1 DEB100=20 }
+synth_design -top fpga_top -part $part -include_dirs $r/src -generic $gen
+if {[info exists netsim]} { write_verilog -force -mode funcsim net.v; return }
 opt_design
 place_design
 phys_opt_design
