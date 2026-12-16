@@ -1,5 +1,5 @@
 ; dht_dev.s - DHT22 sensor emulator: answers the host's start pulse with 40 bits from the RP2350 (extras_design.md)
-; words: 32 | engines: 1
+; words: 43 | engines: 1
 ; pins: p0 = DATA (uio[7], open drain; DPAD selects 2 or 4)
 ; mem: none
 ; host: 5 bytes per read, sent as one write before the start pulse: humidity hi, lo, temperature hi, lo, checksum

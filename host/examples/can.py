@@ -2,7 +2,7 @@
 # chip, then receives one. The RP2350 is the other bus node (two PIO state machines: one ACKs the chip's frame, one
 # sends a frame), so no transceiver and no second board are needed. Pull-up: 4.7 kOhm on uio[4] (PINS.md 5), or the
 # RP2350 internal one (functional only). clk = 48 MHz. On the PC (BIT = CLK / bit rate):
-#   python sw/jspe_asm.py -D BIT=192 docs/spec/programs/can.s -o can
+#   python sw/jspe_asm.py -D BIT=192 docs/spec/programs/can.s -o can     (can2b.s instead of can.s works too)
 # Copy can.bin and host/jspe.py to the board, then run this file.
 import time
 import machine

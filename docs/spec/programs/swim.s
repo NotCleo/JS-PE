@@ -1,6 +1,6 @@
 ; swim.s - SWIM host (the single-wire debug link of the STM8): entry sequence, sync pulse, bits, parity, ACK / NACK
 ;          with resend (f11_design.md)
-; words: 149 | bit = 22 SWIM clocks of 8 MHz (HS = 1: 10) | max: 364 kbit/s on the wire, HS = 1 800 kbit/s | engines: 1
+; words: 151 | bit = 22 SWIM clocks of 8 MHz (HS = 1: 10) | max: 364 kbit/s on the wire, HS = 1 800 kbit/s | engines: 1
 ; pins: p0 = SWIM (uio[4]), open drain with a pull-up | mem: none
 ; host: record [ns, ns bytes, nr]: ns frames to send (1..255; the first is the 3-bit command, the others 8 bits; the
 ;       chip adds header and parity), then nr bytes to receive (0..255). [0, 8]: entry sequence; [0, 0]:

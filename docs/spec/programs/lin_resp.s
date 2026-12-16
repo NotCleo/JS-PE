@@ -1,6 +1,6 @@
 ; lin_resp.s - LIN responder: break (>= 11 bit), sync byte, protected identifier, response from a record table or
 ;              the frame forwarded to the host (uart_options_design.md)
-; words: 74 (NREC 4) + NREC x 11 record words at REC | clk/bit: BIT | max: 20 kbaud (LIN) as written; 277 kbaud (BIT >= 180, NREC = 4, ISS)
+; words: 78 (NREC 4) + NREC x 11 record words at REC | clk/bit: BIT | max: 20 kbaud (LIN) as written; 277 kbaud (BIT >= 180, NREC = 4, ISS)
 ; engines: 1 | pins: p0 = TXD (uo_out[0]) to a LIN transceiver, p1 = RXD (ui_in[7]; RXPIN)
 ; mem: NREC records of 11 words at REC (default 372..415), reserved here; the host writes them with WRMEM
 ;      (host/uart_layers.py lin_records): protected identifier (0x100 = empty), byte count 1..9, the bytes (data and
