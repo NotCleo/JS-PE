@@ -20,7 +20,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
       - uses: ./.github/actions/oss-cad
       - uses: actions/setup-python@v6
         with:
@@ -49,8 +48,12 @@ jobs:
           python-version: '3.12'
       - name: usbip, the vhci driver, lsusb
         run: |
-          sudo apt-get update
-          sudo apt-get install -y linux-tools-$(uname -r) linux-tools-common usbutils
+          ok=0
+          for i in 1 2 3 4 5; do
+            sudo apt-get update && sudo apt-get install -y linux-tools-$(uname -r) linux-tools-common usbutils && ok=1 && break
+            sleep 30
+          done
+          [ $ok = 1 ]
           # vhci-hcd: in linux-modules from kernel 7.0, in linux-modules-extra before
           modinfo vhci-hcd > /dev/null || sudo apt-get install -y linux-modules-extra-$(uname -r)
           sudo modprobe vhci-hcd
@@ -76,7 +79,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y iverilog iputils-arping libcap2-bin
+      - uses: ./.github/actions/oss-cad
+      # not in the suite: arping, setcap; retried because the mirrors fail at times (D456)
+      - name: arping, setcap
+        run: |
+          for i in 1 2 3 4 5; do
+            sudo apt-get update && sudo apt-get install -y iputils-arping libcap2-bin && exit 0
+            sleep 30
+          done
+          exit 1
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'

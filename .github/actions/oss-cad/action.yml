@@ -1,5 +1,5 @@
 name: oss-cad
-description: pinned OSS CAD Suite (D281) from the cache, downloaded on a miss, unpacked to ~/tools/oss-cad-suite (not put on PATH)
+description: pinned OSS CAD Suite (D281) from the cache, downloaded on a miss, unpacked to ~/tools/oss-cad-suite; only its iverilog and vvp go on PATH
 runs:
   using: composite
   steps:
@@ -30,3 +30,14 @@ runs:
         mkdir -p ~/tools
         tar -xzf ~/oss-cache/oss-cad-suite.tgz -C ~/tools
         ~/tools/oss-cad-suite/bin/iverilog -V | head -1
+    # the suite's vvp wrapper swaps in its own Python, which breaks cocotb: run the vvp binary on system libs (as the Makefile's build/ivl)
+    - name: iverilog and vvp on PATH
+      shell: bash
+      run: |
+        o=$HOME/tools/oss-cad-suite; d=$HOME/tools/ivl
+        mkdir -p $d/lib && ln -sf $o/lib/libvvp.so.1 $d/lib/
+        printf '#!/bin/sh\nexec %s/bin/iverilog "$@"\n' $o > $d/iverilog
+        printf '#!/bin/sh\nLD_LIBRARY_PATH=%s/lib exec %s/libexec/vvp "$@"\n' $d $o > $d/vvp
+        chmod +x $d/iverilog $d/vvp
+        $d/vvp -V | head -1
+        echo "$d" >> "$GITHUB_PATH"

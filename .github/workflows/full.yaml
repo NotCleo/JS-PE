@@ -95,7 +95,7 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: ./.github/actions/oss-cad
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -121,7 +121,7 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: ./.github/actions/oss-cad
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -148,7 +148,7 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: ./.github/actions/oss-cad
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
