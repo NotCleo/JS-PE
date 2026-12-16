@@ -25,7 +25,12 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 
 | Not claimed | Why |
 |---|---|
-| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built. |
+| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built ([ETHERNET_PMOD.md](ETHERNET_PMOD.md)). |
+| A compliant 10BASE-T transmitter | The Pmod's driver does not meet the harmonic and return-loss limits of 802.3, and 100 m of cable is not a target. |
+| Both Ethernet transmit pins driven low when idle | The program releases them, so the Pmod must pull them down. |
+| A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns on the simulator. The 250 ns minimum is met, but the typical value is 300 ns and an upper limit was not checked. |
+| Ethernet link supervision during traffic | The receiver ignores link pulses. The program that checks them (`lp_rx.s`) has not run together with frame transmit and receive. |
+| A swapped Ethernet receive pair | There is no polarity correction. |
 | A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, no autonegotiation, and receive needs a 40 MHz clock. |
 | USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([INTEROP.md](INTEROP.md)). |
 | USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
