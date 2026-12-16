@@ -114,7 +114,7 @@ All its registers reset to off. As long as the host never writes its registers, 
 
 | Evidence | Result | Run |
 |---|---|---|
-| Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49504582209] |
+| Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49590575074] |
 | Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
 | Formal | 40 properties proven; 37 of 38 mutants caught, the other is equivalent | [49467240692] (proofs), [RESULTS](../formal/RESULTS.md) (mutants) |
 | Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [49666909540] |
@@ -254,7 +254,7 @@ No silicon, no board and no real cable so far. The full list, one line each: [LI
 [49389605957]: https://github.com/NotCleo/JS-PE/actions/runs/49389605957
 [49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
 [49502835796]: https://github.com/NotCleo/JS-PE/actions/runs/49502835796
-[49504582209]: https://github.com/NotCleo/JS-PE/actions/runs/49504582209
+[49590575074]: https://github.com/NotCleo/JS-PE/actions/runs/49590575074
 [49619252415]: https://github.com/NotCleo/JS-PE/actions/runs/49619252415
 [49625708540]: https://github.com/NotCleo/JS-PE/actions/runs/49625708540
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540
