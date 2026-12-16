@@ -178,7 +178,7 @@ What makes it fast enough for bit-level protocols without a high clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md) section 6). At run time OVR is the witness when an event was missed.
+Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md) section 8). At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
 
