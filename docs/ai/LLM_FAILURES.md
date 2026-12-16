@@ -28,19 +28,19 @@ The 25 most significant failures of the LLM sessions that built Cleo, 2026-11-14
 | F16 | 11-30 | A6 | Opus | rule broken | A public spec cited private input paths, against a standing rule | Run [46502173117](https://github.com/NotCleo/JS-PE/actions/runs/46502173117); commit 2c44444 | Red CI; a repo-wide cleanup | CI | Lint for private paths on every push |
 | F17 | 11-25 | A6 | Opus | instruction | A requested CAN plus UART concurrency test was left out of the delivered task | Commit e1e4ff5; log | One more round trip | human | Check each requested item before reporting done |
 | F18 | 12-02 | A6 | Opus | missed bug | Two block tests had been failing unnoticed because CI did not run block tests | D284, D285; commit ad406e3 | Stale tests for an unknown time | self (coverage run) | If CI does not run a test, treat it as broken |
-| P01 | n/r | planner | n/r | false claim | Read a 29-day-old session row as "A6 rate limited" and told the author to wait until 1:50 AM; there was no limit | author's report | Idle wait | human | Check the date of a status line before acting on it |
-| P02 | n/r | planner | n/r | false claim | Told the author to use `/restart` after the CLI had removed it | author's report | Wasted step | human | Verify a command exists in the current version |
-| P03 | n/r | planner | n/r | false claim | Told the author to run `/ultrareview` on a PR without checking that a GitHub account was connected | author's report | Failed twice | human | Check preconditions before giving a command |
-| P04 | 12-08 | planner | n/r | area/timing | Approved the aggressive prefetcher plan; it broke the default 50 MHz rating and was removed | D438 | About 2 days of work by the git log (see F02) | CI | Require the default path to stay intact as the first gate |
-| P05 | 12-16 | planner | n/r | false claim | Gave a merge prompt that was already stale ("merge #21 once swtest is green") after both PRs were merged | PR #21; author's report | A wasted prompt | human | Read PR state before writing a merge instruction |
-| P06 | 12-09 | planner | n/r | rule broken | Did not catch that `gl-fetch` downloaded a whole artifact until a terminal used it | [gl_netlist.py](../../scripts/gl_netlist.py) replaced it; D122; author's report | No-full-download rule broken; logs show the target run on 4 days from 11-20 | human | Check what a helper downloads when it is written |
-| P07 | 12-10 | planner | n/r | missed bug | Proposed tag name `rtl-freeze-v1` while the terminal created `rtl-freeze-g1`; the mismatch went unnoticed | D444 | Inconsistent tag naming | human | Fix names in one place and quote them from there |
+| P01 | n/r | planner | Opus (claude.ai) | false claim | Read a 29-day-old session row as "A6 rate limited" and told the author to wait until 1:50 AM; there was no limit | author's report | Idle wait | human | Check the date of a status line before acting on it |
+| P02 | n/r | planner | Opus (claude.ai) | false claim | Told the author to use `/restart` after the CLI had removed it | author's report | Wasted step | human | Verify a command exists in the current version |
+| P03 | n/r | planner | Opus (claude.ai) | false claim | Told the author to run `/ultrareview` on a PR without checking that a GitHub account was connected | author's report | Failed twice | human | Check preconditions before giving a command |
+| P04 | 12-08 | planner | Opus (claude.ai) | area/timing | Approved the aggressive prefetcher plan; it broke the default 50 MHz rating and was removed | D438 | About 2 days of work by the git log (see F02) | CI | Require the default path to stay intact as the first gate |
+| P05 | 12-16 | planner | Opus (claude.ai) | false claim | Gave a merge prompt that was already stale ("merge #21 once swtest is green") after both PRs were merged | PR #21; author's report | A wasted prompt | human | Read PR state before writing a merge instruction |
+| P06 | 12-09 | planner | Opus (claude.ai) | rule broken | Did not catch that `gl-fetch` downloaded a whole artifact until a terminal used it | [gl_netlist.py](../../scripts/gl_netlist.py) replaced it; D122; author's report | No-full-download rule broken; logs show the target run on 4 days from 11-20 | human | Check what a helper downloads when it is written |
+| P07 | 12-10 | planner | Opus (claude.ai) | missed bug | Proposed tag name `rtl-freeze-v1` while the terminal created `rtl-freeze-g1`; the mismatch went unnoticed | D444 | Inconsistent tag naming | human | Fix names in one place and quote them from there |
 
 ## Summary
 
 n/r = not recorded.
 
-| Category | Opus | Sonnet | n/r (planner) | All |
+| Category | Opus (terminals) | Sonnet (terminals) | Opus (claude.ai, planner) | All |
 |---|---|---|---|---|
 | false claim | 2 | 0 | 4 | 6 |
 | missed bug | 3 | 1 | 1 | 5 |
