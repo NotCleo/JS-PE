@@ -1,10 +1,23 @@
 # Gate-level simulation with the slow-corner SDF (D454)
 
-as of the Gate 2 netlist: netlist and `nom_slow_1p08V_125C` SDF of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze), 50 MHz. Source: [sdf run @RUN@](https://github.com/NotCleo/JS-PE/actions/runs/@RUN@).
+as of the Gate 2 netlist: netlist and `nom_slow_1p08V_125C` SDF of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze), 50 MHz. Source: [sdf run 49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540).
 
-**Result:** @RESULT@
+**Result:** all 10 runs pass at the slow corner with 0 setup, hold or pulse-width violations and no X after reset. Least simulated margins: setup 8.492 ns, hold 0.810 ns. Output pins settle within 1.52 ns of the clock edge at the chip's `clk` pin.
 
-@TABLE@
+| Test | Covers | Setup margin, ns |
+|---|---|---|
+| `test_reset_and_sync` | reset, link synchronisation | 9.653 |
+| `test_load_readback` | SRAM write and read over the host link | 8.492 |
+| `test_run_after_reset_word0_once` | program start after reset | 9.565 |
+| `test_u3_u7_duplex` | UART, both directions | 8.492 |
+| `test_sc1_ctrl_formats` | SPI controller | 8.492 |
+| `test_st1_st2_tgt_modes` | SPI target | 8.492 |
+| `test_ctrl_tgt_two_engines` | I2C controller and target on one bus | 8.492 |
+| `test_c2_chip_rx` | CAN receive | 8.492 |
+| `test_eth_rx_frames`, 25 ns | 10BASE-T receive at its rated 40 MHz clock | 12.135 |
+| `test_eth_rx_frames`, 20 ns | the same at 50 MHz, line rate also 5/4 faster | 8.492 |
+
+The least hold margin is 0.810 ns in every run (`u_pins.s1[3]` to `lvl_raw[3]`, flop to flop through one hold buffer). One power-up seed (1).
 
 ## What Icarus does with the SDF
 Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v), first step of every job).
@@ -19,7 +32,7 @@ Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v
 | recovery, removal | ignored | none needed: reset is synchronous, every RESET_B pin is tied high |
 
 ## What it checks
-- Function at the annotated delays: every output pin compared with the instruction-set model at every falling clock edge.
+- Function at the annotated delays: in the seven protocol runs every output pin is compared with the instruction-set model at every falling clock edge; the first three tests check the replies on the host link.
 - Setup, hold and clock pulse width of every register and of the SRAM, on every edge these tests produce. The clock starts after 40 ns, when the logic has settled, so every check counts from the first edge.
 - Power-up: registers and SRAM start from seeded random 0/1 (D441), and the job fails if any register captures X after 150 ns (reset is released at 180 ns or later).
 - Inputs change 4 ns after the clock edge, the `set_input_delay` of the SDC.

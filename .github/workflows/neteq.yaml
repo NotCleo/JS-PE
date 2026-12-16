@@ -1,0 +1,75 @@
+name: neteq
+# A6 (D455): post-route netlist of the Gate 2 GDS run = src/ (tag rtl-freeze), combinational proof per register and output
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'scripts/neteq.py'
+      - '.github/workflows/neteq.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: neteq-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GDS_RUN: '49389605957'
+
+jobs:
+  neteq:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: src/ equals rtl-freeze
+        run: git diff --exit-code --stat refs/tags/rtl-freeze HEAD -- src
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install ciel
+      - name: netlist (range requests)
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - name: PDK
+        env:
+          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+        run: |
+          ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+          echo "D=$(readlink -f "$HOME/.ciel/ihp-sg13cmos5l")/libs.ref/sg13cmos5l_stdcell" >> "$GITHUB_ENV"
+          echo "$HOME/tools/oss-cad-suite/bin" >> "$GITHUB_PATH"
+      - name: netlist = RTL
+        run: |
+          python scripts/neteq.py test/gate_level_netlist.v $D/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib \
+            $D/verilog/sg13cmos5l_udp.v $D/verilog/sg13cmos5l_stdcell.v 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 20 netlist mutants (one gate replaced) all fail the proof
+        run: |
+          one() {
+            if NETEQ_DIR=build/mut$1 NETEQ_MUT=$1 python scripts/neteq.py test/gate_level_netlist.v \
+              $D/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib > mut$1.log 2>&1; then r=MISSED; else r=caught; fi
+            grep -q "^proof 2" mut$1.log || r=INVALID   # must reach the proof
+            echo "$r $(grep mutant mut$1.log)"; rm -rf build/mut$1
+          }
+          export -f one
+          seq 1 20 | xargs -P 4 -I{} bash -c 'one {}' | tee mutants.txt
+          test "$(grep -c '^caught' mutants.txt)" = 20
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: neteq-logs
+          path: |
+            build/neteq/*.log
+            mut*.log
+            mutants.txt

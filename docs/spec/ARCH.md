@@ -362,7 +362,7 @@ Initialisation code does not occupy memory: the assembler emits it as injected i
 
 Limit: placed standard-cell area (+ SRAM macro with its halo, SRAM build only) ≤ 60 % of the core area. Core area as reported by the GDS flow (`design__core__area`, run 43845628155): 1 208 173 µm² (die 1724.16 x 710.64 µm, core 2.88…1721.28 x 3.78…706.86), so the limit is ≈ 724.9k µm² (D063; 60 % is also the template's `PL_TARGET_DENSITY_PCT`). Cell area = what `make area LIB=<sg13g2 liberty>` reports for the synthesized netlist; placed = synthesized x 1.56, measured on the full top of the flop build, now the fallback (run 44246474825: 445.5k µm² synthesized → 697.1k final std-cell area = 57.7 %, incl. 6 627 timing-repair, 4 242 hold and 445 clock buffers; D083); the placed rows below use x 1.56. It replaces x 1.42 from the Phase 5 build (D064), which had far fewer long nets and hold buffers. Every row is measured since the full-top integration (2026-11-18). Cell counts go into the ledger but are not a criterion.
 
-The SRAM build is the shipped build (D131): run 45553919240 placed 457.9k µm² including the macro = 37.9 %. The estimates below predate it; the flop build (D062, run 44625407065, 57.3 %) is the fallback.
+The SRAM build is the shipped build (D131): run 45553919240 placed 457.9k µm² including the macro = 37.9 % (Gate 2, GDS run 49389605957: 497.1k = 41.1 %). The estimates below predate it; the flop build (D062, run 44625407065, 57.3 %) is the fallback.
 
 | Block | Cells | Cell area µm² | Cap µm² | Source |
 |---|---|---|---|---|

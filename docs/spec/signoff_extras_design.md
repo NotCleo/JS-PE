@@ -14,4 +14,4 @@ Limits: zero-delay simulation, so glitches are not counted; nominal SPEF only; n
 Slow-corner SDF of the flow on the same netlist at 50 MHz, 5 to 10 tests. First step: find out which SDF constructs the simulator applies (INTERCONNECT, COND IOPATH, SETUP / HOLD / RECOVERY / REMOVAL / WIDTH), with small directed cases whose result is known. The report lists what is checked and what is not.
 
 ## A6 netlist equivalence (D455)
-Gold = RTL at rtl-freeze, gate = post-route netlist with the IHP cell models, SRAM macro black-boxed (its inputs become outputs to compare, A_DOUT a free shared input). Registers matched by name, then combinational equivalence per register and output (or induction). Cones that do not close are listed and rest on the gate-level lockstep simulation.
+Gold = RTL at rtl-freeze, gate = post-route netlist with the IHP cell models, SRAM macro black-boxed (its inputs become outputs to compare, A_DOUT a free shared input). Registers matched by name (re-encoded state machines by the synthesis log's code table), then combinational equivalence per register and output. Cones that do not close are listed and rest on the gate-level lockstep simulation.

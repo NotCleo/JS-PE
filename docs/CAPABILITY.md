@@ -9,7 +9,7 @@ All figures are from simulation: there are no board or silicon results yet. Each
 | Tag | Source |
 |---|---|
 | R | measured on the RTL in a cocotb lockstep test (the ISS agrees clock for clock) |
-| G | the same test passed on the post-layout netlist: shipped SRAM build GDS run 45553919240 (CI `gl_test`, 45/45) and the flop fallback run 44625407065 (`make gl-all`); most tests shorten their configuration list at gate level (e.g. UART rates: 1 Mbaud only) |
+| G | the same test passed on the post-layout netlist: shipped SRAM build, Gate 2 GDS run 49389605957 (CI `gl_test`, 167/167; the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344) with random power-up on 3 seeds, 167/167 each) and the flop fallback run 44625407065 (`make gl-all`, before Gate 2); most tests shorten their configuration list at gate level (e.g. UART rates: 1 Mbaud only) |
 | I | measured on the ISS in a pytest test |
 | B | limit from the assembler's static arming bound (checked against the ISS by T5/T6, D100) or from the program header's timing derivation, not run at that rate |
 
