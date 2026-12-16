@@ -73,6 +73,8 @@ Use Pmod **JD** for all four images.
 
 Pin 1 of a Pmod socket has a square pad under the board. Pins 1 to 6 are the upper row, 7 to 12 the lower row; 5 and 11 are GND, 6 and 12 are 3.3 V. Check with a multimeter before you connect: pin 6 to pin 5 reads 3.3 V.
 
+D0 to D3 show the loading of the program after BTN0. D2 goes high for a moment whenever the chip still works on earlier data; that is normal.
+
 In PulseView: choose the device (`fx2lafw` for FX2 analyzers), **24 MHz**, 5 M samples, then "Run". Add a decoder with the yellow-green button "Add protocol decoder".
 
 ## 5. The four images

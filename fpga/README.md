@@ -35,4 +35,7 @@ The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real
 |---|---|
 | `make -C fpga rom` | assemble the images, write `rom/images.mem` |
 | `make -C fpga sim` | wrapper simulation (cocotb, Icarus) |
+| `make -C fpga netsim` | simulate the synthesized netlist running image 0 (Vivado) |
+| `python3 fpga/tools/expected.py` | pictures and decoder output for the manual (sigrok-cli) |
+| `python3 fpga/tools/cleo_pc.py` | PC mode: load and drive programs |
 | `make -C fpga bit` | Vivado batch build: reports in `fpga/build/`, bitstreams in `fpga/handover/` |

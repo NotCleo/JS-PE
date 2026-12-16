@@ -10,7 +10,15 @@ Start with the [manual](../../docs/FPGA_MANUAL.md): equipment list, loading, tes
 
 ## Build
 
-BUILDINFO
+| Item | Value |
+|---|---|
+| Chip RTL | `src/` as at tag rtl-freeze (2387fee), unchanged |
+| Tool, part | Vivado 2023.2, xc7a100tcsg324-1, `make -C fpga bit` |
+| Setup slack | 0.878 ns at 50 MHz, 5.875 ns at 40 MHz (worst hold 0.067 ns) |
+| Size | 5 390 LUTs (8.5 %), 2 820 flip-flops, 2 block RAMs |
+| Checks | wrapper simulation, 6 tests; the synthesized netlist runs image 0 in Vivado's simulator |
+| SHA-256 `.bit` | `980071de3f7dffeec1b0a1daba821ff0200394902e4e23cb21fa5eca1c7b1334` |
+| SHA-256 `.bin` | `8d3045e04107d89a33596f8cc9fbc1933a781d1a00c9f67d910584008e29f3ae` |
 
 ## Pin map
 
