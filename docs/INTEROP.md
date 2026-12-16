@@ -39,7 +39,7 @@ Limits:
 
 Limits:
 
-- The kernel gives a control request 5 s, and in that CI run the slowest (the report descriptor) took 4.9 s. That time is the simulator computing the transfer, not the design: the chip answers a packet within a few bit times (microseconds, [usb_ls_design.md](spec/programs/usb_ls_design.md) §4; not measured on silicon). A slower machine can miss the limit. Whether the kernel's HID driver finished binding an input device was not checked.
+- The kernel gives a control request 5 s, and in that CI run the slowest (the report descriptor) took 4.9 s. That time is the simulator computing the transfer, not the design: the chip answers a packet within a few bit times (microseconds, [usb_ls_design.md](spec/programs/usb_ls_design.md) §4; not measured on silicon). A slower machine can miss the limit: in [run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517661) the report descriptor took 6.6 s, so `lsusb` listed everything except that one. Whether the kernel's HID driver finished binding an input device was not checked.
 - The kernel attach was run with the ISS only: the RTL simulation is too slow for the 5 s.
 - The server does the bus reset and SET_ADDRESS itself: a USB/IP server never receives the attaching kernel's SET_ADDRESS.
 - A control request with an OUT data stage (a keyboard's LED report) is not carried to the wire; the firmware takes none, and the answer is STALL.
@@ -66,7 +66,7 @@ sudo usbip detach -p 0
 
 Limits:
 
-- Linux's ARP gives up after 3 probes 1 s apart (`mcast_solicit` 3, `retrans_time_ms` 1000), and the RTL simulation needs 3.6–5.0 s per exchange (CI runs above and 49502866094; 4.6 s on a laptop). So the CI job sets `net.ipv4.neigh.tap0.retrans_time_ms` = 120 000 on tap0; the kernel's code is unchanged. In simulated time an exchange is 385 µs at 40 MHz with the host link at 2 clk per bit (request on the line, read-out, reply written and sent); the host's own time to build the reply is not counted, and nothing is measured on silicon.
+- Linux's ARP gives up after 3 probes 1 s apart (`mcast_solicit` 3, `retrans_time_ms` 1000), and the RTL simulation needs 3.6–5.0 s per exchange (CI run above and [49502866094](https://github.com/NotCleo/JS-PE/actions/runs/49502866094), quoted for its timing only: the kernel part passed there, but `arping` quit before its reply and the job failed; 4.6 s on a laptop). So the CI job sets `net.ipv4.neigh.tap0.retrans_time_ms` = 120 000 on tap0; the kernel's code is unchanged. In simulated time an exchange is 385 µs at 40 MHz with the host link at 2 clk per bit (request on the line, read-out, reply written and sent); the host's own time to build the reply is not counted, and nothing is measured on silicon.
 - `arping` sends a request every second until the first reply; its requests queue in the bridge, the first is answered, and arping times the reply from its latest request (67 ms in that run), not from the one answered.
 - The clock runs only while a frame is played, received, answered and sent: no link pulses between frames, so no link-integrity check by a PHY.
 - The waits on the reply (done flag, line idle) are clock-level conditions of the bench; a real host would poll SIG over the link.

@@ -10,13 +10,15 @@ Working rules distilled from this (do / don't table and lessons learned): [docs/
 |---|---|
 | Before the repo | The Claude Code kit (CLAUDE.md, agents, phase commands, scripts) and the overall phase plan were drafted with Claude in a claude.ai chat before the repo existed. No logs of that chat are in the repo; its token use is not recorded (claude.ai chat, no usage export) and not counted below. |
 | Phases as commands | Each phase is a slash command whose procedure lives in `.claude/commands/<phase>.md` (`/phase1-distill` … `/phase8-signoff`, `/rtl-block`, `/protocol`, `/writeup`, `/resume`, `/checkpoint`). My prompt for a stage is usually the command plus a few lines of scope or decisions. |
-| Files as memory | Sessions were short and restarted often (usage limits, `/clear`). State lived in files, not in the conversation: [PROGRESS.md](https://github.com/NotCleo/JS-PE/blob/main/PROGRESS.md) (handoff + area ledger), DECISIONS.md (one line per choice, 123 so far), the spec in [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec), and a commit after every subtask (204 commits). |
+| Files as memory | Sessions were short and restarted often (usage limits, `/clear`). State lived in files, not in the conversation: [PROGRESS.md](https://github.com/NotCleo/JS-PE/blob/main/PROGRESS.md) (handoff + area ledger), DECISIONS.md (one line per choice, 391 on 2026-12-16), the spec in [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec), and a commit after every subtask (616 commits from 20 Nov to 16 Dec, section 2). |
 | Spec before code | Spec → ISS → RTL. Ambiguities were stopped and brought to me in ≤ 10 lines with a proposed fix (CLAUDE.md rule); my answer became a DECISIONS line. |
 | Subagents | `test-runner` (Haiku) ran make targets and returned pass/fail only; `reviewer` (Fable, Opus) did fresh-eyes reviews of every block and protocol; `web-fetch` (Haiku) read external pages. |
-| Guard rails | Area freeze from Phase 7 (RTL bug fixes only, D083), the 18 Nov RTL freeze, "never reason through a large design in one response" (added after the CAN design, commit 871bd71), no full GDS artifact downloads. |
-| Models | Claude Fable 5.2 for architecture, spec and the spec review (max effort); Claude Opus 5.5 for implementation, verification and this write-up; Haiku 5.5 and Sonnet 5.5 for subagents. Commit trailers: 161 commits co-authored by Opus 5.5, 39 by Fable 5.2. |
+| Guard rails | Area freeze from Phase 7 (RTL bug fixes only, D083), the 18 Nov RTL freeze, today's freeze at tag `rtl-freeze` with a CI job that fails when `src/` differs from it, "never reason through a large design in one response" (added after the CAN design, commit 871bd71), no full GDS artifact downloads. |
+| Models | Claude Fable 5.2 for architecture, spec and the spec review (max effort); Claude Opus 5.5 for implementation, verification and this write-up; Sonnet 5.5 in a second terminal from 30 Nov (protocol families, CI, margins, bridges); Haiku 5.5 for test-running and web subagents. Co-author lines from 20 Nov to 16 Dec: 296 commits Opus 5.5, 269 Sonnet 5.5. Fable 5.2 worked only before that, so no public commit names it. |
 
 ## 2. Stages
+
+### Stages 0 to 9 (14 to 20 Nov)
 
 Token figures come from the author's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
 
@@ -38,13 +40,39 @@ Token figures come from the author's local Claude Code session logs, which are n
 | 8d cleanup | Opus 5.5, medium | template leftovers ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up)) | out 9k, read 0.8M | 1 commit | — |
 | 9 write-up | Opus 5.5, xhigh, auto | README + docs in steps ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/writeup.md)) | in progress | this page and the rest of docs/ | answers to the write-up TODO list |
 
-Human decisions are the lines in DECISIONS.md marked "user decision", "user request" or "approved" (40 lines explicitly, plus the architecture approval D017 and the requirement answers D001–D008); every other line was proposed by Claude and accepted when I approved the step.
+### Stages 10 to 15 (20 Nov to 16 Dec, from the public git history)
+
+The history before 20 Nov was squashed into one commit, [`9fcfd0b`](https://github.com/NotCleo/JS-PE/commit/9fcfd0b), so the table above cannot be recounted from git. This one can, up to commit `cab1038` (16 Dec, 18:33 IST). Each count is a commit whose message carries `Co-Authored-By: Claude <model>`.
+
+| Stage | Dates (IST) | Main work | Commits (merges) | Opus 5.5 | Sonnet 5.5 | No co-author line |
+|---|---|---|---|---|---|---|
+| 10 v1 release | 20 Nov | v1 in one commit, README edits | 7 (0) | 3 | 0 | 4 |
+| 11 v2 start, one terminal | 24–29 Nov | v2 roadmap, SRAM retry, fault variants, JTAG / SWD / SWO, PS/2, MDIO, MII | 129 (3) | 128 | 0 | 1 |
+| 12 second terminal joins | 30 Nov – 5 Dec | Ethernet design note, formal and CI hardening, gate level, coverage; UART, SPI, I2C and USB families, extras | 203 (0) | 51 | 152 | 0 |
+| 13 rtl-v2 and interop | 6–10 Dec | Ethernet receive RTL, prefetcher (later removed), families 11 and 12, margins, CAN fix, OpenOCD and USB/IP (PR #7), tag `rtl-freeze-g1` | 176 (18) | 63 | 100 | 13 |
+| 14 Gate 2 | 11–15 Dec | gate-level CI in shards, rtl-v2 merged (PR #15), tag `rtl-freeze`, ARP over TAP (PR #18) | 32 (10) | 19 | 5 | 8 |
+| 15 sign-off checks, write-up | 16 Dec, to 18:33 | netlist equivalence, SDF simulation, activity power, failure list, `files/`, write-up, FPGA version for two boards | 69 (29) | 32 | 12 | 25 |
+| **total** | | | **616 (60)** | **296** | **269** | **51** |
+
+- Dates are author dates. A stage starts where the main work changes, read from commit subjects, merges, tags and PROGRESS.md.
+- No commit names two models. Subagents and the planning chat do not commit.
+- The 51 without a line: 46 merges (38 of them pull requests merged on GitHub), 4 README edits in GitHub's web editor on 20 Nov, and the v2 roadmap commit of 24 Nov (`7cf24e4`).
+- Token counts are not in git, and section 3 does not cover these stages.
+
+```
+TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
+  --grep='Co-Authored-By: Claude Opus 5.5' cab1038 | sort | uniq -c     # per day; Sonnet the same
+```
+
+### My decisions
+
+65 of the 391 rows in DECISIONS.md record a decision of mine (counted at `cab1038`): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). The requirement answers D001–D008 are not in the 65. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
 
 ## 3. Tokens: method and totals (self-reported, local logs)
 
 `python scripts/ai_usage.py` reads `~/.claude/projects/<this repo>/*.jsonl` (32 main sessions) and `<session>/subagents/agent-*.jsonl`, keeps one record per API message id (a message split over several log lines repeats its usage), and assigns each message to a stage by its timestamp: a stage runs from the last commit of the previous stage to its own last commit (the commit list is at the top of the script). Effort comes from each assistant record, permission mode from each typed prompt ("not recorded" in older log lines). Limits: the claude.ai chat before the repo is not included; output tokens include thinking; cache reads dominate because every turn re-reads the cached context, so they are not comparable to fresh input; the write-up stage was still running when this table was made. Totals are approximate.
 
-Snapshot 2026-11-20 (regenerate with `python scripts/ai_usage.py`; `--sessions` adds one row per session):
+Snapshot 2026-11-20: it covers stages 1 to 9 only, not the work after 20 Nov (made with `python scripts/ai_usage.py`; `--sessions` adds one row per session):
 
 <!-- ai_usage:begin -->
 | Stage | Main-session models (messages) | Effort (messages) | Permission mode (prompts) | Subagents (runs) | Input | Output | Cache write | Cache read |
@@ -75,8 +103,8 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Requirements | wrote the answers that fixed scope, pins, bandwidth, memory, clocks and demos | D001–D008, prompts stage 1 |
 | Architecture | chose Cleo and changed it (time-division fetch, latched events, solo map) | D017–D021 |
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
-| Judgement calls | every "stop and ask" during the build: 40 DECISIONS lines | DECISIONS.md |
+| Judgement calls | every "stop and ask" during the build: 65 DECISIONS rows (section 2) | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
 | Images | the two README images ([floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg)) | The floorplan is the layout render of GDS run 49389605957 (`gds_render` artifact of the Tiny Tapeout action), scaled down, title and labels added by Claude with ImageMagick (2026-12-16; it replaces a block diagram drawn by the author). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). |
 
-Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 40+ logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
+Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
