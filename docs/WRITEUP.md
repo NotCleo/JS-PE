@@ -6,11 +6,24 @@ An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_IN
 
 ## What Cleo is
 
-Intent: say in plain words what the chip does and how a user reprograms it for a new protocol.
+Cleo is a small chip, built through Tiny Tapeout on IHP's 130 nm process, that speaks serial protocols chosen after it is made. The protocols under test have no fixed hardware: apart from the host link there is no UART, SPI or I2C block. Instead, four small engines run short programs from one shared 512-word memory. Each instruction waits for one event, such as a pin edge, a timer tick or a byte from the host, and acts in the same clock the event arrives, so a pin change is answered 3 to 4 clocks later.
+
+The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It loads programs, starts and stops engines, and swaps data with them. To add a protocol, you write a short assembly program, assemble it on a PC and load it. The assembler refuses a program that could miss a timing deadline it was given. All results so far come from simulation, not silicon.
 
 ## Why
 
-Intent: explain why running protocols that were not designed in is the goal, and what that ruled out.
+Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. My reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
+
+That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols I anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
+
+Cleo makes the wait itself the instruction: `guard : operation`. Four things set it apart:
+
+- **Latched events:** a busy engine answers an edge late instead of silently missing it.
+- **Predictable timing:** each engine fetches in fixed time slots, so the assembler can prove a program meets its deadlines before it runs.
+- **Safe pins:** each output pad has one owner and only the host can enable it, so a monitor program cannot drive the bus.
+- **Generic helpers:** parity, bit stuffing and CRC come from shifter taps, not protocol blocks.
+
+CAN, USB low speed, bridges and monitors were later added as programs only. Ethernet needed two additions: a generic memory feeder and a small 10BASE-T receive block.
 
 ## Architecture
 
