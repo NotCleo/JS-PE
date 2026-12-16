@@ -7,6 +7,8 @@ Cleo's chip design, unchanged, runs on two Digilent boards. Each manual is compl
 | Digilent Arty A7-100T | [FPGA_MANUAL_ARTY_A7](FPGA_MANUAL_ARTY_A7.md) | `fpga/handover/arty_a7_100/` |
 | Digilent Arty S7-25 | [FPGA_MANUAL_ARTY_S7](FPGA_MANUAL_ARTY_S7.md) | `fpga/handover/arty_s7_25/` |
 
+Arty S7-25 with Linux and Vivado: [one-page quick start](../fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md).
+
 The files for one board do not work on the other, nor on the Arty A7-35T or S7-50. Build facts and checksums: [hand-over page](../fpga/handover/README.md). How the design is put on the FPGA: [fpga/README](../fpga/README.md).
 
 Not yet run on a board: each manual ends with a results table to fill in.
