@@ -198,7 +198,13 @@ jobs:
       - name: PDK
         env:
           PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
-        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+        # the download can time out (run 49811674003, gl 2/1): three tries
+        run: |
+          for i in 1 2 3; do
+            ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1 && break
+            [ $i = 3 ] && exit 1
+            sleep 60
+          done
       - name: make gl-all, random power-up (D441)
         env:
           GL_RAND: '1'
@@ -246,7 +252,13 @@ jobs:
       - name: PDK
         env:
           PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
-        run: ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1
+        # the download can time out (run 49811674003, gl 2/1): three tries
+        run: |
+          for i in 1 2 3; do
+            ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1 && break
+            [ $i = 3 ] && exit 1
+            sleep 60
+          done
       - name: make gl-all, X power-up
         env:
           GL_RAND: '0'
