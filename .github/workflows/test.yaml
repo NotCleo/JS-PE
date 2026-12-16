@@ -10,6 +10,7 @@ on:
       - 'scripts/test_summary.py'
       - 'Makefile'
       - '.github/workflows/test.yaml'
+      - '.github/actions/**'
   workflow_dispatch:
 
 concurrency:
@@ -25,9 +26,8 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install iverilog
-        shell: bash
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: iverilog (OSS CAD Suite, pinned and cached)
+        uses: ./.github/actions/oss-cad
 
       # Set Python up and install cocotb
       - name: Setup python
@@ -70,8 +70,8 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      - name: Install iverilog
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: iverilog (OSS CAD Suite, pinned and cached)
+        uses: ./.github/actions/oss-cad
 
       - uses: actions/setup-python@v7
         with:

@@ -231,7 +231,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 - No hardware results: every rate is from simulation, and the host code has never run on an RP2350.
 - 512-word program memory shared by all four engines: CAN (128 words) fits next to UART TX + RX, but every image still has to fit in 512 words.
-- Rated 50 MHz. A prefetcher was tried and removed. <!-- TODO: link D438 here once A6 records it -->
+- Rated 50 MHz. A prefetcher was tried and removed ([D438](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)).
 - Flow: no max-slew or max-capacitance violation at any corner (GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); precheck passes.
 - I2C multi-controller operation takes two engines (i2c_mc.s + i2c_busw.s); i2c_ctrl.s assumes a single controller. CAN leaves fault confinement to the host; CAN FD is receive-only (no ACK) with the CRC checked on the RP2350.
 - Ethernet 10BASE-T receive and transmit is claimed in simulation: Linux's neighbour resolution and `arping` got ARP replies from a Cleo address through a TAP device on the RTL simulation (`ip neigh`: `198.18.7.2 lladdr 02:c1:e0:00:00:02 REACHABLE`; `arping`: unicast reply), RTL equal to the simulator every clock ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx), [CI run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517560), arp job). The chip does the Manchester coding, framing and CRC; the analog Pmod (RJ45 with magnetics, TX resistors, RX comparator) is described in [INTERFACING](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md) and has not been built.
