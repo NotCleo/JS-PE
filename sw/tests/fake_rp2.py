@@ -123,7 +123,8 @@ class StateMachine:
         self.sm = SM(prog.words, div=w.sys_hz // freq, in_base=int(in_base), out_base=int(out_base),
                      set_base=int(set_base), jmp_pin=int(jmp_pin),
                      in_shift_right=k.get("in_shiftdir", 0) == 1, out_shift_right=k.get("out_shiftdir", 0) == 1,
-                     wrap_target=prog.wrap_target, wrap=prog.wrap, levels=lv)
+                     wrap_target=prog.wrap_target, wrap=prog.wrap, levels=lv, autopull=k.get("autopull", False),
+                     pull_thresh=k.get("pull_thresh", 32))
         self.on = False
         w.sms[self.sid] = self
 
@@ -222,6 +223,7 @@ class World:
         self.cycle = 0
         self.hist = [(1, 0)] * (pad + 3)
         self.on_clk = None
+        self.ext = {}                                       # GPIO -> level seen by the state machines
         self.uart, self.pins, self.hold = None, None, False   # fake UART; pins(c, ui, uio) -> (ui, uio); chip in reset
         self.time = types.SimpleNamespace(ticks_ms=lambda: self.cycle * 1000 // self.sys_hz,
                                           ticks_diff=lambda a, b: a - b, sleep_us=self.sleep_us,
@@ -254,7 +256,7 @@ class World:
         self.hist.append(((c.uo >> 4) & 1, (c.uo >> 5) & 1))
         self.hist.pop(0)
         h_tx, h_rdy = self.hist[0]                  # pad delay + 2-cycle input synchronizer
-        lv = {37: h_tx, 38: h_rdy}
+        lv = {37: h_tx, 38: h_rdy, **self.ext}
         if self.uart:
             self.uart.step(h_tx, h_rdy)
         for s in list(self.sms.values()):
@@ -378,7 +380,10 @@ class UART:
 
 
 class Pin(int):
-    IN, OUT = 0, 1
+    IN, OUT, OPEN_DRAIN, PULL_UP = 0, 1, 2, 1
+
+    def __new__(cls, n, *a, **k):                       # mode, pull and value are not modelled
+        return int.__new__(cls, n)
 
 
 class PWM:
