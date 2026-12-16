@@ -196,7 +196,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/gl_netlist.py $GDS_RUN
       # the PDK download can time out (run 49811674003: gl shards failed before any test): cache it, five tries
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ~/.ciel
           key: ciel-ihp-sg13-${{ steps.netlist.outputs.pdk }}
@@ -254,7 +254,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/gl_netlist.py $GDS_RUN
       # the PDK download can time out (run 49811674003: gl shards failed before any test): cache it, five tries
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ~/.ciel
           key: ciel-ihp-sg13-${{ steps.netlist.outputs.pdk }}
