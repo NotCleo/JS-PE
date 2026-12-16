@@ -2,6 +2,8 @@
 
 For someone who has never used an FPGA. An FPGA is a chip whose wiring is loaded from a file. Here the file contains the design of the Cleo chip, unchanged, running at 50 MHz. You load one file, press a button and type in a terminal. **You do not need to build anything**: the ready files are in [fpga/handover](../fpga/handover/README.md).
 
+**Linux, Vivado and only the USB cable?** The [one-page quick start](../fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md) has just the two tests you can do.
+
 **Status: built for this board and simulated, not yet run on a board.** Every "expected" value below comes from simulation. Lines that start with **Check on your board** are things nobody could confirm yet: please look, and write what you see in the results table (section 9).
 
 > ### Board only, no analyzer
