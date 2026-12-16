@@ -24,7 +24,6 @@ else
 # Gate level simulation:
 SIM_BUILD				= sim_build/gl$(MEMSUF)
 COMPILE_ARGS    += -DGL_TEST
-COMPILE_ARGS    += -DFUNCTIONAL
 COMPILE_ARGS    += -DSIM
 # Cell models for the PDK in $(PDK) (ihp-sg13cmos5l or ihp-sg13g2), e.g. sg13cmos5l_stdcell.v
 PDK ?= ihp-sg13cmos5l
@@ -55,7 +54,15 @@ endif
 endif
 
 VERILOG_SOURCES += $(SRAM_MODELS)
-COMPILE_ARGS    += -DSIM -DFUNCTIONAL $(JSPE_DEFINES)
+COMPILE_ARGS    += -DSIM $(JSPE_DEFINES)
+# JSPE_SDF=<dir written by scripts/sdf_prep.py>: back-annotated gate level (D454)
+ifeq ($(JSPE_SDF),)
+COMPILE_ARGS    += -DFUNCTIONAL
+else
+COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -Tmax
+VERILOG_SOURCES := $(patsubst %/gate_level_netlist.v,$(JSPE_SDF)/net.v,$(patsubst %/RM_IHPSG13_1P_512x16_c2_bm_bist.v,$(JSPE_SDF)/sram.v,$(VERILOG_SOURCES))) $(PWD)/sdf_check.v $(JSPE_SDF)/checks.v
+COCOTB_PLUSARGS += +sdf=$(JSPE_SDF)/top.sdf $(SDF_VERBOSE)
+endif
 # SRAM build by default (D131); flop fallback: make JSPE_MEM=flop (128 words)
 ifeq ($(JSPE_MEM),flop)
 COMPILE_ARGS    += -DJSPE_MEM_FLOP
