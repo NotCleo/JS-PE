@@ -49,7 +49,7 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | 5 V logic device | any | any | level shifter | needs external parts |
 | Ethernet 10BASE-T Pmod (RJ45 + magnetics, TX resistors, RX comparator) | 10 Mbit/s Manchester, ARP over a TAP device in simulation (section 4) | TXP `uio[0]`, TXN `uio[1]`, RXD `uio[2]` | the Pmod of section 4 | simulation only; the Pmod is not built |
 | Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | — | — | not supported: beyond the 3–4 clk reaction floor |
-| USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after rtl-freeze-v1; ISS + RTL lockstep; not on hardware |
+| USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after 18 Nov; ISS + RTL lockstep; not on hardware |
 
 The RP2350 on the demo board can stand in for every supported partner (PIO UART/SPI, `SoftI2C`, GPIO capture), which is how the host examples are written (D008).
 
