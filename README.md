@@ -1,4 +1,6 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
+
+gds = layout build, Tiny Tapeout precheck and gate-level tests; docs = datasheet build; test = RTL tests; verify = simulator tests and formal proofs.
 
 # Cleo: a programmable protocol emulator ASIC
 
@@ -8,7 +10,30 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 - The only protocol hardware is one small 10BASE-T Ethernet receive block, added 8 Dec (Gate 2). Apart from it and a generic memory feeder, the RTL has had no new feature since the 18 Nov program freeze: every other protocol is a program. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs.
 - Everything is verified in simulation, at RTL and at gate level. Nothing has run on silicon or a board yet.
 
-**Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Acknowledgements and licence](#13-acknowledgements-and-licence)
+**Read first: the [write-up](https://github.com/NotCleo/JS-PE/blob/main/docs/WRITEUP.md).**
+
+### For judges: where each deliverable is
+
+| Deliverable | Where |
+|---|---|
+| Write-up | [WRITEUP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/WRITEUP.md) |
+| Protocol coverage | [headline protocols](#headline-protocols), [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md), [PROTOCOL_MATRIX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) |
+| Flexibility: protocols not designed in | [DESIGN_RATIONALE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DESIGN_RATIONALE.md); [FLEXIBILITY_TRIAL.md](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md) (rules fixed before the draw, results whatever they are) |
+| RTL | [src/](https://github.com/NotCleo/JS-PE/tree/main/src), [ARCHITECTURE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md) |
+| Tests | [test/](https://github.com/NotCleo/JS-PE/tree/main/test), [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) |
+| Verification | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md), [formal results](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md), [LOG_INDEX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LOG_INDEX.md) (every CI run behind a number) |
+| Gate level, timing simulation, equivalence | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8, [SDF_SIM.md](https://github.com/NotCleo/JS-PE/blob/main/docs/SDF_SIM.md), [NETLIST_EQUIV.md](https://github.com/NotCleo/JS-PE/blob/main/docs/NETLIST_EQUIV.md) |
+| GDS, precheck, sign-off | [section 8](#8-verification-and-sign-off), [files/](https://github.com/NotCleo/JS-PE/tree/main/files) (the files of every flow step), [POWER.md](https://github.com/NotCleo/JS-PE/blob/main/docs/POWER.md), [IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md) |
+| Architecture | [ARCHITECTURE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md), [spec/ARCH.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ARCH.md) |
+| Instruction set | [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md), [spec/ISA.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ISA.md), [isa.yaml](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/isa.yaml) |
+| Assembler and programs | [jspe_asm.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_asm.py), [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md), [programs](https://github.com/NotCleo/JS-PE/tree/main/docs/spec/programs), [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios) |
+| Software we did not write | [INTEROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md) |
+| AI tool use | [section 10](#10-how-it-was-built), [AI_USAGE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) |
+| What is not claimed | [LIMITS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md) |
+| Tiny Tapeout datasheet | [info.md](https://github.com/NotCleo/JS-PE/blob/main/docs/info.md) |
+| Demo video or board run | none: nothing has run on a board yet |
+
+**Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Glossary](#13-glossary) · [Acknowledgements and licence](#14-acknowledgements-and-licence)
 
 ----
 
@@ -22,7 +47,10 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (about 55.7 MHz possible, slow-corner estimate); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
 | Area | 41.1 % of the core including the SRAM macro (my limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests | 170/170 system tests at RTL (lockstep with the simulator; 167 in CI, the 3 RND2 ones in the full run), 167/167 at gate level with random power-up on 3 seeds (3 of them fail with X start-up, a simulation-model effect); 4 187 assembler/simulator tests, all passing in CI; 225 formal properties proven |
+| Tests at RTL | 170/170 system tests at RTL, in lockstep with the simulator (167 in CI, the 3 random-traffic ones in the full run) |
+| Tests at gate level | 167/167 on the post-layout netlist with random power-up, on each of 3 seeds |
+| Gate level from X start-up | 164 pass, 3 fail when every flip-flop starts as unknown: an effect of the simulation models ([VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
+| Toolchain and proofs | 4 187 assembler/simulator tests, all passing in CI; 225 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -105,6 +133,23 @@ python sw/jspe_asm.py -D CLK_HZ=48000000 \
 
 All rates are from simulation.
 
+### Headline protocols
+
+| Protocol | Class | Rate | Checked against |
+|---|---|---|---|
+| UART, TX and RX | brief | 1 Mbaud tested | independent models; RTL lockstep; gate level |
+| SPI, controller and target | brief | 6.25 MHz controller, 4.44 MHz target | independent models; RTL lockstep; gate level |
+| I2C, controller and target | brief | 400 kHz; controller 0.83 MHz (Fm+) | independent models with rise times; RTL lockstep; gate level |
+| USB 2.0 low speed, HID device | stretch goal | 1.5 Mbit/s at a 48 MHz clock | Linux enumerates it over USB/IP (simulator); RTL lockstep ([interop](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md)) |
+| 10BASE-T Ethernet: [TX program](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/eth_tx.s), RX hardware block | stretch goal | 10 Mbit/s line at a 40 MHz clock | Linux ARP and `arping` over a TAP device against the RTL |
+| JTAG, probe and target | debug | probe 6.25 MHz; target 1.39 MHz | OpenOCD drives the target on the RTL; TAP models |
+| SWD, probe and target | debug | probe 8.3 MHz; target 781 kHz | OpenOCD drives the target on the RTL; wire-protocol models |
+| CAN 2.0A/B | not designed in | 1 Mbit/s on a bench bus; 500 kbit/s with a transceiver's delay | ISO 11898-1 node model; RTL lockstep |
+| WS2812 LED strip | not designed in | 794 kbit/s, the LED's own rate | independent decoder; RTL lockstep |
+| Bridges and monitors, no host in the data path | not designed in | UART to SPI 3.57 Mbaud; SPI monitor 12.5 MHz SCK | bus models; scenario files |
+
+### All protocols
+
 | Protocol | What it does | Fastest rate |
 |---|---|---|
 | UART | TX and RX; 5–9 data bits, parity, 1–2 stop bits, RTS/CTS | 1 Mbaud tested (TX up to 4.5 Mbaud by analysis) |
@@ -173,6 +218,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 | `uio[4]` | CAN (open-drain) |
 | `uo_out[2]` | WS2812 data |
 | `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
+| `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (through the Pmod of [INTERFACING](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md); shares pads with the SPI defaults) |
 
 All I/O is 3.3 V with no on-chip pull-ups, and only `uio` pads can be open-drain or tri-state.
 
@@ -316,7 +362,28 @@ More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
 ----
 
-## 13. Acknowledgements and licence
+## 13. Glossary
+
+| Term | Meaning |
+|---|---|
+| `guard : operation` | one instruction: wait for this event, then do this |
+| ISS | instruction-set simulator, the Python model of the chip (`sw/jspe_iss.py`) |
+| lockstep | RTL and simulator run together and every output pad is compared in every clock |
+| RND2 | the random protocol traffic tests |
+| X start-up, X pessimism | a gate-level run where every flip-flop starts as "unknown"; the models then keep unknowns that silicon would not have |
+| precheck, DRC, LVS, antenna | Tiny Tapeout's submission checks; layout design rules; layout matches netlist; no wire collects damaging charge in manufacture |
+| PSM | OpenROAD's power-grid (IR drop) analysis |
+| slot, slot map | the engines' fixed turns at the shared memory |
+| taps | per-bit helpers of the shifter: parity, run length, CRC |
+| TAP device | a Linux virtual network card (not the JTAG TAP) |
+| Fm+ | I2C Fast-mode Plus, 1 MHz |
+| SJW | CAN resynchronisation jump width |
+| NRZI | a line code where a 0 toggles the line |
+| Pmod | a small plug-in board on the demo board's connectors |
+
+----
+
+## 14. Acknowledgements and licence
 
 - Jane Street for the competition and the shuttle; Tiny Tapeout and IHP for the template, the flow and the process; the open-source EDA tools (LibreLane/OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb); Ken Pettit's IHP SRAM macro walkthrough; Anthropic's Claude.
 - Licence: [Apache-2.0](https://github.com/NotCleo/JS-PE/blob/main/LICENSE).
