@@ -1,6 +1,6 @@
 ; swd_dp.s - SWD DP emulator (ADIv5 debug port, target side): DPIDR, CTRL/STAT, ABORT, SELECT, RDBUFF on chip,
 ;            AP accesses and SELECT through a memory box served by the RP2350; WAIT, FAULT, parity, line reset
-; words: 222 + 5 box (MDROP = 1: 244 + 5; ORUN = 0: 189 / 209) | clk/SWCLK: external | max SWCLK: 781 kHz back to back, 1.04 MHz with
+; words: 222 + 5 box (MDROP = 1: 244 + 5; ORUN = 0: 189 + 5, with MDROP = 1 209 + 5) | clk/SWCLK: external | max SWCLK: 781 kHz back to back, 1.04 MHz with
 ;        >= 2 idle cycles after each transaction (default slot map, ISS) | engines: 1
 ;        per DP (2 on one bus: MDROP = 1, DIO = 4 and TSEL for the second)
 ; pins: p0 = SWCLK (uio_in[3]), p1 = SWDIO (uio[1], DIO = 4: uio[4]; driven only for ACK and read data, also
