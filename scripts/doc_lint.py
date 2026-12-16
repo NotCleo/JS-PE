@@ -3,6 +3,9 @@
 # carry an "as of <commit>" stamp, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
+from draw import POOL
+
 REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md"))
@@ -18,6 +21,29 @@ PRIVATE = "docs/" + "inputs"  # gitignored raw inputs; split so this file does n
 
 def num(s):
     return int(s.replace(" ", "").replace(" ", "").replace(",", ""))
+
+
+# tests counted apart from the headline counts (D538): flexibility-trial tests, and tests added after the counts froze
+POST_FREEZE = ["sw/tests/test_doc_lint.py"]
+
+
+def apart(root="."):
+    trial = [d % i for i in POOL for d in ("sw/tests/test_trial_%s.py", "test/test_trial_%s.py")]
+    return ([p for p in trial if os.path.exists(os.path.join(root, p))],
+            [p for p in POST_FREEZE if os.path.exists(os.path.join(root, p))])
+
+
+def cocotb_count(files):
+    return sum(open(p).read().count("@cocotb.test") for p in files)
+
+
+def collect(args):
+    # (tests selected, all tests) of pytest --collect-only, or None
+    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="")
+    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"] + args, capture_output=True,
+                         text=True, env=env).stdout
+    m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
+    return (int(m.group(1)), int(m.group(m.lastindex))) if m else None
 
 
 def facts():
@@ -39,15 +65,19 @@ def facts():
     f["mut_tried"] = sum(v[0] for v in mut.values())
     f["mut_caught"] = sum(v[1] for v in mut.values())
     f["mut_eq"] = sum(v[2] for v in mut.values())
-    f["cocotb"] = sum(open(p).read().count("@cocotb.test") for p in glob.glob("test/test*.py"))
-    f["unit"] = sum(open(p).read().count("@cocotb.test") for p in glob.glob("test/unit/**/*.py", recursive=True))
-    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="")
-    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-m", "not slow", "sw/tests"],
-                         capture_output=True, text=True, env=env).stdout
-    m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
-    if m:
-        f["sw_fast"], f["sw_all"] = int(m.group(1)), int(m.group(m.lastindex))
+    trial, post = apart()
+    skip = set(trial + post)
+    f["cocotb"] = cocotb_count(p for p in glob.glob("test/test*.py") if p not in skip)
+    f["unit"] = cocotb_count(glob.glob("test/unit/**/*.py", recursive=True))
+    n = collect(["-m", "not slow", "sw/tests"] + ["--ignore=" + p for p in sorted(skip) if p.startswith("sw/")])
+    if n:
+        f["sw_fast"], f["sw_all"] = n
         f["sw_slow"] = f["sw_all"] - f["sw_fast"]
+    for name, files in (("trial", trial), ("post", post)):
+        sw = [p for p in files if p.startswith("sw/")]
+        f[name + "_cocotb"] = cocotb_count(p for p in files if p.startswith("test/"))
+        n = collect(sw) if sw else (0, 0)
+        f[name + "_sw"] = n[1] if n else None
     return f
 
 
@@ -348,6 +378,7 @@ def main():
     print(f"doc_lint: {len(texts)} files, {len(out)} findings; formal {f['blocks']} blocks / {f['props']} properties / "
           f"{f['covers']} covers, mutants {f['mut_caught']}/{f['mut_tried']} ({f['mut_eq']} equivalent), cocotb "
           f"{f['cocotb']} system + {f['unit']} block, pytest {f.get('sw_fast')}/{f.get('sw_all')}"
+          f"; trial tests: {f['trial_sw']} pytest + {f['trial_cocotb']} system; post-freeze tests: {f['post_sw']} pytest"
           + (f", {nruns} run IDs checked" if nruns else ""))
     return 1 if out else 0
 
