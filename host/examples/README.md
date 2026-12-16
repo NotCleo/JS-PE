@@ -13,7 +13,7 @@ and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ether
 | `manchester.py` | `manchester.s` | Manchester TX to RX | one jumper |
 | `bridge.py` | `bridge_i2c_uart.s` or `bridge_uart_spi.s` | on-chip bridge, no host in the data path | pull-ups; logic analyzer for SPI |
 | `usb_hid.py` | `usb_ls.s` | USB low-speed HID device | see the file header |
-| `can.py` | `can.s` | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
+| `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | `eth_arp.py` | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
 
 `can.py` and `eth_arp.py` run unchanged against the simulator in `sw/tests/test_host_examples.py`; neither has run on

@@ -33,7 +33,8 @@ def run_example(tmp_path, monkeypatch, name, clk, prog, out, defs, wire=None):
     return chip, g, img
 
 
-def test_can_example(tmp_path, monkeypatch):
+@pytest.mark.parametrize("prog", ["can", "can2b"])     # can2b.s has the same host interface for 11-bit frames
+def test_can_example(tmp_path, monkeypatch, prog):
     node = CanNode(192, ack=False, flags=False)        # listens only: the ACKs come from the example and the chip
     dom = []
 
@@ -48,7 +49,7 @@ def test_can_example(tmp_path, monkeypatch):
                 dom.append(c.cycle)
             return ui, uio & ~0x10 | bus << 4
         w.pins = pins
-    _, g, _ = run_example(tmp_path, monkeypatch, "can", 48_000_000, "can", "can", {"BIT": "192"}, wire)
+    _, g, _ = run_example(tmp_path, monkeypatch, "can", 48_000_000, prog, "can", {"BIT": "192"}, wire)
     assert g["sent"] and g["received"] and g["ok"]
     assert node.frames == [(g["TX_ID"], list(g["TX_DATA"]), 0), (g["RX_ID"], list(g["RX_DATA"]), 0)], node.errors
     assert not node.errors and not g["link"].notes and dom
