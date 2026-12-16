@@ -1,4 +1,4 @@
-# USB Low-Speed HID keyboard demo (usb_ls.s, added after rtl-freeze-v1; docs/spec/programs/usb_ls_design.md).
+# USB Low-Speed HID keyboard demo (usb_ls.s, added after 18 Nov; docs/spec/programs/usb_ls_design.md).
 # *** NOT RUN ON HARDWARE. *** The same rules run against the chip in the ISS and in RTL lockstep
 # (sw/tests/usb_host.py Rp2350, test/test_usb_ls.py); this file is their MicroPython port.
 # Wiring (docs/INTERFACING.md, USB LS): uio[4] = D+, uio[5] = D- (27 Ohm each), uio[6] = 1.5 kOhm to D- (attach).

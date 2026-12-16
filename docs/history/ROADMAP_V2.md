@@ -14,7 +14,7 @@ Handoff from a separate analysis chat (2026-11-24). Every number below was check
 
 **USB LS Pmod (uio[4] D+, uio[5] D−, uio[6] pull-up enable):** 7SEMI micro-USB breakout (DP, DN, GND; VBUS and ID unconnected), 27 Ω in series on each data line, 1.5 kΩ from D− to uio[6] (soft connect). No active parts.
 
-## 2. Feasibility on the chip (written at rtl-freeze-v1 with the 128×16 flop memory; shipped since D131: 512×16 SRAM; 50 MHz)
+## 2. Feasibility on the chip (written at the 18 Nov freeze with the 128×16 flop memory; shipped since D131: 512×16 SRAM; 50 MHz)
 
 | Item | Verdict | Evidence |
 |---|---|---|
@@ -45,11 +45,11 @@ Timing rule for A–F: keep each local and registered (timer events → S → pi
 
 ## 4. Decisions (decided 2026-11-25, D124–D127)
 
-**Decided:** (1) rtl-freeze-v1 stays for step 1; SRAM retry as a flow/config change on `JSPE_MEM_SRAM` only, ≤ 2 GDS attempts by 2026-12-10, else flops; RTL v2 (A+B, optional C) not approved, go/no-go 2026-12-10 only if SRAM is green and step 1 is done, last src/ change 2026-12-20 (D124). (2) Scope (b): USB LS program, 10BASE-T link pulses, PIO host link, SRAM retry; full 10BASE-T out of scope, the write-up documents the §2 gap (D125). (3) Sign-off 50 MHz; USB LS demo 48 MHz (32 clk/bit); all demos assemble with `-D CLK_HZ` (D126). (4) Any src/ change runs the full chain below before it counts (D127).
+**Decided:** (1) the 18 Nov freeze stays for step 1; SRAM retry as a flow/config change on `JSPE_MEM_SRAM` only, ≤ 2 GDS attempts by 2026-12-10, else flops; RTL v2 (A+B, optional C) not approved, go/no-go 2026-12-10 only if SRAM is green and step 1 is done, last src/ change 2026-12-20 (D124). (2) Scope (b): USB LS program, 10BASE-T link pulses, PIO host link, SRAM retry; full 10BASE-T out of scope, the write-up documents the §2 gap (D125). (3) Sign-off 50 MHz; USB LS demo 48 MHz (32 clk/bit); all demos assemble with `-D CLK_HZ` (D126). (4) Any src/ change runs the full chain below before it counts (D127).
 
 Original questions:
 
-1. Lift the area freeze / rtl-freeze-v1 for a v2 RTL batch (new tag), or stay program-only?
+1. Lift the area freeze / the 18 Nov freeze for a v2 RTL batch (new tag), or stay program-only?
 2. Scope: (a) USB LS + 10BASE-T link pulses only (no RTL); (b) + SRAM retry; (c) + accelerators A/B/C (+ D/E); (d) full 10BASE-T.
 3. Clock for the demos (48 MHz USB; 40/50/60 MHz Ethernet).
 4. Re-verification budget: every RTL change needs isa.yaml → gen_isa → ISS → RTL → formal (shift/timer/epins) → lockstep → bound sweep → GDS → GLS, and README/CAPABILITY updates.
