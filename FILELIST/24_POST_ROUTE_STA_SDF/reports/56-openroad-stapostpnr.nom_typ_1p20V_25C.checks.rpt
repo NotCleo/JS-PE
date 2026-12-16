@@ -1,0 +1,105 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_typ_1p20V_25C Corner ===================================
+
+Startpoint: uio_in[2] (input port clocked by clk)
+Endpoint: _58294_ (rising edge-triggered flip-flop clocked by clk')
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.003058    0.020273    0.002776    4.002776 ^ uio_in[2] (in)
+                                                         uio_in[2] (net)
+                      0.020273    0.000000    4.002776 ^ input4988/A (sg13cmos5l_buf_1)
+     2    0.009584    0.047353    0.079107    4.081883 ^ input4988/X (sg13cmos5l_buf_1)
+                                                         net4988 (net)
+                      0.047359    0.000605    4.082488 ^ _58294_/D (sg13cmos5l_dfrbpq_1)
+                                              4.082488   data arrival time
+
+                                 10.000000   10.000000   clock clk' (rise edge)
+                                  0.000000   10.000000   clock source latency
+     2    0.121675    0.102436    0.065078   10.065078 v clk (in)
+                                                         clk (net)
+                      0.102676    0.000000   10.065078 v delaybuf_4_clk/A (sg13cmos5l_buf_8)
+     1    0.019557    0.025678    0.102944   10.168022 v delaybuf_4_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_4_clk (net)
+                      0.025781    0.002699   10.170721 v delaybuf_5_clk/A (sg13cmos5l_buf_8)
+     1    0.026849    0.025309    0.070885   10.241606 v delaybuf_5_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_5_clk (net)
+                      0.025756    0.003476   10.245083 v clkbuf_0_clk/A (sg13cmos5l_buf_16)
+     2    0.039950    0.023435    0.068976   10.314058 v clkbuf_0_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk (net)
+                      0.024047    0.004393   10.318451 v clkbuf_1_1__f_clk/A (sg13cmos5l_buf_16)
+     2    0.020340    0.020015    0.065464   10.383915 v clkbuf_1_1__f_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_1_1__leaf_clk (net)
+                      0.020138    0.002529   10.386444 v _32737_/A (sg13cmos5l_buf_1)
+     1    0.016673    0.059789    0.086520   10.472964 v _32737_/X (sg13cmos5l_buf_1)
+                                                         _09376_ (net)
+                      0.059824    0.001264   10.474228 v clkbuf_0__09376_/A (sg13cmos5l_buf_16)
+     2    0.035106    0.023717    0.084121   10.558350 v clkbuf_0__09376_/X (sg13cmos5l_buf_16)
+                                                         clknet_0__09376_ (net)
+                      0.023743    0.001426   10.559775 v clkbuf_1_0__f__09376_/A (sg13cmos5l_buf_16)
+     1    0.003672    0.016962    0.062734   10.622509 v clkbuf_1_0__f__09376_/X (sg13cmos5l_buf_16)
+                                                         clknet_1_0__leaf__09376_ (net)
+                      0.016962    0.000240   10.622749 v _34671__9755/A (sg13cmos5l_inv_1)
+     1    0.003149    0.020114    0.024929   10.647677 ^ _34671__9755/Y (sg13cmos5l_inv_1)
+                                                         net9754 (net)
+                      0.020114    0.000117   10.647795 ^ _58294_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   10.397795   clock uncertainty
+                                  0.000000   10.397795   clock reconvergence pessimism
+                                 -0.121605   10.276189   library setup time
+                                             10.276189   data required time
+---------------------------------------------------------------------------------------------
+                                             10.276189   data required time
+                                             -4.082488   data arrival time
+---------------------------------------------------------------------------------------------
+                                              6.193701   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_typ_1p20V_25C Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_typ_1p20V_25C Corner ===================================
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 9 unannotated drivers.
+ ena
+ clkload0/Y
+ clkload1/X
+ clkload2/X
+ clkload3/Y
+ clkload4/Y
+ clkload5/Y
+ clkload6/Y
+ clkload7/Y
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 0
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================

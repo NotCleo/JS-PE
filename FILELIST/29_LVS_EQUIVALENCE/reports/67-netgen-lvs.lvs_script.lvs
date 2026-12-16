@@ -1,0 +1,9 @@
+set circuit1 [readnet spice /home/runner/work/JS-PE/JS-PE/runs/wokwi/65-magic-spiceextraction/tt_um_notcleo_jspe.spice]
+set circuit2 [readnet verilog /dev/null]
+puts "Reading SPICE netlist file '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/spice/sg13cmos5l_stdcell.spice'..."
+readnet spice /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/spice/sg13cmos5l_stdcell.spice $circuit2
+puts "Reading SPICE netlist file '/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/spice/sg13cmos5l_io.spice'..."
+readnet spice /home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/spice/sg13cmos5l_io.spice $circuit2
+puts "Reading Verilog netlist file '/home/runner/work/JS-PE/JS-PE/runs/wokwi/53-openroad-fillinsertion/tt_um_notcleo_jspe.pnl.v'..."
+readnet verilog /home/runner/work/JS-PE/JS-PE/runs/wokwi/53-openroad-fillinsertion/tt_um_notcleo_jspe.pnl.v $circuit2
+lvs "$circuit1 tt_um_notcleo_jspe" "$circuit2 tt_um_notcleo_jspe" /nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/netgen/setup.tcl /home/runner/work/JS-PE/JS-PE/runs/wokwi/67-netgen-lvs/reports/lvs.netgen.rpt -blackbox -json
