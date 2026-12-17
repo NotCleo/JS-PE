@@ -12,7 +12,7 @@ from models import CanNode
 import fake_rp2
 
 
-def run_example(tmp_path, monkeypatch, name, clk, prog, out, defs, wire=None, edit=()):
+def run_example(tmp_path, monkeypatch, name, clk, prog, out, defs, wire=None, edit=(), ratio=2):
     # edit: (old, new) settings changed in a copy of the script
     img = assemble([os.path.join(PROG, p + ".s") for p in prog.split()], defs)
     (tmp_path / (out + ".bin")).write_bytes(img.bin_bytes())
@@ -21,7 +21,7 @@ def run_example(tmp_path, monkeypatch, name, clk, prog, out, defs, wire=None, ed
         e.trace = False
     saved = dict(sys.modules)
     try:
-        w, _, _ = fake_rp2.install_board(chip, clk, pl011=True)
+        w, _, _ = fake_rp2.install_board(chip, clk, pl011=True, ratio=ratio)
         if wire:
             wire(w)
         monkeypatch.setitem(sys.modules, "time", w.time)
@@ -41,7 +41,7 @@ def run_example(tmp_path, monkeypatch, name, clk, prog, out, defs, wire=None, ed
             sys.modules.pop(m, None)
             if m in saved:
                 sys.modules[m] = saved[m]
-    assert w.uart.div == 32, "link bit is not exactly 16 clk"          # clk_peri and PL011 divider (D465)
+    assert w.uart.div == 16 * ratio, "link bit is not exactly 16 clk"          # clk_peri and PL011 divider (D465)
     return chip, g, img
 
 
@@ -194,6 +194,8 @@ def test_clock_and_pio_rules(path):
     # every script, run above or not: link UART exact (clk 48 MHz, or clk_peri on the system PLL), PIO can reach its pins
     src = "\n".join(l.split("#")[0] for l in open(path).read().splitlines())
     clk = int(re.search(r"^CLK = ([\d_]+)", src, re.M).group(1))
-    assert clk == 48_000_000 or "machine.freq(2 * CLK, 2 * CLK)" in src
+    assert clk == 48_000_000 or re.search(r"^f = machine\.freq\(\)\nassert f % .*\n(.*\n)*?machine\.freq\(f, f\)", src, re.M)
+    if "import eth" in src:                                # RX samples on both edges of clk: 50 % duty
+        assert "assert f % (2 * CLK) == 0" in src
     if "StateMachine(" in src and re.search(r"(_base|jmp_pin)=Pin\((3[2-9]|4\d)\)", src):
         assert 0 <= src.find("rp2.PIO(0).gpio_base(Pin(16))") < src.index("rp2.StateMachine(")

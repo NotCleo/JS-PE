@@ -240,13 +240,13 @@ class World:
     # chip ISS at clk = sys / 2; GPIO20 -> ui_in[3]; uo_out[4] -> GPIO37, uo_out[5] -> GPIO38 (+ pad delay, 2-FF sync)
     cur = None
 
-    def __init__(self, chip, sys_hz=96_000_000, pad=0, ui=lambda c: 0x80, poll_cycles=96, put_limit=2_000_000):
+    def __init__(self, chip, sys_hz=96_000_000, pad=0, ui=lambda c: 0x80, ratio=2, poll_cycles=96, put_limit=2_000_000):
         World.cur = self
         DMA.n = 0
         PIO.bases = {}
         self.pl011, self.peri_hz = False, 48_000_000         # clk_peri, used when pl011 is set
         self.chip, self.sys_hz, self.pad, self.ui = chip, sys_hz, pad, ui
-        self.poll_cycles, self.put_limit = poll_cycles, put_limit
+        self.poll_cycles, self.put_limit, self.ratio = poll_cycles, put_limit, ratio      # sys = ratio x clk
         self.sms, self.dmas, self.bufs = {}, [], []
         self.cycle = 0
         self.hist = [(1, 0)] * (pad + 3)
@@ -262,7 +262,7 @@ class World:
         # machine.freq(f) leaves clk_peri at 48 MHz, machine.freq(f, f) puts it on the system PLL (modmachine.c)
         if f is None:
             return self.sys_hz
-        assert f == self.sys_hz, "the fake world's system clock is fixed at 2 x clk"
+        assert f == self.sys_hz, "the clk PWM is set for another system clock"
         if peri not in (48_000_000, f):
             raise ValueError("peripheral freq must be 48_000_000 or the same as the MCU freq")
         self.peri_hz = peri
@@ -304,7 +304,7 @@ class World:
                 s.sm.step(lambda g: lv.get(g, 1))
         for d in self.dmas:
             d.service(self)
-        if self.cycle & 1 and not self.hold:
+        if self.cycle % self.ratio == self.ratio - 1 and not self.hold:
             ui = self.ui(c) & ~8 | self.tx_level() << 3
             if self.uart0:
                 n = self.uart0.tx - 17
@@ -514,7 +514,7 @@ class DemoBoard:
         self.w.hold = bool(on)
 
     def clock_project_PWM(self, hz):
-        assert hz * 2 == self.w.sys_hz, (hz, self.w.sys_hz)
+        assert hz * self.w.ratio == self.w.sys_hz, (hz, self.w.sys_hz)
         self.clk_hz = hz
 
     def rp_levels(self, ui, uio):
@@ -529,10 +529,10 @@ class DemoBoard:
         return ui, uio
 
 
-def install_board(chip, clk_hz, pl011=False, **kw):
+def install_board(chip, clk_hz, pl011=False, ratio=2, **kw):
     # install() plus machine.UART / PWM / Pin and ttboard for host/jspe.py's UART path and host/scenario_board.py;
     # returns (world, board, modules) with every host module's time on the world clock
-    w, jspe = install(chip, sys_hz=2 * clk_hz, **kw)
+    w, jspe = install(chip, sys_hz=ratio * clk_hz, ratio=ratio, **kw)
     w.pl011 = pl011
     w.hold = True                                       # power-up: the board holds the project in reset
     machine = sys.modules["machine"]

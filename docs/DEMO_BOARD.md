@@ -2,7 +2,7 @@
 
 How to select Cleo (`tt_um_notcleo_jspe`) on the Tiny Tapeout RP2350 demo board, clock it, reset it, and drive its 3-pin host link from MicroPython to load `uart_tx.s` + `uart_rx.s` and run a UART echo.
 
-**Nothing here has run on hardware: the chip has not been made yet.** The script runs against the instruction-set simulator in CI ([sw/tests/test_demo_board.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_demo_board.py)), at 50, 48 and 40 MHz. The board facts come from reading source code on 2026-12-17: tt-micropython-firmware `f2e54eb`, tt-demo-pcb `bbf3dd1`, MicroPython `483a622`, pico-sdk `079c6f3`. Items marked **[unconfirmed]** or **[inferred]** are listed again in section 11.
+**Nothing here has run on hardware: the chip has not been made yet.** The script runs against the instruction-set simulator in CI ([sw/tests/test_demo_board.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_demo_board.py)), at 50, 48, 40 and 25 MHz. The board facts come from reading source code on 2026-12-17: tt-micropython-firmware `f2e54eb`, tt-demo-pcb `bbf3dd1`, MicroPython `483a622`, pico-sdk `079c6f3`. Items marked **[unconfirmed]** or **[inferred]** are listed again in section 11.
 
 Other pages: [HOST_INTERFACE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md) (the link protocol), [host/examples/README.md](https://github.com/NotCleo/JS-PE/blob/main/host/examples/README.md) (the other demos).
 
@@ -13,7 +13,7 @@ Other pages: [HOST_INTERFACE.md](https://github.com/NotCleo/JS-PE/blob/main/docs
 | 1 | Select the project | `tt.shuttle.tt_um_notcleo_jspe.enable()` |
 | 2 | Hold reset | `tt.reset_project(True)` |
 | 3 | Clock | `tt.clock_project_PWM(50_000_000)` (40 MHz for Ethernet images) |
-| 4 | Make the link UART exact | `machine.freq(2 * CLK, 2 * CLK)` |
+| 4 | Make the link UART exact | `f = machine.freq()`, then `machine.freq(f, f)` |
 | 5 | Open the link | `UART(1, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS)` |
 | 6 | Release reset | `tt.reset_project(False)` |
 | 7 | Talk to Cleo | `ESC 0x74` (SYNC), then replay the assembler's `.bin`: RST, REG, MEM (the word list) + read-back, EXEC, RUN |
@@ -96,7 +96,7 @@ What `enable()` does that matters here ([project_mux.py L525](https://github.com
 
 The catch is the link UART. Cleo's link bit is exactly 16 `clk` after reset, so the host baud must be exactly `clk / 16` ([HOST_INTERFACE.md section 1](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md), [PINS.md section 2](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md)). The RP2350 UART runs from `clk_peri`, which `machine.freq(f)` sets to 48 MHz ([pico-sdk clocks.c, `set_sys_clock_pll`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_clocks/clocks.c#L391-L426)). `machine.freq(f, f)` then moves `clk_peri` onto the system PLL ([MicroPython modmachine.c, `mp_machine_set_freq`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/modmachine.c#L105-L149)).
 
-| `clk` | Sys clock the firmware picks (computed by running its function) | Link baud (`clk/16`) | UART baud with `clk_peri` 48 MHz | With `machine.freq(2*clk, 2*clk)` | Use for |
+| `clk` | Sys clock the firmware picks (computed by running its function) | Link baud (`clk/16`) | UART baud with `clk_peri` 48 MHz | With `machine.freq(f, f)` | Use for |
 |---|---|---|---|---|---|
 | **50 MHz** | 100 MHz (PWM ÷2) | 3.125 Mbaud | 3.000 Mbaud, **−4 %: do not use** | 3.125 Mbaud, exact | Default (`info.yaml` `clock_hz: 50000000`) |
 | 48 MHz | 96 MHz | 3.000 Mbaud | 3.000 Mbaud, exact | exact | Most scripts in `host/examples` |
@@ -109,7 +109,8 @@ Baud errors are computed with the pico-sdk divider formula ([uart.c, `uart_set_b
 | Rule | Why |
 |---|---|
 | Assemble with `-D CLK_HZ=` equal to the clock you drive | The `.bin` CLK record is checked by the loader; program bit timings are built from `CLK_HZ` ([HOSTIF.md section 7](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/HOSTIF.md#7-load-image-bin)) |
-| Call `machine.freq(2*clk, 2*clk)` **after** every firmware call that may change the system clock (`enable()`, `clock_project_PWM()`, `reset_system_clock()`), and before creating the UARTs | Those calls use `machine.freq(f)`, which puts `clk_peri` back on 48 MHz |
+| Call `machine.freq(f, f)`, with `f = machine.freq()`, **after** every firmware call that may change the system clock (`enable()`, `clock_project_PWM()`, `reset_system_clock()`), and before creating the UARTs | Those calls use `machine.freq(f)`, which puts `clk_peri` back on 48 MHz |
+| Read `f` back; do not assume `2 * clk` | The firmware picks `f = k * clk` with an even `k`: 2 at 40, 48 and 50 MHz, but 4 at 25 MHz (100 MHz) and 12 at 10 MHz (120 MHz). Its PWM divider is set for that `f`, so another system clock would give the chip a wrong `clk`. The link is exact for every whole `k` |
 | Do it with the project in reset | Re-setting the PLL can glitch the PWM clock for a moment **[inferred]** |
 | Optional `config.ini` `[tt_um_notcleo_jspe] clock_frequency = 50e6` | Firmware then starts the clock on `enable()`; you still need `machine.freq(f, f)` ([config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md)) |
 
@@ -203,19 +204,19 @@ Why BAUD = 500 000: it divides 40, 48 and 50 MHz to whole `clk` counts (80 / 96 
 
 | Part of the script | Does |
 |---|---|
-| 1 | selects the project, holds reset, sets the clock, then `machine.freq(2 * CLK, 2 * CLK)` |
+| 1 | selects the project, holds reset, sets the clock, then `machine.freq(f, f)` |
 | 2 | opens UART1 (link) and UART0 (partner), then releases reset |
 | 3 | host link: parser, `sync`, `wrmem`, `rdmem`, `load`, `send`, `recv` |
 | 4 | loads the image, sends one line each way, then echoes |
 
-For another clock, change `CLK` and assemble `uart.bin` again with the same `CLK_HZ`.
+For another clock, change `CLK` and assemble `uart.bin` again with the same `CLK_HZ`. `BAUD` must divide it to a whole number (500 000 does at 25 MHz).
 
 ## 9. Ethernet at 40 MHz
 
 | Change | Value | Source |
 |---|---|---|
 | Project clock | `CLK = 40_000_000` in the script; `tt.clock_project_PWM(40_000_000)`, firmware picks 80 MHz sys | section 4 |
-| Link | 2.5 Mbaud (`CLK // 16`); exact only after `machine.freq(80_000_000, 80_000_000)`, which `eth_arp.py` calls; −0.26 % without it | [host/examples/eth_arp.py](https://github.com/NotCleo/JS-PE/blob/main/host/examples/eth_arp.py) |
+| Link | 2.5 Mbaud (`CLK // 16`); exact only after `machine.freq(f, f)`, which `eth_arp.py` calls; −0.26 % without it. `eth_arp.py` also checks that `f` is an even multiple of 40 MHz: the receiver samples on both edges, so `clk` needs 50 % duty | [host/examples/eth_arp.py](https://github.com/NotCleo/JS-PE/blob/main/host/examples/eth_arp.py) |
 | Image | Assemble with `-D CLK_HZ=40000000`; Ethernet RX samples on both edges of 40 MHz and only works at 40 MHz | [docs/ETHERNET_PMOD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md) |
 | Clock source | Crystal-derived (RP2350 PLL is fine) for the ±100 ppm Ethernet bit-rate limit | same |
 | Board mode | Pmod drives `ui_in`, so `config.ini` `[DEFAULT] mode = ASIC_MANUAL_INPUTS` plus `[tt_um_notcleo_jspe] start_in_reset = yes`, then the cold start in `host/coldstart.py` (pulls off, only `ui_in[3]` driven) | [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py), [HOST_INTERFACE.md section 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md) |
@@ -224,7 +225,7 @@ The UART echo script itself runs at 40 MHz unchanged apart from `CLK` (checked i
 
 ## 10. What you should see
 
-Printed by the script in simulation, identical at 50, 48 and 40 MHz; on a board it should be the same:
+Printed by the script in simulation, identical at 50, 48, 40 and 25 MHz; on a board it should be the same:
 
 ```text
 SYNC ok, ID 0x4A10
