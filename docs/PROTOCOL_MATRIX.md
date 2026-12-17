@@ -300,7 +300,7 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.1 | `dcf77` | DCF77 time code | VERIFY: not built, feasibility not measured; held until the draw |
 | T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; held until the draw |
 | T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; held until the draw |
-| T.4 | `qi` | Qi receiver backchannel | VERIFY: not built, feasibility not measured; held until the draw |
+| T.4 | `qi` | Qi receiver backchannel | DONE: qi.s sender 26 + receiver 49 words, 2 engines; 2 kbit/s (RTL at BIT 400, scaled by 62.5); trial 2026-12-17, sigrok `qi` agrees |
 | T.5 | `em4100` | EM4100 RFID | DONE: em4100.s tag 19 + reader 47 words, 2 engines; RF/64 at 125 kHz (RTL at BIT 400, scaled by 64); trial 2026-12-17, sigrok `em4100` agrees |
 | T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; held until the draw |
 | T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; held until the draw |

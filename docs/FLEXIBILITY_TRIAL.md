@@ -18,7 +18,7 @@ Selection: none is implemented in this repository, and none is only a register m
 | 1 | `dcf77` | DCF77 time code | station: one full minute frame with time, date and parity | sigrok `dcf77` |
 | 2 | `morse` | Morse code | send and receive "CQ CQ DE CLEO K" at 20 words/min | sigrok `morse` |
 | 3 | `pt2262` | PT2262 remote control | encoder and decoder: 12-symbol code word with sync, oscillator period unit 350 µs | sigrok `rc_encode` |
-| 4 | `qi` | Qi receiver backchannel | send and receive Signal Strength, Identification and Configuration packets, 2 kbit/s | sigrok `qi` |
+| 4 | `qi` | T.4 | 75 (26 + 49) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 5 | `em4100` | EM4100 RFID | tag and reader (digital data line): 64-bit ID frame, Manchester, RF/64 at 125 kHz | sigrok `em4100` |
 | 6 | `t55xx` | T55xx RFID downlink | reader: write one block (gap-coded) | sigrok `t55xx` |
 | 7 | `oregon` | Oregon Scientific v2.1 | sensor and receiver: one temperature message | sigrok `ook_oregon` |
@@ -148,3 +148,15 @@ Log entry, one per drawn protocol:
 - netlist GDS run: 49389605957
 - external parts, scaled clock constant: modulator / demodulator front end; RTL, GL and sigrok at BIT = 400 instead of 25600 (factor 64)
 - problems: two reader bugs found by the ISS tests and fixed in the program: every second frame was skipped, and a good frame right behind a damaged one
+
+#### 4. qi: PASS
+- time: 2026-12-17 19:35 to 20:06 IST
+- program: [qi.s](spec/programs/qi.s), 75 words, 2 engines, default slot map; note [qi_design.md](spec/programs/qi_design.md)
+- 1, 2: `JSPE_LINT=error pytest sw/tests/test_trial_qi.py`: 31 passed (one of them at the real 500 µs per bit)
+- 3: `make -C test COCOTB_TEST_MODULES=test_trial_qi`: TESTS=2 PASS=2 FAIL=0 SKIP=0
+- 4: `make gl-all M=test_trial_qi`: PASS 2, FAIL 0, SKIP 0 of 2 with random power-up (seeds 1974650865, 1637990691), the same with X power-up
+- 5: `make sigrok M=test_trial_qi`: 2 cases, 2 passed, 0 failed; the second case has a wrong data bit on purpose and the decoder reports its parity and checksum errors
+- 6: both `git diff --exit-code` commands empty
+- netlist GDS run: 49389605957
+- external parts, scaled clock constant: modulator / demodulator front end; RTL, GL and sigrok at BIT = 400 instead of 25000 (factor 62.5)
+- problems: one receiver bug found by the ISS tests and fixed in the program: a packet cut off inside a byte made the receiver miss the event of the next packet

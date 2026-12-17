@@ -60,3 +60,54 @@ def em_ids(items):
             bad += 1
         cur = []
     return ids, bad
+
+
+# ---------------- qi.s: power receiver packets
+def qi_size(header):
+    # message bytes of a packet, from its header (Qi 1.x, packet header table)
+    if header < 0x20:
+        return 1 + header // 32
+    if header < 0x80:
+        return 2 + (header - 32) // 16
+    if header < 0xE0:
+        return 8 + (header - 128) // 8
+    return 20 + (header - 224) // 4
+
+
+def qi_packet(header, message):
+    # bytes for the sender: count, header, message, checksum
+    assert len(message) == qi_size(header)
+    p, x = [header] + list(message), 0
+    for b in p:
+        x ^= b
+    return [len(p) + 1] + p + [x]
+
+
+def qi_signal_strength(value):
+    return qi_packet(0x01, [value])
+
+
+def qi_identification(manufacturer, device, version=0x12, ext=0):
+    # 16-bit manufacturer code, 31-bit basic device identifier
+    return qi_packet(0x71, [version, manufacturer >> 8, manufacturer & 0xFF, ext << 7 | device >> 24 & 0x7F,
+                            device >> 16 & 0xFF, device >> 8 & 0xFF, device & 0xFF])
+
+
+def qi_configuration(power_class, max_power, count=0, window=8, offset=2, prop=0):
+    # maximum power in units of 0.5 W, count = optional packets that follow, window and offset in units of 4 ms
+    return qi_packet(0x51, [power_class << 6 | max_power, 0, prop << 7 | count, window << 3 | offset, 0])
+
+
+def qi_packets(items):
+    # receiver stream -> (packets [header, message...] with event 0 and the right length, number of others)
+    out, cur, bad = [], [], 0
+    for x in items:
+        if not isinstance(x, tuple):
+            cur.append(x)
+            continue
+        if x[1] == 0 and len(cur) >= 3 and len(cur) == qi_size(cur[0]) + 2:
+            out.append(cur[:-1])
+        else:
+            bad += 1
+        cur = []
+    return out, bad
