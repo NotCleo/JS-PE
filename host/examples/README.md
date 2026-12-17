@@ -23,9 +23,9 @@ The RP2350's UART clock stays at 48 MHz unless a script moves it, so the link (c
 
 | Script | clk | Link UART |
 |---|---|---|
-| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact as is. If you change `CLK`, add `machine.freq(2 * CLK, 2 * CLK)` after `clock_project_PWM()` |
-| `eth_arp.py` | 40 MHz | calls `machine.freq(2 * CLK, 2 * CLK)` (0.26 % off without it) |
-| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | calls `machine.freq(2 * CLK, 2 * CLK)` (4 % off without it) |
+| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact as is. If you change `CLK`, add `f = machine.freq()` and `machine.freq(f, f)` after `clock_project_PWM()` |
+| `eth_arp.py` | 40 MHz | calls `machine.freq(f, f)` (0.26 % off without it); stops if `f` is not an even multiple of clk (the Ethernet receiver samples on both clock edges and needs 50 % duty) |
+| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | calls `machine.freq(f, f)` (4 % off without it) |
 
 `uart.py`, `bridge.py` and `manchester.py` use a PIO state machine on a `uo_out` pin (GPIO33-40), so they call
 `rp2.PIO(0).gpio_base(Pin(16))` first.
@@ -34,4 +34,4 @@ The RP2350's UART clock stays at 48 MHz unless a script moves it, so the link (c
 
 `sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges),
 `can.py` and `eth_arp.py` against the simulator, and checks the two rules above in every script.
-`sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48 and 40 MHz. No script has run on a board. The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).
+`sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48, 40 and 25 MHz. No script has run on a board. The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).

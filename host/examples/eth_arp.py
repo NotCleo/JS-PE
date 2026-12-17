@@ -24,9 +24,10 @@ request = (b"\xff" * 6 + MAC + b"\x08\x06" + bytes.fromhex("0001080006040001") +
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
+f = machine.freq()
+assert f % (2 * CLK) == 0, "clk needs an even division: 50 % duty, the RX block samples on both edges"
 tt.reset_project(True)
-machine.freq(2 * CLK, 2 * CLK)                     # clk_peri on the system PLL: link UART exactly CLK / 16 (else -0.26 %)
+machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 (else -0.26 %)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 for g in (25, 26, 27):
     Pin(g, Pin.IN)                                 # uio[0:2]: TXP, TXN from the chip, RXD from the Pmod

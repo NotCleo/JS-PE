@@ -6,15 +6,16 @@ from test_host_examples import run_example
 NAME = "tt_demoboard/cleo_uart_echo"
 
 
-def echo(tmp_path, monkeypatch, clk, *edit):
+def echo(tmp_path, monkeypatch, clk, *edit, ratio=2):
     return run_example(tmp_path, monkeypatch, NAME, clk, "uart_tx uart_rx", "uart",
                        {"CLK_HZ": str(clk), "BAUD": "500000", "uart_rx.s:RXPIN": "1"},
-                       edit=[("CLK = 50_000_000 ", "CLK = %d " % clk), *edit])
+                       edit=[("CLK = 50_000_000 ", "CLK = %d " % clk), *edit], ratio=ratio)
 
 
-@pytest.mark.parametrize("clk", [50_000_000, 48_000_000, 40_000_000])
-def test_uart_echo_script(tmp_path, monkeypatch, capsys, clk):
-    _, g, img = echo(tmp_path, monkeypatch, clk)
+# ratio: system clock / clk as the firmware picks it (_get_best_rp2040_freq)
+@pytest.mark.parametrize("clk, ratio", [(50_000_000, 2), (48_000_000, 2), (40_000_000, 2), (25_000_000, 4)])
+def test_uart_echo_script(tmp_path, monkeypatch, capsys, clk, ratio):
+    _, g, img = echo(tmp_path, monkeypatch, clk, ratio=ratio)
     assert capsys.readouterr().out.splitlines() == [
         "SYNC ok, ID 0x4A10",
         "MEM   8 words at 0x000 ok",

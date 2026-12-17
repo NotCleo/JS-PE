@@ -24,9 +24,10 @@ ESC = 0x1B
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()   # name on the shuttle: unconfirmed until the chip exists
 tt.reset_project(True)                   # rst_n low
-tt.clock_project_PWM(CLK)                # firmware sets sys = 2 x CLK (100 MHz for 50 MHz) and PWMs GPIO16
-machine.freq(2 * CLK, 2 * CLK)           # clk_peri = clk_sys so CLK // 16 is an exact UART baud (else 48 MHz)
-assert machine.freq() == 2 * CLK, "system clock is not 2 x CLK"
+tt.clock_project_PWM(CLK)                # firmware picks sys = k x CLK (100 MHz for 50 and for 25 MHz), PWMs GPIO16
+f = machine.freq()
+assert f % CLK == 0, "clk is not an exact division of the system clock"
+machine.freq(f, f)                       # clk_peri = clk_sys so CLK // 16 is an exact UART baud (else 48 MHz)
 
 # ---- 2. link UART (UART1, CTS on H_RDY) and partner UART (UART0), then release reset ---------------------------
 link = UART(1, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)
