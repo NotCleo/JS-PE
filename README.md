@@ -35,6 +35,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | AI tool use | [section 10](#10-how-it-was-built), [AI_USAGE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) |
 | What is not claimed | [LIMITS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md) |
 | Tiny Tapeout datasheet | [info.md](https://github.com/NotCleo/JS-PE/blob/main/docs/info.md) |
+| How to run it on the demo board | [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md) (simulated, not yet run on a board) |
 | Demo video or board run | none: nothing has run on a board yet |
 
 **Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Glossary](#13-glossary) · [Acknowledgements and licence](#14-acknowledgements-and-licence)
@@ -190,7 +191,7 @@ Programs: [docs/spec/programs/](https://github.com/NotCleo/JS-PE/tree/main/docs/
 
 ## 6. On the demo board
 
-None of this has run on a board yet; the same sequence runs against the RTL in the tests.
+None of this has run on a board yet; the same sequence runs against the RTL in the tests. Step by step, with a script that needs no other file than its image: [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md).
 
 1. Select the project, clock it from the RP2350 at 48 MHz and reset it (`tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.clock_project_PWM(48_000_000)`). Put `mode = ASIC_MANUAL_INPUTS` in the firmware's config.ini so the RP2350 drives only the `ui_in` pins a scenario names, not all eight (cold start: [HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md), [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py)).
 2. Connect with the host library: `sync()` checks the chip ID.

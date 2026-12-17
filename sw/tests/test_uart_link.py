@@ -163,7 +163,7 @@ def board_run(tmp_path, name, capsys):
     S.run(src, backend="board", out_dir=str(tmp_path))
     plan = json.load(open(os.path.join(str(tmp_path), name + ".json")))
     c = Chip(direct=False)
-    w, b, mods = fake_rp2.install_board(c, int(plan["clk_hz"]))
+    w, b, mods = fake_rp2.install_board(c, int(plan["clk_hz"]), pl011=True)
 
     # the devices the board leaves to an operator are the ISS backend's partner models; square = the board's PWM;
     # usb_host needs the RP2350 SETUP stand-in on the host link, which scenario_board.py does not run (usb_enum: skips)
@@ -197,6 +197,7 @@ def board_run(tmp_path, name, capsys):
         word = mods["scenario_board"].run(os.path.join(str(tmp_path), name + ".json"))
     finally:
         jspe.Link.load = load
+    assert w.uart.div == 32                               # link bit = 16 clk exactly, also at 50 MHz (D465)
     out = capsys.readouterr().out
     return word, out, plan
 

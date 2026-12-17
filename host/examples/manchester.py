@@ -33,6 +33,7 @@ tt.reset_project(False)
 time.sleep_ms(1)
 link.sync()
 if RELAY:
+    rp2.PIO(0).gpio_base(Pin(16))  # PIO0 on GPIO16-47: without it GPIO36 is out of reach, with no error
     sm = rp2.StateMachine(0, relay, freq=machine.freq(), in_base=Pin(36), out_base=Pin(21))
     sm.active(1)
 link.load("manchester.bin")

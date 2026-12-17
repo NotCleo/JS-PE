@@ -1,10 +1,12 @@
 # Fake MicroPython rp2 / machine / uctypes / time for running host/jspe.py's PIO link in CPython: asm_pio emits
 # RP2040-datasheet opcodes, StateMachine runs them on sw/pio_emu.py, DMA fills the ring, World clocks it with the ISS.
 # I-34: machine.UART (8N1, CTS on H_RDY), machine.PWM and ttboard DemoBoard for jspe.py's UART path and
-# host/scenario_board.py.
+# host/scenario_board.py. install_board(pl011=True): clk_peri and the PL011 divider as on the RP2350 (D465). PIO pin ranges follow
+# gpio_base as in MicroPython (rp2_pio.c) and pico-sdk (pio_sm_set_config).
 import os
 import sys
 import types
+from fractions import Fraction
 from pio_emu import SM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,10 +26,15 @@ class _Ins:
         self.a.words[self.i] |= d << 8
         return self
 
+    def side(self, v):
+        self.a.sides[self.i] = v
+        return self
+
 
 class _Asm:
     def __init__(self):
         self.labels, self.words, self.wrap_target, self.wrap = {}, [], 0, None
+        self.sides = {}                           # instruction -> one-bit side-set value
 
     def ns(self):
         a = self
@@ -67,8 +74,13 @@ class _Asm:
 
 
 class Prog:
-    def __init__(self, words, kw, wt, wr):
+    def __init__(self, words, kw, wt, wr, sides):
         self.words, self.kw, self.wrap_target, self.wrap = words, kw, wt, wr
+        self.side_n = int("sideset_init" in kw)                       # one side-set pin at most
+        self.side_opt = bool(self.side_n) and len(sides) < len(words)  # rp2.py: optional unless on every instruction
+        for i, v in sides.items():
+            assert self.side_n and words[i] >> 8 & 31 < 1 << (4 - self.side_opt)
+            words[i] |= (2 | v) << 11 if self.side_opt else v << 12
 
 
 def asm_pio(**kw):
@@ -83,7 +95,7 @@ def asm_pio(**kw):
         finally:
             g.clear()
             g.update(saved)
-        return Prog(a.words, kw, a.wrap_target, a.wrap)
+        return Prog(a.words, kw, a.wrap_target, a.wrap, a.sides)
     return dec
 
 
@@ -102,6 +114,10 @@ class PIO:
 
     def gpio_base(self, b=None):
         if b is not None:
+            if int(b) not in (0, 16):
+                raise ValueError("invalid GPIO base")
+            if int(b) != PIO.bases.get(self.n, 0) and any(i // 4 == self.n for i in World.cur.sms):
+                raise OSError(22)                 # programs are loaded (pio_set_gpio_base)
             PIO.bases[self.n] = int(b)
         return PIO.bases.get(self.n, 0)
 
@@ -112,19 +128,28 @@ class StateMachine:
         if prog is not None:
             self.init(prog, freq, **kw)
 
-    def init(self, prog, freq=-1, in_base=0, out_base=0, set_base=0, jmp_pin=0, **_):
+    def init(self, prog, freq=-1, in_base=None, out_base=None, set_base=None, jmp_pin=None, sideset_base=None, **_):
         w = World.cur
         k = prog.kw
+        lo = PIO.bases.get(self.sid // 4, 0)
+        for nm, b in (("out", out_base), ("set", set_base), ("sideset", sideset_base)):
+            if b is not None and not lo <= int(b) < lo + 32:
+                raise ValueError("%s_base not within gpio_base range" % nm)
+        for nm, b in (("in_base", in_base), ("jmp_pin", jmp_pin)):      # no exception on the RP2350: the pins stay GPIO0
+            assert b is None or lo <= int(b) < lo + 32, "%s GPIO%d needs PIO.gpio_base" % (nm, b)
+        in_base, out_base, set_base, jmp_pin, sideset_base = (
+            int(b or 0) for b in (in_base, out_base, set_base, jmp_pin, sideset_base))
         assert w.sys_hz % freq == 0, (w.sys_hz, freq)
         lv = {}
-        for key, base in (("set_init", set_base), ("out_init", out_base)):
+        for key, base in (("set_init", set_base), ("out_init", out_base), ("sideset_init", sideset_base)):
             if key in k:
                 lv[int(base)] = 1 if k[key] == PIO.OUT_HIGH else 0
         self.sm = SM(prog.words, div=w.sys_hz // freq, in_base=int(in_base), out_base=int(out_base),
                      set_base=int(set_base), jmp_pin=int(jmp_pin),
                      in_shift_right=k.get("in_shiftdir", 0) == 1, out_shift_right=k.get("out_shiftdir", 0) == 1,
                      wrap_target=prog.wrap_target, wrap=prog.wrap, levels=lv, autopull=k.get("autopull", False),
-                     pull_thresh=k.get("pull_thresh", 32))
+                     pull_thresh=k.get("pull_thresh", 32), sideset_count=prog.side_n, sideset_opt=prog.side_opt,
+                     sideset_base=sideset_base)
         self.on = False
         w.sms[self.sid] = self
 
@@ -155,6 +180,7 @@ class StateMachine:
         return len(self.sm.txf)
 
     def rx_fifo(self):
+        World.cur.run(8)
         return len(self.sm.rxf)
 
     def exec(self, text):
@@ -217,6 +243,8 @@ class World:
     def __init__(self, chip, sys_hz=96_000_000, pad=0, ui=lambda c: 0x80, poll_cycles=96, put_limit=2_000_000):
         World.cur = self
         DMA.n = 0
+        PIO.bases = {}
+        self.pl011, self.peri_hz = False, 48_000_000         # clk_peri, used when pl011 is set
         self.chip, self.sys_hz, self.pad, self.ui = chip, sys_hz, pad, ui
         self.poll_cycles, self.put_limit = poll_cycles, put_limit
         self.sms, self.dmas, self.bufs = {}, [], []
@@ -224,10 +252,20 @@ class World:
         self.hist = [(1, 0)] * (pad + 3)
         self.on_clk = None
         self.ext = {}                                       # GPIO -> level seen by the state machines
+        self.uart0 = None                                    # UART0 = partner on ui_in / uo_out (PINS.md 3.1)
         self.uart, self.pins, self.hold = None, None, False   # fake UART; pins(c, ui, uio) -> (ui, uio); chip in reset
         self.time = types.SimpleNamespace(ticks_ms=lambda: self.cycle * 1000 // self.sys_hz,
                                           ticks_diff=lambda a, b: a - b, sleep_us=self.sleep_us,
                                           sleep_ms=lambda ms: self.sleep_us(1000 * ms))
+
+    def freq(self, f=None, peri=48_000_000):
+        # machine.freq(f) leaves clk_peri at 48 MHz, machine.freq(f, f) puts it on the system PLL (modmachine.c)
+        if f is None:
+            return self.sys_hz
+        assert f == self.sys_hz, "the fake world's system clock is fixed at 2 x clk"
+        if peri not in (48_000_000, f):
+            raise ValueError("peripheral freq must be 48_000_000 or the same as the MCU freq")
+        self.peri_hz = peri
 
     def sleep_us(self, us):
         self.run(us * self.sys_hz // 1_000_000)
@@ -259,6 +297,8 @@ class World:
         lv = {37: h_tx, 38: h_rdy, **self.ext}
         if self.uart:
             self.uart.step(h_tx, h_rdy)
+        if self.uart0:
+            self.uart0.step(c.uo >> (self.uart0.rx - 33) & 1, 0)
         for s in list(self.sms.values()):
             if s.on:
                 s.sm.step(lambda g: lv.get(g, 1))
@@ -266,6 +306,9 @@ class World:
             d.service(self)
         if self.cycle & 1 and not self.hold:
             ui = self.ui(c) & ~8 | self.tx_level() << 3
+            if self.uart0:
+                n = self.uart0.tx - 17
+                ui = ui & ~(1 << n) | self.uart0.line << n
             uio = (~c.uio_oe | c.uio_out) & 0xFF
             if self.pins:
                 ui, uio = self.pins(c, ui, uio)
@@ -286,7 +329,7 @@ def install(chip, **kw):
     rp2.asm_pio, rp2.PIO, rp2.StateMachine, rp2.DMA = asm_pio, PIO, StateMachine, DMA
     machine = types.ModuleType("machine")
     machine.Pin = type("Pin", (int,), {})
-    machine.freq = lambda *a: w.sys_hz
+    machine.freq = w.freq
     machine.mem32 = _Mem32(w)
     uct = types.ModuleType("uctypes")
     uct.addressof = w.addressof
@@ -297,6 +340,13 @@ def install(chip, **kw):
     return w, jspe
 
 
+def pl011_bit(peri_hz, baud):
+    # seconds per bit of uart_set_baudrate (pico-sdk uart.c): 16 x (ibrd + fbrd / 64) clk_peri cycles, divider >= 1
+    d = 8 * peri_hz // baud + 1
+    n = 64 if d < 128 else 64 * (d >> 7) + ((d & 127) >> 1)
+    return Fraction(n, 4 * peri_hz)
+
+
 class UART:
     # RP2350 PL011 on the link pins: 8N1, sys_hz / baudrate cycles per bit; with flow=CTS a byte starts only while
     # H_RDY (CTS) is low. corrupt(i, byte) -> byte alters the i-th byte on the wire (tests).
@@ -304,7 +354,14 @@ class UART:
 
     def __init__(self, uid, **kw):
         w = World.cur
-        self.w, w.uart = w, self
+        self.w, self.tx, self.rx = w, int(kw.get("tx", 20)), int(kw.get("rx", 37))
+        for p, odd in ((self.tx, 0), (self.rx, 1)):          # IS_VALID_TX / RX (machine_uart.c, RP2350)
+            if p % 2 != odd or (p + 4 >> 3 & 1) != uid:
+                raise ValueError("bad TX or RX pin")
+        if uid:
+            w.uart = self
+        else:
+            w.uart0 = self
         self.q, self.rxb = bytearray(), bytearray()
         self.line, self.bits, self.t, self.n = 1, None, 0, 0
         self.rs, self.rt, self.rv = 0, 0, 0                  # receiver: 0 idle, 1 in frame, 2 wait for idle
@@ -314,8 +371,12 @@ class UART:
 
     def init(self, baudrate=None, flow=None, rxbuf=None, **_):
         if baudrate:
-            assert self.w.sys_hz % baudrate == 0, (self.w.sys_hz, baudrate)
-            self.div = self.w.sys_hz // baudrate
+            if self.w.pl011:
+                d = pl011_bit(self.w.peri_hz, baudrate) * self.w.sys_hz
+                self.div = int(d) if d.denominator == 1 else d
+            else:
+                assert self.w.sys_hz % baudrate == 0, (self.w.sys_hz, baudrate)
+                self.div = self.w.sys_hz // baudrate
         if flow is not None:
             self.flow = flow
         if rxbuf:
@@ -329,19 +390,20 @@ class UART:
             self.n += 1
             self.bits, self.t = [0] + [b >> j & 1 for j in range(8)] + [1], 0
         if self.bits is not None:
-            self.line = self.bits[self.t // self.div]
+            self.line = self.bits[int(self.t // self.div)]
             self.t += 1
-            if self.t == 10 * self.div:
+            if self.t >= 10 * self.div:
                 self.bits = None
         d = self.div
         if self.rs == 0 and h_tx == 0:
             self.rs, self.rt, self.rv = 1, 0, 0
         elif self.rs == 1:
             self.rt += 1
-            k, m = divmod(self.rt, d)
-            if m == d // 2 and 1 <= k <= 8:
+            k = int(self.rt // d)
+            mid = self.rt == int((2 * k + 1) * d // 2)
+            if mid and 1 <= k <= 8:
                 self.rv |= h_tx << (k - 1)
-            elif m == d // 2 and k == 9:
+            elif mid and k == 9:
                 if h_tx and len(self.rxb) < self.rxbuf:
                     self.rxb.append(self.rv)
                 self.rs = 0 if h_tx else 2                   # framing error / break: drop, wait for idle
@@ -467,10 +529,11 @@ class DemoBoard:
         return ui, uio
 
 
-def install_board(chip, clk_hz, **kw):
+def install_board(chip, clk_hz, pl011=False, **kw):
     # install() plus machine.UART / PWM / Pin and ttboard for host/jspe.py's UART path and host/scenario_board.py;
     # returns (world, board, modules) with every host module's time on the world clock
     w, jspe = install(chip, sys_hz=2 * clk_hz, **kw)
+    w.pl011 = pl011
     w.hold = True                                       # power-up: the board holds the project in reset
     machine = sys.modules["machine"]
     machine.UART, machine.PWM, machine.Pin = UART, PWM, Pin

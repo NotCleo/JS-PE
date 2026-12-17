@@ -163,10 +163,15 @@ class SM:
             return False
         if code == 5:
             dest, mop, src = lo >> 5 & 7, lo >> 3 & 3, lo & 7
-            v = {1: self.x, 2: self.y, 3: 0, 6: self.isr, 7: self.osr}[src]
+            if src == 0:
+                v = sum(inp(self.in_base + k) << k for k in range(self.out_count if dest == 0 else 32))
+            else:
+                v = {1: self.x, 2: self.y, 3: 0, 6: self.isr, 7: self.osr}[src]
             v = ~v & 0xFFFFFFFF if mop == 1 else v
-            assert dest in (1, 2, 6, 7) and mop in (0, 1), "mov form not modelled"
-            if dest == 1:
+            assert dest in (0, 1, 2, 6, 7) and mop in (0, 1), "mov form not modelled"
+            if dest == 0:
+                self._pins(self.out_base, self.out_count, v)
+            elif dest == 1:
                 self.x = v
             elif dest == 2:
                 self.y = v

@@ -24,7 +24,8 @@ def num(s):
 
 
 # tests counted apart from the headline counts (D538): flexibility-trial tests, and tests added after the counts froze
-POST_FREEZE = ["sw/tests/test_doc_lint.py", "sw/tests/test_host_examples.py", "sw/tests/test_header_words.py"]
+POST_FREEZE = ["sw/tests/test_doc_lint.py", "sw/tests/test_host_examples.py", "sw/tests/test_header_words.py",
+               "sw/tests/test_demo_board.py"]
 
 
 def apart(root="."):

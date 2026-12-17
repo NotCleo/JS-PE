@@ -15,6 +15,23 @@ and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ether
 | `usb_hid.py` | `usb_ls.s` | USB low-speed HID device | see the file header |
 | `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | `eth_arp.py` | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
+| `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0, no `jspe.py` needed ([guide](../../docs/DEMO_BOARD.md)) | none |
 
-`can.py` and `eth_arp.py` run unchanged against the simulator in `sw/tests/test_host_examples.py`; neither has run on
-a board. The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).
+## Clock and PIO pins
+
+The RP2350's UART clock stays at 48 MHz unless a script moves it, so the link (clk / 16) is exact at clk = 48 MHz only.
+
+| Script | clk | Link UART |
+|---|---|---|
+| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact as is. If you change `CLK`, add `machine.freq(2 * CLK, 2 * CLK)` after `clock_project_PWM()` |
+| `eth_arp.py` | 40 MHz | calls `machine.freq(2 * CLK, 2 * CLK)` (0.26 % off without it) |
+| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | calls `machine.freq(2 * CLK, 2 * CLK)` (4 % off without it) |
+
+`uart.py`, `bridge.py` and `manchester.py` use a PIO state machine on a `uo_out` pin (GPIO33-40), so they call
+`rp2.PIO(0).gpio_base(Pin(16))` first.
+
+## Tests
+
+`sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges),
+`can.py` and `eth_arp.py` against the simulator, and checks the two rules above in every script.
+`sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48 and 40 MHz. No script has run on a board. The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).
