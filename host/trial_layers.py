@@ -111,3 +111,28 @@ def qi_packets(items):
             bad += 1
         cur = []
     return out, bad
+
+
+# ---------------- maple.s: bus frames in wire order (count, source, destination, command, data)
+MAPLE_HOST, MAPLE_MAIN = 0x00, 0x20                                 # port A: the console, its main peripheral
+MAPLE_DEVICE_INFO, MAPLE_DEVICE_STATUS = 0x01, 0x05
+
+
+def maple_request(command, dst=MAPLE_MAIN, src=MAPLE_HOST, data=()):
+    # data: whole 32-bit words as bytes in wire order; the chip adds the checksum
+    assert len(data) % 4 == 0 and len(data) < 1024
+    return [len(data) // 4, src, dst, command] + list(data)
+
+
+def maple_reply(items):
+    # one transfer of the chip's stream -> (event, frame without checksum); event 0 = frame right, None = no event yet
+    for k, x in enumerate(items):
+        if isinstance(x, tuple):
+            return x[1], list(items[:max(0, k - 1)] if x[1] < 2 else items[:k])
+    return None, list(items)
+
+
+def maple_word(frame, k):
+    # k-th 32-bit data word: the wire sends its low byte last
+    b = frame[4 + 4 * k:8 + 4 * k]
+    return b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]

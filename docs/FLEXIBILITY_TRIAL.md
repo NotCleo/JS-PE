@@ -109,7 +109,7 @@ Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) g
 | 2 | `lpc` | T.13 | | | | | | | | |
 | 3 | `em4100` | T.5 | 66 (19 + 47) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 4 | `qi` | T.4 | | | | | | | | |
-| 5 | `maple` | T.14 | | | | | | | | |
+| 5 | `maple` | T.14 | 136 / 1 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 
 Log entry, one per drawn protocol:
 
@@ -160,3 +160,15 @@ Log entry, one per drawn protocol:
 - netlist GDS run: 49389605957
 - external parts, scaled clock constant: modulator / demodulator front end; RTL, GL and sigrok at BIT = 400 instead of 25000 (factor 62.5)
 - problems: one receiver bug found by the ISS tests and fixed in the program: a packet cut off inside a byte made the receiver miss the event of the next packet
+
+#### 5. maple: PASS
+- time: 2026-12-17 19:51 to 20:17 IST
+- program: [maple.s](spec/programs/maple.s), 136 words, 1 engine, default slot map; note [maple_design.md](spec/programs/maple_design.md)
+- 1, 2: `JSPE_LINT=error pytest sw/tests/test_trial_maple.py`: 27 passed
+- 3: `make -C test COCOTB_TEST_MODULES=test_trial_maple`: TESTS=2 PASS=2 FAIL=0 SKIP=0
+- 4: `make gl-all M=test_trial_maple`: PASS 2, FAIL 0, SKIP 0 of 2 with random power-up (seeds 1766986346, 2071619084), the same with X power-up
+- 5: `make sigrok M=test_trial_maple`: 2 cases, 2 passed, 0 failed; the second case has a wrong checksum on purpose and the decoder reports it
+- 6: both `git diff --exit-code` commands empty
+- netlist GDS run: 49389605957
+- external parts, scaled clock constant: pull-ups; not scaled
+- problems: one program bug found by the ISS tests and fixed: the checksum XOR overwrote the zero flag of the byte counter
