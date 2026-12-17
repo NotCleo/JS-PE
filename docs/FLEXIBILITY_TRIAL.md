@@ -91,15 +91,25 @@ Before the end of the time box:
 
 ## Results
 
-Not drawn yet. Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); round 12345678 (2026-12-14, 2024-10-25 07:13:18 UTC) gives `usbpd`, `unio`, `iec`, `oregon`, `endat` (rows T.9, T.17, T.12, T.7, T.24); the signature check passes in both.
+Draw: drand quicknet round 34901812, published 2026-12-17 12:00:00 UTC (17:30 IST), fetched from `https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34901812`.
+
+- randomness `a10835f05d16204b59bd55cd875991a9b3d4dff16326f177cee6622dc9f45ef0`
+- signature `b85bed2f9e18e47ceba46cd29e1f2e620dcb8d8066d9a5d0c8fd4bb0678bf39edbfb050e4fc68607eca1b7d9589abfb1`
+- `python3 sw/trial/draw.py <randomness> <signature>` (signature check passes): 1 `tdm`, 2 `lpc`, 3 `em4100`, 4 `qi`, 5 `maple`
+
+Late start: the value was public from 17:30 IST; the draw command was run and the work started at 2026-12-17 19:00 IST (13:30 UTC), 1 h 30 min into the 72 h box. The box still ends 2026-12-20 12:00 UTC. Nothing for a pool protocol was written before the draw.
+
+Chip under test: `src/` = tag rtl-freeze, commit `2387fee53e0b8824d3607d1c72cbb6c8a3381768`; `git diff --exit-code rtl-freeze HEAD -- src` is empty. Netlist: GDS run 49389605957, commit 451bfdc, no `src/` difference to rtl-freeze; SHA-256 `966fb91485f09bbfbdcb2d584f1311c9b0a771f38d8618d9e6e1f07b6846f69c`, fetched again at the start and equal to the local file.
+
+Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); round 12345678 (2026-12-14, 2024-10-25 07:13:18 UTC) gives `usbpd`, `unio`, `iec`, `oregon`, `endat` (rows T.9, T.17, T.12, T.7, T.24); the signature check passes in both.
 
 | draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | | | | |
-| 2 | | | | | | | | | | |
-| 3 | | | | | | | | | | |
-| 4 | | | | | | | | | | |
-| 5 | | | | | | | | | | |
+| 1 | `tdm` | T.15 | | | | | | | | |
+| 2 | `lpc` | T.13 | | | | | | | | |
+| 3 | `em4100` | T.5 | | | | | | | | |
+| 4 | `qi` | T.4 | | | | | | | | |
+| 5 | `maple` | T.14 | | | | | | | | |
 
 Log entry, one per drawn protocol:
 
