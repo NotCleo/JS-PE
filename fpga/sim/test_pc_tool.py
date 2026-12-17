@@ -51,6 +51,24 @@ def test_load_and_send(capsys):
     assert [u[k0 + 25 + 50 * i] for i in range(10)] == [0, 1, 0, 1, 0, 1, 0, 1, 0, 1]      # 0x55 at 1 Mbaud
 
 
+PROGS = os.path.join(ROOT, "docs/spec/programs")
+
+
+@pytest.mark.parametrize("clk", [50_000_000, 40_000_000])
+def test_clk_hz_follows_clk(clk):
+    uart = [os.path.join(PROGS, "uart_tx.s")]
+    assert cleo_pc.build(uart, [], clk).clk == clk
+    assert cleo_pc.build(uart, ["BAUD=115200"], clk).clk == clk
+    assert cleo_pc.build(uart, ["CLK_HZ=48000000"], clk).clk == 48_000_000            # -D wins
+    assert cleo_pc.build(uart, ["uart_tx.s:CLK_HZ=48000000"], clk).clk == 48_000_000
+    assert cleo_pc.build([os.path.join(PROGS, "pwm.s")], ["PERIOD=50000"], clk).clk is None      # no CLK_HZ in it
+
+
+def test_load_at_40_mhz(capsys):
+    cleo_pc.run(cleo_pc.PcLink(IssSerial(), 40_000_000), args(cmd="load", files=[os.path.join(PROGS, "uart_tx.s")]))
+    assert "loaded, read back and started" in capsys.readouterr().out
+
+
 def test_show_decodes_notices(capsys):
     s = IssSerial()
     k = cleo_pc.PcLink(s, 50_000_000)
@@ -59,7 +77,12 @@ def test_show_decodes_notices(capsys):
     assert "0x8c (link error)" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("cmd, said", [(["sync"], "no link to the chip (no reply c4)"), (["load", "nofile.bin"], "file not found: nofile.bin")])
+@pytest.mark.parametrize("cmd, said", [
+    (["sync"], "no link to the chip (no reply c4)"), (["load", "nofile.bin"], "file not found: nofile.bin"),
+    (["load", os.path.join(PROGS, "uart_tx.s"), "-D", "NOPE=1"], "cleo_pc: -D NOPE matches no .equ"),
+    (["load", os.path.join(PROGS, "uart_tx.s"), "-D", "BAUD"], "cleo_pc: -D BAUD: write it as NAME=VALUE"),
+    (["load", os.path.join(ROOT, "fpga/tools/cleo_pc.py"), "-D", "X=1"], "cleo_pc: "),
+    (["send", "0", "zz"], "cleo_pc: ")])
 def test_errors_are_one_line(monkeypatch, cmd, said):
     # a port that never answers; "load" then gets a chip that only answers sync
     class Dead:
