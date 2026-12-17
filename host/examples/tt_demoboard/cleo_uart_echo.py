@@ -18,6 +18,7 @@ CLK = 50_000_000            # project clock; 40_000_000 for an Ethernet image (a
 BAUD = 500_000              # UART speed of uart_tx.s / uart_rx.s (integer divider at 40, 48 and 50 MHz)
 IMAGE = "uart.bin"
 ESC = 0x1B
+DRAIN_MS = 200              # op_noflow: longest wait for data queued before it
 
 
 # ---- 1. select the project, clock it, hold it in reset --------------------------------------------------------
@@ -29,7 +30,8 @@ machine.freq(2 * CLK, 2 * CLK)           # clk_peri = clk_sys so CLK // 16 is an
 assert machine.freq() == 2 * CLK, "system clock is not 2 x CLK"
 
 # ---- 2. link UART (UART1, CTS on H_RDY) and partner UART (UART0), then release reset ---------------------------
-link = UART(1, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)
+LINK = dict(baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)
+link = UART(1, **LINK)
 partner = UART(0, baudrate=BAUD, tx=Pin(18), rx=Pin(33), rxbuf=1024)
 time.sleep_ms(1)                         # H_RX idle high before the chip leaves reset (low = break)
 tt.reset_project(False)
@@ -92,6 +94,17 @@ def op(*b):                                              # ESC + operation + raw
     link.write(bytes((ESC,) + b))
 
 
+def op_noflow(*b):                                       # commands for a full stream: CTS would hold them back too
+    t = time.ticks_ms()
+    while not link.txdone():                             # data queued before it goes first, still under CTS
+        if time.ticks_diff(time.ticks_ms(), t) > DRAIN_MS:
+            raise OSError("queued data does not drain: stream blocked")
+    link.init(**dict(LINK, flow=0))
+    op(*b)
+    link.flush()
+    link.init(**LINK)
+
+
 def sync():                                              # SYNC -> ESC 0xC4 + ID 0x4A10
     op(0x74)
     a = rx.wait(0xC4)
@@ -125,8 +138,7 @@ def load(path):
             if hz != CLK:
                 raise ValueError("image built for %d Hz, board drives %d Hz" % (hz, CLK))
         elif t == 5:                                     # RST: STOP mask, RST mask
-            op(0x20 | d[p])
-            op(0x50 | d[p])
+            op_noflow(0x20 | d[p], ESC, 0x50 | d[p])     # both: H_RDY can stay 1 until RST empties the FIFO
             p += 1
         elif t == 2:                                     # REG: WRREG reg, lo, hi
             r, v = struct.unpack_from("<BH", d, p)
@@ -151,6 +163,8 @@ def load(path):
             p += 1
         else:
             raise ValueError("record type %d" % t)
+    while not link.txdone():                             # return once RUN is on the wire
+        pass
 
 
 def send(e, data):                                       # SEL e twice, then data with 0x1B doubled
