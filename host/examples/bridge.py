@@ -48,7 +48,9 @@ def pio_rx():                      # as host/examples/uart.py
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
+f = machine.freq()
+assert f % CLK == 0, "clk is not an exact division of the system clock"
+machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
 tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 time.sleep_ms(1)
@@ -82,6 +84,8 @@ if BRIDGE == "i2c_uart":
     except OSError:
         print("read NACKed: ok (write-only target)")
 else:
+    for g in range(25, 29):
+        Pin(g, Pin.IN, pull=None)  # GPIO25-28 = uio[0:3]: the chip drives SPI, the RP2350 only listens
     ptx = rp2.StateMachine(0, pio_tx, freq=8 * BAUD, sideset_base=Pin(24), out_base=Pin(24))
     link.load("bridge.bin")
     ptx.active(1)
