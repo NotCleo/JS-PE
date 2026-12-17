@@ -6,6 +6,7 @@ import os
 import py_compile
 import shutil
 import sys
+import types
 import pytest
 import harness
 from harness import ROOT
@@ -66,6 +67,20 @@ def test_render_and_stub_passes_the_iss_test(tmp_path, monkeypatch, pid, dry, re
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     m.test_bytes_arrive_back_to_back()
+    # a pad that stays low, then one that rises at cycle 10: low before the first edge (D466)
+    idle = types.SimpleNamespace(uo=0, cycle=0)
+    p = m.Partner()
+    p.step(idle)
+    assert p.edges == [] and p.level(0) == 0 and p.frames() == []
+    idle.uo, idle.cycle = 1, 10
+    p.step(idle)
+    assert (p.level(9), p.level(10)) == (0, 1)
+    if not sigrok:
+        spec = importlib.util.spec_from_file_location("r_" + pid, ref_file)
+        r = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(r)
+        assert r.level([], 0) == 0 and r.decode([]) == []
+        assert (r.level([(10, 1)], 9), r.level([(10, 1)], 10)) == (0, 1)
 
 
 def test_second_run_refuses_to_overwrite(tmp_path):
