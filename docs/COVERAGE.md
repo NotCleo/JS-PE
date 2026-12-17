@@ -35,12 +35,12 @@ Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: fo
 | 2. SPI | 14 | 14 | 11 | 3 | 0 |
 | 3. I²C | 13 | 13 | 12 | 1 | 0 |
 | 4. USB Low Speed | 13 | 13 | 7 | 5 | 1 |
-| 5. 10BASE-T Ethernet | 5 | 5 | 4 | 1 | 0 |
+| 5. 10BASE-T Ethernet | 9 | 9 | 5 | 4 | 0 |
 | 6. JTAG (IEEE 1149.1) | 7 | 7 | 3 | 3 | 1 |
 | 7. SWD (ADIv5/ADIv6) | 8 | 8 | 4 | 4 | 0 |
 | 8. PS/2 | 7 | 7 | 4 | 1 | 2 |
 | 9. CAN | 10 | 10 | 9 | 1 | 0 |
-| Total | 97 | 97 | 69 | 23 | 5 |
+| Total | 101 | 101 | 70 | 26 | 5 |
 
 ## 3. Random regression (RND2)
 
@@ -58,6 +58,6 @@ Every row of PROTOCOL_MATRIX sections 1-9 with a DONE item is mapped to its test
 |---|---|
 | 2, Target response delay (PART: fixed, one register byte, then the table) | `sw/tests/test_spi.py::test_tgt_modes` (spi_tgt.s register byte then table) |
 | 3, Spike filter (PART: the filter removes < 40 ns, the spec asks 50 ns) | `sw/tests/test_modes_cover.py` (i2c_tgt.s with `.filter` on SCL and SDA: 1-clk spikes suppressed; the same spikes break the unfiltered build) |
-| 8 rows of sections 1-9 with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
+| 3 rows of sections 1-9 with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
 
 Sections 10 and 11: 90 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is.
