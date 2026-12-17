@@ -219,4 +219,4 @@ Sources: the partner models were written from memory of the public formats. Chec
 
 Correction: commits 8d98442 and 66cd0e0 also overwrote row 4 of the pool table by a script error (a result written into the wrong table). 3f4b0fb restored it; pool, criteria and rules are equal to the draw commit b99c079. From b99c079 until the review commit `test_trial_draw.py` was red: it compares every row of the form number, quoted id with the pool, and the rows of the results table had that form too. The ids there are now unquoted; the test is unchanged.
 
-CI runs: added when they are done.
+CI runs on 4fd483a, for all five protocols: test [50112673121](https://github.com/NotCleo/JS-PE/actions/runs/50112673121) green, 182/182 system tests (167 + the 15 trial tests); verify [50112672732](https://github.com/NotCleo/JS-PE/actions/runs/50112672732) green, 3936 pytest passed (slow ones not included) and formal. Gate level, sigrok and the two slow trial tests were run on the development machine, not in CI.
