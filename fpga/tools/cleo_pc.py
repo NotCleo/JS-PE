@@ -5,6 +5,7 @@ import argparse, os, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "sw"), os.path.join(ROOT, "host")]
 import jspe                                                     # noqa: E402
+from jspe_asm import AsmError, assemble                         # noqa: E402
 
 
 class PcTime:
@@ -55,6 +56,23 @@ def show(k):
     k.notes, k.events, k.rx = [], [], {}
 
 
+def build(files, options, clk_hz):
+    # CLK_HZ follows --clk unless -D sets it; a program without a CLK_HZ constant is assembled as it is
+    defs = {}
+    for d in options:
+        n, eq, v = d.partition("=")
+        if not eq:
+            raise ValueError("-D %s: write it as NAME=VALUE" % d)
+        defs[n] = v
+    if not any(n.split(":")[-1] == "CLK_HZ" for n in defs):
+        try:
+            return assemble(files, dict(defs, CLK_HZ=str(clk_hz)))
+        except AsmError as e:
+            if "CLK_HZ matches no .equ" not in str(e):
+                raise
+    return assemble(files, defs)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Load and drive programs on the Cleo FPGA (PC mode, sw3 up)")
     ap.add_argument("--port", default="/dev/ttyUSB1", help="the Arty's second serial port (Windows: COMx)")
@@ -63,7 +81,7 @@ def main():
     sub.add_parser("sync", help="check the link")
     p = sub.add_parser("load", help="assemble (.s) or take a .bin, load it and run it")
     p.add_argument("files", nargs="+")
-    p.add_argument("-D", action="append", default=[], metavar="NAME=VALUE")
+    p.add_argument("-D", action="append", default=[], metavar="NAME=VALUE", help="program option; CLK_HZ follows --clk by itself")
     p.add_argument("--send", metavar="E:HEX", help="then send bytes to engine E, e.g. 0:48656c6c6f")
     p.add_argument("--listen", type=float, default=0.5, metavar="S", help="print what comes back for S seconds")
     p = sub.add_parser("send", help="send bytes to an engine, e.g. send 0 48656c6c6f")
@@ -87,6 +105,8 @@ def main():
         run(PcLink(ser, clk), a)
     except FileNotFoundError as e:
         sys.exit("file not found: %s (run this in the project folder)" % e.filename)
+    except (ValueError, AsmError) as e:
+        sys.exit("cleo_pc: %s" % e)
     except OSError as e:
         sys.exit("no link to the chip (%s): SW3 up? SW2 %s? JP2 open? Then press BTN0 and try again" % (e, "up" if a.clk == 40 else "down"))
 
@@ -99,8 +119,7 @@ def run(k, a):
         path = a.files[0]
         tmp = None
         if not path.endswith(".bin"):
-            from jspe_asm import assemble
-            img = assemble(a.files, dict(d.split("=", 1) for d in a.D))
+            img = build(a.files, a.D, k.clk_hz)
             tmp = path = os.path.join(tempfile.mkdtemp(), "image.bin")
             open(path, "wb").write(img.bin_bytes())
         k.load(path)
