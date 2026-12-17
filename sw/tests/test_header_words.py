@@ -5,7 +5,7 @@ import re
 import sys
 import pytest
 from harness import PROG, ROOT
-from jspe_asm import assemble
+from jspe_asm import AsmError, assemble
 
 sys.path.insert(0, os.path.join(ROOT, "sw", "trial"))
 from draw import POOL  # noqa: E402
@@ -72,3 +72,16 @@ def test_header_option_words():
             if want != words:
                 bad.append("%s.s %s=%s: header %d, assembler %d" % (name, opt, val, want, words))
     assert not bad and n >= 18, (n, bad)
+
+
+@pytest.mark.parametrize("name, ok, bad, said", [
+    ("uart_md", dict(CLK_HZ=47000000), dict(CLK_HZ=46000000), "BIT >= 47"),
+    ("uart_md", dict(CLK_HZ=40000000, BAUD=850000), dict(CLK_HZ=40000000, BAUD=870000), "BIT >= 47"),
+    ("swim", dict(CLK_HZ=40000000), dict(CLK_HZ=38000000), "at least 40 MHz"),
+    ("swim", dict(CLK_HZ=46000000, HS=1), dict(CLK_HZ=44000000, HS=1), "HS = 1 46 MHz"),
+])
+def test_clock_limits_are_named(name, ok, bad, said):
+    # a clock that is too slow ends in the program's own message, not in a deadline of some line
+    build(name, **{k: str(v) for k, v in ok.items()})
+    with pytest.raises(AsmError, match=said):
+        build(name, **{k: str(v) for k, v in bad.items()})

@@ -21,14 +21,14 @@ readme_commands() {  # the sh blocks of README section 4, one command per line, 
   awk '/^## /{s = /^## 4\. /} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
 }
 
-workflows() {  # newest run on main of each workflow: green, and on HEAD or not started by any later commit (path filters)
+workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD or not started by any later commit (path filters)
   local w sha st con rc=0
   [ "$(gh api repos/NotCleo/JS-PE/commits/main -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
   for w in freeze docs test verify interop fpga gds; do
-    read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --event push --limit 1 \
+    read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && git merge-base --is-ancestor "$sha" "$HEAD"; then
-      echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD')"
+      echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD' || echo ', older than HEAD')"
     else echo "$w: ${st:-no run} ${con:-} on ${sha:0:7}"; rc=1; fi
     sha= st= con=
   done
@@ -42,7 +42,7 @@ echo "checking ${HEAD:0:7} from $SRC"
 ln -s "$VIRTUAL_ENV" .venv                       # the Makefile wants the active .venv to be this folder's
 export VIRTUAL_ENV=$C/.venv
 
-check "src/ equals the tag rtl-freeze" git diff --exit-code --stat refs/tags/rtl-freeze HEAD -- src
+check "src/ and info.yaml equal the tag rtl-freeze" git diff --exit-code --stat refs/tags/rtl-freeze HEAD -- src info.yaml
 check "lint, SRAM and flop memory" bash -c 'make -s lint && make -s lint MEM=flop'
 check "generated ISA files" python3 sw/gen_isa.py --check
 check "doc_lint" python3 scripts/doc_lint.py

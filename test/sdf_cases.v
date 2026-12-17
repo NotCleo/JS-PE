@@ -20,6 +20,8 @@ module tb;
   dut u (clk, d, s, a0, a1, q, mr, mp);
   jspe_tchk #(0.5, 0.5, 0.4, 0.4, 0, "f0/D") c0 (.c(tb.u.f0.CLK), .d(tb.u.f0.D), .en(1'b1));
   jspe_twid #(0.2, 0.6, "f0/CLK") w0 (.c(tb.u.f0.CLK));
+  reg  xc = 0, xd = 0;                             // a checker of its own for data that goes to X or Z
+  jspe_tchk #(0.5, 0.3, 0.2, 0.4, 1, "x/D") c1 (.c(xc), .d(xd), .en(1'b1));
   task tchk(input [8*8-1:0] kind, input real dt, input [8*64-1:0] name);
     case (kind)
       "setup": n_setup = n_setup + 1;
@@ -63,6 +65,10 @@ module tb;
     clk = 0; #10 d = 0; #2.0 clk = 1; #10 count(1, 1, 0);   // 0.1 after: hold (limit 0.4)
     clk = 0; #10 clk = 1; #0.65 clk = 0; #10 count(1, 1, 0);   // wires widen a high pulse: 0.65 + 0.1
     clk = 1; #10 clk = 0; #0.65 clk = 1; #10 count(1, 1, 1);   // low pulse 0.65 - 0.1: width (limit 0.6)
+    xd = 1'bx; #0.4 xc = 1; #0.3 xd = 1'b1; #5 count(2, 1, 1);   // X 0.4 before: setup, limit 0.5; rise 0.3 after: clean
+    xc = 0; #5 xc = 1; #0.3 xd = 1'bx; #5 count(2, 2, 1);        // X 0.3 after: hold, limit 0.4
+    xc = 0; xd = 0; #5 xc = 1; #0.3 xd = 1'bz; #5 count(2, 3, 1);
+    xc = 0; xd = 0; #5 xc = 1; #0.6 xd = 1'bx; #5 count(2, 3, 1);   // 0.6 after: clean
     $display("SDF cases: %0s", bad ? "FAILED" : "ok");
     $finish;
   end
