@@ -30,7 +30,8 @@ def cold_start(clk_hz, rp_ui=(3,), rp_uio=(), levels=None):
     tt.uio_oe_pico.value = 0
     # chip still in reset (uio high-Z): drive H_RX and the scenario's pins first, so the chip never sees H_RX low
     # (a break -> ESC 0x8C) after reset. A released pin without pull that reads high is driven by something else
-    # (DIP switch, Pmod): abort. RP2350 A2 erratum E9 can make a floating input read high: bench check pending.
+    # (DIP switch, Pmod): abort. RP2350 A2 erratum E9: a floating input can read high and the internal pull-down does not
+    # help, so the check can abort with nothing connected; needs an external pull-down <= 8.2 kOhm on the pin, or an A4 chip.
     for nm in ["ui_in%d" % n for n in rp_ui] + ["uio%d" % n for n in rp_uio]:
         p = getattr(tt.pins, nm)
         if p():
