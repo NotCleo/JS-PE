@@ -7,7 +7,7 @@ BIT = 50
 
 def level(edges, t):
     k = bisect.bisect_right(edges, (t, 2))
-    return edges[k - 1][1] if k else 1
+    return edges[k - 1][1] if k else 0
 
 
 def decode(edges, bit=BIT):
