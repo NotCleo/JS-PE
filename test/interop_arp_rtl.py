@@ -45,7 +45,7 @@ def node_image():
 class Host:
     # host/eth.py's chip object: the bench's UART host link, called from the bridge thread
     def __init__(self, b):
-        self.b, self.B = b, 2
+        self.b, self.B = b, b.hl.B
 
     def wrreg(self, r, v):
         resume(self.b.wrreg)(r, v)
