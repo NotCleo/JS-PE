@@ -19,6 +19,7 @@
 .equ BCAST,  1
 .equ RXPIN,  7
 .assert (ADDR >= 0) & (ADDR <= 255), "8-bit address"
+.assert BIT * DIV >= 47, "BIT >= 47 clk: lower BAUD or raise CLK_HZ"
 
 .equ ENG,    1                  ; engine and load address: override with -D
 .equ ORG,    64

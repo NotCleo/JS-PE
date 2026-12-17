@@ -90,7 +90,8 @@ unit-all: ## block tests of every test/unit/jspe_*
 	@fail=0; for b in $(sort $(notdir $(wildcard test/unit/jspe_*))); do printf '%s ' $$b; $(MAKE) -s unit B=$$b || fail=1; done; exit $$fail
 
 lint: ## verilator -Wall (B=<module>)
-	@verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v 2>&1 | grep -E '^%(Error|Warning)' | head -20; echo "lint done"
+	@mkdir -p build; verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v > build/lint.log 2>&1; rc=$$?; \
+	 grep -E '^%(Error|Warning)' build/lint.log | head -20; [ $$rc = 0 ] && echo "lint done" || { echo "lint FAILED"; exit 1; }
 
 area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 	@MEMDEF=$(MEMDEF) python3 scripts/area.py $(or $(B),$(TOP)) $(LIB)
