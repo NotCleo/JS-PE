@@ -286,6 +286,8 @@ FADDR, FLEN, FEED = 0x0D, 0x0E, 0x0C
 def etx_send(chip, fbuf, frame, eng=0, sidx=7):
     b = mii_frame(frame)
     w = [b[k] | (b[k + 1] if k + 1 < len(b) else 0) << 8 for k in range(0, len(b), 2)]
+    if fbuf < 0 or fbuf + len(w) > 512:                # addresses wrap at 512: it would overwrite the program
+        raise ValueError("frame of %d words does not fit at %d (512-word memory)" % (len(w), fbuf))
     for a in range(0, len(w), 256):
         chip.wrmem(fbuf + a, w[a:a + 256])
     chip.wrreg(FADDR, fbuf)

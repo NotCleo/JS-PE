@@ -200,7 +200,10 @@ class DMA:
         return kw
 
     def config(self, read, write, count, ctrl, trigger=False):
-        self.read, self.write_addr, self._count, self.reload, self.ctrl = read, write, count, count, ctrl
+        self.read, self.write_addr, self.ctrl = read, write, ctrl
+        self.mode, self.reload = count >> 28, count & 0x0FFFFFFF   # RP2350 TRANS_COUNT: 0 = normal, 1 = TRIGGER_SELF
+        assert self.mode in (0, 1)
+        self._count = self.reload
         k = ctrl["treq_sel"]
         self.sid = (k // 8) * 4 + k % 4
         assert k % 8 >= 4 and read == 0x50200000 + 0x100000 * (k // 8) + 0x20 + 4 * (k % 4) + 3
@@ -208,7 +211,7 @@ class DMA:
     @property
     def count(self):
         World.cur.run(World.cur.poll_cycles)     # a Python poll takes time
-        return self._count
+        return self.mode << 28 | self._count
 
     def service(self, w):
         s = w.sms.get(self.sid)
@@ -219,12 +222,12 @@ class DMA:
         buf[self.write_addr - base] = s.sm.rxf.popleft() >> 24 & 0xFF
         self.write_addr = (self.write_addr & ~(R - 1)) | ((self.write_addr + 1) & (R - 1))
         self._count -= 1
-        if self._count == 0 and self.ctrl.get("chain_to") == self.channel:
+        if self._count == 0 and self.mode == 1:              # CHAIN_TO = own channel does not restart it
             self._count = self.reload
 
 
 class _Mem32:
-    # machine.mem32: only PIO SMx_INSTR (base 0x50200000 + 0x100000 x pio, 0x0D8 + 0x18 x sm) = word at the SM's PC
+    # machine.mem32: UARTx CTSEN (write) and PIO SMx_INSTR (base 0x50200000 + 0x100000 x pio, 0x0D8 + 0x18 x sm) = word at the SM's PC
     def __init__(self, w):
         self.w = w
 
@@ -234,6 +237,12 @@ class _Mem32:
         assert 0 <= pio < 3 and 0 <= k < 4 and r == 0, hex(a)
         s = self.w.sms[4 * pio + k].sm
         return s.prog[s.pc]
+
+    def __setitem__(self, a, v):
+        # UARTCR.CTSEN through the atomic set / clear aliases
+        uid, off = divmod(a - 0x40070000, 0x8000)
+        assert uid in (0, 1) and off in (0x2030, 0x3030) and v == 1 << 15, hex(a)
+        (self.w.uart if uid else self.w.uart0).flow = UART.CTS if off == 0x2030 else 0
 
 
 class World:
@@ -366,7 +375,7 @@ class UART:
         self.line, self.bits, self.t, self.n = 1, None, 0, 0
         self.rs, self.rt, self.rv = 0, 0, 0                  # receiver: 0 idle, 1 in frame, 2 wait for idle
         self.flow, self.div, self.rxbuf, self.txbuf = 0, 32, 256, 32
-        self.corrupt = None
+        self.corrupt, self.opened = None, False
         self.init(**kw)
 
     def init(self, baudrate=None, flow=None, rxbuf=None, **_):
@@ -381,6 +390,12 @@ class UART:
             self.flow = flow
         if rxbuf:
             self.rxbuf = rxbuf
+        if self.opened:                                      # uart_init resets the PL011: bytes that arrive meanwhile are lost
+            n = len(self.rxb)
+            self.w.run(960)                                  # 10 us for the Python call, assumed
+            del self.rxb[n:]
+            self.rs = 0
+        self.opened = True
 
     def step(self, h_tx, h_rdy):
         if self.bits is None and self.q and not (self.flow & UART.CTS and h_rdy):

@@ -204,7 +204,9 @@ class Device:
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
+f = machine.freq()
+assert f % CLK == 0, "clk is not an exact division of the system clock"
+machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
 tt.reset_project(True)
 for g in (29, 30, 31):
     Pin(g, Pin.IN, pull=None)                            # uio[4..6]: inputs, no pulls, during USB operation

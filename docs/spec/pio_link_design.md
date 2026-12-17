@@ -51,7 +51,7 @@ The sample falls at 0.5 bit + 0–1 cycle: the 2-cycle input sync delays detecti
 
 ## DMA ring
 
-A DMA channel moves bytes from RXF + 3 to a 16 KB write-ring (32 KB allocated for alignment), DREQ PIO RX, count 2^28 − 1, chained to itself. Python takes the produced total from `count`; produced − consumed > 16 KB means an overrun, then resync (HOSTIF 9). The ring holds 13.6 ms. TX goes by `sm.put` of an array (C loop, blocks while the FIFO is full); no TX DMA channel.
+A DMA channel moves bytes from RXF + 3 to a 16 KB write-ring (32 KB allocated for alignment), DREQ PIO RX, count 2^28 − 1 in TRANS_COUNT mode 1 (RP2350 TRIGGER_SELF: the channel restarts itself at 0; CHAIN_TO = own channel means no chaining). Python takes the produced total from `count`; produced − consumed > 16 KB means an overrun, then resync (HOSTIF 9). The ring holds 13.6 ms. TX goes by `sm.put` of an array (C loop, blocks while the FIFO is full); no TX DMA channel.
 
 ## Pass-through (high rates)
 

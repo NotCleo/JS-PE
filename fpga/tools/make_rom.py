@@ -28,6 +28,9 @@ class Recorder:
 
     cmd_noflow = cmd
 
+    def flow(self, on):
+        pass
+
     def data(self, b):
         self.cmd(bytes(b).replace(b"\x1b", b"\x1b\x1b"))
 
