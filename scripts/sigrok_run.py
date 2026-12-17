@@ -65,6 +65,12 @@ KNOWN = [
     ("test_ps2.test_ps2_r1_host_to_device", "byte 9 of 9", "decoder limit",
      "`ps2` prints a word only when a 12th falling clock edge arrives; a PS/2 frame has 11 and this is the last "
      "frame of the run."),
+    ("test_trial_lpc.test_lpc_write_and_read", "", "decoder limit",
+     "flexibility trial, row 13: `lpc` reads every cycle in the field order of a read with exactly one SYNC clock, and "
+     "counts pin changes while LCLK is high as clocks. No waveform of an I/O write or of a read with wait states "
+     "decodes, ideal ones included (docs/spec/programs/lpc_design.md). The trial counts this as a FAIL."),
+    ("test_trial_lpc.test_lpc_error_and_no_device", "", "decoder limit",
+     "the same; here `lpc` ends with an exception (negative shift count)."),
 ]
 # families without a sigrok decoder (or without one for the wire format used)
 NOT_COVERED = [

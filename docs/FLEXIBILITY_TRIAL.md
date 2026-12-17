@@ -18,7 +18,7 @@ Selection: none is implemented in this repository, and none is only a register m
 | 1 | `dcf77` | DCF77 time code | station: one full minute frame with time, date and parity | sigrok `dcf77` |
 | 2 | `morse` | Morse code | send and receive "CQ CQ DE CLEO K" at 20 words/min | sigrok `morse` |
 | 3 | `pt2262` | PT2262 remote control | encoder and decoder: 12-symbol code word with sync, oscillator period unit 350 µs | sigrok `rc_encode` |
-| 4 | `qi` | T.4 | 75 (26 + 49) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
+| 4 | `qi` | Qi receiver backchannel | send and receive Signal Strength, Identification and Configuration packets, 2 kbit/s | sigrok `qi` |
 | 5 | `em4100` | EM4100 RFID | tag and reader (digital data line): 64-bit ID frame, Manchester, RF/64 at 125 kHz | sigrok `em4100` |
 | 6 | `t55xx` | T55xx RFID downlink | reader: write one block (gap-coded) | sigrok `t55xx` |
 | 7 | `oregon` | Oregon Scientific v2.1 | sensor and receiver: one temperature message | sigrok `ook_oregon` |
@@ -106,9 +106,9 @@ Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) g
 | draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `tdm` | T.15 | 59 (46 + 13) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
-| 2 | `lpc` | T.13 | | | | | | | | |
+| 2 | `lpc` | T.13 | 138 (130 + 8) / 2 | PASS | PASS | PASS | PASS | FAIL (decoder) | yes | **FAIL** |
 | 3 | `em4100` | T.5 | 66 (19 + 47) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
-| 4 | `qi` | T.4 | | | | | | | | |
+| 4 | `qi` | T.4 | 75 (26 + 49) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 5 | `maple` | T.14 | 136 / 1 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 
 Log entry, one per drawn protocol:
@@ -172,3 +172,17 @@ Log entry, one per drawn protocol:
 - netlist GDS run: 49389605957
 - external parts, scaled clock constant: pull-ups; not scaled
 - problems: one program bug found by the ISS tests and fixed: the checksum XOR overwrote the zero flag of the byte counter
+
+#### 2. lpc: FAIL
+- time: 2026-12-17 20:06 to 20:26 IST
+- program: [lpc.s](spec/programs/lpc.s), 138 words, 2 engines, slot map 0, 1, 0, 1 (E2 and E3 stopped); note [lpc_design.md](spec/programs/lpc_design.md)
+- 1, 2: `JSPE_LINT=error pytest sw/tests/test_trial_lpc.py`: 12 passed
+- 3: `make -C test COCOTB_TEST_MODULES=test_trial_lpc`: TESTS=2 PASS=2 FAIL=0 SKIP=0
+- 4: `make gl-all M=test_trial_lpc`: PASS 2, FAIL 0, SKIP 0 of 2 with random power-up (seeds 588630553, 198819524), the same with X power-up
+- 5: **fails**: `make sigrok M=test_trial_lpc`: 2 cases, 0 passed, 2 failed (0 unexplained)
+- 6: both `git diff --exit-code` commands empty
+- netlist GDS run: 49389605957
+- external parts, scaled clock constant: pull-ups on LAD; not scaled
+- cause of the FAIL, a decoder limitation: `lpc` of libsigrokdecode 0.5.3 ("Only memory read/write is currently supported/tested" in its source) expects the data of every cycle after SYNC and exactly one SYNC clock. So no waveform of an I/O write, or of an I/O read with wait states, can decode; ideal waveforms made without the chip fail the same way. Both cycles are required by the row, so this pool row could not pass as written, which nobody had checked before the draw
+- extra evidence, not a criterion: the decoder [trial_lpc_ref.py](../sw/tests/trial_lpc_ref.py), written from Intel's specification 1.1, reads both cycles correctly from the RTL pads. It has the same author as the program, so it is weaker than sigrok
+- problems: none in the program after the first run

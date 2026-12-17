@@ -309,7 +309,7 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.10 | `pdi` | Atmel PDI | VERIFY: not built, feasibility not measured; held until the draw |
 | T.11 | `sd1bit` | SD card, SD bus mode, 1 bit | VERIFY: not built, feasibility not measured; held until the draw |
 | T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; held until the draw |
-| T.13 | `lpc` | Low Pin Count bus | VERIFY: not built, feasibility not measured; held until the draw |
+| T.13 | `lpc` | Low Pin Count bus | PART: trial 2026-12-17 FAIL: sigrok `lpc` cannot decode an I/O write or wait states. lpc.s host 130 + 8 words, 2 engines, LCLK 781 kHz; ISS, RTL and GL pass, pads read by a reference decoder |
 | T.14 | `maple` | SEGA Maple bus | DONE: maple.s 136 words, 1 engine; 1 Mbit/s (ISS: receives to 2.3, sends to 1.8); trial 2026-12-17, sigrok `maple_bus` agrees |
 | T.15 | `tdm` | TDM audio | DONE: tdm.s transmitter 46 + receiver 13 words, 2 engines; 1.024 MHz default, receiver to 2.5 MHz; trial 2026-12-17, sigrok `tdm_audio` agrees |
 | T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; held until the draw |

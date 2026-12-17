@@ -136,3 +136,30 @@ def maple_word(frame, k):
     # k-th 32-bit data word: the wire sends its low byte last
     b = frame[4 + 4 * k:8 + 4 * k]
     return b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]
+
+
+# ---------------- lpc.s: I/O cycles; two 16-bit words = 8 nibbles in wire order
+def lpc_write(addr, data):
+    # START, 0010, address high nibble first, data low nibble first
+    return [addr >> 8 & 0xFF, 0x02, (data & 15) << 4 | data >> 4, addr & 0xFF]
+
+
+def lpc_read(addr):
+    return [addr >> 8 & 0xFF, 0x00, 0xFF, addr & 0xFF]
+
+
+def lpc_results(items, cycles):
+    # cycles: "r" / "w" in the order sent -> one (status, data) each; status: "ok", "error" (SYNC 1010), "none" (no
+    # SYNC, aborted), "long" (wait limit, aborted); data only of a read that ended
+    out, data, err = [], None, False
+    for x in items:
+        if not isinstance(x, tuple):
+            data = (x & 15) << 4 | x >> 4
+        elif x[1] == 1:
+            err = True
+        else:
+            kind = cycles[len(out)]
+            assert (data is not None) == (kind == "r" and x[1] == 0)
+            out.append((("error" if err else "ok") if x[1] == 0 else {2: "none", 3: "long"}[x[1]], data))
+            data, err = None, False
+    return out
