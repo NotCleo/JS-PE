@@ -51,6 +51,7 @@ time.sleep_ms(1)               # H_RX idle high (UART1 owns GPIO20) before reset
 tt.reset_project(False)
 time.sleep_ms(1)
 link.sync()
+rp2.PIO(0).gpio_base(Pin(16))  # PIO0 on GPIO16-47: without it GPIO33 is out of reach, with no error
 ptx = rp2.StateMachine(0, pio_tx, freq=8 * BAUD, sideset_base=Pin(24), out_base=Pin(24))
 prx = rp2.StateMachine(1, pio_rx, freq=8 * BAUD, in_base=Pin(33), jmp_pin=Pin(33))
 link.load("uart.bin")

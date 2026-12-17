@@ -1,6 +1,6 @@
 # Host interface
 
-How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](https://github.com/NotCleo/JS-PE/blob/main/host/jspe.py) and [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples). `host/jspe.py` has not run on a board (no board results yet) and is not executed by the test suite; [test/test_uart.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
+How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](https://github.com/NotCleo/JS-PE/blob/main/host/jspe.py) and [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples). Step by step on the demo board: [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_uart_link.py)), and [test/test_uart.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
 
 ## 1. Physical layer
 
@@ -9,7 +9,7 @@ How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text:
 | Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
 | Byte | 8N1, LSB first, idle high |
 | Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
-| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The host examples drive clk = 48 MHz because the RP2350 UART clock stays at 48 MHz under the TT firmware, giving 3 Mbaud at 16 clk per bit (PINS.md 2). Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)); **emulated, not run on hardware** |
+| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(2 * clk, 2 * clk)` after `tt.clock_project_PWM(clk)` and before opening the UART**: without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([DEMO_BOARD.md section 4](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md#4-clock)). `host/coldstart.py` and `eth_arp.py` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)); **emulated, not run on hardware** |
 | Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
 
 ## 2. Framing
@@ -93,7 +93,7 @@ Pads are enabled only after initialisation, so no pad drives a wrong level while
 
 | Call | Does |
 |---|---|
-| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
+| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART; the caller sets the UART clock first when clk is not 48 MHz (section 1) (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
 | `Link(None, clk_hz, 16, pio=dict(sm=0))` | PIO link instead (state machines sm, sm + 1, one DMA channel; GPIO base 16); per-byte H_RDY: command bytes never wait, data bytes do |
 | `set_rate(B)` | `LINK` register, host baud change, `SYNC` (3 tries) |
 | `connect(clk_hz, uart_kw, pio, reset)` | PIO link at B = 4, else `reset()` and the hardware UART at B = 16 |
@@ -108,7 +108,7 @@ Pads are enabled only after initialisation, so no pad drives a wrong level while
 
 **PIO link status.** Validated without hardware only: `host/jspe.py` itself runs on a PIO model (`sw/pio_emu.py`) clocked with the ISS (sw/tests/test_pio_link.py) and one RTL case (test/test.py `test_pio_link_b4`). The model is checked against two independent references (scripts, not CI): the pico-examples `uart_tx`/`uart_rx` programs reproduce their documented timing on it, and our TX (forced bytes) equals the pico TX waveform cycle for cycle (`scripts/pio_check_pico.py`); our programs give the same waveform, instruction trace and RX FIFO on rp2040-pio-emulator, cycle for cycle (`scripts/pio_check_xemu.py`). Bench checks still open: link pins above GPIO31 (`gpio_base`) in MicroPython, USB CDC rate, on-board parse rate.
 
-Each example in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples) enables the project with the TT SDK (`tt.shuttle.tt_um_notcleo_jspe.enable()`), drives `clk` with `tt.clock_project_PWM(48_000_000)`, holds reset while the link UART comes up, then `sync()`, `load()` and streams data. The RP2350 itself is the bus partner (PIO UART/SPI, `SoftI2C`, GPIO capture), so no external device is needed (D008).
+Each example in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples) enables the project with the TT SDK (`tt.shuttle.tt_um_notcleo_jspe.enable()`), drives `clk` with `tt.clock_project_PWM()` (48 MHz; 40 MHz for Ethernet; 50 MHz in `tt_demoboard/cleo_uart_echo.py`), holds reset while the link UART comes up, then `sync()`, `load()` and streams data. The RP2350 itself is the bus partner (PIO UART/SPI, `SoftI2C`, GPIO capture), so no external device is needed (D008).
 
 ## 9. Errors and recovery
 
@@ -119,7 +119,7 @@ Every error is reported, nothing hangs the link: framing errors, breaks, unknown
 **Cold start** (board power-up to RUN; [scenario_design.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/scenario_design.md), D226; calls from tt-micropython-firmware @15ba5ce, [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py), not run on hardware):
 
 1. config.ini `[DEFAULT] mode = ASIC_MANUAL_INPUTS` and a `[tt_um_notcleo_jspe]` section with the same mode and `start_in_reset = yes`. The firmware's default `ASIC_RP_CONTROL` turns every `ui_in` into an RP2350 output at boot (`begin_asiconboard`), which fights any Pmod that drives `ui_in`. All `ui_in` DIP switches off.
-2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`.
+2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk (section 1).
 3. Every chip-facing pin: `.pull = None` (the firmware default is `PULL_DOWN`), `tt.uio_oe_pico.value = 0`.
 4. Still in reset: only `ui_in3` (H_RX, driven high) and the scenario's `gpio.rp` pins become push-pull outputs, each after a read that must be low (high = DIP switch or Pmod contention, abort; RP2350 A2 erratum E9 may make a floating input read high, bench check pending); `gpio.pmod` pins and everything else stay inputs without pulls. Then `tt.reset_project(False)`: `uio` high-Z, `uo_out` 0, engines stopped, and no break on H_RX.
 5. `SYNC`, check the ID, `load()` the `.bin` (section 6), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.

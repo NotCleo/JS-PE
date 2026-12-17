@@ -55,6 +55,7 @@ time.sleep_ms(1)
 tt.reset_project(False)
 time.sleep_ms(1)
 link.sync()
+rp2.PIO(0).gpio_base(Pin(16))  # PIO0 on GPIO16-47: without it GPIO33 is out of reach, with no error
 msg = b"bridged on chip, no host in the data path\n"
 
 if BRIDGE == "i2c_uart":
