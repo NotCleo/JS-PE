@@ -105,9 +105,9 @@ Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) g
 
 | draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `tdm` | T.15 | | | | | | | | |
+| 1 | `tdm` | T.15 | 59 (46 + 13) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 2 | `lpc` | T.13 | | | | | | | | |
-| 3 | `em4100` | T.5 | | | | | | | | |
+| 3 | `em4100` | T.5 | 66 (19 + 47) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 4 | `qi` | T.4 | | | | | | | | |
 | 5 | `maple` | T.14 | | | | | | | | |
 
@@ -122,3 +122,29 @@ Log entry, one per drawn protocol:
 - external parts, scaled clock constant:
 - cause of a FAIL, decoder limitations:
 ```
+
+### Entries
+
+#### 1. tdm: PASS
+- time: 2026-12-17 19:06 to 19:29 IST
+- program: [tdm.s](spec/programs/tdm.s), 59 words, 2 engines, default slot map, host link B = 4; 1.024 MHz default; note [tdm_design.md](spec/programs/tdm_design.md)
+- 1, 2: `JSPE_LINT=error pytest sw/tests/test_trial_tdm.py`: 35 passed
+- 3: `make -C test COCOTB_TEST_MODULES=test_trial_tdm`: TESTS=2 PASS=2 FAIL=0 SKIP=0
+- 4: `make gl-all M=test_trial_tdm`: PASS 2, FAIL 0, SKIP 0 of 2 with random power-up (seeds 2039108692, 1122855337), the same with X power-up (`GL_RAND=0`)
+- 5: `make sigrok M=test_trial_tdm`: 2 cases, 2 passed, 0 failed
+- 6: both `git diff --exit-code` commands empty
+- netlist GDS run: 49389605957
+- external parts, scaled clock constant: none
+- problems: the first gate-level call ran no test: some test modules put sw/tests, which has a file of the same name, in front of `sys.path`. Trial modules now stand first in `COCOTB_TEST_MODULES` (test/Makefile)
+
+#### 3. em4100: PASS
+- time: 2026-12-17 19:21 to 19:42 IST
+- program: [em4100.s](spec/programs/em4100.s), 66 words and a 4-word buffer, 2 engines, default slot map; note [em4100_design.md](spec/programs/em4100_design.md)
+- 1, 2: `JSPE_LINT=error pytest sw/tests/test_trial_em4100.py`: 54 passed (one of them at the real 512 µs per bit)
+- 3: `make -C test COCOTB_TEST_MODULES=test_trial_em4100`: TESTS=2 PASS=2 FAIL=0 SKIP=0
+- 4: `make gl-all M=test_trial_em4100`: PASS 2, FAIL 0, SKIP 0 of 2 with random power-up (seeds 790883558, 1888528421), the same with X power-up
+- 5: `make sigrok M=test_trial_em4100`: 2 cases, 2 passed, 0 failed; the second case has a wrong data bit on purpose and the decoder reports the same two parity errors as the chip's test expects
+- 6: both `git diff --exit-code` commands empty
+- netlist GDS run: 49389605957
+- external parts, scaled clock constant: modulator / demodulator front end; RTL, GL and sigrok at BIT = 400 instead of 25600 (factor 64)
+- problems: two reader bugs found by the ISS tests and fixed in the program: every second frame was skipped, and a good frame right behind a damaged one

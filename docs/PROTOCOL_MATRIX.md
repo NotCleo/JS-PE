@@ -301,7 +301,7 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; held until the draw |
 | T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; held until the draw |
 | T.4 | `qi` | Qi receiver backchannel | VERIFY: not built, feasibility not measured; held until the draw |
-| T.5 | `em4100` | EM4100 RFID | VERIFY: not built, feasibility not measured; held until the draw |
+| T.5 | `em4100` | EM4100 RFID | DONE: em4100.s tag 19 + reader 47 words, 2 engines; RF/64 at 125 kHz (RTL at BIT 400, scaled by 64); trial 2026-12-17, sigrok `em4100` agrees |
 | T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; held until the draw |
 | T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; held until the draw |
 | T.8 | `miller` | modified Miller (ISO/IEC 14443-2 type A) | VERIFY: not built, feasibility not measured; held until the draw |
@@ -311,7 +311,7 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; held until the draw |
 | T.13 | `lpc` | Low Pin Count bus | VERIFY: not built, feasibility not measured; held until the draw |
 | T.14 | `maple` | SEGA Maple bus | VERIFY: not built, feasibility not measured; held until the draw |
-| T.15 | `tdm` | TDM audio | VERIFY: not built, feasibility not measured; held until the draw |
+| T.15 | `tdm` | TDM audio | DONE: tdm.s transmitter 46 + receiver 13 words, 2 engines; 1.024 MHz default, receiver to 2.5 MHz; trial 2026-12-17, sigrok `tdm_audio` agrees |
 | T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; held until the draw |
 | T.17 | `unio` | UNI/O | VERIFY: not built, feasibility not measured; held until the draw |
 | T.18 | `hdq` | TI HDQ | VERIFY: not built, feasibility not measured; held until the draw |
