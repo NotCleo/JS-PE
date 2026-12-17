@@ -103,6 +103,24 @@ def test_manchester_example(tmp_path, monkeypatch, capsys):
     assert not g["link"].notes
 
 
+def test_manchester_jumper_releases_ui_in4(tmp_path, monkeypatch, capsys):
+    def wire(w):
+        fake_rp2.Pin.calls.clear()
+
+        def pins(c, ui, uio):
+            w.ext[36] = c.uo >> 3 & 1
+            return ui & ~0x10 | (c.uo >> 3 & 1) << 4, uio       # jumper uo_out[3] -> ui_in[4]
+        w.pins = pins
+    _, g, _ = run_example(tmp_path, monkeypatch, "manchester", 48_000_000, "manchester", "manchester",
+                          {"BIT": "48"}, wire, edit=[("(1, 16, 200)", "(1, 16)"), ("RELAY = True", "RELAY = False")])
+    calls = fake_rp2.Pin.calls
+    rel = [i for i, c in enumerate(calls) if c[0] == 21 and c[1] == (fake_rp2.Pin.IN,) and c[2] == {"pull": None}]
+    rst = calls.index(("reset", False))
+    assert rel and rel[0] < rst, "GPIO21 is not an input without pull before reset is released"
+    assert not any(c[0] == 21 and fake_rp2.Pin.OUT in c[1] for c in calls)
+    assert capsys.readouterr().out.count(" bytes: ok end-of-frame events 1") == 2
+
+
 class SoftI2C:
     # bit-banged controller on an open-drain bus, quarter-bit steps, waits for a stretched SCL
     def __init__(self, scl, sda, freq, timeout):

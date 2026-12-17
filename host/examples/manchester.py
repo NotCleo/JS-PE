@@ -28,6 +28,8 @@ tt.clock_project_PWM(CLK)
 assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
 tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)
+if not RELAY:
+    Pin(21, Pin.IN, pull=None)  # the firmware leaves ui_in[4] driving low: release it for the jumper before reset is released
 time.sleep_ms(1)               # H_RX idle high (UART1 owns GPIO20) before reset is released
 tt.reset_project(False)
 time.sleep_ms(1)
