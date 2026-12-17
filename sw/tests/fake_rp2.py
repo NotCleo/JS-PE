@@ -443,8 +443,10 @@ class UART:
 
 class Pin(int):
     IN, OUT, OPEN_DRAIN, PULL_UP = 0, 1, 2, 1
+    calls = []                                          # (pin, args, kwargs) and ("reset", on), in order; mode and pull are not modelled
 
-    def __new__(cls, n, *a, **k):                       # mode, pull and value are not modelled
+    def __new__(cls, n, *a, **k):
+        cls.calls.append((int(n), a, k))
         return int.__new__(cls, n)
 
 
@@ -508,6 +510,7 @@ class DemoBoard:
         return cls.inst
 
     def reset_project(self, on):
+        Pin.calls.append(("reset", on))
         if self.w.hold and not on:
             self.w.chip.reset()
             self.resets += 1
