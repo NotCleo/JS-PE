@@ -64,7 +64,11 @@
 "4|Electrical": {iss: [sw/tests/test_usb_edges.py], rtl: []}
 "5|Link integrity": {iss: [sw/tests/test_lp.py::test_rx_nlp_link_up_down, sw/tests/test_lp.py::test_tx_nlp], rtl: [test/test_eth.py::test_eth_r2_link_pulses_crc32], rtl_scope: full}
 "5|Auto-negotiation": {iss: [sw/tests/test_lp.py::test_loopback_autoneg, sw/tests/test_lp.py::test_rx_flp_decode], rtl: [test/test_eth.py::test_eth_r2_link_pulses_crc32], rtl_scope: part}
+"5|Line rate": {iss: [sw/tests/test_eth_tx.py::test_40mhz_two_clk_half_bits_rx_loop, sw/tests/test_eth_rx_iss.py::test_rx2_impaired_lines_all_frames], rtl: [test/test_eth_rx.py::test_eth_rx_loop, test/test_eth_rx.py::test_eth_rx_frames], rtl_scope: full}
+"5|Frame format": {iss: [sw/tests/test_eth_tx.py::test_min_frame_and_largest, sw/tests/test_eth_rx_iss.py::test_long_frames_trunc_and_length_saturation], rtl: [test/test_eth_rx.py::test_eth_rx_loop], rtl_scope: part}
 "5|CRC-32": {iss: [sw/tests/test_crc32.py::test_crc_vs_zlib], rtl: [test/test_eth.py::test_eth_r2_link_pulses_crc32], rtl_scope: full}
+"5|End of frame, inter-frame gap": {iss: [sw/tests/test_eth_tx.py::test_half_bits_and_tp_idl, sw/tests/test_eth_rx_iss.py::test_back_to_back_at_96_bit_times], rtl: [test/test_eth_rx.py::test_eth_rx_loop], rtl_scope: part}
+"5|Receiver": {iss: [sw/tests/test_eth_rx_iss.py::test_rx2_impaired_lines_all_frames, sw/tests/test_eth_rx_iss.py::test_rx4_noise_gives_no_frame_glitch_never_wrong_bytes, sw/tests/test_eth_arp.py::test_arp_roundtrip_iss], rtl: [test/test_eth_rx.py::test_eth_rx_frames, test/test_eth_rx.py::test_eth_rx_starve, test/interop_arp_rtl.py::test_arp_tap_rtl], rtl_scope: part}
 "5|PHY-chip routes": {iss: [sw/tests/test_eth.py], rtl: [test/test_eth.py::test_eth_r3_mii_tx], rtl_scope: full}
 "5|Management": {iss: [sw/tests/test_mdio.py::test_ctrl_session, sw/tests/test_mdio.py::test_phy_c45_session], rtl: [test/test_eth.py::test_eth_r1_mdio_ctrl_to_phy], rtl_scope: full}
 "6|Signals": {iss: [sw/tests/test_jtag.py::test_tap_trst_and_tlr], rtl: [test/test_debug.py::test_dbg_r1_jtag_ctrl_to_tap], rtl_scope: part}

@@ -102,14 +102,14 @@ Every Cleo cell was checked against [CAPABILITY.md](CAPABILITY.md), the program 
 
 | Parameter | Options in practice | Cleo |
 |---|---|---|
-| Line rate | 10 Mbit/s Manchester (50 ns half-bits) | RTL: Manchester in software reaches TX 2.27 / RX 2.78 Mbit/s; 10 Mbit/s needs BIT 4–6 clk and a gap-free shifter path |
+| Line rate | 10 Mbit/s Manchester (50 ns half-bits) | DONE in simulation, at clk = 40 MHz only (not the 50 MHz default): TX eth_tx.s (31 words) through `jspe_feed`, 2 clk per half-bit; RX `jspe_eth_rx`, 8 samples per bit; RTL = ISS every clock, TX → RX in loop mode (R, test_eth_rx.py). Not on silicon; the analog Pmod is unbuilt. Software Manchester alone stays at TX 2.27 / RX 2.78 Mbit/s |
 | Link integrity | Normal link pulses: 100 ns every 16 ± 8 ms | DONE: lp_tx.s NLP every 16 ms (100 ns); lp_rx.s link up after 3 NLPs spaced 4–100 ms, link fail after 100 ms silence, LED; TX → RX loop-back in lockstep (R, ETH-R2) |
 | Auto-negotiation | Fast link pulse bursts advertising half/full duplex | DONE: lp_tx.s FLP bursts (17 clock + 16 data positions), lp_rx.s decodes the code word (evt FLP), arbitration / ACK / priority resolution on the host (host/eth.py `Autoneg`, I); FLP word in lockstep (R, ETH-R2) |
-| Frame format | Preamble, SFD, MACs, EtherType, 46–1500 B payload, CRC-32 FCS | RTL for line rate |
+| Frame format | Preamble, SFD, MACs, EtherType, 46–1500 B payload, CRC-32 FCS | PART: DONE preamble, SFD and FCS in eth_tx.s from a frame the host writes to memory (46 B minimum to the buffer size, about 800 B; 1518 B does not fit memory), checked by a separate parser; RX `jspe_eth_rx` finds SFD and checks CRC-32 (residue 0xDEBB20E3) into a slot ring (the ARP image keeps 126 B per slot, longer frames set TRUNC); no MAC filter (host or program); R (RX7) and I |
 | CRC-32 | Generator/checker | DONE: crc32.s on the shared LFSR, = zlib.crc32, check mode by the 0x2144DF1C residue; values R (ETH-R2), rate 20 clk/byte = 2.5 MB/s I |
-| End of frame, inter-frame gap | TP_IDL, 96 bit times | RTL with frame TX |
-| Duplex | Half (CSMA/CD) or full | RTL |
-| Receiver | Squelch, polarity, clock recovery, ±100 ppm | RTL |
+| End of frame, inter-frame gap | TP_IDL, 96 bit times | PART: DONE TX TP_IDL ≥ 250 ns by construction (eth_tx.s; 400–450 ns measured at 20 MHz), gap ≥ 9.6 µs; RX takes frames 96 bit times apart; the 9.6 µs minimum is checked at the receiver, TX gap in the ISS only; R (RX7) and I |
+| Duplex | Half (CSMA/CD) or full | PART: no CSMA/CD: no collision detect, no back-off, no jam, so half duplex is not met; separate TX and RX pairs work as full duplex, advertised in the lp_tx.s FLP word (unverified against a real partner); the host retries |
+| Receiver | Squelch, polarity, clock recovery, ±100 ppm | PART: DONE squelch (16 alternating mid-bit edges), DPLL clock recovery (peak edge displacement 12 ns at ±100 ppm, ±2000 ppm with 8 ns jitter), noise gives no frame, ring drop and order; I and R (RX7, ARP over TAP, run 49590575074); no polarity detection or swap, no analog squelch or levels (Pmod comparator unbuilt) |
 | PHY-chip routes | MII (4-bit, 2.5 MHz) or RMII (2-bit at 50 MHz ref) | PART: MII 10 Mb/s TX DONE (mii_tx.s, 2 engines, frames from memory up to the buffer size, ETH-R3 lockstep; D245); MII RX not built; RMII-10 not built: data path works in the ISS on 2 engines (slots 0,1,0,1, external start pin) but the chip clock must be the PHY's REF_CLK with 4 / 2 ns setup / hold (hardware only); 1518-byte frames do not fit memory and the host link cannot stream them (D244) |
 | Management | MDIO Clause 22/45 | DONE: station mdio_ctrl.s (C22 + C45 frames, NOPHY, preamble optional; MDC 2.5 MHz as written, 8.3 MHz max, I) and PHY emulator mdio_phy.s (32-register box + C45 MMD via the host, MDC ≤ 2.5 MHz with C45, I; host refills the C45 word < 45.5 MDC periods after the push; latched status bits not emulated); station ↔ emulator in lockstep (R, ETH-R1) |
 | Electrical | Differential through a transformer | Pmod (external driver and comparator) |
@@ -274,7 +274,7 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 | 12.8 | Serial | Differential Manchester transmit and receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
 | 12.9 | Time | SMPTE LTC transmit and receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
 | 12.10 | Audio | S/PDIF (IEC 60958) receive | HELD until after the flexibility-trial draw (2026-12-17): no program, model or test. It uses biphase mark, the line code of a trial pool protocol |
-| — | High speed | 10BASE-T frames, CAN FD BRS, I²C Hs/UFm, USB full speed (12.7), SD 4-bit / HUB75 / 8080 LCD (quad SPI flash read: 12.5) | RTL or NO (out of scope) |
+| — | High speed | CAN FD BRS, I²C Hs/UFm, USB full speed (12.7), SD 4-bit / HUB75 / 8080 LCD (quad SPI flash read: 12.5) | RTL or NO (out of scope); 10BASE-T frames: section 5, simulation only |
 
 ## 11. Corrections made while checking (2026-11-27)
 
