@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# lpc (pool row 13: Low Pin Count bus) on the RTL: the traffic of sw/tests/test_trial_lpc.py; the Bench compares every
+# lpc (pool row 13: Low Pin Count bus) on the RTL: the same kinds of traffic as sw/tests/test_trial_lpc.py, fewer cases (no slow host); the Bench compares every
 # pad with the ISS on every clock, so a passing test is lockstep. The bus is read twice: by the peripheral model and by
 # the reference decoder sw/tests/trial_lpc_ref.py. sigrok's `lpc` gets the same pads: the expected lines are those of
 # the specification, which it cannot produce (lpc_design.md). GATES=yes runs the same traffic.
@@ -73,4 +73,19 @@ async def test_lpc_error_and_no_device(dut):
                            "I/O read 0x0379 sync 0 data 0xa7"]
     sg.case("LPC", PD, ANN, sg_text("r", 0x037F, 0x3C, [5, 10]), t_sg, parse="text", contains=True,
             label="I/O read with SYNC error")
+    clean(b)
+
+
+@cocotb.test()
+async def test_lpc_wait_limit(dut):
+    # a peripheral that never ends its wait: aborted at the 262nd wait clock, the next read is right
+    p = Peripheral(syncs=lambda k, a: [6] * 1000 if a == 0x0378 else [6, 0])
+    p.regs = {0x0379: 0x42}
+    b, log = await bench(dut, 1213, p)
+    b.send(0, tl.lpc_read(0x0378) + tl.lpc_read(0x0379))
+    got = await expect(b, 0, 3)
+    await b.run(200)
+    assert tl.lpc_results(got, "rr") == [("long", None), ("ok", 0x42)], got
+    assert p.aborts == 1 and not p.viol, p.viol
+    assert decode(log) == ["I/O read 0x0378 no end", "abort", "I/O read 0x0379 sync 60 data 0x42"]
     clean(b)

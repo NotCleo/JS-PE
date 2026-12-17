@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# qi (pool row 4: Qi receiver backchannel) on the RTL: the traffic of sw/tests/test_trial_qi.py; the Bench compares
+# qi (pool row 4: Qi receiver backchannel) on the RTL: the same kinds of traffic as sw/tests/test_trial_qi.py, fewer cases; the Bench compares
 # every pad with the ISS on every clock, so a passing test is lockstep. BIT = 400: the bit time scaled by 62.5
 # (25000 clk at 50 MHz), all ratios unchanged. GATES=yes runs the same traffic.
 import random
@@ -82,4 +82,19 @@ async def test_qi_receiver(dut):
     assert tl.qi_packets(got) == ([PK[0], PK[2]], 1) and [x[1] for x in got if isinstance(x, tuple)] == [0, 1, 0], got
     text = TEXT[:2] + [TEXT[2].replace("0042", "004a"), "Checksum error"] + TEXT[4:]
     sigrok_case("ui5", PK, text, b.t_sg, "receiver input, one wrong bit in the second packet", wrong=(1, 3, 0x08))
+    clean(b)
+
+
+@cocotb.test()
+async def test_qi_damaged_signal(dut):
+    # no last edge in all cuts: a preamble alone, a packet cut inside a byte, one cut between bytes; then a good packet
+    b = await start(dut, 1204, img(("qi", {"BIT": BIT})), idle=0xC0)
+    s = Signal(0).add([1] * 6, BIT, b.now + 500.4, close=False)
+    for n in (11 + 11 * 2 + 5, 11 + 11 * 3):
+        s.add(packet_bits(PK[2])[:n], BIT, s.end + 14 * BIT, close=False)
+    s.add(packet_bits(PK[0]), BIT, s.end + 14 * BIT)
+    b.wire = lambda t, c: (0xC0 | s.level(t - 1e-6) << 5, 0xFF)
+    await b.run(int(s.end - b.now) + 2 * BIT)
+    got = await expect(b, 1, 3 + 4 + 4)
+    assert tl.qi_packets(got) == ([PK[0]], 2) and [x[1] for x in got if isinstance(x, tuple)] == [2, 3, 0], got
     clean(b)

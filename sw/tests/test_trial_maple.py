@@ -93,6 +93,19 @@ def test_late_host_holds_the_clock():
     transfer(bus, REQ[2:], c=c)
     assert bus.frames == [REQ] and not bus.viol and max(b - a for a, b in zip(bus.clocks, bus.clocks[1:])) > 1000
     assert tl.maple_reply(items(c)) == (0, INFO)
+    clean(c)
+
+
+@pytest.mark.parametrize("phase", range(4))
+def test_rate_limits(phase):
+    # the fastest rates tried: a reply at 22 clk per bit (2.3 Mbit/s), a request at HALF = 12 (2.1 Mbit/s)
+    c = transfer(Bus(device, bit=22.0), phase=phase)
+    assert tl.maple_reply(items(c)) == (0, INFO)
+    clean(c)
+    bus = Bus(device)
+    c = transfer(bus, phase=phase, HALF=12)
+    assert bus.frames == [REQ] and not bus.viol and {b - a for a, b in zip(bus.clocks, bus.clocks[1:])} == {24}, bus.viol
+    clean(c)
 
 
 def test_no_device_then_one():
@@ -114,7 +127,8 @@ def bad_sum(f):
 @pytest.mark.parametrize("reply,kw,ev", [
     (bad_sum, {}, 1),
     (lambda f: device(f)[:60], {}, 2),                                # stops early: its end pattern is inside the frame
-    (device, {"pulses": 6}, 3), (device, {"pulses": 8}, 3), (device, {"good_end": False}, 2),
+    (device, {"pulses": 1}, 3), (device, {"pulses": 2}, 3), (device, {"pulses": 3}, 3), (device, {"pulses": 5}, 3),
+    (device, {"pulses": 6}, 3), (device, {"pulses": 8}, 3), (device, {"end": 1}, 2), (device, {"end": 3}, 3), (device, {"end": 4}, 3),
     (lambda f: device(f) + [0xFF], {}, 3)])                           # a byte too many instead of the end pattern
 def test_damaged_reply_is_reported_and_the_next_is_right(reply, kw, ev):
     bus = Bus(reply, **kw)

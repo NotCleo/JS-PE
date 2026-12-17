@@ -1,6 +1,6 @@
 ; lpc.s - Low Pin Count bus host: I/O read and I/O write cycles with wait states. Flexibility trial, pool row 13
 ;         (lpc_design.md). Not designed in.
-; words: 130 + 8 | engines: 2 (E0 LAD, E1 LCLK and LFRAME#), each with every second memory slot: E2, E3 stay stopped
+; words: 136 + 8 | engines: 2 (E0 LAD, E1 LCLK and LFRAME#), each with every second memory slot: E2, E3 stay stopped
 ; pins: E0 p0..p3 = LAD[0..3] (uio[0..3]), driven or released, external pull-ups; E1 p0 = LCLK (uio[4]), p1 = LFRAME#
 ;       (uio[5]). LRESET# is a host GPIO
 ; rate: PER clk per LCLK, 64 = 781 kHz at 50 MHz; LCLK never stops
@@ -8,12 +8,13 @@
 ;       drives it <= 11 ns behind the edge and holds it for the whole clock)
 ; host, per cycle: 4 bytes = two words, low byte first, 8 nibbles in wire order (host/trial_layers.py lpc_read,
 ;       lpc_write): START 0, cycle type, address high nibble first, then for a write the data low nibble first
-; reply: read: the data byte with its nibbles swapped; then event 0 = cycle done. Event 1 comes before that when the
-;       SYNC was 1010 (error). Event 2 = no SYNC in 3 clocks, event 3 = more than 261 wait clocks: cycle aborted
-;       (LFRAME# low for 4 clocks, LAD 1111)
-; limit (ISS, all 4 slot phases): PER 44 = 1.14 MHz is the shortest tried, and works
+; reply: read: the data byte with its nibbles swapped; then event 1 if the SYNC was 1010 (error); then event 0 = cycle
+;       done. Event 2 = no SYNC in 3 clocks, event 3 = the 262nd wait clock: cycle aborted (LFRAME# low for 4 clocks,
+;       LAD 1111). A host that does not read holds back the next cycle, never a running one
+; limit (ISS, all 4 slot phases): PER 44 = 1.14 MHz is the shortest tried, and works. PER must be even
 
 .equ PER,    64
+.assert PER % 2 == 0, "PER must be even: LCLK is made of two halves"
 .equ LIMIT,  0x2FFF             ; a wait clock costs 0x2F, a clock without SYNC 0x1000
 
 .equ ENG,    0                  ; engines and load addresses: override with -D
@@ -57,6 +58,7 @@ idle:   @hrx  : pull S
         @hrx  : pull C
         @hrx  : pullh C
         sclr  #1
+        sclr  #2
         li    R0, #0x0200
         tst   R0, S
         jz    go
@@ -144,7 +146,7 @@ abort:  @tick : sset #0
         p1 <- z
         p0 <- z
         jmp   idle
-err:    @htx  : evt #1
+err:    sset  #2
 ready:  rcfg  R0, SIG
         shr   R0, R0
         shr   R0, R0                    ; carry = flag 1: a write has no data here
@@ -172,7 +174,12 @@ ready:  rcfg  R0, SIG
         @htx  : push S
 end:    @tick : nop                     ; the peripheral's turn-around clocks
         @tick : nop
-        @htx  : evt #0
+        rcfg  R0, SIG
+        li    S, #4
+        tst   R0, S
+        jz    ok
+        @htx  : evt #1
+ok:     @htx  : evt #0
         jmp   idle
 
 ; ---------------- LCLK, LFRAME# ----------------

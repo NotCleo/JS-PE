@@ -54,8 +54,10 @@ class Peripheral:
         # one clock: returns the nibble to drive until the next rising edge, None = released
         if not frame:
             self.low += 1
-            if self.low == 4 and self.state != "start":
+            if self.low == 4:
                 self.aborts += 1
+                if lad != 15 or oe != 15:
+                    self.viol.append((t, "abort, 4th clock: LAD not driven to 1111"))
             self.state = "start" if lad == 0 else "idle"
             self.next = []
             return None

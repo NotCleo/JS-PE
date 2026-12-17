@@ -1,5 +1,5 @@
 # qi (pool row 4: Qi receiver backchannel): docs/spec/programs/qi.s against partner models written from the
-# specification, not from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md). BIT = 400: the scaled build.
+# packet format (qi_design.md), not from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md). BIT = 400: the scaled build.
 import os
 import random
 import sys
@@ -56,7 +56,7 @@ def test_sender(pre):
     simulate(c, n * BIT, inputs)
     assert decode(ed, BIT, tol=0.001) == PK + [LONG]
     gaps = [b - a for a, b in zip(ed, ed[1:]) if b - a > 2 * BIT]
-    assert len(gaps) == 3 and min(gaps) >= 12 * BIT and lv[0] == 0    # line low between packets
+    assert len(gaps) == 3 and min(gaps) >= 14 * BIT and lv[0] == 0    # line low between packets
     clean(c)
 
 
@@ -99,8 +99,10 @@ def test_receiver_bit_errors(pos, ev):
     b[11 + 11 * 2 + pos] ^= 1
     s = Signal().add(b, BIT, 600)
     s.add(packet_bits(SS), BIT, s.end + 14 * BIT)
-    got = items(receive(s), 1)
+    c = receive(s)
+    got = items(c, 1)
     assert tl.qi_packets(got) == ([SS], 1) and [x[1] for x in got if isinstance(x, tuple)] == [ev, 0], got
+    clean(c)
 
 
 def test_receiver_checksum_and_truncation():
@@ -111,8 +113,32 @@ def test_receiver_checksum_and_truncation():
     s.add(packet_bits(IDENT)[:11 + 11 * 3 + 5], BIT, s.end + 14 * BIT)                      # signal lost inside a byte
     s.add(packet_bits(IDENT)[:11 + 11 * 4], BIT, s.end + 14 * BIT)                          # lost between bytes
     s.add(packet_bits(SS), BIT, s.end + 14 * BIT)
-    got = items(receive(s), 1)
+    c = receive(s)
+    got = items(c, 1)
     assert tl.qi_packets(got) == ([SS], 3) and [x[1] for x in got if isinstance(x, tuple)] == [3, 2, 3, 0], got
+    clean(c)
+
+
+@pytest.mark.parametrize("close", [True, False])
+@pytest.mark.parametrize("cut,gap", [(n, g) for n in range(1, 13) for g in (7, 14, 40)])
+def test_receiver_preamble_cut_off(cut, gap, close):
+    # the signal stops inside the preamble, with or without a last edge; the next packet is read
+    s = Signal().add([1] * cut, BIT, 600.2, close=close)
+    s.add(packet_bits(SS), BIT, s.end + gap * BIT)
+    c = receive(s, cut % 4)
+    assert items(c, 1) == SS + [SS[0] ^ SS[1], ("ev", 0)]
+    clean(c)
+
+
+@pytest.mark.parametrize("cut", range(11, 11 + 33))
+def test_receiver_packet_cut_off_anywhere(cut):
+    # no last edge: whatever is reported about the cut packet, it is not taken as good, and the next one is read
+    s = Signal().add(packet_bits(SS)[:cut], BIT, 600.2, close=False)
+    s.add(packet_bits(CONF), BIT, s.end + 14 * BIT)
+    c = receive(s, cut % 4)
+    got, bad = tl.qi_packets(items(c, 1))
+    assert got == [CONF] and bad <= 1, (got, bad)
+    clean(c)
 
 
 @pytest.mark.slow

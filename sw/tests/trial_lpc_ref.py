@@ -1,5 +1,5 @@
-# lpc (pool row 13): reference decoder of the bus lines, written from the Intel LPC Interface Specification rev. 1.1,
-# in its own file, separate from the peripheral model. sigrok's `lpc` cannot decode these cycles (lpc_design.md); this
+# lpc (pool row 13): reference decoder of the bus lines, after the Intel LPC Interface Specification rev. 1.1, in
+# its own file, separate from the peripheral model. sigrok's `lpc` cannot decode these cycles (lpc_design.md); this
 # is the second, independent reading of the RTL pads. Input: [(t, lclk, lframe, lad)] level changes.
 
 

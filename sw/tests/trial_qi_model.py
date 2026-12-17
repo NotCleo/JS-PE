@@ -1,4 +1,4 @@
-# qi (pool row 4): partner models written from the Qi 1.x low-power specification, part 1, "Communications interface"
+# qi (pool row 4): partner models written from the Qi 1.x low-power packet format
 # (bit, byte and packet encoding; qi_design.md), not from the program: a packet signal and a decoder by pulse widths.
 import bisect
 

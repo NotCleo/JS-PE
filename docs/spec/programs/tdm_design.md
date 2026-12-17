@@ -31,9 +31,11 @@ All outputs push-pull. The two engines are independent programs.
 | TX | HALF ≥ 15 clk (1.67 MHz) | HALF 11 (2.27 MHz), half periods 4 to 16 clk, average rate kept |
 | RX | - | half period 10 clk (2.5 MHz), the fastest tried |
 
+All rows are tests (`test_tx_other_rates`, `test_rx_frames`).
+
 ## Tests
-- ISS: sw/tests/test_trial_tdm.py, partner model sw/tests/trial_tdm_model.py (sink and bus master with its own clock): 35 cases. Errors covered: underrun, byte late inside a frame, short frames (1, 8, 16, 120 bits missing), receiver started inside a frame.
-- RTL: test/test_trial_tdm.py, lockstep with the ISS: transmitter looped to the receiver at 1.024 MHz; receiver against the bus master at 2.048 MHz with one short frame.
+- ISS: sw/tests/test_trial_tdm.py, partner model sw/tests/trial_tdm_model.py (sink and bus master with its own clock): 56 cases. Errors covered: underrun, byte late inside a frame, short frames (1, 8, 16, 120 bits missing), receiver started inside a frame.
+- RTL: test/test_trial_tdm.py, lockstep with the ISS: transmitter looped to the receiver at 1.024 MHz; receiver against the bus master at 2.048 MHz with one short frame; a host byte late inside a frame.
 - Criterion 5: sigrok-cli on the RTL pads (`sigrok_case` in the RTL test), `make sigrok M=test_trial_tdm`. `tdm_audio` has no warning or error annotation.
 
 ## Open points and external parts

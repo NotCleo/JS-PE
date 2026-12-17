@@ -10,7 +10,7 @@ def xor(data):
     return x
 
 
-def frame_edges(data, t0, bit, pulses=4, hold=0.5, good_end=True, r=None, jitter=0):
+def frame_edges(data, t0, bit, pulses=4, hold=0.5, end=2, r=None, jitter=0):
     # [(time, sdcka, sdckb)] of a frame, data includes the checksum. bit: clk per bit; hold: part of a bit for which a
     # data line stays valid behind its clock edge
     out, t, a, b = [], t0, 1, 1
@@ -38,7 +38,7 @@ def frame_edges(data, t0, bit, pulses=4, hold=0.5, good_end=True, r=None, jitter
                 put(lo, d, 1)
                 put(bit - lo if lo != bit / 2 else bit / 2, d, 0)
     put(bit / 2, 1, 0)
-    for _ in range(2 if good_end else 1):
+    for _ in range(end):
         put(bit / 2, 0, 0)
         put(bit / 2, 1, 0)
     put(bit / 2, 1, 1)
@@ -97,12 +97,16 @@ class Bus:
             elif self.turn == 1 and fa and not new[1]:                # SDCKA again with SDCKB low: end pattern
                 if len(self.bits) % 8 != 1 or self.bits[-1]:
                     self.viol.append((t, "end pattern inside a byte"))
-                self.st = "end"
+                self.st, self.n = "end", 2                        # the first pulse was taken as a bit
             elif fa or (fb and not (self.turn == 0 and new[0])):
                 self.viol.append((t, "wrong line falls"))
             if new[1 - self.turn] != old[1 - self.turn]:
                 self.stable = t
-        elif self.st == "end" and new == (1, 1):
+        elif self.st == "end" and new != (1, 1):
+            self.n += bool(fa)
+        elif self.st == "end":
+            if self.n != 2:
+                self.viol.append((t, "end pattern with %d pulses" % self.n))
             b = self.bits[:-1]
             d = [int("".join(map(str, b[i:i + 8])), 2) for i in range(0, len(b), 8)]
             if xor(d) or len(d) != 4 * (d[0] + 1) + 1:

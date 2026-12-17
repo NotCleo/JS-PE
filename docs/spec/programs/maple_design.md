@@ -17,18 +17,18 @@ SEGA published no specification; this follows the public description of the bus 
 One engine: p0 = SDCKA `uio[6]`, p1 = SDCKB `uio[7]`, push-pull while the host sends, released otherwise.
 
 ## Program
-[maple.s](maple.s): 136 words, default slot map, HALF = 25 clk from data to clock edge = 1 Mbit/s at 50 MHz.
+[maple.s](maple.s): 138 words, default slot map, HALF = 25 clk from data to clock edge = 1 Mbit/s at 50 MHz.
 - Sending: one tick per change; every second bit swaps the pins of the same two instructions. The chip counts the bytes from the first one and adds start pattern, checksum and end pattern. A late host only holds a clock edge back.
 - Receiving: the sampling edge and the sampled pin alternate, so the program rewrites SHCFG after every bit; this clears the bit counter but not the shifter. The first reply byte sets the length.
-- Events: 0 reply right, 1 checksum wrong, 2 no reply or cut off (timer restarted by every SDCKA edge, 1 ms), 3 wrong start or end pattern.
+- Events: 0 reply right, 1 checksum wrong, 2 no reply or cut off (timer restarted by every SDCKA edge, 1 ms), 3 not 4 start pulses, more than 2 end pulses, or data in place of the end. An end pattern cut short is event 2.
 - The host sends and receives frames in wire order (`host/trial_layers.py` `maple_request`, `maple_reply`).
 
 ## Measured limits (ISS, default slot map, 4 slot phases)
-Receiving at 22 clk per bit (2.3 Mbit/s) and sending at HALF = 14 (1.8 Mbit/s) are the fastest tried; both work. So the reply of a device at the real 2 Mbit/s can be read; sending stays a little below it.
+Receiving at 22 clk per bit (2.3 Mbit/s) and sending at HALF = 12 (2.08 Mbit/s, every bit 24 clk) are the fastest tried; both work (`test_rate_limits`). That covers the real 2 Mbit/s, in the ISS only; RTL and gate level ran at 1 Mbit/s.
 
 ## Tests
-- ISS: sw/tests/test_trial_maple.py, bus and device model sw/tests/trial_maple_model.py (decodes the request, checks stable data before each clock edge and that never both ends drive): 27 cases. Reply rate ±10 %, three hold times, jitter, random short frames, late host, no device, wrong checksum, reply cut off, one byte too many, start patterns with 6 and 8 pulses, half an end pattern.
-- RTL: test/test_trial_maple.py, lockstep with the ISS.
+- ISS: sw/tests/test_trial_maple.py, bus and device model sw/tests/trial_maple_model.py (decodes the request, checks stable data before each clock edge and that never both ends drive): 37 cases. Reply rate ±10 %, three hold times, jitter, random short frames, late host, no device, wrong checksum, reply cut off, one byte too many, start patterns with 1, 2, 3, 5, 6 and 8 pulses, end patterns with 1, 3 and 4.
+- RTL: test/test_trial_maple.py, lockstep with the ISS: Device Info, wrong checksum, data frame, no device, reply cut off, wrong patterns, late host.
 - Criterion 5: sigrok-cli on the RTL pads (`sigrok_case` in the RTL test), `make sigrok M=test_trial_maple`, every field and error class.
 
 ## Open points and external parts

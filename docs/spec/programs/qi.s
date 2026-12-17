@@ -1,6 +1,6 @@
 ; qi.s - Qi power receiver backchannel (WPC Qi 1.x, power receiver -> transmitter packets): sender and receiver.
 ;        Flexibility trial, pool row 4 (qi_design.md). Not designed in.
-; words: TX 26, RX 49 | engines: 2
+; words: TX 26, RX 59 | engines: 2
 ; pins: TX p0 = modulation (uo_out[6], load switch; low = off); RX p0 = demodulated line (ui_in[5], either polarity)
 ; code: differential biphase at 2 kbit/s: every bit starts with an edge, a 1 has a second edge at mid-bit
 ; byte: start 0, 8 bits LSB first, odd parity, stop 1; packet: PRE ones, header, message, checksum (XOR of the rest)
@@ -8,7 +8,8 @@
 ; TX host: n, then n bytes (header, message, checksum: host/trial_layers.py qi_packet). Packets that wait are sent
 ;       >= GAP bits apart. After the last stop bit one closing edge, then the line goes low 2 bits later
 ; RX host: header, message and checksum bytes, then event 0 = packet end, checksum right; event 3 = checksum wrong;
-;       events 1 (parity), 2 (framing: stop, start or end inside a byte): rest dropped. Needs >= 4 preamble bits
+;       events 1 (parity), 2 (framing: stop, start or end inside a byte): rest dropped. Needs >= 4 preamble bits.
+;       A signal that stops without a last edge in a parity or stop bit counts as ended before that byte
 ; RX lock: windowed sync as in manchester.s: tock 3/4 bit after an accepted edge compares the level with the one a bit
 ;       earlier (a boundary edge and a possible mid-bit edge in between: equal = 1). Locked half a bit off, the preamble
 ;       reads as ones too, and the start bit (no mid-bit edge) is a timeout: the next edge is the start of data bit 0
@@ -120,7 +121,16 @@ tmo:    li    R2, #0xF0                 ; timeout behind four 1s: that was the s
         and   R2, S
         cmp   R2, #0xF0
         jnz   hunt
-        jmp   data
+        li    R2, #BIT / 24             ; its end is an edge within half a bit, else the signal is over
+        jhi   p0, high
+low:    jhi   p0, data
+        add   R2, #-1
+        jnz   low
+        jmp   hunt
+high:   jlo   p0, data
+        add   R2, #-1
+        jnz   high
+        jmp   hunt
 end:    jw    part
         cmp   R1, #0
         jz    hunt                      ; no byte at all: noise

@@ -300,7 +300,7 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.1 | `dcf77` | DCF77 time code | VERIFY: not built, feasibility not measured; held until the draw |
 | T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; held until the draw |
 | T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; held until the draw |
-| T.4 | `qi` | Qi receiver backchannel | DONE: qi.s sender 26 + receiver 49 words, 2 engines; 2 kbit/s (RTL at BIT 400, scaled by 62.5); trial 2026-12-17, sigrok `qi` agrees |
+| T.4 | `qi` | Qi receiver backchannel | DONE: qi.s sender 26 + receiver 59 words, 2 engines; 2 kbit/s (RTL at BIT 400, scaled by 62.5); trial 2026-12-17, sigrok `qi` agrees |
 | T.5 | `em4100` | EM4100 RFID | DONE: em4100.s tag 19 + reader 47 words, 2 engines; RF/64 at 125 kHz (RTL at BIT 400, scaled by 64); trial 2026-12-17, sigrok `em4100` agrees |
 | T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; held until the draw |
 | T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; held until the draw |
@@ -309,8 +309,8 @@ One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool n
 | T.10 | `pdi` | Atmel PDI | VERIFY: not built, feasibility not measured; held until the draw |
 | T.11 | `sd1bit` | SD card, SD bus mode, 1 bit | VERIFY: not built, feasibility not measured; held until the draw |
 | T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; held until the draw |
-| T.13 | `lpc` | Low Pin Count bus | PART: trial 2026-12-17 FAIL: sigrok `lpc` cannot decode an I/O write or wait states. lpc.s host 130 + 8 words, 2 engines, LCLK 781 kHz; ISS, RTL and GL pass, pads read by a reference decoder |
-| T.14 | `maple` | SEGA Maple bus | DONE: maple.s 136 words, 1 engine; 1 Mbit/s (ISS: receives to 2.3, sends to 1.8); trial 2026-12-17, sigrok `maple_bus` agrees |
+| T.13 | `lpc` | Low Pin Count bus | PART: trial 2026-12-17 FAIL: sigrok `lpc` cannot decode an I/O write or wait states. lpc.s host 136 + 8 words, 2 engines, LCLK 781 kHz; ISS, RTL and GL pass, pads read by a reference decoder |
+| T.14 | `maple` | SEGA Maple bus | DONE: maple.s 138 words, 1 engine; 1 Mbit/s (ISS: receives to 2.3, sends to 2.08); trial 2026-12-17, sigrok `maple_bus` agrees |
 | T.15 | `tdm` | TDM audio | DONE: tdm.s transmitter 46 + receiver 13 words, 2 engines; 1.024 MHz default, receiver to 2.5 MHz; trial 2026-12-17, sigrok `tdm_audio` agrees |
 | T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; held until the draw |
 | T.17 | `unio` | UNI/O | VERIFY: not built, feasibility not measured; held until the draw |

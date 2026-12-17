@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# maple (pool row 14: SEGA Maple bus) on the RTL: the traffic of sw/tests/test_trial_maple.py, 1 Mbit/s; the Bench
+# maple (pool row 14: SEGA Maple bus) on the RTL: the same kinds of traffic as sw/tests/test_trial_maple.py, fewer cases, 1 Mbit/s; the Bench
 # compares every pad with the ISS on every clock, so a passing test is lockstep. GATES=yes runs the same traffic.
 import cocotb
 
@@ -72,4 +72,30 @@ async def test_maple_errors(dut):
     assert bus.frames == [REQ, full, REQ] and not bus.viol, bus.viol
     sigrok_case(sg_text(REQ) + sg_text(ack, bad[4]) + sg_text(full) + sg_text(ack) + sg_text(REQ), b.t_sg,
                 "wrong checksum, frame with data and acknowledge, no device")
+    clean(b)
+
+
+@cocotb.test()
+async def test_maple_patterns_and_late_host(dut):
+    # replies cut off, with 6 start pulses and with 3 end pulses; then a request whose second half comes late
+    ack = [0, 0x20, 0x00, 0x07]
+    full = ack + [xor(ack)]
+    bus = Bus(lambda f: full[:3], delay=700, end=2)
+    b = await start(dut, 1214, img(("maple", {"TMO": 2000})), wiring(bus))
+    n = 0
+    for data, kw, ev in ((full[:3], {}, 2), (full, {"pulses": 6}, 3), (full, {"end": 3}, 3)):
+        bus.reply, bus.kw = (lambda f, d=data: d), kw
+        b.send(0, REQ)
+        await b.run(60000, lambda: any(isinstance(x, tuple) for x in b.stream(0)[n:]), "event")
+        got = b.stream(0)
+        assert got[-1] == ("ev", ev), got[n:]
+        n = len(got)
+        await b.run(1500)                                             # the model's frame is over
+    bus.reply, bus.kw = (lambda f: full), {}
+    b.send(0, REQ[:2])
+    await b.run(4000)
+    b.send(0, REQ[2:])
+    got = list(await expect(b, 0, n + 6))[n:]
+    assert tl.maple_reply(got) == (0, ack), got
+    assert bus.frames == [REQ] * 4 and not bus.viol and max(y - x for x, y in zip(bus.clocks[-32:], bus.clocks[-31:])) > 2000
     clean(b)

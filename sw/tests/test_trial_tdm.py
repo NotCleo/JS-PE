@@ -86,19 +86,23 @@ def test_tx_late_byte_inside_a_frame_stretches_the_clock_only():
             ch.host_in[0] += data[5:]
     c, s = transmit(data[:5], 16000, feed=feed)
     assert s.frames()[0] == FR[0] and max(s.halves()) > 4000 and not s.viol
+    clean(c)
 
 
-@pytest.mark.parametrize("half,frac", [(12, 53), (20, 0), (100, 0)])
-def test_tx_other_rates(half, frac):
-    # 12 + 53 / 256 clk = 2.048 MHz (16 kHz frames)
-    c, s = transmit(tl.tdm_bytes(FR), int(256 * (half + frac / 256) * 5.2), HALF=half, FRAC=frac)
+@pytest.mark.parametrize("phase", range(4))
+@pytest.mark.parametrize("half,frac,lo,hi", [(100, 0, 100, 100), (20, 0, 20, 20), (15, 0, 15, 15), (12, 53, 4, 20), (11, 0, 4, 16)])
+def test_tx_other_rates(half, frac, lo, hi, phase):
+    # 12 + 53 / 256 clk = 2.048 MHz (16 kHz frames): decodes, with uneven half periods but the right average
+    c, s = transmit(tl.tdm_bytes(FR), int(256 * (half + frac / 256) * 5.2), phase, HALF=half, FRAC=frac)
+    h = s.halves()
     assert s.frames()[:4] == FR and not s.viol
-    print("half", half, "periods", sorted(set(s.halves())), "setup", s.setup())
+    assert lo <= min(h) and max(h) <= hi and abs(sum(h) / len(h) - half - frac / 256) < 0.03, (min(h), max(h))
+    clean(c)
 
 
 # ---------------- receiver
 @pytest.mark.parametrize("phase", range(4))
-@pytest.mark.parametrize("half,fslen", [(24.414, 1), (24.414, 64), (12.207, 1), (12.207, 16), (31.7, 1)])
+@pytest.mark.parametrize("half,fslen", [(24.414, 1), (24.414, 64), (12.207, 1), (12.207, 16), (31.7, 1), (10.0, 1)])
 def test_rx_frames(half, fslen, phase):
     c = receive(Master(FR, half, 300.3, fslen), half, phase)
     assert tl.tdm_frames(items(c, 1)) == (FR, 0)

@@ -1,10 +1,10 @@
-# em4100 (pool row 5): partner models written from the EM4100 data sheet frame (em4100_design.md), not from the
+# em4100 (pool row 5): partner models written from the EM4100 frame format (em4100_design.md), not from the
 # program: a tag signal with jitter and duty-cycle error, and a decoder of the tag pad by pulse widths.
 import bisect
 
 
 def frame_bits(ident):
-    # data sheet memory map: nine header bits, ten rows D00..D93 each with an even parity bit, PC0..PC3, S0
+    # memory map: nine header bits, ten rows D00..D93 each with an even parity bit, PC0..PC3, S0
     bits = "1" * 9
     cols = [0, 0, 0, 0]
     for digit in "%010X" % ident:

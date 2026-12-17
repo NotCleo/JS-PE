@@ -95,6 +95,48 @@ def test_sync_error_and_no_device():
     clean(r.c)
 
 
+@pytest.mark.parametrize("waits,want", [(261, ("ok", 0x42)), (262, ("long", None))])
+def test_wait_limit(waits, want):
+    p = Peripheral(syncs=lambda k, a: [6] * waits + [0])
+    p.regs = {0x0379: 0x42}
+    r = Run(p)
+    assert r(("r", 0x0379)) == [want] and p.aborts == (want[0] == "long") and not p.viol, p.viol
+    clean(r.c)
+
+
+@pytest.mark.parametrize("pause", range(5000, 5064, 7))
+def test_slow_host(pause):
+    # the host stops reading: entries wait in the chip, no cycle loses its data or its error; then cycles at odd times
+    p = Peripheral(syncs=lambda k, a: [10] if a == 0x037F else [0] if a < 0x0380 else [5, 0])
+    p.regs = {0x037F: 0x3C, 0x0379: 0xA7, 0x037A: 0x11}
+    r = Run(p)
+    r.c.tx_block[0] = True
+    seq = [0x0379, 0x037A, 0x037F, 0x037F, 0x0379]
+    for a in seq:
+        r.c.host_in[0] += tl.lpc_read(a)
+    r.kinds = "r" * 5
+    simulate(r.c, pause, r.wire)
+    assert len(p.cycles) < 5
+    r.c.tx_block[0] = False
+    assert r() == [("ok", 0xA7), ("ok", 0x11), ("error", 0x3C), ("error", 0x3C), ("ok", 0xA7)]
+    simulate(r.c, pause % 64, r.wire)
+    assert r(("w", 0x0379, 0x5A), ("r", 0x0379)) == [("ok", None), ("ok", 0x5A)]
+    assert [x[1] for x in p.cycles] == seq + [0x0379, 0x0379] and not p.viol, p.viol
+    clean(r.c)
+
+
+@pytest.mark.parametrize("phase", range(4))
+@pytest.mark.parametrize("per", [44, 50, 100])
+def test_other_rates(per, phase):
+    p = Peripheral(syncs=lambda k, a: [5, 10] if a == 0x0379 else [6, 0])
+    p.regs = {0x0379: 0x5A}
+    r = Run(p, phase, PER=per)
+    assert r(("w", 0x037A, 0xC5), ("r", 0x037A), ("r", 0x0200), ("r", 0x0379)) == [
+        ("ok", None), ("ok", 0xC5), ("none", None), ("error", 0x5A)] and not p.viol, p.viol
+    assert set(p.periods[2:]) == {per}
+    clean(r.c)
+
+
 def test_endless_wait_is_aborted():
     p = Peripheral(syncs=lambda k, a: [6] * 1000 if a == 0x0378 else [6] * 250 + [0])
     p.regs = {0x0379: 0x42}

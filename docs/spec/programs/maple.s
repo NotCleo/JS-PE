@@ -1,6 +1,6 @@
 ; maple.s - SEGA Maple bus host: one request frame and its reply. Flexibility trial, pool row 14 (maple_design.md).
 ;           Not designed in.
-; words: 136 | engines: 1
+; words: 138 | engines: 1
 ; pins: p0 = SDCKA (uio[6]), p1 = SDCKB (uio[7]); push-pull while sending, released else (external pull-ups)
 ; wire: the two lines take turns as clock: SDCKA falls: SDCKB is a data bit; SDCKB falls: SDCKA is the next one. MSB
 ;       first. Start: SDCKA low around 4 low pulses of SDCKB. End: SDCKB low around 2 low pulses of SDCKA
@@ -8,11 +8,13 @@
 ; host, per transfer: the frame in wire order without its checksum: n = 32-bit words after the first, source AP,
 ;       destination AP, command, 4 n data bytes (host/trial_layers.py maple_request). The chip adds the checksum (XOR)
 ; reply: the bytes of the reply frame, checksum included, then one event: 0 = checksum and end pattern right,
-;       1 = checksum wrong, 2 = no reply or it stopped (TMO clk without an SDCKA edge), 3 = wrong start or end pattern
-;       (sent when the bus is quiet)
+;       1 = checksum wrong, 2 = no reply or it stopped, end pattern included (TMO clk without an SDCKA edge), 3 = not 4
+;       pulses in the start pattern, or more than 2 in the end pattern, or data in its place (sent when
+;       the bus is quiet)
 ; late host: the frame waits between two bytes with its clock edges held back; nothing is lost
-; bound: TX: all work between two ticks <= 22 clk (HALF >= 25); RX: next sampler armed <= 10 clk after a sample inside
-;       a byte, <= 18 clk over a byte end, <= 30 clk over the first one
+; limits (ISS, all 4 slot phases): TX every bit exact at HALF = 12, RX at 22 clk per bit, the
+;       fastest tried. The next RX sampler is armed <= 10 clk after a sample inside a byte, <= 18 clk over a byte
+;       end, <= 30 clk over the first byte's
 
 .equ HALF,   25
 .equ TMO,    50000              ; 1 ms
@@ -104,10 +106,10 @@ fin:    @tick : p0 <- 1                 ; end pattern
         li    R1, #0x27                 ; SHCFG: input SDCKB
         wcfg  SHCFG, R1
         @fall p0 : nop                  ; start pattern
-        @fall p1 : nop
-        @fall p1 : nop
-        @fall p1 : nop
-        @fall p1 : nop
+        @fall p1 : jhi p0, wrong
+        @fall p1 : jhi p0, wrong
+        @fall p1 : jhi p0, wrong
+        @fall p1 : jhi p0, wrong
         @rise p1 : nop
         @c1   : jlo p0, wrong           ; a fifth pulse: another pattern
         @fall p0 : shin                 ; first byte: n. A SHCFG write leaves S alone
@@ -154,7 +156,9 @@ recv:   @fall p0 : shin
         jc    recv
         @fall p0 : jhi p1, wrong        ; end pattern
         @fall p0 : jhi p1, wrong
-        @rise p1 : nop
+        @rise p0 : nop
+endp:   jlo   p0, wrong                 ; a third pulse
+        jlo   p1, endp
         tst   C, C
         jnz   bad
         @htx  : evt #0

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# em4100 (pool row 5: EM4100 RFID) on the RTL: the traffic of sw/tests/test_trial_em4100.py; the Bench compares every
+# em4100 (pool row 5: EM4100 RFID) on the RTL: the same kinds of traffic as sw/tests/test_trial_em4100.py, fewer cases; the Bench compares every
 # pad with the ISS on every clock, so a passing test is lockstep. BIT = 400: the bit time scaled by 64 (25600 clk at
 # 50 MHz), all ratios unchanged. GATES=yes runs the same traffic.
 import random
@@ -72,4 +72,25 @@ async def test_em4100_reader(dut):
     got = await expect(b, 1, 13)
     assert tl.em_ids(got) == ([ident] * 2, 1) and got[-1] == ("ev", 0), got
     sigrok_case("ui5", [f, g, f], b.t_sg, "reader input, parity errors in the second of 3 frames")
+    clean(b)
+
+
+@cocotb.test()
+async def test_em4100_inverted_new_id_and_tag_removed(dut):
+    # INV = 1 at both ends; a new ID during the second frame; then the line stops inside a frame
+    ids, cut, lv = [0x1B34C0FF7E, 0x8000000001], [None], [1]
+
+    def wire(t, c):
+        if cut[0] is None:
+            lv[0] = c.uo >> 6 & 1
+        return 0xC0 | lv[0] << 5, 0xFF
+    b = await start(dut, 1205, img(("em4100", {"BIT": BIT, "INV": 1})), wire, idle=0xE0)
+    b.send(0, tl.em_frame(ids[0]))
+    await b.run(80 * BIT)                                             # the reader needs the end of frame 1 as its start
+    b.send(0, tl.em_frame(ids[1]))
+    await expect(b, 1, 12)
+    await b.run(20 * BIT)
+    cut[0] = b.now
+    got = await expect(b, 1, 14)                                      # the cut frame's first byte, then event 2
+    assert tl.em_ids(got) == (ids, 1) and got[12:] == [0x80, ("ev", 2)], got
     clean(b)

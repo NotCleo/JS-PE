@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# tdm (pool row 15: TDM audio) on the RTL: the traffic of sw/tests/test_trial_tdm.py; the Bench compares every pad
+# tdm (pool row 15: TDM audio) on the RTL: the same kinds of traffic as sw/tests/test_trial_tdm.py, fewer cases; the Bench compares every pad
 # with the ISS on every clock, so a passing test is lockstep. GATES=yes runs the same traffic.
 import cocotb
 
@@ -59,4 +59,23 @@ async def test_tdm_receiver(dut):
     exp = ["Channel %d: %04x" % (k + 1, v) for f in (FR[0], FR[1][:7], FR[0][::-1]) for k, v in enumerate(f)]
     sg.case("TDM audio", PD % ("ui4", "ui5", "ui6"), ANN, exp, b.t_sg, parse="text",
             label="receiver input, 2.048 MHz, second frame cut short")
+    clean(b)
+
+
+@cocotb.test()
+async def test_tdm_late_byte(dut):
+    # the host stops inside a frame: BCLK waits, the frame stays whole
+    s = Sink()
+
+    def wire(t, c):
+        s.step(t, c.uo >> 6 & 1, c.uo >> 7 & 1, c.uo >> 3 & 1)
+        return 0x90, 0xFF
+    b = await start(dut, 1115, img(("tdm", {})), wire, idle=0x90)
+    data = tl.tdm_bytes(FR[:1])
+    b.send(0, data[:5])
+    await b.run(6000)
+    b.send(0, data[5:])
+    await b.run(20000, lambda: len(s.rises) >= 1 + 128, "a frame on the pads")
+    await b.run(8)
+    assert s.frames() == FR[:1] and max(s.halves()) > 3000 and not s.viol
     clean(b)
