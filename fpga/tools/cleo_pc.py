@@ -25,6 +25,9 @@ class SerialPort:
 
     cmd_noflow = cmd
 
+    def flow(self, on):
+        pass
+
     def data(self, b):
         self.s.write(bytes(b).replace(b"\x1b", b"\x1b\x1b"))
 

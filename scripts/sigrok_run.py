@@ -34,9 +34,6 @@ NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO de
            "test_f11.test_y19_j1850_pwm"}
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
-    ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
-     "a noise pulse returns SCK to idle in the clock in which CS falls (2 times); sigrok counts that edge as bit 0, "
-     "the chip does not. Moving the two edges 10 ns earlier makes both cases pass."),
     ("test_uart_family.test_uart_uf1_dmx", "packet", "decoder limit",
      "`dmx512` loses sync when a slot follows the two stop bits with no mark time (allowed by DMX512-A; the program "
      "sends none). It does the same on an ideal generated waveform, and decodes it once 1 sample of mark is added. "
@@ -86,7 +83,8 @@ NOT_COVERED = [
     ("SD card data blocks and R3 / R7 payload bytes", "only commands and R1 are compared"),
     ("DShot, SENT, HC-SR04, PPM / tachometer, Sony SIRC, IrDA SIR", "no decoder in libsigrokdecode 0.5.3"),
     ("Manchester, 10BASE-T link pulses, MII", "no decoder in libsigrokdecode 0.5.3"),
-    ("IRIG-B, PSI5, SpaceWire, Ethernet ARP / UDP on MII (family 12)", "no decoder in libsigrokdecode 0.5.3"),
+    ("IRIG-B, PSI5, SpaceWire, Ethernet ARP / UDP on MII, differential Manchester (family 12)",
+     "no decoder in libsigrokdecode 0.5.3"),
     ("quad SPI as a 4-bit bus", "`spi` samples one data line: each line is decoded on its own against its share of the "
      "data bytes"),
     ("test_bridge, test_concurrent, test_fault, test_manchester, test_measure, test_monitor, test_rnd, "

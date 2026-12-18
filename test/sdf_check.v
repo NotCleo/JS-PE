@@ -11,6 +11,10 @@ module jspe_tchk #(
 );
   realtime td, tc;
   reg      on;
+  // limit for the new data value; X or Z: the longer of the two (?: with an X condition gives 0.0 for reals)
+  function real lim(input v, input real r, input real f);
+    lim = v === 1'b1 ? r : v === 1'b0 ? f : r > f ? r : f;
+  endfunction
   initial begin
     td = -1000.0;
     tc = -1000.0;
@@ -19,11 +23,11 @@ module jspe_tchk #(
   // margins are kept only for edges after the first 100 ns: the first clock edge samples the random power-up state.
   // PIN = 1: data timed by the test bench (first register behind an input pin), no margin
   always @(d) begin
-    if (on && !PIN && $realtime > 100.0 && $realtime - tc - (d ? HR : HF) < tb.hold_min) begin
-      tb.hold_min = $realtime - tc - (d ? HR : HF);
+    if (on && !PIN && $realtime > 100.0 && $realtime - tc - lim(d, HR, HF) < tb.hold_min) begin
+      tb.hold_min = $realtime - tc - lim(d, HR, HF);
       tb.hold_at  = NAME;
     end
-    if (on && ($realtime - tc < (d ? HR : HF) || $realtime == tc)) tb.tchk("hold", $realtime - tc, NAME);
+    if (on && ($realtime - tc < lim(d, HR, HF) || $realtime == tc)) tb.tchk("hold", $realtime - tc, NAME);
     td = $realtime;
   end
   always @(posedge c) begin
@@ -34,11 +38,11 @@ module jspe_tchk #(
       tb.x_n = tb.x_n + 1;
       if (tb.x_n <= 40) $display("XCAP %0s at %.3f ns", NAME, $realtime);
     end
-    if (on && !PIN && tc > 100.0 && tc - td - (d ? SR : SF) < tb.setup_min) begin
-      tb.setup_min = tc - td - (d ? SR : SF);
+    if (on && !PIN && tc > 100.0 && tc - td - lim(d, SR, SF) < tb.setup_min) begin
+      tb.setup_min = tc - td - lim(d, SR, SF);
       tb.setup_at  = NAME;
     end
-    if (on && $realtime - td < (d ? SR : SF)) tb.tchk("setup", $realtime - td, NAME);
+    if (on && $realtime - td < lim(d, SR, SF)) tb.tchk("setup", $realtime - td, NAME);
   end
 endmodule
 

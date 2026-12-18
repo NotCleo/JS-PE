@@ -5,7 +5,7 @@ import sys
 
 from extras_sweep import drive
 from harness import ROOT, boot
-from f12_models import IrigLine, Psi5Line, psi5_wire, DsLine, spw_wire
+from f12_models import IrigLine, Psi5Line, psi5_wire, DsLine, spw_wire, DmanLine
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -103,5 +103,31 @@ def run_qspi_smp(img, ph, r):
     return c
 
 
+def run_dman_tx(img, ph, r):
+    c = boot(img, ph)                                    # BAUD 3125000: HALF 8
+    e = sorted(img.engines)[0]
+    host = [(0, [r.randrange(256) for _ in range(5)]), (1200, [0x00]), (1290, [0xFF, 0x0F]),
+            (2600, [r.randrange(256) for _ in range(3)])]
+    drive(c, 4000, None, e, host, [(300, 500)])
+    assert sum(v == 0x101 for _, v in c.host_out[e]) >= 3, "frames sent"
+    return c
+
+
+def run_dman_rx(img, ph, r):
+    c = boot(img, ph)                                    # BAUD 1250000: BIT 40
+    e = sorted(img.engines)[0]
+
+    def data(n):
+        return [r.randrange(256) for _ in range(n)]
+    drive(c, 200, lambda t, ch: (0x08 | (int(t) // 30 & 1) << 6, 0xFF), e)  # never quiet: the quiet wait repeats
+    for frames, kw, block in (([data(3), data(1)], {"gap": 1.6}, [(0, 600)]), ([data(2)], {"drop": (0, 4)}, []),
+                              ([data(2)], {"drop": (0, 9)}, []), ([[]], {"level": 1}, []),
+                              ([data(4)], {"jitter": lambda k: r.uniform(-9, 9)}, [(300, 900)])):
+        line_for(c, DmanLine(frames, 40.0, t0=c.cycle + 120, **kw), 200, e, block=block)
+    assert {0x101, 0x102} <= {v for _, v in c.host_out[e]}, "good and bad frames both reached"
+    return c
+
+
 RUNS = {"irig_tx": run_irig_tx, "irig_rx": run_irig_rx, "psi5_tx": run_psi5_tx, "psi5_rx": run_psi5_rx,
-        "spw_tx": run_spw_tx, "spw_rx": run_spw_rx, "qspi_smp": run_qspi_smp}
+        "spw_tx": run_spw_tx, "spw_rx": run_spw_rx, "qspi_smp": run_qspi_smp,
+        "dman_tx": run_dman_tx, "dman_rx": run_dman_rx}

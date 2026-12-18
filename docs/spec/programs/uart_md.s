@@ -19,6 +19,7 @@
 .equ BCAST,  1
 .equ RXPIN,  7
 .assert (ADDR >= 0) & (ADDR <= 255), "8-bit address"
+.assert BIT * DIV >= 47, "BIT >= 47 clk: lower BAUD or raise CLK_HZ"
 
 .equ ENG,    1                  ; engine and load address: override with -D
 .equ ORG,    64
@@ -64,7 +65,7 @@ data:   tst   R1, R1
         jz    stop
         push  S
 stop:   @tock : jlo p0, ferr
-        .assume armed BIT * DIV - 42
+        .assume armed (BIT * DIV - 42) * (BIT * DIV >= 47) ; 0 below 47 so the BIT assert reports
         .deadline 6
         jmp   rx
 ferr:   tst   R1, R1

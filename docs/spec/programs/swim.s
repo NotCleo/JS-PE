@@ -38,7 +38,8 @@
 .equ TOV,    TOUS * MHZ
 .equ H1,     H1US * MHZ
 .equ ACT,    ACTUS * MHZ
-.assert (BIT - LATE >= 8) & (CS <= 255) & (BIT <= 255), "clk too slow or too fast"
+.assert (BIT - LATE >= 10) & (LATE - EARLY >= 34), "clk too slow: at least 40 MHz, HS = 1 46 MHz"
+.assert (CS <= 255) & (BIT <= 255), "clk too fast"
 .assert (TOV >= 256) & (TOV <= 65535) & (H1 <= 65535) & (ACT <= 65535), "times"
 .assert NRETRY <= 255, "NRETRY"
 .assert ACTUS >= 18, "the communication reset needs 128 SWIM clocks low"

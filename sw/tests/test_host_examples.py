@@ -191,6 +191,7 @@ def test_bridge_uart_spi_example(tmp_path, monkeypatch, capsys):
 
     def wire(w):
         sys.modules["machine"].SoftI2C = SoftI2C
+        fake_rp2.Pin.calls.clear()
 
         def pins(c, ui, uio):
             s = w.sms.get(0)
@@ -204,15 +205,16 @@ def test_bridge_uart_spi_example(tmp_path, monkeypatch, capsys):
                           {"UBIT": "48", "BIT": "8"}, wire, edit=[('BRIDGE = "i2c_uart"\n', 'BRIDGE = "uart_spi"\n')])
     got = bytes(int("".join(map(str, bits[i:i + 8])), 2) for i in range(0, len(bits), 8))
     assert got == g["msg"] and not g["link"].notes and not g["link"].events, capsys.readouterr().out
+    released = {c[0] for c in fake_rp2.Pin.calls if c[1] == (fake_rp2.Pin.IN,) and c[2] == {"pull": None}}
+    assert released >= {25, 26, 27, 28}                      # uio[0:3]: driven by the chip
 
 
 @pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(ROOT, "host", "examples", "**", "*.py"), recursive=True)),
                          ids=os.path.basename)
 def test_clock_and_pio_rules(path):
-    # every script, run above or not: link UART exact (clk 48 MHz, or clk_peri on the system PLL), PIO can reach its pins
+    # every script, run above or not: link UART exact at any CLK (clk_peri on the system PLL), PIO can reach its pins
     src = "\n".join(l.split("#")[0] for l in open(path).read().splitlines())
-    clk = int(re.search(r"^CLK = ([\d_]+)", src, re.M).group(1))
-    assert clk == 48_000_000 or re.search(r"^f = machine\.freq\(\)\nassert f % .*\n(.*\n)*?machine\.freq\(f, f\)", src, re.M)
+    assert re.search(r"^f = machine\.freq\(\)\nassert f % .*\n(.*\n)*?machine\.freq\(f, f\)", src, re.M)
     if "import eth" in src:                                # RX samples on both edges of clk: 50 % duty
         assert "assert f % (2 * CLK) == 0" in src
     if "StateMachine(" in src and re.search(r"(_base|jmp_pin)=Pin\((3[2-9]|4\d)\)", src):

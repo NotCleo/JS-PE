@@ -19,13 +19,14 @@ and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ether
 
 ## Clock and PIO pins
 
-The RP2350's UART clock stays at 48 MHz unless a script moves it, so the link (clk / 16) is exact at clk = 48 MHz only.
+The RP2350's UART clock stays at 48 MHz unless a script moves it, so every script calls `f = machine.freq()` and
+`machine.freq(f, f)` after `clock_project_PWM()`: the link (clk / 16) is then exact at any `CLK`.
 
 | Script | clk | Link UART |
 |---|---|---|
-| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact as is. If you change `CLK`, add `f = machine.freq()` and `machine.freq(f, f)` after `clock_project_PWM()` |
-| `eth_arp.py` | 40 MHz | calls `machine.freq(f, f)` (0.26 % off without it); stops if `f` is not an even multiple of clk (the Ethernet receiver samples on both clock edges and needs 50 % duty) |
-| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | calls `machine.freq(f, f)` (4 % off without it) |
+| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact, also if you change `CLK` (assemble the program for the same clock) |
+| `eth_arp.py` | 40 MHz | 0.26 % off without the call; stops if `f` is not an even multiple of clk (the Ethernet receiver samples on both clock edges and needs 50 % duty) |
+| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | 4 % off without the call |
 
 `uart.py`, `bridge.py` and `manchester.py` use a PIO state machine on a `uo_out` pin (GPIO33-40), so they call
 `rp2.PIO(0).gpio_base(Pin(16))` first.

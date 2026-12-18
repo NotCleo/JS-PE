@@ -71,7 +71,7 @@ Worst slow-corner setup slack at the run's own clock, from `runs/wokwi/final/met
 
 | Claim | File | Command, and what CI checks |
 |---|---|---|
-| sigrok 372 cases, 358 pass, 14 explained failures (2 of them trial row `lpc`) | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
+| sigrok 372 cases, 360 pass, 12 explained failures (2 of them trial row `lpc`) | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [MARGIN.md](MARGIN.md) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
 | coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 | [COVERAGE.md](COVERAGE.md) | local `make cov`, 2026-12-16 on b3cea74: 167 system + 65 block tests |
 | IR drop hand estimate (2.1 % per net, 4.2 % combined, at the Gate 2 power) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |
