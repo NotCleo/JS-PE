@@ -88,11 +88,10 @@ jobs:
         shell: bash
         run: python3 scripts/test_summary.py res none | tee sum.txt
 
-      # test_rnd: never found here, sw/tests/test_rnd.py hides it (make rnd-rtl runs it in full.yaml)
       - name: no test lost
         shell: bash
         run: |
-          n=$(ls test/test*.py | grep -v test_rnd | xargs cat | grep -c '^@cocotb\.test')
+          n=$(ls test/test*.py | xargs cat | grep -c '^@cocotb\.test')
           echo "$n tests in the files"
           grep -q "^PASS: PASS $n, FAIL 0, SKIP 0 of $n " sum.txt
 

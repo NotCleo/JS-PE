@@ -114,7 +114,7 @@ Run from the repository root with `.venv` active (README.md); `make help` lists 
 | lint clean | `make lint` |
 | ISS/toolchain tests | `make swtest` (`make swtest-all` includes the slow ones, > 20 s each) |
 | block tests | `make unit-all` (CI), or one: `make unit B=jspe_arb` (… `jspe_engine`, `jspe_eth_rx`, `jspe_feed`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
-| 172 system tests | `make test` (the 3 RND2 ones: `make rnd-rtl`) |
+| 172 system tests | `make test` (the 3 RND2 ones with one seed each; more seeds: `make rnd-rtl`) |
 | formal | `make formal B=<block>` (alu, arb, epins, eth_rx, feed, fifo, lfsr, link, mem, pins, seq, shift, sig, timer, top) |
 | mutation | `make mutate B=<block>` |
 | gate level | `make gl-fetch RUN=49389605957`, then `GL_ALL=1 make gl-all J=16` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
