@@ -30,7 +30,7 @@ Shared line codes: biphase mark (BMC: an edge at every bit start, a second one i
 
 | Item | Program(s) | Split chip / host | Reference check |
 |---|---|---|---|
-| 12.8 Differential Manchester | dman_tx.s, dman_rx.s | chip: start bit (a 1: no edge before its middle), bits LSB first, frame end by silence; RX: clock recovery, end at a byte boundary or error. Host: frame length byte (TX), bytes | Python line model and decoder (no sigrok decoder) |
+| 12.8 Differential Manchester | dman_tx.s, dman_rx.s | chip: start bit (a 1: no edge before its middle), bits LSB first, frame end by silence; RX: clock recovery, end at a byte boundary or error. Host: frame bytes (TX: the frame ends when the stream runs dry, `apull`), bytes | Python line model and decoder (no sigrok decoder) |
 | 12.9 SMPTE LTC | ltc_tx.s, ltc_rx.s | chip: BMC from host bytes (TX, the stream ends when the host stops); RX: BMC bit recovery, sync word search (0xBFFC in a 16-bit window), 8 bytes + evt per frame, sync checked every frame. Host: time, flags, user bits, the sync word (TX), parity bit | Python frame builder / parser written from SMPTE 12M's layout; no sigrok decoder |
 | 12.10 S/PDIF receive | spdif_rx.s | chip: one sample per UI (timer restarted at every edge), preamble found by its 3-UI run, preamble type and slots 4..31 as 4 bytes per subframe. Host: B / M / W from the type nibble, audio, V U C P, parity, channel status | sigrok `spdif` on the input pad; bench line model from spdif_tx.s's host layer |
 
