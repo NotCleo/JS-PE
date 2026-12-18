@@ -106,6 +106,22 @@ def psi5_parse(items, n, crc=False):
     return out
 
 
+# ---------------- differential Manchester (dman_tx.s, dman_rx.s): frames of whole bytes
+DMAN_END, DMAN_BAD = 1, 2
+
+
+def dman_parse(items):
+    # dman_rx stream -> [bytes | ("error", "code")]
+    out, cur = [], []
+    for it in items:
+        if not isinstance(it, tuple):
+            cur.append(it)
+            continue
+        out.append(bytes(cur) if it[1] == DMAN_END else ("error", "code"))
+        cur = []
+    return out
+
+
 # ---------------- S.BUS (uart_tx.s / uart_gap.s presets): 100 kbaud 8E2 inverted, 25 bytes
 SBUS_TX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1}
 SBUS_RX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1, "IDLEB": 20}

@@ -96,7 +96,8 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("irig_rx", {"ENG": 0, "ELEM_US": 20}), ("psi5_tx", {"ENG": 0, "BAUD": 1250000}),
          ("psi5_tx", {"ENG": 0, "BAUD": 1250000, "NBITS": 31, "SYNC": 1, "SLOT_US": 4}),
          ("psi5_rx", {"ENG": 0, "BAUD": 1250000}), ("psi5_rx", {"ENG": 0, "BAUD": 1250000, "NBITS": 16}),
-         ("spw_tx", {"ENG": 0}), ("spw_rx", {"ENG": 0}), ("qspi_smp", {"ENG0": 0, "ENG2": 1, "ENG3": 2})]
+         ("spw_tx", {"ENG": 0}), ("spw_rx", {"ENG": 0}), ("qspi_smp", {"ENG0": 0, "ENG2": 1, "ENG3": 2}),
+         ("dman_tx", {"ENG": 0, "BAUD": 3125000}), ("dman_rx", {"ENG": 0, "BAUD": 1250000})]
 
 
 FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",

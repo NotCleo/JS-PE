@@ -3,8 +3,9 @@
 # Family 12 (docs/spec/programs/f12_design.md), RTL == ISS every clock. Z1 IRIG-B transmitter -> receiver (element
 # times scaled to 40 us), Z2 PSI5 sensor -> ECU receiver at 189 kbit/s with CRC, Z3 S.BUS transmitter -> receiver,
 # Z4 SpaceWire burst from the feeder -> bit receiver at 10 Mbit/s, Z5 quad SPI flash read against a flash model,
-# Z6 gratuitous ARP and a UDP datagram on mii_tx.s.
-# Not run with GATES=yes (program-only).
+# Z6 gratuitous ARP and a UDP datagram on mii_tx.s: not run with GATES=yes (program-only). Biphase items, also with
+# GATES=yes: Z7 differential Manchester transmitter -> receiver at 1 Mbit/s, Z8 receiver against the line model
+# (ONE = 1, inverted line, jitter, a missing middle edge).
 
 import random
 
@@ -17,7 +18,8 @@ from test_eth import MiiBench, mii_frames                             # noqa: E4
 import f12_layers as fl                                               # noqa: E402
 import sigrok_hook as sg                                             # noqa: E402
 import eth                                                            # noqa: E402
-from f12_models import QspiFlash, parse_frame                         # noqa: E402
+from f12_models import QspiFlash, parse_frame, DmanLine, dman_decode  # noqa: E402
+import extras_models as xm                                            # noqa: E402
 
 
 def wire66(t, c):
@@ -132,3 +134,33 @@ async def test_z6_arp_udp_mii(dut):
     arp, udp = (parse_frame(f[8:]) for f in got)
     assert arp["oper"] == 1 and arp["spa"] == arp["tpa"] and udp["data"] == b"cleo udp test 18 b"
     assert b.notes() == [] and all(e.ovr == 0 for e in b.chip.eng[:2])
+
+
+@cocotb.test()
+async def test_z7_dman(dut):
+    b = await start(dut, 1207, img(("dman_tx", {}), ("dman_rx", {})), wire66, idle=0x80)
+    await b.run(300)
+    t0 = b.now
+    frames = [[0x00, 0xFF], [0x3C, 0xA5, 0x01, 0x80, 0x5A], [0x96]]
+    for f in frames:
+        b.send(0, f)
+        await b.run((8 * len(f) + 6) * 50)
+    got = await expect(b, 1, sum(len(f) + 1 for f in frames))
+    assert fl.dman_parse(got) == [bytes(f) for f in frames], got
+    assert [g[1] for g in dman_decode(xm.uo_changes(b.chip, 6, t0=t0), 50.0)] == frames
+    assert await expect(b, 0, 3) == [("ev", fl.DMAN_END)] * 3
+    clean(b)
+
+
+@cocotb.test()
+async def test_z8_dman_rx(dut):
+    r = random.Random(1208)
+    b = await start(dut, 1208, img(("dman_rx", {"ONE": 1, "BAUD": 500000})), idle=0xC0)       # line high
+    frames = [[0x11, 0x22, 0x33], [0xC0, 0x03], [0xFE]]
+    line = DmanLine(frames, 100.0, t0=b.now + 400, one=1, level=1, jitter=lambda k: r.uniform(-10, 10),
+                    drop=(1, 11))
+    b.wire = line.inputs
+    await b.run(int(line.end - b.now) + 600)
+    got = fl.dman_parse(b.stream(1))
+    assert got == [bytes(frames[0]), ("error", "code"), bytes(frames[2])], got
+    clean(b)

@@ -37,7 +37,8 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
 | A SpaceWire link | Partial: bits are sent and received, but there is no link start-up, flow control or disconnect detection. LVDS drivers are external. |
 | S/PDIF within its jitter limit | Transmit is partial: at 50 MHz edges move by 0.12 of a unit interval at 48 kHz, against the 0.05 usually quoted. No receiver has been connected. |
-| S/PDIF receive, differential Manchester, SMPTE LTC | Not built: held back until the draw of the [flexibility trial](FLEXIBILITY_TRIAL.md). |
+| S/PDIF receive, SMPTE LTC | Not built yet: held back until the draw of the [flexibility trial](FLEXIBILITY_TRIAL.md); work started after it (none of them was drawn). |
+| Differential Manchester as a full link | dman_tx.s / dman_rx.s carry frames of whole bytes only: no Token Ring J / K symbols, no delimiters or CRC on the chip (host), no rate above 1.85 Mbit/s receive (3.5 transmit); the coding rule is from memory, IEEE 802.5 was not read. |
 | CAN FD as a full node | Receive only, without bit-rate switching and without acknowledge; the RP2350 checks the CRC. |
 | CAN error counters on the chip | Fault confinement is left to the host. |
 | I2C High-speed and Ultra-fast modes | High-speed mode needs a current-source pull-up and a faster reaction. Fast-mode Plus is reached only in part: the controller runs at 0.83 MHz. |

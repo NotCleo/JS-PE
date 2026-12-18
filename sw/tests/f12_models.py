@@ -335,3 +335,56 @@ def parse_frame(f):
         out.update(ttl=p[8], ident=int.from_bytes(p[4:6], "big"), sip=p[12:16], dip=p[16:20],
                    sport=int.from_bytes(u[0:2], "big"), dport=int.from_bytes(u[2:4], "big"), data=u[8:])
     return out
+
+
+# ---------------- differential Manchester (12.8): an edge in every bit middle; ONE = 0 (IEEE 802.5): a 0 also has one
+# at its start. Frame: start bit 1, bytes LSB first, then silence
+def dman_bits(data):
+    return [1] + [b >> i & 1 for b in data for i in range(8)]
+
+
+class DmanLine:
+    # frames = [bytes]; gap = silence after a frame in bits; jitter(k) per edge; drop = (frame, bit) without middle edge
+    def __init__(self, frames, bit, t0=200.0, gap=4.0, one=0, level=0, jitter=None, drop=None, input_bit=6):
+        self.tr, t, k = [], t0, 0
+        for fi, data in enumerate(frames):
+            edges = []
+            for j, b in enumerate(dman_bits(data)):
+                if j and (b == one):
+                    edges.append(t + j * bit)
+                edges.append(t + (j + 0.5) * bit)
+            if drop and drop[0] == fi:                  # the middle edge of bit drop[1] (the start bit is 0)
+                del edges[[i for i, e in enumerate(edges) if abs((e - t) / bit % 1 - 0.5) < 0.25][drop[1]]]
+            for e in edges:
+                k += 1
+                level ^= 1
+                self.tr.append((e + (jitter(k) if jitter else 0.0), level))
+            t = edges[-1] + gap * bit
+        self.end, self.i, self.v, self.input_bit = t, 0, self.tr[0][1] ^ 1 if self.tr else level, input_bit
+
+    def inputs(self, t, c):
+        while self.i < len(self.tr) and t >= self.tr[self.i][0]:
+            self.v = self.tr[self.i][1]
+            self.i += 1
+        return 0x08 | self.v << self.input_bit, 0xFF
+
+
+def dman_decode(trans, bit, one=0):
+    # transitions [(t, level)] -> [(time of the start bit's middle, bytes)]; asserts the code and whole bytes
+    ts = [t for t, _ in trans]
+    frames, i = [], 0
+    while i < len(ts):
+        assert i == 0 or ts[i] - ts[i - 1] >= 1.5 * bit, "a frame starts after 1.5 bit of silence"
+        mid, bits, i = ts[i], [], i + 1
+        while i < len(ts) and ts[i] - mid < 1.25 * bit:
+            if ts[i] - mid < 0.75 * bit:                  # an edge at the bit start
+                assert abs(ts[i] - mid - bit / 2) <= bit / 4, "edge between start and middle"
+                assert i + 1 < len(ts) and abs(ts[i + 1] - mid - bit) <= bit / 4, "no middle edge"
+                bits.append(one)
+                mid, i = ts[i + 1], i + 2
+            else:
+                bits.append(1 - one)
+                mid, i = ts[i], i + 1
+        assert len(bits) % 8 == 0, "not whole bytes: %d bits" % len(bits)
+        frames.append((mid, [sum(bits[j + k] << k for k in range(8)) for j in range(0, len(bits), 8)]))
+    return frames

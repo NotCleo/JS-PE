@@ -176,7 +176,9 @@ CASES = [("uart_rx", {"BIT": 15}, sc_uart_rx, "ENG"), ("uart_tx", {"BIT": 11}, s
          ("swim", {"H1US": 20, "TOUS": 40}, sc_f11("swim_t5"), "ENG"),
          ("swim", {"H1US": 20, "TOUS": 40, "HS": 1}, sc_f11("swim_hs_t5"), "ENG"),
          ("irig_tx", {"ELEM_US": 20, "PPS": 1}, sc_f12("irig_tx"), "ENG"),
-         ("spw_tx", {}, sc_f12("spw_tx"), "ENG")]
+         ("spw_tx", {}, sc_f12("spw_tx"), "ENG"),
+         ("dman_tx", {"BAUD": 3125000}, sc_f12("dman_tx"), "ENG"),
+         ("dman_rx", {"BAUD": 1250000}, sc_f12("dman_rx"), "ENG")]
 
 
 @pytest.mark.parametrize("name,defs,sc,engdef", CASES, ids=[c[0] + str(c[1].get("BIT", "")) for c in CASES])
