@@ -116,7 +116,7 @@ Summary (draw order; times are IST on 2026-12-17, first pass):
 | protocol | status | ISS | RTL | GL (random / X power-up) | independent decode | time taken | notes |
 |---|---|---|---|---|---|---|---|
 | `tdm` | PASS | 56 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 23 min | no program bug found |
-| `lpc` | **FAIL** | 36 | 3/3 | 3/3, 3/3 | sigrok 0/2, own reference decoder 2/2 | 20 min | the sigrok decoder cannot read the cycles the row asks for |
+| `lpc` | **FAIL** | 36 | 3/3 | 3/3, 3/3 | sigrok 0/2, own reference decoder 3/3 in RTL and GL (it reads the pad log, checked equal to the chip pads every clock) | 20 min | the sigrok decoder cannot read the cycles the row asks for |
 | `em4100` | PASS | 54 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 21 min | time scaled by 64 for RTL and GL |
 | `qi` | PASS | 136 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 31 min | time scaled by 62.5 for RTL and GL |
 | `maple` | PASS | 37 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 26 min | not scaled |

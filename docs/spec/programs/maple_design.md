@@ -10,7 +10,7 @@ SEGA published no specification; this follows the public description of the bus 
 - Start pattern: SDCKA low while SDCKB pulses low 4 times. End pattern: SDCKB low while SDCKA pulses low twice.
 - Frame: number of 32-bit words after the first, source address, destination address, command, data words, checksum (XOR of all bytes before it).
 - That page gives 2 Mbit/s for the real bus; the trial asks for 1 Mbit/s.
-- Each group of 4 bytes goes out lowest byte of the 32-bit word first (count, source, destination, command). The host functions work on bytes in wire order and swap nothing.
+- Each 32-bit word goes out most significant byte first (`host/trial_layers.py` `maple_word`): in the header word the count is bits 31..24, then source, destination, and the command in bits 7..0. The host functions work on bytes in wire order and swap nothing.
 - Device Info request: command 0x01 from 0x00 to 0x20 (port A). Reply: command 0x05 with 28 words: functions, region, name, licence, current.
 
 ## Pins and engines
