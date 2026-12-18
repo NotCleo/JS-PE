@@ -21,7 +21,8 @@ module fv_eth_rx (
   wire        bad, req, x_we, en, ign, o_pend, rd_fl, ok, dropf, trunc, setq, dbit, bstep, und, hb, push_ok, live;
   wire [15:0] buf0, buf1, pw;
   wire [1:0]  fs, cnt;
-  wire [2:0]  ki;
+  wire [2:0]  ki, bc;
+  wire        crcok;
   wire [10:0] len;
   wire [21:0] d, d1;
   wire        dv1, sfd1, eof1, dv2, sfd2, eof2;
@@ -35,7 +36,7 @@ module fv_eth_rx (
       .en(en), .fs(fs), .ign(ign), .o_pend(o_pend), .rd_fl(rd_fl), .ok(ok), .dropf(dropf), .cnt(cnt), .wn(wn),
       .wa(wa), .sb(sb), .ki(ki), .len(len), .trunc(trunc), .setq(setq), .d(d), .d1(d1), .dv1(dv1), .sfd1(sfd1),
       .eof1(eof1), .dv2(dv2), .sfd2(sfd2), .eof2(eof2), .crc(crc), .dbit(dbit), .bstep(bstep), .und(und),
-      .drop(drop), .hb(hb), .buf0(buf0), .buf1(buf1), .push_ok(push_ok), .pw(pw), .live(live)
+      .drop(drop), .hb(hb), .buf0(buf0), .buf1(buf1), .push_ok(push_ok), .pw(pw), .live(live), .bc(bc), .crcok(crcok)
   );
 
   reg init = 1'b1;
@@ -101,6 +102,21 @@ module fv_eth_rx (
     if (en && (sfd1 | sfd2) && !closing) rcrc <= 32'hFFFFFFFF;
     else if (bstep) rcrc <= (rcrc >> 1) ^ (fb ? 32'hEDB88320 : 32'h0);
 
+  // reference frame counters: bits in the byte, bytes (saturating at 2047), CRC residue at the last byte boundary
+  reg  [2:0]  rbc;
+  reg  [10:0] rlen;
+  reg         rok;
+  wire [31:0] rcrc_n = (rcrc >> 1) ^ (fb ? 32'hEDB88320 : 32'h0);
+  always @(posedge clk)
+    if (en && (sfd1 | sfd2) && !closing) {rbc, rlen, rok} <= 15'd0;
+    else if (bstep) begin
+      rbc <= rbc + 3'd1;
+      if (rbc == 3'd7) begin
+        rlen <= (rlen == 11'h7FF) ? rlen : rlen + 11'd1;
+        rok  <= (rcrc_n == 32'hDEBB20E3);
+      end
+    end
+
   always @(*) if (rst_n && ck) begin
     if (!en) a_off: assert (!req && sig_set == 8'd0 && sig_clr == 8'd0);
     a_flag: assert (sig_set == ((setq && en) ? (8'd1 << cfg[4:2]) : 8'd0));
@@ -127,6 +143,9 @@ module fv_eth_rx (
       a_one:  assert (!(e1 && e2));
       a_sclr: assert (sig_clr == ((we[3] && wdata[0]) ? (8'd1 << cfg[4:2]) : 8'd0));
       if (framing || closing) a_crc: assert (crc == rcrc);
+      if (framing || closing) a_cnt: assert (bc == rbc && len == rlen && crcok == rok);
+      // the status word: full, runt (< 64 bytes), TRUNC, alignment error (bits left over, CRC bad), CRC good, length
+      if (req && x_we && addr == sb) a_stat: assert (x_wdata == {1'b1, rlen < 11'd64, trunc, (rbc != 3'd0) && !rok, rok, rlen});
       // the read in flight is of the current slot; a slot whose status reads full (D[15]) is never opened
       if (rd_fl) a_gfl: assert (g_v && g_a == sb);
       if (D[15] && sb == A) a_full: assert (!ok);
@@ -164,6 +183,9 @@ module fv_eth_rx (
     if ($past(en && live && !push_ok) && en) a_trunc: assert (trunc);
     if ($past(en && closing && !o_pend && !rd_fl && (!ok || len == 11'd0)) && en) a_fin: assert (fs == 2'd0);
     if ($past(gnt && x_we && cnt == 2'd0 && closing) && $past(en) && en) a_adv: assert (setq && !closing);
+    // slot pointer: +1 after each status write, back to 0 after slot NS - 1, else unchanged
+    if ($past(en) && en) a_ki_next: assert (ki == ($past(gnt && x_we && cnt == 2'd0 && closing) ?
+                                                   (($past(ki) == $past(ns)) ? 3'd0 : $past(ki) + 3'd1) : $past(ki)));
   end
 
 `ifdef ERX_CUT
@@ -209,6 +231,9 @@ module fv_eth_rx (
     c_buf1:   cover (cnt == 2'd2 && wa + 9'd1 == K);
     c_fin:    cover ($past(en && closing && !ok && len != 11'd0 && !o_pend && !rd_fl) && en);
     c_adv:    cover ($past(gnt && x_we && cnt == 2'd0 && closing) && en);
+    c_stat:   cover (req && x_we && addr == sb && en && rbc != 3'd0 && len >= 11'd1);
+    c_cnt:    cover (en && framing && rbc == 3'd7 && rlen >= 11'd1);
+    c_ki_next: cover ($past(gnt && x_we && cnt == 2'd0 && closing && ki != ns) && en && ki != 3'd0);
   end
 `endif
 `ifdef ERX_DEC

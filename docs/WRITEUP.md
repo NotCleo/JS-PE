@@ -161,7 +161,7 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | RTL block tests | 65 pass | [48608903943] |
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
-| Formal, 15 blocks | 225 properties proven | [49467240692] |
+| Formal, 15 blocks | 232 properties proven | [49467240692] |
 | Gate level, all system tests | 167 pass, 0 skipped | [49389605957] |
 | Gate level, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | Gate level, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |

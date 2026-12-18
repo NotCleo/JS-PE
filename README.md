@@ -55,7 +55,7 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Tests at RTL | 176/176 system tests at RTL, in lockstep with the simulator, all of them in CI |
 | Tests at gate level | 167/167 on the post-layout netlist with random power-up, on each of 3 seeds |
 | Gate level from X start-up | 164 pass, 3 fail when every flip-flop starts as unknown: an effect of the simulation models ([VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
-| Toolchain and proofs | 4 264 assembler/simulator tests, all passing (CI, weekly full run; the 6 slow ones added on 2026-12-18 locally); 225 formal properties proven |
+| Toolchain and proofs | 4 264 assembler/simulator tests, all passing (CI, weekly full run; the 6 slow ones added on 2026-12-18 locally); 232 formal properties proven |
 | Hardware | not tested on a board or silicon yet |
 
 ----
@@ -262,7 +262,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| Formal proofs (SymbiYosys, 15 blocks) | 225 properties proven |
+| Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven |
 | Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |
 
 Counts as of `b3cea74`, checked against their sources by `scripts/doc_lint.py` (CI job docs).

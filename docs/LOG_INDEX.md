@@ -21,7 +21,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | RND2 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3) | same run, jobs rnd (6 shards) and rnd-rtl (4 shards), 0 fail |
 | random full chip: 200 seeds, 27.9 M clk | same run, jobs fullchip (8 shards), 0 fail |
 | engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, [job lockstep](https://github.com/NotCleo/JS-PE/actions/runs/48608906344/job/149375524449): 12 pass, 0 fail |
-| formal, 15 blocks (225 properties, 319 covers, mutants 311/316: counts from formal/RESULTS.md, checked by doc_lint) | [run 49467240692, formal](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584645): all blocks pass (main 0171235) |
+| formal, 15 blocks (232 properties, 329 covers, mutants 311/316: counts from formal/RESULTS.md, checked by doc_lint) | [run 49467240692, formal](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584645): all blocks pass (main 0171235) |
 | Ethernet RX off (no write to its registers) = the design before it (dc6012e): `induct: PROVEN (11630 $equiv cells)` | same run and job, step make equiv |
 | 10BASE-T RX edge displacement: 12 ns received, 13 ns lost | swtest of the same run ([test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py)) |
 | before Gate 2: 183 properties, 272 covers, 14 blocks; `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
