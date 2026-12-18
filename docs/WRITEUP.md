@@ -167,7 +167,7 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | Gate level, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
 
 - The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8).
-- Tests were tested too. Of 316 errors planted in the RTL, the proofs catch 311; the other 5 do not change the behaviour ([MUTATION.md](MUTATION.md), [49746331012]).
+- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([MUTATION.md](MUTATION.md), [49746331012]).
 - Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([INTEROP.md](INTEROP.md)) are the counterweight.
 
 ## Interop

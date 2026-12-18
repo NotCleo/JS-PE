@@ -46,3 +46,4 @@ mutants:
   - {name: stat_flag_order, old: "trunc, align, crcok, len};", new: "align, trunc, crcok, len};"}
   - {name: len_stops_trunc, old: "if (len != 11'h7FF) len <=", new: "if (len != 11'h7FF && !trunc) len <="}
   - {name: crcok_inv, old: "crcok <= (crc_n == RES);", new: "crcok <= (crc_n != RES);"}
+  - {name: ring_one_slot, edits: [{old: "ki <= (ki == ns) ? 3'd0 : ki + 3'd1;", new: "ki <= 3'd0;"}, {old: "sb <= (ki == ns) ? rxb : sb + sw;", new: "sb <= rxb;"}]}

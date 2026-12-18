@@ -2,26 +2,26 @@
 
 Run [49746331012](https://github.com/NotCleo/JS-PE/actions/runs/49746331012/job/153246757366) (verify, `mutants` ticked, 2026-12-16) on commit `b3cea74` (`src/` equal to tag `rtl-freeze`): `make mutate B=<block>` for all 15 blocks. Each hand-written RTL mutant of `formal/mutants/<block>.yaml` is planted and the block's prove tasks run; *caught* = a prove task fails with a counterexample. No mutant was unproven or ended in a tool error.
 
-**316 mutants: 311 caught, 5 survive, all 5 equivalent (cannot change observable behaviour).**
+**332 mutants: 327 caught, 5 survive, all 5 equivalent (cannot change observable behaviour).**
 
 | block | mutants | caught | survivors |
 |---|---|---|---|
 | alu | 18 | 18 | 0 |
 | arb | 6 | 6 | 0 |
 | epins | 26 | 26 | 0 |
-| eth_rx | 38 | 37 | 1 |
+| eth_rx | 44 | 43 | 1 |
 | feed | 28 | 27 | 1 |
 | fifo | 14 | 14 | 0 |
 | lfsr | 11 | 11 | 0 |
-| link | 39 | 39 | 0 |
+| link | 44 | 44 | 0 |
 | mem | 10 | 9 | 1 |
 | pins | 20 | 20 | 0 |
 | seq | 49 | 47 | 2 |
 | shift | 21 | 21 | 0 |
 | sig | 10 | 10 | 0 |
 | timer | 20 | 20 | 0 |
-| top | 6 | 6 | 0 |
-| **total** | **316** | **311** | **5** |
+| top | 11 | 11 | 0 |
+| **total** | **332** | **327** | **5** |
 
 ## Surviving mutants
 

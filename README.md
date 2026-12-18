@@ -263,7 +263,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven |
-| Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |
+| Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
 
 Counts as of `b3cea74`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 
