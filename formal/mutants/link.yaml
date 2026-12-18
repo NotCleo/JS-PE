@@ -43,3 +43,8 @@ mutants:
   - {name: erx_addr_swap, old: "a0 == HREG_ERXS, a0 == HREG_ERXB,", new: "a0 == HREG_ERXB, a0 == HREG_ERXS,"}
   - {name: fd_addr_swap, old: "{a0 == HREG_FLEN, a0 == HREG_FADDR, a0 == HREG_FEED}", new: "{a0 == HREG_FADDR, a0 == HREG_FLEN, a0 == HREG_FEED}"}
   - {name: fd_data_lo, old: "assign fd_wdata  = {b, a1};", new: "assign fd_wdata  = {a1, a1};"}
+  - {name: sync_no_id, old: "rp_word <= do_sync ? HREG_ID_RESET : reg_rd;", new: "rp_word <= reg_rd;"}
+  - {name: est1_is_est2, old: "HREG_EST1:    reg_rd = e_stat[31:16];", new: "HREG_EST1:    reg_rd = e_stat[47:32];"}
+  - {name: faddr_is_flen, old: "HREG_FADDR:   reg_rd = {7'd0, fd_ptr};", new: "HREG_FADDR:   reg_rd = {7'd0, fd_len[8:0]};"}
+  - {name: erxst_shift, old: "reg_rd = {2'd0, erx_st};", new: "reg_rd = {erx_st, 2'd0};"}
+  - {name: unlisted_not_0, old: "default:      reg_rd = 16'd0;", new: "default:      reg_rd = e_stat[15:0];"}

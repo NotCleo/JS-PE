@@ -41,3 +41,8 @@ mutants:
   - {name: trunc_not_on_full0, old: "if (live & (~room | full0)) trunc <= 1'b1;", new: "if (live & ~room) trunc <= 1'b1;"}
   - {name: rst_drop, old: "      drop <= 8'd0; und <= 1'b0;", new: "      drop <= 8'd1; und <= 1'b0;"}
   - {name: rst_rxb, old: "rxb <= 9'd0; sw <= 9'd0;", new: "rxb <= 9'd1; sw <= 9'd0;"}
+  - {name: stat_no_runt, old: "{1'b1, len < 11'd64, trunc,", new: "{1'b1, 1'b0, trunc,"}
+  - {name: stat_align_whole, old: "wire       align   = (bc != 3'd0) & ~crcok;", new: "wire       align   = ~crcok;"}
+  - {name: stat_flag_order, old: "trunc, align, crcok, len};", new: "align, trunc, crcok, len};"}
+  - {name: len_stops_trunc, old: "if (len != 11'h7FF) len <=", new: "if (len != 11'h7FF && !trunc) len <="}
+  - {name: crcok_inv, old: "crcok <= (crc_n == RES);", new: "crcok <= (crc_n != RES);"}
