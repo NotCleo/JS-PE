@@ -65,7 +65,7 @@ data:   tst   R1, R1
         jz    stop
         push  S
 stop:   @tock : jlo p0, ferr
-        .assume armed BIT * DIV - 42
+        .assume armed (BIT * DIV - 42) * (BIT * DIV >= 47) ; 0 below 47 so the BIT assert reports
         .deadline 6
         jmp   rx
 ferr:   tst   R1, R1

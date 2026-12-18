@@ -76,6 +76,7 @@ def test_header_option_words():
 
 @pytest.mark.parametrize("name, ok, bad, said", [
     ("uart_md", dict(CLK_HZ=47000000), dict(CLK_HZ=46000000), "BIT >= 47"),
+    ("uart_md", dict(CLK_HZ=47000000), dict(CLK_HZ=40000000), "BIT >= 47"),
     ("uart_md", dict(CLK_HZ=40000000, BAUD=850000), dict(CLK_HZ=40000000, BAUD=870000), "BIT >= 47"),
     ("swim", dict(CLK_HZ=40000000), dict(CLK_HZ=38000000), "at least 40 MHz"),
     ("swim", dict(CLK_HZ=46000000, HS=1), dict(CLK_HZ=44000000, HS=1), "HS = 1 46 MHz"),
