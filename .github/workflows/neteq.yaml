@@ -43,20 +43,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/gl_netlist.py $GDS_RUN
-      # the PDK download can time out (run 49811674003): cache it, five tries
-      - uses: actions/cache@v6
+      - uses: ./.github/actions/ihp-pdk
         with:
-          path: ~/.ciel
-          key: ciel-ihp-sg13-${{ steps.netlist.outputs.pdk }}
-      - name: PDK
-        env:
-          PDK_VERSION: ${{ steps.netlist.outputs.pdk }}
+          version: ${{ steps.netlist.outputs.pdk }}
+      - name: paths
         run: |
-          for i in 1 2 3 4 5; do
-            ciel enable --pdk-root "$HOME/.ciel" --pdk-family ihp-sg13 "$PDK_VERSION" 2>&1 | tail -1 && break
-            [ $i = 5 ] && exit 1
-            sleep $(( 60 * i ))
-          done
           echo "D=$(readlink -f "$HOME/.ciel/ihp-sg13cmos5l")/libs.ref/sg13cmos5l_stdcell" >> "$GITHUB_ENV"
           echo "$HOME/tools/oss-cad-suite/bin" >> "$GITHUB_PATH"
       - name: netlist = RTL

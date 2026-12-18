@@ -11,9 +11,16 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
+
+RPD = test/sim_build/rtl_par
+test-par: venv-check ## the same, every test its own simulation, J at a time, no waveform (M=module, GL_SHARD=k/n)
+	@cd test && $(MAKE) -s JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none sim_build/rtl_par/sim.vvp > last_par.log 2>&1 || { tail -20 last_par.log; exit 1; }
+	@rm -rf $(RPD)/res $(RPD)/log; mkdir -p $(RPD)/res $(RPD)/log
+	@python3 scripts/gl_all.py JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none -- $(RPD)/res $(RPD)/log $(J) 1800 $(M)
+	@python3 scripts/test_summary.py $(RPD)/res $(RPD)/log $(NOW)
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
 interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/INTEROP.md; OPENOCD=<path>)
@@ -86,8 +93,9 @@ gl-local: $(IVL)/vvp ## gate level on this machine (T=<test> for one)
 unit: ## block test of B=<module>
 	@$(MAKE) -s -C test/unit B=$(B) > test/unit/last_$(B).log 2>&1; python3 scripts/test_summary.py test/unit/results_$(B).xml test/unit/last_$(B).log $(NOW)
 
-unit-all: ## block tests of every test/unit/jspe_*
-	@fail=0; for b in $(sort $(notdir $(wildcard test/unit/jspe_*))); do printf '%s ' $$b; $(MAKE) -s unit B=$$b || fail=1; done; exit $$fail
+unit-all: ## block tests of every test/unit/jspe_*, UJ at a time
+	@printf '%s\n' $(sort $(notdir $(wildcard test/unit/jspe_*))) | xargs -P $(UJ) -I{} sh -c 'o=$$($(MAKE) -s unit B={} 2>&1); rc=$$?; echo "{} $$o"; exit $$rc'
+UJ ?= 4
 
 lint: ## verilator -Wall (B=<module>)
 	@mkdir -p build; verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v > build/lint.log 2>&1; rc=$$?; \
@@ -98,6 +106,15 @@ area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 
 formal: venv-check ## SymbiYosys tasks of formal/B=<block>.sby (T=<task>)
 	@mkdir -p build/formal; cd formal && PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$(B) $(B).sby $(T) > ../build/formal/$(B).log 2>&1; cd .. && PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $(B) $(T)
+
+# the blocks' solvers share one make job server; the summaries run after it, one at a time: each rewrites formal/RESULTS.md
+FORMAL_ALL = $(filter-out equiv,$(basename $(notdir $(wildcard formal/*.sby))))
+formal-all: venv-check ## SymbiYosys tasks of every block, J solvers at a time
+	@mkdir -p build/formal; rm -f $(addprefix build/formal/,$(addsuffix .log,$(FORMAL_ALL)))
+	@$(MAKE) -s -j$(J) $(addprefix formal-run-,$(FORMAL_ALL))
+	@fail=0; for b in $(FORMAL_ALL); do PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $$b || fail=1; done; exit $$fail
+formal-run-%:
+	+@cd formal && { PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$* $*.sby > ../build/formal/$*.log 2>&1 || true; }
 
 mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
@@ -119,7 +136,7 @@ endif
 N ?= 200
 S0 ?= 0
 rnd: ## random regression in the ISS, N seeds per program
-	@JSPE_RND_SEEDS=$(N) JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests/test_rnd.py 2>&1 | tail -15
+	@JSPE_RND_SEEDS=$(N) JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests/test_rnd.py 2>&1 | tail -15
 RD = $(CURDIR)/build/rnd_rtl
 rnd-rtl: ## random regression on the RTL, N seeds from S0, J in parallel
 	@PWD=$(CURDIR)/test $(MAKE) -s -C test sim_build/rtl/sim.vvp > test/last.log 2>&1 || { echo "build failed: test/last.log"; exit 1; }
@@ -141,10 +158,10 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	@python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt; cat $(COVD)/summary.txt
 
 swtest: venv-check ## pytest sw/tests without the slow ones
-	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests 2>&1 | tail -15
+	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal -m "not slow" sw/tests 2>&1 | tail -15
 
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
-	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests 2>&1 | tail -15
+	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
 
 sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/SIGROK.md (M="<test modules>" for a part)
 	@python3 scripts/sigrok_run.py $(M)
