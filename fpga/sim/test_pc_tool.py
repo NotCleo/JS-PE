@@ -108,3 +108,53 @@ def test_errors_are_one_line(monkeypatch, cmd, said):
     with pytest.raises(SystemExit) as e:
         cleo_pc.main()
     assert str(e.value).startswith(said) and "\n" not in str(e.value)
+
+
+def test_status_and_stop(capsys):
+    s = IssSerial()
+    k = cleo_pc.PcLink(s, 50_000_000)
+    cleo_pc.run(k, args(cmd="status"))
+    out = capsys.readouterr().out
+    assert out.count("stopped") == 4 and "link: 16 clk per bit" in out and "engines 0 1 2 3 (0xe4)" in out
+    assert "feeder: off" in out and "Ethernet receiver: off, 0 frames dropped" in out
+    cleo_pc.run(k, args(cmd="load", files=[os.path.join(PROGS, "uart_tx.s")]))
+    capsys.readouterr()
+    cleo_pc.run(k, args(cmd="status"))
+    out = capsys.readouterr().out
+    assert "engine 0: PC" in out and "running, waiting" in out and out.count("stopped") == 3
+    cleo_pc.run(k, args(cmd="stop"))
+    assert capsys.readouterr().out == "engines 0-3 stopped and reset\n"
+    assert not any(e.run for e in s.c.eng)
+
+
+def test_status_decodes_every_flag(capsys):
+    class Regs:
+        def rdreg(self, r):
+            return {1: 2, 2: 0x1B, 3: 0x81, 5: 0x0AF0, 8: 0x1 << 9 | 5, 9: 0xFD << 8 | 0xFF, 12: 5, 14: 300, 32: 1, 35: 0x107}.get(r, 0)
+    cleo_pc.status(Regs())
+    assert capsys.readouterr().out.splitlines() == [
+        "link: 4 clk per bit", "engine 0: PC 5, running",
+        "engine 1: PC 511, stopped, waiting, overrun, trap, halted, data to read by the engine, data for the PC",
+        "engine 2: PC 0, stopped", "engine 3: PC 0, stopped", "memory slots 0-3: engines 3 2 1 0 (0x1b)",
+        "signals G7-G0: 10000001", "inputs: ui_in 11110000, uio 00001010", "feeder: on, engine 2, 300 bytes left",
+        "Ethernet receiver: on, 7 frames dropped, data lost"]
+
+
+@pytest.mark.parametrize("files, D", [(["a.bin", "b.s"], []), (["b.s", "a.bin"], []), (["a.bin"], ["X=1"])])
+def test_bin_alone(files, D):
+    with pytest.raises(ValueError, match="without -D"):
+        cleo_pc.run(cleo_pc.PcLink(IssSerial(), 50_000_000), args(cmd="load", files=files, D=D))
+
+
+def test_no_temp_files_left(monkeypatch, tmp_path):
+    monkeypatch.setattr(cleo_pc.tempfile, "tempdir", str(tmp_path))
+    k = cleo_pc.PcLink(IssSerial(), 50_000_000)
+    seen = []
+
+    def fail(path):
+        seen.append(os.path.exists(path))
+        raise OSError("load read-back")
+    k.load = fail
+    with pytest.raises(OSError):
+        cleo_pc.run(k, args(cmd="load", files=[os.path.join(PROGS, "uart_tx.s")]))
+    assert seen == [True] and not list(tmp_path.iterdir())

@@ -38,7 +38,7 @@ The chip's RTL from `src/`, unchanged, in a small wrapper. Purpose: run the real
 | `make -C fpga sim` | wrapper simulation (cocotb, Icarus) |
 | `make -C fpga netsim BOARD=<board>` | simulate the synthesized netlist running image 0 (Vivado) |
 | `python3 fpga/tools/expected.py` | pictures and decoder output for the manual (sigrok-cli) |
-| `python3 fpga/tools/cleo_pc.py` | PC mode: load and drive programs |
+| `python3 fpga/tools/cleo_pc.py` | PC mode: load and drive programs, show the engines' status, stop them |
 | `make -C fpga bit BOARD=<board>` | Vivado batch build: reports in `fpga/build/<board>/`; `.bit`, `.bin`, `SHA256SUMS`, `utilization.txt` and `timing_summary.txt` in `fpga/handover/<board>/` |
 | `make -C fpga project BOARD=<board>` | Vivado project for the GUI: `fpga/vivado/<board>/cleo_<board>.xpr`, not in git |
 
