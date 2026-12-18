@@ -392,7 +392,9 @@ The pictures are drawn from the simulation of this design. sigrok's own decoders
 | `CLEO load docs/spec/programs/uart_tx.s -D BAUD=115200 --send 0:48656c6c6f` | `link ok, chip ID 0x4a10`<br>`loaded, read back and started` | LD6 on. Analyzer: `Hello` on D5 at 115200 |
 | `CLEO send 0 48656c6c6f` | nothing | analyzer: `Hello` on D5 again |
 | `CLEO listen 2` | nothing: this program sends no data to the PC | |
+| `CLEO status` | `link ok, chip ID 0x4a10`, then ten lines; one is `engine 0: PC …, running, waiting` | `stopped`: no program is running in that engine |
 | `CLEO load docs/spec/programs/pwm.s -D PERIOD=50000 --send 0:204e` | `link ok, chip ID 0x4a10`<br>`loaded, read back and started` | LD0 steady green. Analyzer, with SW1 and SW0 on: 1.000 ms, 40 % on D4 |
+| `CLEO stop` | `engines 0-3 stopped and reset` | the PWM output stops; load a program to go on |
 
 In PC mode SW1 and SW0 only choose what JD shows, at once; BTN0 only resets the chip. All programs: [PROGRAMS](PROGRAMS.md). The header of each file names its pins; section 6 shows where they are.
 
