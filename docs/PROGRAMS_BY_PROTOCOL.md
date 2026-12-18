@@ -1,6 +1,6 @@
 # Programs by protocol
 
-Every protocol program in the repository, one row per program and role, grouped by family: 118 rows. Use it to find the program, its size and speed, a demo that runs it, and the tests behind it. [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md) has the pads, options and host stream of each program; [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md) has modes, tested configurations and limits.
+Every protocol program in the repository, one row per program and role, grouped by family: 120 rows. Use it to find the program, its size and speed, a demo that runs it, and the tests behind it. [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md) has the pads, options and host stream of each program; [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md) has modes, tested configurations and limits.
 
 Checked against commit `50e3746` (16 Dec 2026). Links point to `main`; line anchors are from that commit and drift when a file changes. Nothing in this table has run on a chip or an FPGA board.
 
@@ -100,6 +100,8 @@ How to read the columns:
 | PS/2 | controller (host) | [ps2_host.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/ps2_host.s#L4) | 57 | 1 | device clock phases ≥ 14 clk (1.79 MHz) | none (library only: [ps2.py](https://github.com/NotCleo/JS-PE/blob/main/host/ps2.py)) | ISS: [test_ps2.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_ps2.py#L288)<br>RTL: [test_ps2.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_ps2.py#L78)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L116)) | ps2 ([SIGROK](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L35), host-to-device frames not decoded) |
 | **Others: Manchester** | | | | | | | | |
 | Manchester (802.3 convention or inverted) | peer (TX + RX) | [manchester.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/manchester.s#L2) | 23 (TX 9 + RX 14) | 2 | TX 2.2 Mbit/s, RX 2.7 Mbit/s (header); 2.27 / 2.78 [cap](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md#L29); 1 Mbit/s as written | [manchester.py](https://github.com/NotCleo/JS-PE/blob/main/host/examples/manchester.py) | ISS: [test_first.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_first.py#L186), [test_hostlink.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_hostlink.py), [test_notdesigned.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_notdesigned.py#L59), +1 more<br>RTL: [test_manchester.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_manchester.py#L133), [test_ws2812.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_ws2812.py)<br>GL: 4 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L109)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L82)) |
+| Differential Manchester | peer (TX) | [dman_tx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/dman_tx.s#L4) | 15 | 1 | 3.5 Mbit/s max | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_dman.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_dman.py#L31)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L140)<br>GL: Z7 pass (local `make gl-local`, Gate 2 netlist; not in the Gate 2 report) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
+| Differential Manchester | peer (RX) | [dman_rx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/dman_rx.s#L4) | 28 | 1 | 1.85 Mbit/s max | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_dman.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_dman.py#L66)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L156)<br>GL: Z7, Z8 pass (local `make gl-local`, Gate 2 netlist; not in the Gate 2 report) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
 | **Others: Measurement** | | | | | | | | |
 | Pulse meter (high and low time per period) | monitor | [meter.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/meter.s#L2) | 7 | 1 | ±1 clk per phase; phases ≥ 1 clk high, 22 clk low | scenario [meter.yaml](https://github.com/NotCleo/JS-PE/blob/main/scenarios/meter.yaml) | ISS: [test_extras_meas.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_extras_meas.py#L98), [test_measure.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_measure.py#L63), [test_measure_host.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_measure_host.py#L77)<br>RTL: [test_extras.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_extras.py#L184), [test_measure.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_measure.py#L34)<br>GL: 3 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L55)) | pwm ([SIGROK](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L36): the PWM input it measures) |
 | Frequency counter | monitor | [freq.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/freq.s#L2) | 17 | 1 | input ≤ 7.1 MHz | none (library only: [measure.py](https://github.com/NotCleo/JS-PE/blob/main/host/measure.py)) | ISS: [test_extras_meas.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_extras_meas.py#L312), [test_measure.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_measure.py#L200), [test_measure_host.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_measure_host.py#L46)<br>RTL: [test_extras.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_extras.py#L404), [test_measure.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_measure.py#L34)<br>GL: 2 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L55)) | none ([test_measure not decoded](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L85)) |
@@ -163,13 +165,13 @@ How to read the columns:
 | Others: CAN | 3 |
 | Others: Debug and programming | 7 |
 | Others: PS/2 | 2 |
-| Others: Manchester | 1 |
+| Others: Manchester | 3 |
 | Others: Measurement | 3 |
 | Others: Pulse, LED and motor | 13 |
 | Others: Sensors and encoders | 14 |
 | Others: Other buses and links | 13 |
 | Others: Fault injection | 1 |
-| **Total** | **118** |
+| **Total** | **120** |
 
 ## Protocols with no host example
 
@@ -270,6 +272,9 @@ No runnable demo for these rows. Most have a host library (named in the table) t
   - PSI5: peer (RX, ECU side)
   - Wiegand: peer (TX)
   - Wiegand: peer (RX)
+- **Others: Manchester:**
+  - Differential Manchester: peer (TX)
+  - Differential Manchester: peer (RX)
 - **Others: Other buses and links:**
   - DALI: controller (master)
   - DALI control gear: target
@@ -287,7 +292,7 @@ No runnable demo for these rows. Most have a host library (named in the table) t
 
 ## Notes
 
-- The table covers all 102 `.s` files in [docs/spec/programs](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs) and [fpga/programs/uart_echo.s](https://github.com/NotCleo/JS-PE/blob/main/fpga/programs/uart_echo.s). Presets and options that the docs list as protocols of their own (DMX512, Modbus RTU, LIN controller, SDI-12, MIDI, Profibus-DP, UPDI, S.BUS, MAX7219, SK6812, CAN listen-only / FD monitor, SWO NRZ, ARP / UDP, fault injection) have their own rows, so some programs appear more than once.
+- The table covers all 104 `.s` files in [docs/spec/programs](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs) and [fpga/programs/uart_echo.s](https://github.com/NotCleo/JS-PE/blob/main/fpga/programs/uart_echo.s). Presets and options that the docs list as protocols of their own (DMX512, Modbus RTU, LIN controller, SDI-12, MIDI, Profibus-DP, UPDI, S.BUS, MAX7219, SK6812, CAN listen-only / FD monitor, SWO NRZ, ARP / UDP, fault injection) have their own rows, so some programs appear more than once.
 - 10BASE-T receive is the RTL block [src/jspe_eth_rx.v](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) ([spec](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rx.md)), not a program. It has a row so the family is complete.
 - Left out: [sw/trial/template/prog.s](https://github.com/NotCleo/JS-PE/blob/main/sw/trial/template/prog.s) (a template) and USB full speed, a feasibility probe with no product program ([test_f12_usbfs.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_usbfs.py#L1)).
 - Two ISS files cover every program and are not listed per row: [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py#L1) (assembler timing bound against the ISS for every guarded instruction) and [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py).
