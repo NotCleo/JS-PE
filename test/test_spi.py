@@ -492,9 +492,9 @@ async def test_st4_st5_shared_bus(dut):
             p = a + 0.5
             for _ in range(b.r.randint(1, 3)):
                 w = b.r.choice((0.5, 1.0, 2.0, 3.0))
-                if p + w > z - 0.1:
+                if p + w > z - 1.0:
                     break
-                s = b.r.uniform(p, z - 0.1 - w)
+                s = b.r.uniform(p, z - 1.0 - w)
                 bus.pulse(s, s + w)
                 p = s + w + 0.5
         for s in range(int(other[0]), int(other[1]), 10):

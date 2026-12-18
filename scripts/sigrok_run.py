@@ -34,9 +34,6 @@ NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO de
            "test_f11.test_y19_j1850_pwm"}
 # root-caused failures: (test, label substring, root cause, explanation); anything else that fails fails the run
 KNOWN = [
-    ("test_spi.test_st4_st5_shared_bus", "mode 3", "bench model",
-     "a noise pulse returns SCK to idle in the clock in which CS falls (2 times); sigrok counts that edge as bit 0, "
-     "the chip does not. Moving the two edges 10 ns earlier makes both cases pass."),
     ("test_uart_family.test_uart_uf1_dmx", "packet", "decoder limit",
      "`dmx512` loses sync when a slot follows the two stop bits with no mark time (allowed by DMX512-A; the program "
      "sends none). It does the same on an ideal generated waveform, and decodes it once 1 sample of mark is added. "
