@@ -11,6 +11,7 @@ on:
       - 'host/**'
       - 'scenarios/**'
       - 'scripts/test_summary.py'
+      - 'scripts/gl_all.py'
       - 'Makefile'
       - '.github/workflows/test.yaml'
       - '.github/actions/**'
@@ -21,50 +22,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # every test its own simulation, 4 at a time, every 4th test per shard; no waveforms
   test:
     runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
 
       - name: iverilog (OSS CAD Suite, pinned and cached)
         uses: ./.github/actions/oss-cad
 
-      # Set Python up and install cocotb
       - name: Setup python
         uses: actions/setup-python@v7
         with:
           python-version: '3.11'
+          cache: pip
+          cache-dependency-path: test/requirements.txt
 
-      - name: Install Python packages
-        shell: bash
-        run: pip install -r test/requirements.txt
-
-      - name: Run tests
+      - name: Install Python packages in .venv
         run: |
-          cd test
-          make clean
-          make
-          # make will return success even if the tests fail, so check results.xml for failed tests
-          python -m cocotb_tools.check_results results.xml
+          python -m venv .venv
+          .venv/bin/pip install -r test/requirements.txt
 
-      - name: Test Summary
-        uses: test-summary/action@v2.6
-        with:
-          paths: "test/results.xml"
+      - name: make test-par, shard ${{ matrix.shard }}/4
+        env:
+          GL_SHARD: ${{ matrix.shard }}/4
+        run: . .venv/bin/activate && make test-par J=4
+
+      - uses: actions/upload-artifact@v7
         if: always()
-
-      - name: upload waveform and test results
-        if: success() || failure()
-        uses: actions/upload-artifact@v7
         with:
-          name: test-results
+          name: test-results-${{ matrix.shard }}
+          path: test/sim_build/rtl_par/res/
+
+      - name: upload simulation logs
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-logs-${{ matrix.shard }}
           path: |
-            test/tb.fst
-            test/results.xml
-            test/output/*
+            test/last_par.log
+            test/sim_build/rtl_par/log/
+
+  # one check for all shards: every shard passed, and every test of the files ran
+  test_summary:
+    needs: test
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          path: res
+          merge-multiple: true
+
+      - name: counts over all shards
+        shell: bash
+        run: python3 scripts/test_summary.py res none | tee sum.txt
+
+      # test_rnd: never found here, sw/tests/test_rnd.py hides it (make rnd-rtl runs it in full.yaml)
+      - name: no test lost
+        shell: bash
+        run: |
+          n=$(ls test/test*.py | grep -v test_rnd | xargs cat | grep -c '^@cocotb\.test')
+          echo "$n tests in the files"
+          grep -q "^PASS: PASS $n, FAIL 0, SKIP 0 of $n " sum.txt
+
+      - name: every shard passed
+        run: test "${{ needs.test.result }}" = success
 
   unit:
     runs-on: ubuntu-26.04
@@ -79,6 +112,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
+          cache: pip
+          cache-dependency-path: test/requirements.txt
 
       - name: Install Python packages
         run: pip install -r test/requirements.txt
