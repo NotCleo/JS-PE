@@ -6,7 +6,7 @@
 import os
 import random
 import cocotb
-from test_uart import bench, img_of, GL_SKIP, CLK, host_bytes                            # noqa: E402 (sets sys.path)
+from test_uart import bench, img_of, GL, CLK, host_bytes                                 # noqa: E402 (sets sys.path)
 from test_spi import sbench, ccfg, ctrl_load, ctrl_xfers, tgt_load as spi_tgt_load, tgt_run as spi_tgt_run, Bus, TAB
 from test_i2c import (ibench, iload, refill, i2c_img, ctrl_run, bus_of, tgt_load as i2c_tgt_load,
                       tgt_run as i2c_tgt_run,
@@ -34,7 +34,8 @@ def seeds(name):
     return [(s, random.Random(s * 1000003 + sum(name.encode()))) for s in range(SEED0, SEED0 + N)]
 
 
-@cocotb.test(skip=GL_SKIP)
+# RTL only, also with GL_ALL: make rnd-rtl and full.yaml run the seeds (D542)
+@cocotb.test(skip=GL)
 async def test_rnd_uart(dut):
     b = await bench(dut, 1)
     for s, r in seeds("uart"):
@@ -86,7 +87,7 @@ async def test_rnd_uart(dut):
                         baud, db, "NEO"[par], inv, msb, rmsb, len(tx), len(rx), len(bad | badp | brk))
 
 
-@cocotb.test(skip=GL_SKIP)
+@cocotb.test(skip=GL)
 async def test_rnd_spi(dut):
     b = await sbench(dut, 1)
     for s, r in seeds("spi"):
@@ -114,7 +115,7 @@ async def test_rnd_spi(dut):
         cocotb.log.info("RND2 spi seed %d: ctrl %s, %d transfers; tgt mode %d T %g", s, cfg, len(xf), mode, T)
 
 
-@cocotb.test(skip=GL_SKIP)
+@cocotb.test(skip=GL)
 async def test_rnd_i2c(dut):
     b = await ibench(dut, 1)
     for s, r in seeds("i2c"):

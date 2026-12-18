@@ -15,7 +15,7 @@ from cocotb.utils import get_sim_time
 from test_uart import Bench, img_of, ESC, MEM_WORDS, divergence   # noqa: E402 (sets sys.path)
 from jspe_asm import assemble_text                                # noqa: E402
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))  # appended: names clash with test/ (D542)
 import eth_rx_stim as K                                           # noqa: E402
 
 TCLK = float(os.environ.get("JSPE_ETH_TCLK", "25"))             # 20: line and clock both 5/4 faster (sdf.yaml)
