@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # every test its own simulation, 4 at a time, every 4th test per shard; no waveforms
+  # every test its own simulation, 4 at a time, in 4 shards of about equal time; no waveforms
   test:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
