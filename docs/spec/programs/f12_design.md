@@ -25,8 +25,21 @@ Program / host only; 50 MHz unless stated. Host helpers: `host/f12_layers.py`. R
 - Quad I/O address (EBh): the clock engine has two free logical pins, so IO2 / IO3 would need transmit paths in the helpers.
 - PSI5 CRC on the receiver (LFSR is shared and the host has a frame time).
 
-## Held until after the trial draw (no code, model or test)
-Differential Manchester TX / RX, SMPTE LTC TX / RX, S/PDIF receive: they use biphase mark, the line code of a flexibility-trial pool protocol.
+## Biphase items, after the trial draw (12.8 - 12.10; none of the three was drawn)
+Shared line codes: biphase mark (BMC: an edge at every bit start, a second one in the middle for a 1) and differential Manchester (an edge in every bit middle, a second one at the start for a 0). The shifter's `diff` mode does the work on both sides: `p0 <- out` toggles the pin on a 1 (with `inv`: on a 0); `shin` / `smp` give `level ^ last sampled level ^ inv`. Pins as the other family 12 items: TX `uo_out[6]`, RX `ui_in[6]`.
+
+| Item | Program(s) | Split chip / host | Reference check |
+|---|---|---|---|
+| 12.8 Differential Manchester | dman_tx.s, dman_rx.s | chip: start bit (a 1: no edge before its middle), bits LSB first, frame end by silence; RX: clock recovery, end at a byte boundary or error. Host: frame length byte (TX), bytes | Python line model and decoder (no sigrok decoder) |
+| 12.9 SMPTE LTC | ltc_tx.s, ltc_rx.s | chip: BMC from host bytes (TX, the stream ends when the host stops); RX: BMC bit recovery, sync word search (0xBFFC in a 16-bit window), 8 bytes + evt per frame, sync checked every frame. Host: time, flags, user bits, the sync word (TX), parity bit | Python frame builder / parser written from SMPTE 12M's layout; no sigrok decoder |
+| 12.10 S/PDIF receive | spdif_rx.s | chip: one sample per UI (timer restarted at every edge), preamble found by its 3-UI run, preamble type and slots 4..31 as 4 bytes per subframe. Host: B / M / W from the type nibble, audio, V U C P, parity, channel status | sigrok `spdif` on the input pad; bench line model from spdif_tx.s's host layer |
+
+Choices:
+- dman_rx.s, ltc_rx.s: clock recovery as psi5_rx.s (edge-started one-shot window, tock 3/4 bit after the edge that is always there: the middle edge for differential Manchester, the start edge for BMC; tick 1.25 bit = no edge). After a lost edge the next edge is always a bit-start edge for BMC, so ltc_rx.s needs no separate hunt.
+- dman_rx.s samples the first half of the next bit, so after the last bit of a frame one sample of silence enters the shifter: an end with exactly that one sample in a byte is a clean end (evt 1), any other end is an error (evt 2).
+- spdif_rx.s: slot alignment from the preamble; the first half of each slot is sampled without a shift (`smp`, sets the differential state), the second half with `shin`, so a data bit arrives inverted (the host flips it). A missing boundary edge or a preamble without its 3-UI run ends the lock (evt 2) and starts a new search.
+
+Rejected: one generic BMC receiver for LTC and S/PDIF (S/PDIF needs the 3-UI preamble, LTC +-20 % speed tolerance); sync search for LTC on the host (8-bit alignment would be lost); reverse-play LTC (sync word read backwards) and Token Ring J / K symbols: not built.
 
 ## Not built: in the trial pool (docs/FLEXIBILITY_TRIAL.md)
 ARINC 429, MIL-STD-1553B, HDLC, NMRA DCC, I3C, USB Power Delivery, UNI/O, Qi, SD bus mode.
