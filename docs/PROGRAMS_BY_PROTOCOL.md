@@ -1,6 +1,6 @@
 # Programs by protocol
 
-Every protocol program in the repository, one row per program and role, grouped by family: 120 rows. Use it to find the program, its size and speed, a demo that runs it, and the tests behind it. [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md) has the pads, options and host stream of each program; [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md) has modes, tested configurations and limits.
+Every protocol program in the repository, one row per program and role, grouped by family: 122 rows. Use it to find the program, its size and speed, a demo that runs it, and the tests behind it. [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md) has the pads, options and host stream of each program; [CAPABILITY.md](https://github.com/NotCleo/JS-PE/blob/main/docs/CAPABILITY.md) has modes, tested configurations and limits.
 
 Checked against commit `50e3746` (16 Dec 2026). Links point to `main`; line anchors are from that commit and drift when a file changes. Nothing in this table has run on a chip or an FPGA board.
 
@@ -147,6 +147,8 @@ How to read the columns:
 | TM1637 display driver with keyscan | controller | [tm1637.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/tm1637.s#L2) | 62 | 1 | 100 kHz as written; 500 kHz at Q=25 | none (library only: [f11_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f11_layers.py)) | ISS: [test_f11_display.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f11_display.py#L26)<br>RTL: [test_f11.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f11.py#L90)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L67)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L79)) |
 | IRIG-B DC level shift | peer (TX) | [irig_tx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/irig_tx.s#L4) | 28 | 1 | IRIG-B; element ≥ 36 µs | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_irig.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_irig.py#L21)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L28)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L79)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
 | IRIG-B DC level shift | peer (RX) | [irig_rx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/irig_rx.s#L3) | 74 | 1 | IRIG-B; element ≥ 8 µs | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_irig.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_irig.py#L21)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L28)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L79)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
+| SMPTE LTC | peer (TX) | [ltc_tx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/ltc_tx.s#L3) | 6 | 1 | 24 - 30 fps (2400 bit/s at 30); biphase mark up to 3.5 Mbit/s | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_ltc.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_ltc.py#L60)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L181)<br>GL: Z9 pass (local `make gl-local`, Gate 2 netlist; not in the Gate 2 report) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
+| SMPTE LTC | peer (RX) | [ltc_rx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/ltc_rx.s#L3) | 21 | 1 | 24 - 30 fps, 0.8 .. 1.33 x speed; biphase mark up to 1 Mbit/s | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_ltc.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_ltc.py#L95)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L181), [Z10](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L198)<br>GL: Z9, Z10 pass (local `make gl-local`, Gate 2 netlist; not in the Gate 2 report) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
 | SpaceWire burst | peer (TX) | [spw_tx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spw_tx.s#L2) | 8 | 1 | 10 Mbit/s default; 25 Mbit/s max | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_spw.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_spw.py#L28)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L67)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L82)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
 | SpaceWire bit receiver | peer (RX) | [spw_rx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spw_rx.s#L2) | 4 | 1 | 25 Mbit/s (ideal edges, no margin) | none (library only: [f12_layers.py](https://github.com/NotCleo/JS-PE/blob/main/host/f12_layers.py)) | ISS: [test_f12_spw.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_spw.py#L28)<br>RTL: [test_f12.py](https://github.com/NotCleo/JS-PE/blob/main/test/test_f12.py#L67)<br>GL: 1 pass ([report](https://github.com/NotCleo/JS-PE/blob/main/files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt#L82)) | none ([not covered](https://github.com/NotCleo/JS-PE/blob/main/docs/SIGROK.md#L83)) |
 | **Others: Fault injection** | | | | | | | | |
@@ -169,9 +171,9 @@ How to read the columns:
 | Others: Measurement | 3 |
 | Others: Pulse, LED and motor | 13 |
 | Others: Sensors and encoders | 14 |
-| Others: Other buses and links | 13 |
+| Others: Other buses and links | 15 |
 | Others: Fault injection | 1 |
-| **Total** | **120** |
+| **Total** | **122** |
 
 ## Protocols with no host example
 
@@ -289,10 +291,12 @@ No runnable demo for these rows. Most have a host library (named in the table) t
   - IRIG-B DC level shift: peer (RX)
   - SpaceWire burst: peer (TX)
   - SpaceWire bit receiver: peer (RX)
+  - SMPTE LTC: peer (TX)
+  - SMPTE LTC: peer (RX)
 
 ## Notes
 
-- The table covers all 104 `.s` files in [docs/spec/programs](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs) and [fpga/programs/uart_echo.s](https://github.com/NotCleo/JS-PE/blob/main/fpga/programs/uart_echo.s). Presets and options that the docs list as protocols of their own (DMX512, Modbus RTU, LIN controller, SDI-12, MIDI, Profibus-DP, UPDI, S.BUS, MAX7219, SK6812, CAN listen-only / FD monitor, SWO NRZ, ARP / UDP, fault injection) have their own rows, so some programs appear more than once.
+- The table covers all 106 `.s` files in [docs/spec/programs](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs) and [fpga/programs/uart_echo.s](https://github.com/NotCleo/JS-PE/blob/main/fpga/programs/uart_echo.s). Presets and options that the docs list as protocols of their own (DMX512, Modbus RTU, LIN controller, SDI-12, MIDI, Profibus-DP, UPDI, S.BUS, MAX7219, SK6812, CAN listen-only / FD monitor, SWO NRZ, ARP / UDP, fault injection) have their own rows, so some programs appear more than once.
 - 10BASE-T receive is the RTL block [src/jspe_eth_rx.v](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) ([spec](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rx.md)), not a program. It has a row so the family is complete.
 - Left out: [sw/trial/template/prog.s](https://github.com/NotCleo/JS-PE/blob/main/sw/trial/template/prog.s) (a template) and USB full speed, a feasibility probe with no product program ([test_f12_usbfs.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_f12_usbfs.py#L1)).
 - Two ISS files cover every program and are not listed per row: [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py#L1) (assembler timing bound against the ISS for every guarded instruction) and [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py).
