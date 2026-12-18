@@ -129,7 +129,7 @@ Stated as found in PROGRESS.md and VERIF_PLAN 13 (updated 2026-12-16):
 
 | Gap | Effect |
 |---|---|
-| No silicon, no board run | every rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
+| No silicon; one FPGA board run | every chip rate and timing figure is from ISS, RTL or gate-level simulation; the FPGA version ran on an Arty S7-25 ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)), the A7-100T is untested; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Plan cases not run at RTL: H3 (simulator only), H6 (not run), C1 (four engines at once); MON1 only for the SPI monitor | H3 has a simulator test; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs only in `full`, at RTL for UART / SPI / I2C only |

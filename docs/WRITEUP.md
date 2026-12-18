@@ -265,7 +265,7 @@ Where the models failed is listed in [LLM_FAILURES.md](ai/LLM_FAILURES.md): 25 f
 
 ## Limits
 
-No silicon, no board and no real cable so far. The full list, one line each: [LIMITS.md](LIMITS.md).
+No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 board: 11 functions confirmed with a logic analyser ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); the A7-100T build is untested. The full list, one line each: [LIMITS.md](LIMITS.md).
 
 [44563418098]: https://github.com/NotCleo/JS-PE/actions/runs/44563418098
 [44600383906]: https://github.com/NotCleo/JS-PE/actions/runs/44600383906
