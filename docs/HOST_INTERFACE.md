@@ -12,6 +12,18 @@ How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text:
 | Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([DEMO_BOARD.md section 4](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md#4-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)); **emulated, not run on hardware** |
 | Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
 
+```mermaid
+flowchart LR
+  H[RP2350] -- "H_RX" --> L[jspe_link]
+  L -- "H_TX, H_RDY" --> H
+  L --> P{{"host port: link > RX block > feeder"}}
+  X[10BASE-T RX block] --> P
+  F[memory feeder] --> P
+  P --> A[jspe_arb: a slot no engine uses]
+  E[engines 0-3: own slots] --> A
+  A --> M[(SRAM 512 x 16)]
+```
+
 ## 2. Framing
 
 `ESC` = 0x1B in both directions; any other byte is stream data. After `ESC` comes one operation byte and its fixed number of raw argument bytes. Host → chip data goes to the RX FIFO of the engine chosen with `SEL`; chip → host data comes from the TX FIFO of the current stream, and the chip announces every stream change.
@@ -58,7 +70,11 @@ Scheduling: reply in progress, then notices, then engine streams (a stream is se
 | 0x05 | PINS | R | synchronized input levels |
 | 0x06 | ECLR | W | clear overrun / halt-trap flags |
 | 0x08–0x0B | EST0–3 | R | engine status: PC, running, waiting, overrun, trap, halted, RX/TX FIFO not empty |
+| 0x0C | FEED | RW | memory feeder: enable, target engine, done flag |
+| 0x0D | FADDR | RW | next memory word the feeder reads |
+| 0x0E | FLEN | RW | bytes still to feed |
 | 0x10–0x1F | PAD_UO0–7, PAD_UIO0–7 | W | pad configuration: logical pin, engine, invert, open-drain, enable |
+| 0x20–0x24 | ERXCFG, ERXB, ERXS, ERXST, ERXCMD | RW / R / W | 10BASE-T receiver: enable, ring base and slot size, drop and underrun counts, flag clear |
 
 Engine registers are not host registers; the host reads them by `EXEC`-ing `push R0` and reading the stream.
 
@@ -124,6 +140,6 @@ Every error is reported, nothing hangs the link: framing errors, breaks, unknown
 4. Still in reset: only `ui_in3` (H_RX, driven high) and the scenario's `gpio.rp` pins become push-pull outputs, each after a read that must be low (high = DIP switch or Pmod contention, abort; on an RP2350 A2 a floating input can read high (erratum E9) and the internal pull-down does not help: each of these pins needs an external pull-down of at most 8.2 kΩ, or an A4 chip, or this check aborts with nothing connected; not tried on a board); `gpio.pmod` pins and everything else stay inputs without pulls. Then `tt.reset_project(False)`: `uio` high-Z, `uo_out` 0, engines stopped, and no break on H_RX.
 5. `SYNC`, check the ID, `load()` the `.bin` (section 6), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
 
-While engines run: `RDMEM` of at most 4 / 11 words at B = 16 / 8 (D088), one reply operation at a time (a new one replaces the old, D085), and none at all while a bus with a turnaround deadline is active (USB, usb_ls_design.md §4).
+While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088), one reply operation at a time (a new one replaces the old, D085), and none at all while a bus with a turnaround deadline is active (USB, usb_ls_design.md §4).
 
 **Scenario runner** ([host/scenario.py](https://github.com/NotCleo/JS-PE/blob/main/host/scenario.py), [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios)): one YAML file names the programs and `-D` options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, fault arming or a seeded campaign, partner devices) and expected streams, events, pad waveforms and partner verdicts with tolerances. Before anything is loaded it rejects conflicts: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside (`:od` / `:shared` excepted), link pads, slot maps that disagree, more than one LFSR user without `lfsr_share`, `CLK_HZ` mismatch. `make scenario S=scenarios/uart_echo.yaml` runs it on the ISS, `BACKEND=rtl` on the RTL (cocotb, lockstep with the ISS over the real link), `BACKEND=board` writes a JSON plan and the `.bin` for [host/scenario_board.py](https://github.com/NotCleo/JS-PE/blob/main/host/scenario_board.py) (MicroPython, not run on hardware: host writes, faults, PWM partners and stream checks; pad and partner-model checks are reported SKIP, other partners become operator steps on pins the RP2350 leaves as inputs, and any SKIP or operator step ends the run INCOMPLETE). Output: one PASS/FAIL line per expectation, then the verdict; exit code 0 / 1, 2 = rejected.

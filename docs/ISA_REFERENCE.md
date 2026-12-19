@@ -24,8 +24,8 @@ RX        1  1  1  1 [               x12                 ]   ALU, memory, config
 | JP | yes | `jhi`, `jlo` (jump on a pin level, ±64 words) | 1 |
 | JF | no | `jmp` and 24 conditional jumps on flags | 1 |
 | GM | yes | `mov`, stream (`push`, `pushh`, `pull`, `pullh`), timer (`tsync`, `tset`, `tstop`), `smp`, `wrst`, `ovclr`, `ret`, `halt`, `sset`, `sclr`, `watch`, `evt` | 1 |
-| IM | no | `li`, `lih`, `add #`, `cmp #` | 1 |
-| RX | no | 12 ALU ops, `jmp` absolute, `call`, `ld`, `st`, `wcfg`, `rcfg` | 1; `ld` 2–5, `st` 1–4 |
+| IM | no | `li`, `lih`, `add #`, `cmp #` (isa.yaml: `addi`, `cmpi`) | 1 |
+| RX | no | 12 ALU ops, `jmp` absolute (isa.yaml: `jmpa`), `call`, `ld`, `st`, `wcfg`, `rcfg` | 1; `ld` 2–5, `st` 1–4 |
 
 Every encoding not listed is undefined and traps the engine (halts it with the trap flag and a notice to the host).
 
@@ -39,6 +39,8 @@ Every encoding not listed is undefined and traps the engine (halts it with the t
 | 5 | C | 16 | timer compare (tock) |
 | 6 | T | 16 | timer count, read-only |
 | 7 | L | 9 | link register |
+
+T is read-only: a write to it is ignored. Programs use that: `shl T, rs` sets CY = bit 15 of rs (and Z) without changing rs; `ld T, [rb]` spends one memory access and changes no register or flag.
 
 Flags: Z, CY (ALU); B (last bit), PAR (word parity), RUN (run-length condition), N ≠ 0 (`w`, word incomplete), OVR (sticky overrun), MIS (input level ≠ last bit this engine drove: arbitration and collision detect).
 
@@ -81,15 +83,18 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 
 | Index | Register | Fields (isa.yaml) | Scope |
 |---|---|---|---|
-| 0 | SHCFG | word length 1–16, LSB first, input pin, invert, differential, auto-push, auto-pull (reset 0x0007: 8 bit, MSB first, p0) | engine |
-| 1 | TAPCFG | alternate tap select, odd parity, LFSR enable, run-length limit and mode | engine |
-| 2 | TCFG | fraction (1/256), prescaler ÷1/16/256, sync edge, sync pin, window mode | engine |
-| 3, 4 | BIND01, BIND23 | per logical pin: source 0–31 (pads 0–15, signal flags 16–23, constant 0/1) and invert | engine |
-| 5, 6 | CC0, CC1 | condition cell: two selects, 4-bit LUT, mode (off / abort watcher / call watcher) | engine |
-| 7, 8 | WV0, WV1 | watcher vector (9-bit address) | engine |
-| 16–19 | LFSR_LO/HI, POLY_LO/HI | shared 32-bit LFSR state and polynomial | shared |
-| 20 | LFCFG | LFSR form (left / right) | shared |
-| 21 | SIG | signal flags, read-only for engines | shared |
+| 0 | SHCFG | word length − 1 [3:0] (1–16 bits), LSB first [4], input pin [6:5], invert [7], differential [8], auto-push [9], auto-pull [10] (reset 0x0007: 8 bit, MSB first, p0) | engine |
+| 1 | TAPCFG | alternate tap select [1:0], odd parity [2], LFSR enable [3], run-length limit [6:4] and mode [7] | engine |
+| 2 | TCFG | fraction [7:0] (1/256), prescaler [9:8] ÷1/16/256, sync edge [11:10], sync pin [13:12], window mode [14] | engine |
+| 3, 4 | BIND01, BIND23 | per logical pin: source [4:0] / [12:8] (0–31: pads 0–15, signal flags 16–23, constant 0/1) and invert [5] / [13] | engine |
+| 5, 6 | CC0, CC1 | condition cell: selects [3:0] and [7:4], LUT [11:8], mode [13:12] (off / abort watcher / call watcher) | engine |
+| 7, 8 | WV0, WV1 | watcher vector [8:0] (9-bit address) | engine |
+| 16 | LFSR_LO | LFSR state, low half [15:0] | shared |
+| 17 | LFSR_HI | LFSR state, high half [15:0] | shared |
+| 18 | POLY_LO | polynomial, low half [15:0] (write only) | shared |
+| 19 | POLY_HI | polynomial, high half [15:0] (write only) | shared |
+| 20 | LFCFG | LFSR form [0] (left / right) | shared |
+| 21 | SIG | signal flags [7:0], read-only for engines | shared |
 
 ## 7. Assembler
 
