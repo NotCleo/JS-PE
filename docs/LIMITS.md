@@ -65,6 +65,6 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | Two independent readings of the spec | Simulator and RTL follow the same one. Independent bus models, formal properties and outside software reduce the risk. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. |
 | A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([NETLIST_EQUIV.md](NETLIST_EQUIV.md)). |
-| A clean gate-level run from X start-up | 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8). |
+| A clean gate-level run from X start-up | At the Gate 2 sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8). |
 | Full code coverage | Two lines and some expressions are never hit ([COVERAGE.md](COVERAGE.md)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off at Gate 2. |

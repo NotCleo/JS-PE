@@ -11,7 +11,8 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("docs/spec/programs/*.md"))
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-STAMPED = {"README.md": "Verification and sign-off\n", "docs/VERIFICATION.md": "## 2. Methods", "docs/COVERAGE.md": "# Coverage"}
+COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/FLEXIBILITY_TRIAL.md"]  # one shared "Counts as of" line (D543)
+STAMPED = dict({p: "\n# " if p == "README.md" else "# " for p in COUNT_DOCS}, **{"docs/COVERAGE.md": "# Coverage"})
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -23,7 +24,7 @@ def num(s):
     return int(s.replace(" ", "").replace(" ", "").replace(",", ""))
 
 
-# tests counted apart from the headline counts (D538): flexibility-trial tests, and tests added after the counts froze
+# tests also printed apart (D538): flexibility-trial tests, and tests added after the 16 Dec counts; the docs state the totals (D543)
 POST_FREEZE = ["sw/tests/test_doc_lint.py", "sw/tests/test_host_examples.py", "sw/tests/test_header_words.py",
                "sw/tests/test_demo_board.py", "sw/tests/test_host_link.py", "sw/tests/test_lint_gaps.py"]
 
@@ -74,6 +75,10 @@ def facts():
     if n:
         f["sw_fast"], f["sw_all"] = n
         f["sw_slow"] = f["sw_all"] - f["sw_fast"]
+    n = collect(["-m", "not slow", "sw/tests"])
+    if n:
+        f["all_fast"], f["all_sw"], f["all_slow"] = n[0], n[1], n[1] - n[0]
+    f["all_cocotb"] = cocotb_count(glob.glob("test/test*.py"))
     for name, files in (("trial", trial), ("post", post)):
         sw = [p for p in files if p.startswith("sw/")]
         f[name + "_cocotb"] = cocotb_count(p for p in files if p.startswith("test/"))
@@ -84,21 +89,29 @@ def facts():
 
 # (file, regex, fact keys per group); a pattern that no longer matches is a finding too, so wording changes are seen
 COUNTS = [
-    ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["cocotb", "cocotb"]),
-    ("README.md", r"([\d ]+) assembler/simulator tests", ["sw_all"]),
+    ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
+    ("README.md", r"([\d ]+) assembler/simulator tests", ["all_sw"]),
     ("README.md", r"([\d ]+) formal properties proven", ["props"]),
-    ("README.md", r"Assembler and simulator tests \| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["sw_fast", "sw_slow"]),
+    ("README.md", r"Assembler and simulator tests \| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["all_fast", "all_slow"]),
     ("README.md", r"RTL block tests \| ([\d ]+) \|", ["unit"]),
-    ("README.md", r"System tests, RTL and simulator in lockstep \| ([\d ]+)/([\d ]+)", ["cocotb", "cocotb"]),
+    ("README.md", r"System tests, RTL and simulator in lockstep \| ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"Formal proofs \(SymbiYosys, (\d+) blocks\) \| ([\d ]+) properties proven", ["blocks", "props"]),
     ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
     ("docs/VERIFICATION.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
     ("docs/VERIFICATION.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("docs/VERIFICATION.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["sw_fast", "sw_slow"]),
+    ("docs/VERIFICATION.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
     ("docs/VERIFICATION.md", r"engine against the ISS \| ([\d ]+) tests pass", ["unit"]),
-    ("docs/VERIFICATION.md", r"`make test`: ([\d ]+)/([\d ]+)", ["cocotb", "cocotb"]),
-    ("docs/VERIFICATION.md", r"\| ([\d ]+) system tests \| `make test`", ["cocotb"]),
-]
+    ("docs/VERIFICATION.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
+    ("docs/VERIFICATION.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
+    ("docs/WRITEUP.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
+    ("docs/WRITEUP.md", r"The ([\d ]+) slow ones", ["all_slow"]),
+    ("docs/WRITEUP.md", r"RTL system tests against the simulator \| ([\d ]+) pass", ["all_cocotb"]),
+    ("docs/WRITEUP.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
+    ("docs/WRITEUP.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
+    ("docs/WRITEUP.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
+] + [(p, r"Counts as of [^:]*: ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers in [^;]*; "
+      r"([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests",
+      ["all_fast", "props", "covers", "all_cocotb", "trial_cocotb", "unit"]) for p in COUNT_DOCS]
 
 
 def check_counts(f, out):
@@ -305,7 +318,7 @@ COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), 
 
 
 def check_quoted(out):
-    # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; README and VERIFICATION share one stamp
+    # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; the COUNT_DOCS share one "Counts as of" line
     cov = open("docs/COVERAGE.md").read()
     total = next((r for r in md_rows(cov, "## 1. ") if r[0] == "Total"), None)
     base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
@@ -324,9 +337,9 @@ def check_quoted(out):
     m = re.search(r"(\d+) system \+ (\d+) block tests", open("docs/VERIFICATION.md").read())
     if not m or m.groups() != base.groups():
         out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, docs/COVERAGE.md has {base.groups()}")
-    stamps = {p: re.findall(r"Counts as of `([0-9a-f]+)`", open(p).read()) for p in ("README.md", "docs/VERIFICATION.md")}
-    if stamps["README.md"] != stamps["docs/VERIFICATION.md"]:
-        out.append(f"'Counts as of' commits differ: {stamps}")
+    stamps = {p: re.findall(r"Counts as of .*", open(p).read()) for p in COUNT_DOCS}
+    out += [f"{p}: 'Counts as of' line missing, repeated or not equal to README.md's" for p, s in stamps.items()
+            if len(s) != 1 or s != stamps["README.md"]]
 
 
 def check_info(out):
@@ -378,7 +391,8 @@ def main():
         print(l)
     print(f"doc_lint: {len(texts)} files, {len(out)} findings; formal {f['blocks']} blocks / {f['props']} properties / "
           f"{f['covers']} covers, mutants {f['mut_caught']}/{f['mut_tried']} ({f['mut_eq']} equivalent), cocotb "
-          f"{f['cocotb']} system + {f['unit']} block, pytest {f.get('sw_fast')}/{f.get('sw_all')}"
+          f"{f['cocotb']} system + {f['unit']} block, pytest {f.get('sw_fast')}/{f.get('sw_all')}; with trial and post-freeze: {f['all_cocotb']} system, "
+          f"pytest {f.get('all_fast')}/{f.get('all_sw')}"
           f"; trial tests: {f['trial_sw']} pytest + {f['trial_cocotb']} system; post-freeze tests: {f['post_sw']} pytest"
           + (f", {nruns} run IDs checked" if nruns else ""))
     return 1 if out else 0
