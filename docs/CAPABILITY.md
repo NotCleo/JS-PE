@@ -4,7 +4,7 @@ What the chip does today, one row per protocol (role). Every mode and option of 
 
 ## 1. How to read the rates
 
-All figures are from simulation: there are no board or silicon results yet. Each rate carries its source:
+All figures are from simulation: there are no silicon results yet. The FPGA version ran on an Arty S7-25 board at some of these rates ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); that checks the RTL, not the chip's pads. Each rate carries its source:
 
 | Tag | Source |
 |---|---|

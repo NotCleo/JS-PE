@@ -4,7 +4,27 @@ For someone who has never used an FPGA. An FPGA is a chip whose wiring is loaded
 
 **Linux, Vivado and only the USB cable?** The [one-page quick start](../fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md) has just the two tests you can do.
 
-**Status: built for this board and simulated, not yet run on a board.** Every "expected" value below comes from simulation. Lines that start with **Check on your board** are things nobody could confirm yet: please look, and write what you see in the results table (section 9).
+**Status: run on an Arty S7-25 board, see [Tested on a board](#tested-on-a-board-arty-s7-25).** The "expected" values below still come from simulation, and the lines that start with **Check on your board** were not all part of that run: please look, and write what you see in the results table (section 9).
+
+## Tested on a board (Arty S7-25)
+
+Reported by a team member on 2026-12-18; one board, at 50 MHz. Build tested: the hand-over bitstream `cleo_arty_s7_25.bit`, SHA-256 `85855092cbd20c5275e19fde3b7fde064cdba82b6ed286148a99f1777bd6f3f7` ([SHA256SUMS](../fpga/handover/arty_s7_25/SHA256SUMS)), built 2026-12-16 in commit 7dfcfc0 from `src/` = tag rtl-freeze. It is the only Arty S7-25 bitstream in the repository. Later commits changed the PC tool and the quick start in `fpga/`, not the RTL or the ROM images, so the bitstream is older than `main` but holds the same chip.
+
+| Test | Result on the board |
+|---|---|
+| UART echo 115200 | PC text echoes; logic analyser decodes both lines |
+| SPI 1 MHz | MOSI "Cleo"; MISO FF without jumper, "Cleo" with it |
+| I2C 100 kHz | address NACK without pull-up jumpers, ACK with them |
+| PWM | period exactly 1 ms; duty values match |
+| Load from PC | chip ID 0x4A10 read; programs load and read back |
+| UART 1 Mbaud | TX to RX loop works |
+| SPI 4 MHz | controller reads the chip's own target register table |
+| I2C ~300 kHz | write "Hi" ACKed; read returns 0x5A |
+| Manchester 1 Mbit/s | TX to RX works, plus end-of-frame event |
+| WS2812 | two LED frames decoded from pulse widths |
+| CAN 250 kbit/s | ID 0x123 with correct CRC; no ACK (single node, expected) |
+
+This shows the frozen RTL working on real hardware with real pins and a logic analyser. It does not show the chip's own speed, power or pads (section 8), and the Arty A7-100T is still untested.
 
 > ### Board only, no analyzer
 >
@@ -394,7 +414,9 @@ The pictures are drawn from the simulation of this design. sigrok's own decoders
 | `CLEO load docs/spec/programs/uart_tx.s -D BAUD=115200 --send 0:48656c6c6f` | `link ok, chip ID 0x4a10`<br>`loaded, read back and started` | LD4 on. Analyzer: `Hello` on D5 at 115200 |
 | `CLEO send 0 48656c6c6f` | nothing | analyzer: `Hello` on D5 again |
 | `CLEO listen 2` | nothing: this program sends no data to the PC | |
+| `CLEO status` | `link ok, chip ID 0x4a10`, then ten lines; one is `engine 0: PC …, running, waiting` | `stopped`: no program is running in that engine |
 | `CLEO load docs/spec/programs/pwm.s -D PERIOD=50000 --send 0:204e` | `link ok, chip ID 0x4a10`<br>`loaded, read back and started` | LD0 steady green. Analyzer, with SW1 and SW0 on: 1.000 ms, 40 % on D4 |
+| `CLEO stop` | `engines 0-3 stopped and reset` | the PWM output stops; load a program to go on |
 
 In PC mode SW1 and SW0 only choose what JD shows, at once; BTN0 only resets the chip. All programs: [PROGRAMS](PROGRAMS.md). The header of each file names its pins; section 6 shows where they are.
 

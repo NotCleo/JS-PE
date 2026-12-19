@@ -11,4 +11,4 @@ Arty S7-25 with Linux and Vivado: [one-page quick start](../fpga/handover/arty_s
 
 The files for one board do not work on the other, nor on the Arty A7-35T or S7-50. Build facts and checksums: [hand-over page](../fpga/handover/README.md). How the design is put on the FPGA: [fpga/README](../fpga/README.md).
 
-Not yet run on a board: each manual ends with a results table to fill in.
+Arty S7-25: run on a board, 11 functions confirmed ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)). Arty A7-100T: not yet run on a board. Each manual ends with a results table to fill in.
