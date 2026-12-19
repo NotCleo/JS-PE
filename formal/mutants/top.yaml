@@ -9,3 +9,8 @@ mutants:
   - {name: pins_oe_inv, old: "      .uio_oe   (uio_oe)\n  );", new: "      .uio_oe   (uio_oe_n)\n  );\n  wire [7:0] uio_oe_n;\n  assign uio_oe = ~uio_oe_n;"}
   - {name: eng_no_rst, task: idle, depth: 14, old: "wire [3:0]  eng_rst = {4{~rst_i}} | l_rst;", new: "wire [3:0]  eng_rst = l_rst;"}
   - {name: link_no_rst, task: idle, depth: 14, old: "  jspe_link u_link (\n      .clk      (clk),\n      .rst_n    (rst_i),", new: "  jspe_link u_link (\n      .clk      (clk),\n      .rst_n    (1'b1),"}
+  - {name: rx_over_link, old: "wire        x_sel = x_req & ~l_hreq;", new: "wire        x_sel = x_req;"}
+  - {name: hreq_no_feeder, old: "assign h_req   = l_hreq | x_req | f_req;", new: "assign h_req   = l_hreq | x_req;"}
+  - {name: haddr_rx_req, old: "f_req ? fd_ptr : x_sel ? x_addr : l_haddr;", new: "f_req ? fd_ptr : x_req ? x_addr : l_haddr;"}
+  - {name: rx_always_writes, old: "assign h_we    = x_sel ? x_we : l_we;", new: "assign h_we    = x_sel | l_we;"}
+  - {name: rx_data_lost, old: "assign h_wdata = x_sel ? x_wdata : l_wdata;", new: "assign h_wdata = l_wdata;"}
