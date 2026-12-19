@@ -188,3 +188,108 @@ class PhyRegs:
     @staticmethod
     def item_len(t):
         return 1 if t & 0x80 and t >> 5 & 3 >= 2 else 3
+
+
+# mii_tx.s (MII 10 Mb/s TX): frame bytes -> two bit streams in memory + the start bytes for both engines
+MII_SENT = 1
+
+
+def mii_frame(data, pad=True):
+    # preamble + SFD + data (padded to 60 bytes) + FCS, in wire order
+    import binascii
+    if pad and len(data) < 60:
+        data = bytes(data) + bytes(60 - len(data))
+    return b"\x55" * 7 + b"\xd5" + bytes(data) + (binascii.crc32(bytes(data)) & 0xFFFFFFFF).to_bytes(4, "little")
+
+
+def mii_words(frame, nw):
+    # -> (words for ENGA, words for ENGB, start bytes [n - 1, SHCFG of the last word])
+    nib = [b >> s & 15 for b in frame for s in (0, 4)]
+    n, k = (len(nib) + 7) // 8, (len(nib) - 1) % 8 + 1
+    if not 2 <= n <= nw:
+        raise ValueError("frame needs %d words per engine, buffer has %d (minimum 2)" % (n, nw))
+    out = []
+    for lo in (0, 2):
+        bits = [x >> (lo + j) & 1 for x in nib for j in (0, 1)]
+        out.append([sum(b << i for i, b in enumerate(bits[16 * w:16 * w + 16])) for w in range(n)])
+    return out[0], out[1], [n - 1, 0x10 | (2 * k - 1)]
+
+
+def mii_nw(img):
+    # buffer words per engine of an assembled mii_tx image (bufa ends where ENGB's code starts)
+    return img.label("frb") - img.label("bufa")
+
+
+def mii_load(chip, img, frame):
+    # host sequence: WRMEM both buffers, start bytes to ENGB, then ENGA (chip: a jspe.Chip-like object with
+    # wrmem(addr, words) and send(engine, bytes); img: the assembled image for NW, the buffer labels and engines)
+    wa, wb, st = mii_words(frame, mii_nw(img))
+    chip.wrmem(img.label("bufa"), wa)
+    chip.wrmem(img.label("bufb"), wb)
+    ea, eb = img.owner[img.label("fra")], img.owner[img.label("frb")]
+    chip.send(eb, st)
+    chip.send(ea, st)
+
+
+# 10BASE-T RX block (docs/spec/eth_rx.md): ring set-up and slot read-out (chip: wrreg/rdreg/wrmem/rdmem)
+ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
+RX_FULL, RX_RUNT, RX_TRUNC, RX_ALIGN, RX_CRCOK = 0x8000, 0x4000, 0x2000, 0x1000, 0x0800
+
+
+def erx_ring(img):
+    # (ERXB, SW, NS) of the ring an image claims with rx_ring.inc (its RX_B, RX_SW, RX_NS symbols)
+    rxb, sw, ns = (img.symbol(n) for n in ("RX_B", "RX_SW", "RX_NS"))
+    a = sorted(x for x, r in img.reserved.items() if r[1].endswith("rx_ring.inc"))
+    if a != list(range(rxb, rxb + ns * sw)):
+        raise ValueError("image has no rx_ring.inc ring at RX_B")
+    return rxb, sw, ns
+
+
+def erx_cfg(chip, rxb, sw, ns, rxg=0, loop=0):
+    # eth_rx.md 6: RX off, ring registers, every status word zeroed, then en and counters cleared
+    chip.wrreg(ERXCFG, 0)
+    chip.wrreg(ERXB, rxb)
+    chip.wrreg(ERXS, sw | (ns - 1) << 9)
+    for k in range(ns):
+        chip.wrmem((rxb + k * sw) & 511, [0])
+    chip.wrreg(ERXCFG, 1 | loop << 1 | rxg << 2)
+    chip.wrreg(ERXCMD, 2)                    # RXDROP / RXUND of an earlier session (ignored while en = 0)
+
+
+def erx_recv(chip, rxb, sw, ns, k):
+    # slot k -> None (empty) or (status word, bytes incl. FCS, at most 2 (SW - 1)); the slot is freed.
+    # TRUNC frame -> no bytes (None) unless L > 2 (SW - 1) and RXUND reads 0 after the status word (eth_rx.md 4, D449);
+    # RXUND is left set for the caller to clear at a quiet point (ERXCMD 2 or erx_cfg)
+    sb = (rxb + k % ns * sw) & 511
+    st = chip.rdmem(sb, 1)[0]
+    if not st & RX_FULL:
+        return None
+    n = min(st & 2047, 2 * (sw - 1))
+    if st & RX_TRUNC and (n == st & 2047 or chip.rdreg(ERXST) >> 8 & 1):
+        chip.wrmem(sb, [0])
+        return st, None
+    # RDMEM length is one byte (HOSTIF 3); while any engine runs, short reads as in load() (HOSTIF 8, D088)
+    running = any(chip.rdreg(0x08 + e) >> 9 & 1 for e in range(4))
+    step = (200 // chip.B - 3) // 2 if running else 256
+    w = []
+    for a in range(0, (n + 1) // 2, step):
+        w += chip.rdmem((sb + 1 + a) & 511, min(step, (n + 1) // 2 - a))
+    chip.wrmem(sb, [0])
+    return st, bytes(w[i // 2] >> (8 * (i & 1)) & 255 for i in range(n))
+
+
+# eth_tx.s (feeder, HOSTIF 5): preamble, SFD, frame (padded to 60 bytes) and FCS as low-first words at FBUF, then
+# FADDR, FLEN, FEED with the done flag sidx. Host rules of eth_tx.s: SEL another stream first, line idle before
+FADDR, FLEN, FEED = 0x0D, 0x0E, 0x0C
+
+
+def etx_send(chip, fbuf, frame, eng=0, sidx=7):
+    b = mii_frame(frame)
+    w = [b[k] | (b[k + 1] if k + 1 < len(b) else 0) << 8 for k in range(0, len(b), 2)]
+    if fbuf < 0 or fbuf + len(w) > 512:                # addresses wrap at 512: it would overwrite the program
+        raise ValueError("frame of %d words does not fit at %d (512-word memory)" % (len(w), fbuf))
+    for a in range(0, len(w), 256):
+        chip.wrmem(fbuf + a, w[a:a + 256])
+    chip.wrreg(FADDR, fbuf)
+    chip.wrreg(FLEN, len(b))
+    chip.wrreg(FEED, 1 | eng << 1 | 1 << 3 | sidx << 4)

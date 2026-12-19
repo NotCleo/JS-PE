@@ -1,5 +1,5 @@
 # Cycle-stepped model of one RP2040/RP2350 PIO state machine (subset used by the host PIO link): 16-bit opcodes,
-# integer clock divider, delays, stalls, 4-deep FIFOs, side-set (incl. opt), IRQ set/clear flags; no autopush/autopull.
+# integer clock divider, delays, stalls, 4-deep FIFOs, side-set (incl. opt), IRQ set/clear flags; autopull, pindirs; no autopush.
 # Inputs are passed in already synchronized (the 2-FF input synchronizer is modelled by the caller, per GPIO).
 from collections import deque
 
@@ -7,7 +7,7 @@ from collections import deque
 class SM:
     def __init__(self, prog, div=1, in_base=0, out_base=0, set_base=0, jmp_pin=0, out_count=1, set_count=1,
                  in_shift_right=True, out_shift_right=True, push_thresh=32, pull_thresh=32, wrap_target=0,
-                 wrap=None, levels=None, sideset_count=0, sideset_opt=False, sideset_base=0, sm_index=0):
+                 wrap=None, levels=None, sideset_count=0, sideset_opt=False, sideset_base=0, sm_index=0, autopull=False):
         assert 1 <= div == int(div)
         self.prog, self.div = list(prog), int(div)
         self.in_base, self.out_base, self.set_base, self.jmp_pin = in_base, out_base, set_base, jmp_pin
@@ -16,6 +16,7 @@ class SM:
         self.push_thresh, self.pull_thresh = push_thresh, pull_thresh
         self.wrap_target, self.wrap = wrap_target, len(self.prog) - 1 if wrap is None else wrap
         self.levels = dict(levels or {})      # GPIO -> level driven by out/set
+        self.dirs, self.autopull = {}, autopull      # GPIO -> direction set by out/set pindirs
         self.pc = self.wrap_target
         self.x = self.y = self.isr = self.osr = 0
         self.isr_cnt, self.osr_cnt = 0, 32     # OSR starts empty
@@ -116,6 +117,10 @@ class SM:
                     self.isr = ((self.isr << n) | v) & 0xFFFFFFFF
                 self.isr_cnt = min(32, self.isr_cnt + n)
                 return False
+            if self.autopull and self.osr_cnt >= self.pull_thresh:
+                if not self.txf:
+                    return None
+                self.osr, self.osr_cnt = self.txf.popleft(), 0
             if self.osr_right:
                 v = self.osr & m
                 self.osr = self.osr >> n if n < 32 else 0
@@ -123,13 +128,16 @@ class SM:
                 v = self.osr >> (32 - n) & m
                 self.osr = (self.osr << n) & 0xFFFFFFFF
             self.osr_cnt = min(32, self.osr_cnt + n)
-            assert sd in (0, 1, 2, 3), "out dest not modelled"
+            assert sd in (0, 1, 2, 3, 4), "out dest not modelled"
             if sd == 0:
                 self._pins(self.out_base, n if n < self.out_count else self.out_count, v)
             elif sd == 1:
                 self.x = v
             elif sd == 2:
                 self.y = v
+            elif sd == 4:
+                for k in range(min(n, self.out_count)):
+                    self.dirs[self.out_base + k] = v >> k & 1
             return False
         if code == 4:
             cond, block = lo >> 6 & 1, lo >> 5 & 1
@@ -155,10 +163,15 @@ class SM:
             return False
         if code == 5:
             dest, mop, src = lo >> 5 & 7, lo >> 3 & 3, lo & 7
-            v = {1: self.x, 2: self.y, 3: 0, 6: self.isr, 7: self.osr}[src]
+            if src == 0:
+                v = sum(inp(self.in_base + k) << k for k in range(self.out_count if dest == 0 else 32))
+            else:
+                v = {1: self.x, 2: self.y, 3: 0, 6: self.isr, 7: self.osr}[src]
             v = ~v & 0xFFFFFFFF if mop == 1 else v
-            assert dest in (1, 2, 6, 7) and mop in (0, 1), "mov form not modelled"
-            if dest == 1:
+            assert dest in (0, 1, 2, 6, 7) and mop in (0, 1), "mov form not modelled"
+            if dest == 0:
+                self._pins(self.out_base, self.out_count, v)
+            elif dest == 1:
                 self.x = v
             elif dest == 2:
                 self.y = v
@@ -169,13 +182,16 @@ class SM:
             return False
         if code == 7:
             dest, v = lo >> 5 & 7, lo & 31
-            assert dest in (0, 1, 2), "set dest not modelled"
+            assert dest in (0, 1, 2, 4), "set dest not modelled"
             if dest == 0:
                 self._pins(self.set_base, self.set_count, v)
             elif dest == 1:
                 self.x = v
-            else:
+            elif dest == 2:
                 self.y = v
+            else:
+                for k in range(self.set_count):
+                    self.dirs[self.set_base + k] = v >> k & 1
             return False
         clr, wait, idx = lo >> 6 & 1, lo >> 5 & 1, lo & 7
         assert not wait, "irq wait not modelled"

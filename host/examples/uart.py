@@ -44,13 +44,16 @@ def pio_rx():
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
+f = machine.freq()
+assert f % CLK == 0, "clk is not an exact division of the system clock"
+machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
 tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 time.sleep_ms(1)               # H_RX idle high (UART1 owns GPIO20) before reset is released
 tt.reset_project(False)
 time.sleep_ms(1)
 link.sync()
+rp2.PIO(0).gpio_base(Pin(16))  # PIO0 on GPIO16-47: without it GPIO33 is out of reach, with no error
 ptx = rp2.StateMachine(0, pio_tx, freq=8 * BAUD, sideset_base=Pin(24), out_base=Pin(24))
 prx = rp2.StateMachine(1, pio_rx, freq=8 * BAUD, in_base=Pin(33), jmp_pin=Pin(33))
 link.load("uart.bin")

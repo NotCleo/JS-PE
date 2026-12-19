@@ -17,6 +17,7 @@ from test_spi import exec_src                                                  #
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel,   # noqa: E402
                     i2c_timing, i2c_violations)
 from jspe_asm import Assembler                                                 # noqa: E402
+import sigrok_hook as sg                                                       # noqa: E402
 
 FULL = os.environ.get("JSPE_I2C_FULL") == "1"
 SCL, SDA = 6, 5
@@ -256,6 +257,7 @@ async def ctrl_run(b, steps, tgt, rise, bus=None, limit=10 ** 6):
         bus = I2cBus(rise)
         bus.models = [tgt]
     b.bus = bus
+    bus.t_sg = sg.now()
     b.clear()
     b.send(0, [x for s in steps for x in s])
     n = 2 * sum(1 for f, d in steps if f & BYTE)
@@ -270,6 +272,17 @@ async def ctrl_run(b, steps, tgt, rise, bus=None, limit=10 ** 6):
     await b.run(40)
     b.ok()
     return words_of(b.rx_data(0)), bus
+
+
+def seen_of(script, acks, reads):
+    # bus summary of a controller-model script: writes answered by acks, reads returning `reads`
+    acks, reads, out = iter(acks), iter(reads), []
+    for it in script:
+        if it[0] in "SP":
+            out.append(it[0])
+        else:
+            out.append((it[1], next(acks)) if it[0] == "W" else (next(reads), it[1]))
+    return out
 
 
 def bus_of(steps, acks):
@@ -316,6 +329,7 @@ async def test_ic1_ic3_ctrl(dut):
     assert words == want, ("returned", words[:8], want[:8])
     assert bus.mon.summary() == bus_of(steps, want), bus.mon.summary()
     assert tgt.rx == wd, (tgt.rx, wd)
+    sg.i2c(bus_of(steps, want), bus.t_sg, label="ctrl 400k")
     q, hold = ctrl_timing(bus, "Fm")
     cocotb.log.info("IC1/IC2 Fm (rise 300 ns): %s; SDA hold %d..%d clk", summary_ns(q), min(hold), max(hold))
     if GL:
@@ -328,6 +342,7 @@ async def test_ic1_ic3_ctrl(dut):
     want = [((TA + 1) << 1, 1), (a, 1), (TA << 1, 0), (x, 0), (y, 1), (TA << 1, 0), (a, 1)]   # model NACKs data from byte 2
     assert words == want, (words, want)
     assert bus.mon.summary() == bus_of(steps, want), bus.mon.summary()
+    sg.i2c(bus_of(steps, want), bus.t_sg, label="ctrl NACKs")
     ctrl_timing(bus, "Fm")
 
 
@@ -351,6 +366,7 @@ async def test_ic2_ctrl_100k(dut):
     words, bus = await ctrl_run(b, steps, tgt, R_SM)
     assert words == want, (words, want)
     assert bus.mon.summary() == bus_of(steps, want)
+    sg.i2c(bus_of(steps, want), bus.t_sg, label="ctrl 100k")
     q, hold = ctrl_timing(bus, "Sm", tlow=242, rise=R_SM)
     lo = [y - x for x, y in _intervals(bus.hist, 0)]
     cocotb.log.info("IC2 Sm (rise 1 us): %s; SDA hold %d..%d clk; SCL period in a byte %d clk", summary_ns(q),
@@ -373,6 +389,7 @@ async def test_ic4_ctrl_stretch(dut):
         words, bus = await ctrl_run(b, wr(TA, d), tgt, R_FM)
         assert words == [(TA << 1, 0), (d[0], 0), (d[1], 0)] and tgt.rx == d, (words, tgt.rx)
         assert not tgt.stretch, ("stretch keys not hit", tgt.stretch)
+        sg.i2c(bus_of(wr(TA, d), words), bus.t_sg, label="ctrl stretch %d clk" % n)
         q, hold = ctrl_timing(bus, "Fm")
         lo = sorted(y - x for x, y in _intervals(bus.hist, 0))
         assert sum(1 for x in lo if x >= own + n) == len(ks) and min(q["tHIGH"]) >= 34, (lo[-4:], q["tHIGH"])
@@ -398,6 +415,7 @@ async def test_ic4_ctrl_stretch(dut):
     words, bus = await ctrl_run(b, wr(TA, [e]), tgt, R_FM, bus=bus)
     assert words == [(TA << 1, 0), (e, 0)] and tgt.rx[-1] == e, (words, tgt.rx)
     assert bus.mon.summary()[-4:] == ["S", (TA << 1, 0), (e, 0), "P"], bus.mon.summary()
+    sg.i2c(["S", (TA << 1, 0), (e, 0), "P"], bus.t_sg, label="ctrl after event 3")
     ctrl_timing(bus, "Fm")
     # H_TX held by a 256-word RDMEM reply at B = 16 (82 000 clk > DEADLINE): SCL stays low, no event, no byte lost
     await b.set_link(0)
@@ -411,6 +429,7 @@ async def test_ic4_ctrl_stretch(dut):
     assert not any(isinstance(x, tuple) for x in b.stream(0)), b.stream(0)
     held = max(y - x for x, y in _intervals(bus.hist, 0))
     assert held > 50000, held
+    sg.i2c(bus_of(wr(TA, d), words), bus.t_sg, label="ctrl H_TX blocked")
     x, p = b.replies.pop(0)
     mem = [b.fill[k] for k in range(MEM_WORDS)]
     for a, w in b.img.words.items():
@@ -430,6 +449,7 @@ async def test_ic6_ctrl_fmplus(dut):
     tgt = I2cTargetModel(TA, tx=e)
     words, bus = await ctrl_run(b, wr(TA, d, stop=False) + rd(TA, 2), tgt, 6)
     assert words == [(TA << 1, 0)] + [(x, 0) for x in d] + [(TA << 1 | 1, 0), (e[0], 0), (e[1], 1)], words
+    sg.i2c(bus_of(wr(TA, d, stop=False) + rd(TA, 2), words), bus.t_sg, label="ctrl Fm+")
     q, hold = ctrl_timing(bus, "Fm+", thd=0, tlow=20, rise=6)
     rises = [x for x, y in _intervals(bus.hist, 1)]
     per = min(y - x for x, y in zip(rises, rises[1:]))
@@ -476,6 +496,7 @@ async def tgt_run(b, script, host=(), timing=FM400, rise=R_FM, off=0, limit=10 *
     m = Ctl(script, **timing)
     m = Lag(m) if lag else m
     bus = b.bus = I2cBus(rise, pairs)
+    bus.t_sg = sg.now()
     b.clear()
     if host:
         b.send(0, list(host))
@@ -559,6 +580,7 @@ async def test_it2_it3_tgt_rw(dut):
                                off=b.r.randrange(4))
         assert b.rx_data(0) == want, (b.rx_data(0), want)
         assert m.read == rx and m.acks == [0] * len(m.acks), (m.read, rx, m.acks)
+        sg.i2c(seen_of(script, [0] * len(m.acks), rx), bus.t_sg, label="target %d kHz" % khz)
         released(bus)
         hold, near, late = tgt_timing(bus)
         su = [s for hs, t, s in release_setup(bus) if s is not None]
@@ -581,6 +603,7 @@ async def test_it1_tgt_address(dut):
             ack = 0 if a == own else 1
             assert m.acks == [ack, ack] and b.rx_data(0) == ([a << 1, x] if a == own else []), (a, m.acks,
                                                                                                 b.rx_data(0))
+            sg.i2c(["S", (a << 1, ack), (x, ack), "P"], bus.t_sg, label="target addr %02x" % a)
     cocotb.log.info("IT1: own address 0x%02x then 0x20 via EXEC ok", ADDR)
 
 
@@ -645,6 +668,7 @@ async def test_it5_tgt_stretch(dut):
     assert b.rx_data(0) == [ADDR << 1] + d and m.acks == [0] * 17, (b.rx_data(0), m.acks)
     held = max(y - x for x, y in _intervals(bus.hist, 0))
     assert held > 5000, held
+    sg.i2c(["S", (ADDR << 1, 0)] + [(x, 0) for x in d] + ["P"], bus.t_sg, label="target behind RDMEM")
     x, p = b.replies.pop(0)
     assert x == 0xC1 and len(p) == 512
     tgt_timing(bus)
@@ -653,6 +677,7 @@ async def test_it5_tgt_stretch(dut):
         e = [r.getrandbits(7), r.getrandbits(8)]          # bit 7 of the first byte 0: a change before the release
         m = Ctl([S, W(ADDR << 1 | 1), R(0), R(1), P], **FM400)
         bus = b.bus = I2cBus(R_FM)
+        bus.t_sg = sg.now()
         b.clear()
         if not late:
             b.send(0, e)
@@ -666,6 +691,7 @@ async def test_it5_tgt_stretch(dut):
         await b.run(40)
         b.ok()
         assert m.read == e and b.rx_data(0) == [ADDR << 1 | 1], (m.read, e, b.rx_data(0))
+        sg.i2c(["S", (ADDR << 1 | 1, 0), (e[0], 0), (e[1], 1), "P"], bus.t_sg, label="target read, host %d clk late" % late)
         ws = release_setup(bus)
         assert ws[1][1] - ws[1][0] >= late and ws[1][2] >= 22, ws          # TSU + 2 (D095)
         assert all(s >= 22 for hs, t, s in ws if s is not None), ws
@@ -688,6 +714,9 @@ async def test_it8_tgt_ack_setup(dut):
         m2, bus2 = await tgt_run(b, [S, W(ADDR << 1 | 1), R(1), P], [e], timing=timing, rise=0)
         ws2 = release_setup(bus2)
         assert b.rx_data(0) == [ADDR << 1 | 1] and m2.read == [e] and m.acks == [0] * 4, (m.acks, m2.read)
+        sg.i2c(["S", (ADDR << 1, 0)] + [(x, 0) for x in d] + ["P"], bus.t_sg, label="target %d kHz rise 0 wr" % khz,
+               t1=bus2.t_sg)
+        sg.i2c(["S", (ADDR << 1 | 1, 0), (e, 1), "P"], bus2.t_sg, label="target %d kHz rise 0 rd" % khz)
         acks = [s for hs, t, s in ws] + [ws2[0][2]]
         assert len(ws) == 4 and all(s is not None and s >= need and tsu + 3 <= s <= tsu + 6 for s in acks), \
             (khz, ws, ws2)
@@ -708,6 +737,8 @@ async def test_it7_tgt_fm_min(dut):
         m, bus = await tgt_run(b, [S, W(ADDR << 1), W(d[0]), W(d[1]), P, S, W(ADDR << 1 | 1), R(0), R(1), P], e,
                                FMMIN, off=s, lag=ph > 0)
         assert b.rx_data(0) == [ADDR << 1] + d + [ADDR << 1 | 1] and m.read == e, (b.rx_data(0), m.read, d, e)
+        sg.i2c(["S", (ADDR << 1, 0), (d[0], 0), (d[1], 0), "P", "S", (ADDR << 1 | 1, 0), (e[0], 0), (e[1], 1), "P"],
+               bus.t_sg, label="target Fm min slot %d" % s)
         q = i2c_timing(bus.hist)
         hold, near, late = tgt_timing(bus)
         cocotb.log.info("IT7 slot %d partner %.2f: tLOW min %d, tHIGH min %d clk, SDA after fall %s", s, ph,
@@ -736,6 +767,7 @@ async def test_ctrl_tgt_two_engines(dut):
         assert words == want, (words, want)
         assert b.rx_data(1) == [ADDR << 1] + d + [ADDR << 1 | 1], b.rx_data(1)
         assert bus.mon.summary() == bus_of(steps, want), bus.mon.summary()
+        sg.i2c(bus_of(steps, want), bus.t_sg, label="two engines %s" % ("100k" if sm else "400k"))
         q, hold = ctrl_timing(bus, "Sm" if sm else "Fm", tlow=242 if sm else 72, rise=R_SM if sm else R_FM)
         th, near, late = tgt_timing(bus, E1_PADS)
         released(bus, E1_PADS)

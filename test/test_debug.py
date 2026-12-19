@@ -15,6 +15,7 @@ from models import JtagTap                                           # noqa: E40
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 import debug                                                         # noqa: E402
+import sigrok_hook as sg                                             # noqa: E402
 
 ID0 = 0x1C1E0001
 
@@ -31,15 +32,26 @@ async def test_dbg_r1_jtag_ctrl_to_tap(dut):
     j.scan(True, 0x3, 4).scan(False, 0b101, 3).reset().scan(False, 0, 32)
     ref = JtagTap(4, ID0, 0xE, {0xA: [8, 0x5A]})
     want = []
+    state, tdis, tdos, scans = "TLR", [], [], []                      # shifted bits per scan, for the sigrok check
     for h, v, n, t in j.cmds:                                         # model TDO per command
         held, on_tms, got = h & 1, h >> 1 & 1, 0
         for i in range(n):
             bit = v >> i & 1
             tms, tdi = (bit, held) if on_tms else (held, bit)
             got |= (ref.tdo if ref.tdo is not None else 1) << i
+            if state in ("SHDR", "SHIR"):
+                tdis.append(tdi)
+                tdos.append(got >> i & 1)
+            state = debug.NEXT[state][tms]
+            if state in ("UDR", "UIR") and tdis:
+                for name, bits in (("TDI", tdis), ("TDO", tdos)):
+                    word_ = "".join(map(str, reversed(bits)))
+                    scans.append("%s %s: %s (0x%x), %d bits" % (state[1:], name, word_, int(word_, 2), len(bits)))
+                tdis, tdos = [], []
             ref.rise(tms, tdi)
             ref.fall()
         want.append(got)
+    t_sg = sg.now()
     b.send(0, j.data())
     await b.run(10 ** 6, lambda: len(b.stream(0)) >= len(j.cmds), "TDO bytes")
     rx = b.stream(0)
@@ -48,6 +60,9 @@ async def test_dbg_r1_jtag_ctrl_to_tap(dut):
     assert rx == want                                                 # every TDO bit, walks included
     assert b.stream(1) == [u for _, u in ref.updates] and len(ref.updates) == 3
     assert b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
+    await b.run(200)
+    sg.case("JTAG", "jtag:tck=@uio3:tms=@uio0:tdi=@uio1:tdo=@uio2", "jtag=bitstring-tdi:bitstring-tdo", scans, t_sg,
+            parse="text")
 
 
 # DBG-R2: swd_host.s (E0, SWCLK uio[3], SWDIO uio[1]) talks to swd_dp.s (E1, SWDIO uio[4]); uio[1] and uio[4] are
@@ -81,6 +96,7 @@ async def test_dbg_r2_swd_host_to_dp(dut):
                                                    "swd_host.s:SMP": 32}))
     b.clear()
     box = 455 + 5
+    t_sg = sg.now()
     await xfer(b, debug.swd_line_reset(), 8)
     r = await xfer(b, debug.swd_read(0, 0), 6)
     assert r[0] == 1 and word(r[1:]) == 0x0C001001 and r[5] & 1 == debug.parity(0x0C001001), r
@@ -107,4 +123,10 @@ async def test_dbg_r2_swd_host_to_dp(dut):
     assert await xfer(b, debug.swd_write(0, 0, 8), 1) == [1]                    # ABORT WDERRCLR
     await xfer(b, debug.swd_raw([0] * 8), 1)
     assert b.stream(1) == [0x15, 0x17] and b.notes() == []
+    seen = ["LINERESET", "IDCODE", "OK", "0x0c001001", "W CTRL/STAT", "OK", "0x50000000", "R CTRL/STAT", "OK",
+            "0xf0000000", "W AP4", "OK", "0xcafe1b1b", "R AP4", "WAIT", "R AP4", "OK", "0x12345678", "RDBUFF", "OK",
+            "0x0bad0bad", "W AP0", "OK", "0x00000007", "10",          # "10": the deliberately wrong data parity
+            "W AP0", "FAULT", "R CTRL/STAT", "OK", "0xf0000080", "W ABORT", "OK", "0x00000008"]
+    sg.case("SWD", "swd:swclk=@uio3:swdio=@uio1", "swd=reset:enable:read:write:ack:data:parity", seen, t_sg,
+            parse="text")
     assert all(e.ovr == 0 for e in b.chip.eng[:2])

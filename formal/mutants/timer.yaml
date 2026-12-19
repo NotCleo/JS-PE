@@ -22,3 +22,5 @@ mutants:
   - {name: c_alias, old: "if (wr_en && wr_reg == REG_C) c <= wr_data;", new: "if (wr_en && wr_reg[2]) c <= wr_data;"}
   - {name: tcfg_bits, old: "if (x_wcfg) tcfg <= opb[14:0];", new: "if (x_wcfg) tcfg <= {opb[13:0], opb[14]};"}
   - {name: wcfg_creg, old: "ir[7:3] == CREG_TCFG", new: "ir[6:3] == CREG_TCFG[3:0]"}
+  - {name: frac_plus1, old: "wire [8:0] fsum = {1'b0, fa} + {1'b0, frac};", new: "wire [8:0] fsum = {1'b0, fa} + {1'b0, frac} + 9'd1;"}
+  - {name: frac_lo7, old: "wire [8:0] fsum = {1'b0, fa} + {1'b0, frac};", new: "wire [8:0] fsum = {1'b0, fa} + {2'b0, frac[6:0]};"}

@@ -1,0 +1,38 @@
+[tasks]
+flop
+sram
+cover_flop
+cover_sram
+
+[options]
+flop: mode prove
+sram: mode prove
+cover_flop: mode cover
+cover_sram: mode cover
+cover_flop: depth 8
+cover_sram: depth 8
+
+[engines]
+flop: abc pdr
+sram: abc pdr
+cover_flop: smtbmc yices
+cover_sram: smtbmc yices
+
+[script]
+flop: read -formal -DJSPE_MEM_FLOP jspe_mem.v
+flop: read -formal -sv -DJSPE_MEM_FLOP fv_mem.v
+cover_flop: read -formal -DJSPE_MEM_FLOP jspe_mem.v
+cover_flop: read -formal -sv -DJSPE_MEM_FLOP fv_mem.v
+sram: read -formal jspe_mem.v fv_sram.v RM_IHPSG13_1P_core_behavioral_bm_bist.v
+sram: read -formal -sv fv_mem.v
+cover_sram: read -formal jspe_mem.v fv_sram.v RM_IHPSG13_1P_core_behavioral_bm_bist.v
+cover_sram: read -formal -sv fv_mem.v
+prep -top fv_mem
+flatten
+opt
+
+[files]
+../src/jspe_mem.v
+fv_sram.v
+../test/ihp_sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+fv_mem.v

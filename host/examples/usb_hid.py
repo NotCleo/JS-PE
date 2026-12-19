@@ -1,4 +1,4 @@
-# USB Low-Speed HID keyboard demo (usb_ls.s, added after rtl-freeze-v1; docs/spec/programs/usb_ls_design.md).
+# USB Low-Speed HID keyboard demo (usb_ls.s, added after 18 Nov; docs/spec/programs/usb_ls_design.md).
 # *** NOT RUN ON HARDWARE. *** The same rules run against the chip in the ISS and in RTL lockstep
 # (sw/tests/usb_host.py Rp2350, test/test_usb_ls.py); this file is their MicroPython port.
 # Wiring (docs/INTERFACING.md, USB LS): uio[4] = D+, uio[5] = D- (27 Ohm each), uio[6] = 1.5 kOhm to D- (attach).
@@ -204,7 +204,9 @@ class Device:
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
+f = machine.freq()
+assert f % CLK == 0, "clk is not an exact division of the system clock"
+machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
 tt.reset_project(True)
 for g in (29, 30, 31):
     Pin(g, Pin.IN, pull=None)                            # uio[4..6]: inputs, no pulls, during USB operation

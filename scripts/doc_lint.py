@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+# I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
+# carry an "as of <commit>" stamp, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+import glob, os, re, subprocess, sys
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
+from draw import POOL
+
+REPO = "NotCleo/JS-PE"
+DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
+       sorted(glob.glob("docs/spec/programs/*.md"))
+SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
+TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
+STAMPED = {"README.md": "Verification and sign-off\n", "docs/VERIFICATION.md": "## 2. Methods", "docs/COVERAGE.md": "# Coverage"}
+# paths in other repos, cited with their repo name
+EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
+
+
+PRIVATE = "docs/" + "inputs"  # gitignored raw inputs; split so this file does not match
+
+
+def num(s):
+    return int(s.replace(" ", "").replace(" ", "").replace(",", ""))
+
+
+# tests counted apart from the headline counts (D538): flexibility-trial tests, and tests added after the counts froze
+POST_FREEZE = ["sw/tests/test_doc_lint.py", "sw/tests/test_host_examples.py", "sw/tests/test_header_words.py",
+               "sw/tests/test_demo_board.py", "sw/tests/test_host_link.py", "sw/tests/test_lint_gaps.py"]
+
+
+def apart(root="."):
+    trial = [d % i for i in POOL for d in ("sw/tests/test_trial_%s.py", "test/test_trial_%s.py")]
+    return ([p for p in trial if os.path.exists(os.path.join(root, p))],
+            [p for p in POST_FREEZE if os.path.exists(os.path.join(root, p))])
+
+
+def cocotb_count(files):
+    return sum(open(p).read().count("@cocotb.test") for p in files)
+
+
+def collect(args):
+    # (tests selected, all tests) of pytest --collect-only, or None
+    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="")
+    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"] + args, capture_output=True,
+                         text=True, env=env).stdout
+    m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
+    return (int(m.group(1)), int(m.group(m.lastindex))) if m else None
+
+
+def facts():
+    f = {}
+    res = open("formal/RESULTS.md").read()
+    secs = re.split(r"(?m)^## ", res)[1:]
+    per, cov = {}, {}
+    for s in secs:
+        b = s.split()[0]
+        rows = [l for l in s.splitlines() if re.match(r"\| [ah]_\w+", l)]
+        per[b] = len(rows)
+        extra = [l for l in s.splitlines() if l.startswith("Other covers")]
+        cov[b] = len(re.findall(r"\bc_\w+(?:\[\d+\])?@", "\n".join(rows + extra)))  # arb covers are indexed
+    f["blocks"], f["props"], f["covers"], f["per"], f["cov"] = len(per), sum(per.values()), sum(cov.values()), per, cov
+    mut = {}
+    for b, t, c, e in re.findall(r"(?m)^- (\w+): (\d+) tried, (\d+) caught(?:, \d+ survivors \((\d+) equivalent)?", res):
+        mut[b] = (int(t), int(c), int(e or 0))
+    f["mut"] = mut
+    f["mut_tried"] = sum(v[0] for v in mut.values())
+    f["mut_caught"] = sum(v[1] for v in mut.values())
+    f["mut_eq"] = sum(v[2] for v in mut.values())
+    trial, post = apart()
+    skip = set(trial + post)
+    f["cocotb"] = cocotb_count(p for p in glob.glob("test/test*.py") if p not in skip)
+    f["unit"] = cocotb_count(glob.glob("test/unit/**/*.py", recursive=True))
+    n = collect(["-m", "not slow", "sw/tests"] + ["--ignore=" + p for p in sorted(skip) if p.startswith("sw/")])
+    if n:
+        f["sw_fast"], f["sw_all"] = n
+        f["sw_slow"] = f["sw_all"] - f["sw_fast"]
+    for name, files in (("trial", trial), ("post", post)):
+        sw = [p for p in files if p.startswith("sw/")]
+        f[name + "_cocotb"] = cocotb_count(p for p in files if p.startswith("test/"))
+        n = collect(sw) if sw else (0, 0)
+        f[name + "_sw"] = n[1] if n else None
+    return f
+
+
+# (file, regex, fact keys per group); a pattern that no longer matches is a finding too, so wording changes are seen
+COUNTS = [
+    ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["cocotb", "cocotb"]),
+    ("README.md", r"([\d ]+) assembler/simulator tests", ["sw_all"]),
+    ("README.md", r"([\d ]+) formal properties proven", ["props"]),
+    ("README.md", r"Assembler and simulator tests \| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["sw_fast", "sw_slow"]),
+    ("README.md", r"RTL block tests \| ([\d ]+) \|", ["unit"]),
+    ("README.md", r"System tests, RTL and simulator in lockstep \| ([\d ]+)/([\d ]+)", ["cocotb", "cocotb"]),
+    ("README.md", r"Formal proofs \(SymbiYosys, (\d+) blocks\) \| ([\d ]+) properties proven", ["blocks", "props"]),
+    ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
+    ("docs/VERIFICATION.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
+    ("docs/VERIFICATION.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
+    ("docs/VERIFICATION.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["sw_fast", "sw_slow"]),
+    ("docs/VERIFICATION.md", r"engine against the ISS \| ([\d ]+) tests pass", ["unit"]),
+    ("docs/VERIFICATION.md", r"`make test`: ([\d ]+)/([\d ]+)", ["cocotb", "cocotb"]),
+    ("docs/VERIFICATION.md", r"\| ([\d ]+) system tests \| `make test`", ["cocotb"]),
+]
+
+
+def check_counts(f, out):
+    for path, rx, keys in COUNTS:
+        ms = list(re.finditer(rx, open(path).read()))
+        if not ms:
+            out.append(f"{path}: count pattern not found: {rx}")
+        for m in ms:
+            for i, k in enumerate(keys, 1):
+                if k in f and num(m.group(i)) != f[k]:
+                    out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
+    # ARCHITECTURE block table: '[jspe_x](..)' or top row: 'N properties' and 'C/T mutants (E equivalent)'
+    for line in open("docs/ARCHITECTURE.md"):
+        m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
+        if not m:
+            continue
+        b = "top" if m.group(1).startswith("tt_um") else m.group(1)[5:]
+        p = re.search(r"(\d+) properties", line)
+        if p and int(p.group(1)) != f["per"].get(b):
+            out.append(f"docs/ARCHITECTURE.md: {m.group(1)} '{p.group(0)}': RESULTS.md has {f['per'].get(b)}")
+        q = re.search(r"(\d+)/(\d+) mutants(?: \((\d+) equivalent\))?", line)
+        if q and b in f["mut"]:
+            t, c, e = f["mut"][b]
+            if (int(q.group(1)), int(q.group(2)), int(q.group(3) or 0)) != (c, t, e):
+                out.append(f"docs/ARCHITECTURE.md: {m.group(1)} '{q.group(0)}': RESULTS.md has {c}/{t} ({e} equivalent)")
+        if b in f["per"] and not p and b != "mem":
+            out.append(f"docs/ARCHITECTURE.md: {m.group(1)} has a proof in RESULTS.md but no property count")
+
+
+def check_table(f, out):
+    # VERIFICATION 3: one row per RESULTS.md block plus Total; properties, covers, mutants equal the results
+    text = open("docs/VERIFICATION.md").read()
+    i = text.find("## 3. Formal results per block")
+    sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
+    cells = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
+    rows = {c[0]: c for c in cells[2:] if len(c) == 6}
+    want = {b: (f["per"][b], f["cov"][b], f["mut"].get(b)) for b in f["per"]}
+    want["Total"] = (f["props"], f["covers"], (f["mut_tried"], f["mut_caught"], f["mut_eq"]))
+    for b in sorted(set(want) | set(rows)):
+        if b not in rows or b not in want:
+            out.append(f"docs/VERIFICATION.md section 3: row '{b}' {'missing' if b in want else 'not in RESULTS.md'}")
+            continue
+        p, c = re.match(r"\d+", rows[b][1]), re.fullmatch(r"\d+", rows[b][3])
+        m = re.fullmatch(r"(\d+)/(\d+)(?:, (\d+) equivalent)?", rows[b][4])
+        got = (p and int(p.group()), c and int(c.group()), m and (int(m.group(2)), int(m.group(1)), int(m.group(3) or 0)))
+        for name, g, w in zip(("properties", "covers", "mutants (tried, caught, equivalent)"), got, want[b]):
+            if g != w:
+                out.append(f"docs/VERIFICATION.md section 3: {b} {name} {g}, RESULTS.md has {w}")
+
+
+def md_rows(text, head):
+    # cells of the table rows of section `head` (header and separator dropped)
+    i = text.find(head)
+    sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
+    rows = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
+    return rows[2:]
+
+
+def matrix_done_rows():
+    rows, sec = [], None
+    for line in open("docs/PROTOCOL_MATRIX.md"):
+        if line.startswith("## 10."):
+            break
+        m = re.match(r"## (\d+)\. ", line)
+        sec = m.group(1) if m else sec
+        c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
+        if len(c) == 3 and "DONE" in c[2]:
+            rows.append("%s|%s" % (sec, c[0]))
+    return rows
+
+
+def check_coverage(f, out):
+    # D284: docs/COVERAGE.md totals; section 1 formal covers = RESULTS.md, sections 2 and 3 recomputed / summed
+    import yaml
+    path = "docs/COVERAGE.md"
+    text = open(path).read()
+    names = {"tt_um_notcleo_jspe": "top"}
+    b1 = md_rows(text, "## 1. ")
+    if not b1:
+        out.append(f"{path}: section 1 table missing")
+    sums = [[0, 0] for _ in range(4)]
+    for r in b1:
+        blk = names.get(r[0], r[0].replace("jspe_", ""))
+        fc = None if r[1] == "—" else num(r[1])
+        if r[0] == "Total":
+            if fc != f["covers"]:
+                out.append(f"{path} section 1: total formal covers {fc}, RESULTS.md has {f['covers']}")
+            for k, c in enumerate(r[2:6]):
+                h, t = (num(x) for x in c.split("/"))
+                if [h, t] != sums[k]:
+                    out.append(f"{path} section 1: total column {k + 3} {h}/{t}, rows sum to {sums[k][0]}/{sums[k][1]}")
+            continue
+        if fc != f["cov"].get(blk):
+            out.append(f"{path} section 1: {r[0]} formal covers {fc}, RESULTS.md has {f['cov'].get(blk)}")
+        for k, c in enumerate(r[2:6]):
+            h, t = (num(x) for x in c.split("/"))
+            sums[k][0] += h
+            sums[k][1] += t
+    m = yaml.safe_load(open("docs/spec/protocol_tests.yaml"))
+    done = matrix_done_rows()
+    if sorted(done) != sorted(m):
+        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the PROTOCOL_MATRIX DONE rows: "
+                   f"{sorted(set(done) ^ set(m))}")
+    for k, v in m.items():
+        for t in v.get("iss", []) + v.get("rtl", []):
+            fn, _, fun = t.partition("::")
+            if not os.path.exists(fn) or fun and not re.search(r"def %s\(" % fun, open(fn).read()):
+                out.append(f"docs/spec/protocol_tests.yaml: {k}: missing {t}")
+    want = {}
+    for k, v in m.items():
+        s = want.setdefault(k.split("|")[0], [0, 0, 0, 0, 0])
+        scope = v.get("rtl_scope") if v.get("rtl") else None
+        for i, c in enumerate((True, bool(v.get("iss")), scope == "full", scope == "part", scope is None)):
+            s[i] += c
+    want["Total"] = [sum(x[i] for x in want.values()) for i in range(5)]
+    got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "## 2. ")}
+    if got != want:
+        out.append(f"{path} section 2: {got}, protocol_tests.yaml gives {want}")
+    tot = [0, 0, 0, 0]
+    for r in md_rows(text, "## 3. "):
+        progs, runs, ok, bad = (num(r[i]) for i in (1, 3, 4, 5))
+        if r[0] == "Total":
+            if [progs, runs, ok, bad] != tot:
+                out.append(f"{path} section 3: total {[progs, runs, ok, bad]}, rows sum to {tot}")
+            continue
+        seeds = num(r[2])
+        if runs != progs * seeds or ok + bad != runs:
+            out.append(f"{path} section 3: {r[0]}: runs {runs} != {progs} x {seeds} or pass + fail != runs")
+        tot = [a + b for a, b in zip(tot, (progs, runs, ok, bad))]
+
+
+def check_mode_programs(out):
+    # P12: every program named in a DONE / PART row of PROTOCOL_MATRIX sections 10+ is run by a test in sw/tests
+    sw = "".join(open(f).read() for f in glob.glob("sw/tests/*.py"))
+    sec, n, miss = 0, 0, []
+    for line in open("docs/PROTOCOL_MATRIX.md"):
+        m = re.match(r"## (\d+)\. ", line)
+        sec = int(m.group(1)) if m else sec
+        c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
+        if sec >= 10 and len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
+            n += 1
+            for p in sorted(set(re.findall(r"`?([a-z][a-z0-9_]+)\.s\b", c[3]))):
+                if not re.search(r"[\"']%s[\"']|\b%s\.s\b" % (p, p), sw):
+                    miss.append(f"{c[0]} {p}")
+    out += [f"docs/PROTOCOL_MATRIX.md: row {x}: no test in sw/tests names the program" for x in miss]
+    t = open("docs/COVERAGE.md").read()
+    m = re.search(r"(\d+) DONE/PART rows of sections 10", t)
+    if not m or int(m.group(1)) != n:
+        out.append(f"docs/COVERAGE.md section 4: {m and m.group(1)} DONE/PART rows of sections 10+, matrix has {n}")
+
+
+def check_paths(path, text, out):
+    for m in re.finditer(rf"github\.com/{REPO}/(?:blob|tree)/main/([^)\s#?\"'>]+)", text):
+        if not os.path.exists(m.group(1).rstrip("/")):
+            out.append(f"{path}: missing {m.group(1)}")
+    for m in re.finditer(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
+        t = m.group(1)
+        if re.match(r"\w+:", t) or t.startswith("/") or t.startswith("../../workflows/"):  # GitHub badge routes
+            continue
+        if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(path), t))):
+            out.append(f"{path}: missing link target {t}")
+    for m in re.finditer(r"`([\w.-]+/[\w./-]+)`", text):
+        t = m.group(1)
+        if t.split("/")[0] in TOP and t not in EXTERNAL and not re.search(r"[*<>]", t) and not os.path.exists(t.rstrip("/").split(":")[0]):
+            out.append(f"{path}: missing `{t}`")
+
+
+def check_private(out):
+    ls = subprocess.run(["git", "ls-files", "-z", "*.md", "*.yaml", "*.yml", "*.json", "*.txt"], capture_output=True,
+                        text=True, check=True).stdout
+    for p in filter(os.path.isfile, ls.split("\0")):
+        for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
+            if PRIVATE in line:
+                out.append(f"{p}:{n}: private path {PRIVATE}")
+
+
+def check_runs(texts, out):
+    ids = sorted({m for t in texts.values() for m in re.findall(r"(?<![\d.])(4\d{10})(?![\d.])", t)})
+    for i in ids:
+        r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/runs/{i}", "--jq", ".id"], capture_output=True, text=True)
+        if r.returncode != 0 or r.stdout.strip() != i:
+            out.append(f"run {i}: not found on {REPO}")
+    return len(ids)
+
+
+def check_mutation(f, out):
+    # MUTATION.md: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
+    path = "docs/MUTATION.md"
+    text = open(path).read()
+    got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "# Mutation") if len(r) == 4}
+    want = {b: (t, c, t - c) for b, (t, c, e) in f["mut"].items()}
+    want["total"] = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"])
+    for b in sorted(set(got) | set(want)):
+        if got.get(b) != want.get(b):
+            out.append(f"{path}: {b} (mutants, caught, survivors) {got.get(b)}, RESULTS.md has {want.get(b)}")
+    m = re.search(r"\*\*(\d+) mutants: (\d+) caught, (\d+) survive, all (\d+) equivalent", text)
+    head = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"], f["mut_eq"])
+    if not m or tuple(map(int, m.groups())) != head:
+        out.append(f"{path}: headline {m and m.groups()}, RESULTS.md has {head}")
+
+
+# line, branch (optional), expression, toggle as quoted outside COVERAGE.md
+COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
+
+
+def check_quoted(out):
+    # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; README and VERIFICATION share one stamp
+    cov = open("docs/COVERAGE.md").read()
+    total = next((r for r in md_rows(cov, "## 1. ") if r[0] == "Total"), None)
+    base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
+    if not total or not base:
+        out.append("docs/COVERAGE.md: Total row or 'N system tests and the M block tests' missing")
+        return
+    want = [num(x) for c in total[2:6] for x in c.split("/")]
+    for path in ("README.md", "docs/VERIFICATION.md", "docs/LOG_INDEX.md"):
+        ms = list(re.finditer(COVQ, open(path).read()))
+        if not ms:
+            out.append(f"{path}: quoted coverage totals not found")
+        for m in ms:
+            bad = [g for g, w in zip(m.groups(), want) if g is not None and num(g) != w]
+            if bad:
+                out.append(f"{path}: '{m.group(0)}' differs from docs/COVERAGE.md section 1 {total[2:6]}")
+    m = re.search(r"(\d+) system \+ (\d+) block tests", open("docs/VERIFICATION.md").read())
+    if not m or m.groups() != base.groups():
+        out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, docs/COVERAGE.md has {base.groups()}")
+    stamps = {p: re.findall(r"Counts as of `([0-9a-f]+)`", open(p).read()) for p in ("README.md", "docs/VERIFICATION.md")}
+    if stamps["README.md"] != stamps["docs/VERIFICATION.md"]:
+        out.append(f"'Counts as of' commits differ: {stamps}")
+
+
+def check_info(out):
+    # HOSTIF 6 load order as worded in info.md step 2: sync, write + read back, pads en = 0, init, pads on, run
+    info = open("docs/info.md").read()
+    steps = ["sync()", "reads back", "enable = 0", "initialisation instructions", "enables the pads", "starts the engines"]
+    pos = [info.find(s) for s in steps]
+    if -1 in pos or pos != sorted(pos):
+        out.append(f"docs/info.md: load steps missing or out of HOSTIF 6 order: {dict(zip(steps, pos))}")
+    hostif = open("docs/spec/HOSTIF.md").read()
+    hostif = hostif[hostif.find("## 6."):hostif.find("## 7.")]
+    order = ["`SYNC`", "`WRMEM` the image; `RDMEM`", "with `en` = 0", "`EXEC` the engine's initialisation",
+             "again with `en` = 1", "`RUN m`"]
+    hp = [hostif.find(s) for s in order]
+    if -1 in hp or hp != sorted(hp):
+        out.append(f"docs/spec/HOSTIF.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
+
+
+def check_stamps(out):
+    for path, anchor in STAMPED.items():
+        text = open(path).read()
+        i = text.find(anchor)
+        m = re.search(r"[Aa]s of `?([0-9a-f]{7,40})`?", text[i:i + 4000]) if i >= 0 else None
+        if not m:
+            out.append(f"{path}: results table near '{anchor}' has no 'as of <commit>' stamp")
+        elif subprocess.run(["git", "cat-file", "-e", m.group(1) + "^{commit}"], capture_output=True).returncode:
+            out.append(f"{path}: stamp commit {m.group(1)} not in git")
+
+
+def main():
+    out = []
+    texts = {p: open(p).read() for p in DOCS if p not in SKIP}
+    for p, t in texts.items():
+        check_paths(p, t, out)
+    f = facts()
+    if "sw_all" not in f:
+        out.append("pytest --collect-only gave no count (pytest not installed?)")
+    check_counts(f, out)
+    check_table(f, out)
+    check_info(out)
+    check_coverage(f, out)
+    check_mutation(f, out)
+    check_quoted(out)
+    check_mode_programs(out)
+    check_stamps(out)
+    check_private(out)
+    nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
+    for l in out:
+        print(l)
+    print(f"doc_lint: {len(texts)} files, {len(out)} findings; formal {f['blocks']} blocks / {f['props']} properties / "
+          f"{f['covers']} covers, mutants {f['mut_caught']}/{f['mut_tried']} ({f['mut_eq']} equivalent), cocotb "
+          f"{f['cocotb']} system + {f['unit']} block, pytest {f.get('sw_fast')}/{f.get('sw_all')}"
+          f"; trial tests: {f['trial_sw']} pytest + {f['trial_cocotb']} system; post-freeze tests: {f['post_sw']} pytest"
+          + (f", {nruns} run IDs checked" if nruns else ""))
+    return 1 if out else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -4,6 +4,26 @@ import time
 
 ESC = 0x1B
 ID = 0x4A10
+RECORD = {1: 4, 2: 3, 3: 3, 4: 1, 5: 1, 6: 4}       # .bin record type -> payload bytes (1 = MEM: and n words)
+
+
+def check_bin(d):
+    # whole structure first, before anything is sent: a cut or padded file never leaves the chip half loaded
+    if d[:5] != b"JSPE\x01":
+        raise ValueError("not a version 1 .bin")
+    n, p = struct.unpack_from("<H", d, 6)[0] if len(d) >= 8 else 1, 8
+    while n and p < len(d):
+        if d[p] not in RECORD:
+            raise ValueError("record type %d" % d[p])
+        size = RECORD[d[p]]
+        if d[p] == 1:
+            if p + 5 > len(d):
+                break
+            size += 2 * struct.unpack_from("<H", d, p + 3)[0]
+        p += 1 + size
+        n -= 1
+    if n or p != len(d):
+        raise ValueError("truncated or trailing .bin data")
 
 
 class Parser:
@@ -16,6 +36,13 @@ class Parser:
         self.notes = []        # notice codes 0x80-0x8C
         self.reply = None
         self.rd_len = 0
+        self.dropped = 0       # stream bytes before any SEL (start, or after a PIO ring overrun): no engine to give them to
+
+    def stream(self, x):
+        if self.cur is None:
+            self.dropped += 1
+        else:
+            self.rx.setdefault(self.cur, bytearray()).append(x)
 
     def feed(self, data):
         self.buf += data
@@ -23,7 +50,7 @@ class Parser:
         while k < len(b):
             x = b[k]
             if x != ESC:
-                self.rx.setdefault(self.cur, bytearray()).append(x)
+                self.stream(x)
                 k += 1
                 continue
             if k + 1 >= len(b):
@@ -35,13 +62,15 @@ class Parser:
             p = bytes(b[k + 2:k + 2 + n])
             k += 2 + n
             if c == ESC:
-                self.rx.setdefault(self.cur, bytearray()).append(ESC)
+                self.stream(ESC)
             elif c <= 3:
                 self.cur = c
             elif 0x40 <= c < 0x80:
                 self.events.append((self.cur, c & 63, len(self.rx.get(self.cur, b""))))
             elif c in (0xC1, 0xC3, 0xC4):
                 self.reply = (c, p)
+                if c == 0xC1:
+                    self.rd_len = 0
             else:
                 self.notes.append(c)
         self.buf = self.buf[k:]
@@ -60,12 +89,29 @@ class UartPort:
     def data(self, b):
         self.u.write(bytes(b).replace(b"\x1b", b"\x1b\x1b"))
 
+    drain_ms = 200
+
+    def flow(self, on):
+        # off: commands pass a blocked stream, hardware CTS would hold them back too (HOSTIF 1). Data queued before is
+        # sent first, still under CTS (D258: never dropped, never sent past a full FIFO); a stream that never drains
+        # raises instead of hanging. CTSEN = UARTCR bit 15, set / clear aliases (RP2350 datasheet): init() would reset
+        # the UART and lose the bytes the chip is sending, such as the reply (D468)
+        if not self.kw.get("flow", 0) & self.u.CTS:
+            return
+        import machine
+        if on:
+            self.u.flush()
+        else:
+            t = time.ticks_ms()
+            while not self.u.txdone():
+                if time.ticks_diff(time.ticks_ms(), t) > self.drain_ms:
+                    raise OSError("queued data does not drain: stream blocked")
+        machine.mem32[0x40070030 + 0x8000 * self.uid + (0x2000 if on else 0x3000)] = 1 << 15
+
     def cmd_noflow(self, b):
-        # a command for a blocked stream: hardware CTS would hold it back too (HOSTIF 1)
-        self.u.init(**dict(self.kw, flow=0))
+        self.flow(False)
         self.u.write(b)
-        self.u.flush()
-        self.u.init(**self.kw)
+        self.flow(True)
 
     def txdone(self):
         return self.u.txdone()
@@ -139,15 +185,16 @@ class PioPort:
         base = uctypes.addressof(self.mem)
         a = (base + self.R - 1) & ~(self.R - 1)            # write-ring needs size alignment
         self.ring = memoryview(self.mem)[a - base:a - base + self.R]
-        self.N = 0x0FFFFFFF
+        self.N = 0x0FFFFFFF                                # 28-bit transfer count
         self.got = self.lost = 0
         self.set_rate(clk_hz, B)
         pio, k = sm // 4, (sm + 1) % 4
         self.dma = rp2.DMA()
         ctrl = self.dma.pack_ctrl(size=0, inc_read=False, inc_write=True, ring_size=ring_bits, ring_sel=True,
-                                  treq_sel=8 * pio + 4 + k, chain_to=self.dma.channel)
+                                  treq_sel=8 * pio + 4 + k, chain_to=self.dma.channel)   # own channel = no chaining
         rxf = 0x50200000 + 0x100000 * pio + 0x20 + 4 * k + 3   # PIOx RXF[k], byte [31:24]
-        self.dma.config(read=rxf, write=a, count=self.N, ctrl=ctrl, trigger=True)
+        # TRANS_COUNT mode 1 (RP2350 TRIGGER_SELF): the channel restarts itself with the same count at 0
+        self.dma.config(read=rxf, write=a, count=1 << 28 | self.N, ctrl=ctrl, trigger=True)
         self.last = self.N
 
     def set_rate(self, clk_hz, B):
@@ -179,17 +226,35 @@ class PioPort:
             w += [ESC << 1 | 1, ESC << 1] if x == ESC else [x << 1]
         self.txsm.put(array("H", w))
 
-    def cmd_noflow(self, b):
-        # data still held for a blocked stream is dropped (TX restart) once the line is idle, then the command
-        n = self.txsm.tx_fifo()
+    drain_ms = 200
+    WAIT_RDY = 0x2020                                    # tx program: wait(0, pin, 0), no delay
+
+    def _held(self):
+        # a pulled data byte waits for H_RDY: SMx_INSTR (PIO base + 0x0D8 + 0x18 x sm, RP2350 datasheet) = the wait
+        import machine
+        pio, k = self.smi // 4, self.smi % 4
+        return machine.mem32[0x50200000 + 0x100000 * pio + 0x0D8 + 0x18 * k] & 0xFFFF == self.WAIT_RDY
+
+    def _drained(self):
+        return self.txsm.tx_fifo() == 0 and not self._held()
+
+    def flow(self, on):
+        # D259 as UartPort: queued data drains first under H_RDY (FIFO empty, no byte held at the wait; checked
+        # twice so a byte just pulled is seen), never dropped; a stream that never drains raises. Commands are forced.
+        if on:
+            return
+        t = time.ticks_ms()
         while True:
-            time.sleep_us(2 * self.byte_us)
-            m = self.txsm.tx_fifo()
-            if m == 0 or m == n:
-                break
-            n = m
-        time.sleep_us(self.byte_us)
-        self._tx_init()
+            if self._drained():
+                time.sleep_us(2)
+                if self._drained():
+                    break
+            if time.ticks_diff(time.ticks_ms(), t) > self.drain_ms:
+                raise OSError("queued data does not drain: stream blocked")
+        time.sleep_us(self.byte_us)                      # the last data byte off the wire
+
+    def cmd_noflow(self, b):
+        self.flow(False)
         self.cmd(b)
 
     def txdone(self):
@@ -198,8 +263,10 @@ class PioPort:
 
     def brk(self, us=20):
         # H_RX low for >= 11 bit times (HOSTIF 9), after the TX FIFO has drained
+        t = time.ticks_ms()
         while self.txsm.tx_fifo():
-            pass
+            if time.ticks_diff(time.ticks_ms(), t) > self.drain_ms:
+                raise OSError("queued data does not drain: stream blocked")
         time.sleep_us(self.byte_us)
         self.txsm.exec("set(pins, 0)")
         time.sleep_us(us)
@@ -243,10 +310,25 @@ class Link(Parser):
         if d:
             self.feed(d)
 
-    def op_noflow(self, code):
-        self.port.cmd_noflow(bytes((ESC, code)))
+    def op_noflow(self, code, *args):
+        self.port.cmd_noflow(bytes((ESC, code) + args))
 
     timeout_ms = 200
+    late = False               # a reply timed out and may still come
+
+    def fresh(self):
+        # before a command with a reply: an older reply must not answer it
+        if self.late:
+            self.poll()
+            self.late = False
+        self.reply = None
+
+    def sent(self, ms=None):
+        ms = ms or self.timeout_ms
+        t = time.ticks_ms()
+        while not self.port.txdone():
+            if time.ticks_diff(time.ticks_ms(), t) > ms:
+                raise OSError("host bytes do not leave: H_RDY high?")
 
     def wait_reply(self, code, ms=None):
         ms = ms or self.timeout_ms
@@ -254,6 +336,7 @@ class Link(Parser):
         while self.reply is None:
             self.poll()
             if time.ticks_diff(time.ticks_ms(), t) > ms:
+                self.late = True
                 raise OSError("no reply %02x" % code)
         c, p = self.reply
         self.reply = None
@@ -262,12 +345,14 @@ class Link(Parser):
         return p
 
     def sync(self):
+        self.fresh()
         self.op(0x74)
         p = self.wait_reply(0xC4)
         if p[0] | p[1] << 8 != ID:
             raise OSError("bad ID")
 
     def rdreg(self, r):
+        self.fresh()
         self.op(0x73, r)
         p = self.wait_reply(0xC3)
         return p[0] | p[1] << 8
@@ -276,20 +361,34 @@ class Link(Parser):
         self.op(0x72, r, v & 0xFF, v >> 8)
 
     def rdmem(self, a, n):
+        if not (0 <= a < 512 and 1 <= n <= 256):
+            raise ValueError("rdmem: address 0-511, 1-256 words")
+        self.fresh()
         self.rd_len = 2 * n
         self.op(0x71, a & 0xFF, a >> 8, n - 1)
         return struct.unpack("<%dH" % n, self.wait_reply(0xC1))
 
     def wrmem(self, a, words):
+        if not (0 <= a < 512 and 1 <= len(words) <= 256):
+            raise ValueError("wrmem: address 0-511, 1-256 words")
         self.op(0x70, a & 0xFF, a >> 8, len(words) - 1)
         self.port.cmd(struct.pack("<%dH" % len(words), *words))
 
     def load(self, path):
         # HOSTIF 7: replay the records in file order; every MEM chunk is read back, in short RDMEMs while other
         # engines run so their streams never wait > 2000 clk behind a reply (HOSTIF 8, D088)
-        d = open(path, "rb").read()
-        if d[:5] != b"JSPE\x01":
-            raise ValueError("not a version 1 .bin")
+        with open(path, "rb") as f:
+            d = f.read()
+        check_bin(d)
+        # no flow control: a load sends only commands, and H_RDY of a full stream would hold them back (D468)
+        self.port.flow(False)
+        try:
+            self._replay(d)
+            self.sent()        # D258: return only once RUN is on the wire, so callers time from RUN
+        finally:
+            self.port.flow(True)
+
+    def _replay(self, d):
         running = any(self.rdreg(0x08 + e) >> 9 & 1 for e in range(4))
         chunk = (200 // self.B - 3) // 2 if running else 256
         p = 8
@@ -318,16 +417,14 @@ class Link(Parser):
                 self.op(0x30 | d[p])
                 p += 1
             elif t == 5:
-                self.op_noflow(0x20 | d[p])
+                self.op(0x20 | d[p])
                 self.op(0x50 | d[p])
                 p += 1
-            elif t == 6:
+            else:
                 hz = struct.unpack_from("<I", d, p)[0]
                 p += 4
                 if hz != self.clk_hz:
                     raise ValueError("image assembled for clk %d Hz, host drives %d Hz" % (hz, self.clk_hz))
-            else:
-                raise ValueError("record type %d" % t)
 
     def send(self, e, data):
         self.op(e)
@@ -341,8 +438,7 @@ class Link(Parser):
     def set_rate(self, B, tries=3):
         # LINK register (HOSTIF 6): wait for H_TX idle, change the host baud, SYNC
         self.wrreg(0x01, {16: 0, 8: 1, 4: 2}[B])
-        while not self.port.txdone():
-            pass
+        self.sent()
         time.sleep_us(3 * 10 * self.B * 1_000_000 // self.clk_hz + 1)   # last byte out, H_TX idle
         self.port.set_rate(self.clk_hz, B)
         self.B = B

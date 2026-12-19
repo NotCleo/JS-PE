@@ -8,6 +8,7 @@
 import os
 import cocotb
 
+import sigrok_hook as sg
 from test_uart import Bench                                          # noqa: E402 (sets sys.path)
 from test_ws2812 import PROG, nbench                                 # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
@@ -42,8 +43,10 @@ async def test_u1_control_read(dut):
     await b.set_link(0)                                # 16 clk per bit: the USB demo baseline
     b.hl.got, b.pi, b.items = [], 0, []
     b.start_usb(img)
+    t_sg, n0 = sg.now(), b.now
     await b.run(200_000, lambda: b.host.done, "control transfer")
     h, rp = b.host, b.rp
     assert h.result["dev0"] == DEV_DESC and h.naks >= 1 and not h.clash and h.timeouts == 0
     assert rp.notes == [] and set(rp.ops) == {0x70} and len(rp.setups) == 1
+    sg.usb(sg.usb_host_log(h.log, n0), t_sg, label="GET_DESCRIPTOR(device), 18 bytes")
     cocotb.log.info("U1: GET_DESCRIPTOR(device) 18 bytes in 3 packets, %d NAKs, %d clk", h.naks, b.now)

@@ -7,6 +7,7 @@
 
 import cocotb
 
+import sigrok_hook as sg
 from test_uart import Bench, GL, MEM_WORDS                           # noqa: E402 (sets sys.path)
 from test_ws2812 import PROG, nbench                                 # noqa: E402
 from models import CanNode, can_host_tx, can_stuff, can_frame        # noqa: E402
@@ -85,6 +86,7 @@ async def test_c1_chip_tx(dut):
     await c_load(b)
     frames = FRAMES[:1] if GL else FRAMES
     exp_rx, intervals = [], set()
+    t_sg = sg.now()
     for k, (ident, data) in enumerate(frames):
         b.bus_log = []
         b.send(ETX, can_host_tx(ident, data))
@@ -103,6 +105,7 @@ async def test_c1_chip_tx(dut):
     assert b.node.frames == [(i, d, 0) for i, d in frames] and not b.node.errors, (b.node.frames, b.node.errors)
     assert b.stream(ETX) == [("ev", 1)] * len(frames)
     assert rx_stream(b) == exp_rx, rx_stream(b)
+    sg.can([(i, False, d) for i, d in frames], t_sg, label="chip transmits")
     assert b.notes() == []
     first = min(intervals)
     grid = all((iv - 4) % BIT == 0 or iv % BIT == 0 for iv in intervals)
@@ -117,6 +120,7 @@ async def test_c2_chip_rx(dut):
     b = await nbench(dut, 102, cls=CBench)
     await c_load(b)
     exp = []
+    t_sg = sg.now()
     for k, ((ident, data), off) in enumerate(zip(FRAMES, (0.01, -0.01, 0.01, 0.0))):
         b.node = CanNode(BIT * (1 + off))
         await b.run(12 * BIT)                    # node integration
@@ -126,6 +130,7 @@ async def test_c2_chip_rx(dut):
         assert b.node.acked is True and not b.node.errors, (k, b.node.errors)
         exp += rx_expect(ident, data)
     assert rx_stream(b) == exp and b.stream(ETX) == [] and b.notes() == []
+    sg.can([(i, False, d) for i, d in FRAMES], t_sg, label="chip receives and ACKs, node +-1 %")
     cocotb.log.info("C2: %d frames received and ACKed, node clock +1 / -1 / +1 / 0 %%", len(exp) and 4)
 
 
@@ -135,6 +140,7 @@ async def test_c3_arbitration(dut):
     b = await nbench(dut, 103, cls=CBench)
     await c_load(b)
     # chip 0x101 vs node 0x100 (last ID bit): chip loses, E_RX ACKs the winner, host retries
+    t_sg = sg.now()
     b.node.send_on_sof(3, 0x100, [0x22])
     b.send(ETX, can_host_tx(0x101, [0x11]))
     await until_events(b, ETX, 1, 200 * BIT, "C3 lost")
@@ -153,6 +159,7 @@ async def test_c3_arbitration(dut):
     assert b.stream(ETX)[-1] == ("ev", 1) and b.node.lost and b.node.frames[-1] == (0x123, [0x33], 0)
     assert rx_stream(b) == rx_expect(0x100, [0x22]) + rx_expect(0x101, [0x11]) + rx_expect(0x123, [0x33])
     assert not b.node.errors and b.notes() == []
+    sg.can([(0x100, False, [0x22]), (0x101, False, [0x11]), (0x123, False, [0x33])], t_sg, label="arbitration")
     cocotb.log.info("C3: lost on the last ID bit + retry, won on RTR")
 
 
@@ -194,8 +201,11 @@ async def test_c4_errors(dut):
     # a good frame after all errors
     await b.run(12 * BIT)
     n0 = len(rx_stream(b))
+    t_sg = sg.now()
     b.node.send(b.now + 20, 0x321, [0x5A])
     await until_events(b, ERX, 5, 100 * BIT, "C4 good frame")
     assert rx_stream(b)[n0:] == rx_expect(0x321, [0x5A]) and b.notes() == []
+    await b.run(12 * BIT)
+    sg.can([(0x321, False, [0x5A])], t_sg, label="after errors")
     cocotb.log.info("C4: stuff error (flag at +%d clk, %d clk), CRC error, missing ACK + retry, recovery",
                     fl[0][0] - t_bad - BIT, fl[0][1])

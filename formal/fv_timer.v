@@ -154,6 +154,31 @@ module fv_timer (
     end
   end
 
+  // I-14 ghost: W = ideal time to the next tick in 1/256 clk, any prescaler d and fraction (ARCH 7). A start loads
+  // 256 d (V + 1); every running clock takes 256; a periodic tick adds d (256 (P + 1) + frac) with P and frac of that
+  // clock (P and FRAC writes allowed at any time). Tracked until reset, tstop, a one-shot's tick or a change of d.
+  function [8:0] dv;
+    input [1:0] pr;
+    dv = (pr == 2'd1) ? 9'd16 : (pr == 2'd2) ? 9'd256 : 9'd1;
+  endfunction
+  wire [8:0]  d    = dv(pre);
+  wire [7:0]  pm   = (pre == 2'd1) ? {4'd0, psc[3:0]} : (pre == 2'd2) ? psc : 8'd0;   // psc mod d
+  wire [39:0] rem  = {31'd0, d} * ({24'd0, t} + {39'd0, skip} + 40'd1) - {32'd0, pm};  // clocks to the next tick
+  wire [39:0] lhs  = {rem[31:0], 8'd0} + {31'd0, d} * {32'd0, fa};
+  reg  [39:0] gw;
+  reg         gv = 1'b0;
+  wire        dchg = wtcfg && dv(opb[9:8]) != d;
+  always @(posedge clk) begin
+    if (rst) gv <= 1'b0;
+    else if (start) begin
+      gv <= !dchg;
+      gw <= ({31'd0, d} * ({24'd0, (tset ? opb : p)} + 40'd1)) << 8;
+    end else begin
+      if (tstop || !trun || dchg || (tick && tone)) gv <= 1'b0;
+      gw <= gw - 40'd256 + ((tick && !tone) ? {31'd0, d} * ({16'd0, p, 8'd0} + 40'd256 + {32'd0, tcfg[7:0]}) : 40'd0);
+    end
+  end
+
   always @(*) begin
     a_tick:   assert (tick == (cnt && t == 16'd0)); // tick <=> trun, step enabled, no skip, T = 0
     a_tock:   assert (tock == (cnt && t == c)); // tock <=> trun, step enabled, no skip, T = C
@@ -166,6 +191,8 @@ module fv_timer (
     a_one:    assert (!q_one || !trun); // a one-shot stops after its tick unless restarted in that clock
     a_start:  assert (!q_start || (trun && fa == 8'd0 && psc == 8'd0 && !skip && t == (q_tset ? q_opb : q_p))); // a start loads T (tset: rs, else P), clears FA, PSC, skip; wins over the count step and tstop
     a_lat:    assert (!tr || (tick == (el == tv) && tock == (c <= tv && el == tv - c))); // pre = 0: tick V + 1 clk, tock V - C + 1 clk after a start with value V (ARCH 7)
+    a_drift:  assert (!gv || (trun && lhs == gw)); // ghost: 256 x clocks to the next tick + d x FA = ideal accumulated time W, every prescaler and fraction (no drift)
+    a_ideal:  assert (!gv || tick == (gw == 40'd256 + {31'd0, d} * {32'd0, fa})); // tick exactly when W - d x FA = 256 (ideal time within d x FA / 256 < d clk)
     h_trk:    assert (!tr || (trun && !skip && el <= tv && t == tv - el && (pre == 2'd0 || pre == 2'd3))); // tracked start: T = V - clocks since
   end
 
@@ -183,6 +210,8 @@ module fv_timer (
     c_start:    cover (q_start && q_tset && t == 16'h1234);
     c_lat:      cover (tr && tick && tv == 16'd5);
     c_lat_tock: cover (tr && tock && tv == 16'd6 && c == 16'd2);
+    c_drift:    cover (gv && tick && pre == 2'd1 && !tone);
+    c_ideal:    cover (gv && tick && !tone && fa > 8'd127 && psc != 8'd0);
     c_trk:      cover (tr && el == 16'd3 && tv == 16'd9);
   end
 endmodule

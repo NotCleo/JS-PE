@@ -1,0 +1,14 @@
+# planted RTL mutants of src/jspe_mem.v for formal/mem.sby (make mutate B=mem); flop mutants run task flop, SRAM ones sram
+rtl: jspe_mem.v
+tasks: [flop, sram]
+mutants:
+  - {name: f_we_noen, task: flop, old: "if (en & we) mem[addr[6:0]]", new: "if (we) mem[addr[6:0]]"}
+  - {name: f_alias, task: flop, old: "if (en & we) mem[addr[6:0]] <= wdata;", new: "if (en & we) mem[{addr[7], addr[5:0]}] <= wdata;"}
+  - {name: f_rd_comb, task: flop, old: "assign rdata = mem[raddr];", new: "assign rdata = mem[addr[6:0]];"}
+  - {name: f_rd_wr, task: flop, old: "if (en & ~we) raddr <= addr[6:0];", new: "if (en & we) raddr <= addr[6:0];"}
+  - {name: s_ren, task: sram, old: ".A_REN      (~we),", new: ".A_REN      (we),"}
+  - {name: s_bm, task: sram, old: ".A_BM       (16'hFFFF),", new: ".A_BM       (16'h7FFF),"}
+  - {name: s_bist, task: sram, old: ".A_BIST_EN  (1'b0),", new: ".A_BIST_EN  (1'b1),"}
+  - {name: s_men, task: sram, old: ".A_MEN      (en),", new: ".A_MEN      (1'b1),"}
+  - {name: s_addr, task: sram, old: ".A_ADDR     (addr),", new: ".A_ADDR     ({1'b0, addr[7:0]}),"}
+  - {name: s_ren_on, task: sram, old: ".A_REN      (~we),", new: ".A_REN      (1'b1),", equivalent: "write-through only changes A_DOUT in the clock after a write, which the ARCH 2.3 contract leaves undefined"}

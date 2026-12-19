@@ -64,6 +64,15 @@ input wire                      A_BIST_CLK;
 reg [P_DATA_WIDTH-1:0]    memory [0:2**(P_ADDR_WIDTH)-1]; // memory
 reg [P_DATA_WIDTH-1:0]    dr_r;
 
+`ifdef JSPE_GL_RAND
+// local test addition (D441): random power-up array and read register, as on silicon (seed: tb.jspe_rand)
+integer jspe_i;
+initial begin
+  for (jspe_i = 0; jspe_i < 2**(P_ADDR_WIDTH); jspe_i = jspe_i + 1) memory[jspe_i] = tb.jspe_rand(1'b0);
+  dr_r = tb.jspe_rand(1'b0);
+end
+`endif
+
 
 
 wire  [P_ADDR_WIDTH-1:0]	ADDR_MUX;

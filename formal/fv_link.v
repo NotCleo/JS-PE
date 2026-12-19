@@ -16,8 +16,21 @@ module fv_link (
     input wire [7:0]  sig,
     input wire [15:0] lvl,
     input wire        h_gnt,
-    input wire [15:0] mem_rdata
+    input wire [15:0] mem_rdata,
+    input wire [6:0]  fd_cfg,
+    input wire [8:0]  fd_ptr,
+    input wire [10:0] fd_len,
+    input wire        fd_bad,
+    input wire [4:0]  erx_cfg,
+    input wire [8:0]  erx_b,
+    input wire [11:0] erx_s,
+    input wire [13:0] erx_st,
+    input wire        erx_bad
 );
+  wire [2:0]  fd_we;
+  wire [3:0]  erx_we;
+  wire [15:0] fd_wdata;
+  wire        err;
   wire        h_tx, h_rdy, pad_we, sig_we, h_req, h_we;
   wire [3:0]  rx_wr, rx_ovf, tx_rd, e_run, e_stop, e_step, e_rst, e_exec, pad_idx;
   wire [7:0]  rx_wdata, e_clr, slotmap, sig_wdata;
@@ -32,7 +45,8 @@ module fv_link (
   wire [8:0]  wr_left, wr_addr;
   wire        tx_ld, take_nt, sw_st, take_rp, cur_v, b2v, rp_act;
   wire [7:0]  tx_byte, b2_n, rp_code, b2;
-  wire [1:0]  rp_hdr, cur;
+  wire [1:0]  rp_hdr, cur, rate;
+  wire [15:0] rp_word;
 
   jspe_link dut (
       .clk      (clk),
@@ -74,6 +88,19 @@ module fv_link (
       .h_wdata  (h_wdata),
       .h_gnt    (h_gnt),
       .mem_rdata(mem_rdata),
+      .fd_we    (fd_we),
+      .fd_wdata (fd_wdata),
+      .fd_cfg   (fd_cfg),
+      .fd_ptr   (fd_ptr),
+      .fd_len   (fd_len),
+      .fd_bad   (fd_bad),
+      .erx_we   (erx_we),
+      .erx_cfg  (erx_cfg),
+      .erx_b    (erx_b),
+      .erx_s    (erx_s),
+      .erx_st   (erx_st),
+      .erx_bad  (erx_bad),
+      .err      (err),
       .rx_st    (rx_st),
       .pk       (pk),
       .b_vld    (b_vld),
@@ -102,7 +129,9 @@ module fv_link (
       .cur_v    (cur_v),
       .b2v      (b2v),
       .b2       (b2),
-      .rp_act   (rp_act)
+      .rp_act   (rp_act),
+      .rp_word  (rp_word),
+      .rate     (rate)
   );
 
   // reset in the first clock; checks start after it
@@ -253,6 +282,8 @@ module fv_link (
     a_cmd:   assert (e_stop == x_stop && e_run == x_run && e_step == x_step && e_rst == x_rst && e_exec == x_exec); // engine pulses = the command 1 clk after its last byte, with the HOSTIF 9 refusals
     a_xword: assert (e_exec == 4'h0 || exec_word == x_word); // EXEC word = {hi, lo} of its arguments
     a_reg:   assert (pad_we == padw && (!padw || (pad_idx == m_a0[3:0] && pad_wdata == m_a1[6:0])) && sig_we == (wrreg && m_a0 == 8'h03) && (!sig_we || sig_wdata == m_a1) && e_clr == ((wrreg && m_a0 == 8'h06) ? m_a1 : 8'h00) && filt == x_filt && slotmap == x_sm); // WRREG effects (HOSTIF 5); SLOTMAP only with no engine running or with xm
+    a_fd:    assert (fd_we == {wrreg && m_a0 == 8'h0E, wrreg && m_a0 == 8'h0D, wrreg && m_a0 == 8'h0C} && (fd_we == 3'd0 || fd_wdata == {b, m_a1}) && (!fd_bad || err)); // feeder strobes = WRREG FEED/FADDR/FLEN (HOSTIF 5); a refused write is an error notice
+    a_erx:   assert (erx_we == {wrreg && m_a0 == 8'h24, wrreg && m_a0 == 8'h22, wrreg && m_a0 == 8'h21, wrreg && m_a0 == 8'h20} && (erx_we == 4'd0 || fd_wdata == {b, m_a1}) && (!erx_bad || err)); // RX strobes = WRREG ERXCFG/ERXB/ERXS/ERXCMD (eth_rx.md 5), one-hot; a refused write is an error notice
     a_brk:   assert (!brk_q || p_st == 2'd0); // a break returns the parser to the data state
     h_pst:   assert (p_st == m_st && sel_v == m_selv && (!m_selv || sel == m_sel) && (m_st != 2'd2 || (op == m_op && argi == m_n && need == nargs(m_op) && m_n < nargs(m_op) && (m_n == 2'd0 || a0 == m_a0) && (m_n < 2'd2 || a1 == m_a1))) && (m_st != 2'd3 || (wr_left == m_words && m_words != 9'd0 && wr_lo_v == m_hi && wr_addr == m_addr && (!m_hi || a0 == m_lo)))); // parser state = model state (legal; args, words, selection)
   end
@@ -260,6 +291,8 @@ module fv_link (
   always @(*) if (f_past) begin
     c_data:       cover (rx_wr[2] && rx_wdata == 8'h1B);
     c_cmd:        cover (e_rst == 4'b1001);
+    c_fd:         cover (fd_we == 3'b010 && fd_wdata == 16'h01A5);
+    c_erx:        cover (erx_we == 4'b0100 && fd_wdata == 16'h0440);
     c_xword:      cover (e_exec[1] && exec_word == 16'hABCD);
     c_cmd_refuse: cover (md_last && m_op == 8'h60 && e_runs[0]);
     c_reg:        cover (pad_we && pad_idx == 4'hB && pad_wdata == 7'h45);
@@ -312,6 +345,50 @@ module fv_link (
     end else if (h_gnt && h_we) m_pend <= 1'b0;
     rq_q <= rst_n && h_req && !h_we && !h_gnt && !rp_new_m;
     ra_q <= h_addr;
+  end
+
+  // reply payloads (HOSTIF 5): SYNC gives the ID; RDREG gives the register named by its byte, read in the clock of
+  // that byte; write-only and unlisted addresses read 0
+  function [15:0] hreg;
+    input [7:0] a;
+    case (a)
+      8'h00: hreg = 16'h4A10;
+      8'h01: hreg = {14'd0, rate};
+      8'h02: hreg = {8'd0, slotmap};
+      8'h03: hreg = {8'd0, sig};
+      8'h05: hreg = lvl;
+      8'h08: hreg = e_stat[15:0];
+      8'h09: hreg = e_stat[31:16];
+      8'h0A: hreg = e_stat[47:32];
+      8'h0B: hreg = e_stat[63:48];
+      8'h0C: hreg = {9'd0, fd_cfg};
+      8'h0D: hreg = {7'd0, fd_ptr};
+      8'h0E: hreg = {5'd0, fd_len};
+      8'h20: hreg = {11'd0, erx_cfg};
+      8'h21: hreg = {7'd0, erx_b};
+      8'h22: hreg = {4'd0, erx_s};
+      8'h23: hreg = {2'd0, erx_st};
+      default: hreg = 16'd0;
+    endcase
+  endfunction
+  reg        x_rpv;
+  reg [15:0] x_rpw;
+  reg [7:0]  x_rpa;
+  reg        x_sync;
+  always @(posedge clk) begin
+    x_rpv  <= rst_n && ((md_last && m_op == 8'h73) || (md_cmd0 && b == 8'h74));
+    x_sync <= md_cmd0 && b == 8'h74;
+    x_rpa  <= b;
+    x_rpw  <= (md_cmd0 && b == 8'h74) ? 16'h4A10 : hreg(b);
+  end
+  always @(*) if (f_past && x_rpv) begin
+    a_rpword: assert (rp_word == x_rpw); // SYNC / RDREG reply word: the ID, or the register named by the RDREG byte in its clock (0 if write-only or unlisted)
+  end
+  always @(*) if (f_past) begin
+    c_rpword_sync: cover (x_rpv && x_sync);
+    c_rpword_erx: cover (x_rpv && !x_sync && x_rpa == 8'h23);
+    c_rpword_fd: cover (x_rpv && !x_sync && x_rpa == 8'h0D);
+    c_rpword_0: cover (x_rpv && !x_sync && x_rpa == 8'h04);
   end
 
   always @(*) if (f_past) begin
