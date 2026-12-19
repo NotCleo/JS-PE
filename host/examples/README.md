@@ -15,7 +15,7 @@ and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ether
 | `usb_hid.py` | `usb_ls.s` | USB low-speed HID device | see the file header |
 | `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | `eth_arp.py` | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
-| `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0, no `jspe.py` needed ([guide](../../docs/DEMO_BOARD.md)) | none |
+| `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../docs/DEMO_BOARD.md)) | none |
 
 ## Clock and PIO pins
 

@@ -137,12 +137,14 @@ N ?= 200
 S0 ?= 0
 rnd: ## random regression in the ISS, N seeds per program
 	@JSPE_RND_SEEDS=$(N) JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests/test_rnd.py 2>&1 | tail -15
+# a parallel run that left no results file (crash, build error) counts as one failure, so the summary shows it
+NO_RES = [ -s $(1) ] || echo "<testsuites><testcase name=\"$(basename $(notdir $(1)))\"><failure message=\"no results, see its log\"/></testcase></testsuites>" > $(1)
 RD = $(CURDIR)/build/rnd_rtl
 rnd-rtl: ## random regression on the RTL, N seeds from S0, J in parallel
 	@PWD=$(CURDIR)/test $(MAKE) -s -C test sim_build/rtl/sim.vvp > test/last.log 2>&1 || { echo "build failed: test/last.log"; exit 1; }
 	@rm -rf build/rnd_rtl; mkdir -p build/rnd_rtl/res build/rnd_rtl/log
-	@seq $(S0) $$(($(S0) + $(N) - 1)) | xargs -P $(J) -I{} sh -c 'PWD=$(CURDIR)/test JSPE_RND_SEED0={} JSPE_RND_SEEDS=1 $(MAKE) -s -C test FST=-none COCOTB_TEST_MODULES=test_rnd COCOTB_RESULTS_FILE=$(RD)/res/seed{}.xml > $(RD)/log/seed{}.log 2>&1'
-	@python3 scripts/test_summary.py $(RD)/res $(RD)/log $(NOW)
+	@seq $(S0) $$(($(S0) + $(N) - 1)) | xargs -P $(J) -I{} sh -c 'PWD=$(CURDIR)/test JSPE_RND_SEED0={} JSPE_RND_SEEDS=1 $(MAKE) -s -C test FST=-none COCOTB_TEST_MODULES=test_rnd COCOTB_RESULTS_FILE=$(RD)/res/seed{}.xml > $(RD)/log/seed{}.log 2>&1 || { $(call NO_RES,$(RD)/res/seed{}.xml); false; }'; s=$$?; \
+	 python3 scripts/test_summary.py $(RD)/res $(RD)/log $(NOW) && exit $$s
 
 # Verilator line / branch / expression / toggle coverage (D284) of every system test (J at a time) and every block test;
 # points per module in build/cov/summary.txt (OSS Verilator, the venv's cocotb)
@@ -153,9 +155,9 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	@export PATH=$(CURDIR)/.venv/bin:$(OSS):$$PATH COMPILE_ARGS="--coverage --timing -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD" JSPE_COV_DIR=$(COVD); \
 	 PWD=$(CURDIR)/test $(MAKE) -s -C test $(COV_ARGS) sim_build/cov/Vtop > $(COVD)/build.log 2>&1 || { echo "cov build failed: build/cov/build.log"; exit 1; }; \
 	 python3 scripts/gl_all.py $(COV_ARGS) -- $(COVD)/res $(COVD)/log $(J) $(GL_TMO) $(M); \
-	 ls -d test/unit/jspe_* | xargs -n1 basename | xargs -P $(J) -I{} sh -c 'COCOTB_PLUSARGS=+verilator+coverage+file+$(COVD)/unit_{}.dat $(MAKE) -s -C test/unit B={} SIM=verilator SIM_BUILD=sim_build/cov_{} COCOTB_RESULTS_FILE=$(COVD)/res/unit_{}.xml > $(COVD)/log/unit_{}.log 2>&1'
-	@python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW)
-	@python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt; cat $(COVD)/summary.txt
+	 ls -d test/unit/jspe_* | xargs -n1 basename | xargs -P $(J) -I{} sh -c 'COCOTB_PLUSARGS=+verilator+coverage+file+$(COVD)/unit_{}.dat $(MAKE) -s -C test/unit B={} SIM=verilator SIM_BUILD=sim_build/cov_{} COCOTB_RESULTS_FILE=$(COVD)/res/unit_{}.xml > $(COVD)/log/unit_{}.log 2>&1 || { $(call NO_RES,$(COVD)/res/unit_{}.xml); false; }'; s=$$?; \
+	 python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW) || s=1; \
+	 python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt || s=1; cat $(COVD)/summary.txt; exit $$s
 
 swtest: venv-check ## pytest sw/tests without the slow ones
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal -m "not slow" sw/tests 2>&1 | tail -15

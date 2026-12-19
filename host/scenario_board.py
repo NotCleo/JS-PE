@@ -78,9 +78,14 @@ def run(plan_path, bin_path=None):
         link.poll()
     for w in pwms:
         w.deinit()
-    link.op_noflow(0x2F, jspe.ESC, 0x5F)             # STOP + RST all engines, also when a stream is full: pads released
+    verdict = True
+    try:
+        link.op_noflow(0x2F, jspe.ESC, 0x5F)         # STOP + RST all engines, also when a stream is full: pads released
+    except OSError:                                  # queued data never drains (D259): the chip reset in release() does it
+        print("FAIL host data not taken: a stream stayed full")
+        verdict = False
     coldstart.release(tt, p["rp_ui"], p["rp_uio"])
-    verdict, partial = True, any("operator" in st for st in p["steps"])
+    partial = any("operator" in st for st in p["steps"])
     for x in p["expect"]:
         ok, d = judge(x, link)
         print(("SKIP" if ok is None else "PASS" if ok else "FAIL"), d)

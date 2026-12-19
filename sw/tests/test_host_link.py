@@ -1,8 +1,11 @@
 # host/jspe.py on the fake RP2350 (D468): reload while a stream is full, DMA ring wrap, bad images and arguments, bounded
 # waits. Both link ports where it matters. Simulated, not a hardware test.
+import json
 import struct
 import pytest
 from harness import assemble_text
+from jspe_iss import Chip
+import fake_rp2
 import test_pio_link as P
 import test_uart_link as U
 import eth
@@ -151,6 +154,41 @@ def test_a_late_reply_does_not_answer_the_next_command():
     assert k.rdmem(0, 2) == (5, 6) and k.rdreg(0x08) == 0 and k.rd_len == 0
     k.reply = (0xC3, b"\1\2")
     k.sync()
+
+
+@pytest.mark.parametrize("port, want", [("uart", 0), ("pio", 2)])       # LINK register: B = 16, B = 4
+def test_a_reply_still_on_its_way_does_not_answer_the_next_command(port, want):
+    c, w, k = world(port)
+    k.wrreg(0x02, 0xE4)
+    k.timeout_ms = -1
+    with pytest.raises(OSError, match="no reply"):       # its reply is owed and has not arrived
+        k.rdreg(0x02)
+    k.timeout_ms = 2
+    assert k.rdreg(0x01) == want and k.rdreg(0x02) == 0xE4
+
+
+def test_a_lost_reply_is_waited_for_only_once():
+    c, w, k = world("uart")
+    k.timeout_ms = 1
+    k.asked += 1                                         # a command whose reply never comes
+    t = w.time.ticks_ms()
+    assert k.rdreg(0x01) == 0 and w.time.ticks_diff(w.time.ticks_ms(), t) >= 1
+    t = w.time.ticks_us()
+    assert k.rdreg(0x01) == 0 and w.time.ticks_us() - t < 500
+
+
+def test_scenario_board_ends_cleanly_when_the_stream_is_blocked(tmp_path, capsys):
+    # the engine never reads: bytes stay queued in the host, the pads are released and a verdict is printed all the same
+    c = Chip(direct=False)
+    w, b, mods = fake_rp2.install_board(c, U.CLK, pl011=True)
+    mods["jspe"].UartPort.drain_ms = 1                   # simulated ms
+    (tmp_path / "s.bin").write_bytes(assemble_text(SPIN).bin_bytes())
+    plan = {"name": "s", "clk_hz": U.CLK, "rp_ui": [3], "rp_uio": [], "timeout_us": 200, "expect": [],
+            "steps": [{"t_us": 0, "send": [0, list(range(0x40, 0x50))]}]}
+    (tmp_path / "s.json").write_text(json.dumps(plan))
+    assert mods["scenario_board"].run(str(tmp_path / "s.json")) == "FAIL"
+    assert capsys.readouterr().out.splitlines() == ["FAIL host data not taken: a stream stayed full", "FAIL s"]
+    assert w.hold and b.pins.ui_in3.mode == fake_rp2.Pin.IN and c.eng[0].ovr == 0
 
 
 def test_parser_drops_stream_bytes_without_a_stream():

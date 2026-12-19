@@ -4,7 +4,7 @@ Results are simulation, formal proof and layout sign-off. There is no silicon ye
 
 An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
-Counts as of `82b27ca` (main, 2026-12-19), all passing: 4 044 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50455864746](https://github.com/NotCleo/JS-PE/actions/runs/50455864746); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50444610676](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (3f22159, merge of #68; `src/`, `sw/` and `test/` unchanged since); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
+Counts as of `0e40fe1` (branch review-fixes, 2026-12-19), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50507467043](https://github.com/NotCleo/JS-PE/actions/runs/50507467043); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (same commit); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
 
 ## What Cleo is
 
@@ -157,7 +157,7 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 
 | Layer | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 044 pass | [50455864746] |
+| Assembler and simulator tests | 4 048 pass | [50507467043] |
 | The 704 slow ones | 696 pass in CI, the 8 added since pass locally | [48608906344] |
 | RTL system tests against the simulator | 191 pass | [50444610676] |
 | RTL block tests | 65 pass | [50444610676] |
@@ -312,4 +312,5 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540
 [50444610676]: https://github.com/NotCleo/JS-PE/actions/runs/50444610676
 [50455864746]: https://github.com/NotCleo/JS-PE/actions/runs/50455864746
+[50507467043]: https://github.com/NotCleo/JS-PE/actions/runs/50507467043
 [50439717436]: https://github.com/NotCleo/JS-PE/actions/runs/50439717436

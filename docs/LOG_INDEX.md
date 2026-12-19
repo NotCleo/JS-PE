@@ -16,9 +16,9 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| **current counts:** 4 044 assembler / simulator tests (not slow), the trial ones included | [run 50455864746, verify](https://github.com/NotCleo/JS-PE/actions/runs/50455864746) (main 82b27ca): swtest_summary `4044 passed of 4044 collected` |
+| **current counts:** 4 048 assembler / simulator tests (not slow), the trial ones included | [run 50507467043, verify](https://github.com/NotCleo/JS-PE/actions/runs/50507467043) (0e40fe1, branch review-fixes): swtest_summary `4048 passed of 4048 collected`; before the 4 review tests 4 044 in [run 50455864746](https://github.com/NotCleo/JS-PE/actions/runs/50455864746) (main 82b27ca) |
 | 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
-| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50444610676, test](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (main 3f22159, merge of #68; `src/`, `sw/`, `test/` equal to 82b27ca): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
+| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50444610676, test](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (main 3f22159, merge of #68; `src/`, `sw/`, `test/` equal to 82b27ca): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed; the same in [run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (0e40fe1, branch review-fixes) |
 | 187/187 system tests at gate level, the 15 trial tests included | [run 50439717436, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f): `PASS 187, FAIL 0, SKIP 0 of 187`; before the 4 system tests of #67 and #68 |
 | at the Gate 2 sign-off: 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
