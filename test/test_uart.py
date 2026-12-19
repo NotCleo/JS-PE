@@ -13,8 +13,6 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
 
-import sigrok_hook as sg
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
 sys.path.append(os.path.join(ROOT, "sw"))             # appended: sw/tests has its own test_*.py
@@ -28,7 +26,6 @@ ID = 0x4A10
 CLK = 50e6
 MEM_WORDS = int(os.environ.get("JSPE_MEM_WORDS", "512"))
 GL = os.environ.get("GATES") == "yes"
-GL_SKIP = GL and os.environ.get("GL_ALL") != "1"    # GL_ALL=1: run the D274 GL skips too
 FULL = os.environ.get("JSPE_UART_FULL") == "1"
 IDLE_UI = 0x88                                       # H_RX and RXD idle high
 
@@ -352,11 +349,6 @@ def burst(b, n, nom, pct, t0, dbits=8, parity=0, stop=1.0, esc=True):
     return out
 
 
-def chars(bs, dbits):
-    # host byte stream -> characters
-    return [bs[k] | bs[k + 1] << 8 for k in range(0, len(bs), 2)] if dbits == 9 else list(bs)
-
-
 def host_bytes(vals, dbits):
     out = []
     for v in vals:
@@ -409,7 +401,6 @@ async def test_u1_u4_rates(dut):
         await b.load(img_of(["uart_tx", "uart_rx"], BAUD=baud))
         await b.run(50)
         b.mark_tx()
-        t_sg = sg.now()
         tx = [0x55] * 3 + ([0xA3] if GL else [b.r.getrandbits(8) for _ in range(4)] + [ESC])
         b.send(0, tx)
         t, rx = b.now + 20, []
@@ -423,8 +414,6 @@ async def test_u1_u4_rates(dut):
         m = check_tx(b.tx_ch, nom, tx)
         assert b.stream(1) == rx, (b.stream(1), rx)
         assert b.notes() == [], b.notes()
-        sg.uart("uo0", tx, t_sg, baud)
-        sg.uart("ui7", rx, t_sg, baud)
         cocotb.log.info("U1 %d baud: %s", baud, {k: round(v, 4) for k, v in m.items()})
 
 
@@ -443,7 +432,7 @@ def format_set():
     return out
 
 
-@cocotb.test(skip=GL_SKIP)
+@cocotb.test()
 async def test_u2_u5_formats(dut):
     b = await bench(dut, 12)
     for dbits, parity, si, baud in format_set():
@@ -455,7 +444,6 @@ async def test_u2_u5_formats(dut):
         await b.load(img_of(["uart_tx", "uart_rx"], **defs))
         await b.run(50)
         b.mark_tx()
-        t_sg = sg.now()
         tx = [b.r.getrandbits(dbits) for _ in range(4)]
         tx[0] = end_low(tx[0], dbits, parity)            # a frame for the TX drift measurement
         b.send(0, host_bytes(tx, dbits))
@@ -472,9 +460,6 @@ async def test_u2_u5_formats(dut):
         m = check_tx(b.tx_ch, nom, tx, dbits, parity, stop)
         assert b.stream(1) == rx, (defs, b.stream(1), rx)
         assert b.notes() == [], b.notes()
-        pn = ("none", "even", "odd")[parity]
-        sg.uart("uo0", tx, t_sg, baud, dbits, pn)
-        sg.uart("ui7", chars(rx, dbits), t_sg, baud, dbits, pn)
         cocotb.log.info("U2 %s: %s", defs, {k: round(v, 4) for k, v in m.items()})
 
 
@@ -488,7 +473,6 @@ async def test_u3_u7_duplex(dut):
     await b.load(img_of(["uart_tx", "uart_rx"]))
     await b.run(200)
     b.mark_tx()
-    t_sg = sg.now()
     tx = [0x55] + [b.r.choice((ESC, b.r.getrandbits(8))) for _ in range(n - 1)]
     b.send(0, tx)
     rx = [b.r.choice((ESC, b.r.getrandbits(8))) for _ in range(n)]
@@ -502,9 +486,6 @@ async def test_u3_u7_duplex(dut):
     assert b.stream(1) == rx
     assert b.notes() == [], b.notes()
     assert b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0
-    await b.run(int(2 * nom))
-    sg.uart("uo0", tx, t_sg, 1_000_000)
-    sg.uart("ui7", rx, t_sg, 1_000_000)
     cocotb.log.info("U3/U7 %d bytes each way: %s", n, m)
     if GL:
         return
@@ -517,7 +498,6 @@ async def test_u3_u7_duplex(dut):
     await b.load(img_of(["uart_tx"], BAUD=115_200))
     await b.run(50)
     b.mark_tx()
-    t_sg = sg.now()
     tx2 = [b.r.getrandbits(8) for _ in range(ntx)]
     b.send(0, tx2)
     await b.run(10 ** 7, lambda: b.notes() or len(b.rx_data()) >= k and b.tx_done(ntx, nom2), "TX 115200 + RX")
@@ -525,7 +505,6 @@ async def test_u3_u7_duplex(dut):
     m = check_tx(b.tx_ch, nom2, tx2)
     assert b.stream(1) == rx2
     assert b.notes() == [], b.notes()
-    sg.uart("uo0", tx2, t_sg, 115_200)
     cocotb.log.info("U7 TX 115200 with RX 1M: %s", m)
 
 
@@ -536,13 +515,11 @@ async def test_u4_long(dut):
     await rst_midrun(b)
     n = 1000 if FULL else 100
     await b.load(img_of(["uart_rx"]))
-    t_sg = sg.now()
     rx = burst(b, n, 50.0, 0.02, b.now + 50)
     b.clear()
     await b.run(10 ** 7, lambda: len(b.rx_data()) >= n and b.now > b.line.end + 100, "RX characters")
     assert b.stream(1) == rx
     assert b.notes() == [] and b.chip.eng[1].ovr == 0
-    sg.uart("ui7", rx, t_sg, 1_000_000)
 
 
 # ---------------- U6: receive errors
@@ -672,96 +649,3 @@ async def test_h5_rst_midrun(dut):
     await b.run(100)
     check_tx(b.tx_ch, 50.0, tx)
     assert b.stream(1) == rx and b.notes() == []
-
-
-# ---------------- U10: uart_tx.s streaming a memory buffer through the feeder (ARCH 2.8, D249), RTL == ISS
-@cocotb.test()
-async def test_u10_feeder_stream(dut):
-    b = await bench(dut, 15)
-    await b.load(img_of(["uart_tx"], BAUD=3125000))
-    b.clear()
-    data = [b.r.randrange(256) for _ in range(300)]
-    await b.wrmem(100, [data[k] | data[k + 1] << 8 for k in range(0, len(data), 2)])
-    b.mark_tx()
-    t0 = b.now
-    for reg, v in ((0x0D, 100), (0x0E, len(data)), (0x0C, 1 | 1 << 3 | 1 << 4)):
-        await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
-    await b.run(10 ** 6, lambda: b.chip.sig >> 1 & 1, "feeder done")
-    await b.run(16 * 10 * 6)
-    dec = [d for d in uart_decode(b.tx_ch, 16) if d[0] > t0]
-    assert [d[1] for d in dec] == data and all(d[3] for d in dec)
-    st = [d[0] for d in dec]
-    assert all(y - x == 160 for x, y in zip(st, st[1:]))     # back to back at 3.125 Mbaud, no host bytes
-    assert await b.rdreg(0x0E) == 0 and await b.rdreg(0x0D) == 250 and await b.rdreg(0x0C) == 0x18
-    assert b.notes() == [] and b.chip.eng[0].ovr == 0
-
-
-# ---------------- U11: feeder under traffic, RTL == ISS every clock incl. the feeder's state (reviewer, D249):
-# uart_tx.s (E0) consumes; E1 runs a fetch loop (takes its slots); RDMEM/WRMEM while feeding; odd FLEN, pause/resume,
-# a refused FADDR write (error notice, pointer unchanged), then a second arm from a new FADDR
-class FeedBench(Bench):
-    def __init__(self, dut, seed):
-        super().__init__(dut, seed)
-        try:
-            self.fd = dut.user_project.u_feed
-        except AttributeError:                                  # gate-level netlist: pads only (once, not per clock)
-            self.fd = None
-
-    def pads(self, t):
-        f = self.fd
-        if f is None:
-            return super().pads(t)
-        got = (int(f.ptr.value), int(f.len.value), int(f.have.value), int(f.hi.value), int(f.fl.value),
-               int(f.cfg.value))
-        m = self.chip.feed
-        exp = (m.ptr, m.len, m.have, m.hi, int(m.fl is not None), m.cfg())
-        assert got == exp, "clk %d: feeder RTL %s, ISS %s" % (t, got, exp)
-        return super().pads(t)
-
-
-@cocotb.test()
-async def test_u11_feeder_traffic(dut):
-    from jspe_asm import Assembler
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
-    b = FeedBench(dut, 16)
-    await b.reset()
-    await b.sync()
-    await b.set_link(2)
-    busy = ".engine 1\n.entry go\n.code\n.org 40\ngo:     add   R0, #1\n        jmp   go\n"
-    src = open(os.path.join(PROG, "uart_tx.s")).read()
-    await b.load(Assembler([("uart_tx.s", src), ("busy.s", busy)], {"uart_tx.s:BAUD": "3125000"}).run())
-    b.clear()
-    b.mark_tx()
-    data = [b.r.randrange(256) for _ in range(201 + 41)]
-    w = [data[k] | (data[k + 1] << 8 if k + 1 < len(data) else 0) for k in range(0, 202, 2)]
-    w2 = [data[k] | (data[k + 1] << 8 if k + 1 < len(data) else 0) for k in range(201, len(data), 2)]
-    await b.wrmem(150, w)
-    await b.wrmem(260, w2)
-
-    async def wr(reg, v):
-        await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
-    await wr(0x0D, 150)
-    await wr(0x0E, 201)
-    await wr(0x0C, 1)
-    for k in range(6):                                          # link reads and writes while the feeder runs
-        assert await b.rdmem(150 + 8 * k, 8) == w[8 * k:8 * k + 8]
-        await b.wrmem(400 + k, [k * 0x1111])
-    await wr(0x0D, 7)                                           # refused: busy
-    await b.run(200)
-    assert 0x8C in b.notes() and b.chip.feed.ptr != 7
-    b.items = [x for x in b.items if x != ("note", None, 0x8C)]
-    await wr(0x0C, 0)                                           # pause
-    p0 = b.chip.feed.len
-    await b.run(3000)
-    assert b.chip.feed.len == p0 and p0 > 0
-    await wr(0x0C, 1)                                           # resume in order
-    await b.run(10 ** 6, lambda: not b.chip.feed.en, "first block")
-    await wr(0x0D, 260)
-    await wr(0x0E, len(data) - 201)
-    await wr(0x0C, 1)
-    await b.run(10 ** 6, lambda: not b.chip.feed.en and b.chip.rx[0].empty(), "second block")
-    await b.run(16 * 10 * 6)
-    dec = uart_decode(b.tx_ch, 16)
-    assert [d[1] for d in dec] == data and all(d[3] for d in dec)
-    assert await b.rdmem(400, 6) == [k * 0x1111 for k in range(6)]
-    assert b.notes() == [] and b.chip.eng[0].ovr == 0

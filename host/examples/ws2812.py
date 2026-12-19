@@ -15,9 +15,7 @@ N = 64                         # LEDs; one frame = N * 30 us, streamed behind H_
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-f = machine.freq()
-assert f % CLK == 0, "clk is not an exact division of the system clock"
-machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
+assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
 tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=1024)
 time.sleep_ms(1)               # H_RX idle high (UART1 owns GPIO20) before reset is released

@@ -709,265 +709,6 @@ ctx_lfsr = [0]
 ctx_sig = [0]
 
 
-def eth_dpll(st, x):
-    # one RXD sample of the decoder (jspe_eth_dpll.v, eth_rx.md 3); st = [prv, dat, pb, pbv, on, last, run, phv, ph]
-    prv, dat, pb, pbv, on, last, run, phv, ph = st
-    dv = sfd = eof = 0
-    edge = x != prv
-    if not phv:
-        if edge:
-            phv, ph, run, last = 1, 16, 1, x
-    else:
-        ph1 = ph + 32
-        if edge and ph1 >= 208:
-            ph = ph1 - 256 - ((ph1 - 272 + 4) >> 3)     # gain 1/8, rounded
-            if not on:
-                run = run + 1 if x != last else 1
-                last = x
-                on = int(run >= 16)
-            elif not dat:
-                if pbv and pb and x:
-                    dat, sfd = 1, 1
-                elif pbv and not pb and not x:
-                    phv = on = 0
-                    pb, pbv = x, 0
-                if phv:
-                    pb, pbv = x, 1
-            else:
-                dv = 1
-        elif edge and not on:
-            ph, run, last = 16, 1, x
-        elif not edge and ph1 > 336:
-            eof = dat
-            phv = on = pbv = dat = run = 0
-        else:
-            ph = ph1
-    return [x, dat, pb, pbv, on, last, run, phv, ph], dv, sfd, eof
-
-
-class EthRx:
-    # 10BASE-T receiver (eth_rx.md, D422); registers written by the link apply at the end of the clock
-    RES = 0xDEBB20E3
-
-    def __init__(self, chip):
-        self.chip = chip
-        self.en = self.loop = self.rxg = 0
-        self.rxb = self.sw = self.ns = 0
-        self.drop = self.und = 0
-        self.we = {}
-        self.ng1 = self.ng2 = 0                 # jspe_eth_smp: falling-edge sample, 2 clk to s_neg
-        self.frames = None                      # list of (cycle, slot address, status) when set
-        self.off()
-
-    def off(self):
-        self.d = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        self.fs, self.ign, self.o_pend, self.rd_fl, self.ok, self.dropf = 0, 0, 0, 0, 0, 0
-        self.L = self.bc = self.hb = self.lo = self.sh = self.crcok = self.trunc = self.wn = self.wa = 0
-        self.crc = 0xFFFFFFFF
-        self.buf, self.setq = [], 0
-        self.ki, self.sb = 0, self.rxb
-        self.idle = True                        # reset state; only sb follows rxb until en
-
-    def cfg(self):
-        return self.en | self.loop << 1 | self.rxg << 2
-
-    def refused(self, r, v):
-        # HOSTIF 9: ERXB / ERXS while en, ERXS with SW < 3, ERXCFG en = 1 while en (eth_rx.md 5)
-        return bool((r in (0x21, 0x22) and self.en) or (r == 0x20 and self.en and v & 1) or (r == 0x22 and (v & 511) < 3))
-
-    def st(self):
-        return self.drop | self.und << 8 | self.d[4] << 9 | self.d[1] << 10 | self.ki << 11
-
-    def cap(self):
-        return max(self.sw - 1, 0)
-
-    def status(self):
-        align = int(self.bc != 0 and not self.crcok)
-        return 0x8000 | int(self.L < 64) << 14 | self.trunc << 13 | align << 12 | self.crcok << 11 | self.L
-
-    def req(self):
-        # state at the start of the clock only: ("r", addr) status read, ("d" | "s", addr, word) data / status write
-        if not self.en:
-            return None
-        if self.o_pend:
-            return ("r", self.sb)
-        if self.ok and self.buf:
-            return ("d", (self.sb + 1 + self.wa) & 511, self.buf[0])
-        if self.fs == 2 and self.ok and self.L:
-            return ("s", self.sb, self.status())
-        return None
-
-    def _push(self, w, full0):
-        if self.trunc or self.dropf:
-            return
-        if self.wn >= self.cap():
-            self.trunc = 1
-        elif full0:
-            self.trunc, self.und = 1, 1
-        else:
-            self.buf.append(w)
-            self.wn += 1
-
-    def step(self, env, take, s_neg, s_pos):
-        we, en0 = self.we, self.en
-        self.we = {}
-        cmd = we.get(0x24, 0) if en0 else 0
-        if cmd & 1:
-            env.sig_clr |= 1 << self.rxg
-        if self.setq and en0:
-            env.sig_xset |= 1 << self.rxg
-        if en0:
-            self.idle = False
-            self._run(env, take, s_neg, s_pos)
-        elif self.idle:
-            self.sb = self.rxb
-        else:
-            self.off()
-        if cmd & 2:
-            self.drop = self.und = 0
-        if 0x20 in we and not (en0 and we[0x20] & 1):
-            v = we[0x20]
-            self.en, self.loop, self.rxg = v & 1, v >> 1 & 1, v >> 2 & 7
-        if not en0 and 0x21 in we:
-            self.rxb = we[0x21] & 511
-        if not en0 and 0x22 in we and (we[0x22] & 511) >= 3:
-            self.sw, self.ns = we[0x22] & 511, we[0x22] >> 9 & 7
-
-    def _inc_drop(self):
-        self.drop = min(self.drop + 1, 255)
-
-    def _run(self, env, take, s_neg, s_pos):
-        r = self.req()
-        fs0, ign0, full0 = self.fs, self.ign, len(self.buf) == 2
-        fin = fs0 == 2 and not self.o_pend and not self.rd_fl and (not self.ok or not self.L)
-        self.setq = 0
-        if self.rd_fl:
-            d = env.mem[self.sb]
-            if d is None:
-                self.chip.undef_reads += 1
-                d = 0
-            if d & 0x8000:
-                self.dropf, self.buf = 1, []
-                self._inc_drop()
-            else:
-                self.ok = 1
-            self.rd_fl = 0
-        if take and r[0] == "r":
-            self.o_pend, self.rd_fl = 0, 1
-        elif take:
-            env.mem_write_h = (r[1], r[2])
-            if r[0] == "d":
-                self.buf.pop(0)
-                self.wa += 1
-            else:
-                self.fin_slot(r[2])
-        if fin:
-            self.fs, self.ok = 0, 0
-        # decoder: two samples, the falling-edge one first; at most one sfd / dv / eof per clock
-        for x in (s_neg, s_pos):
-            self.d, dv, sfd, eof = eth_dpll(self.d, x)
-            if sfd and fs0 == 2:
-                self.ign = 1
-                self._inc_drop()
-            elif sfd:
-                self.fs, self.o_pend, self.ok, self.dropf, self.ign = 1, 1, 0, 0, 0
-                self.L = self.bc = self.hb = self.crcok = self.trunc = self.wn = self.wa = 0
-                self.crc, self.buf = 0xFFFFFFFF, []
-            elif dv and fs0 == 1 and not ign0:
-                c = (self.crc >> 1) ^ (0xEDB88320 if (self.crc ^ x) & 1 else 0)
-                self.crc = c
-                self.sh = (self.sh >> 1) | x << 7
-                self.bc = (self.bc + 1) & 7
-                if self.bc == 0:
-                    self.L = min(self.L + 1, 2047)
-                    self.crcok = int(c == self.RES)
-                    if self.hb:
-                        self._push(self.sh << 8 | self.lo, full0)
-                        self.hb = 0
-                    else:
-                        self.lo, self.hb = self.sh, 1
-            elif eof and ign0:
-                self.ign = 0
-            elif eof and fs0 == 1:
-                self.fs = 2
-                if self.hb:
-                    self._push(self.lo, full0)
-
-    def fin_slot(self, status):
-        self.fs, self.ok, self.setq = 0, 0, 1
-        if self.frames is not None:
-            self.frames.append((self.chip.cycle, self.sb, status))
-        if self.ki == self.ns:
-            self.ki, self.sb = 0, self.rxb
-        else:
-            self.ki, self.sb = self.ki + 1, (self.sb + self.sw) & 511
-
-
-class Feed:
-    # memory -> RX FIFO feeder (ARCH 2.8, D249); registers written by the link apply at the end of the clock
-    def __init__(self, chip):
-        self.chip = chip
-        self.en, self.eng, self.dsig, self.sidx = 0, 0, 0, 0
-        self.ptr, self.len = 0, 0
-        self.fl, self.have, self.hi, self.w = None, 0, 0, 0
-        self.we = {}
-        self.writes = None        # list of (cycle, engine, byte) when set
-
-    def busy(self):
-        return self.en or self.fl is not None
-
-    def cfg(self):
-        return self.en | self.eng << 1 | self.dsig << 3 | self.sidx << 4
-
-    def arm(self, addr, n, eng=0, sidx=None):
-        # backdoor (direct mode): FADDR, FLEN, FEED as three host writes
-        self.ptr, self.len, self.have, self.hi = addr & 511, n & 2047, 0, 0
-        self.en, self.eng, self.dsig, self.sidx = 1, eng & 3, int(sidx is not None), (sidx or 0) & 7
-
-    def req(self, link_req):
-        return bool(self.en and self.len and not self.have and self.fl is None and not link_req)
-
-    def step(self, env, take):
-        chip, we = self.chip, self.we
-        self.we = {}
-        done = self.en and self.len == 0
-        go = bool(self.en and self.have and self.len and not chip.rx[self.eng].full() and not env.rx_wr)
-        if go:
-            b = (self.w >> 8 if self.hi else self.w) & 0xFF
-            env.rx_wr[self.eng] = b
-            if self.writes is not None:
-                self.writes.append((chip.cycle, self.eng, b))
-        if done and self.dsig:
-            env.sig_set |= 1 << self.sidx
-        busy = self.busy()
-        fl, self.fl = self.fl, None
-        if take:
-            d = env.mem[self.ptr]
-            if d is None:
-                chip.undef_reads += 1           # the RTL reads X here
-            self.fl = 0 if d is None else d
-        if 0x0C in we:
-            v = we[0x0C]
-            self.en, self.eng, self.dsig, self.sidx = v & 1, v >> 1 & 3, v >> 3 & 1, v >> 4 & 7
-        elif done:
-            self.en = 0
-        a_we = 0x0D in we and not busy
-        if a_we:
-            self.ptr = we[0x0D] & 511
-        elif take:
-            self.ptr = (self.ptr + 1) & 511
-        if 0x0E in we and not busy:
-            self.len = we[0x0E] & 2047
-        elif go:
-            self.len -= 1
-        if a_we:
-            self.have = self.hi = 0
-        elif fl is not None:
-            self.have, self.hi, self.w = 1, 0, fl
-        elif go:
-            self.have, self.hi = 1 - self.hi, 1 - self.hi
-
-
 class Link:
     # host link, chip side (HOSTIF.md): receiver, parser, transmitter, H_RDY.
     def __init__(self, chip):
@@ -1187,14 +928,6 @@ class Link:
                     chip.eng[e].ovr = 0
                 if v >> (4 + e) & 1:
                     chip.eng[e].halted = chip.eng[e].trap = 0
-        elif r in (0x0C, 0x0D, 0x0E):
-            if r != 0x0C and chip.feed.busy():
-                self.err()
-            chip.feed.we[r] = v
-        elif 0x20 <= r <= 0x24:
-            if chip.erx.refused(r, v):
-                self.err()
-            chip.erx.we[r] = v
         elif 0x10 <= r <= 0x1F:
             idx = r - 0x10
             if idx not in (4, 5):
@@ -1215,20 +948,6 @@ class Link:
         if 0x08 <= r <= 0x0B:
             e = r - 8
             return chip.snap[e].est
-        if r == 0x0C:
-            return chip.feed.cfg()
-        if r == 0x20:
-            return chip.erx.cfg()
-        if r == 0x21:
-            return chip.erx.rxb
-        if r == 0x22:
-            return chip.erx.sw | chip.erx.ns << 9
-        if r == 0x23:
-            return chip.erx.st()
-        if r == 0x0D:
-            return chip.feed.ptr
-        if r == 0x0E:
-            return chip.feed.len
         return 0
 
     def next_sequence(self, env):
@@ -1336,8 +1055,6 @@ class Chip:
         self.pad_wr = []
         self.uo, self.uio_out, self.uio_oe = 0x10, 0, 0
         self.link = Link(self)
-        self.feed = Feed(self)
-        self.erx = EthRx(self)
         self.pulses = {}
         self.host_in = [[] for _ in range(4)]      # direct mode: bytes waiting for the RX FIFO
         self.host_out = [[] for _ in range(4)]     # direct mode: (cycle, entry) popped from the TX FIFO
@@ -1399,19 +1116,14 @@ class Chip:
                 int(not self.rx[e].empty()) << 14 | int(not self.tx[e].empty()) << 15)
 
     # ---------------------------------------------------------------- one clock
-    def step(self, ui_in=0, uio_in=0, uio_neg=None):
-        # uio_neg: uio_in[2] at the falling edge inside this clock (None = the rising-edge level, uio_in bit 2)
+    def step(self, ui_in=0, uio_in=0):
         sync = self.ff2
-        if self.erx.loop:
-            s_neg = s_pos = self.uio_out & self.uio_oe & 1
-        else:
-            s_neg, s_pos = self.erx.ng2, sync >> 10 & 1
         self.lvl_raw = sync
         filtered, newheld = pin_filter(sync, self.fhist[0], self.fhist[1], self.fheld, self.filt)
         env = SimpleNamespace(cycle=self.cycle, lvl=filtered, lvl_raw=sync, sig=self.sig, mem=self.mem,
                               owner=(self.slotmap >> (2 * self.slot)) & 3, rx=self.rx, tx=self.tx,
                               pulses=self.link.pulses_next, flush={}, tx_push={},
-                              rx_pop={}, sig_set=0, sig_clr=0, sig_xset=0, lf=[], mem_write=None, mem_write_h=None,
+                              rx_pop={}, sig_set=0, sig_clr=0, lf=[], mem_write=None, mem_write_h=None,
                               undef_reads=0, rx_wr={}, tx_rd={}, lint=self.lint)
         for e, p in self.pulses.items():
             env.pulses.setdefault(e, {}).update(p)
@@ -1429,14 +1141,11 @@ class Chip:
             self._prep_lv(eng, env)
             eng.step(env)
         self.undef_reads += env.undef_reads
-        # host memory client: only slots whose owner does not request; link > RX > feeder (D249, D422)
-        hreq = self.link.mem_req() if not self.direct else None
-        free = self.eng[env.owner].req is None
-        xreq = self.erx.req()
-        x_take = xreq is not None and hreq is None and free
-        f_take = self.feed.req(hreq is not None or xreq is not None) and free
+        # host memory client: only slots whose owner does not request
         if not self.direct:
-            self.link.step(env, hreq is not None and free, hreq)
+            hreq = self.link.mem_req()
+            h_gnt = hreq is not None and self.eng[env.owner].req is None
+            self.link.step(env, h_gnt, hreq)
         # direct host model
         if self.direct:
             for e in range(4):
@@ -1445,8 +1154,6 @@ class Chip:
                 if not self.tx[e].empty() and not self.tx_block[e] and e not in env.tx_rd:
                     env.tx_rd[e] = True
                     self.host_out[e].append((self.cycle, self.tx[e].head()))
-        self.erx.step(env, x_take, s_neg, s_pos)
-        self.feed.step(env, f_take)
         if self.fifo_log is not None:
             for e in range(4):
                 for kind, d in (("push", env.tx_push), ("pop", env.rx_pop), ("hwr", env.rx_wr), ("hrd", env.tx_rd)):
@@ -1468,7 +1175,7 @@ class Chip:
             self.mem[env.mem_write[0]] = env.mem_write[1] & 0xFFFF
         if env.mem_write_h is not None:
             self.mem[env.mem_write_h[0]] = env.mem_write_h[1]
-        self.sig = ((self.sig | env.sig_set) & ~env.sig_clr | env.sig_xset) & 0xFF   # RX set wins (D424)
+        self.sig = (self.sig | env.sig_set) & ~env.sig_clr & 0xFF
         if self.sig_host is not None:
             self.sig, self.sig_host = self.sig_host, None
         self.lfsr_commit(env.lf)
@@ -1492,7 +1199,6 @@ class Chip:
         self.fheld = newheld
         self.fhist = [sync, self.fhist[0]]
         self.ff2, self.ff1 = self.ff1, (ui_in & 0xFF) | (uio_in & 0xFF) << 8
-        self.erx.ng2, self.erx.ng1 = self.erx.ng1, (uio_in >> 2 & 1) if uio_neg is None else uio_neg & 1
         self.slot = (self.slot + 1) & 3
         self.cycle += 1
 

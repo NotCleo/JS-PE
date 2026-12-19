@@ -15,9 +15,6 @@ module fv_top (
   wire [6:0] pad_wdata;
   wire       ue0, ue1, ue2, ue3, ue6, ue7;
   wire [6:0] ic0, ic1, ic2, ic3, ic4, ic5, ic6, ic7;
-  wire       l_hreq, l_we, x_req, x_we, x_sel, f_req, h_req, h_we, h_gnt;
-  wire [8:0] l_haddr, x_addr, fd_ptr, h_addr;
-  wire [15:0] l_wdata, x_wdata, h_wdata;
 
   tt_um_notcleo_jspe dut (
       .ui_in    (ui_in),
@@ -32,22 +29,6 @@ module fv_top (
       .pad_we   (pad_we),
       .pad_idx  (pad_idx),
       .pad_wdata(pad_wdata),
-      .l_hreq   (l_hreq),
-      .l_we     (l_we),
-      .l_haddr  (l_haddr),
-      .l_wdata  (l_wdata),
-      .x_req    (x_req),
-      .x_we     (x_we),
-      .x_addr   (x_addr),
-      .x_wdata  (x_wdata),
-      .x_sel    (x_sel),
-      .f_req    (f_req),
-      .fd_ptr   (fd_ptr),
-      .h_req    (h_req),
-      .h_we     (h_we),
-      .h_addr   (h_addr),
-      .h_wdata  (h_wdata),
-      .h_gnt    (h_gnt),
       .fv_ue0   (ue0),
       .fv_ue1   (ue1),
       .fv_ue2   (ue2),
@@ -112,20 +93,6 @@ module fv_top (
 `endif
 
 `ifndef TOP_IDLE
-  // host leg (D249, D422): the cut link, RX and feeder only as their proofs allow: the feeder requests only while
-  // neither of the others does (feed a_host), the link writes only with its request (link a_mem)
-  always @(*) begin
-    assume (!f_req || !(l_hreq || x_req));
-    assume (!l_we || l_hreq);
-  end
-  always @(*) begin
-    a_hport_one:  assert ($onehot0({h_gnt && l_hreq, h_gnt && x_sel, h_gnt && f_req}));       // one master granted
-    a_hport_prio: assert (h_req == (l_hreq || x_req || f_req) && x_sel == (x_req && !l_hreq)); // link > RX > feeder
-    a_hport_mux:  assert ((!l_hreq || (h_addr == l_haddr && h_we == l_we && h_wdata == l_wdata)) && (!x_sel || (h_addr == x_addr && h_we == x_we && h_wdata == x_wdata)) && (!f_req || (h_addr == fd_ptr && !h_we))); // the granted master's address, write and data reach the memory; the feeder only reads
-    c_hport_prio: cover (h_gnt && l_hreq && x_req);
-    c_hport_mux:  cover (h_gnt && x_sel && x_we);
-    c_hport_one:  cover (h_gnt && f_req);
-  end
   always @(*) begin
     c_rst:     cover (f3 && !rq[2] && oe_q != 8'h00);
     c_safe:    cover (ok && en[11] && uio_oe[3] && uio_out[3]);

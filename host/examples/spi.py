@@ -18,9 +18,7 @@ TABLE = bytes([0xA5, 0x5A, 1, 2, 3, 4, 5, 6])      # spi_tgt.s table
 tt = DemoBoard.get()
 tt.shuttle.tt_um_notcleo_jspe.enable()
 tt.clock_project_PWM(CLK)
-f = machine.freq()
-assert f % CLK == 0, "clk is not an exact division of the system clock"
-machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
+assert machine.freq() % CLK == 0, "clk is not an exact division of the system clock"
 tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 for g in range(25, 29):

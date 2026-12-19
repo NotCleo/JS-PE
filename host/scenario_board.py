@@ -78,7 +78,8 @@ def run(plan_path, bin_path=None):
         link.poll()
     for w in pwms:
         w.deinit()
-    link.op_noflow(0x2F, jspe.ESC, 0x5F)             # STOP + RST all engines, also when a stream is full: pads released
+    link.op_noflow(0x2F)                             # STOP + RST all engines (as the loader's RST record): pads released
+    link.op(0x5F)
     coldstart.release(tt, p["rp_ui"], p["rp_uio"])
     verdict, partial = True, any("operator" in st for st in p["steps"])
     for x in p["expect"]:
