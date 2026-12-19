@@ -4,15 +4,15 @@ gds = layout build, Tiny Tapeout precheck and gate-level tests; docs = datasheet
 
 # Cleo: a programmable protocol emulator ASIC
 
-Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
+Cleo is an entry to the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/): a Tiny Tapeout chip on IHP 130 nm that runs serial protocols as small programs instead of fixed hardware.
 
-![](../../workflows/fpga/badge.svg) ![](https://img.shields.io/badge/FPGA-bitstreams_for_Arty_A7--100T_%2B_Arty_S7--25%2C_not_yet_run_on_a_board-blue)
+![](../../workflows/fpga/badge.svg) ![](https://img.shields.io/badge/FPGA-run_on_an_Arty_S7--25_board-blue)
 
 **FPGA status:** bitstreams of the unchanged RTL are ready for the Digilent Arty A7-100T and Arty S7-25; both meet timing at 50 MHz and pass simulation. The Arty S7-25 build has run on a board: UART, SPI, I2C, PWM, Manchester, WS2812, CAN and loading from a PC work ([Arty S7-25 board results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); the A7-100T is not yet tested. Manuals for beginners: [Arty A7-100T](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_A7.md), [Arty S7-25](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md). The first tests need only a USB cable.
 
 - Four small engines each hold one instruction, `guard : operation`, and fire it in the clock its event arrives, so a pin edge becomes a pin change in 3–4 clocks.
 - The only protocol hardware is one small 10BASE-T Ethernet receive block, added 8 Dec (Gate 2). Apart from it and a generic memory feeder, the RTL has had no new feature since the 18 Nov program freeze: every other protocol is a program. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs.
-- Everything is verified in simulation, at RTL and at gate level. Nothing has run on silicon or a board yet.
+- Everything is verified in simulation, at RTL and at gate level. No silicon yet; the FPGA build of the frozen RTL has run on an Arty S7-25 board ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)).
 
 **Read first: the [write-up](https://github.com/NotCleo/JS-PE/blob/main/docs/WRITEUP.md).**
 
@@ -27,18 +27,18 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Tests | [test/](https://github.com/NotCleo/JS-PE/tree/main/test), [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) |
 | Verification | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md), [formal results](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md), [LOG_INDEX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LOG_INDEX.md) (every CI run behind a number) |
 | Gate level, timing simulation, equivalence | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8, [SDF_SIM.md](https://github.com/NotCleo/JS-PE/blob/main/docs/SDF_SIM.md), [NETLIST_EQUIV.md](https://github.com/NotCleo/JS-PE/blob/main/docs/NETLIST_EQUIV.md) |
-| GDS, precheck, sign-off | [section 8](#8-verification-and-sign-off), [files/](https://github.com/NotCleo/JS-PE/tree/main/files) (the files of every flow step), [POWER.md](https://github.com/NotCleo/JS-PE/blob/main/docs/POWER.md), [IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md) |
+| GDS, precheck, sign-off | [section 4](#4-verification-and-sign-off), [files/](https://github.com/NotCleo/JS-PE/tree/main/files) (the files of every flow step), [POWER.md](https://github.com/NotCleo/JS-PE/blob/main/docs/POWER.md), [IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md) |
 | Architecture | [ARCHITECTURE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md), [spec/ARCH.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ARCH.md) |
 | Instruction set | [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md), [spec/ISA.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ISA.md), [isa.yaml](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/isa.yaml) |
 | Assembler and programs | [jspe_asm.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_asm.py), [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md), [programs](https://github.com/NotCleo/JS-PE/tree/main/docs/spec/programs), [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios) |
 | Software we did not write | [INTEROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md) |
-| AI tool use | [section 10](#10-how-it-was-built), [AI_USAGE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) |
+| AI tool use | [section 8](#8-how-it-was-built), [AI_USAGE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) |
 | What is not claimed | [LIMITS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md) |
 | Tiny Tapeout datasheet | [info.md](https://github.com/NotCleo/JS-PE/blob/main/docs/info.md) |
 | How to run it on the demo board | [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md) (simulated, not yet run on a board) |
-| Demo video or board run | none: nothing has run on a board yet |
+| Board run | the FPGA build on an Arty S7-25 ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no video |
 
-**Contents:** [At a glance](#1-at-a-glance) · [The challenge](#2-the-challenge) · [How it works](#3-how-it-works) · [Quick start](#4-quick-start) · [Protocols](#5-protocols) · [On the demo board](#6-on-the-demo-board) · [Pins and wiring](#7-pins-and-wiring) · [Verification and sign-off](#8-verification-and-sign-off) · [Limits](#9-limits) · [How it was built](#10-how-it-was-built) · [Repository map](#11-repository-map) · [Future work](#12-future-work) · [Glossary](#13-glossary) · [Acknowledgements and licence](#14-acknowledgements-and-licence)
+**Contents:** [At a glance](#1-at-a-glance) · [How it works](#2-how-it-works) · [Protocols](#3-protocols) · [Verification and sign-off](#4-verification-and-sign-off) · [Limits](#5-limits) · [Reproduce](#6-reproduce) · [Repository map](#7-repository-map) · [How it was built](#8-how-it-was-built) · [Future work](#9-future-work) · [Glossary](#10-glossary) · [Acknowledgements and licence](#11-acknowledgements-and-licence)
 
 ----
 
@@ -50,27 +50,25 @@ Cleo is my entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Architecture | 4 engines, 512 x 16 shared program memory (SRAM macro), 67 instructions, 3-pin host link |
 | Protocols | UART, SPI controller and target, I2C controller and target; not designed in: WS2812, Manchester, CAN 2.0A/B, USB low speed, UART→SPI and I2C→UART bridges, SPI/I2C/UART monitors, pulse meter, frequency counter, NEC IR, autobaud UART, fault-injection builds (all simulation) |
 | Clock | 50 MHz rated (≈55.7 MHz estimate from slack; a 55.6 MHz layout run failed); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
-| Area | 41.1 % of the core including the SRAM macro (my limit: 60 %) |
+| Area | 41.1 % of the core including the SRAM macro (limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
 | Tests at RTL | 176/176 system tests at RTL, in lockstep with the simulator, all of them in CI |
 | Tests at gate level | 167/167 on the post-layout netlist with random power-up, on each of 3 seeds |
 | Gate level from X start-up | 164 pass, 3 fail when every flip-flop starts as unknown: an effect of the simulation models ([VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
 | Toolchain and proofs | 4 264 assembler/simulator tests, all passing (CI, weekly full run; the 6 slow ones added on 2026-12-18 locally); 232 formal properties proven |
-| Hardware | not tested on a board or silicon yet |
+| Flexibility trial | Trial: 4 of 5 randomly drawn protocols PASS on the frozen chip; lpc FAIL (sigrok decoder limit) ([trial](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md)) |
+| Hardware | FPGA build run on an Arty S7-25 board: 11 functions confirmed ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no silicon yet, Arty A7-100T untested |
 
 ----
 
-## 2. The challenge
+## 2. How it works
 
 Jane Street asked for an open-source, general-purpose protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. The post points at RP2040 PIO and TI PRU and asks what you would do differently; Cleo is not modelled on either.
 
 The constraints: 8x4 Tiny Tapeout tiles, 24 I/O pins (only the 8 bidirectional ones can be open-drain), about 10 ns pad round trip, a clock from the RP2350 on the demo board, and a chip that loses its program when deselected, so the host must be able to reload it at any time.
 
-I optimised for one thing: running protocols that were not designed in.
+Design goal: running protocols that were not designed in.
 
-----
-
-## 3. How it works
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg?raw=true)
 
@@ -90,7 +88,7 @@ Code identifiers use the prefix jspe_ (the project's working name); the chip is 
 
 Why this shape:
 
-- A fixed hardware lane per protocol family only serves the protocols I anticipated, and a single CPU runs out of reaction time once two protocols run together.
+- A fixed hardware lane per protocol family only serves the protocols foreseen at design time, and a single CPU runs out of reaction time once two protocols run together.
 - Events are latched, so a busy engine answers late instead of silently missing an edge.
 - Line coding, bit stuffing and CRC come from generic shifter taps, not dedicated blocks. CAN was built from them.
 - The assembler refuses to build a program that can miss a timing deadline it was given.
@@ -99,42 +97,7 @@ More: [architecture](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTUR
 
 ----
 
-## 4. Quick start
-
-Needs Python 3.12, Icarus Verilog, Verilator and Yosys; formal also needs the OSS CAD Suite.
-
-```sh
-git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r test/requirements.txt
-make lint        # Verilator lint
-make swtest      # assembler and simulator tests
-make test        # system tests, RTL against the simulator
-make formal B=arb
-```
-
-Run a scenario (programs, pins, stimulus and expected traffic in one YAML file; conflicts are rejected before load):
-
-```sh
-make scenario S=scenarios/uart_echo.yaml               # ISS: PASS/FAIL per expectation
-make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # same file on the RTL (cocotb, lockstep with the ISS)
-make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .bin for host/scenario_board.py
-```
-
-Seven examples in [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios): UART echo, UART → SPI bridge, seeded fault campaign, UART monitor, pulse meter, USB enumeration, CAN + UART on all four engines. The board backend and the cold start ([HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)) are written but not run on hardware.
-
-Assemble a program:
-
-```sh
-python sw/jspe_asm.py -D CLK_HZ=48000000 \
-    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
-```
-
-`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
-
-----
-
-## 5. Protocols
+## 3. Protocols
 
 All rates are from simulation.
 
@@ -178,6 +141,19 @@ All rates are from simulation.
 
 \* Not designed in: run on the frozen RTL with no RTL change. \*\* Added after the 18 Nov freeze, also programs only (simulation: ISS, most also in RTL lockstep). WS2812 and Manchester were sketched while the ISA was being written, so they may have shaped it; CAN was written entirely afterwards. Since the 18 Nov freeze the RTL changed in three ways: a reset bug fix found by formal verification (D109), the memory feeder (D249, 30 Nov) and the 10BASE-T receive block (8 Dec). No row in this table uses the receive block.
 
+
+### Flexibility trial
+
+Five protocols drawn by a public random beacon after the chip was frozen, each written as a program for the unchanged chip within a 72 h box; the pass rules were published before the draw ([FLEXIBILITY_TRIAL](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md)).
+
+| Protocol | Words / engines | Verdict | Cause |
+|---|---|---|---|
+| TDM audio | 59 / 2 | PASS | |
+| LPC bus | 144 / 2 | FAIL | sigrok's `lpc` decoder reads neither I/O writes nor wait states; ISS, RTL and gate level pass |
+| EM4100 RFID | 66 / 2 | PASS | |
+| Qi backchannel | 85 / 2 | PASS | |
+| SEGA Maple bus | 138 / 1 | PASS | |
+
 Unique capabilities:
 
 - Scenario runner: one YAML file (programs, pins, stimulus, expected traffic) runs on the simulator, the RTL and the board, after a conflict check of engines, pads, memory, slot map and LFSR ([host/scenario.py](https://github.com/NotCleo/JS-PE/blob/main/host/scenario.py), [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios), [HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)); the board backend is not run on hardware yet.
@@ -189,57 +165,7 @@ Programs: [docs/spec/programs/](https://github.com/NotCleo/JS-PE/tree/main/docs/
 
 ----
 
-## 6. On the demo board
-
-None of this has run on a board yet; the same sequence runs against the RTL in the tests. Step by step, with a script that needs no other file than its image: [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md).
-
-1. Select the project, clock it from the RP2350 at 48 MHz and reset it (`tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.clock_project_PWM(48_000_000)`). Put `mode = ASIC_MANUAL_INPUTS` in the firmware's config.ini so the RP2350 drives only the `ui_in` pins a scenario names, not all eight (cold start: [HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md), [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py)).
-2. Connect with the host library: `sync()` checks the chip ID.
-3. `load("x.bin")` checks the image was built for the same clock, writes the program, reads it back, sets up the pads and starts the engines.
-4. Exchange data with `send` and `recv`; program events and errors arrive through `poll`.
-5. To switch protocol, load another image; engines you don't replace keep running. After a deselect or reset, load again.
-
-```sh
-mpremote cp uart.bin host/jspe.py :
-mpremote run host/examples/uart.py
-```
-
-Demos for UART, SPI, I2C, CAN, WS2812, Manchester, the bridges, USB and Ethernet are in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples); its table says which need outside hardware. Details: [host interface](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md).
-
-Optional faster link: `host/jspe.py` can run the host link on the RP2350's PIO at 4 clk per bit (12 Mbaud, about 1.2 MB/s each way, 4x the UART), with a DMA ring and a pass-through mode that forwards raw bytes to the PC over USB. **Emulated, not run on hardware:** the host code runs on a PIO model with the ISS and the RTL, and the model is cross-checked against the pico-examples UART programs and an independent PIO emulator ([design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)).
-
-----
-
-## 7. Pins and wiring
-
-Only the three host-link pins are fixed; every other pad is assigned by the program. Defaults of the shipped programs:
-
-| Pins | Use |
-|---|---|
-| `ui_in[3]`, `uo_out[4]`, `uo_out[5]` | host link RX, TX, ready (fixed) |
-| `uo_out[0]`, `ui_in[7]` (+ `uo_out[1]`, `ui_in[2]`) | UART TX, RX (+ RTS, CTS) |
-| `uio[0]`–`uio[3]` | SPI CS, MOSI, MISO, SCK |
-| `uio[6]`, `uio[5]` | I2C SCL, SDA (open-drain) |
-| `uio[4]` | CAN (open-drain) |
-| `uo_out[2]` | WS2812 data |
-| `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
-| `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (through the Pmod of [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md), not built; shares pads with the SPI defaults) |
-
-All I/O is 3.3 V with no on-chip pull-ups, and only `uio` pads can be open-drain or tri-state.
-
-| Device | Extra parts |
-|---|---|
-| UART, SPI, Manchester at 3.3 V | none |
-| I2C | two 4.7 kΩ pull-ups to 3.3 V |
-| WS2812 strip at 5 V | 74AHCT1G125 level shifter, 330 Ω resistor, 5 V supply with ≥ 470 µF |
-| CAN bench (wired-AND, no transceiver) | one pull-up on `uio[4]` |
-| RS-232, RS-485, CAN with a transceiver, 5 V logic | a transceiver or level shifter (feasible, not tested) |
-
-Full pin table and wiring diagrams: [PINS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md), [interfacing](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md).
-
-----
-
-## 8. Verification and sign-off
+## 4. Verification and sign-off
 
 Names used in this repository (`D123` is a decision number in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)):
 
@@ -289,7 +215,7 @@ Details: [verification](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICA
 
 ----
 
-## 9. Limits
+## 5. Limits
 
 Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCleo/JS-PE/blob/main/docs/LIMITS.md). The main points:
 
@@ -309,11 +235,116 @@ Everything that is not claimed, one line each: [LIMITS](https://github.com/NotCl
 
 ----
 
-## 10. How it was built
+## 6. Reproduce
 
-I built Cleo with Claude Code. The first tape-out-ready version took seven days (2026-11-14 to 2026-11-20); work was then extended to 16 December. The history before 20 Nov was squashed; older commit hashes in these documents refer to the local repository. The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
+Simulation, assembler and tests run on a PC. The demo-board steps are written but not yet run on a demo board.
 
-Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
+### Quick start
+
+Needs Python 3.12, Icarus Verilog, Verilator and Yosys; formal also needs the OSS CAD Suite.
+
+```sh
+git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r test/requirements.txt
+make lint        # Verilator lint
+make swtest      # assembler and simulator tests
+make test        # system tests, RTL against the simulator
+make formal B=arb
+```
+
+Run a scenario (programs, pins, stimulus and expected traffic in one YAML file; conflicts are rejected before load):
+
+```sh
+make scenario S=scenarios/uart_echo.yaml               # ISS: PASS/FAIL per expectation
+make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # same file on the RTL (cocotb, lockstep with the ISS)
+make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .bin for host/scenario_board.py
+```
+
+Seven examples in [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios): UART echo, UART → SPI bridge, seeded fault campaign, UART monitor, pulse meter, USB enumeration, CAN + UART on all four engines. The board backend and the cold start ([HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)) are written but not run on hardware.
+
+Assemble a program:
+
+```sh
+python sw/jspe_asm.py -D CLK_HZ=48000000 \
+    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+```
+
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
+
+### On the demo board
+
+None of this has run on the Tiny Tapeout demo board yet; the same sequence runs against the RTL in the tests. Step by step, with a script that needs no other file than its image: [DEMO_BOARD.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DEMO_BOARD.md).
+
+1. Select the project, clock it from the RP2350 at 48 MHz and reset it (`tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.clock_project_PWM(48_000_000)`). Put `mode = ASIC_MANUAL_INPUTS` in the firmware's config.ini so the RP2350 drives only the `ui_in` pins a scenario names, not all eight (cold start: [HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md), [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py)).
+2. Connect with the host library: `sync()` checks the chip ID.
+3. `load("x.bin")` checks the image was built for the same clock, writes the program, reads it back, sets up the pads and starts the engines.
+4. Exchange data with `send` and `recv`; program events and errors arrive through `poll`.
+5. To switch protocol, load another image; engines you don't replace keep running. After a deselect or reset, load again.
+
+```sh
+mpremote cp uart.bin host/jspe.py :
+mpremote run host/examples/uart.py
+```
+
+Demos for UART, SPI, I2C, CAN, WS2812, Manchester, the bridges, USB and Ethernet are in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples); its table says which need outside hardware. Details: [host interface](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md).
+
+Optional faster link: `host/jspe.py` can run the host link on the RP2350's PIO at 4 clk per bit (12 Mbaud, about 1.2 MB/s each way, 4x the UART), with a DMA ring and a pass-through mode that forwards raw bytes to the PC over USB. **Emulated, not run on hardware:** the host code runs on a PIO model with the ISS and the RTL, and the model is cross-checked against the pico-examples UART programs and an independent PIO emulator ([design](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/pio_link_design.md)).
+
+### Pins and wiring
+
+Only the three host-link pins are fixed; every other pad is assigned by the program. Defaults of the shipped programs:
+
+| Pins | Use |
+|---|---|
+| `ui_in[3]`, `uo_out[4]`, `uo_out[5]` | host link RX, TX, ready (fixed) |
+| `uo_out[0]`, `ui_in[7]` (+ `uo_out[1]`, `ui_in[2]`) | UART TX, RX (+ RTS, CTS) |
+| `uio[0]`–`uio[3]` | SPI CS, MOSI, MISO, SCK |
+| `uio[6]`, `uio[5]` | I2C SCL, SDA (open-drain) |
+| `uio[4]` | CAN (open-drain) |
+| `uo_out[2]` | WS2812 data |
+| `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
+| `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (through the Pmod of [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md), not built; shares pads with the SPI defaults) |
+
+All I/O is 3.3 V with no on-chip pull-ups, and only `uio` pads can be open-drain or tri-state.
+
+| Device | Extra parts |
+|---|---|
+| UART, SPI, Manchester at 3.3 V | none |
+| I2C | two 4.7 kΩ pull-ups to 3.3 V |
+| WS2812 strip at 5 V | 74AHCT1G125 level shifter, 330 Ω resistor, 5 V supply with ≥ 470 µF |
+| CAN bench (wired-AND, no transceiver) | one pull-up on `uio[4]` |
+| RS-232, RS-485, CAN with a transceiver, 5 V logic | a transceiver or level shifter (feasible, not tested) |
+
+Full pin table and wiring diagrams: [PINS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/PINS.md), [interfacing](https://github.com/NotCleo/JS-PE/blob/main/docs/INTERFACING.md).
+
+----
+
+## 7. Repository map
+
+| Path | What |
+|---|---|
+| [src/](https://github.com/NotCleo/JS-PE/tree/main/src) | RTL (Verilog-2005), flat as Tiny Tapeout requires |
+| [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | cocotb system tests (RTL in lockstep with the simulator) and block tests |
+| [sw/](https://github.com/NotCleo/JS-PE/tree/main/sw) | assembler, simulator, ISA generator; [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) their tests and the protocol models; [sw/trial/](https://github.com/NotCleo/JS-PE/tree/main/sw/trial) the trial draw |
+| [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | SymbiYosys proofs and their results |
+| [host/](https://github.com/NotCleo/JS-PE/tree/main/host) | MicroPython host library and demos for the RP2350; scenario runner (PC) |
+| [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios) | scenario files: programs, pins, stimulus and expected traffic (ISS, RTL, board) |
+| [fpga/](https://github.com/NotCleo/JS-PE/tree/main/fpga) | FPGA port for the Arty A7-100T and S7-25; ready bitstreams in fpga/handover/ |
+| [files/](https://github.com/NotCleo/JS-PE/tree/main/files) | one folder per ASIC flow step, from the PDK to the precheck, each naming its files |
+| [docs/](https://github.com/NotCleo/JS-PE/tree/main/docs) | reader docs, decision log, write-up; [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec) the spec and every program; [docs/history/](https://github.com/NotCleo/JS-PE/tree/main/docs/history), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) process records and prompts |
+| [scripts/](https://github.com/NotCleo/JS-PE/tree/main/scripts) | doc lint, sigrok cross-check, test summaries, gate-level and flow helpers |
+| [.github/](https://github.com/NotCleo/JS-PE/tree/main/.github) | CI workflows: test, verify, gds, docs, interop, fpga, full |
+| [.claude/](https://github.com/NotCleo/JS-PE/tree/main/.claude), [CLAUDE.md](https://github.com/NotCleo/JS-PE/blob/main/CLAUDE.md) | Claude Code rules, phase commands and subagents |
+| [Makefile](https://github.com/NotCleo/JS-PE/blob/main/Makefile) | every command; `make help` lists them |
+
+----
+
+## 8. How it was built
+
+Cleo was built with Claude Code. The first tape-out-ready version took seven days (2026-11-14 to 2026-11-20); work continued after that. The history before 20 Nov was squashed; older commit hashes in these documents refer to the local repository. The working rules, the phase commands and the plan were drafted with Claude in a chat before the repo existed. The spec came before the code; when something was unclear, Claude stopped and asked, and every decision went into [docs/DECISIONS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md). Sessions were short, so all state lived in files and commits.
+
+Before the spec was written, a review covered existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
 
 | Stage | Model | Mode | Result |
 |---|---|---|---|
@@ -328,10 +359,10 @@ Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 
 | 8 sign-off | Opus 5.5 | auto | formal proofs, timing closure, gate-level tests |
 | 9 write-up | Opus 5.5 | auto | docs |
 
-| Work | Me | Claude |
+| Work | Author | Claude |
 |---|---|---|
 | Scope and architecture | answered the open questions, chose the architecture and changed it | proposed the questions, wrote three candidates and the spec |
-| Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; I accepted or rejected each |
+| Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; the author accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
 | Images | — | made both: the layout render with its labels, and the Ethernet figure (ImageMagick) |
@@ -340,24 +371,7 @@ More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
 ----
 
-## 11. Repository map
-
-| Path | What |
-|---|---|
-| [src/](https://github.com/NotCleo/JS-PE/tree/main/src) | RTL (Verilog-2005) |
-| [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | cocotb system tests and block tests |
-| [sw/](https://github.com/NotCleo/JS-PE/tree/main/sw) | assembler, simulator, ISA generator and their tests |
-| [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | formal proofs and results |
-| [host/](https://github.com/NotCleo/JS-PE/tree/main/host) | MicroPython host library and demos, scenario runner (PC) |
-| [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios) | scenario files for host/scenario.py (ISS, RTL, board) |
-| [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec) | the spec and the example programs |
-| [docs/](https://github.com/NotCleo/JS-PE/tree/main/docs) | reader docs and the decision log |
-| [docs/history/](https://github.com/NotCleo/JS-PE/tree/main/docs/history), [docs/ai/](https://github.com/NotCleo/JS-PE/tree/main/docs/ai) | design-process records and the prompt list |
-| [.claude/](https://github.com/NotCleo/JS-PE/tree/main/.claude), [CLAUDE.md](https://github.com/NotCleo/JS-PE/blob/main/CLAUDE.md) | Claude Code rules, phase commands and subagents |
-
-----
-
-## 12. Future work
+## 9. Future work
 
 - One CRC unit per engine, so two CRC protocols can run at once.
 - Deeper FIFOs, so running streams tolerate a busy host link for longer.
@@ -367,7 +381,7 @@ More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
 ----
 
-## 13. Glossary
+## 10. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -388,7 +402,7 @@ More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
 ----
 
-## 14. Acknowledgements and licence
+## 11. Acknowledgements and licence
 
 - Jane Street for the competition and the shuttle; Tiny Tapeout and IHP for the template, the flow and the process; the open-source EDA tools (LibreLane/OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb); Ken Pettit's IHP SRAM macro walkthrough; Anthropic's Claude.
 - Licence: [Apache-2.0](https://github.com/NotCleo/JS-PE/blob/main/LICENSE).
