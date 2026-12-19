@@ -6,6 +6,8 @@
 ; registers: IR (IRLEN 2..16 bits, captures ..01; Test-Logic-Reset selects IDCODE); IDCODE (32 bits, opcode IDC);
 ;       user DR (ULEN 1..16 bits, opcode USR, initial UINIT, written at Update-DR); every other opcode = BYPASS
 ;       (1 bit, captures 0). Opcodes IDC, USR < 256. Lengths are exact shift registers: extra bits pass through
+; MEM = 1: memory access over a 16-bit DR: MADR (Update-DR sets the address, Capture-DR reads the word there),
+;       MDAT (Update-DR writes the word at the address; Capture-DR reads it first)
 ; host: after each Update-DR of the user DR its value (2 bytes, low first; 1 byte when ULEN <= 8)
 ; TAP: one `@rise p0 : jhi/jlo p1` per state (TMS read when the latched edge fires); Shift-xR =
 ;       `loop { @rise p0 : shin }` with TDO following S[0] (changes 4-5 clk + pad after each rising edge, >= 80 ns
@@ -25,6 +27,9 @@
 .equ TRST,   1                  ; 0 = no TRST pin (watcher 1 unused)
 .equ TDIPIN, 9                  ; TDI bind source (9 = uio_in[1]; 10 = uio_in[2] for the 2nd TAP of a chain)
 .equ TDOPAD, 2                  ; 2 or 7
+.equ MEM,    0                  ; 1 = MADR / MDAT: read and write chip memory
+.equ MADR,   0x2
+.equ MDAT,   0x3
 .equ WT,     TRST * 2           ; watch mask outside Shift-xR
 
 .assert (IRLEN >= 2) & (IRLEN <= 16) & (ULEN >= 1) & (ULEN <= 16) & (IDC < 256) & (USR < 256), "lengths, opcodes"
@@ -80,7 +85,7 @@ capb:   li    S, #0                     ; BYPASS: 1 bit, captures 0
 capu:   mov   S, R1                     ; user DR
         li    R2, #0x70 | (ULEN - 1)
         wcfg  SHCFG, R2
-        @rise p0 : jhi p1, x1dr
+capw:   @rise p0 : jhi p1, x1dr
 shp:    p2 <- f                         ; Shift-DR: TDO follows S[0]
         watch #WT | 1
 spl:    loop { @rise p0 : shin }
@@ -116,7 +121,11 @@ x2dr:   @rise p0 : jhi p1, udr          ; Exit2-DR
         jz    sid
         jmp   shp
 udr:    cmp   R0, #USR                  ; Update-DR
+.if MEM
+        jnz   udm
+.else
         jnz   ud1
+.endif
         mov   R1, S
         push  S
 .if ULEN > 8
@@ -124,7 +133,6 @@ udr:    cmp   R0, #USR                  ; Update-DR
 .endif
 ud1:    @rise p0 : jlo p1, rti
         jmp   sdr
-
 trl:    p2 <- z                         ; in reach of shxi (not a bare jmp: jump targets that are jmps fire)
         jmp   tlr
 cir:    li    R2, #shxi                 ; Capture-IR: ..01
@@ -154,7 +162,37 @@ uir:    mov   R0, S                     ; Update-IR: P = Capture-DR routine
 u1:     cmp   R0, #USR
         jnz   u2
         li    R2, #capu
-u2:     mov   P, R2
+u2:
+.if MEM
+        cmp   R0, #MADR
+        jnz   u3
+        li    R2, #capm
+u3:     cmp   R0, #MDAT
+        jnz   u4
+        li    R2, #capm
+u4:
+.endif
+        mov   P, R2
         li    R2, #shxd
         wcfg  WV0, R2
         jmp   ud1
+.if MEM
+udm:    cmp   R0, #MADR                 ; Update-DR of MADR / MDAT
+        jnz   udm1
+        li    R2, #madr
+        st    S, [R2]
+        jmp   ud1
+udm1:   cmp   R0, #MDAT
+        jnz   ud1
+        li    R2, #madr
+        ld    R2, [R2]
+        st    S, [R2]
+        jmp   ud1
+capm:   li    R2, #madr                 ; Capture-DR: the word at the address, 16 bits
+        ld    R2, [R2]
+        ld    S, [R2]
+        li    R2, #0x7F
+        wcfg  SHCFG, R2
+        jmp   capw
+madr:   .word 0
+.endif

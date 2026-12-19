@@ -70,3 +70,33 @@ Scope: 11-bit ID, 125–500 kbit/s, one `od` `uio` pad + Pmod pull-up (1 kΩ). P
 3. One owner per pad: the relay delays ACK and error-flag bits ~10 clk.
 4. E_TX CRC read window caps the rate at 625 kbit/s (D105).
 5. Fault confinement is in the host.
+
+## 12. Family 5: CAN completion (program only, D268 on)
+
+`can.s` stays byte-identical. New file `can2b.s` (512-word build), same pad, events and host streams plus the items below.
+
+| Option | Meaning |
+|---|---|
+| always | 11- and 29-bit frames, ACK delimiter + EOF form checks, overload frames |
+| `SJW` | resynchronisation jump width in clk; 0 = hard re-time on every falling edge (as can.s) |
+| `TRIPLE` | three samples per data / stuff bit, majority |
+| `LISTEN` | E_RX alone, no `.pad`: cannot drive, so no ACK and no flags |
+| `FD` | with `LISTEN` only: FD frames without BRS received; CRC-17/21 and stuff count checked by the RP2350 |
+| `SLOTS` | 1: the CAN engines take all four slots (0,1,0,1); 0: default map, lower rate |
+
+**29-bit (5.1).** RX reads ID base, then two bits (RTR/SRR, IDE). IDE recessive: 5 + 8 + 8 + 4 more bits. Header 3 bytes (11-bit, unchanged) or 6 bytes: byte 2 bit 5 = IDE in both; the last byte is `x RTR x x DLC`, so the DLC and remote-frame code is shared. TX: `NB | 0x80` marks a 29-bit frame; B0 carries 7 bits (SOF, ID28..23), then ID22..0 SRR IDE r1 r0 DLC. The arbitration call covers 34 bits (through r1) instead of 14, so a mismatch at SRR or IDE is "lost".
+
+**EOF (5.3), overload (5.4).** RX: CRC delimiter, ACK slot, ACK delimiter and EOF bits 1..6 must be recessive; OK after EOF bit 6. Dominant at EOF bit 7 or intermission bit 1 or 2: overload flag (event 5). Intermission bit 3 dominant = SOF. After an error or overload flag: first recessive bit, 6 more (dominant = form error), bit 8 dominant = overload, then intermission. TX: reports sent after EOF bit 7; a dominant delimiter or EOF bit is event 3 with an error flag. In an own frame E_TX reports errors; E_RX stays silent where both see them.
+
+**SJW (5.2).** Hard sync (TCFG) only in idle, intermission and delimiters; it is written off at SOF. Inside the frame, after a recessive sample (B = 1) the wait is `@c1` = bus low or tock; at the tock it falls through into the `@tock` sample, which takes the latched flag (an unguarded sample here left a stale flag that fired the next wait at once). On an edge the captured count tells late from early; the periodic timer is restarted with `tsync` on a grid moved by min(error, SJW): late: count = T + d - KL; early: count = T - d - KE, modulo the bit; then P = BIT - 1 again. The common per-bit path is unchanged (a first version that moved C and P and restored them every bit cost five instructions per bit and measured edges short). An edge closer than NH clk to the sample point is ignored (the restart would pass the new tock). E_TX never resynchronises.
+
+**Triple (5.6).** Three `jlo`/`jhi` reads spaced by nops after the tock, majority driven onto flag G3, `shin` samples G3 (`SHCFG.inpin` = a pin bound to G3), so stuffing and CRC see the voted bit. SOF, delimiters and EOF are single samples. E_TX's own sample point moves later by the vote time, and the sample point moves to 60 %.
+
+**Listen-only (5.5).** No `.pad`: no pad can be enabled by this image. After any error: bus integration.
+
+**FD (5.7).** One LFSR: CRC-15, CRC-17 and CRC-21 differ in polynomial, preset and whether stuff bits count, and FDF / DLC arrive after the bits have to be in the CRC. On-chip FD CRC, and with it ACK, error flags and FD transmit, is not built (a software CRC-21 step measured 18..46 clk per bit and 20 words in the default map: two more engines); the monitor receives FD: FDF, res, BRS, ESI, DLC, up to 64 data bytes with dynamic stuffing, fixed stuff bits checked, stuff count + CRC pushed raw for the RP2350 (`host/canfd.py`). BRS = 1 is reported and abandoned.
+
+**Measured (final).** Words: node 187 (E_RX 113, E_TX 74), +51 SJW, +39 TRIPLE, 277 with both; listen-only 91..178; FD monitor 170 / 219. Slot map 0,1,0,1 (2 clk per instruction): node BIT >= 50, with SJW 64, TRIPLE 71, both 80; default map: 67 (assembler `.deadline` on E_TX's CRC read), all options 140. SJW vs the ISO node (BIT 100, SJW 12): late <= 1 clk, early <= 5 (the bit after a data byte). ACK on the pad 10..14 clk after the bit edge.
+
+**Review fixes (D273).** (1) A second receiver's ACK edge ahead of our tick hard-synced E_RX and cancelled the tick: TCFG is now 0 from the CRC field to EOF bit 6 and during flags. (2) E_TX read the CRC 4 clk after E_RX's sample, so any loop delay broke own frames: it now moves its tock to CCRC clk before the bit end for that read. (3) A byte arriving near a tock could be pulled but not counted: a late byte now aborts, and the pull / count pair runs with the relay off. (4) Own dominant read recessive is a bit error. (5) After BRS or a listen-only error: 10 recessive bits (an edge restarts), then intermission bit 3. Words after the fixes: node 215, SJW 255, TRIPLE 254, both 294; listen-only 106..185; FD 186 / 226.
+

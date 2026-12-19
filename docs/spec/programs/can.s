@@ -32,6 +32,14 @@
 ;      The own E_RX reports the faulted frame OK: RX and TX share the LFSR state (D211), so detection is by the
 ;      partner node only.
 ;      150 + FW words (ORG_RX + 24); rates unchanged (tested 625, 500, 125 kbit/s, 4 phases).
+;   9. one other receiver only: another receiver's ACK edge >= 2 clk before our tick hard-syncs E_RX, our ACK comes
+;      one bit late over the ACK delimiter and destroys the frame (the sender sees a bit error; this node reports
+;      OK). Use can2b.s on a bus with two or more receivers.
+;  10. loop delay TXD -> bus -> RXD <= 3 clk (60 ns, BIT 100): from 4 clk E_TX reads the CRC before E_RX has taken
+;      the last data bit and every own frame fails. No transceiver; use can2b.s.
+;  11. an own dominant bit read recessive inside the arbitration field is reported as arbitration lost; a late TX
+;      byte pulled just before a bit's sample point can leave the host stream one byte out (ISS: 282 clk after the
+;      SOF while losing arbitration, BIT 100: the next frame is corrupted). Queue whole frames.
 ; RX (E_RX): receives every frame, its own included. Bit grid: periodic timer, hard sync on falling edges,
 ;   tock = sample point. Stuffing: RUN limit 5; a stuff bit is booked with `q` (ALT = stuff) on padless p3 and
 ;   checked with MIS (bus = previous bit -> stuff error). CRC-15: shared LFSR, left form, POLY 0x4599 << 17,

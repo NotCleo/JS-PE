@@ -5,6 +5,7 @@
 ;        logical rising edge). MISO follows the shifter: it changes 4-5 clk + pad after each sampling
 ;        edge (>= 60 ns hold for the controller) and is released while CS is high.
 ; abort: watcher 0 = CS rising edge -> idle, at any bit position; the next CS starts on a byte boundary
+; CSHI = 1: CS active high (the same words; "CS rises" / "CS falls" here mean deselect / select)
 ; rule (D101): CS high >= 25 clk (500 ns), first sampling edge >= 7 clk (140 ns) after CS falls, SCK <= 4 MHz
 ;        (2 MHz MUST; about 6 MHz solo). Then MISO is driven <= 4 clk + pad after CS falls, so a controller
 ;        sampling MISO at its first edge has >= 3 clk - pad of setup, and every byte is correct.
@@ -25,6 +26,7 @@
 ;        after the 8th edge; tested down to 1.67 MHz); 77 + fault word words; >= 4096 response bytes in one frame repeat it
 
 .equ MODE12, 0                  ; 1 for SPI modes 1 and 2
+.equ CSHI,   0                  ; 1 = CS active high (binding invert on p1; spi_options_design.md)
 .equ FAULTS, 0                  ; 1 = fault-injection variant
 .equ FX,     FAULTS * 8         ; FAULTS: extra clk on the per-byte path (add + jnc)
 .equ FSET,   141                ; FAULTS: HOLD tick -> command sampler armed (fault word read and decoded)
@@ -38,7 +40,7 @@
 .engine ENG
 .pad uio2, p2
 .init
-        li    R0, #(11 | (MODE12 << 5)) | (8 << 8)   ; BIND01: p0 = uio_in[3], p1 = uio_in[0]
+        li    R0, #(11 | (MODE12 << 5)) | ((8 | (CSHI << 5)) << 8)   ; BIND01: p0 = uio_in[3], p1 = uio_in[0]
         wcfg  BIND01, R0
         li    R0, #9 << 8               ; BIND23: p3 = uio_in[1]
         wcfg  BIND23, R0
