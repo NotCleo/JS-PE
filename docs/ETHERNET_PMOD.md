@@ -382,7 +382,7 @@ Checked on 2026-12-16 against the RTL, the programs and their tests. Nothing her
 | TXP and TXN both low when idle | **Only with R10 and R11**: the program releases both pins | `eth_tx.s`, section 3.5 |
 | Receives with a comparator output that idles low | Yes | [eth_rx.md](spec/eth_rx.md), section 1 |
 | Ignores isolated link pulses | Yes: no frame and no drop count | `test_eth_rx_iss.py` (RX4) |
-| Samples RXD on both edges of 40 MHz | Yes. Receive works only at 40 MHz, so transmit must use its 40 MHz build (`CLK_HZ=40000000`) | `jspe_eth_smp.v` |
+| Samples RXD on both edges of 40 MHz | Yes. Receive works only at 40 MHz, so transmit must use its 40 MHz build (`CLK_HZ=40000000`). Both edges need a 50 % duty cycle: the RP2350's system clock must be an even multiple of 40 MHz (for example 80 MHz ÷ 2), which `host/examples/eth_arp.py` asserts. An odd divider such as 120 MHz ÷ 3 moves the falling edge by 4.17 ns and shortens the half-cycle path from 12.5 to 8.33 ns, a third of the receiver's 12 ns edge budget (not simulated: the models use a 50 % clock) | `jspe_eth_smp.v` |
 | Corrects a swapped receive pair | No: there is no polarity correction. RD+ and RD− must be wired as in section 1 | `jspe_eth_dpll.v` |
 | Detects collisions | No | [LIMITS](LIMITS.md) |
 | Watches the partner's link pulses while frames run | Not tested together | `lp_rx.s`, section 4.7 |
@@ -396,7 +396,7 @@ Checked on 2026-12-16 against the RTL, the programs and their tests. Nothing her
 | 1 | **Compliance not claimed** | Harmonics (≥27 dB), TX return loss (≥15 dB) and the TX template are not met by design. 100 m reach not guaranteed | State "10BASE-T compatible, not compliant" in the docs. Demo on short cables |
 | 2 | Cable length | Timing distortion grows as the signal shrinks (4.5) | Target ≤ 30 m Cat5e. Demo with 1–3 m |
 | 3 | U1 inputs float when Cleo is idle or in reset | Random line drive, no clean silence | R10 and R11 (3.5). Cleo's link pulses are done in `eth_tx.s` |
-| 4 | Clock accuracy | Over ±100 ppm, partner rejects frames | Crystal-derived 40 MHz |
+| 4 | Clock accuracy | Over ±100 ppm, partner rejects frames; an uneven duty cycle eats the receiver's edge budget | Crystal-derived 40 MHz from an even divider (50 % duty) |
 | 5 | Half duplex and collisions | Frames lost on a busy shared segment | Point-to-point to a switch port or PC. Cleo has no collision detection |
 | 6 | No auto-MDIX | Link fails with the wrong cable to a non-MDIX peer | Straight cable to a switch. Most PC NICs auto-MDIX |
 | 7 | Buffer R_o spread | Amplitude 1.9–2.9 V over datasheet corners | Trim R_g on the bench (3.2) |

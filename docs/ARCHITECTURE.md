@@ -188,7 +188,24 @@ Every program states its timing assumptions; the assembler proves, per path, tha
 | Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L |
 | Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0, CC1, WV0, WV1 |
 | Shared configuration | index 16–21 | LFSR_LO/HI, POLY_LO/HI, LFCFG; SIG read-only |
-| Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, PAD[0–15] |
+| Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, FEED, FADDR, FLEN, PAD[0–15], ERXCFG, ERXB, ERXS, ERXST, ERXCMD |
+
+Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/MEMMAP.md)):
+
+```mermaid
+flowchart TB
+  A["0 ... 293: code and tables of the loaded programs"]
+  B["294 ... 421: 10BASE-T RX ring, when used; else code"]
+  C["422 ... 454: MDIO register box"]
+  D["455 ... 464: SWD boxes"]
+  E["465 ... 474: USB buffers"]
+  F["475 ... 478: fault word per engine"]
+  G["479: bridge mailbox"]
+  K["480 ... 511: UART to SPI bridge ring"]
+  A --- B --- C --- D --- E --- F --- G --- K
+```
+
+Code and tables stay below 422 (`MEM_DATA`); a program claims a data region only when it uses it.
 
 Initialisation code does not use memory: the assembler emits it as host-injected instructions (`EXEC`, D030).
 
