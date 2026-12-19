@@ -465,3 +465,48 @@ def ltc_find(bits):
         else:
             i += 1
     return out
+
+
+# ---------------- S/PDIF (12.10): IEC 60958 subframe = preamble (4 slots, 8 UI) + slots 4..31 in biphase mark
+SPDIF_PRE = {"B": (1, 1, 1, 0, 1, 0, 0, 0), "M": (1, 1, 1, 0, 0, 0, 1, 0), "W": (1, 1, 1, 0, 0, 1, 0, 0)}
+
+
+def spdif_slots(sample, v=0, u=0, c=0):
+    # 24-bit sample (LSB first in slots 4..27), V U C, P = even parity over slots 4..31 -> 28 bits
+    b = [sample >> i & 1 for i in range(24)] + [v, u, c]
+    return b + [sum(b) & 1]
+
+
+class SpdifLine:
+    # subframes = [(kind, 28 bits)]; ui in clk; jitter(k) per edge; cut = (subframe index, UI) where the line stops
+    # for `gap` clk
+    def __init__(self, subframes, ui, t0=200.0, level=0, jitter=None, cut=None, gap=0.0, input_bit=6):
+        uis = []
+        for n, (kind, bits) in enumerate(subframes):
+            pre = SPDIF_PRE[kind] if level == 0 else tuple(1 - x for x in SPDIF_PRE[kind])
+            cur = list(pre)
+            for b in bits:
+                a = 1 - cur[-1]
+                cur += [a, a ^ b]
+            if cut and cut[0] == n:
+                cur = cur[:cut[1]]
+            uis.append(cur)
+            level = cur[-1]
+        self.tr, t, k, lv = [], t0, 0, None
+        for n, cur in enumerate(uis):
+            for x in cur:
+                if x != lv:
+                    k += 1
+                    self.tr.append((t + (jitter(k) if jitter else 0.0), x))
+                    lv = x
+                t += ui
+            if cut and cut[0] == n:
+                t += gap
+        self.end, self.i, self.input_bit = t, 0, input_bit
+        self.v = 1 - self.tr[0][1] if self.tr else 0
+
+    def inputs(self, t, c):
+        while self.i < len(self.tr) and t >= self.tr[self.i][0]:
+            self.v = self.tr[self.i][1]
+            self.i += 1
+        return 0x08 | self.v << self.input_bit, 0xFF

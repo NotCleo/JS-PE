@@ -172,6 +172,48 @@ def ltc_parse(items, fps=30):
     return out
 
 
+# ---------------- S/PDIF receive (spdif_rx.s): 4 bytes per subframe, type nibble + slots 4..31
+SPDIF_LOST = 2
+SPDIF_TYPE = {0xC: "B", 0x3: "M", 0x9: "W"}
+
+
+def spdif_parse(items):
+    # spdif_rx stream -> [(kind, sample, v, u, c, parity_ok) | ("error", "lost") | ("error", "type")]. A subframe
+    # counts once a byte of the next one follows (its preamble passed); evt 2 drops it (a false lock or a broken
+    # subframe), so the last subframe of a stream is never given
+    out, cur, held = [], [], None
+    for it in items:
+        if isinstance(it, tuple):
+            out.append(("error", "lost"))
+            cur, held = [], None
+            continue
+        if held is not None:
+            out.append(held)
+            held = None
+        cur.append(it)
+        if len(cur) == 4:
+            w = sum(b << 8 * i for i, b in enumerate(cur))
+            cur = []
+            kind = SPDIF_TYPE.get(w & 15)
+            d = w >> 4                                                  # slots 4..31
+            sf = ((kind, d & 0xFFFFFF, d >> 24 & 1, d >> 25 & 1, d >> 26 & 1, bin(d).count("1") % 2 == 0)
+                  if kind else ("error", "type"))
+            held = sf
+    return out
+
+
+def spdif_status(subframes):
+    # parsed subframes -> channel A's 192 channel status bits (one block from its B), as bytes; None if no whole block
+    kinds = [x[0] for x in subframes]
+    if "B" not in kinds:
+        return None
+    a = [x for x in subframes[kinds.index("B"):] if x[0] in ("B", "M")]
+    if len(a) < 192:
+        return None
+    c = [x[4] for x in a[:192]]
+    return bytes(sum(c[8 * i + k] << k for k in range(8)) for i in range(24))
+
+
 # ---------------- S.BUS (uart_tx.s / uart_gap.s presets): 100 kbaud 8E2 inverted, 25 bytes
 SBUS_TX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1}
 SBUS_RX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1, "IDLEB": 20}

@@ -6,7 +6,8 @@
 # Z6 gratuitous ARP and a UDP datagram on mii_tx.s: not run with GATES=yes (program-only). Biphase items, also with
 # GATES=yes: Z7 differential Manchester transmitter -> receiver at 1 Mbit/s, Z8 receiver against the line model
 # (ONE = 1, inverted line, jitter, a missing middle edge), Z9 LTC transmitter -> receiver (25 fps, 100 clk per bit),
-# Z10 LTC receiver against the model (30 fps, 1.15 x speed, inverted, a dropout).
+# Z10 LTC receiver against the model (30 fps, 1.15 x speed, inverted, a dropout), Z11 S/PDIF receiver at 48 kHz
+# (inverted line; sigrok `spdif` on the input pad), Z12 at 44.1 kHz from the middle of a subframe with a dropout.
 
 import random
 
@@ -19,7 +20,7 @@ from test_eth import MiiBench, mii_frames                             # noqa: E4
 import f12_layers as fl                                               # noqa: E402
 import sigrok_hook as sg                                             # noqa: E402
 import eth                                                            # noqa: E402
-from f12_models import QspiFlash, parse_frame, DmanLine, dman_decode, BmcLine, bmc_decode, ltc_bits_ref  # noqa: E402,E501
+from f12_models import QspiFlash, parse_frame, DmanLine, dman_decode, BmcLine, bmc_decode, ltc_bits_ref, SpdifLine, spdif_slots  # noqa: E402,E501
 import extras_models as xm                                            # noqa: E402
 
 
@@ -209,4 +210,56 @@ async def test_z10_ltc_rx(dut):
     good = [dict(t, parity_ok=True) for t in ts]
     # the dropout is inside frame 2, its sync word after it: frame 3 is found again
     assert got == [good[1], ("error", "lost"), good[3], good[4], good[5], ("error", "lost")], got
+    clean(b)
+
+
+def spdif_subs(r, n, first=0):
+    return [("W" if k % 2 else ("B" if (first + k // 2) % 192 == 0 else "M"),
+             spdif_slots(r.getrandbits(24), 0, r.randrange(2), r.randrange(2))) for k in range(n)]
+
+
+def spdif_want(subs):
+    return [(k, sum(x << i for i, x in enumerate(v[:24])), v[24], v[25], v[26], True) for k, v in subs]
+
+
+@cocotb.test()
+async def test_z11_spdif_rx(dut):
+    r = random.Random(1211)
+    b = await start(dut, 1211, img(("spdif_rx", {})), idle=0xC0)                         # line high
+    subs = spdif_subs(r, 24, first=191)
+    line = SpdifLine(subs, 50e6 / 6144000, t0=b.now + 300, level=1)
+    # the decoder drops the first edge but times the next pulse from the window start: start just before the third
+    # edge of the first preamble (UI 6, a 1-UI pulse follows), so its first pulse is a real one
+    t_sg = sg.at(b, line.tr[2][0]) - 5
+    b.wire = line.inputs
+    await b.run(int(line.end - b.now) + 300)
+    got = fl.spdif_parse(b.stream(1))
+    assert got == spdif_want(subs)[:-1] + [("error", "lost")], got
+    # `spdif` learns the pulse widths up to the second preamble; the last subframe is not confirmed: 21 of 24
+    sg.case("S/PDIF receive", "spdif:data=@ui6", "spdif=samples", ["Audio 0x%x" % g[1] for g in got[2:23]], t_sg,
+            parse="text", label="21 of 24 subframes, input pad")
+    clean(b)
+
+
+@cocotb.test()
+async def test_z12_spdif_rx_relock(dut):
+    r = random.Random(1212)
+    b = await start(dut, 1212, img(("spdif_rx", {"FS": 44100})), idle=0x80)
+    subs = spdif_subs(r, 16)
+    ui = 50e6 / (44100 * 128)
+    line = SpdifLine(subs, ui, t0=b.now + 300, cut=(7, 40), gap=70 * ui)
+    tr = [(t, v) for t, v in line.tr if t >= line.tr[0][0] + 21 * ui]           # from UI 21 of subframe 0
+    st = {"i": 0, "v": 1 - tr[0][1]}
+
+    def wire(t, c):
+        while st["i"] < len(tr) and t >= tr[st["i"]][0]:
+            st["v"] = tr[st["i"]][1]
+            st["i"] += 1
+        return 0x08 | st["v"] << 6, 0xFF
+    b.wire = wire
+    await b.run(int(line.end - b.now) + 300)
+    got = fl.spdif_parse(b.stream(1))
+    w = spdif_want(subs)
+    lost = got.index(("error", "lost"))
+    assert got[:lost] == w[1:7] and got[-5:] == w[-5:-1] + [("error", "lost")], got
     clean(b)
