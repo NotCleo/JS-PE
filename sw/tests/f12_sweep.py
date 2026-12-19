@@ -5,7 +5,7 @@ import sys
 
 from extras_sweep import drive
 from harness import ROOT, boot
-from f12_models import IrigLine, Psi5Line, psi5_wire, DsLine, spw_wire, DmanLine
+from f12_models import IrigLine, Psi5Line, psi5_wire, DsLine, spw_wire, DmanLine, BmcLine, ltc_bits_ref
 
 sys.path.insert(0, os.path.join(ROOT, "host"))
 
@@ -128,6 +128,31 @@ def run_dman_rx(img, ph, r):
     return c
 
 
+def run_ltc_tx(img, ph, r):
+    c = boot(img, ph)                                    # HALF 8
+    e = sorted(img.engines)[0]
+    host = [(0, [r.randrange(256) for _ in range(10)]), (2000, [0x00, 0xFF]), (2300, [r.randrange(256) for _ in range(3)])]
+    drive(c, 3200, None, e, host, [(100, 400)])
+    assert sum(v == 0x101 for _, v in c.host_out[e]) >= 2, "streams ended"
+    return c
+
+
+def run_ltc_rx(img, ph, r):
+    c = boot(img, ph)                                    # BIT 50
+    e = sorted(img.engines)[0]
+
+    def frame():
+        return ltc_bits_ref(r.randrange(24), r.randrange(60), r.randrange(60), r.randrange(30), user=r.getrandbits(32))
+    bits = frame() + frame() + frame()
+    bad = list(bits)
+    bad[150] ^= 1                                        # a sync bit: the frame is broken off
+    for b, kw, block in ((bits, {}, [(0, 6000)]), (bad, {}, []), (bits, {"gaps": {120: 300}}, []),
+                         (bits, {"jitter": lambda k: r.uniform(-5, 5)}, [(2000, 2600)])):
+        line_for(c, BmcLine(b, 50.0, t0=c.cycle + 100, **kw), 200, e, block=block)
+    assert {0x101, 0x102} <= {v for _, v in c.host_out[e]}, "frames and losses both reached"
+    return c
+
+
 RUNS = {"irig_tx": run_irig_tx, "irig_rx": run_irig_rx, "psi5_tx": run_psi5_tx, "psi5_rx": run_psi5_rx,
         "spw_tx": run_spw_tx, "spw_rx": run_spw_rx, "qspi_smp": run_qspi_smp,
-        "dman_tx": run_dman_tx, "dman_rx": run_dman_rx}
+        "dman_tx": run_dman_tx, "dman_rx": run_dman_rx, "ltc_tx": run_ltc_tx, "ltc_rx": run_ltc_rx}
