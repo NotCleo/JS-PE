@@ -40,10 +40,10 @@ jobs:
           run=$(gh run list -R "$GITHUB_REPOSITORY" -w gds.yaml -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
           echo "gds run $run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n tt_submission -D in
-          ls -l in
+          find in/tt_submission -type f | xargs ls -l
       - name: Merge, check, render
         shell: bash    # pipefail
-        run: python art/merge_art.py in/tt_um_notcleo_jspe.gds preview.gds art_preview.png tt | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python art/merge_art.py in/tt_submission/tt_um_notcleo_jspe.gds preview.gds art_preview.png tt | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: preview_gds
