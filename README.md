@@ -76,6 +76,8 @@ Design goal: running protocols that were not designed in.
 
 *Layout of the Gate 2 chip, rendered from the GDS of CI run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); title and labels added. Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).*
 
+[Artwork preview](https://github.com/NotCleo/JS-PE/blob/main/docs/img/art_preview.png) (rendered in CI by art.yaml; not part of the submitted GDS).
+
 | Part | What it does |
 |---|---|
 | Engines (4) | each waits on one instruction and acts in the clock its event (timer, pin edge, host FIFO) arrives; each has a 16-bit timer, a shifter with taps for parity and CRC, three registers, an ALU and four logical pins that can be bound to any input |
