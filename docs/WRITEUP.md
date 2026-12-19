@@ -201,7 +201,7 @@ Five protocols were drawn by a public random beacon after the chip was frozen. E
 | SEGA Maple bus | 138 / 1 | PASS | |
 
 - 4 of 5 pass on the frozen chip, in about 3 h 50 min including a review that found and fixed bugs in three programs. No frozen file was changed.
-- On main: RTL [50353869413], simulator [50353869493]. Gate level in both power-up modes and the sigrok decodes ran on the development machine ([SIGROK.md](SIGROK.md)).
+- On main: RTL [50353869413], simulator [50353869493], gate level [50439717436] (187/187, the 15 trial tests included). Gate level in both power-up modes and the sigrok decodes also ran on the development machine ([SIGROK.md](SIGROK.md)).
 - The programs carry no `.deadline` check: their timing is shown by tests only. Partner models were written from memory and checked afterwards; slow-host cases ran in the simulator only ([LIMITS.md](LIMITS.md)).
 
 ## What was tried and removed
@@ -311,3 +311,4 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540
 [50353869413]: https://github.com/NotCleo/JS-PE/actions/runs/50353869413
 [50353869493]: https://github.com/NotCleo/JS-PE/actions/runs/50353869493
+[50439717436]: https://github.com/NotCleo/JS-PE/actions/runs/50439717436

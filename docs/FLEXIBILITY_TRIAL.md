@@ -144,7 +144,7 @@ Log entry, one per drawn protocol:
 ### Entries
 
 #### 1. tdm: PASS
-- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L55)
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level 3/3 in gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) gl_test on main c0cde5f; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L55)
 - commits: 9367030, then d05eb52 (review)
 - time: 2026-12-17 19:06 to 19:29 IST
 - program: [tdm.s](spec/programs/tdm.s), 59 words, 2 engines, default slot map, host link B = 4; 1.024 MHz default; note [tdm_design.md](spec/programs/tdm_design.md)
@@ -158,7 +158,7 @@ Log entry, one per drawn protocol:
 - problems: the first gate-level call ran no test: some test modules put sw/tests, which has a file of the same name, in front of `sys.path`. Trial modules now stand first in `COCOTB_TEST_MODULES` (test/Makefile)
 
 #### 3. em4100: PASS
-- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L18)
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level 3/3 in gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) gl_test on main c0cde5f; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L18)
 - commits: 62518ea, then d05eb52 (review)
 - time: 2026-12-17 19:21 to 19:42 IST
 - program: [em4100.s](spec/programs/em4100.s), 66 words and a 4-word buffer, 2 engines, default slot map; note [em4100_design.md](spec/programs/em4100_design.md)
@@ -172,7 +172,7 @@ Log entry, one per drawn protocol:
 - problems: two reader bugs found by the ISS tests and fixed in the program: every second frame was skipped, and a good frame right behind a damaged one
 
 #### 4. qi: PASS
-- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L41)
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level 3/3 in gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) gl_test on main c0cde5f; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L41)
 - commits: 8d98442, then d05eb52 (review)
 - time: 2026-12-17 19:35 to 20:06 IST
 - program: [qi.s](spec/programs/qi.s), 85 words, 2 engines, default slot map; note [qi_design.md](spec/programs/qi_design.md)
@@ -186,7 +186,7 @@ Log entry, one per drawn protocol:
 - problems: one receiver bug found by the ISS tests and fixed in the program: a packet cut off inside a byte made the receiver miss the event of the next packet
 
 #### 5. maple: PASS
-- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L34)
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level 3/3 in gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) gl_test on main c0cde5f; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L34)
 - commits: 66cd0e0, then d05eb52 (review)
 - time: 2026-12-17 19:51 to 20:17 IST
 - program: [maple.s](spec/programs/maple.s), 138 words, 1 engine, default slot map; note [maple_design.md](spec/programs/maple_design.md)
@@ -200,7 +200,7 @@ Log entry, one per drawn protocol:
 - problems: one program bug found by the ISS tests and fixed: the checksum XOR overwrote the zero flag of the byte counter
 
 #### 2. lpc: FAIL
-- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L29) and failure notes [F10](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L73), [F11](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L74)
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level 3/3 in gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) gl_test on main c0cde5f; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L29) and failure notes [F10](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L73), [F11](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L74)
 - commits: 3f4b0fb, then d05eb52 (review)
 - time: 2026-12-17 20:06 to 20:26 IST
 - program: [lpc.s](spec/programs/lpc.s), 144 words, 2 engines, slot map 0, 1, 0, 1 (E2 and E3 stopped); note [lpc_design.md](spec/programs/lpc_design.md)
@@ -230,4 +230,4 @@ Sources: the partner models were written from memory of the public formats. Chec
 
 Correction: commits 8d98442 and 66cd0e0 also overwrote row 4 of the pool table by a script error (a result written into the wrong table). 3f4b0fb restored it; pool, criteria and rules are equal to the draw commit b99c079. From b99c079 until the review commit `test_trial_draw.py` was red: it compares every row of the form number, quoted id with the pool, and the rows of the results table had that form too. The ids there are now unquoted; the test is unchanged.
 
-CI runs on main, merge commit 2a712b0 of the trial: test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413), 184/184 system tests (169 + the 15 trial tests); verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493), 3989 pytest and formal. Gate level: GLMAIN2. The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs.
+CI runs on main, merge commit 2a712b0 of the trial: test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413), 184/184 system tests (169 + the 15 trial tests); verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493), 3989 pytest and formal. Gate level: gds [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) on main c0cde5f, gl_test 187/187 (the 15 trial tests included). The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs.
