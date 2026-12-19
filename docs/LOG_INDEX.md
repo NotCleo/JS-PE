@@ -1,6 +1,8 @@
 # Log index
 
-Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-16; Gate 2 rows 2026-12-15; rows for [WRITEUP.md](WRITEUP.md) 2026-12-16. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
+The sign-off runs (Gate 2 GDS, full run, SDF, power, netlist equivalence) were made on branches, before the merge to main; [the table below](#branch-and-commit-of-each-branch-run) names the branch and commit of every cited branch run.
+
+Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-19; Gate 2 rows 2026-12-15; rows for [WRITEUP.md](WRITEUP.md) 2026-12-16. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
 
 | Kind | Meaning |
 |---|---|
@@ -14,18 +16,21 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
+| **current counts:** 4 044 assembler / simulator tests (not slow), the trial ones included | [run 50455864746, verify](https://github.com/NotCleo/JS-PE/actions/runs/50455864746) (main 82b27ca): swtest_summary `4044 passed of 4044 collected` |
+| 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
+| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50444610676, test](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (main 3f22159, merge of #68; `src/`, `sw/`, `test/` equal to 82b27ca): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
+| 187/187 system tests at gate level, the 15 trial tests included | [run 50439717436, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f): `PASS 187, FAIL 0, SKIP 0 of 187`; before the 4 system tests of #67 and #68 |
+| at the Gate 2 sign-off: 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
-| 3 491 assembler / simulator tests (not slow) | [run 49502835796, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406): `3491 passed` (commit f69ee31, branch arp-tap, merged as e7ed0a9); 3 488 before the ARP tests in [run 49467240692](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300) (main 0171235, Gate 2) |
-| 696 slow assembler / simulator tests (4 187 with the 3 491) | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs slow (8 shards): 0 fail (commit 652e2c2) |
+| earlier count: 3 491 assembler / simulator tests (not slow) | [run 49502835796, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406): `3491 passed` (commit f69ee31, branch arp-tap, merged as e7ed0a9); 3 488 before the ARP tests in [run 49467240692](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300) (main 0171235, Gate 2) |
+| 696 of the 704 slow assembler / simulator tests; the 8 added on 2026-12-17 and 18 ran locally only | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs slow (8 shards): 0 fail (commit 652e2c2) |
 | RND2 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3) | same run, jobs rnd (6 shards) and rnd-rtl (4 shards), 0 fail |
 | random full chip: 200 seeds, 27.9 M clk | same run, jobs fullchip (8 shards), 0 fail |
 | engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, [job lockstep](https://github.com/NotCleo/JS-PE/actions/runs/48608906344/job/149375524449): 12 pass, 0 fail |
-| formal, 15 blocks (232 properties, 329 covers, mutants 327/332: counts from formal/RESULTS.md, checked by doc_lint) | [run 50354262902, formal](https://github.com/NotCleo/JS-PE/actions/runs/50354262902/job/155339544460): all blocks pass (branch formal-ref) |
 | Ethernet RX off (no write to its registers) = the design before it (dc6012e): `induct: PROVEN (11630 $equiv cells)` | same run and job, step make equiv |
 | 10BASE-T RX edge displacement: 12 ns received, 13 ns lost | swtest of the same run ([test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py)) |
 | before Gate 2: 183 properties, 272 covers, 14 blocks; `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
-| counts in README and VERIFICATION equal their sources (3 488 / 4 184, 170, 65, 225, 311/316) | [run 49468628918, doc_lint](https://github.com/NotCleo/JS-PE/actions/runs/49468628918/job/152283146710) (main dd4c114): consistency only, not that anything passes |
+| counts in README, VERIFICATION, WRITEUP and FLEXIBILITY_TRIAL equal their sources | job doc_lint of the [docs workflow](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml), every push: consistency only, not that anything passes |
 | Gate 2 sign-off: setup 2.059 / 6.194 / 6.045 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.104 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 10.86 mW, DRC, LVS, antenna 0 | [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (commit 451bfdc, `src/` = tag rtl-freeze 2387fee; TT action `ttihp27a`, LibreLane 3.1.0rc1, PDK e73adb4), `runs/wokwi/final/metrics.json` of artifact GDS_logs, read by range requests 2026-12-15 |
 | Gate 2 layout: 33 473 standard cells, 2 573 flip-flops, 497 059 µm² placed with the macro | same run, same file (read again 2026-12-16) |
 | Tiny Tapeout precheck pass; gate level 167 pass, 0 fail, 0 skipped (6 shards, skips enabled) | same run, jobs precheck, gl_test (6 shards) and [gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/job/152092274129) |
@@ -46,9 +51,43 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |
 | flexibility trial on main (merge 2a712b0): RTL, the 15 trial tests among 184/184 system tests | [run 50353869413, test](https://github.com/NotCleo/JS-PE/actions/runs/50353869413): test_summary `PASS 184, FAIL 0, SKIP 0 of 184` |
 | flexibility trial on main: ISS, the trial tests among 3989 pytest (not slow) | [run 50353869493, verify](https://github.com/NotCleo/JS-PE/actions/runs/50353869493): swtest_summary `3989 passed of 3989 collected` |
-| flexibility trial on main: gate level, the 15 trial tests | [50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) on main c0cde5f: gl_test 187/187, the 15 trial tests pass |
-| 172/172 system tests in one CI run, RND2 included (187/187 with the trial tests) | [run 50354956527, test](https://github.com/NotCleo/JS-PE/actions/runs/50354956527): `PASS 187` (branch rnd2-in-make-test, commit 48190cb, merged as 0708816; main's run on 0708816: [50363140351](https://github.com/NotCleo/JS-PE/actions/runs/50363140351), `PASS 187, FAIL 0, SKIP 0 of 187`) |
-| assembler / simulator count cited in README and VERIFICATION | [run 50236313060, verify](https://github.com/NotCleo/JS-PE/actions/runs/50236313060) (branch biphase-dman, commit 3f8d51a, merged in 0cda317) |
+
+## Branch and commit of each branch run
+
+Every run cited in the docs that did not run on main (the dated logs DECISIONS.md and PROGRESS.md left out). "In main" = the commit is in main's history now; "no" = an experiment, or a commit that was replaced before the merge.
+
+| Run | Workflow | Branch | Commit | Date | Result | In main |
+|---|---|---|---|---|---|---|
+| [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240) | gds | `sram-retry` | b11ac59 | 2026-11-25 | failure | yes |
+| [46502173117](https://github.com/NotCleo/JS-PE/actions/runs/46502173117) | docs | `feeder` | 67b1802 | 2026-11-30 | failure | yes |
+| [46596211885](https://github.com/NotCleo/JS-PE/actions/runs/46596211885) | gds | `flow-a` | c13f59b | 2026-12-01 | failure | no |
+| [46596211927](https://github.com/NotCleo/JS-PE/actions/runs/46596211927) | gds | `flow-b` | bdca9bb | 2026-12-01 | failure | no |
+| [46598171398](https://github.com/NotCleo/JS-PE/actions/runs/46598171398) | gds | `flow-d` | a040e13 | 2026-12-01 | failure | no |
+| [46598171502](https://github.com/NotCleo/JS-PE/actions/runs/46598171502) | gds | `flow-c` | d0ac004 | 2026-12-01 | failure | no |
+| [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466) | gds (sign-off GDS before Gate 2) | `pdk-fix` | 0c7382c | 2026-12-07 | success | yes |
+| [47908081007](https://github.com/NotCleo/JS-PE/actions/runs/47908081007) | gds | `gds-fp` | 474fbd9 | 2026-12-07 | failure | no |
+| [47968427731](https://github.com/NotCleo/JS-PE/actions/runs/47968427731) | gds | `gds-fp2` | 5910c66 | 2026-12-08 | failure | no |
+| [48022639828](https://github.com/NotCleo/JS-PE/actions/runs/48022639828) | gds | `rtl-v2` | 8ed87b5 | 2026-12-08 | failure | yes |
+| [48056753344](https://github.com/NotCleo/JS-PE/actions/runs/48056753344) | gds | `gds-ptd-s` | aee9dd6 | 2026-12-08 | failure | no |
+| [48059261956](https://github.com/NotCleo/JS-PE/actions/runs/48059261956) | verify | `track-b` | 50f2327 | 2026-12-08 | success | yes |
+| [48120352923](https://github.com/NotCleo/JS-PE/actions/runs/48120352923) | gds | `rtl-v2` | c3d9eac | 2026-12-08 | failure | yes |
+| [48153335233](https://github.com/NotCleo/JS-PE/actions/runs/48153335233) | gds | `rtl-v2` | d6f5d8d | 2026-12-08 | failure | yes |
+| [48230954600](https://github.com/NotCleo/JS-PE/actions/runs/48230954600) | gds | `rtl-v2` | ab5abb0 | 2026-12-09 | success | yes |
+| [48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318) | interop | `interop` | f317498 | 2026-12-10 | success | yes |
+| [48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905) | gds | `rtl-v2` | e5fdadb | 2026-12-10 | success | yes |
+| [48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943) | test | `rtl-v2` | 652e2c2 | 2026-12-10 | success | yes |
+| [48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344) | full (full run on the Gate 2 RTL) | `rtl-v2` | 652e2c2 | 2026-12-10 | success | yes |
+| [48616493672](https://github.com/NotCleo/JS-PE/actions/runs/48616493672) | gds | `ci-no-tags` | 66fbef4 | 2026-12-10 | success | yes |
+| [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) | gds (Gate 2 sign-off GDS) | `rtl-v2` | 451bfdc | 2026-12-14 | success | yes |
+| [49502835796](https://github.com/NotCleo/JS-PE/actions/runs/49502835796) | verify | `arp-tap` | f69ee31 | 2026-12-15 | success | yes |
+| [49502866094](https://github.com/NotCleo/JS-PE/actions/runs/49502866094) | interop | `arp-tap` | f69ee31 | 2026-12-15 | failure | yes |
+| [49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) | power | `a8-power` | 20eaf2e | 2026-12-15 | success | yes |
+| [49625479973](https://github.com/NotCleo/JS-PE/actions/runs/49625479973) | sdf | `a7-sdf` | 53516ab | 2026-12-15 | cancelled | yes |
+| [49625708540](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) | neteq (netlist equivalence) | `a6-neteq` | f17577e | 2026-12-15 | success | yes |
+| [49644118544](https://github.com/NotCleo/JS-PE/actions/runs/49644118544) | sdf | `a7-sdf` | 176da3d | 2026-12-15 | failure | yes |
+| [49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) | sdf (SDF simulation) | `a7-sdf` | 8f64f0d | 2026-12-15 | success | yes |
+| [49995903953](https://github.com/NotCleo/JS-PE/actions/runs/49995903953) | interop | `bug04-link-rate` | 8daba8f | 2026-12-17 | success | yes |
+| [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) | verify | `formal-ref` | 31afabb | 2026-12-18 | success | no |
 
 ## Dropped experiments
 
