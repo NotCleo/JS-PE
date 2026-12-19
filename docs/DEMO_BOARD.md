@@ -71,7 +71,7 @@ flowchart LR
 | Shuttle support | The firmware only knows projects from the shuttle index files it ships. Its release list ends at `ttihp26a ttihp0p4`, with no `ttihp27a` yet **[unconfirmed for Cleo's shuttle]** | [release.yml TT_RUNS_SUPPORTED](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/.github/workflows/release.yml#L11) |
 | DIP switches | All `ui_in` switches **off**: the RP2350 drives `ui_in[1]` and `ui_in[3]` | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (inputs are driven by the RP2350 or by switches and Pmods, not both), [HOST_INTERFACE.md section 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md) |
 | Pmods | None for this demo. With a Pmod that drives `ui_in` (for example the Ethernet Pmod), use `mode = ASIC_MANUAL_INPUTS` (section 9) | [firmware config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md), [host/coldstart.py](https://github.com/NotCleo/JS-PE/blob/main/host/coldstart.py) |
-| Files on the board | `uart.bin` (section 7): `mpremote cp uart.bin :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py` (section 8) | [host/examples/README.md](https://github.com/NotCleo/JS-PE/blob/main/host/examples/README.md) |
+| Files on the board | `uart.bin` (section 7) and `host/jspe.py`: `mpremote cp uart.bin host/jspe.py :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py` (section 8) | [host/examples/README.md](https://github.com/NotCleo/JS-PE/blob/main/host/examples/README.md) |
 | TT Commander | Holds the board's serial port while connected; disconnect it before using `mpremote` **[inferred]** | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (Commander uses Web Serial) |
 
 ## 3. Select the project
@@ -200,14 +200,13 @@ Why BAUD = 500 000: it divides 40, 48 and 50 MHz to whole `clk` counts (80 / 96 
 
 ## 8. MicroPython script
 
-[host/examples/tt_demoboard/cleo_uart_echo.py](https://github.com/NotCleo/JS-PE/blob/main/host/examples/tt_demoboard/cleo_uart_echo.py). It needs only the TT firmware and `uart.bin` (no `jspe.py`); the loader does what `Link.load()` in `host/jspe.py` does, minus the short-read-back mode for engines that are already running.
+[host/examples/tt_demoboard/cleo_uart_echo.py](https://github.com/NotCleo/JS-PE/blob/main/host/examples/tt_demoboard/cleo_uart_echo.py). It needs the TT firmware, `uart.bin` and [host/jspe.py](https://github.com/NotCleo/JS-PE/blob/main/host/jspe.py), which holds the link protocol and the loader (the load reads every memory word back).
 
 | Part of the script | Does |
 |---|---|
 | 1 | selects the project, holds reset, sets the clock, then `machine.freq(f, f)` |
 | 2 | opens UART1 (link) and UART0 (partner), then releases reset |
-| 3 | host link: parser, `sync`, `wrmem`, `rdmem`, `load`, `send`, `recv` |
-| 4 | loads the image, sends one line each way, then echoes |
+| 3 | loads the image, sends one line each way, then echoes |
 
 For another clock, change `CLK` and assemble `uart.bin` again with the same `CLK_HZ`. `BAUD` must divide it to a whole number (500 000 does at 25 MHz).
 
@@ -229,8 +228,6 @@ Printed by the script in simulation, identical at 50, 48, 40 and 25 MHz; on a bo
 
 ```text
 SYNC ok, ID 0x4A10
-MEM   8 words at 0x000 ok
-MEM   8 words at 0x010 ok
 loaded uart.bin - engines 0 and 1 running
 partner got: b'hello Cleo\n' ok
 host got:    b'echo me \x1b back\n' ok
@@ -242,9 +239,9 @@ Before that, firmware log lines along the lines of `Enable design tt_um_notcleo_
 
 | Symptom | Likely cause |
 |---|---|
-| `no reply 0xc4` at SYNC | Wrong project selected, clock not running, `clk_peri` still 48 MHz at 50 MHz (section 4), or DIP switch 3 on |
-| `image built for ... Hz` | `CLK_HZ` used for the `.bin` differs from `CLK` |
-| `read-back mismatch` | Bytes corrupted on H_RX: baud ratio, or something else driving `ui_in[3]` |
+| `no reply c4` at SYNC | Wrong project selected, clock not running, `clk_peri` still 48 MHz at 50 MHz (section 4), or DIP switch 3 on |
+| `image assembled for clk ... Hz` | `CLK_HZ` used for the `.bin` differs from `CLK` |
+| `load read-back` | Bytes corrupted on H_RX: baud ratio, or something else driving `ui_in[3]` |
 | `notices [140]` (0x8C) | Link error: break or framing on H_RX (for example H_RX low when reset was released) |
 | `notices [128]` / `[129]` (0x80/0x81) | Engine 0/1 RX FIFO overrun |
 | `partner got: b''` | DIP switch or Pmod on `ui_in[1]`, or `uo_out[0]` pad not enabled (load stopped early) |

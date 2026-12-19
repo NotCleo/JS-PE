@@ -35,6 +35,7 @@ class Parser:
         self.events = []       # (engine, code, index in that engine's stream: the event follows that many bytes)
         self.notes = []        # notice codes 0x80-0x8C
         self.reply = None
+        self.replies = 0       # replies seen so far
         self.rd_len = 0
         self.dropped = 0       # stream bytes before any SEL (start, or after a PIO ring overrun): no engine to give them to
 
@@ -69,6 +70,7 @@ class Parser:
                 self.events.append((self.cur, c & 63, len(self.rx.get(self.cur, b""))))
             elif c in (0xC1, 0xC3, 0xC4):
                 self.reply = (c, p)
+                self.replies += 1
                 if c == 0xC1:
                     self.rd_len = 0
             else:
@@ -314,13 +316,17 @@ class Link(Parser):
         self.port.cmd_noflow(bytes((ESC, code) + args))
 
     timeout_ms = 200
-    late = False               # a reply timed out and may still come
+    asked = 0                  # commands with a reply sent so far; more than `replies`: one is still owed
 
     def fresh(self):
-        # before a command with a reply: an older reply must not answer it
-        if self.late:
+        # before a command with a reply: one still owed must not answer it. Replies come in order, so wait for it, at
+        # most timeout_ms; then it counts as lost
+        t = time.ticks_ms()
+        while self.replies < self.asked:
             self.poll()
-            self.late = False
+            if time.ticks_diff(time.ticks_ms(), t) > self.timeout_ms:
+                break
+        self.asked = self.replies + 1
         self.reply = None
 
     def sent(self, ms=None):
@@ -336,7 +342,6 @@ class Link(Parser):
         while self.reply is None:
             self.poll()
             if time.ticks_diff(time.ticks_ms(), t) > ms:
-                self.late = True
                 raise OSError("no reply %02x" % code)
         c, p = self.reply
         self.reply = None
