@@ -122,6 +122,98 @@ def dman_parse(items):
     return out
 
 
+# ---------------- SMPTE LTC (ltc_tx.s, ltc_rx.s): 80-bit frames, bits LSB first; SMPTE 12M layout from memory
+LTC_FRAME, LTC_LOST = 1, 2
+_LTC_BCD = ((0, 4, 0), (8, 2, 0), (16, 4, 1), (24, 3, 1), (32, 4, 2), (40, 3, 2), (48, 4, 3), (56, 2, 3))
+_LTC_UB = (4, 12, 20, 28, 36, 44, 52, 60)
+
+
+def _ltc_flags(fps):
+    return (59, 27, 43, 58) if fps == 25 else (27, 43, 58, 59)   # polarity bit, BGF0, BGF1, BGF2
+
+
+def ltc_frame(hour, minute, sec, frame, fps=30, drop=0, color=0, user=0, bgf=0):
+    # -> the 10 bytes of one ltc_tx.s frame (bits 0..79, sync word included); bgf: BGF0..2 in bits 0..2
+    v = 0
+    t = (frame, sec, minute, hour)
+    for k, (at, n, f) in enumerate(_LTC_BCD):
+        d = t[f] % 10 if k % 2 == 0 else t[f] // 10
+        v |= (d & ((1 << n) - 1)) << at
+    for g, at in enumerate(_LTC_UB):
+        v |= (user >> 4 * g & 15) << at
+    pol, b0, b1, b2 = _ltc_flags(fps)
+    v |= drop << 10 | color << 11 | (bgf & 1) << b0 | (bgf >> 1 & 1) << b1 | (bgf >> 2 & 1) << b2
+    v |= 0xBFFC << 64
+    if (80 - bin(v).count("1")) & 1:
+        v |= 1 << pol
+    return [v >> i & 255 for i in range(0, 80, 8)]
+
+
+def ltc_fields(data, fps=30):
+    # 8 bytes (bits 0..63) -> dict
+    v = sum(b << 8 * i for i, b in enumerate(data))
+    d = [v >> at & ((1 << n) - 1) for at, n, _ in _LTC_BCD]
+    pol, b0, b1, b2 = _ltc_flags(fps)
+    ones = bin(v).count("1") + 13                                # the sync word has 13 ones
+    return {"hour": d[6] + 10 * d[7], "minute": d[4] + 10 * d[5], "sec": d[2] + 10 * d[3], "frame": d[0] + 10 * d[1],
+            "drop": v >> 10 & 1, "color": v >> 11 & 1, "bgf": (v >> b0 & 1) | (v >> b1 & 1) << 1 | (v >> b2 & 1) << 2,
+            "user": sum((v >> at & 15) << 4 * g for g, at in enumerate(_LTC_UB)), "parity_ok": (80 - ones) % 2 == 0}
+
+
+def ltc_parse(items, fps=30):
+    # ltc_rx stream -> [fields | ("error", "lost")]
+    out, cur = [], []
+    for it in items:
+        if not isinstance(it, tuple):
+            cur.append(it)
+            continue
+        out.append(ltc_fields(cur, fps) if it[1] == LTC_FRAME and len(cur) == 8 else ("error", "lost"))
+        cur = []
+    return out
+
+
+# ---------------- S/PDIF receive (spdif_rx.s): 4 bytes per subframe, type nibble + slots 4..31
+SPDIF_LOST = 2
+SPDIF_TYPE = {0xC: "B", 0x3: "M", 0x9: "W"}
+
+
+def spdif_parse(items):
+    # spdif_rx stream -> [(kind, sample, v, u, c, parity_ok) | ("error", "lost") | ("error", "type")]. A subframe
+    # counts once a byte of the next one follows (its preamble passed); evt 2 drops it (a false lock or a broken
+    # subframe), so the last subframe of a stream is never given
+    out, cur, held = [], [], None
+    for it in items:
+        if isinstance(it, tuple):
+            out.append(("error", "lost"))
+            cur, held = [], None
+            continue
+        if held is not None:
+            out.append(held)
+            held = None
+        cur.append(it)
+        if len(cur) == 4:
+            w = sum(b << 8 * i for i, b in enumerate(cur))
+            cur = []
+            kind = SPDIF_TYPE.get(w & 15)
+            d = w >> 4                                                  # slots 4..31
+            sf = ((kind, d & 0xFFFFFF, d >> 24 & 1, d >> 25 & 1, d >> 26 & 1, bin(d).count("1") % 2 == 0)
+                  if kind else ("error", "type"))
+            held = sf
+    return out
+
+
+def spdif_status(subframes):
+    # parsed subframes -> channel A's 192 channel status bits (one block from its B), as bytes; None if no whole block
+    kinds = [x[0] for x in subframes]
+    if "B" not in kinds:
+        return None
+    a = [x for x in subframes[kinds.index("B"):] if x[0] in ("B", "M")]
+    if len(a) < 192:
+        return None
+    c = [x[4] for x in a[:192]]
+    return bytes(sum(c[8 * i + k] << k for k in range(8)) for i in range(24))
+
+
 # ---------------- S.BUS (uart_tx.s / uart_gap.s presets): 100 kbaud 8E2 inverted, 25 bytes
 SBUS_TX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1}
 SBUS_RX = {"BAUD": 100000, "PARITY": 1, "STOP2": 1, "INV": 1, "IDLEB": 20}

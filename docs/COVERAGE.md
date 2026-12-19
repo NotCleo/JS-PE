@@ -12,20 +12,20 @@ Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: fo
 | jspe_epins | 17 | 9/9 | 16/16 | 41/41 | 347/362 |
 | jspe_eth_crc | — | 2/2 | 2/2 | 0/0 | 136/136 |
 | jspe_eth_dpll | — | 8/8 | 7/8 | 28/29 | 284/284 |
-| jspe_eth_rx | 45 | 12/12 | 73/74 | 150/152 | 887/988 |
+| jspe_eth_rx | 48 | 12/12 | 73/74 | 150/152 | 887/988 |
 | jspe_eth_smp | — | 2/2 | 0/0 | 0/0 | 10/10 |
 | jspe_feed | 20 | 7/7 | 14/14 | 33/33 | 250/250 |
 | jspe_fifo | 10 | 7/7 | 10/10 | 24/25 | 146/146 |
 | jspe_lfsr | 6 | 3/3 | 6/6 | 24/24 | 578/578 |
-| jspe_link | 30 | 49/51 | 162/162 | 225/232 | 1510/1644 |
+| jspe_link | 34 | 49/51 | 162/162 | 225/232 | 1510/1644 |
 | jspe_mem | 2 | 0/0 | 0/0 | 0/0 | 88/88 |
 | jspe_pins | 15 | 7/7 | 10/10 | 28/28 | 760/760 |
 | jspe_seq | 83 | 38/38 | 90/90 | 380/380 | 982/984 |
 | jspe_shift | 8 | 2/2 | 64/64 | 124/124 | 535/536 |
 | jspe_sig | 6 | 4/4 | 0/0 | 2/2 | 214/214 |
 | jspe_timer | 16 | 7/7 | 18/18 | 54/54 | 364/364 |
-| tt_um_notcleo_jspe | 5 | 1/1 | 10/10 | 15/18 | 1769/2050 |
-| Total | 319 | 186/188 | 568/570 | 1247/1261 | 10936/11470 |
+| tt_um_notcleo_jspe | 8 | 1/1 | 10/10 | 15/18 | 1769/2050 |
+| Total | 329 | 186/188 | 568/570 | 1247/1261 | 10936/11470 |
 
 ## 2. Protocol modes: PROTOCOL_MATRIX DONE rows
 
@@ -60,4 +60,4 @@ Every row of PROTOCOL_MATRIX sections 1-9 with a DONE item is mapped to its test
 | 3, Spike filter (PART: the filter removes < 40 ns, the spec asks 50 ns) | `sw/tests/test_modes_cover.py` (i2c_tgt.s with `.filter` on SCL and SDA: 1-clk spikes suppressed; the same spikes break the unfiltered build) |
 | 3 rows of sections 1-9 with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
 
-Sections 10 and 11: 91 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is.
+Sections 10 and 11: 93 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is.

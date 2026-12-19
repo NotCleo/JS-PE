@@ -42,6 +42,8 @@ rename \u_pins.g_uio[6].c fv_ic6
 rename \u_pins.g_uio[7].c fv_ic7
 cd ..
 expose tt_um_notcleo_jspe/rst_i tt_um_notcleo_jspe/pad_we tt_um_notcleo_jspe/pad_idx tt_um_notcleo_jspe/pad_wdata tt_um_notcleo_jspe/fv_*
+# host leg of the arbiter (link > RX > feeder): the top glue between the cut blocks
+expose tt_um_notcleo_jspe/l_hreq tt_um_notcleo_jspe/l_we tt_um_notcleo_jspe/l_haddr tt_um_notcleo_jspe/l_wdata tt_um_notcleo_jspe/x_req tt_um_notcleo_jspe/x_we tt_um_notcleo_jspe/x_addr tt_um_notcleo_jspe/x_wdata tt_um_notcleo_jspe/x_sel tt_um_notcleo_jspe/f_req tt_um_notcleo_jspe/fd_ptr tt_um_notcleo_jspe/h_req tt_um_notcleo_jspe/h_we tt_um_notcleo_jspe/h_addr tt_um_notcleo_jspe/h_wdata tt_um_notcleo_jspe/h_gnt
 prep -top tt_um_notcleo_jspe
 abs: read -formal -sv fv_top.v
 full: read -formal -sv -DTOP_IDLE fv_top.v

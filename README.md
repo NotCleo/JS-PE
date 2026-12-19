@@ -52,10 +52,10 @@ Cleo is an entry to the [Jane Street protocol emulator ASIC competition](https:/
 | Clock | 50 MHz rated (≈55.7 MHz estimate from slack; a 55.6 MHz layout run failed); host demos run at 48 MHz; 10BASE-T Ethernet runs at 40 MHz |
 | Area | 41.1 % of the core including the SRAM macro (limit: 60 %) |
 | Sign-off | Tiny Tapeout precheck, DRC, LVS and antenna pass; setup and hold met in all corners |
-| Tests at RTL | 172/172 system tests at RTL, in lockstep with the simulator (169 in CI, the 3 random-traffic ones in the full run) |
+| Tests at RTL | 176/176 system tests at RTL, in lockstep with the simulator, all of them in CI |
 | Tests at gate level | 167/167 on the post-layout netlist with random power-up, on each of 3 seeds |
 | Gate level from X start-up | 164 pass, 3 fail when every flip-flop starts as unknown: an effect of the simulation models ([VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
-| Toolchain and proofs | 4 217 assembler/simulator tests, all passing (CI, weekly full run; the 2 slow ones added on 2026-12-18 locally); 225 formal properties proven |
+| Toolchain and proofs | 4 264 assembler/simulator tests, all passing (CI, weekly full run; the 6 slow ones added on 2026-12-18 locally); 232 formal properties proven |
 | Flexibility trial | Trial: 4 of 5 randomly drawn protocols PASS on the frozen chip; lpc FAIL (sigrok decoder limit) ([trial](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md)) |
 | Hardware | FPGA build run on an Arty S7-25 board: 11 functions confirmed ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no silicon yet, Arty A7-100T untested |
 
@@ -88,7 +88,7 @@ Code identifiers use the prefix jspe_ (the project's working name); the chip is 
 
 Why this shape:
 
-- A fixed hardware lane per protocol family only serves the protocols I anticipated, and a single CPU runs out of reaction time once two protocols run together.
+- A fixed hardware lane per protocol family only serves the protocols foreseen at design time, and a single CPU runs out of reaction time once two protocols run together.
 - Events are latched, so a busy engine answers late instead of silently missing an edge.
 - Line coding, bit stuffing and CRC come from generic shifter taps, not dedicated blocks. CAN was built from them.
 - The assembler refuses to build a program that can miss a timing deadline it was given.
@@ -182,14 +182,14 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 519 in `make swtest` and CI, all pass ([verify run 50236313060](https://github.com/NotCleo/JS-PE/actions/runs/50236313060)); 698 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly; the 2 added on 2026-12-18 locally) |
+| Assembler and simulator tests | 3 562 in `make swtest` and CI, all pass ([verify run 50438789462](https://github.com/NotCleo/JS-PE/actions/runs/50438789462/job/155647978749)); 702 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly; the 6 added on 2026-12-18 locally) |
 | RTL block tests | 65 |
-| System tests, RTL and simulator in lockstep | 172/172 in [CI run 50354956527](https://github.com/NotCleo/JS-PE/actions/runs/50354956527) (187/187 there with the 15 trial tests) |
+| System tests, RTL and simulator in lockstep | 176/176 in [CI run 50438789459](https://github.com/NotCleo/JS-PE/actions/runs/50438789459) (191/191 there with the 15 trial tests) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| Formal proofs (SymbiYosys, 15 blocks) | 225 properties proven |
-| Mutation testing of the proofs | 311 of 316 mutants caught, 5 equivalent |
+| Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven |
+| Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
 
 Counts as of `b3cea74`, checked against their sources by `scripts/doc_lint.py` (CI job docs).
 

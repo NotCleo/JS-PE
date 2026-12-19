@@ -388,3 +388,125 @@ def dman_decode(trans, bit, one=0):
         assert len(bits) % 8 == 0, "not whole bytes: %d bits" % len(bits)
         frames.append((mid, [sum(bits[j + k] << k for k in range(8)) for j in range(0, len(bits), 8)]))
     return frames
+
+
+# ---------------- biphase mark (12.9 LTC, 12.10 S/PDIF): an edge at every bit start, a second one in a 1's middle
+class BmcLine:
+    # bits -> transitions; bit = clk per bit; speed scales the bit time; jitter(k) per edge; gaps = {bit index: clk}
+    # of silence inserted before that bit
+    def __init__(self, bits, bit, t0=200.0, level=0, jitter=None, gaps=None, input_bit=6):
+        self.tr, t, k = [], t0, 0
+        for i, b in enumerate(bits):
+            t += (gaps or {}).get(i, 0)
+            for e in ((t, t + bit / 2) if b else (t,)):
+                k += 1
+                level ^= 1
+                self.tr.append((e + (jitter(k) if jitter else 0.0), level))
+            t += bit
+        self.end, self.i, self.input_bit = t, 0, input_bit
+        self.v = self.tr[0][1] ^ 1 if self.tr else level
+
+    def inputs(self, t, c):
+        while self.i < len(self.tr) and t >= self.tr[self.i][0]:
+            self.v = self.tr[self.i][1]
+            self.i += 1
+        return 0x08 | self.v << self.input_bit, 0xFF
+
+
+def bmc_decode(trans, bit):
+    # transitions -> bits, from the intervals: a full bit = 0, two halves = 1; asserts the code
+    ts = [t for t, _ in trans]
+    out, i = [], 0
+    while i + 1 < len(ts):
+        d = ts[i + 1] - ts[i]
+        if abs(d - bit) <= bit / 4:
+            out.append(0)
+            i += 1
+        else:
+            assert abs(d - bit / 2) <= bit / 4, "not biphase mark at %d" % ts[i]
+            assert i + 2 == len(ts) or abs(ts[i + 2] - ts[i + 1] - bit / 2) <= bit / 4, "a half bit alone at %d" % ts[i]
+            out.append(1)
+            i += 2
+    return out
+
+
+# ---------------- SMPTE LTC (12.9): 80-bit frame, SMPTE 12M layout (from memory, the standard was not read)
+LTC_SYNC = [0, 0] + [1] * 12 + [0, 1]
+LTC_FIELDS = [("frame_u", 0, 4), ("frame_t", 8, 2), ("sec_u", 16, 4), ("sec_t", 24, 3), ("min_u", 32, 4),
+              ("min_t", 40, 3), ("hour_u", 48, 4), ("hour_t", 56, 2)]
+
+
+def ltc_bits_ref(hour, minute, sec, frame, fps=30, drop=0, color=0, user=0, bgf=(0, 0, 0)):
+    b = [0] * 80
+    val = {"frame_u": frame % 10, "frame_t": frame // 10, "sec_u": sec % 10, "sec_t": sec // 10,
+           "min_u": minute % 10, "min_t": minute // 10, "hour_u": hour % 10, "hour_t": hour // 10}
+    for name, at, n in LTC_FIELDS:
+        for k in range(n):
+            b[at + k] = val[name] >> k & 1
+    for g, at in enumerate((4, 12, 20, 28, 36, 44, 52, 60)):
+        for k in range(4):
+            b[at + k] = user >> (4 * g + k) & 1
+    b[10], b[11] = drop, color
+    flags = (59, 27, 43, 58) if fps == 25 else (27, 43, 58, 59)   # polarity bit, BGF0, BGF1, BGF2
+    for g in range(3):
+        b[flags[1 + g]] = bgf[g]
+    b[64:80] = LTC_SYNC
+    b[flags[0]] = (80 - sum(b)) & 1                              # an even number of 0 bits per frame
+    return b
+
+
+def ltc_find(bits):
+    # bit stream -> [64-bit frame bodies] in order, aligned on the sync word
+    out, i = [], 0
+    while i + 80 <= len(bits):
+        if bits[i + 64:i + 80] == LTC_SYNC:
+            out.append(bits[i:i + 64])
+            i += 80
+        else:
+            i += 1
+    return out
+
+
+# ---------------- S/PDIF (12.10): IEC 60958 subframe = preamble (4 slots, 8 UI) + slots 4..31 in biphase mark
+SPDIF_PRE = {"B": (1, 1, 1, 0, 1, 0, 0, 0), "M": (1, 1, 1, 0, 0, 0, 1, 0), "W": (1, 1, 1, 0, 0, 1, 0, 0)}
+
+
+def spdif_slots(sample, v=0, u=0, c=0):
+    # 24-bit sample (LSB first in slots 4..27), V U C, P = even parity over slots 4..31 -> 28 bits
+    b = [sample >> i & 1 for i in range(24)] + [v, u, c]
+    return b + [sum(b) & 1]
+
+
+class SpdifLine:
+    # subframes = [(kind, 28 bits)]; ui in clk; jitter(k) per edge; cut = (subframe index, UI) where the line stops
+    # for `gap` clk
+    def __init__(self, subframes, ui, t0=200.0, level=0, jitter=None, cut=None, gap=0.0, input_bit=6):
+        uis = []
+        for n, (kind, bits) in enumerate(subframes):
+            pre = SPDIF_PRE[kind] if level == 0 else tuple(1 - x for x in SPDIF_PRE[kind])
+            cur = list(pre)
+            for b in bits:
+                a = 1 - cur[-1]
+                cur += [a, a ^ b]
+            if cut and cut[0] == n:
+                cur = cur[:cut[1]]
+            uis.append(cur)
+            level = cur[-1]
+        self.tr, t, k, lv = [], t0, 0, None
+        for n, cur in enumerate(uis):
+            for x in cur:
+                if x != lv:
+                    k += 1
+                    self.tr.append((t + (jitter(k) if jitter else 0.0), x))
+                    lv = x
+                t += ui
+            if cut and cut[0] == n:
+                t += gap
+        self.end, self.i, self.input_bit = t, 0, input_bit
+        self.v = 1 - self.tr[0][1] if self.tr else 0
+
+    def inputs(self, t, c):
+        while self.i < len(self.tr) and t >= self.tr[self.i][0]:
+            self.v = self.tr[self.i][1]
+            self.i += 1
+        return 0x08 | self.v << self.input_bit, 0xFF

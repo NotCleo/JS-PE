@@ -45,7 +45,8 @@ module fv_link (
   wire [8:0]  wr_left, wr_addr;
   wire        tx_ld, take_nt, sw_st, take_rp, cur_v, b2v, rp_act;
   wire [7:0]  tx_byte, b2_n, rp_code, b2;
-  wire [1:0]  rp_hdr, cur;
+  wire [1:0]  rp_hdr, cur, rate;
+  wire [15:0] rp_word;
 
   jspe_link dut (
       .clk      (clk),
@@ -128,7 +129,9 @@ module fv_link (
       .cur_v    (cur_v),
       .b2v      (b2v),
       .b2       (b2),
-      .rp_act   (rp_act)
+      .rp_act   (rp_act),
+      .rp_word  (rp_word),
+      .rate     (rate)
   );
 
   // reset in the first clock; checks start after it
@@ -342,6 +345,50 @@ module fv_link (
     end else if (h_gnt && h_we) m_pend <= 1'b0;
     rq_q <= rst_n && h_req && !h_we && !h_gnt && !rp_new_m;
     ra_q <= h_addr;
+  end
+
+  // reply payloads (HOSTIF 5): SYNC gives the ID; RDREG gives the register named by its byte, read in the clock of
+  // that byte; write-only and unlisted addresses read 0
+  function [15:0] hreg;
+    input [7:0] a;
+    case (a)
+      8'h00: hreg = 16'h4A10;
+      8'h01: hreg = {14'd0, rate};
+      8'h02: hreg = {8'd0, slotmap};
+      8'h03: hreg = {8'd0, sig};
+      8'h05: hreg = lvl;
+      8'h08: hreg = e_stat[15:0];
+      8'h09: hreg = e_stat[31:16];
+      8'h0A: hreg = e_stat[47:32];
+      8'h0B: hreg = e_stat[63:48];
+      8'h0C: hreg = {9'd0, fd_cfg};
+      8'h0D: hreg = {7'd0, fd_ptr};
+      8'h0E: hreg = {5'd0, fd_len};
+      8'h20: hreg = {11'd0, erx_cfg};
+      8'h21: hreg = {7'd0, erx_b};
+      8'h22: hreg = {4'd0, erx_s};
+      8'h23: hreg = {2'd0, erx_st};
+      default: hreg = 16'd0;
+    endcase
+  endfunction
+  reg        x_rpv;
+  reg [15:0] x_rpw;
+  reg [7:0]  x_rpa;
+  reg        x_sync;
+  always @(posedge clk) begin
+    x_rpv  <= rst_n && ((md_last && m_op == 8'h73) || (md_cmd0 && b == 8'h74));
+    x_sync <= md_cmd0 && b == 8'h74;
+    x_rpa  <= b;
+    x_rpw  <= (md_cmd0 && b == 8'h74) ? 16'h4A10 : hreg(b);
+  end
+  always @(*) if (f_past && x_rpv) begin
+    a_rpword: assert (rp_word == x_rpw); // SYNC / RDREG reply word: the ID, or the register named by the RDREG byte in its clock (0 if write-only or unlisted)
+  end
+  always @(*) if (f_past) begin
+    c_rpword_sync: cover (x_rpv && x_sync);
+    c_rpword_erx: cover (x_rpv && !x_sync && x_rpa == 8'h23);
+    c_rpword_fd: cover (x_rpv && !x_sync && x_rpa == 8'h0D);
+    c_rpword_0: cover (x_rpv && !x_sync && x_rpa == 8'h04);
   end
 
   always @(*) if (f_past) begin

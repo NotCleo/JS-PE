@@ -5,7 +5,9 @@
 # Z4 SpaceWire burst from the feeder -> bit receiver at 10 Mbit/s, Z5 quad SPI flash read against a flash model,
 # Z6 gratuitous ARP and a UDP datagram on mii_tx.s: not run with GATES=yes (program-only). Biphase items, also with
 # GATES=yes: Z7 differential Manchester transmitter -> receiver at 1 Mbit/s, Z8 receiver against the line model
-# (ONE = 1, inverted line, jitter, a missing middle edge).
+# (ONE = 1, inverted line, jitter, a missing middle edge), Z9 LTC transmitter -> receiver (25 fps, 100 clk per bit),
+# Z10 LTC receiver against the model (30 fps, 1.15 x speed, inverted, a dropout), Z11 S/PDIF receiver at 48 kHz
+# (inverted line; sigrok `spdif` on the input pad), Z12 at 44.1 kHz from the middle of a subframe with a dropout.
 
 import random
 
@@ -18,7 +20,7 @@ from test_eth import MiiBench, mii_frames                             # noqa: E4
 import f12_layers as fl                                               # noqa: E402
 import sigrok_hook as sg                                             # noqa: E402
 import eth                                                            # noqa: E402
-from f12_models import QspiFlash, parse_frame, DmanLine, dman_decode  # noqa: E402
+from f12_models import QspiFlash, parse_frame, DmanLine, dman_decode, BmcLine, bmc_decode, ltc_bits_ref, SpdifLine, spdif_slots  # noqa: E402,E501
 import extras_models as xm                                            # noqa: E402
 
 
@@ -163,4 +165,101 @@ async def test_z8_dman_rx(dut):
     await b.run(int(line.end - b.now) + 600)
     got = fl.dman_parse(b.stream(1))
     assert got == [bytes(frames[0]), ("error", "code"), bytes(frames[2])], got
+    clean(b)
+
+
+def ltc_times(r, n, fps):
+    h, m, sec, f = r.randrange(24), r.randrange(60), r.randrange(60), r.randrange(fps - n)
+    return [dict(hour=h, minute=m, sec=sec, frame=f + k, user=r.getrandbits(32), bgf=r.randrange(8), drop=0,
+                 color=k & 1) for k in range(n)]
+
+
+def ltc_bytes(t, fps):
+    return fl.ltc_frame(t["hour"], t["minute"], t["sec"], t["frame"], fps, t["drop"], t["color"], t["user"], t["bgf"])
+
+
+@cocotb.test()
+async def test_z9_ltc(dut):
+    r = random.Random(1209)
+    d = {"CLK_HZ": 100 * 80 * 25, "FPS": 25}                         # 100 clk per bit
+    b = await start(dut, 1209, img(("ltc_tx", d), ("ltc_rx", d)), wire66, idle=0x80)
+    await b.run(300)
+    t0 = b.now
+    ts = ltc_times(r, 4, 25)
+    b.send(0, [x for t in ts for x in ltc_bytes(t, 25)])
+    got = await expect(b, 1, 3 * 9 + 1, limit=4 * 8000 + 4000)
+    assert fl.ltc_parse(got, 25) == [dict(t, parity_ok=True) for t in ts[1:]] + [("error", "lost")], got
+    bits = bmc_decode(xm.uo_changes(b.chip, 6, t0=t0), 100.0)
+    assert [x >> i & 1 for x in sum((ltc_bytes(t, 25) for t in ts), []) for i in range(8)] == bits[:320]
+    assert await expect(b, 0, 1) == [("ev", fl.LTC_FRAME)]
+    clean(b)
+
+
+@cocotb.test()
+async def test_z10_ltc_rx(dut):
+    r = random.Random(1210)
+    b = await start(dut, 1210, img(("ltc_rx", {"CLK_HZ": 100 * 80 * 30})), idle=0xC0)       # line high
+    ts = ltc_times(r, 6, 30)
+    bits = [x for t in ts for x in ltc_bits_ref(t["hour"], t["minute"], t["sec"], t["frame"], 30, 0, t["color"],
+                                                 t["user"], tuple(t["bgf"] >> k & 1 for k in range(3)))]
+    line = BmcLine(bits[23:], 100 / 1.15, t0=b.now + 300, level=1, jitter=lambda k: r.uniform(-6, 6),
+                   gaps={2 * 80 + 10 - 23: 300})
+    b.wire = line.inputs
+    await b.run(int(line.end - b.now) + 400)
+    got = fl.ltc_parse(b.stream(1))
+    good = [dict(t, parity_ok=True) for t in ts]
+    # the dropout is inside frame 2, its sync word after it: frame 3 is found again
+    assert got == [good[1], ("error", "lost"), good[3], good[4], good[5], ("error", "lost")], got
+    clean(b)
+
+
+def spdif_subs(r, n, first=0):
+    return [("W" if k % 2 else ("B" if (first + k // 2) % 192 == 0 else "M"),
+             spdif_slots(r.getrandbits(24), 0, r.randrange(2), r.randrange(2))) for k in range(n)]
+
+
+def spdif_want(subs):
+    return [(k, sum(x << i for i, x in enumerate(v[:24])), v[24], v[25], v[26], True) for k, v in subs]
+
+
+@cocotb.test()
+async def test_z11_spdif_rx(dut):
+    r = random.Random(1211)
+    b = await start(dut, 1211, img(("spdif_rx", {})), idle=0xC0)                         # line high
+    subs = spdif_subs(r, 24, first=191)
+    line = SpdifLine(subs, 50e6 / 6144000, t0=b.now + 300, level=1)
+    # the decoder drops the first edge but times the next pulse from the window start: start just before the third
+    # edge of the first preamble (UI 6, a 1-UI pulse follows), so its first pulse is a real one
+    t_sg = sg.at(b, line.tr[2][0]) - 5
+    b.wire = line.inputs
+    await b.run(int(line.end - b.now) + 300)
+    got = fl.spdif_parse(b.stream(1))
+    assert got == spdif_want(subs)[:-1] + [("error", "lost")], got
+    # `spdif` learns the pulse widths up to the second preamble; the last subframe is not confirmed: 21 of 24
+    sg.case("S/PDIF receive", "spdif:data=@ui6", "spdif=samples", ["Audio 0x%x" % g[1] for g in got[2:23]], t_sg,
+            parse="text", label="21 of 24 subframes, input pad")
+    clean(b)
+
+
+@cocotb.test()
+async def test_z12_spdif_rx_relock(dut):
+    r = random.Random(1212)
+    b = await start(dut, 1212, img(("spdif_rx", {"FS": 44100})), idle=0x80)
+    subs = spdif_subs(r, 16)
+    ui = 50e6 / (44100 * 128)
+    line = SpdifLine(subs, ui, t0=b.now + 300, cut=(7, 40), gap=70 * ui)
+    tr = [(t, v) for t, v in line.tr if t >= line.tr[0][0] + 21 * ui]           # from UI 21 of subframe 0
+    st = {"i": 0, "v": 1 - tr[0][1]}
+
+    def wire(t, c):
+        while st["i"] < len(tr) and t >= tr[st["i"]][0]:
+            st["v"] = tr[st["i"]][1]
+            st["i"] += 1
+        return 0x08 | st["v"] << 6, 0xFF
+    b.wire = wire
+    await b.run(int(line.end - b.now) + 300)
+    got = fl.spdif_parse(b.stream(1))
+    w = spdif_want(subs)
+    lost = got.index(("error", "lost"))
+    assert got[:lost] == w[1:7] and got[-5:] == w[-5:-1] + [("error", "lost")], got
     clean(b)
