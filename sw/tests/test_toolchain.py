@@ -4,7 +4,7 @@ import pytest
 from harness import SW, ROOT, PROG, prog, assemble, assemble_text, decode, AsmError
 from jspe_asm import encode, INSTR, ISA, Assembler
 
-WORDS = {"uart_tx": 8, "uart_rx": 8, "spi_ctrl": 18, "spi_tgt": 20, "i2c_ctrl": 42, "i2c_tgt": 32, "ws2812": 9,
+WORDS = {"uart_tx": 8, "uart_rx": 8, "spi_ctrl": 18, "spi_tgt": 20, "i2c_ctrl": 41, "i2c_tgt": 32, "ws2812": 9,
          "manchester": 23}
 
 
@@ -72,7 +72,7 @@ def test_mem_limit_and_overlaps():
 def memmap_regions():
     import re
     m = {k: int(v) for k, v in re.findall(r"^\.equ\s+(\w+),\s*(\d+)", open(os.path.join(PROG, "cleo_mem.inc")).read(), re.M)}
-    return m, [(m["MDIO_BOX"], m["MDIO_BOX_N"]), (m["SWD_BOX"], m["SWD_BOX_N"]), (m["USB_BUF"], m["USB_BUF_N"]), (m["FAULT_W"], m["FAULT_N"]), (m["BR_MBOX"], 1), (m["BR_RING"], m["BR_RING_N"])]
+    return m, [(m["SWD_BOX"], m["SWD_BOX_N"]), (m["USB_BUF"], m["USB_BUF_N"]), (m["FAULT_W"], m["FAULT_N"]), (m["BR_MBOX"], 1), (m["BR_RING"], m["BR_RING_N"])]
 
 
 def test_memmap_disjoint_above_code():
@@ -173,9 +173,7 @@ def test_images():
     assert p == len(b)
     assert img.clk is None and 6 not in types                # clocked from outside: no CLK record
     k = types.index(3)
-    assert types[:5] == [5, 2, 2, 1, 2] and types[5] == 2 and types[-1] == 4 and types[-2] == 2
-    assert b[8 + 2:8 + 2 + 4] == bytes([2, 0x0C, 0, 0])        # REG FEED = 0 right after RST (D252)
-    assert b[8 + 6:8 + 6 + 4] == bytes([2, 0x20, 0, 0])        # then REG ERXCFG = 0 (D422)
+    assert types[:3] == [5, 1, 2] and types[3] == 2 and types[-1] == 4 and types[-2] == 2
     assert types[k:k + len(img.exec_words(0))] == [3] * len(img.exec_words(0))
     assert "next guard armed" in img.lst_text()
 

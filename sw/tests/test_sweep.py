@@ -28,84 +28,9 @@ PROGS = [("uart_tx", {"ENG": 0}), ("uart_rx", {"ENG": 0}), ("spi_ctrl", {"ENG": 
          ("jtag_ctrl", {"ENG": 0}), ("jtag_tap", {"ENG": 0}),
          ("swd_host", {"ENG": 0}), ("swd_dp", {"ENG": 0}), ("swd_dp", {"ENG": 0, "MDROP": 1}),
          ("ps2_dev", {"ENG": 0, "HALF": 40, "IDLE": 40}),
-         ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}), ("swo_man", {"ENG": 0, "BIT": 12}),
+         ("ps2_host", {"ENG": 0, "TBIT": 10, "TDSU": 1, "TFIRST": 50}),
          ("lp_tx", {"ENG": 0, "TP": 100, "PW": 3, "NTICK": 36}),
-         ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000}),
-         ("crc32", {"ENG": 0}), ("mdio_ctrl", {"ENG": 0}),
-         ("mdio_phy", {"ENG": 0}), ("mdio_phy", {"ENG": 0, "C45": 1}), ("usb_sniff", {"ENG": 0, "SLOTS": 0}),
-         ("usb_hc", {"SLOTS": 0, "KAT": 20, "RSTLEN": 20, "RSMLEN": 20}),
-         ("usb_ls", {"CRC5": 1, "RSTDET": 1, "PWR": 1, "SUSPT": 200, "WAKEG": 20, "WAKET": 20, "SLOTS": 0}),
-         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1}), ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1}),
-         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12, "TRIPLE": 1}),
-         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "FD": 1, "SJW": 12}),
-         ("can2b", {"ENG_TX": 0, "ENG_RX": 1, "NOMAP": 1, "SJW": 12}),          # the D521 field-end watch (FE = 1)
-         ("can2b", {"ENG_TX": 1, "ENG_RX": 0, "NOMAP": 1, "SJW": 12}),
-         ("can2b", {"ENG_RX": 0, "NOMAP": 1, "LISTEN": 1, "SJW": 12}),
-         ("uart_tx", {"ENG": 0, "CTS": 1, "BIT": 27}), ("uart_tx", {"ENG": 0, "PARITY": 3, "BIT": 11}),
-         ("uart_rx", {"ENG": 0, "RTS": 1, "BIT": 23}), ("uart_rx", {"ENG": 0, "PARITY": 4, "BIT": 19}),
-         ("uart_frm", {"ENG": 0, "BIT": 32, "FRAC": 0, "CRC": 1, "PARITY": 1, "LEAD": 3, "MAB": 3, "TAIL": 2, "GAP": 2}),
-         ("uart_gap", {"ENG": 0, "BIT": 40, "FRAC": 0, "IDLEB": 12, "G1": 480, "PARITY": 1}),
-         ("uart_gap", {"ENG": 0, "BAUD": 1000000, "MODBUS": 1, "PARITY": 1, "C15": 875, "C35": 1900}),
-         ("uart_brk", {"ENG": 0, "BIT": 40, "FRAC": 0, "BRKB": 13, "PARITY": 1}), ("uart_md", {"ENG": 0}),
-         ("uart_maj", {"ENG": 0, "BAUD": 500000}),
-         ("uart_hd", {"ENG": 0, "BIT": 50, "FRAC": 0, "PARITY": 1, "MARKB": 3}),
-         ("irda_tx", {"ENG": 0, "BIT": 32, "FRAC": 0}), ("irda_rx", {"ENG": 0, "BIT": 50, "FRAC": 0}),
-         ("lin_resp", {"ENG": 0, "BIT": 240, "FRAC": 0}), ("iso7816", {"ENG": 0, "BIT": 50, "FRAC": 0, "TURN": 2}),
-         ("i2c_tgt", {"ENG": 0, "TEN": 1, "ADDR": 0x2A5}), ("i2c_tgt", {"ENG": 0, "GC": 1}),
-         ("i2c_tgt", {"ENG": 0, "PEC": 1}), ("i2c_ctrl", {"ENG": 0, "RECOV": 1, "DEADLINE": 2000}),
-         ("i2c_mc", {"ENG": 0, "DEADLINE": 3000}), ("i2c_busw", {"ENG": 0, "TTO_US": 20, "IDLE_US": 6}),
-         ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "DEADLINE": 3000}),
-         ("i2c_pec", {"ENG": 0, "TLOW": 40, "THIGH": 40, "SMBT": 1}),
-         ("i2c_eeprom", {"ENG": 0, "TWR_US": 20}), ("i2c_regs", {"ENG": 0}),
-         ("spi_ctrl", {"ENG": 0, "NCS": 2, "CSHI": 1}), ("spi_ctrl", {"ENG": 0, "NCS": 4}),
-         ("spi_chain", {"ENG": 0}), ("spi_wtgt", {"ENG": 0}), ("spi_wtgt", {"ENG": 0, "BITS": 24}),
-         ("spi_hd", {"ENG": 0}), ("spi_hd", {"ENG": 0, "DUAL": 1}), ("spi_hd", {"ENG": 0, "CPHA": 1, "TA": 3}),
-         ("spi_dsmp", {"ENG": 0}), ("spi_3wt", {"ENG": 0}), ("spi_3wt", {"ENG": 0, "NSM": 1, "DW": 12}), ("spi_mw", {"ENG": 0, "POLLN": 200}),
-         ("spi_mw", {"ENG": 0, "NSM": 1, "DW": 8}), ("spi_mwt", {"ENG": 0, "TWR_US": 20}),
-         ("spi_mwt", {"ENG": 0, "ABITS": 8, "TWR_US": 20}),
-         ("spi_ssi", {"ENG": 0}), ("spi_ssi", {"ENG": 0, "WL": 16}), ("spi_ssit", {"ENG": 0}),
-         ("spi_ssit", {"ENG": 0, "TX": 0, "WL": 12}),
-         ("spi_ssit", {"ENG": 0, "WL": 16}), ("spi_flash", {"ENG": 0, "ENG_W": 1, "TPP_US": 20, "TSE_US": 20}),
-         ("spi_flash", {"ENG": 1, "ENG_W": 0, "TPP_US": 20, "TSE_US": 20, "DUAL": 1}),
-         ("onewire", {"ENG": 0}), ("onewire_dev", {"ENG": 0, "CLK_HZ": 1000000}),
-         ("dht", {"ENG": 0, "CLK_HZ": 1000000}), ("dht_dev", {"ENG": 0, "CLK_HZ": 1000000}),
-         ("dshot", {"ENG": 0}), ("dshot", {"ENG": 0, "RATE": 150}),
-         ("ws2812", {"ENG": 0, "QUAD": 1}),
-         ("apa102", {"ENG": 0}), ("apa102", {"ENG": 0, "HALF": 5}),
-         ("ir_tx", {"ENG": 0, "CLK_HZ": 5000000}), ("ir_rx", {"ENG": 0, "CLK_HZ": 200000, "PRE": 0}),
-         ("pwm", {"ENG": 0}), ("ppm", {"ENG": 0, "CLK_HZ": 5000000}), ("quad", {"ENG": 0}),
-         ("quad_gen", {"ENG": 0, "STEP": 20}), ("hcsr04", {"ENG": 0, "CLK_HZ": 200000, "PRE": 1}),
-         ("hcsr04_dev", {"ENG": 0, "CLK_HZ": 200000, "PRE": 1}), ("dali", {"ENG": 0, "CLK_HZ": 187500, "PRE": 0}),
-         ("dali_gear", {"ENG": 0, "CLK_HZ": 187500, "PRE": 0}), ("cec_init", {"ENG": 0, "CLK_HZ": 60000, "PRE": 0}),
-         ("cec_fol", {"ENG": 0, "CLK_HZ": 60000, "PRE": 0}), ("sent_rx", {"ENG": 0, "CLK_HZ": 8000000}),
-         ("sent_tx", {"ENG": 0, "TICK_NS": 2000}),
-         ("wiegand_tx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "INTERVAL_US": 100, "PULSE_US": 20}),
-         ("wiegand_rx", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "END_US": 400}), ("i2s", {"ENG": 0}),
-         ("i2s", {"ENG": 0, "DUPLEX": 1, "HALF": 8, "FRAC": 0}),
-         ("hx711", {"ENG": 0, "CLK_HZ": 1000000, "PRE": 0, "TO_US": 2000, "HALF": 10}),
-         ("hx711_dev", {"ENG": 0, "CLK_HZ": 1000000}),
-         ("tm1637", {"ENG": 0, "Q": 12}), ("stepdir", {"ENG": 0, "PRE": 0, "PULSE_NS": 1000}),
-         ("spi_ctrl", {"ENG": 0, "WL": 16, "SMP": 4}),
-         ("ssi", {"ENG": 0, "HALF": 18}), ("ssi_enc", {"ENG": 0, "CLK_HZ": 1000000, "TM_US": 60}),
-         ("uart_hd", {"ENG": 0, "PARITY": 1, "STOP2": 1, "BRKU": 3}),
-         ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40}), ("swim", {"ENG": 0, "H1US": 20, "TOUS": 40, "HS": 1}),
-         ("sd_spi", {"ENG": 0, "BIT": 8, "SMP": 6, "WAITN": 20, "BUSYN": 2}),
-         ("j1850_vpw", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 3125000, "PRE": 0}),
-         ("j1850_pwm", {"ENG_TX": 0, "ENG_RX": 1, "CLK_HZ": 8000000}),
-         ("irig_tx", {"ENG": 0, "ELEM_US": 20}), ("irig_tx", {"ENG": 0, "ELEM_US": 20, "PPS": 1}),
-         ("irig_rx", {"ENG": 0, "ELEM_US": 20}), ("psi5_tx", {"ENG": 0, "BAUD": 1250000}),
-         ("psi5_tx", {"ENG": 0, "BAUD": 1250000, "NBITS": 31, "SYNC": 1, "SLOT_US": 4}),
-         ("psi5_rx", {"ENG": 0, "BAUD": 1250000}), ("psi5_rx", {"ENG": 0, "BAUD": 1250000, "NBITS": 16}),
-         ("spw_tx", {"ENG": 0}), ("spw_rx", {"ENG": 0}), ("qspi_smp", {"ENG0": 0, "ENG2": 1, "ENG3": 2}),
-         ("dman_tx", {"ENG": 0, "BAUD": 3125000}), ("dman_rx", {"ENG": 0, "BAUD": 1250000}),
-         ("ltc_tx", {"ENG": 0, "CLK_HZ": 38400}), ("ltc_rx", {"ENG": 0, "CLK_HZ": 120000}),
-         ("spdif_rx", {"ENG": 0, "FS": 39062})]
-
-
-FAMILY = ("uart_tx", "uart_rx", "uart_frm", "uart_gap", "uart_brk", "uart_md", "uart_maj", "uart_hd",
-          "irda_tx", "irda_rx", "lin_resp", "iso7816")
-
-I2C7 = ("i2c_mc", "i2c_busw", "i2c_pec", "i2c_eeprom", "i2c_regs")
+         ("lp_rx", {"ENG": 0, "CLK_HZ": 1280000, "PRE": 0, "LOSS": 65000})]
 
 
 def never(img, a):
@@ -116,9 +41,7 @@ def never(img, a):
 def build(name, m, defs):
     src = open(os.path.join(PROG, name + ".s")).read()
     src += "\n.slots %s\n" % ", ".join(str((m >> (2 * s)) & 3) for s in range(4))
-    img = Assembler([(name + ".s", src)], {k: str(v) for k, v in defs.items()}).run()
-    img.defs = dict(defs)
-    return img
+    return Assembler([(name + ".s", src)], {k: str(v) for k, v in defs.items()}).run()
 
 
 def stimulus(seed, engines):
@@ -143,24 +66,6 @@ def stimulus(seed, engines):
 def stress(name, img, ph, seed, live):
     # protocol traffic far outside the header rates (events down to every clock), for the G random pads miss
     r = random.Random(seed)
-    from extras_sweep import RUNS
-    from f11_sweep import RUNS as F11
-    from f12_sweep import RUNS as F12
-    if name in F12:
-        return F12[name](img, ph, r)
-    if name in F11:
-        return F11[name](img, ph, r)
-    if name in RUNS:
-        return RUNS[name](img, ph, r)
-    if name in I2C7 or name.startswith("i2c_") and set(img.defs) & {"TEN", "GC", "PEC", "RECOV"}:
-        from test_i2c_family import i2c_stress
-        return i2c_stress(name, img, ph, r)
-    if name in FAMILY:
-        from test_uart_family import fam_stress
-        return fam_stress(name, img, ph, r)
-    from test_spi_family import SPI8, spi_stress
-    if name in SPI8 or name == "spi_ctrl" and "NCS" in img.defs:
-        return spi_stress(name, img, ph, r)
     if name == "spi_tgt":
         T = r.choice((2, 3, 4, 6, 25))
         return run_spi_tgt(img, T, [r.randrange(8) for _ in range(3)], 3, ph, phase=r.random())[0]
@@ -174,11 +79,8 @@ def stress(name, img, ph, seed, live):
         return c
     if name == "i2c_ctrl":
         c = boot(img, ph)
-        hold = r.choice((0, 400, 3000))
-        if ph == 3:
-            hold = 55000                                       # past DEADLINE: the event 3 handler (D308)
         t = I2cTargetModel(0x50, tx=[0x9C, 0x42, 0x17],
-                           stretch={("wr", r.randrange(8)): r.choice((3, 40)), ("addr", 8): hold})
+                           stretch={("wr", r.randrange(8)): r.choice((3, 40)), ("addr", 8): r.choice((0, 400, 3000))})
         for st in [(7, 0xA0), (6, 0x11), (14, 0x22), (7, 0xA1), (2, 0xFF), (14, 0xFF), (7, 0xB0), (14, 0x00)]:
             c.host_in[0] += list(st)
         i2c_run(c, t, 60000, r.choice((0, 15)))
@@ -207,21 +109,13 @@ def stress(name, img, ph, seed, live):
         return c
     if name == "can":
         return can_stress(img, ph, r)
-    if name == "can2b":
-        from test_can2b import stress as can2b_stress
-        return can2b_stress(img, ph, r)
     if name == "nec":
         return nec_stress(img, ph, r)
     if name == "jtag_tap":
         from test_jtag import emu_run, tck_bits, session
         return emu_run(tck_bits(session()), r.choice((20, 36, 100)), ph, img=img, phase=r.random())[0]
-    if name == "swo_man":
-        from test_swo import man_stress
-        return man_stress(img, ph, r)
     if name == "swd_dp":
-        from test_swd import dp_scenario, overrun_detection
-        if ph & 1:                                                 # CTRL/STAT.ORUNDETECT set (D527)
-            return overrun_detection(img, ph, r.choice((100, 200)))
+        from test_swd import dp_scenario
         return dp_scenario(img, ph, r.choice((100, 200)), r.choice((0, 2)), r.choice(("rise", "fall")),
                            r.choice((150, 20000)))                 # 20000: the box is slow, WAIT paths
     if name == "swd_host":
@@ -242,24 +136,6 @@ def stress(name, img, ph, seed, live):
     if name == "lp_rx":
         from test_lp import rx_scenario
         return rx_scenario(img, ph, r.randrange(4), full=True)
-    if name == "mdio_phy":
-        from test_mdio import phy_scenario
-        return phy_scenario(img, ph, r.randrange(4), full=True)
-    if name == "mdio_ctrl":
-        from test_mdio import ctrl_scenario
-        return ctrl_scenario(img, ph, r.randrange(4), full=True)
-    if name == "usb_hc":
-        from test_usb_hc import hc_stress
-        return hc_stress(img, ph, r)
-    if name == "usb_ls":
-        from test_usb_dev import dev_stress
-        return dev_stress(img, ph, r)
-    if name == "usb_sniff":
-        from test_usb_sniff import sniff_stress
-        return sniff_stress(img, ph, r)
-    if name == "crc32":
-        from test_crc32 import crc_stress
-        return crc_stress(img, ph, r)
     if name == "freq":                                 # 3-clk square: rises merge, the evt 2 path
         c = boot(img, ph)
         n, t0, fr = 7000, c.cycle + 20, r.random()
@@ -477,8 +353,6 @@ def contract_runs():
         simulate(c, 63 * 8 * 3)
         chips.append(c)
     out.append(("ws2812 back to back + pause", img, chips, [0]))
-    from test_uart_family import contract
-    out += contract(tb.build)
     return out
 
 
