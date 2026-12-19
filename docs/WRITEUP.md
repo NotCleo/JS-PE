@@ -161,13 +161,13 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | RTL block tests | 65 pass | [48608903943] |
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
-| Formal, 15 blocks | 232 properties proven | [49467240692] |
+| Formal, 15 blocks | 232 properties proven | [50354262902] |
 | Gate level, all system tests | 167 pass, 0 skipped | [49389605957] |
 | Gate level, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | Gate level, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
 
 - The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8).
-- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([MUTATION.md](MUTATION.md), [49746331012]).
+- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([MUTATION.md](MUTATION.md), [50354262902]).
 - Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([INTEROP.md](INTEROP.md)) are the counterweight.
 
 ## Interop
@@ -289,7 +289,7 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
 [49502835796]: https://github.com/NotCleo/JS-PE/actions/runs/49502835796
 [49590575074]: https://github.com/NotCleo/JS-PE/actions/runs/49590575074
-[49746331012]: https://github.com/NotCleo/JS-PE/actions/runs/49746331012
+[50354262902]: https://github.com/NotCleo/JS-PE/actions/runs/50354262902
 [49619252415]: https://github.com/NotCleo/JS-PE/actions/runs/49619252415
 [49625708540]: https://github.com/NotCleo/JS-PE/actions/runs/49625708540
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540

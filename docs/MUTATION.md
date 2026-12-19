@@ -1,6 +1,6 @@
 # Mutation check of the formal properties
 
-Run [49746331012](https://github.com/NotCleo/JS-PE/actions/runs/49746331012/job/153246757366) (verify, `mutants` ticked, 2026-12-16) on commit `b3cea74` (`src/` equal to tag `rtl-freeze`): `make mutate B=<block>` for all 15 blocks. Each hand-written RTL mutant of `formal/mutants/<block>.yaml` is planted and the block's prove tasks run; *caught* = a prove task fails with a counterexample. No mutant was unproven or ended in a tool error.
+Run [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902/job/155339544460) (verify, `mutants` ticked, 2026-12-18) on branch formal-ref before its last rebase (same `formal/`; `src/` equal to tag `rtl-freeze`): `make mutate B=<block>` for all 15 blocks. Each hand-written RTL mutant of `formal/mutants/<block>.yaml` is planted and the block's prove tasks run; *caught* = a prove task fails with a counterexample. No mutant was unproven or ended in a tool error.
 
 **332 mutants: 327 caught, 5 survive, all 5 equivalent (cannot change observable behaviour).**
 
