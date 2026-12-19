@@ -14,7 +14,7 @@ Cleo is an entry to the [Jane Street protocol emulator ASIC competition](https:/
 - The only protocol hardware is one small 10BASE-T Ethernet receive block, added 8 Dec (Gate 2). Apart from it and a generic memory feeder, the RTL has had no new feature since the 18 Nov program freeze: every other protocol is a program. UART, SPI and I2C were the brief; WS2812, Manchester, CAN 2.0A/B, USB low speed, on-chip bridges, bus monitors, measurement programs and fault injection were added later as programs.
 - Everything is verified in simulation, at RTL and at gate level. No silicon yet; the FPGA build of the frozen RTL has run on an Arty S7-25 board ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)).
 
-Counts as of `82b27ca` (main, 2026-12-19), all passing: 4 044 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50455864746](https://github.com/NotCleo/JS-PE/actions/runs/50455864746); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50444610676](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (3f22159, merge of #68; `src/`, `sw/` and `test/` unchanged since); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
+Counts as of `0e40fe1` (branch review-fixes, 2026-12-19), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50507467043](https://github.com/NotCleo/JS-PE/actions/runs/50507467043); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (same commit); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
 
 **Read first: the [write-up](https://github.com/NotCleo/JS-PE/blob/main/docs/WRITEUP.md).**
 
@@ -57,7 +57,7 @@ Counts as of `82b27ca` (main, 2026-12-19), all passing: 4 044 assembler and simu
 | Tests at RTL | 191/191 system tests at RTL, in lockstep with the simulator, all of them in CI |
 | Tests at gate level | 187/187 on the post-layout netlist with random power-up, in CI; at the Gate 2 sign-off 167/167 (every test of that day) on each of 3 seeds |
 | Gate level from X start-up | Gate 2 sign-off: 164 of 167 pass, 3 fail when every flip-flop starts as unknown: an effect of the simulation models ([VERIFICATION](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8) |
-| Toolchain and proofs | 4 748 assembler/simulator tests, all passing (4 044 in CI on every push, 704 slow ones); 232 formal properties proven |
+| Toolchain and proofs | 4 752 assembler/simulator tests, all passing (4 048 in CI on every push, 704 slow ones); 232 formal properties proven |
 | Flexibility trial | Trial: 4 of 5 randomly drawn protocols PASS on the frozen chip; lpc FAIL (sigrok decoder limit) ([trial](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md)) |
 | Hardware | FPGA build run on an Arty S7-25 board: 11 functions confirmed ([results](https://github.com/NotCleo/JS-PE/blob/main/docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no silicon yet, Arty A7-100T untested |
 
@@ -184,7 +184,7 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 4 044 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the 8 added since pass locally |
+| Assembler and simulator tests | 4 048 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the 8 added since pass locally |
 | RTL block tests | 65 |
 | System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
