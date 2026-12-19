@@ -86,6 +86,13 @@ def render(gds, png, tools):
     import render_utils
     Image.MAX_IMAGE_PIXELS = None
     render_utils.render_svg(gds, "art_full.svg", pad=0, filter_text=True, scramble_cells="sg13cmos5l_")
+    # the renderer draws cells in file order and hides the art under the fill cells; Metal4 is above them, so draw it last
+    lines = open("art_full.svg").read().splitlines(True)
+    art = [i for i, l in enumerate(lines) if l.startswith("<use ") and 'href="#ART_PREVIEW"' in l]
+    end = max(i for i, l in enumerate(lines) if l.strip() == "</g>")
+    assert len(art) == 1 and art[0] < end, "unexpected SVG: %s %d" % (art, end)
+    lines.insert(end - 1, lines.pop(art[0]))
+    open("art_full.svg", "w").writelines(lines)
     render_utils.convert_svg_to_png("art_full.svg", "art_full.png")
     im = Image.open("art_full.png").convert("RGBA")
     bg = Image.new("RGBA", im.size, "white")
