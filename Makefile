@@ -1,4 +1,7 @@
 # Terse wrappers for Claude Code. Full logs go to files; only summaries hit the terminal.
+# pipefail: a failing test stays a failing recipe through `| tail`
+SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -c
 TOP ?= $(shell sed -n 's/^ *top_module: *"\([^"]*\)".*/\1/p' info.yaml)
 B ?=
 NOW := $(shell date +%s)
@@ -8,11 +11,31 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: test unit lint area swtest swtest-all gl gl-fetch gl-local gl-all formal mutate clean scenario
-test:
+.PHONY: sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
-gl:
+RPD = test/sim_build/rtl_par
+test-par: venv-check ## the same, every test its own simulation, J at a time, no waveform (M=module, GL_SHARD=k/n)
+	@cd test && $(MAKE) -s JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none sim_build/rtl_par/sim.vvp > last_par.log 2>&1 || { tail -20 last_par.log; exit 1; }
+	@rm -rf $(RPD)/res $(RPD)/log; mkdir -p $(RPD)/res $(RPD)/log
+	@python3 scripts/gl_all.py JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none -- $(RPD)/res $(RPD)/log $(J) 1800 $(M)
+	@python3 scripts/test_summary.py $(RPD)/res $(RPD)/log $(NOW)
+
+OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
+interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/INTEROP.md; OPENOCD=<path>)
+	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
+
+interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/INTEROP.md)
+	@PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q test/interop_usbip.py
+
+interop-usbip-rtl: venv-check ## the same against the RTL simulation
+	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_usbip_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
+
+interop-arp-rtl: venv-check ## Linux ARP over a TAP device (CLEO_TAP=<dev>; unset: a test client) against the RTL simulation
+	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_arp_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
+
+gl: ## system tests on test/gate_level_netlist.v (needs the PDK)
 	@$(MAKE) -s -C test GATES=yes JSPE_MEM=$(MEM) > test/last_gl.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_gl.log $(NOW)
 
 # GL sim on this machine: PDK via ciel at the flow version, netlist of a GDS run (tt_submission only).
@@ -21,11 +44,10 @@ PDK_ROOT ?= $(HOME)/.ciel
 CIEL ?= $(if $(wildcard .venv/bin/ciel),.venv/bin/ciel,ciel)
 RUN ?=
 GL_MOD = $(basename $(notdir $(firstword $(shell grep -lw "def $(T)" test/test*.py))))
-gl-fetch:
+gl-fetch: ## netlist of GDS run RUN=<id> by range requests (never the whole artifact) and its PDK enabled
 	@test -n "$(RUN)" || { echo "usage: make gl-fetch RUN=<gds run id>"; exit 1; }
-	@d=build/gl_$(RUN); rm -rf $$d; gh run download $(RUN) -n tt_submission -D $$d && cp $$d/tt_submission/*.v test/gate_level_netlist.v && \
-	 jq -r '"commit \(.commit)"' $$d/tt_submission/commit_id.json && v=$$(jq -r .PDK_VERSION $$d/tt_submission/pdk.json) && echo "pdk $$v" && \
-	 $(CIEL) enable --pdk-root $(PDK_ROOT) --pdk-family ihp-sg13 $$v 2>&1 | tail -1
+	@mkdir -p build && python3 scripts/gl_netlist.py $(RUN) test/gate_level_netlist.v > build/gl_$(RUN).txt && cat build/gl_$(RUN).txt && \
+	 $(CIEL) enable --pdk-root $(PDK_ROOT) --pdk-family ihp-sg13 $$(sed -n 's/^pdk //p' build/gl_$(RUN).txt) 2>&1 | tail -1
 # shim: OSS iverilog, OSS vvp binary on system libs (the OSS vvp wrapper swaps in its own Python and breaks cocotb)
 IVL = $(abspath build/ivl)
 OSS_TOP = $(abspath $(OSS)/..)
@@ -38,43 +60,120 @@ GLD = test/sim_build/gl_local
 J ?= 8
 GL_TMO ?= 3000
 # every test (or module M) as its own sim, J in parallel; results $(GLD)/res, logs $(GLD)/log
-gl-all: $(IVL)/vvp
+gl-all: $(IVL)/vvp ## gate level, every test as its own sim, J in parallel (M=module)
 	@test -f test/gate_level_netlist.v || { echo "no netlist: make gl-fetch RUN=<id>"; exit 1; }
 	@cd test && $(MAKE) -s $(GL_ARGS) sim_build/gl_local/sim.vvp > $(CURDIR)/test/last_gl.log 2>&1 || { echo "GL compile failed: test/last_gl.log"; exit 1; }
 	@rm -rf $(GLD)/res $(GLD)/log; mkdir -p $(GLD)/res $(GLD)/log
 	@python3 scripts/gl_all.py $(GL_ARGS) -- $(GLD)/res $(GLD)/log $(J) $(GL_TMO) $(M)
 	@python3 scripts/test_summary.py $(GLD)/res $(GLD)/log $(NOW)
-gl-local: $(IVL)/vvp
+PWR = power_idle power_uart_spi power_eth_rx
+power-vcd: $(IVL)/vvp ## activity windows of the power scenarios at gate level (D453): build/power/<test>.vcd
+	@mkdir -p build/power; rm -f build/power/raw.vcd; fail=0; for t in $(PWR); do \
+	 PWD=$(CURDIR)/test COCOTB_PLUSARGS="+vcd=$(CURDIR)/build/power/raw.vcd" $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_power FST= JSPE_DEFINES=-DJSPE_POWER GL_RAND=1 JSPE_SEED=1 COCOTB_TEST_MODULES=power_gl \
+	  COCOTB_TEST_FILTER="\.$$t$$" COCOTB_RESULTS_FILE=$(CURDIR)/build/power/$$t.xml > build/power/$$t.log 2>&1; \
+	 python3 scripts/test_summary.py build/power/$$t.xml build/power/$$t.log $(NOW) || fail=1; \
+	 python3 scripts/vcd_window.py build/power/raw.vcd build/power/$$t.vcd || fail=1; rm -f build/power/raw.vcd; done; exit $$fail
+
+# back-annotated gate level (D454): build/sdf/flow.sdf = slow-corner SDF of the netlist's GDS run
+SDF = $(CURDIR)/build/sdf
+CELLS_V = $(addprefix $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_,udp.v stdcell.v)
+sdf-cases: $(IVL)/vvp ## directed cases: what Icarus applies from an SDF file, and the timing checkers
+	@mkdir -p $(SDF); cd test && $(IVL)/iverilog -g2012 -gspecify -ginterconnect -Tmax -s tb -o $(SDF)/cases.vvp $(CELLS_V) sdf_check.v sdf_cases.v > $(SDF)/cases.log 2>&1 && \
+	 $(IVL)/vvp -n $(SDF)/cases.vvp | tee -a $(SDF)/cases.log | grep -v finish; grep -q "SDF cases: ok" $(SDF)/cases.log
+sdf: $(IVL)/vvp ## one test with the slow-corner SDF: T=<module>.<test>
+	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF)
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) SDF_VERBOSE="-sdf-verbose $(SDF_ARGS)" COCOTB_TEST_MODULES=$(basename $(T)) \
+	 COCOTB_TEST_FILTER="\.$(patsubst .%,%,$(suffix $(T)))$$" COCOTB_RESULTS_FILE=$(SDF)/$(T).xml 2>&1 | python3 scripts/sdf_log.py $(SDF)/$(T).log
+	@python3 scripts/test_summary.py $(SDF)/$(T).xml $(SDF)/$(T).log $(NOW)
+
+gl-local: $(IVL)/vvp ## gate level on this machine (T=<test> for one)
 	@test -f test/gate_level_netlist.v || { echo "no netlist: make gl-fetch RUN=<id>"; exit 1; }
 	@$(MAKE) -s -C test $(GL_ARGS) $(if $(T),COCOTB_TEST_MODULES=$(GL_MOD) COCOTB_TEST_FILTER='\.$(T)$$$$') > test/last_gl.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_gl.log $(NOW)
 
-unit:
+unit: ## block test of B=<module>
 	@$(MAKE) -s -C test/unit B=$(B) > test/unit/last_$(B).log 2>&1; python3 scripts/test_summary.py test/unit/results_$(B).xml test/unit/last_$(B).log $(NOW)
 
-lint:
-	@verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v 2>&1 | grep -E '^%(Error|Warning)' | head -20; echo "lint done"
+unit-all: ## block tests of every test/unit/jspe_*, UJ at a time
+	@printf '%s\n' $(sort $(notdir $(wildcard test/unit/jspe_*))) | xargs -P $(UJ) -I{} sh -c 'o=$$($(MAKE) -s unit B={} 2>&1); rc=$$?; echo "{} $$o"; exit $$rc'
+UJ ?= 4
 
-area:
+lint: ## verilator -Wall (B=<module>)
+	@mkdir -p build; verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v > build/lint.log 2>&1; rc=$$?; \
+	 grep -E '^%(Error|Warning)' build/lint.log | head -20; [ $$rc = 0 ] && echo "lint done" || { echo "lint FAILED"; exit 1; }
+
+area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 	@MEMDEF=$(MEMDEF) python3 scripts/area.py $(or $(B),$(TOP)) $(LIB)
 
-formal:
+formal: venv-check ## SymbiYosys tasks of formal/B=<block>.sby (T=<task>)
 	@mkdir -p build/formal; cd formal && PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$(B) $(B).sby $(T) > ../build/formal/$(B).log 2>&1; cd .. && PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $(B) $(T)
 
-mutate:
+# the blocks' solvers share one make job server; the summaries run after it, one at a time: each rewrites formal/RESULTS.md
+FORMAL_ALL = $(filter-out equiv,$(basename $(notdir $(wildcard formal/*.sby))))
+formal-all: venv-check ## SymbiYosys tasks of every block, J solvers at a time
+	@mkdir -p build/formal; rm -f $(addprefix build/formal/,$(addsuffix .log,$(FORMAL_ALL)))
+	@$(MAKE) -s -j$(J) $(addprefix formal-run-,$(FORMAL_ALL))
+	@fail=0; for b in $(FORMAL_ALL); do PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $$b || fail=1; done; exit $$fail
+formal-run-%:
+	+@cd formal && { PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$* $*.sby > ../build/formal/$*.log 2>&1 || true; }
+
+mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
 
-scenario:
+# sequential equivalence: src/ at REF vs working src/ with formal/equiv_ties.txt applied
+REF ?= dc6012e
+equiv: ## sequential equivalence of src/ against REF=<tag>
+	@PATH=$(OSS):$$PATH python3 scripts/equiv.py $(REF)
+
+scenario: ## run scenario S=<yaml> (BACKEND=iss|rtl|board)
 ifeq ($(BACKEND),rtl)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) COCOTB_TEST_MODULES=test_scenario SCENARIO=$(abspath $(S)) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 else
 	@python3 host/scenario.py $(S) --backend $(or $(BACKEND),iss) --out build
 endif
 
-swtest:
-	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto -m "not slow" sw/tests 2>&1 | tail -15
+# RND2 (D283): N seeds per program in the ISS; rnd-rtl: N seeds of test/test_rnd.py (UART, SPI, I2C), one process per
+# seed, J at a time; results in build/rnd_rtl
+N ?= 200
+S0 ?= 0
+rnd: ## random regression in the ISS, N seeds per program
+	@JSPE_RND_SEEDS=$(N) JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests/test_rnd.py 2>&1 | tail -15
+RD = $(CURDIR)/build/rnd_rtl
+rnd-rtl: ## random regression on the RTL, N seeds from S0, J in parallel
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test sim_build/rtl/sim.vvp > test/last.log 2>&1 || { echo "build failed: test/last.log"; exit 1; }
+	@rm -rf build/rnd_rtl; mkdir -p build/rnd_rtl/res build/rnd_rtl/log
+	@seq $(S0) $$(($(S0) + $(N) - 1)) | xargs -P $(J) -I{} sh -c 'PWD=$(CURDIR)/test JSPE_RND_SEED0={} JSPE_RND_SEEDS=1 $(MAKE) -s -C test FST=-none COCOTB_TEST_MODULES=test_rnd COCOTB_RESULTS_FILE=$(RD)/res/seed{}.xml > $(RD)/log/seed{}.log 2>&1'
+	@python3 scripts/test_summary.py $(RD)/res $(RD)/log $(NOW)
 
-swtest-all:
-	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto sw/tests 2>&1 | tail -15
+# Verilator line / branch / expression / toggle coverage (D284) of every system test (J at a time) and every block test;
+# points per module in build/cov/summary.txt (OSS Verilator, the venv's cocotb)
+COV_ARGS = SIM=verilator SIM_BUILD=sim_build/cov FST=
+COVD = $(CURDIR)/build/cov
+cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
+	@rm -rf build/cov test/sim_build/cov test/unit/sim_build/cov_jspe_*; mkdir -p build/cov/res build/cov/log
+	@export PATH=$(CURDIR)/.venv/bin:$(OSS):$$PATH COMPILE_ARGS="--coverage --timing -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD" JSPE_COV_DIR=$(COVD); \
+	 PWD=$(CURDIR)/test $(MAKE) -s -C test $(COV_ARGS) sim_build/cov/Vtop > $(COVD)/build.log 2>&1 || { echo "cov build failed: build/cov/build.log"; exit 1; }; \
+	 python3 scripts/gl_all.py $(COV_ARGS) -- $(COVD)/res $(COVD)/log $(J) $(GL_TMO) $(M); \
+	 ls -d test/unit/jspe_* | xargs -n1 basename | xargs -P $(J) -I{} sh -c 'COCOTB_PLUSARGS=+verilator+coverage+file+$(COVD)/unit_{}.dat $(MAKE) -s -C test/unit B={} SIM=verilator SIM_BUILD=sim_build/cov_{} COCOTB_RESULTS_FILE=$(COVD)/res/unit_{}.xml > $(COVD)/log/unit_{}.log 2>&1'
+	@python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW)
+	@python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt; cat $(COVD)/summary.txt
 
-clean:
+swtest: venv-check ## pytest sw/tests without the slow ones
+	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal -m "not slow" sw/tests 2>&1 | tail -15
+
+swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
+	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
+
+sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/SIGROK.md (M="<test modules>" for a part)
+	@python3 scripts/sigrok_run.py $(M)
+
+margin: venv-check ## ISS timing margin sweeps -> docs/MARGIN.md + docs/images/margin_*.svg
+	@python3 scripts/margin.py
+
+clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
+
+venv-check: ## fail unless this repo's .venv is active
+	@[ -n "$$VIRTUAL_ENV" ] && [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: README.md)" >&2; exit 1; }
+
+help: ## list the targets
+	@sed -n 's/^\([a-z][a-z0-9-]*\):.*## /\1\t/p' $(firstword $(MAKEFILE_LIST)) | awk -F'\t' '{printf "  %-11s %s\n", $$1, $$2}'

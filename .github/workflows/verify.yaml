@@ -1,0 +1,156 @@
+name: verify
+# I-13: assembler/ISS pytest, every formal prove + cover task, sequential equivalence; mutants on manual dispatch
+on:
+  push:
+    branches: ['**']  # branches only: a tag push (rtl-freeze move) runs nothing (D445)
+    paths:
+      - 'src/**'
+      - 'sw/**'
+      - 'host/**'
+      - 'formal/**'
+      - 'scenarios/**'
+      - 'docs/spec/**'
+      - 'scripts/**'
+      - 'test/requirements.txt'
+      - 'info.yaml'
+      - 'Makefile'
+      - '.github/workflows/verify.yaml'
+      - '.github/actions/**'
+  workflow_dispatch:
+    inputs:
+      mutants:
+        description: 'also run make mutate for every block (slow)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # the selection of make swtest, every 4th test per shard
+  swtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: test/requirements.txt
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: pytest (not slow), shard ${{ matrix.shard }}/4
+        shell: bash    # pipefail: a failed collection or test fails the step
+        env:
+          JSPE_LINT: error
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: |
+          mkdir out
+          python -m pytest --collect-only -q -m "not slow" sw/tests > collect.txt || { tail -40 collect.txt; exit 1; }
+          grep '::' collect.txt > out/all.txt
+          awk -v s=${{ matrix.shard }} 'NR % 4 == s' out/all.txt > ids.txt
+          python -m pytest -q -p xdist.plugin -n auto --dist worksteal @ids.txt | tee out/run_${{ matrix.shard }}.log
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: swtest-${{ matrix.shard }}
+          path: out/
+
+  # one check for all shards: every shard passed, and the passes add up to the collected tests
+  swtest_summary:
+    needs: swtest
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: swtest-*
+          path: out
+          merge-multiple: true
+      - name: counts over all shards
+        shell: bash
+        run: |
+          tail -qn1 out/run_*.log
+          n=$(wc -l < out/all.txt)
+          p=$(tail -qn1 out/run_*.log | grep -oE '[0-9]+ passed' | awk '{s += $1} END {print s}')
+          echo "$p passed of $n collected"
+          test "$p" = "$n"
+      - name: every shard passed
+        run: test "${{ needs.swtest.result }}" = success
+
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/oss-cad
+      - name: the whole suite on PATH
+        run: |
+          echo "$HOME/tools/oss-cad-suite/bin" >> "$GITHUB_PATH"
+          ~/tools/oss-cad-suite/bin/yosys -V
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: test/requirements.txt
+
+      # make formal requires the repo's .venv to be active (Makefile venv-check)
+      - name: Install Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install pyyaml
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: make formal, every block
+        run: make formal-all J=4
+
+      # vacuity smoke: a planted false assert must turn the run red
+      - name: planted false assert fails
+        run: |
+          cp formal/fv_timer.v /tmp/fv_timer.v
+          sed -i 's/a_tick:   assert (/a_tick:   assert (1'"'"'b0 \&\& /' formal/fv_timer.v
+          grep -q "assert (1'b0 && " formal/fv_timer.v
+          if out=$(make formal B=timer T=prove); then echo "planted false assert passed"; exit 1; fi
+          echo "$out"
+          echo "$out" | grep -qE 'a_tick +FAIL'
+          cp /tmp/fv_timer.v formal/fv_timer.v
+
+      - name: Fetch gold tag
+        run: git fetch --force origin tag signoff-v1   # tag kept for main's history; the gold is a fixed commit (D429)
+
+      # D429: gold = dc6012e (rtl-freeze before rtl-v2; proven = signoff-v1 by main's CI), a SHA because the tag moves
+      - name: make equiv (dc6012e vs src)
+        run: python3 scripts/equiv.py dc6012e
+
+      - name: make mutate, every block
+        if: github.event_name == 'workflow_dispatch' && inputs.mutants
+        run: |
+          fail=0
+          for f in formal/mutants/*.yaml; do make mutate B=$(basename "$f" .yaml) || fail=1; done
+          exit $fail
+
+      - name: upload formal results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: formal-results
+          path: |
+            formal/RESULTS.md
+            build/formal/*.log
+            build/formal/mutate_*.txt
+            build/equiv/*.log

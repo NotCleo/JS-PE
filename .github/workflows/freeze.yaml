@@ -1,0 +1,18 @@
+name: freeze
+
+# main only: src/ (config.json included) must equal the tag rtl-freeze. A bug fix moves the tag first, then pushes main.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  freeze:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: src/ equals rtl-freeze
+        run: git diff --exit-code --stat refs/tags/rtl-freeze HEAD -- src
