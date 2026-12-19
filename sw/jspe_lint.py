@@ -3,6 +3,7 @@
 import os
 import warnings
 
+TOCK = 13                                          # CC0 / CC1 input select
 REGS = ("R0", "R1", "R2", "S", "P", "C", "T", "L")
 FULL = {r: 0xFFFF for r in REGS}
 FULL["L"] = 0x1FF
@@ -44,6 +45,15 @@ class Lint:
         if r != "T" or bits is not None:
             self.d[e][r] |= FULL[r] if bits is None else bits
 
+    def cell(self, e, o, k):
+        # condition cell k compares T with C this clock: tock selected, the timer runs, the truth table depends on it
+        reg = o.cfg[5 + k]
+        tt = reg >> 8 & 15
+        a = reg & 15 == TOCK and (tt ^ tt >> 1) & 5
+        b = reg >> 4 & 15 == TOCK and (tt ^ tt >> 2) & 3
+        if o.trun and (a or b):
+            self.read(e, o.PC, "C")
+
     # ---------------------------------------------------------------- one engine clock (called by Engine.step)
     def engine(self, e, o, ins, fl, fired, wcall, tstart_auto, reload, wl, lsb, alt, apull):
         if wcall:
@@ -51,6 +61,12 @@ class Lint:
         if tstart_auto or reload:
             self.read(e, o.PC, "P")
             self.d[e]["T"] = 0xFFFF
+        if o.run and not o.xm:
+            for k in (0, 1):
+                if o.wen >> k & 1 and o.cfg[5 + k] >> 12 & 3 in (1, 2):     # watcher
+                    self.cell(e, o, k)
+        if ins is not None and (o.run or o.xm) and ins["format"] in ("E", "JP", "GM") and fl.get("g") in (5, 6):
+            self.cell(e, o, fl["g"] - 5)                           # @c0, @c1: read while waiting too
         if not fired:
             return
         pc, name, fmt = o.PC, ins["name"], ins["format"]
@@ -65,17 +81,15 @@ class Lint:
                 d = self.d[e]["S"]
                 d = (((d & mask) >> 1) | (1 << wl)) if lsb else (((d << 1) | 1) & mask)
                 self.d[e]["S"] = d | (~mask & 0xFFFF)
-                return 1
-            stepped = 0
+                if apull and (o.N == 1 or (o.N == 0 and wl == 0)):  # word end: S reloaded from RX, or all bits shifted
+                    self.d[e]["S"] = 0xFFFF
             if fl["s"]:
-                stepped += shift()
+                shift()
             aa = fl["aa"]
             if aa in (4, 5, 7) or (aa == 6 and alt == 1):
                 self.read(e, pc, "S", tapbit)
             if aa == 5 and not fl["s"]:
-                stepped += shift()
-            if apull and stepped:
-                self.d[e]["S"] = 0xFFFF
+                shift()
             return
         if fmt in ("JP", "JF"):
             return
