@@ -266,6 +266,17 @@ def kb_model(kb):
     return lambda v, pok, sok: [ps2.RESEND] if not pok else kb.command(v)[0]
 
 
+def resender(d, bad, inner=None):
+    # the device answers Resend (FE) with its last frame again, with the opts of bad[0], bad[1], .. ({} after)
+    def on_rx(v, pok, sok):
+        if v == ps2.RESEND and pok and sok:
+            d.tx.insert(0, (d.sent[-1], bad.pop(0) if bad else {}))
+            return []
+        return inner(v, pok, sok) if inner else []
+    d.on_rx = on_rx
+    return d
+
+
 def host_ok(r, inh_min):
     d = r.dev
     assert d.viol == [], d.viol[:3]
@@ -315,16 +326,79 @@ def test_host_mouse_intellimouse():
 
 
 def test_host_frame_errors():
-    # device frames with a parity error, start 1, stop 0, and one cut after 4 bits (timeout); then a good one
+    # device frames with a parity error, start 1, stop 0 (each resent once by the program's Resend), and one cut
+    # after 4 bits (timeout); then a good one
     half = 80
     tx = [(0x11, {"bad_parity": True}), (0x22, {"start1": True}), (0x33, {"stop0": True}), (0x44, {"cut": 4}),
           (0x55, {})]
-    d = Ps2DeviceModel(half, tx, idle=8 * half)
+    d = resender(Ps2DeviceModel(half, tx, idle=8 * half), [])
     r = HostRun(d, half, 1)
-    r.run(13 * 2 * half * 12, until=lambda c: len(r.results()) == 5)
-    assert r.results() == [("byte", 0x11, False), ("ferr",), ("ferr",), ("tmo",), ("byte", 0x55, True)]
+    r.run(13 * 2 * half * 16, until=lambda c: len(r.results()) == 5)
+    assert r.results() == [("byte", 0x11, False), ("byte", 0x22, True), ("byte", 0x33, True), ("tmo",),
+                           ("byte", 0x55, True)]
     assert items(r.c, 0)[:2] == [("ev", ps2.HOST_PERR), 0x11]
+    assert d.got == [(ps2.RESEND, True, True)] * 2
     host_ok(r, 0)
+
+
+FE = (ps2.RESEND, True, True)
+BAD = ({"stop0": True}, {"start1": True})
+
+
+@pytest.mark.parametrize("half,slot,nbad", [(100, 0, 1), (40, 2, 2), (28, 1, 3), (300, 3, 3)])
+def test_host_ferr_resend_recovers(half, slot, nbad):
+    # nbad framing errors in a row (<= 3): the program sends Resend after each, its ACK gives no event, the good
+    # frame resets the count: the next byte again survives 3 framing errors
+    d = Ps2DeviceModel(half, [(0x5A, BAD[0]), (0xC3, BAD[1])], idle=2 * half)
+    resender(d, [BAD[k & 1] for k in range(1, nbad)] + [{}] + [BAD[k & 1] for k in range(2)] + [{}])
+    r = HostRun(d, half, slot)
+    r.run(13 * 2 * half * 24, until=lambda c: len(r.results()) == 2)
+    r.run(4 * half)
+    assert r.results() == [("byte", 0x5A, True), ("byte", 0xC3, True)]
+    assert d.got == [FE] * (nbad + 3) and d.sent == [0x5A] * (nbad + 1) + [0xC3] * 4
+    assert r.c.eng[0].R[0] == 3
+    host_ok(r, 16 * host_defs(half)["TBIT"])
+
+
+@pytest.mark.parametrize("half,slot", [(100, 1), (40, 0), (28, 3)])
+def test_host_ferr_gives_up(half, slot):
+    # 4 framing errors in a row: 3 Resends, then evt FERR, lines released, count back to 3; afterwards a good
+    # frame, a framing error that recovers, and a host command whose ACK is reported
+    kb = ps2.Keyboard()
+    d = Ps2DeviceModel(half, [(0x66, BAD[0])], idle=2 * half)
+    resender(d, [BAD[1], BAD[0], BAD[0]], kb_model(kb))
+    r = HostRun(d, half, slot)
+    r.run(13 * 2 * half * 24, until=lambda c: len(r.results()) == 1)
+    assert r.results() == [("ferr",)] and items(r.c, 0) == [("ev", ps2.HOST_FERR)]
+    r.run(10 * half)
+    assert d.got == [FE] * 3 and d.sent == [0x66] * 4 and d.tx == []
+    assert (r.c.uio_oe >> 6 & 1, r.c.uio_oe >> 5 & 1) == (0, 0) and r.c.eng[0].R[0] == 3
+    d.tx += [(0x77, {}), (0x88, BAD[1])]
+    r.k = 1
+    assert [r.recv() for _ in range(2)] == [("byte", 0x77, True), ("byte", 0x88, True)]
+    assert ps2.transact(r, 0xF2, nresp=2) == [0xAB, 0x83]
+    assert r.results()[3:] == [("ack",), ("byte", 0xFA, True), ("byte", 0xAB, True), ("byte", 0x83, True)]
+    host_ok(r, 16 * host_defs(half)["TBIT"])
+
+
+def test_host_transact_ferr_raises():
+    # the device answers every command with 4 bad frames: each try ends in the program's FERR; transact sends the
+    # command 3 times, then raises (bounded on both sides)
+    half = 60
+    d = Ps2DeviceModel(half, idle=2 * half)
+    resender(d, [BAD[0]] * 9, lambda v, pok, sok: [])
+    inner = d.on_rx
+
+    def on_rx(v, pok, sok):
+        if v == 0xF4:
+            d.tx.insert(0, (ps2.ACK, BAD[1]))
+            return []
+        return inner(v, pok, sok)
+    d.on_rx = on_rx
+    r = HostRun(d, half, 2)
+    with pytest.raises(IOError):
+        ps2.transact(r, 0xF4)
+    assert r.results() == [("ack",), ("ferr",)] * 3 and d.got == ([(0xF4, True, True)] + [FE] * 3) * 3
 
 
 def test_host_send_errors():
@@ -439,11 +513,12 @@ def host_scenario(img, ph, pp, half=40, full=False):
     if full:
         r.send(ps2.h_inhibit())
         d.idle = 5 * half                    # > TBIT: the frame after the cut one starts after the timeout
+        resender(d, [{}, BAD[1], BAD[0], BAD[0]], d.on_rx)     # 0x22 resent once; 0x33: 4 framing errors
         d.tx += [(0x11, {"bad_parity": True}), (0x22, {"start1": True}), (0x33, {"stop0": True}),
                  (0x44, {"cut": 3}), (0x55, {})]
         r.run(20 * half)
         r.send(ps2.h_release())
-        want = [("byte", 0x11, False), ("ferr",), ("ferr",), ("tmo",), ("byte", 0x55, True)]
+        want = [("byte", 0x11, False), ("byte", 0x22, True), ("ferr",), ("tmo",), ("byte", 0x55, True)]
         assert [r.recv() for _ in range(5)] == want
         d.rxo = {"noclock": True}
         r.send(ps2.h_send(0xF4))

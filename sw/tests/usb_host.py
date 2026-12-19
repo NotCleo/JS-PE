@@ -7,6 +7,7 @@ from models import (USB_J, USB_K, USB_SE0, USB_PID, UsbHostLine, usb_token, usb_
 
 ESC = 0x1B
 EV_OK, EV_CRC, EV_INACK = 1, 2, 3
+EV_RESET, EV_SUSP, EV_RESUME, EV_WAKE = 4, 5, 6, 7               # RSTDET=1 / PWR=1 builds
 PID_NAME = {v: k for k, v in USB_PID.items()}
 
 DEV_DESC = [18, 1, 0x10, 0x01, 0, 0, 0, 8, 0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 1]
@@ -230,7 +231,8 @@ class UsbHost:
 class Rp2350:
     # stand-in for the RP2350 firmware. send(bytes) queues bytes on the host link (H_RX); queued() = bytes still
     # waiting in its UART. Events are attributed in stream order; actions follow after lat clk (firmware latency).
-    def __init__(self, img, send, queued=lambda: 0, lat=1500, poll=60, link_b=16):
+    def __init__(self, img, send, queued=lambda: 0, lat=1500, poll=60, link_b=16, key=usb_key, pins=True):
+        self.key, self.pins, self.power = key, pins, []     # key=usb_key5: CRC5=1; pins=False: RSTDET=1
         self.inbuf, self.keys = img.label("inbuf"), img.label("keys")
         self.send_raw, self.queued, self.lat, self.poll, self.link_b = send, queued, lat, poll, link_b
         self.ops, self.parser, self.pkt = [], LinkParser(), []
@@ -250,7 +252,7 @@ class Rp2350:
         self.todo.append((self.now + self.lat, fn))
 
     def set_keys(self, addr):
-        self.wrmem(self.keys, [usb_key(addr, 0), 0, usb_key(addr, 1)])
+        self.wrmem(self.keys, [self.key(addr, 0), 0, self.key(addr, 1)])
 
     def arm(self, ep, pid=None, data=(), stall=False):
         if stall:
@@ -260,13 +262,13 @@ class Rp2350:
             words = [32 + 8 * len(data), usb_crc_preset(USB_PID[pid]), 0x80 | USB_PID[pid] << 8] + \
                 [d[i] | d[i + 1] << 8 for i in range(0, len(d), 2)]
         words += [0] * (7 - len(words))
-        self.words = words + [usb_key(self.addr, 0), usb_key(self.addr, ep)]          # BUFKEY written last
+        self.words = words + [self.key(self.addr, 0), self.key(self.addr, ep)]        # BUFKEY written last
         self.armed = ep
         self.wrmem(self.inbuf, self.words)
 
     def tick(self, t, st, got):
         self.now = t
-        if t % self.poll == 0:                             # GPIO poll of D+, D-: SE0 on 3 reads over 2.5 us
+        if self.pins and t % self.poll == 0:               # GPIO poll of D+, D-: SE0 on 3 reads over 2.5 us
             self.se0_polls = self.se0_polls + 1 if st == USB_SE0 else 0
             if self.se0_polls == 3:
                 self.bus_reset()
@@ -293,6 +295,14 @@ class Rp2350:
 
     # ---------------- events, in stream order
     def event(self, ev, pkt):
+        if ev >= EV_RESET:
+            self.power.append((self.now, ev))
+            if ev == EV_RESET:
+                self.bus_reset()                           # the chip already holds the address-0 keys
+            elif ev == EV_WAKE:
+                self.armed = self.stale = None             # the chip disarmed and zeroed the bit count
+                self.later(self.resume)
+            return
         if ev == EV_INACK:
             if self.armed is None and self.stale is not None and self.now < self.fence_until:
                 ep, self.stale = self.stale, None          # an arm that landed after the chip's disarm was used

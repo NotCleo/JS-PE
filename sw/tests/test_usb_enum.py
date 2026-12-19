@@ -7,8 +7,8 @@ from jspe_iss import Chip, HostLink
 from usb_host import UsbHost, Rp2350, bus_state, DEV_DESC, CFG_DESC, REPORT_DESC, REPORTS, req
 
 
-def enumerate_iss(own=1, full=True, corrupt_req=9, max_clk=3_000_000):
-    img = prog("usb_ls", **usb_build(own))
+def enumerate_iss(own=1, full=True, corrupt_req=9, max_clk=3_000_000, defs=None, **rp_args):
+    img = prog("usb_ls", **(usb_build(own) if defs is None else defs))
     c = Chip(direct=False)
     c.boot(img, phase=0)
     hl = HostLink(16)
@@ -16,7 +16,7 @@ def enumerate_iss(own=1, full=True, corrupt_req=9, max_clk=3_000_000):
         c.step(0x08, 0x20)
         hl.sample(c)
     hl.got = []
-    rp = Rp2350(img, hl.send, lambda: len(hl.q))
+    rp = Rp2350(img, hl.send, lambda: len(hl.q), **rp_args)
     host = UsbHost(corrupt_setup=lambda p: p[1] == corrupt_req, full=full)
     while not host.done and c.cycle < max_clk:
         t = c.cycle

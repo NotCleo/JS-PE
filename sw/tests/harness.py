@@ -120,7 +120,7 @@ def decode_name_w(w):
     return i["name"] if i else None
 
 
-def arm_steps(chip, img, e, gap, chain, t0=None):
+def arm_steps(chip, img, e, gap, chain, t0=None, lead=None):
     # every final firing of a G on engine e after cycle t0 -> dict(g, wait, measured, bound, target, next, taken):
     # wait = clk G was armed before it fired; measured = clk to the next armed G; bound = the assembler's walk_bound
     # for the path actually executed at that wait. Paths cut by a watcher redirect are skipped.
@@ -152,11 +152,13 @@ def arm_steps(chip, img, e, gap, chain, t0=None):
         seq = path + [npc]
         w = img.words[ge]
         tgt = jump_target(ge, w) if decode(w)[0]["format"] in ("JF", "JP") else None
-        taken = tgt is not None and _folded(img, tgt) == seq[0] and _folded(img, (ge + 1) & 511) != seq[0]
+        n0 = _folded(img, seq[0])                                  # a jmp reached by a taken branch executes
+        taken = tgt is not None and _folded(img, tgt) == n0 and _folded(img, (ge + 1) & 511) != n0
         dec = {}
         for x, nx in zip(path, seq[1:]):
             wx = img.words[x]
             if decode(wx)[0]["format"] in ("JF", "JP"):
+                nx = _folded(img, nx)
                 dec[x] = _folded(img, jump_target(x, wx)) == nx and _folded(img, (x + 1) & 511) != nx
         miss = []
 
@@ -179,7 +181,7 @@ def arm_steps(chip, img, e, gap, chain, t0=None):
             if ret is None:                    # call-mode watcher: L = the preempted instruction
                 ix = [i for i, x in enumerate(path) if decode_name_w(img.words[x]) == "ret"][0]
                 ret = seq[ix + 1]
-        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret)
+        bd, target, _ = walk_bound(img, ge, decide, gap, chain, wait, taken, ret, lead)
         out.append({"g": gs, "wait": wait, "measured": ncy - cy, "bound": bd, "target": target, "next": npc,
                     "taken": taken, "late": late, "cy": cy, "miss": miss})
     return out
