@@ -256,9 +256,9 @@ The simulator was written from the spec before the RTL. Every program was proven
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 3 562 in `make swtest` and CI, all pass ([verify run 49502835796](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406)); 702 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly; the 6 added on 2026-12-18 locally) |
+| Assembler and simulator tests | 3 562 in `make swtest` and CI, all pass ([verify run 50438789214](https://github.com/NotCleo/JS-PE/actions/runs/50438789214/job/155642184424)); 702 slow ones more in `make swtest-all`, all pass ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), weekly; the 6 added on 2026-12-18 locally) |
 | RTL block tests | 65 |
-| System tests, RTL and simulator in lockstep | 176/176 in [CI run 50354956527](https://github.com/NotCleo/JS-PE/actions/runs/50354956527) (191/191 there with the 15 trial tests) |
+| System tests, RTL and simulator in lockstep | 176/176 in [CI run 50438789242](https://github.com/NotCleo/JS-PE/actions/runs/50438789242) (191/191 there with the 15 trial tests) |
 | Random protocol traffic, every program (RND2) | 17 400/17 400 runs in the simulator (200 seeds x 87 generators), 60/60 on the RTL (20 seeds x UART, SPI, I2C) ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 ([coverage](https://github.com/NotCleo/JS-PE/blob/main/docs/COVERAGE.md)) |
 | Random programs on the full chip against the simulator | 200 seeds, 27.9 M clocks without a divergence ([full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
