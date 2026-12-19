@@ -293,32 +293,32 @@ Program/host only: no change to the RTL, the ISA or the ISS. Status codes as abo
 
 ## 12. Flexibility trial pool
 
-One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool number n). None is built, and nothing may be written for any of them before the draw (2026-12-17 12:00 UTC); the pass bar is the pool table, not this one.
+One row per id of [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md) (row T.n = pool number n). The draw of 2026-12-17 12:00 UTC chose T.15, T.13, T.5, T.4 and T.14; they were built after it. The other 20 were not drawn and are not built. The pass bar is the pool table, not this one.
 
 | # | id | Protocol | Status |
 |---|---|---|---|
-| T.1 | `dcf77` | DCF77 time code | VERIFY: not built, feasibility not measured; held until the draw |
-| T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; held until the draw |
-| T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; held until the draw |
+| T.1 | `dcf77` | DCF77 time code | VERIFY: not built, feasibility not measured; not drawn |
+| T.2 | `morse` | Morse code | VERIFY: not built, feasibility not measured; not drawn |
+| T.3 | `pt2262` | PT2262 remote control | VERIFY: not built, feasibility not measured; not drawn |
 | T.4 | `qi` | Qi receiver backchannel | DONE: qi.s sender 26 + receiver 59 words, 2 engines; 2 kbit/s (RTL at BIT 400, scaled by 62.5); trial 2026-12-17, sigrok `qi` agrees |
 | T.5 | `em4100` | EM4100 RFID | DONE: em4100.s tag 19 + reader 47 words, 2 engines; RF/64 at 125 kHz (RTL at BIT 400, scaled by 64); trial 2026-12-17, sigrok `em4100` agrees |
-| T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; held until the draw |
-| T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; held until the draw |
-| T.8 | `miller` | modified Miller (ISO/IEC 14443-2 type A) | VERIFY: not built, feasibility not measured; held until the draw |
-| T.9 | `usbpd` | USB Power Delivery (CC line) | VERIFY: not built, feasibility not measured; held until the draw |
-| T.10 | `pdi` | Atmel PDI | VERIFY: not built, feasibility not measured; held until the draw |
-| T.11 | `sd1bit` | SD card, SD bus mode, 1 bit | VERIFY: not built, feasibility not measured; held until the draw |
-| T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; held until the draw |
-| T.13 | `lpc` | Low Pin Count bus | PART: trial 2026-12-17 FAIL: sigrok `lpc` cannot decode an I/O write or wait states. lpc.s host 136 + 8 words, 2 engines, LCLK 781 kHz; ISS, RTL and GL pass, pads read by a reference decoder |
+| T.6 | `t55xx` | T55xx RFID downlink | VERIFY: not built, feasibility not measured; not drawn |
+| T.7 | `oregon` | Oregon Scientific v2.1 | VERIFY: not built, feasibility not measured; not drawn |
+| T.8 | `miller` | modified Miller (ISO/IEC 14443-2 type A) | VERIFY: not built, feasibility not measured; not drawn |
+| T.9 | `usbpd` | USB Power Delivery (CC line) | VERIFY: not built, feasibility not measured; not drawn |
+| T.10 | `pdi` | Atmel PDI | VERIFY: not built, feasibility not measured; not drawn |
+| T.11 | `sd1bit` | SD card, SD bus mode, 1 bit | VERIFY: not built, feasibility not measured; not drawn |
+| T.12 | `iec` | Commodore IEC serial bus | VERIFY: not built, feasibility not measured; not drawn |
+| T.13 | `lpc` | Low Pin Count bus | FAIL (trial) 2026-12-17: sigrok `lpc` cannot decode an I/O write or wait states. lpc.s host 136 + 8 words, 2 engines, LCLK 781 kHz; ISS, RTL and GL pass, pads read by a reference decoder |
 | T.14 | `maple` | SEGA Maple bus | DONE: maple.s 138 words, 1 engine; 1 Mbit/s (ISS: receives to 2.3, sends to 2.08); trial 2026-12-17, sigrok `maple_bus` agrees |
 | T.15 | `tdm` | TDM audio | DONE: tdm.s transmitter 46 + receiver 13 words, 2 engines; 1.024 MHz default, receiver to 2.5 MHz; trial 2026-12-17, sigrok `tdm_audio` agrees |
-| T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; held until the draw |
-| T.17 | `unio` | UNI/O | VERIFY: not built, feasibility not measured; held until the draw |
-| T.18 | `hdq` | TI HDQ | VERIFY: not built, feasibility not measured; held until the draw |
-| T.19 | `dcc` | NMRA DCC | VERIFY: not built, feasibility not measured; held until the draw |
-| T.20 | `adb` | Apple Desktop Bus | VERIFY: not built, feasibility not measured; held until the draw |
-| T.21 | `milstd1553` | MIL-STD-1553B | VERIFY: not built, feasibility not measured; held until the draw |
-| T.22 | `arinc429` | ARINC 429 | VERIFY: not built, feasibility not measured; held until the draw |
-| T.23 | `i3c` | MIPI I3C, SDR | VERIFY: not built, feasibility not measured; held until the draw |
-| T.24 | `endat` | EnDat 2.2 | VERIFY: not built, feasibility not measured; held until the draw |
-| T.25 | `bdc` | HCS08 background debug (BDC) | VERIFY: not built, feasibility not measured; held until the draw |
+| T.16 | `hdlc` | HDLC, synchronous NRZ with clock | VERIFY: not built, feasibility not measured; not drawn |
+| T.17 | `unio` | UNI/O | VERIFY: not built, feasibility not measured; not drawn |
+| T.18 | `hdq` | TI HDQ | VERIFY: not built, feasibility not measured; not drawn |
+| T.19 | `dcc` | NMRA DCC | VERIFY: not built, feasibility not measured; not drawn |
+| T.20 | `adb` | Apple Desktop Bus | VERIFY: not built, feasibility not measured; not drawn |
+| T.21 | `milstd1553` | MIL-STD-1553B | VERIFY: not built, feasibility not measured; not drawn |
+| T.22 | `arinc429` | ARINC 429 | VERIFY: not built, feasibility not measured; not drawn |
+| T.23 | `i3c` | MIPI I3C, SDR | VERIFY: not built, feasibility not measured; not drawn |
+| T.24 | `endat` | EnDat 2.2 | VERIFY: not built, feasibility not measured; not drawn |
+| T.25 | `bdc` | HCS08 background debug (BDC) | VERIFY: not built, feasibility not measured; not drawn |

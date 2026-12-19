@@ -44,6 +44,11 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | previous netlist, gate level in CI: 66 pass, 16 skipped | [run 46595517421, gl_test](https://github.com/NotCleo/JS-PE/actions/runs/46595517421/job/142500378246) |
 | signoff-v1 gate level 45/45 | [run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), job gl_test (the run is red: its viewer job failed) |
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |
+| flexibility trial on main (merge 2a712b0): RTL, the 15 trial tests among 184/184 system tests | [run 50353869413, test](https://github.com/NotCleo/JS-PE/actions/runs/50353869413): test_summary `PASS 184, FAIL 0, SKIP 0 of 184` |
+| flexibility trial on main: ISS, the trial tests among 3989 pytest (not slow) | [run 50353869493, verify](https://github.com/NotCleo/JS-PE/actions/runs/50353869493): swtest_summary `3989 passed of 3989 collected` |
+| flexibility trial on main: gate level, the 15 trial tests | GLROW |
+| 172/172 system tests in one CI run, RND2 included (187/187 with the trial tests) | [run 50354956527, test](https://github.com/NotCleo/JS-PE/actions/runs/50354956527): `PASS 187` (branch rnd2-in-make-test, commit 48190cb, merged as 0708816; main's run on 0708816: [50363140351](https://github.com/NotCleo/JS-PE/actions/runs/50363140351), `PASS 187, FAIL 0, SKIP 0 of 187`) |
+| assembler / simulator count cited in README and VERIFICATION | [run 50236313060, verify](https://github.com/NotCleo/JS-PE/actions/runs/50236313060) (branch biphase-dman, commit 3f8d51a, merged in 0cda317) |
 
 ## Dropped experiments
 

@@ -188,6 +188,22 @@ Where it stops:
 - The kernel's ARP retry time was raised from 1 s to 120 s for the same reason.
 - Ethernet answers ARP only, and there are no link pulses between frames.
 
+## Flexibility trial
+
+Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md)).
+
+| Protocol | Words / engines | Verdict | Cause |
+|---|---|---|---|
+| TDM audio | 59 / 2 | PASS | |
+| LPC bus | 144 / 2 | FAIL | sigrok's `lpc` decoder reads neither I/O writes nor wait states; ISS, RTL and gate level pass |
+| EM4100 RFID | 66 / 2 | PASS | |
+| Qi backchannel | 85 / 2 | PASS | |
+| SEGA Maple bus | 138 / 1 | PASS | |
+
+- 4 of 5 pass on the frozen chip, in about 3 h 50 min including a review that found and fixed bugs in three programs. No frozen file was changed.
+- On main: RTL [50353869413], simulator [50353869493]. Gate level in both power-up modes and the sigrok decodes ran on the development machine ([SIGROK.md](SIGROK.md)).
+- The programs carry no `.deadline` check: their timing is shown by tests only. Partner models were written from memory and checked afterwards; slow-host cases ran in the simulator only ([LIMITS.md](LIMITS.md)).
+
 ## What was tried and removed
 
 | Idea | Goal | What happened | Kept instead |
@@ -252,7 +268,7 @@ Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rul
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
 | Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
 
-From 20 Nov to 16 Dec, 296 of 616 commits carry an Opus 5.5 co-author line and 269 a Sonnet 5.5 line.
+From 20 Nov to 19 Dec, 344 of the 712 commits on main (merges included) carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line.
 
 | Check | What it catches |
 |---|---|
@@ -293,3 +309,5 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49619252415]: https://github.com/NotCleo/JS-PE/actions/runs/49619252415
 [49625708540]: https://github.com/NotCleo/JS-PE/actions/runs/49625708540
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540
+[50353869413]: https://github.com/NotCleo/JS-PE/actions/runs/50353869413
+[50353869493]: https://github.com/NotCleo/JS-PE/actions/runs/50353869493

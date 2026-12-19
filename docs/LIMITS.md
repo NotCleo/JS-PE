@@ -46,6 +46,17 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit. |
 | Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) says which. |
 
+## Flexibility trial
+
+| Not claimed | Why |
+|---|---|
+| Partner models independent of memory | The five formats were written from memory of the public descriptions, then checked against them afterwards: `lpc`, `maple` and `em4100` (frame and polarity), `qi` in part. `tdm` was checked only by the sigrok decoder ([FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md)). |
+| A slow host on the RTL | Slow-host cases ran in the ISS only; the RTL bench has no slow-host model. |
+| `em4100` and `qi` at their real rate on the RTL | RTL, gate level and sigrok ran with the bit time scaled by 64 and 62.5 (allowed below 10 kbit/s); one ISS test each runs at the real rate. |
+| Timing checked by the assembler | The trial programs carry no `.deadline`; their timing is shown by the tests only. |
+| Any trial protocol on hardware | None was run on a board or on silicon. |
+| `lpc` | FAIL: sigrok's `lpc` reads neither I/O writes nor wait states, which its row asks for. |
+
 ## Verification
 
 | Not claimed | Why |

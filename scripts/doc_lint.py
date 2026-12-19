@@ -11,7 +11,7 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("docs/spec/programs/*.md"))
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-STAMPED = {"README.md": "## 8. Verification", "docs/VERIFICATION.md": "## 2. Methods", "docs/COVERAGE.md": "# Coverage"}
+STAMPED = {"README.md": "Verification and sign-off\n", "docs/VERIFICATION.md": "## 2. Methods", "docs/COVERAGE.md": "# Coverage"}
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 

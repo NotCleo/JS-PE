@@ -64,30 +64,30 @@ Allowed: engine programs, host (RP2350) code, partner models and tests; external
 
 ## Run checklist
 
-Added 2026-12-08, before the draw. It changes no rule, pool entry or pass criterion; where it differs from them, they hold. Row numbers T.n are in [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) section 12.
+Added 2026-12-08, before the draw. It changes no rule, pool entry or pass criterion; where it differs from them, they hold. Row numbers T.n are in [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) section 12. Ticked after the trial: every item was done; the CI runs on main are listed per protocol under Entries.
 
 At the draw:
 
-- [ ] Run the draw command, copy randomness, signature and its output under Results, commit and push (the "draw commit").
-- [ ] `git diff --exit-code rtl-freeze HEAD -- src` is empty; record `git rev-parse rtl-freeze`.
-- [ ] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (range requests, about 1 MB; prints the run's commit, and `git diff --exit-code <that commit> rtl-freeze -- src` must be empty; since Gate 2: run 49389605957 (commit 451bfdc, `src/` = tag rtl-freeze 2387fee), artifact kept until about 2027-03-14; if the tag moves again, the run of the new `src/`).
+- [x] Run the draw command, copy randomness, signature and its output under Results, commit and push (the "draw commit").
+- [x] `git diff --exit-code rtl-freeze HEAD -- src` is empty; record `git rev-parse rtl-freeze`.
+- [x] Netlist: `make gl-fetch RUN=<GDS run of that src/>` (range requests, about 1 MB; prints the run's commit, and `git diff --exit-code <that commit> rtl-freeze -- src` must be empty; since Gate 2: run 49389605957 (commit 451bfdc, `src/` = tag rtl-freeze 2387fee), artifact kept until about 2027-03-14; if the tag moves again, the run of the new `src/`).
 
 For each of the five (`<id>` = pool id):
 
-- [ ] Work folder: `python3 sw/trial/new_protocol.py <id>` writes the stubs below from `sw/trial/template/` (checked by `sw/tests/test_trial_template.py`) and adds the cocotb module to `test/Makefile`; it refuses a pool id before the draw.
-- [ ] Design note and program: `docs/spec/programs/<id>_design.md`, `docs/spec/programs/<id>.s`.
-- [ ] Partner model from the specification; rows 16-25 also a reference decoder in its own file.
-- [ ] Criteria 1 and 2: `JSPE_LINT=error python3 -m pytest sw/tests/test_trial_<id>.py`, no warnings, notes or overruns.
-- [ ] Criterion 3: `test/test_trial_<id>.py`, added to `COCOTB_TEST_MODULES` in `test/Makefile`; `make -C test COCOTB_TEST_MODULES=test_trial_<id>`, then `python3 -m cocotb_tools.check_results test/results.xml` (make alone does not fail).
-- [ ] Criterion 4: `make gl-all M=test_trial_<id>`.
-- [ ] Criterion 5, rows 1-15: a `sigrok_hook.case` whose annotation list includes every warning and error class of the decoder; `make sigrok M=test_trial_<id>` (`ook_oregon` is stacked on `ook`). Rows 16-25: the reference decoder on the RTL pad levels.
-- [ ] Criterion 6: `git diff --exit-code rtl-freeze HEAD -- src` and `git diff --exit-code <draw commit> HEAD -- sw/jspe_asm.py sw/jspe_iss.py sw/gen_isa.py docs/spec/isa.yaml`, both empty.
-- [ ] Log entry (form below), commit, push.
+- [x] Work folder: `python3 sw/trial/new_protocol.py <id>` writes the stubs below from `sw/trial/template/` (checked by `sw/tests/test_trial_template.py`) and adds the cocotb module to `test/Makefile`; it refuses a pool id before the draw.
+- [x] Design note and program: `docs/spec/programs/<id>_design.md`, `docs/spec/programs/<id>.s`.
+- [x] Partner model from the specification; rows 16-25 also a reference decoder in its own file.
+- [x] Criteria 1 and 2: `JSPE_LINT=error python3 -m pytest sw/tests/test_trial_<id>.py`, no warnings, notes or overruns.
+- [x] Criterion 3: `test/test_trial_<id>.py`, added to `COCOTB_TEST_MODULES` in `test/Makefile`; `make -C test COCOTB_TEST_MODULES=test_trial_<id>`, then `python3 -m cocotb_tools.check_results test/results.xml` (make alone does not fail).
+- [x] Criterion 4: `make gl-all M=test_trial_<id>`.
+- [x] Criterion 5, rows 1-15: a `sigrok_hook.case` whose annotation list includes every warning and error class of the decoder; `make sigrok M=test_trial_<id>` (`ook_oregon` is stacked on `ook`). Rows 16-25: the reference decoder on the RTL pad levels.
+- [x] Criterion 6: `git diff --exit-code rtl-freeze HEAD -- src` and `git diff --exit-code <draw commit> HEAD -- sw/jspe_asm.py sw/jspe_iss.py sw/gen_isa.py docs/spec/isa.yaml`, both empty.
+- [x] Log entry (form below), commit, push.
 
 Before the end of the time box:
 
-- [ ] Results table and the T.n matrix rows filled; full `make sigrok` (rewrites [SIGROK.md](SIGROK.md)).
-- [ ] CI green on the pushed commit; its run ids in the log entries. Pushed before 2026-12-20 12:00 UTC.
+- [x] Results table and the T.n matrix rows filled; full `make sigrok` (rewrites [SIGROK.md](SIGROK.md)).
+- [x] CI green on the pushed commit; its run ids in the log entries. Pushed before 2026-12-20 12:00 UTC.
 
 ## Results
 
@@ -111,9 +111,9 @@ Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) g
 | 4 | qi | T.4 | 85 (26 + 59) / 2 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 | 5 | maple | T.14 | 138 / 1 | PASS | PASS | PASS | PASS | PASS | yes | **PASS** |
 
-Summary (draw order; times are IST on 2026-12-17, first pass):
+Summary (draw order; first pass = time to the first passing version, IST on 2026-12-17):
 
-| protocol | status | ISS | RTL | GL (random / X power-up) | independent decode | time taken | notes |
+| protocol | status | ISS | RTL | GL (random / X power-up) | independent decode | first pass | notes |
 |---|---|---|---|---|---|---|---|
 | `tdm` | PASS | 56 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 23 min | no program bug found |
 | `lpc` | **FAIL** | 36 | 3/3 | 3/3, 3/3 | sigrok 0/2, own reference decoder 3/3 in RTL and GL (it reads the pad log, checked equal to the chip pads every clock) | 20 min | the sigrok decoder cannot read the cycles the row asks for |
@@ -122,6 +122,12 @@ Summary (draw order; times are IST on 2026-12-17, first pass):
 | `maple` | PASS | 37 | 3/3 | 3/3, 3/3 | sigrok 2/2 | 26 min | not scaled |
 
 The times overlap: gate-level runs of one protocol went on while the next was written. A review of all five programs followed from 20:50 to 22:45 (see "Review" below); the numbers here are those of the reviewed programs. Nothing needed a frozen file. Nothing was run on hardware.
+
+**Verdict: 4 of 5 PASS (tdm, em4100, qi, maple); lpc FAIL on criterion 5 (sigrok decoder limit).** Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
+
+Timing: the five trial programs use no `.deadline` check (the other programs hold 118, in 44 files). Their timing is shown by the tests only: ISS, RTL and gate level at the stated rates and limits.
+
+The decoders of the pool were not dry-run before the draw: that `lpc` cannot decode the cycles its row asks for was found during the trial.
 
 Log entry, one per drawn protocol:
 
@@ -138,6 +144,7 @@ Log entry, one per drawn protocol:
 ### Entries
 
 #### 1. tdm: PASS
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L55)
 - commits: 9367030, then d05eb52 (review)
 - time: 2026-12-17 19:06 to 19:29 IST
 - program: [tdm.s](spec/programs/tdm.s), 59 words, 2 engines, default slot map, host link B = 4; 1.024 MHz default; note [tdm_design.md](spec/programs/tdm_design.md)
@@ -151,6 +158,7 @@ Log entry, one per drawn protocol:
 - problems: the first gate-level call ran no test: some test modules put sw/tests, which has a file of the same name, in front of `sys.path`. Trial modules now stand first in `COCOTB_TEST_MODULES` (test/Makefile)
 
 #### 3. em4100: PASS
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L18)
 - commits: 62518ea, then d05eb52 (review)
 - time: 2026-12-17 19:21 to 19:42 IST
 - program: [em4100.s](spec/programs/em4100.s), 66 words and a 4-word buffer, 2 engines, default slot map; note [em4100_design.md](spec/programs/em4100_design.md)
@@ -164,6 +172,7 @@ Log entry, one per drawn protocol:
 - problems: two reader bugs found by the ISS tests and fixed in the program: every second frame was skipped, and a good frame right behind a damaged one
 
 #### 4. qi: PASS
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L41)
 - commits: 8d98442, then d05eb52 (review)
 - time: 2026-12-17 19:35 to 20:06 IST
 - program: [qi.s](spec/programs/qi.s), 85 words, 2 engines, default slot map; note [qi_design.md](spec/programs/qi_design.md)
@@ -177,6 +186,7 @@ Log entry, one per drawn protocol:
 - problems: one receiver bug found by the ISS tests and fixed in the program: a packet cut off inside a byte made the receiver miss the event of the next packet
 
 #### 5. maple: PASS
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L34)
 - commits: 66cd0e0, then d05eb52 (review)
 - time: 2026-12-17 19:51 to 20:17 IST
 - program: [maple.s](spec/programs/maple.s), 138 words, 1 engine, default slot map; note [maple_design.md](spec/programs/maple_design.md)
@@ -190,6 +200,7 @@ Log entry, one per drawn protocol:
 - problems: one program bug found by the ISS tests and fixed: the checksum XOR overwrote the zero flag of the byte counter
 
 #### 2. lpc: FAIL
+- CI on main (merge commit 2a712b0): RTL 3/3 in test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413) (184/184, the 15 trial tests included); ISS in verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493) (3989 pytest pass, slow ones not included); gate level GLMAIN; sigrok row in the committed [SIGROK.md](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L29) and failure notes [F10](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L73), [F11](https://github.com/NotCleo/JS-PE/blob/4728ac9/docs/SIGROK.md?plain=1#L74)
 - commits: 3f4b0fb, then d05eb52 (review)
 - time: 2026-12-17 20:06 to 20:26 IST
 - program: [lpc.s](spec/programs/lpc.s), 144 words, 2 engines, slot map 0, 1, 0, 1 (E2 and E3 stopped); note [lpc_design.md](spec/programs/lpc_design.md)
@@ -201,7 +212,7 @@ Log entry, one per drawn protocol:
 - netlist GDS run: 49389605957
 - external parts, scaled clock constant: pull-ups on LAD; not scaled
 - cause of the FAIL, a decoder limitation: `lpc` of libsigrokdecode 0.5.3 ("Only memory read/write is currently supported/tested" in its source) expects the data of every cycle after SYNC and exactly one SYNC clock. So no waveform of an I/O write, or of an I/O read with wait states, can decode; ideal waveforms made without the chip fail the same way. Both cycles are required by the row, so this pool row could not pass as written. The pool table, written before the draw, does not mention this limit
-- extra evidence, not a criterion: the decoder [trial_lpc_ref.py](../sw/tests/trial_lpc_ref.py), written from memory of the LPC bus and then checked against the text of Intel's specification 1.1 (no difference found), reads both cycles correctly from the RTL pads. It has the same author as the program, so it is weaker than sigrok
+- extra evidence, not a criterion: the decoder [trial_lpc_ref.py](../sw/tests/trial_lpc_ref.py), written from memory of the LPC bus and then checked against the published LPC specification (no difference found), reads both cycles correctly from the RTL pads. It has the same author as the program, so it is weaker than sigrok
 - problems: none in the first pass; see the review
 
 ### Review
@@ -215,8 +226,8 @@ After the first pass of all five, a review by a separate AI agent (2026-12-17 20
 
 Every criterion was run again on the changed files; the entries above hold only the new results.
 
-Sources: the partner models were written from memory of the public formats. Checked afterwards: `lpc` against Intel's specification 1.1, `maple` and `em4100` against public format descriptions, `qi` in part against a receiver data sheet, `tdm` against nothing but the sigrok decoder. The design notes name the sources.
+Sources: the partner models were written from memory of the public formats. Checked afterwards: `lpc` against the published specification, `maple` and `em4100` against public format descriptions, `qi` in part against a receiver data sheet, `tdm` against nothing but the sigrok decoder. The design notes name the sources.
 
 Correction: commits 8d98442 and 66cd0e0 also overwrote row 4 of the pool table by a script error (a result written into the wrong table). 3f4b0fb restored it; pool, criteria and rules are equal to the draw commit b99c079. From b99c079 until the review commit `test_trial_draw.py` was red: it compares every row of the form number, quoted id with the pool, and the rows of the results table had that form too. The ids there are now unquoted; the test is unchanged.
 
-CI runs on 4fd483a, for all five protocols: test [50112673121](https://github.com/NotCleo/JS-PE/actions/runs/50112673121) green, 182/182 system tests (167 + the 15 trial tests); verify [50112672732](https://github.com/NotCleo/JS-PE/actions/runs/50112672732) green, 3936 pytest passed (slow ones not included) and formal. Gate level, sigrok and the two slow trial tests were run on the development machine, not in CI.
+CI runs on main, merge commit 2a712b0 of the trial: test [50353869413](https://github.com/NotCleo/JS-PE/actions/runs/50353869413), 184/184 system tests (169 + the 15 trial tests); verify [50353869493](https://github.com/NotCleo/JS-PE/actions/runs/50353869493), 3989 pytest and formal. Gate level: GLMAIN2. The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs.
