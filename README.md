@@ -364,6 +364,7 @@ Full pin table and wiring diagrams: [PINS.md](https://github.com/NotCleo/JS-PE/b
 | Path | What |
 |---|---|
 | [src/](https://github.com/NotCleo/JS-PE/tree/main/src) | RTL (Verilog-2005), flat as Tiny Tapeout requires |
+| [src_hardcaml/](https://github.com/NotCleo/JS-PE/tree/main/src_hardcaml) | the same RTL translated by hand into Hardcaml: builds and prints Verilog, not simulated, not checked against `src/`; the chip is built from `src/` |
 | [test/](https://github.com/NotCleo/JS-PE/tree/main/test) | cocotb system tests (RTL in lockstep with the simulator) and block tests |
 | [sw/](https://github.com/NotCleo/JS-PE/tree/main/sw) | assembler, simulator, ISA generator; [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) their tests and the protocol models; [sw/trial/](https://github.com/NotCleo/JS-PE/tree/main/sw/trial) the trial draw |
 | [formal/](https://github.com/NotCleo/JS-PE/tree/main/formal) | SymbiYosys proofs and their results |
