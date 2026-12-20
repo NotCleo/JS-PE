@@ -1,0 +1,18 @@
+opam-version: "2.0"
+name: "jspe_hardcaml"
+version: "dev"
+synopsis: "Hardcaml translation of the Cleo RTL in src/"
+maintainer: "NotCleo"
+authors: "NotCleo"
+license: "Apache-2.0"
+homepage: "https://github.com/NotCleo/JS-PE"
+bug-reports: "https://github.com/NotCleo/JS-PE/issues"
+depends: [
+  "ocaml-base-compiler" {= "5.3.0"}
+  "dune" {= "3.21.0"}
+  "base" {= "v0.17.3"}
+  "hardcaml" {= "v0.17.1"}
+  "ppx_hardcaml" {= "v0.17.1"}
+  "ppx_jane" {= "v0.17.0"}
+]
+build: ["dune" "build" "-p" name "-j" jobs]

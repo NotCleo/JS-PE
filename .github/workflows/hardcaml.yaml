@@ -1,0 +1,37 @@
+name: hardcaml
+# Builds the Hardcaml translation (src_hardcaml/) and prints the Verilog of every module. No tests, no check against src/.
+on:
+  pull_request:
+    paths: ['src_hardcaml/**', '.github/workflows/hardcaml.yaml']
+  push:
+    branches: [main]
+    paths: ['src_hardcaml/**', '.github/workflows/hardcaml.yaml']
+  workflow_dispatch:
+
+concurrency:
+  group: hardcaml-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ocaml-base-compiler.5.3.0
+          opam-pin: false
+      - name: install the pinned packages
+        run: opam install ./src_hardcaml --deps-only --yes
+      - name: dune build
+        run: cd src_hardcaml && opam exec -- dune build
+      - name: generate every module, SRAM and flop memory
+        run: |
+          cd src_hardcaml
+          opam exec -- dune exec bin/generate.exe -- -o build/sram all
+          opam exec -- dune exec bin/generate.exe -- --mem flop -o build/flop all
+          wc -l build/sram/*.v build/flop/*.v
