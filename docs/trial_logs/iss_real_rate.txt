@@ -1,0 +1,11 @@
+# the slow ISS test at the real rate: em4100, 2026-12-17 19:30
+.                                                                        [100%]
+1 passed, 52 deselected in 226.56s (0:03:46)
+
+real	3m46.850s
+user	3m46.776s
+sys	0m0.049s
+
+# qi, 2026-12-17 19:41
+.                                                                        [100%]
+1 passed, 30 deselected in 97.59s (0:01:37)

@@ -13,8 +13,10 @@
 ; engines get no memory; LISTEN: .slots 1,0,1,0 with ENG_RX = 1, engine 0 holds two slots it does not need);
 ; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 322; no data words claimed, MEMMAP.md unchanged).
 ; Uses the shared LFSR and signal flags G0..G4; with SJW and SLOTS=1 and neither TRIPLE nor FD (node and LISTEN=1
-; monitor, D521) also G5. Not in one image with another LFSR user (can.s, crc32.s, usb_*.s) or a program that writes
-; those flags.
+; monitor, D521) also G5. Not in one image with a program that writes those flags
+; or with another LFSR user (the assembler does not check this): can.s, crc32.s, dshot.s, i2c_pec.s, i2c_tgt.s (PEC),
+; j1850_pwm.s, j1850_vpw.s, onewire.s, sd_spi.s, sent_rx.s, sent_tx.s, uart_frm.s (CRC=1), uart_gap.s (MODBUS=1),
+; usb_hc.s, usb_ls.s, usb_sniff.s.
 ; pins: bus = uio[4], open-drain, external pull-up (PINS 5); E_TX owns the pad, E_RX reads it. LISTEN: no .pad, so
 ; the image cannot drive anything.
 ; XCVR=1 (bus transceiver, external; no extra words): TXD = uio[TXPAD] push-pull, high = recessive; RXD = pad

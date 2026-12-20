@@ -16,9 +16,9 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| **current counts:** 4 048 assembler / simulator tests (not slow), the trial ones included | [run 50507467043, verify](https://github.com/NotCleo/JS-PE/actions/runs/50507467043) (0e40fe1, branch review-fixes): swtest_summary `4048 passed of 4048 collected`; before the 4 review tests 4 044 in [run 50455864746](https://github.com/NotCleo/JS-PE/actions/runs/50455864746) (main 82b27ca) |
+| **current counts:** 4 048 assembler / simulator tests (not slow), the trial ones included | [run 50519855939, verify](https://github.com/NotCleo/JS-PE/actions/runs/50519855939) (main 5e1d798): swtest_summary `4048 passed of 4048 collected`; the last PR adds 6 host-check tests |
 | 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
-| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50444610676, test](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) (main 3f22159, merge of #68; `src/`, `sw/`, `test/` equal to 82b27ca): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed; the same in [run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (0e40fe1, branch review-fixes) |
+| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50519855942, test](https://github.com/NotCleo/JS-PE/actions/runs/50519855942) (main 5e1d798): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
 | 187/187 system tests at gate level, the 15 trial tests included | [run 50439717436, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f): `PASS 187, FAIL 0, SKIP 0 of 187`; before the 4 system tests of #67 and #68 |
 | at the Gate 2 sign-off: 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
@@ -116,6 +116,7 @@ Worst slow-corner setup slack at the run's own clock, from `runs/wokwi/final/met
 | Claim | File | Command, and what CI checks |
 |---|---|---|
 | sigrok 373 cases, 361 pass, 12 explained failures (2 of them trial row `lpc`) | [SIGROK.md](SIGROK.md) | `make sigrok`; no CI job |
+| flexibility trial: gate level with random and X power-up, sigrok decodes, the slow tests at the real rate | [trial_logs/](trial_logs/README.md) | `make gl-all M=test_trial_<id>`, `make sigrok M=test_trial_<id>`, 2026-12-17 and 18; CI repeats the 15 tests at RTL and gate level, not the sigrok decodes |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [MARGIN.md](MARGIN.md) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
 | coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 | [COVERAGE.md](COVERAGE.md) | local `make cov`, 2026-12-16 on b3cea74: 167 system + 65 block tests |
 | IR drop hand estimate (2.1 % per net, 4.2 % combined, at the Gate 2 power) | [IR_DROP.md](IR_DROP.md) | a calculation, not a run |

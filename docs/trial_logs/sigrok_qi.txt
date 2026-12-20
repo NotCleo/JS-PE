@@ -1,0 +1,30 @@
+# RTL run that wrote the waveform, 2026-12-18
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797586423
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_qi.test_qi_sender_to_receiver (1/2)
+     0.00ns INFO     test                               seed 1004
+3596430.00ns INFO     cocotb.regression                  test_trial_qi.test_qi_sender_to_receiver passed
+3596430.00ns INFO     cocotb.regression                  running test_trial_qi.test_qi_receiver (2/2)
+3596430.00ns INFO     test                               seed 1104
+7075340.00ns INFO     cocotb.regression                  test_trial_qi.test_qi_receiver passed
+7075340.00ns INFO     cocotb.regression                  **************************************************************************************************
+                                                         ** TEST                                      STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **************************************************************************************************
+                                                         ** test_trial_qi.test_qi_sender_to_receiver   PASS     3596430.00          98.62      36466.50  **
+                                                         ** test_trial_qi.test_qi_receiver             PASS     3478910.00         116.06      29976.05  **
+                                                         **************************************************************************************************
+                                                         ** TESTS=2 PASS=2 FAIL=0 SKIP=0                        7075340.00         214.68      32957.08  **
+                                                         **************************************************************************************************
+VCD info: dumpfile <repo>/test/sim_build/sigrok/test_trial_qi.vcd opened for output.
+
+# recorded cases (decoder, pins, annotations, expected)
+{"test": "test_trial_qi.test_qi_sender_to_receiver", "family": "Qi", "pd": "qi:qi=@uo6", "ann": "qi=bytes-errors:bytes-start:bytes-info:bytes-data:packets-data:packets-checksum-ok:packets-checksum-err", "expected": ["Start bit", "01", "Parity bit", "Stop bit", "Start bit", "b4", "Parity bit", "Stop bit", "Start bit", "b5", "Parity bit", "Stop bit", "Signal Strength: 180", "Checksum OK", "Start bit", "71", "Parity bit", "Stop bit", "Start bit", "12", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "42", "Parity bit", "Stop bit", "Start bit", "1b", "Parity bit", "Stop bit", "Start bit", "2c", "Parity bit", "Stop bit", "Start bit", "ff", "Parity bit", "Stop bit", "Start bit", "3d", "Parity bit", "Stop bit", "Start bit", "d4", "Parity bit", "Stop bit", "Identification: Version = 1.2, Manufacturer = 0042, Device = 1b2cff3d", "Checksum OK", "Start bit", "51", "Parity bit", "Stop bit", "Start bit", "0a", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "01", "Parity bit", "Stop bit", "Start bit", "42", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "18", "Parity bit", "Stop bit", "Configuration: Power Class = 0, Maximum Power = 10, Prop = 0,Count = 1, Window Size = 8, Window Offset = 2", "Checksum OK"], "t0": 1304430.0, "t1": 3596430.0, "parse": "text", "label": "sender: Signal Strength, Identification, Configuration", "div": 1, "scale": 62.5, "tail": 0, "contains": false}
+{"test": "test_trial_qi.test_qi_receiver", "family": "Qi", "pd": "qi:qi=@ui5", "ann": "qi=bytes-errors:bytes-start:bytes-info:bytes-data:packets-data:packets-checksum-ok:packets-checksum-err", "expected": ["Start bit", "01", "Parity bit", "Stop bit", "Start bit", "b4", "Parity bit", "Stop bit", "Start bit", "b5", "Parity bit", "Stop bit", "Signal Strength: 180", "Checksum OK", "Start bit", "71", "Parity bit", "Stop bit", "Start bit", "12", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "4a", "Parity error", "Stop bit", "Start bit", "1b", "Parity bit", "Stop bit", "Start bit", "2c", "Parity bit", "Stop bit", "Start bit", "ff", "Parity bit", "Stop bit", "Start bit", "3d", "Parity bit", "Stop bit", "Start bit", "d4", "Parity bit", "Stop bit", "Identification: Version = 1.2, Manufacturer = 004a, Device = 1b2cff3d", "Checksum error", "Start bit", "51", "Parity bit", "Stop bit", "Start bit", "0a", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "01", "Parity bit", "Stop bit", "Start bit", "42", "Parity bit", "Stop bit", "Start bit", "00", "Parity bit", "Stop bit", "Start bit", "18", "Parity bit", "Stop bit", "Configuration: Power Class = 0, Maximum Power = 10, Prop = 0,Count = 1, Window Size = 8, Window Offset = 2", "Checksum OK"], "t0": 4900860.001, "t1": 7075340.001, "parse": "text", "label": "receiver input, one wrong bit in the second packet", "div": 1, "scale": 62.5, "tail": 0, "contains": false}
+
+# sigrok-cli decode of that waveform, repeated 2026-12-20 with sigrok_run.py --decode-only
+test_trial_qi.test_qi_sender_to_receiver: PASS
+test_trial_qi.test_qi_receiver: PASS

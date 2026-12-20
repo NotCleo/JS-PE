@@ -115,6 +115,9 @@ COUNTS = [
 
 
 def check_counts(f, out):
+    # "+N host-check tests added": collected now, not yet in the main run the counts are from
+    m = re.search(r"\+(\d+) host-check tests added", open("README.md").read())
+    f = {k: v - int(m.group(1)) if m and k in ("all_fast", "all_sw") else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
         ms = list(re.finditer(rx, open(path).read()))
         if not ms:

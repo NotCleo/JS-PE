@@ -1,0 +1,61 @@
+# make gl-all M=test_trial_tdm, GL_RAND=0
+GL 3 tests, J=8: wall 79 s, longest test_tdm_transmitter_to_receiver 79 s, test_tdm_receiver 71 s, test_tdm_late_byte 69 s
+PASS: PASS 3, FAIL 0, SKIP 0 of 3  (log: test/sim_build/gl_local/log)
+
+
+# test_trial_tdm.test_tdm_late_byte.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797523459
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_tdm.test_tdm_late_byte (1/1)
+     0.00ns INFO     test                               seed 1115
+1435590.00ns INFO     cocotb.regression                  test_trial_tdm.test_tdm_late_byte passed
+1435590.00ns INFO     cocotb.regression                  *******************************************************************************************
+                                                         ** TEST                               STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *******************************************************************************************
+                                                         ** test_trial_tdm.test_tdm_late_byte   PASS     1435590.00          66.00      21751.19  **
+                                                         *******************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                 1435590.00          66.09      21722.14  **
+                                                         *******************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_tdm.test_tdm_receiver.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797523459
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_tdm.test_tdm_receiver (1/1)
+     0.00ns INFO     test                               seed 1016
+1464050.00ns INFO     cocotb.regression                  test_trial_tdm.test_tdm_receiver passed
+1464050.00ns INFO     cocotb.regression                  ******************************************************************************************
+                                                         ** TEST                              STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ******************************************************************************************
+                                                         ** test_trial_tdm.test_tdm_receiver   PASS     1464050.00          67.29      21756.92  **
+                                                         ******************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                1464050.00          67.38      21728.30  **
+                                                         ******************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_tdm.test_tdm_transmitter_to_receiver.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797523459
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_tdm.test_tdm_transmitter_to_receiver (1/1)
+     0.00ns INFO     test                               seed 1015
+1658190.00ns INFO     cocotb.regression                  test_trial_tdm.test_tdm_transmitter_to_receiver passed
+1658190.00ns INFO     cocotb.regression                  *********************************************************************************************************
+                                                         ** TEST                                             STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *********************************************************************************************************
+                                                         ** test_trial_tdm.test_tdm_transmitter_to_receiver   PASS     1658190.00          76.29      21735.62  **
+                                                         *********************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                               1658190.00          76.37      21712.83  **
+                                                         *********************************************************************************************************
+VCD info: dumping is suppressed.

@@ -16,6 +16,13 @@ The hardware has no fixed regions (ARCH 10). Programs that keep data the host or
 
 Rules: ETH and other feeder buffers (eth_tx.s `FBUF`, ARCH 2.8): per image, `.reserve`d below `MEM_DATA`, never a fixed region (eth_rtl_design 4). A new data region is added here and in `cleo_mem.inc` (directly below the lowest one, `MEM_DATA` moved down), never as a literal address in a program. Code must end below `MEM_DATA`; the `.reserve` check enforces it for every image that loads the region's owner.
 
+Exception: two programs have default load addresses above `MEM_DATA`. Alone in an image they are fine; next to an owner of the data region, move them with `-D`. The assembler rejects the overlap if the owner is in the image, but cannot see a host program that writes these words.
+
+| Program | Default | Words used | Runs into | Move with |
+|---|---|---|---|---|
+| lpc.s | `ORG` 352, `ORG_CK` 496 | 352 … 487, 496 … 503 | `MDIO_BOX` to `BR_RING` | `-D lpc.s:ORG=278 -D lpc.s:ORG_CK=414`, or lower |
+| maple.s | `ORG` 320 | 320 … 457 | `MDIO_BOX`, `SWD_BOX` | `-D maple.s:ORG=284`, or lower |
+
 ## Per-image data regions
 
 Not part of the fixed map: the region ends at `-D TOP` (default `MEM_DATA`) and its size follows the options. `.reserve` makes the assembler reject every other file's code or data inside it, so such an image moves code with `-D <file>:ORG=` and a second owner with `-D <file>:TOP=`.

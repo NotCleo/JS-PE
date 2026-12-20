@@ -1,0 +1,64 @@
+# make gl-all M=test_trial_lpc, GL_RAND=1
+GL 3 tests, J=8: wall 408 s, longest test_lpc_wait_limit 408 s, test_lpc_error_and_no_device 379 s, test_lpc_write_and_read 373 s
+PASS: PASS 3, FAIL 0, SKIP 0 of 3  (log: test/sim_build/gl_local/log)
+
+
+# test_trial_lpc.test_lpc_error_and_no_device.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797526099
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_lpc.test_lpc_error_and_no_device (1/1)
+     0.00ns INFO     test                               seed 1113
+GL random power-up: JSPE_SEED=1942881088
+1597330.00ns INFO     cocotb.regression                  test_trial_lpc.test_lpc_error_and_no_device passed
+1597330.00ns INFO     cocotb.regression                  *****************************************************************************************************
+                                                         ** TEST                                         STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *****************************************************************************************************
+                                                         ** test_trial_lpc.test_lpc_error_and_no_device   PASS     1597330.00         375.34       4255.67  **
+                                                         *****************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                           1597330.00         375.44       4254.60  **
+                                                         *****************************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_lpc.test_lpc_wait_limit.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797526099
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_lpc.test_lpc_wait_limit (1/1)
+     0.00ns INFO     test                               seed 1213
+GL random power-up: JSPE_SEED=1190801407
+1909330.00ns INFO     cocotb.regression                  test_trial_lpc.test_lpc_wait_limit passed
+1909330.00ns INFO     cocotb.regression                  ********************************************************************************************
+                                                         ** TEST                                STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ********************************************************************************************
+                                                         ** test_trial_lpc.test_lpc_wait_limit   PASS     1909330.00         404.38       4721.58  **
+                                                         ********************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                  1909330.00         404.47       4720.59  **
+                                                         ********************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_lpc.test_lpc_write_and_read.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797526099
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_lpc.test_lpc_write_and_read (1/1)
+     0.00ns INFO     test                               seed 1013
+GL random power-up: JSPE_SEED=166726542
+1577330.00ns INFO     cocotb.regression                  test_trial_lpc.test_lpc_write_and_read passed
+1577330.00ns INFO     cocotb.regression                  ************************************************************************************************
+                                                         ** TEST                                    STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ************************************************************************************************
+                                                         ** test_trial_lpc.test_lpc_write_and_read   PASS     1577330.00         369.55       4268.22  **
+                                                         ************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                      1577330.00         369.64       4267.17  **
+                                                         ************************************************************************************************
+VCD info: dumping is suppressed.

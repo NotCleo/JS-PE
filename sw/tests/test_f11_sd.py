@@ -157,3 +157,12 @@ def test_block_throughput():
         out[name] = (done - t0) / 512.0
     assert all(64 <= v <= 110 for v in out.values()), out
     print("clk per byte", out)
+
+
+@pytest.mark.parametrize("f,bad,good", [(fl.sd_clocks, (0, 256), (1, 255)), (fl.sd_read, (0, 65536), (1, 65535)),
+                                        (fl.sd_write, (b"", bytes(65536)), (b"x", bytes(65535)))])
+def test_sd_helpers_reject_counts_the_chip_would_wrap(f, bad, good):
+    for x in bad:
+        with pytest.raises(ValueError):
+            f(x)
+    assert all(any(f(x)[1:3]) for x in good)

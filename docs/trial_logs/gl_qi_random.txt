@@ -1,0 +1,64 @@
+# make gl-all M=test_trial_qi, GL_RAND=1
+GL 3 tests, J=8: wall 814 s, longest test_qi_sender_to_receiver 814 s, test_qi_receiver 747 s, test_qi_damaged_signal 606 s
+PASS: PASS 3, FAIL 0, SKIP 0 of 3  (log: test/sim_build/gl_local/log)
+
+
+# test_trial_qi.test_qi_damaged_signal.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797524455
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_qi.test_qi_damaged_signal (1/1)
+     0.00ns INFO     test                               seed 1204
+GL random power-up: JSPE_SEED=1840226064
+2722430.00ns INFO     cocotb.regression                  test_trial_qi.test_qi_damaged_signal passed
+2722430.00ns INFO     cocotb.regression                  **********************************************************************************************
+                                                         ** TEST                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **********************************************************************************************
+                                                         ** test_trial_qi.test_qi_damaged_signal   PASS     2722430.00         602.52       4518.43  **
+                                                         **********************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                    2722430.00         602.61       4517.76  **
+                                                         **********************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_qi.test_qi_receiver.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797524455
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_qi.test_qi_receiver (1/1)
+     0.00ns INFO     test                               seed 1104
+GL random power-up: JSPE_SEED=513523146
+3478910.00ns INFO     cocotb.regression                  test_trial_qi.test_qi_receiver passed
+3478910.00ns INFO     cocotb.regression                  ****************************************************************************************
+                                                         ** TEST                            STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ****************************************************************************************
+                                                         ** test_trial_qi.test_qi_receiver   PASS     3478910.00         743.25       4680.64  **
+                                                         ****************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0              3478910.00         743.36       4679.99  **
+                                                         ****************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_qi.test_qi_sender_to_receiver.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797524455
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_qi.test_qi_sender_to_receiver (1/1)
+     0.00ns INFO     test                               seed 1004
+GL random power-up: JSPE_SEED=1472980365
+3596430.00ns INFO     cocotb.regression                  test_trial_qi.test_qi_sender_to_receiver passed
+3596430.00ns INFO     cocotb.regression                  **************************************************************************************************
+                                                         ** TEST                                      STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **************************************************************************************************
+                                                         ** test_trial_qi.test_qi_sender_to_receiver   PASS     3596430.00         810.30       4438.40  **
+                                                         **************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                        3596430.00         810.38       4437.98  **
+                                                         **************************************************************************************************
+VCD info: dumping is suppressed.

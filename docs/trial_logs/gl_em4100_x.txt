@@ -1,0 +1,61 @@
+# make gl-all M=test_trial_em4100, GL_RAND=0
+GL 3 tests, J=8: wall 136 s, longest test_em4100_inverted_new_id_and_tag_removed 136 s, test_em4100_reader 114 s, test_em4100_tag_to_reader 94 s
+PASS: PASS 3, FAIL 0, SKIP 0 of 3  (log: test/sim_build/gl_local/log)
+
+
+# test_trial_em4100.test_em4100_inverted_new_id_and_tag_removed.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797527390
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_em4100.test_em4100_inverted_new_id_and_tag_removed (1/1)
+     0.00ns INFO     test                               seed 1205
+3488390.00ns INFO     cocotb.regression                  test_trial_em4100.test_em4100_inverted_new_id_and_tag_removed passed
+3488390.00ns INFO     cocotb.regression                  ***********************************************************************************************************************
+                                                         ** TEST                                                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ***********************************************************************************************************************
+                                                         ** test_trial_em4100.test_em4100_inverted_new_id_and_tag_removed   PASS     3488390.00         132.58      26310.70  **
+                                                         ***********************************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                                             3488390.00         132.66      26296.40  **
+                                                         ***********************************************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_em4100.test_em4100_reader.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797527390
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_em4100.test_em4100_reader (1/1)
+     0.00ns INFO     test                               seed 1105
+2837790.00ns INFO     cocotb.regression                  test_trial_em4100.test_em4100_reader passed
+2837790.00ns INFO     cocotb.regression                  **********************************************************************************************
+                                                         ** TEST                                  STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **********************************************************************************************
+                                                         ** test_trial_em4100.test_em4100_reader   PASS     2837790.00         111.12      25537.57  **
+                                                         **********************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                    2837790.00         111.20      25519.91  **
+                                                         **********************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_em4100.test_em4100_tag_to_reader.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797527390
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_em4100.test_em4100_tag_to_reader (1/1)
+     0.00ns INFO     test                               seed 1005
+2294390.00ns INFO     cocotb.regression                  test_trial_em4100.test_em4100_tag_to_reader passed
+2294390.00ns INFO     cocotb.regression                  *****************************************************************************************************
+                                                         ** TEST                                         STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *****************************************************************************************************
+                                                         ** test_trial_em4100.test_em4100_tag_to_reader   PASS     2294390.00          91.11      25181.29  **
+                                                         *****************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                           2294390.00          91.19      25159.18  **
+                                                         *****************************************************************************************************
+VCD info: dumping is suppressed.
