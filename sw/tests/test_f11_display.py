@@ -113,3 +113,10 @@ def test_max7219_chain(n, bit, smp, ph):
 def test_max7219_model_catches_a_too_fast_clock():
     c, m = max_run(1, fl.max_init(1), bit=6, smp=4)
     assert m.min["ch"] < MAX7219_MIN["ch"]
+
+
+def test_tm_write_rejects_an_empty_frame():
+    for n in (0, 128):
+        with pytest.raises(ValueError):
+            fl.tm_write(*range(n))
+    assert fl.tm_write(*range(127))[0] == 127

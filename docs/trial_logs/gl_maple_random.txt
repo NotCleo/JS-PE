@@ -1,0 +1,64 @@
+# make gl-all M=test_trial_maple, GL_RAND=1
+GL 3 tests, J=8: wall 509 s, longest test_maple_device_info 509 s, test_maple_patterns_and_late_host 471 s, test_maple_errors 409 s
+PASS: PASS 3, FAIL 0, SKIP 0 of 3  (log: test/sim_build/gl_local/log)
+
+
+# test_trial_maple.test_maple_device_info.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797525458
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_maple.test_maple_device_info (1/1)
+     0.00ns INFO     test                               seed 1014
+GL random power-up: JSPE_SEED=657462399
+2442470.00ns INFO     cocotb.regression                  test_trial_maple.test_maple_device_info passed
+2442470.00ns INFO     cocotb.regression                  *************************************************************************************************
+                                                         ** TEST                                     STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *************************************************************************************************
+                                                         ** test_trial_maple.test_maple_device_info   PASS     2442470.00         505.63       4830.51  **
+                                                         *************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                       2442470.00         505.71       4829.79  **
+                                                         *************************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_maple.test_maple_errors.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797525458
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_maple.test_maple_errors (1/1)
+     0.00ns INFO     test                               seed 1114
+GL random power-up: JSPE_SEED=1539562345
+1794470.00ns INFO     cocotb.regression                  test_trial_maple.test_maple_errors passed
+1794470.00ns INFO     cocotb.regression                  ********************************************************************************************
+                                                         ** TEST                                STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ********************************************************************************************
+                                                         ** test_trial_maple.test_maple_errors   PASS     1794470.00         405.94       4420.48  **
+                                                         ********************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                  1794470.00         406.03       4419.50  **
+                                                         ********************************************************************************************
+VCD info: dumping is suppressed.
+
+# test_trial_maple.test_maple_patterns_and_late_host.log
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 14.0 (devel)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797525458
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_maple.test_maple_patterns_and_late_host (1/1)
+     0.00ns INFO     test                               seed 1214
+GL random power-up: JSPE_SEED=1742194610
+2133070.00ns INFO     cocotb.regression                  test_trial_maple.test_maple_patterns_and_late_host passed
+2133070.00ns INFO     cocotb.regression                  ************************************************************************************************************
+                                                         ** TEST                                                STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         ************************************************************************************************************
+                                                         ** test_trial_maple.test_maple_patterns_and_late_host   PASS     2133070.00         467.06       4566.99  **
+                                                         ************************************************************************************************************
+                                                         ** TESTS=1 PASS=1 FAIL=0 SKIP=0                                  2133070.00         467.14       4566.19  **
+                                                         ************************************************************************************************************
+VCD info: dumping is suppressed.

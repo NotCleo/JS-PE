@@ -45,6 +45,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | I2C High-speed and Ultra-fast modes | High-speed mode needs a current-source pull-up and a faster reaction. Fast-mode Plus is reached only in part: the controller runs at 0.83 MHz. |
 | RMII | It needs a new bit in every clock at 50 MHz. |
 | Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit. |
+| An assembler check for two CRC users in one image, or for code above the data map's limit | After submission. Until then the program headers (`can2b.s`) and [MEMMAP.md](spec/MEMMAP.md) (`lpc.s`, `maple.s`) state both rules. |
 | Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) says which. |
 
 ## Flexibility trial
@@ -56,7 +57,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | `em4100` and `qi` at their real rate on the RTL | RTL, gate level and sigrok ran with the bit time scaled by 64 and 62.5 (allowed below 10 kbit/s); one ISS test each runs at the real rate. |
 | Timing checked by the assembler | The trial programs carry no `.deadline`; their timing is shown by the tests only. |
 | Any trial protocol on hardware | None was run on a board or on silicon. |
-| `lpc` | FAIL: sigrok's `lpc` reads neither I/O writes nor wait states, which its row asks for. |
+| `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw: sigrok's `lpc` reads neither I/O writes nor wait states, which its row asks for. |
 
 ## Verification
 

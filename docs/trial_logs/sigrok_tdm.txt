@@ -1,0 +1,30 @@
+# RTL run that wrote the waveform, 2026-12-18
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797586449
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_tdm.test_tdm_transmitter_to_receiver (1/2)
+     0.00ns INFO     test                               seed 1015
+1658190.00ns INFO     cocotb.regression                  test_trial_tdm.test_tdm_transmitter_to_receiver passed
+1658190.00ns INFO     cocotb.regression                  running test_trial_tdm.test_tdm_receiver (2/2)
+1658190.00ns INFO     test                               seed 1016
+3122240.00ns INFO     cocotb.regression                  test_trial_tdm.test_tdm_receiver passed
+3122240.00ns INFO     cocotb.regression                  *********************************************************************************************************
+                                                         ** TEST                                             STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *********************************************************************************************************
+                                                         ** test_trial_tdm.test_tdm_transmitter_to_receiver   PASS     1658190.00          55.07      30109.80  **
+                                                         ** test_trial_tdm.test_tdm_receiver                  PASS     1464050.00          35.82      40875.70  **
+                                                         *********************************************************************************************************
+                                                         ** TESTS=2 PASS=2 FAIL=0 SKIP=0                               3122240.00          90.89      34351.27  **
+                                                         *********************************************************************************************************
+VCD info: dumpfile <repo>/test/sim_build/sigrok/test_trial_tdm.vcd opened for output.
+
+# recorded cases (decoder, pins, annotations, expected)
+{"test": "test_trial_tdm.test_tdm_transmitter_to_receiver", "family": "TDM audio", "pd": "tdm_audio:clock=@uo6:frame=@uo7:data=@uo3:bps=16:channels=8:edge=rising", "ann": "tdm_audio=ch0:ch1:ch2:ch3:ch4:ch5:ch6:ch7", "expected": ["Channel 1: 8001", "Channel 2: 7ffe", "Channel 3: 0000", "Channel 4: ffff", "Channel 5: 1b1b", "Channel 6: aaaa", "Channel 7: 5555", "Channel 8: 0001", "Channel 1: 1234", "Channel 2: fedc", "Channel 3: 1b00", "Channel 4: 001b", "Channel 5: 8000", "Channel 6: 7fff", "Channel 7: c3a5", "Channel 8: 3c5a", "Channel 1: 0000", "Channel 2: 0000", "Channel 3: 0000", "Channel 4: 0000", "Channel 5: 0000", "Channel 6: 0000", "Channel 7: 0000", "Channel 8: 0000"], "t0": 1217970.0, "t1": 1598190.0, "parse": "text", "label": "transmitter, 1.024 MHz, 2 frames and a silent one", "div": 1, "scale": 1, "tail": 0, "contains": false}
+{"test": "test_trial_tdm.test_tdm_receiver", "family": "TDM audio", "pd": "tdm_audio:clock=@ui4:frame=@ui5:data=@ui6:bps=16:channels=8:edge=rising", "ann": "tdm_audio=ch0:ch1:ch2:ch3:ch4:ch5:ch6:ch7", "expected": ["Channel 1: 8001", "Channel 2: 7ffe", "Channel 3: 0000", "Channel 4: ffff", "Channel 5: 1b1b", "Channel 6: aaaa", "Channel 7: 5555", "Channel 8: 0001", "Channel 1: 1234", "Channel 2: fedc", "Channel 3: 1b00", "Channel 4: 001b", "Channel 5: 8000", "Channel 6: 7fff", "Channel 7: c3a5", "Channel 1: 0001", "Channel 2: 5555", "Channel 3: aaaa", "Channel 4: 1b1b", "Channel 5: ffff", "Channel 6: 0000", "Channel 7: 7ffe", "Channel 8: 8001"], "t0": 2876160.001, "t1": 3122240.001, "parse": "text", "label": "receiver input, 2.048 MHz, second frame cut short", "div": 1, "scale": 1, "tail": 0, "contains": false}
+
+# sigrok-cli decode of that waveform, repeated 2026-12-20 with sigrok_run.py --decode-only
+test_trial_tdm.test_tdm_transmitter_to_receiver: PASS
+test_trial_tdm.test_tdm_receiver: PASS

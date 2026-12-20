@@ -4,7 +4,7 @@ Results are simulation, formal proof and layout sign-off. There is no silicon ye
 
 An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
-Counts as of `0e40fe1` (branch review-fixes, 2026-12-19), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50507467043](https://github.com/NotCleo/JS-PE/actions/runs/50507467043); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (same commit); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
+Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); gate level 191/191 ([gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214), 7d1918a); +6 host-check tests added in PR #86 ([branch run 50575049506](https://github.com/NotCleo/JS-PE/actions/runs/50575049506)). Any other count below belongs to the older run named with it.
 
 ## What Cleo is
 
@@ -118,7 +118,7 @@ All its registers reset to off. As long as the host never writes its registers, 
 |---|---|---|
 | Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49590575074] |
 | Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
-| Formal | 43 properties proven; 43 of 44 mutants caught, the other is equivalent | [50455864746] (proofs), [50354262902] (mutants) |
+| Formal | 43 properties proven; 43 of 44 mutants caught, the other is equivalent | [50519855939] (proofs), [50354262902] (mutants) |
 | Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [49666909540] |
 
 The kernel's ARP retry time had to be raised from 1 s to 120 s, because the simulation needs seconds per exchange. The analog front end (magnetics, line receiver) is an external Pmod that has not been built.
@@ -157,14 +157,14 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 
 | Layer | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 048 pass | [50507467043] |
-| The 704 slow ones | 696 pass in CI, the 8 added since pass locally | [48608906344] |
-| RTL system tests against the simulator | 191 pass | [50444610676] |
-| RTL block tests | 65 pass | [50444610676] |
+| Assembler and simulator tests | 4 048 pass | [50519855939] |
+| The 704 slow ones | 696 pass in CI, the other 8 pass locally | [48608906344] |
+| RTL system tests against the simulator | 191 pass | [50519855942] |
+| RTL block tests | 65 pass | [50519855942] |
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
-| Formal, 15 blocks | 232 properties proven | [50455864746] |
-| Gate level on main | 187 pass, 0 skipped | [50439717436] |
+| Formal, 15 blocks | 232 properties proven | [50519855939] |
+| Gate level on main | 191 pass, 0 skipped | [50574104214] |
 | Gate level at the Gate 2 sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
 | The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
@@ -204,7 +204,8 @@ Five protocols were drawn by a public random beacon after the chip was frozen. E
 | SEGA Maple bus | 138 / 1 | PASS | |
 
 - 4 of 5 pass on the frozen chip, in about 3 h 50 min including a review that found and fixed bugs in three programs. No frozen file was changed.
-- On main, the 15 trial tests pass at RTL [50444610676] and at gate level [50439717436], the simulator ones in [50455864746]. Gate level in both power-up modes and the sigrok decodes also ran on the development machine ([SIGROK.md](SIGROK.md)).
+- In CI on main, the 15 trial tests pass at RTL [50519855942] and at gate level [50439717436], the simulator ones in [50519855939]. The extra gate-level runs (random and X power-up) and the sigrok decodes ran on the development machine; their logs are in [trial_logs/](trial_logs/README.md).
+- Lpc failed criterion 5: the sigrok decode check that was fixed before the draw. The decoder cannot read the two cycles the row asks for.
 - The programs carry no `.deadline` check: their timing is shown by tests only. Partner models were written from memory and checked afterwards; slow-host cases ran in the simulator only ([LIMITS.md](LIMITS.md)).
 
 ## What was tried and removed
@@ -310,7 +311,7 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49619252415]: https://github.com/NotCleo/JS-PE/actions/runs/49619252415
 [49625708540]: https://github.com/NotCleo/JS-PE/actions/runs/49625708540
 [49666909540]: https://github.com/NotCleo/JS-PE/actions/runs/49666909540
-[50444610676]: https://github.com/NotCleo/JS-PE/actions/runs/50444610676
-[50455864746]: https://github.com/NotCleo/JS-PE/actions/runs/50455864746
-[50507467043]: https://github.com/NotCleo/JS-PE/actions/runs/50507467043
+[50519855942]: https://github.com/NotCleo/JS-PE/actions/runs/50519855942
+[50519855939]: https://github.com/NotCleo/JS-PE/actions/runs/50519855939
 [50439717436]: https://github.com/NotCleo/JS-PE/actions/runs/50439717436
+[50574104214]: https://github.com/NotCleo/JS-PE/actions/runs/50574104214

@@ -341,3 +341,9 @@ def test_ir_tx_nec_into_nec_rx():
     got = measure.nec(measure.iss_entries(c, 1))
     assert got == [{"addr": 0x59, "cmd": 0x16, "ext": False, "ok": True}, {"repeat": True}], got
     clean(c)
+
+
+def test_ir_stream_never_sends_a_zero_mark():
+    assert xl.ir_stream([0, 100], 38000)[:2] == [1, 0]
+    with pytest.raises(ValueError):
+        xl.ir_stream([65536 * 1000000 / 38000, 100], 38000)

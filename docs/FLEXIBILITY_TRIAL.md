@@ -2,7 +2,7 @@
 
 Cleo's main claim is that it runs protocols it was not designed for. This trial tests that on protocols nobody chose: five of the 25 below are drawn after the rules are public. The rules, the pool and the draw script are fixed by the commit that adds this file; results are appended under "Results", whatever they are.
 
-Added after the trial: Counts as of `0e40fe1` (branch review-fixes, 2026-12-19), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50507467043](https://github.com/NotCleo/JS-PE/actions/runs/50507467043); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50507467108](https://github.com/NotCleo/JS-PE/actions/runs/50507467108) (same commit); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet). Any other count below belongs to the older run named with it.
+Added after the trial: Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); gate level 191/191 ([gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214), 7d1918a); +6 host-check tests added in PR #86 ([branch run 50575049506](https://github.com/NotCleo/JS-PE/actions/runs/50575049506)). Any other count below belongs to the older run named with it.
 
 ## Draw
 
@@ -125,7 +125,7 @@ Summary (draw order; first pass = time to the first passing version, IST on 2026
 
 The times overlap: gate-level runs of one protocol went on while the next was written. A review of all five programs followed from 20:50 to 22:45 (see "Review" below); the numbers here are those of the reviewed programs. Nothing needed a frozen file. Nothing was run on hardware.
 
-**Verdict: 4 of 5 PASS (tdm, em4100, qi, maple); lpc FAIL on criterion 5 (sigrok decoder limit).** Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
+**Verdict: 4 of 5 PASS (tdm, em4100, qi, maple); lpc FAIL: it failed criterion 5: the sigrok decode check that was fixed before the draw.** Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
 
 Timing: the five trial programs use no `.deadline` check (the other programs hold 118, in 44 files). Their timing is shown by the tests only: ISS, RTL and gate level at the stated rates and limits.
 
@@ -232,4 +232,4 @@ Sources: the partner models were written from memory of the public formats. Chec
 
 Correction: commits 8d98442 and 66cd0e0 also overwrote row 4 of the pool table by a script error (a result written into the wrong table). 3f4b0fb restored it; pool, criteria and rules are equal to the draw commit b99c079. From b99c079 until the review commit `test_trial_draw.py` was red: it compares every row of the form number, quoted id with the pool, and the rows of the results table had that form too. The ids there are now unquoted; the test is unchanged.
 
-CI runs on main: the totals are at the top of this file, the runs per protocol in the entries. The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs.
+CI runs on main: the totals are at the top of this file, the runs per protocol in the entries. The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs; their logs are in [trial_logs/](trial_logs/README.md).

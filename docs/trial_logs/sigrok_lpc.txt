@@ -1,0 +1,30 @@
+# RTL run that wrote the waveform, 2026-12-18
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:93   in _embed_init_python              Using Python 3.12.4 interpreter at <repo>/.venv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:79   in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb                             Seeding Python random module with 1797586335
+     0.00ns INFO     cocotb                             Initialized cocotb v2.0.1 from <repo>/.venv/lib/python3.12/site-packages/cocotb
+     0.00ns INFO     cocotb                             Running tests
+     0.00ns INFO     cocotb.regression                  running test_trial_lpc.test_lpc_write_and_read (1/2)
+     0.00ns INFO     test                               seed 1013
+1577330.00ns INFO     cocotb.regression                  test_trial_lpc.test_lpc_write_and_read passed
+1577330.00ns INFO     cocotb.regression                  running test_trial_lpc.test_lpc_error_and_no_device (2/2)
+1577330.00ns INFO     test                               seed 1113
+3174660.00ns INFO     cocotb.regression                  test_trial_lpc.test_lpc_error_and_no_device passed
+3174660.00ns INFO     cocotb.regression                  *****************************************************************************************************
+                                                         ** TEST                                         STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         *****************************************************************************************************
+                                                         ** test_trial_lpc.test_lpc_write_and_read        PASS     1577330.00          38.22      41274.79  **
+                                                         ** test_trial_lpc.test_lpc_error_and_no_device   PASS     1597330.00          47.06      33941.77  **
+                                                         *****************************************************************************************************
+                                                         ** TESTS=2 PASS=2 FAIL=0 SKIP=0                           3174660.00          85.28      37226.51  **
+                                                         *****************************************************************************************************
+VCD info: dumpfile <repo>/test/sim_build/sigrok/test_trial_lpc.vcd opened for output.
+
+# recorded cases (decoder, pins, annotations, expected)
+{"test": "test_trial_lpc.test_lpc_write_and_read", "family": "LPC", "pd": "lpc:lframe=@uio5:lclk=@uio4:lad0=@uio0:lad1=@uio1:lad2=@uio2:lad3=@uio3", "ann": "lpc=warnings:start:cycle-type:addr:tar1:sync:data:tar2", "expected": ["Start of cycle for a target", "Cycle type: I/O write", "Address: 0x037a", "DATA: 0xc5", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111", "SYNC, cycle 0: 0101", "SYNC, cycle 1: 0101", "SYNC, cycle 2: 0000", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111", "Start of cycle for a target", "Cycle type: I/O read", "Address: 0x037a", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111", "SYNC, cycle 0: 0110", "SYNC, cycle 1: 0110", "SYNC, cycle 2: 0110", "SYNC, cycle 3: 0000", "DATA: 0xc5", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111"], "t0": 1521330.0, "t1": 1577330.0, "parse": "text", "label": "I/O write and read with wait states", "div": 1, "scale": 1, "tail": 0, "contains": false}
+{"test": "test_trial_lpc.test_lpc_error_and_no_device", "family": "LPC", "pd": "lpc:lframe=@uio5:lclk=@uio4:lad0=@uio0:lad1=@uio1:lad2=@uio2:lad3=@uio3", "ann": "lpc=warnings:start:cycle-type:addr:tar1:sync:data:tar2", "expected": ["Start of cycle for a target", "Cycle type: I/O read", "Address: 0x037f", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111", "SYNC, cycle 0: 0101", "SYNC, cycle 1: 1010", "DATA: 0x3c", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111"], "t0": 3098660.001, "t1": 3174660.001, "parse": "text", "label": "I/O read with SYNC error", "div": 1, "scale": 1, "tail": 0, "contains": true}
+
+# sigrok-cli decode of that waveform, repeated 2026-12-20 with sigrok_run.py --decode-only
+test_trial_lpc.test_lpc_write_and_read: FAIL: decoded 35 items, expected 23; first difference at 0: ['Grant for bus master 1', 'Reserved', 'Start of cycle for a target', 'Start of cycle for a target'] vs ['Start of cycle for a target', 'Cycle type: I/O write', 'Address: 0x037a', 'DATA: 0xc5']
+test_trial_lpc.test_lpc_error_and_no_device: FAIL: RuntimeError: sigrok-cli: ValueError: negative shift count

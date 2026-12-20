@@ -216,6 +216,8 @@ def ir_stream(envelope, carrier=38000, gap_us=20000):
     out = []
     for k in range(0, len(env), 2):
         m = max(1, int(env[k] * carrier / 1000000 + 0.5))
+        if m > 65535:                                    # would reach the chip as m - 65536, 0 included
+            raise ValueError("mark longer than 65535 carrier periods")
         s = min(65535, int(env[k + 1] * carrier / 1000000 + 0.5))
         out += le16(m) + le16(s)
     return out

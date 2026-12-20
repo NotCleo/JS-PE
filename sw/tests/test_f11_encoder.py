@@ -184,3 +184,10 @@ def test_enc_master_reads_fewer_bits_than_the_string(n, k):
         assert m.results == [int_bits(want, nbits)], (n, k, nbits)
         assert len(c.host_out[1]) == done + 1 and not c.host_in[1]
     clean(c)
+
+
+def test_ssi_read_rejects_counts_the_chip_would_wrap():
+    for n in (0, 49, 64):
+        with pytest.raises(ValueError):
+            fl.ssi_read(n)
+    assert (fl.ssi_read(1), fl.ssi_read(48)) == ([1], [48])

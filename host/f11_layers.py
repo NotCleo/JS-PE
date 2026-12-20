@@ -26,6 +26,8 @@ TM_EV = {1: "ok", 2: "no ACK", 3: "DIO stuck low"}
 
 
 def tm_write(*data):
+    if not 1 <= len(data) <= 127:                        # the chip counts down: 0 would wrap to 65536 bytes
+        raise ValueError("a TM1637 frame is 1..127 bytes")
     return [len(data)] + list(data)
 
 
@@ -188,6 +190,8 @@ def crc6(value, nbits):
 
 
 def ssi_read(n):
+    if not 1 <= n <= 48:
+        raise ValueError("SSI reads 1..48 bits")
     return [n]
 
 
@@ -575,6 +579,8 @@ def sd_speed(bit, smp=None):
 
 
 def sd_clocks(n=10):
+    if not 1 <= n <= 255:
+        raise ValueError("1..255 clock bytes")
     return [1, n]
 
 
@@ -584,10 +590,14 @@ def sd_cmd(index, arg=0, extra=0, keep=False):
 
 
 def sd_read(n=512):
+    if not 1 <= n <= 65535:
+        raise ValueError("SD reads 1..65535 bytes")
     return [3, n & 255, n >> 8]
 
 
 def sd_write(data):
+    if not 1 <= len(data) <= 65535:                      # 0 would wrap and take the next commands as data
+        raise ValueError("SD writes 1..65535 bytes")
     return [4, len(data) & 255, len(data) >> 8] + list(data)
 
 
