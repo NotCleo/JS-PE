@@ -2,7 +2,7 @@
 
 Cleo's main claim is that it runs protocols it was not designed for. This trial tests that on protocols nobody chose: five of the 25 below are drawn after the rules are public. The rules, the pool and the draw script are fixed by the commit that adds this file; results are appended under "Results", whatever they are.
 
-Added after the trial: Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet); +6 host-check tests added in the last PR. Any other count below belongs to the older run named with it.
+Added after the trial: Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); gate level 191/191 ([gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214), 7d1918a); +6 host-check tests added in PR #86 ([branch run 50575049506](https://github.com/NotCleo/JS-PE/actions/runs/50575049506)). Any other count below belongs to the older run named with it.
 
 ## Draw
 

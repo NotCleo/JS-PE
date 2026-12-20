@@ -16,10 +16,10 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| **current counts:** 4 048 assembler / simulator tests (not slow), the trial ones included | [run 50519855939, verify](https://github.com/NotCleo/JS-PE/actions/runs/50519855939) (main 5e1d798): swtest_summary `4048 passed of 4048 collected`; the last PR adds 6 host-check tests |
+| **current counts:** 4 048 assembler / simulator tests (not slow), the trial ones included | [run 50519855939, verify](https://github.com/NotCleo/JS-PE/actions/runs/50519855939) (main 5e1d798): swtest_summary `4048 passed of 4048 collected`; PR #86 adds 6 host-check tests: `4054 passed of 4054 collected` in [run 50575049506](https://github.com/NotCleo/JS-PE/actions/runs/50575049506) (branch final-nits, 051efc9) |
 | 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
 | 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50519855942, test](https://github.com/NotCleo/JS-PE/actions/runs/50519855942) (main 5e1d798): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
-| 187/187 system tests at gate level, the 15 trial tests included | [run 50439717436, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f): `PASS 187, FAIL 0, SKIP 0 of 187`; before the 4 system tests of #67 and #68 |
+| 191/191 system tests at gate level, the 15 trial tests included | [run 50574104214, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) (main 7d1918a): `PASS 191, FAIL 0, SKIP 0 of 191`; before the 4 system tests of #67 and #68, 187/187 in [run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f) |
 | at the Gate 2 sign-off: 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
 | earlier count: 3 491 assembler / simulator tests (not slow) | [run 49502835796, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406): `3491 passed` (commit f69ee31, branch arp-tap, merged as e7ed0a9); 3 488 before the ARP tests in [run 49467240692](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300) (main 0171235, Gate 2) |

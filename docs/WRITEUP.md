@@ -4,7 +4,7 @@ Results are simulation, formal proof and layout sign-off. There is no silicon ye
 
 An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
-Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); 187 of the 191 at gate level in [gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (c0cde5f; the other 4 were added after it and have no gate-level run in CI yet); +6 host-check tests added in the last PR. Any other count below belongs to the older run named with it.
+Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all passing: 4 048 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50519855939](https://github.com/NotCleo/JS-PE/actions/runs/50519855939); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50519855942](https://github.com/NotCleo/JS-PE/actions/runs/50519855942); gate level 191/191 ([gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214), 7d1918a); +6 host-check tests added in PR #86 ([branch run 50575049506](https://github.com/NotCleo/JS-PE/actions/runs/50575049506)). Any other count below belongs to the older run named with it.
 
 ## What Cleo is
 
@@ -164,7 +164,7 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
 | Formal, 15 blocks | 232 properties proven | [50519855939] |
-| Gate level on main | 187 pass, 0 skipped | [50439717436] |
+| Gate level on main | 191 pass, 0 skipped | [50574104214] |
 | Gate level at the Gate 2 sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
 | The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
@@ -314,3 +314,4 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [50519855942]: https://github.com/NotCleo/JS-PE/actions/runs/50519855942
 [50519855939]: https://github.com/NotCleo/JS-PE/actions/runs/50519855939
 [50439717436]: https://github.com/NotCleo/JS-PE/actions/runs/50439717436
+[50574104214]: https://github.com/NotCleo/JS-PE/actions/runs/50574104214
