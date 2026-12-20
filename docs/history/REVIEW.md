@@ -74,7 +74,7 @@ The 71 names are about 21 decode classes (all 25 flag jumps are one 13:1 conditi
 | Candidate | Why it can go | Replacement | Saving (estimate) |
 |---|---|---|---|
 | `swap`, `adc`, `sbc`; ALU destination limited to R0–R2, S | byte order is covered by `push`/`pushh`, `pull`/`pullh`, `lih`; no protocol needs arithmetic wider than 16 bits; P, C, L stay reachable with `mov` | — | 73 cells per engine, measured |
-| `stgl`, configuration register SIG (`wcfg`/`rcfg SIG`) | `sset`/`sclr` and pin binding of the flags cover signalling; a byte between engines goes through a memory word (`st`/`ld`) | `sset` + `sclr`; mailbox | ≈ 25 per engine + 25 shared; `jspe_sig` becomes `(G | S) & ~C` |
+| `stgl`, configuration register SIG (`wcfg`/`rcfg SIG`) | `sset`/`sclr` and pin binding of the flags cover signalling; a byte between engines goes through a memory word (`st`/`ld`) | `sset` + `sclr`; mailbox | ≈ 25 per engine + 25 shared; `jspe_sig` becomes `(G \| S) & ~C` |
 | `halt` | same effect as `evt #c` + `@never : nop`, or a deliberate undefined word (trap) | 2 words | ≈ 10 per engine + 15 in the link (flag, notice code, ECLR/EST bits) |
 | `not` | `xor` with a constant | 1–3 words | ≈ 16 per engine |
 

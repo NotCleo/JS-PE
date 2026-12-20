@@ -76,7 +76,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
-Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA_REFERENCE.md](ISA_REFERENCE.md).
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA_REFERENCE.md](ISA_REFERENCE.md). From source to running hardware in four steps: [README, section 6](../README.md#adding-or-modifying-a-protocol-post-silicon-4-steps).
 
 ## RTL
 
@@ -272,7 +272,7 @@ Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rul
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
 | Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
 
-From 20 Nov to 19 Dec, 344 of the 712 commits on main (merges included) carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line.
+From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges included) carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line.
 
 | Check | What it catches |
 |---|---|

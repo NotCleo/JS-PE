@@ -76,7 +76,7 @@ Design goal: running protocols that were not designed in.
 
 *Layout of the Gate 2 chip, rendered from the GDS of CI run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); title and labels added. Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).*
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/img/art_preview.png?raw=true)
+![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/art_preview.jpeg?raw=true)
 
 *Artwork preview only: not in the GDS submitted for judging; planned for the Tiny Tapeout shuttle if Tiny Tapeout accepts it.*
 
@@ -144,6 +144,7 @@ All rates are from simulation.
 | Monitors \*\* ([SPI](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_mon.s), [I2C](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/i2c_mon.s), [UART](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_mon.s)) | passive: every pad stays released; optional timestamps; decoders in [host/monitor.py](https://github.com/NotCleo/JS-PE/blob/main/host/monitor.py) | SPI 12.5 MHz SCK, I2C 1 MHz, UART 2.63 Mbaud both lines |
 | Measurement \*\* ([meter](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/meter.s), [freq](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/freq.s), [NEC](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/nec.s), [autobaud](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/autobaud.s)) | pulse widths ±1 clk, frequency per gate window, NEC IR frames, UART rate lock on 0x55; decoders in [host/measure.py](https://github.com/NotCleo/JS-PE/blob/main/host/measure.py) | input ≤ 7.1 MHz; autobaud 300 baud–1 Mbaud |
 | [Buses, sensors, drivers](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/f11_design.md) \*\* | UPDI, SWIM, SSI / BiSS-C (master and encoder), HX711, SAE J1850 VPW and PWM, Profibus-DP UART layer, S/PDIF transmit (link-rate and jitter limits), SD card in SPI mode, MAX7219, TM1637, step / direction | each its own rate: Profibus 1.5 Mbit/s, SD and MAX7219 6.25 MHz SCK, J1850 10.4 / 41.6 kbit/s ([matrix](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) rows 11.x) |
+| [Timing, audio, vehicle and space links](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/f12_design.md) \*\* | IRIG-B time code, PSI5 sensor and ECU, Futaba S.BUS, SpaceWire signal and character level, Quad SPI flash read (`6Bh`), Differential Manchester, SMPTE LTC, S/PDIF receive, ARP and UDP transmit over MII or 10BASE-T | each its own rate: Quad SPI 8.3 MHz SCK, SpaceWire 25 Mbit/s with ideal edges (10 in RTL), Differential Manchester 3.5 Mbit/s TX and 1.85 RX, S/PDIF 48 kHz ([matrix](https://github.com/NotCleo/JS-PE/blob/main/docs/PROTOCOL_MATRIX.md) rows 12.x) |
 
 \* Not designed in: run on the frozen RTL with no RTL change. \*\* Added after the 18 Nov freeze, also programs only (simulation: ISS, most also in RTL lockstep). WS2812 and Manchester were sketched while the ISA was being written, so they may have shaped it; CAN was written entirely afterwards. Since the 18 Nov freeze the RTL changed in three ways: a reset bug fix found by formal verification (D109), the memory feeder (D249, 30 Nov) and the 10BASE-T receive block (8 Dec). No row in this table uses the receive block.
 
@@ -245,12 +246,13 @@ Simulation, assembler and tests run on a PC. The demo-board steps are written bu
 
 ### Quick start
 
-Needs Python 3.12, Icarus Verilog, Verilator and Yosys; formal also needs the OSS CAD Suite.
+Needs Python 3.11+, Icarus Verilog, Verilator and Yosys; formal also needs the OSS CAD Suite.
 
 ```sh
 git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r test/requirements.txt
+make check       # quick: freeze, lint, ISA files, doc lint, checksums
 make lint        # Verilator lint
 make swtest      # assembler and simulator tests
 make test        # system tests, RTL against the simulator
@@ -267,14 +269,38 @@ make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .
 
 Seven examples in [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios): UART echo, UART → SPI bridge, seeded fault campaign, UART monitor, pulse meter, USB enumeration, CAN + UART on all four engines. The board backend and the cold start ([HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)) are written but not run on hardware.
 
-Assemble a program:
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
+
+### Adding or modifying a protocol post-silicon (4 steps)
+
+A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way.
+
+**1. Write it.** One `guard : operation` per instruction, and a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md); language: [ISA_REFERENCE](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md). [uart_tx.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late.
+
+**2. Assemble; the timing is checked before anything runs.** A path that can miss its deadline is an error. `build/uart_tx.lst` lists the bound of each path.
 
 ```sh
-python sw/jspe_asm.py -D CLK_HZ=48000000 \
-    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx   # 8 words, 1 engines, 1 deadlines ok
 ```
 
-`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
+**3. Run it in the simulator, then on the RTL.** The first command checks the bits against an independent UART receiver (3 s); the second compares all 24 pads with the simulator in every clock (minutes).
+
+```sh
+python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
+make test-par M=test_uart J=4
+```
+
+The same tests run on the post-layout netlist: `make gl-fetch RUN=49389605957`, then `make gl-local T=test_u1_u4_rates` (needs `gh` and the OSS CAD Suite).
+
+**4. Load it into the running hardware.** On the Arty S7-25, SW3 on (PC mode); this sends "Hello" at 1 Mbaud on `uo_out[0]`:
+
+```console
+$ python3 fpga/tools/cleo_pc.py --port /dev/ttyUSB1 load build/uart_tx.bin --send 0:48656c6c6f
+```
+
+On the Tiny Tapeout board the RP2350 does the same with `link.load("uart_tx.bin")` and `link.send(0, b"Hello")`, from an image built with `-D CLK_HZ=48000000` (not yet run on that board).
+
+The [flexibility trial](https://github.com/NotCleo/JS-PE/blob/main/docs/FLEXIBILITY_TRIAL.md) used these steps, without `.deadline`, for five protocols drawn at random.
 
 ### On the demo board
 
@@ -286,9 +312,18 @@ None of this has run on the Tiny Tapeout demo board yet; the same sequence runs 
 4. Exchange data with `send` and `recv`; program events and errors arrive through `poll`.
 5. To switch protocol, load another image; engines you don't replace keep running. After a deselect or reset, load again.
 
+Build the image for the UART demo on the PC:
+
 ```sh
-mpremote cp uart.bin host/jspe.py :
-mpremote run host/examples/uart.py
+python3 sw/jspe_asm.py -D CLK_HZ=48000000 \
+    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+```
+
+Then, with the board connected:
+
+```console
+$ mpremote cp uart.bin host/jspe.py :
+$ mpremote run host/examples/uart.py
 ```
 
 Demos for UART, SPI, I2C, CAN, WS2812, Manchester, the bridges, USB and Ethernet are in [host/examples/](https://github.com/NotCleo/JS-PE/tree/main/host/examples); its table says which need outside hardware. Details: [host interface](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md).
@@ -369,7 +404,7 @@ Before the spec was written, a review covered existing programmable-I/O approach
 | Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; the author accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
-| Images | — | made both: the layout render with its labels, and the Ethernet figure (ImageMagick) |
+| Images | asked for the artwork preview ([D479](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)) | made all four: the layout render with its labels and the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG), the artwork preview (script over the GDS) |
 
 More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
