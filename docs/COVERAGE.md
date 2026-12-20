@@ -1,6 +1,6 @@
 # Coverage
 
-Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 167 system tests and the 65 block tests, 232/232 passing; the 3 RND2 tests are skipped; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 includes the ten UART-layer generators, 200 seeds on 2026-12-03, and the seven I2C-option generators, 200 seeds on 2026-12-04). Checked by `scripts/doc_lint.py` (D284).
+Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: formal/RESULTS.md (formal covers), `make cov` (Verilator 5.055 coverage of the 167 system tests and the 65 block tests, 232/232 passing; the 3 RND2 tests are skipped; a point counts once over the four engine instances), [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (PROTOCOL_MATRIX DONE rows -> tests), `make rnd` / `make rnd-rtl` (D283; section 3 is [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), 2026-12-10, all 87 generators). Checked by `scripts/doc_lint.py` (D284).
 
 ## 1. Blocks: cover points
 
@@ -46,9 +46,9 @@ Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: fo
 
 | Level | Programs / tests | Seeds | Runs | Pass | Fail |
 |---|---|---|---|---|---|
-| ISS, every program | 64 | 200 | 12800 | 12800 | 0 |
+| ISS, every program | 87 | 200 | 17400 | 17400 | 0 |
 | RTL lockstep, UART / SPI / I2C | 3 | 20 | 60 | 60 | 0 |
-| Total | 67 | — | 12860 | 12860 | 0 |
+| Total | 90 | — | 17460 | 17460 | 0 |
 
 ## 4. Protocol mode rows outside the DONE mapping (P12, 2026-12-09)
 
@@ -60,4 +60,4 @@ Every row of PROTOCOL_MATRIX sections 1-9 with a DONE item is mapped to its test
 | 3, Spike filter (PART: the filter removes < 40 ns, the spec asks 50 ns) | `sw/tests/test_modes_cover.py` (i2c_tgt.s with `.filter` on SCL and SDA: 1-clk spikes suppressed; the same spikes break the unfiltered build) |
 | 3 rows of sections 1-9 with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
 
-Sections 10 and 11: 93 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is.
+Section 10 (families 1 to 12, rows 1.1 to 12.10): 93 DONE/PART rows of sections 10+ each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`). A name match shows the program is exercised, not that every option in the row is. The five built rows of section 12 (trial pool, T.n) are not in the 93: their tests are in [FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md).

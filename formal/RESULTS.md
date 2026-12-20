@@ -194,7 +194,7 @@ Other covers: c_resume@7
 | a_code | notice, stream change, event and literal escapes start with ESC and carry a valid code | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_code@1 |
 | a_cur | stream data only from the stream last announced by ESC e, and only when it has data | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_cur@3 |
 | a_data | data byte (incl. ESC ESC) to the selected stream only, rx_ovf = toward a full FIFO | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_data@8 |
-| a_enc | stream entry: event -> ESC 0x40|c, data 0x1B -> ESC 0x1B, other data raw | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_enc@3 c_enc_lit@3 |
+| a_enc | stream entry: event -> ESC 0x40\|c, data 0x1B -> ESC 0x1B, other data raw | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_enc@3 c_enc_lit@3 |
 | a_erx | RX strobes = WRREG ERXCFG/ERXB/ERXS/ERXCMD (eth_rx.md 5), one-hot; a refused write is an error notice | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_erx@10 |
 | a_esc | the code byte of an escape is the next byte sent after its ESC (never interleaved; reply code: unless a new reply replaces it, D085) | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_esc@2 c_esc_drop@8 c_esc_rp@5 |
 | a_exec | EXEC only to a stopped engine without a pending injection (D107) | PASS PASS | k-induction k=2 (base 8); bmc depth 16 (byte-level receiver cut (a byte at most every other clock), concrete traces for make mutate) | c_exec@9 |
@@ -315,7 +315,7 @@ Other covers: c_resume@7
 | a_hold | a flag changes only by a set, a clear, a host write or reset | PASS | k-induction k=2 (base 4) | c_hold@2 |
 | a_host | a host write replaces the engine result of its clock | PASS | k-induction k=2 (base 4) | c_host@2 |
 | a_set | a set without a clear makes the flag 1 | PASS | k-induction k=2 (base 4) | c_set@2 |
-| a_upd | G' = ((G | S) & ~C) | X, S and C ORed over the engines; a host write replaces the result; reset 0 (ARCH 2.6) | PASS | k-induction k=2 (base 4) | c_upd@2 |
+| a_upd | G' = ((G \| S) & ~C) \| X, S and C ORed over the engines; a host write replaces the result; reset 0 (ARCH 2.6) | PASS | k-induction k=2 (base 4) | c_upd@2 |
 | a_xset | the RX set wins over every clear | PASS | k-induction k=2 (base 4) | c_xset@2 |
 
 ## timer (2026-11-30)
