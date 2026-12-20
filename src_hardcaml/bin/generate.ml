@@ -74,6 +74,13 @@ let generate ~mem ~dir name =
   Rtl.output ~output_mode ~database:(Scope.circuit_database scope) Verilog circuit
 ;;
 
+let rec mkdir_p dir =
+  if not (Sys.file_exists dir)
+  then (
+    mkdir_p (Filename.dirname dir);
+    Sys.mkdir dir 0o755)
+;;
+
 let () =
   let mem = ref Jspe_mem.Sram in
   let dir = ref None in
@@ -100,7 +107,7 @@ let () =
     | [ "all" ] -> List.map fst blocks
     | names -> names
   in
-  Option.iter (fun d -> if not (Sys.file_exists d) then Sys.mkdir d 0o755) !dir;
+  Option.iter mkdir_p !dir;
   try List.iter (generate ~mem:!mem ~dir:!dir) names with
   | Arg.Bad message ->
     prerr_endline message;
