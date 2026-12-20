@@ -5,8 +5,7 @@ on:
     branches: ['**']  # branches only: a tag push (rtl-freeze move) runs nothing (D445)
     paths:
       - 'src/**'
-      - 'info.yaml'
-      - '.github/workflows/gds.yaml'
+      - 'info.yaml'  # not this file: the sign-off run is started by hand on the final commit (D480)
   workflow_dispatch:
 
 concurrency:
@@ -78,7 +77,7 @@ jobs:
           name: gl-results-${{ matrix.shard }}
           path: test/sim_build/gl_local/res/
 
-  # one check for all shards: fails if any shard failed, was cancelled or timed out
+  # one check for all shards: fails if any shard failed, was cancelled or timed out, or a test of the files did not run
   gl_summary:
     needs: gl_test
     if: always()
@@ -92,7 +91,14 @@ jobs:
           path: res
           merge-multiple: true
       - name: counts over all shards
-        run: python3 scripts/test_summary.py res none 0 || true
+        shell: bash
+        run: python3 scripts/test_summary.py res none 0 | tee sum.txt
+      - name: no test lost
+        shell: bash
+        run: |
+          n=$(ls test/test*.py | xargs cat | grep -c '^@cocotb\.test')
+          echo "$n tests in the files"
+          grep -q "^PASS: PASS $n, FAIL 0, SKIP 0 of $n " sum.txt
       - name: every shard passed
         run: test "${{ needs.gl_test.result }}" = success
 

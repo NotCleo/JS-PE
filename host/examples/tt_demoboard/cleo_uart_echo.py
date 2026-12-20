@@ -13,6 +13,7 @@ import time
 import machine
 from machine import Pin, UART
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 import jspe
 
 CLK = 50_000_000            # project clock; 40_000_000 for an Ethernet image (assemble with CLK_HZ=40000000)
@@ -22,8 +23,11 @@ IMAGE = "uart.bin"
 
 # ---- 1. select the project, clock it, hold it in reset --------------------------------------------------------
 tt = DemoBoard.get()
+if tt.mode != RPMode.ASIC_MANUAL_INPUTS:  # the firmware's default mode drives all of ui_in (host/coldstart.py)
+    tt.mode = RPMode.ASIC_MANUAL_INPUTS
 tt.shuttle.tt_um_notcleo_jspe.enable()   # name on the shuttle: unconfirmed until the chip exists
 tt.reset_project(True)                   # rst_n low
+tt.uio_oe_pico.value = 0                 # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)                # firmware picks sys = k x CLK (100 MHz for 50 and for 25 MHz), PWMs GPIO16
 f = machine.freq()
 assert f % CLK == 0, "clk is not an exact division of the system clock"

@@ -2,13 +2,9 @@
 import glob
 import os
 import re
-import sys
 import pytest
-from harness import PROG, ROOT
+from harness import PROG
 from jspe_asm import AsmError, assemble
-
-sys.path.insert(0, os.path.join(ROOT, "sw", "trial"))
-from draw import POOL  # noqa: E402
 
 # headers that give the default build as parts or in a table
 PARTS = {
@@ -16,12 +12,16 @@ PARTS = {
     "bridge_uart_spi": r"words: (\d+) code \([^)]*\) \+ (\d+) ring",
     "can": r"words: RX (\d+), TX (\d+) \(",
     "can2b": r"node \(default\) +(\d+) ",
+    "em4100": r"words: TAG (\d+) \(\+ 4 buffer\), READER (\d+) ",
+    "lpc": r"words: (\d+) \+ (\d+) ",
     "manchester": r"words: TX (\d+), RX (\d+) ",
     "mii_tx": r"words: (\d+) \(ENGA\) \+ (\d+) \(ENGB\) \+ 2 x NW",
+    "qi": r"words: TX (\d+), RX (\d+) ",
     "spi_3wt": r"words: (\d+) \+ NREG data words",
     "spi_ssit": r"words: TX = 1: (\d+) ",
     "spi_tgt": r"words: (\d+) \+ table",
     "swd_dp": r"words: (\d+) \+ (\d+) box",
+    "tdm": r"words: TX (\d+), RX (\d+) ",
     "usb_ls": r"512 words \(SRAM, default, D204\) .*?-> (\d+) words",
 }
 TABLE = 8                                        # spi_tgt.s register table
@@ -52,8 +52,7 @@ def stated(text, name, equ):
     return sum(int(g) for g in m.groups()) + (DATA[name](equ) if name in DATA else 0)
 
 
-# trial programs are left out: the trial's rules and gates were fixed before the draw (FLEXIBILITY_TRIAL.md)
-@pytest.mark.parametrize("name", [n for n in NAMES if n not in POOL])
+@pytest.mark.parametrize("name", NAMES)
 def test_header_words(name):
     words, equ = build(name)
     assert stated(header(name), name, equ) == words
@@ -62,8 +61,6 @@ def test_header_words(name):
 def test_header_option_words():
     n, bad = 0, []
     for name in NAMES:
-        if name in POOL:
-            continue
         m = re.search(r"\bwords: (.*?)(?: \| |$)", header(name))
         for opt, val, code, box, table, fault in re.findall(OPTION, m.group(1)) if m else []:
             words = build(name, **{opt: val})[0]

@@ -8,11 +8,17 @@ from draw import POOL
 
 REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
-       sorted(glob.glob("docs/spec/programs/*.md"))
+       sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
+       sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("fpga/**/*.md", recursive=True)) + \
+       sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
+       ["PROGRESS.md", "host/examples/README.md", "test/README.md"]
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/FLEXIBILITY_TRIAL.md"]  # one shared "Counts as of" line (D543)
 STAMPED = dict({p: "\n# " if p == "README.md" else "# " for p in COUNT_DOCS}, **{"docs/COVERAGE.md": "# Coverage"})
+IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
+# (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
+NEW_TESTS = 8
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -39,9 +45,9 @@ def cocotb_count(files):
     return sum(open(p).read().count("@cocotb.test") for p in files)
 
 
-def collect(args):
+def collect(args, **env):
     # (tests selected, all tests) of pytest --collect-only, or None
-    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="")
+    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="", **env)
     out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"] + args, capture_output=True,
                          text=True, env=env).stdout
     m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
@@ -117,7 +123,8 @@ COUNTS = [
 def check_counts(f, out):
     # "+N host-check tests added": collected now, not yet in the main run the counts are from
     m = re.search(r"\+(\d+) host-check tests added", open("README.md").read())
-    f = {k: v - int(m.group(1)) if m and k in ("all_fast", "all_sw") else v for k, v in f.items()}
+    new = NEW_TESTS + (int(m.group(1)) if m else 0)
+    f = {k: v - new if k in ("all_fast", "all_sw") else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
         ms = list(re.finditer(rx, open(path).read()))
         if not ms:
@@ -163,6 +170,87 @@ def check_table(f, out):
         for name, g, w in zip(("properties", "covers", "mutants (tried, caught, equivalent)"), got, want[b]):
             if g != w:
                 out.append(f"docs/VERIFICATION.md section 3: {b} {name} {g}, RESULTS.md has {w}")
+
+
+def check_block_counts(f, out):
+    # VERIFICATION 5: every '<block>: N properties' equals RESULTS.md
+    path = "docs/VERIFICATION.md"
+    text = open(path).read()
+    i = text.find("\n## 5. ")
+    ms = re.findall(r"\b(\w+): (\d+) properties\b", text[i:text.find("\n## ", i + 1)]) if i >= 0 else []
+    if not ms:
+        out.append(f"{path} section 5: no '<block>: N properties' found")
+    out += [f"{path} section 5: '{b}: {n} properties': RESULTS.md has {f['per'].get(b)}" for b, n in ms if int(n) != f["per"].get(b)]
+
+
+def check_images(out):
+    size = {p: os.path.getsize(p) for p in glob.glob("docs/**/*", recursive=True)
+            if re.search(r"\.(png|jpe?g|svg|gif|webp)$", p, re.I) and not p.startswith(PRIVATE)}
+    out += [f"{p}: {n} bytes, limit {IMG_MAX} per image (D535)" for p, n in sorted(size.items()) if n >= IMG_MAX]
+    if sum(size.values()) >= IMG_SUM:
+        out.append(f"docs/: images {sum(size.values())} bytes together, limit {IMG_SUM} (D535)")
+
+
+def unfenced(text):
+    # (line number, line) outside ``` and ~~~ blocks
+    fence = None
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"\s*(`{3,}|~{3,})", line)
+        if m and (fence is None or m.group(1).startswith(fence)):
+            fence = m.group(1) if fence is None else None
+        elif fence is None:
+            yield n, line
+
+
+def cells(line):
+    s = re.sub(r"(?<!\\)\|$", "", line.strip().removeprefix("|"))
+    return len(re.split(r"(?<!\\)\|", s))
+
+
+def check_tables(path, text, out):
+    # every row has the columns of its header; GitHub splits at an unescaped | inside backticks too
+    prev, cols = "", 0
+    for n, line in unfenced(text):
+        if cols and "|" in line:
+            if cells(line) != cols:
+                out.append(f"{path}:{n}: table row with {cells(line)} columns, its header has {cols} (write | in a cell as \\|)")
+        else:
+            rule = "|" in line and re.fullmatch(r"\s*\|?(\s*:?-+:?\s*\|)*\s*(:?-+:?)?\s*", line)
+            cols = cells(line) if rule and "|" in prev else 0
+            if cols and cells(prev) != cols:
+                out.append(f"{path}:{n - 1}: table header with {cells(prev)} columns, its rule has {cols}")
+        prev = line
+
+
+def anchors(text):
+    # GitHub's heading ids, plus explicit <a id> / <a name>
+    got = set(re.findall(r"<a (?:id|name)=\"([^\"]+)\"", text))
+    for _, line in unfenced(text):
+        m = re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*$", line)
+        if m:
+            t = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1))
+            s = re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-")
+            k, i = s, 0
+            while k in got:
+                i += 1
+                k = f"{s}-{i}"
+            got.add(k)
+    return got
+
+
+def check_anchors(path, text, out, seen):
+    text = "\n".join(line for _, line in unfenced(text))
+    links = [(os.path.normpath(os.path.join(os.path.dirname(path), t)) if t else path, a)
+             for t, a in re.findall(r"\]\(((?!\w+:)[^)#\s]*)#([^)\s]+)\)", text)]
+    links += re.findall(rf"github\.com/{REPO}/blob/main/([^)\s#?\"'>]+)#([^)\s\"'>]+)", text)
+    for t, a in links:
+        if not t.endswith(".md") or not os.path.exists(t):  # a missing file is check_paths' finding
+            continue
+        if t not in seen:
+            body = open(t).read()
+            seen[t] = anchors(body) | {f"L{n}" for n in range(1, body.count("\n") + 2)}  # #L12 = a line of the file
+        if a not in seen[t]:
+            out.append(f"{path}: no heading or line #{a} in {t}")
 
 
 def md_rows(text, head):
@@ -233,6 +321,10 @@ def check_coverage(f, out):
     got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "## 2. ")}
     if got != want:
         out.append(f"{path} section 2: {got}, protocol_tests.yaml gives {want}")
+    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", open("docs/VERIFICATION.md").read())
+    if not v or [int(x) for x in v.groups()] != want["Total"]:
+        out.append(f"docs/VERIFICATION.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
+    gens = collect(["sw/tests/test_rnd.py"], JSPE_RND_SEEDS="1")
     tot = [0, 0, 0, 0]
     for r in md_rows(text, "## 3. "):
         progs, runs, ok, bad = (num(r[i]) for i in (1, 3, 4, 5))
@@ -241,6 +333,8 @@ def check_coverage(f, out):
                 out.append(f"{path} section 3: total {[progs, runs, ok, bad]}, rows sum to {tot}")
             continue
         seeds = num(r[2])
+        if r[0] == "ISS, every program" and gens and progs != gens[1]:
+            out.append(f"{path} section 3: {progs} programs in the ISS, sw/tests/test_rnd.py has {gens[1]}")
         if runs != progs * seeds or ok + bad != runs:
             out.append(f"{path} section 3: {r[0]}: runs {runs} != {progs} x {seeds} or pass + fail != runs")
         tot = [a + b for a, b in zip(tot, (progs, runs, ok, bad))]
@@ -292,7 +386,7 @@ def check_private(out):
 
 
 def check_runs(texts, out):
-    ids = sorted({m for t in texts.values() for m in re.findall(r"(?<![\d.])(4\d{10})(?![\d.])", t)})
+    ids = sorted({m for t in texts.values() for m in re.findall(r"(?<![\d.])([45]\d{10})(?![\d.])", t)})
     for i in ids:
         r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/runs/{i}", "--jq", ".id"], capture_output=True, text=True)
         if r.returncode != 0 or r.stdout.strip() != i:
@@ -373,15 +467,19 @@ def check_stamps(out):
 
 
 def main():
-    out = []
+    out, seen = [], {}
     texts = {p: open(p).read() for p in DOCS if p not in SKIP}
     for p, t in texts.items():
         check_paths(p, t, out)
+        check_tables(p, t, out)
+        check_anchors(p, t, out, seen)
+    check_images(out)
     f = facts()
     if "sw_all" not in f:
         out.append("pytest --collect-only gave no count (pytest not installed?)")
     check_counts(f, out)
     check_table(f, out)
+    check_block_counts(f, out)
     check_info(out)
     check_coverage(f, out)
     check_mutation(f, out)

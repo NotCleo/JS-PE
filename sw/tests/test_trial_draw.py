@@ -2,6 +2,7 @@ import datetime
 import hashlib
 import os
 import re
+import subprocess
 import sys
 
 import pytest
@@ -44,6 +45,17 @@ def test_draw_rejects_bad_input():
         dr.draw("00" * 16)
     with pytest.raises(SystemExit):
         dr.main(["00" * 32, SIG])
+
+
+def test_toolchain_unchanged_since_the_draw():
+    # criterion 6: the draw commit against the working files; needs the history (CI: fetch-depth 0)
+    def git(*a):
+        return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
+    if git("cat-file", "-e", "b99c079^{commit}").returncode:
+        pytest.skip("no git history of the draw")
+    r = git("diff", "--exit-code", "--stat", "b99c079", "--", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py",
+            "docs/spec/isa.yaml")
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 PINNED = ["maple", "pt2262", "sd1bit", "tdm", "iec"]
