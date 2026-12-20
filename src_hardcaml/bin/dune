@@ -1,0 +1,3 @@
+(executable
+ (name generate)
+ (libraries base hardcaml jspe_hardcaml))
