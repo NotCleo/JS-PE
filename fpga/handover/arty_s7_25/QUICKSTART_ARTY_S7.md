@@ -1,6 +1,6 @@
 # Quick start: Cleo on the Arty S7-25
 
-For a Linux PC with Vivado, the board and one micro-USB **data** cable. Two tests, no wires, nothing to build. The expected results come from simulation: this file has not run on a board yet. **[check on your board]** = nobody has confirmed it yet. More detail: [full manual](../../../docs/FPGA_MANUAL_ARTY_S7.md).
+For a Linux PC with Vivado, the board and one micro-USB **data** cable. Two tests, no wires, nothing to build. This bitstream has run on an Arty S7-25: the UART echo and the PWM of the two tests were confirmed ([board results](../../../docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)). **[check on your board]** = not recorded in that run. More detail: [full manual](../../../docs/FPGA_MANUAL_ARTY_S7.md).
 
 ## 1. Set up the PC (once)
 

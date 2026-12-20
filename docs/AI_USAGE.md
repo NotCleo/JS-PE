@@ -10,11 +10,11 @@ Working rules distilled from this (do / don't table and lessons learned): [docs/
 |---|---|
 | Before the repo | The Claude Code kit (CLAUDE.md, agents, phase commands, scripts) and the overall phase plan were drafted with Claude in a claude.ai chat before the repo existed. No logs of that chat are in the repo; its token use is not recorded (claude.ai chat, no usage export) and not counted below. |
 | Phases as commands | Each phase is a slash command whose procedure lives in `.claude/commands/<phase>.md` (`/phase1-distill` … `/phase8-signoff`, `/rtl-block`, `/protocol`, `/writeup`, `/resume`, `/checkpoint`). My prompt for a stage is usually the command plus a few lines of scope or decisions. |
-| Files as memory | Sessions were short and restarted often (usage limits, `/clear`). State lived in files, not in the conversation: [PROGRESS.md](https://github.com/NotCleo/JS-PE/blob/main/PROGRESS.md) (handoff + area ledger), DECISIONS.md (one line per choice, 391 on 2026-12-16), the spec in [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec), and a commit after every subtask (616 commits from 20 Nov to 16 Dec, section 2). |
+| Files as memory | Sessions were short and restarted often (usage limits, `/clear`). State lived in files, not in the conversation: [PROGRESS.md](https://github.com/NotCleo/JS-PE/blob/main/PROGRESS.md) (handoff + area ledger), DECISIONS.md (one line per choice, 391 on 2026-12-16), the spec in [docs/spec/](https://github.com/NotCleo/JS-PE/tree/main/docs/spec), and a commit after every subtask (751 commits from 20 Nov to 20 Dec, section 2). |
 | Spec before code | Spec → ISS → RTL. Ambiguities were stopped and brought to me in ≤ 10 lines with a proposed fix (CLAUDE.md rule); my answer became a DECISIONS line. |
 | Subagents | `test-runner` (Haiku) ran make targets and returned pass/fail only; `reviewer` (Fable, Opus) did fresh-eyes reviews of every block and protocol; `web-fetch` (Haiku) read external pages. |
 | Guard rails | Area freeze from Phase 7 (RTL bug fixes only, D083), the 18 Nov RTL freeze, today's freeze at tag `rtl-freeze` with a CI job that fails when `src/` differs from it, "never reason through a large design in one response" (added after the CAN design, commit 871bd71), no full GDS artifact downloads. |
-| Models | Claude Fable 5.2 for architecture, spec and the spec review (max effort); Claude Opus 5.5 for implementation, verification and this write-up; Sonnet 5.5 in a second terminal from 30 Nov (protocol families, CI, margins, bridges); Haiku 5.5 for test-running and web subagents. Co-author lines from 20 Nov to 16 Dec: 296 commits Opus 5.5, 269 Sonnet 5.5. Fable 5.2 worked only before that, so no public commit names it. |
+| Models | Claude Fable 5.2 for architecture, spec and the spec review (max effort); Claude Opus 5.5 for implementation, verification and this write-up; Sonnet 5.5 in a second terminal from 30 Nov (protocol families, CI, margins, bridges); Haiku 5.5 for test-running and web subagents. Co-author lines from 20 Nov to 20 Dec: 372 commits Opus 5.5, 283 Sonnet 5.5. Fable 5.2 worked only before that, so no public commit names it. |
 
 ## 2. Stages
 
@@ -40,9 +40,9 @@ Token figures come from the author's local Claude Code session logs, which are n
 | 8d cleanup | Opus 5.5, medium | template leftovers ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up)) | out 9k, read 0.8M | 1 commit | — |
 | 9 write-up | Opus 5.5, xhigh, auto | README + docs in steps ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/writeup.md)) | in progress | this page and the rest of docs/ | answers to the write-up TODO list |
 
-### Stages 10 to 15 (20 Nov to 16 Dec, from the public git history)
+### Stages 10 to 16 (20 Nov to 20 Dec, from the public git history)
 
-The history before 20 Nov was squashed into one commit, [`9fcfd0b`](https://github.com/NotCleo/JS-PE/commit/9fcfd0b), so the table above cannot be recounted from git. This one can, up to commit `cab1038` (16 Dec, 18:33 IST). Each count is a commit whose message carries `Co-Authored-By: Claude <model>`.
+The history before 20 Nov was squashed into one commit, [`9fcfd0b`](https://github.com/NotCleo/JS-PE/commit/9fcfd0b), so the table above cannot be recounted from git. This one can, up to commit `37c9c72` (20 Dec, 10:33 IST; stage 15 ends at `cab1038`). Each count is a commit whose message carries `Co-Authored-By: Claude <model>`.
 
 | Stage | Dates (IST) | Main work | Commits (merges) | Opus 5.5 | Sonnet 5.5 | No co-author line |
 |---|---|---|---|---|---|---|
@@ -52,16 +52,17 @@ The history before 20 Nov was squashed into one commit, [`9fcfd0b`](https://gith
 | 13 rtl-v2 and interop | 6–10 Dec | Ethernet receive RTL, prefetcher (later removed), families 11 and 12, margins, CAN fix, OpenOCD and USB/IP (PR #7), tag `rtl-freeze-g1` | 176 (18) | 63 | 100 | 13 |
 | 14 Gate 2 | 11–15 Dec | gate-level CI in shards, rtl-v2 merged (PR #15), tag `rtl-freeze`, ARP over TAP (PR #18) | 32 (10) | 19 | 5 | 8 |
 | 15 sign-off checks, write-up | 16 Dec, to 18:33 | netlist equivalence, SDF simulation, activity power, failure list, `files/`, write-up, FPGA version for two boards | 69 (29) | 32 | 12 | 25 |
-| **total** | | | **616 (60)** | **296** | **269** | **51** |
+| 16 trial, biphase-mark, board results, final review | 16 Dec, 18:33 – 20 Dec, 10:33 | flexibility trial (5 drawn protocols, PR #64), held biphase-mark protocols (PRs #66–#68), Arty S7-25 board results (PR #71), CI in parallel (PR #70), D474 formal properties (PR #69), demo-board guide, review fixes | 135 (54) | 76 | 14 | 45 |
+| **total** | | | **751 (114)** | **372** | **283** | **96** |
 
 - Dates are author dates. A stage starts where the main work changes, read from commit subjects, merges, tags and PROGRESS.md.
 - No commit names two models. Subagents and the planning chat do not commit.
-- The 51 without a line: 46 merges (38 of them pull requests merged on GitHub), 4 README edits in GitHub's web editor on 20 Nov, and the v2 roadmap commit of 24 Nov (`7cf24e4`).
+- The 96 without a line: 91 merges (80 of them pull requests merged on GitHub), 4 README edits in GitHub's web editor on 20 Nov, and the v2 roadmap commit of 24 Nov (`7cf24e4`).
 - Token counts are not in git, and section 3 does not cover these stages.
 
 ```
 TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
-  --grep='Co-Authored-By: Claude Opus 5.5' cab1038 | sort | uniq -c     # per day; Sonnet the same
+  --grep='Co-Authored-By: Claude Opus 5.5' 37c9c72 | sort | uniq -c     # per day; Sonnet the same
 ```
 
 ### My decisions
@@ -105,6 +106,6 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
 | Judgement calls | every "stop and ask" during the build: 65 DECISIONS rows (section 2) | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
-| Images | the two README images ([floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg)) | The floorplan is the layout render of GDS run 49389605957 (`gds_render` artifact of the Tiny Tapeout action), scaled down, title and labels added by Claude with ImageMagick (2026-12-16; it replaces a block diagram drawn by the author). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). |
+| Images | the pictures: [floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg), [block diagram](https://github.com/NotCleo/JS-PE/blob/main/docs/images/architecture.svg), [artwork preview](https://github.com/NotCleo/JS-PE/blob/main/docs/images/art_preview.jpeg) | The floorplan is the layout render of GDS run 49389605957 (`gds_render` artifact of the Tiny Tapeout action), scaled down, title and labels added by Claude with ImageMagick (2026-12-16; it replaces a block diagram drawn by the author). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). The block diagram is an SVG written by Claude (D462). I asked for the artwork preview; Claude's script drew it over the GDS in CI (D479), re-encoded as JPEG. The margin plots are output of `make margin`. |
 
 Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.

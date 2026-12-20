@@ -235,8 +235,8 @@ Syntax `op rd, rs` (any registers; rd = T: result dropped, flags still set), 1 c
 | 8 | `tst rd, rs` | `rd & rs`, result dropped | unchanged |
 | 9 | `shl rd, rs` | `rd <- rs << 1` | rs[15] |
 | 10 | `shr rd, rs` | `rd <- rs >> 1` (logical) | rs[0] |
-| 11 | `rlc rd, rs` | `rd <- (rs << 1) | CY` | rs[15] |
-| 12 | `rrc rd, rs` | `rd <- (CY << 15) | (rs >> 1)` | rs[0] |
+| 11 | `rlc rd, rs` | `rd <- (rs << 1) \| CY` | rs[15] |
+| 12 | `rrc rd, rs` | `rd <- (CY << 15) \| (rs >> 1)` | rs[0] |
 | 3, 13, 14, 15 | undefined → trap (3, 13, 14 were `sbc`, `swap`, `not`: removed, D048) | | |
 
 Z = (16-bit result == 0) for every ALU operation. L takes the low 9 bits.
