@@ -29,7 +29,7 @@ Counts as of `5e1d798` (main, 2026-12-19; the same sources as 7d1918a), all pass
 | Tests | [test/](https://github.com/NotCleo/JS-PE/tree/main/test), [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) |
 | Verification | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md), [formal results](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md), [LOG_INDEX.md](https://github.com/NotCleo/JS-PE/blob/main/docs/LOG_INDEX.md) (every CI run behind a number) |
 | Gate level, timing simulation, equivalence | [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) section 8, [SDF_SIM.md](https://github.com/NotCleo/JS-PE/blob/main/docs/SDF_SIM.md), [NETLIST_EQUIV.md](https://github.com/NotCleo/JS-PE/blob/main/docs/NETLIST_EQUIV.md) |
-| GDS, precheck, sign-off | [section 4](#4-verification-and-sign-off), [files/](https://github.com/NotCleo/JS-PE/tree/main/files) (the files of every flow step), [POWER.md](https://github.com/NotCleo/JS-PE/blob/main/docs/POWER.md), [IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md) |
+| GDS, precheck, sign-off | [section 4](#4-verification-and-sign-off), [files/](https://github.com/NotCleo/JS-PE/tree/main/files) (the files of every flow step), [3D layout viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas), [POWER.md](https://github.com/NotCleo/JS-PE/blob/main/docs/POWER.md), [IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md) |
 | Architecture | [ARCHITECTURE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md), [spec/ARCH.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ARCH.md) |
 | Instruction set | [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md), [spec/ISA.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ISA.md), [isa.yaml](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/isa.yaml) |
 | Assembler and programs | [jspe_asm.py](https://github.com/NotCleo/JS-PE/blob/main/sw/jspe_asm.py), [PROGRAMS.md](https://github.com/NotCleo/JS-PE/blob/main/docs/PROGRAMS.md), [programs](https://github.com/NotCleo/JS-PE/tree/main/docs/spec/programs), [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios) |
@@ -74,7 +74,9 @@ Design goal: running protocols that were not designed in.
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg?raw=true)
 
-*Layout of the Gate 2 chip, rendered from the GDS of CI run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); title and labels added. Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).*
+*Cleo's layout in the Tiny Tapeout GDS viewer (GDS of CI run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); `src/` = tag rtl-freeze): SRAM 512 x 16 at bottom left, logic in the middle, fill cells on the right.*
+
+[Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas). Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).
 
 ![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/art_preview.jpeg?raw=true)
 
@@ -405,7 +407,7 @@ Before the spec was written, a review covered existing programmable-I/O approach
 | Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; the author accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
-| Images | asked for the artwork preview ([D479](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)) | made all four: the layout render with its labels and the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG), the artwork preview (script over the GDS) |
+| Images | captured the layout picture in the Tiny Tapeout GDS viewer; asked for the artwork preview ([D479](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)) | trimmed and compressed the layout capture (ImageMagick); made the other three: the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG), the artwork preview (script over the GDS) |
 
 More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 

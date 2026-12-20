@@ -236,6 +236,8 @@ The 57 MHz check failed in both runs that passed at 50 MHz. Even with the mode s
 
 The macro sits at the left edge, so some wires cross the die. Centring it left 1 195 routing errors ([47908081007]), and 822 with more space around it ([47968427731]). Both runs also had supply shorts at the macro's top edge. A third try would have needed a new power grid, so the macro stayed (D430).
 
+Picture of the result: [floorplan.jpeg](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg). [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas).
+
 ### Flow experiments
 
 Slow-corner setup slack at each run's own clock target. The baselines differ, so compare only within a group.
