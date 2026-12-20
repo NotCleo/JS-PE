@@ -146,6 +146,14 @@ def test_bin_alone(files, D):
         cleo_pc.run(cleo_pc.PcLink(IssSerial(), 50_000_000), args(cmd="load", files=files, D=D))
 
 
+@pytest.mark.parametrize("send", ["4865", "4:48", "0:", ":48", "0x1:48", "0:zz"])
+def test_bad_send_stops_before_the_load(send):
+    k = cleo_pc.PcLink(IssSerial(), 50_000_000)
+    k.load = lambda path: pytest.fail("loaded")
+    with pytest.raises(ValueError, match="0-3|hex"):
+        cleo_pc.run(k, args(cmd="load", files=[os.path.join(PROGS, "uart_tx.s")], send=send))
+
+
 def test_no_temp_files_left(monkeypatch, tmp_path):
     monkeypatch.setattr(cleo_pc.tempfile, "tempdir", str(tmp_path))
     k = cleo_pc.PcLink(IssSerial(), 50_000_000)

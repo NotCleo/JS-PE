@@ -30,3 +30,25 @@ def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
     after = doc_lint.facts()
     assert (after["sw_all"], after["cocotb"]) == (2, 1)
     assert (after["trial_sw"], after["trial_cocotb"], after["post_sw"]) == (2, 1, 1)
+
+
+def test_tables_anchors_and_images(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    good = "# A `b` & c\n\n## X\n## X\n| a | b |\n|---|---|\n| 1 \\| 2 | `x` |\n\n```\n| 1 |\n```\n[l](#a-b--c) [m](#x-1) [n](#L3)\n"
+    out = []
+    put(tmp_path / "a.md", good)
+    doc_lint.check_tables("a.md", good, out)
+    doc_lint.check_anchors("a.md", good, out, {})
+    assert out == []
+    bad = "| a | b |\n|---|---|\n| `1 | 2` | x |\n| 1 |\n\n[l](a.md#y) [m](a.md#x-2) [n](a.md#L99)\n"
+    doc_lint.check_tables("b.md", bad, out)
+    doc_lint.check_anchors("b.md", bad, out, {})
+    assert [m.split(": ")[0] for m in out] == ["b.md:3", "b.md:4", "b.md", "b.md", "b.md"]
+    put(tmp_path / "docs/img/a.png", "x" * 511_999)
+    put(tmp_path / "docs/b.svg", "x" * 488_000)
+    out = []
+    doc_lint.check_images(out)
+    assert out == []
+    put(tmp_path / "docs/img/a.png", "x" * 512_000)
+    doc_lint.check_images(out)
+    assert len(out) == 2

@@ -25,6 +25,7 @@ def test_uart_echo_script(tmp_path, monkeypatch, capsys, clk, ratio):
         "echo back:   b'echo me \\x1b back\\n' ok",
         "events [] notices []"]
     assert img.clk == clk and len(img.words) == 16
+    assert g["tt"].mode == 1 and g["tt"].uio_oe_pico.value == 0       # ASIC_MANUAL_INPUTS: the firmware drives no ui_in
 
 
 def test_warm_reload_with_the_selected_stream_full(tmp_path, monkeypatch):

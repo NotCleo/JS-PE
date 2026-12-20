@@ -120,7 +120,7 @@ def main():
     p.add_argument("--send", metavar="E:HEX", help="then send bytes to engine E, e.g. 0:48656c6c6f")
     p.add_argument("--listen", type=float, default=0.5, metavar="S", help="print what comes back for S seconds")
     p = sub.add_parser("send", help="send bytes to an engine, e.g. send 0 48656c6c6f")
-    p.add_argument("engine", type=int)
+    p.add_argument("engine", type=int, choices=(0, 1, 2, 3))
     p.add_argument("hex")
     p.add_argument("--listen", type=float, default=0.5, metavar="S")
     p = sub.add_parser("listen", help="print what the chip sends")
@@ -146,6 +146,13 @@ def main():
         sys.exit("no link to the chip (%s): SW3 up? SW2 %s? JP2 open? Then press BTN0 and try again" % (e, "up" if a.clk == 40 else "down"))
 
 
+def parse_send(s):
+    e, _, h = s.partition(":")
+    if e not in ("0", "1", "2", "3") or not h:
+        raise ValueError("--send %s: write it as ENGINE:HEX with engine 0-3, e.g. 0:48656c6c6f" % s)
+    return int(e), bytes.fromhex(h)
+
+
 def run(k, a):
     if a.cmd == "stop":
         stop(k)
@@ -153,6 +160,7 @@ def run(k, a):
         k.sync()
         print("link ok, chip ID 0x%04x" % jspe.ID)
     if a.cmd == "load":
+        first = parse_send(a.send) if a.send else None
         if any(f.endswith(".bin") for f in a.files):
             if len(a.files) > 1 or a.D:
                 raise ValueError("a .bin is loaded as it is: give it alone, without -D")
@@ -165,9 +173,8 @@ def run(k, a):
                     f.write(img.bin_bytes())
                 k.load(path)
         print("loaded, read back and started")
-        if a.send:
-            e, h = a.send.split(":")
-            k.send(int(e), bytes.fromhex(h))
+        if first:
+            k.send(*first)
     if a.cmd == "status":
         status(k)
     if a.cmd == "send":

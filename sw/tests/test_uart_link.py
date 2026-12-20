@@ -228,3 +228,14 @@ def test_scenario_board_fails_without_partner(tmp_path, capsys):
     finally:
         S.Run._fire = real
     assert word == "FAIL" and "FAIL stream E1" in out, out
+
+
+def test_send_rejects_an_engine_that_is_not_0_to_3():
+    # ESC 0x04 is an error and keeps the old stream, ESC 0x2F is STOP for all engines: no byte may go out
+    _, _, k = world()
+    out = []
+    k.op, k.port.data = lambda *b: out.append(b), out.append
+    for e in (4, 0x2F, -1, None):
+        with pytest.raises(ValueError, match="engine 0-3"):
+            k.send(e, b"x")
+    assert not out

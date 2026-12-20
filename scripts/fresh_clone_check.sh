@@ -17,19 +17,20 @@ check() {  # name, command...: one PASS / FAIL line, the output only on failure
   if "$@" > "$T/log" 2>&1; then echo "PASS  $name"; else echo "FAIL  $name"; tail -15 "$T/log" | sed 's/^/      /'; bad=1; return 1; fi
 }
 
-readme_commands() {  # the sh blocks of README section 4, one command per line, comments and line continuations removed
-  awk '/^## /{s = /^## 4\. /} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
+readme_commands() {  # the sh blocks of README's Reproduce section, one command per line, comments and line continuations removed
+  awk '/^## /{s = /^## ([0-9]+\. )?Reproduce/} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
 }
 
-workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD or not started by any later commit (path filters)
+workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD (freeze, gds) or
+             # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
   [ "$(gh api repos/NotCleo/JS-PE/commits/main -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
   for w in freeze docs test verify interop fpga gds; do
     read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
-    if [ "${con:-}" = success ] && git merge-base --is-ancestor "$sha" "$HEAD"; then
+    if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
       echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD' || echo ', older than HEAD')"
-    else echo "$w: ${st:-no run} ${con:-} on ${sha:0:7}"; rc=1; fi
+    else echo "$w: ${st:-no run} ${con:-} on ${sha:0:7}$([[ $w =~ ^(freeze|gds)$ ]] && echo ', must be green on HEAD')"; rc=1; fi
     sha= st= con=
   done
   return $rc
@@ -53,12 +54,13 @@ n=0
 while IFS= read -r cmd; do
   case "$cmd" in
     git\ clone*|python3\ -m\ venv*|pip\ install*) continue ;;                        # done above, or the active .venv
+    mpremote*|*cleo_pc.py*--port*) echo "----  README: $cmd (not run: needs the board)"; continue ;;
     make\ swtest*|make\ test*|make\ formal*|*BACKEND=rtl*) echo "----  README: $cmd (not run: slow)"; continue ;;
   esac
   n=$((n + 1))
   check "README: $cmd" timeout 60 bash -o pipefail -c "$cmd" < /dev/null
 done < <(readme_commands)
-[ $n -ge 4 ] || { echo "FAIL  README section 4: only $n commands found"; bad=1; }
+[ $n -ge 4 ] || { echo "FAIL  README Reproduce section: only $n commands found"; bad=1; }
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
 check "workflows on main" workflows && sed 's/^/      /' "$T/log"
 [ $bad = 0 ] && echo "all checks passed, $((SECONDS - t0)) s" || echo "NOT READY, $((SECONDS - t0)) s"

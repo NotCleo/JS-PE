@@ -432,6 +432,8 @@ class Link(Parser):
                     raise ValueError("image assembled for clk %d Hz, host drives %d Hz" % (hz, self.clk_hz))
 
     def send(self, e, data):
+        if e not in (0, 1, 2, 3):      # ESC + any other code is a command, or keeps the old stream
+            raise ValueError("send: engine 0-3")
         self.op(e)
         self.op(e)             # SEL twice: H_RDY shows stream e before the first data byte
         self.port.data(data)
