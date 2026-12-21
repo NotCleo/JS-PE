@@ -1989,3 +1989,117 @@ Sources: docs/INTEROP.md (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; 
 </details>
 
 Sources: docs/INTEROP.md (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451
+
+### 20 · PIO host link: checked on a PIO model that two references agree with
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v20_pio_model.dark.svg">
+  <img alt="20 · PIO host link: checked on a PIO model that two references agree with" src="04_verification/v20_pio_model.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Link**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | jspe.py → model | Link(None, clk, 16, pio=...) loads its programs and DMA on the model; system clock 96 MHz = 2 × clk, 2-cycle input sync |
+| 2 | Model ↔ chip | 4 clk per bit = 12 Mbaud at clk 48 MHz; per-byte H_RDY: command bytes never wait, data bytes do |
+| 3 | Chip → verdict | sw/tests/test_pio_link.py on the ISS; test.py test_pio_link_b4 on the RTL: load + read-back, H_RDY back-pressure on a stopped stream, echo |
+
+**Model**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | pico-examples → model | Raspberry Pi's uart_tx / uart_rx run on the model with the timing their comments document; our TX = the pico TX waveform cycle for cycle |
+| 5 | Emulator ↔ model | Our programs on both: the same pin waveform, instruction trace (stalls included) and RX FIFO, cycle for cycle |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with. |
+| i | Does not prove | A real RP2350: link pins above GPIO31, the USB CDC rate and the on-board parse rate are open bench checks. Emulated only. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
+
+### 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v21_scenario.dark.svg">
+  <img alt="21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board" src="04_verification/v21_scenario.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | YAML → runner | Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms |
+| 2 | Runner → rejected | An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Runner → backend | ISS by default; BACKEND=rtl runs cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
+| 4 | ISS / RTL → verdict | One PASS / FAIL line per expectation, then the verdict |
+| 5 | Board → verdict | MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Tests | sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL. |
+| i | Proves | One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading. |
+| i | Does not prove | The board backend (not run on hardware), or anything a scenario does not state as an expectation. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
+
+### 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v22_trial.dark.svg">
+  <img alt="22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip" src="04_verification/v22_trial.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Draw**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | drand → draw.py | Randomness and signature of round 34901812, published 2026-12-17 12:00:00 UTC; draw.py checks randomness = SHA-256(signature) |
+| 2 | draw.py → protocols | 1 tdm, 2 lpc, 3 em4100, 4 qi, 5 maple; nothing for a pool protocol was written before the draw |
+
+**Criteria**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Program, ISS | Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37 |
+| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run 49389605957, random and X power-up |
+| 5 | Decode, chip | sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Criteria → verdict | 4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
+| i | CI | On main, 15 of the 191 system tests in test run 50590445576 are trial tests. |
+| i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
+| i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
+
+</details>
+
+Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50590445576; gds run 49389605957; D421, D538

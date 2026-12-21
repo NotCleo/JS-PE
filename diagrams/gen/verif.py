@@ -1,6 +1,6 @@
 from dg import D
 from build import save
-from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE, POWER, USBIP, ARP
+from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE, POWER, USBIP, ARP, TEST, VERIFY
 
 V = "04_verification"
 W = 960
@@ -670,6 +670,100 @@ def v19c_arp_tap():
            "v19c_arp_tap", f"docs/INTEROP.md (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run {ARP}; D451")
 
 
+def v20_pio_model():
+    d = D(W, "20 · PIO host link: checked on a PIO model that two references agree with")
+    B = pipeline(d, {
+        "sdk": (290, 50, 190, 96, "host/jspe.py", ["PIO link TX / RX", "programs, one DMA"], "cleo"),
+        "emu": (290, 200, 190, 96, "sw/pio_emu.py", ["PIO model, system", "clock 2 × clk"], "host"),
+        "pico": (36, 200, 180, 96, "pico-examples", ["uart_tx.pio,", "uart_rx.pio"], "hip"),
+        "xemu": (36, 330, 180, 90, "rp2040-pio-emulator", ["0.88.0, independent"], "hip"),
+        "chip": (540, 200, 170, 96, "Chip ISS / RTL", ["H_RX, H_TX, H_RDY", "at LINK B = 4"], "cleo"),
+        "ok": (760, 200, 170, 96, "Link works", ["Emulated: not run", "on hardware"], "test")},
+        "sw/tests and test/ in CI; scripts/pio_check_*.py on a PC", (20, 0, 924, 440))
+    v(d, B["sdk"], B["emu"], 95, "mem", 1)
+    h(d, B["emu"], B["chip"], 48, "line", 2, both=True)
+    h(d, B["chip"], B["ok"], 48, "ret", 3)
+    h(d, B["pico"], B["emu"], 48, "line", 4)
+    d.arrow([(216, 375), (385, 375), (385, 298)], "line", both=True, badges=[(5, 0, "up", 0.5)])
+    finish(d, ["mem", "line", "ret"], ["cleo", "host", "hip", "test"],
+           [("Link", [(1, "jspe.py → model", "Link(None, clk, 16, pio=...) loads its programs and DMA on the model; system clock 96 MHz = 2 × clk, 2-cycle input sync"),
+                      (2, "Model ↔ chip", "4 clk per bit = 12 Mbaud at clk 48 MHz; per-byte H_RDY: command bytes never wait, data bytes do"),
+                      (3, "Chip → verdict", "sw/tests/test_pio_link.py on the ISS; test.py test_pio_link_b4 on the RTL: load + read-back, H_RDY back-pressure on a stopped stream, echo")]),
+            ("Model", [(4, "pico-examples → model", "Raspberry Pi's uart_tx / uart_rx run on the model with the timing their comments document; our TX = the pico TX waveform cycle for cycle"),
+                       (5, "Emulator ↔ model", "Our programs on both: the same pin waveform, instruction trace (stalls included) and RX FIFO, cycle for cycle")]),
+            ("Note", [("i", "Proves", "host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with."),
+                      ("i", "Does not prove", "A real RP2350: link pins above GPIO31, the USB CDC rate and the on-board parse rate are open bench checks. Emulated only.")])],
+           "v20_pio_model", "docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py")
+
+
+def v21_scenario():
+    d = D(W, "21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board")
+    B = pipeline(d, {
+        "yaml": (36, 150, 150, 96, "scenarios/*.yaml", ["Programs, pins,", "stimulus, expects"], "mem"),
+        "sc": (220, 150, 170, 96, "host/scenario.py", ["Conflict check before", "anything is loaded"], "host"),
+        "rej": (220, 300, 170, 80, "Rejected", ["Exit code 2"], "test"),
+        "iss": (450, 40, 200, 90, "BACKEND=iss", ["sw/jspe_iss.py and", "partner models"], "cleo"),
+        "rtl": (450, 150, 200, 96, "BACKEND=rtl", ["cocotb, lockstep with the", "ISS over the real link"], "cleo"),
+        "brd": (450, 270, 200, 110, "BACKEND=board", ["JSON plan + .bin for", "host/scenario_board.py;", "not run on hardware"], "host"),
+        "ok": (710, 150, 220, 96, "PASS / FAIL", ["One line per expectation,", "verdict; exit 0 / 1"], "test")},
+        "make scenario S=<yaml> BACKEND=iss|rtl|board", (20, 0, 924, 400))
+    h(d, B["yaml"], B["sc"], 48, "mem", 1)
+    v(d, B["sc"], B["rej"], 85, "ret", 2)
+    d.arrow([(390, 198), (448, 198)], "out", badges=[(3, 0, "up", 0.25)])
+    for y in (85, 325):
+        d.arrow([(430, 198), (430, y), (448, y)], "out")
+    d.arrow([(650, 198), (708, 198)], "ret", badges=[(4, 0, "up", 0.3)])
+    d.arrow([(650, 85), (690, 85), (690, 198)], "ret", head=False)
+    d.arrow([(650, 325), (690, 325), (690, 246), (708, 246)], "ret", badges=[(5, 0, "down", 0.4)], opacity=0.2)
+    finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "test"],
+           [("Check", [(1, "YAML → runner", "Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms"),
+                       (2, "Runner → rejected", "An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ")]),
+            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl runs cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
+                     (4, "ISS / RTL → verdict", "One PASS / FAIL line per expectation, then the verdict"),
+                     (5, "Board → verdict", "MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run)")]),
+            ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL."),
+                      ("i", "Proves", "One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading."),
+                      ("i", "Does not prove", "The board backend (not run on hardware), or anything a scenario does not state as an expectation.")])],
+           "v21_scenario", "docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py")
+
+
+def v22_trial():
+    d = D(W, "22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip")
+    B = pipeline(d, {
+        "drw": (36, 150, 150, 96, "drand quicknet", ["Round 34901812,", "12-17 12:00 UTC"], "hip"),
+        "py": (216, 150, 150, 96, "sw/trial/draw.py", ["First 5 of 25 by", "SHA-256 order"], "host"),
+        "new": (396, 150, 160, 96, "Per protocol", ["Program, partner", "model, tests"], "mem"),
+        "c12": (600, 40, 180, 90, "Criteria 1, 2", ["Lint; ISS vs a partner", "model from the spec"], "test", 30),
+        "c34": (600, 150, 180, 96, "Criteria 3, 4", ["RTL pads = ISS every", "clock; Gate 2 netlist"], "test", 30),
+        "c56": (600, 266, 180, 96, "Criteria 5, 6", ["sigrok on the RTL pads;", "src/ = tag rtl-freeze"], "test", 30),
+        "ok": (810, 150, 120, 96, "4 / 5 PASS", ["lpc FAIL:", "decoder"], "test")},
+        "72 h box from the draw, to 2026-12-20 12:00 UTC", (20, 0, 924, 390))
+    h(d, B["drw"], B["py"], 48, "out", 1)
+    h(d, B["py"], B["new"], 48, "out", 2)
+    d.arrow([(556, 198), (598, 198)], "out")
+    for y in (85, 314):
+        d.arrow([(578, 198), (578, y), (598, y)], "out")
+    for y in (85, 314):
+        d.arrow([(780, y), (795, y), (795, 198)], "ret", head=False)
+    d.arrow([(780, 198), (808, 198)], "ret")
+    for b, n in (("c12", 3), ("c34", 4), ("c56", 5)):
+        x, y = B[b][0], B[b][1]
+        d.badge(x + 20, y + 18, n)
+    d.badge(822, 136, 6)
+    finish(d, ["out", "ret"], ["hip", "host", "mem", "test"],
+           [("Draw", [(1, "drand → draw.py", "Randomness and signature of round 34901812, published 2026-12-17 12:00:00 UTC; draw.py checks randomness = SHA-256(signature)"),
+                      (2, "draw.py → protocols", "1 tdm, 2 lpc, 3 em4100, 4 qi, 5 maple; nothing for a pool protocol was written before the draw")]),
+            ("Criteria", [(3, "Program, ISS", "Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37"),
+                          (4, "RTL, gate level", f"3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run {GDS_SIGNOFF}, random and X power-up"),
+                          (5, "Decode, chip", "sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged")]),
+            ("Verdict", [(6, "Criteria → verdict", "4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3)")]),
+            ("Note", [("i", "Time", "Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min."),
+                      ("i", "CI", f"On main, 15 of the 191 system tests in test run {TEST} are trial tests."),
+                      ("i", "Proves", "Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level."),
+                      ("i", "Does not prove", "Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL.")])],
+           "v22_trial", f"docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -692,3 +786,6 @@ def build_all():
     v19a_openocd()
     v19b_usbip()
     v19c_arp_tap()
+    v20_pio_model()
+    v21_scenario()
+    v22_trial()
