@@ -1,6 +1,6 @@
 # Power from simulated activity (D453)
 
-as of the Gate 2 netlist: GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze 2387fee), nominal SPEF, PDK e73adb4, OpenSTA of LibreLane 3.1.0rc1 (the sign-off version). Source of every number: [power run 49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e).
+as of `50c9b86` (final), on the Gate 2 netlist: GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze 2387fee), nominal SPEF, PDK e73adb4, OpenSTA of LibreLane 3.1.0rc1 (the sign-off version). Source of every number: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) on `50c9b86` (final), which repeats the numbers of the first run, [49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e, history). The final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers as the Gate 2 run.
 
 The flow's 10.86 mW uses OpenSTA's default switching activity, not a workload. Here the activity comes from gate-level simulation of three workloads.
 

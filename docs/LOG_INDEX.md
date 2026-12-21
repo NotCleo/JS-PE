@@ -1,8 +1,8 @@
 # Log index
 
-The sign-off runs (Gate 2 GDS, full run, SDF, power, netlist equivalence) were made on branches, before the merge to main; [the table below](#branch-and-commit-of-each-branch-run) names the branch and commit of every cited branch run.
+The sign-off runs (Gate 2 GDS, full run, SDF, power, netlist equivalence) were made on branches, before the merge to main; [the table below](#branch-and-commit-of-each-branch-run) names the branch and commit of every cited branch run. The final runs (rows marked **final**) ran on main at `50c9b86`; they are the baseline the README and docs cite.
 
-Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-20; Gate 2 rows 2026-12-15; rows for [WRITEUP.md](WRITEUP.md) 2026-12-16. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
+Where each verification and sign-off number in [README.md](../README.md) and the docs comes from. Built 2026-12-08 against commit 50f2327 plus main's sign-off docs; test counts updated 2026-12-20; final runs on `50c9b86` added 2026-12-22; Gate 2 rows 2026-12-15; rows for [WRITEUP.md](WRITEUP.md) 2026-12-16. Protocol rates, program word counts and spec figures are not indexed one by one: their sources are the program headers and tests named in [CAPABILITY.md](CAPABILITY.md) and [PROGRAMS.md](PROGRAMS.md).
 
 | Kind | Meaning |
 |---|---|
@@ -16,7 +16,14 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| **current counts:** 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50590445578, verify](https://github.com/NotCleo/JS-PE/actions/runs/50590445578) (main f3e8061): swtest_summary `4062 passed of 4062 collected` |
+| **final, current counts:** 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50610209062, verify](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) (main 50c9b86): swtest_summary `4062 passed of 4062 collected` |
+| **final:** 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached (sum of the 15 block lines) |
+| **final:** 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50610226424, test](https://github.com/NotCleo/JS-PE/actions/runs/50610226424) (main 50c9b86): test_summary `PASS 191, FAIL 0, SKIP 0 of 191`; job unit: 9 blocks, 65 pass |
+| **final:** 191/191 system tests at gate level, random power-up; setup, hold, area, DRC, LVS, antenna and precheck equal to the Gate 2 row below | [run 50610213595, gds](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (main 50c9b86): gl_summary `PASS 191, FAIL 0, SKIP 0 of 191`; `final/metrics.json` |
+| **final:** gate level with the slow-corner SDF: 10 of 10 pass, 0 violations, least margins 8.492 ns setup, 0.810 ns hold | [run 50610217136, sdf](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) (main 50c9b86, Gate 2 netlist): `TCHK summary: 0 violations` in every job |
+| **final:** post-route netlist = RTL: 2 691 output and next-state functions and 18 reset functions proven, 20 of 20 netlist mutants caught | [run 50610219945, neteq](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) (main 50c9b86, Gate 2 netlist) |
+| **final:** power from simulated activity, the numbers of the power row below; 102 866 of 102 866 pins annotated | [run 50610223642, power](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) (main 50c9b86, Gate 2 netlist) |
+| earlier, same counts: 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50590445578, verify](https://github.com/NotCleo/JS-PE/actions/runs/50590445578) (main f3e8061): swtest_summary `4062 passed of 4062 collected` |
 | 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
 | 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50590445576, test](https://github.com/NotCleo/JS-PE/actions/runs/50590445576) (main f3e8061): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
 | 191/191 system tests at gate level, the 15 trial tests included | [run 50574104214, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) (main 7d1918a): `PASS 191, FAIL 0, SKIP 0 of 191`; before the 4 system tests of #67 and #68, 187/187 in [run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f) |

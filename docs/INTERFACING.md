@@ -172,3 +172,23 @@ Program [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs
 The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmod carries only the analog part: an RJ45 with integrated magnetics, a buffer and resistor network that drives the pair from TXP `uio[0]` and TXN `uio[1]` (with pull-downs: the program releases both pins when idle), and a line receiver (comparator with hysteresis, 3.3 V output idling low) into RXD `uio[2]`. Transmit is `eth_tx.s` on one engine (frames from program memory by the feeder, link pulses between them); receive is the hardware block `jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc` (a slot ring in program memory, host registers 0x20–0x24); both need clk = 40 MHz. Parts, circuit and calculations: [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md). Design: [eth_rx.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rx.md) (receive, section 1 for the parts), [eth_rtl_design.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rtl_design.md). Evidence: RTL equal to the simulator every clock, and Linux ARP over a TAP device on the RTL simulation ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx)). No collision handling, no autonegotiation arbitration, no run on a real cable.
 
 Not supported: RMII (a PHY chip with a MAC on the chip side). It needs a new 2-bit value every clock at 50 MHz, beyond the reaction floor of pad edge → pad change in 3–4 clk + pad (ARCH 4.1); 10BASE-T works because the receive decoder is hardware and the transmitter is a tight loop of 2 clk per half-bit at 40 MHz (a program on its own, not the general Manchester program, whose limits are BIT ≥ 22 for TX and BIT ≥ 18 for RX, [manchester.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/manchester.s) header).
+
+## 5. Parts per protocol
+
+The extra parts each protocol needs beyond the demo board (moved here from the README). UART, SPI, Manchester and the I2C 100 kHz demo need none: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open-drain.
+
+| Item | Needed for | Link |
+|---|---|---|
+| 2 x 4.7 kΩ pull-ups to 3.3 V (2.2 kΩ for long wires or 1 MHz) | I2C 400 kHz | generic part, any distributor |
+| 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812 strip at 5 V | generic part, any distributor |
+| one 2.2 kΩ pull-up on a `uio` pad | CAN bench bus (wired-AND, no transceiver) | generic part, any distributor |
+| CAN, RS-485, LIN or RS-232 transceiver | CAN on a real bus, RS-485 / DMX512 / Modbus, LIN, RS-232 (programs verified in simulation, parts untested) | generic part, any distributor |
+| 4.7 kΩ pull-up | 1-Wire, DHT22 | generic part, any distributor |
+| IR LED with a transistor driver; 36–40 kHz demodulating receiver | infrared TX / RX, NEC | generic part, any distributor |
+| 27 kΩ pull-up | HDMI-CEC | generic part, any distributor |
+| opto-isolated DALI interface and bus supply | DALI (16 V bus, never on a pad) | generic part, any distributor |
+| 2 x 27 Ω, 1.5 kΩ, micro-USB breakout | USB low speed ([section 3](#usb-ls-pmod)) | generic part, any distributor |
+| RJ45 with magnetics LPJ0011FBNL | 10BASE-T Pmod (designed, not built) | [LCSC](https://www.lcsc.com/product-image/C49274774.html) |
+| SN74LVC125A line driver | 10BASE-T Pmod, TX | [TI](https://www.ti.com/lit/gpn/SN74LVC125A), [LCSC](https://www.lcsc.com/product-detail/C7813.html) |
+| TLV3501 comparator | 10BASE-T Pmod, RX | [TI](https://www.ti.com/lit/gpn/TLV3501), [LCSC](https://www.lcsc.com/product-detail/C193413.html) |
+| TPD4E05U06 ESD array | 10BASE-T Pmod | [TI](https://www.ti.com/product/TPD4E05U06) |
