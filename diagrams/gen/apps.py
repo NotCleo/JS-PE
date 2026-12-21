@@ -181,13 +181,15 @@ def hil_ci():
                      (4, "scenario.py → RTL", "BACKEND=rtl for scenarios that list it (uart_echo, can_uart); CI runs all 7 on the ISS and uart_echo on the RTL"),
                      (5, "scenario.py → Board plan", "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350"),
                      (6, "Backends → report", "Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL")]),
-            ("Note", [("i", "Example setup", "ISS and RTL backends run in this repository; the board plan has not run on hardware.")])],
+            ("Note", [("i", "Example setup", "ISS and RTL backends run in this repository; the board plan has not run on hardware."),
+                      ("i", "See also", "Verification diagram 21 (scenario runner) is the verification view of the same runner, with its tests.")])],
            "hil_ci",
            ["Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.",
             "The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.",
             "make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).",
             "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).",
-            "Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum."],
+            "Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.",
+            "The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg)."],
            "docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py; scenarios/")
 
 

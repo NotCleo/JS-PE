@@ -441,6 +441,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 - make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
 - Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
+- The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg).
 
 <details><summary>Steps as a table</summary>
 
@@ -465,6 +466,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 | Step | Where | What happens |
 |---|---|---|
 | i | Example setup | ISS and RTL backends run in this repository; the board plan has not run on hardware. |
+| i | See also | Verification diagram 21 (scenario runner) is the verification view of the same runner, with its tests. |
 
 </details>
 
@@ -1538,11 +1540,11 @@ Sources: docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets 
 
 Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
 
-### 3 · ISS and toolchain tests: every program against independent bus models
+### 3 · ISS and toolchain tests: all 112 programs against independent bus models
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="04_verification/v03_iss_tests.dark.svg">
-  <img alt="3 · ISS and toolchain tests: every program against independent bus models" src="04_verification/v03_iss_tests.light.svg">
+  <img alt="3 · ISS and toolchain tests: all 112 programs against independent bus models" src="04_verification/v03_iss_tests.light.svg">
 </picture>
 
 <details><summary>Steps as a table</summary>
@@ -1567,7 +1569,7 @@ Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | Every program meets its protocol timing in the ISS, against models that share no code with it. |
+| i | Proves | Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it. |
 | i | Slow tests | The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2). |
 | i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
 
@@ -2319,7 +2321,7 @@ Sources: docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; 
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | Runner → backend | ISS by default; BACKEND=rtl runs cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
+| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
 | 4 | ISS / RTL → verdict | One PASS / FAIL line per expectation, then the verdict |
 | 5 | Board → verdict | MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run) |
 
@@ -2428,7 +2430,7 @@ Sources: docs/FPGA_MANUAL_ARTY_S7.md (Tested on a board, sections 2, 5, 8); fpga
 | Step | Where | What happens |
 |---|---|---|
 | 2 | ISA source | One isa.yaml generates the assembler's, the ISS's, the RTL's and the formal encodings |
-| 3 | ISS tests | Every program against bus models written from the standards |
+| 3 | ISS tests | 112 programs against bus models written from the standards; 84 with random generators; 99 in the arming sweep |
 | 4 | Arming bounds | The assembler's static bound is never below the ISS's measured time |
 | 17 | Margin | Clock error and timing sweeps against the predicted boundary |
 | 21 | Scenarios | One YAML bench run on the ISS (and the RTL), conflicts refused |
@@ -2445,7 +2447,7 @@ Sources: docs/FPGA_MANUAL_ARTY_S7.md (Tested on a board, sections 2, 5, 8); fpga
 | 8 | Random | Random programs and protocol traffic, chip vs ISS |
 | 9 | Coverage | Line, branch, expression, toggle; formal covers |
 | 10 | Formal | Properties from the spec proven per block |
-| 11 | Mutation | Broken RTL must fail a test |
+| 11 | Mutation | Broken RTL must fail a formal proof |
 | 18 | sigrok | Third-party decoders read the RTL pads |
 | 19 | Interop | OpenOCD, the Linux USB stack and Linux ARP talk to the simulation |
 | 20 | PIO link | The RP2350 PIO host link on a checked model |

@@ -104,7 +104,7 @@ def v02_isa_source():
 
 
 def v03_iss_tests():
-    d = D(W, "3 · ISS and toolchain tests: every program against independent bus models")
+    d = D(W, "3 · ISS and toolchain tests: all 112 programs against independent bus models")
     B = pipeline(d, {
         "s": (36, 70, 130, 96, "Program .s", ["docs/spec/", "programs/"], "mem"),
         "asm": (200, 70, 150, 96, "sw/jspe_asm.py", ["Assembler, static", "arming bound"], "host"),
@@ -126,7 +126,7 @@ def v03_iss_tests():
             ("Run", [(4, "ISS ↔ bus models", "Pad levels every clock: the models drive the inputs and check the outputs against the protocol's timing"),
                      (5, "ISS → pytest", "Host streams and events: bytes, error codes, frame ends"),
                      (6, "Models → pytest", "Protocol verdicts: timing violations, wrong bits, missing ACKs")]),
-            ("Note", [("i", "Proves", "Every program meets its protocol timing in the ISS, against models that share no code with it."),
+            ("Note", [("i", "Proves", "Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it."),
                       ("i", "Slow tests", "The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2)."),
                       ("i", "Does not prove", "That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden.")])],
            "v03_iss_tests", f"docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run {FULL}")
@@ -718,7 +718,7 @@ def v21_scenario():
     finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "test"],
            [("Check", [(1, "YAML → runner", "Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms"),
                        (2, "Runner → rejected", "An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ")]),
-            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl runs cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
+            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
                      (4, "ISS / RTL → verdict", "One PASS / FAIL line per expectation, then the verdict"),
                      (5, "Board → verdict", "MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run)")]),
             ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL."),
@@ -814,7 +814,7 @@ def v24_overview():
     d.arrow([(419, 70), (419, 46), (869, 46), (869, 68)], "mem")
     finish(d, ["mem"], ["mem", "cleo"],
            [("Spec and ISS", [(2, "ISA source", "One isa.yaml generates the assembler's, the ISS's, the RTL's and the formal encodings"),
-                              (3, "ISS tests", "Every program against bus models written from the standards"),
+                              (3, "ISS tests", "112 programs against bus models written from the standards; 84 with random generators; 99 in the arming sweep"),
                               (4, "Arming bounds", "The assembler's static bound is never below the ISS's measured time"),
                               (17, "Margin", "Clock error and timing sweeps against the predicted boundary"),
                               (21, "Scenarios", "One YAML bench run on the ISS (and the RTL), conflicts refused"),
@@ -826,7 +826,7 @@ def v24_overview():
                      (8, "Random", "Random programs and protocol traffic, chip vs ISS"),
                      (9, "Coverage", "Line, branch, expression, toggle; formal covers"),
                      (10, "Formal", "Properties from the spec proven per block"),
-                     (11, "Mutation", "Broken RTL must fail a test"),
+                     (11, "Mutation", "Broken RTL must fail a formal proof"),
                      (18, "sigrok", "Third-party decoders read the RTL pads"),
                      (19, "Interop", "OpenOCD, the Linux USB stack and Linux ARP talk to the simulation"),
                      (20, "PIO link", "The RP2350 PIO host link on a checked model")]),
