@@ -1,131 +1,168 @@
 # Diagram plan
 
-Scope: every row of docs/PROGRAMS_BY_PROTOCOL.md (131 rows, 16 families) and every verification method in docs/VERIFICATION.md. Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D546.
+Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D546. Wording: controller / target, never master / slave. Order: A audit, B general protocol + applications, C verification, D dedicated protocols. The branch is pushed after each batch.
 
-- One protocol diagram per (protocol, role) whose pads, engines or data path differ from a drawn one. Peer TX and RX programs that run together on E0 and E1 share one diagram, as `uart` and `manchester` do. Pairs that cannot share a chip (SENT: one shared LFSR; S/PDIF TX: solo slot map) get one diagram each.
-- A preset or option that reuses a base program on the same pads gets no diagram. Its row reads "→ base" in the diagram column, with the option values; DIAGRAMS.md prints these rows as the preset index under Protocols.
-- Source columns: P# = row number in docs/PROGRAMS.md section 2; family = section of PROGRAMS_BY_PROTOCOL.md. Pads come from PROGRAMS.md and the program header; external parts from PINS.md 3 and 5. Values marked "header" are read from the program header when the diagram is drawn.
-- Status: 14 protocol diagrams drawn (zip), 88 to draw, 13 index rows; 26 verification diagrams to draw. That is 114 new diagrams, 23 batches of up to 5.
+## A. Audit of the 26 zip diagrams (texts and numbers only, no restyling)
+- A1 03_protocols (14): ws2812 (1.26 µs bit, high 0.42 / 0.84 µs, 9 words; SK6812 needs QUAD=1: 10 words, 1.2 µs, 0.30 / 0.60 µs), spi_ctrl word count, usb_ls reply "about 3 bit times (USB allows 6.5)", manchester RX "locks on the mid-bit edge, samples 3/4 bit later"; every other number against its program header, PINS.md, PROGRAMS.md.
+- A2 01_concepts (9): cleo_case_b box "eth_tx.s sends frames from memory; the jspe_eth_rx hardware block decodes and checks CRC-32", hard_ip_setup step 2 "controller or target", all other texts.
+- 02_use_cases (3) is removed in batch B, not audited.
 
-## Protocol diagrams
+## B. General protocol diagram and applications (at most 3 per batch)
+- B1 03_protocols/how_a_protocol_runs: host + RP2350 → host link → RX / TX FIFO → engine running any program → pads → device; setup steps, then run steps; Note: what changes per protocol (program, pads, external parts).
+- B1 02_applications/driver_test: Cleo as the device under a driver or firmware (I2C sensor, SPI flash, UART modem / GPS, CAN node, USB HID).
+- B1 02_applications/bus_monitor: monitor or sniffer, every pad enable = 0.
+- B2 02_applications/protocol_bridge: two engines, the data does not pass through the host.
+- B2 02_applications/fault_testing: -D FAULTS=1, corrupted bits, NACKs, timing errors.
+- B2 02_applications/hil_ci: scenario YAML → ISS / RTL / board plan.
+- Each application: 4–6 bullets under it in DIAGRAMS.md, general wording, "example setup" where JS-PE does not run it. Removed: 02_use_cases/four_uses, linux_driver, test_methods.
 
-| Diagram | Programs | Engines | Pads | External parts | Host script | Source rows |
+## C. Verification (04_verification/, at most 3 per batch, table below)
+- C1 v01–v03, C2 v04–v06, C3 v07–v09, C4 v10–v12, C5 v13–v15, C6 v16–v18, C7 v19a–v19c, C8 v20–v22, C9 v23, v24.
+
+## D. Dedicated protocol diagrams (only where the chip is used differently)
+- Kept from the zip after the audit: eth_tx, eth_rx (10BASE-T with the hardware receiver and the Pmod), usb_ls (two engines + memory), can (transceiver), uart, spi_ctrl, spi_tgt, i2c_ctrl, i2c_tgt, jtag_ctrl, swd_host, mdio_ctrl, ws2812, manchester.
+- D1 bridge_uart_spi (ring in memory), bridge_i2c_uart (mailbox in memory), monitor (no pad driven).
+- D2 fault_injection (fault word per engine, written by the host, read by the engine), memory_data (tables, buffers, rings, feeder).
+
+Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
+
+## Index: every row of docs/PROGRAMS_BY_PROTOCOL.md and its diagram
+
+Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
+
+| # | Protocol | Program | Role | Pads | External parts | Diagram |
 |---|---|---|---|---|---|---|
-| uart (drawn) | uart_tx.s, uart_rx.s | E0 TX, E1 RX | TXD uo_out[0], RXD ui_in[7]; CTS ui_in[2], RTS uo_out[1] | none | uart.py | UART; P#1, 2 |
-| → uart: MIDI | uart_tx.s + uart_rx.s, BAUD=31250 | E0, E1 | as uart | none in the repo | lib uart_layers.py | UART |
-| → uart: SWO NRZ | uart_rx.s unchanged | E1 | SWO on RXD ui_in[7] | none | lib debug.py | Debug |
-| → uart: Futaba S.BUS | uart_tx.s `SBUS_TX` + uart_gap.s `SBUS_RX` | E0, E1 | TXD uo_out[0], RXD ui_in[7] | inverter: header | lib f12_layers.py | UART; P#94 |
-| uart_echo | fpga/programs/uart_echo.s | E1 RX → ring → E0 TX | RXD ui_in[7], TXD uo_out[0] | none (FPGA ROM demo) | FPGA ROM image 0 | UART |
-| autobaud | autobaud.s | E1 | RXD ui_in[7] | none | lib measure.py | UART; P#20 |
-| uart_mon | uart_mon.s | E0 line A, E1 line B | ui_in[7], ui_in[6], inputs only | none | uart_monitor.yaml | UART; P#16 |
-| uart_frm | uart_frm.s | E0 | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver: header | lib uart_layers.py | UART; P#40 |
-| → uart_frm: LIN controller | uart_frm.s BAUD=19200 (BRK 13, MAB 1) | E0 | as uart_frm | LIN transceiver: header | lib uart_layers.py | UART |
-| → uart_frm + uart_brk: DMX512 | uart_frm.s BAUD=250000 STOP2=1 MAB=3; uart_brk.s BAUD=250000 | E0, E1 | TXD uo_out[0], DE uo_out[1], RXD ui_in[7] | RS-485 transceiver | lib uart_layers.py | UART |
-| → uart_frm + uart_gap: Modbus RTU | uart_frm.s CRC=1 PARITY=1 GAP=39; uart_gap.s MODBUS=1 | E0, E1 | as DMX512 | RS-485 transceiver | lib uart_layers.py | UART |
-| → uart_frm + uart_gap: Profibus-DP | uart_frm.s `pb_tx_defs` (PARITY=1, LEAD); uart_gap.s `pb_rx_defs` (MODBUS=1) | E0, E1 | as DMX512 | RS-485 transceiver | lib f11_layers.py | UART; P#84 |
-| uart_gap | uart_gap.s | E1 | RXD ui_in[7] | none | lib uart_layers.py | UART; P#41 |
-| uart_brk | uart_brk.s | E1 | RXD ui_in[7] | none | lib uart_layers.py | UART; P#42 |
-| uart_md | uart_md.s | E1 | RXD ui_in[7] | none | none | UART; P#43 |
-| uart_maj | uart_maj.s | E1 + flag G6 | RXD ui_in[7] | none | none | UART; P#44 |
-| uart_hd | uart_hd.s | E0 | one wire uio[4] (PIN2: uio[7]) | pull-up if OD=1: header | lib uart_layers.py | UART; P#45 |
-| → uart_hd: SDI-12 | uart_hd.s BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10 | E0 | as uart_hd | header | lib uart_layers.py | UART |
-| → uart_hd: UPDI | uart_hd.s `updi_defs` (PARITY=1 STOP2=1 BRKU) | E0 | uio[4] od (second instance uio[7]) | header | lib f11_layers.py | UART; P#85 |
-| irda | irda_tx.s, irda_rx.s | E0 TX, E1 RX + G7 | uo_out[0], ui_in[7] | IrDA transceiver: header | none | UART; P#46 |
-| lin_resp | lin_resp.s | E1 | TXD uo_out[0], RXD ui_in[7] | LIN transceiver: header | lib uart_layers.py | UART; P#47 |
-| iso7816 | iso7816.s | E0 | I/O uio[4] od | pull-up: header | lib uart_layers.py | UART; P#48 |
-| spi_ctrl (drawn) | spi_ctrl.s | E0 | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi.py | SPI; P#3 |
-| → spi_ctrl: MAX7219 | spi_ctrl.s WL=16 SMP=4 | E0 | as spi_ctrl | 5 V level: header | lib f11_layers.py | SPI; P#80 |
-| spi_tgt (drawn) | spi_tgt.s | E0 + table | as spi_ctrl, MISO released while CS high | none | spi.py | SPI; P#4 |
-| spi_mon | spi_mon.s | E0 MOSI, E1 MISO | SCK, CS, MOSI, MISO inputs only | none | lib monitor.py | SPI; P#14 |
-| spi_hd | spi_hd.s (+ spi_dsmp.s for DUAL=1) | E0, E1 + G2, G3 | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | lib spi_layers.py | SPI; P#53, 62 |
-| spi_3wt | spi_3wt.s | E0 + NREG data | SCK uio[3], CS uio[0], SDIO uio[1] (NSM=1: DO uio[2]) | none | none | SPI; P#54 |
-| spi_mw | spi_mw.s | E0 | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | lib spi_layers.py | SPI; P#55 |
-| spi_mwt | spi_mwt.s | E0 + G4 + NW data | SK, CS, DO uio[2], DI uio[1] | none | lib spi_layers.py | SPI; P#56 |
-| spi_ssi | spi_ssi.s | E0 | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | lib spi_layers.py | SPI; P#57 |
-| spi_ssit | spi_ssit.s | E0 | SCK, FS, RXD uio[1], TXD uio[2] | none | lib spi_layers.py | SPI; P#58 |
-| spi_chain | spi_chain.s | E0 | SCK, CS, DIN uio[1], DOUT uio[2] | none | none | SPI; P#60 |
-| spi_wtgt | spi_wtgt.s | E0 | SCK, CS, MISO uio[2], MOSI uio[1] | none | lib spi_layers.py | SPI; P#61 |
-| spi_flash | spi_flash.s | E0 bus, E1 writer + G0–G3, memory | SCK, CS, MOSI/IO0, MISO/IO1 | none | lib spi_layers.py | SPI; P#63 |
-| qspi | qspi_smp.s + spi_hd.s DUAL=1 | E0 spi_hd, E1–E3 | SCK, CS, IO0..3 uio[1], uio[2], uio[4], uio[5] | none | lib f12_layers.py | SPI; P#97 |
-| sd_spi | sd_spi.s | E0 | SCK, CS, MOSI, MISO | SD socket: header | lib f11_layers.py | SPI; P#87 |
-| i2c_ctrl (drawn) | i2c_ctrl.s | E0 | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ | i2c.py | I2C; P#5 |
-| i2c_tgt (drawn) | i2c_tgt.s | E0 | as i2c_ctrl | 2 × 4.7 kΩ | i2c.py | I2C; P#6 |
-| i2c_mon | i2c_mon.s | E0 | SCL, SDA inputs only | none | lib monitor.py | I2C; P#15 |
-| i2c_mc | i2c_mc.s + i2c_busw.s | E0 + E3 watcher, G4, G5 | SCL, SDA od (E3 reads) | 2 × 4.7 kΩ | lib i2c_layers.py | I2C; P#49 |
-| i2c_pec | i2c_pec.s | E0, shared LFSR | SCL, SDA od | 2 × 4.7 kΩ | lib i2c_layers.py | I2C; P#50 |
-| i2c_eeprom | i2c_eeprom.s | E0 + SIZE + PAGE data | SCL, SDA od | 2 × 4.7 kΩ | lib i2c_layers.py | I2C; P#51 |
-| i2c_regs | i2c_regs.s | E0 + NREG data | SCL, SDA od | 2 × 4.7 kΩ | lib i2c_layers.py | I2C; P#52 |
-| bridge_uart_spi | bridge_uart_spi.s | E1 UART RX → ring 480–511 → E0 SPI | RXD ui_in[7], SCK, CS, MOSI | none | bridge.py | Bridges; P#11 |
-| bridge_i2c_uart | bridge_i2c_uart.s | E0 I2C → mailbox 479 → E1 UART TX | SCL, SDA od, TXD uo_out[0] | 2 × 4.7 kΩ | bridge.py | Bridges; P#12 |
-| usb_ls (drawn) | usb_ls.s | E0 TX, E1 RX, memory | D+ uio[4], D− uio[5], pull-up uio[6] | connector, resistors | usb_hid.py | USB; P#10 |
-| usb_hc | usb_hc.s | E0 TX, E1 RX, 10-word buffer | D+ uio[4], D− uio[5] | header | none | USB; P#36 |
-| usb_sniff | usb_sniff.s | E0 | D+, D− inputs only | none | none | USB; P#35 |
-| eth_tx (drawn) | eth_tx.s | E0 + feeder | TXP uio[0], TXN uio[1] | RJ45, magnetics, line driver | eth_arp.py (ISS only) | Ethernet; P#99 |
-| → eth_tx: gratuitous ARP, UDP | eth_tx.s or mii_tx.s + host layer | as the TX program | as the TX program | as the TX program | eth_arp.py | Ethernet; P#98 |
-| eth_rx (drawn) | jspe_eth_rx (RTL block) | none | RXD uio[2] | line receiver | eth_arp.py (ISS only) | Ethernet |
-| link_pulses | lp_tx.s, lp_rx.s | E0 TX, E1 RX | TXP uio[0], TXN uio[1]; RXD uio[2], LED uio[3] | as eth_tx / eth_rx | lib eth.py | Ethernet; P#29, 30 |
-| mii_tx | mii_tx.s | E0, E1, memory (2 × NW) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip | lib eth.py | Ethernet; P#34 |
-| crc32 | crc32.s | E0, shared LFSR, no pad | none | none | lib eth.py | Ethernet; P#31 |
-| mdio_ctrl (drawn) | mdio_ctrl.s | E0 | MDC uio[4], MDIO uio[5] | MDIO pull-up | lib eth.py | Ethernet; P#32 |
-| mdio_phy | mdio_phy.s | E0 + 33-word box | MDC uio[4] in, MDIO uio[5] | MDIO pull-up | lib eth.py | Ethernet; P#33 |
-| can (drawn) | can2b.s XCVR=1 | E0 TX, E1 RX | TXD uio[4], RXD ui_in[6] | transceiver, 120 Ω | can.py | CAN; P#37 |
-| → can: legacy can.s | can.s (superseded by can2b.s) | E_RX, E_TX | bus uio[4] od (bench build in the can Note) | 2.2 kΩ pull-up | can.py (ISS only) | CAN; P#9 |
-| can_listen | can2b.s LISTEN=1 (FD=1: FD monitor) | E1 only, no pad | bus input only | transceiver | lib canfd.py | CAN; P#37 |
-| jtag_ctrl (drawn) | jtag_ctrl.s | E0 | TCK, TMS, TDI, TDO uio[3,0,1,2] | none | lib debug.py | Debug; P#21 |
-| jtag_tap | jtag_tap.s | E0 per TAP | TCK, TMS, TDI, TRST in; TDO uio[2] | none | none | Debug; P#22 |
-| swd_host (drawn) | swd_host.s | E0 | SWCLK uio[3], SWDIO uio[1] | SWDIO pull-up | lib debug.py | Debug; P#23 |
-| swd_dp | swd_dp.s | E0 per DP + 5-word box | SWCLK uio[3] in, SWDIO uio[1] | header | lib debug.py | Debug; P#24 |
-| swo_man | swo_man.s | E1 | SWO ui_in[7] | none | none | Debug; P#28 |
-| swim | swim.s | E0 | SWIM uio[4] od | pull-up: header | lib f11_layers.py | Debug; P#86 |
-| ps2_dev | ps2_dev.s | E0 | CLK uio[6], DATA uio[5] od | pull-ups: header | lib ps2.py | PS/2; P#26 |
-| ps2_host | ps2_host.s | E0 | CLK uio[6], DATA uio[5] od | pull-ups: header | lib ps2.py | PS/2; P#27 |
-| manchester (drawn) | manchester.s | E0 TX, E1 RX | TX uo_out[3], RX ui_in[4] | jumper | manchester.py | Manchester; P#8 |
-| dman | dman_tx.s, dman_rx.s | E0 TX, E1 RX | out uo_out[6], in ui_in[6] | none | lib f12_layers.py | Manchester; P#100, 101 |
-| meter | meter.s | E0 | ui_in[0] in | none | meter.yaml | Measurement; P#17 |
-| freq | freq.s | E0 | ui_in[0] in | none | lib measure.py | Measurement; P#18 |
-| nec | nec.s | E0 | ui_in[0] in | IR receiver module (Pmod) | lib measure.py | Measurement; P#19 |
-| ws2812 (drawn) | ws2812.s | E0 | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V | ws2812.py | LED; P#7 |
-| → ws2812: SK6812 | ws2812.s QUAD=1 | E0 | as ws2812 | as ws2812 | none | LED; P#67 |
-| apa102 | apa102.s | E0 | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | lib extras_layers.py | LED; P#68 |
-| dshot | dshot.s | E0 | uo_out[6] | 74AHCT buffer | lib extras_layers.py | Motor; P#66 |
-| pwm | pwm.s | E0 | uo_out[6] | 74AHCT buffer for 5 V servos | FPGA ROM demo PWM | Motor; P#71 |
-| ppm | ppm.s | E0 | uo_out[6] | 74AHCT buffer | lib extras_layers.py | Motor; P#71 |
-| quad | quad.s, quad_gen.s | decode E0, generate E0 (separate builds: header) | in ui_in[5], ui_in[6]; out uo_out[7:6] | divider on 5 V inputs | lib extras_layers.py | Motor; P#71 |
-| stepdir | stepdir.s | E0 | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | header | lib f11_layers.py | Motor; P#81 |
-| ir | ir_tx.s, ir_rx.s | E0 TX, E0 RX (separate builds: header) | uo_out[6]; ui_in[6] | IR LED + transistor; receiver module | lib extras_layers.py | Pulse; P#69, 70 |
-| hcsr04 | hcsr04.s | E0 | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | lib extras_layers.py | Pulse; P#72 |
-| hcsr04_dev | hcsr04_dev.s | E1 | TRIG ui_in[5], ECHO uo_out[7] | none | lib extras_layers.py | Pulse; P#72 |
-| onewire | onewire.s | E0 | DQ uio[4] od | 4.7 kΩ | lib extras_layers.py | Sensors; P#64 |
-| onewire_dev | onewire_dev.s | E1 | DQ uio[7] od | 4.7 kΩ | none | Sensors; P#64 |
-| dht | dht.s | E0 | DATA uio[4] od | 4.7 kΩ | lib extras_layers.py | Sensors; P#65 |
-| dht_dev | dht_dev.s | E1 | DATA uio[7] od | 4.7 kΩ | lib extras_layers.py | Sensors; P#65 |
-| hx711 | hx711.s | E0 | SCK uo_out[6], DOUT ui_in[6] | none | lib f11_layers.py | Sensors; P#78 |
-| hx711_dev | hx711_dev.s | E0 or E1: header | SCK ui_in[5], DOUT uo_out[7] | none | lib f11_layers.py | Sensors; P#78 |
-| ssi | ssi.s | E0 | MA uo_out[6], SLO ui_in[6] | RS-422 driver: header | lib f11_layers.py | Sensors; P#83 |
-| ssi_enc | ssi_enc.s | header | MA ui_in[5], SLO uo_out[7] | header | lib f11_layers.py | Sensors; P#83 |
-| sent_rx | sent_rx.s | E0 or E1: header, shared LFSR | RX ui_in[6] | divider on 5 V | lib extras_layers.py | Sensors; P#75 |
-| sent_tx | sent_tx.s | header, shared LFSR | TX uo_out[6] | 74AHCT buffer | lib extras_layers.py | Sensors; P#75 |
-| psi5 | psi5_tx.s, psi5_rx.s | E0 TX, E1 RX | out uo_out[6], sync ui_in[6]; in ui_in[6] (pad clash: header) | current interface: header | lib f12_layers.py | Sensors; P#92, 93 |
-| wiegand | wiegand_tx.s, wiegand_rx.s | E0 TX, E1 RX | D0/D1 out uo_out[7:6], in ui_in[6:5] | open-collector buffer, divider | lib extras_layers.py | Sensors; P#76 |
-| dali | dali.s | E0 | TX uo_out[6], RX ui_in[6] | opto DALI interface, bus supply | lib extras_layers.py | Buses; P#73 |
-| dali_gear | dali_gear.s | E1 | TX uo_out[7], RX ui_in[5] | as dali | lib extras_layers.py | Buses; P#73 |
-| cec_init | cec_init.s | E0 | CEC uio[4] od | 27 kΩ, series protection | lib extras_layers.py | Buses; P#74 |
-| cec_fol | cec_fol.s | E1 | CEC uio[7] od | as cec_init | lib extras_layers.py | Buses; P#74 |
-| j1850_vpw | j1850_vpw.s | E0 TX, E1 RX | TXD uo_out[6], RXD ui_in[6] | transceiver (external) | lib f11_layers.py | Buses; P#88 |
-| j1850_pwm | j1850_pwm.s | E0 TX, E1 RX | TXD uo_out[6], RXD ui_in[6] | transceiver (external) | lib f11_layers.py | Buses; P#89 |
-| i2s | i2s.s | E0 | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | I2S DAC / ADC module | lib extras_layers.py | Buses; P#77 |
-| spdif_tx | spdif_tx.s | E0, solo slot map | uo_out[6] | header | lib f11_layers.py | Buses; P#82 |
-| spdif_rx | spdif_rx.s | E1 | ui_in[6] | header | lib f12_layers.py | Buses; P#104 |
-| tm1637 | tm1637.s | E0 | CLK uo_out[6], DIO uio[4] od | header | lib f11_layers.py | Buses; P#80 |
-| irig | irig_tx.s, irig_rx.s | E0 TX, E1 RX | out uo_out[6], PPS ui_in[7]; in ui_in[6], 1PPS uo_out[7] | none | lib f12_layers.py | Buses; P#90, 91 |
-| ltc | ltc_tx.s, ltc_rx.s | E0 TX, E1 RX | out uo_out[6]; in ui_in[6] | none | lib f12_layers.py | Buses; P#102, 103 |
-| spacewire | spw_tx.s, spw_rx.s | E0 TX, E1 RX | D uo_out[6], S uo_out[7]; D ui_in[6], S ui_in[5] | LVDS: header | lib f12_layers.py | Buses; P#95, 96 |
-| fault_injection | -D FAULTS=1 of uart_tx, i2c_tgt, spi_tgt, can | as base + fault word at FAULT_W + engine | as the base programs | as the base programs | fault_campaign_uart.yaml | Fault; P#13 |
-| tdm | tdm.s | E0 TX (master), E1 RX (slave) | TX BCLK uo_out[6], FS uo_out[7], SD uo_out[3]; RX ui_in[4..6] | none | lib trial_layers.py | Trial; P#105 |
-| lpc | lpc.s | E0 LAD, E1 LCLK + LFRAME#; E2, E3 stopped | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | lib trial_layers.py | Trial; P#106 |
-| em4100 | em4100.s | E0 tag, E1 reader, buffer | tag uo_out[6], reader ui_in[5] | none (digital data line) | lib trial_layers.py | Trial; P#107 |
-| qi | qi.s | E0 TX, E1 RX | TX uo_out[6], RX ui_in[5] | none (backchannel logic only) | lib trial_layers.py | Trial; P#108 |
-| maple | maple.s | E0 | SDCKA uio[6], SDCKB uio[7] | pull-ups | lib trial_layers.py | Trial; P#109 |
+| 1 | UART (8N1, parity, 9-bit) | uart_tx.s | peer (TX) | TXD uo_out[0] | none | uart |
+| 2 | UART (8N1, parity, 9-bit) | uart_rx.s | peer (RX) | RXD ui_in[7] | none | uart |
+| 3 | UART echo (FPGA board demo) | uart_echo.s | peer (TX + RX) | RXD ui_in[7], TXD uo_out[0] | none | memory_data |
+| 4 | UART with autobaud (0x55 sync) | autobaud.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 5 | UART, both directions | uart_mon.s | monitor | ui_in[7], ui_in[6] (inputs) | none | monitor |
+| 6 | Framed UART TX: RS-485, LIN controller, DMX512, Modbus RTU presets | uart_frm.s | controller (TX) | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 7 | UART RX with gap timing (idle timeout, Modbus RTU framing) | uart_gap.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 8 | UART RX with break by length (DMX512 RX, LIN) | uart_brk.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 9 | 9-bit multidrop RX, own-address match | uart_md.s | target | RXD ui_in[7] | none | how_a_protocol_runs |
+| 10 | UART RX, 3-sample majority + noise flag | uart_maj.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 11 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 12 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | how_a_protocol_runs |
+| 13 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | how_a_protocol_runs |
+| 14 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | memory_data |
+| 15 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | how_a_protocol_runs |
+| 16 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 17 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 18 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 19 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 20 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | uart |
+| 21 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 22 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 23 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | how_a_protocol_runs |
+| 24 | SPI (modes 0-3, 1-16 bit, n chip selects) | spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_ctrl |
+| 25 | SPI register device | spi_tgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_tgt |
+| 26 | SPI, both data lines | spi_mon.s | monitor | SCK, CS, MOSI, MISO (inputs) | none | monitor |
+| 27 | SPI 3-wire (half duplex); dual read with spi_dsmp | spi_hd.s | controller | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | how_a_protocol_runs |
+| 28 | SPI dual read, second data line (with spi_hd DUAL=1) | spi_dsmp.s | controller (helper engine) | SCK, CS, IO0 (inputs) | none | how_a_protocol_runs |
+| 29 | SPI 3-wire target; National Microwire device (NSM=1) | spi_3wt.s | target | SCK uio[3], CS uio[0], SDIO uio[1] | none | memory_data |
+| 30 | Microwire: 93C46 EEPROM and National frame | spi_mw.s | controller | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | how_a_protocol_runs |
+| 31 | Microwire 93C46 EEPROM emulation | spi_mwt.s | target | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | memory_data |
+| 32 | TI SSI | spi_ssi.s | controller | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | how_a_protocol_runs |
+| 33 | TI SSI | spi_ssit.s | target (or receive-only) | SCK uio[3], FS uio[0], RXD uio[1], TXD uio[2] | none | how_a_protocol_runs |
+| 34 | SPI daisy-chain device | spi_chain.s | target | SCK uio[3], CS uio[0], DIN uio[1], DOUT uio[2] | none | how_a_protocol_runs |
+| 35 | SPI 24 / 32-bit word | spi_wtgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | how_a_protocol_runs |
+| 36 | SPI serial flash personality | spi_flash.s | target | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | memory_data |
+| 37 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | how_a_protocol_runs |
+| 38 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | how_a_protocol_runs |
+| 39 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_ctrl |
+| 40 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | i2c_ctrl |
+| 41 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | i2c_tgt |
+| 42 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | monitor |
+| 43 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | how_a_protocol_runs |
+| 44 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | monitor |
+| 45 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | how_a_protocol_runs |
+| 46 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | memory_data |
+| 47 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | memory_data |
+| 48 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | bridge_uart_spi |
+| 49 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | bridge_i2c_uart |
+| 50 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | usb_ls |
+| 51 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | usb_ls |
+| 52 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | monitor |
+| 53 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | eth_tx |
+| 54 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | eth_rx |
+| 55 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | how_a_protocol_runs |
+| 56 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | how_a_protocol_runs |
+| 57 | MII 10 Mb/s TX to a PHY chip | mii_tx.s | controller (MAC) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip, pull-down on TX_EN | memory_data |
+| 58 | CRC-32 (IEEE 802.3 FCS) on the shared LFSR | crc32.s | helper (no wire) | none | none | how_a_protocol_runs |
+| 59 | MDIO clause 22 + 45 | mdio_ctrl.s | controller (station) | MDC uio[4], MDIO uio[5] | pull-up on MDIO | mdio_ctrl |
+| 60 | MDIO PHY / MMD emulator | mdio_phy.s | target (PHY) | MDC uio[4] in, MDIO uio[5] | pull-up on MDIO | memory_data |
+| 61 | Gratuitous ARP and UDP TX (eth_tx or mii_tx + host) | uses eth_tx.s or mii_tx.s | peer (TX) | as the TX program | as the TX program | eth_tx |
+| 62 | CAN 2.0A (legacy bench demo, superseded by can2b) | can.s | peer (node) | bus uio[4] od | 2.2 kΩ pull-up | can |
+| 63 | CAN 2.0A/B (29-bit, overload frames, SJW / triple sampling) | can2b.s | peer (node) | bus uio[4] od; XCVR=1: TXD uio[4], RXD ui_in[6] | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | can |
+| 64 | CAN listen-only and CAN FD monitor (can2b LISTEN=1, FD=1) | option of can2b.s | monitor | bus input only, no pad driven | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | monitor |
+| 65 | JTAG | jtag_ctrl.s | controller (probe) | TCK uio[3], TMS uio[0], TDI uio[1], TDO uio[2] | none | jtag_ctrl |
+| 66 | JTAG TAP emulator | jtag_tap.s | target | TCK, TMS, TDI, TRST in; TDO uio[2] | none | how_a_protocol_runs |
+| 67 | SWD | swd_host.s | controller (probe) | SWCLK uio[3], SWDIO uio[1] | pull-up on SWDIO | swd_host |
+| 68 | SWD DP emulator, v1 and v2 multidrop | swd_dp.s | target | SWCLK uio[3] in, SWDIO uio[1] | none | memory_data |
+| 69 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | how_a_protocol_runs |
+| 70 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | uart |
+| 71 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | how_a_protocol_runs |
+| 72 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | how_a_protocol_runs |
+| 73 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | how_a_protocol_runs |
+| 74 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | manchester |
+| 75 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | how_a_protocol_runs |
+| 76 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | how_a_protocol_runs |
+| 77 | Pulse meter (high and low time per period) | meter.s | monitor | ui_in[0] | none | how_a_protocol_runs |
+| 78 | Frequency counter | freq.s | monitor | ui_in[0] | none | how_a_protocol_runs |
+| 79 | NEC IR receiver (from an IR receiver module) | nec.s | peer (RX) | ui_in[0] | IR receiver module | how_a_protocol_runs |
+| 80 | WS2812 LED stream | ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | ws2812 |
+| 81 | SK6812 LED stream (ws2812 QUAD=1) | option of ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | ws2812 |
+| 82 | APA102 / SK9822 LED chain | apa102.s | controller (TX) | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 83 | DShot150 / 300 / 600 | dshot.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 84 | PWM / servo | pwm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 85 | PPM (RC) generate | ppm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 86 | Quadrature encoder decode | quad.s | peer (RX) | A ui_in[5], B ui_in[6] | none | how_a_protocol_runs |
+| 87 | Quadrature encoder generate | quad_gen.s | peer (TX) | A uo_out[6], B uo_out[7] | none | how_a_protocol_runs |
+| 88 | Step / direction pulses | stepdir.s | controller (TX) | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | none | how_a_protocol_runs |
+| 89 | Infrared TX with carrier | ir_tx.s | peer (TX) | uo_out[6] | IR LED with a transistor driver | how_a_protocol_runs |
+| 90 | Infrared RX (demodulated) | ir_rx.s | peer (RX) | ui_in[6] | demodulating receiver module | how_a_protocol_runs |
+| 91 | HC-SR04 ultrasonic | hcsr04.s | controller (measuring side) | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | how_a_protocol_runs |
+| 92 | HC-SR04 sensor emulator | hcsr04_dev.s | target | TRIG ui_in[5], ECHO uo_out[7] | none | how_a_protocol_runs |
+| 93 | 1-Wire (standard and overdrive) | onewire.s | controller | DQ uio[4] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 94 | 1-Wire scripted device | onewire_dev.s | target | DQ uio[7] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 95 | DHT22 reader | dht.s | controller | DATA uio[4] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 96 | DHT22 sensor emulator | dht_dev.s | target | DATA uio[7] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 97 | HX711 24-bit ADC reader | hx711.s | controller | SCK uo_out[6], DOUT ui_in[6] | none | how_a_protocol_runs |
+| 98 | HX711 emulator | hx711_dev.s | target | SCK ui_in[5], DOUT uo_out[7] | none | how_a_protocol_runs |
+| 99 | SSI and BiSS-C encoder | ssi.s | controller (controller) | MA uo_out[6], SLO ui_in[6] | RS-422 receiver | how_a_protocol_runs |
+| 100 | SSI / BiSS-C encoder emulator | ssi_enc.s | target | MA ui_in[5], SLO uo_out[7] | none | how_a_protocol_runs |
+| 101 | SENT (SAE J2716) | sent_rx.s | peer (RX, ECU side) | ui_in[6] | divider on 5 V input | how_a_protocol_runs |
+| 102 | SENT (SAE J2716) | sent_tx.s | peer (TX, sensor side) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 103 | PSI5 | psi5_tx.s | peer (TX, sensor side) | out uo_out[6], sync ui_in[6] | current-loop transmitter, pulse comparator | how_a_protocol_runs |
+| 104 | PSI5 | psi5_rx.s | peer (RX, ECU side) | ui_in[6] | current comparator | how_a_protocol_runs |
+| 105 | Wiegand | wiegand_tx.s | peer (TX) | D0, D1 uo_out[7:6] | open-collector buffer | how_a_protocol_runs |
+| 106 | Wiegand | wiegand_rx.s | peer (RX) | D0, D1 ui_in[6:5] | divider on 5 V inputs | how_a_protocol_runs |
+| 107 | DALI | dali.s | controller (controller) | TX uo_out[6], RX ui_in[6] | opto-isolated DALI interface, bus supply | how_a_protocol_runs |
+| 108 | DALI control gear | dali_gear.s | target | TX uo_out[7], RX ui_in[5] | opto-isolated DALI interface, bus supply | how_a_protocol_runs |
+| 109 | HDMI-CEC | cec_init.s | controller (initiator) | CEC uio[4] od | 27 kΩ pull-up, series protection | how_a_protocol_runs |
+| 110 | HDMI-CEC | cec_fol.s | target (follower) | CEC uio[7] od | 27 kΩ pull-up, series protection | how_a_protocol_runs |
+| 111 | SAE J1850 VPW | j1850_vpw.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | how_a_protocol_runs |
+| 112 | SAE J1850 PWM | j1850_pwm.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | how_a_protocol_runs |
+| 113 | I2S 16-bit stereo, optional receive | i2s.s | controller | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | 3.3 V I2S DAC / ADC module | how_a_protocol_runs |
+| 114 | S/PDIF (IEC 60958) | spdif_tx.s | peer (TX) | uo_out[6] | coax or optical driver | how_a_protocol_runs |
+| 115 | S/PDIF (IEC 60958) | spdif_rx.s | peer (RX) | ui_in[6] | coax receiver or optical module | how_a_protocol_runs |
+| 116 | TM1637 display driver with keyscan | tm1637.s | controller | CLK uo_out[6], DIO uio[4] od | pull-up on DIO | how_a_protocol_runs |
+| 117 | IRIG-B DC level shift | irig_tx.s | peer (TX) | out uo_out[6], PPS ui_in[7] | none | how_a_protocol_runs |
+| 118 | IRIG-B DC level shift | irig_rx.s | peer (RX) | in ui_in[6], 1PPS uo_out[7] | none | how_a_protocol_runs |
+| 119 | SMPTE LTC | ltc_tx.s | peer (TX) | uo_out[6] | none | how_a_protocol_runs |
+| 120 | SMPTE LTC | ltc_rx.s | peer (RX) | ui_in[6] | none | how_a_protocol_runs |
+| 121 | SpaceWire burst | spw_tx.s | peer (TX) | D uo_out[6], S uo_out[7] | LVDS drivers | how_a_protocol_runs |
+| 122 | SpaceWire bit receiver | spw_rx.s | peer (RX) | D ui_in[6], S ui_in[5] | LVDS receivers | how_a_protocol_runs |
+| 123 | Fault injection (FAULTS=1 builds of uart_tx, spi_tgt, i2c_tgt, can) | -D FAULTS=1 of the base programs | as the base program | as the base program | as the base program | fault_injection |
+| 124 | TDM audio, 8 slots of 16 bits | tdm.s | controller (TX) | TX: BCLK uo_out[6], FS uo_out[7], SD uo_out[3] | none | how_a_protocol_runs |
+| 125 | TDM audio, 8 slots of 16 bits | tdm.s | target (RX) | RX: BCLK ui_in[4], FS ui_in[5], SD ui_in[6] | none | how_a_protocol_runs |
+| 126 | Low Pin Count (LPC), I/O cycles | lpc.s | controller (host) | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | how_a_protocol_runs |
+| 127 | EM4100 RFID, digital data line | em4100.s | peer (tag, TX) | tag uo_out[6] | none | memory_data |
+| 128 | EM4100 RFID, digital data line | em4100.s | peer (reader, RX) | reader ui_in[5] | none | memory_data |
+| 129 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | how_a_protocol_runs |
+| 130 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | how_a_protocol_runs |
+| 131 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | how_a_protocol_runs |
 
 ## Verification diagrams (04_verification/, left-to-right pipeline, gen/verif.py `pipeline()`)
 
