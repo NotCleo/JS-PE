@@ -478,7 +478,7 @@ def build_bridges():
           setup_override={4: (4, "Host link → Engine", "EXEC the 31 init instructions and jmp entry, then RUN starts E0 and E1; the image loads every ring slot free (bit 15 = 1)")},
           after=lambda d, P: _handoff(d, P, "G0", 7, 9), legend=MEM_LEG,
           note=[("i", "Rate", "SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20."),
-                ("i", "Status", "ISS and RTL in lockstep (sw/tests/test_bridge.py, scenarios/bridge_uart_spi.yaml); not run on hardware.")])
+                ("i", "Status", "ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); scenarios/bridge_uart_spi.yaml runs on the ISS; not run on hardware.")])
 
     proto("bridge_i2c_uart", "Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)",
           [E("Engine E0 · I2C target", "bridge_i2c_uart.s E0 · 20 words", "Address match, ACK, write bytes", "Holds SCL low while G0 is set", rx=False, tx=False),
@@ -505,7 +505,7 @@ def build_bridges():
           after=lambda d, P: _handoff(d, P, "G0", 7, 9, both=True),
           legend=STD_LEGEND[:3] + [("mem", "Memory"), ("role:ext", "External parts"), ("badge", "Step")],
           note=[("i", "Rate", "38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud."),
-                ("i", "Status", "ISS and RTL in lockstep (sw/tests/test_bridge.py); host/examples/bridge.py BRIDGE = \"i2c_uart\" not run on hardware.")])
+                ("i", "Status", "ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); host/examples/bridge.py BRIDGE = \"i2c_uart\" not run on hardware.")])
 
 
 def build_monitor():

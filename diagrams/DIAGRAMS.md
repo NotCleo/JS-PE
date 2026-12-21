@@ -1,6 +1,6 @@
 # Cleo diagrams
 
-Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round.
+Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round (in a fresh clone, without `_registry.json`, it first regenerates every diagram into a temporary directory).
 
 ## Concepts
 
@@ -1143,7 +1143,7 @@ Sources: docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md; docs/
 | Step | Where | What happens |
 |---|---|---|
 | i | Rate | SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20. |
-| i | Status | ISS and RTL in lockstep (sw/tests/test_bridge.py, scenarios/bridge_uart_spi.yaml); not run on hardware. |
+| i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); scenarios/bridge_uart_spi.yaml runs on the ISS; not run on hardware. |
 
 </details>
 
@@ -1187,7 +1187,7 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 | Step | Where | What happens |
 |---|---|---|
 | i | Rate | 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud. |
-| i | Status | ISS and RTL in lockstep (sw/tests/test_bridge.py); host/examples/bridge.py BRIDGE = "i2c_uart" not run on hardware. |
+| i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); host/examples/bridge.py BRIDGE = "i2c_uart" not run on hardware. |
 
 </details>
 
