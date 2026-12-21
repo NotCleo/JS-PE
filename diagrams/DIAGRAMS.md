@@ -334,7 +334,7 @@ Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b
 - bridge_uart_spi.s: a UART stream (E1) becomes SPI writes (E0), buffered in a 32-slot ring in program memory (words 480–511).
 - bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.
 - Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.
-- host/examples/bridge.py and scenarios/bridge_uart_spi.yaml show both setups.
+- host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.
 - Example setup: tested in simulation only.
 
 <details><summary>Steps as a table</summary>
@@ -396,15 +396,14 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/M
 |---|---|---|
 | 3 | RP2350 → Fault word | Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count) |
 | 4 | Fault word → Engine | Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done |
-| 5 | Engine → Under test | The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can) |
-| 6 | Under test → Engine | The other side reacts: error event, retry, NACK |
-| 7 | Engine → RP2350 | Bytes and events; the script checks that each fault was seen once, at its byte |
+| 5 | Engine → Receiver | The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can) |
+| 6 | Receiver → RP2350 | Bytes and events; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1) |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Cost | FAULTS=1 builds are larger and slower: UART ≤ 1.08 Mbaud, SPI ≤ 1 MHz, I2C 400 kHz, CAN 125 to 625 kbit/s. |
+| i | Cost | Larger; UART ≤ 1.08 Mbaud and SPI ≤ 1 MHz; I2C ACKs stretched ≈ 40 clk; CAN rates unchanged. |
 | i | Hot-unplug | No program change: set a pad's enable to 0 (formally proven). |
 | i | Example setup | Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device. |
 
@@ -412,16 +411,16 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/M
 
 Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS_BY_PROTOCOL.md (fault injection row)
 
-### Hardware-in-the-loop CI: one scenario file, three backends
+### Scenario files: one YAML, run on ISS and RTL in CI, board plan ready
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="02_applications/hil_ci.dark.svg">
-  <img alt="Hardware-in-the-loop CI: one scenario file, three backends" src="02_applications/hil_ci.light.svg">
+  <img alt="Scenario files: one YAML, run on ISS and RTL in CI, board plan ready" src="02_applications/hil_ci.light.svg">
 </picture>
 
 - Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
 - The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
-- Run it on every push: make scenario S=scenarios/<name>.yaml on the ISS, BACKEND=rtl for the RTL in lockstep with the ISS.
+- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
 - Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
 
@@ -439,7 +438,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 | Step | Where | What happens |
 |---|---|---|
 | 3 | scenario.py → ISS | make scenario S=scenarios/<name>.yaml (default backend) |
-| 4 | scenario.py → RTL | BACKEND=rtl: the RTL in cocotb, in lockstep with the ISS over the real host link |
+| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart); CI runs all 7 on the ISS and uart_echo on the RTL |
 | 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
 | 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
 
@@ -1208,14 +1207,14 @@ Pads from docs/PROGRAMS.md section 2 and the program headers (default build); ex
 | Step | Where | What happens |
 |---|---|---|
 | 1 | src/ → Verilator | make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback |
-| 2 | Verilator → lint.log | -Wall turns on every lint and style warning; the log keeps the messages |
-| 3 | lint.log → verdict | Any %Error or %Warning line fails the target; make check runs both builds |
+| 2 | Verilator → lint.log | -Wall, every warning except DECLFILENAME |
+| 3 | lint.log → verdict | Verilator's non-zero exit fails the target; the first 20 messages are printed; make check runs both builds |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | The RTL passes Verilator -Wall with no warning in both memory builds (VERIFICATION.md 2: no latches, no combinational loops). |
+| i | Proves | The RTL passes Verilator -Wall (DECLFILENAME off) in both memory builds. |
 | i | Does not prove | Anything about behaviour: it is a static check of the source text. |
 | i | Where | make lint and make check run on a PC. |
 
@@ -1271,7 +1270,7 @@ Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 | Step | Where | What happens |
 |---|---|---|
 | 1 | .s → assembler | Each test assembles its program with the -D options it needs |
-| 2 | Assembler → .bin | Program words, pad and register records; the static arming bound of every .deadline path |
+| 2 | Assembler → .bin | Words, pad and register records in the .bin; every .deadline bound checked at assembly and listed in the .lst |
 | 3 | .bin → ISS | The ISS loads the image as the host link would |
 
 **Run**
@@ -1287,6 +1286,7 @@ Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Every program meets its protocol timing in the ISS, against models that share no code with it. |
+| i | Slow tests | The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2). |
 | i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
 
 </details>

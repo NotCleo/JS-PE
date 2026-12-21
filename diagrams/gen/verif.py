@@ -49,17 +49,17 @@ def v01_lint():
     B = pipeline(d, {
         "src": (50, 70, 170, 96, "RTL sources", ["src/*.v and the", "generated jspe_isa.vh"], "mem"),
         "ver": (270, 70, 200, 96, "Verilator", ["--lint-only -Wall", "SRAM and flop builds"], "host"),
-        "log": (520, 70, 170, 96, "build/lint.log", ["Every %Error and", "%Warning line"], "mem"),
-        "ok": (740, 70, 180, 96, "Clean", ["No warning in either", "build"], "test")},
+        "log": (520, 70, 170, 96, "build/lint.log", ["First 20 %Error and", "%Warning lines shown"], "mem"),
+        "ok": (740, 70, 180, 96, "Clean", ["Exit 0 in both", "builds"], "test")},
         "Your PC: make lint, make check", (30, 24, 900, 166))
     h(d, B["src"], B["ver"], 48, "mem", 1)
     h(d, B["ver"], B["log"], 48, "ret", 2)
     h(d, B["log"], B["ok"], 48, "ret", 3)
     finish(d, ["mem", "ret"], ["mem", "host", "test"],
            [("Run", [(1, "src/ → Verilator", "make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback"),
-                     (2, "Verilator → lint.log", "-Wall turns on every lint and style warning; the log keeps the messages"),
-                     (3, "lint.log → verdict", "Any %Error or %Warning line fails the target; make check runs both builds")]),
-            ("Note", [("i", "Proves", "The RTL passes Verilator -Wall with no warning in both memory builds (VERIFICATION.md 2: no latches, no combinational loops)."),
+                     (2, "Verilator → lint.log", "-Wall, every warning except DECLFILENAME"),
+                     (3, "lint.log → verdict", "Verilator's non-zero exit fails the target; the first 20 messages are printed; make check runs both builds")]),
+            ("Note", [("i", "Proves", "The RTL passes Verilator -Wall (DECLFILENAME off) in both memory builds."),
                       ("i", "Does not prove", "Anything about behaviour: it is a static check of the source text."),
                       ("i", "Where", "make lint and make check run on a PC.")])],
            "v01_lint", "docs/VERIFICATION.md section 2 (lint row); Makefile targets lint and check")
@@ -102,7 +102,7 @@ def v03_iss_tests():
         "bin": (384, 70, 120, 96, ".bin image", ["Words, pads,", "registers"], "mem"),
         "iss": (540, 70, 170, 96, "sw/jspe_iss.py", ["Cycle-accurate ISS,", "written from the spec"], "cleo"),
         "mod": (540, 220, 170, 96, "Bus models", ["sw/tests/models.py,", "from the standards"], "hip"),
-        "ok": (756, 70, 176, 96, "pytest", ["4 062 pass; 704 slow:", "696 in CI, 8 locally"], "test")},
+        "ok": (756, 70, 176, 96, "pytest", ["4 062 pass; of 704", "slow, 696 pass in CI"], "test")},
         "GitHub Actions: verify.yaml (make swtest), full.yaml (slow)", (20, 24, 924, 312))
     h(d, B["s"], B["asm"], 48, "mem", 1)
     h(d, B["asm"], B["bin"], 48, "mem", 2)
@@ -112,12 +112,13 @@ def v03_iss_tests():
     d.arrow([(710, 268), (844, 268), (844, 168)], "ret", badges=[(6, 1, "right")])
     finish(d, ["mem", "line", "ret"], ["mem", "host", "cleo", "hip", "test"],
            [("Build", [(1, ".s → assembler", "Each test assembles its program with the -D options it needs"),
-                       (2, "Assembler → .bin", "Program words, pad and register records; the static arming bound of every .deadline path"),
+                       (2, "Assembler → .bin", "Words, pad and register records in the .bin; every .deadline bound checked at assembly and listed in the .lst"),
                        (3, ".bin → ISS", "The ISS loads the image as the host link would")]),
             ("Run", [(4, "ISS ↔ bus models", "Pad levels every clock: the models drive the inputs and check the outputs against the protocol's timing"),
                      (5, "ISS → pytest", "Host streams and events: bytes, error codes, frame ends"),
                      (6, "Models → pytest", "Protocol verdicts: timing violations, wrong bits, missing ACKs")]),
             ("Note", [("i", "Proves", "Every program meets its protocol timing in the ISS, against models that share no code with it."),
+                      ("i", "Slow tests", "The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2)."),
                       ("i", "Does not prove", "That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden.")])],
            "v03_iss_tests", "docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344")
 
