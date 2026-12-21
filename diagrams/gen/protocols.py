@@ -410,3 +410,99 @@ def build_general():
           note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5)."),
                 ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (131 rows of docs/PROGRAMS_BY_PROTOCOL.md)."),
                 ("i", "Status", "All programs run in simulation (ISS, RTL); 11 functions ran on an Arty S7-25 FPGA board; nothing has run on silicon.")])
+
+
+def _handoff(d, P, flag, st_badge, g_badge, both=False):
+    # producer (row 0) stores to memory via x=400; G0 flag between the rows on the right
+    ey0, eh0, _, _ = P["eng_rows"][0]
+    ey1, _, _, _ = P["eng_rows"][1]
+    y = ey0 + eh0 - 10
+    d.arrow([(ENG_X_, y), (400, y), (400, P["arb_y"] - 2)], "mem", badges=[(st_badge, 1, "on", 0.13)])
+    gx, ya, yb = 688, ey0 + eh0 - 8, ey1 + 12
+    d.arrow([(ENG_X_ + 230, ya), (gx, ya), (gx, yb), (ENG_X_ + 232, yb)], "ctl", both=both,
+            badges=[(g_badge, 1, "on", 0.5)])
+    d.text(658, ey0 + eh0 + 15, flag, 11, color="sub")
+
+
+MEM_LEG = STD_LEGEND[:3] + [("mem", "Memory"), ("badge", "Step")]
+
+
+def build_bridges():
+    proto("bridge_uart_spi", "Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)",
+          [dict(E("Engine E1 · UART RX", "bridge_uart_spi.s E1 · 22 words", "8N1, mid-bit samples", "Ring producer, overrun check", rx=False, tx=True), eng=1),
+           dict(E("Engine E0 · SPI", "bridge_uart_spi.s E0 · 23 words", "Mode 0, MSB first", "One byte per CS", rx=False, tx=False), eng=0)],
+          [Pd("RXD", "ui_in[7]", "in", 0, "ret"), Pd("SCK", "uio[3]", "out", 1, "ctl"),
+           Pd("CS", "uio[0]", "out", 1, "ctl"), Pd("MOSI", "uio[1]", "out", 1, "out")],
+          ("UART sender, SPI target", ["Sender on RXD; target on", "SCK, CS, MOSI (MISO unused)"], "dev"),
+          {"px:RXD": [(5, 0, "left", 0.3)], "pe:RXD": [(6, 0, "on")], "a2m": [(8, 0, "up")],
+           "freq": [(10, 0, "left")], "fetch": [(11, 0, "right")], "pe:MOSI": [(12, 0, "on")],
+           "px:MOSI": [(13, 0, "left", 0.72)], "tx0": [(14, 0, "up")], "txl0": [(15, 0, "down")], "h_tx": [(16, 0, "right")]},
+          [(5, "UART sender → Pads", "8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 %"),
+           (6, "Pads → Engine E1", "Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven"),
+           (7, "Engine E1 → Arbiter", "st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun)"),
+           (8, "Arbiter → Memory", "Ring of 32 words at 480–511 (BR_RING, docs/spec/MEMMAP.md)"),
+           (9, "Engine E1 → Engine E0", "sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0)"),
+           (10, "Engine E0 → Arbiter", "ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again"),
+           (11, "Memory → Engine E0", "The byte comes back one clock after the grant"),
+           (12, "Engine E0 → Pads", "CS low, 8 SCK periods of BIT clk with MOSI, CS high ≥ CSDLY clk between bytes"),
+           (13, "Pads → SPI target", "One byte per CS; MISO is not read"),
+           (14, "Engine E1 → TX FIFO", "Events only: 1 framing error (byte still forwarded), 2 overrun (byte dropped)"),
+           (15, "TX FIFO → Host link", "Engine 1's stream"),
+           (16, "Host link → RP2350", "host/examples/bridge.py (BRIDGE = \"uart_spi\") prints the events; the data never reach it")],
+          "host/examples/bridge.py", "bridge_uart_spi.s", mem=True, faded=("rx0", "rxe0"),
+          setup_override={4: (4, "Host link → Engine", "EXEC the 31 init instructions and jmp entry, then RUN starts E0 and E1; the image loads every ring slot free (bit 15 = 1)")},
+          after=lambda d, P: _handoff(d, P, "G0", 7, 9), legend=MEM_LEG,
+          note=[("i", "Rate", "SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20."),
+                ("i", "Status", "ISS and RTL in lockstep (sw/tests/test_bridge.py, scenarios/bridge_uart_spi.yaml); not run on hardware.")])
+
+    proto("bridge_i2c_uart", "Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)",
+          [E("Engine E0 · I2C target", "bridge_i2c_uart.s E0 · 20 words", "Address match, ACK, write bytes", "Holds SCL low while G0 is set", rx=False, tx=False),
+           dict(E("Engine E1 · UART TX", "bridge_i2c_uart.s E1 · 8 words", "8N1 at UBIT clk per bit", rx=False, tx=False), eng=1)],
+          [Pd("TXD", "uo_out[0]", "out", 1, "out", nopmod=True), Pd("SCL", "uio[6]", "od", 0, "ctl"),
+           Pd("SDA", "uio[5]", "od", 0, "out")],
+          ("I2C controller, UART receiver", ["Controller writes to ADDR;", "receiver on TXD"], "dev"),
+          {"pm:SDA": [(5, 0, "left")], "pe:SDA": [(6, 0, "on")], "a2m": [(8, 0, "up")],
+           "freq": [(10, 0, "left")], "fetch": [(11, 0, "right")], "pe:TXD": [(12, 0, "on")],
+           "px:TXD": [(13, 0, "left", 0.72)], "pe:SCL": [(14, 0, "on")]},
+          [(5, "I2C controller → Pull-ups", "START, then the 7-bit address ADDR with R/W = 0 and the data bytes"),
+           (6, "Pads → Engine E0", "Own address with a write: every byte is ACKed; a read or another address gets no ACK"),
+           (7, "Engine E0 → Arbiter", "st the byte into the mailbox"),
+           (8, "Arbiter → Memory", "One word at 479 (BR_MBOX, docs/spec/MEMMAP.md)"),
+           (9, "Engine E0 ↔ Engine E1", "sset #0: G0 = mailbox full. E1 waits on it; only E0 sets it, only E1 clears it"),
+           (10, "Engine E1 → Arbiter", "ld the mailbox, then sclr #0 empties it"),
+           (11, "Memory → Engine E1", "The byte comes back one clock after the grant"),
+           (12, "Engine E1 → Pads", "Start bit as soon as the mailbox fills, 8 data bits, stop bit ≥ UBIT"),
+           (13, "Pads → UART receiver", "Idle-high 3.3 V line"),
+           (14, "Engine E0 → Pads", "Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434)")],
+          "host/examples/bridge.py", "bridge_i2c_uart.s", mem=True, faded=("rx0", "rxe0", "rx1", "rxe1", "h_tx"),
+          setup_override={4: (4, "Host link → Engine", "EXEC the init instructions and jmp entry, then RUN starts E0 and E1; after that the host only watches")},
+          pmod=("Pull-ups", ["2 × 4.7 kΩ to 3.3 V"], "ext", 764, 176),
+          after=lambda d, P: _handoff(d, P, "G0", 7, 9, both=True),
+          legend=STD_LEGEND[:3] + [("mem", "Memory"), ("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Rate", "38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud."),
+                ("i", "Status", "ISS and RTL in lockstep (sw/tests/test_bridge.py); host/examples/bridge.py BRIDGE = \"i2c_uart\" not run on hardware.")])
+
+
+def build_monitor():
+    proto("monitor", "SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)",
+          [E("Engine E0 · MOSI", "spi_mon.s · 14 words, shared", "Samples MOSI on each SCK edge", "Frame events on CS", rx=False, tx=True),
+           E("Engine E1 · MISO", "spi_mon.s, same code", "Samples MISO", rx=False, tx=True)],
+          [Pd("SCK", "uio[3]", "in", 0, "ctl"), Pd("CS", "uio[0]", "in", 0, "ctl"), Pd("MOSI", "uio[1]", "in", 0, "out"),
+           Pd("MISO", "uio[2]", "in", 1, "ret"), Pd("SCK, CS", "uio[3, 0]", "in", 1, "ctl", noext=True)],
+          ("SPI bus under watch", ["Controller and target talk;", "Cleo only listens"], "dev"),
+          {"px:SCK": [(5, 0, "left", 0.3)], "pe:MOSI": [(6, 0, "on")], "pe:MISO": [(7, 0, "on")],
+           "tx0": [(8, 0, "down")], "tx1": [(9, 0, "down")], "txl0": [(10, 0, "down")], "h_tx": [(11, 0, "right")]},
+          [(5, "SPI bus → Pads", "The controller clocks SCK with CS low; MOSI from the controller, MISO from the target"),
+           (6, "Pads → Engine E0", "2-FF synchronizer; MOSI sampled when the SCK edge is seen (modes 0, 3; MODE12 = 1 for 1, 2)"),
+           (7, "Pads → Engine E1", "The same code samples MISO; SCK and CS reach E1 through its own BIND"),
+           (8, "Engine E0 → TX FIFO E0", "evt 1 CS fall, MOSI bytes MSB first, evt 2 CS rise; evt 3 cut mid-byte, evt 63 LOST"),
+           (9, "Engine E1 → TX FIFO E1", "MISO bytes: the n-th pairs with the n-th MOSI byte"),
+           (10, "TX FIFOs → Host link", "Both streams, each announced by ESC e"),
+           (11, "Host link → RP2350", "host/monitor.py spi() rebuilds the frames: start, end, mosi, miso, lost")],
+          "host/monitor.py", "spi_mon.s", faded=("ctl_pad",),
+          setup_override={3: (3, "Host link → Pads", "Nothing written: the program has no .pad, so every pad keeps enable = 0 (formal: a_mon, the pad drives nothing)"),
+                          4: (4, "Host link → Engine", "EXEC the init (BIND: SCK, CS and the data pin of each engine), then RUN starts both engines")},
+          legend=STD_LEGEND,
+          note=[("i", "Rates", "SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST."),
+                ("i", "Other monitors", "uart_mon.s (two lines on two engines), i2c_mon.s, usb_sniff.s, i2c_busw.s, can2b.s LISTEN=1: the same shape, inputs only."),
+                ("i", "Status", "ISS and RTL in lockstep (test/test_monitor.py, sw/tests/test_mon1.py); not run on hardware.")])

@@ -1053,6 +1053,132 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 
 </details>
 
+### Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/bridge_uart_spi.dark.svg">
+  <img alt="Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)" src="03_protocols/bridge_uart_spi.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from bridge_uart_spi.s and start host/examples/bridge.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the 31 init instructions and jmp entry, then RUN starts E0 and E1; the image loads every ring slot free (bit 15 = 1) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | UART sender → Pads | 8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 % |
+| 6 | Pads → Engine E1 | Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven |
+| 7 | Engine E1 → Arbiter | st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun) |
+| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/MEMMAP.md) |
+| 9 | Engine E1 → Engine E0 | sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0) |
+| 10 | Engine E0 → Arbiter | ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again |
+| 11 | Memory → Engine E0 | The byte comes back one clock after the grant |
+| 12 | Engine E0 → Pads | CS low, 8 SCK periods of BIT clk with MOSI, CS high ≥ CSDLY clk between bytes |
+| 13 | Pads → SPI target | One byte per CS; MISO is not read |
+| 14 | Engine E1 → TX FIFO | Events only: 1 framing error (byte still forwarded), 2 overrun (byte dropped) |
+| 15 | TX FIFO → Host link | Engine 1's stream |
+| 16 | Host link → RP2350 | host/examples/bridge.py (BRIDGE = "uart_spi") prints the events; the data never reach it |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rate | SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20. |
+| i | Status | ISS and RTL in lockstep (sw/tests/test_bridge.py, scenarios/bridge_uart_spi.yaml); not run on hardware. |
+
+</details>
+
+### Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/bridge_i2c_uart.dark.svg">
+  <img alt="Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)" src="03_protocols/bridge_i2c_uart.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from bridge_i2c_uart.s and start host/examples/bridge.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts E0 and E1; after that the host only watches |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | I2C controller → Pull-ups | START, then the 7-bit address ADDR with R/W = 0 and the data bytes |
+| 6 | Pads → Engine E0 | Own address with a write: every byte is ACKed; a read or another address gets no ACK |
+| 7 | Engine E0 → Arbiter | st the byte into the mailbox |
+| 8 | Arbiter → Memory | One word at 479 (BR_MBOX, docs/spec/MEMMAP.md) |
+| 9 | Engine E0 ↔ Engine E1 | sset #0: G0 = mailbox full. E1 waits on it; only E0 sets it, only E1 clears it |
+| 10 | Engine E1 → Arbiter | ld the mailbox, then sclr #0 empties it |
+| 11 | Memory → Engine E1 | The byte comes back one clock after the grant |
+| 12 | Engine E1 → Pads | Start bit as soon as the mailbox fills, 8 data bits, stop bit ≥ UBIT |
+| 13 | Pads → UART receiver | Idle-high 3.3 V line |
+| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rate | 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud. |
+| i | Status | ISS and RTL in lockstep (sw/tests/test_bridge.py); host/examples/bridge.py BRIDGE = "i2c_uart" not run on hardware. |
+
+</details>
+
+### SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/monitor.dark.svg">
+  <img alt="SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)" src="03_protocols/monitor.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from spi_mon.s and start host/monitor.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | Nothing written: the program has no .pad, so every pad keeps enable = 0 (formal: a_mon, the pad drives nothing) |
+| 4 | Host link → Engine | EXEC the init (BIND: SCK, CS and the data pin of each engine), then RUN starts both engines |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | SPI bus → Pads | The controller clocks SCK with CS low; MOSI from the controller, MISO from the target |
+| 6 | Pads → Engine E0 | 2-FF synchronizer; MOSI sampled when the SCK edge is seen (modes 0, 3; MODE12 = 1 for 1, 2) |
+| 7 | Pads → Engine E1 | The same code samples MISO; SCK and CS reach E1 through its own BIND |
+| 8 | Engine E0 → TX FIFO E0 | evt 1 CS fall, MOSI bytes MSB first, evt 2 CS rise; evt 3 cut mid-byte, evt 63 LOST |
+| 9 | Engine E1 → TX FIFO E1 | MISO bytes: the n-th pairs with the n-th MOSI byte |
+| 10 | TX FIFOs → Host link | Both streams, each announced by ESC e |
+| 11 | Host link → RP2350 | host/monitor.py spi() rebuilds the frames: start, end, mosi, miso, lost |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST. |
+| i | Other monitors | uart_mon.s (two lines on two engines), i2c_mon.s, usb_sniff.s, i2c_busw.s, can2b.s LISTEN=1: the same shape, inputs only. |
+| i | Status | ISS and RTL in lockstep (test/test_monitor.py, sw/tests/test_mon1.py); not run on hardware. |
+
+</details>
+
 ### Program index
 
 Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.

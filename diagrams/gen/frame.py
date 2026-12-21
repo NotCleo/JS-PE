@@ -35,9 +35,10 @@ def cleo_frame(d, engines, pads, target, pmod=None, mem=False, badges=None, fade
     d.box(EXT_X, top0, EXT_W, 66, t_title, t_subs, role=t_role, dashed=(t_role == "ghost"))
     ext_bottom = top0 + 66
     if pmod:
-        p_title, p_subs, p_role = pmod
+        p_title, p_subs, p_role = pmod[:3]
+        px_, pw_ = pmod[3:5] if len(pmod) > 3 else (EXT_X, EXT_W)
         py = 116
-        d.box(EXT_X, py, EXT_W, 66, p_title, p_subs, role=p_role, dashed=True)
+        d.box(px_, py, pw_, 66, p_title, p_subs, role=p_role, dashed=True)
         top = 216
     else:
         top = 126
@@ -98,14 +99,14 @@ def cleo_frame(d, engines, pads, target, pmod=None, mem=False, badges=None, fade
         if p.get("noext"):
             continue
         x = PADLINE_X0 + PADLINE_DX * k
-        lower_top = (116 + 66) if pmod else tgt_bottom
+        lower_top = (116 + 66) if pmod and not p.get("nopmod") else tgt_bottom
         a, b = (x, y0), (x, lower_top + 2)
         if p["dir"] == "in":
             a, b = (x, lower_top), (x, y0 - 2)
         both = p["dir"] in ("bi", "od")
         d.arrow([a, b], p["kind"], both=both, badges=bd("px:" + p["sig"]), opacity=op("px:" + p["sig"]))
         d.text(x + 6, lower_top + 16, p["sig"], 11, color="sub")
-        if pmod and not p.get("pmod_only"):
+        if pmod and not p.get("pmod_only") and not p.get("nopmod"):
             a, b = (x, 116), (x, tgt_bottom + 2)
             if p["dir"] == "in":
                 a, b = (x, tgt_bottom), (x, 114)
