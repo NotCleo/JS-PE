@@ -1292,3 +1292,116 @@ Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 </details>
 
 Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
+
+### 4 · Static arming bound against the ISS sweep
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v04_bounds.dark.svg">
+  <img alt="4 · Static arming bound against the ISS sweep" src="04_verification/v04_bounds.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Bound**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → assembler | For every guarded instruction and every path from it (ISA_REFERENCE 8: largest slot gap G, chained step K, accesses on the path) |
+| 2 | Assembler → bound | Clocks until the next guard is armed; .deadline n makes a path over n an assembly error |
+
+**Measure**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | .s → ISS | The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases |
+| 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
+| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of every program, and checks every .assume armed |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Bound vs measured | The bound is never below the measured arming time: 0 violations (D100) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | First step | Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297). |
+| i | Proves | An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase. |
+| i | Does not prove | Other maps for steps after the first, or traffic outside a program's stated contract (.assume); ISS only, except the first step. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA_REFERENCE.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
+
+### 5 · RTL block tests: one cocotb test file per block
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v05_block_tests.dark.svg">
+  <img alt="5 · RTL block tests: one cocotb test file per block" src="04_verification/v05_block_tests.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Write**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | ARCH.md → test | Each block's test is written from its ARCH.md section |
+| 2 | ISS → engine test | The engine test replays traces recorded from the ISS (diagram 6) |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Test ↔ block | The test drives the block's ports under Icarus and checks what comes back |
+| 4 | Block → verdict | make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive. |
+| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7). Nor the glue between blocks. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
+
+### 6 · Engine lockstep: one RTL engine against the ISS, clock by clock
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v06_engine_lockstep.dark.svg">
+  <img alt="6 · Engine lockstep: one RTL engine against the ISS, clock by clock" src="04_verification/v06_engine_lockstep.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Record**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Scenarios → ISS | Instruction and timing vectors, the paper programs (UART, SPI, I2C, not designed in), random programs, some with undefined words |
+| 2 | ISS → trace | Per clock: the inputs, the expected outputs and the engine state |
+
+**Replay**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Trace → replay | Engine reset; where a trace starts mid-run, the ISS state is deposited first |
+| 4 | Replay → RTL | Each clock drives the inputs and mem_rdata (random bits when no read is valid) |
+| 5 | RTL → replay | At the falling edge: every output and every internal state register |
+| 6 | Replay → verdict | Any difference fails with the clock and the signal; cold-start traces compare outputs only, and nothing may be X |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Size | Default 16 seeds x 5 000 clk; full run 48608906344: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
+| i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344

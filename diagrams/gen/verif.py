@@ -123,7 +123,95 @@ def v03_iss_tests():
            "v03_iss_tests", "docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344")
 
 
+def v04_bounds():
+    d = D(W, "4 · Static arming bound against the ISS sweep")
+    B = pipeline(d, {
+        "s": (36, 150, 150, 96, "Program .s", ["Every paper", "program"], "mem"),
+        "asm": (240, 50, 190, 96, "sw/jspe_asm.py", ["Walks every path from", "each guarded instruction"], "host"),
+        "iss": (240, 230, 190, 130, "sw/jspe_iss.py", ["Slot maps 0xE4, 0x00,", "0x44, 0x24", "x 4 slot phases"], "cleo"),
+        "mod": (36, 300, 150, 80, "Stimulus", ["Models, events down", "to 0 clk apart"], "hip"),
+        "bnd": (480, 50, 190, 96, "Bound per path", ["clk from a guard firing", "to the next guard armed"], "mem"),
+        "mea": (480, 230, 190, 130, "Measured arming", ["T5: every .deadline path", "T6: every step of", "every program"], "mem"),
+        "ok": (720, 150, 210, 110, "Bound ≥ measured", ["0 violations (D100)", "test_bounds, test_sweep"], "test", 34)},
+        "GitHub Actions: verify.yaml (make swtest); slow parts in full.yaml", (20, 10, 924, 390))
+    d.arrow([(186, 198), (210, 198), (210, 98), (238, 98)], "mem", badges=[(1, 2, "up", 0.4)])
+    d.arrow([(210, 198), (210, 270), (238, 270)], "mem", badges=[(3, 1, "down", 0.4)])
+    d.arrow([(186, 340), (238, 340)], "out", badges=[(4, 0, "up", 0.45)])
+    h(d, B["asm"], B["bnd"], 48, "ret", 2)
+    d.arrow([(430, 295), (478, 295)], "ret", badges=[(5, 0, "up", 0.5)])
+    d.arrow([(670, 98), (695, 98), (695, 190), (718, 190)], "ret")
+    d.arrow([(670, 295), (695, 295), (695, 225), (718, 225)], "ret")
+    d.badge(740, 170, 6)
+    finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "hip", "test"],
+           [("Bound", [(1, ".s → assembler", "For every guarded instruction and every path from it (ISA_REFERENCE 8: largest slot gap G, chained step K, accesses on the path)"),
+                       (2, "Assembler → bound", "Clocks until the next guard is armed; .deadline n makes a path over n an assembly error")]),
+            ("Measure", [(3, ".s → ISS", "The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases"),
+                         (4, "Stimulus → ISS", "UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter)"),
+                         (5, "ISS → measured", "T5 measures every .deadline path; T6 every step of every program, and checks every .assume armed")]),
+            ("Verdict", [(6, "Bound vs measured", "The bound is never below the measured arming time: 0 violations (D100)")]),
+            ("Note", [("i", "First step", "Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297)."),
+                      ("i", "Proves", "An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase."),
+                      ("i", "Does not prove", "Other maps for steps after the first, or traffic outside a program's stated contract (.assume); ISS only, except the first step.")])],
+           "v04_bounds", "docs/VERIFICATION.md section 2 (static bound row); docs/ISA_REFERENCE.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py")
+
+
+def v05_block_tests():
+    d = D(W, "5 · RTL block tests: one cocotb test file per block")
+    B = pipeline(d, {
+        "spec": (36, 170, 150, 96, "ARCH.md", ["Block ports, timing", "and behaviour"], "mem"),
+        "iss": (250, 40, 190, 90, "ISS traces", ["jspe_engine only", "(diagram 6)"], "hip"),
+        "tb": (250, 170, 190, 96, "test_<block>.py", ["cocotb, written", "from the spec"], "host"),
+        "dut": (500, 170, 190, 96, "Block RTL", ["One jspe_* module", "under Icarus"], "cleo"),
+        "ok": (750, 170, 180, 96, "65 pass", ["make unit-all", "CI test workflow"], "test")},
+        "test/unit/<block>/: arb, engine, eth_rx, feed, fifo, lfsr, link, pins, sig", (20, 10, 924, 290))
+    h(d, B["spec"], B["tb"], 48, "mem", 1)
+    v(d, B["iss"], B["tb"], 95, "mem", 2, side="right")
+    d.arrow([(440, 205), (498, 205)], "out", badges=[(3, 0, "up", 0.5)])
+    d.arrow([(498, 240), (440, 240)], "ret")
+    d.arrow([(690, 218), (748, 218)], "ret", badges=[(4, 0, "up", 0.5)])
+    finish(d, ["mem", "out", "ret"], ["mem", "hip", "host", "cleo", "test"],
+           [("Write", [(1, "ARCH.md → test", "Each block's test is written from its ARCH.md section"),
+                       (2, "ISS → engine test", "The engine test replays traces recorded from the ISS (diagram 6)")]),
+            ("Run", [(3, "Test ↔ block", "The test drives the block's ports under Icarus and checks what comes back"),
+                     (4, "Block → verdict", "make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass")]),
+            ("Note", [("i", "Proves", "Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive."),
+                      ("i", "Does not prove", "Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7). Nor the glue between blocks.")])],
+           "v05_block_tests", "docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)")
+
+
+def v06_engine_lockstep():
+    d = D(W, "6 · Engine lockstep: one RTL engine against the ISS, clock by clock")
+    B = pipeline(d, {
+        "scn": (36, 60, 170, 96, "Scenarios", ["Instruction tests, paper", "programs, random code"], "mem"),
+        "iss": (250, 60, 170, 96, "ISS + iss_trace.py", ["Recorder: one", "record per clock"], "hip"),
+        "tr": (460, 60, 190, 96, "Trace", ["Inputs, expected outputs,", "engine state"], "mem"),
+        "rep": (460, 220, 190, 96, "cocotb replay", ["Drives inputs; random", "mem_rdata when idle"], "host"),
+        "dut": (250, 220, 170, 96, "jspe_engine RTL", ["Icarus"], "cleo"),
+        "ok": (720, 140, 210, 110, "Same every clock", ["Outputs and internal", "state, or fail at clk k"], "test", 34)},
+        "make unit B=jspe_engine; full.yaml lockstep job", (20, 10, 924, 330))
+    h(d, B["scn"], B["iss"], 48, "mem", 1)
+    h(d, B["iss"], B["tr"], 48, "ret", 2)
+    v(d, B["tr"], B["rep"], 95, "mem", 3, side="right")
+    h(d, B["rep"], B["dut"], 30, "out", 4)
+    d.arrow([(420, 290), (458, 290)], "ret", badges=[(5, 0, "down", 0.5)])
+    d.arrow([(650, 268), (685, 268), (685, 215), (718, 215)], "ret", badges=[(6, 1, "right", 0.5)])
+    finish(d, ["mem", "out", "ret"], ["mem", "hip", "host", "cleo", "test"],
+           [("Record", [(1, "Scenarios → ISS", "Instruction and timing vectors, the paper programs (UART, SPI, I2C, not designed in), random programs, some with undefined words"),
+                        (2, "ISS → trace", "Per clock: the inputs, the expected outputs and the engine state")]),
+            ("Replay", [(3, "Trace → replay", "Engine reset; where a trace starts mid-run, the ISS state is deposited first"),
+                        (4, "Replay → RTL", "Each clock drives the inputs and mem_rdata (random bits when no read is valid)"),
+                        (5, "RTL → replay", "At the falling edge: every output and every internal state register"),
+                        (6, "Replay → verdict", "Any difference fails with the clock and the signal; cold-start traces compare outputs only, and nothing may be X")]),
+            ("Note", [("i", "Size", "Default 16 seeds x 5 000 clk; full run 48608906344: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests."),
+                      ("i", "Proves", "The RTL engine equals the ISS engine, internal state included, on these traces."),
+                      ("i", "Does not prove", "That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7).")])],
+           "v06_engine_lockstep", "docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
     v03_iss_tests()
+    v04_bounds()
+    v05_block_tests()
+    v06_engine_lockstep()
