@@ -1191,3 +1191,104 @@ Pads from docs/PROGRAMS.md section 2 and the program headers (default build); ex
 | 129 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | how_a_protocol_runs |
 | 130 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | how_a_protocol_runs |
 | 131 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | how_a_protocol_runs |
+
+## Verification
+
+### 1 · Lint: Verilator reads every RTL file with all warnings on
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v01_lint.dark.svg">
+  <img alt="1 · Lint: Verilator reads every RTL file with all warnings on" src="04_verification/v01_lint.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | src/ → Verilator | make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback |
+| 2 | Verilator → lint.log | -Wall turns on every lint and style warning; the log keeps the messages |
+| 3 | lint.log → verdict | Any %Error or %Warning line fails the target; make check runs both builds |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The RTL passes Verilator -Wall with no warning in both memory builds (VERIFICATION.md 2: no latches, no combinational loops). |
+| i | Does not prove | Anything about behaviour: it is a static check of the source text. |
+| i | Where | make lint and make check run on a PC. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (lint row); Makefile targets lint and check
+
+### 2 · One ISA source: isa.yaml generates every encoding
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v02_isa_source.dark.svg">
+  <img alt="2 · One ISA source: isa.yaml generates every encoding" src="04_verification/v02_isa_source.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Generate**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | isa.yaml → gen_isa.py | One machine-readable file holds every instruction field, opcode and encoding |
+| 2 | gen_isa.py → generated files | sw/isa_def.py, src/jspe_isa.vh and formal/jspe_fv_isa.vh, each marked: generated, do not edit |
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Generated → --check | --check regenerates all three and compares them with the committed files |
+| 4 | Inside --check | It also self-checks the encoding; sw/tests/test_toolchain.py asserts "67 instructions, 3416 undefined words, 0 errors" |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The assembler, the ISS, the RTL and the formal properties use the same encodings. |
+| i | Does not prove | That the encodings mean what the spec says: that is the job of the ISS tests, lockstep and formal. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
+
+### 3 · ISS and toolchain tests: every program against independent bus models
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v03_iss_tests.dark.svg">
+  <img alt="3 · ISS and toolchain tests: every program against independent bus models" src="04_verification/v03_iss_tests.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Build**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → assembler | Each test assembles its program with the -D options it needs |
+| 2 | Assembler → .bin | Program words, pad and register records; the static arming bound of every .deadline path |
+| 3 | .bin → ISS | The ISS loads the image as the host link would |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | ISS ↔ bus models | Pad levels every clock: the models drive the inputs and check the outputs against the protocol's timing |
+| 5 | ISS → pytest | Host streams and events: bytes, error codes, frame ends |
+| 6 | Models → pytest | Protocol verdicts: timing violations, wrong bits, missing ACKs |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Every program meets its protocol timing in the ISS, against models that share no code with it. |
+| i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
