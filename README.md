@@ -614,7 +614,7 @@ Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SP
 | [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | Cleo listens with every pad disabled: by construction it cannot drive the bus |
 | [Protocol bridge](diagrams/02_applications/protocol_bridge.light.svg) | two engines convert between buses; the data never passes through the host |
 | [Fault testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
-| [Hardware-in-the-loop CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL in CI; the board backend is ready |
+| [Hardware-in-the-loop CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL in CI; the board backend is written, not run on hardware |
 
 When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
 
@@ -643,3 +643,135 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 | Timing margin plots (clock error, timing sweeps) | UART RX at 16 and 50 clk per bit, SPI target, CAN receiver | [MARGIN](docs/MARGIN.md) |
 | sigrok decodes of the RTL pads | 373 cases over the families above: 361 pass, 12 fail with root causes | [SIGROK](docs/SIGROK.md) |
 
+## 8. AI usage
+
+Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 65 logged judgement calls, ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line. Details: [AI_USAGE](docs/AI_USAGE.md), prompts in [docs/ai/](docs/ai/PROMPT-LIST/prompts.md).
+
+### 8.1 Stage timeline
+
+| Stage | Dates (2026) | Model | Outcome |
+|---|---|---|---|
+| 0 kit and plan | before 14 Nov | Claude in a claude.ai chat | CLAUDE.md, agents, phase commands, phase plan |
+| 1–3 requirements, architecture, spec, review | 14–20 Nov | Opus 5.5 (1); Fable 5.2, max effort (2a, 2b, 3) | REQUIREMENTS; three candidates, Cleo chosen with changes; ARCH, ISA, isa.yaml, PINS, HOSTIF; ISA trimmed |
+| 4–5 assembler, ISS, skeleton | 14–20 Nov | Opus 5.5 | assembler with static bound, cycle-accurate ISS, bus models; first GDS runs |
+| 6 RTL | 14–20 Nov | Opus 5.5, Fable 5.2 | all blocks, engine lockstep with the ISS, full chip, first green layout |
+| 7 protocols | 14–20 Nov | Opus 5.5 | UART, SPI, I2C, WS2812, Manchester, CAN in lockstep; 18 Nov RTL freeze |
+| 8–10 sign-off, write-up, v1 | 14–20 Nov | Opus 5.5 | formal proofs (found reset bug D109), timing closure, gate level; v1 on 20 Nov |
+| 11 v2, one terminal | 24–29 Nov | Opus 5.5 | SRAM retry (shipped), fault variants, JTAG, SWD, SWO, PS/2, MDIO, MII |
+| 12 second terminal joins | 30 Nov – 5 Dec | Opus 5.5, Sonnet 5.5 | Ethernet design, formal and CI hardening, UART / SPI / I2C / USB families |
+| 13 rtl-v2 and interop | 6–10 Dec | Opus 5.5, Sonnet 5.5 | Ethernet receive RTL, prefetcher (later removed), families 11 and 12, OpenOCD and USB/IP |
+| 14 Gate 2 | 11–15 Dec | Opus 5.5, Sonnet 5.5 | sharded gate-level CI, tag `rtl-freeze`, ARP over TAP |
+| 15 sign-off checks | 16 Dec | Opus 5.5, Sonnet 5.5 | netlist equivalence, SDF simulation, activity power, FPGA port |
+| 16 trial and final review | 16–20 Dec | Opus 5.5, Sonnet 5.5 | flexibility trial, biphase-mark protocols, Arty S7-25 board results, review fixes |
+
+Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling model. From 20 Nov to 20 Dec, 372 of the 751 commits on main carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line. The history before 20 Nov was squashed. Token counts (self-reported, stages 1–9 only): 5.7 M output tokens, 503 M cache-read tokens ([AI_USAGE section 3](docs/AI_USAGE.md#3-tokens-method-and-totals-self-reported-local-logs)).
+
+### 8.2 Where the AI went wrong
+
+[LLM_FAILURES](docs/ai/LLM_FAILURES.md) lists 25 failures with evidence, 6 of them false claims. The five most costly, ranked by lost time and risk (a judgement):
+
+1. **F01, SRAM misdiagnosis.** An LVS failure was blamed on supply pin names, and the macro was dropped. In fact the macro's supply pins had never been connected. The chip spent 9 days on a quarter of the memory, until the author asked for a retry.
+2. **F02 / P04, prefetcher.** It was planned at about 6k µm², built at about 10.7k µm², and failed slow-corner setup on the default 50 MHz path. 20 commits were reverted.
+3. **F03, unsharded gate-level CI.** One job held every test. More than 14 h of runner time was lost in the week of the merge gate.
+4. **F05, unsound timing bound.** The assembler's static bound, the chip's main guarantee, was wrong three times before exhaustive sweeps checked it.
+5. **F04, slew violations in a green run.** The sign-off run had 15 slew and 2 capacitance violations that no check read. A green flow is not sign-off.
+
+### 8.3 Languages, tools, libraries and hardware
+
+| Area | Used |
+|---|---|
+| Languages | Verilog-2005 (RTL), Python 3.11 (assembler, ISS, tests, scripts), MicroPython (RP2350 host), Cleo assembly (programs), OCaml with Hardcaml (translation), Tcl (flow and power scripts), YAML (ISA, scenarios, CI) |
+| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1 with OpenROAD and OpenSTA, KLayout, Netgen, IHP SG13 PDK e73adb4, IHP 512 x 16 SRAM macro |
+| Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev, Linux USB/IP and TAP devices, rp2040-pio-emulator (reference only) |
+| FPGA and hardware | Vivado, openFPGALoader; Digilent Arty S7-25 (run) and Arty A7-100T (built, untested); USB logic analyser |
+| AI | Claude Code with Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
+
+### 8.4 What we changed beyond the AI's first version
+
+Taken from [DECISIONS](docs/DECISIONS.md) and [LLM_FAILURES](docs/ai/LLM_FAILURES.md):
+
+| Change | What came first | Decision |
+|---|---|---|
+| strict time-division memory access | fixed priority E0 > E1 > E2 > E3 (D010) | D017, D018 |
+| ISA trimmed: `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | the full Phase 2b ISA | D048 |
+| SRAM macro retried, fixed and shipped | the macro given up for a 128-word flip-flop memory (F01) | D128, D131 |
+| pads load the registered pin state (+1 clk) | a flow-side fix of the failing path | D081 |
+| arming bound made sound: prefetch credited only with `.assume` | a bound that credited prefetch implicitly (F05) | D100 |
+| gate-level sign-off runs every test | 26 of 45 tests skipped while 45/45 was reported (F10) | D123 |
+| prefetcher time-boxed, then removed | a prefetcher that broke the 50 MHz rating (F02) | D431, D438 |
+| CAN resynchronisation fix required to have a test | the finding treated as a nit (F13) | D521, D524 |
+
+## 9. Reproduce, licence and credits
+
+The simulation, assembler and tests run on a PC. The demo-board steps are written but have not yet run on a demo board.
+
+### 9.1 Quick start
+
+Needs Python 3.11+, Icarus Verilog, Verilator and Yosys; formal also needs the OSS CAD Suite.
+
+```sh
+git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r test/requirements.txt
+make check       # quick: freeze, lint, structure, ISA files, doc lint, checksums
+make lint        # Verilator lint
+make struct      # yosys structure check: no combinational loops, no latches
+make swtest      # assembler and simulator tests
+make test        # system tests, RTL against the simulator
+make formal B=arb
+```
+
+One program end to end (the [4-step walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps)):
+
+```sh
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
+make test-par M=test_uart J=4
+```
+
+Run a scenario: programs, pins, stimulus and expected traffic in one YAML file, with conflicts rejected before load.
+
+```sh
+make scenario S=scenarios/uart_echo.yaml               # ISS: PASS/FAIL per expectation
+make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # same file on the RTL (cocotb, lockstep with the ISS)
+make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .bin for host/scenario_board.py
+```
+
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).
+
+### 9.2 On the demo board
+
+None of this has run on a demo board yet; the same sequence runs against the RTL in the tests. The full guide is [DEMO_BOARD](docs/DEMO_BOARD.md). The cold start is in [HOST_INTERFACE 10](docs/HOST_INTERFACE.md) and [host/coldstart.py](host/coldstart.py).
+
+```sh
+python3 sw/jspe_asm.py -D CLK_HZ=48000000 \
+    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+```
+
+```console
+$ mpremote cp uart.bin host/jspe.py :
+$ mpremote run host/examples/uart.py
+```
+
+`sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image; engines you don't replace keep running. Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
+
+### 9.3 Licence and credits
+
+- Licence: [Apache-2.0](LICENSE).
+- Thanks to Jane Street for the competition and the shuttle, and to Tiny Tapeout and IHP for the template, the flow and the process. Thanks also to the open-source EDA tools (LibreLane/OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb), to Ken Pettit's IHP SRAM macro walkthrough, and to Anthropic's Claude.
+- Code identifiers use the prefix `jspe_` (the project's working name); the chip is Cleo.
+
+### 9.4 Glossary
+
+| Term | Meaning |
+|---|---|
+| engine | one of four identical units that hold and execute one instruction at a time (E0–E3) |
+| guard | the event an instruction waits for: `@tick`, `@rise p0`, `@hrx`, …; written `guard : operation` |
+| slot map | which engine owns each of the four memory slots; it fixes every engine's fetch time |
+| arming bound | the assembler's worst-case clocks from one guard firing to the next being armed; `.deadline` turns it into an error |
+| host link | the 3-pin UART-style link to the RP2350 that loads programs and carries data |
+| ISS | instruction-set simulator, the cycle-accurate Python model of the chip ([sw/jspe_iss.py](sw/jspe_iss.py)) |
+| lockstep | RTL and ISS run together, and every output pad is compared in every clock |
+| GL | gate level: simulation of the post-layout netlist with the IHP cell models |
+| X start-up | a gate-level run where every flip-flop starts unknown; the models keep X values that silicon would not have |
+| Pmod | a small plug-in board on the demo board's connectors |
