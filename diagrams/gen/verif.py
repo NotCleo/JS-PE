@@ -1,5 +1,6 @@
 from dg import D
 from build import save
+from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE
 
 V = "04_verification"
 W = 960
@@ -128,7 +129,7 @@ def v03_iss_tests():
             ("Note", [("i", "Proves", "Every program meets its protocol timing in the ISS, against models that share no code with it."),
                       ("i", "Slow tests", "The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2)."),
                       ("i", "Does not prove", "That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden.")])],
-           "v03_iss_tests", "docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344")
+           "v03_iss_tests", f"docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run {FULL}")
 
 
 def v04_bounds():
@@ -210,10 +211,10 @@ def v06_engine_lockstep():
                         (4, "Replay → RTL", "Each clock drives the inputs and mem_rdata (random bits when no read is valid)"),
                         (5, "RTL → replay", "At the falling edge: every output and every internal state register"),
                         (6, "Replay → verdict", "Any difference fails with the clock and the signal; cold-start traces compare outputs only, and nothing may be X")]),
-            ("Note", [("i", "Size", "Default 16 seeds x 5 000 clk; full run 48608906344: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests."),
+            ("Note", [("i", "Size", f"Default 16 seeds x 5 000 clk; full run {FULL}: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests."),
                       ("i", "Proves", "The RTL engine equals the ISS engine, internal state included, on these traces."),
                       ("i", "Does not prove", "That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7).")])],
-           "v06_engine_lockstep", "docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344")
+           "v06_engine_lockstep", f"docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run {FULL}")
 
 
 def v07_system_lockstep():
@@ -253,7 +254,7 @@ def v08_random():
         "s1": (36, 50, 110, 96, "Seed", ["RND1"], "mem"),
         "g1": (180, 50, 200, 96, "Random programs", ["512 words, 4 engines;", "odd seeds: undefined"], "host"),
         "c1": (420, 50, 200, 96, "Chip RTL = ISS", ["Lockstep at the pads,", "as diagram 7"], "cleo"),
-        "o1": (660, 50, 270, 96, "No divergence", ["200 seeds, 27.9 M clk", "(full run 48608906344)"], "test"),
+        "o1": (660, 50, 270, 96, "No divergence", ["200 seeds, 27.9 M clk", f"(full run {FULL})"], "test"),
         "s2": (36, 200, 110, 96, "Seed", ["RND2"], "mem"),
         "g2": (180, 200, 200, 96, "87 generators", ["Payload, rate, slot", "phase, line errors"], "host"),
         "i2": (420, 200, 200, 96, "ISS + bus models", ["Every program,", "directed-test models"], "hip"),
@@ -354,7 +355,7 @@ def v11_mutation():
         "sby": (440, 130, 180, 96, "Prove tasks", ["Same properties,", "SymbiYosys"], "host"),
         "c": (670, 40, 260, 96, "327 caught", ["A prove task fails with", "a counterexample"], "test"),
         "e": (670, 220, 260, 96, "5 survive", ["All equivalent, reason", "in the mutant file"], "test")},
-        "Run 50354262902 (verify, mutants ticked): make mutate B=<block>, 15 blocks", (20, 10, 924, 320))
+        f"Run {MUTATE} (verify, mutants ticked): make mutate B=<block>, 15 blocks", (20, 10, 924, 320))
     d.arrow([(186, 108), (208, 108), (208, 160), (228, 160)], "mem", badges=[(1, 1, "on", 0.5)])
     d.arrow([(186, 258), (208, 258), (208, 196), (228, 196)], "mem", badges=[(2, 1, "on", 0.5)])
     h(d, B["py"], B["sby"], 48, "out", 3)
@@ -374,20 +375,20 @@ def v11_mutation():
 def v12_gate_level():
     d = D(W, "12 · Gate level: the system tests on the post-layout netlist")
     B = pipeline(d, {
-        "gds": (36, 60, 170, 96, "gds workflow", ["LibreLane, run", "50610213595"], "host"),
+        "gds": (36, 60, 170, 96, "gds workflow", ["LibreLane, run", f"{GDS_GL}"], "host"),
         "net": (250, 60, 180, 96, "Netlist", ["gate_level_netlist.v", "+ cell, SRAM models"], "mem"),
         "rnd": (250, 210, 180, 96, "gl_rand.v", ["Reset flops start at", "random 0/1 (D441)"], "mem"),
         "sim": (470, 130, 180, 96, "Chip netlist", ["Icarus, GATES=yes"], "cleo"),
         "tst": (470, 290, 180, 80, "191 system tests", ["Lockstep vs ISS"], "hip"),
         "ok": (700, 130, 230, 96, "191 / 191", ["PASS, 0 fail, 0 skip;", "8 shards, gl_summary"], "test")},
-        "GitHub Actions: gds workflow, gl_test and gl_summary jobs (main 50c9b86)", (20, 10, 924, 380))
+        f"GitHub Actions: gds workflow, gl_test and gl_summary jobs (main {GDS_GL_SHA})", (20, 10, 924, 380))
     h(d, B["gds"], B["net"], 48, "mem", 1)
     d.arrow([(430, 108), (450, 108), (450, 160), (468, 160)], "mem", badges=[(2, 1, "on", 0.5)])
     d.arrow([(430, 258), (450, 258), (450, 196), (468, 196)], "mem", badges=[(3, 1, "on", 0.5)])
     v(d, B["tst"], B["sim"], 90, "line", 4, side="right", both=True)
     h(d, B["sim"], B["ok"], 48, "ret", 5)
     finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
-           [("Build", [(1, "gds → netlist", "The post-layout netlist of GDS run 50610213595 (main 50c9b86)"),
+           [("Build", [(1, "gds → netlist", f"The post-layout netlist of GDS run {GDS_GL} (main {GDS_GL_SHA})"),
                        (2, "Netlist → simulator", "With the IHP cell models and the SRAM model, in Icarus (GATES=yes)"),
                        (3, "gl_rand.v → simulator", "Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441)")]),
             ("Run", [(4, "Tests ↔ netlist", "The same system tests as diagram 7, in lockstep with the ISS at the pads"),
@@ -395,7 +396,92 @@ def v12_gate_level():
             ("Note", [("i", "X power-up", "With GL_RAND=0 (Gate 2 netlist) 164 pass and 3 fail on X pessimism of the models, not the design (D439, D441); reported, not gating."),
                       ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
                       ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
-           "v12_gate_level", "docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
+           "v12_gate_level", f"docs/VERIFICATION.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
+
+
+def v13_sdf():
+    d = D(W, "13 · SDF simulation: the netlist with slow-corner delays")
+    B = pipeline(d, {
+        "gds": (36, 60, 160, 96, "gds workflow", ["Gate 2 sign-off,", f"run {GDS_SIGNOFF}"], "host"),
+        "net": (236, 60, 190, 96, "Netlist + SDF", ["nom_slow_1p08V_125C,", "50 MHz"], "mem"),
+        "sim": (470, 60, 190, 96, "Icarus with delays", ["Wire and max cell", "delays annotated"], "cleo"),
+        "chk": (470, 230, 190, 96, "sdf_check.v", ["Setup, hold, width", "from the same SDF"], "hip"),
+        "tst": (236, 230, 190, 96, "10 test runs", ["Reset, load, UART, SPI,", "I2C, CAN, 10BASE-T RX"], "hip"),
+        "ok": (700, 60, 230, 130, "10 / 10 pass", ["0 setup, hold, width", "violations; least margins", "setup 8.492, hold 0.810 ns"], "test", 28)},
+        f"GitHub Actions: sdf workflow, run {SDF}", (20, 10, 924, 340))
+    h(d, B["gds"], B["net"], 48, "mem", 1)
+    h(d, B["net"], B["sim"], 48, "mem", 2)
+    v(d, B["chk"], B["sim"], 95, "line", 3, side="right", both=True)
+    d.arrow([(426, 278), (448, 278), (448, 130), (468, 130)], "line", both=True, badges=[(4, 1, "on", 0.3)])
+    h(d, B["sim"], B["ok"], 48, "ret", 5)
+    finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
+           [("Annotate", [(1, "gds → netlist + SDF", "The Gate 2 netlist and its slow-corner SDF (src/ = tag rtl-freeze), clock 20 ns"),
+                          (2, "SDF → Icarus", "Interconnect and max-column cell delays; SDF entries Icarus misreads are rewritten, checked first by test/sdf_cases.v")]),
+            ("Run", [(3, "Checkers ↔ netlist", "Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths"),
+                     (4, "Tests ↔ netlist", "Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns"),
+                     (5, "Netlist → verdict", "All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge")]),
+            ("Note", [("i", "Proves", "Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle."),
+                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
+           "v13_sdf", f"docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
+
+
+def v14_neteq():
+    d = D(W, "14 · Netlist equivalence: the post-route netlist computes the RTL")
+    B = pipeline(d, {
+        "rtl": (36, 50, 170, 96, "RTL", ["src/ = tag", "rtl-freeze (2387fee)"], "cleo"),
+        "net": (36, 220, 170, 96, "Post-route netlist", [f"gds run {GDS_SIGNOFF}", "SRAM macro black box"], "mem"),
+        "ys": (250, 135, 180, 96, "yosys", ["Both sides to AND /", "NOT gates and flops"], "host"),
+        "pair": (470, 135, 190, 96, "Register pairs", ["2 557 by name; 16 from", "the FSM code table"], "mem"),
+        "cec": (470, 280, 190, 80, "ABC cec", ["Inductive, no depth", "limit"], "host"),
+        "ok": (700, 135, 230, 120, "Equivalent", ["2 691 functions, and 18", "after one reset clock;", "20 / 20 mutants fail"], "test", 28)},
+        f"GitHub Actions: neteq workflow, run {NETEQ}; scripts/neteq.py", (20, 10, 924, 370))
+    d.arrow([(206, 98), (228, 98), (228, 165), (248, 165)], "mem", badges=[(1, 1, "on", 0.5)])
+    d.arrow([(206, 268), (228, 268), (228, 201), (248, 201)], "mem", badges=[(2, 1, "on", 0.5)])
+    h(d, B["ys"], B["pair"], 48, "out", 3)
+    v(d, B["pair"], B["cec"], 95, "out", 4, side="right")
+    d.arrow([(660, 320), (680, 320), (680, 230), (698, 230)], "ret", badges=[(5, 1, "on", 0.5)])
+    finish(d, ["mem", "out", "ret"], ["cleo", "mem", "host", "test"],
+           [("Reduce", [(1, "RTL → yosys", "The frozen RTL"),
+                        (2, "Netlist → yosys", "The netlist after synthesis, placement, clock tree, hold repair and routing; the SRAM macro stays a black box")]),
+            ("Prove", [(3, "yosys → pairs", "Registers pair one to one: 2 557 by name, 16 that hold the 4 re-encoded state machines through the synthesis code table"),
+                       (4, "Pairs → ABC cec", "Inputs = pins, SRAM read data, register state; outputs = pins, SRAM inputs, next state: equal state now gives equal outputs and equal next state")]),
+            ("Verdict", [(5, "cec → verdict", "Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail")]),
+            ("Note", [("i", "Proves", "The netlist computes the same function as the RTL in every output and every register, for every input, with no depth limit."),
+                      ("i", "Does not prove", "The SRAM macro (PDK model, gate level only); a misreading that yosys shares in synthesis and here; layout = netlist (that is LVS); timing (STA, SDF).")])],
+           "v14_neteq", f"docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run {NETEQ}")
+
+
+def v15_signoff():
+    d = D(W, "15 · Physical sign-off: timing, layout checks, power")
+    B = pipeline(d, {
+        "src": (36, 122, 160, 96, "src/, config.json", ["tag rtl-freeze,", "CLOCK_PERIOD 20"], "cleo"),
+        "ll": (240, 122, 180, 96, "LibreLane 3.1.0rc1", ["OpenROAD; PDK", "e73adb4, SRAM build"], "host"),
+        "sta": (470, 20, 220, 90, "STA, 3 corners", ["Setup slow 2.059 ns,", "hold slow 0.601 ns"], "test", 30),
+        "phy": (470, 125, 220, 90, "DRC, LVS, antenna", ["0, 0, 0 (DRC by", "KLayout)"], "test", 30),
+        "pre": (470, 230, 220, 90, "TT precheck", ["pass"], "test", 30),
+        "pw": (470, 335, 220, 90, "Area, power, IR", ["41.1 % of core;", "10.86 mW; 0.38 mV"], "test", 30),
+        "out": (740, 122, 190, 96, "GDS", ["final/metrics.json", "for every number"], "mem")},
+        f"GitHub Actions: gds workflow, run {GDS_SIGNOFF} (Gate 2)", (20, 0, 924, 440))
+    d.arrow([(196, 170), (238, 170)], "mem", badges=[(1, 0, "up")])
+    d.arrow([(420, 170), (468, 170)], "out")
+    for y in (65, 275, 380):
+        d.arrow([(445, 170), (445, y), (468, y)], "out")
+    for y in (65, 275, 380):
+        d.arrow([(690, y), (715, y), (715, 170)], "ret", head=False)
+    d.arrow([(690, 170), (738, 170)], "ret", badges=[(6, 0, "up", 0.75)])
+    for y, n in ((20, 2), (125, 3), (230, 4), (335, 5)):
+        d.badge(490, y + 18, n)
+    finish(d, ["mem", "out", "ret"], ["cleo", "host", "test", "mem"],
+           [("Flow", [(1, "RTL → LibreLane", "The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4")]),
+            ("Checks", [(2, "Timing", "STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0"),
+                        (3, "Layout", "DRC (route, KLayout), LVS and antenna: 0, 0, 0"),
+                        (4, "Tiny Tapeout", "The TT precheck passes"),
+                        (5, "Area and power", "497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV")]),
+            ("Result", [(6, "Checks → GDS", "Every number above comes from the run's metrics file")]),
+            ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
+                      ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
+                      ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled.")])],
+           "v15_signoff", f"docs/VERIFICATION.md sections 2 and 4; gds run {GDS_SIGNOFF} (final/metrics.json); D051, D370")
 
 
 def build_all():
@@ -411,3 +497,6 @@ def build_all():
     v10_formal()
     v11_mutation()
     v12_gate_level()
+    v13_sdf()
+    v14_neteq()
+    v15_signoff()

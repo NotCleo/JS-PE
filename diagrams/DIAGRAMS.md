@@ -1619,7 +1619,7 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist | The post-layout netlist of GDS run 50610213595 (main 50c9b86) |
+| 1 | gds → netlist | The post-layout netlist of GDS run 50574104214 (main 7d1918a) |
 | 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
 | 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
 
@@ -1640,4 +1640,121 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 </details>
 
-Sources: docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/VERIFICATION.md section 8; gds run 50574104214 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+
+### 13 · SDF simulation: the netlist with slow-corner delays
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v13_sdf.dark.svg">
+  <img alt="13 · SDF simulation: the netlist with slow-corner delays" src="04_verification/v13_sdf.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Annotate**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist + SDF | The Gate 2 netlist and its slow-corner SDF (src/ = tag rtl-freeze), clock 20 ns |
+| 2 | SDF → Icarus | Interconnect and max-column cell delays; SDF entries Icarus misreads are rewritten, checked first by test/sdf_cases.v |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Checkers ↔ netlist | Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths |
+| 4 | Tests ↔ netlist | Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns |
+| 5 | Netlist → verdict | All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+
+</details>
+
+Sources: docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 49666909540
+
+### 14 · Netlist equivalence: the post-route netlist computes the RTL
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v14_neteq.dark.svg">
+  <img alt="14 · Netlist equivalence: the post-route netlist computes the RTL" src="04_verification/v14_neteq.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Reduce**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → yosys | The frozen RTL |
+| 2 | Netlist → yosys | The netlist after synthesis, placement, clock tree, hold repair and routing; the SRAM macro stays a black box |
+
+**Prove**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | yosys → pairs | Registers pair one to one: 2 557 by name, 16 that hold the 4 re-encoded state machines through the synthesis code table |
+| 4 | Pairs → ABC cec | Inputs = pins, SRAM read data, register state; outputs = pins, SRAM inputs, next state: equal state now gives equal outputs and equal next state |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | cec → verdict | Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The netlist computes the same function as the RTL in every output and every register, for every input, with no depth limit. |
+| i | Does not prove | The SRAM macro (PDK model, gate level only); a misreading that yosys shares in synthesis and here; layout = netlist (that is LVS); timing (STA, SDF). |
+
+</details>
+
+Sources: docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 49625708540
+
+### 15 · Physical sign-off: timing, layout checks, power
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v15_signoff.dark.svg">
+  <img alt="15 · Physical sign-off: timing, layout checks, power" src="04_verification/v15_signoff.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Flow**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4 |
+
+**Checks**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
+| 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
+| 4 | Tiny Tapeout | The TT precheck passes |
+| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Checks → GDS | Every number above comes from the run's metrics file |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rating | 50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370). |
+| i | Proves | The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks. |
+| i | Does not prove | That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370

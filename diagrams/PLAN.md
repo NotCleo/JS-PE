@@ -2,6 +2,8 @@
 
 Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D548. Wording: controller / target, never master / slave. Order: A audit, B general protocol + applications, C verification, D dedicated protocols. The branch is pushed after each batch.
 
+Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG text, steps and DIAGRAMS.md sources), never typed into a diagram. They are the ids the docs on main cite (gds 50574104214 as in VERIFICATION.md 8; Gate 2 sign-off 49389605957; sdf 49666909540; neteq 49625708540); the final README / stamp pass moves the docs and runs.py to the final-set runs together.
+
 ## A. Audit of the 26 zip diagrams (texts and numbers only, no restyling)
 - A1 03_protocols (14): ws2812 (1.26 µs bit, high 0.42 / 0.84 µs, 9 words; SK6812 needs QUAD=1: 10 words, 1.2 µs, 0.30 / 0.60 µs), spi_ctrl word count, usb_ls reply "about 3 bit times (USB allows 6.5)", manchester RX "locks on the mid-bit edge, samples 3/4 bit later"; every other number against its program header, PINS.md, PROGRAMS.md.
 - A2 01_concepts (9): cleo_case_b box "eth_tx.s sends frames from memory; the jspe_eth_rx hardware block decodes and checks CRC-32", hard_ip_setup step 2 "controller or target", all other texts.
