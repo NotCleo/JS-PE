@@ -126,25 +126,25 @@ def protocol_bridge():
 
 def fault_testing():
     d = D(W, "Fault and robustness testing with -D FAULTS=1")
-    d.container(420, 44, 380, 270, "Cleo chip", role="chip")
+    d.container(420, 44, 520, 270, "Cleo chip", role="chip")
     d.box(20, 80, 150, 96, "PC", ["host/fault.py:", "seeded campaign"], role="host")
     d.box(220, 80, 150, 96, "RP2350", ["Writes fault words,", "logs events"], role="host")
     d.box(445, 80, 200, 96, "Engine, FAULTS=1", ["uart_tx.s, i2c_tgt.s,", "spi_tgt.s or can.s"], role="cleo")
     d.box(445, 216, 200, 76, "Fault word", ["FAULT_W + engine,", "words 475–478"], role="mem")
-    d.box(820, 80, 130, 96, "Receiver", ["Shipped campaign:", "uart_rx on E1", "via a jumper"], role="test")
+    d.box(720, 80, 200, 96, "Receiver", ["In the shipped campaign:", "uart_rx on E1 via a jumper"], role="test")
     d.arrow([(170, 114), (218, 114)], "out", badges=[(1, 0, "up")])
     d.arrow([(370, 114), (443, 114)], "out", badges=[(2, 0, "up", 0.27)])
     d.arrow([(295, 176), (295, 254), (443, 254)], "mem", badges=[(3, 0, "left")])
     d.arrow([(545, 216), (545, 178)], "mem", badges=[(4, 0, "right")])
-    d.arrow([(645, 128), (818, 128)], "out", badges=[(5, 0, "up", 0.5)])
-    d.arrow([(885, 80), (885, 22), (330, 22), (330, 78)], "ret", badges=[(6, 0, "left", 0.5)])
+    d.arrow([(645, 128), (718, 128)], "out", badges=[(5, 0, "up", 0.5)])
+    d.arrow([(820, 80), (820, 22), (330, 22), (330, 78)], "ret", badges=[(6, 1, "on", 0.3)])
     finish(d, 354, [("out", "Load, wire"), ("mem", "Fault word"), ("ret", "Events"), ("role:test", "Receiver"), ("badge", "Step")],
            [("Setup", [(1, "PC → RP2350", "Copy the FAULTS=1 image and the campaign: the same seed gives the same campaign"),
                        (2, "RP2350 → Engine", "load() the base program built with -D FAULTS=1 (512-word build), then RUN")]),
             ("Run", [(3, "RP2350 → Fault word", "Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count)"),
                      (4, "Fault word → Engine", "Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done"),
                      (5, "Engine → Receiver", "The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can)"),
-                     (6, "Receiver → RP2350", "Bytes and events; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1)")]),
+                     (6, "Receiver → RP2350", "The receiver's bytes and events, on its engine's stream; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1)")]),
             ("Note", [("i", "Cost", "Larger; UART ≤ 1.08 Mbaud and SPI ≤ 1 MHz; I2C ACKs stretched ≈ 40 clk; CAN rates unchanged."),
                       ("i", "Hot-unplug", "No program change: set a pad's enable to 0 (formally proven)."),
                       ("i", "Example setup", "Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device.")])],

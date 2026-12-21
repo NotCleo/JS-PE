@@ -135,12 +135,12 @@ def v03_iss_tests():
 def v04_bounds():
     d = D(W, "4 · Static arming bound against the ISS sweep")
     B = pipeline(d, {
-        "s": (36, 150, 150, 96, "Program .s", ["Every paper", "program"], "mem"),
+        "s": (36, 150, 150, 96, "Program .s", ["The 99 programs", "in test_sweep.py"], "mem"),
         "asm": (240, 50, 190, 96, "sw/jspe_asm.py", ["Walks every path from", "each guarded instruction"], "host"),
         "iss": (240, 230, 190, 130, "sw/jspe_iss.py", ["Slot maps 0xE4, 0x00,", "0x44, 0x24", "x 4 slot phases"], "cleo"),
         "mod": (36, 300, 150, 80, "Stimulus", ["Models, events down", "to 0 clk apart"], "hip"),
         "bnd": (480, 50, 190, 96, "Bound per path", ["clk from a guard firing", "to the next guard armed"], "mem"),
-        "mea": (480, 230, 190, 130, "Measured arming", ["T5: every .deadline path", "T6: every step of", "every program"], "mem"),
+        "mea": (480, 230, 190, 130, "Measured arming", ["T5: every .deadline path", "T6: every step of", "the 99 programs"], "mem"),
         "ok": (720, 150, 210, 110, "Bound ≥ measured", ["0 violations (D100)", "test_bounds, test_sweep"], "test", 34)},
         "GitHub Actions: verify.yaml (make swtest); slow parts in full.yaml", (20, 10, 924, 390))
     d.arrow([(186, 198), (210, 198), (210, 98), (238, 98)], "mem", badges=[(1, 2, "up", 0.4)])
@@ -156,7 +156,7 @@ def v04_bounds():
                        (2, "Assembler → bound", "Clocks until the next guard is armed; .deadline n makes a path over n an assembly error")]),
             ("Measure", [(3, ".s → ISS", "The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases"),
                          (4, "Stimulus → ISS", "UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter)"),
-                         (5, "ISS → measured", "T5 measures every .deadline path; T6 every step of every program, and checks every .assume armed")]),
+                         (5, "ISS → measured", "T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed")]),
             ("Verdict", [(6, "Bound vs measured", "The bound is never below the measured arming time: 0 violations (D100)")]),
             ("Note", [("i", "First step", "Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297)."),
                       ("i", "Proves", "An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase."),
@@ -184,14 +184,14 @@ def v05_block_tests():
             ("Run", [(3, "Test ↔ block", "The test drives the block's ports under Icarus and checks what comes back"),
                      (4, "Block → verdict", "make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass")]),
             ("Note", [("i", "Proves", "Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive."),
-                      ("i", "Does not prove", "Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7). Nor the glue between blocks.")])],
+                      ("i", "Does not prove", "Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks.")])],
            "v05_block_tests", "docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)")
 
 
 def v06_engine_lockstep():
     d = D(W, "6 · Engine lockstep: one RTL engine against the ISS, clock by clock")
     B = pipeline(d, {
-        "scn": (36, 60, 170, 96, "Scenarios", ["Instruction tests, paper", "programs, random code"], "mem"),
+        "scn": (36, 60, 170, 96, "Scenarios", ["Instruction tests, spec", "programs, random code"], "mem"),
         "iss": (250, 60, 170, 96, "ISS + iss_trace.py", ["Recorder: one", "record per clock"], "hip"),
         "tr": (460, 60, 190, 96, "Trace", ["Inputs, expected outputs,", "engine state"], "mem"),
         "rep": (460, 220, 190, 96, "cocotb replay", ["Drives inputs; random", "mem_rdata when idle"], "host"),
@@ -205,7 +205,7 @@ def v06_engine_lockstep():
     d.arrow([(420, 290), (458, 290)], "ret", badges=[(5, 0, "down", 0.5)])
     d.arrow([(650, 268), (685, 268), (685, 215), (718, 215)], "ret", badges=[(6, 1, "right", 0.5)])
     finish(d, ["mem", "out", "ret"], ["mem", "hip", "host", "cleo", "test"],
-           [("Record", [(1, "Scenarios → ISS", "Instruction and timing vectors, the paper programs (UART, SPI, I2C, not designed in), random programs, some with undefined words"),
+           [("Record", [(1, "Scenarios → ISS", "Instruction and timing vectors, the spec's UART, SPI and I2C programs, plus WS2812 and Manchester (not designed in), random programs, some with undefined words"),
                         (2, "ISS → trace", "Per clock: the inputs, the expected outputs and the engine state")]),
             ("Replay", [(3, "Trace → replay", "Engine reset; where a trace starts mid-run, the ISS state is deposited first"),
                         (4, "Replay → RTL", "Each clock drives the inputs and mem_rdata (random bits when no read is valid)"),
@@ -257,7 +257,7 @@ def v08_random():
         "o1": (660, 50, 270, 96, "No divergence", ["200 seeds, 27.9 M clk", f"(full run {FULL})"], "test"),
         "s2": (36, 200, 110, 96, "Seed", ["RND2"], "mem"),
         "g2": (180, 200, 200, 96, "87 generators", ["Payload, rate, slot", "phase, line errors"], "host"),
-        "i2": (420, 200, 200, 96, "ISS + bus models", ["Every program,", "directed-test models"], "hip"),
+        "i2": (420, 200, 200, 96, "ISS + bus models", ["84 of the 112 programs,", "directed-test models"], "hip"),
         "o2": (660, 200, 270, 96, "17 400 / 17 400", ["200 seeds x 87", "generators"], "test"),
         "r2": (420, 330, 200, 96, "RTL lockstep", ["UART, SPI, I2C", "both roles"], "cleo"),
         "o3": (660, 330, 270, 96, "60 / 60", ["20 seeds x 3"], "test")},
@@ -274,11 +274,11 @@ def v08_random():
            [("RND1", [(1, "Seed → programs", "Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds"),
                       (2, "Programs → chip", "Random pads, host commands, breaks, mid-run reset and reload, while RTL and ISS run in lockstep"),
                       (3, "Chip → verdict", "200 seeds, 27.9 M clk without a divergence; 2 seeds on a push")]),
-            ("RND2", [(4, "Seed → generators", "One generator per program: payload, rate, slot phase and line errors drawn per seed"),
+            ("RND2", [(4, "Seed → generators", "87 generators for 84 of the 112 programs: payload, rate, slot phase and line errors drawn per seed"),
                       (5, "Generators → ISS", "Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87)"),
                       (6, "Generators → RTL", "UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push")]),
             ("Note", [("i", "History", "The first ISS run of RND2 found 32 failures; all were root-caused (D283)."),
-                      ("i", "Proves", "RND1: the glue between blocks matches the ISS on random code. RND2: the programs meet their headers under random traffic."),
+                      ("i", "Proves", "RND1: the glue between blocks matches the ISS on random code. RND2: those 84 programs meet their headers under random traffic."),
                       ("i", "Does not prove", "RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec.")])],
            "v08_random", "docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py")
 
@@ -286,27 +286,27 @@ def v08_random():
 def v09_coverage():
     d = D(W, "9 · Coverage: what the tests and proofs reach")
     B = pipeline(d, {
-        "t": (36, 40, 170, 96, "Tests", ["167 system + 65 block", "(b3cea74)"], "mem"),
-        "cov": (250, 40, 190, 96, "make cov", ["Verilator --coverage"], "host"),
-        "n": (480, 40, 220, 96, "Code coverage", ["line 186/188, branch 568/570", "expr 1 247/1 261"], "mem"),
-        "f": (36, 170, 170, 96, "formal/*.sby", ["cover statements", "per block"], "mem"),
-        "sby": (250, 170, 190, 96, "SymbiYosys", ["make formal"], "host"),
-        "fc": (480, 170, 220, 96, "329 covers", ["reached"], "mem"),
-        "pm": (36, 300, 170, 96, "PROTOCOL_MATRIX", ["DONE rows,", "sections 1–9"], "mem"),
-        "map": (250, 300, 190, 96, "protocol_tests.yaml", ["Row → tests;", "checked by doc_lint"], "host"),
-        "pr": (480, 300, 220, 96, "101 DONE rows", ["ISS 101; RTL 70 full,", "26 part, 5 none"], "mem"),
-        "doc": (750, 150, 180, 120, "COVERAGE.md", ["Numbers only,", "per block and", "per protocol"], "test", 30)},
-        None)
+        "t": (36, 60, 170, 96, "Tests", ["167 system + 65 block", "(b3cea74)"], "mem"),
+        "cov": (250, 60, 190, 96, "make cov", ["Verilator --coverage"], "host"),
+        "n": (480, 60, 220, 96, "Code coverage", ["line 186/188, branch 568/570", "expr 1 247/1 261"], "mem"),
+        "f": (36, 190, 170, 96, "formal/*.sby", ["cover statements", "per block"], "mem"),
+        "sby": (250, 190, 190, 96, "SymbiYosys", ["make formal"], "host"),
+        "fc": (480, 190, 220, 96, "329 covers", ["reached"], "mem"),
+        "pm": (36, 320, 170, 96, "PROTOCOL_MATRIX", ["DONE rows,", "sections 1–9"], "mem"),
+        "map": (250, 320, 190, 96, "protocol_tests.yaml", ["Row → tests;", "checked by doc_lint"], "host"),
+        "pr": (480, 320, 220, 96, "101 DONE rows", ["ISS 101; RTL 70 full,", "26 part, 5 none"], "mem"),
+        "doc": (750, 170, 180, 120, "COVERAGE.md", ["Numbers only,", "per block and", "per protocol"], "test", 30)},
+        "make cov on a PC at b3cea74; formal covers in verify.yaml", (20, 10, 924, 428))
     for a, b, n in (("t", "cov", 1), ("f", "sby", 3), ("pm", "map", 5)):
         h(d, B[a], B[b], 48, "mem", n)
     for a, b, n in (("cov", "n", 2), ("sby", "fc", 4), ("map", "pr", 6)):
         h(d, B[a], B[b], 48, "ret", n)
-    d.arrow([(700, 88), (725, 88), (725, 190), (748, 190)], "ret")
-    d.arrow([(700, 218), (748, 218)], "ret")
-    d.arrow([(700, 348), (725, 348), (725, 246), (748, 246)], "ret")
-    d.badge(770, 170, 7)
+    d.arrow([(700, 108), (725, 108), (725, 210), (748, 210)], "ret")
+    d.arrow([(700, 238), (748, 238)], "ret")
+    d.arrow([(700, 368), (725, 368), (725, 266), (748, 266)], "ret")
+    d.badge(770, 190, 7)
     finish(d, ["mem", "ret"], ["mem", "host", "test"],
-           [("Code", [(1, "Tests → make cov", "The 167 system tests and 65 block tests under Verilator with coverage on (b3cea74; the 3 RND2 tests skipped)"),
+           [("Code", [(1, "Tests → make cov", "167 system tests, measured at b3cea74 (the 191 in diagrams 7 and 12 includes later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped"),
                       (2, "make cov → counts", "Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470")]),
             ("Formal", [(3, "cover statements → SymbiYosys", "Every block's covers are run with its proofs"),
                         (4, "SymbiYosys → reached", "329 covers reached")]),
@@ -338,7 +338,7 @@ def v10_formal():
            [("Write", [(1, "Spec → properties", "Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free)"),
                        (2, "Properties → SymbiYosys", "make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml")]),
             ("Prove", [(3, "RTL → SymbiYosys", "The block's own RTL; in the top-level proof the other blocks are cut to free outputs"),
-                       (4, "SymbiYosys → proven", "k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS"),
+                       (4, "SymbiYosys → proven", "k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS; plus bounded checks: link receiver-cut bmc 16, top whole-chip idle bmc 40"),
                        (5, "SymbiYosys → covers", "Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name")]),
             ("Note", [("i", "Top level", "From any state, reset reaches the reset values with no X, and no pad drives until the host enables it."),
                       ("i", "Proves", "The properties hold in every reachable state of each block, not only in the states the tests visit."),
@@ -388,12 +388,12 @@ def v12_gate_level():
     v(d, B["tst"], B["sim"], 90, "line", 4, side="right", both=True)
     h(d, B["sim"], B["ok"], 48, "ret", 5)
     finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
-           [("Build", [(1, "gds → netlist", f"The post-layout netlist of GDS run {GDS_GL} (main {GDS_GL_SHA})"),
+           [("Build", [(1, "gds → netlist", f"The post-layout netlist of GDS run {GDS_GL} (main {GDS_GL_SHA}); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15"),
                        (2, "Netlist → simulator", "With the IHP cell models and the SRAM model, in Icarus (GATES=yes)"),
                        (3, "gl_rand.v → simulator", "Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441)")]),
             ("Run", [(4, "Tests ↔ netlist", "The same system tests as diagram 7, in lockstep with the ISS at the pads"),
                      (5, "Netlist → verdict", "gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost")]),
-            ("Note", [("i", "X power-up", "With GL_RAND=0 (Gate 2 netlist) 164 pass and 3 fail on X pessimism of the models, not the design (D439, D441); reported, not gating."),
+            ("Note", [("i", "X power-up", f"On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on {GDS_GL_SHA} (D439, D441)."),
                       ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
                       ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
            "v12_gate_level", f"docs/VERIFICATION.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
@@ -454,24 +454,24 @@ def v14_neteq():
 def v15_signoff():
     d = D(W, "15 · Physical sign-off: timing, layout checks, power")
     B = pipeline(d, {
-        "src": (36, 122, 160, 96, "src/, config.json", ["tag rtl-freeze,", "CLOCK_PERIOD 20"], "cleo"),
+        "src": (36, 122, 160, 96, "src/, config.json", ["tag rtl-freeze,", "CLOCK_PERIOD 20"], "mem"),
         "ll": (240, 122, 180, 96, "LibreLane 3.1.0rc1", ["OpenROAD; PDK", "e73adb4, SRAM build"], "host"),
         "sta": (470, 20, 220, 90, "STA, 3 corners", ["Setup slow 2.059 ns,", "hold slow 0.601 ns"], "test", 30),
         "phy": (470, 125, 220, 90, "DRC, LVS, antenna", ["0, 0, 0 (DRC by", "KLayout)"], "test", 30),
         "pre": (470, 230, 220, 90, "TT precheck", ["pass"], "test", 30),
         "pw": (470, 335, 220, 90, "Area, power, IR", ["41.1 % of core;", "10.86 mW; 0.38 mV"], "test", 30),
-        "out": (740, 122, 190, 96, "GDS", ["final/metrics.json", "for every number"], "mem")},
+        "out": (740, 122, 190, 96, "GDS", ["final/metrics.json", "for every number"], "test")},
         f"GitHub Actions: gds workflow, run {GDS_SIGNOFF} (Gate 2)", (20, 0, 924, 440))
     d.arrow([(196, 170), (238, 170)], "mem", badges=[(1, 0, "up")])
-    d.arrow([(420, 170), (468, 170)], "out")
+    d.arrow([(420, 170), (468, 170)], "mem")
     for y in (65, 275, 380):
-        d.arrow([(445, 170), (445, y), (468, y)], "out")
+        d.arrow([(445, 170), (445, y), (468, y)], "mem")
     for y in (65, 275, 380):
         d.arrow([(690, y), (715, y), (715, 170)], "ret", head=False)
     d.arrow([(690, 170), (738, 170)], "ret", badges=[(6, 0, "up", 0.75)])
     for y, n in ((20, 2), (125, 3), (230, 4), (335, 5)):
         d.badge(490, y + 18, n)
-    finish(d, ["mem", "out", "ret"], ["cleo", "host", "test", "mem"],
+    finish(d, ["mem", "ret"], ["mem", "host", "test"],
            [("Flow", [(1, "RTL → LibreLane", "The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4")]),
             ("Checks", [(2, "Timing", "STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0"),
                         (3, "Layout", "DRC (route, KLayout), LVS and antenna: 0, 0, 0"),

@@ -397,7 +397,7 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/M
 | 3 | RP2350 → Fault word | Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count) |
 | 4 | Fault word → Engine | Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done |
 | 5 | Engine → Receiver | The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can) |
-| 6 | Receiver → RP2350 | Bytes and events; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1) |
+| 6 | Receiver → RP2350 | The receiver's bytes and events, on its engine's stream; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1) |
 
 **Note**
 
@@ -1449,7 +1449,7 @@ Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/
 |---|---|---|
 | 3 | .s → ISS | The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases |
 | 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
-| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of every program, and checks every .assume armed |
+| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed |
 
 **Verdict**
 
@@ -1497,7 +1497,7 @@ Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA_REFERENCE.m
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive. |
-| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7). Nor the glue between blocks. |
+| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
 
 </details>
 
@@ -1516,7 +1516,7 @@ Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .g
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Scenarios → ISS | Instruction and timing vectors, the paper programs (UART, SPI, I2C, not designed in), random programs, some with undefined words |
+| 1 | Scenarios → ISS | Instruction and timing vectors, the spec's UART, SPI and I2C programs, plus WS2812 and Manchester (not designed in), random programs, some with undefined words |
 | 2 | ISS → trace | Per clock: the inputs, the expected outputs and the engine state |
 
 **Replay**
@@ -1597,7 +1597,7 @@ Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.
 
 | Step | Where | What happens |
 |---|---|---|
-| 4 | Seed → generators | One generator per program: payload, rate, slot phase and line errors drawn per seed |
+| 4 | Seed → generators | 87 generators for 84 of the 112 programs: payload, rate, slot phase and line errors drawn per seed |
 | 5 | Generators → ISS | Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87) |
 | 6 | Generators → RTL | UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push |
 
@@ -1606,7 +1606,7 @@ Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.
 | Step | Where | What happens |
 |---|---|---|
 | i | History | The first ISS run of RND2 found 32 failures; all were root-caused (D283). |
-| i | Proves | RND1: the glue between blocks matches the ISS on random code. RND2: the programs meet their headers under random traffic. |
+| i | Proves | RND1: the glue between blocks matches the ISS on random code. RND2: those 84 programs meet their headers under random traffic. |
 | i | Does not prove | RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec. |
 
 </details>
@@ -1626,7 +1626,7 @@ Sources: docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Tests → make cov | The 167 system tests and 65 block tests under Verilator with coverage on (b3cea74; the 3 RND2 tests skipped) |
+| 1 | Tests → make cov | 167 system tests, measured at b3cea74 (the 191 in diagrams 7 and 12 includes later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
 | 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
 
 **Formal**
@@ -1682,7 +1682,7 @@ Sources: docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 
 | Step | Where | What happens |
 |---|---|---|
 | 3 | RTL → SymbiYosys | The block's own RTL; in the top-level proof the other blocks are cut to free outputs |
-| 4 | SymbiYosys → proven | k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS |
+| 4 | SymbiYosys → proven | k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS; plus bounded checks: link receiver-cut bmc 16, top whole-chip idle bmc 40 |
 | 5 | SymbiYosys → covers | Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name |
 
 **Note**
@@ -1745,7 +1745,7 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist | The post-layout netlist of GDS run 50574104214 (main 7d1918a) |
+| 1 | gds → netlist | The post-layout netlist of GDS run 50574104214 (main 7d1918a); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
 | 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
 | 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
 
@@ -1760,7 +1760,7 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 | Step | Where | What happens |
 |---|---|---|
-| i | X power-up | With GL_RAND=0 (Gate 2 netlist) 164 pass and 3 fail on X pessimism of the models, not the design (D439, D441); reported, not gating. |
+| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on 7d1918a (D439, D441). |
 | i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
 | i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
 
