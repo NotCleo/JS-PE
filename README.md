@@ -356,7 +356,7 @@ Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per p
 
 ### 5.5 Flexibility after the RTL freeze
 
-The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has changed three times: a reset bug fix found by formal verification (D109), a generic memory feeder (D249) and the 10BASE-T receive block (8 Dec). Every other protocol added since is a program on that chip. UART, SPI and I2C were in the brief. WS2812 and Manchester were sketched while the ISA was written. CAN 2.0A/B, USB low speed, JTAG, SWD, bridges, monitors, measurement, fault injection and families 11 and 12 came later. [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md) marks what was designed in.
+The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has changed three times: a reset bug fix found by formal verification (D109), a generic memory feeder (D249) and the 10BASE-T receive block (8 Dec). Every other protocol added since is a program on that chip. UART, SPI and I2C were in the brief. WS2812 and Manchester were sketched while the ISA was written. CAN 2.0A/B, USB low speed, JTAG, SWD, bridges, monitors, measurement, fault injection and families 11 and 12 came later. [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md) checks every mode and option against what is built.
 
 **Flexibility trial.** After the freeze, five protocols were drawn by a public random beacon. Each had 72 hours to run as a program on the unchanged chip, under pass rules published before the draw ([FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md), [v22 diagram](diagrams/04_verification/v22_trial.light.svg)).
 
@@ -432,4 +432,89 @@ On the Tiny Tapeout board, the RP2350 does the same with `link.load("uart_tx.bin
 | Bridge UART → SPI ([bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
 
 All rates come from simulation (ISS, RTL, gate level), except the FPGA board rows in section 4.3.
+
+## 6. Verification and sign-off
+
+The ISS was written from the spec before the RTL. Every program was proven on it against bus models that share no code with it. The RTL was then compared with the ISS on every output pad in every clock. Formal proofs, gate-level and timing simulation, an equivalence proof and outside software followed. The details are in [VERIFICATION](docs/VERIFICATION.md), [formal results](formal/RESULTS.md) and [LOG_INDEX](docs/LOG_INDEX.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/04_verification/v24_overview.dark.svg">
+  <img alt="Every verification method, by the layer it checks" src="diagrams/04_verification/v24_overview.light.svg">
+</picture>
+
+*Diagram v24: every method, by the layer it checks. Diagrams v01–v23 show one method each and are linked below.*
+
+### 6.1 Totals
+
+| Method | Result |
+|---|---|
+| Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
+| RTL block tests | 65 | 
+| System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
+| Gate level | 191/191 system tests at RTL also pass on the post-layout netlist, random power-up ([gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
+| Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
+| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
+
+### 6.2 Methods
+
+**Spec and ISS**
+
+| Method | Tool | What it proves | Result, run |
+|---|---|---|---|
+| ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
+| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578)) |
+| Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
+| Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | measured clock-error limits match the prediction | 0 predicted points fail ([MARGIN](docs/MARGIN.md)) |
+| Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
+
+**RTL**
+
+| Method | Tool | What it proves | Result, run |
+|---|---|---|---|
+| Lint and structure ([v01](diagrams/04_verification/v01_lint.light.svg)) | Verilator `-Wall`, yosys `check -assert` | no warnings, combinational loops, latches, multiple drivers | clean (`make lint`, `make struct`) |
+| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([50590445576](https://github.com/NotCleo/JS-PE/actions/runs/50590445576)) |
+| Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
+| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([50590445576](https://github.com/NotCleo/JS-PE/actions/runs/50590445576)) |
+| Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
+| Coverage ([v09](diagrams/04_verification/v09_coverage.light.svg)) | Verilator `make cov` | what the tests exercise | 6.1 above, [COVERAGE](docs/COVERAGE.md) |
+| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578)) |
+| Mutation ([v11](diagrams/04_verification/v11_mutation.light.svg)) | `make mutate` | the proofs fail on planted RTL faults | 327 / 332, 5 equivalent ([50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
+| sigrok cross-check ([v18](diagrams/04_verification/v18_sigrok.light.svg)) | sigrok-cli 0.7.2 decoders on the RTL pads | third-party decoders read what the tests assert | 361 of 373 cases pass; 12 failures root-caused ([SIGROK](docs/SIGROK.md)) |
+| PIO host link ([v20](diagrams/04_verification/v20_pio_model.light.svg)) | PIO model + ISS and RTL | host/jspe.py's 4-clk-per-bit link, on a model two references agree with | pass; not on hardware |
+
+**Netlist and layout**
+
+| Method | Tool | What it proves | Result, run |
+|---|---|---|---|
+| Gate level ([v12](diagrams/04_verification/v12_gate_level.light.svg)) | Icarus with IHP cell models | system tests pass on the post-layout netlist | 191/191 ([50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| SDF timing simulation ([v13](diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
+| Netlist equivalence ([v14](diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
+| Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Power and IR drop ([v16](diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4.1 ([50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
+
+**Outside partners and board**
+
+| Method | Tool | What it proves | Result, run |
+|---|---|---|---|
+| OpenOCD over JTAG and SWD ([v19a](diagrams/04_verification/v19a_openocd.light.svg)) | OpenOCD 0.12.0+dev on the RTL | a real debugger drives Cleo's targets | IDCODE found, memory read and written ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
+| Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
+| Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
+| Flexibility trial ([v22](diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS (section 5.5) |
+| FPGA board ([v23](diagrams/04_verification/v23_fpga.light.svg)) | Arty S7-25, logic analyser | the frozen RTL works on real pins | 11 functions confirmed (section 4.3) |
+
+### 6.3 What each method catches that the others don't
+
+| Method | Catches what the others miss | Blind spot |
+|---|---|---|
+| ISS + independent bus models | protocol timing against the standard, before any RTL exists | a misreading shared by the ISS and the RTL |
+| RTL lockstep | any RTL difference from the ISS, on every pad in every clock | the same shared misreading; only the states the tests reach |
+| Formal + mutation | bugs in states no test reaches (the reset bug D109); properties that prove nothing | protocols; whole-chip behaviour beyond the top-level properties |
+| Gate level | synthesis, X and reset problems in the real netlist | timing (zero-delay); only the paths the tests toggle |
+| Netlist equivalence | any logic difference between netlist and RTL, for all inputs | the SRAM macro (black box); timing |
+| SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; one corner (STA covers all paths) |
+| Interop (OpenOCD, Linux) | a misread spec: the partner is software nobody here wrote | only the features that partner uses; simulation speed limits |
+| FPGA board | real pins, real clocks, a real logic analyser | the chip's own speed, power and pads |
+
+What none of this proves (silicon, analog behaviour, Ethernet and USB on a real link): [VERIFICATION section 9](docs/VERIFICATION.md#9-what-this-does-not-prove).
 
