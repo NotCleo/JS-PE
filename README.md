@@ -39,8 +39,6 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 | [8. AI usage](#8-ai-usage) | stages and models, where the AI went wrong, tools used, what we changed after the AI's first version |
 | [9. Reproduce, licence and credits](#9-reproduce-licence-and-credits) | commands for a fresh clone, demo-board steps, licence, credits, [glossary](#94-glossary) |
 
-Terms used throughout (engine, guard, slot map, arming bound, host link, ISS, lockstep, GL) are explained in the [glossary](#94-glossary).
-
 ## 4. Deliverables
 
 ### 4.1 Sign-off results
@@ -96,7 +94,7 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 | Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
 | Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 properties and 329 covers, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
+| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
 Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on main fails if `src/` differs from it. Older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off-gds-run-49389605957-gate-2-sram-build-pdk-e73adb4) section 4.
 
@@ -183,17 +181,21 @@ UART, SPI, Manchester and the I2C 100 kHz demo need nothing: the RP2350 is the b
 ```
 src/            RTL (Verilog-2005), flat as Tiny Tapeout requires; config.json for the flow
 src_hardcaml/   the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
-sw/             assembler, cycle-accurate simulator (ISS), ISA generator; tests/ = their tests and bus models; trial/ = trial draw and template
+sw/             assembler, cycle-accurate simulator (ISS), ISA generator
+sw/tests/       ISS and assembler tests, independent bus models
+sw/trial/       flexibility-trial draw and the new-protocol template
 test/           cocotb system tests (RTL in lockstep with the ISS) and unit/ block tests
 formal/         SymbiYosys proofs, mutants and RESULTS.md
 host/           MicroPython host library and demos for the RP2350; scenario runner (PC)
 scenarios/      one YAML per bench: programs, pins, stimulus, expected traffic
 fpga/           FPGA port (Arty A7-100T, Arty S7-25); handover/ = ready bitstreams
 files/          one folder per ASIC flow step, from PDK to precheck, naming its files
-docs/           reader docs, decision log, write-up; spec/ = spec and every program; ai/, history/ = process records
+docs/           reader docs, decision log, write-up; ai/, history/ = process records
+docs/spec/      the spec; programs/ = every program and its design note
 diagrams/       60 numbered flow diagrams (SVG) and DIAGRAMS.md
 scripts/        doc lint, sigrok check, gate-level, power and flow helpers
-.github/        CI: test, verify, gds, sdf, neteq, power, docs, fpga, interop, hardcaml, freeze, full
+.github/        CI: test, verify, gds, sdf, neteq, power, docs, fpga, interop, hardcaml,
+                freeze, full
 .claude/        Claude Code rules, phase commands and subagents (with CLAUDE.md)
 Makefile        every command; make help lists them
 ```
@@ -376,10 +378,11 @@ A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or 
 
 **1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md); the language is in [ISA_REFERENCE](docs/ISA_REFERENCE.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late.
 
-**2. Assemble: the timing is checked before anything runs.** A path that can miss its deadline is an error, and `build/uart_tx.lst` lists the bound of each path.
+**2. Assemble: the timing is checked before anything runs.** A path that can miss its deadline is an error, and `build/uart_tx.lst` lists the bound of each path. Here it prints `8 words, 1 engines, 1 deadlines ok`.
 
 ```sh
-mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx   # 8 words, 1 engines, 1 deadlines ok
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 \
+    docs/spec/programs/uart_tx.s -o build/uart_tx
 ```
 
 **3. Run it in the simulator, then on the RTL.** The first command checks the bits against an independent UART receiver (3 s). The second compares all 24 pads with the simulator in every clock (minutes). The same tests also run on the post-layout netlist (`make gl-local T=<test>`, [VERIFICATION](docs/VERIFICATION.md#6-how-to-rerun)).
@@ -653,8 +656,7 @@ Claude wrote the RTL, code, tests, proofs, programs and documents. The author se
 |---|---|---|---|
 | 0 kit and plan | before 14 Nov | Claude in a claude.ai chat | CLAUDE.md, agents, phase commands, phase plan |
 | 1–3 requirements, architecture, spec, review | 14–20 Nov | Opus 5.5 (1); Fable 5.2, max effort (2a, 2b, 3) | REQUIREMENTS; three candidates, Cleo chosen with changes; ARCH, ISA, isa.yaml, PINS, HOSTIF; ISA trimmed |
-| 4–5 assembler, ISS, skeleton | 14–20 Nov | Opus 5.5 | assembler with static bound, cycle-accurate ISS, bus models; first GDS runs |
-| 6 RTL | 14–20 Nov | Opus 5.5, Fable 5.2 | all blocks, engine lockstep with the ISS, full chip, first green layout |
+| 4–6 assembler, ISS, RTL | 14–20 Nov | Opus 5.5; Fable 5.2 for some RTL blocks | assembler with static bound, cycle-accurate ISS, bus models; all RTL blocks in lockstep with the ISS; first green layout |
 | 7 protocols | 14–20 Nov | Opus 5.5 | UART, SPI, I2C, WS2812, Manchester, CAN in lockstep; 18 Nov RTL freeze |
 | 8–10 sign-off, write-up, v1 | 14–20 Nov | Opus 5.5 | formal proofs (found reset bug D109), timing closure, gate level; v1 on 20 Nov |
 | 11 v2, one terminal | 24–29 Nov | Opus 5.5 | SRAM retry (shipped), fault variants, JTAG, SWD, SWO, PS/2, MDIO, MII |
@@ -724,7 +726,8 @@ make formal B=arb
 One program end to end (the [4-step walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps)):
 
 ```sh
-mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 \
+    docs/spec/programs/uart_tx.s -o build/uart_tx
 python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
 make test-par M=test_uart J=4
 ```
@@ -733,8 +736,8 @@ Run a scenario: programs, pins, stimulus and expected traffic in one YAML file, 
 
 ```sh
 make scenario S=scenarios/uart_echo.yaml               # ISS: PASS/FAIL per expectation
-make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # same file on the RTL (cocotb, lockstep with the ISS)
-make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .bin for host/scenario_board.py
+make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # the same file on the RTL, in lockstep
+make scenario S=scenarios/can_uart.yaml BACKEND=board  # files for host/scenario_board.py
 ```
 
 `make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).

@@ -13,7 +13,7 @@ All figures are from simulation: there are no silicon results yet. The FPGA vers
 | I | measured on the ISS in a pytest test |
 | B | limit from the assembler's static arming bound (checked against the ISS by T5/T6, D100) or from the program header's timing derivation, not run at that rate |
 
-"Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history). Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware. Tags: [README section 4](https://github.com/NotCleo/JS-PE/blob/main/README.md#4-verification-and-sign-off).
+"Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history). Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware. Tags: [README section 4](https://github.com/NotCleo/JS-PE/blob/main/README.md#6-verification-and-sign-off).
 
 ## 2. Protocols
 
