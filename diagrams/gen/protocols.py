@@ -100,7 +100,7 @@ def build_rest():
 
     # SPI controller
     proto("spi_ctrl", "SPI controller (spi_ctrl.s on E0)",
-          [E("Engine E0", "spi_ctrl.s · 17–21 words", "Modes 0–3, 1–16-bit words", "One held instruction pair per byte")],
+          [E("Engine E0", "spi_ctrl.s · 18 words (CPHA 1: 17)", "Modes 0–3, 1–16-bit words", "One held instruction pair per byte")],
           [Pd("SCK", "uio[3]", "out", 0, "ctl"), Pd("CS", "uio[0]", "out", 0, "ctl"),
            Pd("MOSI", "uio[1]", "out", 0, "out"), Pd("MISO", "uio[2]", "in", 0, "ret")],
           ("SPI target device", ["Flash or sensor; demo: RP2350 PIO"], "dev"),
@@ -119,7 +119,7 @@ def build_rest():
            (14, "TX FIFO → Host link", "Engine 0's stream"),
            (15, "Host link → RP2350", "n words return; CS rises after the last word")],
           "host/examples/spi.py", "spi_ctrl.s",
-          note=[("i", "Rates at 50 MHz", "6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6].")])
+          note=[("i", "Rates at 50 MHz", "6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. WL > 8 adds 3 words. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6].")])
 
     # SPI target (register table)
     proto("spi_tgt", "SPI target with a register table (spi_tgt.s on E0)",
@@ -139,7 +139,8 @@ def build_rest():
            (12, "Pads → Controller", "The controller reads the register value")],
           "host/examples/spi.py", "spi_tgt.s", mem=True,
           faded=("h_tx",),
-          note=[("i", "Timing rule", "CS high ≥ 500 ns between transfers, first SCK edge ≥ 140 ns after CS falls, SCK ≤ 2 MHz guaranteed (4.44 MHz passes on RTL). The host can rewrite the table while the bus is idle.")])
+          legend=STD_LEGEND[:3] + [("mem", "Memory"), ("role:test", "Under test"), ("badge", "Step")],
+          note=[("i", "Timing rule", "CS high ≥ 500 ns between transfers, first sampling edge ≥ 140 ns after CS falls, SCK ≤ 4 MHz (2 MHz is the requirement; about 6 MHz in the solo slot map). The host can rewrite the table while the bus is idle.")])
 
     # I2C controller
     proto("i2c_ctrl", "I2C controller (i2c_ctrl.s on E0)",
@@ -162,7 +163,7 @@ def build_rest():
           "host/examples/i2c.py", "i2c_ctrl.s",
           pmod=("Pull-up Pmod", ["2 × 4.7 kΩ to 3.3 V on SCL, SDA"], "ext"),
           legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")],
-          note=[("i", "Rates", "100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (9 SCL pulses, then STOP).")])
+          note=[("i", "Rates", "100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (up to 9 SCL pulses, then STOP).")])
 
     # I2C target (fake sensor)
     proto("i2c_tgt", "I2C target: Cleo plays the sensor (i2c_tgt.s on E0)",
@@ -187,7 +188,7 @@ def build_rest():
           "your test script", "i2c_tgt.s",
           pmod=("Pull-up Pmod", ["2 × 4.7 kΩ to 3.3 V on SCL, SDA"], "ext"),
           legend=STD_LEGEND[:3] + [("role:test", "Under test"), ("role:ext", "External parts"), ("badge", "Step")],
-          note=[("i", "Fault build", "-D FAULTS=1 adds a fault word per engine: stretch SCL, skip the ACK, hold SDA low, or corrupt a byte. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC).")])
+          note=[("i", "Fault build", "-D FAULTS=1 adds a fault word per engine: NACK chosen ACK slots, stretch SCL, ignore its address, or hold SDA low. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC).")])
 
     # SWD host
     proto("swd_host", "SWD host (swd_host.s on E0)",
@@ -262,7 +263,7 @@ def build_rest():
 
     # WS2812
     proto("ws2812", "WS2812 / SK6812 LEDs (ws2812.s on E0)",
-          [E("Engine E0", "ws2812.s · 9 words", "One bit: high 0.35 or 0.7 µs", "then low for the rest of 1.25 µs", tx=False)],
+          [E("Engine E0", "ws2812.s · 9 words", "Bit 1.26 µs: high 0.42 or 0.84 µs", "SK6812 needs QUAD=1", tx=False)],
           [Pd("DOUT", "uo_out[2]", "out", 0, "out")],
           ("LED strip", ["WS2812B or SK6812 (QUAD=1)"], "dev"),
           {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
@@ -276,13 +277,14 @@ def build_rest():
            (11, "Buffer → LED strip", "5 V data; each LED takes 24 bits and passes the rest on; a pause ≥ 280 µs latches")],
           "host/examples/ws2812.py", "ws2812.s",
           pmod=("Level shifter", ["74AHCT1G125, 330 Ω, 5 V supply"], "ext"),
-          legend=STD_LEGEND[1:2] + [("role:ext", "External parts"), ("badge", "Step")],
-          note=[("i", "Short strips", "A few LEDs run straight from the 3.3 V pad without the buffer.")])
+          legend=STD_LEGEND[:2] + [("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "SK6812", "QUAD=1: 10 words, bit 1.2 µs, high 0.30 or 0.60 µs, 4 bytes per RGBW LED, a pause ≥ 80 µs latches."),
+                ("i", "Short strips", "A few LEDs run straight from the 3.3 V pad without the buffer.")])
 
     # Manchester
     proto("manchester", "Manchester TX and RX (manchester.s: TX on E0, RX on E1)",
           [E("Engine E0 · TX", "manchester.s TX · 9 words", "Two half-bits per bit, MSB first", tx=False),
-           E("Engine E1 · RX", "manchester.s RX · 11–14 words", "Finds the SFD, decodes mid-bit", rx=False)],
+           E("Engine E1 · RX", "manchester.s RX · 11–14 words", "Locks on the mid-bit edge", rx=False)],
           [Pd("TX", "uo_out[3]", "out", 0, "out"), Pd("RX", "ui_in[4]", "in", 1, "ret")],
           ("Manchester peer", ["Demo: jumper uo_out[3] → ui_in[4]"], "dev"),
           {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
@@ -295,7 +297,7 @@ def build_rest():
            (9, "Engine E0 → Pads", "Transition in every bit centre; pad invert picks the other convention"),
            (10, "Pads → Peer", "Self-clocked line, no separate clock"),
            (11, "Peer → Pads", "The peer's line arrives on RX"),
-           (12, "Pads → Engine E1", "Mid-bit edges give the bits; CVCHK flags code violations"),
+           (12, "Pads → Engine E1", "Locks on each mid-bit edge and samples 3/4 bit later; CVCHK flags code violations"),
            (13, "Engine E1 → TX FIFO", "Bytes after the SFD; event 4 = end of frame or code violation"),
            (14, "TX FIFO → Host link", "Engine 1's stream"),
            (15, "Host link → RP2350", "manchester.py compares what came back")],
@@ -304,7 +306,7 @@ def build_rest():
     # USB LS device
     proto("usb_ls", "USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)",
           [dict(E("Engine E1 · RX", "usb_ls.s RX", "Resync on every edge, destuff", "CRC-16, token keys, events", rx=False, tx=True), eng=1),
-           dict(E("Engine E0 · TX", "usb_ls.s TX", "NRZI, bit stuffing, CRC-16, EOP", "Reply within 6.5 bit times", rx=False, tx=False), eng=0)],
+           dict(E("Engine E0 · TX", "usb_ls.s TX", "NRZI, bit stuffing, CRC-16, EOP", "Replies in about 3 bit times", rx=False, tx=False), eng=0)],
           [Pd("D+", "uio[4]", "bi", 1, "out"), Pd("D−", "uio[5]", "bi", 1, "out"), Pd("PU", "uio[6]", "out", 1, "ctl"),
            Pd("D+ in", "uio[4]", "in", 0, "ret", noext=True), Pd("D− in", "uio[5]", "in", 0, "ret", noext=True)],
           ("USB host", ["PC: enumerates a HID keyboard"], "dev"),
@@ -320,11 +322,11 @@ def build_rest():
            (11, "RP2350 → Host link", "WRMEM the reply into the IN buffer and the token keys"),
            (12, "Host link → Arbiter → Memory", "Written in free slots, never delaying an engine"),
            (13, "Memory → Engine E0", "On the next IN token E0 reads the IN buffer"),
-           (14, "Engine E0 → Pads", "SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), sent 2.7–3.2 bit times after the token"),
+           (14, "Engine E0 → Pads", "SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), about 3 bit times after the token (USB allows 6.5)"),
            (15, "Pads → USB host", "The PC ACKs; E1 sees it and sends event 3 to the RP2350")],
           "host/examples/usb_hid.py", "usb_ls.s", mem=True,
           pmod=("USB Pmod", ["Connector, resistors, 1.5 kΩ on D−"], "ext"),
-          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")],
+          legend=STD_LEGEND[:3] + [("mem", "Memory"), ("role:ext", "External parts"), ("badge", "Step")],
           note=[("i", "Rule", "No host command with a reply while the bus is active: a reply holds the chip → host link and the 4-entry FIFO would overflow. Line levels are read on the RP2350's own GPIOs instead.")])
 
     # 10BASE-T TX

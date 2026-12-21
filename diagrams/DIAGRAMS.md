@@ -485,7 +485,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates at 50 MHz | 6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6]. |
+| i | Rates at 50 MHz | 6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. WL > 8 adds 3 words. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6]. |
 
 </details>
 
@@ -524,7 +524,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Timing rule | CS high ≥ 500 ns between transfers, first SCK edge ≥ 140 ns after CS falls, SCK ≤ 2 MHz guaranteed (4.44 MHz passes on RTL). The host can rewrite the table while the bus is idle. |
+| i | Timing rule | CS high ≥ 500 ns between transfers, first sampling edge ≥ 140 ns after CS falls, SCK ≤ 4 MHz (2 MHz is the requirement; about 6 MHz in the solo slot map). The host can rewrite the table while the bus is idle. |
 
 </details>
 
@@ -565,7 +565,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates | 100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (9 SCL pulses, then STOP). |
+| i | Rates | 100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (up to 9 SCL pulses, then STOP). |
 
 </details>
 
@@ -608,7 +608,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Fault build | -D FAULTS=1 adds a fault word per engine: stretch SCL, skip the ACK, hold SDA low, or corrupt a byte. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC). |
+| i | Fault build | -D FAULTS=1 adds a fault word per engine: NACK chosen ACK slots, stretch SCL, ignore its address, or hold SDA low. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC). |
 
 </details>
 
@@ -759,6 +759,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
+| i | SK6812 | QUAD=1: 10 words, bit 1.2 µs, high 0.30 or 0.60 µs, 4 bytes per RGBW LED, a pause ≥ 80 µs latches. |
 | i | Short strips | A few LEDs run straight from the 3.3 V pad without the buffer. |
 
 </details>
@@ -792,7 +793,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 | 9 | Engine E0 → Pads | Transition in every bit centre; pad invert picks the other convention |
 | 10 | Pads → Peer | Self-clocked line, no separate clock |
 | 11 | Peer → Pads | The peer's line arrives on RX |
-| 12 | Pads → Engine E1 | Mid-bit edges give the bits; CVCHK flags code violations |
+| 12 | Pads → Engine E1 | Locks on each mid-bit edge and samples 3/4 bit later; CVCHK flags code violations |
 | 13 | Engine E1 → TX FIFO | Bytes after the SFD; event 4 = end of frame or code violation |
 | 14 | TX FIFO → Host link | Engine 1's stream |
 | 15 | Host link → RP2350 | manchester.py compares what came back |
@@ -830,7 +831,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 | 11 | RP2350 → Host link | WRMEM the reply into the IN buffer and the token keys |
 | 12 | Host link → Arbiter → Memory | Written in free slots, never delaying an engine |
 | 13 | Memory → Engine E0 | On the next IN token E0 reads the IN buffer |
-| 14 | Engine E0 → Pads | SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), sent 2.7–3.2 bit times after the token |
+| 14 | Engine E0 → Pads | SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), about 3 bit times after the token (USB allows 6.5) |
 | 15 | Pads → USB host | The PC ACKs; E1 sees it and sends event 3 to the RP2350 |
 
 **Note**
