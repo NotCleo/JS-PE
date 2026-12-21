@@ -10,7 +10,7 @@ Status 2026-12-20: design, verification, trial and write-up done; the repository
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
 - Hardware: FPGA version on one Arty S7-25, 11 functions (bitstream 85855092, docs/FPGA_MANUAL_ARTY_S7.md). Not run: A7-100T, RP2350 host code, Ethernet Pmod, silicon.
 - Open: docs/VERIFICATION.md section 7 and docs/LIMITS.md. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md.
-- Diagrams (branch `diagrams`, D546, not merged): setup done, 26 diagrams from the zip in diagrams/; next PLAN.md, then protocol and verification batches.
+- Diagrams (branch `diagrams`, D546, not merged): 26 from the zip in diagrams/; diagrams/PLAN.md lists 88 protocol + 26 verification diagrams to draw (23 batches); waiting for review of the plan.
 - Next: gds, sdf, neteq and power runs on the stamp commit (the final one), no push after it.
 
 ## Area ledger (yosys cells and µm² from `make area LIB=…`; update after each block)
