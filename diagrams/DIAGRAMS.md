@@ -1405,3 +1405,124 @@ Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .g
 </details>
 
 Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344
+
+### 7 · System lockstep: the whole chip against the ISS at the pads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v07_system_lockstep.dark.svg">
+  <img alt="7 · System lockstep: the whole chip against the ISS at the pads" src="04_verification/v07_system_lockstep.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Drive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Programs → host link model | The test assembles its programs and sends the image as host link commands, as the RP2350 would |
+| 2 | Host link model → inputs | Link bits on the host pads |
+| 3 | Bus models → inputs | UART, SPI, I2C, CAN and other partners drive the protocol pins and read the chip's outputs |
+| 4 | Inputs → RTL and ISS | The same ui_in and uio_in every clock; a uio pad nobody drives reads high |
+
+**Compare**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
+| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 191/191 in CI (the 15 trial tests included) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS. |
+| i | Does not prove | That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py
+
+### 8 · Random regression: random programs (RND1) and random protocol traffic (RND2)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v08_random.dark.svg">
+  <img alt="8 · Random regression: random programs (RND1) and random protocol traffic (RND2)" src="04_verification/v08_random.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**RND1**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Seed → programs | Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds |
+| 2 | Programs → chip | Random pads, host commands, breaks, mid-run reset and reload, while RTL and ISS run in lockstep |
+| 3 | Chip → verdict | 200 seeds, 27.9 M clk without a divergence; 2 seeds on a push |
+
+**RND2**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Seed → generators | One generator per program: payload, rate, slot phase and line errors drawn per seed |
+| 5 | Generators → ISS | Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87) |
+| 6 | Generators → RTL | UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | History | The first ISS run of RND2 found 32 failures; all were root-caused (D283). |
+| i | Proves | RND1: the glue between blocks matches the ISS on random code. RND2: the programs meet their headers under random traffic. |
+| i | Does not prove | RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
+
+### 9 · Coverage: what the tests and proofs reach
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v09_coverage.dark.svg">
+  <img alt="9 · Coverage: what the tests and proofs reach" src="04_verification/v09_coverage.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Code**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Tests → make cov | The 167 system tests and 65 block tests under Verilator with coverage on (b3cea74; the 3 RND2 tests skipped) |
+| 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
+
+**Formal**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | cover statements → SymbiYosys | Every block's covers are run with its proofs |
+| 4 | SymbiYosys → reached | 329 covers reached |
+
+**Protocols**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | DONE rows → mapping | Every PROTOCOL_MATRIX row with a DONE item names its tests in docs/spec/protocol_tests.yaml; doc_lint checks the keys |
+| 6 | Mapping → count | 101 DONE rows: all 101 have an ISS test; RTL tests cover every item of 70, some items of 26, none of 5 |
+
+**Report**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | All → COVERAGE.md | One table per kind, numbers only, with the commit they were measured on |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (VERIFICATION.md 7). |
+| i | Proves | Which lines, branches, covers and protocol rows the tests reach. |
+| i | Does not prove | That what is reached is checked correctly; ISS functional coverage bins are planned, not collected. |
+
+</details>
+
+Sources: docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 7; docs/spec/protocol_tests.yaml

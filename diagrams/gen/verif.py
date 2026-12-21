@@ -208,6 +208,108 @@ def v06_engine_lockstep():
            "v06_engine_lockstep", "docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344")
 
 
+def v07_system_lockstep():
+    d = D(W, "7 · System lockstep: the whole chip against the ISS at the pads")
+    B = pipeline(d, {
+        "prog": (36, 60, 130, 96, "Programs", [".s and -D, one", "image per test"], "mem"),
+        "host": (200, 60, 165, 96, "Host link model", ["Sends the image as", "link commands"], "host"),
+        "bus": (200, 240, 165, 96, "Bus models", ["Partners written", "from the standards"], "hip"),
+        "in": (400, 150, 150, 96, "Inputs", ["ui_in, uio_in:", "same to both"], "mem"),
+        "rtl": (590, 50, 170, 96, "Chip RTL", ["tb.v, Icarus"], "cleo"),
+        "iss": (590, 250, 170, 96, "ISS chip", ["sw/jspe_iss.py,", "every engine"], "hip"),
+        "ok": (796, 140, 136, 130, "191/191", ["24 pad bits", "equal; checks", "pass"], "test", 42)},
+        "test/: make test (cocotb, Icarus); CI test workflow", (20, 10, 924, 350))
+    h(d, B["prog"], B["host"], 48, "mem", 1)
+    d.arrow([(365, 108), (382, 108), (382, 180), (398, 180)], "line", badges=[(2, 1, "on", 0.5)])
+    d.arrow([(365, 288), (382, 288), (382, 216), (398, 216)], "line", badges=[(3, 1, "on", 0.5)])
+    d.arrow([(550, 180), (570, 180), (570, 98), (588, 98)], "line", badges=[(4, 1, "on", 0.5)])
+    d.arrow([(550, 216), (570, 216), (570, 298), (588, 298)], "line")
+    d.arrow([(760, 98), (778, 98), (778, 180), (794, 180)], "ret", badges=[(5, 1, "on", 0.5)])
+    d.arrow([(760, 298), (778, 298), (778, 220), (794, 220)], "ret")
+    d.badge(814, 158, 6)
+    finish(d, ["mem", "line", "ret"], ["mem", "host", "hip", "cleo", "test"],
+           [("Drive", [(1, "Programs → host link model", "The test assembles its programs and sends the image as host link commands, as the RP2350 would"),
+                       (2, "Host link model → inputs", "Link bits on the host pads"),
+                       (3, "Bus models → inputs", "UART, SPI, I2C, CAN and other partners drive the protocol pins and read the chip's outputs"),
+                       (4, "Inputs → RTL and ISS", "The same ui_in and uio_in every clock; a uio pad nobody drives reads high")]),
+            ("Compare", [(5, "RTL, ISS → compare", "At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS"),
+                         (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 191/191 in CI (the 15 trial tests included)")]),
+            ("Note", [("i", "Proves", "The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS."),
+                      ("i", "Does not prove", "That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads.")])],
+           "v07_system_lockstep", "docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py")
+
+
+def v08_random():
+    d = D(W, "8 · Random regression: random programs (RND1) and random protocol traffic (RND2)")
+    B = pipeline(d, {
+        "s1": (36, 50, 110, 96, "Seed", ["RND1"], "mem"),
+        "g1": (180, 50, 200, 96, "Random programs", ["512 words, 4 engines;", "odd seeds: undefined"], "host"),
+        "c1": (420, 50, 200, 96, "Chip RTL = ISS", ["Lockstep at the pads,", "as diagram 7"], "cleo"),
+        "o1": (660, 50, 270, 96, "No divergence", ["200 seeds, 27.9 M clk", "(full run 48608906344)"], "test"),
+        "s2": (36, 200, 110, 96, "Seed", ["RND2"], "mem"),
+        "g2": (180, 200, 200, 96, "87 generators", ["Payload, rate, slot", "phase, line errors"], "host"),
+        "i2": (420, 200, 200, 96, "ISS + bus models", ["Every program,", "directed-test models"], "hip"),
+        "o2": (660, 200, 270, 96, "17 400 / 17 400", ["200 seeds x 87", "generators"], "test"),
+        "r2": (420, 330, 200, 96, "RTL lockstep", ["UART, SPI, I2C", "both roles"], "cleo"),
+        "o3": (660, 330, 270, 96, "60 / 60", ["20 seeds x 3"], "test")},
+        "GitHub Actions: full.yaml; fewer seeds on a push", (20, 10, 924, 432))
+    h(d, B["s1"], B["g1"], 48, "mem", 1)
+    h(d, B["g1"], B["c1"], 48, "out", 2)
+    h(d, B["c1"], B["o1"], 48, "ret", 3)
+    h(d, B["s2"], B["g2"], 48, "mem", 4)
+    h(d, B["g2"], B["i2"], 48, "out", 5)
+    h(d, B["i2"], B["o2"], 48, "ret")
+    d.arrow([(280, 296), (280, 378), (418, 378)], "out", badges=[(6, 1, "up", 0.5)])
+    h(d, B["r2"], B["o3"], 48, "ret")
+    finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "hip", "test"],
+           [("RND1", [(1, "Seed → programs", "Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds"),
+                      (2, "Programs → chip", "Random pads, host commands, breaks, mid-run reset and reload, while RTL and ISS run in lockstep"),
+                      (3, "Chip → verdict", "200 seeds, 27.9 M clk without a divergence; 2 seeds on a push")]),
+            ("RND2", [(4, "Seed → generators", "One generator per program: payload, rate, slot phase and line errors drawn per seed"),
+                      (5, "Generators → ISS", "Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87)"),
+                      (6, "Generators → RTL", "UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push")]),
+            ("Note", [("i", "History", "The first ISS run of RND2 found 32 failures; all were root-caused (D283)."),
+                      ("i", "Proves", "RND1: the glue between blocks matches the ISS on random code. RND2: the programs meet their headers under random traffic."),
+                      ("i", "Does not prove", "RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec.")])],
+           "v08_random", "docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py")
+
+
+def v09_coverage():
+    d = D(W, "9 · Coverage: what the tests and proofs reach")
+    B = pipeline(d, {
+        "t": (36, 40, 170, 96, "Tests", ["167 system + 65 block", "(b3cea74)"], "mem"),
+        "cov": (250, 40, 190, 96, "make cov", ["Verilator --coverage"], "host"),
+        "n": (480, 40, 220, 96, "Code coverage", ["line 186/188, branch 568/570", "expr 1 247/1 261"], "mem"),
+        "f": (36, 170, 170, 96, "formal/*.sby", ["cover statements", "per block"], "mem"),
+        "sby": (250, 170, 190, 96, "SymbiYosys", ["make formal"], "host"),
+        "fc": (480, 170, 220, 96, "329 covers", ["reached"], "mem"),
+        "pm": (36, 300, 170, 96, "PROTOCOL_MATRIX", ["DONE rows,", "sections 1–9"], "mem"),
+        "map": (250, 300, 190, 96, "protocol_tests.yaml", ["Row → tests;", "checked by doc_lint"], "host"),
+        "pr": (480, 300, 220, 96, "101 DONE rows", ["ISS 101; RTL 70 full,", "26 part, 5 none"], "mem"),
+        "doc": (750, 150, 180, 120, "COVERAGE.md", ["Numbers only,", "per block and", "per protocol"], "test", 30)},
+        None)
+    for a, b, n in (("t", "cov", 1), ("f", "sby", 3), ("pm", "map", 5)):
+        h(d, B[a], B[b], 48, "mem", n)
+    for a, b, n in (("cov", "n", 2), ("sby", "fc", 4), ("map", "pr", 6)):
+        h(d, B[a], B[b], 48, "ret", n)
+    d.arrow([(700, 88), (725, 88), (725, 190), (748, 190)], "ret")
+    d.arrow([(700, 218), (748, 218)], "ret")
+    d.arrow([(700, 348), (725, 348), (725, 246), (748, 246)], "ret")
+    d.badge(770, 170, 7)
+    finish(d, ["mem", "ret"], ["mem", "host", "test"],
+           [("Code", [(1, "Tests → make cov", "The 167 system tests and 65 block tests under Verilator with coverage on (b3cea74; the 3 RND2 tests skipped)"),
+                      (2, "make cov → counts", "Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470")]),
+            ("Formal", [(3, "cover statements → SymbiYosys", "Every block's covers are run with its proofs"),
+                        (4, "SymbiYosys → reached", "329 covers reached")]),
+            ("Protocols", [(5, "DONE rows → mapping", "Every PROTOCOL_MATRIX row with a DONE item names its tests in docs/spec/protocol_tests.yaml; doc_lint checks the keys"),
+                           (6, "Mapping → count", "101 DONE rows: all 101 have an ISS test; RTL tests cover every item of 70, some items of 26, none of 5")]),
+            ("Report", [(7, "All → COVERAGE.md", "One table per kind, numbers only, with the commit they were measured on")]),
+            ("Note", [("i", "Unhit lines", "The 2 unhit lines are unreachable defaults of the link state machines (VERIFICATION.md 7)."),
+                      ("i", "Proves", "Which lines, branches, covers and protocol rows the tests reach."),
+                      ("i", "Does not prove", "That what is reached is checked correctly; ISS functional coverage bins are planned, not collected.")])],
+           "v09_coverage", "docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 7; docs/spec/protocol_tests.yaml")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -215,3 +317,6 @@ def build_all():
     v04_bounds()
     v05_block_tests()
     v06_engine_lockstep()
+    v07_system_lockstep()
+    v08_random()
+    v09_coverage()
