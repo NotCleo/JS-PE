@@ -20,16 +20,17 @@ def four_cases():
         (0, 0, "Case 1 · nothing needed", ["Use the hard IP and its driver", "Cleo: not needed"], "dev", False),
         (1, 0, "Case 3 · Cleo fills the IP", ["Program replaces the missing block", "Without Cleo: bit-bang a CPU core"], "cleo", False),
         (0, 1, "Case 2 · add a breakout", ["Transceiver Pmod to the IP's pins", "Cleo: not needed (no analog)"], "dev", False),
-        (1, 1, "Case 4 · Cleo + breakout", ["Pmod adds the line parts only", "Cleo does coding, framing, CRC"], "cleo", False),
+        (1, 1, "Case 4 · Cleo + breakout", ["Pmod adds the line parts only", "eth_tx.s sends frames from memory;", "jspe_eth_rx decodes, checks CRC-32"], "cleo", False),
     ]
     for cx, cy, t, subs, role, dash in cells:
         d.box(xs[cx], ys[cy], cw, 130, t, subs, role=role, dashed=dash)
+        d.badge(xs[cx] + 18, ys[cy] + 18, int(t[5]))
     d.legend(410, [("role:cleo", "Cleo is the answer"), ("role:dev", "Cleo not needed")])
     d.steps(456, [(None, [
         (1, "Case 1", "Ideal: the board already has the IP and the line parts"),
         (2, "Case 2", "A breakout PCB adds the transceiver; GPIOs are routed to the existing IP"),
         (3, "Case 3", "Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging"),
-        (4, "Case 4", "Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T with only a MagJack")])])
+        (4, "Case 4", "Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T: the Pmod carries the MagJack, line driver and comparator")])])
     save(d, C, "four_cases")
 
 
@@ -83,7 +84,7 @@ def hard_ip(kind):
     S = {
         "setup": [(None, [
             (1, "Inside CPU", "Boot runs the IP's driver"),
-            (2, "CPU → Hard IP", "Write the mode into config registers: speed, data bits, parity, bit order, master or slave"),
+            (2, "CPU → Hard IP", "Write the mode into config registers: speed, data bits, parity, bit order, controller or target"),
             (3, "CPU → Hard IP", "Set interrupt enables and FIFO thresholds"),
             (4, "CPU → DDR", "Big IPs only: build the buffer-descriptor list in DDR, then write its address into the IP"),
             (5, "CPU → Hard IP", "Set the enable bit; the IP is now live"),
@@ -145,19 +146,19 @@ def cleo_case(case):
     g = []
     if case == "b":
         g.append(("Hardware setup (once)", [(0, "Breakout → Pmod header", "Plug in the breakout carrying only line parts, e.g. MagJack, line driver and comparator for 10BASE-T")]))
-    ex = "e.g. 10BASE-T: Manchester, framing, CRC" if case == "b" else "the program is the mode"
+    ex = "e.g. 10BASE-T: eth_tx.s and the jspe_eth_rx registers" if case == "b" else "the program is the mode"
     g += [("Mode setup (once)", [(1, "Core → Cleo", f"Load the protocol program and its parameters into Cleo's program memory; {ex}")]),
           ("Transmit", [
               (2, "SRAM → core", "The core fetches the bytes to send"),
-              (3, "Core → Cleo", "Bytes go over the host link (H_RX), paced by H_RDY"),
-              (4, "Inside Cleo", "An engine frames, orders and times each bit as the program says" + ("; adds preamble and CRC, Manchester-codes" if case == "b" else "")),
+              (3, "Core → Cleo", "The frame goes over the host link (H_RX) into program memory (WRMEM)" if case == "b" else "Bytes go over the host link (H_RX), paced by H_RDY"),
+              (4, "Inside Cleo", "eth_tx.s sends the frame from memory (feeder): preamble and SFD from the program, then the Manchester-coded bytes; the FCS is in the frame" if case == "b" else "An engine frames, orders and times each bit as the program says"),
               (5, "Cleo → " + ("Breakout" if case == "b" else "PHY"), "Logic-level bits on the protocol pads, through the Pmod header"),
               (6, ("Breakout" if case == "b" else "PHY") + " → Device", "Magnetics couple the signal onto the cable" if case == "b" else "The existing interface converts to line levels")]),
           ("Receive", [
               (7, "Device → " + ("Breakout" if case == "b" else "PHY"), "The device drives the line"),
               (8, ("Breakout" if case == "b" else "PHY") + " → Cleo", "Logic-level bits arrive on the protocol pads"),
-              (9, "Inside Cleo", "Finds the preamble, decodes Manchester, checks CRC, strips framing" if case == "b" else "An engine detects the start, samples, deserializes, checks parity or CRC"),
-              (10, "Cleo → core", "Clean bytes come back over the host link (H_TX)"),
+              (9, "Inside Cleo", "The jspe_eth_rx hardware block decodes Manchester, finds the SFD, checks CRC-32 and writes the frame into a memory ring" if case == "b" else "An engine detects the start, samples, deserializes, checks parity or CRC"),
+              (10, "Cleo → core", "The core reads the frame from the ring (RDMEM) over H_TX" if case == "b" else "Clean bytes come back over the host link (H_TX)"),
               (11, "Core → SRAM", "Stored; the core never handled a single bit")])]
     d.steps(476, g)
     save(d, C, f"cleo_case_{case}")

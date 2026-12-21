@@ -18,7 +18,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 | 1 | Case 1 | Ideal: the board already has the IP and the line parts |
 | 2 | Case 2 | A breakout PCB adds the transceiver; GPIOs are routed to the existing IP |
 | 3 | Case 3 | Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging |
-| 4 | Case 4 | Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T with only a MagJack |
+| 4 | Case 4 | Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T: the Pmod carries the MagJack, line driver and comparator |
 
 </details>
 
@@ -34,7 +34,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 | Step | Where | What happens |
 |---|---|---|
 | 1 | Inside CPU | Boot runs the IP's driver |
-| 2 | CPU → Hard IP | Write the mode into config registers: speed, data bits, parity, bit order, master or slave |
+| 2 | CPU → Hard IP | Write the mode into config registers: speed, data bits, parity, bit order, controller or target |
 | 3 | CPU → Hard IP | Set interrupt enables and FIFO thresholds |
 | 4 | CPU → DDR | Big IPs only: build the buffer-descriptor list in DDR, then write its address into the IP |
 | 5 | CPU → Hard IP | Set the enable bit; the IP is now live |
@@ -142,15 +142,15 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Core → Cleo | Load the protocol program and its parameters into Cleo's program memory; e.g. 10BASE-T: Manchester, framing, CRC |
+| 1 | Core → Cleo | Load the protocol program and its parameters into Cleo's program memory; e.g. 10BASE-T: eth_tx.s and the jspe_eth_rx registers |
 
 **Transmit**
 
 | Step | Where | What happens |
 |---|---|---|
 | 2 | SRAM → core | The core fetches the bytes to send |
-| 3 | Core → Cleo | Bytes go over the host link (H_RX), paced by H_RDY |
-| 4 | Inside Cleo | An engine frames, orders and times each bit as the program says; adds preamble and CRC, Manchester-codes |
+| 3 | Core → Cleo | The frame goes over the host link (H_RX) into program memory (WRMEM) |
+| 4 | Inside Cleo | eth_tx.s sends the frame from memory (feeder): preamble and SFD from the program, then the Manchester-coded bytes; the FCS is in the frame |
 | 5 | Cleo → Breakout | Logic-level bits on the protocol pads, through the Pmod header |
 | 6 | Breakout → Device | Magnetics couple the signal onto the cable |
 
@@ -160,8 +160,8 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 |---|---|---|
 | 7 | Device → Breakout | The device drives the line |
 | 8 | Breakout → Cleo | Logic-level bits arrive on the protocol pads |
-| 9 | Inside Cleo | Finds the preamble, decodes Manchester, checks CRC, strips framing |
-| 10 | Cleo → core | Clean bytes come back over the host link (H_TX) |
+| 9 | Inside Cleo | The jspe_eth_rx hardware block decodes Manchester, finds the SFD, checks CRC-32 and writes the frame into a memory ring |
+| 10 | Cleo → core | The core reads the frame from the ring (RDMEM) over H_TX |
 | 11 | Core → SRAM | Stored; the core never handled a single bit |
 
 </details>
