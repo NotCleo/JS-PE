@@ -238,134 +238,90 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 </details>
 
-## Use cases
+## Applications
 
-### Four ways to use Cleo in a test setup
+### Testing a driver or firmware with Cleo as the device
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="02_use_cases/four_uses.dark.svg">
-  <img alt="Four ways to use Cleo in a test setup" src="02_use_cases/four_uses.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/driver_test.dark.svg">
+  <img alt="Testing a driver or firmware with Cleo as the device" src="02_applications/driver_test.light.svg">
 </picture>
+
+- I2C sensor: load i2c_tgt.s, or i2c_regs.s for a register map, at the sensor's address; the script sets the register values; check that the driver reads the right registers and converts the values.
+- SPI flash: load spi_flash.s with its array in Cleo's memory; check the driver's command sequence (read, page program, erase, status polling).
+- UART modem or GPS: load uart_tx.s and uart_rx.s; the script answers AT commands or streams NMEA sentences; check parsing and timeouts.
+- CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
+- USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
+- Example setup: JS-PE tests these programs against bus models in simulation, not against a real driver.
 
 <details><summary>Steps as a table</summary>
 
-**A · Fake sensor: the sensor arrives in 3 weeks, the driver is due now**
+**Setup**
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Laptop → Cleo | Loads the fake sensor and picks a fault |
-| 2 | SoC → Cleo | Asks for a reading |
-| 3 | Cleo → SoC | Replies, correctly or with the fault |
+| 1 | PC → RP2350 | Copy the image and the test script: the device's registers, replies and faults |
+| 2 | RP2350 → Cleo | load(): the device program, its pads (open drain where the bus needs it) and any reply table in memory |
 
-**B · Fake controller: a new sensor chip, but no board to drive it**
-
-| Step | Where | What happens |
-|---|---|---|
-| 1 | Laptop → Cleo | Sends a test command |
-| 2 | Cleo → chip | Drives the bus |
-| 3 | Chip → Cleo | Answers |
-| 4 | Cleo → Laptop | Returns the answer for checking |
-
-**C · Translator: only I2C free, the old module takes only UART**
+**Run**
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Controller → Cleo | Writes over I2C (Cleo is an I2C target) |
-| 2 | Cleo → module | Sends the same bytes over UART (one way, writes only) |
+| 3 | Under test → Cleo | The driver starts a transaction: read a register, a flash command, an AT command, a CAN frame, a USB token |
+| 4 | Cleo → Under test | Cleo answers in the protocol's timing, from its table in memory or with bytes the script sends |
+| 5 | Cleo → RP2350 | What the driver sent: addresses, data bytes, events |
+| 6 | RP2350 → PC | The script checks the transaction and what the driver did with the reply |
 
-**D · Listener: a board fails once an hour and nobody knows why**
-
-| Step | Where | What happens |
-|---|---|---|
-| 1 | SoC ↔ sensor | Talk normally |
-| 2 | Bus → Cleo | Cleo watches with every pad enable at 0: it cannot drive the bus |
-| 3 | Cleo → Laptop | The traffic is logged with events |
-
-**Status**
+**Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | All four | Programs exist in the repository and pass in simulation (ISS and RTL); none has run on silicon yet |
+| i | Example setup | JS-PE runs these target programs against bus models in simulation (ISS, RTL). On the Arty S7-25 board Cleo's own SPI and I2C targets answered Cleo's own controllers. No customer driver has been tested against Cleo. |
 
 </details>
 
-### Testing a sensor driver without Cleo
+Sources: docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md, docs/FPGA_MANUAL_ARTY_S7.md (tested on a board)
+
+### Bus monitor: Cleo listens and never drives
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="02_use_cases/test_methods.dark.svg">
-  <img alt="Testing a sensor driver without Cleo" src="02_use_cases/test_methods.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/bus_monitor.dark.svg">
+  <img alt="Bus monitor: Cleo listens and never drives" src="02_applications/bus_monitor.light.svg">
 </picture>
+
+- Pick the program for the bus: i2c_mon.s, spi_mon.s (MOSI and MISO on two engines), uart_mon.s (both directions on two engines), usb_sniff.s, or can2b.s with LISTEN=1 (FD=1 for a CAN FD monitor).
+- Wire the bus lines to the input pads named in the program header.
+- The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).
+- Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.
+- uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).
+- Example setup: the monitors are tested in simulation only.
 
 <details><summary>Steps as a table</summary>
 
-**A · Software only (i2c-stub) — good for driver logic; can't test anything on the wires**
+**Setup**
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Driver → I2C core | The driver asks to read |
-| 2 | Core → i2c-stub | The kernel passes it to a fake chip in RAM |
-| 3 | i2c-stub → core | The value comes back |
-| 4 | Core → driver | No clock, no stretching, no timing |
+| 1 | RP2350 → Cleo | Load a monitor program: it has no pad setting, so every pad stays enable = 0 and Cleo cannot drive the bus |
 
-**B · Real sensor + analyzer — good for normal operation; can't create a fault on demand**
+**Run**
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | SoC → sensor | The SoC asks |
-| 2 | Sensor → SoC | The sensor replies |
-| 3 | Bus → analyzer | The analyzer records it |
+| 2 | Controller ↔ Target | They talk as usual |
+| 3 | Bus → Cleo | The lines reach input pads; after the 2-FF synchronizer the engine decodes them |
+| 4 | Cleo → RP2350 | Bytes plus events: START, STOP, NACK, CRC verdict, LOST when bytes were dropped |
 
-**C · Substitute sensor — faults on real wires; quality depends on what you build it from**
-
-| Step | Where | What happens |
-|---|---|---|
-| 1 | Laptop → fake | Loads your fake sensor |
-| 2 | SoC → fake | The SoC asks |
-| 3 | Fake → SoC | The fake replies, or misbehaves on purpose |
-
-**Where Cleo fits**
+**Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | MCU firmware | Timing varies with interrupts; easy to change |
-| i | FPGA | Exact timing; slow to change (rebuild the bitstream) |
-| i | RP2040 / RP2350 PIO | Exact timing; easy to change |
-| i | Cleo | Exact reactions (3–4 clk); easy to change; the current SCL-stretch fault moves in 16-clock steps |
+| i | Rates | Simulation figures: i2c_mon 400 kHz and 1 MHz; spi_mon SCK 12.5 MHz (bench figure ≤ 8 MHz until measured); uart_mon 2.63 Mbaud with TS=0; usb_sniff 1.5 Mbit/s; can2b LISTEN=1 at 1 Mbit/s. |
+| i | Example setup | Monitors run in simulation only (ISS; spi_mon, usb_sniff and can2b LISTEN=1 also at RTL). None has watched a real bus. |
 
 </details>
 
-### Testing a Linux I2C sensor driver with Cleo as the sensor
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="02_use_cases/linux_driver.dark.svg">
-  <img alt="Testing a Linux I2C sensor driver with Cleo as the sensor" src="02_use_cases/linux_driver.light.svg">
-</picture>
-
-<details><summary>Steps as a table</summary>
-
-| Step | Where | What happens |
-|---|---|---|
-| 1 | Script → Cleo | Loads the fake-sensor program and says which fault to create |
-| 2 | App → sensor driver | An app asks Linux for the temperature |
-| 3 | Sensor driver → controller driver | Works out which sensor register to read |
-| 4 | Controller driver → peripheral | Writes the SoC's I2C registers |
-| 5 | Peripheral → SCL | The I2C peripheral drives SCL and sends the address |
-| 6 | Cleo → SCL | Cleo answers as the sensor, and can hold SCL low (stretch) |
-| 7 | Cleo → SDA | Cleo sends the data, or the fault |
-| 8 | Peripheral → controller driver | The value or an error travels back up |
-| 9 | Controller driver → sensor driver | Timeouts, retries and bus recovery run here |
-| 10 | Sensor driver → app | The app gets the reading, or a clean error |
-
-**Faults Cleo can create**
-
-| Step | Where | What happens |
-|---|---|---|
-| i | Holds SCL low | Real cause: sensor busy measuring. A good driver waits, then times out cleanly |
-| i | No ACK | Real cause: sensor unplugged or asleep. A good driver retries or returns an error |
-| i | Holds SDA low | Real cause: sensor stuck mid-byte. A good driver recovers the bus or reports it |
-| i | Impossible value | Real cause: failing sensor (900 °C). A good driver rejects it, if it checks ranges |
-
-</details>
+Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROGRAMS.md; docs/spec/PINS.md 3.8
 
 ## Protocols
 
@@ -922,3 +878,186 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 | i | Without an engine | Reception is a fixed hardware block: no engine, no FIFO. Engines can still wait on rxg as a pin. Simulation only; the analog Pmod is unbuilt. |
 
 </details>
+
+### How a protocol runs on Cleo (any program, any engine)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo (any program, any engine)" src="03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from the protocol program (.s) and start its host script |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | The host script prepares what to send: bytes, words, commands |
+| 6 | RP2350 → Host link | SEL e, then the stream bytes; H_RDY high means wait |
+| 7 | Host link → RX FIFO | Each engine has its own 4-entry input FIFO |
+| 8 | RX FIFO → Engine | pull, or auto-pull at the word boundary |
+| 9 | Memory → Engine | The next guarded instruction is fetched in the engine's own memory slot |
+| 10 | Engine → Pads | When the guard fires, the pin changes in that clock; pads are registered |
+| 11 | Pads → External parts → Device | Plain 3.3 V logic, or through pull-ups, a transceiver or a level shifter |
+| 12 | Device → External parts → Pads | The device answers or sends on its own |
+| 13 | Pads → Engine | 2-FF synchronizer; the armed guard reacts 3–4 clk after the pad edge |
+| 14 | Engine → TX FIFO | Received bytes, and events (bit 8) such as errors or frame ends |
+| 15 | TX FIFO → Host link | ESC e announces the engine's stream, then its bytes |
+| 16 | Host link → RP2350 | host/jspe.py splits the streams per engine |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5). |
+| i | Which program | Every program and its pads: the index under Protocols in DIAGRAMS.md (131 rows of docs/PROGRAMS_BY_PROTOCOL.md). |
+| i | Status | All programs run in simulation (ISS, RTL); 11 functions ran on an Arty S7-25 FPGA board; nothing has run on silicon. |
+
+</details>
+
+### Program index
+
+Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
+
+| # | Protocol | Program | Role | Pads | External parts | Diagram |
+|---|---|---|---|---|---|---|
+| 1 | UART (8N1, parity, 9-bit) | uart_tx.s | peer (TX) | TXD uo_out[0] | none | uart |
+| 2 | UART (8N1, parity, 9-bit) | uart_rx.s | peer (RX) | RXD ui_in[7] | none | uart |
+| 3 | UART echo (FPGA board demo) | uart_echo.s | peer (TX + RX) | RXD ui_in[7], TXD uo_out[0] | none | memory_data |
+| 4 | UART with autobaud (0x55 sync) | autobaud.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 5 | UART, both directions | uart_mon.s | monitor | ui_in[7], ui_in[6] (inputs) | none | monitor |
+| 6 | Framed UART TX: RS-485, LIN controller, DMX512, Modbus RTU presets | uart_frm.s | controller (TX) | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 7 | UART RX with gap timing (idle timeout, Modbus RTU framing) | uart_gap.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 8 | UART RX with break by length (DMX512 RX, LIN) | uart_brk.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 9 | 9-bit multidrop RX, own-address match | uart_md.s | target | RXD ui_in[7] | none | how_a_protocol_runs |
+| 10 | UART RX, 3-sample majority + noise flag | uart_maj.s | peer (RX) | RXD ui_in[7] | none | how_a_protocol_runs |
+| 11 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 12 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | how_a_protocol_runs |
+| 13 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | how_a_protocol_runs |
+| 14 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | memory_data |
+| 15 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | how_a_protocol_runs |
+| 16 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 17 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 18 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 19 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 20 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | uart |
+| 21 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | how_a_protocol_runs |
+| 22 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | how_a_protocol_runs |
+| 23 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | how_a_protocol_runs |
+| 24 | SPI (modes 0-3, 1-16 bit, n chip selects) | spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_ctrl |
+| 25 | SPI register device | spi_tgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_tgt |
+| 26 | SPI, both data lines | spi_mon.s | monitor | SCK, CS, MOSI, MISO (inputs) | none | monitor |
+| 27 | SPI 3-wire (half duplex); dual read with spi_dsmp | spi_hd.s | controller | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | how_a_protocol_runs |
+| 28 | SPI dual read, second data line (with spi_hd DUAL=1) | spi_dsmp.s | controller (helper engine) | SCK, CS, IO0 (inputs) | none | how_a_protocol_runs |
+| 29 | SPI 3-wire target; National Microwire device (NSM=1) | spi_3wt.s | target | SCK uio[3], CS uio[0], SDIO uio[1] | none | memory_data |
+| 30 | Microwire: 93C46 EEPROM and National frame | spi_mw.s | controller | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | how_a_protocol_runs |
+| 31 | Microwire 93C46 EEPROM emulation | spi_mwt.s | target | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | memory_data |
+| 32 | TI SSI | spi_ssi.s | controller | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | how_a_protocol_runs |
+| 33 | TI SSI | spi_ssit.s | target (or receive-only) | SCK uio[3], FS uio[0], RXD uio[1], TXD uio[2] | none | how_a_protocol_runs |
+| 34 | SPI daisy-chain device | spi_chain.s | target | SCK uio[3], CS uio[0], DIN uio[1], DOUT uio[2] | none | how_a_protocol_runs |
+| 35 | SPI 24 / 32-bit word | spi_wtgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | how_a_protocol_runs |
+| 36 | SPI serial flash personality | spi_flash.s | target | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | memory_data |
+| 37 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | how_a_protocol_runs |
+| 38 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | how_a_protocol_runs |
+| 39 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | spi_ctrl |
+| 40 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | i2c_ctrl |
+| 41 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | i2c_tgt |
+| 42 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | monitor |
+| 43 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | how_a_protocol_runs |
+| 44 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | monitor |
+| 45 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | how_a_protocol_runs |
+| 46 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | memory_data |
+| 47 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | memory_data |
+| 48 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | bridge_uart_spi |
+| 49 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | bridge_i2c_uart |
+| 50 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | usb_ls |
+| 51 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | usb_ls |
+| 52 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | monitor |
+| 53 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | eth_tx |
+| 54 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | eth_rx |
+| 55 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | how_a_protocol_runs |
+| 56 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | how_a_protocol_runs |
+| 57 | MII 10 Mb/s TX to a PHY chip | mii_tx.s | controller (MAC) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip, pull-down on TX_EN | memory_data |
+| 58 | CRC-32 (IEEE 802.3 FCS) on the shared LFSR | crc32.s | helper (no wire) | none | none | how_a_protocol_runs |
+| 59 | MDIO clause 22 + 45 | mdio_ctrl.s | controller (station) | MDC uio[4], MDIO uio[5] | pull-up on MDIO | mdio_ctrl |
+| 60 | MDIO PHY / MMD emulator | mdio_phy.s | target (PHY) | MDC uio[4] in, MDIO uio[5] | pull-up on MDIO | memory_data |
+| 61 | Gratuitous ARP and UDP TX (eth_tx or mii_tx + host) | uses eth_tx.s or mii_tx.s | peer (TX) | as the TX program | as the TX program | eth_tx |
+| 62 | CAN 2.0A (legacy bench demo, superseded by can2b) | can.s | peer (node) | bus uio[4] od | 2.2 kΩ pull-up | can |
+| 63 | CAN 2.0A/B (29-bit, overload frames, SJW / triple sampling) | can2b.s | peer (node) | bus uio[4] od; XCVR=1: TXD uio[4], RXD ui_in[6] | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | can |
+| 64 | CAN listen-only and CAN FD monitor (can2b LISTEN=1, FD=1) | option of can2b.s | monitor | bus input only, no pad driven | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | monitor |
+| 65 | JTAG | jtag_ctrl.s | controller (probe) | TCK uio[3], TMS uio[0], TDI uio[1], TDO uio[2] | none | jtag_ctrl |
+| 66 | JTAG TAP emulator | jtag_tap.s | target | TCK, TMS, TDI, TRST in; TDO uio[2] | none | how_a_protocol_runs |
+| 67 | SWD | swd_host.s | controller (probe) | SWCLK uio[3], SWDIO uio[1] | pull-up on SWDIO | swd_host |
+| 68 | SWD DP emulator, v1 and v2 multidrop | swd_dp.s | target | SWCLK uio[3] in, SWDIO uio[1] | none | memory_data |
+| 69 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | how_a_protocol_runs |
+| 70 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | uart |
+| 71 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | how_a_protocol_runs |
+| 72 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | how_a_protocol_runs |
+| 73 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | how_a_protocol_runs |
+| 74 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | manchester |
+| 75 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | how_a_protocol_runs |
+| 76 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | how_a_protocol_runs |
+| 77 | Pulse meter (high and low time per period) | meter.s | monitor | ui_in[0] | none | how_a_protocol_runs |
+| 78 | Frequency counter | freq.s | monitor | ui_in[0] | none | how_a_protocol_runs |
+| 79 | NEC IR receiver (from an IR receiver module) | nec.s | peer (RX) | ui_in[0] | IR receiver module | how_a_protocol_runs |
+| 80 | WS2812 LED stream | ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | ws2812 |
+| 81 | SK6812 LED stream (ws2812 QUAD=1) | option of ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | ws2812 |
+| 82 | APA102 / SK9822 LED chain | apa102.s | controller (TX) | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 83 | DShot150 / 300 / 600 | dshot.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 84 | PWM / servo | pwm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 85 | PPM (RC) generate | ppm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 86 | Quadrature encoder decode | quad.s | peer (RX) | A ui_in[5], B ui_in[6] | none | how_a_protocol_runs |
+| 87 | Quadrature encoder generate | quad_gen.s | peer (TX) | A uo_out[6], B uo_out[7] | none | how_a_protocol_runs |
+| 88 | Step / direction pulses | stepdir.s | controller (TX) | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | none | how_a_protocol_runs |
+| 89 | Infrared TX with carrier | ir_tx.s | peer (TX) | uo_out[6] | IR LED with a transistor driver | how_a_protocol_runs |
+| 90 | Infrared RX (demodulated) | ir_rx.s | peer (RX) | ui_in[6] | demodulating receiver module | how_a_protocol_runs |
+| 91 | HC-SR04 ultrasonic | hcsr04.s | controller (measuring side) | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | how_a_protocol_runs |
+| 92 | HC-SR04 sensor emulator | hcsr04_dev.s | target | TRIG ui_in[5], ECHO uo_out[7] | none | how_a_protocol_runs |
+| 93 | 1-Wire (standard and overdrive) | onewire.s | controller | DQ uio[4] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 94 | 1-Wire scripted device | onewire_dev.s | target | DQ uio[7] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 95 | DHT22 reader | dht.s | controller | DATA uio[4] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 96 | DHT22 sensor emulator | dht_dev.s | target | DATA uio[7] od | 4.7 kΩ pull-up | how_a_protocol_runs |
+| 97 | HX711 24-bit ADC reader | hx711.s | controller | SCK uo_out[6], DOUT ui_in[6] | none | how_a_protocol_runs |
+| 98 | HX711 emulator | hx711_dev.s | target | SCK ui_in[5], DOUT uo_out[7] | none | how_a_protocol_runs |
+| 99 | SSI and BiSS-C encoder | ssi.s | controller (controller) | MA uo_out[6], SLO ui_in[6] | RS-422 receiver | how_a_protocol_runs |
+| 100 | SSI / BiSS-C encoder emulator | ssi_enc.s | target | MA ui_in[5], SLO uo_out[7] | none | how_a_protocol_runs |
+| 101 | SENT (SAE J2716) | sent_rx.s | peer (RX, ECU side) | ui_in[6] | divider on 5 V input | how_a_protocol_runs |
+| 102 | SENT (SAE J2716) | sent_tx.s | peer (TX, sensor side) | uo_out[6] | 74AHCT buffer at 5 V | how_a_protocol_runs |
+| 103 | PSI5 | psi5_tx.s | peer (TX, sensor side) | out uo_out[6], sync ui_in[6] | current-loop transmitter, pulse comparator | how_a_protocol_runs |
+| 104 | PSI5 | psi5_rx.s | peer (RX, ECU side) | ui_in[6] | current comparator | how_a_protocol_runs |
+| 105 | Wiegand | wiegand_tx.s | peer (TX) | D0, D1 uo_out[7:6] | open-collector buffer | how_a_protocol_runs |
+| 106 | Wiegand | wiegand_rx.s | peer (RX) | D0, D1 ui_in[6:5] | divider on 5 V inputs | how_a_protocol_runs |
+| 107 | DALI | dali.s | controller (controller) | TX uo_out[6], RX ui_in[6] | opto-isolated DALI interface, bus supply | how_a_protocol_runs |
+| 108 | DALI control gear | dali_gear.s | target | TX uo_out[7], RX ui_in[5] | opto-isolated DALI interface, bus supply | how_a_protocol_runs |
+| 109 | HDMI-CEC | cec_init.s | controller (initiator) | CEC uio[4] od | 27 kΩ pull-up, series protection | how_a_protocol_runs |
+| 110 | HDMI-CEC | cec_fol.s | target (follower) | CEC uio[7] od | 27 kΩ pull-up, series protection | how_a_protocol_runs |
+| 111 | SAE J1850 VPW | j1850_vpw.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | how_a_protocol_runs |
+| 112 | SAE J1850 PWM | j1850_pwm.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | how_a_protocol_runs |
+| 113 | I2S 16-bit stereo, optional receive | i2s.s | controller | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | 3.3 V I2S DAC / ADC module | how_a_protocol_runs |
+| 114 | S/PDIF (IEC 60958) | spdif_tx.s | peer (TX) | uo_out[6] | coax or optical driver | how_a_protocol_runs |
+| 115 | S/PDIF (IEC 60958) | spdif_rx.s | peer (RX) | ui_in[6] | coax receiver or optical module | how_a_protocol_runs |
+| 116 | TM1637 display driver with keyscan | tm1637.s | controller | CLK uo_out[6], DIO uio[4] od | pull-up on DIO | how_a_protocol_runs |
+| 117 | IRIG-B DC level shift | irig_tx.s | peer (TX) | out uo_out[6], PPS ui_in[7] | none | how_a_protocol_runs |
+| 118 | IRIG-B DC level shift | irig_rx.s | peer (RX) | in ui_in[6], 1PPS uo_out[7] | none | how_a_protocol_runs |
+| 119 | SMPTE LTC | ltc_tx.s | peer (TX) | uo_out[6] | none | how_a_protocol_runs |
+| 120 | SMPTE LTC | ltc_rx.s | peer (RX) | ui_in[6] | none | how_a_protocol_runs |
+| 121 | SpaceWire burst | spw_tx.s | peer (TX) | D uo_out[6], S uo_out[7] | LVDS drivers | how_a_protocol_runs |
+| 122 | SpaceWire bit receiver | spw_rx.s | peer (RX) | D ui_in[6], S ui_in[5] | LVDS receivers | how_a_protocol_runs |
+| 123 | Fault injection (FAULTS=1 builds of uart_tx, spi_tgt, i2c_tgt, can) | -D FAULTS=1 of the base programs | as the base program | as the base program | as the base program | fault_injection |
+| 124 | TDM audio, 8 slots of 16 bits | tdm.s | controller (TX) | TX: BCLK uo_out[6], FS uo_out[7], SD uo_out[3] | none | how_a_protocol_runs |
+| 125 | TDM audio, 8 slots of 16 bits | tdm.s | target (RX) | RX: BCLK ui_in[4], FS ui_in[5], SD ui_in[6] | none | how_a_protocol_runs |
+| 126 | Low Pin Count (LPC), I/O cycles | lpc.s | controller (host) | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | how_a_protocol_runs |
+| 127 | EM4100 RFID, digital data line | em4100.s | peer (tag, TX) | tag uo_out[6] | none | memory_data |
+| 128 | EM4100 RFID, digital data line | em4100.s | peer (reader, RX) | reader ui_in[5] | none | memory_data |
+| 129 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | how_a_protocol_runs |
+| 130 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | how_a_protocol_runs |
+| 131 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | how_a_protocol_runs |

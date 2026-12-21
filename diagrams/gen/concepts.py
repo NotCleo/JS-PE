@@ -3,7 +3,6 @@ from build import save
 from frame import cleo_frame, W as FW, STD_LEGEND
 
 C = "01_concepts"
-U = "02_use_cases"
 HW = 920
 
 
@@ -221,159 +220,6 @@ def cleo_general(kind):
     save(d, C, f"cleo_{kind}")
 
 
-# ---------------- use cases ----------------
-UW = 760
-
-
-def row3(d, y, left, mid, right, arrows):
-    """left/mid/right: (title, sub, role) or None"""
-    X = [(36, 200), (290, 170), (520, 204)]
-    for (x, w), b in zip(X, (left, mid, right)):
-        if b:
-            d.box(x, y, w, 60, b[0], [b[1]], role=b[2])
-    for pts, kind, badges in arrows:
-        d.arrow(pts, kind, badges=badges)
-
-
-def four_uses():
-    d = D(UW, "Four ways to use Cleo in a test setup")
-    y = 30
-    secs = []
-
-    def head(t):
-        nonlocal y
-        d.text(36, y, t, 14, bold=True, color="text")
-        y += 22
-
-    head("A. Stand in for a missing sensor")
-    row3(d, y, ("SoC board", "Driver under test", "test"), ("Cleo", "i2c_tgt.s FAULTS=1", "cleo"), ("Laptop + RP2350", "Chooses the fault", "host"),
-         [([(236, y + 20), (288, y + 20)], "out", [(2, 0)]), ([(290, y + 42), (238, y + 42)], "ret", [(3, 0, "down")]),
-          ([(520, y + 30), (462, y + 30)], "ctl", [(1, 0)])])
-    y += 100
-    head("B. Stand in for a missing controller")
-    row3(d, y, ("Laptop + RP2350", "Sends test commands", "host"), ("Cleo", "spi_ctrl.s / i2c_ctrl.s", "cleo"), ("New chip", "Device under test", "test"),
-         [([(236, y + 20), (288, y + 20)], "ctl", [(1, 0)]), ([(290, y + 42), (238, y + 42)], "ret", [(4, 0, "down")]),
-          ([(460, y + 20), (518, y + 20)], "out", [(2, 0)]), ([(520, y + 42), (462, y + 42)], "ret", [(3, 0, "down")])])
-    y += 100
-    head("C. Translate between two chips")
-    row3(d, y, ("Controller", "Has only I2C free", "dev"), ("Cleo", "bridge_i2c_uart.s", "cleo"), ("Old module", "Accepts only UART", "dev"),
-         [([(236, y + 30), (288, y + 30)], "out", [(1, 0)]), ([(460, y + 30), (518, y + 30)], "out", [(2, 0)])])
-    y += 100
-    head("D. Listen without disturbing the bus")
-    d.box(36, y, 200, 60, "SoC board", ["Fails now and then"], role="test")
-    d.box(520, y, 204, 60, "Real sensor", ["On the same bus"], role="dev")
-    d.arrow([(238, y + 30), (518, y + 30)], "ret", both=True, badges=[(1, 0, "up", 0.3)])
-    d.arrow([(375, y + 30), (375, y + 98)], "ret", badges=[(2, 0, "left")])
-    d.box(290, y + 100, 170, 60, "Cleo", ["i2c_mon.s, pads off"], role="cleo")
-    d.box(520, y + 100, 204, 60, "Laptop + RP2350", ["Logs the traffic"], role="host")
-    d.arrow([(460, y + 130), (518, y + 130)], "ret", badges=[(3, 0)])
-    y += 180
-    d.legend(y + 10, [("ctl", "Control: setup or command"), ("out", "Request or write"), ("ret", "Reply or bus traffic"), ("role:test", "Under test")])
-    d.steps(y + 56, [
-        ("A · Fake sensor: the sensor arrives in 3 weeks, the driver is due now", [
-            (1, "Laptop → Cleo", "Loads the fake sensor and picks a fault"), (2, "SoC → Cleo", "Asks for a reading"),
-            (3, "Cleo → SoC", "Replies, correctly or with the fault")]),
-        ("B · Fake controller: a new sensor chip, but no board to drive it", [
-            (1, "Laptop → Cleo", "Sends a test command"), (2, "Cleo → chip", "Drives the bus"), (3, "Chip → Cleo", "Answers"),
-            (4, "Cleo → Laptop", "Returns the answer for checking")]),
-        ("C · Translator: only I2C free, the old module takes only UART", [
-            (1, "Controller → Cleo", "Writes over I2C (Cleo is an I2C target)"), (2, "Cleo → module", "Sends the same bytes over UART (one way, writes only)")]),
-        ("D · Listener: a board fails once an hour and nobody knows why", [
-            (1, "SoC ↔ sensor", "Talk normally"), (2, "Bus → Cleo", "Cleo watches with every pad enable at 0: it cannot drive the bus"),
-            (3, "Cleo → Laptop", "The traffic is logged with events")]),
-        ("Status", [("i", "All four", "Programs exist in the repository and pass in simulation (ISS and RTL); none has run on silicon yet")])])
-    save(d, U, "four_uses")
-
-
-def test_methods():
-    d = D(UW, "Testing a sensor driver without Cleo")
-    y = 30
-    d.text(36, y, "A. Software only, no wires", 14, bold=True, color="text")
-    y += 22
-    d.box(36, y, 200, 60, "Sensor driver", ["Under test"], role="test")
-    d.box(290, y, 170, 60, "I2C core", ["Linux kernel"], role="dev")
-    d.box(520, y, 204, 60, "i2c-stub", ["Fake registers in RAM"], role="dev")
-    d.arrow([(236, y + 20), (288, y + 20)], "out", badges=[(1, 0)])
-    d.arrow([(460, y + 20), (518, y + 20)], "out", badges=[(2, 0)])
-    d.arrow([(520, y + 42), (462, y + 42)], "ret", badges=[(3, 0, "down")])
-    d.arrow([(290, y + 42), (238, y + 42)], "ret", badges=[(4, 0, "down")])
-    y += 100
-    d.text(36, y, "B. Real sensor and a logic analyzer", 14, bold=True, color="text")
-    y += 22
-    d.box(36, y, 200, 60, "SoC board", ["Driver under test"], role="test")
-    d.box(520, y, 204, 60, "Real sensor", ["Usually behaves well"], role="dev")
-    d.arrow([(238, y + 18), (518, y + 18)], "out", badges=[(1, 0, "up", 0.5)])
-    d.arrow([(520, y + 42), (238, y + 42)], "ret", badges=[(2, 0, "down", 0.8)])
-    d.arrow([(375, y + 42), (375, y + 98)], "ret", badges=[(3, 0, "left", 0.6)])
-    d.box(290, y + 100, 170, 60, "Logic analyzer", ["Only watches"], role="dev")
-    y += 180
-    d.text(36, y, "C. Build a substitute sensor", 14, bold=True, color="text")
-    y += 22
-    d.box(36, y, 200, 60, "SoC board", ["Driver under test"], role="test")
-    d.box(290, y, 170, 60, "Fake sensor", ["MCU, PIO, FPGA or Cleo"], role="cleo")
-    d.box(520, y, 204, 60, "Laptop", ["Loads your fake"], role="host")
-    d.arrow([(236, y + 20), (288, y + 20)], "out", badges=[(2, 0)])
-    d.arrow([(290, y + 42), (238, y + 42)], "ret", badges=[(3, 0, "down")])
-    d.arrow([(520, y + 30), (462, y + 30)], "ctl", badges=[(1, 0)])
-    y += 80
-    d.legend(y + 10, [("ctl", "Control: setup"), ("out", "Request"), ("ret", "Reply or bus traffic"), ("role:test", "Under test")])
-    d.steps(y + 56, [
-        ("A · Software only (i2c-stub) — good for driver logic; can't test anything on the wires", [
-            (1, "Driver → I2C core", "The driver asks to read"), (2, "Core → i2c-stub", "The kernel passes it to a fake chip in RAM"),
-            (3, "i2c-stub → core", "The value comes back"), (4, "Core → driver", "No clock, no stretching, no timing")]),
-        ("B · Real sensor + analyzer — good for normal operation; can't create a fault on demand", [
-            (1, "SoC → sensor", "The SoC asks"), (2, "Sensor → SoC", "The sensor replies"), (3, "Bus → analyzer", "The analyzer records it")]),
-        ("C · Substitute sensor — faults on real wires; quality depends on what you build it from", [
-            (1, "Laptop → fake", "Loads your fake sensor"), (2, "SoC → fake", "The SoC asks"), (3, "Fake → SoC", "The fake replies, or misbehaves on purpose")]),
-        ("Where Cleo fits", [
-            ("i", "MCU firmware", "Timing varies with interrupts; easy to change"),
-            ("i", "FPGA", "Exact timing; slow to change (rebuild the bitstream)"),
-            ("i", "RP2040 / RP2350 PIO", "Exact timing; easy to change"),
-            ("i", "Cleo", "Exact reactions (3–4 clk); easy to change; the current SCL-stretch fault moves in 16-clock steps")])])
-    save(d, U, "test_methods")
-
-
-def linux_driver():
-    d = D(UW, "Testing a Linux I2C sensor driver with Cleo as the sensor")
-    d.container(26, 24, 300, 370, "Board under test (Linux SoC)", role="board", dashed=False)
-    X, Wb = 46, 260
-    d.box(X, 60, Wb, 52, "User app", ["Asks for the temperature"], role="dev")
-    d.box(X, 140, Wb, 52, "Sensor driver", ["Knows the sensor's registers"], role="test")
-    d.box(X, 220, Wb, 52, "I2C controller driver", ["Knows the SoC's registers"], role="test")
-    d.box(X, 300, Wb, 52, "I2C peripheral", ["Fixed hardware, bus master"], role="dev")
-    for (ya, yb), nd, nu in [((112, 140), 2, 10), ((192, 220), 3, 9), ((272, 300), 4, 8)]:
-        d.arrow([(110, ya), (110, yb - 2)], "out", badges=[(nd, 0, "left")])
-        d.arrow([(240, yb), (240, ya + 2)], "ret", badges=[(nu, 0, "right")])
-    d.box(470, 290, 250, 62, "Cleo", ["i2c_tgt.s: pretends to be the sensor"], role="cleo")
-    d.box(470, 60, 250, 52, "Real sensor", ["You don't have it yet"], role="ghost", dashed=True)
-    d.arrow([(595, 112), (595, 288)], "line", head=False)
-    d.text(605, 200, "Takes its place", 12)
-    d.arrow([(306, 314), (468, 314)], "ctl", both=True, badges=[(5, 0, "up", 0.25), (6, 0, "up", 0.75)])
-    d.text(387, 300, "SCL", 11.5)
-    d.arrow([(470, 338), (308, 338)], "ret", both=True, badges=[(7, 0, "down", 0.25)])
-    d.text(387, 352, "SDA", 11.5)
-    d.box(470, 420, 250, 52, "RP2350 + laptop", ["Your test script"], role="host")
-    d.arrow([(595, 420), (595, 354)], "out", badges=[(1, 0, "left")])
-    d.legend(500, [("out", "Request or setup"), ("ret", "Data and reply"), ("ctl", "Clock line"), ("role:test", "Drivers being tested")])
-    d.steps(546, [(None, [
-        (1, "Script → Cleo", "Loads the fake-sensor program and says which fault to create"),
-        (2, "App → sensor driver", "An app asks Linux for the temperature"),
-        (3, "Sensor driver → controller driver", "Works out which sensor register to read"),
-        (4, "Controller driver → peripheral", "Writes the SoC's I2C registers"),
-        (5, "Peripheral → SCL", "The I2C peripheral drives SCL and sends the address"),
-        (6, "Cleo → SCL", "Cleo answers as the sensor, and can hold SCL low (stretch)"),
-        (7, "Cleo → SDA", "Cleo sends the data, or the fault"),
-        (8, "Peripheral → controller driver", "The value or an error travels back up"),
-        (9, "Controller driver → sensor driver", "Timeouts, retries and bus recovery run here"),
-        (10, "Sensor driver → app", "The app gets the reading, or a clean error")]),
-        ("Faults Cleo can create", [
-            ("i", "Holds SCL low", "Real cause: sensor busy measuring. A good driver waits, then times out cleanly"),
-            ("i", "No ACK", "Real cause: sensor unplugged or asleep. A good driver retries or returns an error"),
-            ("i", "Holds SDA low", "Real cause: sensor stuck mid-byte. A good driver recovers the bus or reports it"),
-            ("i", "Impossible value", "Real cause: failing sensor (900 °C). A good driver rejects it, if it checks ranges")])])
-    save(d, U, "linux_driver")
-
-
 def build_all():
     four_cases()
     for k in ("setup", "tx", "rx"):
@@ -382,6 +228,3 @@ def build_all():
     cleo_case("b")
     for k in ("load", "tx", "rx"):
         cleo_general(k)
-    four_uses()
-    test_methods()
-    linux_driver()

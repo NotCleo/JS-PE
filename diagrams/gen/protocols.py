@@ -380,3 +380,33 @@ def build_eth_rx():
           faded=("fetch",),
           setup_override={1: (1, "PC → RP2350", "Start host/eth.py; the image holds pad settings and the receiver registers"), 4: (4, "Host link → Receiver", "ERXB and ERXS set ring base and slot size; ERXCFG en = 1 and the rxg flag index")},
           note=[("i", "Without an engine", "Reception is a fixed hardware block: no engine, no FIFO. Engines can still wait on rxg as a pin. Simulation only; the analog Pmod is unbuilt.")])
+
+
+def build_general():
+    proto("how_a_protocol_runs", "How a protocol runs on Cleo (any program, any engine)",
+          [E("Engine E0 (any of E0–E3)", "your_protocol.s", "Waits on a guard: edge, timer, FIFO", "and acts in that same clock")],
+          [Pd("OUT", "uo_out", "out", 0, "out"), Pd("IN", "ui_in", "in", 0, "ret"), Pd("BUS", "uio", "od", 0, "line")],
+          ("Device", ["Sensor, bus, cable or another chip"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "fetch": [(9, 0, "right")], "pe:OUT": [(10, 0, "on")], "pm:OUT": [(11, 0, "left")],
+           "pm:IN": [(12, 0, "left")], "pe:IN": [(13, 0, "on")], "tx0": [(14, 0, "down")],
+           "txl0": [(15, 0, "down")], "h_tx": [(16, 0, "right")]},
+          [(5, "PC → RP2350", "The host script prepares what to send: bytes, words, commands"),
+           (6, "RP2350 → Host link", "SEL e, then the stream bytes; H_RDY high means wait"),
+           (7, "Host link → RX FIFO", "Each engine has its own 4-entry input FIFO"),
+           (8, "RX FIFO → Engine", "pull, or auto-pull at the word boundary"),
+           (9, "Memory → Engine", "The next guarded instruction is fetched in the engine's own memory slot"),
+           (10, "Engine → Pads", "When the guard fires, the pin changes in that clock; pads are registered"),
+           (11, "Pads → External parts → Device", "Plain 3.3 V logic, or through pull-ups, a transceiver or a level shifter"),
+           (12, "Device → External parts → Pads", "The device answers or sends on its own"),
+           (13, "Pads → Engine", "2-FF synchronizer; the armed guard reacts 3–4 clk after the pad edge"),
+           (14, "Engine → TX FIFO", "Received bytes, and events (bit 8) such as errors or frame ends"),
+           (15, "TX FIFO → Host link", "ESC e announces the engine's stream, then its bytes"),
+           (16, "Host link → RP2350", "host/jspe.py splits the streams per engine")],
+          "its host script", "the protocol program (.s)", mem=True,
+          pmod=("External parts", ["Pull-ups, transceiver or level", "shifter, if the protocol needs it"], "ext"),
+          legend=[("ctl", "Control"), ("out", "Outgoing data"), ("ret", "Returning data"), ("line", "Bus line"),
+                  ("mem", "Memory"), ("role:ext", "External parts")],
+          note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5)."),
+                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (131 rows of docs/PROGRAMS_BY_PROTOCOL.md)."),
+                ("i", "Status", "All programs run in simulation (ISS, RTL); 11 functions ran on an Arty S7-25 FPGA board; nothing has run on silicon.")])
