@@ -32,7 +32,7 @@ def cleo_frame(d, engines, pads, target, pmod=None, mem=False, badges=None, fade
     d.box(290, top0, 150, 66, pt, ps, role="host")
     d.arrow([(242, top0 + 33), (288, top0 + 33)], "out", both=True, badges=bd("usb"), opacity=op("usb"))
     t_title, t_subs, t_role = target
-    d.box(EXT_X, top0, EXT_W, 66, t_title, t_subs, role=t_role, dashed=(t_role == "ghost"))
+    d.box(EXT_X, top0, EXT_W, 66, t_title, t_subs, role=t_role, dashed=(t_role in ("ghost", "ext")))
     ext_bottom = top0 + 66
     if pmod:
         p_title, p_subs, p_role = pmod[:3]

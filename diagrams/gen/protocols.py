@@ -506,3 +506,72 @@ def build_monitor():
           note=[("i", "Rates", "SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST."),
                 ("i", "Other monitors", "uart_mon.s (two lines on two engines), i2c_mon.s, usb_sniff.s, i2c_busw.s, can2b.s LISTEN=1: the same shape, inputs only."),
                 ("i", "Status", "ISS and RTL in lockstep (test/test_monitor.py, sw/tests/test_mon1.py); not run on hardware.")])
+
+
+def build_d2():
+    proto("fault_injection", "Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)",
+          [dict(E("Engine E1 · UART RX", "uart_rx.s · ORG 64, PARITY=1", "Checks start, parity, stop", rx=False, tx=True), eng=1),
+           dict(E("Engine E0 · UART TX", "uart_tx.s -D FAULTS=1 · 29 + 1 words", "Reads the fault word", "in every start bit", rx=True, tx=False), eng=0)],
+          [Pd("TXD", "uo_out[0]", "out", 1, "out"), Pd("RXD", "ui_in[7]", "in", 0, "ret")],
+          ("Pmod jumper", ["uo_out[0] → ui_in[7]; or the", "receiver under test"], "ext"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "l2a": [(7, 0, "up")], "a2m": [(8, 0, "up")],
+           "rx1": [(9, 0)], "freq": [(10, 0, "left")], "fetch": [(11, 0, "right")], "pe:TXD": [(12, 0, "on")],
+           "px:TXD": [(13, 0, "left", 0.72)], "pe:RXD": [(14, 0, "on")], "tx0": [(15, 0, "down")],
+           "txl0": [(16, 0, "down")], "h_tx": [(17, 0, "right")]},
+          [(5, "PC → RP2350", "host/fault.py campaign(seed 2026): 6 of 24 characters get a parity, stop-bit-0 or break fault; the same seed gives the same list"),
+           (6, "RP2350 → Host link", "Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs"),
+           (7, "Host link → Arbiter", "The write uses a free memory slot"),
+           (8, "Arbiter → Memory", "FAULT_W + engine: words 475–478, one per engine (docs/spec/MEMMAP.md)"),
+           (9, "Host link → RX FIFO E0", "The next character on engine 0's stream, 8E1 at 1 Mbaud"),
+           (10, "Engine E0 → Arbiter", "In every start bit: ld the fault word"),
+           (11, "Memory → Engine E0", "ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once"),
+           (12, "Engine E0 → Pads", "The character, with the fault, on TXD"),
+           (13, "Pads → Jumper → Pads", "uo_out[0] back to ui_in[7]"),
+           (14, "Pads → Engine E1", "uart_rx.s samples start, data, parity and stop"),
+           (15, "Engine E1 → TX FIFO", "Parity fault → event 2, stop 0 → event 1, break → 0x00 + event 1"),
+           (16, "TX FIFO → Host link", "Engine 1's stream"),
+           (17, "Host link → RP2350", "Every fault must show up exactly once, at its character (scenarios/fault_campaign_uart.yaml)")],
+          "host/fault.py", "uart_tx.s (-D FAULTS=1) and uart_rx.s", mem=True,
+          legend=STD_LEGEND[:3] + [("mem", "Memory"), ("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Other programs", "Same word, other faults: i2c_tgt.s NACK, longer stretch, not addressed, SDA low; spi_tgt.s XOR mask or bit slip on a response byte; can.s CRC error. Hot-unplug needs no program: PAD enable = 0."),
+                ("i", "Cost", "uart_tx.s FAULTS=1: 29 words + the fault word, BIT ≥ 46 clk (≤ 1.08 Mbaud); default images are byte-identical."),
+                ("i", "Status", "Simulation: ISS, and the UART faults also RTL in lockstep; not run against a real device.")])
+
+    MAP = [("0–421", ["Code, tables,", "per-image regions"]), ("422–454", ["MDIO_BOX", "mdio_phy"]),
+           ("455–464", ["SWD_BOX", "swd_dp"]), ("465–474", ["USB_BUF", "usb_ls, usb_hc"]),
+           ("475–478", ["FAULT_W", "FAULTS=1"]), ("479", ["BR_MBOX", "i2c → uart"]), ("480–511", ["BR_RING", "uart → spi"])]
+
+    def mem_map(d, P):
+        y = P["chip_bottom"] + 34
+        d.text(30, y, "Program memory, 512-word build: the chip-wide map (docs/spec/MEMMAP.md)", 13, bold=True, color="text")
+        x, gap, w0 = 30, 6, 190
+        w = (930 - x - w0 - gap * (len(MAP) - 1)) / (len(MAP) - 1)
+        for k, (t, s) in enumerate(MAP):
+            bw = w0 if k == 0 else w
+            d.box(x, y + 14, bw, 74, t, s, role="mem")
+            x += bw + gap
+        P["chip_bottom"] = y + 88
+
+    proto("memory_data", "Data in program memory: tables, buffers, rings and the feeder",
+          [E("Engine E0 (any of E0–E3)", "A program with a data region", "ld / st in its own memory slot", "Table, buffer, ring or mailbox")],
+          [Pd("OUT", "uo_out", "out", 0, "out"), Pd("IN", "ui_in", "in", 0, "ret")],
+          ("Device", ["Controller, PHY, debugger", "or reader on the bus"], "dev"),
+          {"h_rx": [(5, 0, "left", 0.75)], "l2a": [(6, 0, "down")], "a2m": [(7, 0, "up")], "freq": [(8, 0, "left")],
+           "fetch": [(9, 0, "right")], "pe:OUT": [(10, 0, "on")], "pe:IN": [(11, 0, "on")], "a2f": [(12, 0, "up")],
+           "f2rx": [(13, 1, "right", 0.15)], "m2a": [(14, 0, "down")], "h_tx": [(15, 0, "right")]},
+          [(5, "RP2350 → Host link", "WRMEM: register maps, reply data, frames, fault words; RDMEM to read back"),
+           (6, "Host link → Arbiter", "Host accesses take free slots only; each engine keeps its own slot"),
+           (7, "Arbiter → Memory", "Into the program's region: a fixed region of the chip-wide map, or a per-image region below MEM_DATA (.reserve)"),
+           (8, "Engine E0 → Arbiter", "ld / st in the engine's slot: look up a register, store a received byte, advance a ring pointer"),
+           (9, "Memory → Engine E0", "The word one clock after the grant"),
+           (10, "Engine E0 → Pads", "The reply on the wire comes from memory (EEPROM read, register value, PHY register)"),
+           (11, "Pads → Engine E0", "Written data the engine stores (EEPROM page write, register write)"),
+           (12, "Arbiter → Feeder", "jspe_feed reads FLEN bytes from FADDR after the host writes FEED, in free slots"),
+           (13, "Feeder → RX FIFO E0", "Bytes straight into the engine's input FIFO, no host link bandwidth (eth_tx.s)"),
+           (14, "Memory → Arbiter", "RDMEM reply: what the engine stored, a ring slot or the 10BASE-T RX ring"),
+           (15, "Host link → RP2350", "The host sees the data without stopping the engine")],
+          "its host script", "the program", mem="feed", after=mem_map,
+          legend=STD_LEGEND[:3] + [("mem", "Memory traffic"), ("badge", "Step")],
+          note=[("i", "Per-image regions", "Below MEM_DATA = 422, sized by -D TOP and the options: i2c_eeprom 158–421, spi_flash 277–421, 10BASE-T RX ring 294–421, spi_mwt 320–383, i2c_regs 358–421, eth_tx.s frame buffer FBUF; the assembler rejects overlaps."),
+                ("i", "Programs", "Index rows drawn here: uart_echo, lin_resp, spi_3wt, spi_mwt, spi_flash, i2c_eeprom, i2c_regs, mii_tx, mdio_phy, swd_dp, em4100."),
+                ("i", "Status", "Simulation (ISS, RTL); uart_echo ran on the Arty S7-25 FPGA board; nothing on silicon.")])

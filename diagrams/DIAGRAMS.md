@@ -1179,6 +1179,96 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 
 </details>
 
+### Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/fault_injection.dark.svg">
+  <img alt="Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)" src="03_protocols/fault_injection.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from uart_tx.s (-D FAULTS=1) and uart_rx.s and start host/fault.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/fault.py campaign(seed 2026): 6 of 24 characters get a parity, stop-bit-0 or break fault; the same seed gives the same list |
+| 6 | RP2350 → Host link | Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs |
+| 7 | Host link → Arbiter | The write uses a free memory slot |
+| 8 | Arbiter → Memory | FAULT_W + engine: words 475–478, one per engine (docs/spec/MEMMAP.md) |
+| 9 | Host link → RX FIFO E0 | The next character on engine 0's stream, 8E1 at 1 Mbaud |
+| 10 | Engine E0 → Arbiter | In every start bit: ld the fault word |
+| 11 | Memory → Engine E0 | ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once |
+| 12 | Engine E0 → Pads | The character, with the fault, on TXD |
+| 13 | Pads → Jumper → Pads | uo_out[0] back to ui_in[7] |
+| 14 | Pads → Engine E1 | uart_rx.s samples start, data, parity and stop |
+| 15 | Engine E1 → TX FIFO | Parity fault → event 2, stop 0 → event 1, break → 0x00 + event 1 |
+| 16 | TX FIFO → Host link | Engine 1's stream |
+| 17 | Host link → RP2350 | Every fault must show up exactly once, at its character (scenarios/fault_campaign_uart.yaml) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Other programs | Same word, other faults: i2c_tgt.s NACK, longer stretch, not addressed, SDA low; spi_tgt.s XOR mask or bit slip on a response byte; can.s CRC error. Hot-unplug needs no program: PAD enable = 0. |
+| i | Cost | uart_tx.s FAULTS=1: 29 words + the fault word, BIT ≥ 46 clk (≤ 1.08 Mbaud); default images are byte-identical. |
+| i | Status | Simulation: ISS, and the UART faults also RTL in lockstep; not run against a real device. |
+
+</details>
+
+### Data in program memory: tables, buffers, rings and the feeder
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/memory_data.dark.svg">
+  <img alt="Data in program memory: tables, buffers, rings and the feeder" src="03_protocols/memory_data.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from the program and start its host script |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | RP2350 → Host link | WRMEM: register maps, reply data, frames, fault words; RDMEM to read back |
+| 6 | Host link → Arbiter | Host accesses take free slots only; each engine keeps its own slot |
+| 7 | Arbiter → Memory | Into the program's region: a fixed region of the chip-wide map, or a per-image region below MEM_DATA (.reserve) |
+| 8 | Engine E0 → Arbiter | ld / st in the engine's slot: look up a register, store a received byte, advance a ring pointer |
+| 9 | Memory → Engine E0 | The word one clock after the grant |
+| 10 | Engine E0 → Pads | The reply on the wire comes from memory (EEPROM read, register value, PHY register) |
+| 11 | Pads → Engine E0 | Written data the engine stores (EEPROM page write, register write) |
+| 12 | Arbiter → Feeder | jspe_feed reads FLEN bytes from FADDR after the host writes FEED, in free slots |
+| 13 | Feeder → RX FIFO E0 | Bytes straight into the engine's input FIFO, no host link bandwidth (eth_tx.s) |
+| 14 | Memory → Arbiter | RDMEM reply: what the engine stored, a ring slot or the 10BASE-T RX ring |
+| 15 | Host link → RP2350 | The host sees the data without stopping the engine |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Per-image regions | Below MEM_DATA = 422, sized by -D TOP and the options: i2c_eeprom 158–421, spi_flash 277–421, 10BASE-T RX ring 294–421, spi_mwt 320–383, i2c_regs 358–421, eth_tx.s frame buffer FBUF; the assembler rejects overlaps. |
+| i | Programs | Index rows drawn here: uart_echo, lin_resp, spi_3wt, spi_mwt, spi_flash, i2c_eeprom, i2c_regs, mii_tx, mdio_phy, swd_dp, em4100. |
+| i | Status | Simulation (ISS, RTL); uart_echo ran on the Arty S7-25 FPGA board; nothing on silicon. |
+
+</details>
+
 ### Program index
 
 Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
