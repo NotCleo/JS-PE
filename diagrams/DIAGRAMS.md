@@ -323,6 +323,136 @@ Sources: docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md, docs/FPGA_MANUAL_ARTY_S
 
 Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROGRAMS.md; docs/spec/PINS.md 3.8
 
+### Protocol bridge: two engines, the data never passes through the host
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/protocol_bridge.dark.svg">
+  <img alt="Protocol bridge: two engines, the data never passes through the host" src="02_applications/protocol_bridge.light.svg">
+</picture>
+
+- Use it when two parts speak different buses and you do not want a CPU in between: the RP2350 only loads the image and reads error events.
+- bridge_uart_spi.s: a UART stream (E1) becomes SPI writes (E0), buffered in a 32-slot ring in program memory (words 480–511).
+- bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.
+- Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.
+- host/examples/bridge.py and scenarios/bridge_uart_spi.yaml show both setups.
+- Example setup: tested in simulation only.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Cleo | load() the image: both engines, the pads and the ring, every slot marked free (bit 15 = 1); then RUN |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | UART sender → E1 | Bytes arrive on RXD (ui_in[7]) |
+| 3 | E1 → Ring | Each byte is written into the next slot; a byte (bit 15 = 0) marks the slot full |
+| 4 | Ring → E0 | E0 reads the slot, marks it free again and starts the transfer |
+| 5 | E0 → SPI target | SCK uio[3], CS uio[0], MOSI uio[1]: one byte per CS |
+| 6 | E1 → RP2350 | Only events: 1 framing error (byte still forwarded), 2 overrun (byte dropped) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | UART in up to 3.57 Mbaud (UBIT 14) with no byte lost when the SPI side keeps up (SPI BIT ≤ 6 at CSDLY 16). |
+| i | Second bridge | bridge_i2c_uart.s: I2C target writes (E0) → one mailbox word 479 → UART TX (E1); SCL is held low until the mailbox is empty; 38.8 kB/s at I2C 400 kHz; reads are NACKed. |
+| i | Example setup | Both bridges are tested in simulation (ISS, RTL in lockstep); not on hardware. |
+
+</details>
+
+Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/MEMMAP.md; docs/PROGRAMS.md rows 11, 12
+
+### Fault and robustness testing with -D FAULTS=1
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/fault_testing.dark.svg">
+  <img alt="Fault and robustness testing with -D FAULTS=1" src="02_applications/fault_testing.light.svg">
+</picture>
+
+- Build the device program with -D FAULTS=1: uart_tx.s, i2c_tgt.s, spi_tgt.s or can.s. Each engine gets one fault word at FAULT_W + engine.
+- Arm a fault between transactions: TYPE, the byte POS it hits and ARG; the program clears the word once the fault fired.
+- Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).
+- Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.
+- Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.
+- Example setup: tested in simulation only.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the FAULTS=1 image and the campaign: the same seed gives the same campaign |
+| 2 | RP2350 → Engine | load() the base program built with -D FAULTS=1 (512-word build), then RUN |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | RP2350 → Fault word | Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count) |
+| 4 | Fault word → Engine | Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done |
+| 5 | Engine → Under test | The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can) |
+| 6 | Under test → Engine | The other side reacts: error event, retry, NACK |
+| 7 | Engine → RP2350 | Bytes and events; the script checks that each fault was seen once, at its byte |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Cost | FAULTS=1 builds are larger and slower: UART ≤ 1.08 Mbaud, SPI ≤ 1 MHz, I2C 400 kHz, CAN 125 to 625 kbit/s. |
+| i | Hot-unplug | No program change: set a pad's enable to 0 (formally proven). |
+| i | Example setup | Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device. |
+
+</details>
+
+Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS_BY_PROTOCOL.md (fault injection row)
+
+### Hardware-in-the-loop CI: one scenario file, three backends
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/hil_ci.dark.svg">
+  <img alt="Hardware-in-the-loop CI: one scenario file, three backends" src="02_applications/hil_ci.light.svg">
+</picture>
+
+- Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
+- The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
+- Run it on every push: make scenario S=scenarios/<name>.yaml on the ISS, BACKEND=rtl for the RTL in lockstep with the ISS.
+- BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
+- Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
+
+<details><summary>Steps as a table</summary>
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | YAML → scenario.py | One file names the programs and -D options, engines, driven pins, stimulus and the expected results with tolerances |
+| 2 | Inside scenario.py | Rejects conflicts first: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside, link pads, slot maps that disagree, two LFSR users, a CLK_HZ mismatch |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | scenario.py → ISS | make scenario S=scenarios/<name>.yaml (default backend) |
+| 4 | scenario.py → RTL | BACKEND=rtl: the RTL in cocotb, in lockstep with the ISS over the real host link |
+| 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
+| 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Example setup | ISS and RTL backends run in this repository; the board plan has not run on hardware. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py; scenarios/
+
 ## Protocols
 
 ### JTAG controller (jtag_ctrl.s)

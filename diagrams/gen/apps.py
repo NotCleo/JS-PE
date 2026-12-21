@@ -87,6 +87,115 @@ def bus_monitor():
            "program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROGRAMS.md; docs/spec/PINS.md 3.8")
 
 
+
+
+def protocol_bridge():
+    d = D(W, "Protocol bridge: two engines, the data never passes through the host")
+    d.box(380, 24, 200, 70, "RP2350 + PC", ["Loads the image, reads events"], role="host")
+    d.container(200, 140, 570, 270, "Cleo chip", role="chip")
+    d.box(20, 190, 130, 96, "UART sender", ["Module or MCU"], role="dev")
+    e1 = d.box(225, 190, 170, 96, "E1 · UART RX", ["bridge_uart_spi.s", "8N1 receiver"], role="cleo")
+    d.box(415, 300, 140, 76, "Ring in memory", ["words 480–511", "bit 15 = 1: free"], role="mem")
+    d.box(575, 190, 170, 96, "E0 · SPI controller", ["Mode 0, MSB first", "one byte per CS"], role="cleo")
+    d.box(810, 190, 130, 96, "SPI target", ["Display, DAC", "or flash"], role="dev")
+    d.arrow([(485, 94), (485, 298)], "ctl", badges=[(1, 0, "left", 0.3)])
+    d.arrow([(150, 238), (223, 238)], "out", badges=[(2, 0, "up", 0.3)])
+    d.arrow([(310, 286), (310, 338), (413, 338)], "mem", badges=[(3, 0, "left")])
+    d.arrow([(555, 338), (660, 338), (660, 288)], "mem", badges=[(4, 1, "right")])
+    d.arrow([(745, 238), (808, 238)], "out", badges=[(5, 0, "up", 0.75)])
+    d.arrow([(360, 190), (360, 59), (378, 59)], "ret", badges=[(6, 0, "left", 0.5)])
+    finish(d, 450, [("ctl", "Load"), ("out", "Data on the wire"), ("mem", "Memory"), ("ret", "Events only"), ("role:cleo", "Cleo"), ("badge", "Step")],
+           [("Setup", [(1, "RP2350 → Cleo", "load() the image: both engines, the pads and the ring, every slot marked free (bit 15 = 1); then RUN")]),
+            ("Run", [(2, "UART sender → E1", "Bytes arrive on RXD (ui_in[7])"),
+                     (3, "E1 → Ring", "Each byte is written into the next slot; a byte (bit 15 = 0) marks the slot full"),
+                     (4, "Ring → E0", "E0 reads the slot, marks it free again and starts the transfer"),
+                     (5, "E0 → SPI target", "SCK uio[3], CS uio[0], MOSI uio[1]: one byte per CS"),
+                     (6, "E1 → RP2350", "Only events: 1 framing error (byte still forwarded), 2 overrun (byte dropped)")]),
+            ("Note", [("i", "Rates", "UART in up to 3.57 Mbaud (UBIT 14) with no byte lost when the SPI side keeps up (SPI BIT ≤ 6 at CSDLY 16)."),
+                      ("i", "Second bridge", "bridge_i2c_uart.s: I2C target writes (E0) → one mailbox word 479 → UART TX (E1); SCL is held low until the mailbox is empty; 38.8 kB/s at I2C 400 kHz; reads are NACKed."),
+                      ("i", "Example setup", "Both bridges are tested in simulation (ISS, RTL in lockstep); not on hardware.")])],
+           "protocol_bridge",
+           ["Use it when two parts speak different buses and you do not want a CPU in between: the RP2350 only loads the image and reads error events.",
+            "bridge_uart_spi.s: a UART stream (E1) becomes SPI writes (E0), buffered in a 32-slot ring in program memory (words 480–511).",
+            "bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.",
+            "Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.",
+            "host/examples/bridge.py and scenarios/bridge_uart_spi.yaml show both setups.",
+            "Example setup: tested in simulation only."],
+           "program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/MEMMAP.md; docs/PROGRAMS.md rows 11, 12")
+
+
+def fault_testing():
+    d = D(W, "Fault and robustness testing with -D FAULTS=1")
+    d.container(420, 24, 380, 280, "Cleo chip", role="chip")
+    d.box(20, 60, 150, 96, "PC", ["host/fault.py:", "seeded campaign"], role="host")
+    d.box(220, 60, 150, 96, "RP2350", ["Writes fault words,", "logs events"], role="host")
+    d.box(445, 60, 200, 96, "Engine, FAULTS=1", ["uart_tx.s, i2c_tgt.s,", "spi_tgt.s or can.s"], role="cleo")
+    d.box(445, 196, 200, 76, "Fault word", ["FAULT_W + engine,", "words 475–478"], role="mem")
+    d.box(840, 60, 100, 96, "Under test", ["Receiver or", "controller"], role="test")
+    d.arrow([(170, 94), (218, 94)], "out", badges=[(1, 0, "up")])
+    d.arrow([(370, 94), (443, 94)], "out", badges=[(2, 0, "up", 0.27)])
+    d.arrow([(295, 156), (295, 234), (443, 234)], "mem", badges=[(3, 0, "left")])
+    d.arrow([(545, 196), (545, 158)], "mem", badges=[(4, 0, "right")])
+    d.arrow([(645, 94), (838, 94)], "out", badges=[(5, 0, "up", 0.9)])
+    d.arrow([(840, 128), (647, 128)], "ret", badges=[(6, 0, "down", 0.1)])
+    d.arrow([(445, 128), (372, 128)], "ret", badges=[(7, 0, "down", 0.75)])
+    finish(d, 344, [("out", "Load, wire"), ("mem", "Fault word"), ("ret", "Reaction, events"), ("role:test", "Under test"), ("badge", "Step")],
+           [("Setup", [(1, "PC → RP2350", "Copy the FAULTS=1 image and the campaign: the same seed gives the same campaign"),
+                       (2, "RP2350 → Engine", "load() the base program built with -D FAULTS=1 (512-word build), then RUN")]),
+            ("Run", [(3, "RP2350 → Fault word", "Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count)"),
+                     (4, "Fault word → Engine", "Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done"),
+                     (5, "Engine → Under test", "The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can)"),
+                     (6, "Under test → Engine", "The other side reacts: error event, retry, NACK"),
+                     (7, "Engine → RP2350", "Bytes and events; the script checks that each fault was seen once, at its byte")]),
+            ("Note", [("i", "Cost", "FAULTS=1 builds are larger and slower: UART ≤ 1.08 Mbaud, SPI ≤ 1 MHz, I2C 400 kHz, CAN 125 to 625 kbit/s."),
+                      ("i", "Hot-unplug", "No program change: set a pad's enable to 0 (formally proven)."),
+                      ("i", "Example setup", "Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device.")])],
+           "fault_testing",
+           ["Build the device program with -D FAULTS=1: uart_tx.s, i2c_tgt.s, spi_tgt.s or can.s. Each engine gets one fault word at FAULT_W + engine.",
+            "Arm a fault between transactions: TYPE, the byte POS it hits and ARG; the program clears the word once the fault fired.",
+            "Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).",
+            "Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.",
+            "Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.",
+            "Example setup: tested in simulation only."],
+           "docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS_BY_PROTOCOL.md (fault injection row)")
+
+
+def hil_ci():
+    d = D(W, "Hardware-in-the-loop CI: one scenario file, three backends")
+    d.box(20, 150, 170, 96, "Scenario YAML", ["Programs, -D, engines,", "pins, stimulus, expect"], role="mem")
+    d.box(230, 144, 160, 110, "host/scenario.py", ["Conflict check before", "anything is loaded"], role="host", title_dy=42)
+    d.badge(248, 160, 2)
+    d.box(450, 40, 220, 96, "ISS backend", ["sw/jspe_iss.py and models", "make scenario S=…"], role="cleo")
+    d.box(450, 150, 220, 96, "RTL backend", ["cocotb, lockstep with the", "ISS over the real link"], role="cleo")
+    d.box(450, 260, 220, 96, "Board plan", ["JSON plan and .bin for", "host/scenario_board.py"], role="ghost", dashed=True)
+    d.box(730, 150, 200, 96, "PASS / FAIL", ["Streams, events, pad", "waveforms, partners"], role="test")
+    d.arrow([(190, 198), (228, 198)], "mem", badges=[(1, 0, "up")])
+    d.arrow([(390, 170), (420, 170), (420, 88), (448, 88)], "out", badges=[(3, 1, "left")])
+    d.arrow([(390, 198), (448, 198)], "out", badges=[(4, 0, "on", 0.75)])
+    d.arrow([(390, 226), (420, 226), (420, 308), (448, 308)], "out", badges=[(5, 1, "left")])
+    d.arrow([(670, 88), (700, 88), (700, 170), (728, 170)], "ret", badges=[(6, 1, "right")])
+    d.arrow([(670, 198), (728, 198)], "ret")
+    d.arrow([(670, 308), (700, 308), (700, 226), (728, 226)], "ret", opacity=0.3)
+    finish(d, 396, [("mem", "Files"), ("out", "Run"), ("ret", "Result"), ("role:ghost", "Not run on hardware"), ("badge", "Step")],
+           [("Check", [(1, "YAML → scenario.py", "One file names the programs and -D options, engines, driven pins, stimulus and the expected results with tolerances"),
+                       (2, "Inside scenario.py", "Rejects conflicts first: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside, link pads, slot maps that disagree, two LFSR users, a CLK_HZ mismatch")]),
+            ("Run", [(3, "scenario.py → ISS", "make scenario S=scenarios/<name>.yaml (default backend)"),
+                     (4, "scenario.py → RTL", "BACKEND=rtl: the RTL in cocotb, in lockstep with the ISS over the real host link"),
+                     (5, "scenario.py → Board plan", "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350"),
+                     (6, "Backends → report", "Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL")]),
+            ("Note", [("i", "Example setup", "ISS and RTL backends run in this repository; the board plan has not run on hardware.")])],
+           "hil_ci",
+           ["Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.",
+            "The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.",
+            "Run it on every push: make scenario S=scenarios/<name>.yaml on the ISS, BACKEND=rtl for the RTL in lockstep with the ISS.",
+            "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).",
+            "Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum."],
+           "docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py; scenarios/")
+
+
 def build_all():
     driver_test()
     bus_monitor()
+    protocol_bridge()
+    fault_testing()
+    hil_ci()
