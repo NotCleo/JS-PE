@@ -5,6 +5,31 @@ from build import save
 FOLDER = "03_protocols"
 
 
+COMMON = "; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md"
+SRC = {
+    "jtag_ctrl": "docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py",
+    "uart": "docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py",
+    "spi_ctrl": "docs/spec/programs/spi_ctrl.s header; host/examples/spi.py",
+    "spi_tgt": "docs/spec/programs/spi_tgt.s header; host/examples/spi.py",
+    "i2c_ctrl": "docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py",
+    "i2c_tgt": "docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md",
+    "swd_host": "docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py",
+    "mdio_ctrl": "docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py",
+    "can": "docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py",
+    "ws2812": "docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py",
+    "manchester": "docs/spec/programs/manchester.s header; host/examples/manchester.py",
+    "usb_ls": "docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py",
+    "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/ETHERNET_PMOD.md; host/eth.py",
+    "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/ETHERNET_PMOD.md; host/eth.py",
+    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md; docs/FPGA_MANUAL_ARTY_S7.md (status)",
+    "bridge_uart_spi": "docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
+    "bridge_i2c_uart": "docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
+    "monitor": "docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py",
+    "fault_injection": "docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml",
+    "memory_data": "docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; fpga/programs/uart_echo.s",
+}
+
+
 def setup_steps(script, prog, extra=None, override=None):
     s = [(1, "PC → RP2350", f"Copy the image built by jspe_asm.py from {prog} and start {script}"),
          (2, "RP2350 → Host link", "SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back"),
@@ -36,7 +61,7 @@ def proto(name, title, engines, pads, target, op_badges, op_steps, script, prog,
     if note:
         groups.append(("Note", note))
     d.steps(ly + 46, groups)
-    save(d, FOLDER, name)
+    save(d, FOLDER, name, sources=SRC[name] + COMMON)
 
 
 def E(name, prog, *lines, rx=True, tx=True):

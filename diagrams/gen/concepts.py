@@ -6,6 +6,17 @@ C = "01_concepts"
 HW = 920
 
 
+SRC = {
+    "four_cases": "general background (hard IP and line parts on a typical board); case 4 example: docs/ETHERNET_PMOD.md, docs/spec/eth_rx.md",
+    "hard_ip": "general background on a microcontroller's built-in peripheral; no Cleo numbers",
+    "cleo_case_a": "docs/ARCHITECTURE.md; docs/HOST_INTERFACE.md; docs/spec/PINS.md section 5",
+    "cleo_case_b": "docs/ETHERNET_PMOD.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/ARCHITECTURE.md",
+    "cleo_load": "docs/HOST_INTERFACE.md; docs/spec/HOSTIF.md; host/jspe.py (load); docs/ARCHITECTURE.md",
+    "cleo_tx": "docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.md",
+    "cleo_rx": "docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); docs/spec/ARCH.md",
+}
+
+
 def four_cases():
     d = D(HW, "When Cleo helps: hard IP and physical interface present or missing")
     x0, cw, gap = 250, 320, 20
@@ -30,7 +41,7 @@ def four_cases():
         (2, "Case 2", "A breakout PCB adds the transceiver; GPIOs are routed to the existing IP"),
         (3, "Case 3", "Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging"),
         (4, "Case 4", "Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T: the Pmod carries the MagJack, line driver and comparator")])])
-    save(d, C, "four_cases")
+    save(d, C, "four_cases", sources=SRC["four_cases"])
 
 
 def hard_ip(kind):
@@ -108,7 +119,7 @@ def hard_ip(kind):
             (8, "Inside CPU", "Process the data, hand the empty buffer back to the IP")])],
     }[kind]
     d.steps(466, S)
-    save(d, C, f"hard_ip_{kind}")
+    save(d, C, f"hard_ip_{kind}", sources=SRC["hard_ip"])
 
 
 def cleo_case(case):
@@ -160,7 +171,7 @@ def cleo_case(case):
               (10, "Cleo → core", "The core reads the frame from the ring (RDMEM) over H_TX" if case == "b" else "Clean bytes come back over the host link (H_TX)"),
               (11, "Core → SRAM", "Stored; the core never handled a single bit")])]
     d.steps(476, g)
-    save(d, C, f"cleo_case_{case}")
+    save(d, C, f"cleo_case_{case}", sources=SRC[f"cleo_case_{case}"])
 
 
 GEN_ENG = [dict(name="Engine E0", prog="your_protocol.s", lines=["Guarded instructions:", "wait for event, act in that clock"])]
@@ -217,7 +228,7 @@ def cleo_general(kind):
     cleo_frame(d, GEN_ENG, [dict(p) for p in GEN_PADS], tgt, mem=True, badges=b, faded=faded)
     d.legend(d.maxy + 30, MEM_LEG)
     d.steps(d.maxy + 46, steps)
-    save(d, C, f"cleo_{kind}")
+    save(d, C, f"cleo_{kind}", sources=SRC[f"cleo_{kind}"])
 
 
 def build_all():

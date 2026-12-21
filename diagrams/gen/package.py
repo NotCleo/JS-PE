@@ -7,7 +7,7 @@ md = ["# Cleo diagrams", "",
       "Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). "
       "Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. "
       "PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with "
-      "`python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert).", ""]
+      "`python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round.", ""]
 
 
 def index_table():
@@ -15,7 +15,14 @@ def index_table():
     t = open(f"{OUT}/PLAN.md").read().split("## Index:", 1)[1].split("\n## ", 1)[0]
     lines = t.splitlines()
     rows = [l for l in lines if l.startswith("|")]
-    return ["### Program index", "", lines[2].strip(), ""] + rows + [""]
+    out = []
+    for l in rows:
+        c = l.rstrip().rstrip("|").rsplit("|", 1)
+        n = c[1].strip()
+        if os.path.exists(f"{OUT}/03_protocols/{n}.light.svg"):
+            l = f"{c[0]}| [{n}](03_protocols/{n}.light.svg) |"
+        out.append(l)
+    return ["### Program index", "", lines[2].strip(), ""] + out + [""]
 
 
 for folder in names:

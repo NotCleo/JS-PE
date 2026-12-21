@@ -28,6 +28,8 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 
 Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
 
+Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 60 diagrams, run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.
+
 ## Index: every row of docs/PROGRAMS_BY_PROTOCOL.md and its diagram
 
 Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.

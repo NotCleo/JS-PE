@@ -29,4 +29,4 @@ Same family = same coordinates. Host/PC top-left, external device top-right, chi
 Every name and number from the repo (PINS.md, PROGRAMS.md, program headers, ARCHITECTURE.md, HOST_INTERFACE.md, VERIFICATION.md and its linked reports). Missing value = leave it out. Simulation-only = say so.
 
 ## Checklist
-Both themes rendered and viewed; every badge in the step list and on the drawing; legend matches the kinds used; no arrow crosses a block; sources listed in DIAGRAMS.md.
+Both themes rendered and viewed; every badge in the step list and on the drawing (`python3 diagrams/gen/check.py diagrams` exits 0); legend matches the kinds used; no arrow crosses a block; sources listed in DIAGRAMS.md.
