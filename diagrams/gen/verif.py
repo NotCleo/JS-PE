@@ -1,6 +1,6 @@
 from dg import D
 from build import save
-from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE
+from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE, POWER
 
 V = "04_verification"
 W = 960
@@ -484,6 +484,103 @@ def v15_signoff():
            "v15_signoff", f"docs/VERIFICATION.md sections 2 and 4; gds run {GDS_SIGNOFF} (final/metrics.json); D051, D370")
 
 
+def v16_power():
+    d = D(W, "16 · Power from real workloads, and IR drop")
+    d.container(20, 0, 924, 340, f"GitHub Actions: power workflow, run {POWER}", role="board")
+    d.container(190, 356, 754, 130, "By hand: docs/IR_DROP.md", role="board")
+    B = pipeline(d, {
+        "gds": (36, 70, 140, 96, "gds workflow", ["Gate 2 sign-off,", f"run {GDS_SIGNOFF}"], "host"),
+        "net": (206, 70, 160, 96, "Netlist, SPEF, SDC", ["Range requests;", "nominal parasitics"], "mem"),
+        "sim": (400, 70, 170, 96, "Gate-level Icarus", ["VCD of every", "cell pin"], "cleo"),
+        "wl": (400, 224, 170, 96, "test/power_gl.py", ["Idle, busy, 10BASE-T", "RX; ISS in lockstep"], "hip"),
+        "sta": (604, 70, 140, 96, "OpenSTA", ["scripts/power.tcl,", "slow and typical"], "host"),
+        "ok": (776, 70, 154, 250, "Typical corner", ["idle 10.78 mW,", "busy 11.32 mW,", "Ethernet 8.76 mW"], "test", 90),
+        "pdn": (206, 380, 160, 96, "Power grid", ["Metal4 stripes; flow", "10.86 mW = 9.05 mA"], "mem"),
+        "hand": (400, 380, 170, 96, "Hand estimate", ["Stripe, via and rail", "resistance, 2× margin"], "host"),
+        "ir": (776, 380, 154, 96, "IR drop ≤ 5 %", ["Worst 25.3 mV per", "net = 2.1 %"], "test")})
+    h(d, B["gds"], B["net"], 48, "mem", 1)
+    v(d, B["wl"], B["sim"], 85, "line", 2, both=True)
+    h(d, B["sim"], B["sta"], 48, "mem", 3)
+    d.arrow([(286, 70), (286, 46), (674, 46), (674, 68)], "mem", badges=[(4, 1, "up", 0.5)])
+    h(d, B["sta"], B["ok"], 48, "ret", 5)
+    d.arrow([(106, 166), (106, 428), (204, 428)], "mem", badges=[(6, 0, "left", 0.45)])
+    h(d, B["pdn"], B["hand"], 48, "mem", 7)
+    h(d, B["hand"], B["ir"], 48, "ret", 8)
+    finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
+           [("Power", [(1, "gds → netlist", "The Gate 2 netlist, its nominal SPEF, the flow's SDC and power reports, read by range request"),
+                       (2, "Workloads ↔ netlist", "Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window"),
+                       (3, "Netlist → OpenSTA", "Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins"),
+                       (4, "SPEF, SDC → OpenSTA", "Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %)"),
+                       (5, "OpenSTA → verdict", "Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating)")]),
+            ("IR drop", [(6, "gds → power grid", "The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored"),
+                         (7, "Grid → estimate", "Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix"),
+                         (8, "Estimate → verdict", "Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV")]),
+            ("Note", [("i", "Proves", "Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin."),
+                      ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon.")])],
+           "v16_power", f"docs/POWER.md; docs/IR_DROP.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; D370, D453")
+
+
+def v17_margin():
+    d = D(W, "17 · Timing margin: sweep two parameters, compare with the predicted boundary")
+    B = pipeline(d, {
+        "s": (36, 70, 150, 96, "Program .s", ["uart_rx, spi_tgt,", "can2b (LISTEN=1)"], "mem"),
+        "py": (220, 70, 170, 96, "scripts/margin.py", ["Patches the swept", "constant into a copy"], "host"),
+        "iss": (424, 70, 180, 96, "sw/jspe_iss.py", ["One run per point;", "senders: models.py"], "cleo"),
+        "bnd": (220, 230, 170, 96, "Predicted boundary", ["Sampling inequality,", "assembler bounds"], "hip"),
+        "ok": (660, 70, 270, 256, "docs/MARGIN.md + SVGs", ["No predicted point fails;", "CAN: none passes outside", "the theoretical boundary"], "test", 70)},
+        "make margin on a PC (ISS only)", (20, 24, 924, 322))
+    h(d, B["s"], B["py"], 48, "mem", 1)
+    h(d, B["py"], B["iss"], 48, "out", 2)
+    h(d, B["iss"], B["ok"], 48, "ret", 3)
+    d.arrow([(111, 166), (111, 278), (218, 278)], "mem", badges=[(4, 0, "left", 0.5)])
+    h(d, B["bnd"], B["ok"], 48, "ret", 5)
+    finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "hip", "test"],
+           [("Sweep", [(1, ".s → margin.py", "uart_rx.s 8N1 at BIT 50 and 16, spi_tgt.s mode 0, can2b.s listen-only (BIT 100, SJW 12); the programs are not changed"),
+                       (2, "margin.py → ISS", "Axes: sender bit-period error × sample point (UART, CAN); SCK period × CS lead (SPI)"),
+                       (3, "ISS → map", "A point passes only if every byte or frame is right for all slot phases and both start-edge extremes")]),
+            ("Predict", [(4, ".s → boundary", "Derived from when each bit is sampled; the assembler's static arming bounds (ISA.md 10) narrow it to the predicted region"),
+                         (5, "Boundary → map", "make margin fails if a predicted point fails, or if a CAN point passes outside the theoretical boundary")]),
+            ("Note", [("i", "Proves", "The programs sample right across the stated clock error and timing, and the assembler's static bounds are never optimistic."),
+                      ("i", "UART", "907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error."),
+                      ("i", "SPI", "The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points."),
+                      ("i", "CAN", "No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %."),
+                      ("i", "Does not prove", "Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only.")])],
+           "v17_margin", "docs/MARGIN.md; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524")
+
+
+def v18_sigrok():
+    d = D(W, "18 · sigrok cross-check: third-party decoders read the RTL pads")
+    B = pipeline(d, {
+        "tst": (36, 60, 150, 96, "System tests", ["test/test_*.py,", "own assertions"], "host"),
+        "rtl": (216, 60, 160, 96, "Chip RTL, Icarus", ["tb.v, JSPE_SIGROK:", "five pad vectors"], "cleo"),
+        "vcd": (406, 60, 138, 96, "VCD", ["ui_in, uo_out,", "uio out/oe/in"], "mem"),
+        "run": (578, 60, 150, 96, "sigrok_run.py", ["Channel per pad,", "sample every 10 ns"], "host"),
+        "sr": (776, 60, 154, 96, "sigrok-cli 0.7.2", ["libsigrokdecode", "decoders"], "hip"),
+        "hook": (216, 220, 160, 96, "Cases", ["sigrok_hook.py: window,", "decoder, expected data"], "mem"),
+        "ok": (578, 220, 352, 96, "docs/SIGROK.md: 361 / 373 pass", ["12 fail, each a decoder limit shown on", "the waveform or in the decoder source"], "test")},
+        "make sigrok on a PC", (20, 10, 924, 326))
+    h(d, B["tst"], B["rtl"], 48, "out", 1)
+    h(d, B["rtl"], B["vcd"], 48, "mem", 2)
+    d.arrow([(111, 156), (111, 268), (214, 268)], "mem", badges=[(3, 0, "left", 0.5)])
+    h(d, B["vcd"], B["run"], 40, "mem", 4)
+    d.arrow([(376, 268), (560, 268), (560, 132), (576, 132)], "mem", badges=[(5, 0, "up", 0.5)])
+    h(d, B["run"], B["sr"], 30, "out", 6)
+    h(d, B["sr"], B["run"], 66, "ret", 7, side="down")
+    v(d, B["run"], B["ok"], 75, "ret", 8)
+    finish(d, ["out", "mem", "ret"], ["host", "cleo", "mem", "hip", "test"],
+           [("Record", [(1, "Tests → RTL", "The existing cocotb system tests; one simulation per test module that records cases"),
+                        (2, "RTL → VCD", "Only the five pad vectors; uio[n] = uio_oe ? uio_out : uio_in"),
+                        (3, "Tests → cases", "After its own assertions a test calls sg.case(...) with the time window, channels, decoder and the payload it asserted")]),
+            ("Decode", [(4, "VCD → sigrok_run.py", "One channel per pad, sampled every 10 ns: chip pads change on rising, bench pads on falling edges of the 20 ns clock"),
+                        (5, "Cases → sigrok_run.py", "The expected payload; scaled-clock builds get the matching lower sample rate"),
+                        (6, "sigrok_run.py → sigrok-cli", "sigrok-cli -I binary with the case's decoder (i2c, spi, can, usb_packet, ...)"),
+                        (7, "sigrok-cli → sigrok_run.py", "Decoded items, compared item by item with the expected payload"),
+                        (8, "Compare → verdict", "373 cases, 361 pass; the 12 fails are decoder limits (F1–F11), e.g. dmx512 needs mark time, ps2 waits for a 12th clock edge")]),
+            ("Note", [("i", "Proves", "An independent decoder reads the data the tests assert at the RTL pads, in every family that has a decoder; the 12 fails are decoder limits."),
+                      ("i", "Does not prove", "Families without a decoder (Manchester, 10BASE-T, SENT, SpaceWire, ...), PS/2 host-to-device frames, the netlist or the silicon.")])],
+           "v18_sigrok", "docs/SIGROK.md; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -500,3 +597,6 @@ def build_all():
     v13_sdf()
     v14_neteq()
     v15_signoff()
+    v16_power()
+    v17_margin()
+    v18_sigrok()

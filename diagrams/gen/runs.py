@@ -6,3 +6,4 @@ SDF = "49666909540"           # sdf, slow corner on the Gate 2 netlist (SDF_SIM.
 NETEQ = "49625708540"         # neteq, Gate 2 netlist = RTL (NETLIST_EQUIV.md)
 FULL = "48608906344"          # full.yaml: slow pytest, RND1/RND2, engine lockstep, GL seeds (VERIFICATION.md 2)
 MUTATE = "50354262902"        # verify with mutants ticked (MUTATION.md)
+POWER = "49619252415"         # power, activity-based power on the Gate 2 netlist (POWER.md)

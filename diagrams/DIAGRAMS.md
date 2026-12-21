@@ -1758,3 +1758,117 @@ Sources: docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; 
 </details>
 
 Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370
+
+### 16 · Power from real workloads, and IR drop
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v16_power.dark.svg">
+  <img alt="16 · Power from real workloads, and IR drop" src="04_verification/v16_power.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Power**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist | The Gate 2 netlist, its nominal SPEF, the flow's SDC and power reports, read by range request |
+| 2 | Workloads ↔ netlist | Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window |
+| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
+| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
+| 5 | OpenSTA → verdict | Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating) |
+
+**IR drop**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | gds → power grid | The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored |
+| 7 | Grid → estimate | Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix |
+| 8 | Estimate → verdict | Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin. |
+| i | Does not prove | Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon. |
+
+</details>
+
+Sources: docs/POWER.md; docs/IR_DROP.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 49619252415; gds run 49389605957; D370, D453
+
+### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v17_margin.dark.svg">
+  <img alt="17 · Timing margin: sweep two parameters, compare with the predicted boundary" src="04_verification/v17_margin.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Sweep**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → margin.py | uart_rx.s 8N1 at BIT 50 and 16, spi_tgt.s mode 0, can2b.s listen-only (BIT 100, SJW 12); the programs are not changed |
+| 2 | margin.py → ISS | Axes: sender bit-period error × sample point (UART, CAN); SCK period × CS lead (SPI) |
+| 3 | ISS → map | A point passes only if every byte or frame is right for all slot phases and both start-edge extremes |
+
+**Predict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | .s → boundary | Derived from when each bit is sampled; the assembler's static arming bounds (ISA.md 10) narrow it to the predicted region |
+| 5 | Boundary → map | make margin fails if a predicted point fails, or if a CAN point passes outside the theoretical boundary |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The programs sample right across the stated clock error and timing, and the assembler's static bounds are never optimistic. |
+| i | UART | 907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error. |
+| i | SPI | The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points. |
+| i | CAN | No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %. |
+| i | Does not prove | Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only. |
+
+</details>
+
+Sources: docs/MARGIN.md; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
+
+### 18 · sigrok cross-check: third-party decoders read the RTL pads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v18_sigrok.dark.svg">
+  <img alt="18 · sigrok cross-check: third-party decoders read the RTL pads" src="04_verification/v18_sigrok.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Record**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Tests → RTL | The existing cocotb system tests; one simulation per test module that records cases |
+| 2 | RTL → VCD | Only the five pad vectors; uio[n] = uio_oe ? uio_out : uio_in |
+| 3 | Tests → cases | After its own assertions a test calls sg.case(...) with the time window, channels, decoder and the payload it asserted |
+
+**Decode**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | VCD → sigrok_run.py | One channel per pad, sampled every 10 ns: chip pads change on rising, bench pads on falling edges of the 20 ns clock |
+| 5 | Cases → sigrok_run.py | The expected payload; scaled-clock builds get the matching lower sample rate |
+| 6 | sigrok_run.py → sigrok-cli | sigrok-cli -I binary with the case's decoder (i2c, spi, can, usb_packet, ...) |
+| 7 | sigrok-cli → sigrok_run.py | Decoded items, compared item by item with the expected payload |
+| 8 | Compare → verdict | 373 cases, 361 pass; the 12 fails are decoder limits (F1–F11), e.g. dmx512 needs mark time, ps2 waits for a 12th clock edge |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | An independent decoder reads the data the tests assert at the RTL pads, in every family that has a decoder; the 12 fails are decoder limits. |
+| i | Does not prove | Families without a decoder (Manchester, 10BASE-T, SENT, SpaceWire, ...), PS/2 host-to-device frames, the netlist or the silicon. |
+
+</details>
+
+Sources: docs/SIGROK.md; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
