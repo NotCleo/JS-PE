@@ -1,0 +1,380 @@
+from dg import D
+from frame import cleo_frame, W, STD_LEGEND, ENG_X as ENG_X_
+from build import save
+
+FOLDER = "03_protocols"
+
+
+def setup_steps(script, prog, extra=None, override=None):
+    s = [(1, "PC → RP2350", f"Copy the image built by jspe_asm.py from {prog} and start {script}"),
+         (2, "RP2350 → Host link", "SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back"),
+         (3, "Host link → Pads", "PAD registers: owner engine, logical pin, open-drain, invert; enable is written last"),
+         (4, "Host link → Engine", "EXEC the init instructions and jmp entry, then RUN starts the engine(s)")]
+    if override:
+        s = [x for x in s if x[0] not in override] + list(override.values())
+        s.sort(key=lambda t: t[0])
+    if extra:
+        s += extra
+    return ("Setup (once per load)", s)
+
+
+SETUP_B = {"usb": [(1, 0)], "h_rx": [(2, 0, "left", 0.3)], "ctl_pad": [(3, 1, "on", 0.62)], "ctl_eng": [(4, 1, "on", 0.45)]}
+
+
+def proto(name, title, engines, pads, target, op_badges, op_steps, script, prog, pmod=None, mem=False,
+          extra_setup=None, legend=None, host=None, faded=(), after=None, note=None, setup_override=None):
+    d = D(W, title)
+    b = dict(SETUP_B)
+    for k, v in op_badges.items():
+        b[k] = b.get(k, []) + v
+    P = cleo_frame(d, engines, pads, target, pmod=pmod, mem=mem, badges=b, host=host, faded=faded)
+    if after:
+        after(d, P)
+    ly = P["chip_bottom"] + 30
+    d.legend(ly, legend or STD_LEGEND)
+    groups = [setup_steps(script, prog, extra_setup, setup_override), ("Operation", op_steps)]
+    if note:
+        groups.append(("Note", note))
+    d.steps(ly + 46, groups)
+    save(d, FOLDER, name)
+
+
+def E(name, prog, *lines, rx=True, tx=True):
+    return dict(name=name, prog=prog, lines=list(lines), rx=rx, tx=tx)
+
+
+def Pd(sig, pad, dir_, eng, kind, **kw):
+    return dict(sig=sig, pad=pad, dir=dir_, eng=eng, kind=kind, **kw)
+
+
+def build_jtag():
+    # JTAG
+    proto("jtag_ctrl", "JTAG controller (jtag_ctrl.s)",
+          [E("Engine E0", "jtag_ctrl.s · 23 words", "Drives TCK, TMS, TDI", "Samples TDO on the TCK edge")],
+          [Pd("TCK", "uio[3]", "out", 0, "ctl"), Pd("TMS", "uio[0]", "out", 0, "ctl"),
+           Pd("TDI", "uio[1]", "out", 0, "out"), Pd("TDO", "uio[2]", "in", 0, "ret")],
+          ("Target chip", ["Its TAP and scan registers"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:TDI": [(9, 0, "on")], "px:TCK": [(10, 0, "left", 0.72)],
+           "px:TDO": [(11, 0, "left", 0.72)], "pe:TDO": [(12, 0, "on")], "tx0": [(13, 0, "down")],
+           "txl0": [(14, 0, "down")], "h_tx": [(15, 0, "right", 0.5)]},
+          [(5, "PC → RP2350", "host/debug.py Jtag builds a scan: TMS path, IR or DR bits"),
+           (6, "RP2350 → Host link", "Per command: header byte (held level, to-TMS bit, bit count − 1) and one data byte"),
+           (7, "Host link → RX FIFO E0", "Bytes land in engine 0's 4-entry input FIFO"),
+           (8, "RX FIFO → Engine E0", "The engine pulls the header, then the data byte into its shifter"),
+           (9, "Engine E0 → Pads", "Each TCK period: TMS and TDI set, TCK toggled by the bit timer"),
+           (10, "Pads → Target", "TCK, TMS, TDI reach the target's TAP state machine"),
+           (11, "Target → Pads", "The target shifts TDO out on the falling TCK edge"),
+           (12, "Pads → Engine E0", "TDO passes the 2-FF synchronizer and is sampled into the shifter"),
+           (13, "Engine E0 → TX FIFO", "One TDO byte per command is pushed"),
+           (14, "TX FIFO → Host link", "The link sends it on engine 0's stream"),
+           (15, "Host link → RP2350", "H_TX carries the byte; debug.py rebuilds IDCODE or DR contents")],
+          "host/debug.py", "jtag_ctrl.s")
+
+
+def build_rest():
+    LEG_WIRE = STD_LEGEND
+    # UART
+    proto("uart", "UART TX and RX (uart_tx.s on E0, uart_rx.s on E1)",
+          [E("Engine E0 · TX", "uart_tx.s · 8–12 words", "Start, 5–9 data bits, parity, stop", "Bit timer with 1/256 fraction", rx=True, tx=False),
+           E("Engine E1 · RX", "uart_rx.s · 8–12 words", "Start edge, mid-bit sample", "Framing and parity check", rx=False, tx=True)],
+          [Pd("TXD", "uo_out[0]", "out", 0, "out"), Pd("CTS", "ui_in[2]", "in", 0, "ctl"),
+           Pd("RXD", "ui_in[7]", "in", 1, "ret"), Pd("RTS", "uo_out[1]", "out", 1, "ctl")],
+          ("UART device", ["Demo partner: RP2350 UART0"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:TXD": [(9, 0, "on")], "px:TXD": [(10, 0, "left", 0.72)], "px:RXD": [(11, 0, "left", 0.72)],
+           "pe:RXD": [(12, 0, "on")], "tx1": [(13, 0, "down")], "txl1": [(14, 0, "down")], "h_tx": [(15, 0, "right")]},
+          [(5, "PC → RP2350", "host/examples/uart.py sends text; one stream byte per character (two for 9 bits)"),
+           (6, "RP2350 → Host link", "SEL 0, then the bytes; H_RDY low means the chip can take one more"),
+           (7, "Host link → RX FIFO E0", "Bytes queue in engine 0's input FIFO"),
+           (8, "RX FIFO → Engine E0", "Auto-pull at the word boundary: the next byte loads while the stop bit runs"),
+           (9, "Engine E0 → Pads", "TXD follows the shifter's out tap, one bit per BIT clocks; optional CTS holds the next start bit"),
+           (10, "Pads → UART device", "Idle-high 3.3 V line, LSB first (MSB and inverted line are options)"),
+           (11, "UART device → Pads", "The partner's TX arrives on RXD"),
+           (12, "Pads → Engine E1", "Falling start edge re-times the bit timer; each bit sampled mid-period"),
+           (13, "Engine E1 → TX FIFO", "Received byte pushed; event 1 framing error, event 2 parity error"),
+           (14, "TX FIFO → Host link", "Sent on engine 1's stream"),
+           (15, "Host link → RP2350", "uart.py prints what came back")],
+          "host/examples/uart.py", "uart_tx.s + uart_rx.s",
+          note=[("i", "Limits at 50 MHz", "TX 4.5 Mbaud, RX 3.3 Mbaud 8N1 (program bounds). RS-485, LIN, DMX512, MIDI, IrDA use the same pads with uart_frm.s, uart_brk.s and related programs.")])
+
+    # SPI controller
+    proto("spi_ctrl", "SPI controller (spi_ctrl.s on E0)",
+          [E("Engine E0", "spi_ctrl.s · 17–21 words", "Modes 0–3, 1–16-bit words", "One held instruction pair per byte")],
+          [Pd("SCK", "uio[3]", "out", 0, "ctl"), Pd("CS", "uio[0]", "out", 0, "ctl"),
+           Pd("MOSI", "uio[1]", "out", 0, "out"), Pd("MISO", "uio[2]", "in", 0, "ret")],
+          ("SPI target device", ["Flash or sensor; demo: RP2350 PIO"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:MOSI": [(9, 0, "on")], "px:SCK": [(10, 0, "left", 0.72)], "px:MISO": [(11, 0, "left", 0.72)],
+           "pe:MISO": [(12, 0, "on")], "tx0": [(13, 0, "down")], "txl0": [(14, 0, "down")], "h_tx": [(15, 0, "right")]},
+          [(5, "PC → RP2350", "host/examples/spi.py builds a transfer"),
+           (6, "RP2350 → Host link", "Stream: [n], then n words to send (n = 1–255)"),
+           (7, "Host link → RX FIFO E0", "Words queue in the 4-entry FIFO"),
+           (8, "RX FIFO → Engine E0", "Auto-pull loads the next word at each word boundary"),
+           (9, "Engine E0 → Pads", "CS low (CSDLY setup), then SCK toggles while MOSI follows the shifter"),
+           (10, "Pads → Target", "SCK, CS, MOSI reach the target; CPOL by pad invert"),
+           (11, "Target → Pads", "The target drives MISO"),
+           (12, "Pads → Engine E0", "MISO sampled on the CPHA edge into the same shifter"),
+           (13, "Engine E0 → TX FIFO", "Each word read back is pushed"),
+           (14, "TX FIFO → Host link", "Engine 0's stream"),
+           (15, "Host link → RP2350", "n words return; CS rises after the last word")],
+          "host/examples/spi.py", "spi_ctrl.s",
+          note=[("i", "Rates at 50 MHz", "6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6].")])
+
+    # SPI target (register table)
+    proto("spi_tgt", "SPI target with a register table (spi_tgt.s on E0)",
+          [E("Engine E0", "spi_tgt.s · 12 words + table", "Waits for CS and SCK edges", "Reads the reply from the table", rx=False, tx=False)],
+          [Pd("SCK", "uio[3]", "in", 0, "ctl"), Pd("CS", "uio[0]", "in", 0, "ctl"),
+           Pd("MOSI", "uio[1]", "in", 0, "out"), Pd("MISO", "uio[2]", "out", 0, "ret")],
+          ("SPI controller under test", ["SoC or MCU running its driver"], "test"),
+          {"l2a": [(5, 0, "up")], "a2m": [(6, 0, "up")], "px:CS": [(7, 0, "left", 0.72)], "pe:CS": [(8, 0, "on")],
+           "freq": [(9, 0, "left")], "fetch": [(10, 0, "right")], "pe:MISO": [(11, 0, "on")], "px:MISO": [(12, 0, "left", 0.72)]},
+          [(5, "Host link → Arbiter", "WRMEM writes the register table (the reply bytes) into free memory slots"),
+           (6, "Arbiter → Memory", "Table words stored next to the program"),
+           (7, "Controller → Pads", "The controller under test pulls CS low and starts SCK"),
+           (8, "Pads → Engine E0", "CS fall and SCK edges are the guards; MOSI shifts in the register address"),
+           (9, "Engine E0 → Arbiter", "ld request: table address = base + register number"),
+           (10, "Memory → Engine E0", "The reply word comes back one clock after the grant"),
+           (11, "Engine E0 → Pads", "MISO driven within 4 clk + pad of CS falling; released (Z) while CS is high"),
+           (12, "Pads → Controller", "The controller reads the register value")],
+          "host/examples/spi.py", "spi_tgt.s", mem=True,
+          faded=("h_tx",),
+          note=[("i", "Timing rule", "CS high ≥ 500 ns between transfers, first SCK edge ≥ 140 ns after CS falls, SCK ≤ 2 MHz guaranteed (4.44 MHz passes on RTL). The host can rewrite the table while the bus is idle.")])
+
+    # I2C controller
+    proto("i2c_ctrl", "I2C controller (i2c_ctrl.s on E0)",
+          [E("Engine E0", "i2c_ctrl.s · 41–42 words", "START, bytes, ACK, STOP", "Waits while SCL is stretched")],
+          [Pd("SCL", "uio[6]", "od", 0, "ctl"), Pd("SDA", "uio[5]", "od", 0, "out")],
+          ("I2C target device", ["Sensor; demo: RP2350 I2C1"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:SDA": [(9, 0, "on")], "px:SCL": [(10, 0, "left", 0.5)], "pm:SDA": [(11, 0, "left")],
+           "tx0": [(12, 0, "down")], "txl0": [(13, 0, "down")], "h_tx": [(14, 0, "right")]},
+          [(5, "PC → RP2350", "host/examples/i2c.py builds a transaction"),
+           (6, "RP2350 → Host link", "Two bytes per step: flags (START, transfer, ninth bit, STOP) and data (0xFF to read)"),
+           (7, "Host link → RX FIFO E0", "Step pairs queue in the FIFO"),
+           (8, "RX FIFO → Engine E0", "The engine takes one step at a time"),
+           (9, "Engine E0 → Pads", "Open drain: the pad is driven only to 0; a 1 releases it and the pull-up raises the line"),
+           (10, "Pads → Pull-ups → Target", "SCL timing from TLOW and THIGH; the engine waits while the target holds SCL low"),
+           (11, "Target → SDA", "The target pulls SDA for ACK and read data; the engine samples it at SCL high"),
+           (12, "Engine E0 → TX FIFO", "Per byte: two bytes as sampled on the bus; event 3 if SCL was held past the deadline"),
+           (13, "TX FIFO → Host link", "Engine 0's stream"),
+           (14, "Host link → RP2350", "i2c.py checks ACKs and read data")],
+          "host/examples/i2c.py", "i2c_ctrl.s",
+          pmod=("Pull-up Pmod", ["2 × 4.7 kΩ to 3.3 V on SCL, SDA"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Rates", "100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (9 SCL pulses, then STOP).")])
+
+    # I2C target (fake sensor)
+    proto("i2c_tgt", "I2C target: Cleo plays the sensor (i2c_tgt.s on E0)",
+          [E("Engine E0", "i2c_tgt.s · 32 words", "Matches its address, ACKs", "Stretches SCL until data arrive")],
+          [Pd("SCL", "uio[6]", "od", 0, "ctl"), Pd("SDA", "uio[5]", "od", 0, "ret")],
+          ("I2C controller under test", ["SoC running the sensor driver"], "test"),
+          {"usb": [(5, 0, "down")], "pm:SCL": [(6, 0, "left")], "px:SCL": [(7, 0, "left", 0.5)], "pe:SCL": [(8, 0, "on")],
+           "tx0": [(9, 0, "down")], "txl0": [(10, 0, "down")], "h_tx": [(11, 0, "right")], "h_rx": [(12, 0, "left", 0.75)],
+           "rx0": [(13, 0)], "rxe0": [(14, 0)], "pe:SDA": [(15, 0, "on")], "px:SDA": [(16, 0, "left", 0.5)]},
+          [(5, "PC → RP2350", "Your test script picks the sensor's address and the values or fault to return"),
+           (6, "Controller → Pull-ups", "The SoC's I2C peripheral sends START and the address"),
+           (7, "Pull-ups → Pads", "SCL and SDA arrive at the open-drain pads"),
+           (8, "Pads → Engine E0", "The engine shifts in the address on SCL rising, ACKs its own address by pulling SDA low"),
+           (9, "Engine E0 → TX FIFO", "Address byte, then any register byte written by the controller"),
+           (10, "TX FIFO → Host link", "Engine 0's stream"),
+           (11, "Host link → RP2350", "The script sees which register the driver asked for"),
+           (12, "RP2350 → Host link", "The reply bytes for the read"),
+           (13, "Host link → RX FIFO E0", "Meanwhile SCL is held low (clock stretching) until they arrive"),
+           (14, "RX FIFO → Engine E0", "The engine releases SCL and shifts the byte out"),
+           (15, "Engine E0 → Pads", "SDA driven low for 0 bits, released for 1 bits"),
+           (16, "Pads → Controller", "The driver receives the value, or the fault you chose")],
+          "your test script", "i2c_tgt.s",
+          pmod=("Pull-up Pmod", ["2 × 4.7 kΩ to 3.3 V on SCL, SDA"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:test", "Under test"), ("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Fault build", "-D FAULTS=1 adds a fault word per engine: stretch SCL, skip the ACK, hold SDA low, or corrupt a byte. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC).")])
+
+    # SWD host
+    proto("swd_host", "SWD host (swd_host.s on E0)",
+          [E("Engine E0", "swd_host.s · 68 words", "Request, turnaround, ACK", "Data and parity, line reset")],
+          [Pd("SWCLK", "uio[3]", "out", 0, "ctl"), Pd("SWDIO", "uio[1]", "bi", 0, "out")],
+          ("Arm target", ["Debug port (DP) and access ports"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:SWDIO": [(9, 0, "on")], "px:SWCLK": [(10, 0, "left", 0.5)], "pm:SWDIO": [(11, 0, "left")],
+           "tx0": [(12, 0, "down")], "txl0": [(13, 0, "down")], "h_tx": [(14, 0, "right")]},
+          [(5, "PC → RP2350", "host/debug.py swd_xfer, swd_line_reset, swd_jtag_to_swd, swd_targetsel"),
+           (6, "RP2350 → Host link", "Request byte (+ 4 data bytes and parity for writes), or a raw header and data byte"),
+           (7, "Host link → RX FIFO E0", "Queued for engine 0"),
+           (8, "RX FIFO → Engine E0", "The engine builds the 8-bit request"),
+           (9, "Engine E0 → Pads", "SWDIO driven for the request, released for turnaround"),
+           (10, "Pads → Target", "SWCLK clocks the target's debug port"),
+           (11, "Target → SWDIO", "The target drives the 3-bit ACK and, for reads, 32 data bits and parity"),
+           (12, "Engine E0 → TX FIFO", "ACK byte (+ 4 data bytes and parity for OK reads)"),
+           (13, "TX FIFO → Host link", "Engine 0's stream"),
+           (14, "Host link → RP2350", "debug.py checks the ACK and parity")],
+          "host/debug.py", "swd_host.s",
+          pmod=("Pull-up", ["SWDIO pull-up to 3.3 V"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")])
+
+    # MDIO
+    proto("mdio_ctrl", "MDIO station, clause 22 and 45 (mdio_ctrl.s on E0)",
+          [E("Engine E0", "mdio_ctrl.s · 48 words", "Preamble, ST, OP, PHY and REG", "Turnaround, 16 data bits")],
+          [Pd("MDC", "uio[4]", "out", 0, "ctl"), Pd("MDIO", "uio[5]", "bi", 0, "out")],
+          ("Ethernet PHY", ["Management registers"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:MDIO": [(9, 0, "on")], "px:MDC": [(10, 0, "left", 0.5)], "pm:MDIO": [(11, 0, "left")],
+           "tx0": [(12, 0, "down")], "txl0": [(13, 0, "down")], "h_tx": [(14, 0, "right")]},
+          [(5, "PC → RP2350", "host/eth.py c22_read, c22_write, c45_* build the frame"),
+           (6, "RP2350 → Host link", "Header 2 bytes (+ 2 data bytes for writes)"),
+           (7, "Host link → RX FIFO E0", "Queued for engine 0"),
+           (8, "RX FIFO → Engine E0", "The engine loads the header"),
+           (9, "Engine E0 → Pads", "Optional 32-bit preamble, then start, opcode, PHY and register address"),
+           (10, "Pads → PHY", "MDC clocks the PHY (2.5 MHz as written, 8.3 MHz max)"),
+           (11, "PHY → MDIO", "After turnaround the PHY drives 16 data bits"),
+           (12, "Engine E0 → TX FIFO", "Read data, 2 bytes; event 1 NOPHY if no PHY answered"),
+           (13, "TX FIFO → Host link", "Engine 0's stream"),
+           (14, "Host link → RP2350", "eth.py mdio_parse returns the register value")],
+          "host/eth.py", "mdio_ctrl.s",
+          pmod=("Pull-up", ["MDIO pull-up to 3.3 V"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")])
+
+    # CAN with transceiver
+    proto("can", "CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1)",
+          [E("Engine E0 · TX", "can2b.s TX · node 215–294 words", "Bit stuffing, CRC-15, arbitration", rx=True, tx=True),
+           E("Engine E1 · RX", "can2b.s RX", "Sync, sample point, destuff", "CRC, form and stuff checks", rx=False, tx=True)],
+          [Pd("TXD", "uio[4]", "out", 0, "out"), Pd("RXD", "ui_in[6]", "in", 1, "ret")],
+          ("CAN bus", ["Other nodes, 120 Ω at each end"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:TXD": [(9, 0, "on")], "px:TXD": [(10, 0, "left", 0.5)], "pm:TXD": [(11, 0, "left")],
+           "px:RXD": [(12, 0, "left", 0.5)], "pe:RXD": [(13, 0, "on")], "tx1": [(14, 0, "down")], "txl1": [(15, 0, "down")],
+           "h_tx": [(16, 0, "right")]},
+          [(5, "PC → RP2350", "host/examples/can.py queues a frame (29-bit ID: first byte | 0x80)"),
+           (6, "RP2350 → Host link", "Frame bytes on engine 0's stream"),
+           (7, "Host link → RX FIFO E0", "Queued for the TX engine"),
+           (8, "RX FIFO → Engine E0", "Waits for bus idle (11 recessive bits)"),
+           (9, "Engine E0 → Pads", "SOF, ID, control, data, CRC-15 with stuff bits; loses arbitration cleanly"),
+           (10, "Pads → Transceiver", "3.3 V logic TXD"),
+           (11, "Transceiver ↔ Bus", "CANH and CANL; the bus level comes back on RXD"),
+           (12, "Transceiver → Pads", "Every node, Cleo included, hears the bus"),
+           (13, "Pads → Engine E1", "Hard sync on SOF, resync with SJW, sample at SPP; destuff and check"),
+           (14, "Engine E1 → TX FIFO", "Header (3 or 6 bytes), data, event: 1 good, 2 CRC, 3 stuff, 4 form"),
+           (15, "TX FIFO → Host link", "Engine 1's stream"),
+           (16, "Host link → RP2350", "can.py decodes the frame")],
+          "host/examples/can.py", "can2b.s",
+          pmod=("CAN transceiver", ["3.3 V logic, CANH / CANL"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Without a transceiver", "Bench build: one open-drain wire on uio[4] with a 2.2 kΩ pull-up, the RP2350 as the other node. LISTEN=1 runs E1 alone and drives no pad. The ACK slot is driven by E0 from E1's result.")])
+
+    # WS2812
+    proto("ws2812", "WS2812 / SK6812 LEDs (ws2812.s on E0)",
+          [E("Engine E0", "ws2812.s · 9 words", "One bit: high 0.35 or 0.7 µs", "then low for the rest of 1.25 µs", tx=False)],
+          [Pd("DOUT", "uo_out[2]", "out", 0, "out")],
+          ("LED strip", ["WS2812B or SK6812 (QUAD=1)"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:DOUT": [(9, 0, "on")], "px:DOUT": [(10, 0, "left", 0.5)], "pm:DOUT": [(11, 0, "left")]},
+          [(5, "PC → RP2350", "host/examples/ws2812.py builds the colours"),
+           (6, "RP2350 → Host link", "3 bytes per LED (G, R, B) as one burst; 4 with QUAD=1"),
+           (7, "Host link → RX FIFO E0", "Bytes stream in faster than the LEDs use them"),
+           (8, "RX FIFO → Engine E0", "Auto-pull at each byte boundary, no gap between bytes"),
+           (9, "Engine E0 → Pads", "The bit timer shapes every pulse"),
+           (10, "Pads → Buffer", "3.3 V data, 330 Ω series resistor"),
+           (11, "Buffer → LED strip", "5 V data; each LED takes 24 bits and passes the rest on; a pause ≥ 280 µs latches")],
+          "host/examples/ws2812.py", "ws2812.s",
+          pmod=("Level shifter", ["74AHCT1G125, 330 Ω, 5 V supply"], "ext"),
+          legend=STD_LEGEND[1:2] + [("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Short strips", "A few LEDs run straight from the 3.3 V pad without the buffer.")])
+
+    # Manchester
+    proto("manchester", "Manchester TX and RX (manchester.s: TX on E0, RX on E1)",
+          [E("Engine E0 · TX", "manchester.s TX · 9 words", "Two half-bits per bit, MSB first", tx=False),
+           E("Engine E1 · RX", "manchester.s RX · 11–14 words", "Finds the SFD, decodes mid-bit", rx=False)],
+          [Pd("TX", "uo_out[3]", "out", 0, "out"), Pd("RX", "ui_in[4]", "in", 1, "ret")],
+          ("Manchester peer", ["Demo: jumper uo_out[3] → ui_in[4]"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "rx0": [(7, 0)], "rxe0": [(8, 0)],
+           "pe:TX": [(9, 0, "on")], "px:TX": [(10, 0, "left", 0.72)], "px:RX": [(11, 0, "left", 0.72)],
+           "pe:RX": [(12, 0, "on")], "tx1": [(13, 0, "down")], "txl1": [(14, 0, "down")], "h_tx": [(15, 0, "right")]},
+          [(5, "PC → RP2350", "host/examples/manchester.py"),
+           (6, "RP2350 → Host link", "TX bytes, sent MSB first without gaps"),
+           (7, "Host link → RX FIFO E0", "Queued for the TX engine"),
+           (8, "RX FIFO → Engine E0", "Auto-pull per byte"),
+           (9, "Engine E0 → Pads", "Transition in every bit centre; pad invert picks the other convention"),
+           (10, "Pads → Peer", "Self-clocked line, no separate clock"),
+           (11, "Peer → Pads", "The peer's line arrives on RX"),
+           (12, "Pads → Engine E1", "Mid-bit edges give the bits; CVCHK flags code violations"),
+           (13, "Engine E1 → TX FIFO", "Bytes after the SFD; event 4 = end of frame or code violation"),
+           (14, "TX FIFO → Host link", "Engine 1's stream"),
+           (15, "Host link → RP2350", "manchester.py compares what came back")],
+          "host/examples/manchester.py", "manchester.s")
+
+    # USB LS device
+    proto("usb_ls", "USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)",
+          [dict(E("Engine E1 · RX", "usb_ls.s RX", "Resync on every edge, destuff", "CRC-16, token keys, events", rx=False, tx=True), eng=1),
+           dict(E("Engine E0 · TX", "usb_ls.s TX", "NRZI, bit stuffing, CRC-16, EOP", "Reply within 6.5 bit times", rx=False, tx=False), eng=0)],
+          [Pd("D+", "uio[4]", "bi", 1, "out"), Pd("D−", "uio[5]", "bi", 1, "out"), Pd("PU", "uio[6]", "out", 1, "ctl"),
+           Pd("D+ in", "uio[4]", "in", 0, "ret", noext=True), Pd("D− in", "uio[5]", "in", 0, "ret", noext=True)],
+          ("USB host", ["PC: enumerates a HID keyboard"], "dev"),
+          {"usb": [(5, 0, "down")], "pm:D+": [(6, 0, "left")], "pe:D+ in": [(7, 0, "on")], "tx0": [(8, 0, "down")],
+           "txl0": [(9, 0, "down")], "h_tx": [(10, 0, "right")], "h_rx": [(11, 0, "left", 0.75)], "l2a": [(12, 0, "up")],
+           "fetch": [(13, 0, "right")], "pe:D+": [(14, 0, "on")], "px:D+": [(15, 0, "left", 0.5)]},
+          [(5, "PC → RP2350", "host/examples/usb_hid.py; clk must be 48 MHz (32 clk per bit)"),
+           (6, "USB host → Pmod → Pads", "The PC sends SETUP or IN tokens and data on D+ / D−"),
+           (7, "Pads → Engine E1", "E1 resyncs on every NRZI edge, removes stuff bits, checks CRC-16"),
+           (8, "Engine E1 → TX FIFO", "DATA PID, payload, CRC, token PID + event 1 (OK) or 2 (CRC error)"),
+           (9, "TX FIFO → Host link", "Engine 1's stream"),
+           (10, "Host link → RP2350", "usb_hid.py decodes the request (GET_DESCRIPTOR, SET_ADDRESS, ...)"),
+           (11, "RP2350 → Host link", "WRMEM the reply into the IN buffer and the token keys"),
+           (12, "Host link → Arbiter → Memory", "Written in free slots, never delaying an engine"),
+           (13, "Memory → Engine E0", "On the next IN token E0 reads the IN buffer"),
+           (14, "Engine E0 → Pads", "SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), sent 2.7–3.2 bit times after the token"),
+           (15, "Pads → USB host", "The PC ACKs; E1 sees it and sends event 3 to the RP2350")],
+          "host/examples/usb_hid.py", "usb_ls.s", mem=True,
+          pmod=("USB Pmod", ["Connector, resistors, 1.5 kΩ on D−"], "ext"),
+          legend=STD_LEGEND[:3] + [("role:ext", "External parts"), ("badge", "Step")],
+          note=[("i", "Rule", "No host command with a reply while the bus is active: a reply holds the chip → host link and the 4-entry FIFO would overflow. Line levels are read on the RP2350's own GPIOs instead.")])
+
+    # 10BASE-T TX
+    proto("eth_tx", "10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed)",
+          [E("Engine E0", "eth_tx.s · 31 words at 40 MHz", "Manchester, 2 clk per half-bit", "Link pulses between frames", tx=False)],
+          [Pd("TXP", "uio[0]", "out", 0, "out"), Pd("TXN", "uio[1]", "out", 0, "out")],
+          ("Link partner", ["Switch or PC, 10 Mbit/s"], "dev"),
+          {"usb": [(5, 0, "down")], "h_rx": [(6, 0, "left", 0.75)], "l2a": [(7, 0, "down")],
+           "ctl_pad": [], "a2f": [(8, 0, "up")], "f2rx": [(9, 1, "right", 0.15)], "rxe0": [(10, 0)], "pe:TXP": [(11, 0, "on")],
+           "px:TXP": [(12, 0, "left", 0.5)], "pm:TXP": [(13, 0, "left")]},
+          [(5, "PC → RP2350", "host/eth.py etx_send builds the frame: MACs, EtherType, payload"),
+           (6, "RP2350 → Host link", "WRMEM the frame to FBUF, then write FADDR, FLEN, FEED"),
+           (7, "Host link → Arbiter → Memory", "Frame words land in free memory slots"),
+           (8, "Arbiter → Feeder", "jspe_feed reads FLEN bytes from FADDR, one free slot at a time"),
+           (9, "Feeder → RX FIFO E0", "Bytes go straight into engine 0's input FIFO, no host link bandwidth used"),
+           (10, "RX FIFO → Engine E0", "Auto-pull per byte; preamble and SFD come from the program"),
+           (11, "Engine E0 → Pads", "Manchester half-bits of 50 ns on TXP, the inverse on TXN; both released when idle"),
+           (12, "Pads → Pmod", "Line driver and resistor network make the differential signal"),
+           (13, "Pmod → Partner", "Magnetics couple it onto pins 1, 2 of the RJ45; FEED done flag tells the host")],
+          "host/eth.py", "eth_tx.s", mem="feed",
+          pmod=("Ethernet Pmod", ["Line driver, resistors, MagJack"], "ext"),
+          legend=STD_LEGEND[:3] + [("mem", "Memory traffic"), ("role:ext", "External parts")],
+          note=[("i", "Clock and status", "10BASE-T runs at clk = 40 MHz. The FCS (CRC-32) is in the frame written by the host. Simulation only; the analog Pmod is unbuilt.")])
+
+
+def build_eth_rx():
+    def after(d, P):
+        ey, eh, _, _ = P["eng_rows"][0]
+        d.badge(ENG_X_ + 18, ey + 18, 8)
+
+    proto("eth_rx", "10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring)",
+          [dict(E("Ethernet receiver", "jspe_eth_smp → jspe_eth_dpll", "Squelch, clock recovery, Manchester", "SFD, CRC-32 (jspe_eth_crc), status"), fifos=False)],
+          [Pd("RXD", "uio[2]", "in", 0, "ret")],
+          ("Link partner", ["Switch or PC, 10 Mbit/s"], "dev"),
+          {"usb": [(5, 0, "down")], "pm:RXD": [(6, 0, "left")], "px:RXD": [(7, 0, "left", 0.5)], "pe:RXD": [(8, 0, "on")],
+           "freq": [(9, 0, "left")], "a2m": [(10, 0, "up")], "h_rx": [(11, 0, "left", 0.75)], "l2a": [(12, 0, "up")],
+           "m2a": [(13, 0, "down")], "h_tx": [(14, 0, "right")]},
+          [(5, "PC → RP2350", "host/eth.py waits for frames (eth_arp.py answers ARP)"),
+           (6, "Partner → Pmod", "Manchester on RJ45 pins 3, 6 through the RX magnetics"),
+           (7, "Pmod → Pads", "Termination, bias, comparator with hysteresis: a 3.3 V CMOS level, idle low"),
+           (8, "Pads → Receiver", "Sampled at both clock edges: 8 samples per bit at clk = 40 MHz; squelch needs 16 good edges, the DPLL locks, SFD found, CRC-32 checked"),
+           (9, "Receiver → Arbiter", "Frame bytes, then a status word, written into the next ring slot in free memory slots"),
+           (10, "Arbiter → Memory", "Ring at words 294–421; the signal flag rxg is set one clock after the status write"),
+           (11, "RP2350 → Host link", "The host sees rxg (RDREG SIG) and ERXST, then sends RDMEM for the slot"),
+           (12, "Host link → Arbiter", "The host leg reads in slots no engine uses"),
+           (13, "Memory → Arbiter → Link", "Status word and frame words"),
+           (14, "Host link → RP2350", "Reply ESC 0xC1 + data; ERXCMD clears rxg")],
+          "host/eth.py", "the receiver block (no program needed)", mem=True,
+          pmod=("Ethernet Pmod", ["MagJack, termination, comparator"], "ext"),
+          legend=STD_LEGEND[:3] + [("mem", "Memory traffic"), ("role:ext", "External parts")],
+          faded=("fetch",),
+          setup_override={1: (1, "PC → RP2350", "Start host/eth.py; the image holds pad settings and the receiver registers"), 4: (4, "Host link → Receiver", "ERXB and ERXS set ring base and slot size; ERXCFG en = 1 and the rxg flag index")},
+          note=[("i", "Without an engine", "Reception is a fixed hardware block: no engine, no FIFO. Engines can still wait on rxg as a pin. Simulation only; the analog Pmod is unbuilt.")])
