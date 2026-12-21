@@ -1,0 +1,2480 @@
+# Cleo diagrams
+
+Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round (in a fresh clone, without `_registry.json`, it first regenerates every diagram into a temporary directory).
+
+## Concepts
+
+### When Cleo helps: hard IP and physical interface present or missing
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/four_cases.dark.svg">
+  <img alt="When Cleo helps: hard IP and physical interface present or missing" src="01_concepts/four_cases.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Case 1 | Ideal: the board already has the IP and the line parts |
+| 2 | Case 2 | A breakout PCB adds the transceiver; GPIOs are routed to the existing IP |
+| 3 | Case 3 | Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging |
+| 4 | Case 4 | Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T: the Pmod carries the MagJack, line driver and comparator |
+
+</details>
+
+Sources: general background (hard IP and line parts on a typical board); case 4 example: docs/ETHERNET_PMOD.md, docs/spec/eth_rx.md
+
+### Hard IP: mode setup
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/hard_ip_setup.dark.svg">
+  <img alt="Hard IP: mode setup" src="01_concepts/hard_ip_setup.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Inside CPU | Boot runs the IP's driver |
+| 2 | CPU → Hard IP | Write the mode into config registers: speed, data bits, parity, bit order, controller or target |
+| 3 | CPU → Hard IP | Set interrupt enables and FIFO thresholds |
+| 4 | CPU → DDR | Big IPs only: build the buffer-descriptor list in DDR, then write its address into the IP |
+| 5 | CPU → Hard IP | Set the enable bit; the IP is now live |
+| 6 | IP ↔ PHY ↔ Device | Optional: link negotiation (Ethernet auto-negotiation, USB speed detect) |
+
+</details>
+
+Sources: general background on a microcontroller's built-in peripheral; no Cleo numbers
+
+### Hard IP: transmit
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/hard_ip_tx.dark.svg">
+  <img alt="Hard IP: transmit" src="01_concepts/hard_ip_tx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | CPU → DDR | The application builds the data to send |
+| 2 | CPU → Hard IP | Small IP: write bytes into the TX FIFO. Big IP: write a descriptor in DDR, then ring the doorbell register |
+| 3 | DDR → Hard IP | Big IP only: DMA fetches the bytes into the TX FIFO |
+| 4 | Inside Hard IP | The FSM adds framing (start/stop, parity, preamble, CRC), orders the bits, times each one with the clock divider |
+| 5 | Hard IP → PHY | Logic-level bits, one per bit period |
+| 6 | PHY → Device | Converted to line levels (differential, through magnetics, ...) |
+| 7 | Hard IP → CPU / DDR | Interrupt: FIFO low or frame done; a big IP also writes the done status into the descriptor |
+| 8 | Inside CPU | Refill the FIFO or free the buffer, then repeat from 1 |
+
+</details>
+
+Sources: general background on a microcontroller's built-in peripheral; no Cleo numbers
+
+### Hard IP: receive
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/hard_ip_rx.dark.svg">
+  <img alt="Hard IP: receive" src="01_concepts/hard_ip_rx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | CPU → DDR | Big IP: place empty buffers and descriptors first (a small IP skips this) |
+| 2 | Device → PHY | The device drives the line, whenever it wants |
+| 3 | PHY → Hard IP | Line levels become logic 0 and 1 |
+| 4 | Inside Hard IP | Detect the frame start, sample each bit mid-period, deserialize in the set bit order, check parity or CRC, strip the framing |
+| 5 | Hard IP → DDR | Small IP: the byte lands in the RX FIFO. Big IP: DMA writes data plus length and error status into the buffer |
+| 6 | Hard IP → CPU | Interrupt: data ready, frame received or error (or the CPU polls status) |
+| 7 | CPU ← IP / DDR | The CPU reads the RX FIFO register (small IP) or the buffer in DDR (big IP) |
+| 8 | Inside CPU | Process the data, hand the empty buffer back to the IP |
+
+</details>
+
+Sources: general background on a microcontroller's built-in peripheral; no Cleo numbers
+
+### Case 3: hard IP missing, physical interface present — Cleo fills the IP
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_case_a.dark.svg">
+  <img alt="Case 3: hard IP missing, physical interface present — Cleo fills the IP" src="01_concepts/cleo_case_a.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Mode setup (once)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Core → Cleo | Load the protocol program and its parameters into Cleo's program memory; the program is the mode |
+
+**Transmit**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | SRAM → core | The core fetches the bytes to send |
+| 3 | Core → Cleo | Bytes go over the host link (H_RX), paced by H_RDY |
+| 4 | Inside Cleo | An engine frames, orders and times each bit as the program says |
+| 5 | Cleo → PHY | Logic-level bits on the protocol pads, through the Pmod header |
+| 6 | PHY → Device | The existing interface converts to line levels |
+
+**Receive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Device → PHY | The device drives the line |
+| 8 | PHY → Cleo | Logic-level bits arrive on the protocol pads |
+| 9 | Inside Cleo | An engine detects the start, samples, deserializes, checks parity or CRC |
+| 10 | Cleo → core | Clean bytes come back over the host link (H_TX) |
+| 11 | Core → SRAM | Stored; the core never handled a single bit |
+
+</details>
+
+Sources: docs/ARCHITECTURE.md; docs/HOST_INTERFACE.md; docs/spec/PINS.md section 5
+
+### Case 4: hard IP and physical interface missing — Cleo plus a breakout Pmod
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_case_b.dark.svg">
+  <img alt="Case 4: hard IP and physical interface missing — Cleo plus a breakout Pmod" src="01_concepts/cleo_case_b.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Hardware setup (once)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 0 | Breakout → Pmod header | Plug in the breakout carrying only line parts, e.g. MagJack, line driver and comparator for 10BASE-T |
+
+**Mode setup (once)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Core → Cleo | Load the protocol program and its parameters into Cleo's program memory; e.g. 10BASE-T: eth_tx.s and the jspe_eth_rx registers |
+
+**Transmit**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | SRAM → core | The core fetches the bytes to send |
+| 3 | Core → Cleo | The frame goes over the host link (H_RX) into program memory (WRMEM) |
+| 4 | Inside Cleo | eth_tx.s sends the frame from memory (feeder): preamble and SFD from the program, then the Manchester-coded bytes; the FCS is in the frame |
+| 5 | Cleo → Breakout | Logic-level bits on the protocol pads, through the Pmod header |
+| 6 | Breakout → Device | Magnetics couple the signal onto the cable |
+
+**Receive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Device → Breakout | The device drives the line |
+| 8 | Breakout → Cleo | Logic-level bits arrive on the protocol pads |
+| 9 | Inside Cleo | The jspe_eth_rx hardware block decodes Manchester, finds the SFD, checks CRC-32 and writes the frame into a memory ring |
+| 10 | Cleo → core | The core reads the frame from the ring (RDMEM) over H_TX |
+| 11 | Core → SRAM | Stored; the core never handled a single bit |
+
+</details>
+
+Sources: docs/ETHERNET_PMOD.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/ARCHITECTURE.md
+
+### Cleo: how a protocol program is loaded and started
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_load.dark.svg">
+  <img alt="Cleo: how a protocol program is loaded and started" src="01_concepts/cleo_load.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Load and start (host/jspe.py load())**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Assemble with sw/jspe_asm.py into a .bin image; copy it and the host script to the RP2350 |
+| 2 | RP2350 → Host link | Bring-up: clock from tt.clock_project_PWM, reset released, then SYNC |
+| 3 | Host link → RP2350 | Reply ESC 0xC4 + ID 0x4A10: the link works |
+| 4 | RP2350 → Host link | Replay the image records: CLK check, then STOP and RST of the image's engines |
+| 5 | Host link → Pads | REG records: SLOTMAP, input filters, PAD owner / mode with enable = 0 |
+| 6 | Host link → Arbiter → Memory | MEM records: WRMEM in chunks of up to 256 words, written in free slots |
+| 7 | Memory → Host link → RP2350 | RDMEM read-back and compare; a mismatch stops the load |
+| 8 | Host link → Engine | EXEC injects the init instructions and jmp entry into the stopped engine |
+| 9 | Host link → Pads | PAD records again, now with enable = 1: no pad drives a wrong level during setup |
+| 10 | Host link → Engine | RUN mask: every engine in the mask starts in the same clock |
+| 11 | Engine ↔ Arbiter ↔ Memory | The engine fetches its next instruction in its own slot; one prefetch word, jumps folded |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md; docs/spec/HOSTIF.md; host/jspe.py (load); docs/ARCHITECTURE.md
+
+### Cleo: transmit path inside the chip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_tx.dark.svg">
+  <img alt="Cleo: transmit path inside the chip" src="01_concepts/cleo_tx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Transmit**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Host link | Stream bytes after SEL e; 0x1B is escaped |
+| 2 | Host link → RX FIFO E0 | Each byte enters the engine's 4-entry FIFO |
+| 3 | RX FIFO → Engine E0 | pull, or auto-pull at the word boundary in the same clock as the last bit |
+| 4 | Memory → Engine E0 | The next guarded instruction is already armed (prefetch) |
+| 5 | Engine E0 → Pads | When the guard fires (timer tock, edge, FIFO level) the pin changes in that clock; follow mode copies the shifter's out bit every clock |
+| 6 | Pads → Device | Registered output flip-flop to the pad; timer events reach the pad cycle-exact |
+| 7 | Host link → RP2350 | H_RDY goes high when the FIFO is nearly full; the host UART's CTS stops within one byte |
+
+</details>
+
+Sources: docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.md
+
+### Cleo: receive path inside the chip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_rx.dark.svg">
+  <img alt="Cleo: receive path inside the chip" src="01_concepts/cleo_rx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Receive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Device → Pads | The device drives the line whenever it wants |
+| 2 | Pads → Engine E0 | 2-FF synchronizer (+ optional 3-sample filter); an edge is latched even while the engine is busy |
+| 3 | Inside Engine E0 | The armed guard fires 3–4 clk after the pad edge: start the bit timer, sample mid-bit, shift into S |
+| 4 | Engine E0 → TX FIFO | At the word boundary the byte is pushed; evt #n adds an event code (bit 8 set) |
+| 5 | TX FIFO → Host link | Stream change announced (ESC e), then data; a stream is served until empty |
+| 6 | Host link → RP2350 | Bytes and events on H_TX; jspe.py poll() splits them per engine |
+
+</details>
+
+Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); docs/spec/ARCH.md
+
+## Applications
+
+### Testing a driver or firmware with Cleo as the device
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/driver_test.dark.svg">
+  <img alt="Testing a driver or firmware with Cleo as the device" src="02_applications/driver_test.light.svg">
+</picture>
+
+- I2C sensor: load i2c_tgt.s, or i2c_regs.s for a register map, at the sensor's address; the script sets the register values; check that the driver reads the right registers and converts the values.
+- SPI flash: load spi_flash.s with its array in Cleo's memory; check the driver's command sequence (read, page program, erase, status polling).
+- UART modem or GPS: load uart_tx.s and uart_rx.s; the script answers AT commands or streams NMEA sentences; check parsing and timeouts.
+- CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
+- USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
+- Example setup: JS-PE tests these programs against bus models in simulation, not against a real driver.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image and the test script: the device's registers, replies and faults |
+| 2 | RP2350 → Cleo | load(): the device program, its pads (open drain where the bus needs it) and any reply table in memory |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Under test → Cleo | The driver starts a transaction: read a register, a flash command, an AT command, a CAN frame, a USB token |
+| 4 | Cleo → Under test | Cleo answers in the protocol's timing, from its table in memory or with bytes the script sends |
+| 5 | Cleo → RP2350 | What the driver sent: addresses, data bytes, events |
+| 6 | RP2350 → PC | The script checks the transaction and what the driver did with the reply |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Example setup | JS-PE runs these target programs against bus models in simulation (ISS, RTL). On the Arty S7-25 board Cleo's own SPI and I2C targets answered Cleo's own controllers. No customer driver has been tested against Cleo. |
+
+</details>
+
+Sources: docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md, docs/FPGA_MANUAL_ARTY_S7.md (tested on a board)
+
+### Bus monitor: Cleo listens and never drives
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/bus_monitor.dark.svg">
+  <img alt="Bus monitor: Cleo listens and never drives" src="02_applications/bus_monitor.light.svg">
+</picture>
+
+- Pick the program for the bus: i2c_mon.s, spi_mon.s (MOSI and MISO on two engines), uart_mon.s (both directions on two engines), usb_sniff.s, or can2b.s with LISTEN=1 (FD=1 for a CAN FD monitor).
+- Wire the bus lines to the input pads named in the program header.
+- The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).
+- Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.
+- uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).
+- Example setup: the monitors are tested in simulation only.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Cleo | Load a monitor program: it has no pad setting, so every pad stays enable = 0 and Cleo cannot drive the bus |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | Controller ↔ Target | They talk as usual |
+| 3 | Bus → Cleo | The lines reach input pads; after the 2-FF synchronizer the engine decodes them |
+| 4 | Cleo → RP2350 | Bytes plus events: START, STOP, NACK, CRC verdict, LOST when bytes were dropped |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | Simulation figures: i2c_mon 400 kHz and 1 MHz; spi_mon SCK 12.5 MHz (bench figure ≤ 8 MHz until measured); uart_mon 2.63 Mbaud with TS=0; usb_sniff 1.5 Mbit/s; can2b LISTEN=1 at 1 Mbit/s. |
+| i | Example setup | Monitors run in simulation only (ISS; spi_mon, usb_sniff and can2b LISTEN=1 also at RTL). None has watched a real bus. |
+
+</details>
+
+Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROGRAMS.md; docs/spec/PINS.md 3.8
+
+### Protocol bridge: two engines, the data never passes through the host
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/protocol_bridge.dark.svg">
+  <img alt="Protocol bridge: two engines, the data never passes through the host" src="02_applications/protocol_bridge.light.svg">
+</picture>
+
+- Use it when two parts speak different buses and you do not want a CPU in between: the RP2350 only loads the image and reads error events.
+- bridge_uart_spi.s: a UART stream (E1) becomes SPI writes (E0), buffered in a 32-slot ring in program memory (words 480–511).
+- bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.
+- Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.
+- host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.
+- Example setup: tested in simulation only.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Cleo | load() the image: both engines, the pads and the ring, every slot marked free (bit 15 = 1); then RUN |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | UART sender → E1 | Bytes arrive on RXD (ui_in[7]) |
+| 3 | E1 → Ring | Each byte is written into the next slot; a byte (bit 15 = 0) marks the slot full |
+| 4 | Ring → E0 | E0 reads the slot, marks it free again and starts the transfer |
+| 5 | E0 → SPI target | SCK uio[3], CS uio[0], MOSI uio[1]: one byte per CS |
+| 6 | E1 → RP2350 | Only events: 1 framing error (byte still forwarded), 2 overrun (byte dropped) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | UART in up to 3.57 Mbaud (UBIT 14) with no byte lost when the SPI side keeps up (SPI BIT ≤ 6 at CSDLY 16). |
+| i | Second bridge | bridge_i2c_uart.s: I2C target writes (E0) → one mailbox word 479 → UART TX (E1); SCL is held low until the mailbox is empty; 38.8 kB/s at I2C 400 kHz; reads are NACKed. |
+| i | Example setup | Both bridges are tested in simulation (ISS, RTL in lockstep); not on hardware. |
+
+</details>
+
+Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/MEMMAP.md; docs/PROGRAMS.md rows 11, 12
+
+### Fault and robustness testing with -D FAULTS=1
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/fault_testing.dark.svg">
+  <img alt="Fault and robustness testing with -D FAULTS=1" src="02_applications/fault_testing.light.svg">
+</picture>
+
+- Build the device program with -D FAULTS=1: uart_tx.s, i2c_tgt.s, spi_tgt.s or can.s. Each engine gets one fault word at FAULT_W + engine.
+- Arm a fault between transactions: TYPE, the byte POS it hits and ARG; the program clears the word once the fault fired.
+- Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).
+- Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.
+- Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.
+- Example setup: tested in simulation only.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the FAULTS=1 image and the campaign: the same seed gives the same campaign |
+| 2 | RP2350 → Engine | load() the base program built with -D FAULTS=1 (512-word build), then RUN |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | RP2350 → Fault word | Between transactions WRMEM one word: ARMED, TYPE, POS (which byte), ARG (length, mask or count) |
+| 4 | Fault word → Engine | Read once per transaction (UART each start bit, I2C each ACK slot, SPI after CS falls, CAN at frame pull); cleared when done |
+| 5 | Engine → Receiver | The fault on the wire: parity, stop bit or break (uart_tx); NACK, stretch, no ACK, SDA low (i2c_tgt); flipped or slipped bits (spi_tgt); CRC error (can) |
+| 6 | Receiver → RP2350 | The receiver's bytes and events, on its engine's stream; the script checks each fault shows up once, at its byte (shipped campaign: parity → event 2, stop 0 → event 1, break → 0x00 + event 1) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Cost | Larger; UART ≤ 1.08 Mbaud and SPI ≤ 1 MHz; I2C ACKs stretched ≈ 40 clk; CAN rates unchanged. |
+| i | Hot-unplug | No program change: set a pad's enable to 0 (formally proven). |
+| i | Example setup | Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device. |
+
+</details>
+
+Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS_BY_PROTOCOL.md (fault injection row)
+
+### Scenario files: one YAML, run on ISS and RTL in CI, board plan ready
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/hil_ci.dark.svg">
+  <img alt="Scenario files: one YAML, run on ISS and RTL in CI, board plan ready" src="02_applications/hil_ci.light.svg">
+</picture>
+
+- Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
+- The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
+- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).
+- BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
+- Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
+- The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg).
+
+<details><summary>Steps as a table</summary>
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | YAML → scenario.py | One file names the programs and -D options, engines, driven pins, stimulus and the expected results with tolerances |
+| 2 | Inside scenario.py | Rejects conflicts first: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside, link pads, slot maps that disagree, two LFSR users, a CLK_HZ mismatch |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | scenario.py → ISS | make scenario S=scenarios/<name>.yaml (default backend) |
+| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart); CI runs all 7 on the ISS and uart_echo on the RTL |
+| 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
+| 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Example setup | ISS and RTL backends run in this repository; the board plan has not run on hardware. |
+| i | See also | Verification diagram 21 (scenario runner) is the verification view of the same runner, with its tests. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py; scenarios/
+
+## Protocols
+
+### JTAG controller (jtag_ctrl.s)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/jtag_ctrl.dark.svg">
+  <img alt="JTAG controller (jtag_ctrl.s)" src="03_protocols/jtag_ctrl.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from jtag_ctrl.s and start host/debug.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/debug.py Jtag builds a scan: TMS path, IR or DR bits |
+| 6 | RP2350 → Host link | Per command: header byte (held level, to-TMS bit, bit count − 1) and one data byte |
+| 7 | Host link → RX FIFO E0 | Bytes land in engine 0's 4-entry input FIFO |
+| 8 | RX FIFO → Engine E0 | The engine pulls the header, then the data byte into its shifter |
+| 9 | Engine E0 → Pads | Each TCK period: TMS and TDI set, TCK toggled by the bit timer |
+| 10 | Pads → Target | TCK, TMS, TDI reach the target's TAP state machine |
+| 11 | Target → Pads | The target shifts TDO out on the falling TCK edge |
+| 12 | Pads → Engine E0 | TDO passes the 2-FF synchronizer and is sampled into the shifter |
+| 13 | Engine E0 → TX FIFO | One TDO byte per command is pushed |
+| 14 | TX FIFO → Host link | The link sends it on engine 0's stream |
+| 15 | Host link → RP2350 | H_TX carries the byte; debug.py rebuilds IDCODE or DR contents |
+
+</details>
+
+Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### UART TX and RX (uart_tx.s on E0, uart_rx.s on E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/uart.dark.svg">
+  <img alt="UART TX and RX (uart_tx.s on E0, uart_rx.s on E1)" src="03_protocols/uart.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from uart_tx.s + uart_rx.s and start host/examples/uart.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/uart.py sends text; one stream byte per character (two for 9 bits) |
+| 6 | RP2350 → Host link | SEL 0, then the bytes; H_RDY low means the chip can take one more |
+| 7 | Host link → RX FIFO E0 | Bytes queue in engine 0's input FIFO |
+| 8 | RX FIFO → Engine E0 | Auto-pull at the word boundary: the next byte loads while the stop bit runs |
+| 9 | Engine E0 → Pads | TXD follows the shifter's out tap, one bit per BIT clocks; optional CTS holds the next start bit |
+| 10 | Pads → UART device | Idle-high 3.3 V line, LSB first (MSB and inverted line are options) |
+| 11 | UART device → Pads | The partner's TX arrives on RXD |
+| 12 | Pads → Engine E1 | Falling start edge re-times the bit timer; each bit sampled mid-period |
+| 13 | Engine E1 → TX FIFO | Received byte pushed; event 1 framing error, event 2 parity error |
+| 14 | TX FIFO → Host link | Sent on engine 1's stream |
+| 15 | Host link → RP2350 | uart.py prints what came back |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Limits at 50 MHz | TX 4.5 Mbaud, RX 3.3 Mbaud 8N1 (program bounds). RS-485, LIN, DMX512, MIDI, IrDA use the same pads with uart_frm.s, uart_brk.s and related programs. |
+
+</details>
+
+Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### SPI controller (spi_ctrl.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/spi_ctrl.dark.svg">
+  <img alt="SPI controller (spi_ctrl.s on E0)" src="03_protocols/spi_ctrl.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from spi_ctrl.s and start host/examples/spi.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/spi.py builds a transfer |
+| 6 | RP2350 → Host link | Stream: [n], then n words to send (n = 1–255) |
+| 7 | Host link → RX FIFO E0 | Words queue in the 4-entry FIFO |
+| 8 | RX FIFO → Engine E0 | Auto-pull loads the next word at each word boundary |
+| 9 | Engine E0 → Pads | CS low (CSDLY setup), then SCK toggles while MOSI follows the shifter |
+| 10 | Pads → Target | SCK, CS, MOSI reach the target; CPOL by pad invert |
+| 11 | Target → Pads | The target drives MISO |
+| 12 | Pads → Engine E0 | MISO sampled on the CPHA edge into the same shifter |
+| 13 | Engine E0 → TX FIFO | Each word read back is pushed |
+| 14 | TX FIFO → Host link | Engine 0's stream |
+| 15 | Host link → RP2350 | n words return; CS rises after the last word |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates at 50 MHz | 6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. WL > 8 adds 3 words. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6]. |
+
+</details>
+
+Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### SPI target with a register table (spi_tgt.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/spi_tgt.dark.svg">
+  <img alt="SPI target with a register table (spi_tgt.s on E0)" src="03_protocols/spi_tgt.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from spi_tgt.s and start host/examples/spi.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | Host link → Arbiter | WRMEM writes the register table (the reply bytes) into free memory slots |
+| 6 | Arbiter → Memory | Table words stored next to the program |
+| 7 | Controller → Pads | The controller under test pulls CS low and starts SCK |
+| 8 | Pads → Engine E0 | CS fall and SCK edges are the guards; MOSI shifts in the register address |
+| 9 | Engine E0 → Arbiter | ld request: table address = base + register number |
+| 10 | Memory → Engine E0 | The reply word comes back one clock after the grant |
+| 11 | Engine E0 → Pads | MISO driven within 4 clk + pad of CS falling; released (Z) while CS is high |
+| 12 | Pads → Controller | The controller reads the register value |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Timing rule | CS high ≥ 500 ns between transfers, first sampling edge ≥ 140 ns after CS falls, SCK ≤ 4 MHz (2 MHz is the requirement; about 6 MHz in the solo slot map). The host can rewrite the table while the bus is idle. |
+
+</details>
+
+Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### I2C controller (i2c_ctrl.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/i2c_ctrl.dark.svg">
+  <img alt="I2C controller (i2c_ctrl.s on E0)" src="03_protocols/i2c_ctrl.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from i2c_ctrl.s and start host/examples/i2c.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/i2c.py builds a transaction |
+| 6 | RP2350 → Host link | Two bytes per step: flags (START, transfer, ninth bit, STOP) and data (0xFF to read) |
+| 7 | Host link → RX FIFO E0 | Step pairs queue in the FIFO |
+| 8 | RX FIFO → Engine E0 | The engine takes one step at a time |
+| 9 | Engine E0 → Pads | Open drain: the pad is driven only to 0; a 1 releases it and the pull-up raises the line |
+| 10 | Pads → Pull-ups → Target | SCL timing from TLOW and THIGH; the engine waits while the target holds SCL low |
+| 11 | Target → SDA | The target pulls SDA for ACK and read data; the engine samples it at SCL high |
+| 12 | Engine E0 → TX FIFO | Per byte: two bytes as sampled on the bus; event 3 if SCL was held past the deadline |
+| 13 | TX FIFO → Host link | Engine 0's stream |
+| 14 | Host link → RP2350 | i2c.py checks ACKs and read data |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | 100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (up to 9 SCL pulses, then STOP). |
+
+</details>
+
+Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### I2C target: Cleo plays the sensor (i2c_tgt.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/i2c_tgt.dark.svg">
+  <img alt="I2C target: Cleo plays the sensor (i2c_tgt.s on E0)" src="03_protocols/i2c_tgt.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from i2c_tgt.s and start your test script |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | Your test script picks the sensor's address and the values or fault to return |
+| 6 | Controller → Pull-ups | The SoC's I2C peripheral sends START and the address |
+| 7 | Pull-ups → Pads | SCL and SDA arrive at the open-drain pads |
+| 8 | Pads → Engine E0 | The engine shifts in the address on SCL rising, ACKs its own address by pulling SDA low |
+| 9 | Engine E0 → TX FIFO | Address byte, then any register byte written by the controller |
+| 10 | TX FIFO → Host link | Engine 0's stream |
+| 11 | Host link → RP2350 | The script sees which register the driver asked for |
+| 12 | RP2350 → Host link | The reply bytes for the read |
+| 13 | Host link → RX FIFO E0 | Meanwhile SCL is held low (clock stretching) until they arrive |
+| 14 | RX FIFO → Engine E0 | The engine releases SCL and shifts the byte out |
+| 15 | Engine E0 → Pads | SDA driven low for 0 bits, released for 1 bits |
+| 16 | Pads → Controller | The driver receives the value, or the fault you chose |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Fault build | -D FAULTS=1 adds a fault word per engine: NACK chosen ACK slots, stretch SCL, ignore its address, or hold SDA low. Options: TEN (10-bit address), GC (general call), PEC (SMBus CRC). |
+
+</details>
+
+Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### SWD host (swd_host.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/swd_host.dark.svg">
+  <img alt="SWD host (swd_host.s on E0)" src="03_protocols/swd_host.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from swd_host.s and start host/debug.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/debug.py swd_xfer, swd_line_reset, swd_jtag_to_swd, swd_targetsel |
+| 6 | RP2350 → Host link | Request byte (+ 4 data bytes and parity for writes), or a raw header and data byte |
+| 7 | Host link → RX FIFO E0 | Queued for engine 0 |
+| 8 | RX FIFO → Engine E0 | The engine builds the 8-bit request |
+| 9 | Engine E0 → Pads | SWDIO driven for the request, released for turnaround |
+| 10 | Pads → Target | SWCLK clocks the target's debug port |
+| 11 | Target → SWDIO | The target drives the 3-bit ACK and, for reads, 32 data bits and parity |
+| 12 | Engine E0 → TX FIFO | ACK byte (+ 4 data bytes and parity for OK reads) |
+| 13 | TX FIFO → Host link | Engine 0's stream |
+| 14 | Host link → RP2350 | debug.py checks the ACK and parity |
+
+</details>
+
+Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### MDIO station, clause 22 and 45 (mdio_ctrl.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/mdio_ctrl.dark.svg">
+  <img alt="MDIO station, clause 22 and 45 (mdio_ctrl.s on E0)" src="03_protocols/mdio_ctrl.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from mdio_ctrl.s and start host/eth.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/eth.py c22_read, c22_write, c45_* build the frame |
+| 6 | RP2350 → Host link | Header 2 bytes (+ 2 data bytes for writes) |
+| 7 | Host link → RX FIFO E0 | Queued for engine 0 |
+| 8 | RX FIFO → Engine E0 | The engine loads the header |
+| 9 | Engine E0 → Pads | Optional 32-bit preamble, then start, opcode, PHY and register address |
+| 10 | Pads → PHY | MDC clocks the PHY (2.5 MHz as written, 8.3 MHz max) |
+| 11 | PHY → MDIO | After turnaround the PHY drives 16 data bits |
+| 12 | Engine E0 → TX FIFO | Read data, 2 bytes; event 1 NOPHY if no PHY answered |
+| 13 | TX FIFO → Host link | Engine 0's stream |
+| 14 | Host link → RP2350 | eth.py mdio_parse returns the register value |
+
+</details>
+
+Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/can.dark.svg">
+  <img alt="CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1)" src="03_protocols/can.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from can2b.s and start host/examples/can.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/can.py queues a frame (29-bit ID: first byte | 0x80) |
+| 6 | RP2350 → Host link | Frame bytes on engine 0's stream |
+| 7 | Host link → RX FIFO E0 | Queued for the TX engine |
+| 8 | RX FIFO → Engine E0 | Waits for bus idle (11 recessive bits) |
+| 9 | Engine E0 → Pads | SOF, ID, control, data, CRC-15 with stuff bits; loses arbitration cleanly |
+| 10 | Pads → Transceiver | 3.3 V logic TXD |
+| 11 | Transceiver ↔ Bus | CANH and CANL; the bus level comes back on RXD |
+| 12 | Transceiver → Pads | Every node, Cleo included, hears the bus |
+| 13 | Pads → Engine E1 | Hard sync on SOF, resync with SJW, sample at SPP; destuff and check |
+| 14 | Engine E1 → TX FIFO | Header (3 or 6 bytes), data, event: 1 good, 2 CRC, 3 stuff, 4 form |
+| 15 | TX FIFO → Host link | Engine 1's stream |
+| 16 | Host link → RP2350 | can.py decodes the frame |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Without a transceiver | Bench build: one open-drain wire on uio[4] with a 2.2 kΩ pull-up, the RP2350 as the other node. LISTEN=1 runs E1 alone and drives no pad. The ACK slot is driven by E0 from E1's result. |
+
+</details>
+
+Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### WS2812 / SK6812 LEDs (ws2812.s on E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/ws2812.dark.svg">
+  <img alt="WS2812 / SK6812 LEDs (ws2812.s on E0)" src="03_protocols/ws2812.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from ws2812.s and start host/examples/ws2812.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/ws2812.py builds the colours |
+| 6 | RP2350 → Host link | 3 bytes per LED (G, R, B) as one burst; 4 with QUAD=1 |
+| 7 | Host link → RX FIFO E0 | Bytes stream in faster than the LEDs use them |
+| 8 | RX FIFO → Engine E0 | Auto-pull at each byte boundary, no gap between bytes |
+| 9 | Engine E0 → Pads | The bit timer shapes every pulse |
+| 10 | Pads → Buffer | 3.3 V data, 330 Ω series resistor |
+| 11 | Buffer → LED strip | 5 V data; each LED takes 24 bits and passes the rest on; a pause ≥ 280 µs latches |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | SK6812 | QUAD=1: 10 words, bit 1.2 µs, high 0.30 or 0.60 µs, 4 bytes per RGBW LED, a pause ≥ 80 µs latches. |
+| i | Short strips | A few LEDs run straight from the 3.3 V pad without the buffer. |
+
+</details>
+
+Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Manchester TX and RX (manchester.s: TX on E0, RX on E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/manchester.dark.svg">
+  <img alt="Manchester TX and RX (manchester.s: TX on E0, RX on E1)" src="03_protocols/manchester.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from manchester.s and start host/examples/manchester.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/manchester.py |
+| 6 | RP2350 → Host link | TX bytes, sent MSB first without gaps |
+| 7 | Host link → RX FIFO E0 | Queued for the TX engine |
+| 8 | RX FIFO → Engine E0 | Auto-pull per byte |
+| 9 | Engine E0 → Pads | Transition in every bit centre; pad invert picks the other convention |
+| 10 | Pads → Peer | Self-clocked line, no separate clock |
+| 11 | Peer → Pads | The peer's line arrives on RX |
+| 12 | Pads → Engine E1 | Locks on each mid-bit edge and samples 3/4 bit later; CVCHK flags code violations |
+| 13 | Engine E1 → TX FIFO | Bytes after the SFD; event 4 = end of frame or code violation |
+| 14 | TX FIFO → Host link | Engine 1's stream |
+| 15 | Host link → RP2350 | manchester.py compares what came back |
+
+</details>
+
+Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/usb_ls.dark.svg">
+  <img alt="USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)" src="03_protocols/usb_ls.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from usb_ls.s and start host/examples/usb_hid.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/examples/usb_hid.py; clk must be 48 MHz (32 clk per bit) |
+| 6 | USB host → Pmod → Pads | The PC sends SETUP or IN tokens and data on D+ / D− |
+| 7 | Pads → Engine E1 | E1 resyncs on every NRZI edge, removes stuff bits, checks CRC-16 |
+| 8 | Engine E1 → TX FIFO | DATA PID, payload, CRC, token PID + event 1 (OK) or 2 (CRC error) |
+| 9 | TX FIFO → Host link | Engine 1's stream |
+| 10 | Host link → RP2350 | usb_hid.py decodes the request (GET_DESCRIPTOR, SET_ADDRESS, ...) |
+| 11 | RP2350 → Host link | WRMEM the reply into the IN buffer and the token keys |
+| 12 | Host link → Arbiter → Memory | Written in free slots, never delaying an engine |
+| 13 | Memory → Engine E0 | On the next IN token E0 reads the IN buffer |
+| 14 | Engine E0 → Pads | SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), about 3 bit times after the token (USB allows 6.5) |
+| 15 | Pads → USB host | The PC ACKs; E1 sees it and sends event 3 to the RP2350 |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rule | No host command with a reply while the bus is active: a reply holds the chip → host link and the 4-entry FIFO would overflow. Line levels are read on the RP2350's own GPIOs instead. |
+
+</details>
+
+Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/eth_tx.dark.svg">
+  <img alt="10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed)" src="03_protocols/eth_tx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from eth_tx.s and start host/eth.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/eth.py etx_send builds the frame: MACs, EtherType, payload |
+| 6 | RP2350 → Host link | WRMEM the frame to FBUF, then write FADDR, FLEN, FEED |
+| 7 | Host link → Arbiter → Memory | Frame words land in free memory slots |
+| 8 | Arbiter → Feeder | jspe_feed reads FLEN bytes from FADDR, one free slot at a time |
+| 9 | Feeder → RX FIFO E0 | Bytes go straight into engine 0's input FIFO, no host link bandwidth used |
+| 10 | RX FIFO → Engine E0 | Auto-pull per byte; preamble and SFD come from the program |
+| 11 | Engine E0 → Pads | Manchester half-bits of 50 ns on TXP, the inverse on TXN; both released when idle |
+| 12 | Pads → Pmod | Line driver and resistor network make the differential signal |
+| 13 | Pmod → Partner | Magnetics couple it onto pins 1, 2 of the RJ45; FEED done flag tells the host |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Clock and status | 10BASE-T runs at clk = 40 MHz. The FCS (CRC-32) is in the frame written by the host. Simulation only; the analog Pmod is unbuilt. |
+
+</details>
+
+Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/ETHERNET_PMOD.md; host/eth.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/eth_rx.dark.svg">
+  <img alt="10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring)" src="03_protocols/eth_rx.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Start host/eth.py; the image holds pad settings and the receiver registers |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Receiver | ERXB and ERXS set ring base and slot size; ERXCFG en = 1 and the rxg flag index |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/eth.py waits for frames (eth_arp.py answers ARP) |
+| 6 | Partner → Pmod | Manchester on RJ45 pins 3, 6 through the RX magnetics |
+| 7 | Pmod → Pads | Termination, bias, comparator with hysteresis: a 3.3 V CMOS level, idle low |
+| 8 | Pads → Receiver | Sampled at both clock edges: 8 samples per bit at clk = 40 MHz; squelch needs 16 good edges, the DPLL locks, SFD found, CRC-32 checked |
+| 9 | Receiver → Arbiter | Frame bytes, then a status word, written into the next ring slot in free memory slots |
+| 10 | Arbiter → Memory | Ring at words 294–421; the signal flag rxg is set one clock after the status write |
+| 11 | RP2350 → Host link | The host sees rxg (RDREG SIG) and ERXST, then sends RDMEM for the slot |
+| 12 | Host link → Arbiter | The host leg reads in slots no engine uses |
+| 13 | Memory → Arbiter → Link | Status word and frame words |
+| 14 | Host link → RP2350 | Reply ESC 0xC1 + data; ERXCMD clears rxg |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Without an engine | Reception is a fixed hardware block: no engine, no FIFO. Engines can still wait on rxg as a pin. Simulation only; the analog Pmod is unbuilt. |
+
+</details>
+
+Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/ETHERNET_PMOD.md; host/eth.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### How a protocol runs on Cleo (any program, any engine)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo (any program, any engine)" src="03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from the protocol program (.s) and start its host script |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | The host script prepares what to send: bytes, words, commands |
+| 6 | RP2350 → Host link | SEL e, then the stream bytes; H_RDY high means wait |
+| 7 | Host link → RX FIFO | Each engine has its own 4-entry input FIFO |
+| 8 | RX FIFO → Engine | pull, or auto-pull at the word boundary |
+| 9 | Memory → Engine | The next guarded instruction is fetched in the engine's own memory slot |
+| 10 | Engine → Pads | When the guard fires, the pin changes in that clock; pads are registered |
+| 11 | Pads → External parts → Device | Plain 3.3 V logic, or through pull-ups, a transceiver or a level shifter |
+| 12 | Device → External parts → Pads | The device answers or sends on its own |
+| 13 | Pads → Engine | 2-FF synchronizer; the armed guard reacts 3–4 clk after the pad edge |
+| 14 | Engine → TX FIFO | Received bytes, and events (bit 8) such as errors or frame ends |
+| 15 | TX FIFO → Host link | ESC e announces the engine's stream, then its bytes |
+| 16 | Host link → RP2350 | host/jspe.py splits the streams per engine |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5). |
+| i | Which program | Every program and its pads: the index under Protocols in DIAGRAMS.md (131 rows of docs/PROGRAMS_BY_PROTOCOL.md). |
+| i | Status | All programs run in simulation (ISS, RTL); 11 functions ran on an Arty S7-25 FPGA board; nothing has run on silicon. |
+
+</details>
+
+Sources: docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md; docs/FPGA_MANUAL_ARTY_S7.md (status); docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/bridge_uart_spi.dark.svg">
+  <img alt="Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)" src="03_protocols/bridge_uart_spi.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from bridge_uart_spi.s and start host/examples/bridge.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the 31 init instructions and jmp entry, then RUN starts E0 and E1; the image loads every ring slot free (bit 15 = 1) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | UART sender → Pads | 8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 % |
+| 6 | Pads → Engine E1 | Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven |
+| 7 | Engine E1 → Arbiter | st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun) |
+| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/MEMMAP.md) |
+| 9 | Engine E1 → Engine E0 | sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0) |
+| 10 | Engine E0 → Arbiter | ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again |
+| 11 | Memory → Engine E0 | The byte comes back one clock after the grant |
+| 12 | Engine E0 → Pads | CS low, 8 SCK periods of BIT clk with MOSI, CS high ≥ CSDLY clk between bytes |
+| 13 | Pads → SPI target | One byte per CS; MISO is not read |
+| 14 | Engine E1 → TX FIFO | Events only: 1 framing error (byte still forwarded), 2 overrun (byte dropped) |
+| 15 | TX FIFO → Host link | Engine 1's stream |
+| 16 | Host link → RP2350 | host/examples/bridge.py (BRIDGE = "uart_spi") prints the events; the data never reach it |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rate | SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20. |
+| i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); scenarios/bridge_uart_spi.yaml runs on the ISS; not run on hardware. |
+
+</details>
+
+Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/bridge_i2c_uart.dark.svg">
+  <img alt="Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)" src="03_protocols/bridge_i2c_uart.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from bridge_i2c_uart.s and start host/examples/bridge.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts E0 and E1; after that the host only watches |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | I2C controller → Pull-ups | START, then the 7-bit address ADDR with R/W = 0 and the data bytes |
+| 6 | Pads → Engine E0 | Own address with a write: every byte is ACKed; a read or another address gets no ACK |
+| 7 | Engine E0 → Arbiter | st the byte into the mailbox |
+| 8 | Arbiter → Memory | One word at 479 (BR_MBOX, docs/spec/MEMMAP.md) |
+| 9 | Engine E0 ↔ Engine E1 | sset #0: G0 = mailbox full. E1 waits on it; only E0 sets it, only E1 clears it |
+| 10 | Engine E1 → Arbiter | ld the mailbox, then sclr #0 empties it |
+| 11 | Memory → Engine E1 | The byte comes back one clock after the grant |
+| 12 | Engine E1 → Pads | Start bit as soon as the mailbox fills, 8 data bits, stop bit ≥ UBIT |
+| 13 | Pads → UART receiver | Idle-high 3.3 V line |
+| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rate | 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud. |
+| i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); host/examples/bridge.py BRIDGE = "i2c_uart" not run on hardware. |
+
+</details>
+
+Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/monitor.dark.svg">
+  <img alt="SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)" src="03_protocols/monitor.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from spi_mon.s and start host/monitor.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | Nothing written: the program has no .pad, so every pad keeps enable = 0 (formal: a_mon, the pad drives nothing) |
+| 4 | Host link → Engine | EXEC the init (BIND: SCK, CS and the data pin of each engine), then RUN starts both engines |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | SPI bus → Pads | The controller clocks SCK with CS low; MOSI from the controller, MISO from the target |
+| 6 | Pads → Engine E0 | 2-FF synchronizer; MOSI sampled when the SCK edge is seen (modes 0, 3; MODE12 = 1 for 1, 2) |
+| 7 | Pads → Engine E1 | The same code samples MISO; SCK and CS reach E1 through its own BIND |
+| 8 | Engine E0 → TX FIFO E0 | evt 1 CS fall, MOSI bytes MSB first, evt 2 CS rise; evt 3 cut mid-byte, evt 63 LOST |
+| 9 | Engine E1 → TX FIFO E1 | MISO bytes: the n-th pairs with the n-th MOSI byte |
+| 10 | TX FIFOs → Host link | Both streams, each announced by ESC e |
+| 11 | Host link → RP2350 | host/monitor.py spi() rebuilds the frames: start, end, mosi, miso, lost |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rates | SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST. |
+| i | Other monitors | uart_mon.s (two lines on two engines), i2c_mon.s, usb_sniff.s, i2c_busw.s, can2b.s LISTEN=1: the same shape, inputs only. |
+| i | Status | ISS and RTL in lockstep (test/test_monitor.py, sw/tests/test_mon1.py); not run on hardware. |
+
+</details>
+
+Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/fault_injection.dark.svg">
+  <img alt="Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)" src="03_protocols/fault_injection.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from uart_tx.s (-D FAULTS=1) and uart_rx.s and start host/fault.py |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | PC → RP2350 | host/fault.py campaign(seed 2026): 6 of 24 characters get a parity, stop-bit-0 or break fault; the same seed gives the same list |
+| 6 | RP2350 → Host link | Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs |
+| 7 | Host link → Arbiter | The write uses a free memory slot |
+| 8 | Arbiter → Memory | FAULT_W + engine: words 475–478, one per engine (docs/spec/MEMMAP.md) |
+| 9 | Host link → RX FIFO E0 | The next character on engine 0's stream, 8E1 at 1 Mbaud |
+| 10 | Engine E0 → Arbiter | In every start bit: ld the fault word |
+| 11 | Memory → Engine E0 | ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once |
+| 12 | Engine E0 → Pads | The character, with the fault, on TXD |
+| 13 | Pads → Jumper → Pads | uo_out[0] back to ui_in[7] |
+| 14 | Pads → Engine E1 | uart_rx.s samples start, data, parity and stop |
+| 15 | Engine E1 → TX FIFO | Parity fault → event 2, stop 0 → event 1, break → 0x00 + event 1 |
+| 16 | TX FIFO → Host link | Engine 1's stream |
+| 17 | Host link → RP2350 | Every fault must show up exactly once, at its character (scenarios/fault_campaign_uart.yaml) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Other programs | Same word, other faults: i2c_tgt.s NACK, longer stretch, not addressed, SDA low; spi_tgt.s XOR mask or bit slip on a response byte; can.s CRC error. Hot-unplug needs no program: PAD enable = 0. |
+| i | Cost | uart_tx.s FAULTS=1: 29 words + the fault word, BIT ≥ 46 clk (≤ 1.08 Mbaud); default images are byte-identical. |
+| i | Status | Simulation: ISS, and the UART faults also RTL in lockstep; not run against a real device. |
+
+</details>
+
+Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Data in program memory: tables, buffers, rings and the feeder
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/memory_data.dark.svg">
+  <img alt="Data in program memory: tables, buffers, rings and the feeder" src="03_protocols/memory_data.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup (once per load)**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image built by jspe_asm.py from the program and start its host script |
+| 2 | RP2350 → Host link | SYNC (reply ID 0x4A10), then load(): CLK check, RST, register records, program words with read-back |
+| 3 | Host link → Pads | PAD registers: owner engine, logical pin, open-drain, invert; enable is written last |
+| 4 | Host link → Engine | EXEC the init instructions and jmp entry, then RUN starts the engine(s) |
+
+**Operation**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | RP2350 → Host link | WRMEM: register maps, reply data, frames, fault words; RDMEM to read back |
+| 6 | Host link → Arbiter | Host accesses take free slots only; each engine keeps its own slot |
+| 7 | Arbiter → Memory | Into the program's region: a fixed region of the chip-wide map, or a per-image region below MEM_DATA (.reserve) |
+| 8 | Engine E0 → Arbiter | ld / st in the engine's slot: look up a register, store a received byte, advance a ring pointer |
+| 9 | Memory → Engine E0 | The word one clock after the grant |
+| 10 | Engine E0 → Pads | The reply on the wire comes from memory (EEPROM read, register value, PHY register) |
+| 11 | Pads → Engine E0 | Written data the engine stores (EEPROM page write, register write) |
+| 12 | Arbiter → Feeder | jspe_feed reads FLEN bytes from FADDR after the host writes FEED, in free slots |
+| 13 | Feeder → RX FIFO E0 | Bytes straight into the engine's input FIFO, no host link bandwidth (eth_tx.s) |
+| 14 | Memory → Arbiter | RDMEM reply: what the engine stored, a ring slot or the 10BASE-T RX ring |
+| 15 | Host link → RP2350 | The host sees the data without stopping the engine |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Per-image regions | Below MEM_DATA = 422, sized by -D TOP and the options: i2c_eeprom 158–421, spi_flash 277–421, 10BASE-T RX ring 294–421, spi_mwt 320–383, i2c_regs 358–421, eth_tx.s frame buffer FBUF; the assembler rejects overlaps. |
+| i | Programs | Index rows drawn here: uart_echo, lin_resp, spi_3wt, spi_mwt, spi_flash, i2c_eeprom, i2c_regs, mii_tx, mdio_phy, swd_dp, em4100. |
+| i | Status | Simulation (ISS, RTL); uart_echo ran on the Arty S7-25 FPGA board; nothing on silicon. |
+
+</details>
+
+Sources: docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; fpga/programs/uart_echo.s; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
+
+### Program index
+
+Pads from docs/PROGRAMS.md section 2 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
+
+| # | Protocol | Program | Role | Pads | External parts | Diagram |
+|---|---|---|---|---|---|---|
+| 1 | UART (8N1, parity, 9-bit) | uart_tx.s | peer (TX) | TXD uo_out[0] | none | [uart](03_protocols/uart.light.svg) |
+| 2 | UART (8N1, parity, 9-bit) | uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 3 | UART echo (FPGA board demo) | uart_echo.s | peer (TX + RX) | RXD ui_in[7], TXD uo_out[0] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 4 | UART with autobaud (0x55 sync) | autobaud.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 5 | UART, both directions | uart_mon.s | monitor | ui_in[7], ui_in[6] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 6 | Framed UART TX: RS-485, LIN controller, DMX512, Modbus RTU presets | uart_frm.s | controller (TX) | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 7 | UART RX with gap timing (idle timeout, Modbus RTU framing) | uart_gap.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 8 | UART RX with break by length (DMX512 RX, LIN) | uart_brk.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 9 | 9-bit multidrop RX, own-address match | uart_md.s | target | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 10 | UART RX, 3-sample majority + noise flag | uart_maj.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 11 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 12 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 13 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 14 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | [memory_data](03_protocols/memory_data.light.svg) |
+| 15 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 16 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 17 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 18 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 19 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 20 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 21 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 22 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 23 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 24 | SPI (modes 0-3, 1-16 bit, n chip selects) | spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
+| 25 | SPI register device | spi_tgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_tgt](03_protocols/spi_tgt.light.svg) |
+| 26 | SPI, both data lines | spi_mon.s | monitor | SCK, CS, MOSI, MISO (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 27 | SPI 3-wire (half duplex); dual read with spi_dsmp | spi_hd.s | controller | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 28 | SPI dual read, second data line (with spi_hd DUAL=1) | spi_dsmp.s | controller (helper engine) | SCK, CS, IO0 (inputs) | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 29 | SPI 3-wire target; National Microwire device (NSM=1) | spi_3wt.s | target | SCK uio[3], CS uio[0], SDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 30 | Microwire: 93C46 EEPROM and National frame | spi_mw.s | controller | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 31 | Microwire 93C46 EEPROM emulation | spi_mwt.s | target | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 32 | TI SSI | spi_ssi.s | controller | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 33 | TI SSI | spi_ssit.s | target (or receive-only) | SCK uio[3], FS uio[0], RXD uio[1], TXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 34 | SPI daisy-chain device | spi_chain.s | target | SCK uio[3], CS uio[0], DIN uio[1], DOUT uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 35 | SPI 24 / 32-bit word | spi_wtgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 36 | SPI serial flash personality | spi_flash.s | target | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 37 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 38 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 39 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
+| 40 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_ctrl](03_protocols/i2c_ctrl.light.svg) |
+| 41 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_tgt](03_protocols/i2c_tgt.light.svg) |
+| 42 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 43 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 44 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 45 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 46 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
+| 47 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
+| 48 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | [bridge_uart_spi](03_protocols/bridge_uart_spi.light.svg) |
+| 49 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | [bridge_i2c_uart](03_protocols/bridge_i2c_uart.light.svg) |
+| 50 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | [usb_ls](03_protocols/usb_ls.light.svg) |
+| 51 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | [usb_ls](03_protocols/usb_ls.light.svg) |
+| 52 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 53 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | [eth_tx](03_protocols/eth_tx.light.svg) |
+| 54 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | [eth_rx](03_protocols/eth_rx.light.svg) |
+| 55 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 56 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 57 | MII 10 Mb/s TX to a PHY chip | mii_tx.s | controller (MAC) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip, pull-down on TX_EN | [memory_data](03_protocols/memory_data.light.svg) |
+| 58 | CRC-32 (IEEE 802.3 FCS) on the shared LFSR | crc32.s | helper (no wire) | none | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 59 | MDIO clause 22 + 45 | mdio_ctrl.s | controller (station) | MDC uio[4], MDIO uio[5] | pull-up on MDIO | [mdio_ctrl](03_protocols/mdio_ctrl.light.svg) |
+| 60 | MDIO PHY / MMD emulator | mdio_phy.s | target (PHY) | MDC uio[4] in, MDIO uio[5] | pull-up on MDIO | [memory_data](03_protocols/memory_data.light.svg) |
+| 61 | Gratuitous ARP and UDP TX (eth_tx or mii_tx + host) | uses eth_tx.s or mii_tx.s | peer (TX) | as the TX program | as the TX program | [eth_tx](03_protocols/eth_tx.light.svg) |
+| 62 | CAN 2.0A (legacy bench demo, superseded by can2b) | can.s | peer (node) | bus uio[4] od | 2.2 kΩ pull-up | [can](03_protocols/can.light.svg) |
+| 63 | CAN 2.0A/B (29-bit, overload frames, SJW / triple sampling) | can2b.s | peer (node) | bus uio[4] od; XCVR=1: TXD uio[4], RXD ui_in[6] | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [can](03_protocols/can.light.svg) |
+| 64 | CAN listen-only and CAN FD monitor (can2b LISTEN=1, FD=1) | option of can2b.s | monitor | bus input only, no pad driven | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [monitor](03_protocols/monitor.light.svg) |
+| 65 | JTAG | jtag_ctrl.s | controller (probe) | TCK uio[3], TMS uio[0], TDI uio[1], TDO uio[2] | none | [jtag_ctrl](03_protocols/jtag_ctrl.light.svg) |
+| 66 | JTAG TAP emulator | jtag_tap.s | target | TCK, TMS, TDI, TRST in; TDO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 67 | SWD | swd_host.s | controller (probe) | SWCLK uio[3], SWDIO uio[1] | pull-up on SWDIO | [swd_host](03_protocols/swd_host.light.svg) |
+| 68 | SWD DP emulator, v1 and v2 multidrop | swd_dp.s | target | SWCLK uio[3] in, SWDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 69 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 70 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 71 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 72 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 73 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 74 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | [manchester](03_protocols/manchester.light.svg) |
+| 75 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 76 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 77 | Pulse meter (high and low time per period) | meter.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 78 | Frequency counter | freq.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 79 | NEC IR receiver (from an IR receiver module) | nec.s | peer (RX) | ui_in[0] | IR receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 80 | WS2812 LED stream | ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
+| 81 | SK6812 LED stream (ws2812 QUAD=1) | option of ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
+| 82 | APA102 / SK9822 LED chain | apa102.s | controller (TX) | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 83 | DShot150 / 300 / 600 | dshot.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 84 | PWM / servo | pwm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 85 | PPM (RC) generate | ppm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 86 | Quadrature encoder decode | quad.s | peer (RX) | A ui_in[5], B ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 87 | Quadrature encoder generate | quad_gen.s | peer (TX) | A uo_out[6], B uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 88 | Step / direction pulses | stepdir.s | controller (TX) | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 89 | Infrared TX with carrier | ir_tx.s | peer (TX) | uo_out[6] | IR LED with a transistor driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 90 | Infrared RX (demodulated) | ir_rx.s | peer (RX) | ui_in[6] | demodulating receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 91 | HC-SR04 ultrasonic | hcsr04.s | controller (measuring side) | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 92 | HC-SR04 sensor emulator | hcsr04_dev.s | target | TRIG ui_in[5], ECHO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 93 | 1-Wire (standard and overdrive) | onewire.s | controller | DQ uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 94 | 1-Wire scripted device | onewire_dev.s | target | DQ uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 95 | DHT22 reader | dht.s | controller | DATA uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 96 | DHT22 sensor emulator | dht_dev.s | target | DATA uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 97 | HX711 24-bit ADC reader | hx711.s | controller | SCK uo_out[6], DOUT ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 98 | HX711 emulator | hx711_dev.s | target | SCK ui_in[5], DOUT uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 99 | SSI and BiSS-C encoder | ssi.s | controller (controller) | MA uo_out[6], SLO ui_in[6] | RS-422 receiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 100 | SSI / BiSS-C encoder emulator | ssi_enc.s | target | MA ui_in[5], SLO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 101 | SENT (SAE J2716) | sent_rx.s | peer (RX, ECU side) | ui_in[6] | divider on 5 V input | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 102 | SENT (SAE J2716) | sent_tx.s | peer (TX, sensor side) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 103 | PSI5 | psi5_tx.s | peer (TX, sensor side) | out uo_out[6], sync ui_in[6] | current-loop transmitter, pulse comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 104 | PSI5 | psi5_rx.s | peer (RX, ECU side) | ui_in[6] | current comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 105 | Wiegand | wiegand_tx.s | peer (TX) | D0, D1 uo_out[7:6] | open-collector buffer | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 106 | Wiegand | wiegand_rx.s | peer (RX) | D0, D1 ui_in[6:5] | divider on 5 V inputs | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 107 | DALI | dali.s | controller (controller) | TX uo_out[6], RX ui_in[6] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 108 | DALI control gear | dali_gear.s | target | TX uo_out[7], RX ui_in[5] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 109 | HDMI-CEC | cec_init.s | controller (initiator) | CEC uio[4] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 110 | HDMI-CEC | cec_fol.s | target (follower) | CEC uio[7] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 111 | SAE J1850 VPW | j1850_vpw.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 112 | SAE J1850 PWM | j1850_pwm.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 113 | I2S 16-bit stereo, optional receive | i2s.s | controller | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | 3.3 V I2S DAC / ADC module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 114 | S/PDIF (IEC 60958) | spdif_tx.s | peer (TX) | uo_out[6] | coax or optical driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 115 | S/PDIF (IEC 60958) | spdif_rx.s | peer (RX) | ui_in[6] | coax receiver or optical module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 116 | TM1637 display driver with keyscan | tm1637.s | controller | CLK uo_out[6], DIO uio[4] od | pull-up on DIO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 117 | IRIG-B DC level shift | irig_tx.s | peer (TX) | out uo_out[6], PPS ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 118 | IRIG-B DC level shift | irig_rx.s | peer (RX) | in ui_in[6], 1PPS uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 119 | SMPTE LTC | ltc_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 120 | SMPTE LTC | ltc_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 121 | SpaceWire burst | spw_tx.s | peer (TX) | D uo_out[6], S uo_out[7] | LVDS drivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 122 | SpaceWire bit receiver | spw_rx.s | peer (RX) | D ui_in[6], S ui_in[5] | LVDS receivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 123 | Fault injection (FAULTS=1 builds of uart_tx, spi_tgt, i2c_tgt, can) | -D FAULTS=1 of the base programs | as the base program | as the base program | as the base program | [fault_injection](03_protocols/fault_injection.light.svg) |
+| 124 | TDM audio, 8 slots of 16 bits | tdm.s | controller (TX) | TX: BCLK uo_out[6], FS uo_out[7], SD uo_out[3] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 125 | TDM audio, 8 slots of 16 bits | tdm.s | target (RX) | RX: BCLK ui_in[4], FS ui_in[5], SD ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 126 | Low Pin Count (LPC), I/O cycles | lpc.s | controller (host) | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 127 | EM4100 RFID, digital data line | em4100.s | peer (tag, TX) | tag uo_out[6] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 128 | EM4100 RFID, digital data line | em4100.s | peer (reader, RX) | reader ui_in[5] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 129 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 130 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 131 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+
+## Verification
+
+### 1 · Lint and structure: Verilator and yosys read every RTL file
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v01_lint.dark.svg">
+  <img alt="1 · Lint and structure: Verilator and yosys read every RTL file" src="04_verification/v01_lint.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Lint**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | src/ → Verilator | make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback |
+| 2 | Verilator → lint.log | -Wall, every warning except DECLFILENAME |
+| 3 | lint.log → verdict | Verilator's non-zero exit fails the target; the first 20 messages are printed |
+
+**Structure**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | src/ → yosys | make struct: read src/*.v, hierarchy -check, proc, flatten; SRAM build with the macro black-boxed, and MEM=flop |
+| 5 | yosys → struct.log | check -assert (combinational loops, multiple or missing drivers) and select -assert-none on latch cells |
+| 6 | struct.log → verdict | Any problem fails the target: 0 problems, 0 latches in both builds (D547) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | No lint or style warnings; no combinational loops, no multiple or missing drivers, no latches. |
+| i | Does not prove | Anything about behaviour: both are static checks of the source text. |
+| i | Where | make check runs both on a PC; CI's verify workflow runs make struct in its formal job (D547). |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
+
+### 2 · One ISA source: isa.yaml generates every encoding
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v02_isa_source.dark.svg">
+  <img alt="2 · One ISA source: isa.yaml generates every encoding" src="04_verification/v02_isa_source.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Generate**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | isa.yaml → gen_isa.py | One machine-readable file holds every instruction field, opcode and encoding |
+| 2 | gen_isa.py → generated files | sw/isa_def.py, src/jspe_isa.vh and formal/jspe_fv_isa.vh, each marked: generated, do not edit |
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Generated → --check | --check regenerates all three and compares them with the committed files |
+| 4 | Inside --check | It also self-checks the encoding; sw/tests/test_toolchain.py asserts "67 instructions, 3416 undefined words, 0 errors" |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The assembler, the ISS, the RTL and the formal properties use the same encodings. |
+| i | Does not prove | That the encodings mean what the spec says: that is the job of the ISS tests, lockstep and formal. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
+
+### 3 · ISS and toolchain tests: all 112 programs against independent bus models
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v03_iss_tests.dark.svg">
+  <img alt="3 · ISS and toolchain tests: all 112 programs against independent bus models" src="04_verification/v03_iss_tests.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Build**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → assembler | Each test assembles its program with the -D options it needs |
+| 2 | Assembler → .bin | Words, pad and register records in the .bin; every .deadline bound checked at assembly and listed in the .lst |
+| 3 | .bin → ISS | The ISS loads the image as the host link would |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | ISS ↔ bus models | Pad levels every clock: the models drive the inputs and check the outputs against the protocol's timing |
+| 5 | ISS → pytest | Host streams and events: bytes, error codes, frame ends |
+| 6 | Models → pytest | Protocol verdicts: timing violations, wrong bits, missing ACKs |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it. |
+| i | Slow tests | The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2). |
+| i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
+
+### 4 · Static arming bound against the ISS sweep
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v04_bounds.dark.svg">
+  <img alt="4 · Static arming bound against the ISS sweep" src="04_verification/v04_bounds.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Bound**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → assembler | For every guarded instruction and every path from it (ISA_REFERENCE 8: largest slot gap G, chained step K, accesses on the path) |
+| 2 | Assembler → bound | Clocks until the next guard is armed; .deadline n makes a path over n an assembly error |
+
+**Measure**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | .s → ISS | The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases |
+| 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
+| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Bound vs measured | The bound is never below the measured arming time: 0 violations (D100) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | First step | Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297). |
+| i | Proves | An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase. |
+| i | Does not prove | Other maps for steps after the first, or traffic outside a program's stated contract (.assume); ISS only, except the first step. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA_REFERENCE.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
+
+### 5 · RTL block tests: one cocotb test file per block
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v05_block_tests.dark.svg">
+  <img alt="5 · RTL block tests: one cocotb test file per block" src="04_verification/v05_block_tests.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Write**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | ARCH.md → test | Each block's test is written from its ARCH.md section |
+| 2 | ISS → engine test | The engine test replays traces recorded from the ISS (diagram 6) |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Test ↔ block | The test drives the block's ports under Icarus and checks what comes back |
+| 4 | Block → verdict | make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive. |
+| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
+
+### 6 · Engine lockstep: one RTL engine against the ISS, clock by clock
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v06_engine_lockstep.dark.svg">
+  <img alt="6 · Engine lockstep: one RTL engine against the ISS, clock by clock" src="04_verification/v06_engine_lockstep.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Record**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Scenarios → ISS | Instruction and timing vectors, the spec's UART, SPI and I2C programs, plus WS2812 and Manchester (not designed in), random programs, some with undefined words |
+| 2 | ISS → trace | Per clock: the inputs, the expected outputs and the engine state |
+
+**Replay**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Trace → replay | Engine reset; where a trace starts mid-run, the ISS state is deposited first |
+| 4 | Replay → RTL | Each clock drives the inputs and mem_rdata (random bits when no read is valid) |
+| 5 | RTL → replay | At the falling edge: every output and every internal state register |
+| 6 | Replay → verdict | Any difference fails with the clock and the signal; cold-start traces compare outputs only, and nothing may be X |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Size | Default 16 seeds x 5 000 clk; full run 48608906344: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
+| i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344
+
+### 7 · System lockstep: the whole chip against the ISS at the pads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v07_system_lockstep.dark.svg">
+  <img alt="7 · System lockstep: the whole chip against the ISS at the pads" src="04_verification/v07_system_lockstep.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Drive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Programs → host link model | The test assembles its programs and sends the image as host link commands, as the RP2350 would |
+| 2 | Host link model → inputs | Link bits on the host pads |
+| 3 | Bus models → inputs | UART, SPI, I2C, CAN and other partners drive the protocol pins and read the chip's outputs |
+| 4 | Inputs → RTL and ISS | The same ui_in and uio_in every clock; a uio pad nobody drives reads high |
+
+**Compare**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
+| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 191/191 in CI (the 15 trial tests included) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS. |
+| i | Does not prove | That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py
+
+### 8 · Random regression: random programs (RND1) and random protocol traffic (RND2)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v08_random.dark.svg">
+  <img alt="8 · Random regression: random programs (RND1) and random protocol traffic (RND2)" src="04_verification/v08_random.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**RND1**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Seed → programs | Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds |
+| 2 | Programs → chip | Random pads, host commands, breaks, mid-run reset and reload, while RTL and ISS run in lockstep |
+| 3 | Chip → verdict | 200 seeds, 27.9 M clk without a divergence; 2 seeds on a push |
+
+**RND2**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Seed → generators | 87 generators for 84 of the 112 programs: payload, rate, slot phase and line errors drawn per seed |
+| 5 | Generators → ISS | Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87) |
+| 6 | Generators → RTL | UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | History | The first ISS run of RND2 found 32 failures; all were root-caused (D283). |
+| i | Proves | RND1: the glue between blocks matches the ISS on random code. RND2: those 84 programs meet their headers under random traffic. |
+| i | Does not prove | RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
+
+### 9 · Coverage: what the tests and proofs reach
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v09_coverage.dark.svg">
+  <img alt="9 · Coverage: what the tests and proofs reach" src="04_verification/v09_coverage.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Code**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Tests → make cov | 167 system tests, measured at b3cea74 (the 191 in diagrams 7 and 12 includes later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
+| 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
+
+**Formal**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | cover statements → SymbiYosys | Every block's covers are run with its proofs |
+| 4 | SymbiYosys → reached | 329 covers reached |
+
+**Protocols**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | DONE rows → mapping | Every PROTOCOL_MATRIX row with a DONE item names its tests in docs/spec/protocol_tests.yaml; doc_lint checks the keys |
+| 6 | Mapping → count | 101 DONE rows: all 101 have an ISS test; RTL tests cover every item of 70, some items of 26, none of 5 |
+
+**Report**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | All → COVERAGE.md | One table per kind, numbers only, with the commit they were measured on |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (VERIFICATION.md 7). |
+| i | Proves | Which lines, branches, covers and protocol rows the tests reach. |
+| i | Does not prove | That what is reached is checked correctly; ISS functional coverage bins are planned, not collected. |
+
+</details>
+
+Sources: docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 7; docs/spec/protocol_tests.yaml
+
+### 10 · Formal: every block proven against properties from the spec
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v10_formal.dark.svg">
+  <img alt="10 · Formal: every block proven against properties from the spec" src="04_verification/v10_formal.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Write**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Spec → properties | Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free) |
+| 2 | Properties → SymbiYosys | make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml |
+
+**Prove**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | RTL → SymbiYosys | The block's own RTL; in the top-level proof the other blocks are cut to free outputs |
+| 4 | SymbiYosys → proven | k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS; plus bounded checks: link receiver-cut bmc 16, top whole-chip idle bmc 40 |
+| 5 | SymbiYosys → covers | Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Top level | From any state, reset reaches the reset values with no X, and no pad drives until the host enables it. |
+| i | Proves | The properties hold in every reachable state of each block, not only in the states the tests visit. |
+| i | Does not prove | Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
+
+### 11 · Mutation: do the formal properties catch real faults?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v11_mutation.dark.svg">
+  <img alt="11 · Mutation: do the formal properties catch real faults?" src="04_verification/v11_mutation.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Plant**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → mutate.py | The block's RTL as frozen |
+| 2 | Mutant list → mutate.py | 332 hand-written RTL mutants, listed per block |
+| 3 | mutate.py → prove tasks | Each mutant is planted alone and the block's prove tasks run |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Caught | 327: a prove task fails with a counterexample; no mutant ended unproven or in a tool error |
+| 5 | Survivors | 5, all equivalent: eth_rx, feed, mem and two in seq; each file says why the change cannot be observed |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The properties detect real faults in the RTL: 327 of 332, and the other 5 change nothing observable. |
+| i | Does not prove | That faults nobody thought of would be caught: the mutants are hand-written. |
+
+</details>
+
+Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mutate.py; formal/mutants/
+
+### 12 · Gate level: the system tests on the post-layout netlist
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v12_gate_level.dark.svg">
+  <img alt="12 · Gate level: the system tests on the post-layout netlist" src="04_verification/v12_gate_level.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Build**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist | The post-layout netlist of GDS run 50574104214 (main 7d1918a); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
+| 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
+| 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Tests ↔ netlist | The same system tests as diagram 7, in lockstep with the ISS at the pads |
+| 5 | Netlist → verdict | gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on 7d1918a (D439, D441). |
+| i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
+| i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 8; gds run 50574104214 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+
+### 13 · SDF simulation: the netlist with slow-corner delays
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v13_sdf.dark.svg">
+  <img alt="13 · SDF simulation: the netlist with slow-corner delays" src="04_verification/v13_sdf.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Annotate**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist + SDF | The Gate 2 netlist and its slow-corner SDF (src/ = tag rtl-freeze), clock 20 ns |
+| 2 | SDF → Icarus | Interconnect and max-column cell delays; SDF entries Icarus misreads are rewritten, checked first by test/sdf_cases.v |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Checkers ↔ netlist | Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths |
+| 4 | Tests ↔ netlist | Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns |
+| 5 | Netlist → verdict | All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+
+</details>
+
+Sources: docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 49666909540
+
+### 14 · Netlist equivalence: the post-route netlist computes the RTL
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v14_neteq.dark.svg">
+  <img alt="14 · Netlist equivalence: the post-route netlist computes the RTL" src="04_verification/v14_neteq.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Reduce**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → yosys | The frozen RTL |
+| 2 | Netlist → yosys | The netlist after synthesis, placement, clock tree, hold repair and routing; the SRAM macro stays a black box |
+
+**Prove**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | yosys → pairs | Registers pair one to one: 2 557 by name, 16 that hold the 4 re-encoded state machines through the synthesis code table |
+| 4 | Pairs → ABC cec | Inputs = pins, SRAM read data, register state; outputs = pins, SRAM inputs, next state: equal state now gives equal outputs and equal next state |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | cec → verdict | Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The netlist computes the same function as the RTL in every output and every register, for every input, with no depth limit. |
+| i | Does not prove | The SRAM macro (PDK model, gate level only); a misreading that yosys shares in synthesis and here; layout = netlist (that is LVS); timing (STA, SDF). |
+
+</details>
+
+Sources: docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 49625708540
+
+### 15 · Physical sign-off: timing, layout checks, power
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v15_signoff.dark.svg">
+  <img alt="15 · Physical sign-off: timing, layout checks, power" src="04_verification/v15_signoff.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Flow**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4 |
+
+**Checks**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
+| 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
+| 4 | Tiny Tapeout | The TT precheck passes |
+| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Checks → GDS | Every number above comes from the run's metrics file |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Rating | 50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370). |
+| i | Proves | The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks. |
+| i | Does not prove | That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370
+
+### 16 · Power from real workloads, and IR drop
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v16_power.dark.svg">
+  <img alt="16 · Power from real workloads, and IR drop" src="04_verification/v16_power.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Power**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist | The Gate 2 netlist, its nominal SPEF, the flow's SDC and power reports, read by range request |
+| 2 | Workloads ↔ netlist | Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window |
+| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
+| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
+| 5 | OpenSTA → verdict | Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating) |
+
+**IR drop**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | gds → power grid | The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored |
+| 7 | Grid → estimate | Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix |
+| 8 | Estimate → verdict | Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin. |
+| i | Does not prove | Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon. |
+
+</details>
+
+Sources: docs/POWER.md; docs/IR_DROP.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 49619252415; gds run 49389605957; D370, D453
+
+### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v17_margin.dark.svg">
+  <img alt="17 · Timing margin: sweep two parameters, compare with the predicted boundary" src="04_verification/v17_margin.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Sweep**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → margin.py | uart_rx.s 8N1 at BIT 50 and 16, spi_tgt.s mode 0, can2b.s listen-only (BIT 100, SJW 12); the programs are not changed |
+| 2 | margin.py → ISS | Axes: sender bit-period error × sample point (UART, CAN); SCK period × CS lead (SPI) |
+| 3 | ISS → map | A point passes only if every byte or frame is right for all slot phases and both start-edge extremes |
+
+**Predict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | .s → boundary | Derived from when each bit is sampled; the assembler's static arming bounds (ISA.md 10) narrow it to the predicted region |
+| 5 | Boundary → map | make margin fails if a predicted point fails, or if a CAN point passes outside the theoretical boundary |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The programs sample right across the stated clock error and timing, and the assembler's static bounds are never optimistic. |
+| i | UART | 907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error. |
+| i | SPI | The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points. |
+| i | CAN | No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %. |
+| i | Does not prove | Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only. |
+
+</details>
+
+Sources: docs/MARGIN.md; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
+
+### 18 · sigrok cross-check: third-party decoders read the RTL pads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v18_sigrok.dark.svg">
+  <img alt="18 · sigrok cross-check: third-party decoders read the RTL pads" src="04_verification/v18_sigrok.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Record**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Tests → RTL | The existing cocotb system tests; one simulation per test module that records cases |
+| 2 | RTL → VCD | Only the five pad vectors; uio[n] = uio_oe ? uio_out : uio_in |
+| 3 | Tests → cases | After its own assertions a test calls sg.case(...) with the time window, channels, decoder and the payload it asserted |
+
+**Decode**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | VCD → sigrok_run.py | One channel per pad, sampled every 10 ns: chip pads change on rising, bench pads on falling edges of the 20 ns clock |
+| 5 | Cases → sigrok_run.py | The expected payload; scaled-clock builds get the matching lower sample rate |
+| 6 | sigrok_run.py → sigrok-cli | sigrok-cli -I binary with the case's decoder (i2c, spi, can, usb_packet, ...) |
+| 7 | sigrok-cli → sigrok_run.py | Decoded items, compared item by item with the expected payload |
+| 8 | Compare → verdict | 373 cases, 361 pass; the 12 fails are decoder limits (F1–F11), e.g. dmx512 needs mark time, ps2 waits for a 12th clock edge |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | An independent decoder reads the data the tests assert at the RTL pads, in every family that has a decoder; the 12 fails are decoder limits. |
+| i | Does not prove | Families without a decoder (Manchester, 10BASE-T, SENT, SpaceWire, ...), PS/2 host-to-device frames, the netlist or the silicon. |
+
+</details>
+
+Sources: docs/SIGROK.md; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
+
+### 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19a_openocd.dark.svg">
+  <img alt="19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD" src="04_verification/v19a_openocd.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Session**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | OpenOCD ↔ bridge | remote_bitbang: one character per pin change over TCP; TDO and SWDIO are read back the same way |
+| 2 | Bridge ↔ pads | Each TCK / SWCLK level held 40 clk = 625 kHz at 50 MHz (limits: 1.39 MHz jtag_tap.s, 781 kHz swd_dp.s) |
+| 3 | Chip ↔ host link | JTAG: MEM=1 adds MADR / MDAT over Cleo's own SRAM, also read over the host link. SWD: AP accesses go to the host model, so the memory is the host's |
+| 4 | RTL ↔ ISS | Every output compared every clock |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | Chip → verdict | JTAG: chain scan, IDCODE, user register and BYPASS scans, words written and read back both ways. SWD: AP IDR, 4 preset words read, 5 written and read back; SWDIO never driven from both ends |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
+| i | Proves | OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery. |
+| i | Does not prove | Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session. |
+
+</details>
+
+Sources: docs/INTEROP.md (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
+
+### 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19b_usbip.dark.svg">
+  <img alt="19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP" src="04_verification/v19b_usbip.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Request**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Linux → server | usbip attach: the kernel's control and interrupt requests over TCP |
+| 2 | Server → host model | The server does the bus reset and SET_ADDRESS itself (a USB/IP server never receives the kernel's SET_ADDRESS) |
+| 3 | Host model ↔ chip | Packets on D+ / D−: Cleo does SYNC, PID, CRC and handshakes, and NAKs until the IN buffer is armed |
+| 4 | Chip ↔ RP2350 model | The descriptors Linux reads are the RP2350 model's; it fills the IN buffer over the host link |
+
+**Reply**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | Host model → server | Data stages and handshakes as USB/IP replies; STALL for the missing string descriptor |
+| 6 | Server → Linux | The slowest request, the report descriptor, took 4.9 s of simulation against the kernel's 5 s limit |
+| 7 | Linux → verdict | "new low-speed USB device", configured; lsusb lists device, configuration, interface, endpoint and report descriptor; detached cleanly |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Simulators | Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock. |
+| i | Proves | An unmodified Linux USB stack enumerates the device whose packet layer usb_ls.s implements. |
+| i | Does not prove | HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon. |
+
+</details>
+
+Sources: docs/INTEROP.md (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run 48482964318
+
+### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19c_arp_tap.dark.svg">
+  <img alt="19c · Interop: Linux resolves Cleo's address with ARP over a TAP device" src="04_verification/v19c_arp_tap.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Request**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Linux → bridge | A UDP datagram to 198.18.7.2 starts neighbour resolution; the kernel's and arping's ARP requests leave on tap0 |
+| 2 | Bridge → RXD | Padded to 60 bytes with its FCS, played as Manchester on RXD by the RX kit's line model |
+
+**Answer**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Chip ↔ host model | The RX block puts the frame in the ring; host/eth.py reads it over the UART host link (4 clk per bit), builds the reply and writes it back |
+| 4 | TXP / TXN → bridge | eth_tx.s sends the reply; the bridge decodes the pads and checks the FCS |
+| 5 | Bridge → Linux | The reply frame written to tap0 |
+| 6 | RTL ↔ ISS | Every output compared every clock |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
+| i | Proves | An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS. |
+| i | Does not prove | Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon. |
+
+</details>
+
+Sources: docs/INTEROP.md (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451
+
+### 20 · PIO host link: checked on a PIO model that two references agree with
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v20_pio_model.dark.svg">
+  <img alt="20 · PIO host link: checked on a PIO model that two references agree with" src="04_verification/v20_pio_model.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Link**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | jspe.py → model | Link(None, clk, 16, pio=...) loads its programs and DMA on the model; system clock 96 MHz = 2 × clk, 2-cycle input sync |
+| 2 | Model ↔ chip | 4 clk per bit = 12 Mbaud at clk 48 MHz; per-byte H_RDY: command bytes never wait, data bytes do |
+| 3 | Chip → verdict | sw/tests/test_pio_link.py on the ISS; test.py test_pio_link_b4 on the RTL: load + read-back, H_RDY back-pressure on a stopped stream, echo |
+
+**Model**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | pico-examples → model | Raspberry Pi's uart_tx / uart_rx run on the model with the timing their comments document; our TX = the pico TX waveform cycle for cycle |
+| 5 | Emulator ↔ model | Our programs on both: the same pin waveform, instruction trace (stalls included) and RX FIFO, cycle for cycle |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with. |
+| i | Does not prove | A real RP2350: link pins above GPIO31, the USB CDC rate and the on-board parse rate are open bench checks. Emulated only. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
+
+### 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v21_scenario.dark.svg">
+  <img alt="21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board" src="04_verification/v21_scenario.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Check**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | YAML → runner | Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms |
+| 2 | Runner → rejected | An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
+| 4 | ISS / RTL → verdict | One PASS / FAIL line per expectation, then the verdict |
+| 5 | Board → verdict | MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Tests | sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL. |
+| i | Proves | One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading. |
+| i | Does not prove | The board backend (not run on hardware), or anything a scenario does not state as an expectation. |
+
+</details>
+
+Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
+
+### 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v22_trial.dark.svg">
+  <img alt="22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip" src="04_verification/v22_trial.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Draw**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | drand → draw.py | Randomness and signature of round 34901812, published 2026-12-17 12:00:00 UTC; draw.py checks randomness = SHA-256(signature) |
+| 2 | draw.py → protocols | 1 tdm, 2 lpc, 3 em4100, 4 qi, 5 maple; nothing for a pool protocol was written before the draw |
+
+**Criteria**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Program, ISS | Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37 |
+| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run 49389605957, random and X power-up |
+| 5 | Decode, chip | sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Criteria → verdict | 4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3) |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
+| i | CI | On main, 15 of the 191 system tests in test run 50590445576 are trial tests. |
+| i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
+| i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
+
+</details>
+
+Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50590445576; gds run 49389605957; D421, D538
+
+### 23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v23_fpga.dark.svg">
+  <img alt="23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins" src="04_verification/v23_fpga.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Bitstream → FPGA | The hand-over bitstream (SHA-256 in SHA256SUMS), built 2026-12-16 from src/ = tag rtl-freeze; openFPGALoader or Vivado Lab |
+| 2 | PC ↔ FPGA | USB serial: a terminal for the UART echo (image 0), or PC mode (SW3 on): cleo_pc.py is the host, link at 3.125 Mbaud |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | FPGA → analyzer | Programs drive the Pmod pins; the analyzer decodes them |
+| 4 | Analyzer → verdict | UART 115200 and 1 Mbaud; SPI 1 MHz "Cleo", 4 MHz; I2C 100 kHz (ACK only with pull-ups), ~300 kHz; PWM 1 ms; Manchester 1 Mbit/s; WS2812; CAN 250 kbit/s ID 0x123, CRC right, no ACK (one node) |
+| 5 | PC → verdict | Text echoes; PC mode reads chip ID 0x4A10, programs load and read back |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Who | Reported by a team member on 2026-12-18: one Arty S7-25 at 50 MHz; the manual's "expected" values come from simulation. |
+| i | Proves | The frozen RTL works in real hardware: real pins, the real host protocol, signals that standard decoders accept. |
+| i | Does not prove | The chip's speed, power or pads (different technology), the SRAM macro (the FPGA has its own memory), Ethernet or USB on a cable, the Arty A7-100T. |
+
+</details>
+
+Sources: docs/FPGA_MANUAL_ARTY_S7.md (Tested on a board, sections 2, 5, 8); fpga/handover/arty_s7_25/SHA256SUMS; docs/VERIFICATION.md 7, 9
+
+### 24 · Every method, by the layer it checks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="04_verification/v24_overview.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Spec and ISS**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | ISA source | One isa.yaml generates the assembler's, the ISS's, the RTL's and the formal encodings |
+| 3 | ISS tests | 112 programs against bus models written from the standards; 84 with random generators; 99 in the arming sweep |
+| 4 | Arming bounds | The assembler's static bound is never below the ISS's measured time |
+| 17 | Margin | Clock error and timing sweeps against the predicted boundary |
+| 21 | Scenarios | One YAML bench run on the ISS (and the RTL), conflicts refused |
+| 22 | Trial | Five drawn protocols, ISS to gate level, on the frozen chip |
+
+**RTL**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Lint, structure | Verilator and yosys: no warnings, loops or latches |
+| 5 | Block tests | Each block against ARCH.md |
+| 6 | Engine lockstep | One engine = ISS, internal state every clock |
+| 7 | System lockstep | Whole chip = ISS on all output pads every clock, bus models on the pads |
+| 8 | Random | Random programs and protocol traffic, chip vs ISS |
+| 9 | Coverage | Line, branch, expression, toggle; formal covers |
+| 10 | Formal | Properties from the spec proven per block |
+| 11 | Mutation | Broken RTL must fail a formal proof |
+| 18 | sigrok | Third-party decoders read the RTL pads |
+| 19 | Interop | OpenOCD, the Linux USB stack and Linux ARP talk to the simulation |
+| 20 | PIO link | The RP2350 PIO host link on a checked model |
+
+**Netlist and layout**
+
+| Step | Where | What happens |
+|---|---|---|
+| 12 | Gate level | System tests on the post-layout netlist |
+| 13 | SDF timing | The same with slow-corner delays and timing checkers |
+| 14 | Equivalence | Netlist = RTL in every output and register |
+| 15 | Sign-off | STA at 3 corners, DRC, LVS, antenna, TT precheck |
+| 16 | Power, IR drop | Power from workloads; grid drop by hand |
+
+**FPGA**
+
+| Step | Where | What happens |
+|---|---|---|
+| 23 | Board run | The frozen RTL on an Arty S7-25 with a logic analyzer |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Shared weak point | ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight. |
+| i | Does not prove | That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–23
