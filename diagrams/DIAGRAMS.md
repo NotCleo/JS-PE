@@ -1872,3 +1872,120 @@ Sources: docs/MARGIN.md; docs/spec/margin_design.md; scripts/margin.py; sw/tests
 </details>
 
 Sources: docs/SIGROK.md; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
+
+### 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19a_openocd.dark.svg">
+  <img alt="19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD" src="04_verification/v19a_openocd.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Session**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | OpenOCD ↔ bridge | remote_bitbang: one character per pin change over TCP; TDO and SWDIO are read back the same way |
+| 2 | Bridge ↔ pads | Each TCK / SWCLK level held 40 clk = 625 kHz at 50 MHz (limits: 1.39 MHz jtag_tap.s, 781 kHz swd_dp.s) |
+| 3 | Chip ↔ host link | JTAG: MEM=1 adds MADR / MDAT over Cleo's own SRAM, also read over the host link. SWD: AP accesses go to the host model, so the memory is the host's |
+| 4 | RTL ↔ ISS | Every output compared every clock |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | Chip → verdict | JTAG: chain scan, IDCODE, user register and BYPASS scans, words written and read back both ways. SWD: AP IDR, 4 preset words read, 5 written and read back; SWDIO never driven from both ends |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
+| i | Proves | OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery. |
+| i | Does not prove | Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session. |
+
+</details>
+
+Sources: docs/INTEROP.md (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
+
+### 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19b_usbip.dark.svg">
+  <img alt="19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP" src="04_verification/v19b_usbip.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Request**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Linux → server | usbip attach: the kernel's control and interrupt requests over TCP |
+| 2 | Server → host model | The server does the bus reset and SET_ADDRESS itself (a USB/IP server never receives the kernel's SET_ADDRESS) |
+| 3 | Host model ↔ chip | Packets on D+ / D−: Cleo does SYNC, PID, CRC and handshakes, and NAKs until the IN buffer is armed |
+| 4 | Chip ↔ RP2350 model | The descriptors Linux reads are the RP2350 model's; it fills the IN buffer over the host link |
+
+**Reply**
+
+| Step | Where | What happens |
+|---|---|---|
+| 5 | Host model → server | Data stages and handshakes as USB/IP replies; STALL for the missing string descriptor |
+| 6 | Server → Linux | The slowest request, the report descriptor, took 4.9 s of simulation against the kernel's 5 s limit |
+| 7 | Linux → verdict | "new low-speed USB device", configured; lsusb lists device, configuration, interface, endpoint and report descriptor; detached cleanly |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Simulators | Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock. |
+| i | Proves | An unmodified Linux USB stack enumerates the device whose packet layer usb_ls.s implements. |
+| i | Does not prove | HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon. |
+
+</details>
+
+Sources: docs/INTEROP.md (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run 48482964318
+
+### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v19c_arp_tap.dark.svg">
+  <img alt="19c · Interop: Linux resolves Cleo's address with ARP over a TAP device" src="04_verification/v19c_arp_tap.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Request**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Linux → bridge | A UDP datagram to 198.18.7.2 starts neighbour resolution; the kernel's and arping's ARP requests leave on tap0 |
+| 2 | Bridge → RXD | Padded to 60 bytes with its FCS, played as Manchester on RXD by the RX kit's line model |
+
+**Answer**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | Chip ↔ host model | The RX block puts the frame in the ring; host/eth.py reads it over the UART host link (4 clk per bit), builds the reply and writes it back |
+| 4 | TXP / TXN → bridge | eth_tx.s sends the reply; the bridge decodes the pads and checks the FCS |
+| 5 | Bridge → Linux | The reply frame written to tap0 |
+| 6 | RTL ↔ ISS | Every output compared every clock |
+
+**Result**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
+| i | Proves | An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS. |
+| i | Does not prove | Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon. |
+
+</details>
+
+Sources: docs/INTEROP.md (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451

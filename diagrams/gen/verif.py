@@ -1,6 +1,6 @@
 from dg import D
 from build import save
-from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE, POWER
+from runs import GDS_SIGNOFF, GDS_GL, GDS_GL_SHA, SDF, NETEQ, FULL, MUTATE, POWER, USBIP, ARP
 
 V = "04_verification"
 W = 960
@@ -581,6 +581,95 @@ def v18_sigrok():
            "v18_sigrok", "docs/SIGROK.md; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420")
 
 
+def v19a_openocd():
+    d = D(W, "19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD")
+    B = pipeline(d, {
+        "ocd": (36, 60, 170, 96, "OpenOCD 0.12.0+dev", ["remote_bitbang", "adapter over TCP"], "hip"),
+        "br": (250, 60, 180, 96, "interop_openocd.py", ["cocotb bridge: one", "character per pin change"], "host"),
+        "rtl": (474, 60, 190, 96, "Chip RTL, Icarus", ["jtag_tap.s MEM=1", "or swd_dp.s"], "cleo"),
+        "iss": (474, 220, 190, 96, "sw/jspe_iss.py", ["Beside the RTL:", "outputs every clock"], "hip"),
+        "hm": (250, 220, 180, 96, "Host link model", ["SWD: host/debug.py", "DpBox + MEM-AP"], "host"),
+        "ok": (708, 60, 222, 256, "OpenOCD reads, writes", ["JTAG IDCODE 0x1C1E0001;", "SWD DPIDR 0x0C001001;", "WAIT retried (D527)"], "test", 70)},
+        "make interop on a PC; GitHub Actions: interop workflow, openocd job (simulation)", (20, 10, 924, 326))
+    h(d, B["ocd"], B["br"], 48, "out", 1, both=True)
+    h(d, B["br"], B["rtl"], 48, "line", 2, both=True)
+    d.arrow([(474, 140), (452, 140), (452, 268), (432, 268)], "out", both=True, badges=[(3, 1, "left", 0.5)])
+    v(d, B["rtl"], B["iss"], 95, "line", 4, side="right", both=True)
+    d.arrow([(664, 108), (706, 108)], "ret", badges=[(5, 0, "up")])
+    finish(d, ["out", "line", "ret"], ["hip", "host", "cleo", "test"],
+           [("Session", [(1, "OpenOCD ↔ bridge", "remote_bitbang: one character per pin change over TCP; TDO and SWDIO are read back the same way"),
+                         (2, "Bridge ↔ pads", "Each TCK / SWCLK level held 40 clk = 625 kHz at 50 MHz (limits: 1.39 MHz jtag_tap.s, 781 kHz swd_dp.s)"),
+                         (3, "Chip ↔ host link", "JTAG: MEM=1 adds MADR / MDAT over Cleo's own SRAM, also read over the host link. SWD: AP accesses go to the host model, so the memory is the host's"),
+                         (4, "RTL ↔ ISS", "Every output compared every clock")]),
+            ("Result", [(5, "Chip → verdict", "JTAG: chain scan, IDCODE, user register and BYPASS scans, words written and read back both ways. SWD: AP IDR, 4 preset words read, 5 written and read back; SWDIO never driven from both ends")]),
+            ("Note", [("i", "Slow host", "The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries."),
+                      ("i", "Proves", "OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery."),
+                      ("i", "Does not prove", "Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session.")])],
+           "v19a_openocd", "docs/INTEROP.md (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527")
+
+
+def v19b_usbip():
+    d = D(W, "19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP")
+    B = pipeline(d, {
+        "lx": (36, 60, 170, 96, "Linux 7.0 kernel", ["vhci-hcd, usbip", "attach, lsusb -v"], "hip"),
+        "srv": (250, 60, 180, 96, "usbip_cleo.py", ["USB/IP server; bus", "reset, SET_ADDRESS"], "host"),
+        "hm": (474, 60, 180, 96, "USB host model", ["sw/tests/usb_host.py:", "requests → packets"], "host"),
+        "chip": (700, 60, 230, 96, "Cleo: usb_ls.s", ["48 MHz build; ISS for", "the kernel, RTL = ISS"], "cleo"),
+        "rp": (700, 220, 230, 96, "RP2350 model", ["Descriptors; fills the", "IN buffer over the link"], "host"),
+        "ok": (36, 220, 394, 96, "Enumerated: 1209:0001", ["Configured; HID boot keyboard, endpoint", "0x81, 63-byte report descriptor"], "test")},
+        f"GitHub Actions: interop workflow, usbip job, run {USBIP} (simulation)", (20, 10, 924, 326))
+    h(d, B["lx"], B["srv"], 30, "out", 1)
+    h(d, B["srv"], B["hm"], 30, "out", 2)
+    h(d, B["hm"], B["chip"], 48, "line", 3, both=True)
+    v(d, B["chip"], B["rp"], 115, "out", 4, both=True)
+    h(d, B["hm"], B["srv"], 66, "ret", 5, side="down")
+    h(d, B["srv"], B["lx"], 66, "ret", 6, side="down")
+    v(d, B["lx"], B["ok"], 85, "ret", 7)
+    finish(d, ["out", "line", "ret"], ["hip", "host", "cleo", "test"],
+           [("Request", [(1, "Linux → server", "usbip attach: the kernel's control and interrupt requests over TCP"),
+                         (2, "Server → host model", "The server does the bus reset and SET_ADDRESS itself (a USB/IP server never receives the kernel's SET_ADDRESS)"),
+                         (3, "Host model ↔ chip", "Packets on D+ / D−: Cleo does SYNC, PID, CRC and handshakes, and NAKs until the IN buffer is armed"),
+                         (4, "Chip ↔ RP2350 model", "The descriptors Linux reads are the RP2350 model's; it fills the IN buffer over the host link")]),
+            ("Reply", [(5, "Host model → server", "Data stages and handshakes as USB/IP replies; STALL for the missing string descriptor"),
+                       (6, "Server → Linux", "The slowest request, the report descriptor, took 4.9 s of simulation against the kernel's 5 s limit"),
+                       (7, "Linux → verdict", "\"new low-speed USB device\", configured; lsusb lists device, configuration, interface, endpoint and report descriptor; detached cleanly")]),
+            ("Note", [("i", "Simulators", "Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock."),
+                      ("i", "Proves", "An unmodified Linux USB stack enumerates the device whose packet layer usb_ls.s implements."),
+                      ("i", "Does not prove", "HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon.")])],
+           "v19b_usbip", f"docs/INTEROP.md (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run {USBIP}")
+
+
+def v19c_arp_tap():
+    d = D(W, "19c · Interop: Linux resolves Cleo's address with ARP over a TAP device")
+    B = pipeline(d, {
+        "lx": (36, 60, 170, 96, "Linux 7.0 kernel", ["tap0 198.18.7.1/24;", "arping 20240117"], "hip"),
+        "br": (250, 60, 180, 96, "interop_arp_rtl.py", ["TAP ↔ 10BASE-T", "waveforms, FCS"], "host"),
+        "rtl": (474, 60, 200, 96, "Chip RTL, 40 MHz", ["jspe_eth_rx into the ring;", "eth_tx.s on TXP / TXN"], "cleo"),
+        "iss": (718, 60, 212, 96, "sw/jspe_iss.py", ["Beside the RTL:", "outputs every clock"], "hip"),
+        "hm": (474, 220, 200, 96, "host/eth.py", ["erx_recv, arp_answer,", "etx_send; UART link"], "host"),
+        "ok": (36, 220, 394, 96, "198.18.7.2 is 02:c1:e0:00:00:02", ["ip neigh REACHABLE; arping \"Unicast", "reply\", exit 0"], "test")},
+        f"GitHub Actions: interop workflow, arp job, run {ARP} (simulation)", (20, 10, 924, 326))
+    h(d, B["lx"], B["br"], 30, "out", 1)
+    h(d, B["br"], B["rtl"], 30, "line", 2)
+    v(d, B["rtl"], B["hm"], 100, "out", 3, both=True)
+    h(d, B["rtl"], B["br"], 66, "line", 4, side="down")
+    h(d, B["br"], B["lx"], 66, "ret", 5, side="down")
+    h(d, B["rtl"], B["iss"], 48, "line", 6, both=True)
+    v(d, B["lx"], B["ok"], 85, "ret", 7)
+    finish(d, ["out", "line", "ret"], ["hip", "host", "cleo", "test"],
+           [("Request", [(1, "Linux → bridge", "A UDP datagram to 198.18.7.2 starts neighbour resolution; the kernel's and arping's ARP requests leave on tap0"),
+                         (2, "Bridge → RXD", "Padded to 60 bytes with its FCS, played as Manchester on RXD by the RX kit's line model")]),
+            ("Answer", [(3, "Chip ↔ host model", "The RX block puts the frame in the ring; host/eth.py reads it over the UART host link (4 clk per bit), builds the reply and writes it back"),
+                        (4, "TXP / TXN → bridge", "eth_tx.s sends the reply; the bridge decodes the pads and checks the FCS"),
+                        (5, "Bridge → Linux", "The reply frame written to tap0"),
+                        (6, "RTL ↔ ISS", "Every output compared every clock")]),
+            ("Result", [(7, "Linux → verdict", "2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored")]),
+            ("Note", [("i", "Kernel setting", "ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged."),
+                      ("i", "Proves", "An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS."),
+                      ("i", "Does not prove", "Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon.")])],
+           "v19c_arp_tap", f"docs/INTEROP.md (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run {ARP}; D451")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -600,3 +689,6 @@ def build_all():
     v16_power()
     v17_margin()
     v18_sigrok()
+    v19a_openocd()
+    v19b_usbip()
+    v19c_arp_tap()
