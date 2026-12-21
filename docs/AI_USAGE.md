@@ -109,3 +109,18 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Images | the pictures: [floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg), [block diagram](https://github.com/NotCleo/JS-PE/blob/main/docs/images/architecture.svg) | The floorplan is my capture of the Tiny Tapeout GDS viewer showing the published layout (the GDS of run 49389605957); Claude trimmed the border and saved it as JPEG with ImageMagick (2026-12-20, D545; it replaces a labelled render made by Claude). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). The block diagram is an SVG written by Claude (D462). The margin plots are output of `make margin`. |
 
 Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
+
+## 5. What we changed beyond the AI's first version
+
+Taken from [DECISIONS](DECISIONS.md) and [LLM_FAILURES](ai/LLM_FAILURES.md) (moved here from the README):
+
+| Change | What came first | Decision |
+|---|---|---|
+| strict time-division memory access | fixed priority E0 > E1 > E2 > E3 (D010) | D017, D018 |
+| ISA trimmed: `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | the full Phase 2b ISA | D048 |
+| SRAM macro retried, fixed and shipped | the macro given up for a 128-word flip-flop memory (F01) | D128, D131 |
+| pads load the registered pin state (+1 clk) | a flow-side fix of the failing path | D081 |
+| arming bound made sound: prefetch credited only with `.assume` | a bound that credited prefetch implicitly (F05) | D100 |
+| gate-level sign-off runs every test | 26 of 45 tests skipped while 45/45 was reported (F10) | D123 |
+| prefetcher time-boxed, then removed | a prefetcher that broke the 50 MHz rating (F02) | D431, D438 |
+| CAN resynchronisation fix required to have a test | the finding treated as a nit (F13) | D521, D524 |

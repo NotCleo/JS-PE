@@ -1,6 +1,6 @@
 # Gate-level simulation with the slow-corner SDF (D454)
 
-as of the Gate 2 netlist: netlist and `nom_slow_1p08V_125C` SDF of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze), 50 MHz. Source: [sdf run 49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540).
+as of `50c9b86` (final): netlist and `nom_slow_1p08V_125C` SDF of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, `src/` = tag rtl-freeze; the final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers), 50 MHz. Source: [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) on 50c9b86: 10 of 10 pass, 0 violations, least margins 8.492 ns setup and 0.810 ns hold, the same as the first green run [49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) (2026-12-15, history).
 
 **Result:** all 10 runs pass at the slow corner with 0 setup, hold or pulse-width violations and no X after reset. Least simulated margins: setup 8.492 ns, hold 0.810 ns. Output pins settle within 1.52 ns of the clock edge at the chip's `clk` pin.
 

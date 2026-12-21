@@ -166,3 +166,17 @@ What to read from it:
 - **An early edge is not lost.** If the pin falls before clock 11, `@fall` fires on time, and only the instruction after it arrives later. Section 8 gives the bound for that.
 
 The clock numbers were read from an RTL simulation of the whole chip (`src/` at tag `rtl-freeze`, a local run on 2026-12-16). The signals are `s1`, `lvl` and `uo_out` in `jspe_pins`, `val` in `jspe_epins`, `fire`, `req`, `gnt`, `ir` and `pf` in `jspe_seq`, and `slot` in `jspe_arb`.
+
+## 11. Modes at a glance
+
+The settings that change how a program runs, and who sets them (moved here from the README).
+
+| Mode | Settings | Set by |
+|---|---|---|
+| Slot map | default `0xE4`: one slot per engine every 4 clk; `0x00`: solo, E0 every clock | `.slots`, host SLOTMAP |
+| Memory addressing | `ld`/`st` `[rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!` | instruction |
+| Micro-loop | `rep` (repeat one instruction), `head`/`tail` (alternate two) until the shifter completes a word | E format loop field |
+| Pads | push-pull, open-drain (`uio` only), invert; enable writable by the host only | `.pad`, host PAD registers |
+| Input filter | 3-sample filter on any input (+2 clk, removes pulses < 40 ns) | `.filter`, host FILT |
+| Host link | 8N1 at 16, 8 or 4 clk per bit, H_RDY flow control | host LINK register |
+| Memory build | 512 x 16 SRAM (shipped) or 128 x 16 flip-flops (`-DJSPE_MEM_FLOP`, `--mem 128`) | build option |

@@ -5,18 +5,18 @@
 ## 1. Summary
 
 - **A protocol is a program, not a block.** Cleo is a Tiny Tapeout chip (IHP SG13 130 nm, 8x4 tiles, rated 50 MHz). Four engines each hold one `guard : operation` instruction and act in the clock its event arrives, so a pin edge becomes a pin change 3–4 clocks later.
-- **It runs protocols nobody designed in.** 131 program rows in 16 families, from UART, SPI and I2C to CAN, USB low speed and 10BASE-T. After the RTL was frozen, five protocols were drawn at random, and 4 of the 5 passed on the unchanged chip.
-- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. The frozen RTL has run on an Arty S7-25 FPGA board. There is no silicon yet.
+- **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 131 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
+- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. The frozen RTL has run on one Arty S7-25 FPGA board (a team member's report of 18 Dec, [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). There is no silicon yet.
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
-*Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right. GDS of run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag `rtl-freeze`). The final run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) on 50c9b86 has the same `src/` and the same sign-off numbers.*
+*Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).*
 
 [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
 
 **Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 60 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
 
-Counts as of `f3e8061` (main, 2026-12-20; `src/` is the same as in 7d1918a), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50590445576](https://github.com/NotCleo/JS-PE/actions/runs/50590445576); gate level 191/191 ([gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214), 7d1918a). Any other count below belongs to the older run named with it.
+Counts as of `50c9b86` (main, 2026-12-20; `src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 The long version is the [write-up](docs/WRITEUP.md). Everything not claimed is listed in [LIMITS](docs/LIMITS.md).
 
@@ -33,7 +33,7 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 | Section | What it covers |
 |---|---|
 | [4. Deliverables](#4-deliverables) | sign-off tables with run links, what is handed over and where, how to try it on the demo board or an FPGA, extra hardware, the Hardcaml copy, repository map |
-| [5. Architecture and ISA](#5-architecture-and-isa) | block diagram, RTL files, ISA reference card, design choices, strengths and limits, flexibility after the freeze, cycle counts |
+| [5. Architecture and ISA](#5-architecture-and-isa) | block diagram, RTL files, ISA reference card, design choices, strengths and limits, flexibility after the freeze and the flexibility trial, adding a protocol in 4 steps, cycle counts |
 | [6. Verification and sign-off](#6-verification-and-sign-off) | every method with its tool, what it proves and its result; what each method catches that the others miss |
 | [7. Protocols](#7-protocols) | how a protocol runs, every family with its programs, application diagrams, pins, writing your own protocol |
 | [8. AI usage](#8-ai-usage) | stages and models, where the AI went wrong, tools used, what we changed after the AI's first version |
@@ -43,7 +43,7 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 
 ### 4.1 Sign-off results
 
-Final runs on commit 50c9b86, all green: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and power [50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze` (2387fee), and their numbers equal the Gate 2 sign-off (run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)). The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with PDK e73adb4.
+Final runs on commit 50c9b86, all green: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and power [50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze` (2387fee), and their numbers equal the Gate 2 sign-off (run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); sdf, neteq and power check the netlist of that Gate 2 run. The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with PDK e73adb4.
 
 **Timing.** Static timing at 20 ns (50 MHz). Total negative slack is 0 in every corner ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), `final/metrics.json`).
 
@@ -85,7 +85,7 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 | LVS (Netgen) | 0 differences | same |
 | Antenna | 0 violating nets | same |
 | Tiny Tapeout precheck | pass | gds run, precheck job |
-| IR drop | 0.38 mV from OpenROAD's power-grid analysis (PSM); hand estimate: 2.1 % worst per net, 4.2 % VDD + VSS | [IR_DROP](docs/IR_DROP.md) |
+| IR drop | hand estimate: 4.2 % VDD + VSS worst (2.1 % per net; limit 5 %); OpenROAD's PSM: 0.38 mV, rails and vias only, optimistic | [IR_DROP](docs/IR_DROP.md) |
 
 **Sign-off that the TT flow does not give.** These are our own CI jobs.
 
@@ -96,7 +96,7 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 | Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
-Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on main fails if `src/` differs from it. Older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off-gds-run-49389605957-gate-2-sram-build-pdk-e73adb4) section 4.
+Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
 
 ### 4.2 What we hand over
 
@@ -118,25 +118,16 @@ Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on ma
 
 ### 4.3 Try it
 
-**FPGA: Digilent Arty S7-25. This build has run on a board.** The bitstream is the frozen RTL at 50 MHz, with block RAM in place of the SRAM macro. The full manual is [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md), with a [one-page quick start](fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md). Diagram: [v23 FPGA board run](diagrams/04_verification/v23_fpga.light.svg).
+**FPGA: Digilent Arty S7-25. This build has run on one board** (a team member's report of 18 Dec, in [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). The bitstream is the frozen RTL at 50 MHz, with block RAM in place of the SRAM macro. The full manual is [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md), with a [one-page quick start](fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md). Diagram: [v23 FPGA board run](diagrams/04_verification/v23_fpga.light.svg).
 
 1. Download [cleo_arty_s7_25.bit](fpga/handover/arty_s7_25/cleo_arty_s7_25.bit) and compare its SHA-256 with [SHA256SUMS](fpga/handover/arty_s7_25/SHA256SUMS).
 2. Set all four switches off and connect USB to J10. Then run `openFPGALoader -b arty_s7_25 cleo_arty_s7_25.bit`. DONE, LD3 and LD5 should be on, with LD2 blinking.
 3. Open the second USB serial port at 115200 8N1 and press BTN0. The board prints `Cleo FPGA echo`, then echoes what you type: the UART program, loaded by Cleo's own host link, is running.
-4. Switches SW1 and SW0 select the SPI, I2C and PWM images. With SW3 on (PC mode), the PC loads any program: see [step 4 of the walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps).
+4. Switches SW1 and SW0 select the SPI, I2C and PWM images. With SW3 on (PC mode), the PC loads any program: see [step 4 of the walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
 
-What ran on the board ([results](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25), one board, 2026-12-18):
+The report lists 11 functions that worked on that board: UART echo at 115200 and a 1 Mbaud loop, SPI at 1 and 4 MHz, I2C at 100 and ~300 kHz, PWM, Manchester at 1 Mbit/s, WS2812, CAN at 250 kbit/s (no ACK, one node) and loading from the PC (ID 0x4A10). The results per test are in the manual's [table](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25).
 
-| Test | Result | Test | Result |
-|---|---|---|---|
-| UART echo 115200 | echoes; analyser decodes both lines | UART 1 Mbaud | TX to RX loop works |
-| SPI 1 MHz | MOSI "Cleo"; MISO with the jumper | SPI 4 MHz | reads the chip's own target registers |
-| I2C 100 kHz | NACK without pull-ups, ACK with them | I2C ~300 kHz | write "Hi" ACKed, read returns 0x5A |
-| PWM | period exactly 1 ms | Manchester 1 Mbit/s | TX to RX, end-of-frame event |
-| Load from PC | ID 0x4A10, programs load and read back | WS2812 | two LED frames decoded |
-| CAN 250 kbit/s | ID 0x123, correct CRC, no ACK (one node) | | |
-
-**Tiny Tapeout demo board: written, not yet run (the chip is not made).** The script runs against the ISS in CI at 50, 48, 40 and 25 MHz ([sw/tests/test_demo_board.py](sw/tests/test_demo_board.py)). Step by step: [DEMO_BOARD](docs/DEMO_BOARD.md). Diagrams: [loading a program](diagrams/01_concepts/cleo_load.light.svg), [how a protocol runs](diagrams/03_protocols/how_a_protocol_runs.light.svg).
+**Tiny Tapeout demo board: written, not yet run (the chip is not made).** The script runs against the ISS in CI at 50, 48, 40 and 25 MHz ([sw/tests/test_demo_board.py](sw/tests/test_demo_board.py)). The echo script runs at 50 MHz, while the demos in [host/examples/](host/examples/README.md) run at 48 MHz (eth_arp.py at 40 MHz), so build each image at its demo's clock. Step by step: [DEMO_BOARD](docs/DEMO_BOARD.md). Diagrams: [loading a program](diagrams/01_concepts/cleo_load.light.svg), [how a protocol runs](diagrams/03_protocols/how_a_protocol_runs.light.svg).
 
 1. Select and clock the project: `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.clock_project_PWM(50_000_000)` (40 MHz for Ethernet images). Then `machine.freq(f, f)` makes the link UART exact.
 2. Build the image on the PC with the same clock, then copy and run the echo script: the commands are in [section 9.2](#92-on-the-demo-board).
@@ -153,23 +144,9 @@ What ran on the board ([results](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-a
 
 ### 4.4 Extra hardware per protocol
 
-UART, SPI, Manchester and the I2C 100 kHz demo need nothing: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups. Only `uio` pads can be open-drain. Sources: [PINS](docs/spec/PINS.md) section 5, [INTERFACING](docs/INTERFACING.md), [ETHERNET_PMOD](docs/ETHERNET_PMOD.md).
+UART, SPI, Manchester and the I2C 100 kHz demo need nothing: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups. Only `uio` pads can be open-drain. Sources: [PINS](docs/spec/PINS.md) section 5, [ETHERNET_PMOD](docs/ETHERNET_PMOD.md).
 
-| Item | Needed for | Link |
-|---|---|---|
-| 2 x 4.7 kΩ pull-ups to 3.3 V (2.2 kΩ for long wires or 1 MHz) | I2C 400 kHz | generic part, any distributor |
-| 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812 strip at 5 V | generic part, any distributor |
-| one 2.2 kΩ pull-up on a `uio` pad | CAN bench bus (wired-AND, no transceiver) | generic part, any distributor |
-| CAN, RS-485, LIN or RS-232 transceiver | CAN on a real bus, RS-485 / DMX512 / Modbus, LIN, RS-232 (programs verified in simulation, parts untested) | generic part, any distributor |
-| 4.7 kΩ pull-up | 1-Wire, DHT22 | generic part, any distributor |
-| IR LED with a transistor driver; 36–40 kHz demodulating receiver | infrared TX / RX, NEC | generic part, any distributor |
-| 27 kΩ pull-up | HDMI-CEC | generic part, any distributor |
-| opto-isolated DALI interface and bus supply | DALI (16 V bus, never on a pad) | generic part, any distributor |
-| 2 x 27 Ω, 1.5 kΩ, micro-USB breakout | USB low speed ([INTERFACING](docs/INTERFACING.md#usb-ls-pmod)) | generic part, any distributor |
-| RJ45 with magnetics LPJ0011FBNL | 10BASE-T Pmod (designed, not built) | [LCSC](https://www.lcsc.com/product-image/C49274774.html) |
-| SN74LVC125A line driver | 10BASE-T Pmod, TX | [TI](https://www.ti.com/lit/gpn/SN74LVC125A), [LCSC](https://www.lcsc.com/product-detail/C7813.html) |
-| TLV3501 comparator | 10BASE-T Pmod, RX | [TI](https://www.ti.com/lit/gpn/TLV3501), [LCSC](https://www.lcsc.com/product-detail/C193413.html) |
-| TPD4E05U06 ESD array | 10BASE-T Pmod | [TI](https://www.ti.com/product/TPD4E05U06) |
+The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI interface, USB breakout, and the 10BASE-T Pmod's RJ45 LPJ0011FBNL, SN74LVC125A, TLV3501 and TPD4E05U06 with shop links) are in [INTERFACING section 5](docs/INTERFACING.md#5-parts-per-protocol).
 
 ### 4.5 Hardcaml translation
 
@@ -266,29 +243,7 @@ Every encoding not listed traps: the engine halts with the trap flag set and not
 | P, C, T | 16 | timer period, compare (tock), count (T read-only) | N ≠ 0 (`w`): word incomplete |
 | L | 9 | link register for `call` | OVR: sticky overrun; MIS: input differs from the bit this engine drove |
 
-**Configuration registers** (`wcfg`, `rcfg`)
-
-| Register | Scope | Fields |
-|---|---|---|
-| SHCFG | engine | word length 1–16, LSB first, input pin, invert, differential, auto-push, auto-pull |
-| TAPCFG | engine | alternate tap, odd parity, LFSR enable, run-length limit and mode |
-| TCFG | engine | 8-bit fraction, prescaler ÷1/16/256, sync edge and pin, window mode |
-| BIND01, BIND23 | engine | per logical pin: source (16 pads, 8 signal flags, constants) and invert |
-| CC0, CC1; WV0, WV1 | engine | condition cells (2-input LUT; off, abort watcher or call watcher) and their vectors |
-| LFSR_LO/HI, POLY_LO/HI, LFCFG | shared | 32-bit LFSR state, polynomial, left or right form |
-| SIG | shared | eight signal flags, read-only for engines |
-
-**Modes**
-
-| Mode | Settings | Set by |
-|---|---|---|
-| Slot map | default `0xE4`: one slot per engine every 4 clk; `0x00`: solo, E0 every clock | `.slots`, host SLOTMAP |
-| Memory addressing | `ld`/`st` `[rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!` | instruction |
-| Micro-loop | `rep` (repeat one instruction), `head`/`tail` (alternate two) until the shifter completes a word | E format loop field |
-| Pads | push-pull, open-drain (`uio` only), invert; enable writable by the host only | `.pad`, host PAD registers |
-| Input filter | 3-sample filter on any input (+2 clk, removes pulses < 40 ns) | `.filter`, host FILT |
-| Host link | 8N1 at 16, 8 or 4 clk per bit, H_RDY flow control | host LINK register |
-| Memory build | 512 x 16 SRAM (shipped) or 128 x 16 flip-flops (`-DJSPE_MEM_FLOP`, `--mem 128`) | build option |
+The 15 configuration registers (SHCFG, TAPCFG, TCFG, BIND01/23, CC0/1, WV0/1, the shared LFSR set and SIG) are in [ISA_REFERENCE section 6](docs/ISA_REFERENCE.md#6-configuration-registers). The modes (slot map, memory addressing, micro-loop, pads, input filter, host link speed, memory build) are in [section 11](docs/ISA_REFERENCE.md#11-modes-at-a-glance).
 
 **Assembler directives** that matter most: `.engine n`, `.init` (initialisation sent as host-injected instructions, using no memory), `.pad`, `.slots`, `.deadline n` (assembly fails if the next guard on that path can be armed later than n clocks) and `.assume armed m`. The complete default UART transmitter is 8 words: [uart_tx.s](docs/spec/programs/uart_tx.s), walked through in the [write-up](docs/WRITEUP.md#isa).
 
@@ -296,17 +251,17 @@ Every encoding not listed traps: the engine halts with the trap flag set and not
 
 | Choice | Why | Alternative rejected |
 |---|---|---|
-| Four reactive engines, every instruction `guard : operation` (D009, D017) | reaction is 3–4 clk whatever the protocol, and everything protocol-specific is a program | hardware bit lanes per family (serve only foreseen protocols); one event-driven CPU (runs out of reaction time with two protocols); an eFPGA fabric (did not fit) |
-| Strict time-division memory access, 1-word prefetch with jump folding (D018, D025) | each engine's fetch time depends only on the slot counter and the map, so timing can be proven before a program runs | fixed priority between engines: E3's fetch time would depend on the others |
-| Latched guard events, second event sets OVR (D019) | a busy engine answers late instead of silently missing an edge, and a real miss is visible | instantaneous events |
-| Generic shifter taps and one shared LFSR (D013, D029) | parity, bit stuffing, differential coding and CRC serve any protocol; CAN was built from them | fixed NRZI, Manchester, stuffing and CRC pipelines, each a protocol designed in |
-| One owner per output pad, enable writable by the host only (D014, D033) | two engines can never drive one pad; a monitor loaded with all enables at 0 cannot drive the bus (proven, `a_safe`) | engine-side output binding with OR or priority |
-| 3-pin UART-style host link, push model (D001, D011, D031) | the host stays off the 8 bidirectional pins; the chip pushes stream data and events when it has them | SPI host link (pull model, needs large FIFOs or polling) |
-| Configuration through the ISA, initialisation as injected instructions (D030) | no second access path into every register; initialisation costs no memory | a host configuration bus with read-back muxes |
-| Static arming bound in the assembler (D054, D100) | a program that can miss a deadline it states does not assemble | trusting simulation alone |
-| Pads load the registered pin state (D081) | closed slow-corner timing (failed by 1.17 ns) for +1 clk latency | a flow-side fix of the combinational path |
+| Four reactive engines, every instruction `guard : operation` (D009, D017) | reaction is 3–4 clk whatever the protocol, and everything protocol-specific is a program | bit lanes per family; one CPU; eFPGA |
+| Strict time-division memory access, 1-word prefetch with jump folding (D018, D025) | each engine's fetch time depends only on the slot counter and the map, so timing can be proven before a program runs | fixed engine priority |
+| Latched guard events, second event sets OVR (D019) | a busy engine answers late instead of silently missing an edge, and a real miss is visible | unlatched events |
+| Generic shifter taps and one shared LFSR (D013, D029) | parity, bit stuffing, differential coding and CRC serve any protocol; CAN was built from them | fixed per-protocol coders |
+| One owner per output pad, enable writable by the host only (D014, D033) | two engines can never drive one pad; a monitor loaded with all enables at 0 cannot drive the bus (proven, `a_safe`) | OR / priority output binding |
+| 3-pin UART-style host link, push model (D001, D011, D031) | the host stays off the 8 bidirectional pins; the chip pushes stream data and events when it has them | SPI host link |
+| Configuration through the ISA, initialisation as injected instructions (D030) | no second access path into every register; initialisation costs no memory | host configuration bus |
+| Static arming bound in the assembler (D054, D100) | a program that can miss a deadline it states does not assemble | simulation only |
+| Pads load the registered pin state (D081) | closed slow-corner timing (failed by 1.17 ns) for +1 clk latency | flow-side fix |
 
-All reasons, with the alternatives: [DESIGN_RATIONALE](docs/DESIGN_RATIONALE.md). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
+All reasons, with each alternative and why it lost: [DESIGN_RATIONALE](docs/DESIGN_RATIONALE.md). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
 
 ### 5.4 Strengths and limitations
 
@@ -335,7 +290,7 @@ Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per p
 |---|---|
 | RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
-| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470, [COVERAGE](docs/COVERAGE.md)) |
+| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, b3cea74, 167 system + 65 block tests, [COVERAGE](docs/COVERAGE.md)) |
 
 **Architecture**
 
@@ -371,7 +326,9 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 
 4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436)).
 
-#### Adding or modifying a protocol post-silicon (4 steps)
+<a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a>
+
+#### Adding or changing a protocol after tape-out (shown on the FPGA)
 
 A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`.
 
@@ -456,7 +413,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
 | Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
-| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
+| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local `make cov`, b3cea74, 167 system + 65 block tests) |
 
 ### 6.2 Methods
 
@@ -503,7 +460,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
 | Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
 | Flexibility trial ([v22](diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS (section 5.5) |
-| FPGA board ([v23](diagrams/04_verification/v23_fpga.light.svg)) | Arty S7-25, logic analyser | the frozen RTL works on real pins | 11 functions confirmed (section 4.3) |
+| FPGA board ([v23](diagrams/04_verification/v23_fpga.light.svg)) | Arty S7-25, logic analyser | the frozen RTL works on real pins | 11 functions on one board, a team member's report of 18 Dec ([FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no captures in the repo |
 
 ### 6.3 What each method catches that the others don't
 
@@ -537,76 +494,76 @@ Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SP
 
 ### 7.2 Protocol families
 
-**Brief: UART**
+**Brief: UART** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-uart))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| UART | TX, RX | 5–9 data bits, parity, 1–2 stop bits, inverted, MSB first, RTS/CTS | [uart_tx.s](docs/spec/programs/uart_tx.s), [uart_rx.s](docs/spec/programs/uart_rx.s) |
-| UART layers | controller, target | RS-485 (driver enable), LIN, DMX512, Modbus RTU, Profibus-DP presets; idle-gap timing; break by length | [uart_frm.s](docs/spec/programs/uart_frm.s), [uart_gap.s](docs/spec/programs/uart_gap.s), [uart_brk.s](docs/spec/programs/uart_brk.s), [lin_resp.s](docs/spec/programs/lin_resp.s) |
-| UART variants | RX, TX + RX | autobaud on 0x55; 9-bit multidrop with address match; 3-sample majority; half duplex with collision detect (SDI-12, UPDI) | [autobaud.s](docs/spec/programs/autobaud.s), [uart_md.s](docs/spec/programs/uart_md.s), [uart_maj.s](docs/spec/programs/uart_maj.s), [uart_hd.s](docs/spec/programs/uart_hd.s) |
-| IrDA SIR, ISO 7816-3 T=0, MIDI, S.BUS | TX, RX; terminal or card | 3/16 pulses; character layer; 31 250 baud; 100 kbaud | [irda_tx.s](docs/spec/programs/irda_tx.s), [irda_rx.s](docs/spec/programs/irda_rx.s), [iso7816.s](docs/spec/programs/iso7816.s); MIDI and S.BUS use uart_tx / uart_rx / uart_gap |
-| UART monitor | monitor | both lines, optional timestamps, no pad driven | [uart_mon.s](docs/spec/programs/uart_mon.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| UART | TX, RX | 5–9 data bits, parity, 1–2 stop bits, inverted, MSB first, RTS/CTS |
+| UART layers | controller, target | RS-485 (driver enable), LIN, DMX512, Modbus RTU, Profibus-DP presets; idle-gap timing; break by length |
+| UART variants | RX, TX + RX | autobaud on 0x55; 9-bit multidrop with address match; 3-sample majority; half duplex with collision detect (SDI-12, UPDI) |
+| IrDA SIR, ISO 7816-3 T=0, MIDI, S.BUS | TX, RX; terminal or card | 3/16 pulses; character layer; 31 250 baud; 100 kbaud |
+| UART monitor | monitor | both lines, optional timestamps, no pad driven |
 
-**Brief: SPI**
+**Brief: SPI** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-spi))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| SPI | controller, target | modes 0–3, MSB or LSB first, 1–16-bit words, several chip selects; target is a register device | [spi_ctrl.s](docs/spec/programs/spi_ctrl.s), [spi_tgt.s](docs/spec/programs/spi_tgt.s) |
-| SPI variants | controller, target | 3-wire, dual read, Quad SPI flash read (`6Bh`), daisy chain, 24/32-bit words | [spi_hd.s](docs/spec/programs/spi_hd.s), [spi_dsmp.s](docs/spec/programs/spi_dsmp.s), [qspi_smp.s](docs/spec/programs/qspi_smp.s), [spi_3wt.s](docs/spec/programs/spi_3wt.s), [spi_chain.s](docs/spec/programs/spi_chain.s), [spi_wtgt.s](docs/spec/programs/spi_wtgt.s) |
-| Microwire, TI SSI | controller, target | 93C46 EEPROM emulation, National frame; SSI receive-only | [spi_mw.s](docs/spec/programs/spi_mw.s), [spi_mwt.s](docs/spec/programs/spi_mwt.s), [spi_ssi.s](docs/spec/programs/spi_ssi.s), [spi_ssit.s](docs/spec/programs/spi_ssit.s) |
-| Devices on SPI | target, controller | serial flash (JEDEC ID, read, program, erase); SD card; MAX7219 | [spi_flash.s](docs/spec/programs/spi_flash.s), [sd_spi.s](docs/spec/programs/sd_spi.s); MAX7219 uses spi_ctrl |
-| SPI monitor | monitor | both data lines, 12.5 MHz SCK | [spi_mon.s](docs/spec/programs/spi_mon.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| SPI | controller, target | modes 0–3, MSB or LSB first, 1–16-bit words, several chip selects; target is a register device |
+| SPI variants | controller, target | 3-wire, dual read, Quad SPI flash read (`6Bh`), daisy chain, 24/32-bit words |
+| Microwire, TI SSI | controller, target | 93C46 EEPROM emulation, National frame; SSI receive-only |
+| Devices on SPI | target, controller | serial flash (JEDEC ID, read, program, erase); SD card; MAX7219 |
+| SPI monitor | monitor | both data lines, 12.5 MHz SCK |
 
-**Brief: I2C, and bridges**
+**Brief: I2C, and bridges** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-i2c))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| I2C | controller, target | START, repeated START, STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, PEC; bus recovery | [i2c_ctrl.s](docs/spec/programs/i2c_ctrl.s), [i2c_tgt.s](docs/spec/programs/i2c_tgt.s) |
-| Multi-controller I2C, SMBus | controller + bus watcher | arbitration, clock synchronisation, bus-busy and SMBus timeout; Packet Error Checking | [i2c_mc.s](docs/spec/programs/i2c_mc.s), [i2c_busw.s](docs/spec/programs/i2c_busw.s), [i2c_pec.s](docs/spec/programs/i2c_pec.s) |
-| Device personalities, monitor | target, monitor | 24C01/24C02 EEPROM, register-map sensor; passive monitor | [i2c_eeprom.s](docs/spec/programs/i2c_eeprom.s), [i2c_regs.s](docs/spec/programs/i2c_regs.s), [i2c_mon.s](docs/spec/programs/i2c_mon.s) |
-| Bridges, no host in the data path | bridge | UART RX → SPI TX through a ring in memory; I2C target writes → UART TX, SCL stretched while busy | [bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s), [bridge_i2c_uart.s](docs/spec/programs/bridge_i2c_uart.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| I2C | controller, target | START, repeated START, STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, PEC; bus recovery |
+| Multi-controller I2C, SMBus | controller + bus watcher | arbitration, clock synchronisation, bus-busy and SMBus timeout; Packet Error Checking |
+| Device personalities, monitor | target, monitor | 24C01/24C02 EEPROM, register-map sensor; passive monitor |
+| Bridges, no host in the data path | bridge | UART RX → SPI TX through a ring in memory; I2C target writes → UART TX, SCL stretched while busy |
 
-**Stretch goals: USB low speed and 10BASE-T Ethernet**
+**Stretch goals: USB low speed and 10BASE-T Ethernet** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-usb))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| USB 2.0 low speed | device (HID keyboard), host for one device, sniffer | NRZI, bit stuffing, CRC5/16, ACK/NAK/STALL; the RP2350 answers SETUPs | [usb_ls.s](docs/spec/programs/usb_ls.s), [usb_hc.s](docs/spec/programs/usb_hc.s), [usb_sniff.s](docs/spec/programs/usb_sniff.s) |
-| 10BASE-T | TX, RX | TX: Manchester fed from memory; RX: hardware block, frames into a ring in memory; link pulses NLP/FLP; ARP and UDP transmit | [eth_tx.s](docs/spec/programs/eth_tx.s), [jspe_eth_rx.v](src/jspe_eth_rx.v), [lp_tx.s](docs/spec/programs/lp_tx.s), [lp_rx.s](docs/spec/programs/lp_rx.s) |
-| MII, MDIO, CRC-32 | MAC; station, PHY emulator | MII 10 Mb/s TX; MDIO clauses 22 and 45; CRC-32 on the shared LFSR | [mii_tx.s](docs/spec/programs/mii_tx.s), [mdio_ctrl.s](docs/spec/programs/mdio_ctrl.s), [mdio_phy.s](docs/spec/programs/mdio_phy.s), [crc32.s](docs/spec/programs/crc32.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| USB 2.0 low speed | device (HID keyboard), host for one device, sniffer | NRZI, bit stuffing, CRC5/16, ACK/NAK/STALL; the RP2350 answers SETUPs |
+| 10BASE-T | TX, RX | TX: Manchester fed from memory; RX: hardware block, frames into a ring in memory; link pulses NLP/FLP; ARP and UDP transmit |
+| MII, MDIO, CRC-32 | MAC; station, PHY emulator | MII 10 Mb/s TX; MDIO clauses 22 and 45; CRC-32 on the shared LFSR |
 
 ![10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts on a Pmod](docs/images/ethernet.jpeg)
 
 *10BASE-T on Cleo: MAC and digital PHY are on the chip, and only the analog parts are on the Pmod (simulation only). [ETHERNET_PMOD](docs/ETHERNET_PMOD.md) has the circuit; the Pmod has not been built.*
 
-**Vehicle, debug and programming**
+**Vehicle, debug and programming** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-can))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| CAN 2.0A/B | node, monitor | 11- and 29-bit IDs, overload frames, SJW resynchronisation, triple sampling; listen-only; CAN FD receive without bit-rate switching | [can2b.s](docs/spec/programs/can2b.s) (legacy [can.s](docs/spec/programs/can.s)) |
-| SAE J1850, SENT, PSI5 | node; sensor and ECU sides | J1850 VPW and PWM; SENT (SAE J2716); PSI5 | [j1850_vpw.s](docs/spec/programs/j1850_vpw.s), [j1850_pwm.s](docs/spec/programs/j1850_pwm.s), [sent_tx.s](docs/spec/programs/sent_tx.s), [sent_rx.s](docs/spec/programs/sent_rx.s), [psi5_tx.s](docs/spec/programs/psi5_tx.s), [psi5_rx.s](docs/spec/programs/psi5_rx.s) |
-| JTAG, SWD, SWO | probe and target | JTAG TAP emulator; SWD DP v1 and v2 multidrop; SWO Manchester or NRZ | [jtag_ctrl.s](docs/spec/programs/jtag_ctrl.s), [jtag_tap.s](docs/spec/programs/jtag_tap.s), [swd_host.s](docs/spec/programs/swd_host.s), [swd_dp.s](docs/spec/programs/swd_dp.s), [swo_man.s](docs/spec/programs/swo_man.s) |
-| SWIM, UPDI, PS/2 | host, programmer, device | STM8 SWIM; UPDI (uart_hd preset); PS/2 keyboard or mouse side and host | [swim.s](docs/spec/programs/swim.s), [ps2_dev.s](docs/spec/programs/ps2_dev.s), [ps2_host.s](docs/spec/programs/ps2_host.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| CAN 2.0A/B | node, monitor | 11- and 29-bit IDs, overload frames, SJW resynchronisation, triple sampling; listen-only; CAN FD receive without bit-rate switching |
+| SAE J1850, SENT, PSI5 | node; sensor and ECU sides | J1850 VPW and PWM; SENT (SAE J2716); PSI5 |
+| JTAG, SWD, SWO | probe and target | JTAG TAP emulator; SWD DP v1 and v2 multidrop; SWO Manchester or NRZ |
+| SWIM, UPDI, PS/2 | host, programmer, device | STM8 SWIM; UPDI (uart_hd preset); PS/2 keyboard or mouse side and host |
 
-**Line codes, LEDs, motors and measurement**
+**Line codes, LEDs, motors and measurement** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-manchester))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| Manchester, Differential Manchester | TX, RX | 802.3 or inverted, clock recovery, code-violation check | [manchester.s](docs/spec/programs/manchester.s), [dman_tx.s](docs/spec/programs/dman_tx.s), [dman_rx.s](docs/spec/programs/dman_rx.s) |
-| LEDs | controller | WS2812, SK6812 (`QUAD=1`), APA102 / SK9822 | [ws2812.s](docs/spec/programs/ws2812.s), [apa102.s](docs/spec/programs/apa102.s) |
-| Motors and RC | controller, decoder | PWM / servo, PPM, DShot150–600, quadrature decode and generate, step / direction | [pwm.s](docs/spec/programs/pwm.s), [ppm.s](docs/spec/programs/ppm.s), [dshot.s](docs/spec/programs/dshot.s), [quad.s](docs/spec/programs/quad.s), [quad_gen.s](docs/spec/programs/quad_gen.s), [stepdir.s](docs/spec/programs/stepdir.s) |
-| Infrared, ultrasonic | TX, RX, emulator | IR with carrier, demodulated RX, NEC frames; HC-SR04 and its emulator | [ir_tx.s](docs/spec/programs/ir_tx.s), [ir_rx.s](docs/spec/programs/ir_rx.s), [nec.s](docs/spec/programs/nec.s), [hcsr04.s](docs/spec/programs/hcsr04.s), [hcsr04_dev.s](docs/spec/programs/hcsr04_dev.s) |
-| Measurement | monitor | pulse widths ±1 clk, frequency per gate window (≤ 7.1 MHz) | [meter.s](docs/spec/programs/meter.s), [freq.s](docs/spec/programs/freq.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| Manchester, Differential Manchester | TX, RX | 802.3 or inverted, clock recovery, code-violation check |
+| LEDs | controller | WS2812, SK6812 (`QUAD=1`), APA102 / SK9822 |
+| Motors and RC | controller, decoder | PWM / servo, PPM, DShot150–600, quadrature decode and generate, step / direction |
+| Infrared, ultrasonic | TX, RX, emulator | IR with carrier, demodulated RX, NEC frames; HC-SR04 and its emulator |
+| Measurement | monitor | pulse widths ±1 clk, frequency per gate window (≤ 7.1 MHz) |
 
-**Sensors, audio, timing and other links**
+**Sensors, audio, timing and other links** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-sensors))
 
-| Protocol | Roles | Modes and options | Program |
-|---|---|---|---|
-| Sensor buses | controller and emulator | 1-Wire (standard, overdrive), DHT22, HX711, SSI / BiSS-C, Wiegand | [onewire.s](docs/spec/programs/onewire.s), [onewire_dev.s](docs/spec/programs/onewire_dev.s), [dht.s](docs/spec/programs/dht.s), [dht_dev.s](docs/spec/programs/dht_dev.s), [hx711.s](docs/spec/programs/hx711.s), [hx711_dev.s](docs/spec/programs/hx711_dev.s), [ssi.s](docs/spec/programs/ssi.s), [ssi_enc.s](docs/spec/programs/ssi_enc.s), [wiegand_tx.s](docs/spec/programs/wiegand_tx.s), [wiegand_rx.s](docs/spec/programs/wiegand_rx.s) |
-| Building and display buses | controller and target | DALI, HDMI-CEC, TM1637 with key scan | [dali.s](docs/spec/programs/dali.s), [dali_gear.s](docs/spec/programs/dali_gear.s), [cec_init.s](docs/spec/programs/cec_init.s), [cec_fol.s](docs/spec/programs/cec_fol.s), [tm1637.s](docs/spec/programs/tm1637.s) |
-| Audio and time code | TX, RX | I2S with optional receive, S/PDIF at 48 kHz, IRIG-B, SMPTE LTC | [i2s.s](docs/spec/programs/i2s.s), [spdif_tx.s](docs/spec/programs/spdif_tx.s), [spdif_rx.s](docs/spec/programs/spdif_rx.s), [irig_tx.s](docs/spec/programs/irig_tx.s), [irig_rx.s](docs/spec/programs/irig_rx.s), [ltc_tx.s](docs/spec/programs/ltc_tx.s), [ltc_rx.s](docs/spec/programs/ltc_rx.s) |
-| SpaceWire | TX, RX | signal and character level, 25 Mbit/s with ideal edges | [spw_tx.s](docs/spec/programs/spw_tx.s), [spw_rx.s](docs/spec/programs/spw_rx.s) |
-| Fault injection | as the base program | `-D FAULTS=1`: wrong parity, NACK, stuck SDA, flipped bits, bad CAN CRC, armed by one host write | builds of uart_tx, i2c_tgt, spi_tgt, can |
-| Flexibility trial (drawn) | controller, target, peer | TDM audio, LPC I/O cycles, EM4100, Qi backchannel, SEGA Maple | [tdm.s](docs/spec/programs/tdm.s), [lpc.s](docs/spec/programs/lpc.s), [em4100.s](docs/spec/programs/em4100.s), [qi.s](docs/spec/programs/qi.s), [maple.s](docs/spec/programs/maple.s) |
+| Protocol | Roles | Modes and options |
+|---|---|---|
+| Sensor buses | controller and emulator | 1-Wire (standard, overdrive), DHT22, HX711, SSI / BiSS-C, Wiegand |
+| Building and display buses | controller and target | DALI, HDMI-CEC, TM1637 with key scan |
+| Audio and time code | TX, RX | I2S with optional receive, S/PDIF at 48 kHz, IRIG-B, SMPTE LTC |
+| SpaceWire | TX, RX | signal and character level, 25 Mbit/s with ideal edges |
+| Fault injection | as the base program | `-D FAULTS=1` builds of uart_tx, i2c_tgt, spi_tgt and can: wrong parity, NACK, stuck SDA, flipped bits, bad CAN CRC, armed by one host write |
+| Flexibility trial (drawn) | controller, target, peer | TDM audio, LPC I/O cycles, EM4100, Qi backchannel, SEGA Maple |
 
 ### 7.3 Applications
 
@@ -634,7 +591,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 ### 7.5 Writing your own protocol
 
 1. Start a work folder from the template: `python3 sw/trial/new_protocol.py --dry <name>` writes a program, a design note, an ISS test and an RTL test from [sw/trial/template](sw/trial/template) and adds the RTL test to `test/Makefile`. The flexibility trial started every drawn protocol this way.
-2. Then follow the [4-step walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps): write, assemble with the timing check, run on the ISS and the RTL, load into the hardware.
+2. Then follow the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga): write, assemble with the timing check, run on the ISS and the RTL, load into the hardware.
 3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
 
 ### 7.6 Power, margins and decoder checks per protocol
@@ -689,18 +646,7 @@ Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling
 
 ### 8.4 What we changed beyond the AI's first version
 
-Taken from [DECISIONS](docs/DECISIONS.md) and [LLM_FAILURES](docs/ai/LLM_FAILURES.md):
-
-| Change | What came first | Decision |
-|---|---|---|
-| strict time-division memory access | fixed priority E0 > E1 > E2 > E3 (D010) | D017, D018 |
-| ISA trimmed: `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | the full Phase 2b ISA | D048 |
-| SRAM macro retried, fixed and shipped | the macro given up for a 128-word flip-flop memory (F01) | D128, D131 |
-| pads load the registered pin state (+1 clk) | a flow-side fix of the failing path | D081 |
-| arming bound made sound: prefetch credited only with `.assume` | a bound that credited prefetch implicitly (F05) | D100 |
-| gate-level sign-off runs every test | 26 of 45 tests skipped while 45/45 was reported (F10) | D123 |
-| prefetcher time-boxed, then removed | a prefetcher that broke the 50 MHz rating (F02) | D431, D438 |
-| CAN resynchronisation fix required to have a test | the finding treated as a nit (F13) | D521, D524 |
+Eight changes replaced the AI's first version: strict time-division memory access instead of fixed priority (D017, D018), a trimmed ISA (D048), the SRAM macro retried and shipped after F01 (D128, D131), pads loading the registered pin state (D081), a sound arming bound (D100), gate-level sign-off on every test (D123), the prefetcher removed (D431, D438) and a test required for the CAN resynchronisation fix (D521, D524). What came first for each: [AI_USAGE section 5](docs/AI_USAGE.md#5-what-we-changed-beyond-the-ais-first-version).
 
 ## 9. Reproduce, licence and credits
 
@@ -722,7 +668,7 @@ make test        # system tests, RTL against the simulator
 make formal B=arb
 ```
 
-One program end to end (the [4-step walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps)):
+One program end to end (the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga)):
 
 ```sh
 mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 \
