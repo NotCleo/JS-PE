@@ -307,3 +307,129 @@ Every encoding not listed traps: the engine halts with the trap flag set and not
 
 All reasons, with the alternatives: [DESIGN_RATIONALE](docs/DESIGN_RATIONALE.md). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
 
+### 5.4 Strengths and limitations
+
+Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per program in [CAPABILITY](docs/CAPABILITY.md#3-limits-per-protocol-stated-plainly).
+
+**ISA**
+
+| Strength | Limitation |
+|---|---|
+| waiting is the instruction: no polling loop, no jitter from polling | 512 words shared by all four engines; CAN (128 words) fits next to UART TX + RX, but every image must fit |
+| micro-loop and follow pin: a whole SPI byte is one held instruction pair, no fetch between bits | one shared CRC/LFSR unit: two CRC protocols cannot run at once |
+| 16-bit data path: 9-bit UART, 16-bit SPI words and timer constants in one register | FIFOs are 4 entries deep, so a stream tolerates only a short host delay |
+| one source file (isa.yaml) for assembler, ISS, RTL and formal decoder | no 32-bit shifts for long fields |
+
+**Firmware and toolchain**
+
+| Strength | Limitation |
+|---|---|
+| the assembler proves each `.deadline` path from the slot map; the ISS sweep never measured a path above the bound | the trial programs carry no `.deadline`: their timing is shown by tests only |
+| cycle-accurate ISS, written before the RTL; scenario files run on ISS, RTL and board | no assembler check yet for two CRC users in one image, or for code above the data map's limit |
+| each image carries its clock; the loader refuses a mismatch | the RP2350 host code has run only against simulations; the 4-clk-per-bit PIO host link only on a PIO model |
+
+**Verification**
+
+| Strength | Limitation |
+|---|---|
+| RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
+| formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
+| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470, [COVERAGE](docs/COVERAGE.md)) |
+
+**Architecture**
+
+| Strength | Limitation |
+|---|---|
+| 3–4 clk from pad edge to pad change, with no fetch in that path | rated 50 MHz: links that need a new bit every clock (RMII) or 4 clk per bit (USB full speed) are out of reach |
+| events are latched; a missed event sets OVR | 10BASE-T receive needs exactly 40 MHz |
+| one owner per pad and a host-only enable: no contention, safe monitors | the chip keeps no state when deselected; the host reloads the image |
+| one engine can be reloaded while the others run | I2C Hs-mode and Ultra-fast mode not supported; Fm+ only in part (controller 0.83 MHz) |
+
+**ASIC implementation**
+
+| Strength | Limitation |
+|---|---|
+| setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon: every result is simulation, formal proof or layout sign-off |
+| 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
+| netlist proven equivalent to the RTL; SDF simulation and activity power added to the TT flow | IR drop is a hand estimate; the equivalence proof treats the SRAM macro as a black box |
+| gate level passes from random power-up | from X start-up, 3 of 167 Gate 2 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION section 8](docs/VERIFICATION.md#8-gate-level-run)) |
+
+### 5.5 Flexibility after the RTL freeze
+
+The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has changed three times: a reset bug fix found by formal verification (D109), a generic memory feeder (D249) and the 10BASE-T receive block (8 Dec). Every other protocol added since is a program on that chip. UART, SPI and I2C were in the brief. WS2812 and Manchester were sketched while the ISA was written. CAN 2.0A/B, USB low speed, JTAG, SWD, bridges, monitors, measurement, fault injection and families 11 and 12 came later. [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md) marks what was designed in.
+
+**Flexibility trial.** After the freeze, five protocols were drawn by a public random beacon. Each had 72 hours to run as a program on the unchanged chip, under pass rules published before the draw ([FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md), [v22 diagram](diagrams/04_verification/v22_trial.light.svg)).
+
+| Protocol | Words / engines | Verdict | Cause |
+|---|---|---|---|
+| TDM audio | 59 / 2 | PASS | |
+| LPC bus | 144 / 2 | FAIL | sigrok's `lpc` decoder reads neither I/O writes nor wait states; ISS, RTL and gate level pass |
+| EM4100 RFID | 66 / 2 | PASS | |
+| Qi backchannel | 85 / 2 | PASS | |
+| SEGA Maple bus | 138 / 1 | PASS | |
+
+4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436)).
+
+#### Adding or modifying a protocol post-silicon (4 steps)
+
+A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`.
+
+**1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md); the language is in [ISA_REFERENCE](docs/ISA_REFERENCE.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late.
+
+**2. Assemble: the timing is checked before anything runs.** A path that can miss its deadline is an error, and `build/uart_tx.lst` lists the bound of each path.
+
+```sh
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx   # 8 words, 1 engines, 1 deadlines ok
+```
+
+**3. Run it in the simulator, then on the RTL.** The first command checks the bits against an independent UART receiver (3 s). The second compares all 24 pads with the simulator in every clock (minutes). The same tests also run on the post-layout netlist (`make gl-local T=<test>`, [VERIFICATION](docs/VERIFICATION.md#6-how-to-rerun)).
+
+```sh
+python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
+make test-par M=test_uart J=4
+```
+
+**4. Load it into the running hardware.** On the Arty S7-25 with SW3 on (PC mode), this sends "Hello" at 1 Mbaud on `uo_out[0]`:
+
+```console
+$ python3 fpga/tools/cleo_pc.py --port /dev/ttyUSB1 load build/uart_tx.bin --send 0:48656c6c6f
+```
+
+On the Tiny Tapeout board, the RP2350 does the same with `link.load("uart_tx.bin")` and `link.send(0, b"Hello")` (not yet run on that board).
+
+### 5.6 Cycle counts
+
+**Per instruction class and path** ([ARCHITECTURE section 6](docs/ARCHITECTURE.md#6-cycle-timing), [ISA_REFERENCE section 10](docs/ISA_REFERENCE.md#10-worked-timing-example))
+
+| Path | Clocks |
+|---|---|
+| pad edge → pin action on a pad | 3–4 clk + pad (70–90 ns at 50 MHz) |
+| the same with the input filter | 5–6 clk + pad |
+| pad edge → shift → pin in follow mode | 4–5 clk + pad |
+| timer event → pad | cycle-exact, no jitter |
+| any instruction, fire to done | 1 clk (`ld` 2–5, `st` 1–4) |
+| next instruction after a fire: prefetched / fetch needed (default map) / solo map | 1 / 2–5 / 2 clk |
+| unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
+| unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
+
+**Per protocol**, at 50 MHz unless noted. Clocks per bit are given only where the program header or a decision states them ([PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md), [CAPABILITY](docs/CAPABILITY.md)).
+
+| Protocol (program) | Clocks per bit | Fastest rate | Note |
+|---|---|---|---|
+| UART TX ([uart_tx.s](docs/spec/programs/uart_tx.s)) | ≥ 11 | 4.5 Mbaud | 1 Mbaud tested at RTL and gate level |
+| UART RX ([uart_rx.s](docs/spec/programs/uart_rx.s)) | — | 3.3 Mbaud 8N1 | 2.6 with parity or 9 bits |
+| SPI controller ([spi_ctrl.s](docs/spec/programs/spi_ctrl.s)) | — | 6.25 MHz SCK | 8.3 MHz write-only |
+| SPI target ([spi_tgt.s](docs/spec/programs/spi_tgt.s)) | — | 4 MHz | 4.44 MHz passes on the RTL |
+| I2C controller ([i2c_ctrl.s](docs/spec/programs/i2c_ctrl.s)) | 60 (D096) | 0.83 MHz | Fm+ timing table met; 100 and 400 kHz to the standard |
+| I2C target ([i2c_tgt.s](docs/spec/programs/i2c_tgt.s)) | — | 400 kHz | 1 MHz marginal |
+| CAN 2.0A/B ([can2b.s](docs/spec/programs/can2b.s)) | — | 1 Mbit/s | 500 kbit/s with a transceiver's loop delay |
+| USB 2.0 low speed ([usb_ls.s](docs/spec/programs/usb_ls.s)) | 32 at 48 MHz (D126) | 1.5 Mbit/s | rate fixed by USB LS |
+| 10BASE-T ([eth_tx.s](docs/spec/programs/eth_tx.s), RX block) | 4 at 40 MHz | 10 Mbit/s | RX samples on both edges |
+| Manchester ([manchester.s](docs/spec/programs/manchester.s)) | — | 2.27 TX / 2.78 RX Mbit/s | |
+| SWO, Manchester ([swo_man.s](docs/spec/programs/swo_man.s)) | ≥ 12 | 4.17 Mbit/s | |
+| JTAG probe / SWD probe | — | 6.25 / 8.3 MHz | targets 1.39 MHz / 781 kHz |
+| SPI monitor ([spi_mon.s](docs/spec/programs/spi_mon.s)) | — | 12.5 MHz SCK | simulation only |
+| Bridge UART → SPI ([bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
+
+All rates come from simulation (ISS, RTL, gate level), except the FPGA board rows in section 4.3.
+
