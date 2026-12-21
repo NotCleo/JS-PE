@@ -139,9 +139,8 @@ What ran on the board ([results](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-a
 **Tiny Tapeout demo board: written, not yet run (the chip is not made).** The script runs against the ISS in CI at 50, 48, 40 and 25 MHz ([sw/tests/test_demo_board.py](sw/tests/test_demo_board.py)). Step by step: [DEMO_BOARD](docs/DEMO_BOARD.md). Diagrams: [loading a program](diagrams/01_concepts/cleo_load.light.svg), [how a protocol runs](diagrams/03_protocols/how_a_protocol_runs.light.svg).
 
 1. Select and clock the project: `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.clock_project_PWM(50_000_000)` (40 MHz for Ethernet images). Then `machine.freq(f, f)` makes the link UART exact.
-2. Build the image on the PC with the same clock: `python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart`.
-3. `mpremote cp uart.bin host/jspe.py :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py`.
-4. Expected output: `SYNC ok, ID 0x4A10`, then the echo lines in [DEMO_BOARD section 10](docs/DEMO_BOARD.md#10-what-you-should-see).
+2. Build the image on the PC with the same clock, then copy and run the echo script: the commands are in [section 9.2](#92-on-the-demo-board).
+3. Expected output: `SYNC ok, ID 0x4A10`, then the echo lines in [DEMO_BOARD section 10](docs/DEMO_BOARD.md#10-what-you-should-see).
 
 **Hardware required**
 
@@ -747,13 +746,13 @@ make scenario S=scenarios/can_uart.yaml BACKEND=board  # files for host/scenario
 None of this has run on a demo board yet; the same sequence runs against the RTL in the tests. The full guide is [DEMO_BOARD](docs/DEMO_BOARD.md). The cold start is in [HOST_INTERFACE 10](docs/HOST_INTERFACE.md) and [host/coldstart.py](host/coldstart.py).
 
 ```sh
-python3 sw/jspe_asm.py -D CLK_HZ=48000000 \
+python3 sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 \
     docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
 ```
 
 ```console
 $ mpremote cp uart.bin host/jspe.py :
-$ mpremote run host/examples/uart.py
+$ mpremote run host/examples/tt_demoboard/cleo_uart_echo.py
 ```
 
 `sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image; engines you don't replace keep running. Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
