@@ -198,3 +198,112 @@ scripts/        doc lint, sigrok check, gate-level, power and flow helpers
 Makefile        every command; make help lists them
 ```
 
+## 5. Architecture and ISA
+
+### 5.1 Block diagram and RTL files
+
+![Cleo data paths: pins, engines, arbiter, memory, host link and Ethernet receiver](docs/images/architecture.svg)
+
+Four identical engines share one 512 x 16 program memory. Each engine holds one armed `guard : operation` instruction and waits until the guard is true. The guard can be a pin edge, a timer event, a FIFO level or a condition. The whole operation then happens in that clock. Nothing protocol-specific is in hardware except the 10BASE-T receiver: the program decides what a bit, a frame or an acknowledge is. The numbered paths are explained in [ARCHITECTURE](docs/ARCHITECTURE.md#2-data-paths), and the inside of the chip in [transmit](diagrams/01_concepts/cleo_tx.light.svg) and [receive](diagrams/01_concepts/cleo_rx.light.svg) diagrams.
+
+| Block | RTL file | What it does |
+|---|---|---|
+| Top | [tt_um_notcleo_jspe.v](src/tt_um_notcleo_jspe.v) | reset synchronizer, wiring, host leg of the arbiter |
+| Pins | [jspe_pins.v](src/jspe_pins.v) | 2-flop input synchronizers and filter, pad ownership, output flip-flops |
+| Engine (x4) | [jspe_engine.v](src/jspe_engine.v) | connects the five engine blocks below |
+| Sequencer | [jspe_seq.v](src/jspe_seq.v) | fetch, decode, guards, watchers, jumps, run control |
+| ALU | [jspe_alu.v](src/jspe_alu.v) | registers R0–R2, 16-bit arithmetic, memory addresses |
+| Timer | [jspe_timer.v](src/jspe_timer.v) | bit timer with fraction, prescaler and sync to a pin edge |
+| Shifter | [jspe_shift.v](src/jspe_shift.v) | shift register, bit counter, parity and run-length taps |
+| Logical pins | [jspe_epins.v](src/jspe_epins.v) | four logical pins: source select, edge detect, pin state |
+| Arbiter | [jspe_arb.v](src/jspe_arb.v) | four-slot time-division access to the memory port |
+| Memory | [jspe_mem.v](src/jspe_mem.v) | 512 x 16 SRAM macro (or 128 x 16 flip-flops as a build option) |
+| Host link | [jspe_link.v](src/jspe_link.v) | 3-pin serial link: framing, commands, registers, byte streams |
+| FIFOs (x8) | [jspe_fifo.v](src/jspe_fifo.v) | 4-entry byte FIFO in each direction per engine |
+| Signal flags | [jspe_sig.v](src/jspe_sig.v) | eight flags shared by engines and host |
+| LFSR | [jspe_lfsr.v](src/jspe_lfsr.v) | one shared 32-bit LFSR for CRCs |
+| Feeder | [jspe_feed.v](src/jspe_feed.v) | copies bytes from memory into one engine's FIFO |
+| Ethernet sampler | [jspe_eth_smp.v](src/jspe_eth_smp.v) | samples the 10BASE-T input on the falling clock edge |
+| Ethernet receiver | [jspe_eth_rx.v](src/jspe_eth_rx.v) | finds the frame, stores it in a ring in memory |
+| Ethernet DPLL | [jspe_eth_dpll.v](src/jspe_eth_dpll.v) | recovers the bit clock, decodes Manchester |
+| Ethernet CRC | [jspe_eth_crc.v](src/jspe_eth_crc.v) | CRC-32 check of the received frame |
+
+Area, formal properties and tests per module: [ARCHITECTURE section 3](docs/ARCHITECTURE.md#3-modules).
+
+### 5.2 ISA reference card
+
+16-bit instructions, 6 formats, 67 entries, 15 configuration registers. One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the ISS tables and `src/jspe_isa.vh`, and a formal check proves that the RTL decoder matches it. Full reference: [ISA_REFERENCE](docs/ISA_REFERENCE.md). Normative text: [spec/ISA.md](docs/spec/ISA.md).
+
+**Instruction classes**
+
+| Class (format) | Instructions | Waits on a guard | Clocks, fire to done |
+|---|---|---|---|
+| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f \| t`, `shin`, `nop`, `loop { … }` | yes | 1 |
+| Jump on pin level (JP) | `jhi pK, l`, `jlo pK, l` (±64 words) | yes | 1 |
+| Jump on flag (JF) | `jmp`, `jz/jnz`, `jc/jnc`, `jb/jnb`, `jpar`, `jrun`, `jw`, `jrx`, `jtx`, `jc0`, `jc1`, `jovr`, `jmis` (and negations) | no | 1 |
+| Move, stream, timer, control (GM) | `mov`, `push`, `pushh`, `pull`, `pullh`, `evt`, `tsync`, `tset`, `tstop`, `smp`, `wrst`, `ret`, `halt`, `watch`, `ovclr`, `sset`, `sclr` | yes | 1 |
+| Immediate (IM) | `li`, `lih`, `add rd, #s8`, `cmp rd, #u8` | no | 1 |
+| ALU, memory, configuration (RX) | `add`, `adc`, `sub`, `cmp`, `and`, `or`, `xor`, `tst`, `shl`, `shr`, `rlc`, `rrc`; `jmp` absolute, `call`; `ld`, `st`; `wcfg`, `rcfg` | no | 1; `ld` 2–5, `st` 1–4 |
+
+Every encoding not listed traps: the engine halts with the trap flag set and notifies the host.
+
+**Guards** (latched events fire at once if they arrived before the guard was armed)
+
+| Guard | True when | Guard | True when |
+|---|---|---|---|
+| (none), `@always` | every clock | `@c0`, `@c1` | condition cell output is 1 |
+| `@tick` | timer reached 0 (latched) | `@never` | only a watcher or the host ends the wait |
+| `@tock` | timer equals C (latched) | `@rise p0`…`p3` | rising edge of a logical pin (latched) |
+| `@hrx`, `@htx` | RX FIFO not empty, TX FIFO not full | `@fall p0`…`p3` | falling edge of a logical pin (latched) |
+
+**Registers and flags**
+
+| Register | Bits | Use | Flags |
+|---|---|---|---|
+| R0, R1, R2 | 16 | general | Z, CY: ALU |
+| S | 16 | shifter word | B: last bit; PAR: word parity; RUN: run-length condition |
+| P, C, T | 16 | timer period, compare (tock), count (T read-only) | N ≠ 0 (`w`): word incomplete |
+| L | 9 | link register for `call` | OVR: sticky overrun; MIS: input differs from the bit this engine drove |
+
+**Configuration registers** (`wcfg`, `rcfg`)
+
+| Register | Scope | Fields |
+|---|---|---|
+| SHCFG | engine | word length 1–16, LSB first, input pin, invert, differential, auto-push, auto-pull |
+| TAPCFG | engine | alternate tap, odd parity, LFSR enable, run-length limit and mode |
+| TCFG | engine | 8-bit fraction, prescaler ÷1/16/256, sync edge and pin, window mode |
+| BIND01, BIND23 | engine | per logical pin: source (16 pads, 8 signal flags, constants) and invert |
+| CC0, CC1; WV0, WV1 | engine | condition cells (2-input LUT; off, abort watcher or call watcher) and their vectors |
+| LFSR_LO/HI, POLY_LO/HI, LFCFG | shared | 32-bit LFSR state, polynomial, left or right form |
+| SIG | shared | eight signal flags, read-only for engines |
+
+**Modes**
+
+| Mode | Settings | Set by |
+|---|---|---|
+| Slot map | default `0xE4`: one slot per engine every 4 clk; `0x00`: solo, E0 every clock | `.slots`, host SLOTMAP |
+| Memory addressing | `ld`/`st` `[rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!` | instruction |
+| Micro-loop | `rep` (repeat one instruction), `head`/`tail` (alternate two) until the shifter completes a word | E format loop field |
+| Pads | push-pull, open-drain (`uio` only), invert; enable writable by the host only | `.pad`, host PAD registers |
+| Input filter | 3-sample filter on any input (+2 clk, removes pulses < 40 ns) | `.filter`, host FILT |
+| Host link | 8N1 at 16, 8 or 4 clk per bit, H_RDY flow control | host LINK register |
+| Memory build | 512 x 16 SRAM (shipped) or 128 x 16 flip-flops (`-DJSPE_MEM_FLOP`, `--mem 128`) | build option |
+
+**Assembler directives** that matter most: `.engine n`, `.init` (initialisation sent as host-injected instructions, using no memory), `.pad`, `.slots`, `.deadline n` (assembly fails if the next guard on that path can be armed later than n clocks) and `.assume armed m`. The complete default UART transmitter is 8 words: [uart_tx.s](docs/spec/programs/uart_tx.s), walked through in the [write-up](docs/WRITEUP.md#isa).
+
+### 5.3 Design choices
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Four reactive engines, every instruction `guard : operation` (D009, D017) | reaction is 3–4 clk whatever the protocol, and everything protocol-specific is a program | hardware bit lanes per family (serve only foreseen protocols); one event-driven CPU (runs out of reaction time with two protocols); an eFPGA fabric (did not fit) |
+| Strict time-division memory access, 1-word prefetch with jump folding (D018, D025) | each engine's fetch time depends only on the slot counter and the map, so timing can be proven before a program runs | fixed priority between engines: E3's fetch time would depend on the others |
+| Latched guard events, second event sets OVR (D019) | a busy engine answers late instead of silently missing an edge, and a real miss is visible | instantaneous events |
+| Generic shifter taps and one shared LFSR (D013, D029) | parity, bit stuffing, differential coding and CRC serve any protocol; CAN was built from them | fixed NRZI, Manchester, stuffing and CRC pipelines, each a protocol designed in |
+| One owner per output pad, enable writable by the host only (D014, D033) | two engines can never drive one pad; a monitor loaded with all enables at 0 cannot drive the bus (proven, `a_safe`) | engine-side output binding with OR or priority |
+| 3-pin UART-style host link, push model (D001, D011, D031) | the host stays off the 8 bidirectional pins; the chip pushes stream data and events when it has them | SPI host link (pull model, needs large FIFOs or polling) |
+| Configuration through the ISA, initialisation as injected instructions (D030) | no second access path into every register; initialisation costs no memory | a host configuration bus with read-back muxes |
+| Static arming bound in the assembler (D054, D100) | a program that can miss a deadline it states does not assemble | trusting simulation alone |
+| Pads load the registered pin state (D081) | closed slow-corner timing (failed by 1.17 ns) for +1 clk latency | a flow-side fix of the combinational path |
+
+All reasons, with the alternatives: [DESIGN_RATIONALE](docs/DESIGN_RATIONALE.md). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
+
