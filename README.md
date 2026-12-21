@@ -78,10 +78,6 @@ Design goal: running protocols that were not designed in.
 
 [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas). Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/art_preview.jpeg?raw=true)
-
-*Artwork preview only: not in the GDS submitted for judging; planned for the Tiny Tapeout shuttle if Tiny Tapeout accepts it.*
-
 | Part | What it does |
 |---|---|
 | Engines (4) | each waits on one instruction and acts in the clock its event (timer, pin edge, host FIFO) arrives; each has a 16-bit timer, a shifter with taps for parity and CRC, three registers, an ALU and four logical pins that can be bound to any input |
@@ -407,7 +403,7 @@ Before the spec was written, a review covered existing programmable-I/O approach
 | Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; the author accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
-| Images | captured the layout picture in the Tiny Tapeout GDS viewer; asked for the artwork preview ([D479](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)) | trimmed and compressed the layout capture (ImageMagick); made the other three: the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG), the artwork preview (script over the GDS) |
+| Images | captured the layout picture in the Tiny Tapeout GDS viewer | trimmed and compressed the layout capture (ImageMagick); made the other two: the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG) |
 
 More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 
