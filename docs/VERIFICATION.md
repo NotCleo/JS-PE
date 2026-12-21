@@ -14,7 +14,7 @@ The weak point is shared: ISS and RTL come from the same reading of the spec. Th
 
 | Method | Tool | Scope | Proves | Result |
 |---|---|---|---|---|
-| Lint, structure | verilator `--lint-only -Wall`, yosys `check -assert` | all RTL | no latches, no combinational loops, no warnings | clean (`make lint`) |
+| Lint, structure | verilator `--lint-only -Wall`; yosys `check -assert` plus a no-latch-cell check after `proc`, SRAM and flop memory builds | all RTL | no lint or style warnings; no combinational loops, no multiple or missing drivers, no latches | clean (`make lint`, `make struct`; both in `make check`, `make struct` also in CI verify, formal job) |
 | ISA consistency | `sw/gen_isa.py --check` | isa.yaml → assembler, ISS, `src/jspe_isa.vh` | generated files match the single source | clean |
 | ISS + toolchain tests | pytest, [sw/tests/](https://github.com/NotCleo/JS-PE/tree/main/sw/tests) | assembler, instruction semantics, fetch timing, every program vs independent models | programs meet their protocol timing in the ISS | `make swtest`: 4 062 tests (2026-12-20: all pass in CI; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally) |
 | Static bound vs ISS sweep | [test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py) (T5), [test_sweep.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_sweep.py) (T6) | every `.deadline` path; every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases, event spacing down to 0; every `.assume` in contract | the assembler's arming bound is never below the measured arming time | 0 violations (D100) |

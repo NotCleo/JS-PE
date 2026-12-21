@@ -1,6 +1,6 @@
 # Diagram plan
 
-Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D546. Wording: controller / target, never master / slave. Order: A audit, B general protocol + applications, C verification, D dedicated protocols. The branch is pushed after each batch.
+Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D548. Wording: controller / target, never master / slave. Order: A audit, B general protocol + applications, C verification, D dedicated protocols. The branch is pushed after each batch.
 
 ## A. Audit of the 26 zip diagrams (texts and numbers only, no restyling)
 - A1 03_protocols (14): ws2812 (1.26 µs bit, high 0.42 / 0.84 µs, 9 words; SK6812 needs QUAD=1: 10 words, 1.2 µs, 0.30 / 0.60 µs), spi_ctrl word count, usb_ls reply "about 3 bit times (USB allows 6.5)", manchester RX "locks on the mid-bit edge, samples 3/4 bit later"; every other number against its program header, PINS.md, PROGRAMS.md.

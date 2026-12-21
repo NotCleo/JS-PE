@@ -101,6 +101,11 @@ lint: ## verilator -Wall (B=<module>)
 	@mkdir -p build; verilator --lint-only -Wall -Wno-DECLFILENAME -Isrc $(MEMDEF) --top-module $(or $(B),$(TOP)) src/*.v > build/lint.log 2>&1; rc=$$?; \
 	 grep -E '^%(Error|Warning)' build/lint.log | head -20; [ $$rc = 0 ] && echo "lint done" || { echo "lint FAILED"; exit 1; }
 
+# yosys: check -assert (combinational loops, multiple or missing drivers) and no latch cell after proc; SRAM macro stays a blackbox
+struct: ## yosys structure check: no combinational loops, no latches (MEM=flop: flop memory)
+	@mkdir -p build; PATH=$(OSS):$$PATH yosys -q -l build/struct.log -p "read_verilog -Isrc $(MEMDEF) src/*.v; hierarchy -check -top $(TOP); proc; flatten; check -assert; select -assert-none t:\$$dlatch t:\$$adlatch t:\$$dlatchsr t:\$$sr" > /dev/null 2>&1 \
+	 && echo "struct done$(if $(MEMDEF), (flop memory))" || { grep -E -i 'warning|error' build/struct.log | head -20; echo "struct FAILED"; exit 1; }
+
 area: ## yosys cell count and area (B=<module>, LIB=<liberty>)
 	@MEMDEF=$(MEMDEF) python3 scripts/area.py $(or $(B),$(TOP)) $(LIB)
 
@@ -174,9 +179,10 @@ margin: venv-check ## ISS timing margin sweeps -> docs/MARGIN.md + docs/images/m
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, generated ISA files, doc_lint, FPGA checksums
+check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, doc_lint, FPGA checksums
 	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
+	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/doc_lint.py
 	@for f in fpga/handover/*/SHA256SUMS; do (cd $$(dirname $$f) && sha256sum -c --strict SHA256SUMS) || exit 1; done

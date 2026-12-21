@@ -78,10 +78,6 @@ Design goal: running protocols that were not designed in.
 
 [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas). Block diagram: [ARCHITECTURE](https://github.com/NotCleo/JS-PE/blob/main/docs/ARCHITECTURE.md).
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/art_preview.jpeg?raw=true)
-
-*Artwork preview only: not in the GDS submitted for judging; planned for the Tiny Tapeout shuttle if Tiny Tapeout accepts it.*
-
 | Part | What it does |
 |---|---|
 | Engines (4) | each waits on one instruction and acts in the clock its event (timer, pin edge, host FIFO) arrives; each has a 16-bit timer, a shifter with taps for parity and CRC, three registers, an ALU and four logical pins that can be bound to any input |
@@ -254,8 +250,9 @@ Needs Python 3.11+, Icarus Verilog, Verilator and Yosys; formal also needs the O
 git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r test/requirements.txt
-make check       # quick: freeze, lint, ISA files, doc lint, checksums
+make check       # quick: freeze, lint, structure, ISA files, doc lint, checksums
 make lint        # Verilator lint
+make struct      # yosys structure check: no combinational loops, no latches
 make swtest      # assembler and simulator tests
 make test        # system tests, RTL against the simulator
 make formal B=arb
@@ -271,7 +268,7 @@ make scenario S=scenarios/can_uart.yaml BACKEND=board  # build/can_uart.json + .
 
 Seven examples in [scenarios/](https://github.com/NotCleo/JS-PE/tree/main/scenarios): UART echo, UART → SPI bridge, seeded fault campaign, UART monitor, pulse meter, USB enumeration, CAN + UART on all four engines. The board backend and the cold start ([HOST_INTERFACE 10](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)) are written but not run on hardware.
 
-`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks above on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all`: every block), `make area` (synthesis area), `make mutate B=<block>`, `make gl-all` (gate-level tests). `MEM=flop` on `make lint`, `make struct`, `make test` or `make area` builds the 128 x 16 flip-flop fallback instead of the SRAM macro (assemble with `--mem 128`).
 
 ### Adding or modifying a protocol post-silicon (4 steps)
 
@@ -407,7 +404,7 @@ Before the spec was written, a review covered existing programmable-I/O approach
 | Decisions | the scope and architecture calls, marked "user decision" or "user request" in [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) | proposed the rest; the author accepted or rejected each |
 | Code, tests, proofs, programs | reviewed through test results and review reports | wrote them |
 | Flow and docs | ran and watched the GDS runs, set the rules for the write-up | changed configs, diagnosed failures, wrote the text |
-| Images | captured the layout picture in the Tiny Tapeout GDS viewer; asked for the artwork preview ([D479](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md)) | trimmed and compressed the layout capture (ImageMagick); made the other three: the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG), the artwork preview (script over the GDS) |
+| Images | captured the layout picture in the Tiny Tapeout GDS viewer | trimmed and compressed the layout capture (ImageMagick); made the other two: the Ethernet figure (ImageMagick), the block diagram in ARCHITECTURE (SVG) |
 
 More: [AI usage](https://github.com/NotCleo/JS-PE/blob/main/docs/AI_USAGE.md).
 

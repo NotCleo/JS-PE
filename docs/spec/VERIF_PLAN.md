@@ -8,7 +8,7 @@ Test levels in the tables: **I** = ISS, **B** = block, **R** = system RTL, **G**
 
 | Level | Checks | Tool, place, command | Phase |
 |---|---|---|---|
-| L0 static | lint; no latches, no combinational loops; `isa.yaml` self-check; generated `src/jspe_isa.vh` up to date | `make lint`, yosys `check -assert` inside `make area`, `sw/gen_isa.py --check` | every commit |
+| L0 static | lint; no latches, no combinational loops; `isa.yaml` self-check; generated `src/jspe_isa.vh` up to date | `make lint`, `make struct` (yosys `check -assert` + no latch cells, both memory builds; in `make check` and CI verify), `sw/gen_isa.py --check` | every commit |
 | L1 ISS | assembler, instruction semantics, cycle timing, every paper program against protocol checkers | pytest in `sw/tests`, `make swtest` | 4 |
 | L2 block | each `jspe_*` block against ARCH.md; reference functions imported from the ISS | cocotb + Icarus, `test/unit/<block>/`, `make unit B=<block>` | 6 |
 | L3 system RTL | whole chip through the top ports: host-link model loads images, bus models talk to the pads, ISS in lockstep | cocotb, `test/test_<protocol>.py`, `make test` | 5, 7 |
