@@ -764,6 +764,83 @@ def v22_trial():
            "v22_trial", f"docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")
 
 
+def v23_fpga():
+    d = D(W, "23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins")
+    d.container(270, 60, 270, 236, "Arty S7-25, 50 MHz", role="board")
+    B = pipeline(d, {
+        "bit": (36, 76, 170, 96, "cleo_arty_s7_25.bit", ["src/ = tag rtl-freeze,", "built in 7dfcfc0"], "mem"),
+        "pc": (36, 210, 170, 96, "PC", ["Terminal, or", "fpga/tools/cleo_pc.py"], "host"),
+        "fpga": (290, 100, 230, 176, "Cleo RTL on the FPGA", ["ROM images 0–3 (SW1, SW0,", "BTN0), or programs", "loaded from the PC"], "cleo"),
+        "la": (590, 100, 140, 96, "Logic analyzer", ["Standard decoders", "on the JD pins"], "hip"),
+        "ok": (770, 60, 160, 270, "11 / 11 tests", ["One board,", "2026-12-18"], "test", 70)})
+    d.arrow([(206, 124), (288, 124)], "mem", badges=[(1, 0, "up")])
+    d.arrow([(206, 250), (288, 250)], "line", both=True, badges=[(2, 0, "up")])
+    d.arrow([(520, 148), (588, 148)], "line", badges=[(3, 0, "up")])
+    d.arrow([(730, 148), (768, 148)], "ret", badges=[(4, 0, "up")])
+    d.arrow([(121, 306), (121, 316), (768, 316)], "ret", badges=[(5, 1, "down", 0.3)])
+    finish(d, ["mem", "line", "ret"], ["mem", "host", "cleo", "hip", "test"],
+           [("Setup", [(1, "Bitstream → FPGA", "The hand-over bitstream (SHA-256 in SHA256SUMS), built 2026-12-16 from src/ = tag rtl-freeze; openFPGALoader or Vivado Lab"),
+                       (2, "PC ↔ FPGA", "USB serial: a terminal for the UART echo (image 0), or PC mode (SW3 on): cleo_pc.py is the host, link at 3.125 Mbaud")]),
+            ("Run", [(3, "FPGA → analyzer", "Programs drive the Pmod pins; the analyzer decodes them"),
+                     (4, "Analyzer → verdict", "UART 115200 and 1 Mbaud; SPI 1 MHz \"Cleo\", 4 MHz; I2C 100 kHz (ACK only with pull-ups), ~300 kHz; PWM 1 ms; Manchester 1 Mbit/s; WS2812; CAN 250 kbit/s ID 0x123, CRC right, no ACK (one node)"),
+                     (5, "PC → verdict", "Text echoes; PC mode reads chip ID 0x4A10, programs load and read back")]),
+            ("Note", [("i", "Who", "Reported by a team member on 2026-12-18: one Arty S7-25 at 50 MHz; the manual's \"expected\" values come from simulation."),
+                      ("i", "Proves", "The frozen RTL works in real hardware: real pins, the real host protocol, signals that standard decoders accept."),
+                      ("i", "Does not prove", "The chip's speed, power or pads (different technology), the SRAM macro (the FPGA has its own memory), Ethernet or USB on a cable, the Arty A7-100T.")])],
+           "v23_fpga", "docs/FPGA_MANUAL_ARTY_S7.md (Tested on a board, sections 2, 5, 8); fpga/handover/arty_s7_25/SHA256SUMS; docs/VERIFICATION.md 7, 9")
+
+
+def v24_overview():
+    d = D(W, "24 · Every method, by the layer it checks")
+    cols = [
+        (36, 132, "Spec, ISA", ["docs/spec,", "isa.yaml"], "mem", [(2, "ISA source")]),
+        (186, 140, "ISS, programs", ["jspe_iss.py,", "jspe_asm.py"], "cleo",
+         [(3, "ISS tests"), (4, "Arming bounds"), (17, "Margin"), (21, "Scenarios"), (22, "Trial")]),
+        (344, 150, "RTL", ["src/ = tag", "rtl-freeze"], "cleo",
+         [(1, "Lint, structure"), (5, "Block tests"), (6, "Engine lockstep"), (7, "System lockstep"), (8, "Random"),
+          (9, "Coverage"), (10, "Formal"), (11, "Mutation"), (18, "sigrok"), (19, "Interop"), (20, "PIO link")]),
+        (512, 140, "Netlist", ["Post-layout,", "Gate 2"], "cleo",
+         [(12, "Gate level"), (13, "SDF timing"), (14, "Equivalence"), (16, "Power, IR drop")]),
+        (670, 120, "Layout", ["GDS, IHP", "SG13 CMOS5L"], "cleo", [(15, "Sign-off")]),
+        (808, 122, "FPGA", ["Arty S7-25"], "cleo", [(23, "Board run")])]
+    for x, w, t, subs, role, items in cols:
+        d.box(x, 70, w, 420, t, subs, role=role, title_dy=24)
+        for i, (n, lab) in enumerate(items):
+            y = 174 + i * 30
+            d.badge(x + 20, y, n)
+            d.text(x + 38, y, lab, color="text")
+    for a, b in ((168, 186), (326, 344), (494, 512), (652, 670)):
+        d.arrow([(a, 100), (b - 2, 100)], "mem")
+    d.arrow([(419, 70), (419, 46), (869, 46), (869, 68)], "mem")
+    finish(d, ["mem"], ["mem", "cleo"],
+           [("Spec and ISS", [(2, "ISA source", "One isa.yaml generates the assembler's, the ISS's, the RTL's and the formal encodings"),
+                              (3, "ISS tests", "Every program against bus models written from the standards"),
+                              (4, "Arming bounds", "The assembler's static bound is never below the ISS's measured time"),
+                              (17, "Margin", "Clock error and timing sweeps against the predicted boundary"),
+                              (21, "Scenarios", "One YAML bench run on the ISS (and the RTL), conflicts refused"),
+                              (22, "Trial", "Five drawn protocols, ISS to gate level, on the frozen chip")]),
+            ("RTL", [(1, "Lint, structure", "Verilator and yosys: no warnings, loops or latches"),
+                     (5, "Block tests", "Each block against ARCH.md"),
+                     (6, "Engine lockstep", "One engine = ISS, internal state every clock"),
+                     (7, "System lockstep", "Whole chip = ISS on all output pads every clock, bus models on the pads"),
+                     (8, "Random", "Random programs and protocol traffic, chip vs ISS"),
+                     (9, "Coverage", "Line, branch, expression, toggle; formal covers"),
+                     (10, "Formal", "Properties from the spec proven per block"),
+                     (11, "Mutation", "Broken RTL must fail a test"),
+                     (18, "sigrok", "Third-party decoders read the RTL pads"),
+                     (19, "Interop", "OpenOCD, the Linux USB stack and Linux ARP talk to the simulation"),
+                     (20, "PIO link", "The RP2350 PIO host link on a checked model")]),
+            ("Netlist and layout", [(12, "Gate level", "System tests on the post-layout netlist"),
+                                    (13, "SDF timing", "The same with slow-corner delays and timing checkers"),
+                                    (14, "Equivalence", "Netlist = RTL in every output and register"),
+                                    (15, "Sign-off", "STA at 3 corners, DRC, LVS, antenna, TT precheck"),
+                                    (16, "Power, IR drop", "Power from workloads; grid drop by hand")]),
+            ("FPGA", [(23, "Board run", "The frozen RTL on an Arty S7-25 with a logic analyzer")]),
+            ("Note", [("i", "Shared weak point", "ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight."),
+                      ("i", "Does not prove", "That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins.")])],
+           "v24_overview", "docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–23")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -789,3 +866,5 @@ def build_all():
     v20_pio_model()
     v21_scenario()
     v22_trial()
+    v23_fpga()
+    v24_overview()

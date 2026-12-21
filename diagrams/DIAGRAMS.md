@@ -2103,3 +2103,102 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 </details>
 
 Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50590445576; gds run 49389605957; D421, D538
+
+### 23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v23_fpga.dark.svg">
+  <img alt="23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins" src="04_verification/v23_fpga.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Bitstream → FPGA | The hand-over bitstream (SHA-256 in SHA256SUMS), built 2026-12-16 from src/ = tag rtl-freeze; openFPGALoader or Vivado Lab |
+| 2 | PC ↔ FPGA | USB serial: a terminal for the UART echo (image 0), or PC mode (SW3 on): cleo_pc.py is the host, link at 3.125 Mbaud |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | FPGA → analyzer | Programs drive the Pmod pins; the analyzer decodes them |
+| 4 | Analyzer → verdict | UART 115200 and 1 Mbaud; SPI 1 MHz "Cleo", 4 MHz; I2C 100 kHz (ACK only with pull-ups), ~300 kHz; PWM 1 ms; Manchester 1 Mbit/s; WS2812; CAN 250 kbit/s ID 0x123, CRC right, no ACK (one node) |
+| 5 | PC → verdict | Text echoes; PC mode reads chip ID 0x4A10, programs load and read back |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Who | Reported by a team member on 2026-12-18: one Arty S7-25 at 50 MHz; the manual's "expected" values come from simulation. |
+| i | Proves | The frozen RTL works in real hardware: real pins, the real host protocol, signals that standard decoders accept. |
+| i | Does not prove | The chip's speed, power or pads (different technology), the SRAM macro (the FPGA has its own memory), Ethernet or USB on a cable, the Arty A7-100T. |
+
+</details>
+
+Sources: docs/FPGA_MANUAL_ARTY_S7.md (Tested on a board, sections 2, 5, 8); fpga/handover/arty_s7_25/SHA256SUMS; docs/VERIFICATION.md 7, 9
+
+### 24 · Every method, by the layer it checks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="04_verification/v24_overview.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Spec and ISS**
+
+| Step | Where | What happens |
+|---|---|---|
+| 2 | ISA source | One isa.yaml generates the assembler's, the ISS's, the RTL's and the formal encodings |
+| 3 | ISS tests | Every program against bus models written from the standards |
+| 4 | Arming bounds | The assembler's static bound is never below the ISS's measured time |
+| 17 | Margin | Clock error and timing sweeps against the predicted boundary |
+| 21 | Scenarios | One YAML bench run on the ISS (and the RTL), conflicts refused |
+| 22 | Trial | Five drawn protocols, ISS to gate level, on the frozen chip |
+
+**RTL**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Lint, structure | Verilator and yosys: no warnings, loops or latches |
+| 5 | Block tests | Each block against ARCH.md |
+| 6 | Engine lockstep | One engine = ISS, internal state every clock |
+| 7 | System lockstep | Whole chip = ISS on all output pads every clock, bus models on the pads |
+| 8 | Random | Random programs and protocol traffic, chip vs ISS |
+| 9 | Coverage | Line, branch, expression, toggle; formal covers |
+| 10 | Formal | Properties from the spec proven per block |
+| 11 | Mutation | Broken RTL must fail a test |
+| 18 | sigrok | Third-party decoders read the RTL pads |
+| 19 | Interop | OpenOCD, the Linux USB stack and Linux ARP talk to the simulation |
+| 20 | PIO link | The RP2350 PIO host link on a checked model |
+
+**Netlist and layout**
+
+| Step | Where | What happens |
+|---|---|---|
+| 12 | Gate level | System tests on the post-layout netlist |
+| 13 | SDF timing | The same with slow-corner delays and timing checkers |
+| 14 | Equivalence | Netlist = RTL in every output and register |
+| 15 | Sign-off | STA at 3 corners, DRC, LVS, antenna, TT precheck |
+| 16 | Power, IR drop | Power from workloads; grid drop by hand |
+
+**FPGA**
+
+| Step | Where | What happens |
+|---|---|---|
+| 23 | Board run | The frozen RTL on an Arty S7-25 with a logic analyzer |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Shared weak point | ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight. |
+| i | Does not prove | That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins. |
+
+</details>
+
+Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–23
