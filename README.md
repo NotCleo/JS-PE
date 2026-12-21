@@ -451,7 +451,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
 | RTL block tests | 65 | 
 | System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
-| Gate level | 191/191 system tests at RTL also pass on the post-layout netlist, random power-up ([gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
 | Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
@@ -465,7 +465,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
 | ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
-| Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | measured clock-error limits match the prediction | 0 predicted points fail ([MARGIN](docs/MARGIN.md)) |
+| Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
 | Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
 
 **RTL**
