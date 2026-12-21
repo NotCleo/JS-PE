@@ -45,24 +45,32 @@ def finish(d, kinds, roles, groups, name, sources):
 
 
 def v01_lint():
-    d = D(W, "1 · Lint: Verilator reads every RTL file with all warnings on")
+    d = D(W, "1 · Lint and structure: Verilator and yosys read every RTL file")
     B = pipeline(d, {
-        "src": (50, 70, 170, 96, "RTL sources", ["src/*.v and the", "generated jspe_isa.vh"], "mem"),
-        "ver": (270, 70, 200, 96, "Verilator", ["--lint-only -Wall", "SRAM and flop builds"], "host"),
+        "src": (50, 70, 170, 226, "RTL sources", ["src/*.v and the", "generated jspe_isa.vh;", "SRAM and flop builds"], "mem"),
+        "ver": (270, 70, 200, 96, "Verilator", ["--lint-only -Wall", "make lint"], "host"),
         "log": (520, 70, 170, 96, "build/lint.log", ["First 20 %Error and", "%Warning lines shown"], "mem"),
-        "ok": (740, 70, 180, 96, "Clean", ["Exit 0 in both", "builds"], "test")},
-        "Your PC: make lint, make check", (30, 24, 900, 166))
+        "ys": (270, 200, 200, 96, "yosys", ["check -assert, no latch", "cells; make struct"], "host"),
+        "slog": (520, 200, 170, 96, "build/struct.log", ["Warnings and errors", "on failure"], "mem"),
+        "ok": (740, 70, 180, 226, "Clean", ["Both tools, both", "memory builds:", "0 problems,", "0 latches"], "test")},
+        "make lint, make struct, make check on a PC; make struct also in CI verify", (30, 24, 900, 296))
     h(d, B["src"], B["ver"], 48, "mem", 1)
     h(d, B["ver"], B["log"], 48, "ret", 2)
     h(d, B["log"], B["ok"], 48, "ret", 3)
+    d.arrow([(220, 248), (268, 248)], "mem", badges=[(4, 0, "up")])
+    d.arrow([(470, 248), (518, 248)], "ret", badges=[(5, 0, "up")])
+    d.arrow([(690, 248), (738, 248)], "ret", badges=[(6, 0, "up")])
     finish(d, ["mem", "ret"], ["mem", "host", "test"],
-           [("Run", [(1, "src/ → Verilator", "make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback"),
-                     (2, "Verilator → lint.log", "-Wall, every warning except DECLFILENAME"),
-                     (3, "lint.log → verdict", "Verilator's non-zero exit fails the target; the first 20 messages are printed; make check runs both builds")]),
-            ("Note", [("i", "Proves", "The RTL passes Verilator -Wall (DECLFILENAME off) in both memory builds."),
-                      ("i", "Does not prove", "Anything about behaviour: it is a static check of the source text."),
-                      ("i", "Where", "make lint and make check run on a PC.")])],
-           "v01_lint", "docs/VERIFICATION.md section 2 (lint row); Makefile targets lint and check")
+           [("Lint", [(1, "src/ → Verilator", "make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback"),
+                      (2, "Verilator → lint.log", "-Wall, every warning except DECLFILENAME"),
+                      (3, "lint.log → verdict", "Verilator's non-zero exit fails the target; the first 20 messages are printed")]),
+            ("Structure", [(4, "src/ → yosys", "make struct: read src/*.v, hierarchy -check, proc, flatten; SRAM build with the macro black-boxed, and MEM=flop"),
+                           (5, "yosys → struct.log", "check -assert (combinational loops, multiple or missing drivers) and select -assert-none on latch cells"),
+                           (6, "struct.log → verdict", "Any problem fails the target: 0 problems, 0 latches in both builds (D547)")]),
+            ("Note", [("i", "Proves", "No lint or style warnings; no combinational loops, no multiple or missing drivers, no latches."),
+                      ("i", "Does not prove", "Anything about behaviour: both are static checks of the source text."),
+                      ("i", "Where", "make check runs both on a PC; CI's verify workflow runs make struct in its formal job (D547).")])],
+           "v01_lint", "docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547")
 
 
 def v02_isa_source():
@@ -310,6 +318,86 @@ def v09_coverage():
            "v09_coverage", "docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 7; docs/spec/protocol_tests.yaml")
 
 
+def v10_formal():
+    d = D(W, "10 · Formal: every block proven against properties from the spec")
+    B = pipeline(d, {
+        "spec": (36, 60, 150, 96, "ARCH.md, ISA.md", ["Block behaviour,", "isa.yaml encodings"], "mem"),
+        "prop": (220, 60, 180, 96, "formal/fv_<block>.v", ["assert, assume, cover;", "one .sby per block"], "mem"),
+        "sby": (440, 60, 180, 96, "SymbiYosys", ["k-induction; PDR", "for jspe_mem"], "host"),
+        "rtl": (440, 220, 180, 96, "Block RTL", ["src/jspe_<block>.v;", "top: others cut free"], "cleo"),
+        "pr": (670, 40, 260, 96, "232 properties", ["All PASS, 15 blocks", "(formal/RESULTS.md)"], "test"),
+        "cv": (670, 170, 260, 96, "329 covers", ["All reached"], "test")},
+        "CI verify workflow: make formal, every block", (20, 10, 924, 330))
+    h(d, B["spec"], B["prop"], 48, "mem", 1)
+    h(d, B["prop"], B["sby"], 48, "mem", 2)
+    v(d, B["rtl"], B["sby"], 90, "mem", 3, side="right")
+    d.arrow([(620, 88), (668, 88)], "ret", badges=[(4, 0, "up", 0.5)])
+    d.arrow([(620, 130), (645, 130), (645, 218), (668, 218)], "ret", badges=[(5, 1, "left", 0.5)])
+    finish(d, ["mem", "ret"], ["mem", "host", "cleo", "test"],
+           [("Write", [(1, "Spec → properties", "Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free)"),
+                       (2, "Properties → SymbiYosys", "make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml")]),
+            ("Prove", [(3, "RTL → SymbiYosys", "The block's own RTL; in the top-level proof the other blocks are cut to free outputs"),
+                       (4, "SymbiYosys → proven", "k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS"),
+                       (5, "SymbiYosys → covers", "Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name")]),
+            ("Note", [("i", "Top level", "From any state, reset reaches the reset values with no X, and no pad drives until the host enables it."),
+                      ("i", "Proves", "The properties hold in every reachable state of each block, not only in the states the tests visit."),
+                      ("i", "Does not prove", "Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
+           "v10_formal", "docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby")
+
+
+def v11_mutation():
+    d = D(W, "11 · Mutation: do the formal properties catch real faults?")
+    B = pipeline(d, {
+        "rtl": (36, 60, 150, 96, "Block RTL", ["src/, equal to", "tag rtl-freeze"], "cleo"),
+        "mut": (36, 210, 150, 96, "Mutant list", ["formal/mutants/", "<block>.yaml"], "mem"),
+        "py": (230, 130, 170, 96, "scripts/mutate.py", ["Plants one mutant", "at a time"], "host"),
+        "sby": (440, 130, 180, 96, "Prove tasks", ["Same properties,", "SymbiYosys"], "host"),
+        "c": (670, 40, 260, 96, "327 caught", ["A prove task fails with", "a counterexample"], "test"),
+        "e": (670, 220, 260, 96, "5 survive", ["All equivalent, reason", "in the mutant file"], "test")},
+        "Run 50354262902 (verify, mutants ticked): make mutate B=<block>, 15 blocks", (20, 10, 924, 320))
+    d.arrow([(186, 108), (208, 108), (208, 160), (228, 160)], "mem", badges=[(1, 1, "on", 0.5)])
+    d.arrow([(186, 258), (208, 258), (208, 196), (228, 196)], "mem", badges=[(2, 1, "on", 0.5)])
+    h(d, B["py"], B["sby"], 48, "out", 3)
+    d.arrow([(620, 160), (645, 160), (645, 88), (668, 88)], "ret", badges=[(4, 1, "left", 0.5)])
+    d.arrow([(620, 196), (645, 196), (645, 268), (668, 268)], "ret", badges=[(5, 1, "left", 0.5)])
+    finish(d, ["mem", "out", "ret"], ["cleo", "mem", "host", "test"],
+           [("Plant", [(1, "RTL → mutate.py", "The block's RTL as frozen"),
+                       (2, "Mutant list → mutate.py", "332 hand-written RTL mutants, listed per block"),
+                       (3, "mutate.py → prove tasks", "Each mutant is planted alone and the block's prove tasks run")]),
+            ("Verdict", [(4, "Caught", "327: a prove task fails with a counterexample; no mutant ended unproven or in a tool error"),
+                         (5, "Survivors", "5, all equivalent: eth_rx, feed, mem and two in seq; each file says why the change cannot be observed")]),
+            ("Note", [("i", "Proves", "The properties detect real faults in the RTL: 327 of 332, and the other 5 change nothing observable."),
+                      ("i", "Does not prove", "That faults nobody thought of would be caught: the mutants are hand-written.")])],
+           "v11_mutation", "docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mutate.py; formal/mutants/")
+
+
+def v12_gate_level():
+    d = D(W, "12 · Gate level: the system tests on the post-layout netlist")
+    B = pipeline(d, {
+        "gds": (36, 60, 170, 96, "gds workflow", ["LibreLane, run", "50610213595"], "host"),
+        "net": (250, 60, 180, 96, "Netlist", ["gate_level_netlist.v", "+ cell, SRAM models"], "mem"),
+        "rnd": (250, 210, 180, 96, "gl_rand.v", ["Reset flops start at", "random 0/1 (D441)"], "mem"),
+        "sim": (470, 130, 180, 96, "Chip netlist", ["Icarus, GATES=yes"], "cleo"),
+        "tst": (470, 290, 180, 80, "191 system tests", ["Lockstep vs ISS"], "hip"),
+        "ok": (700, 130, 230, 96, "191 / 191", ["PASS, 0 fail, 0 skip;", "8 shards, gl_summary"], "test")},
+        "GitHub Actions: gds workflow, gl_test and gl_summary jobs (main 50c9b86)", (20, 10, 924, 380))
+    h(d, B["gds"], B["net"], 48, "mem", 1)
+    d.arrow([(430, 108), (450, 108), (450, 160), (468, 160)], "mem", badges=[(2, 1, "on", 0.5)])
+    d.arrow([(430, 258), (450, 258), (450, 196), (468, 196)], "mem", badges=[(3, 1, "on", 0.5)])
+    v(d, B["tst"], B["sim"], 90, "line", 4, side="right", both=True)
+    h(d, B["sim"], B["ok"], 48, "ret", 5)
+    finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
+           [("Build", [(1, "gds → netlist", "The post-layout netlist of GDS run 50610213595 (main 50c9b86)"),
+                       (2, "Netlist → simulator", "With the IHP cell models and the SRAM model, in Icarus (GATES=yes)"),
+                       (3, "gl_rand.v → simulator", "Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441)")]),
+            ("Run", [(4, "Tests ↔ netlist", "The same system tests as diagram 7, in lockstep with the ISS at the pads"),
+                     (5, "Netlist → verdict", "gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost")]),
+            ("Note", [("i", "X power-up", "With GL_RAND=0 (Gate 2 netlist) 164 pass and 3 fail on X pessimism of the models, not the design (D439, D441); reported, not gating."),
+                      ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
+                      ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
+           "v12_gate_level", "docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
+
+
 def build_all():
     v01_lint()
     v02_isa_source()
@@ -320,3 +408,6 @@ def build_all():
     v07_system_lockstep()
     v08_random()
     v09_coverage()
+    v10_formal()
+    v11_mutation()
+    v12_gate_level()

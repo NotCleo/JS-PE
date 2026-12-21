@@ -1193,34 +1193,42 @@ Pads from docs/PROGRAMS.md section 2 and the program headers (default build); ex
 
 ## Verification
 
-### 1 · Lint: Verilator reads every RTL file with all warnings on
+### 1 · Lint and structure: Verilator and yosys read every RTL file
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="04_verification/v01_lint.dark.svg">
-  <img alt="1 · Lint: Verilator reads every RTL file with all warnings on" src="04_verification/v01_lint.light.svg">
+  <img alt="1 · Lint and structure: Verilator and yosys read every RTL file" src="04_verification/v01_lint.light.svg">
 </picture>
 
 <details><summary>Steps as a table</summary>
 
-**Run**
+**Lint**
 
 | Step | Where | What happens |
 |---|---|---|
 | 1 | src/ → Verilator | make lint: every file in src/ with the top module, the SRAM build; make lint MEM=flop for the flop fallback |
 | 2 | Verilator → lint.log | -Wall, every warning except DECLFILENAME |
-| 3 | lint.log → verdict | Verilator's non-zero exit fails the target; the first 20 messages are printed; make check runs both builds |
+| 3 | lint.log → verdict | Verilator's non-zero exit fails the target; the first 20 messages are printed |
+
+**Structure**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | src/ → yosys | make struct: read src/*.v, hierarchy -check, proc, flatten; SRAM build with the macro black-boxed, and MEM=flop |
+| 5 | yosys → struct.log | check -assert (combinational loops, multiple or missing drivers) and select -assert-none on latch cells |
+| 6 | struct.log → verdict | Any problem fails the target: 0 problems, 0 latches in both builds (D547) |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | The RTL passes Verilator -Wall (DECLFILENAME off) in both memory builds. |
-| i | Does not prove | Anything about behaviour: it is a static check of the source text. |
-| i | Where | make lint and make check run on a PC. |
+| i | Proves | No lint or style warnings; no combinational loops, no multiple or missing drivers, no latches. |
+| i | Does not prove | Anything about behaviour: both are static checks of the source text. |
+| i | Where | make check runs both on a PC; CI's verify workflow runs make struct in its formal job (D547). |
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (lint row); Makefile targets lint and check
+Sources: docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
 
 ### 2 · One ISA source: isa.yaml generates every encoding
 
@@ -1526,3 +1534,110 @@ Sources: docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283
 </details>
 
 Sources: docs/COVERAGE.md sections 1 and 2; docs/VERIFICATION.md sections 2 and 7; docs/spec/protocol_tests.yaml
+
+### 10 · Formal: every block proven against properties from the spec
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v10_formal.dark.svg">
+  <img alt="10 · Formal: every block proven against properties from the spec" src="04_verification/v10_formal.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Write**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Spec → properties | Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free) |
+| 2 | Properties → SymbiYosys | make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml |
+
+**Prove**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | RTL → SymbiYosys | The block's own RTL; in the top-level proof the other blocks are cut to free outputs |
+| 4 | SymbiYosys → proven | k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS |
+| 5 | SymbiYosys → covers | Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Top level | From any state, reset reaches the reset values with no X, and no pad drives until the host enables it. |
+| i | Proves | The properties hold in every reachable state of each block, not only in the states the tests visit. |
+| i | Does not prove | Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
+
+### 11 · Mutation: do the formal properties catch real faults?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v11_mutation.dark.svg">
+  <img alt="11 · Mutation: do the formal properties catch real faults?" src="04_verification/v11_mutation.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Plant**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RTL → mutate.py | The block's RTL as frozen |
+| 2 | Mutant list → mutate.py | 332 hand-written RTL mutants, listed per block |
+| 3 | mutate.py → prove tasks | Each mutant is planted alone and the block's prove tasks run |
+
+**Verdict**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Caught | 327: a prove task fails with a counterexample; no mutant ended unproven or in a tool error |
+| 5 | Survivors | 5, all equivalent: eth_rx, feed, mem and two in seq; each file says why the change cannot be observed |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Proves | The properties detect real faults in the RTL: 327 of 332, and the other 5 change nothing observable. |
+| i | Does not prove | That faults nobody thought of would be caught: the mutants are hand-written. |
+
+</details>
+
+Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mutate.py; formal/mutants/
+
+### 12 · Gate level: the system tests on the post-layout netlist
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="04_verification/v12_gate_level.dark.svg">
+  <img alt="12 · Gate level: the system tests on the post-layout netlist" src="04_verification/v12_gate_level.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Build**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | gds → netlist | The post-layout netlist of GDS run 50610213595 (main 50c9b86) |
+| 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
+| 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Tests ↔ netlist | The same system tests as diagram 7, in lockstep with the ISS at the pads |
+| 5 | Netlist → verdict | gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | X power-up | With GL_RAND=0 (Gate 2 netlist) 164 pass and 3 fail on X pessimism of the models, not the design (D439, D441); reported, not gating. |
+| i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
+| i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
+
+</details>
+
+Sources: docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
