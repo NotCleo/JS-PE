@@ -518,3 +518,128 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 
 What none of this proves (silicon, analog behaviour, Ethernet and USB on a real link): [VERIFICATION section 9](docs/VERIFICATION.md#9-what-this-does-not-prove).
 
+## 7. Protocols
+
+All rates are from simulation unless the FPGA board results in section 4.3 say otherwise. Every program, with its size, speed, demo, tests and sigrok decoder, is in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (131 rows). The modes and options are checked against the standards in [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md), and the limits are in [CAPABILITY](docs/CAPABILITY.md).
+
+### 7.1 How a protocol runs
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo (any program, any engine)" src="diagrams/03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
+*Any program, any engine. The PC assembles the program, and the RP2350 loads it over the host link. The engine then drives and reads the pads, and bytes and events go back to the host. Per protocol, three things change: the program, the pad settings and the external parts.*
+
+Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SPI controller](diagrams/03_protocols/spi_ctrl.light.svg), [SPI target](diagrams/03_protocols/spi_tgt.light.svg), [I2C controller](diagrams/03_protocols/i2c_ctrl.light.svg), [I2C target](diagrams/03_protocols/i2c_tgt.light.svg), [CAN](diagrams/03_protocols/can.light.svg), [USB LS](diagrams/03_protocols/usb_ls.light.svg), [10BASE-T TX](diagrams/03_protocols/eth_tx.light.svg), [10BASE-T RX](diagrams/03_protocols/eth_rx.light.svg), [JTAG](diagrams/03_protocols/jtag_ctrl.light.svg), [SWD](diagrams/03_protocols/swd_host.light.svg), [MDIO](diagrams/03_protocols/mdio_ctrl.light.svg), [WS2812](diagrams/03_protocols/ws2812.light.svg), [Manchester](diagrams/03_protocols/manchester.light.svg), [UART → SPI bridge](diagrams/03_protocols/bridge_uart_spi.light.svg), [I2C → UART bridge](diagrams/03_protocols/bridge_i2c_uart.light.svg), [SPI monitor](diagrams/03_protocols/monitor.light.svg), [fault injection](diagrams/03_protocols/fault_injection.light.svg), [data in program memory](diagrams/03_protocols/memory_data.light.svg). The [program index](diagrams/DIAGRAMS.md#program-index) maps all 131 programs to their pads, external parts and diagram.
+
+### 7.2 Protocol families
+
+**Brief: UART**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| UART | TX, RX | 5–9 data bits, parity, 1–2 stop bits, inverted, MSB first, RTS/CTS | [uart_tx.s](docs/spec/programs/uart_tx.s), [uart_rx.s](docs/spec/programs/uart_rx.s) |
+| UART layers | controller, target | RS-485 (driver enable), LIN, DMX512, Modbus RTU, Profibus-DP presets; idle-gap timing; break by length | [uart_frm.s](docs/spec/programs/uart_frm.s), [uart_gap.s](docs/spec/programs/uart_gap.s), [uart_brk.s](docs/spec/programs/uart_brk.s), [lin_resp.s](docs/spec/programs/lin_resp.s) |
+| UART variants | RX, TX + RX | autobaud on 0x55; 9-bit multidrop with address match; 3-sample majority; half duplex with collision detect (SDI-12, UPDI) | [autobaud.s](docs/spec/programs/autobaud.s), [uart_md.s](docs/spec/programs/uart_md.s), [uart_maj.s](docs/spec/programs/uart_maj.s), [uart_hd.s](docs/spec/programs/uart_hd.s) |
+| IrDA SIR, ISO 7816-3 T=0, MIDI, S.BUS | TX, RX; terminal or card | 3/16 pulses; character layer; 31 250 baud; 100 kbaud | [irda_tx.s](docs/spec/programs/irda_tx.s), [irda_rx.s](docs/spec/programs/irda_rx.s), [iso7816.s](docs/spec/programs/iso7816.s); MIDI and S.BUS use uart_tx / uart_rx / uart_gap |
+| UART monitor | monitor | both lines, optional timestamps, no pad driven | [uart_mon.s](docs/spec/programs/uart_mon.s) |
+
+**Brief: SPI**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| SPI | controller, target | modes 0–3, MSB or LSB first, 1–16-bit words, several chip selects; target is a register device | [spi_ctrl.s](docs/spec/programs/spi_ctrl.s), [spi_tgt.s](docs/spec/programs/spi_tgt.s) |
+| SPI variants | controller, target | 3-wire, dual read, Quad SPI flash read (`6Bh`), daisy chain, 24/32-bit words | [spi_hd.s](docs/spec/programs/spi_hd.s), [spi_dsmp.s](docs/spec/programs/spi_dsmp.s), [qspi_smp.s](docs/spec/programs/qspi_smp.s), [spi_3wt.s](docs/spec/programs/spi_3wt.s), [spi_chain.s](docs/spec/programs/spi_chain.s), [spi_wtgt.s](docs/spec/programs/spi_wtgt.s) |
+| Microwire, TI SSI | controller, target | 93C46 EEPROM emulation, National frame; SSI receive-only | [spi_mw.s](docs/spec/programs/spi_mw.s), [spi_mwt.s](docs/spec/programs/spi_mwt.s), [spi_ssi.s](docs/spec/programs/spi_ssi.s), [spi_ssit.s](docs/spec/programs/spi_ssit.s) |
+| Devices on SPI | target, controller | serial flash (JEDEC ID, read, program, erase); SD card; MAX7219 | [spi_flash.s](docs/spec/programs/spi_flash.s), [sd_spi.s](docs/spec/programs/sd_spi.s); MAX7219 uses spi_ctrl |
+| SPI monitor | monitor | both data lines, 12.5 MHz SCK | [spi_mon.s](docs/spec/programs/spi_mon.s) |
+
+**Brief: I2C, and bridges**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| I2C | controller, target | START, repeated START, STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, PEC; bus recovery | [i2c_ctrl.s](docs/spec/programs/i2c_ctrl.s), [i2c_tgt.s](docs/spec/programs/i2c_tgt.s) |
+| Multi-controller I2C, SMBus | controller + bus watcher | arbitration, clock synchronisation, bus-busy and SMBus timeout; Packet Error Checking | [i2c_mc.s](docs/spec/programs/i2c_mc.s), [i2c_busw.s](docs/spec/programs/i2c_busw.s), [i2c_pec.s](docs/spec/programs/i2c_pec.s) |
+| Device personalities, monitor | target, monitor | 24C01/24C02 EEPROM, register-map sensor; passive monitor | [i2c_eeprom.s](docs/spec/programs/i2c_eeprom.s), [i2c_regs.s](docs/spec/programs/i2c_regs.s), [i2c_mon.s](docs/spec/programs/i2c_mon.s) |
+| Bridges, no host in the data path | bridge | UART RX → SPI TX through a ring in memory; I2C target writes → UART TX, SCL stretched while busy | [bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s), [bridge_i2c_uart.s](docs/spec/programs/bridge_i2c_uart.s) |
+
+**Stretch goals: USB low speed and 10BASE-T Ethernet**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| USB 2.0 low speed | device (HID keyboard), host for one device, sniffer | NRZI, bit stuffing, CRC5/16, ACK/NAK/STALL; the RP2350 answers SETUPs | [usb_ls.s](docs/spec/programs/usb_ls.s), [usb_hc.s](docs/spec/programs/usb_hc.s), [usb_sniff.s](docs/spec/programs/usb_sniff.s) |
+| 10BASE-T | TX, RX | TX: Manchester fed from memory; RX: hardware block, frames into a ring in memory; link pulses NLP/FLP; ARP and UDP transmit | [eth_tx.s](docs/spec/programs/eth_tx.s), [jspe_eth_rx.v](src/jspe_eth_rx.v), [lp_tx.s](docs/spec/programs/lp_tx.s), [lp_rx.s](docs/spec/programs/lp_rx.s) |
+| MII, MDIO, CRC-32 | MAC; station, PHY emulator | MII 10 Mb/s TX; MDIO clauses 22 and 45; CRC-32 on the shared LFSR | [mii_tx.s](docs/spec/programs/mii_tx.s), [mdio_ctrl.s](docs/spec/programs/mdio_ctrl.s), [mdio_phy.s](docs/spec/programs/mdio_phy.s), [crc32.s](docs/spec/programs/crc32.s) |
+
+![10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts on a Pmod](docs/images/ethernet.jpeg)
+
+*10BASE-T on Cleo: MAC and digital PHY are on the chip, and only the analog parts are on the Pmod (simulation only). [ETHERNET_PMOD](docs/ETHERNET_PMOD.md) has the circuit; the Pmod has not been built.*
+
+**Vehicle, debug and programming**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| CAN 2.0A/B | node, monitor | 11- and 29-bit IDs, overload frames, SJW resynchronisation, triple sampling; listen-only; CAN FD receive without bit-rate switching | [can2b.s](docs/spec/programs/can2b.s) (legacy [can.s](docs/spec/programs/can.s)) |
+| SAE J1850, SENT, PSI5 | node; sensor and ECU sides | J1850 VPW and PWM; SENT (SAE J2716); PSI5 | [j1850_vpw.s](docs/spec/programs/j1850_vpw.s), [j1850_pwm.s](docs/spec/programs/j1850_pwm.s), [sent_tx.s](docs/spec/programs/sent_tx.s), [sent_rx.s](docs/spec/programs/sent_rx.s), [psi5_tx.s](docs/spec/programs/psi5_tx.s), [psi5_rx.s](docs/spec/programs/psi5_rx.s) |
+| JTAG, SWD, SWO | probe and target | JTAG TAP emulator; SWD DP v1 and v2 multidrop; SWO Manchester or NRZ | [jtag_ctrl.s](docs/spec/programs/jtag_ctrl.s), [jtag_tap.s](docs/spec/programs/jtag_tap.s), [swd_host.s](docs/spec/programs/swd_host.s), [swd_dp.s](docs/spec/programs/swd_dp.s), [swo_man.s](docs/spec/programs/swo_man.s) |
+| SWIM, UPDI, PS/2 | host, programmer, device | STM8 SWIM; UPDI (uart_hd preset); PS/2 keyboard or mouse side and host | [swim.s](docs/spec/programs/swim.s), [ps2_dev.s](docs/spec/programs/ps2_dev.s), [ps2_host.s](docs/spec/programs/ps2_host.s) |
+
+**Line codes, LEDs, motors and measurement**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| Manchester, Differential Manchester | TX, RX | 802.3 or inverted, clock recovery, code-violation check | [manchester.s](docs/spec/programs/manchester.s), [dman_tx.s](docs/spec/programs/dman_tx.s), [dman_rx.s](docs/spec/programs/dman_rx.s) |
+| LEDs | controller | WS2812, SK6812 (`QUAD=1`), APA102 / SK9822 | [ws2812.s](docs/spec/programs/ws2812.s), [apa102.s](docs/spec/programs/apa102.s) |
+| Motors and RC | controller, decoder | PWM / servo, PPM, DShot150–600, quadrature decode and generate, step / direction | [pwm.s](docs/spec/programs/pwm.s), [ppm.s](docs/spec/programs/ppm.s), [dshot.s](docs/spec/programs/dshot.s), [quad.s](docs/spec/programs/quad.s), [quad_gen.s](docs/spec/programs/quad_gen.s), [stepdir.s](docs/spec/programs/stepdir.s) |
+| Infrared, ultrasonic | TX, RX, emulator | IR with carrier, demodulated RX, NEC frames; HC-SR04 and its emulator | [ir_tx.s](docs/spec/programs/ir_tx.s), [ir_rx.s](docs/spec/programs/ir_rx.s), [nec.s](docs/spec/programs/nec.s), [hcsr04.s](docs/spec/programs/hcsr04.s), [hcsr04_dev.s](docs/spec/programs/hcsr04_dev.s) |
+| Measurement | monitor | pulse widths ±1 clk, frequency per gate window (≤ 7.1 MHz) | [meter.s](docs/spec/programs/meter.s), [freq.s](docs/spec/programs/freq.s) |
+
+**Sensors, audio, timing and other links**
+
+| Protocol | Roles | Modes and options | Program |
+|---|---|---|---|
+| Sensor buses | controller and emulator | 1-Wire (standard, overdrive), DHT22, HX711, SSI / BiSS-C, Wiegand | [onewire.s](docs/spec/programs/onewire.s), [onewire_dev.s](docs/spec/programs/onewire_dev.s), [dht.s](docs/spec/programs/dht.s), [dht_dev.s](docs/spec/programs/dht_dev.s), [hx711.s](docs/spec/programs/hx711.s), [hx711_dev.s](docs/spec/programs/hx711_dev.s), [ssi.s](docs/spec/programs/ssi.s), [ssi_enc.s](docs/spec/programs/ssi_enc.s), [wiegand_tx.s](docs/spec/programs/wiegand_tx.s), [wiegand_rx.s](docs/spec/programs/wiegand_rx.s) |
+| Building and display buses | controller and target | DALI, HDMI-CEC, TM1637 with key scan | [dali.s](docs/spec/programs/dali.s), [dali_gear.s](docs/spec/programs/dali_gear.s), [cec_init.s](docs/spec/programs/cec_init.s), [cec_fol.s](docs/spec/programs/cec_fol.s), [tm1637.s](docs/spec/programs/tm1637.s) |
+| Audio and time code | TX, RX | I2S with optional receive, S/PDIF at 48 kHz, IRIG-B, SMPTE LTC | [i2s.s](docs/spec/programs/i2s.s), [spdif_tx.s](docs/spec/programs/spdif_tx.s), [spdif_rx.s](docs/spec/programs/spdif_rx.s), [irig_tx.s](docs/spec/programs/irig_tx.s), [irig_rx.s](docs/spec/programs/irig_rx.s), [ltc_tx.s](docs/spec/programs/ltc_tx.s), [ltc_rx.s](docs/spec/programs/ltc_rx.s) |
+| SpaceWire | TX, RX | signal and character level, 25 Mbit/s with ideal edges | [spw_tx.s](docs/spec/programs/spw_tx.s), [spw_rx.s](docs/spec/programs/spw_rx.s) |
+| Fault injection | as the base program | `-D FAULTS=1`: wrong parity, NACK, stuck SDA, flipped bits, bad CAN CRC, armed by one host write | builds of uart_tx, i2c_tgt, spi_tgt, can |
+| Flexibility trial (drawn) | controller, target, peer | TDM audio, LPC I/O cycles, EM4100, Qi backchannel, SEGA Maple | [tdm.s](docs/spec/programs/tdm.s), [lpc.s](docs/spec/programs/lpc.s), [em4100.s](docs/spec/programs/em4100.s), [qi.s](docs/spec/programs/qi.s), [maple.s](docs/spec/programs/maple.s) |
+
+### 7.3 Applications
+
+| Diagram | What Cleo does there |
+|---|---|
+| [Driver and firmware test](diagrams/02_applications/driver_test.light.svg) | Cleo plays the device, so the firmware under test talks to a programmable partner |
+| [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | Cleo listens with every pad disabled: by construction it cannot drive the bus |
+| [Protocol bridge](diagrams/02_applications/protocol_bridge.light.svg) | two engines convert between buses; the data never passes through the host |
+| [Fault testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
+| [Hardware-in-the-loop CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL in CI; the board backend is ready |
+
+When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
+
+### 7.4 IO usage per protocol
+
+Only the three host-link pins are fixed; every other pad is assigned by the program at load time. These are the defaults of the shipped programs. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
+
+| Pins | Use | Pins | Use |
+|---|---|---|---|
+| `ui_in[3]`, `uo_out[4]`, `uo_out[5]` | host link RX, TX, ready (fixed) | `uio[4]` | CAN (open-drain) |
+| `uo_out[0]`, `ui_in[7]` (+ `uo_out[1]`, `ui_in[2]`) | UART TX, RX (+ RTS, CTS) | `uo_out[2]` | WS2812 data |
+| `uio[0]`–`uio[3]` | SPI CS, MOSI, MISO, SCK | `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
+| `uio[6]`, `uio[5]` | I2C SCL, SDA (open-drain) | `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (Pmod) |
+
+### 7.5 Writing your own protocol
+
+1. Start a work folder from the template: `python3 sw/trial/new_protocol.py --dry <name>` writes a program, a design note, an ISS test and an RTL test from [sw/trial/template](sw/trial/template) and adds the RTL test to `test/Makefile`. The flexibility trial started every drawn protocol this way.
+2. Then follow the [4-step walkthrough](#adding-or-modifying-a-protocol-post-silicon-4-steps): write, assemble with the timing check, run on the ISS and the RTL, load into the hardware.
+3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
+
+### 7.6 Power, margins and decoder checks per protocol
+
+| What | Protocols | Where |
+|---|---|---|
+| Power from a real workload | idle; UART TX + RX with SPI controller; 10BASE-T receive | section 4.1, [POWER](docs/POWER.md) |
+| Timing margin plots (clock error, timing sweeps) | UART RX at 16 and 50 clk per bit, SPI target, CAN receiver | [MARGIN](docs/MARGIN.md) |
+| sigrok decodes of the RTL pads | 373 cases over the families above: 361 pass, 12 fail with root causes | [SIGROK](docs/SIGROK.md) |
+
