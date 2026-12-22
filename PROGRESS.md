@@ -12,7 +12,8 @@ Status 2026-12-20: design, verification, trial and write-up done; the repository
 - Open: docs/VERIFICATION.md section 7 and docs/LIMITS.md. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md.
 - Diagrams (branch `diagrams`, D548, not merged, pushed per batch): plan in diagrams/PLAN.md (15 batches); done A1, A2, B1, B2 (general protocol diagram, 5 applications; 02_use_cases removed), C1 (v01–v03, gen/verif.py), C2 (review fixes, v04–v06), C3 (v07–v09), C4 (v01 yosys lane, v10–v12; main merged, decision now D548), C5 (v13–v15; run ids in diagrams/gen/runs.py), C6 (v16–v18), C7 (v19a–c interop), C8 (v20–v22), C9 (v23 fpga, v24 overview), D1 (bridge_uart_spi, bridge_i2c_uart, monitor = spi_mon); C10 (Duet review v04–v15 + fault_testing), D2 (fault_injection, memory_data); finish done (gen/check.py, sources for all 60, index links); C11 (Duet round 4: v21 rtl list, hil_ci links to v21, v24 counts and mutation, v03 112 programs); PR #94 open, not merged.
 - Baseline (D549): final runs on 50c9b86 (gds 50610213595, GL 191/191; sdf 50610217136; neteq 50610219945; power 50610223642; verify 50610209062; test 50610226424). README rewritten for judges (PR #95).
-- Next: merge PR #95, then gds, sdf, neteq and power on the merge commit as confirmations (docs keep citing 50c9b86), then no commits.
+- ISA card (D550): scripts/isa_card.py turns isa.yaml into diagrams/isa/formats.*.svg, docs/ISA_CARD.md + .pdf and README 5.2; `--check` in make check and docs CI.
+- Next: merge the isa-card PR, then gds, sdf, neteq and power on the merge commit as confirmations (docs keep citing 50c9b86), fresh_clone_check --remote, then no commits.
 
 ## Area ledger (yosys cells and µm² from `make area LIB=…`; update after each block)
 | module | cells | area µm² | cap µm² | note |

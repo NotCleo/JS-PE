@@ -128,7 +128,7 @@ The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every st
 
 ## 9. Encoding summary
 
-The bit-level table is ISA.md 11; the decode masks and values are the `instructions:` list of isa.yaml. Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
+The bit-level table is ISA.md 11; the decode masks and values are the `instructions:` list of isa.yaml. One-page card generated from isa.yaml (every instruction by opcode, guards, registers, modes): [ISA_CARD](ISA_CARD.md), [PDF](ISA_CARD.pdf). Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
 
 ## 10. Worked timing example
 
