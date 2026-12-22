@@ -8,17 +8,19 @@
 - **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 131 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
 - **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. The frozen RTL has run on one Arty S7-25 FPGA board (a team member's report of 18 Dec, [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). There is no silicon yet.
 
+*As of `50c9b86`, `src/` = tag `rtl-freeze`:*
+
 | Item | Result | Source |
 |---|---|---|
-| Process, size, clock | IHP SG13 CMOS5L 130 nm, 8x4 tiles, rated 50 MHz | [info.yaml](info.yaml) |
+| Process, size, clock | IHP SG13 CMOS5L 130 nm, 8x4 tiles, rated 50 MHz | [info.yaml](info.yaml), [gds.yaml](.github/workflows/gds.yaml) (`ihp-sg13cmos5l`) |
 | Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
 | Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Power, typical corner, 50 MHz | 10.78 mW idle, 11.32 mW UART + SPI | [power 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
+| Power, typical corner, 50 MHz (Gate 2 netlist, same `src/`) | 10.78 mW idle, 11.32 mW UART + SPI | [power 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
 | Assembler and simulator tests | 4 062 pass | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
 | System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [test 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal | 232 properties proven, 329 covers reached | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist equivalence | 2 691 + 18 functions proven equal to the RTL | [neteq 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [neteq 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
@@ -778,7 +780,7 @@ make lint        # Verilator lint
 make struct      # yosys structure check: no combinational loops, no latches
 make swtest      # assembler and simulator tests
 make test        # system tests, RTL against the simulator
-make formal B=arb
+make formal B=arb T="prove cover"   # one block's proofs into build/formal/, RESULTS.md untouched
 ```
 
 One program end to end (the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga)):

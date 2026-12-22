@@ -1,4 +1,4 @@
-# Tests (run from repo root; `make test`, `swtest`, `swtest-all` and `formal` need `.venv` active: `. .venv/bin/activate`)
+# Tests (run from repo root; `make test`, `test-par`, `swtest`, `swtest-all` and `formal` need `.venv` active: `. .venv/bin/activate`)
 
 [Root README](../README.md) · [VERIFICATION](../docs/VERIFICATION.md) · [COVERAGE](../docs/COVERAGE.md) · [INTEROP](../docs/INTEROP.md) · [SDF_SIM](../docs/SDF_SIM.md) · [POWER](../docs/POWER.md)
 
@@ -28,7 +28,7 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [interop_arp_rtl.py](interop_arp_rtl.py) | ARP over 10BASE-T on the RTL; `CLEO_TAP=tap0` uses Linux (CI) |
 | [requirements.txt](requirements.txt) | pinned Python packages (cocotb, pytest, pytest-xdist, pyyaml, pioasm) |
 
-## System tests (191 in 31 files)
+## System tests (191 in 32 files)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -62,4 +62,4 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [jspe_feed](unit/jspe_feed) | 2 | [jspe_sig](unit/jspe_sig) | 8 |
 | [jspe_fifo](unit/jspe_fifo) | 8 | | |
 
-`MEM=flop` on a `make test*` target uses the 128 x 16 flip-flop memory. Logs go to `test/last*.log`.
+`MEM=flop` on a `make test*` target uses the 128 x 16 flip-flop memory. System-test logs in `test/last*.log`, block-test logs in `test/unit/last_*.log`, `make cov` logs in `build/cov/log/`.
