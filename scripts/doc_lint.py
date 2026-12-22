@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
 # carry an "as of <commit>" stamp, the author's decision count equals DECISIONS.md, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
-import glob, os, re, shutil, subprocess, sys
+import glob, os, re, subprocess, sys, zlib
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
 from draw import POOL
@@ -467,15 +467,24 @@ DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the author's"),
             ("docs/slides/cleo.tex", r"architecture, (\d+) logged decisions")]
 
 
-def check_decisions(out):
+def pdf_text(path):
+    # text-show strings of the Flate streams, spaces dropped (pdflatex sets most spaces as kerning): no pdftotext in CI
+    data, out = open(path, "rb").read(), []
+    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S):
+        try:
+            s = zlib.decompress(m.group(1))
+        except zlib.error:
+            continue
+        for arr, one in re.findall(rb"\[(.*?)\]\s*TJ|\((.*?)\)\s*Tj", s, re.S):
+            out.append(b"".join(re.findall(rb"\(((?:\\.|[^\\)])*)\)", arr)) if arr else one)
+    return re.sub(r"\s+", "", b"".join(out).decode("latin-1"))
+
+
+def check_decisions(out):  # the committed PDF must be rebuilt from cleo.tex too
     rows = [l for l in open("docs/DECISIONS.md") if DEC_RX.search(l) and not re.match(r"\|? ?(%s) " % "|".join(DEC_FALSE), l)]
     n = str(len(rows))
     says = [(p, rx, open(p).read()) for p, rx in DEC_SAYS]
-    if shutil.which("pdftotext"):  # the committed PDF must be rebuilt from cleo.tex
-        pdf = subprocess.run(["pdftotext", "docs/slides/cleo.pdf", "-"], capture_output=True, text=True).stdout
-        says.append(("docs/slides/cleo.pdf", r"architecture, (\d+) logged\s+decisions", pdf))
-    else:
-        print("doc_lint: no pdftotext, docs/slides/cleo.pdf decision count not checked")
+    says.append(("docs/slides/cleo.pdf", r"architecture,(\d+)loggeddecisions", pdf_text("docs/slides/cleo.pdf")))
     for p, rx, text in says:
         found = re.findall(rx, text)
         if len(found) != 1:
