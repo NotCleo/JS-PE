@@ -725,7 +725,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 
 ## 8. AI usage
 
-Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 65 logged judgement calls, ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line. Details: [AI_USAGE](docs/AI_USAGE.md), prompts in [docs/ai/](docs/ai/PROMPT-LIST/prompts.md).
+Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 66 decisions logged as the author's in DECISIONS.md (rows saying "user decision", "user request" or "approved", 3 false matches removed; [AI_USAGE 2](docs/AI_USAGE.md#my-decisions)), ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line. Details: [AI_USAGE](docs/AI_USAGE.md), prompts in [docs/ai/](docs/ai/PROMPT-LIST/prompts.md).
 
 ### 8.1 Stage timeline
 
@@ -806,7 +806,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # the same file on the RT
 make scenario S=scenarios/can_uart.yaml BACKEND=board  # files for host/scenario_board.py
 ```
 
-`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make formal B=<block>` without `T` (all tasks; updates formal/RESULTS.md), `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).
 
 ### 9.2 On the demo board
 

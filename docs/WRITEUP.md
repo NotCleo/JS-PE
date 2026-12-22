@@ -268,7 +268,7 @@ Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rul
 
 | Who | Did | Model |
 |---|---|---|
-| Me | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
+| Me | requirements, the architecture choice, process rules, 66 logged decisions, pushes and pull-request merges, reading CI | - |
 | Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
 | Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
