@@ -1,5 +1,7 @@
 # 07 Logic synthesis
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [06_FLOW_SCRIPTS](../06_FLOW_SCRIPTS/README.md) · next: [08_FLOORPLANNING](../08_FLOORPLANNING/README.md)
+
 RTL to standard cells: 33 062 cells and 1 SRAM macro, no unmapped cells, no check errors.
 
 **Tool:** yosys + ABC (strategy `DELAY 4`)

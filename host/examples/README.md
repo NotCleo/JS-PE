@@ -1,5 +1,7 @@
 # Host examples
 
+[Root README](../../README.md) · [DEMO_BOARD](../../docs/DEMO_BOARD.md) · [HOST_INTERFACE](../../docs/HOST_INTERFACE.md) · [INTERFACING](../../docs/INTERFACING.md)
+
 MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring
 and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then
 `mpremote run host/examples/<file>`.

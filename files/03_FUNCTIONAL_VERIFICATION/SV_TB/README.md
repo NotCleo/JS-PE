@@ -1,5 +1,7 @@
 # 03 Functional verification / testbench
 
+[Root README](../../../README.md) · [files/](../../README.md) · [03_FUNCTIONAL_VERIFICATION](../README.md)
+
 The simulation top that the cocotb tests drive.
 
 **Tool:** Icarus Verilog

@@ -1,5 +1,7 @@
 # 20 Antenna check and repair
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [19_DETAILED_ROUTING](../19_DETAILED_ROUTING/README.md) · next: [21_FILLER_DECAP_INSERTION](../21_FILLER_DECAP_INSERTION/README.md)
+
 Inserts 6 diodes (`sg13cmos5l_antennanp`) before detailed routing; 0 violating nets and pins after it.
 
 **Tool:** OpenROAD `check_antennas`, diode insertion

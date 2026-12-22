@@ -1,5 +1,7 @@
 # 22 Parasitic extraction
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [21_FILLER_DECAP_INSERTION](../21_FILLER_DECAP_INSERTION/README.md) · next: [23_STA_POST_PNR](../23_STA_POST_PNR/README.md)
+
 Extracts wire resistance and capacitance of the routed layout, one `nom` corner.
 
 **Tool:** OpenRCX (in OpenROAD)

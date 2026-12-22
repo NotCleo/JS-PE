@@ -1,5 +1,7 @@
 # 00 PDK / layout and SPICE views
 
+[Root README](../../../README.md) · [files/](../../README.md) · [00_PDK](../README.md)
+
 Cell and SRAM layout for streamout and transistor netlists for LVS. The PDK reaches the SRAM views through a symlink from `ihp-sg13cmos5l` to `ihp-sg13g2`.
 
 **Tool:** IHP-Open-PDK, ciel

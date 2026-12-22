@@ -8,6 +8,19 @@
 - **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 131 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
 - **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. The frozen RTL has run on one Arty S7-25 FPGA board (a team member's report of 18 Dec, [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). There is no silicon yet.
 
+| Item | Result | Source |
+|---|---|---|
+| Process, size, clock | IHP SG13 CMOS5L 130 nm, 8x4 tiles, rated 50 MHz | [info.yaml](info.yaml) |
+| Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
+| Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Power, typical corner, 50 MHz | 10.78 mW idle, 11.32 mW UART + SPI | [power 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
+| Assembler and simulator tests | 4 062 pass | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [test 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Formal | 232 properties proven, 329 covers reached | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| Netlist equivalence | 2 691 + 18 functions proven equal to the RTL | [neteq 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
+
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
 *Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).*
@@ -94,7 +107,7 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 | Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
 | Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
+| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
 Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
 
@@ -411,7 +424,7 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 | Qi backchannel | 85 / 2 | PASS | |
 | SEGA Maple bus | 138 / 1 | PASS | |
 
-4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([gds run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436)).
+4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
 
 <a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a>
 
@@ -419,7 +432,20 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 
 A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`.
 
-**1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md); the language is in [ISA_REFERENCE](docs/ISA_REFERENCE.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late.
+**1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md); the language is in [ISA_REFERENCE](docs/ISA_REFERENCE.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late. Its default build (8N1, no CTS, no faults) is these 8 words; the `.init` block before them sets the bit timer and is sent over the host link, so it takes no program memory:
+
+```asm
+idle:   @hrx  : nop                     ; line idle: wait for the host
+        tsync                           ; fresh bit grid
+tx:     pull  S                         ; next character (present: checked by @hrx or jrx)
+        @tick : p0 <- 0                 ; start bit
+        loop { @tick : p0 <- out }      ; data bits, LSB first
+stop:   @tick : p0 <- 1                 ; stop bit
+        .assume armed (BIT * DIV - 5) * (1 - STOP15) + ((BIT / 2) * DIV - 1) * STOP15  ; one bit (STOP15: half a bit) after the previous tick
+        .deadline 10, tx
+        jrx   tx                        ; another character is waiting: back to back
+        jmp   idle
+```
 
 **2. Assemble: the timing is checked before anything runs.** A path that can miss its deadline is an error, and `build/uart_tx.lst` lists the bound of each path. Here it prints `8 words, 1 engines, 1 deadlines ok`.
 
@@ -509,7 +535,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
-| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578)) |
+| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
 | Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
 | Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
@@ -519,12 +545,12 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | Lint and structure ([v01](diagrams/04_verification/v01_lint.light.svg)) | Verilator `-Wall`, yosys `check -assert` | no warnings, combinational loops, latches, multiple drivers | clean (`make lint`, `make struct`) |
-| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([50590445576](https://github.com/NotCleo/JS-PE/actions/runs/50590445576)) |
+| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
 | Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([50590445576](https://github.com/NotCleo/JS-PE/actions/runs/50590445576)) |
+| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
 | Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage ([v09](diagrams/04_verification/v09_coverage.light.svg)) | Verilator `make cov` | what the tests exercise | 6.1 above, [COVERAGE](docs/COVERAGE.md) |
-| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([50590445578](https://github.com/NotCleo/JS-PE/actions/runs/50590445578)) |
+| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
 | Mutation ([v11](diagrams/04_verification/v11_mutation.light.svg)) | `make mutate` | the proofs fail on planted RTL faults | 327 / 332, 5 equivalent ([50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
 | sigrok cross-check ([v18](diagrams/04_verification/v18_sigrok.light.svg)) | sigrok-cli 0.7.2 decoders on the RTL pads | third-party decoders read what the tests assert | 361 of 373 cases pass; 12 failures root-caused ([SIGROK](docs/SIGROK.md)) |
 | PIO host link ([v20](diagrams/04_verification/v20_pio_model.light.svg)) | PIO model + ISS and RTL | host/jspe.py's 4-clk-per-bit link, on a model two references agree with | pass; not on hardware |
@@ -545,7 +571,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 |---|---|---|---|
 | OpenOCD over JTAG and SWD ([v19a](diagrams/04_verification/v19a_openocd.light.svg)) | OpenOCD 0.12.0+dev on the RTL | a real debugger drives Cleo's targets | IDCODE found, memory read and written ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
 | Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
-| Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
+| Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49995903953](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
 | Flexibility trial ([v22](diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS (section 5.5) |
 | FPGA board ([v23](diagrams/04_verification/v23_fpga.light.svg)) | Arty S7-25, logic analyser | the frozen RTL works on real pins | 11 functions on one board, a team member's report of 18 Dec ([FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no captures in the repo |
 
@@ -779,12 +805,12 @@ make scenario S=scenarios/can_uart.yaml BACKEND=board  # files for host/scenario
 None of this has run on a demo board yet; the same sequence runs against the RTL in the tests. The full guide is [DEMO_BOARD](docs/DEMO_BOARD.md). The cold start is in [HOST_INTERFACE 10](docs/HOST_INTERFACE.md) and [host/coldstart.py](host/coldstart.py).
 
 ```sh
-python3 sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 \
-    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 \
+    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o build/uart
 ```
 
 ```console
-$ mpremote cp uart.bin host/jspe.py :
+$ mpremote cp build/uart.bin host/jspe.py :
 $ mpremote run host/examples/tt_demoboard/cleo_uart_echo.py
 ```
 

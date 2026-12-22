@@ -1,5 +1,7 @@
 # 03 Functional verification / waveforms
 
+[Root README](../../../README.md) · [files/](../../README.md) · [03_FUNCTIONAL_VERIFICATION](../README.md)
+
 Signal traces for debug.
 
 **Tool:** Icarus Verilog

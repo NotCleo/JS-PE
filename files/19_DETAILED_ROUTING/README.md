@@ -1,5 +1,7 @@
 # 19 Detailed routing
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [18_GLOBAL_ROUTING](../18_GLOBAL_ROUTING/README.md) · next: [20_POST_ROUTE_ANTENNA_REPAIR](../20_POST_ROUTE_ANTENNA_REPAIR/README.md)
+
 Draws the wires: 1 443 653 um, 0 routing DRC errors.
 
 **Tool:** OpenROAD TritonRoute

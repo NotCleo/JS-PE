@@ -1,5 +1,7 @@
 # 11 SRAM macro placement
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [10_IO_PLACEMENT](../10_IO_PLACEMENT/README.md) · next: [12_PDN_GENERATION](../12_PDN_GENERATION/README.md)
+
 Places and fixes the SRAM `u_mem.u_sram` at 3.36, 18.9, orientation FS (pins up).
 
 **Tool:** LibreLane `Odb.ManualMacroPlacement`; OpenROAD macro check

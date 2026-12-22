@@ -1,5 +1,7 @@
 # 18 Global routing
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [17_POST_CTS_OPTIMIZATION](../17_POST_CTS_OPTIMIZATION/README.md) · next: [19_DETAILED_ROUTING](../19_DETAILED_ROUTING/README.md)
+
 Plans the routes: 29.8 % of routing resource used, 0 overflow.
 
 **Tool:** OpenROAD FastRoute

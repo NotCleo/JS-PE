@@ -1,5 +1,7 @@
 # 01 RTL source / include file
 
+[Root README](../../../README.md) · [files/](../../README.md) · [01_SOURCE_FILES](../README.md)
+
 Instruction encodings included by the modules.
 
 **Tool:** `sw/gen_isa.py`

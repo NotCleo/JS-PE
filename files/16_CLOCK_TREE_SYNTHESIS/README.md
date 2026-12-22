@@ -1,5 +1,7 @@
 # 16 Clock tree synthesis
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [15_DETAILED_PLACEMENT](../15_DETAILED_PLACEMENT/README.md) · next: [17_POST_CTS_OPTIMIZATION](../17_POST_CTS_OPTIMIZATION/README.md)
+
 Builds the clock tree: 429 clock buffers, 2 575 sinks.
 
 **Tool:** OpenROAD TritonCTS

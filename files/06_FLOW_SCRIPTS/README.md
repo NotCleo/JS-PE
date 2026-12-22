@@ -1,22 +1,24 @@
 # 06 Flow scripts and resolved settings
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [05_CONSTRAINTS](../05_CONSTRAINTS/README.md) · next: [07_SYNTHESIS](../07_SYNTHESIS/README.md)
+
 The exact command of every step, and the settings and logs of the whole run.
 
 **Tool:** LibreLane 3.1.0rc1, run by the Tiny Tapeout `ttihp27a` GitHub action
 
 | file | what it is | in repo or link | size |
 |---|---|---|---|
-| `run_librelane.py` | CI workflow whose Tiny Tapeout action runs LibreLane: gds, precheck, viewer, gate-level shards | in repo: [.github/workflows/gds.yaml](../../.github/workflows/gds.yaml) | 3.0 kB |
+| `run_librelane.py` | CI workflow whose Tiny Tapeout action runs LibreLane: gds, precheck, viewer, gate-level shards | in repo: [.github/workflows/gds.yaml](../../.github/workflows/gds.yaml) | 3.5 kB |
 | `config.json` | project flow settings | in repo: [src/config.json](../../src/config.json) | 6.3 kB |
-| `Makefile` | local targets (no local layout run) | in repo: [Makefile](../../Makefile) | 12.0 kB |
+| `Makefile` | local targets (no local layout run) | in repo: [Makefile](../../Makefile) | 15.1 kB |
 | `resolved.json` | every flow setting after resolution | in repo: [reports/resolved.json](reports/resolved.json), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/resolved.json` | 24.5 kB |
 | `flow.log` | log of the whole flow | in repo: [reports/flow.log](reports/flow.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/flow.log` | 79.1 kB |
 | `warning.log` | all warnings | in repo: [reports/warning.log](reports/warning.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/warning.log` | 61.5 kB |
 | `metrics.json` | final metrics | in repo: [reports/metrics.json](reports/metrics.json), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/final/metrics.json` | 12.8 kB |
 | `metrics.csv` | final metrics as submitted | in repo: [reports/metrics.csv](reports/metrics.csv), copy of artifact [tt_submission](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16812628613) `tt_submission/stats/metrics.csv` | 11.3 kB |
 | `02_verilator_lint.sh` | lint command; locally `make lint` | in repo: [reports/01-verilator-lint.commands.txt](reports/01-verilator-lint.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/01-verilator-lint/COMMANDS` | 1.6 kB |
-| `03_run_sim_cov.sh` | simulation and coverage: `make test`, `make cov` | in repo: [Makefile](../../Makefile) | 12.0 kB |
-| `04_symbiyosys_formal.sh` | formal: `make formal B=<block>` | in repo: [Makefile](../../Makefile) | 12.0 kB |
+| `03_run_sim_cov.sh` | simulation and coverage: `make test`, `make cov` | in repo: [Makefile](../../Makefile) | 15.1 kB |
+| `04_symbiyosys_formal.sh` | formal: `make formal B=<block>` | in repo: [Makefile](../../Makefile) | 15.1 kB |
 | `07_yosys_synth.tcl` | synthesis command | in repo: [reports/06-yosys-synthesis.commands.txt](reports/06-yosys-synthesis.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/06-yosys-synthesis/COMMANDS` | 403 B |
 | `08_eqy_rtl_vs_synth.sh` | equivalence after synthesis | no file: not run after synthesis; the final netlist is compared in step 28 | – |
 | `09_fault_dft_scan.sh` | scan insertion | no file: this flow does not run the step | – |
@@ -40,7 +42,7 @@ The exact command of every step, and the settings and logs of the whole run.
 | `26_openroad_fill_decap.tcl` | fill and decap command | in repo: [reports/53-openroad-fillinsertion.commands.txt](reports/53-openroad-fillinsertion.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/53-openroad-fillinsertion/COMMANDS` | 262 B |
 | `27_openrcx_extract.tcl` | extraction command | in repo: [reports/55-openroad-rcx.commands.txt](reports/55-openroad-rcx.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/55-openroad-rcx/COMMANDS` | 251 B |
 | `28_sta_post_pnr.tcl` | post-route STA command | in repo: [reports/56-openroad-stapostpnr.commands.txt](reports/56-openroad-stapostpnr.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/56-openroad-stapostpnr/COMMANDS` | 3.1 kB |
-| `29_iverilog_gls_scan.sh` | gate-level simulation runner (no scan) | in repo: [scripts/gl_all.py](../../scripts/gl_all.py) | 2.5 kB |
+| `29_iverilog_gls_scan.sh` | gate-level simulation runner (no scan) | in repo: [scripts/gl_all.py](../../scripts/gl_all.py) | 6.2 kB |
 | `30_opensta_pdnsim_power.tcl` | IR drop command | in repo: [reports/57-openroad-irdropreport.commands.txt](reports/57-openroad-irdropreport.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/57-openroad-irdropreport/COMMANDS` | 263 B |
 | `30_opensta_pdnsim_power.tcl` | activity-based power script | in repo: [scripts/power.tcl](../../scripts/power.tcl) | 947 B |
 | `31_magic_klayout_gds.tcl` | Magic streamout command | in repo: [reports/58-magic-streamout.commands.txt](reports/58-magic-streamout.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/58-magic-streamout/COMMANDS` | 596 B |

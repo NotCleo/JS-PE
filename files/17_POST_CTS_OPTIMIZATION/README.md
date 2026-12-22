@@ -1,5 +1,7 @@
 # 17 Post-CTS optimisation
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [16_CLOCK_TREE_SYNTHESIS](../16_CLOCK_TREE_SYNTHESIS/README.md) · next: [18_GLOBAL_ROUTING](../18_GLOBAL_ROUTING/README.md)
+
 Timing repair: 3 206 hold buffers, no setup violations, 618 buffers after global routing (hold margin 0.1 ns, setup 0.05 ns).
 
 **Tool:** OpenROAD resizer `repair_timing`, `repair_design`

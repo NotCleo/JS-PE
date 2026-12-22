@@ -1,5 +1,7 @@
 # 05 Timing and physical constraints
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [04_FORMAL_VERIFICATION](../04_FORMAL_VERIFICATION/README.md) · next: [06_FLOW_SCRIPTS](../06_FLOW_SCRIPTS/README.md)
+
 Clock, die, macro and repair limits given to the flow (20 ns clock).
 
 **Tool:** SDC and LibreLane JSON

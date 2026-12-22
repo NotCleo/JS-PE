@@ -1,6 +1,13 @@
 # Hand-over: Cleo on an FPGA board
 
-Start with the manual of your board: [Arty A7-100T](../../docs/FPGA_MANUAL_ARTY_A7.md) or [Arty S7-25](../../docs/FPGA_MANUAL_ARTY_S7.md). It has the equipment list, loading, tests, pin table, troubleshooting and the results table. The first tests need only the board, its USB cable and a PC. Not yet run on a board.
+[Root README](../../README.md) · [fpga/](../README.md) · [FPGA_MANUAL](../../docs/FPGA_MANUAL.md)
+
+Start with the manual of your board: [Arty A7-100T](../../docs/FPGA_MANUAL_ARTY_A7.md) or [Arty S7-25](../../docs/FPGA_MANUAL_ARTY_S7.md). It has the equipment list, loading, tests, pin table, troubleshooting and the results table. The first tests need only the board, its USB cable and a PC.
+
+| Board | Status |
+|---|---|
+| Arty S7-25 | `cleo_arty_s7_25.bit` ran on one board at 50 MHz: a team member's report of 18 Dec, [Tested on a board](../../docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo |
+| Arty A7-100T | not run on a board; the synthesized netlist runs image 0 in Vivado's simulator (table below) |
 
 Arty S7-25 with Linux and Vivado: the one-page [quick start](arty_s7_25/QUICKSTART_ARTY_S7.md) ([PDF](arty_s7_25/QUICKSTART_ARTY_S7.pdf)) has the two tests that need only the USB cable.
 
@@ -23,7 +30,7 @@ Check the download: the number must equal the one in `SHA256SUMS`.
 | macOS | `shasum -a 256 cleo_arty_a7_100.bit` |
 | Windows | `certutil -hashfile cleo_arty_a7_100.bit SHA256` |
 
-[expected/](expected/) shows what a logic analyzer should record on either board, drawn from simulation.
+[expected/](expected/) shows what a logic analyzer should record on either board, drawn from simulation: `load.svg` (program load) and `rom0_uart_echo.svg` to `rom3_pwm.svg` (the four images).
 
 ## Pins
 
