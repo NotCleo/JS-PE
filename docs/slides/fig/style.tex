@@ -1,0 +1,33 @@
+% Shared look of every Cleo slide diagram: colours, blocks, arrows, step circles, legend, sequence macros.
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\definecolor{cleoaccent}{RGB}{0,51,102}
+\definecolor{cleodata}{RGB}{31,102,190}
+\definecolor{cleoctrl}{RGB}{214,110,20}
+\definecolor{cleopin}{RGB}{125,125,125}
+\tikzset{
+  block/.style={draw=black, line width=0.6pt, fill=white, align=center, font=\small,
+    minimum height=8mm, minimum width=22mm, inner sep=2pt},
+  ext/.style={block, draw=cleopin},
+  flow/.style={-{Stealth[length=2.2mm]}, line width=1pt},
+  both/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, line width=1pt},
+  data/.style={flow, draw=cleodata},
+  ctrl/.style={flow, draw=cleoctrl},
+  pin/.style={flow, draw=cleopin},
+  pinboth/.style={both, draw=cleopin},
+  stepc/.style={circle, fill=cleoaccent, text=white, font=\scriptsize\bfseries,
+    inner sep=0pt, minimum size=4.2mm},
+  life/.style={draw=cleopin, dashed, line width=0.6pt},
+}
+% \step{n}: numbered circle, inline (step lists) or as a node label on a path segment
+\newcommand{\step}[1]{\tikz[baseline=-0.6ex]\node[stepc]{#1};}
+% \cleolegend{(x,y)}{rows}: one-line legend, bottom right corner at (x,y), above the drawing's top right; rows are \lgkk{style}{text}
+\newcommand{\lgk}[2]{\tikz[baseline=-0.6ex]\draw[#1] (0,0) to (0.6,0);~#2\quad}
+\newcommand{\cleolegend}[2]{\node[anchor=south east, font=\small, inner sep=0pt] at #1 {#2\unskip};}
+% sequence diagrams: \life{id}{x}{label}{bottom y}; \msg{style}{x from}{x to}{y}{n}{note}; the note stays in the source, the step list carries it
+\newcommand{\life}[4]{\node[block, minimum width=20mm, minimum height=7mm] (#1) at (#2,0) {#3};
+  \draw[life] (#1.south) to (#2,#4);}
+\newcommand{\msg}[6]{\draw[#1] (#2,#4) to node[stepc]{#5} (#3,#4);}
+% steplist: the numbered lines under a diagram
+\newenvironment{steplist}{\begin{list}{}{\setlength{\leftmargin}{6mm}\setlength{\itemsep}{1pt}%
+  \setlength{\parsep}{0pt}\setlength{\topsep}{2pt}\small}}{\end{list}}
+\newcommand{\sitem}[1]{\item[\step{#1}]}

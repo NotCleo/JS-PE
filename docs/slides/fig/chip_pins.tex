@@ -1,0 +1,16 @@
+% Chip, part 1: pins, engines, arbiter, memory (docs/ARCHITECTURE.md section 2, paths 1 to 7); grid shared with chip_host.tex
+\begin{tikzpicture}
+  \node[ext, minimum height=15mm, minimum width=20mm] (pads) at (0,0) {pads\\ \texttt{ui\_in}, \texttt{uio}\\ \texttt{uo\_out}};
+  \node[block, minimum height=15mm] (pins) at (3.8,0) {Pins\\ synchronizers, filter\\ output flip-flops};
+  \node[block, minimum width=30mm] (eng) at (7.8,0) {Engines E0 to E3};
+  \node[block, minimum width=30mm] (arb) at (7.8,-1.35) {Arbiter, 4 slots};
+  \node[block, minimum width=26mm] (mem) at (11.8,-1.35) {Memory\\ 512 x 16 SRAM};
+  \draw[pin] ([yshift=4mm]pads.east) to node{\step{1}} ([yshift=4mm]pins.west);
+  \draw[pin] ([yshift=-4mm]pins.west) to node{\step{4}} ([yshift=-4mm]pads.east);
+  \draw[data] ([yshift=2.5mm]pins.east) to node{\step{2}} ([yshift=2.5mm]eng.west);
+  \draw[data] ([yshift=-2.5mm]eng.west) to node{\step{3}} ([yshift=-2.5mm]pins.east);
+  \draw[ctrl] (eng.south) to node{\step{5}} (arb.north);
+  \draw[ctrl] (arb.east) to node{\step{6}} (mem.west);
+  \draw[data] (mem.north) |- node[pos=.25]{\step{7}} (eng.east);
+  \cleolegend{(13.1,1.15)}{\lgk{data}{data}\lgk{ctrl}{control}\lgk{pin}{pins, external}}
+\end{tikzpicture}

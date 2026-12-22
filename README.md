@@ -31,6 +31,8 @@
 
 **Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 60 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
 
+Prefer slides? [Project walkthrough (PDF)](docs/slides/cleo.pdf)
+
 Project history (Gource, 2x speed): [gallery section](https://notcleo.github.io/cleo-gallery/#history)
 
 ![Gource animation of JS-PE's commit history, 20 Nov to 22 Dec 2026](https://notcleo.github.io/cleo-gallery/video/cleo_history.gif)
@@ -736,7 +738,7 @@ Claude wrote the RTL, code, tests, proofs, programs and documents. The author se
 | 8–10 sign-off, write-up, v1 | 14–20 Nov | Opus 5.5 | formal proofs (found reset bug D109), timing closure, gate level; v1 on 20 Nov |
 | 11 v2, one terminal | 24–29 Nov | Opus 5.5 | SRAM retry (shipped), fault variants, JTAG, SWD, SWO, PS/2, MDIO, MII |
 | 12 second terminal joins | 30 Nov – 5 Dec | Opus 5.5, Sonnet 5.5 | Ethernet design, formal and CI hardening, UART / SPI / I2C / USB families |
-| 13 rtl-v2 and interop | 6–10 Dec | Opus 5.5, Sonnet 5.5 | Ethernet receive RTL, prefetcher (later removed), families 11 and 12, OpenOCD and USB/IP |
+| 13 rtl-v2 and interop | 6–10 Dec | Opus 5.5, Sonnet 5.5 | Ethernet receive RTL, prefetch mode pfm (later removed); the 1-word prefetch stays (D018/D025), families 11 and 12, OpenOCD and USB/IP |
 | 14 Gate 2 | 11–15 Dec | Opus 5.5, Sonnet 5.5 | sharded gate-level CI, tag `rtl-freeze`, ARP over TAP |
 | 15 sign-off checks | 16 Dec | Opus 5.5, Sonnet 5.5 | netlist equivalence, SDF simulation, activity power, FPGA port |
 | 16 trial and final review | 16–20 Dec | Opus 5.5, Sonnet 5.5 | flexibility trial, biphase-mark protocols, Arty S7-25 board results, review fixes |

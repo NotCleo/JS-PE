@@ -1,0 +1,19 @@
+% RTL to GDS flow (files/README.md step folders; LibreLane in the Tiny Tapeout IHP action)
+\begin{tikzpicture}
+  \node[block, minimum width=26.6mm] (rtl) at (0,0) {RTL, tag\\ \texttt{rtl-freeze}};
+  \node[block, minimum width=26.6mm] (syn) at (3.9,0) {synthesis\\ (Yosys)};
+  \node[block, minimum width=26.6mm] (fp) at (7.8,0) {floorplan,\\ macro, PDN};
+  \node[block, minimum width=26.6mm] (pl) at (11.7,0) {placement,\\ clock tree};
+  \node[block, minimum width=26.6mm] (rt) at (11.7,-1.8) {routing,\\ antenna repair};
+  \node[block, minimum width=26.6mm] (sta) at (7.8,-1.8) {extraction,\\ STA 3 corners};
+  \node[block, minimum width=26.6mm] (pv) at (3.9,-1.8) {DRC, LVS,\\ precheck};
+  \node[block, minimum width=26.6mm] (gds) at (0,-1.8) {GDS};
+  \draw[ctrl] (rtl.east) to node{\step{1}} (syn.west);
+  \draw[ctrl] (syn.east) to node{\step{2}} (fp.west);
+  \draw[ctrl] (fp.east) to node{\step{3}} (pl.west);
+  \draw[ctrl] (pl.south) to node{\step{4}} (rt.north);
+  \draw[ctrl] (rt.west) to node{\step{5}} (sta.east);
+  \draw[ctrl] (sta.west) to node{\step{6}} (pv.east);
+  \draw[ctrl] (pv.west) to node{\step{7}} (gds.east);
+  \cleolegend{(13.05,0.85)}{\lgk{ctrl}{next flow step}}
+\end{tikzpicture}

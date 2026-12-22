@@ -1,0 +1,16 @@
+% USB low speed device: RX on E1, TX on E0 (diagrams/DIAGRAMS.md, USB 2.0 low-speed device)
+\begin{tikzpicture}
+  \life{ho}{0}{USB host}{-3.75}
+  \life{e1}{3}{Engine E1, RX}{-3.75}
+  \life{rp}{6}{RP2350}{-3.75}
+  \life{me}{9}{Memory}{-3.75}
+  \life{e0}{12}{Engine E0, TX}{-3.75}
+  \msg{pin}{0}{3}{-0.75}{1}{token, data}
+  \msg{data}{3}{6}{-1.2}{2}{PID, payload}
+  \msg{data}{6}{9}{-1.65}{3}{reply, WRMEM}
+  \msg{data}{9}{12}{-2.1}{4}{IN buffer}
+  \msg{pin}{12}{0}{-2.55}{5}{DATA packet}
+  \msg{pin}{0}{3}{-3.0}{6}{ACK}
+  \msg{data}{3}{6}{-3.45}{7}{event 3}
+  \cleolegend{(13.1,0.55)}{\lgk{data}{data}\lgk{pin}{pins}}
+\end{tikzpicture}
