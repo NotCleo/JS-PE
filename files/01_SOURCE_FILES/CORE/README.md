@@ -1,5 +1,7 @@
 # 01 RTL source / modules
 
+[Root README](../../../README.md) · [files/](../../README.md) · [01_SOURCE_FILES](../README.md)
+
 The hardened Verilog-2005 modules, frozen at tag rtl-freeze (2387fee).
 
 **Tool:** written by hand

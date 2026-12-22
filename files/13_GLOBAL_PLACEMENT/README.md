@@ -1,5 +1,7 @@
 # 13 Global placement
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [12_PDN_GENERATION](../12_PDN_GENERATION/README.md) · next: [14_PRE_CTS_OPTIMIZATION](../14_PRE_CTS_OPTIMIZATION/README.md)
+
 Timing-driven placement of the cells before legalisation (target density 60 %).
 
 **Tool:** OpenROAD `global_placement`

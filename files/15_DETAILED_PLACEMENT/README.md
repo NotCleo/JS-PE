@@ -1,5 +1,7 @@
 # 15 Detailed placement
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [14_PRE_CTS_OPTIMIZATION](../14_PRE_CTS_OPTIMIZATION/README.md) · next: [16_CLOCK_TREE_SYNTHESIS](../16_CLOCK_TREE_SYNTHESIS/README.md)
+
 Legalises the cells: 35.4 % standard-cell utilisation, average displacement 1.1 um.
 
 **Tool:** OpenROAD `detailed_placement`

@@ -1,5 +1,7 @@
 # 12 Power distribution network
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [11_MACRO_PLACEMENT](../11_MACRO_PLACEMENT/README.md) · next: [13_GLOBAL_PLACEMENT](../13_GLOBAL_PLACEMENT/README.md)
+
 Power grid with straps to the SRAM supply pins; no grid errors on VPWR or VGND.
 
 **Tool:** OpenROAD `pdngen` with a project script

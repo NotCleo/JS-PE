@@ -1,5 +1,7 @@
 # 08 Floorplan
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [07_SYNTHESIS](../07_SYNTHESIS/README.md) · next: [09_TAP_ENDCAP_INSERTION](../09_TAP_ENDCAP_INSERTION/README.md)
+
 Die 1724.16 x 710.64 um (8x4 tiles), core 1 208 173 um2, 186 rows, rows cut around the SRAM.
 
 **Tool:** OpenROAD `initialize_floorplan`, row cutting

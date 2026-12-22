@@ -1,5 +1,7 @@
 # 00 PDK / extraction rules
 
+[Root README](../../../README.md) · [files/](../../README.md) · [00_PDK](../README.md)
+
 Wire resistance and capacitance model for parasitic extraction.
 
 **Tool:** OpenRCX

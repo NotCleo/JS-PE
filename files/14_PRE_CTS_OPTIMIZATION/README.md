@@ -1,5 +1,7 @@
 # 14 Pre-CTS optimisation
 
+[Root README](../../README.md) · [files/](../README.md) · previous: [13_GLOBAL_PLACEMENT](../13_GLOBAL_PLACEMENT/README.md) · next: [15_DETAILED_PLACEMENT](../15_DETAILED_PLACEMENT/README.md)
+
 Buffering and sizing before the clock tree: 17 input buffers and 2 125 repair buffers (wire limit 200 um, slew / cap margins 50 %).
 
 **Tool:** OpenROAD resizer `repair_design`; OpenSTA

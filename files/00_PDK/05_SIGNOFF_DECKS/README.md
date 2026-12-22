@@ -1,5 +1,7 @@
 # 00 PDK / signoff decks
 
+[Root README](../../../README.md) · [files/](../../README.md) · [00_PDK](../README.md)
+
 Rule decks and tool setup for DRC, extraction and LVS.
 
 **Tool:** KLayout, Magic, netgen

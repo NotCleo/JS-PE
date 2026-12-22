@@ -1,6 +1,8 @@
 # 27 Design rule check
 
-All rule counts are 0; the Tiny Tapeout precheck runs KLayout DRC again (step 29).
+[Root README](../../README.md) · [files/](../README.md) · previous: [26_GDS_STREAMOUT_AND_FILL](../26_GDS_STREAMOUT_AND_FILL/README.md) · next: [28_LVS_AND_FINAL_LEC](../28_LVS_AND_FINAL_LEC/README.md)
+
+All rule counts are 0; the Tiny Tapeout precheck runs KLayout DRC again (step 29). Also 0 in the final run on `50c9b86`: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
 
 **Tool:** KLayout with the CMOS5L deck
 
