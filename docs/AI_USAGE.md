@@ -67,7 +67,7 @@ TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
 
 ### My decisions
 
-65 of the 391 rows in DECISIONS.md record a decision of mine (counted at `cab1038`): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). The requirement answers D001–D008 are not in the 65. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
+66 of the 427 rows D001–D554 in DECISIONS.md record a decision of mine (counted at `9f3e237`; 65 of 391 at `cab1038`, D550 added since): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l` (66 up to D554). The requirement answers D001–D008 are not in the 66. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
 
 ## 3. Tokens: method and totals (self-reported, local logs)
 
@@ -104,11 +104,11 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Requirements | wrote the answers that fixed scope, pins, bandwidth, memory, clocks and demos | D001–D008, prompts stage 1 |
 | Architecture | chose Cleo and changed it (time-division fetch, latched events, solo map) | D017–D021 |
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
-| Judgement calls | every "stop and ask" during the build: 65 DECISIONS rows (section 2) | DECISIONS.md |
+| Judgement calls | every "stop and ask" during the build: 66 DECISIONS rows (section 2) | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
 | Images | the pictures: [floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg), [block diagram](https://github.com/NotCleo/JS-PE/blob/main/docs/images/architecture.svg) | The floorplan is my capture of the Tiny Tapeout GDS viewer showing the published layout (the GDS of run 49389605957); Claude trimmed the border and saved it as JPEG with ImageMagick (2026-12-20, D545; it replaces a labelled render made by Claude). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). The block diagram is an SVG written by Claude (D462). The margin plots are output of `make margin`. |
 
-Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 logged judgement calls, ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
+Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 66 decisions logged as mine in DECISIONS.md (counting rule in section 2), ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
 
 ## 5. What we changed beyond the AI's first version
 

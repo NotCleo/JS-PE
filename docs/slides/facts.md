@@ -212,7 +212,7 @@ Sections are added before the slides that use them.
 - F249 | docs: doc_lint and docs checks on docs changes | .github/workflows/docs.yaml:6
 - F250 | fpga: image store, wrapper sim, PC tool on simulator | .github/workflows/fpga.yaml:2
 - F251 | hardcaml: builds translation, prints Verilog; no tests | .github/workflows/hardcaml.yaml:2
-- F252 | author: requirements, rules, architecture, judgement calls (count 65 not reproducible, see Conflicts), pushes and CI, evidence review | README.md:726
+- F252 | author: requirements, rules, architecture, 66 logged decisions (rule: docs/AI_USAGE.md:70), pushes and CI, evidence review | README.md:726
 - F253 | stage timeline with models (Opus 5.5, Fable 5.2, Sonnet 5.5; Haiku 5.5 subagents) | README.md:733
 - F254 | Haiku 5.5 subagents ran tests and fetched pages | README.md:744
 - F255 | 372 of 751 commits on main (20 Nov to 20 Dec) Opus co-author, 283 Sonnet | README.md:744
@@ -246,5 +246,5 @@ Sections are added before the slides that use them.
 
 - JP/JF jump range: docs/ISA_REFERENCE.md:24 says "+/-64 words"; README.md (F132) says rel7 = label - (PC + 1), -64..+63. Same encoding seen from PC (-63 to +64) or PC + 1 (-64 to +63); not a number conflict. Slides use "-64 to +63 from PC + 1".
 - Resolved: README.md:739 (stage 13) said "prefetcher (later removed)"; it now says the pfm mode was removed and the 1-word prefetch stays (D018/D025), as F048.
-- "65 logged judgement calls" (F252, README.md:728, docs/AI_USAGE.md:111) cannot be recounted from docs/DECISIONS.md (55 lines carry a user-decision or approval marker). Slides drop the number.
+- Resolved: "65 logged judgement calls" (F252) is the docs/AI_USAGE.md:70 rule ("user decision", "user request" or "approved", minus D273, D294, D438) at cab1038; the earlier recount of 55 left out "user request". The rule gives 66 up to D554 (D550 added); README, AI_USAGE, WRITEUP and the slides now say 66.
 - Stage dates: docs/AI_USAGE.md:21 gives stages 0 to 9 as one block, 14 to 20 Nov; slides show one row for it.
