@@ -22,6 +22,6 @@ as of `50c9b86` (final), on the Gate 2 netlist: `tt_um_notcleo_jspe.v` of GDS ru
 
 ## What it relies on
 - The SRAM macro itself (PDK model, simulated in gate level only); its 91 input bits besides the clock are in the proof.
-- Yosys reads the RTL both in synthesis and here: a misreading common to both would not show. The gate-level lockstep simulation (167/167) and the RTL simulation use Icarus instead.
+- Yosys reads the RTL both in synthesis and here: a misreading common to both would not show. The gate-level lockstep simulation (191/191 on 50c9b86, 167/167 at Gate 2) and the RTL simulation use Icarus instead.
 - Layout = netlist is the flow's LVS (0 errors), not this proof. Timing is STA and the SDF simulation.
 - Undriven nets and `x` in the RTL read as 0.

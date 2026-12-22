@@ -2,7 +2,22 @@ from PIL import ImageFont
 from xml.sax.saxutils import escape
 
 import os
-FD = os.environ.get("INTER_DIR", "/usr/share/fonts/opentype/inter/")
+import sys
+
+
+def _fonts():
+    # Inter from INTER_DIR, the system or ~/.local/share/fonts; else DejaVu Sans (text widths, so layouts, differ)
+    home = os.path.expanduser("~/.local/share/fonts/")
+    for d in (os.environ.get("INTER_DIR"), "/usr/share/fonts/opentype/inter/", home + "inter/", home):
+        if d and os.path.isfile(os.path.join(d, "Inter-Regular.otf")) and os.path.isfile(os.path.join(d, "Inter-Medium.otf")):
+            return os.path.join(d, "Inter-Regular.otf"), os.path.join(d, "Inter-Medium.otf")
+    dv = "/usr/share/fonts/truetype/dejavu/"
+    print("dg.py: warning: Inter not found (INTER_DIR, /usr/share/fonts/opentype/inter/, ~/.local/share/fonts/); "
+          "using DejaVu Sans, so the diagrams differ from the committed ones", file=sys.stderr)
+    return dv + "DejaVuSans.ttf", dv + "DejaVuSans-Bold.ttf"
+
+
+FONT_REGULAR, FONT_BOLD = _fonts()
 _F = {}
 WARN = []
 
@@ -10,7 +25,7 @@ WARN = []
 def font(size, bold):
     k = (size, bold)
     if k not in _F:
-        _F[k] = ImageFont.truetype(FD + ("Inter-Medium.otf" if bold else "Inter-Regular.otf"), size)
+        _F[k] = ImageFont.truetype(FONT_BOLD if bold else FONT_REGULAR, size)
     return _F[k]
 
 

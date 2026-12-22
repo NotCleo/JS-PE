@@ -1,19 +1,19 @@
 # PROGRESS (handoff file — keep ≤15 lines above the ledger; overwrite, don't append history)
 
-Status 2026-12-20: design, verification, trial and write-up done; the repository is in its final review. Older status notes: `git log -p PROGRESS.md`.
+Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card done and merged (PRs #94–#96, main ea90da6); a README review and the audit fixes (D551) follow as two PRs. Older status notes: `git log -p PROGRESS.md`.
 
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
 - Gate 2 sign-off, GDS run 49389605957 (SRAM build, PDK e73adb4): 41.1 % of the core, setup +2.059 ns slow and hold +0.104 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
-- Further sign-off: netlist = RTL (neteq 49625708540), slow-corner SDF 10/10 (sdf 49666909540), power from activity 8.76 to 11.32 mW (power 49619252415).
-- Tests: 191/191 system tests at RTL and at gate level (gds 50574104214), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: the "Counts as of" line of README.md.
+- Further sign-off, final runs on 50c9b86 against the Gate 2 netlist: netlist = RTL (neteq 50610219945), slow-corner SDF 10/10 (sdf 50610217136), power from activity 8.76 to 11.32 mW (power 50610223642).
+- Tests: 191/191 system tests at RTL and at gate level (gds 50610213595), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: the "Counts as of" line of README.md.
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/INTEROP.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
 - Hardware: FPGA version on one Arty S7-25, 11 functions (bitstream 85855092, docs/FPGA_MANUAL_ARTY_S7.md). Not run: A7-100T, RP2350 host code, Ethernet Pmod, silicon.
-- Open: docs/VERIFICATION.md section 7 and docs/LIMITS.md. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md.
-- Diagrams (branch `diagrams`, D548, not merged, pushed per batch): plan in diagrams/PLAN.md (15 batches); done A1, A2, B1, B2 (general protocol diagram, 5 applications; 02_use_cases removed), C1 (v01–v03, gen/verif.py), C2 (review fixes, v04–v06), C3 (v07–v09), C4 (v01 yosys lane, v10–v12; main merged, decision now D548), C5 (v13–v15; run ids in diagrams/gen/runs.py), C6 (v16–v18), C7 (v19a–c interop), C8 (v20–v22), C9 (v23 fpga, v24 overview), D1 (bridge_uart_spi, bridge_i2c_uart, monitor = spi_mon); C10 (Duet review v04–v15 + fault_testing), D2 (fault_injection, memory_data); finish done (gen/check.py, sources for all 60, index links); C11 (Duet round 4: v21 rtl list, hil_ci links to v21, v24 counts and mutation, v03 112 programs); PR #94 open, not merged.
+- Open: nothing. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md. Limits: docs/LIMITS.md.
+- Diagrams (D548, merged in PR #94): 60 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/.
 - Baseline (D549): final runs on 50c9b86 (gds 50610213595, GL 191/191; sdf 50610217136; neteq 50610219945; power 50610223642; verify 50610209062; test 50610226424). README rewritten for judges (PR #95).
 - ISA card (D550): scripts/isa_card.py turns isa.yaml into diagrams/isa/formats.*.svg, docs/ISA_CARD.md + .pdf and README 5.2; `--check` in make check and docs CI.
-- Next: merge the isa-card PR, then gds, sdf, neteq and power on the merge commit as confirmations (docs keep citing 50c9b86), fresh_clone_check --remote, then no commits.
+- Next: after the two review PRs merge: gallery refresh from main, scripts/fresh_clone_check.sh --remote, then no commits.
 
 ## Area ledger (yosys cells and µm² from `make area LIB=…`; update after each block)
 | module | cells | area µm² | cap µm² | note |
