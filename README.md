@@ -210,42 +210,129 @@ Area, formal properties and tests per module: [ARCHITECTURE section 3](docs/ARCH
 
 ### 5.2 ISA reference card
 
-16-bit instructions, 6 formats, 67 entries, 15 configuration registers. One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the ISS tables and `src/jspe_isa.vh`, and a formal check proves that the RTL decoder matches it. Full reference: [ISA_REFERENCE](docs/ISA_REFERENCE.md). Normative text: [spec/ISA.md](docs/spec/ISA.md).
+<!-- isa_card.py: begin (generated, edit scripts/isa_card.py) -->
 
-**Instruction classes**
+16-bit instructions, 6 formats, 67 instructions, 15 configuration registers. One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the ISS tables and `src/jspe_isa.vh`, and a formal check proves that the RTL decoder matches it. These tables, the figure and the [one-page card](docs/ISA_CARD.md) ([PDF](docs/ISA_CARD.pdf)) are generated from it by [isa_card.py](scripts/isa_card.py), and `--check` fails on any difference. Full reference: [ISA_REFERENCE](docs/ISA_REFERENCE.md). Normative text: [spec/ISA.md](docs/spec/ISA.md).
 
-| Class (format) | Instructions | Waits on a guard | Clocks, fire to done |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/isa/formats.dark.svg">
+  <img alt="Cleo instruction formats: bit fields of every encoding" src="diagrams/isa/formats.light.svg">
+</picture>
+
+**Pin and shift unit**
+
+| instruction | encoding | operation | description |
 |---|---|---|---|
-| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f \| t`, `shin`, `nop`, `loop { … }` | yes | 1 |
-| Jump on pin level (JP) | `jhi pK, l`, `jlo pK, l` (±64 words) | yes | 1 |
-| Jump on flag (JF) | `jmp`, `jz/jnz`, `jc/jnc`, `jb/jnb`, `jpar`, `jrun`, `jw`, `jrx`, `jtx`, `jc0`, `jc1`, `jovr`, `jmis` (and negations) | no | 1 |
-| Move, stream, timer, control (GM) | `mov`, `push`, `pushh`, `pull`, `pullh`, `evt`, `tsync`, `tset`, `tstop`, `smp`, `wrst`, `ret`, `halt`, `watch`, `ovclr`, `sset`, `sclr` | yes | 1 |
-| Immediate (IM) | `li`, `lih`, `add rd, #s8`, `cmp rd, #u8` | no | 1 |
-| ALU, memory, configuration (RX) | `add`, `adc`, `sub`, `cmp`, `and`, `or`, `xor`, `tst`, `shl`, `shr`, `rlc`, `rrc`; `jmp` absolute, `call`; `ld`, `st`; `wcfg`, `rcfg` | no | 1; `ld` 2–5, `st` 1–4 |
+| `pK <- a, pJ <- b, shin` | `0ppa aaqb bsrr gggg` | `pK <- a; pJ <- b; s: S <- shift(S, bin)` | pin actions, shift-in, micro-loop (rr) |
+| `smp` | `1101 1000 0010 gggg` | `B, PAR, RUN <- tap(bin)` | sample the input pin, no shift |
+| `wrst` | `1101 1000 0011 gggg` | `N <- 0; PAR <- podd; RUN <- 0` | restart the shifter word |
 
-Every encoding not listed traps: the engine halts with the trap flag set and notifies the host.
+**Control flow**
 
-**Guards** (latched events fire at once if they arrived before the guard was armed)
-
-| Guard | True when | Guard | True when |
+| instruction | encoding | operation | description |
 |---|---|---|---|
-| (none), `@always` | every clock | `@c0`, `@c1` | condition cell output is 1 |
-| `@tick` | timer reached 0 (latched) | `@never` | only a watcher or the host ends the wait |
-| `@tock` | timer equals C (latched) | `@rise p0`…`p3` | rising edge of a logical pin (latched) |
-| `@hrx`, `@htx` | RX FIFO not empty, TX FIFO not full | `@fall p0`…`p3` | falling edge of a logical pin (latched) |
+| `jlo pK, label` | `100p prrr rrrr gggg` | `if pK == 0: PC <- PC + 1 + sext(rel7)` | jump if logical pin pK is 0 |
+| `jhi pK, label` | `101p prrr rrrr gggg` | `if pK == 1: PC <- PC + 1 + sext(rel7)` | jump if logical pin pK is 1 |
+| `jmp label` | `1100 0000 0rrr rrrr` | `PC <- PC + 1 + sext(rel7)` | jump (relative, folded by the prefetcher) |
+| `jz / jnz label` | `1100 0001 nrrr rrrr` | `if Z: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!Z` | jump if Z (n = 1: if not) |
+| `jc / jnc label` | `1100 0010 nrrr rrrr` | `if CY: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!CY` | jump if CY (n = 1: if not) |
+| `jb / jnb label` | `1100 0011 nrrr rrrr` | `if B: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!B` | jump if the last bit B is 1 (n = 1: if not) |
+| `jpar / jnpar label` | `1100 0100 nrrr rrrr` | `if PAR: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!PAR` | jump if parity PAR is 1 (n = 1: if not) |
+| `jrun / jnrun label` | `1100 0101 nrrr rrrr` | `if RUN: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!RUN` | jump if the run limit is reached (n = 1: if not) |
+| `jw / jnw label` | `1100 0110 nrrr rrrr` | `if N != 0: PC <- PC + 1 + sext(rel7)`; n = 1 tests `N == 0` | jump if inside a word (N != 0) (n = 1: if not) |
+| `jrx / jnrx label` | `1100 0111 nrrr rrrr` | `if hrx: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!hrx` | jump if a host byte is waiting (n = 1: if not) |
+| `jtx / jntx label` | `1100 1000 nrrr rrrr` | `if htx: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!htx` | jump if the TX FIFO has room (n = 1: if not) |
+| `jc0 / jnc0 label` | `1100 1001 nrrr rrrr` | `if cc0: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!cc0` | jump if condition cell 0 (n = 1: if not) |
+| `jc1 / jnc1 label` | `1100 1010 nrrr rrrr` | `if cc1: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!cc1` | jump if condition cell 1 (n = 1: if not) |
+| `jovr / jnovr label` | `1100 1011 nrrr rrrr` | `if OVR: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!OVR` | jump if OVR (n = 1: if not) |
+| `jmis / jnmis label` | `1100 1100 nrrr rrrr` | `if MIS: PC <- PC + 1 + sext(rel7)`; n = 1 tests `!MIS` | jump if MIS (input != driven bit) (n = 1: if not) |
+| `jmp label` | `1111 010a aaaa aaaa` | `PC <- addr9` | absolute jump, folded (isa.yaml: jmpa) |
+| `call label` | `1111 011a aaaa aaaa` | `L <- PC + 1; PC <- addr9` | call a subroutine |
+| `ret` | `1101 1000 0101 gggg` | `PC <- L` | return from call or call watcher |
 
-**Registers and flags**
+**ALU**
 
-| Register | Bits | Use | Flags |
+| instruction | encoding | operation | description |
 |---|---|---|---|
-| R0, R1, R2 | 16 | general | Z, CY: ALU |
-| S | 16 | shifter word | B: last bit; PAR: word parity; RUN: run-length condition |
-| P, C, T | 16 | timer period, compare (tock), count (T read-only) | N ≠ 0 (`w`): word incomplete |
-| L | 9 | link register for `call` | OVR: sticky overrun; MIS: input differs from the bit this engine drove |
+| `add rd, rs` | `1111 0000 00dd dsss` | `rd <- rd + rs` | add |
+| `adc rd, rs` | `1111 0000 01dd dsss` | `rd <- rd + rs + CY` | add with carry |
+| `sub rd, rs` | `1111 0000 10dd dsss` | `rd <- rd - rs` | subtract (CY = no borrow) |
+| `cmp rd, rs` | `1111 0001 00dd dsss` | `flags(rd - rs)` | compare (CY = rd >= rs) |
+| `and rd, rs` | `1111 0001 01dd dsss` | `rd <- rd & rs` | bitwise and |
+| `or rd, rs` | `1111 0001 10dd dsss` | `rd <- rd \| rs` | bitwise or |
+| `xor rd, rs` | `1111 0001 11dd dsss` | `rd <- rd ^ rs` | bitwise exclusive or |
+| `tst rd, rs` | `1111 0010 00dd dsss` | `flags(rd & rs)` | test bits |
 
-The 15 configuration registers (SHCFG, TAPCFG, TCFG, BIND01/23, CC0/1, WV0/1, the shared LFSR set and SIG) are in [ISA_REFERENCE section 6](docs/ISA_REFERENCE.md#6-configuration-registers). The modes (slot map, memory addressing, micro-loop, pads, input filter, host link speed, memory build) are in [section 11](docs/ISA_REFERENCE.md#11-modes-at-a-glance).
+**Shift and rotate**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `shl rd, rs` | `1111 0010 01dd dsss` | `rd <- rs << 1; CY <- rs[15]` | shift left by one |
+| `shr rd, rs` | `1111 0010 10dd dsss` | `rd <- rs >> 1; CY <- rs[0]` | shift right by one (logical) |
+| `rlc rd, rs` | `1111 0010 11dd dsss` | `rd <- {rs[14:0], CY}; CY <- rs[15]` | rotate left through CY |
+| `rrc rd, rs` | `1111 0011 00dd dsss` | `rd <- {CY, rs[15:1]}; CY <- rs[0]` | rotate right through CY |
+
+**Immediate**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `li rd, #imm8` | `1110 00dd iiii iiii` | `rd <- zext(imm8)` | load low byte |
+| `lih rd, #imm8` | `1110 01dd iiii iiii` | `rd[15:8] <- imm8` | load high byte |
+| `add rd, #simm8` | `1110 10dd iiii iiii` | `rd <- rd + sext(imm8)` | add signed immediate (isa.yaml: addi) |
+| `cmp rd, #imm8` | `1110 11dd iiii iiii` | `flags(rd - zext(imm8))` | compare with immediate (isa.yaml: cmpi) |
+
+**Move and memory**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `mov rd, rs` | `1101 00dd dsss gggg` | `rd <- rs` | copy a register; mov rd, T captures the timer |
+| `ld rd, [rb]` | `1111 1000 dddb bmm0` | `rd <- mem[ea]; wb: rb <- ea` | load a word |
+| `st rs, [rb]` | `1111 1001 sssb bmm0` | `mem[ea] <- rs; wb: rb <- ea` | store a word |
+
+**Host stream**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `push rs` | `1101 0100 0sss gggg` | `TXF <- rs[7:0]` | send the low byte to the host |
+| `pushh rs` | `1101 0100 1sss gggg` | `TXF <- rs[15:8]` | send the high byte to the host |
+| `pull rd` | `1101 0101 0ddd gggg` | `rd <- zext(RXF)` | take a host byte, zero-extended |
+| `pullh rd` | `1101 0101 1ddd gggg` | `rd[15:8] <- RXF` | take a host byte into the high half |
+| `evt #c` | `1101 11cc cccc gggg` | `TXF <- {1, c}` | send event code c in stream order |
+
+**Timer**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `tsync` | `1101 1000 0000 gggg` | `T <- P; periodic` | start the timer, periodic |
+| `tset rs` | `1101 1000 1sss gggg` | `T <- rs; one-shot` | start the timer, one-shot |
+| `tstop` | `1101 1000 0001 gggg` | `T holds` | stop the timer |
+
+**System and configuration**
+
+| instruction | encoding | operation | description |
+|---|---|---|---|
+| `halt` | `1101 1000 0110 gggg` | `halted <- 1` | stop the engine, notify the host |
+| `ovclr` | `1101 1000 0100 gggg` | `OVR <- 0` | clear the sticky overrun flag |
+| `watch #m` | `1101 1010 10mm gggg` | `wen <- m` | enable watchers (bit k = watcher k) |
+| `sset #n` | `1101 1001 0nnn gggg` | `G[n] <- 1` | set signal flag G n |
+| `sclr #n` | `1101 1001 1nnn gggg` | `G[n] <- 0` | clear signal flag G n |
+| `wcfg creg, rs` | `1111 1010 cccc csss` | `creg <- rs` | write a configuration register |
+| `rcfg rd, creg` | `1111 1011 cccc cddd` | `rd <- creg` | read a configuration register |
+
+Notation:
+
+- `<-` = update at the end of the clock in which the instruction fires; `sext`/`zext` = sign/zero extension to 16 bits; `{a, b}` = concatenation; `flags(x)` = Z and CY from x, result dropped.
+- `rd`, `rs` = registers R0..L (3 bits; 2 bits = R0, R1, R2, S in IM and `rb`); a write to T is dropped, L keeps 9 bits. Encoding letters, by isa.yaml field: a aa, addr; b ab, rb; c c, creg; d rd; g g; i imm; m m, mode; n n; p pa, pin; q pb; r rr, rel; s s, rs.
+- `imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), -64..+63; `addr9` = absolute word address 0..511; `#n`, `#m`, `#c` = small immediates from their field width.
+- `T` = timer count, `P` = period, `C` = compare; `@tick` when T reaches 0, `@tock` when T equals C.
+- `Z` = 16-bit result is 0; `CY` = carry out, or for `sub`/`cmp` 1 if there is no borrow (rd >= rs, unsigned). Flags column: stored flags the instruction can change (N = bit counter of the word, `w` = N != 0).
+- Guard = bits [3:0] of E, JP, GM: `@guard : op` waits until it is true, then the whole operation runs in one clock; JF, IM and RX never wait. Guards: `@always`, `@tick`, `@tock`, `@hrx`, `@htx`, `@c0`, `@c1`, `@never`, `@rise pK`, `@fall pK`.
+
+Guards, registers, configuration registers, modes, the rest of the notation and the aliases: [ISA_CARD](docs/ISA_CARD.md) (one landscape page: [PDF](docs/ISA_CARD.pdf)).
 
 **Assembler directives** that matter most: `.engine n`, `.init` (initialisation sent as host-injected instructions, using no memory), `.pad`, `.slots`, `.deadline n` (assembly fails if the next guard on that path can be armed later than n clocks) and `.assume armed m`. The complete default UART transmitter is 8 words: [uart_tx.s](docs/spec/programs/uart_tx.s), walked through in the [write-up](docs/WRITEUP.md#isa).
+
+<!-- isa_card.py: end -->
 
 ### 5.3 Design choices
 
