@@ -1,11 +1,13 @@
 # Cleo RTL in Hardcaml
 
+[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/ARCHITECTURE.md)
+
 A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
 
 ## Status
 
-- It builds (`dune build`), and the generator prints Verilog for the top and for every module.
+- It builds (`dune build`), and the generator prints Verilog for the top and for every module. CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml)) does both, for the SRAM and the flop memory; green on `50c9b86` ([run 50610249968](https://github.com/NotCleo/JS-PE/actions/runs/50610249968)).
 - It has **not been simulated**.
 - It has **not been checked for equivalence** with `src/`.
 
