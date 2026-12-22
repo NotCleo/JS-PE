@@ -1,0 +1,17 @@
+% Verification layers, in the order they check (README.md sections 6.2 and 6.3)
+\begin{tikzpicture}
+  \node[block, minimum width=26.6mm] (iss) at (0,0) {ISS, bus models};
+  \node[block, minimum width=26.6mm] (rtl) at (3.9,0) {RTL lockstep};
+  \node[block, minimum width=26.6mm] (fv) at (7.8,0) {formal, mutation};
+  \node[block, minimum width=26.6mm] (gl) at (11.7,0) {gate level};
+  \node[block, minimum width=26.6mm] (eq) at (11.7,-1.7) {equivalence, SDF};
+  \node[block, minimum width=26.6mm] (io) at (7.8,-1.7) {interop};
+  \node[block, minimum width=26.6mm] (fp) at (3.9,-1.7) {FPGA board};
+  \draw[ctrl] (iss.east) to node{\step{1}} (rtl.west);
+  \draw[ctrl] (rtl.east) to node{\step{2}} (fv.west);
+  \draw[ctrl] (fv.east) to node{\step{3}} (gl.west);
+  \draw[ctrl] (gl.south) to node{\step{4}} (eq.north);
+  \draw[ctrl] (eq.west) to node{\step{5}} (io.east);
+  \draw[ctrl] (io.west) to node{\step{6}} (fp.east);
+  \cleolegend{(13.05,0.8)}{\lgk{ctrl}{next check}}
+\end{tikzpicture}

@@ -1,0 +1,14 @@
+% I2C controller on E0 (diagrams/DIAGRAMS.md, I2C controller)
+\begin{tikzpicture}
+  \life{rp}{0}{RP2350}{-3.75}
+  \life{e0}{5}{Engine E0}{-3.75}
+  \life{tg}{10}{I2C target}{-3.75}
+  \msg{data}{0}{5}{-0.75}{1}{step pairs: flags, data}
+  \msg{pin}{5}{10}{-1.2}{2}{START, address byte}
+  \msg{pin}{10}{5}{-1.65}{3}{ACK on SDA}
+  \msg{pin}{5}{10}{-2.1}{4}{data byte}
+  \msg{pin}{10}{5}{-2.55}{5}{ACK}
+  \msg{pin}{5}{10}{-3.0}{6}{STOP}
+  \msg{data}{5}{0}{-3.45}{7}{bytes as sampled, events}
+  \cleolegend{(11,0.55)}{\lgk{data}{data}\lgk{pin}{pins}}
+\end{tikzpicture}

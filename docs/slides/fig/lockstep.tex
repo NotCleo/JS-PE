@@ -1,0 +1,16 @@
+% System lockstep: RTL against the ISS at the pads (diagrams/DIAGRAMS.md, 7 System lockstep)
+\begin{tikzpicture}
+  \node[block, minimum width=24mm] (hm) at (0,1.1) {host link model\\ (programs)};
+  \node[block, minimum width=24mm] (bm) at (0,-1.1) {bus models};
+  \node[block, minimum height=31mm, minimum width=20mm] (in) at (4.2,0) {same inputs\\ every clock};
+  \node[block] (rtl) at (8.2,1.1) {RTL};
+  \node[block] (iss) at (8.2,-1.1) {ISS};
+  \node[block, minimum height=31mm, minimum width=24mm] (cmp) at (11.9,0) {compare\\ 24 pad bits\\ every clock};
+  \draw[data] (hm.east) to node{\step{1}} (hm.east -| in.west);
+  \draw[data] (bm.east) to node{\step{2}} (bm.east -| in.west);
+  \draw[data] (rtl.west -| in.east) to node{\step{3}} (rtl.west);
+  \draw[data] (iss.west -| in.east) to node{\step{4}} (iss.west);
+  \draw[data] (rtl.east) to node{\step{5}} (rtl.east -| cmp.west);
+  \draw[data] (iss.east) to node{\step{6}} (iss.east -| cmp.west);
+  \cleolegend{(13.1,1.85)}{\lgk{data}{pad values}}
+\end{tikzpicture}

@@ -1,0 +1,15 @@
+% 10BASE-T receive block and transmit program (diagrams/DIAGRAMS.md, 10BASE-T transmit and receive)
+\begin{tikzpicture}
+  \life{pa}{0}{partner, Pmod}{-3.6}
+  \life{rx}{3}{RX block}{-3.6}
+  \life{me}{6}{Memory}{-3.6}
+  \life{rp}{9}{RP2350}{-3.6}
+  \life{e0}{12}{Engine E0, TX}{-3.6}
+  \msg{pin}{0}{3}{-0.8}{1}{Manchester frame}
+  \msg{data}{3}{6}{-1.3}{2}{frame, status}
+  \msg{data}{6}{9}{-1.8}{3}{RDMEM slot}
+  \msg{data}{9}{6}{-2.3}{4}{reply, WRMEM}
+  \msg{data}{6}{12}{-2.8}{5}{feeder to FIFO}
+  \msg{pin}{12}{0}{-3.3}{6}{TXP, TXN}
+  \cleolegend{(13.1,0.55)}{\lgk{data}{data}\lgk{pin}{pins}}
+\end{tikzpicture}

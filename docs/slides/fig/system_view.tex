@@ -1,0 +1,14 @@
+% System view: PC, RP2350, 3-pin link, Cleo, bus partner (README.md section 7.1)
+\begin{tikzpicture}
+  \node[ext, minimum height=20mm] (pc) at (0,0) {PC\\ assembler};
+  \node[ext, minimum height=20mm] (rp) at (3.9,0) {RP2350\\ host};
+  \node[block, minimum height=20mm, minimum width=28mm] (cleo) at (8,0) {Cleo\\ 4 engines\\ 512 x 16 memory};
+  \node[ext, minimum height=20mm, minimum width=24mm] (dev) at (11.9,0) {bus partner\\ (Pmod parts\\ if needed)};
+  \draw[data] ([yshift=4mm]pc.east) to node{\step{1}} ([yshift=4mm]rp.west);
+  \draw[data] ([yshift=-4mm]rp.west) to node{\step{6}} ([yshift=-4mm]pc.east);
+  \draw[pin] ([yshift=4mm]rp.east) to node{\step{2}} ([yshift=4mm]cleo.west);
+  \draw[pin] ([yshift=-4mm]cleo.west) to node{\step{5}} ([yshift=-4mm]rp.east);
+  \draw[pin] ([yshift=4mm]cleo.east) to node{\step{3}} ([yshift=4mm]dev.west);
+  \draw[pin] ([yshift=-4mm]dev.west) to node{\step{4}} ([yshift=-4mm]cleo.east);
+  \cleolegend{(13.1,1.35)}{\lgk{data}{data}\lgk{pin}{pins, external}}
+\end{tikzpicture}

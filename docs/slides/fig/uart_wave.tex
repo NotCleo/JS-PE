@@ -1,0 +1,9 @@
+% UART TX of 0x48 ('H'), LSB first, 2 units per bit (README.md walkthrough, docs/spec/programs/uart_tx.s)
+\begin{tikztimingtable}[timing/slope=0, timing/d/text/.style={font=\small}, timing/z/.style={draw=cleopin}, timing/rowdist=2.8ex, timing/coldist=1ex, xscale=0.78, yscale=1.5, font=\small]
+  host byte & 0.5L3.5H24L \\
+  tick      & 1L N(a1) 3L N(a2) 2L 0.3H0.7L N(a3) 1L 3{0.3H1.7L} 0.3H0.7L N(a4) 1L 4{0.3H1.7L} 0.3H0.7L N(a5) 1L 1.2L N(a6) 0.8L \\
+  bit       & 6Z2D{}2D{0}2D{0}2D{0}2D{1}2D{0}2D{0}2D{1}2D{0}2D{}2Z \\
+  TXD       & 6H8L2H4L2H2L4H \\
+\extracode
+  \foreach \n in {1,...,6} {\node[stepc] at ($(a\n)+(0,3.3)$) {\n};}
+\end{tikztimingtable}

@@ -1,0 +1,19 @@
+% Chip, part 2: host link, FIFOs, Ethernet receive (docs/ARCHITECTURE.md section 2, paths 8 to 14); grid shared with chip_pins.tex
+\begin{tikzpicture}
+  \node[ext] (host) at (0,1.35) {RP2350 host};
+  \node[block] (link) at (3.8,1.35) {Host link, 3 pins};
+  \node[block, minimum width=30mm] (fifo) at (7.8,1.35) {FIFOs x8};
+  \node[block, minimum width=30mm] (eng) at (7.8,0) {Engines E0 to E3};
+  \node[block, minimum width=30mm] (arb) at (7.8,-1.35) {Arbiter, 4 slots};
+  \node[block, minimum width=26mm] (mem) at (11.8,-1.35) {Memory\\ 512 x 16 SRAM};
+  \node[ext] (rxd) at (0,0) {RXD pad};
+  \node[block] (erx) at (0,-1.35) {Ethernet receiver};
+  \draw[pinboth] (host.east) to node{\step{1}} (link.west);
+  \draw[data] (link.east) to node{\step{2}} (fifo.west);
+  \draw[data] (fifo.south) to node{\step{3}} (eng.north);
+  \draw[ctrl] (link.south) |- node[pos=.25]{\step{4}} ([yshift=2.5mm]arb.west);
+  \draw[pin] (rxd.south) to node{\step{5}} (erx.north);
+  \draw[data] ([yshift=-2.5mm]erx.east) to node[pos=.3]{\step{6}} ([yshift=-2.5mm]arb.west);
+  \draw[data] (arb.east) to node{\step{7}} (mem.west);
+  \cleolegend{(13.0,2.0)}{\lgk{data}{data}\lgk{ctrl}{control}\lgk{pin}{pins, external}}
+\end{tikzpicture}
