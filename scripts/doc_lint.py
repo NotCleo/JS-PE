@@ -11,7 +11,9 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("fpga/**/*.md", recursive=True)) + \
        sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       ["PROGRESS.md", "host/examples/README.md", "test/README.md"]
+       ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
+       sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/PROMPT-LIST/prompts.md",
+                                              "src_hardcaml/README.md", "CLAUDE.md"]
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/FLEXIBILITY_TRIAL.md"]  # one shared "Counts as of" line (D543)

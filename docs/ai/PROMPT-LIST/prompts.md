@@ -1,6 +1,6 @@
 # Cleo: prompts run in Claude Code, in order
 
-Compiled from the planning chat that produced them, so this is the **intended** sequence. The exact text you typed (with your own edits) is in `docs/ai/prompts/`; where the two differ, that folder is authoritative.
+Compiled from the planning chat that produced them, so this is the **intended** sequence. The exact text typed, with its edits, was not committed: this list is the record kept in the repository.
 
 Format: **Prompt N (model, effort, mode)**. "same" means unchanged from the previous prompt. `/clear` lines mark fresh conversations. *Uncertain* marks prompts that may not have been sent exactly as written.
 
