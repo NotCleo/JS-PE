@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
-import glob, os, re, subprocess, sys
+# carry an "as of <commit>" stamp, the author's decision count equals DECISIONS.md, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+import glob, os, re, shutil, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
 from draw import POOL
@@ -454,6 +454,36 @@ def check_info(out):
         out.append(f"docs/spec/HOSTIF.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
+# docs/AI_USAGE.md section 2: rows of the author's decisions = lines with these phrases, minus false matches
+DEC_RX = re.compile(r"user decision|user request|approved", re.I)
+DEC_FALSE = ("D273", "D294", "D438")
+DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the author's"),
+            ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of mine"),
+            ("docs/AI_USAGE.md", r"are not in the (\d+)\."),
+            ("docs/AI_USAGE.md", r"(\d+) DECISIONS rows \(section 2\)"),
+            ("docs/AI_USAGE.md", r"the (\d+) decisions logged as mine"),
+            ("docs/WRITEUP.md", r"(\d+) logged decisions"),
+            ("docs/slides/facts.md", r"F252 \| author: [^|]*?(\d+) logged decisions"),
+            ("docs/slides/cleo.tex", r"architecture, (\d+) logged decisions")]
+
+
+def check_decisions(out):
+    rows = [l for l in open("docs/DECISIONS.md") if DEC_RX.search(l) and not re.match(r"\|? ?(%s) " % "|".join(DEC_FALSE), l)]
+    n = str(len(rows))
+    says = [(p, rx, open(p).read()) for p, rx in DEC_SAYS]
+    if shutil.which("pdftotext"):  # the committed PDF must be rebuilt from cleo.tex
+        pdf = subprocess.run(["pdftotext", "docs/slides/cleo.pdf", "-"], capture_output=True, text=True).stdout
+        says.append(("docs/slides/cleo.pdf", r"architecture, (\d+) logged\s+decisions", pdf))
+    else:
+        print("doc_lint: no pdftotext, docs/slides/cleo.pdf decision count not checked")
+    for p, rx, text in says:
+        found = re.findall(rx, text)
+        if len(found) != 1:
+            out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
+        elif found[0] != n:
+            out.append(f"{p}: says {found[0]} logged decisions, docs/DECISIONS.md has {n} (AI_USAGE section 2 rule)")
+
+
 def check_stamps(out):
     for path, anchor in STAMPED.items():
         text = open(path).read()
@@ -485,6 +515,7 @@ def main():
     check_quoted(out)
     check_mode_programs(out)
     check_stamps(out)
+    check_decisions(out)
     check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

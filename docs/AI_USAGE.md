@@ -67,7 +67,7 @@ TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
 
 ### My decisions
 
-66 of the 427 rows D001–D554 in DECISIONS.md record a decision of mine (counted at `9f3e237`; 65 of 391 at `cab1038`, D550 added since): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l` (66 up to D554). The requirement answers D001–D008 are not in the 66. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
+66 rows in DECISIONS.md record a decision of mine (65 at `cab1038`, before D550): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l`; scripts/doc_lint.py recounts it and fails if README, this file, WRITEUP, docs/slides/facts.md or the slides give another number. The requirement answers D001–D008 are not in the 66. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
 
 ## 3. Tokens: method and totals (self-reported, local logs)
 
