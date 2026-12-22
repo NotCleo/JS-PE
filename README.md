@@ -31,6 +31,10 @@
 
 **Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 60 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
 
+Project history (Gource, 2x speed): [gallery section](https://notcleo.github.io/cleo-gallery/#history)
+
+![Gource animation of JS-PE's commit history, 20 Nov to 22 Dec 2026](https://notcleo.github.io/cleo-gallery/video/cleo_history.gif)
+
 Counts as of `50c9b86` (main, 2026-12-20; `src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 The long version is the [write-up](docs/WRITEUP.md). Everything not claimed is listed in [LIMITS](docs/LIMITS.md).
