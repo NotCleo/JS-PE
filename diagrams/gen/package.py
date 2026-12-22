@@ -42,7 +42,8 @@ for folder in names:
                 md += [f"**{head}**", ""]
             md += ["| Step | Where | What happens |", "|---|---|---|"]
             for n, where, txt in items:
-                md.append(f"| {n} | {where} | {txt} |")
+                cell = lambda v: str(v).replace("|", "\\|")  # a literal | would split the table row
+                md.append(f"| {n} | {cell(where)} | {cell(txt)} |")
             md.append("")
         md += ["</details>", ""]
         if r.get("sources"):

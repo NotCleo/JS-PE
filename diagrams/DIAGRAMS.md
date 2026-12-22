@@ -825,7 +825,7 @@ Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | PC → RP2350 | host/examples/can.py queues a frame (29-bit ID: first byte | 0x80) |
+| 5 | PC → RP2350 | host/examples/can.py queues a frame (29-bit ID: first byte \| 0x80) |
 | 6 | RP2350 → Host link | Frame bytes on engine 0's stream |
 | 7 | Host link → RX FIFO E0 | Queued for the TX engine |
 | 8 | RX FIFO → Engine E0 | Waits for bus idle (11 recessive bits) |
@@ -1895,7 +1895,7 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist | The post-layout netlist of GDS run 50574104214 (main 7d1918a); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
+| 1 | gds → netlist | The post-layout netlist of GDS run 50610213595 (main 50c9b86); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
 | 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
 | 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
 
@@ -1910,13 +1910,13 @@ Sources: docs/MUTATION.md; docs/VERIFICATION.md section 2 (mutation); scripts/mu
 
 | Step | Where | What happens |
 |---|---|---|
-| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on 7d1918a (D439, D441). |
+| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on 50c9b86 (D439, D441). |
 | i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
 | i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
 
 </details>
 
-Sources: docs/VERIFICATION.md section 8; gds run 50574104214 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -1951,7 +1951,7 @@ Sources: docs/VERIFICATION.md section 8; gds run 50574104214 (gl_summary); test/
 
 </details>
 
-Sources: docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 49666909540
+Sources: docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 50610217136
 
 ### 14 · Netlist equivalence: the post-route netlist computes the RTL
 
@@ -1991,7 +1991,7 @@ Sources: docs/SDF_SIM.md; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf
 
 </details>
 
-Sources: docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 49625708540
+Sources: docs/NETLIST_EQUIV.md; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 50610219945
 
 ### 15 · Physical sign-off: timing, layout checks, power
 
@@ -2071,7 +2071,7 @@ Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metri
 
 </details>
 
-Sources: docs/POWER.md; docs/IR_DROP.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 49619252415; gds run 49389605957; D370, D453
+Sources: docs/POWER.md; docs/IR_DROP.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 50610223642; gds run 49389605957; D370, D453
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2372,13 +2372,13 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 | Step | Where | What happens |
 |---|---|---|
 | i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | On main, 15 of the 191 system tests in test run 50590445576 are trial tests. |
+| i | CI | On main, 15 of the 191 system tests in test run 50610226424 are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50590445576; gds run 49389605957; D421, D538
+Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50610226424; gds run 49389605957; D421, D538
 
 ### 23 · FPGA board run: the frozen RTL on an Arty S7-25 with real pins
 

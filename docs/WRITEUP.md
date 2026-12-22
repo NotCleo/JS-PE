@@ -116,7 +116,7 @@ All its registers reset to off. As long as the host never writes its registers, 
 
 | Evidence | Result | Run |
 |---|---|---|
-| Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49590575074] |
+| Linux resolves a Cleo address by ARP through a TAP device, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49995903953] |
 | Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
 | Formal | 43 properties proven; 43 of 44 mutants caught, the other is equivalent | [50610209062] (proofs), [50354262902] (mutants) |
 | Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [50610217136] |
@@ -182,7 +182,7 @@ Simulator and RTL come from the same reading of the spec. So here the other end 
 | OpenOCD 0.12.0+dev | JTAG | RTL | chain scan finds IDCODE 0x1C1E0001; words written and read back | [49590575074] |
 | OpenOCD 0.12.0+dev | SWD | RTL | memory reads and writes through its `mem_ap`; recovers from WAIT when the host is slow | [49590575074] |
 | Linux kernel, `lsusb` | USB low speed | instruction-set simulator only | attached as a low-speed device, keyboard descriptors listed | [48482964318] |
-| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [49590575074] |
+| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [49995903953] |
 
 Where it stops:
 
@@ -309,6 +309,7 @@ No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 
 [49389605957]: https://github.com/NotCleo/JS-PE/actions/runs/49389605957
 [49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
 [49590575074]: https://github.com/NotCleo/JS-PE/actions/runs/49590575074
+[49995903953]: https://github.com/NotCleo/JS-PE/actions/runs/49995903953
 [50354262902]: https://github.com/NotCleo/JS-PE/actions/runs/50354262902
 [50610209062]: https://github.com/NotCleo/JS-PE/actions/runs/50610209062
 [50610213595]: https://github.com/NotCleo/JS-PE/actions/runs/50610213595
