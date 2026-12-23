@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # usage: layout_map.py <final.def> <gds run id> [out dir]   (python3 with Pillow)
-# Labelled layout (diagrams/layout/): the placed cells of a GDS run, each given to its block, and a region per block.
+# Labelled layout (diagrams/layout/layout_map.png): regions of the blocks over the layout picture docs/images/floorplan.jpeg.
+# Each placed cell of the DEF is given to its block; a 20 µm tile belongs to the block with the most cells in it.
 # DEF: scripts/gds_file.py <run> GDS_logs runs/wokwi/final/def/tt_um_notcleo_jspe.def=<out> (range reads, 4.5 MB)
 import collections
+import math
 import os
 import re
 import sys
@@ -146,244 +148,247 @@ def assign(comps, nets, hide=()):
 
 
 # ---------------- drawing ----------------
-BLOCKS = [  # key, name on the map, colour; the number on the map is the position in this list
-    ("E0", "Engine E0", "#3D8BFF"), ("E1", "Engine E1", "#27C2F0"), ("E2", "Engine E2", "#7F9BFF"), ("E3", "Engine E3", "#2FD3C8"),
-    ("link", "Host link", "#FF9F43"), ("fifo", "FIFOs x8", "#FFD84D"), ("pins", "Pins", "#FF6B6B"),
-    ("erx", "Ethernet RX", "#C77DFF"), ("lfsr", "LFSR", "#B8E04A"), ("feed", "Feeder", "#FF8AE2"),
-    ("arb", "Arbiter", "#F2F2F2"), ("sig", "Flags", "#C9A27A"), ("mem", "SRAM 512 x 16", "#E8B04B")]
-IO = [("uio_oe", "uio_out", "uio[7:0] out and enable", "#FF6B6B"), ("uo_out", "uo_out", "uo_out[7:0]", "#FFB86B"),
-      ("uio_in", "uio_in", "uio[7:0] in", "#FF6B6B"), ("ui_in", "ui_in", "ui_in[7:0]", "#7CE38B"),
-      ("rst_n", "rst_n", "rst_n", "#C9CDD6"), ("clk", "clk", "clk", "#FFD84D"), ("ena", "ena", "ena", "#8A8F9C")]
-# label centre in µm from the top left of the die; a second point = where a leader line ends
-LABEL = {"E0": (1180, 330), "E1": (930, 95), "E2": (790, 600), "E3": (354, 590), "link": (428, 165), "fifo": (578, 452),
-         "pins": (285, 62), "erx": (118, 200), "lfsr": (872, 410), "feed": (330, 335, 492, 298), "arb": (330, 420, 478, 380),
-         "sig": (905, 262, 822, 316), "mem": (121, 600)}
-PAGE = {"": ("#FFFFFF", "#1F1E1D", "#5F5E5A"), ".dark": ("#1F1E1D", "#F1EFE8", "#B4B2A9")}
-G = 3.0  # µm per density cell
-
-
-def blur(a, w, h, r):  # three box blurs, close to a gaussian
-    for _ in range(3):
-        for horizontal in (True, False):
-            n, m, st, ln = (w, h, 1, w) if horizontal else (h, w, w, 1)
-            b = [0.0] * len(a)
-            for j in range(m):
-                o, s = j * ln, 0.0
-                for i in range(min(r + 1, n)):
-                    s += a[o + i * st]
-                for i in range(n):
-                    b[o + i * st] = s / (2 * r + 1)
-                    if i + r + 1 < n:
-                        s += a[o + (i + r + 1) * st]
-                    if i - r >= 0:
-                        s -= a[o + (i - r) * st]
-            a = b
-    return a
-
-
-def region(cells, die, share, r):  # density grid scaled so that the level holding `share` of the cell area is 100
-    w, h = int(die[2] / G) + 1, int(die[3] / G) + 1
-    a = [0.0] * (w * h)
-    for x, y, cw in cells:
-        a[min(h - 1, int((y + 1.9) / G)) * w + min(w - 1, int((x + cw / 2) / G))] += cw
-    d = blur(a, w, h, r)
-    order = sorted((i for i in range(w * h) if a[i]), key=lambda i: -d[i])
-    tot, acc, lev = sum(a), 0.0, 0.0
-    for i in order:
-        acc += a[i]
-        if acc >= share * tot:
-            lev = d[i]
-            break
-    back, stack = [False] * (w * h), [i for i in range(w * h) if (i < w or i >= w * h - w or i % w in (0, w - 1)) and d[i] < lev]
-    while stack:  # outside of the region from the die edge; density dips inside are filled
-        p = stack.pop()
-        if not back[p]:
-            back[p] = True
-            stack += [q for q in (p - 1 if p % w else -1, p + 1 if p % w < w - 1 else -1, p - w, p + w)
-                      if 0 <= q < w * h and not back[q] and d[q] < lev]
-    d = [v if back[i] else max(v, lev * 1.0001) for i, v in enumerate(d)]
-    seen, keep, spots = [False] * (w * h), [0.0] * (w * h), []  # drop islands that hold under 4 % of the block
-    for i in range(w * h):
-        if d[i] >= lev and not seen[i]:
-            seen[i], stack, comp = True, [i], []
-            while stack:
-                p = stack.pop()
-                comp.append(p)
-                for q in (p - 1 if p % w else -1, p + 1 if p % w < w - 1 else -1, p - w, p + w):
-                    if 0 <= q < w * h and not seen[q] and d[q] >= lev:
-                        seen[q] = True
-                        stack.append(q)
-            if sum(a[p] for p in comp) >= 0.04 * tot:
-                cx, cy = (sum(v) / len(comp) for v in zip(*((p % w, p // w) for p in comp)))
-                p = min(comp, key=lambda p: (p % w - cx) ** 2 + (p // w - cy) ** 2)
-                spots.append(((p % w + .5) * G, (p // w + .5) * G))
-                for p in comp:
-                    for q in (p, p - 1, p + 1, p - w, p + w):
-                        if 0 <= q < w * h:
-                            keep[q] = d[q]
-    return w, h, [min(255, 100 * v / lev) for v in keep], spots
+PICTURE = "docs/images/floorplan.jpeg"  # Tiny Tapeout viewer capture, trimmed by a few µm on every side
+T = 20.0  # tile, µm
+MIN_TILES = 5
+NAMES = {"E0": "Engine E0", "E1": "Engine E1", "E2": "Engine E2", "E3": "Engine E3", "link": "Host link", "fifo": "FIFOs x8",
+         "pins": "Pins", "erx": "Ethernet RX", "lfsr": "LFSR", "feed": "Feeder", "arb": "Arbiter", "sig": "Flags",
+         "mem": "SRAM macro + pin cells", "top": "Clock tree and reset"}
+SHARED = ("lfsr", "feed", "arb", "sig")  # under 1 000 cells each and interleaved
+GROUP = {**{b: "shared" for b in SHARED}, "link": "host", "fifo": "host"}
+STYLE = {  # region -> label, colour
+    "E0": ("Engine E0", "#1F6BFF"), "E1": ("Engine E1", "#00B4FF"), "E2": ("Engine E2", "#5B5BFF"), "E3": ("Engine E3", "#00D0D8"),
+    "host": ("Host link + FIFOs", "#FF8A00"), "pins": ("Pins", "#FF2D55"), "erx": ("Ethernet RX", "#F03CFF"),
+    "shared": ("Shared logic", "#7BE000"), "mem": ("SRAM 512 x 16", "#FFC400")}
+IO = [(("uio_oe", "uio_out"), "uio[7:0] out", "#FF2D55"), (("uo_out",), "uo_out[7:0]", "#FFC400"), (("uio_in",), "uio[7:0] in", "#FF2D55"),
+      (("ui_in",), "ui_in[7:0]", "#35E06A"), (("rst_n", "clk", "ena"), "clk / rst_n / ena", "#E8ECF4")]
 
 
 def num(n):
     return format(n, ",").replace(",", " ")
 
 
-def contour(d, lev, w, h):  # line segments of the level set (marching squares), grid units
-    at = lambda i, j: d[j * w + i] if 0 <= i < w and 0 <= j < h else 0
-    out = []
-    for j in range(-1, h):
-        for i in range(-1, w):
-            a, b, c, e = at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)
-            if (a >= lev) == (b >= lev) == (c >= lev) == (e >= lev) and min(a, b, c, e) >= lev or max(a, b, c, e) < lev:
-                continue
-            f = lambda p, q: (lev - p) / (q - p)
-            pts = []
-            if (a >= lev) != (b >= lev):
-                pts.append((i + f(a, b), j))
-            if (b >= lev) != (c >= lev):
-                pts.append((i + 1, j + f(b, c)))
-            if (c >= lev) != (e >= lev):
-                pts.append((i + f(e, c), j + 1))
-            if (e >= lev) != (a >= lev):
-                pts.append((i, j + f(a, e)))
-            out += [(pts[k], pts[k + 1]) for k in range(0, len(pts) - 1, 2)]
-    return out
+def register(im, die, stripes, macro):
+    # picture pixel = (µm from the die's top left - offset) * scale; x from the Metal4 stripes, y from the cell rows
+    W, H = im.size
+    px = im.load()
+    want = sorted({s[3] for s in stripes if s[3] > 250})
+    prof = [sum(px[x, y][2] - px[x, y][0] for y in range(0, H, 2)) * 2 / H for x in range(W)]
+    got, x = [], 280
+    while x < W:
+        bg = sorted(prof[max(0, x - 40):min(W, x + 40)])[20]
+        if prof[x] > bg + 45:
+            a = x
+            while x < W and prof[x] > bg + 45:
+                x += 1
+            w = [(i + .5, max(0, prof[i] - bg)) for i in range(a - 1, min(W, x + 1))]
+            got.append(sum(i * v for i, v in w) / sum(v for _, v in w))
+        x += 1
+    assert len(got) == len(want), "stripes: %d in the picture, %d in the DEF" % (len(got), len(want))
+    ma, mb = sum(want) / len(want), sum(got) / len(got)
+    sx = sum((a - ma) * (b - mb) for a, b in zip(want, got)) / sum((a - ma) ** 2 for a in want)
+    ox = ma - mb / sx
+    err = [abs(b / sx + ox - a) for a, b in zip(want, got)]
+    # rows: 3.78 µm pitch seen in the filler area gives scale and phase, the gap under the SRAM picks the row
+    lum = [sum(v) / max(1, len(v)) for v in ([sum(px[x, y]) for x in range(1560, W - 5, 3) if px[x, y][2] - px[x, y][0] < 20] for y in range(H))]
+    mean = sum(lum) / H
+
+    def wave(s):
+        w = 2 * math.pi / (3.78 * s)
+        c, q = (sum((v - mean) * f(w * y) for y, v in enumerate(lum)) for f in (math.cos, math.sin))
+        return math.hypot(c, q), math.atan2(q, c) / (2 * math.pi) * 3.78
+    sy = max((wave(1.05 + i * .0002)[0], 1.05 + i * .0002) for i in range(400))[1]
+    row = [sum(sum(px[x, y]) for x in range(5, 95)) for y in range(H)]
+    col = [sum(sum(px[x, y]) for y in range(600, 740)) for x in range(W)]
+    dark = lambda v, a, b: min(range(a, b), key=lambda i: v[i - 1] + v[i] + v[i + 1]) + .5
+    mx, my, mw = macro
+    gap_y, gap_x = die[3] - my + 1.89, mx + mw + 1.12  # middle of the empty strips below and right of the macro
+    rough = gap_y - dark(row, 735, 760) / sy
+    phase = -wave(sy)[1]
+    oy = phase + 3.78 * round((rough - phase) / 3.78)
+    ey, ex = abs(dark(row, 735, 760) / sy + oy - gap_y), abs(dark(col, 250, 266) / sx + ox - gap_x)
+    print("registration: %.4f x %.4f px/µm, offset %.2f, %.2f µm; error: %d stripes max %.2f µm, rms %.2f µm; SRAM right edge %.2f µm, bottom edge %.2f µm" % (
+        sx, sy, ox, oy, len(want), max(err), math.sqrt(sum(e * e for e in err) / len(err)), ex, ey))
+    assert max(err + [ex, ey]) < 5
+    return sx, sy, ox, oy
 
 
-def draw(run, die, comps, width, pins, stripes, out, stat, theme):
-    from PIL import Image, ImageDraw, ImageFont
+def tiles(die, comps, out, width, macro_box):
+    nx, ny = math.ceil(die[2] / T), math.ceil(die[3] / T)
+    votes = collections.defaultdict(collections.Counter)
+    cells = collections.defaultdict(collections.Counter)
+    for n, (b, _) in out.items():
+        m, x, y = comps[n]
+        g = GROUP.get(b, b)
+        if g in STYLE and g != "mem":
+            cells[int((x + width[m] / 2) / T), int((die[3] - y - 1.89) / T)][b] += 1
+            votes[int((x + width[m] / 2) / T), int((die[3] - y - 1.89) / T)][g] += 1
+    own = {}
+    for t, c in votes.items():
+        cx, cy = (t[0] + .5) * T, (t[1] + .5) * T
+        if sum(c.values()) >= 5 and not (macro_box[0] <= cx <= macro_box[2] and macro_box[1] <= cy <= macro_box[3]):
+            own[t] = min(c, key=lambda g: (-c[g], g))
+    near = lambda t: [(t[0] + dx, t[1] + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    grid = [(i, j) for j in range(ny) for i in range(nx)]
+
+    def parts():
+        seen, res = set(), []
+        for t in grid:
+            if t not in seen:
+                comp, stack = [], [t]
+                seen.add(t)
+                while stack:
+                    p = stack.pop()
+                    comp.append(p)
+                    for q in near(p):
+                        if 0 <= q[0] < nx and 0 <= q[1] < ny and q not in seen and own.get(q) == own.get(t):
+                            seen.add(q)
+                            stack.append(q)
+                res.append((own.get(t), sorted(comp)))
+        return res
+    for _ in range(2):  # straighten: a tile with 5 or more of its 8 neighbours in one other block joins it
+        new = dict(own)
+        for t in own:
+            c = collections.Counter(own.get((t[0] + dx, t[1] + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+            c.pop(None, None)
+            if c and max(c.values()) >= 5:
+                new[t] = min(c, key=lambda g: (-c[g], g))
+        own = new
+    for _ in range(3):  # small islands and holes go to the block around them
+        for g, comp in parts():
+            if len(comp) < MIN_TILES:
+                c = collections.Counter(own.get(q) for p in comp for q in near(p) if q not in comp)
+                c.pop(None, None)
+                for p in comp:
+                    own.pop(p, None)
+                    if c:
+                        own[p] = min(c, key=lambda g: (-c[g], g))
+    main = lambda c: sum((cells[t] for t in c), collections.Counter()).most_common(1)[0][0]
+    return [(g, c, main(c)) for g, c in parts() if g and len(c) >= MIN_TILES]
+
+
+def open_rect(comp):  # largest rectangle of tiles inside a region, wide ones preferred
+    s, best = set(comp), (0, None)
+    for x, y in comp:
+        w = 99
+        for h in range(1, 40):
+            if (x, y + h - 1) not in s:
+                break
+            k = 0
+            while k < w and (x + k, y + h - 1) in s:
+                k += 1
+            w = k
+            if min(w, 2.5 * h) * h > best[0]:
+                best = (min(w, 2.5 * h) * h, (x, y, x + w, y + h))
+    return best[1]
+
+
+def draw(run, die, comps, width, pins, stripes, out, stat):
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
     sys.path.insert(0, os.path.join(ROOT, "diagrams", "gen"))
     import dg
-    bg, fg, sub = PAGE[theme]
-    A, W, MX, TOPY = 2, 1800, 40, 176  # A = supersampling
+    A, W, MX, TOPY = 2, 1800, 36, 92  # A = supersampling
     S = (W - 2 * MX) / die[2]
-    H = int(TOPY + die[3] * S + 74)
-    fnt = lambda z, b=False: ImageFont.truetype(dg.FONT_BOLD if b else dg.FONT_REGULAR, int(z * A))
-    X, Y = lambda x: (MX + x * S) * A, lambda y: (TOPY + y * S) * A  # µm from the top left of the die
-    top = die[3]
-    im = Image.new("RGB", (W * A, H * A), bg)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.rectangle([X(0), Y(0), X(die[2]), Y(top)], fill="#0B0E14")
-    rgb = lambda c, a=255: (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), a)
-    col = {b: c for b, _, c in BLOCKS}
-    cell = lambda n: (comps[n][1], top - comps[n][2] - 3.78, width.get(comps[n][0], 0.48))
-    for n, (m, *_) in comps.items():
-        x, y, w = cell(n)
-        if re.search("_(decap|fill)_", m):
-            if "decap" in m:
-                d.rectangle([X(x) + 1, Y(y) + 2, X(x + w) - 2, Y(y + 3.78) - 3], fill="#141924")
-            continue
-        if n in out:
-            r, g, b, _ = rgb(col.get(out[n][0], "#8A8F9C"))
-            d.rectangle([X(x), Y(y) + 1, X(x + w) - 2, Y(y + 3.78) - 2], fill=(int(r * .62), int(g * .62), int(b * .62)))
-        elif not m.startswith("RM_"):
-            d.rectangle([X(x), Y(y) + 1, X(x + w) - 2, Y(y + 3.78) - 2], fill="#8B93A5")
-    for net, lay, w, x1, y1, x2, y2 in stripes:
-        x2 = x1 if x2 == "*" else int(x2) / 1000
-        y2 = y1 if y2 == "*" else int(y2) / 1000
-        d.line([X(x1), Y(top - y1), X(x2), Y(top - y2)], fill=(255, 255, 255, 20 if net == "VPWR" else 13), width=A)
+    H = int(TOPY + die[3] * S + 52)
+    bold = os.path.join(os.path.dirname(dg.FONT_BOLD), "Inter-Bold.otf")
+    fnt = lambda z, b=False: ImageFont.truetype(bold if b and os.path.exists(bold) else dg.FONT_BOLD if b else dg.FONT_REGULAR, round(z * A))
+    X, Y = lambda x: round((MX + x * S) * A), lambda y: round((TOPY + y * S) * A)  # µm from the top left of the die
+    rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
     lef = open(os.path.join(ROOT, SRAM_LEF)).read()
     sw, sh = (float(v) for v in re.search(r"SIZE ([\d.]+) BY ([\d.]+)", lef).groups())
     mx, my = next((c[1], c[2]) for c in comps.values() if c[0].startswith("RM_"))
-    d.rectangle([X(mx), Y(top - my - sh), X(mx + sw), Y(top - my)], fill=rgb(col["mem"], 60), outline=col["mem"], width=2 * A)
-    # regions: contour of the smoothed cell density
-    spots = []
-    for i, (b, _, c) in enumerate(BLOCKS, 1):
-        if b == "mem":
-            continue
-        gw, gh, dens, sp = region([(cell(n)) for n, v in out.items() if v[0] == b], die, SHARE.get(b, 0.9), 4)
-        lx, ly = LABEL[b][-2:]  # the island with the label or its leader needs no number
-        sp.remove(min(sp, key=lambda p: (p[0] - lx) ** 2 + (p[1] - ly) ** 2))
-        spots += [(i, c, x, y) for x, y in sp]
-        small = Image.new("L", (gw, gh))
-        small.putdata([int(v) for v in dens])
-        px = (int(gw * G * S * A), int(gh * G * S * A))
-        m = small.resize(px, Image.BICUBIC).point(lambda v: 46 if v >= 100 else 0)
-        tint = Image.new("RGB", px, c)
-        im.paste(tint, (int(X(0)), int(Y(0))), m)
-        for (x1, y1), (x2, y2) in contour(dens, 100, gw, gh):
-            q = lambda x, y: (min(max(X((x + .5) * G), X(0) + A), X(die[2]) - A), min(max(Y((y + .5) * G), Y(0) + A), Y(top) - A))
-            d.line([q(x1, y1), q(x2, y2)], fill=c, width=int(1.6 * A))
-    # labels
-    boxes = []
-    for i, (b, name, c) in enumerate(BLOCKS, 1):
-        x, y, *to = LABEL[b]
-        cells, ff = stat[b]
-        line = "%s cells, %d FFs" % (num(cells), ff) if b != "mem" else "1 macro + %d cells" % cells
-        big = b in ("E0", "E1", "E2", "E3")
-        f1, f2 = fnt(19 if big else 14, True), fnt(13 if big else 11.5)
-        r = (12 if big else 10) * A
-        w1, w2 = f1.getlength(name), f2.getlength(line)
-        bw, bh = max(w1 + 2 * r + 7 * A, w2) + 14 * A, (48 if big else 39) * A
-        x0, y0 = X(x) - bw / 2, Y(y) - bh / 2
-        if to:
-            d.line([X(x), Y(y), X(to[0]), Y(to[1])], fill=c, width=int(1.5 * A))
-            d.ellipse([X(to[0]) - 3 * A, Y(to[1]) - 3 * A, X(to[0]) + 3 * A, Y(to[1]) + 3 * A], fill=c)
-        for q in boxes:
-            assert x0 + bw < q[0] or q[2] < x0 or y0 + bh < q[1] or q[3] < y0, "label of %s overlaps another" % b
-        boxes.append((x0, y0, x0 + bw, y0 + bh))
-        d.rounded_rectangle(boxes[-1], 7 * A, fill=(11, 14, 20, 205), outline=rgb(c, 235), width=A)
-        tx = X(x) - (w1 + 2 * r + 7 * A) / 2
-        ty = y0 + (17 if big else 14) * A
-        d.ellipse([tx, ty - r, tx + 2 * r, ty + r], fill=c)
-        d.text((tx + r, ty), str(i), font=fnt(13 if big else 11, True), fill="#0B0E14", anchor="mm")
-        d.text((tx + 2 * r + 7 * A, ty), name, font=f1, fill="#FFFFFF", anchor="lm")
-        d.text((X(x), y0 + bh - 11 * A), line, font=f2, fill="#D3D8E2", anchor="mm")
-    for i, c, x, y in spots:  # islands without a label get the block's number
-        r = 10 * A
-        if all(X(x) + r < q[0] or q[2] < X(x) - r or Y(y) + r < q[1] or q[3] < Y(y) - r for q in boxes):
-            d.ellipse([X(x) - r, Y(y) - r, X(x) + r, Y(y) + r], fill=c, outline="#0B0E14", width=A)
-            d.text((X(x), Y(y)), str(i), font=fnt(11, True), fill="#0B0E14", anchor="mm")
-    d.text((X(1570), Y(355)), "filler and decap cells only", font=fnt(13), fill="#6C7486", anchor="mm")
-    # pins: a band on the die edge and the same edge magnified above it
+    box = (mx, die[3] - my - sh, mx + sw, die[3] - my)
+    pic = Image.open(os.path.join(ROOT, PICTURE)).convert("RGB")
+    sx, sy, ox, oy = register(pic, die, stripes, (mx, my, sw))
+    im = Image.new("RGB", (W * A, H * A), "#0D0F12")
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = X(ox), Y(oy), X(ox + pic.width / sx), Y(oy + pic.height / sy)
+    d.rectangle([X(0), Y(0), X(die[2]), Y(die[3])], fill="#2A2420")
+    im.paste(pic.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+
+    regions = [(g, comp, None, b) for g, comp, b in tiles(die, comps, out, width, box)] + [("mem", None, box, "mem")]
+    text = []
+
+    def region(g, comp, rect):
+        mask = Image.new("L", im.size, 0)
+        md = ImageDraw.Draw(mask)
+        for r in [rect] if rect else [(i * T, j * T, (i + 1) * T, (j + 1) * T) for i, j in comp]:
+            q = [min(max(v, 0), die[2 + k % 2]) for k, v in enumerate(r)]
+            if not rect and q[1] < box[3] and q[3] > box[1] and q[0] < box[2]:  # tiles stop at the macro
+                q = [q[0], q[1], q[2], box[1] - 1] if q[1] < box[1] else [box[2] + 1, *q[1:]]
+            if q[2] > q[0] and q[3] > q[1]:
+                md.rectangle([X(q[0]), Y(q[1]), X(q[2]) - 1, Y(q[3]) - 1], fill=255)
+        inner = mask.filter(ImageFilter.MinFilter(3))
+        im.paste(Image.new("RGB", im.size, STYLE[g][1]), (0, 0), inner.point(lambda v: v * 51 // 255))
+        im.paste(Image.new("RGB", im.size, STYLE[g][1]), (0, 0), ImageChops.subtract(inner, inner.filter(ImageFilter.MinFilter(7))))
+    for r in regions:
+        region(*r[:3])
+
+    def label(cx, cy, lines, turn=False):  # white text with a thin dark halo
+        hs = [f.size * 1.18 for _, f in lines]
+        w = max(f.getlength(t) for t, f in lines) + 12 * A
+        t = Image.new("RGBA", (round(w), round(sum(hs) + 8 * A)), (0, 0, 0, 0))
+        td, y = ImageDraw.Draw(t), 4 * A
+        for (s, f), h in zip(lines, hs):
+            td.text((t.width / 2, y + h / 2), s, font=f, fill="#FFFFFF", anchor="mm", stroke_width=round(1.6 * A), stroke_fill=(8, 10, 14, 235))
+            y += h
+        if turn:
+            t = t.rotate(90, expand=True)
+        p = (round(cx - t.width / 2), round(cy - t.height / 2))
+        b = (*p, p[0] + t.width, p[1] + t.height)
+        for q in text:
+            assert b[2] <= q[0] or q[2] <= b[0] or b[3] <= q[1] or q[3] <= b[1], "label %s overlaps another" % lines[0][0]
+        text.append(b)
+        im.paste(t, p, t)
+        return b
+    cells = {"host": stat["link"][0] + stat["fifo"][0], "shared": sum(stat[b][0] for b in SHARED), **{b: c for b, (c, _) in stat.items()}}
+    first = set()
+    for g, comp, rect, b in sorted(regions, key=lambda r: -len(r[1] or ())):
+        r = rect or [v * T for v in open_rect(comp)]
+        cx, cy, rw, rh = (X(r[0]) + X(r[2])) / 2, (Y(r[1]) + Y(r[3])) / 2, X(r[2]) - X(r[0]), Y(r[3]) - Y(r[1])
+        name = STYLE[g][0]
+        small = {"shared": ", ".join(NAMES[b] if b == "lfsr" else NAMES[b].lower() for b in SHARED), "mem": "program and tables"}.get(g, num(cells[g]) + " cells")
+        print("region %-7s %3d tiles, label area %d x %d px" % (g, len(comp or ()), rw / A, rh / A))
+        z = 24 if g[0] == "E" else 18
+        if g in first:  # further pieces of a region: the name of the block that fills them
+            z, name = 14, NAMES[b].replace(" x8", "")
+        while fnt(z, True).getlength(name) > rw - 8 * A and z > 11:
+            z -= 1
+        label(cx, cy, [(name, fnt(z, True))] + ([] if g in first else [(small, fnt(14 if z > 20 else 12))]))
+        first.add(g)
+    # pins: band on the die edge at the real positions
     assert {p[1] for p in pins.values()} == {710.14}, "a pin is not on the top edge"
-    P, K = 3.84, 5  # pin pitch in µm, magnification
-    e0, e1 = min(p[0] for p in pins.values()) - P / 2, max(p[0] for p in pins.values()) + P / 2
-    zx, z0, z1 = lambda x: MX * A + (x - e0) * K * S * A, (TOPY - 66) * A, (TOPY - 40) * A
-    d.polygon([zx(e0), z1, zx(e1), z1, X(e1), Y(0) - 8 * A, X(e0), Y(0) - 8 * A], fill=rgb(sub, 40))
-    nx = zx(e1) + 16 * A
-    for first, last, name, c in IO:
-        xs = [p[0] for n, p in pins.items() if n.split("[")[0] in (first, last)]
-        a, b = min(xs) - P / 2, max(xs) + P / 2
-        d.rectangle([X(a), Y(0) - 8 * A, X(b), Y(0) - A], fill=c)
-        d.rectangle([zx(a), z0, zx(b), z1], fill=c)
-        for x in xs:
-            d.line([zx(x + P / 2), z1 - 5 * A, zx(x + P / 2), z1], fill=(11, 14, 20, 150), width=A)
-        if len(xs) > 1:
-            d.text((zx((a + b) / 2), (z0 + z1) / 2), name, font=fnt(12.5, True), fill="#0B0E14", anchor="mm")
-    d.text((nx, (z0 + z1) / 2), "rst_n, clk, ena", font=fnt(12.5, True), fill=fg, anchor="lm")
-    d.text((nx + fnt(12.5, True).getlength("rst_n, clk, ena") + 22 * A, (z0 + z1) / 2),
-           "all 43 signal pins sit on the top edge; strip magnified 5x", font=fnt(12.5), fill=sub, anchor="lm")
-    # title, scale bar, legend
-    d.text((MX * A, 34 * A), "Cleo: where each block sits", font=fnt(26, True), fill=fg, anchor="lm")
-    d.text((MX * A, 66 * A), "placement of gds run %s, src/ = tag rtl-freeze" % run, font=fnt(15), fill=sub, anchor="lm")
-    by = (TOPY + die[3] * S + 34) * A
-    d.line([X(0), by, X(200), by], fill=fg, width=2 * A)
+    for names, name, c in IO:
+        xs = [p[0] for n, p in pins.items() if n.split("[")[0] in names]
+        a, b = X(min(xs) - 1.92), X(max(xs) + 1.92)
+        d.rectangle([a, Y(0), b - 1, Y(0) + 9 * A], fill=c, outline="#0D0F12", width=1)
+        f = fnt(11.5 if b - a > 20 * A else 10.5, True)
+        label((a + b) / 2, Y(0) + 11 * A + (f.getlength(name) + 12 * A) / 2, [(name, f)], turn=True)
+    d.text((X(0), 34 * A), "Cleo: where each block sits", font=fnt(26, True), fill="#F4F6FA", anchor="lm")
+    d.text((X(0), 66 * A), "GDS of run %s, src/ = tag rtl-freeze" % run, font=fnt(15), fill="#B9C0CC", anchor="lm")
+    by = (TOPY + die[3] * S + 26) * A
+    d.line([X(0), by, X(200), by], fill="#F4F6FA", width=2 * A)
     for v in (0, 100, 200):
-        d.line([X(v), by - 5 * A, X(v), by + 5 * A], fill=fg, width=2 * A)
-    d.text((X(200) + 10 * A, by), "200 µm", font=fnt(13), fill=fg, anchor="lm")
-    lx = X(200) + 90 * A
-    for sw_, txt in (("#3D8BFF", "region: densest 90 % of the block's cells (arbiter 50 %)"),
-                     ("#8B93A5", "clock tree cells"), ("#141924", "decap and filler"), ("|", "power stripes (Metal4)")):
-        if sw_ == "|":
-            d.rectangle([lx, by - 7 * A, lx + 20 * A, by + 7 * A], fill="#0B0E14")
-            for k in (6, 13):
-                d.line([lx + k * A, by - 7 * A, lx + k * A, by + 7 * A], fill="#7A8090", width=A)
-        else:
-            d.rounded_rectangle([lx, by - 7 * A, lx + 20 * A, by + 7 * A], 3 * A, fill=sw_, outline=sub, width=1)
-        d.text((lx + 28 * A, by), txt, font=fnt(13), fill=sub, anchor="lm")
-        lx += 28 * A + fnt(13).getlength(txt) + 26 * A
-    d.text(((W - MX) * A, by), "die %.0f x %.0f µm" % (die[2], die[3]), font=fnt(13), fill=sub, anchor="rm")
-    im = im.resize((W, H), Image.LANCZOS)
-    fixed = [c for _, _, c in BLOCKS] + [c for *_, c in IO] + [bg, fg, sub, "#0B0E14", "#FFFFFF", "#D3D8E2", "#141924", "#8B93A5"]
-    pal = [v for c in dict.fromkeys(fixed) for v in rgb(c)[:3]]
-    rest = im.quantize(256 - len(pal) // 3, Image.MEDIANCUT, kmeans=2).getpalette()
-    p = Image.new("P", (1, 1))
-    p.putpalette((pal + rest)[:768])
-    return im.quantize(palette=p, dither=Image.NONE)
+        d.line([X(v), by - 5 * A, X(v), by + 5 * A], fill="#F4F6FA", width=2 * A)
+    d.text((X(200) + 10 * A, by), "200 µm", font=fnt(13), fill="#F4F6FA", anchor="lm")
+    d.text((X(die[2]), by), "die %.0f x %.0f µm" % (die[2], die[3]), font=fnt(13), fill="#B9C0CC", anchor="rm")
+    return im.resize((W, H), Image.LANCZOS)
 
 
-SHARE = {"arb": 0.5}  # the arbiter's muxes are spread along the memory paths
+def tables(stat):  # the two README tables; shares of the assigned logic cells, rounded so that they add up to 100.0
+    tot = sum(c for c, _ in stat.values())
+    raw = {b: 1000 * c / tot for b, (c, _) in stat.items()}
+    share = {b: int(v) for b, v in raw.items()}
+    for b in sorted(raw, key=lambda b: share[b] - raw[b])[:1000 - sum(share.values())]:
+        share[b] += 1
+    pc = lambda b: "%.1f %%" % (share[b] / 10)
+    print("| Engine | Cells | FFs | Share of logic cells |\n|---|---|---|---|")
+    for b in ("E0", "E1", "E2", "E3"):
+        print("| %s | %s | %d | %s |" % (b, num(stat[b][0]), stat[b][1], pc(b)))
+    print("\n| Block | Cells (FFs) | Share |\n|---|---|---|")
+    for b in ("link", "fifo", "pins", "erx", "lfsr", "feed", "arb", "sig", "mem", "top"):
+        print("| %s | %s (%d) | %s |" % (NAMES[b], num(stat[b][0]), stat[b][1], pc(b)))
+    print("total %s cells, %s FFs, %.1f %%" % (num(tot), num(sum(f for _, f in stat.values())), sum(share.values()) / 10))
 
 
 def main():
@@ -393,25 +398,23 @@ def main():
     die, comps, width, pins, stripes, nets = read_def(path)
     kinds, seed, out = assign(comps, nets)
     ff = lambda n: "_dfrbpq" in comps[n][0]
-    stat = {b: (sum(v[0] == b for v in out.values()), sum(v[0] == b and ff(n) for n, v in out.items()))
-            for b in [k for k, _, _ in BLOCKS] + ["top"]}
-    print("| # | block | cells | FFs |\n|---|---|---|---|")
-    for i, (b, name, _) in enumerate(BLOCKS, 1):
-        print("| %d | %s | %s | %d |" % (i, name, num(stat[b][0]), stat[b][1]))
     n = collections.Counter(kinds.values())
-    print("reset %d cells, %d FFs; clock tree %d; antenna diodes %d; flip-flops with a block from their net name %d of %d" % (
-        *stat["top"], n["clock"], n["antenna"], sum(map(ff, {i for m, p in nets.items() if block_of(m) for i, q in p if q == "Q"} & set(comps))),
-        sum(map(ff, comps))))
-    print("sum %d = %d standard cells - %d antenna diodes; macro %d; fill and decap %d; components %d" % (
-        sum(c for c, _ in stat.values()) + n["clock"], len(comps) - n["fill"] - n["macro"], n["antenna"], n["macro"], n["fill"], len(comps)))
-    for e in "0123":
-        p = collections.Counter(v[1] or "shared" for v in out.values() if v[0] == "E" + e)
-        print("E%s parts: %s" % (e, ", ".join("%s %d" % (q, p[q]) for q in PARTS + ("shared",))))
-    for theme in PAGE:
-        f = os.path.join(dst, "layout_map%s.png" % theme)
-        draw(run, die, comps, width, pins, stripes, out, stat, theme).save(f, optimize=True)
-        print("%s: %d bytes" % (f, os.path.getsize(f)))
+    stat = {b: [sum(v[0] == b for v in out.values()), sum(v[0] == b and ff(i) for i, v in out.items())] for b in NAMES}
+    stat["top"][0] += n["clock"]
+    tables(stat)
+    print("= %d standard cells - %d antenna diodes; macro %d; fill and decap %d; components %d" % (
+        len(comps) - n["fill"] - n["macro"], n["antenna"], n["macro"], n["fill"], len(comps)))
+    f = os.path.join(dst, "layout_map.png")
+    im = draw(run, die, comps, width, pins, stripes, out, stat)
+    from PIL import Image
+    keep = sorted({c for _, c in STYLE.values()} | {c for _, _, c in IO} | {"#FFFFFF", "#0D0F12"})  # exact outline colours
+    pal = im.quantize(COLOURS - len(keep), Image.MEDIANCUT, kmeans=1).getpalette()[:3 * (COLOURS - len(keep))]
+    table = Image.new("P", (1, 1))
+    table.putpalette(pal + [int(c[i:i + 2], 16) for c in keep for i in (1, 3, 5)])
+    im.quantize(palette=table, dither=Image.NONE).save(f, optimize=True)
+    print("%s: %d bytes" % (f, os.path.getsize(f)))
 
 
+COLOURS = 64
 if __name__ == "__main__":
     main()

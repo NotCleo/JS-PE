@@ -27,28 +27,33 @@
 
 *Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).* [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="diagrams/layout/layout_map.dark.png">
-  <img alt="Labelled layout of Cleo: the region of each block on the placed die, with cell and flip-flop counts" src="diagrams/layout/layout_map.png">
-</picture>
+![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/layout/layout_map.png)
 
-Regions: cells of each block in the placed design ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](scripts/layout_map.py).
+Regions: cells of each block in the placed design ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](scripts/layout_map.py) over the picture above. Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
 
-| # | Block | What it does | Cells / FFs |
+| Engine | Cells | FFs | Share of logic cells |
 |---|---|---|---|
-| 1–4 | Engines E0, E1, E2, E3 | each runs one program: sequencer, timer, shifter, ALU, four logical pins | 5 671, 5 644, 5 809, 5 627 / 378 each |
-| 5 | Host link | serial framing, commands, registers, byte streams | 2 452 / 242 |
-| 6 | FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 / 304 |
-| 7 | Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 / 196 |
-| 8 | Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 / 196 |
-| 9 | LFSR | shared 32-bit shift register for CRCs | 830 / 65 |
-| 10 | Feeder | copies bytes from memory into one engine's FIFO | 423 / 46 |
-| 11 | Arbiter | four time slots for the memory port | 266 / 2 |
-| 12 | Flags | eight flags shared by engines and host | 142 / 8 |
-| 13 | SRAM 512 x 16 | program and table memory: one macro, plus the cells at its pins | 126 / 0 |
-| – | Clock tree and reset | no region: spread over the whole chip | 455 / 2 |
+| E0 | 5 671 | 378 | 16.9 % |
+| E1 | 5 644 | 378 | 16.9 % |
+| E2 | 5 809 | 378 | 17.4 % |
+| E3 | 5 627 | 378 | 16.8 % |
 
-Together 33 463 cells; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
+each: sequencer, timer, shifter, ALU, four logical pins
+
+| Block | What it does | Cells (FFs) | Share |
+|---|---|---|---|
+| Host link | serial framing, commands, registers, byte streams | 2 452 (242) | 7.3 % |
+| FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 (304) | 7.2 % |
+| Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 (196) | 4.3 % |
+| Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 (196) | 6.4 % |
+| LFSR | shared 32-bit shift register for CRCs | 830 (65) | 2.5 % |
+| Feeder | copies bytes from memory into one engine's FIFO | 423 (46) | 1.3 % |
+| Arbiter | four time slots for the memory port | 266 (2) | 0.8 % |
+| Flags | eight flags shared by engines and host | 142 (8) | 0.4 % |
+| SRAM macro + pin cells | program and table memory, 512 x 16 | 1 macro + 126 (0) | 0.4 % |
+| Clock tree and reset | clock buffers and reset flip-flops, spread over the whole chip | 455 (2) | 1.4 % |
+
+100 % = 33 463 assigned logic cells with 2 573 flip-flops, without the SRAM macro; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
