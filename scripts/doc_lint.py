@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp, the author's decision count equals DECISIONS.md, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys, zlib
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -16,7 +16,7 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/FLEXIBILITY_TRIAL.md"]  # one shared "Counts as of" line (D543)
-STAMPED = dict({p: "\n# " if p == "README.md" else "# " for p in COUNT_DOCS}, **{"docs/COVERAGE.md": "# Coverage"})
+STAMPED = {p: "# " for p in COUNT_DOCS[1:] + ["docs/COVERAGE.md"]}
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
 NEW_TESTS = 0
@@ -412,6 +412,19 @@ def check_mutation(f, out):
 COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
 
 
+def plain_counts(s):  # the README form of the line: no commit id, no run id in the link text (D558)
+    s = re.sub(r"`[0-9a-f]{7,40}` \(main, (\d{4}-\d\d-\d\d); ", r"\1 (", s)
+    return re.sub(r"(\[\w+ run) \d{11}\]", r"\1]", s)
+
+
+def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README; link targets may have them (D558)
+    ls = subprocess.run(["git", "ls-files", "*README.md"], capture_output=True, text=True).stdout.split()
+    for p in ls:
+        for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
+                out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
+
+
 def check_quoted(out):
     # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; the COUNT_DOCS share one "Counts as of" line
     cov = open("docs/COVERAGE.md").read()
@@ -433,6 +446,7 @@ def check_quoted(out):
     if not m or m.groups() != base.groups():
         out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, docs/COVERAGE.md has {base.groups()}")
     stamps = {p: re.findall(r"Counts as of .*", open(p).read()) for p in COUNT_DOCS}
+    stamps = {p: [plain_counts(x) for x in s] for p, s in stamps.items()}
     out += [f"{p}: 'Counts as of' line missing, repeated or not equal to README.md's" for p, s in stamps.items()
             if len(s) != 1 or s != stamps["README.md"]]
 
@@ -523,6 +537,7 @@ def main():
     check_quoted(out)
     check_mode_programs(out)
     check_stamps(out)
+    check_readme_ids(out)
     check_decisions(out)
     check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0

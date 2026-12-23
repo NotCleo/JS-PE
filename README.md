@@ -8,19 +8,19 @@
 - **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 130 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out).
 - **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. There is no silicon yet, and no hardware result is claimed.
 
-*As of `50c9b86`, `src/` = tag `rtl-freeze`:*
+*Results on the frozen design (tag `rtl-freeze`), 20 December 2026:*
 
 | Item | Result | Source |
 |---|---|---|
 | Process, size, clock | IHP SG13 CMOS5L 130 nm, 8x4 tiles, rated 50 MHz | [info.yaml](info.yaml), [gds.yaml](.github/workflows/gds.yaml) (`ihp-sg13cmos5l`) |
-| Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
-| Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Power, typical corner, 50 MHz (Gate 2 netlist, same `src/`) | 10.78 mW idle, 11.32 mW UART + SPI | [power 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
-| Assembler and simulator tests | 4 062 pass | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [test 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal | 232 properties proven, 329 covers reached | [verify 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [neteq 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
+| Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Power, typical corner, 50 MHz (Gate 2 netlist, same `src/`) | 10.78 mW idle, 11.32 mW UART + SPI | [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
+| Assembler and simulator tests | 4 062 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Formal | 232 properties proven, 329 covers reached | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
@@ -37,7 +37,7 @@ Project history (Gource, 2x speed): [gallery section](https://notcleo.github.io/
 
 ![Gource animation of JS-PE's commit history, 20 Nov to 22 Dec 2026](https://notcleo.github.io/cleo-gallery/video/cleo_history.gif)
 
-Counts as of `50c9b86` (main, 2026-12-20; `src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+Counts as of 2026-12-20 (`src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 The long version is the [write-up](docs/WRITEUP.md). Everything not claimed is listed in [LIMITS](docs/LIMITS.md).
 
@@ -64,7 +64,7 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 
 ### 4.1 Sign-off results
 
-Final runs on commit 50c9b86, all green: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and power [50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze` (2387fee), and their numbers equal the Gate 2 sign-off (run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); sdf, neteq and power check the netlist of that Gate 2 run. The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with PDK e73adb4.
+Final runs, all green: [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze`, and their numbers equal the Gate 2 sign-off ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); sdf, neteq and power check the netlist of that Gate 2 run. The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with the IHP SG13 PDK.
 
 **Timing.** Static timing at 20 ns (50 MHz). Total negative slack is 0 in every corner ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), `final/metrics.json`).
 
@@ -87,7 +87,7 @@ Final runs on commit 50c9b86, all green: gds [50610213595](https://github.com/No
 | SRAM macro | IHP `RM_IHPSG13_1P_512x16`, 45 309 µm², 512 x 16 program memory | [ARCHITECTURE](docs/ARCHITECTURE.md#3-modules) |
 | Synthesized, before layout | 20 698 cells, 314 383 µm² plus the macro | `make area`, per module in ARCHITECTURE |
 
-**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md) and power run [50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
+**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
 
 | Workload | Slow corner | Typical corner | Clock |
 |---|---|---|---|
@@ -112,12 +112,12 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 
 | Check | What it proves | Result | Run |
 |---|---|---|---|
-| Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | neteq [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
-| SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
-| Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), mutants [50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
+| Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
+| Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), [mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
-Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
+Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
 
 ### 4.2 What we hand over
 
@@ -125,7 +125,7 @@ Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on ma
 |---|---|
 | RTL: 19 Verilog-2005 modules, one per file | [src/](src); encodings generated from [isa.yaml](docs/spec/isa.yaml) |
 | Constraints | [src/config.json](src/config.json) (clock, die, macro, repair margins); resolved SDC (LibreLane's default, no hand-written SDC) in [files/05_CONSTRAINTS](files/05_CONSTRAINTS/README.md) |
-| Gate-level netlist, GDS, LEF, OAS | artifacts `tt_submission` and `GDS_logs` of gds run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Gate-level netlist, GDS, LEF, OAS | artifacts `tt_submission` and `GDS_logs` of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Flow reports, every step | [files/](files/README.md): one folder per flow step, from the PDK to the TT precheck, each listing its files |
 | Datasheet | [docs/info.md](docs/info.md), [info.yaml](info.yaml) |
 | Spec | [docs/spec/](docs/spec): REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN |
@@ -385,7 +385,7 @@ Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per p
 |---|---|
 | RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
-| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, b3cea74, 167 system + 65 block tests, [COVERAGE](docs/COVERAGE.md)) |
+| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, 167 system + 65 block tests, [COVERAGE](docs/COVERAGE.md)) |
 
 **Architecture**
 
@@ -419,7 +419,7 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 | Qi backchannel | 85 / 2 | PASS | |
 | SEGA Maple bus | 138 / 1 | PASS | |
 
-4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
+4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
 
 <a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a>
 
@@ -509,13 +509,13 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
+| Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
 | RTL block tests | 65 | 
 | System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
-| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
 | Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
-| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local `make cov`, b3cea74, 167 system + 65 block tests) |
+| Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local `make cov`, 167 system + 65 block tests) |
 
 ### 6.2 Methods
 
@@ -524,7 +524,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
-| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
+| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
 | Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
 | Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
@@ -534,13 +534,13 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | Lint and structure ([v01](diagrams/04_verification/v01_lint.light.svg)) | Verilator `-Wall`, yosys `check -assert` | no warnings, combinational loops, latches, multiple drivers | clean (`make lint`, `make struct`) |
-| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
-| Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
-| Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
+| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
+| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage ([v09](diagrams/04_verification/v09_coverage.light.svg)) | Verilator `make cov` | what the tests exercise | 6.1 above, [COVERAGE](docs/COVERAGE.md) |
-| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
-| Mutation ([v11](diagrams/04_verification/v11_mutation.light.svg)) | `make mutate` | the proofs fail on planted RTL faults | 327 / 332, 5 equivalent ([50354262902](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
+| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
+| Mutation ([v11](diagrams/04_verification/v11_mutation.light.svg)) | `make mutate` | the proofs fail on planted RTL faults | 327 / 332, 5 equivalent ([mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
 | sigrok cross-check ([v18](diagrams/04_verification/v18_sigrok.light.svg)) | sigrok-cli 0.7.2 decoders on the RTL pads | third-party decoders read what the tests assert | 361 of 373 cases pass; 12 failures root-caused ([SIGROK](docs/SIGROK.md)) |
 | PIO host link ([v20](diagrams/04_verification/v20_pio_model.light.svg)) | PIO model + ISS and RTL | host/jspe.py's 4-clk-per-bit link, on a model two references agree with | pass; not on hardware |
 
@@ -548,19 +548,19 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
-| Gate level ([v12](diagrams/04_verification/v12_gate_level.light.svg)) | Icarus with IHP cell models | system tests pass on the post-layout netlist | 191/191 ([50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
-| SDF timing simulation ([v13](diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
-| Netlist equivalence ([v14](diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
-| Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
-| Power and IR drop ([v16](diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4.1 ([50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
+| Gate level ([v12](diagrams/04_verification/v12_gate_level.light.svg)) | Icarus with IHP cell models | system tests pass on the post-layout netlist | 191/191 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| SDF timing simulation ([v13](diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
+| Netlist equivalence ([v14](diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
+| Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Power and IR drop ([v16](diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4.1 ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
 
 **Outside partners**
 
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
-| OpenOCD over JTAG and SWD ([v19a](diagrams/04_verification/v19a_openocd.light.svg)) | OpenOCD 0.12.0+dev on the RTL | a real debugger drives Cleo's targets | IDCODE found, memory read and written ([49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
-| Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
-| Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49995903953](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
+| OpenOCD over JTAG and SWD ([v19a](diagrams/04_verification/v19a_openocd.light.svg)) | OpenOCD 0.12.0+dev on the RTL | a real debugger drives Cleo's targets | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
+| Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
+| Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
 | Flexibility trial ([v22](diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS (section 5.5) |
 
 ### 6.3 What each method catches that the others don't
@@ -739,7 +739,7 @@ Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling
 | Area | Used |
 |---|---|
 | Languages | Verilog-2005 (RTL), Python 3.11 (assembler, ISS, tests, scripts), MicroPython (RP2350 host), Cleo assembly (programs), OCaml with Hardcaml (translation), Tcl (flow and power scripts), YAML (ISA, scenarios, CI) |
-| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1 with OpenROAD and OpenSTA, KLayout, Netgen, IHP SG13 PDK e73adb4, IHP 512 x 16 SRAM macro |
+| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1 with OpenROAD and OpenSTA, KLayout, Netgen, IHP SG13 PDK, IHP 512 x 16 SRAM macro |
 | Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev, Linux USB/IP and TAP devices, rp2040-pio-emulator (reference only) |
 | AI | Claude Code with Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
 

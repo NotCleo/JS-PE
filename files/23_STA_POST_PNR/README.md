@@ -2,7 +2,7 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [22_PARASITIC_EXTRACTION](../22_PARASITIC_EXTRACTION/README.md) · next: [24_POST_LAYOUT_GLS](../24_POST_LAYOUT_GLS/README.md)
 
-Signoff timing: setup slack 2.059 / 6.194 / 6.045 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.104 ns, 0 setup, hold, slew and cap violations. The final run on `50c9b86`: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same numbers.
+Signoff timing: setup slack 2.059 / 6.194 / 6.045 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.104 ns, 0 setup, hold, slew and cap violations. The final [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same numbers.
 
 **Tool:** OpenSTA
 

@@ -2,7 +2,7 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [25_POWER_AND_IR_DROP](../25_POWER_AND_IR_DROP/README.md) · next: [27_PHYSICAL_VERIFICATION_DRC](../27_PHYSICAL_VERIFICATION_DRC/README.md)
 
-Writes the submitted GDS (the KLayout stream) and the abstract LEF of the design. The files below are from the Gate 2 run; the final gds run on `50c9b86` has the same `src/`.
+Writes the submitted GDS (the KLayout stream) and the abstract LEF of the design. The files below are from the Gate 2 run; the final gds run has the same `src/`.
 
 **Tool:** Magic and KLayout streamout; Magic LEF writer
 
