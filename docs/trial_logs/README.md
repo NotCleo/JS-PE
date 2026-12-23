@@ -20,4 +20,4 @@ Results in these files, per drawn protocol (`<id>` = tdm, lpc, em4100, qi, maple
 | `sigrok_lpc.txt` | 0 of 2 cases pass (the criterion-5 failure) |
 | `iss_real_rate.txt` | em4100 and qi pass (220 s and 87 s) |
 
-In CI, the same 15 tests pass at gate level with random power-up, as part of 191/191 in [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); the first CI pass was [an earlier gds run](https://github.com/NotCleo/JS-PE/actions/runs/50439717436).
+In CI, the same 15 tests pass at gate level with random power-up, as part of 191/191 in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); the first CI pass was [an earlier gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50439717436).

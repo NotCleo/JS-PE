@@ -1,8 +1,10 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
 
-# Cleo: a programmable protocol emulator ASIC
+# Cleo
 
-## 1. Summary
+<a id="1-summary"></a>
+
+## 1. Cleo: a programmable protocol emulator ASIC
 
 - **A protocol is a program, not a block.** Cleo is a Tiny Tapeout chip (IHP SG13 130 nm, 8x4 tiles, rated 50 MHz). Four engines each hold one `guard : operation` instruction and act in the clock its event arrives, so a pin edge becomes a pin change 3–4 clocks later.
 - **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 130 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out).
@@ -13,37 +15,69 @@
 | Item | Result | Source |
 |---|---|---|
 | Process, size, clock | IHP SG13 CMOS5L 130 nm, 8x4 tiles, rated 50 MHz | [info.yaml](info.yaml), [gds.yaml](.github/workflows/gds.yaml) (`ihp-sg13cmos5l`) |
-| Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
-| Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Timing, 3 corners | least setup slack 2.059 ns (slow), least hold slack 0.104 ns (fast), total negative slack 0 | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [4.1](#41-sign-off-results) |
+| Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Power, typical corner, 50 MHz (Gate 2 netlist, same `src/`) | 10.78 mW idle, 11.32 mW UART + SPI | [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
-| Assembler and simulator tests | 4 062 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal | 232 properties proven, 329 covers reached | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| Assembler and simulator tests | 4 062 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
+| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
+
+| Resource | What's in it | Link |
+| :--- | :--- | :--- |
+| Diagram gallery | numbered diagrams of the architecture, the protocols, applications and verification, the labelled chip layout, a highlights video and an animation of the project history | https://notcleo.github.io/cleo-gallery/ |
+| GDS viewer | Cleo's layout in 3D in the browser, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
+| Challenge | the Jane Street protocol emulator ASIC competition: rules and judging | https://blog.janestreet.com/protocol-emulator-asic-competition/ |
+| Slides | walkthrough of the whole project (PDF) | [docs/slides/cleo.pdf](docs/slides/cleo.pdf) |
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
 *Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).*
 
-[Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
+![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/layout/layout_map.png)
 
-**Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 59 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
+Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](scripts/layout_map.py) over the picture above. Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
 
-Prefer slides? [Project walkthrough (PDF)](docs/slides/cleo.pdf)
+| Engine | Cells | FFs | Share of logic cells |
+|---|---|---|---|
+| E0 | 5 671 | 378 | 16.9 % |
+| E1 | 5 644 | 378 | 16.9 % |
+| E2 | 5 809 | 378 | 17.4 % |
+| E3 | 5 627 | 378 | 16.8 % |
 
-Project history (Gource, 2x speed): [gallery section](https://notcleo.github.io/cleo-gallery/#history)
+each: sequencer, timer, shifter, ALU, four logical pins
 
-![Gource animation of JS-PE's commit history, 20 Nov to 22 Dec 2026](https://notcleo.github.io/cleo-gallery/video/cleo_history.gif)
+| Block | What it does | Cells (FFs) | Share |
+|---|---|---|---|
+| Host link | serial framing, commands, registers, byte streams | 2 452 (242) | 7.3 % |
+| FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 (304) | 7.2 % |
+| Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 (196) | 4.3 % |
+| Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 (196) | 6.4 % |
+| LFSR | shared 32-bit shift register for CRCs | 830 (65) | 2.5 % |
+| Feeder | copies bytes from memory into one engine's FIFO | 423 (46) | 1.3 % |
+| Arbiter | four time slots for the memory port | 266 (2) | 0.8 % |
+| Flags | eight flags shared by engines and host | 142 (8) | 0.4 % |
+| SRAM macro + pin cells | program and table memory, 512 x 16 | 1 macro + 126 (0) | 0.4 % |
+| Clock tree and reset | clock buffers and reset flip-flops, spread over the whole chip | 455 (2) | 1.4 % |
 
-Counts as of 2026-12-20 (`src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+100 % = 33 463 assigned logic cells with 2 573 flip-flops, without the SRAM macro; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
+
+*Every block and connection above is an instance or a port in [src/](src/tt_um_notcleo_jspe.v); the steps are also [a table](diagrams/DIAGRAMS.md#cleo-architecture-blocks-and-connections-of-the-rtl).*
+
+Counts as of 2026-12-20 (`src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 The long version is the [write-up](docs/WRITEUP.md). Everything not claimed is listed in [LIMITS](docs/LIMITS.md).
 
 ## 2. The challenge
 
-From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-competition/) and the [Tiny Tapeout competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/):
+From the Jane Street post (linked at the top) and the [Tiny Tapeout competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/):
 
 1. Build an open-source, reprogrammable protocol-emulator ASIC on IHP 130 nm through Tiny Tapeout, in at most 8x4 tiles. UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. AI tools are allowed if the write-up describes how they were used.
 2. Deliver a public repository with RTL, tests, a passing GDS and precheck, architecture and ISA documents, an assembler with example programs for each protocol, and a verification write-up. Gate-level simulation is strongly recommended.
@@ -64,9 +98,9 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 
 ### 4.1 Sign-off results
 
-Final runs, all green: [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze`, and their numbers equal the Gate 2 sign-off ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); sdf, neteq and power check the netlist of that Gate 2 run. The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with the IHP SG13 PDK.
+Final runs, all green: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Their `src/` is tag `rtl-freeze`, and their numbers equal the Gate 2 sign-off ([that run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)); sdf, neteq and power check the netlist of that Gate 2 run. The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with the IHP SG13 PDK.
 
-**Timing.** Static timing at 20 ns (50 MHz). Total negative slack is 0 in every corner ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), `final/metrics.json`).
+**Timing.** Static timing at 20 ns (50 MHz). Total negative slack is 0 in every corner ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), `final/metrics.json`).
 
 | Corner | Setup slack | Hold slack | Max slew / max cap violations |
 |---|---|---|---|
@@ -112,10 +146,10 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 
 | Check | What it proves | Result | Run |
 |---|---|---|---|
-| Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
-| SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
-| Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), [mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
+| Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
+| SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
+| Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), [mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
 Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
 
@@ -125,7 +159,7 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 |---|---|
 | RTL: 19 Verilog-2005 modules, one per file | [src/](src); encodings generated from [isa.yaml](docs/spec/isa.yaml) |
 | Constraints | [src/config.json](src/config.json) (clock, die, macro, repair margins); resolved SDC (LibreLane's default, no hand-written SDC) in [files/05_CONSTRAINTS](files/05_CONSTRAINTS/README.md) |
-| Gate-level netlist, GDS, LEF, OAS | artifacts `tt_submission` and `GDS_logs` of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Gate-level netlist, GDS, LEF, OAS | artifacts `tt_submission` and `GDS_logs` of [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Flow reports, every step | [files/](files/README.md): one folder per flow step, from the PDK to the TT precheck, each listing its files |
 | Datasheet | [docs/info.md](docs/info.md), [info.yaml](info.yaml) |
 | Spec | [docs/spec/](docs/spec): REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN |
@@ -134,7 +168,7 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows) |
 | Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md) (section 4.5) |
 | Documents | [WRITEUP](docs/WRITEUP.md), [VERIFICATION](docs/VERIFICATION.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
-| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (59, light and dark SVG), [gallery](https://notcleo.github.io/cleo-gallery/) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (61, light and dark SVG, each with its steps as a table), [labelled layout](diagrams/layout/layout_map.png) |
 
 ### 4.3 Try it
 
@@ -176,7 +210,7 @@ scenarios/      one YAML per bench: programs, pins, stimulus, expected traffic
 files/          one folder per ASIC flow step, from PDK to precheck, naming its files
 docs/           reader docs, decision log, write-up; ai/, history/ = process records
 docs/spec/      the spec; programs/ = every program and its design note
-diagrams/       59 numbered flow diagrams (SVG) and DIAGRAMS.md
+diagrams/       61 numbered flow diagrams (SVG), the labelled layout and DIAGRAMS.md
 scripts/        doc lint, sigrok check, gate-level, power and flow helpers
 .github/        CI: test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze,
                 full
@@ -188,7 +222,10 @@ Makefile        every command; make help lists them
 
 ### 5.1 Block diagram and RTL files
 
-![Cleo data paths: pins, engines, arbiter, memory, host link and Ethernet receiver](docs/images/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
 
 Four identical engines share one 512 x 16 program memory. Each engine holds one armed `guard : operation` instruction and waits until the guard is true. The guard can be a pin edge, a timer event, a FIFO level or a condition. The whole operation then happens in that clock. Nothing protocol-specific is in hardware except the 10BASE-T receiver: the program decides what a bit, a frame or an acknowledge is. The numbered paths are explained in [ARCHITECTURE](docs/ARCHITECTURE.md#2-data-paths), and the inside of the chip in [transmit](diagrams/01_concepts/cleo_tx.light.svg) and [receive](diagrams/01_concepts/cleo_rx.light.svg) diagrams.
 
@@ -419,7 +456,7 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 | Qi backchannel | 85 / 2 | PASS | |
 | SEGA Maple bus | 138 / 1 | PASS | |
 
-4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
+4 of 5 passed in about 3 h 50 min, review included, and no frozen file changed. LPC failed criterion 5, the sigrok decode check fixed before the draw. The 15 trial tests pass at RTL and at gate level in CI ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
 
 <a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a>
 
@@ -512,7 +549,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
 | RTL block tests | 65 | 
 | System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
-| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
 | Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local `make cov`, 167 system + 65 block tests) |
@@ -524,7 +561,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
-| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
+| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
 | Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
 | Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
@@ -534,12 +571,12 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | Lint and structure ([v01](diagrams/04_verification/v01_lint.light.svg)) | Verilator `-Wall`, yosys `check -assert` | no warnings, combinational loops, latches, multiple drivers | clean (`make lint`, `make struct`) |
-| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
 | Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
 | Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage ([v09](diagrams/04_verification/v09_coverage.light.svg)) | Verilator `make cov` | what the tests exercise | 6.1 above, [COVERAGE](docs/COVERAGE.md) |
-| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
+| Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
 | Mutation ([v11](diagrams/04_verification/v11_mutation.light.svg)) | `make mutate` | the proofs fail on planted RTL faults | 327 / 332, 5 equivalent ([mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
 | sigrok cross-check ([v18](diagrams/04_verification/v18_sigrok.light.svg)) | sigrok-cli 0.7.2 decoders on the RTL pads | third-party decoders read what the tests assert | 361 of 373 cases pass; 12 failures root-caused ([SIGROK](docs/SIGROK.md)) |
 | PIO host link ([v20](diagrams/04_verification/v20_pio_model.light.svg)) | PIO model + ISS and RTL | host/jspe.py's 4-clk-per-bit link, on a model two references agree with | pass; not on hardware |
@@ -548,10 +585,10 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
-| Gate level ([v12](diagrams/04_verification/v12_gate_level.light.svg)) | Icarus with IHP cell models | system tests pass on the post-layout netlist | 191/191 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
-| SDF timing simulation ([v13](diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
-| Netlist equivalence ([v14](diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
-| Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| Gate level ([v12](diagrams/04_verification/v12_gate_level.light.svg)) | Icarus with IHP cell models | system tests pass on the post-layout netlist | 191/191 ([gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| SDF timing simulation ([v13](diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
+| Netlist equivalence ([v14](diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
+| Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Power and IR drop ([v16](diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4.1 ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
 
 **Outside partners**
@@ -631,9 +668,14 @@ Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SP
 | 10BASE-T | TX, RX | TX: Manchester fed from memory; RX: hardware block, frames into a ring in memory; link pulses NLP/FLP; ARP and UDP transmit |
 | MII, MDIO, CRC-32 | MAC; station, PHY emulator | MII 10 Mb/s TX; MDIO clauses 22 and 45; CRC-32 on the shared LFSR |
 
-![10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts on a Pmod](docs/images/ethernet.jpeg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/03_protocols/ethernet_10baset.dark.svg">
+  <img alt="10BASE-T on Cleo: host, memory, feeder and one engine for transmit, dedicated receive blocks, and the analog Pmod, with 26 numbered steps" src="diagrams/03_protocols/ethernet_10baset.light.svg">
+</picture>
 
-*10BASE-T on Cleo: MAC and digital PHY are on the chip, and only the analog parts are on the Pmod (simulation only). [ETHERNET_PMOD](docs/ETHERNET_PMOD.md) has the circuit; the Pmod has not been built.*
+Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falling clock edge (`jspe_eth_smp`), squelch, clock recovery and SFD detection (`jspe_eth_dpll`), the CRC-32 check (`jspe_eth_crc`), and writing frame and status into the memory ring (`jspe_eth_rx`). TX is an ordinary program on one engine, fed by the generic memory feeder; every other protocol uses no protocol-specific hardware.
+
+*Simulation only, at 40 MHz. The Pmod has not been built; [ETHERNET_PMOD](docs/ETHERNET_PMOD.md) has its circuit.*
 
 **Vehicle, debug and programming** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-can))
 
@@ -679,14 +721,43 @@ When Cleo helps at all (hard IP and line parts present or missing): [four cases]
 
 ### 7.4 IO usage per protocol
 
-Only the three host-link pins are fixed; every other pad is assigned by the program at load time. These are the defaults of the shipped programs. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/layout/pmod_pins.dark.svg">
+  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the Tiny Tapeout demo board: pins 1 to 4 carry bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 VCC" src="diagrams/layout/pmod_pins.light.svg">
+</picture>
 
-| Pins | Use | Pins | Use |
+*Pin numbers from Tiny Tapeout's [demo-board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb), headers J14, J15 and J16.*
+
+A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in[7]`.
+
+| Protocol | INPUT `ui_in` | BIDIR `uio` | OUTPUT `uo_out` |
 |---|---|---|---|
-| `ui_in[3]`, `uo_out[4]`, `uo_out[5]` | host link RX, TX, ready (fixed) | `uio[4]` | CAN (open-drain) |
-| `uo_out[0]`, `ui_in[7]` (+ `uo_out[1]`, `ui_in[2]`) | UART TX, RX (+ RTS, CTS) | `uo_out[2]` | WS2812 data |
-| `uio[0]`–`uio[3]` | SPI CS, MOSI, MISO, SCK | `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
-| `uio[6]`, `uio[5]` | I2C SCL, SDA (open-drain) | `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (Pmod) |
+| Host link (fixed) | ✓ (3: H_RX) | — | ✓ (4: H_TX, 5: H_RDY) |
+| UART (+ RTS/CTS) | ✓ (7: RXD, 2: CTS) | — | ✓ (0: TXD, 1: RTS) |
+| RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
+| LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
+| Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
+| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK) | — |
+| I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
+| CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
+| CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
+| WS2812 | — | — | ✓ (2: DOUT) |
+| Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
+| 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
+| USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
+| JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
+| SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
+| 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
+| Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
+| PWM, PPM, DShot | — | — | ✓ (6: output) |
+| APA102 | — | — | ✓ (6: CKI, 7: DI) |
+| Quadrature | ✓ (5: A, 6: B) | — | ✓ (6: A, 7: B) |
+| Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
+| HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
+| DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
+| I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
+
+Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
 
 ### 7.5 Writing your own protocol
 
