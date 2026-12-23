@@ -12,7 +12,8 @@ ws2812,Bit,63,63,47,63,63
 ws2812,"One LED, 24 bits",1512,1512,1,1512,1512
 manch-802.3,Bit,50,50,26,50,50
 manch-802.3,"Frame, first to last edge",1975,1975,1,1975,1975
-multi-i2c-pair,SCL low,93,109,52,93,109
+multi-i2c-pair,"SCL low, inside a byte",93,109,52,93,109
+multi-i2c-pair,"SCL low, longer ones (after a byte, or stretched)",153,153,4,153,153
 multi-i2c-pair,SCL high,35,35,54,35,35
 multi-i2c-pair,START to SCL low,33,33,2,33,33
 multi-i2c-pair,SCL high to STOP,36,36,2,36,36

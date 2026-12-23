@@ -486,35 +486,38 @@ max7219,Last SCK edge to CS off,36,36,3
 max7219,CS off to CS on,28,28,2
 max7219,"Host byte in the FIFO to CS on, idle",20,20,1
 max7219,Last SCK edge of a word to host byte,2,8,12
-i2c-ctrl-400k,SCL low,93,109,52
+i2c-ctrl-400k,"SCL low, inside a byte",93,109,52
+i2c-ctrl-400k,"SCL low, longer ones (after a byte, or stretched)",153,153,4
 i2c-ctrl-400k,SCL high,35,35,54
 i2c-ctrl-400k,START to SCL low,33,33,2
 i2c-ctrl-400k,SCL high to STOP,36,36,2
 i2c-ctrl-400k,Byte with ACK,1168,1212,6
 i2c-ctrl-400k,STOP to START,204,204,1
 i2c-ctrl-400k,Last SCL edge to host byte,8,12,12
-i2c-ctrl-100k,SCL low,313,373,84
+i2c-ctrl-100k,"SCL low, inside a byte",313,373,84
 i2c-ctrl-100k,SCL high,243,243,81
 i2c-ctrl-100k,START to SCL low,241,241,3
 i2c-ctrl-100k,SCL high to STOP,294,294,2
 i2c-ctrl-100k,Byte with ACK,5020,5064,9
 i2c-ctrl-100k,STOP to START,704,704,1
 i2c-ctrl-100k,Last SCL edge to host byte,8,12,18
-i2c-ctrl-10bit,SCL low,109,145,78
+i2c-ctrl-10bit,"SCL low, inside a byte",109,145,78
+i2c-ctrl-10bit,"SCL low, longer ones (after a byte, or stretched)",169,169,6
 i2c-ctrl-10bit,SCL high,35,35,81
 i2c-ctrl-10bit,START to SCL low,33,33,3
 i2c-ctrl-10bit,SCL high to STOP,51,51,2
 i2c-ctrl-10bit,Byte with ACK,1312,1356,9
 i2c-ctrl-10bit,STOP to START,190,190,1
 i2c-ctrl-10bit,Last SCL edge to host byte,9,13,18
-i2c-ctrl-stretch,SCL low,92,109,17
+i2c-ctrl-stretch,"SCL low, inside a byte",92,109,17
+i2c-ctrl-stretch,"SCL low, longer ones (after a byte, or stretched)",152,402,2
 i2c-ctrl-stretch,SCL high,35,35,18
 i2c-ctrl-stretch,START to SCL low,33,33,1
 i2c-ctrl-stretch,SCL high to STOP,36,36,1
 i2c-ctrl-stretch,Byte with ACK,1176,1520,2
 i2c-ctrl-stretch,Partner releases SCL to next SCL fall,35,173,19
 i2c-ctrl-stretch,Last SCL edge to host byte,7,12,4
-i2c-ctrl-recov,SCL low,96,108,2
+i2c-ctrl-recov,"SCL low, inside a byte",96,108,2
 i2c-ctrl-recov,SCL high,40,40,1
 i2c-ctrl-recov,SCL high to STOP,51,51,1
 i2c-ctrl-recov,Last SCL edge to host byte,112,112,1
@@ -551,7 +554,8 @@ i2c-mon-1000k,SCL period in the run,26,39,90
 i2c-mon-1000k,START to host record,17,19,3
 i2c-mon-1000k,Ninth SCL rise to host byte,4,4,10
 i2c-mon-1000k,STOP to host record,9,10,2
-i2c-mc-400k,SCL low,80,109,69
+i2c-mc-400k,"SCL low, inside a byte",80,109,69
+i2c-mc-400k,"SCL low, longer ones (after a byte, or stretched)",128,202,5
 i2c-mc-400k,SCL high,39,51,72
 i2c-mc-400k,START to SCL low,36,45,2
 i2c-mc-400k,SCL high to STOP,51,61,2
@@ -559,7 +563,7 @@ i2c-mc-400k,Byte with ACK,1134,1432,8
 i2c-mc-400k,STOP to START,65,65,1
 i2c-mc-400k,"Host byte in the FIFO to START, idle",114,114,1
 i2c-mc-400k,Last SCL edge to host byte,12,60,9
-i2c-mc-100k,SCL low,290,417,74
+i2c-mc-100k,"SCL low, inside a byte",290,417,74
 i2c-mc-100k,SCL high,231,258,72
 i2c-mc-100k,START to SCL low,230,237,2
 i2c-mc-100k,SCL high to STOP,281,294,2
@@ -567,14 +571,15 @@ i2c-mc-100k,Byte with ACK,4689,5160,8
 i2c-mc-100k,STOP to START,240,240,1
 i2c-mc-100k,"Host byte in the FIFO to START, idle",286,286,1
 i2c-mc-100k,Last SCL edge to host byte,12,303,9
-smbus-pec-100k,SCL low,317,433,185
+smbus-pec-100k,"SCL low, inside a byte",317,433,185
 smbus-pec-100k,SCL high,243,243,180
 smbus-pec-100k,START to SCL low,241,241,5
 smbus-pec-100k,SCL high to STOP,294,294,3
 smbus-pec-100k,Byte with ACK,5060,5156,20
 smbus-pec-100k,STOP to START,716,716,2
 smbus-pec-100k,Last SCL edge to host byte,4,48,42
-smbus-pec-400k,SCL low,97,123,42
+smbus-pec-400k,"SCL low, inside a byte",97,123,42
+smbus-pec-400k,"SCL low, longer ones (after a byte, or stretched)",177,213,4
 smbus-pec-400k,SCL high,35,35,45
 smbus-pec-400k,START to SCL low,33,33,1
 smbus-pec-400k,SCL high to STOP,36,36,1
@@ -1173,14 +1178,16 @@ multi-spi-pair-mon,Monitor: last SCK edge to host byte,4,4,30
 multi-uart-mon,Bit,50,50,15
 multi-uart-mon,"Frame, start bit to next start bit",500,500,3
 multi-uart-mon,"Host byte in the FIFO to start bit, line idle",50,50,1
-multi-i2c-mon,SCL low,93,129,80
+multi-i2c-mon,"SCL low, inside a byte",93,129,80
+multi-i2c-mon,"SCL low, longer ones (after a byte, or stretched)",153,153,5
 multi-i2c-mon,SCL high,35,35,81
 multi-i2c-mon,START to SCL low,33,33,4
 multi-i2c-mon,SCL high to STOP,36,36,3
 multi-i2c-mon,Byte with ACK,1168,1212,9
 multi-i2c-mon,STOP to START,204,204,2
 multi-i2c-mon,Monitor: ninth SCL rise to host byte,4,4,9
-multi-i2c-pair,SCL low,93,109,52
+multi-i2c-pair,"SCL low, inside a byte",93,109,52
+multi-i2c-pair,"SCL low, longer ones (after a byte, or stretched)",153,153,4
 multi-i2c-pair,SCL high,35,35,54
 multi-i2c-pair,START to SCL low,33,33,2
 multi-i2c-pair,SCL high to STOP,36,36,2

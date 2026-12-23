@@ -1,8 +1,8 @@
 # Cycle counts per scenario (simulation)
 
-Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1208 measures). No number is estimated and none comes from hardware.
+Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1215 measures). No number is estimated and none comes from hardware.
 
-- Measured at commit `aa1f738`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
+- Measured at commit `3ac647e`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
 - Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).
 - "310 to 312" = least and most in the run. The FIFO is the chip's 4-byte host FIFO: latencies to or from it do not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).
 - "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); it shows what the chip was fed, not a limit.
@@ -72,7 +72,8 @@ Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host li
 |  | One LED, 24 bits | 1 512 | 1 512 |
 | `manch-802.3` | Bit | 50 | 50 |
 |  | Frame, first to last edge | 1 975 | 1 975 |
-| `multi-i2c-pair` | SCL low | 93 to 109 | 93 to 109 |
+| `multi-i2c-pair` | SCL low, inside a byte | 93 to 109 | 93 to 109 |
+|  | SCL low, longer ones (after a byte, or stretched) | 153 | 153 |
 |  | SCL high | 35 | 35 |
 |  | START to SCL low | 33 | 33 |
 |  | SCL high to STOP | 36 | 36 |
@@ -650,35 +651,38 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
-| `i2c-ctrl-400k` | SCL low | 93 to 109 | 1.86 to 2.18 µs |
+| `i2c-ctrl-400k` | SCL low, inside a byte | 93 to 109 | 1.86 to 2.18 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
 |  | Byte with ACK | 1 168 to 1 212 | 23.36 to 24.24 µs |
 |  | STOP to START | 204 | 4.08 µs |
 |  | Last SCL edge to host byte | 8 to 12 | 160 to 240 ns |
-| `i2c-ctrl-100k` TLOW=242 THIGH=240 | SCL low | 313 to 373 | 6.26 to 7.46 µs |
+| `i2c-ctrl-100k` TLOW=242 THIGH=240 | SCL low, inside a byte | 313 to 373 | 6.26 to 7.46 µs |
 |  | SCL high | 243 | 4.86 µs |
 |  | START to SCL low | 241 | 4.82 µs |
 |  | SCL high to STOP | 294 | 5.88 µs |
 |  | Byte with ACK | 5 020 to 5 064 | 100.4 to 101.3 µs |
 |  | STOP to START | 704 | 14.08 µs |
 |  | Last SCL edge to host byte | 8 to 12 | 160 to 240 ns |
-| `i2c-ctrl-10bit` | SCL low | 109 to 145 | 2.18 to 2.9 µs |
+| `i2c-ctrl-10bit` | SCL low, inside a byte | 109 to 145 | 2.18 to 2.9 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 169 | 3.38 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 51 | 1.02 µs |
 |  | Byte with ACK | 1 312 to 1 356 | 26.24 to 27.12 µs |
 |  | STOP to START | 190 | 3.8 µs |
 |  | Last SCL edge to host byte | 9 to 13 | 180 to 260 ns |
-| `i2c-ctrl-stretch` | SCL low | 92 to 109 | 1.84 to 2.18 µs |
+| `i2c-ctrl-stretch` | SCL low, inside a byte | 92 to 109 | 1.84 to 2.18 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 152 to 402 | 3.04 to 8.04 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
 |  | Byte with ACK | 1 176 to 1 520 | 23.52 to 30.4 µs |
 |  | Partner releases SCL to next SCL fall | 35 to 173 | 700 ns to 3.46 µs |
 |  | Last SCL edge to host byte | 7 to 12 | 140 to 240 ns |
-| `i2c-ctrl-recov` RECOV=1 | SCL low | 96 to 108 | 1.92 to 2.16 µs |
+| `i2c-ctrl-recov` RECOV=1 | SCL low, inside a byte | 96 to 108 | 1.92 to 2.16 µs |
 |  | SCL high | 40 | 800 ns |
 |  | SCL high to STOP | 51 | 1.02 µs |
 |  | Last SCL edge to host byte | 112 | 2.24 µs |
@@ -715,7 +719,8 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | START to host record | 17 to 19 | 340 to 380 ns |
 |  | Ninth SCL rise to host byte | 4 | 80 ns |
 |  | STOP to host record | 9 to 10 | 180 to 200 ns |
-| `i2c-mc-400k` i2c_busw.s:ENG=3 | SCL low | 80 to 109 | 1.6 to 2.18 µs |
+| `i2c-mc-400k` i2c_busw.s:ENG=3 | SCL low, inside a byte | 80 to 109 | 1.6 to 2.18 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 128 to 202 | 2.56 to 4.04 µs |
 |  | SCL high | 39 to 51 | 780 ns to 1.02 µs |
 |  | START to SCL low | 36 to 45 | 720 to 900 ns |
 |  | SCL high to STOP | 51 to 61 | 1.02 to 1.22 µs |
@@ -723,7 +728,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 65 | 1.3 µs |
 |  | Host byte in the FIFO to START, idle | 114 | 2.28 µs |
 |  | Last SCL edge to host byte | 12 to 60 | 240 ns to 1.2 µs |
-| `i2c-mc-100k` i2c_mc.s:TLOW=242 i2c_mc.s:THIGH=240 i2c_busw.s:ENG=3 | SCL low | 290 to 417 | 5.8 to 8.34 µs |
+| `i2c-mc-100k` i2c_mc.s:TLOW=242 i2c_mc.s:THIGH=240 i2c_busw.s:ENG=3 | SCL low, inside a byte | 290 to 417 | 5.8 to 8.34 µs |
 |  | SCL high | 231 to 258 | 4.62 to 5.16 µs |
 |  | START to SCL low | 230 to 237 | 4.6 to 4.74 µs |
 |  | SCL high to STOP | 281 to 294 | 5.62 to 5.88 µs |
@@ -731,14 +736,15 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 240 | 4.8 µs |
 |  | Host byte in the FIFO to START, idle | 286 | 5.72 µs |
 |  | Last SCL edge to host byte | 12 to 303 | 240 ns to 6.06 µs |
-| `smbus-pec-100k` | SCL low | 317 to 433 | 6.34 to 8.66 µs |
+| `smbus-pec-100k` | SCL low, inside a byte | 317 to 433 | 6.34 to 8.66 µs |
 |  | SCL high | 243 | 4.86 µs |
 |  | START to SCL low | 241 | 4.82 µs |
 |  | SCL high to STOP | 294 | 5.88 µs |
 |  | Byte with ACK | 5 060 to 5 156 | 101.2 to 103.1 µs |
 |  | STOP to START | 716 | 14.32 µs |
 |  | Last SCL edge to host byte | 4 to 48 | 80 to 960 ns |
-| `smbus-pec-400k` TLOW=72 THIGH=32 | SCL low | 97 to 123 | 1.94 to 2.46 µs |
+| `smbus-pec-400k` TLOW=72 THIGH=32 | SCL low, inside a byte | 97 to 123 | 1.94 to 2.46 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 177 to 213 | 3.54 to 4.26 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
@@ -1419,14 +1425,16 @@ Clock 20 MHz:
 | `multi-uart-mon` uart_rx.s:RXPIN=0 uart_mon.s:ENG_A=2 uart_mon.s:ENG_B=3 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
 |  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
-| `multi-i2c-mon` i2c_mon.s:ENG=1 | SCL low | 93 to 129 | 1.86 to 2.58 µs |
+| `multi-i2c-mon` i2c_mon.s:ENG=1 | SCL low, inside a byte | 93 to 129 | 1.86 to 2.58 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
 |  | Byte with ACK | 1 168 to 1 212 | 23.36 to 24.24 µs |
 |  | STOP to START | 204 | 4.08 µs |
 |  | Monitor: ninth SCL rise to host byte | 4 | 80 ns |
-| `multi-i2c-pair` i2c_tgt.s:ENG=1 (pads: i2c_tgt.s uio6=uio2 uio5=uio1) | SCL low | 93 to 109 | 1.86 to 2.18 µs |
+| `multi-i2c-pair` i2c_tgt.s:ENG=1 (pads: i2c_tgt.s uio6=uio2 uio5=uio1) | SCL low, inside a byte | 93 to 109 | 1.86 to 2.18 µs |
+|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
