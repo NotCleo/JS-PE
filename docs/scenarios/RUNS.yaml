@@ -1,5 +1,5 @@
-# scenario -> the pytest case that is recorded for it (scripts/cycles.py), and the chip of that case, from 0
-uart-tx-8n1-1m: {test: "scripts/scn_calls.py::test_uart_tx[8n1-1m]"}
+# scenario -> the pytest case that is recorded for it (scripts/cycles.py), and the chip of that case, from 0; power: the case for the power workloads (scripts/power_scn.py) if it differs
+uart-tx-8n1-1m: {test: "scripts/scn_calls.py::test_uart_tx[8n1-1m]", power: "scripts/pwr_calls.py::test_pwr[uart-tx-8n1-1m]"}
 uart-tx-8n1-115200: {test: "scripts/scn_calls.py::test_uart_tx[8n1-115200]"}
 uart-tx-8n1-921600: {test: "scripts/scn_calls.py::test_uart_tx[8n1-921600]"}
 uart-tx-8n1-300: {test: "scripts/scn_calls.py::test_uart_tx_300"}
@@ -17,7 +17,7 @@ uart-tx-stop2: {test: "scripts/scn_calls.py::test_uart_tx[stop2]"}
 uart-tx-inv: {test: "scripts/scn_calls.py::test_uart_tx[inv]"}
 uart-tx-msb: {test: "scripts/scn_calls.py::test_uart_tx[msb]"}
 uart-tx-cts: {test: "sw/tests/test_uart_family.py::test_tx_cts[50-0-0]"}
-uart-rx-8n1-1m: {test: "scripts/scn_calls.py::test_uart_rx[8n1-1m]"}
+uart-rx-8n1-1m: {test: "scripts/scn_calls.py::test_uart_rx[8n1-1m]", power: "scripts/pwr_calls.py::test_pwr[uart-rx-8n1-1m]"}
 uart-rx-8n1-115200: {test: "scripts/scn_calls.py::test_uart_rx[8n1-115200]"}
 uart-rx-8n1-921600: {test: "scripts/scn_calls.py::test_uart_rx[8n1-921600]"}
 uart-rx-8n1-3m: {test: "scripts/scn_calls.py::test_uart_rx[8n1-3m]"}
@@ -64,7 +64,7 @@ midi: {test: "scripts/scn_calls.py::test_midi"}
 profibus: {test: "scripts/scn_calls.py::test_frames[profibus-0-60000-0]"}
 updi-225k: {test: "scripts/scn_calls.py::test_updi"}
 sbus: {test: "sw/tests/test_f12_sbus.py::test_sbus_loopback[0]"}
-spi-ctrl-mode0: {test: "sw/tests/test_spi.py::test_ctrl_formats[0-0-8]", chip: 1}
+spi-ctrl-mode0: {test: "sw/tests/test_spi.py::test_ctrl_formats[0-0-8]", chip: 1, power: "scripts/pwr_calls.py::test_pwr[spi-ctrl-mode0]"}
 spi-ctrl-mode1: {test: "sw/tests/test_spi_family.py::test_wide_controller[32-8-1-3]"}
 spi-ctrl-mode2: {test: "sw/tests/test_spi.py::test_ctrl_formats[2-0-8]", chip: 1}
 spi-ctrl-mode3: {test: "sw/tests/test_spi_family.py::test_chain_controller[4-8-3-1]"}
@@ -76,15 +76,15 @@ spi-ctrl-wl16: {test: "sw/tests/test_spi_family.py::test_wide_controller[32-16-0
 spi-ctrl-cshi: {test: "sw/tests/test_spi_family.py::test_ctrl_cs_active_high[1-0-0]"}
 spi-ctrl-ncs2: {test: "sw/tests/test_spi_family.py::test_ncs[2-0-0-8]"}
 spi-ctrl-ncs4: {test: "sw/tests/test_spi_family.py::test_ncs[4-0-0-8]"}
-spi-tgt-mode0: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode0]"}
+spi-tgt-mode0: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode0]", power: "scripts/pwr_calls.py::test_pwr[spi-tgt-mode0]"}
 spi-tgt-mode1: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode1]"}
 spi-tgt-mode2: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode2]"}
 spi-tgt-mode3: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode3]"}
 spi-tgt-cshi: {test: "sw/tests/test_spi_family.py::test_tgt_cs_active_high[0-25-0]"}
-spi-mon-mode0: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode0]"}
-spi-mon-mode1: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode1]"}
-spi-mon-mode2: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode2]"}
-spi-mon-mode3: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode3]"}
+spi-mon-mode0: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode0]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode0]"}
+spi-mon-mode1: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode1]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode1]"}
+spi-mon-mode2: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode2]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode2]"}
+spi-mon-mode3: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode3]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode3]"}
 spi-mon-ts: {test: "sw/tests/test_monitor_host.py::test_spi_timestamps_and_lost"}
 spi-hd-mode0: {test: "sw/tests/test_spi_family.py::test_3wire_controller[0-0-8-0-0-0]"}
 spi-hd-mode1: {test: "scripts/scn_calls.py::test_spi_hd[mode1-1-0]"}
@@ -92,7 +92,7 @@ spi-hd-mode2: {test: "scripts/scn_calls.py::test_spi_hd[mode2-2-0]"}
 spi-hd-mode3: {test: "sw/tests/test_spi_family.py::test_3wire_controller_window[3]", chip: 3}
 spi-hd-ta2: {test: "scripts/scn_calls.py::test_spi_hd[ta2-0-2]"}
 spi-dual-read: {test: "sw/tests/test_spi_family.py::test_dual[0-0]"}
-spi-3wt: {test: "sw/tests/test_spi_family.py::test_3wire_target_rate", chip: 31}
+spi-3wt: {test: "sw/tests/test_spi_family.py::test_3wire_target_rate", chip: 31, power: "sw/tests/test_spi_family.py::test_3wire_target[0-50-0-0-samp-16]"}
 spi-3wt-nsm: {test: "sw/tests/test_spi_family.py::test_national_microwire_device[50-8-16-0]"}
 microwire-93c46: {test: "sw/tests/test_spi_family.py::test_mw_controller_93c46[6-16-0]"}
 microwire-nsm: {test: "scripts/scn_calls.py::test_microwire_nsm"}
@@ -102,7 +102,7 @@ ti-ssi-ctrl-wl16: {test: "sw/tests/test_spi_family.py::test_ssi_controller[16-1-
 ti-ssi-tgt: {test: "sw/tests/test_spi_family.py::test_ssi_slave_rates", chip: 33}
 ti-ssi-tgt-rx: {test: "sw/tests/test_spi_family.py::test_ssi_slave_frame_sync_past_the_word"}
 spi-chain: {test: "sw/tests/test_spi_family.py::test_chain_device[0-25-0-8-0]", chip: 1}
-spi-word-24: {test: "sw/tests/test_spi_family.py::test_wide_target[24-3-12-1-0]"}
+spi-word-24: {test: "sw/tests/test_spi_family.py::test_wide_target[24-3-12-1-0]", power: "sw/tests/test_spi_family.py::test_wide_target_never_joins_a_frame[24-0-1]"}
 spi-word-32: {test: "sw/tests/test_spi_family.py::test_wide_target_rate", chip: 32}
 spi-flash: {test: "sw/tests/test_spi_family.py::test_flash_program_and_erase_times_as_written[1]"}
 spi-flash-dual: {test: "sw/tests/test_spi_family.py::test_flash_dual_against_the_dual_controller[0]"}
@@ -141,18 +141,18 @@ usb-host-in: {test: "scripts/scn_calls.py::test_shared[usb-host-in]"}
 usb-host-out: {test: "scripts/scn_calls.py::test_shared[usb-host-out]"}
 usb-host-setup: {test: "scripts/scn_calls.py::test_shared[usb-host-setup]"}
 usb-sniff: {test: "sw/tests/test_usb_sniff.py::test_sniff_reset_and_keepalive[0]"}
-eth-tx-40m: {test: "sw/tests/test_eth_tx.py::test_40mhz_two_clk_half_bits_rx_loop"}
-eth-tx-20m: {test: "sw/tests/test_eth_tx.py::test_min_frame_and_largest", chip: 2}
+eth-tx-40m: {test: "sw/tests/test_eth_tx.py::test_40mhz_two_clk_half_bits_rx_loop", power: "scripts/pwr_calls.py::test_pwr[eth-tx-40m]"}
+eth-tx-20m: {test: "sw/tests/test_eth_tx.py::test_min_frame_and_largest", chip: 2, power: "scripts/pwr_calls.py::test_pwr[eth-tx-20m]"}
 eth-nlp: {test: "scripts/scn_calls.py::test_eth_nlp"}
 eth-flp: {test: "sw/tests/test_lp.py::test_tx_real_rate_burst"}
 eth-lp-rx: {test: "scripts/scn_calls.py::test_lp_rx"}
-mii-tx: {test: "sw/tests/test_f12_eth.py::test_mii_line[0]"}
-crc32: {test: "sw/tests/test_crc32.py::test_full_reply_fifo_holds_the_loop"}
+mii-tx: {test: "sw/tests/test_f12_eth.py::test_mii_line[0]", power: "scripts/pwr_calls.py::test_pwr[mii-tx]"}
+crc32: {test: "sw/tests/test_crc32.py::test_full_reply_fifo_holds_the_loop", power: "scripts/pwr_calls.py::test_pwr[crc32]"}
 mdio-ctrl-c22: {test: "scripts/scn_calls.py::test_shared[mdio-ctrl-c22]"}
 mdio-ctrl-c45: {test: "scripts/scn_calls.py::test_shared[mdio-ctrl-c45]"}
 mdio-phy-c22: {test: "sw/tests/test_mdio.py::test_phy_rate", chip: 8}
 mdio-phy-c45: {test: "sw/tests/test_mdio.py::test_phy_rate"}
-arp-udp-tx: {test: "scripts/scn_calls.py::test_shared[arp-udp-tx]"}
+arp-udp-tx: {test: "scripts/scn_calls.py::test_shared[arp-udp-tx]", power: "scripts/pwr_calls.py::test_pwr[arp-udp-tx]"}
 can-legacy: {test: "sw/tests/test_concurrent.py::test_can_uart_timing_equals_alone[0]", chip: 1}
 can-2a-500k: {test: "scripts/scn_calls.py::test_shared[can-2a-500k]"}
 can-2b-500k: {test: "scripts/scn_calls.py::test_shared[can-2b-500k]"}
@@ -179,7 +179,7 @@ ps2-host: {test: "sw/tests/test_ps2.py::test_host_real_rate"}
 manch-802.3: {test: "scripts/scn_calls.py::test_shared[manch-802.3]"}
 manch-inv: {test: "scripts/scn_calls.py::test_shared[manch-inv]"}
 manch-cvchk: {test: "scripts/scn_calls.py::test_shared[manch-cvchk]", chip: 1}
-dman-tx-one0: {test: "sw/tests/test_f12_dman.py::test_dman_tx[1000000-0-0]"}
+dman-tx-one0: {test: "sw/tests/test_f12_dman.py::test_dman_tx[1000000-0-0]", power: "scripts/pwr_calls.py::test_pwr[dman-tx-one0]"}
 dman-rx-one0: {test: "sw/tests/test_f12_dman.py::test_dman_rx_close_frames"}
 dman-tx-one1: {test: "sw/tests/test_f12_dman.py::test_dman_tx[1000000-2-1]"}
 dman-rx-one1: {test: "scripts/scn_calls.py::test_dman_rx_one1"}
@@ -239,9 +239,9 @@ j1850-vpw: {test: "sw/tests/test_f11_j1850.py::test_vpw_50mhz_build"}
 j1850-pwm: {test: "sw/tests/test_f11_j1850.py::test_pwm_loop_delay[0.0]"}
 i2s-tx: {test: "sw/tests/test_extras_bus.py::test_i2s_tx_standard_format_and_rate[16-71-0]"}
 i2s-duplex: {test: "scripts/scn_calls.py::test_i2s_duplex"}
-spdif-tx-32000: {test: "sw/tests/test_f11_audio.py::test_spdif_link_rate[32000-16-True]"}
+spdif-tx-32000: {test: "sw/tests/test_f11_audio.py::test_spdif_link_rate[32000-16-True]", power: "sw/tests/test_f11_audio.py::test_spdif_format_and_jitter[50000000-32000-2]"}
 spdif-rx-32000: {test: "sw/tests/test_f12_spdif.py::test_spdif_rx[32000-3-1.0-1]"}
-spdif-tx-44100: {test: "sw/tests/test_f11_audio.py::test_spdif_link_rate[44100-8-True]"}
+spdif-tx-44100: {test: "sw/tests/test_f11_audio.py::test_spdif_link_rate[44100-8-True]", power: "sw/tests/test_f11_audio.py::test_spdif_format_and_jitter[50000000-44100-1]"}
 spdif-rx-44100: {test: "sw/tests/test_f12_spdif.py::test_spdif_rx[44100-2-1.0-0]"}
 spdif-tx-48000: {test: "sw/tests/test_f12_spdif.py::test_spdif_tx_to_rx"}
 spdif-rx-48000: {test: "sw/tests/test_f12_spdif.py::test_spdif_rx[48000-0-1.0-0]"}
@@ -257,8 +257,8 @@ ltc-rx-30: {test: "scripts/scn_calls.py::test_ltc_rx[30-0]"}
 ltc-tx-30df: {test: "scripts/scn_calls.py::test_ltc_tx[30-1]"}
 ltc-rx-30df: {test: "scripts/scn_calls.py::test_ltc_rx[30-1]"}
 spw-tx-10m: {test: "sw/tests/test_f12_spw.py::test_spw_tx_two_bursts_and_starved_feed"}
-spw-tx-25m: {test: "sw/tests/test_f12_spw.py::test_spw_tx[2-1-ch2]"}
-spw-rx: {test: "sw/tests/test_f12_spw.py::test_spw_rx[2.0-0]"}
+spw-tx-25m: {test: "sw/tests/test_f12_spw.py::test_spw_tx[2-1-ch2]", power: "scripts/pwr_calls.py::test_pwr[spw-tx-25m]"}
+spw-rx: {test: "sw/tests/test_f12_spw.py::test_spw_rx[2.0-0]", power: "scripts/pwr_calls.py::test_pwr[spw-rx]"}
 fault-uart-tx: {test: "scripts/scn_calls.py::test_fault_uart_tx"}
 fault-spi-tgt: {test: "sw/tests/test_faults.py::test_spi_unarmed_and_first_byte", chip: 1}
 fault-i2c-tgt: {test: "sw/tests/test_faults.py::test_i2c_extra_stretch"}
@@ -272,7 +272,7 @@ maple: {test: "sw/tests/test_trial_maple.py::test_device_info[0]"}
 multi-uart-echo: {test: "scripts/scn_calls.py::test_multi_uart_echo"}
 multi-uart-spi: {test: "scripts/scn_calls.py::test_multi_uart_spi"}
 multi-c2-full: {test: "scripts/scn_calls.py::test_multi_c2_full"}
-multi-can-uart: {test: "sw/tests/test_concurrent.py::test_can_uart_together[0]"}
+multi-can-uart: {test: "sw/tests/test_concurrent.py::test_can_uart_together[0]", power: "sw/tests/test_scenario.py::test_can_partner_verdict"}
 multi-can2b-uart: {test: "sw/tests/test_can2b.py::test_node_default_map_next_to_uart[100-0]"}
 multi-listen-uart: {test: "sw/tests/test_can2b.py::test_listen_default_map_next_to_uart[0-0]"}
 multi-spi-pair-mon: {test: "sw/tests/test_mon1.py::test_mon1_spi_between_two_engines"}

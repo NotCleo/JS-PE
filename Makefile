@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -76,6 +76,13 @@ power-vcd: $(IVL)/vvp ## activity windows of the power scenarios at gate level (
 	  COCOTB_TEST_FILTER="\.$$t$$" COCOTB_RESULTS_FILE=$(CURDIR)/build/power/$$t.xml > build/power/$$t.log 2>&1; \
 	 python3 scripts/test_summary.py build/power/$$t.xml build/power/$$t.log $(NOW) || fail=1; \
 	 python3 scripts/vcd_window.py build/power/raw.vcd build/power/$$t.vcd || fail=1; rm -f build/power/raw.vcd; done; exit $$fail
+
+# workloads of docs/scenarios/WORKLOADS.yaml replayed at gate level (docs/spec/power_matrix_design.md): build/pwr/vcd/<name>.vcd
+RPL_ARGS = $(GL_ARGS) SIM_BUILD=sim_build/gl_power FST= JSPE_DEFINES=-DJSPE_POWER GL_RAND=1 JSPE_SEED=1 COCOTB_TEST_MODULES=power_replay
+SHARD ?= 1/1
+power-replay: $(IVL)/vvp ## power workloads, inputs from the ISS, netlist outputs compared on every clock (SHARD=k/n, J)
+	@mkdir -p build/pwr; cd test && PWD=$(CURDIR)/test $(MAKE) -s $(RPL_ARGS) sim_build/gl_power/sim.vvp > $(CURDIR)/build/pwr/compile.log 2>&1 || { tail -20 $(CURDIR)/build/pwr/compile.log; exit 1; }
+	@GL_MAKE="$(RPL_ARGS)" python3 scripts/power_scn.py replay -j $(J) --shard $(SHARD)
 
 # back-annotated gate level (D454): build/sdf/flow.sdf = slow-corner SDF of the netlist's GDS run
 SDF = $(CURDIR)/build/sdf

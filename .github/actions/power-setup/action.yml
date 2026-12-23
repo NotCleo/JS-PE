@@ -1,0 +1,38 @@
+name: power-setup
+description: tools, Gate 2 netlist, SPEF, SDC, the flow's power reports and the PDK for power.yaml (range requests)
+inputs:
+  gds_run:
+    description: GDS run of the netlist
+    required: true
+  token:
+    description: github.token
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/oss-cad
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.11'
+    - name: Python packages in .venv
+      shell: bash
+      run: |
+        python -m venv .venv
+        .venv/bin/pip install -r test/requirements.txt ciel
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+    - name: netlist, SPEF, SDC, flow power reports
+      id: netlist
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GDS_RUN: ${{ inputs.gds_run }}
+      run: |
+        mkdir -p build/power/out
+        python scripts/gl_netlist.py $GDS_RUN
+        python scripts/gds_file.py $GDS_RUN tt_submission tt_submission/tt_um_notcleo_jspe.nom.spef=build/power/top.spef
+        d=runs/wokwi/56-openroad-stapostpnr
+        python scripts/gds_file.py $GDS_RUN GDS_logs $(for c in slow=nom_slow_1p08V_125C typ=nom_typ_1p20V_25C fast=nom_fast_1p32V_m40C; do
+          echo $d/${c#*=}/resolved.sdc=build/power/${c%=*}.sdc $d/${c#*=}/power.rpt=build/power/out/flow_${c%=*}.rpt; done)
+    - uses: ./.github/actions/ihp-pdk
+      with:
+        version: ${{ steps.netlist.outputs.pdk }}
