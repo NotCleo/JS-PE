@@ -22,6 +22,7 @@ test/unit/ | block tests, one folder per block
 test/interop_*.py | Linux and OpenOCD talk to the simulated chip
 test/power_gl.py | workloads for the power runs
 test/cycles_rtl.py | cycle counts on the RTL against the ISS
+test/power_replay.py | recorded host and pad inputs replayed on the netlist, for the power figures
 test/sdf_*, test/gl_rand.v | helpers for the timing and gate-level simulation
 test/ihp_sram/ | IHP's simulation model of the SRAM
 test/tb.v, test/Makefile | testbench and make targets

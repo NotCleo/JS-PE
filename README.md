@@ -129,7 +129,7 @@ Final runs, all green: [final sign-off run](https://github.com/NotCleo/JS-PE/act
 | SRAM macro | IHP `RM_IHPSG13_1P_512x16`, 45 309 µm², 512 x 16 program memory | [ARCHITECTURE](docs/ARCHITECTURE.md#3-modules) |
 | Synthesized, before layout | 20 698 cells, 314 383 µm² plus the macro | `make area`, per module in ARCHITECTURE |
 
-**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
+**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md), which also has the fast corner and every scenario: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) for the first four rows, [power run](https://github.com/NotCleo/JS-PE/actions/runs/51451874033) for the others.
 
 | Workload | Slow corner | Typical corner | Clock |
 |---|---|---|---|
@@ -137,6 +137,16 @@ Final runs, all green: [final sign-off run](https://github.com/NotCleo/JS-PE/act
 | idle, link synchronised | 8.72 mW | 10.78 mW | 50 MHz |
 | UART TX + RX at 1 Mbaud and SPI at 6.25 MHz | 9.11 mW | 11.32 mW | 50 MHz |
 | 10BASE-T receive into the RX ring | 7.08 mW | 8.76 mW | 40 MHz |
+| program load over the host link | 8.74 mW | 10.83 mW | 50 MHz |
+| UART transmitter, 1 Mbaud | 8.71 mW | 10.80 mW | 50 MHz |
+| UART receiver, 1 Mbaud | 8.73 mW | 10.82 mW | 50 MHz |
+| SPI controller, 6.25 MHz | 9.00 mW | 11.17 mW | 50 MHz |
+| SPI target, 1 MHz | 8.71 mW | 10.80 mW | 50 MHz |
+| I2C controller, 400 kHz | 8.86 mW | 10.98 mW | 50 MHz |
+| I2C target, 400 kHz | 8.71 mW | 10.79 mW | 50 MHz |
+| CAN 2.0A, 500 kbit/s | 8.88 mW | 11.02 mW | 50 MHz |
+| USB low speed device | 8.66 mW | 10.74 mW | 48 MHz |
+| 10BASE-T transmit | 7.14 mW | 8.86 mW | 40 MHz |
 
 Idle costs 95 % of busy, because there is no clock gating (a project rule). Glitches, pads and the board are not counted.
 
@@ -227,6 +237,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── interop_*.py              Linux and OpenOCD talk to the simulated chip
 │   ├── power_gl.py               workloads for the power runs
 │   ├── cycles_rtl.py             cycle counts on the RTL against the ISS
+│   ├── power_replay.py           recorded host and pad inputs replayed on the netlist, for the power figures
 │   ├── sdf_*, gl_rand.v          helpers for the timing and gate-level simulation
 │   ├── ihp_sram/                 IHP's simulation model of the SRAM
 │   ├── tb.v, Makefile            testbench and make targets

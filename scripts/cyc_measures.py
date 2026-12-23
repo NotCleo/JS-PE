@@ -311,7 +311,8 @@ class I2c:
         lo, hi = pulses(s.R.wave(s.scl), 0), pulses(s.R.wave(s.scl), 1)
         w = s.R.wave(s.scl)
         if lo and hi:
-            yield "SCL low", span(b - a for a, b in windows(w, 0) if b - a < 1.5 * lo[0])
+            yield "SCL low, inside a byte", span(b - a for a, b in windows(w, 0) if b - a < 1.5 * lo[0])
+            yield "SCL low, longer ones (after a byte, or stretched)", span(b - a for a, b in windows(w, 0) if b - a >= 1.5 * lo[0])
             yield "SCL high", span(b - a for a, b in windows(w, 1) if b - a < 1.5 * hi[0])
         yield "START to SCL low", lat(s.start, s.f)
         yield "SCL high to STOP", since(s.stop, s.r)

@@ -1,16 +1,21 @@
 name: power
-# A8 (D453): activity-based power on the Gate 2 netlist + SPEF. Gate-level activity windows (power_gl.py) -> OpenSTA of the
-# sign-off LibreLane image, slow and typical corners; without activity the flow's own figure must come back.
+# Activity-based power on the Gate 2 netlist + SPEF, slow, typical and fast corner, OpenSTA of the sign-off LibreLane image.
+# power: idle, UART + SPI, Ethernet reception (D453); without activity the flow's own figure must come back.
+# scenarios: the workloads of docs/scenarios/WORKLOADS.yaml, inputs from the ISS (docs/spec/power_matrix_design.md).
 on:
   push:
     branches: ['**']
     paths:
       - 'test/power_gl.py'
+      - 'test/power_replay.py'
       - 'scripts/power.tcl'
-      - 'scripts/power_table.py'
+      - 'scripts/power_*'
+      - 'scripts/pwr_rec.py'
       - 'scripts/vcd_window.py'
       - 'scripts/gds_file.py'
+      - 'docs/scenarios/WORKLOADS.yaml'
       - '.github/workflows/power.yaml'
+      - '.github/actions/power-setup/**'
   workflow_dispatch:
 
 concurrency:
@@ -35,53 +40,22 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/oss-cad
-      - uses: actions/setup-python@v6
+      - uses: ./.github/actions/power-setup
         with:
-          python-version: '3.11'
-      - name: Python packages in .venv
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install -r test/requirements.txt ciel
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-      - name: netlist, SPEF, SDC, flow power reports (range requests)
-        id: netlist
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p build/power/out
-          python scripts/gl_netlist.py $GDS_RUN
-          python scripts/gds_file.py $GDS_RUN tt_submission tt_submission/tt_um_notcleo_jspe.nom.spef=build/power/top.spef
-          d=runs/wokwi/56-openroad-stapostpnr
-          python scripts/gds_file.py $GDS_RUN GDS_logs \
-            $d/nom_slow_1p08V_125C/resolved.sdc=build/power/slow.sdc $d/nom_typ_1p20V_25C/resolved.sdc=build/power/typ.sdc \
-            $d/nom_slow_1p08V_125C/power.rpt=build/power/out/flow_slow.rpt $d/nom_typ_1p20V_25C/power.rpt=build/power/out/flow_typ.rpt
-      - uses: ./.github/actions/ihp-pdk
-        with:
-          version: ${{ steps.netlist.outputs.pdk }}
+          gds_run: ${{ env.GDS_RUN }}
+          token: ${{ github.token }}
       - name: activity windows at gate level
         run: |
           make power-vcd || { tail -40 build/power/power_*.log; exit 1; }
           grep -h "window" build/power/power_*.log | tee build/power/out/windows.txt
           ls -la build/power
-      - name: OpenSTA, slow and typical corner
+      - name: OpenSTA, three corners
         run: |
           docker pull -q "$IMAGE"
-          L=$(readlink -f "$HOME/.ciel/ihp-sg13cmos5l")/libs.ref
-          run() {  # corner, liberty suffix, scenario, vcd, period
-            docker run --rm -v "$PWD:/w" -v "$HOME/.ciel:$HOME/.ciel" -w /w \
-              -e STD_LIB=$L/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_$2.lib \
-              -e SRAM_LIB=$L/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x16_c2_bm_bist_$2.lib \
-              -e NETLIST=test/gate_level_netlist.v -e SPEF=build/power/top.spef -e SDC=build/power/$1.sdc \
-              -e VCD="$4" -e PERIOD=$5 "$IMAGE" sta -no_splash -exit scripts/power.tcl > build/power/out/$3_$1.rpt 2>&1 \
-              || { tail -30 build/power/out/$3_$1.rpt; return 1; }
-          }
-          for c in "slow slow_1p08V_125C" "typ typ_1p20V_25C"; do
-            run $c default "" 20
-            run $c idle build/power/power_idle.vcd 20
-            run $c uart_spi build/power/power_uart_spi.vcd 20
-            run $c eth_rx build/power/power_eth_rx.vcd 25
-          done
+          scripts/power_sta.sh default "" 20 build/power/out
+          scripts/power_sta.sh idle build/power/power_idle.vcd 20 build/power/out
+          scripts/power_sta.sh uart_spi build/power/power_uart_spi.vcd 20 build/power/out
+          scripts/power_sta.sh eth_rx build/power/power_eth_rx.vcd 25 build/power/out
       - name: table, and the flow's figure reproduced
         run: python scripts/power_table.py build/power/out | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -89,3 +63,55 @@ jobs:
         with:
           name: power-reports
           path: build/power/out/
+
+  scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/power-setup
+        with:
+          gds_run: ${{ env.GDS_RUN }}
+          token: ${{ github.token }}
+      - name: record on the ISS, replay at gate level
+        run: make power-replay SHARD=${{ matrix.shard }}/6 J=4 || { tail -30 build/pwr/vcd/*.log; exit 1; }
+      - name: OpenSTA, three corners
+        run: |
+          docker pull -q "$IMAGE"
+          mkdir -p build/pwr/out && cp build/pwr/vcd/windows.csv build/pwr/out/windows_${{ matrix.shard }}.csv
+          cut -d, -f1,2 build/pwr/vcd/windows.csv | tr , ' ' | \
+            xargs -P 3 -L 1 sh -c 'scripts/power_sta.sh "$0" build/pwr/vcd/"$0".vcd "$1" build/pwr/out'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: power-scenarios-${{ matrix.shard }}
+          path: build/pwr/out/
+
+  scenario_table:
+    needs: scenarios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: power-scenarios-*
+          path: build/pwr/out
+          merge-multiple: true
+      - name: one table, every workload at every corner
+        run: python scripts/power_scn.py table build/pwr/out | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: power-scenarios
+          path: |
+            build/pwr/out/POWER.csv
+            build/pwr/out/windows_*.csv
