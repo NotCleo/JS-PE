@@ -425,6 +425,14 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
+def check_tree(out):  # README 4.6 = scripts/repo_tree.py, every tracked file has a line (D562)
+    r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
+    if r.returncode:
+        out.append(r.stderr.strip())
+    elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
+        out.append("README.md 4.6: tree differs from scripts/repo_tree.py, run it with --write")
+
+
 def check_quoted(out):
     # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; the COUNT_DOCS share one "Counts as of" line
     cov = open("docs/COVERAGE.md").read()
@@ -538,6 +546,7 @@ def main():
     check_mode_programs(out)
     check_stamps(out)
     check_readme_ids(out)
+    check_tree(out)
     check_decisions(out)
     check_private(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0

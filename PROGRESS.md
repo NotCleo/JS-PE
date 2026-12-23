@@ -2,6 +2,7 @@
 
 Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card done and merged (PRs #94–#96, main ea90da6); a README review and the audit fixes (D551) follow as two PRs. Older status notes: `git log -p PROGRESS.md`.
 
+- 2026-12-24: README links the GDS Explorer with four steps for Cleo; 4.6 is a tree from scripts/repo_tree.py, checked by doc_lint; UART family count 22, total 130 (D562). Next: docs/scenarios/SCENARIOS.csv, cycles, power and waveforms per scenario.
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
 - Gate 2 sign-off, GDS run 49389605957 (SRAM build, PDK e73adb4): 41.1 % of the core, setup +2.059 ns slow and hold +0.104 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
 - Further sign-off, final runs on 50c9b86 against the Gate 2 netlist: netlist = RTL (neteq 50610219945), slow-corner SDF 10/10 (sdf 50610217136), power from activity 8.76 to 11.32 mW (power 50610223642).

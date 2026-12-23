@@ -29,8 +29,16 @@
 | :--- | :--- | :--- |
 | Diagram gallery | numbered diagrams of the architecture, the protocols, applications and verification, the labelled chip layout, a highlights video and an animation of the project history | https://notcleo.github.io/cleo-gallery/ |
 | GDS viewer | Cleo's layout in 3D in the browser, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
+| GDS Explorer | Cleo's layout extracted and simulated in the browser: highlight nets (clk, power), drive clk/rst_n/ena and the inputs, watch the outputs | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Challenge | the Jane Street protocol emulator ASIC competition: rules and judging | https://blog.janestreet.com/protocol-emulator-asic-competition/ |
 | Slides | walkthrough of the whole project (PDF) | [docs/slides/cleo.pdf](docs/slides/cleo.pdf) |
+
+Using Cleo in the GDS Explorer (a transistor-level simulation of the layout in your browser, not the chip):
+
+- In *Circuit Monitor*, click `ena` to 1, leave *Auto Clock* on and press play.
+- Reset: with the clock running, hold `rst_n` at 0 for a few clocks, then click it to 1.
+- After reset `uo_out[4]` (H_TX, the host link's output) idles high and `uo_out[5]` (H_RDY) is 0, so `uo_out` shows 0x10. No program is loaded yet, so the protocol pins stay quiet.
+- It is slow: Cleo has 33 473 standard cells, and the page simulates every transistor. Lower *Speed* if the page stops responding.
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
@@ -198,24 +206,67 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 ### 4.6 Repository map
 
 ```
-src/            RTL (Verilog-2005), flat as Tiny Tapeout requires; config.json for the flow
-src_hardcaml/   the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
-sw/             assembler, cycle-accurate simulator (ISS), ISA generator
-sw/tests/       ISS and assembler tests, independent bus models
-sw/trial/       flexibility-trial draw and the new-protocol template
-test/           cocotb system tests (RTL in lockstep with the ISS) and unit/ block tests
-formal/         SymbiYosys proofs, mutants and RESULTS.md
-host/           MicroPython host library and demos for the RP2350; scenario runner (PC)
-scenarios/      one YAML per bench: programs, pins, stimulus, expected traffic
-files/          one folder per ASIC flow step, from PDK to precheck, naming its files
-docs/           reader docs, decision log, write-up; ai/, history/ = process records
-docs/spec/      the spec; programs/ = every program and its design note
-diagrams/       61 numbered flow diagrams (SVG), the labelled layout and DIAGRAMS.md
-scripts/        doc lint, sigrok check, gate-level, power and flow helpers
-.github/        CI: test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze,
-                full
-.claude/        Claude Code rules, phase commands and subagents (with CLAUDE.md)
-Makefile        every command; make help lists them
+.
+├── src/                          RTL (Verilog-2005), flat as Tiny Tapeout requires
+│   ├── tt_um_notcleo_jspe.v      top module
+│   ├── jspe_*.v                  the 18 blocks: engine, sequencer, shifter, timer, pins, link, memory, Ethernet RX, ...
+│   ├── jspe_isa.vh               instruction encodings, generated from docs/spec/isa.yaml
+│   ├── RM_IHPSG13_*.v            empty shell of the IHP SRAM macro, for synthesis
+│   └── config.json, pdn_cfg.tcl  flow settings and power grid
+├── sw/                           PC tools in Python
+│   ├── jspe_asm.py               assembler
+│   ├── jspe_iss.py               cycle-accurate simulator (ISS)
+│   ├── jspe_lint.py              read-before-write check for programs
+│   ├── gen_isa.py, isa_def.py    encodings from isa.yaml
+│   ├── pio_emu.py                RP2350 PIO model for the host link
+│   ├── tests/                    ISS and assembler tests, independent bus models
+│   └── trial/                    flexibility-trial draw and the new-protocol template
+├── test/                         simulation of the chip (cocotb)
+│   ├── test*.py                  system tests, RTL in lockstep with the ISS
+│   ├── unit/                     block tests, one folder per block
+│   ├── interop_*.py              Linux and OpenOCD talk to the simulated chip
+│   ├── power_gl.py               workloads for the power runs
+│   ├── sdf_*, gl_rand.v          helpers for the timing and gate-level simulation
+│   ├── ihp_sram/                 IHP's simulation model of the SRAM
+│   ├── tb.v, Makefile            testbench and make targets
+│   ├── sigrok_hook.py            records pads for the sigrok check
+│   └── requirements.txt, README.md Python packages; how to run
+├── formal/                       SymbiYosys proofs
+│   ├── *.sby                     one proof job per block
+│   ├── fv_*                      the properties and their environments
+│   ├── jspe_fv_isa.vh, equiv_ties.txt encodings and nets the proofs use
+│   ├── mutants/                  errors planted to test the proofs
+│   └── RESULTS.md, PLAN.md       result per property; plan
+├── host/                         code for the RP2350 on the demo board (MicroPython)
+│   ├── jspe.py                   loader and streams over the host link
+│   ├── scenario*.py              runs the benches in scenarios/, on the PC or the board
+│   ├── *.py                      protocol layers on top of the programs
+│   └── examples/                 demos, with the demo-board echo script
+├── scenarios/                    one YAML per bench: programs, pins, stimulus, expected traffic
+├── docs/                         reader documents, one topic per file
+│   ├── spec/                     the spec; programs/ = every protocol program and its design note
+│   ├── *.md, *.pdf               datasheet, write-up, verification, interfaces, decisions, limits
+│   ├── images/                   pictures for the README and the datasheet
+│   ├── slides/                   walkthrough slides
+│   ├── ai/, history/             process records
+│   └── trial_logs/               logs of the flexibility trial
+├── diagrams/                     61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
+│   ├── 0*/, isa/                 the diagrams, by topic
+│   ├── layout/                   labelled chip layout and pin headers
+│   ├── gen/                      the scripts that draw them
+│   └── *.md                      index and plan
+├── files/                        one folder per ASIC flow step, from PDK to precheck, naming its files
+├── src_hardcaml/                 the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
+├── scripts/                      doc lint, sigrok check, gate-level, power, layout and flow helpers
+├── .github/                      CI
+│   ├── workflows/                test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze, full
+│   └── actions/                  shared install steps
+├── .claude/                      Claude Code rules, phase commands and subagents
+├── .devcontainer/                the toolchain as a container
+├── Makefile                      every command; make help lists them
+├── info.yaml                     Tiny Tapeout project file: pins, sources, tiles
+├── CLAUDE.md, PROGRESS.md        rules and progress log of the AI-assisted work
+└── README.md, LICENSE, .gitignore
 ```
 
 ## 5. Architecture and ISA

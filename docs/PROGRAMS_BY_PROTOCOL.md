@@ -167,7 +167,7 @@ How to read the columns:
 
 | Family | Rows |
 |---|---|
-| Brief: UART | 23 |
+| Brief: UART | 22 |
 | Brief: SPI | 16 |
 | Brief: I2C | 8 |
 | Brief: Bridges (UART / SPI / I2C) | 2 |
@@ -183,7 +183,7 @@ How to read the columns:
 | Others: Other buses and links | 16 |
 | Others: Fault injection | 1 |
 | Others: Flexibility trial (drawn 17 Dec 2026) | 8 |
-| **Total** | **131** |
+| **Total** | **130** |
 
 ## Protocols with no host example
 
