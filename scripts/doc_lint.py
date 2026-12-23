@@ -412,9 +412,9 @@ def check_mutation(f, out):
 COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
 
 
-def plain_counts(s):  # the README form of the line: no commit id, no run id in the link text (D558)
+def plain_counts(s):  # commit id and link texts taken out (README names its runs in words, D558, D560); the run links still count
     s = re.sub(r"`[0-9a-f]{7,40}` \(main, (\d{4}-\d\d-\d\d); ", r"\1 (", s)
-    return re.sub(r"(\[\w+ run) \d{11}\]", r"\1]", s)
+    return re.sub(r"\[[^\]]* run(?: \d{11})?\]\(", "[run](", s)
 
 
 def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README; link targets may have them (D558)

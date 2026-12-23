@@ -1123,6 +1123,61 @@ Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; d
 
 Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/ETHERNET_PMOD.md; host/eth.py; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md
 
+### 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/ethernet_10baset.dark.svg">
+  <img alt="10BASE-T on Cleo: transmit is a program, receive has dedicated RTL" src="03_protocols/ethernet_10baset.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**TX: a program**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Host link | etx_send builds the frame: preamble, SFD, addresses, payload and FCS (the CRC-32; crc32.s can also compute it on an engine) |
+| 2 | Host link → SRAM | The frame goes into the TX frame buffer |
+| 3 | Host link → Feeder | Start address, length and target engine: registers FADDR, FLEN, FEED |
+| 4 | SRAM → Feeder | One read per 16-bit word, in memory slots nobody else uses |
+| 5 | Feeder → Engine E0 | Bytes into the engine's input FIFO, two for each word |
+| 6 | Engine E0 → TXP, TXN | eth_tx.s sends Manchester, 2 clocks per half-bit; TXN is the same logical pin, inverted by the pad settings. Between frames it sends link pulses and releases both pins |
+| 7 | TXP, TXN → TX network | 3.3 V logic levels to the line driver and its resistors |
+| 8 | TX network → RJ45 | Through the transformer in the jack |
+| 9 | RJ45 → Link partner | Transmit pair of the cable, 10 Mbit/s |
+| 10 | Feeder → Flags | Sets a flag when the last byte is in the engine's FIFO |
+
+**RX: dedicated blocks**
+
+| Step | Where | What happens |
+|---|---|---|
+| 11 | Host link → Frame writer | Once, before the first frame: ring address, slot size, number of slots, flag, enable (ERX registers) |
+| 12 | Link partner → RJ45 | Receive pair of the cable |
+| 13 | RJ45 → RX line receiver | Transformer, termination and bias, then a comparator with hysteresis |
+| 14 | RX line receiver → RXD | 3.3 V logic level, low when the line is idle |
+| 15 | RXD → Edge sampler | Samples the pin at the falling clock edge |
+| 16 | RXD → Input sync | Samples the same pin at the rising clock edge, in the synchronizer all inputs use |
+| 17 | Edge sampler → Clock recovery | First of the two samples per clock |
+| 18 | Input sync → Clock recovery | Second sample: together 8 samples per bit |
+| 19 | Clock recovery → Frame writer | Squelch waits for a clean preamble, the DPLL follows the bit clock, the SFD starts the frame; then one data bit at a time |
+| 20 | Clock recovery → CRC-32 check | The same bits, FCS included |
+| 21 | CRC-32 check → Frame writer | A good frame leaves a fixed remainder |
+| 22 | Frame writer → SRAM | Bits packed into bytes and 16-bit words, written to the next slot of the ring; last the status word: length, CRC ok, errors. A slot still in use drops the frame |
+| 23 | Frame writer → Flags | Sets a flag when a frame is stored |
+| 24 | Flags → Host link | The host can poll this flag, or read the status word in memory as erx_recv does |
+| 25 | SRAM → Host link | The host reads status and frame, then clears the status word to free the slot |
+| 26 | Host link → RP2350 | erx_recv returns the frame; ARP and UDP are host software |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Not drawn | The arbiter between the memory and its users (host link first, then receiver, then feeder), the output flip-flops of the pads, and the loopback from TXP to the receiver for tests |
+
+</details>
+
+Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/ETHERNET_PMOD.md
+
 ### How a protocol runs on Cleo (any program, any engine)
 
 <picture>

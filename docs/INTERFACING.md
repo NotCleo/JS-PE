@@ -165,9 +165,12 @@ Program [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs
 
 ## 4. Ethernet 10BASE-T (Pmod, simulation only)
 
-![](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg?raw=true)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/NotCleo/JS-PE/blob/main/diagrams/03_protocols/ethernet_10baset.dark.svg?raw=true">
+  <img alt="10BASE-T on Cleo: host, memory, feeder and one engine for transmit, dedicated receive blocks, and the analog Pmod, with 26 numbered steps" src="https://github.com/NotCleo/JS-PE/blob/main/diagrams/03_protocols/ethernet_10baset.light.svg?raw=true">
+</picture>
 
-*10BASE-T on Cleo: MAC and digital PHY on the chip, analog parts only on the Pmod. Simulation only; the Pmod has not been built.*
+*10BASE-T on Cleo: transmit is a program, receive has dedicated RTL, and only analog parts are on the Pmod. Simulation only; the Pmod has not been built.*
 
 The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmod carries only the analog part: an RJ45 with integrated magnetics, a buffer and resistor network that drives the pair from TXP `uio[0]` and TXN `uio[1]` (with pull-downs: the program releases both pins when idle), and a line receiver (comparator with hysteresis, 3.3 V output idling low) into RXD `uio[2]`. Transmit is `eth_tx.s` on one engine (frames from program memory by the feeder, link pulses between them); receive is the hardware block `jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc` (a slot ring in program memory, host registers 0x20–0x24); both need clk = 40 MHz. Parts, circuit and calculations: [ETHERNET_PMOD](https://github.com/NotCleo/JS-PE/blob/main/docs/ETHERNET_PMOD.md). Design: [eth_rx.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rx.md) (receive, section 1 for the parts), [eth_rtl_design.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/eth_rtl_design.md). Evidence: RTL equal to the simulator every clock, and Linux ARP over a TAP device on the RTL simulation ([INTEROP](https://github.com/NotCleo/JS-PE/blob/main/docs/INTEROP.md#arp-over-a-tap-device-10base-t-rx-and-tx)). No collision handling, no autonegotiation arbitration, no run on a real cable.
 

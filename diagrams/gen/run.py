@@ -1,10 +1,11 @@
-import sys, build, protocols, concepts, apps, verif, arch, dg
+import sys, build, protocols, concepts, apps, verif, arch, ethernet, dg
 arch.architecture()
 concepts.build_all()
 apps.build_all()
 protocols.build_jtag()
 protocols.build_rest()
 protocols.build_eth_rx()
+ethernet.ethernet()
 protocols.build_general()
 protocols.build_bridges()
 protocols.build_monitor()

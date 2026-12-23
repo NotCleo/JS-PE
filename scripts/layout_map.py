@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# usage: layout_map.py <final.def> <gds run id> [out dir]   (python3 with Pillow)
+# usage: layout_map.py <final.def> [out dir]   (python3 with Pillow)
 # Labelled layout (diagrams/layout/layout_map.png): regions of the blocks over the layout picture docs/images/floorplan.jpeg.
 # Each placed cell of the DEF is given to its block; a 20 µm tile belongs to the block with the most cells in it.
 # DEF: scripts/gds_file.py <run> GDS_logs runs/wokwi/final/def/tt_um_notcleo_jspe.def=<out> (range reads, 4.5 MB)
@@ -159,7 +159,8 @@ GROUP = {**{b: "shared" for b in SHARED}, "link": "host", "fifo": "host"}
 STYLE = {  # region -> label, colour
     "E0": ("Engine E0", "#1F6BFF"), "E1": ("Engine E1", "#00B4FF"), "E2": ("Engine E2", "#5B5BFF"), "E3": ("Engine E3", "#00D0D8"),
     "host": ("Host link + FIFOs", "#FF8A00"), "pins": ("Pins", "#FF2D55"), "erx": ("Ethernet RX", "#F03CFF"),
-    "shared": ("Shared logic", "#7BE000"), "mem": ("SRAM 512 x 16", "#FFC400")}
+    "shared": ("Shared logic", "#7BE000"), "mem": ("SRAM 512 x 16", "#FFC400"),
+    "fill": ("Filler and decap cells", "#D8DCE2")}
 IO = [(("uio_oe", "uio_out"), "uio[7:0] out", "#FF2D55"), (("uo_out",), "uo_out[7:0]", "#FFC400"), (("uio_in",), "uio[7:0] in", "#FF2D55"),
       (("ui_in",), "ui_in[7:0]", "#35E06A"), (("rst_n", "clk", "ena"), "clk / rst_n / ena", "#E8ECF4")]
 
@@ -263,8 +264,13 @@ def tiles(die, comps, out, width, macro_box):
                     own.pop(p, None)
                     if c:
                         own[p] = min(c, key=lambda g: (-c[g], g))
+    for t in grid:  # the macro's tiles are not filler
+        if macro_box[0] <= (t[0] + .5) * T <= macro_box[2] and macro_box[1] <= (t[1] + .5) * T <= macro_box[3]:
+            own[t] = "mem"
+    empty = max((c for g, c in parts() if g is None), key=len)
+    print("filler region: %d tiles, %d of %d logic cells in it" % (len(empty), sum(sum(cells[t].values()) for t in empty), len(out)))
     main = lambda c: sum((cells[t] for t in c), collections.Counter()).most_common(1)[0][0]
-    return [(g, c, main(c)) for g, c in parts() if g and len(c) >= MIN_TILES]
+    return [(g, c, main(c)) for g, c in parts() if g not in (None, "mem") and len(c) >= MIN_TILES] + [("fill", empty, "fill")]
 
 
 def open_rect(comp):  # largest rectangle of tiles inside a region, wide ones preferred
@@ -283,7 +289,7 @@ def open_rect(comp):  # largest rectangle of tiles inside a region, wide ones pr
     return best[1]
 
 
-def draw(run, die, comps, width, pins, stripes, out, stat):
+def draw(die, comps, width, pins, stripes, out, stat):
     from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
     sys.path.insert(0, os.path.join(ROOT, "diagrams", "gen"))
     import dg
@@ -347,7 +353,7 @@ def draw(run, die, comps, width, pins, stripes, out, stat):
         r = rect or [v * T for v in open_rect(comp)]
         cx, cy, rw, rh = (X(r[0]) + X(r[2])) / 2, (Y(r[1]) + Y(r[3])) / 2, X(r[2]) - X(r[0]), Y(r[3]) - Y(r[1])
         name = STYLE[g][0]
-        small = {"shared": ", ".join(NAMES[b] if b == "lfsr" else NAMES[b].lower() for b in SHARED), "mem": "program and tables"}.get(g, num(cells[g]) + " cells")
+        small = {"shared": ", ".join(NAMES[b] if b == "lfsr" else NAMES[b].lower() for b in SHARED), "mem": "program and tables", "fill": "no logic"}.get(g) or num(cells[g]) + " cells"
         print("region %-7s %3d tiles, label area %d x %d px" % (g, len(comp or ()), rw / A, rh / A))
         z = 24 if g[0] == "E" else 18
         if g in first:  # further pieces of a region: the name of the block that fills them
@@ -365,7 +371,7 @@ def draw(run, die, comps, width, pins, stripes, out, stat):
         f = fnt(11.5 if b - a > 20 * A else 10.5, True)
         label((a + b) / 2, Y(0) + 11 * A + (f.getlength(name) + 12 * A) / 2, [(name, f)], turn=True)
     d.text((X(0), 34 * A), "Cleo: where each block sits", font=fnt(26, True), fill="#F4F6FA", anchor="lm")
-    d.text((X(0), 66 * A), "GDS of run %s, src/ = tag rtl-freeze" % run, font=fnt(15), fill="#B9C0CC", anchor="lm")
+    d.text((X(0), 66 * A), "GDS of the final sign-off run; RTL frozen at tag rtl-freeze", font=fnt(15), fill="#B9C0CC", anchor="lm")
     by = (TOPY + die[3] * S + 26) * A
     d.line([X(0), by, X(200), by], fill="#F4F6FA", width=2 * A)
     for v in (0, 100, 200):
@@ -392,8 +398,8 @@ def tables(stat):  # the two README tables; shares of the assigned logic cells, 
 
 
 def main():
-    path, run = sys.argv[1:3]
-    dst = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "diagrams", "layout")
+    path = sys.argv[1]
+    dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "diagrams", "layout")
     os.makedirs(dst, exist_ok=True)
     die, comps, width, pins, stripes, nets = read_def(path)
     kinds, seed, out = assign(comps, nets)
@@ -405,7 +411,7 @@ def main():
     print("= %d standard cells - %d antenna diodes; macro %d; fill and decap %d; components %d" % (
         len(comps) - n["fill"] - n["macro"], n["antenna"], n["macro"], n["fill"], len(comps)))
     f = os.path.join(dst, "layout_map.png")
-    im = draw(run, die, comps, width, pins, stripes, out, stat)
+    im = draw(die, comps, width, pins, stripes, out, stat)
     from PIL import Image
     keep = sorted({c for _, c in STYLE.values()} | {c for _, _, c in IO} | {"#FFFFFF", "#0D0F12"})  # exact outline colours
     pal = im.quantize(COLOURS - len(keep), Image.MEDIANCUT, kmeans=1).getpalette()[:3 * (COLOURS - len(keep))]
