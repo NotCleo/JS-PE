@@ -120,7 +120,7 @@ def test_servo():
     c = boot(img("servo"), 0, trace=False)
     simulate(c, 100)
     c.host_in[0] += xl.servo_us(1500)
-    simulate(c, 2200000)
+    simulate(c, 3100000)
     p = high_pulses(uo_changes(c, 6))
     assert p and abs(p[-1][1] / 50.0 - 1500) <= 1
 
@@ -446,7 +446,6 @@ def test_multi_uart_mon():
     f = lambda t, ch: (8 | (ch.uo & 1) * 0xC1, 0xFF)
     simulate(c, 200, f)
     d = [0x55, 0xA3, 0x00, 0xFF]
-    b = i.symbol("uart_mon.s:BAUD") if False else None
     c.host_in[0] += d
     simulate(c, 3000, f)
     assert [v for _, v in c.host_out[1]] == d
@@ -493,7 +492,8 @@ def test_multi_i2c_pair():
     c.host_in[1] += [0xC3, 0x3C]
     c.host_in[0] += [x for st in il.write(0x42, [0x11, 0x22]) + il.read(0x42, 2) for x in st]
     simulate(c, 14000, f)
-    assert [v for _, v in c.host_out[0]][-2:] == [0xC3, 0x3C], c.host_out
+    v = [x for _, x in c.host_out[0]]                   # per step: 9 bits (data, ACK), low byte first
+    assert [(a | b << 8) >> 1 for a, b in zip(v[::2], v[1::2])][-2:] == [0xC3, 0x3C], c.host_out
 
 
 def test_multi_meter_freq():
@@ -625,3 +625,30 @@ SHARED = dict(
 @pytest.mark.parametrize("sid", list(SHARED))
 def test_shared(sid):
     SHARED[sid]()
+
+
+def test_updi():
+    import test_f11_updi as f
+    f.test_programmer(225000, 0, 2.0, 1.0)
+
+
+def test_microwire_nsm():
+    import test_spi_family as f
+    f.test_mw_controller_national(16, 0, 50, 25)
+
+
+def test_ssi_enc():
+    import test_f11_encoder as f
+    f.test_ssi_read(13, 25, 1, False)
+
+
+def test_eth_nlp():
+    c = boot(img("eth-nlp"), 0, trace=False)          # no host command: normal link pulses, 16 ms apart
+    up, v = [], 0
+    for _ in range(2500000):
+        c.step(0x08, 0)
+        w = c.uio_out & c.uio_oe & 1
+        if w and not v:
+            up.append(c.cycle)
+        v = w
+    assert len(up) >= 3 and {b - a for a, b in zip(up, up[1:])} == {800000}, up

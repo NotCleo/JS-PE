@@ -6,7 +6,7 @@ chip-link-8,Chip: start-up and load,none,[host: LINK 8],50 MHz,models of the hos
 chip-link-4,Chip: start-up and load,none,[host: LINK 4],50 MHz,models of the host UART (ISS link model),switch to 4 clk per bit; cost of one byte and one frame,
 chip-stop-rst,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),STOP and RST of the engines: frame time and time to effect,
 chip-config,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),"slot map, filter and pad writes: frame time each",
-chip-load-smallest,Chip: start-up and load,dshot.s,,50 MHz,models of the host UART (ISS link model),"SYNC to RUN: WRMEM with escapes, RDMEM read-back, init, first pad edge (small image)",
+chip-load-smallest,Chip: start-up and load,ws2812.s,,50 MHz,models of the host UART (ISS link model),"SYNC to RUN: WRMEM with escapes, RDMEM read-back, init, first pad edge (smallest image)",
 chip-load-uart,Chip: start-up and load,uart_tx.s uart_rx.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge (typical two-engine image),
 chip-load-spi,Chip: start-up and load,spi_ctrl.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge,
 chip-load-i2c,Chip: start-up and load,i2c_ctrl.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge,
@@ -78,7 +78,7 @@ lin-ctrl,Brief: UART,uart_frm.s,,50 MHz,models.uart_decode,"break, sync, identif
 sdi12-1200,Brief: UART,uart_hd.s,BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10,50 MHz,sensor waveform,"break, mark, command, turnaround",18
 midi,Brief: UART,uart_tx.s uart_rx.s,uart_tx.s:BAUD=31250 uart_rx.s:BAUD=31250,50 MHz,"loop-back, models.uart_decode","bit, three-byte message, byte latency",19
 profibus,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1,50 MHz,f11_models.pb_line,"SYN time, telegram, station delay",20
-updi-225k,Brief: UART,uart_hd.s,BAUD=225000 PARITY=1 STOP2=1,50 MHz,f11_models.UpdiDevice,"break, instruction, reply turnaround",21
+updi-225k,Brief: UART,uart_hd.s,BAUD=225000 PARITY=1 STOP2=1 BRKU=22,50 MHz,f11_models.UpdiDevice,"break, instruction, reply turnaround",21
 sbus,Brief: UART,uart_tx.s uart_gap.s,uart_tx.s:BAUD=100000 uart_tx.s:PARITY=1 uart_tx.s:STOP2=1 uart_tx.s:INV=1 uart_gap.s:BAUD=100000 uart_gap.s:PARITY=1 uart_gap.s:STOP2=1 uart_gap.s:INV=1 uart_gap.s:IDLEB=20 uart_gap.s:ENG=1,50 MHz,"loop-back, f12_models.sbus_decode","25-byte frame, end-of-frame event",22
 spi-ctrl-mode0,Brief: SPI,spi_ctrl.s,,50 MHz,models.SpiTarget mode 0,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
 spi-ctrl-mode1,Brief: SPI,spi_ctrl.s,CPHA=1,50 MHz,models.SpiTarget mode 1,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23

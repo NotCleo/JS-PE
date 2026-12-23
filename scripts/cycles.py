@@ -36,16 +36,16 @@ def hz(row):
 
 # ---- record
 def record(jobs, only):
-    r = {k: v for k, v in runs().items() if not only or k.startswith(tuple(only))}
+    r = runs()
     os.makedirs(REC, exist_ok=True)
-    want = {}
+    want = {}                                        # every scenario: a chip's number must not depend on the selection
     for row in scn_load.rows():
         if row["id"] in r:
             want.setdefault(digest(scn_load.image(row)), []).append(row["id"])
     json.dump(want, open(os.path.join(REC, "want.json"), "w"))
     env = dict(os.environ, SCN_WANT=os.path.join(REC, "want.json"), SCN_OUT=REC, PYTHONPATH="scripts",
-               PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
-    nodes = sorted({v["test"] for v in r.values()})
+               PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", SCN_LIMIT="3000")
+    nodes = sorted({v["test"] for k, v in r.items() if not only or k.startswith(tuple(only))})
     return subprocess.call([sys.executable, "-m", "pytest", "-q", "-p", "xdist.plugin", "-p", "scn_rec", "-n", str(jobs),
                             "--dist", "worksteal", "-p", "no:cacheprovider"] + nodes, cwd=ROOT, env=env)
 
@@ -126,6 +126,127 @@ def chip_rows():
     return out
 
 
+def reload_rows():
+    # engine 3 replaced while engine 1 sends and engine 2 receives UART (uo pad wired to ui pad), 16 clocks per bit
+    from jspe_iss import ESC
+    img = scn_load.image({"program": "uart_tx.s uart_rx.s", "options": "uart_tx.s:ENG=1 uart_rx.s:ENG=2"})
+    new = scn_load.image(next(r for r in scn_load.rows() if r["id"] == "chip-reload-running"))
+    assert not set(img.words) & set(new.words), "the images overlap"
+    h = scn_load.Host()
+    c, pads = h.c, []
+
+    def step():
+        lv = h.h.level(c)
+        c.step((8 if lv else 0) | (c.uo & 1) << 7, 0)
+        h.h.sample(c)
+        if not pads or pads[-1][1] != c.uo & 1:
+            pads.append((c.cycle, c.uo & 1))
+    h.step = step
+    h.op(bytes([ESC, 0x74]), 4)
+    for x in scn_load.play_bin(img.bin_bytes()):
+        h.op(x)
+    for _ in range(200):
+        step()
+    sent, n = [], 0
+
+    def feed(k):
+        nonlocal n
+        v = [(0x40 + (n + j) % 64) for j in range(k)]
+        n += k
+        sent.extend(v)
+        h.h.send(bytes([ESC, 1]))
+        h.h.send(bytes(v), is_data=True)
+    feed(3)
+    t0, wire, reads = c.cycle, 0, []
+    for x in scn_load.play_bin(new.bin_bytes()):
+        cmds = [(x, 0)]
+        if x[1] == 0x70:                             # read-back of at most 4 words (HOSTIF.md 8, D088)
+            a, w = x[2] | x[3] << 8, x[4] + 1
+            for k in range(0, w, 4):
+                m = min(4, w - k)
+                cmds.append((bytes([ESC, 0x71, (a + k) & 255, (a + k) >> 8, m - 1]), 2 + 2 * m))
+        for data, reply in cmds:
+            feed(1)
+            if reply:
+                reads.append(reply - 2)
+            h.h.send(data)
+            wire += len(data)
+            while not h.h.idle() or (reply and streams(h.h.got, reads)[1] < len(reads)):
+                step()
+            assert c.eng[1].run and c.eng[2].run
+    t1 = c.cycle
+    while not c.eng[3].run:
+        step()
+    for _ in range(12000):
+        step()
+    got = [v for e, v in streams(h.h.got, reads)[0] if e == 2]
+    assert got == sent, (len(got), len(sent))
+    edges = [t for t, _ in pads[1:]]
+    d = [b - a for a, b in zip(edges, edges[1:]) if b - a < 600]
+    assert all(x % 50 == 0 for x in d), d
+    i = "chip-reload-running"
+    return [(i, "Reload of engine 3 with read-back, %d bytes for it and %d UART bytes on the same link" % (wire, len(sent)), t1 - t0, t1 - t0, 1),
+            (i, "UART bit of engine 1 during the reload", min(d), min(d), sum(x == 50 for x in d)),
+            (i, "UART bytes sent by engine 1 and received by engine 2 without an error", len(got), len(got), 1)]
+
+
+def streams(raw, reads):
+    # H_TX bytes -> [(engine, value)] and the number of finished RDMEM replies (their data lengths: reads); HOSTIF.md 4
+    from jspe_iss import ESC
+    out, e, k, done = [], 0, 0, 0
+    while k + 1 < len(raw):
+        if raw[k] != ESC:
+            out.append((e, raw[k]))
+            k += 1
+            continue
+        op, k = raw[k + 1], k + 2
+        if op == ESC:
+            out.append((e, ESC))
+        elif op < 4:
+            e = op
+        elif op == 0xC1:
+            k += reads[done]
+            done += k <= len(raw)
+        elif op == 0xC4:
+            k += 2
+        else:
+            raise AssertionError("notice 0x%02x" % op)
+    if k < len(raw):
+        out.append((e, raw[k]))
+    return out, done
+
+
+def eth_rx_rows():
+    # the hardwired 10BASE-T receiver (no program): clean line, 40 MHz, eight phases of the line against the clock
+    sys.path.insert(0, os.path.join(ROOT, "sw", "tests"))
+    import eth_rx_stim as K
+    import test_eth_rx_iss as T
+    got = {}
+
+    def put(label, v):
+        got.setdefault(label, []).append(v)
+    for ph in range(8):
+        c, h, ring = T.bench()
+        line = K.Line(seed=ph, start=2000.0 + 3.125 * ph, max_len=2 * (ring[1] - 1))
+        f = K.arp_request()
+        t0, _ = line.frame(f)
+        sfd, end = t0 + 6400, t0 + 6400 + 800 * len(f)      # end of the start delimiter, end of the last data bit
+        at = lambda ns: -int(-ns // 25)                       # first clock edge at or after the line time
+        c.erx.frames, seen, base = [], {}, c.cycle
+        w0 = dict(enumerate(c.mem))
+        for k, (neg, pos) in enumerate(K.pairs(line.wave())):
+            c.step(0x08, pos << 2, neg)
+            if c.erx.fs == 1:
+                seen.setdefault("sfd", k)
+            if "word" not in seen and c.mem[ring[0] + 1] != w0[ring[0] + 1]:
+                seen["word"] = k
+        assert T.drain(h, ring) == T.want(line.expected)
+        put("Last edge of the start delimiter to the frame start in the chip", seen["sfd"] - at(sfd - 50))
+        put("End of the start delimiter to the first 2 bytes in memory", seen["word"] - at(sfd))
+        put("End of the last data bit to the status word in memory", c.erx.frames[0][0] - base - at(end))
+    return [("eth-rx", k, min(v), max(v), len(v)) for k, v in got.items()]
+
+
 def write_csv(path, head, rows):
     with open(path, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -136,7 +257,9 @@ def write_csv(path, head, rows):
 def measures(jobs):
     r, rows = runs(), scn_load.rows()
     todo = [(x, r[x["id"]]) for x in rows if x["id"] in r]
-    out = chip_rows()
+    rtl = csv.reader(open(os.path.join(SCN, "RTL_CYCLES.csv")))       # reset: from the RTL (make cycles-rtl)
+    out = [tuple(x[:5]) for x in rtl if x[0] == "chip-reset"]
+    out += chip_rows() + reload_rows() + eth_rx_rows()
     with ProcessPoolExecutor(jobs) as ex:
         for v in ex.map(measure, todo):
             out += v

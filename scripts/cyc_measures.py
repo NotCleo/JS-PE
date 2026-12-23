@@ -23,7 +23,7 @@ def num(o, k, d):
 
 
 def one_bit(R, s, bit):
-    return span(x for x in steps(R.edges(s)) if x < 1.5 * bit)
+    return span(x for x in steps(R.active(s)) if .7 * bit < x < 1.5 * bit)
 
 
 # ---- UART
@@ -53,7 +53,7 @@ def _(R, o, hz):
     bit, n = ushape(o, hz)
     yield from utx(R, "!uo0" if num(o, "INV", 0) else "uo0", bit, n)
     if num(o, "CTS", 0):
-        yield "CTS low to start bit", lat(R.edges("ui6", "f"), frames(R.edges("uo0", "f"), (n - .6) * bit), 200)
+        yield "CTS low to start bit", lat(R.edges("ui2", "f"), frames(R.edges("uo0", "f"), (n - .6) * bit), 2 * bit)
 
 
 @m("uart-rx-.*", "swo-nrz")
@@ -66,25 +66,19 @@ def _(R, o, hz):
 
 @m("autobaud-.*")
 def _(R, o, hz):
-    s = "ui7" if len(R.edges("ui7")) > 2 else "ui0"
-    f, out = R.edges(s, "f"), R.host("out", evt=False)
-    yield "Bit", (min(steps(R.edges(s))), min(steps(R.edges(s))), 1)
+    f, out = R.edges("ui7", "f"), R.host("out", evt=False)
+    bit = min(steps(R.active("ui7")))
+    st = [t for t in f if t > f[0] + 9.5 * bit]
+    yield "Bit in the run", one_bit(R, "ui7", bit)
     yield "Sync character start to first lock byte", span([out[0] - f[0]])
     yield "Lock record of 4 bytes", span([out[3] - out[0]])
-    st = [t for t in f if t > f[0] + 10 * min(steps(R.edges(s)))]
     yield "Start bit to first data byte", span([out[4] - st[0]])
 
 
 @m("uart-mon-.*")
 def _(R, o, hz):
+    bit = hz / 115200
     for s, e, name in (("ui7", 0, "line A"), ("ui6", 1, "line B")):
-        ed = R.edges(s)
-        if len(ed) < 4:
-            s = "ui0"
-            ed = R.edges(s)
-        if len(ed) < 4:
-            continue
-        bit = min(steps(ed))
         st = frames(R.edges(s, "f"), 9.4 * bit)
         yield "Bit, " + name, one_bit(R, s, bit)
         yield "Start bit to first host byte, " + name, lat(st, R.host("out", e), 12 * bit)
@@ -143,8 +137,7 @@ def _(R, o, hz):
 def _(R, o, hz):
     bit = hz / num(o, "BAUD", 9600)
     f = R.edges("ui7", "f")
-    yield "Pulse received", pulses(R.wave("ui7"), 0)
-    yield "Bit, pulse to next pulse", span(x for x in steps(f) if x < 1.5 * bit)
+    yield "Bit, pulse to next pulse", span(x for x in steps(f) if .9 * bit < x < 1.1 * bit)
     yield "Start pulse to byte in the host FIFO", lat(frames(f, 9.4 * bit), R.host("out", evt=False), 12 * bit)
 
 
@@ -162,10 +155,12 @@ def _(R, o, hz):
 @m("iso7816-.*")
 def _(R, o, hz):
     bit = hz / num(o, "BAUD", 500000)
-    st = frames(R.edges("uio4", "f"), 9.4 * bit)
+    st = frames(R.edges("uio4", "f"), 11.8 * bit)
     yield "Bit", one_bit(R, "uio4", bit)
-    yield "Character, start bit to next start bit", span(x for x in steps(st) if x < 14 * bit)
-    yield "Start bit to byte or event at the host", lat(st, R.host("out"), 14 * bit)
+    yield "Character spacing in the run", span(x for x in steps(st) if x < 15 * bit)
+    yield "Start bit to byte at the host", lat(st, R.host("out", evt=False), 12 * bit)
+    yield "Start bit to the chip's error signal", lat(st, R.edges("oe4", "r"), 12 * bit)
+    yield "Error signal", pulses(R.wave("oe4"), 1)
 
 
 @m("dmx512")
@@ -263,6 +258,8 @@ def _(R, o, hz):
 @m("spi-3wt.*", "spi-word-.*", "spi-flash.*", "microwire-tgt", "spi-chain")
 def _(R, o, hz):
     out = "uio1" if R.sid.startswith("spi-3wt") else "uio2"
+    if R.sid == "spi-3wt-nsm" and R.edges("oe2"):
+        out = "uio2"
     k = out[-1]
     yield "SCK period in the run", period(R.edges("uio3", "r"))
     yield "SCK edge to data out", since([t for t in R.edges(out) if R.at("oe" + k, t)], R.edges("uio3"), 14)
@@ -380,45 +377,56 @@ def _(R, o, hz):
     yield "SCL held low by the chip", pulses(R.wave("oe6"), 1)
 
 
-# ---- USB: packets = groups of line changes; the chip's own packets from oe4
+# ---- USB: a packet ends with SE0 (both lines low) for two bits; the chip's own packets from oe4
 def usb(R):
     ed = sorted(set(R.edges("uio4") + R.edges("uio5")))
     mine = windows(R.wave("oe4"), 1)
-    return ed, mine, [b for b in bursts(ed, 8 * 32) if b[1] - b[0] > 200]
+    se0, t = [], None
+    for x in ed:
+        low = not R.at("uio4", x) and not R.at("uio5", x)
+        if t is not None and not low and 40 < x - t < 200:
+            se0.append((t, x))
+        t = x if low else None
+    other = [z for a, z in se0 if not any(p <= a <= q for p, q in mine)]
+    return ed, mine, other
 
 
 @m("usb-dev-.*", "usb-host-.*")
 def _(R, o, hz):
-    ed, mine, pk = usb(R)
-    other = [b for b in pk if not any(a - 40 <= b[0] <= z + 40 for a, z in mine)]
+    ed, mine, other = usb(R)
     yield "Bit", span(x for x in steps(ed) if 24 <= x <= 40)
-    yield "Packet sent by the chip", span(b - a for a, b in mine)
-    yield "End of partner's packet to the chip's packet", since([a for a, _ in mine], [z for _, z in other], 2000)
-    yield "Chip's packet to its next packet", span(x for x in (c - b for (_, b), (c, _) in zip(mine, mine[1:])) if x < 1500)
-    yield "End of partner's packet to host byte or event", lat([z for _, z in other], R.host("out"), 2000)
+    yield "Packet sent by the chip, pads driven", span(b - a for a, b in mine)
+    yield "End of the partner's packet (SE0 end) to the chip's packet", since([a for a, _ in mine], other, 2000)
+    yield "Chip's packet to its next packet", span(x for x in (c - b for (_, b), (c, _) in zip(mine, mine[1:])) if x < 300)
+    yield "End of the partner's packet to host byte or event", lat(other, R.host("out"), 2000)
 
 
 @m("usb-sniff")
 def _(R, o, hz):
-    ed, mine, pk = usb(R)
-    yield "Bit", span(x for x in steps(ed) if 24 <= x <= 40)
-    yield "Packet in the run", lens(pk)
-    yield "End of packet to verdict event", lat([z for _, z in pk], R.host("out", evt=True), 2000)
+    ed, _, other = usb(R)
+    yield "Bit in the run", span(x for x in steps(ed) if 24 <= x <= 40)
+    yield "End of packet (SE0 end) to verdict event", lat(other, R.host("out", evt=True), 2000)
 
 
 # ---- Ethernet
 @m("eth-tx-.*", "arp-udp-tx")
 def _(R, o, hz):
     half = hz / 20e6
-    b = [x for x in bursts(R.edges("uio0"), 12 * half) if x[1] - x[0] > 400 * half]
-    yield "Half bit", (min(steps(R.edges("uio0"))),) * 2 + (1,)
+    ed = R.edges("uio0")
+    b = [x for x in bursts(ed, 40 * half) if x[1] - x[0] > 400 * half]
+    yield "Half bit", span(x for x in steps(ed) if x < 1.5 * half)
     yield "Frame with preamble and end pulse", lens(b)
-    yield "End pulse", span(max(w[1] for w in windows(R.wave("uio0"), 1) if w[1] <= z) - max(
-        w[0] for w in windows(R.wave("uio0"), 1) if w[1] <= z) for _, z in b)
+    yield "End pulse (TP_IDL)", span(z - max(t for t in ed if t < z) for _, z in b)
     yield "Frame end to next frame", gaps(b)
 
 
-@m("eth-nlp", "eth-flp")
+@m("eth-nlp")
+def _(R, o, hz):
+    yield "Link pulse", pulses(R.wave("uio0"), 1)
+    yield "Pulse to next pulse", span(steps(R.edges("uio0", "r")))
+
+
+@m("eth-flp")
 def _(R, o, hz):
     r = R.edges("uio0", "r")
     yield "Link pulse", pulses(R.wave("uio0"), 1)
@@ -489,7 +497,7 @@ def _(R, o, hz):
     r, f = R.edges("uio3", "r"), R.edges("uio3", "f")
     yield "TCK period", period(r)
     if "tap" in R.sid:
-        yield "TCK fall to TDO change", since([t for t in R.edges("uio2") if R.at("oe2", t)], f, 60)
+        yield "TCK rise to TDO change", since([t for t in R.edges("uio2") if R.at("oe2", t)], r, 60)
         return
     yield "TCK edge to TMS or TDI change", since(sorted(R.edges("uio0") + R.edges("uio1")), R.edges("uio3"), 60)
     yield "TCK burst of 32 clocks", span(x[31] - x[0] for x in [r[k:k + 32] for k in range(0, len(r) - 31, 32)] if max(steps(x)) < 9 * min(steps(x)))
@@ -515,7 +523,7 @@ def _(R, o, hz):
     ed = R.edges("ui7")
     q = min(steps(ed))
     b = bursts(ed, 3 * 50)
-    yield "Bit in the run", span([50, 50])
+    yield "Bit in the run", span(x for x in steps(ed) if 40 < x < 60)
     yield "Frame in the run", lens(b)
     yield "Host byte to next host byte", span(x for x in steps(R.host("out", evt=False)) if x < 600)
     yield "Last line edge to last host byte", since(R.host("out")[-1:], ed)
@@ -563,7 +571,7 @@ def _(R, o, hz):
 def _(R, o, hz):
     bit = hz / num(o, "BAUD", 1000000 if "dman" in R.sid else 125000)
     s = "uo6" if "-tx-" in R.sid else "ui6"
-    b = bursts(R.edges(s), 1.6 * bit)
+    b = bursts(R.edges(s), (1.03 if R.sid.startswith("psi5-rx") else 1.6) * bit)     # partner frames 1.05 bit apart
     yield "Half bit", span(x for x in steps(R.edges(s)) if x < .7 * bit)
     yield "Frame, first to last edge", lens(b)
     yield "Last edge to first edge of the next frame", gaps(b)
@@ -596,9 +604,9 @@ def _(R, o, hz):
 @m("nec-rx", "ir-rx-.*")
 def _(R, o, hz):
     s = max(("ui%d" % k for k in range(8) if k != 3), key=lambda x: len(R.edges(x)))
-    ed = R.edges(s)
+    ed = R.active(s)
     b = bursts(ed, 9500 * hz / 1e6)
-    yield "Shortest segment in the run", span([min(steps(ed))])
+    yield "Shortest segment in the run", span([min(x for x in steps(ed) if x > 1000)])
     yield "Frame in the run, first to last edge", lens([x for x in b if x[1] > x[0]])
     yield "Edge to host byte", lat(ed, R.host("out", evt=False), 6000)
     yield "Last edge to last host entry", since(R.host("out")[-1:], ed)
@@ -645,7 +653,7 @@ def _(R, o, hz):
 
 @m("quad-dec")
 def _(R, o, hz):
-    yield "Input edge spacing in the run", span(steps(sorted(R.edges("ui5") + R.edges("ui6"))))
+    yield "Input edge spacing in the run", span(steps(sorted(set(R.edges("ui5") + R.edges("ui6")))))
     yield "Host query to count, 2 bytes", span(R.host("out")[k + 1] - t for k, t in enumerate(R.host("in")[:1]) if len(R.host("out")) > 1)
 
 
@@ -697,9 +705,11 @@ def _(R, o, hz):
 def _(R, o, hz):
     lo = windows(R.wave("oe4"), 1)
     k = 1 if R.sid == "onewire-std" else .1
+    if k < 1:                                          # overdrive starts at its first reset (70 us)
+        lo = lo[next(i for i, (x, y) in enumerate(lo) if 3200 < y - x < 4000):]
     a = [x for x, _ in lo]
     big = [(x, y) for x, y in lo if y - x > 300 * 50 * k]
-    yield "Reset low", span(y - x for x, y in big if (y - x > 5000 * 2.5) == (k == 1))
+    yield "Reset low", span(y - x for x, y in big if y - x > 3200)
     yield "Bit slot", span(x for x in steps(a) if 50 * 50 * k < x < 110 * 50 * k)
     yield "Low of a 1 or a read slot", span(y - x for x, y in lo if y - x < 15 * 50 * k)
     yield "Low of a 0", span(y - x for x, y in lo if 55 * 50 * k < y - x < 120 * 50 * k)
@@ -795,7 +805,7 @@ def _(R, o, hz):
     tx, rx = ("uo6", "ui6") if R.sid == "dali" else ("uo7", "ui5")
     t, r = R.edges(tx), [x for x in R.edges(rx) if x not in R.edges(tx) and x - 1 not in R.edges(tx)]
     yield "Half bit sent", span(x for x in steps(t) if x < 1.4 * te)
-    b = bursts(t, 3 * te)
+    b = [x for x in bursts(t, 3 * te) if x[1] > x[0]]
     yield "Forward frame sent, first to last edge" if R.sid == "dali" else "Backward frame sent, first to last edge", lens(b)
     yield "Host byte in the FIFO to first edge", since([b[0][0]], R.host("in"))
     yield "Last bus edge to last host entry", since(R.host("out")[-1:], sorted(t + R.edges(rx)))
@@ -839,8 +849,8 @@ def _(R, o, hz):
         s, ws = max((("ui%d" % k, "ui5") for k in (4, 5, 6)), key=lambda x: len(R.edges(x[0])))
         r = R.edges(s, "r")
     yield "Bit clock period", period(r)
-    yield "Word select or frame sync, rise to rise", span(steps(R.edges(ws, "r")))
-    yield "Bit clock edge to data", since(R.edges("uo3"), R.edges(s), 40)
+    yield "Word select or frame sync, rise to rise", span(steps(R.edges(ws, "r"))[1:])      # the first interval holds the start
+    yield "Bit clock fall to data", since(R.edges("uo3"), R.edges(s, "f"), 40, same=True)
     yield "Host byte to next host byte", span(x for x in steps(R.host("out", evt=False)) if x < 2000)
 
 
@@ -852,7 +862,7 @@ def _(R, o, hz):
     pre = [b for a, b in zip(ed, ed[1:]) if b - a > 2.6 * ui]
     yield "Unit interval", span(x for x in steps(ed) if x < 1.5 * ui)
     sf = frames(pre, 40 * ui)
-    yield "Subframe, preamble to preamble", span(x for x in steps(sf) if x < 90 * ui)
+    yield "Subframe, preamble to preamble", span(x for x in steps(sf) if x < 64.7 * ui)
     if s == "ui6":
         yield "First edge to first host byte", span([R.host("out", evt=False)[0] - ed[0]])
     else:
@@ -892,8 +902,8 @@ def _(R, o, hz):
         i = R.host("in")
         yield "Host byte in the FIFO to first edge", span([ed[0] - i[0]])
     else:
-        yield "Last edge of the sync word to first host entry", since(R.host("out")[:1], ed)
-        yield "Record of one frame", span([R.host("out", evt=False)[7] - R.host("out", evt=False)[0]]) if len(R.host("out", evt=False)) > 7 else None
+        yield "Line edge to first host entry", since(R.host("out")[:1], ed)
+        yield "Host byte to next host byte", span(x for x in steps(R.host("out", evt=False)) if x < 12 * bit)
 
 
 @m("spw-.*")
@@ -952,7 +962,7 @@ def _(R, o, hz):
 def _(R, o, hz):
     a, b = R.edges("uio6"), R.edges("uio7")
     mine = windows(R.wave("oe6"), 1)
-    yield "Shortest clock phase", span([min(steps(sorted(a + b)))])
+    yield "Shortest clock phase", span([min(steps(sorted(set(a + b))))])
     yield "Request, pads driven", span(y - x for x, y in mine)
     yield "Host byte in the FIFO to pads driven", since([x for x, _ in mine], R.host("in"))
     yield "Line edge to host byte", since(R.host("out", evt=False), sorted(a + b), 500)
@@ -1015,7 +1025,7 @@ def _(R, o, hz):
 @m("multi-jtag-pair")
 def _(R, o, hz):
     yield from find("jtag-ctrl-4m17")(R, o, hz)
-    yield "TAP: TCK fall to TDO change", since(R.edges("uio2"), R.edges("uio3", "f"), 60)
+    yield "TAP: TCK rise to TDO change", since(R.edges("uio2"), R.edges("uio3", "r"), 60)
 
 
 @m("multi-swd-pair")

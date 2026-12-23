@@ -35,6 +35,11 @@ class Rec:
         t0 = self.run if t0 is None else t0
         return [t for t, v in self.wave(s)[1:] if t >= t0 and (pol == "b" or v == (pol == "r"))]
 
+    def active(self, s):
+        # edges of a line that idles high, from its first fall (not the rise when the pad is switched on)
+        f = self.edges(s, "f")
+        return [t for t in self.edges(s) if f and t >= f[0]]
+
     def at(self, s, t):
         w = self.wave(s)
         return w[max(0, bisect.bisect_right(w, (t, 2)) - 1)][1]
@@ -85,18 +90,19 @@ def bursts(ts, gap):
 
 
 def lens(bs):
-    return span(b - a for a, b in bs)
+    return span(b - a for a, b in bs if b > a)       # a single edge (pad switched on) is no burst
 
 
 def gaps(bs):
+    bs = [b for b in bs if b[1] > b[0]]
     return span(c - b for (_, b), (c, _) in zip(bs, bs[1:]))
 
 
-def since(dst, src, top=None):
-    # each destination event to the last source event before it
+def since(dst, src, top=None, same=False):
+    # each destination event to the last source event before it (same: or on the same clock)
     out = []
     for t in dst:
-        j = bisect.bisect_left(src, t)
+        j = (bisect.bisect_right if same else bisect.bisect_left)(src, t)
         if j and (top is None or t - src[j - 1] <= top):
             out.append(t - src[j - 1])
     return span(out)

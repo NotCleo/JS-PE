@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -34,6 +34,9 @@ interop-usbip-rtl: venv-check ## the same against the RTL simulation
 
 interop-arp-rtl: venv-check ## Linux ARP over a TAP device (CLEO_TAP=<dev>; unset: a test client) against the RTL simulation
 	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_arp_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
+
+cycles-rtl: venv-check ## cycle counts of five scenarios and of the reset on the RTL, against docs/scenarios/CYCLES.csv
+	@$(MAKE) -s -C test COCOTB_TEST_MODULES=cycles_rtl FST=-none > test/last_cycles.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_cycles.log $(NOW)
 
 gl: ## system tests on test/gate_level_netlist.v (needs the PDK)
 	@$(MAKE) -s -C test GATES=yes JSPE_MEM=$(MEM) > test/last_gl.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_gl.log $(NOW)

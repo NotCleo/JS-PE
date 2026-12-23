@@ -21,6 +21,7 @@ test/test*.py | system tests, RTL in lockstep with the ISS
 test/unit/ | block tests, one folder per block
 test/interop_*.py | Linux and OpenOCD talk to the simulated chip
 test/power_gl.py | workloads for the power runs
+test/cycles_rtl.py | cycle counts on the RTL against the ISS
 test/sdf_*, test/gl_rand.v | helpers for the timing and gate-level simulation
 test/ihp_sram/ | IHP's simulation model of the SRAM
 test/tb.v, test/Makefile | testbench and make targets
@@ -44,7 +45,7 @@ docs/*.md, docs/*.pdf | datasheet, write-up, verification, interfaces, decisions
 docs/images/ | pictures for the README and the datasheet
 docs/slides/ | walkthrough slides
 docs/ai/, docs/history/ | process records
-docs/scenarios/ | every program and mode, as a list for cycles, power and waveforms
+docs/scenarios/ | every program and mode as a list, with the measured cycle counts
 docs/trial_logs/ | logs of the flexibility trial
 diagrams/ | 61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
 diagrams/0*/, diagrams/isa/ | the diagrams, by topic
@@ -53,7 +54,7 @@ diagrams/gen/ | the scripts that draw them
 diagrams/*.md | index and plan
 files/ | one folder per ASIC flow step, from PDK to precheck, naming its files
 src_hardcaml/ | the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
-scripts/ | doc lint, sigrok check, gate-level, power, layout and flow helpers
+scripts/ | doc lint, cycle counts, sigrok check, gate-level, power, layout and flow helpers
 .github/ | CI
 .github/workflows/ | test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze, full
 .github/actions/ | shared install steps

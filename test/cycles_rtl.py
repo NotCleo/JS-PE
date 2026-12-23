@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Cycle counts of five scenarios and of the reset on the RTL, against docs/scenarios/CYCLES.csv (docs/CYCLES.md):
-# the image goes over the host link, the pads are read from the RTL. `make cycles-rtl`.
+# Cycle counts of five scenarios on the RTL and on the ISS, same stimulus, and of the reset (docs/CYCLES.md): the image
+# goes over the host link. Writes docs/scenarios/RTL_CYCLES.csv. `make cycles-rtl`.
 import csv, os, sys
 
 import cocotb
@@ -11,11 +11,12 @@ from cocotb.triggers import ClockCycles, FallingEdge
 from test_uart import ESC, ID, Bench, HostLink                      # noqa: E402 (sets sys.path)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path[:0] = [os.path.join(ROOT, d) for d in ("scripts", "host", "sw/tests")]
 import cyc_measures, scn_load                                        # noqa: E402
 from scn_wave import Rec                                             # noqa: E402
 import i2c_layers as il                                              # noqa: E402
 
+OUT = []
 ROWS = {r["id"]: r for r in scn_load.rows()}
 
 
@@ -28,6 +29,8 @@ class Wire(Bench):
         uo, out, oe = int(d.uo_out.value), int(d.uio_out.value), int(d.uio_oe.value)
         if not self.rec or self.rec[-1][1:] != self.last + (uo, out, oe):
             self.rec.append((t - 1,) + self.last + (uo, out, oe))
+        if not self.iss or self.iss[-1][1:] != self.last + (c.uo, c.uio_out, c.uio_oe):
+            self.iss.append((t - 1,) + self.last + (c.uo, c.uio_out, c.uio_oe))
         ui, uio = self.wire(uo, (~oe | out) & 0xFF)
         ui |= self.hl.level(c) << 3
         self.last = (ui, uio)
@@ -37,7 +40,7 @@ class Wire(Bench):
 async def spot(dut, sid, feed, n, wire=None):
     cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
     b = Wire(dut, 1)
-    b.rec, b.last = [], (8, 0xFF)
+    b.rec, b.iss, b.last = [], [], (8, 0xFF)
     if wire:
         b.wire = wire
     await b.reset()
@@ -49,18 +52,15 @@ async def spot(dut, sid, feed, n, wire=None):
     for e, data in feed:
         b.send(e, data)
     await b.run(n)
-    R = Rec(dict(pads=b.rec, host=[], t_run=t0, end=b.now))
-    R.sid = sid
-    want = {r["measure"]: (float(r["least"]), float(r["most"])) for r in csv.DictReader(
-        open(os.path.join(ROOT, "docs", "scenarios", "CYCLES.csv"))) if r["id"] == sid}
-    seen = 0
-    for label, v in cyc_measures.find(sid)(R, {}, 50e6):
-        if v and label in want:
-            seen += 1
-            lo, hi = want[label]
-            cocotb.log.info("CYC %s | %s | RTL %g..%g | ISS %g..%g", sid, label, v[0], v[1], lo, hi)
-            assert lo <= v[0] and v[1] <= hi, (sid, label, v, want[label])
-    assert seen >= 2, "nothing compared"
+    got = []
+    for pads in (b.rec, b.iss):
+        R = Rec(dict(pads=pads, host=[], t_run=t0, end=b.now))
+        R.sid = sid
+        got.append([(l, v) for l, v in cyc_measures.find(sid)(R, {}, 50e6) if v])
+    assert got[0] == got[1], (sid, got)
+    assert len(got[0]) >= 2, "nothing compared"
+    for (l, x), (_, y) in zip(*got):
+        OUT.append((sid, l) + x + y[:2])
 
 
 @cocotb.test()
@@ -113,8 +113,13 @@ async def cyc_reset(dut):
             await FallingEdge(dut.clk)
             hl.sample(type("C", (), {"uo": int(dut.uo_out.value)}))
         ok = hl.got == [ESC, 0xC4, ID & 255, ID >> 8]
-        cocotb.log.info("CYC chip-reset | start bit %d clocks after rst_n: %s, link idle at clock %s", wait, ok, idle)
+        assert idle is not None
         if ok and first is None:
             first = wait
     assert first is not None
-    cocotb.log.info("CYC chip-reset | link idle %s | first start bit accepted %d", idle, first)
+    OUT.append(("chip-reset", "rst_n release to idle link (H_TX high, H_RDY low)", idle, idle, 8, "", ""))
+    OUT.append(("chip-reset", "rst_n release to the first start bit the chip accepts", first, first, 1, "", ""))
+    with open(os.path.join(ROOT, "docs", "scenarios", "RTL_CYCLES.csv"), "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["id", "measure", "rtl_least", "rtl_most", "samples", "iss_least", "iss_most"])
+        w.writerows(OUT)

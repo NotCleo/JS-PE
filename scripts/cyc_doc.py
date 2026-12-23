@@ -69,9 +69,8 @@ def write():
       "not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).")
     a('- "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); '
       "it shows what the chip was fed, not a limit.")
-    rtl = os.path.join(SCN, "RTL_CHECK.md")
-    if os.path.exists(rtl):
-        o += ["", open(rtl).read().strip()]
+    a('- One value = every sample of the run equal; the number of samples is in CYCLES.csv. A range is what this run '
+      "showed, not a proven limit; proven limits are in the header of each program.")
     a("")
     a("**Contents:** [Start-up and loading](#start-up-and-loading) · " + " · ".join("[%s](#%s)" % (f, slug(f)) for f in fams[2:])
       + " · [Load time of every program](#load-time-of-every-program)")
@@ -86,11 +85,25 @@ def write():
     for f in fams[:2]:
         table(a, f, [r for r in scn if r["family"] == f and r["id"] in cyc], cyc)
     a("")
+    a("### Check against the RTL")
+    a("")
+    a("Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host link: pads equal to the ISS on every "
+      "clock, and the same measures from both. Clocks; [scenarios/RTL_CYCLES.csv](scenarios/RTL_CYCLES.csv).")
+    a("")
+    a("| Scenario | Measure | RTL | ISS |")
+    a("|---|---|---|---|")
+    last = None
+    for r in rows("RTL_CYCLES.csv"):
+        if r["iss_least"]:
+            a("| %s | %s | %s | %s |" % ("" if r["id"] == last else "`%s`" % r["id"], r["measure"], rng(r["rtl_least"], r["rtl_most"], 1),
+                                         rng(r["iss_least"], r["iss_most"], 1)))
+            last = r["id"]
+    a("")
     a("### Loading, stage by stage")
     a("")
     a("Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.")
-    for i, name in (("chip-load-smallest", "smallest"), ("chip-load-uart", "typical, two engines"), ("chip-load-spi", ""),
-                    ("chip-load-i2c", ""), ("chip-load-largest", "largest")):
+    for i, name in (("chip-load-smallest", "fewest bytes"), ("chip-load-uart", "typical, two engines"), ("chip-load-spi", ""),
+                    ("chip-load-i2c", ""), ("chip-load-largest", "most bytes")):
         d, r = load[i], next(x for x in scn if x["id"] == i)
         a("")
         a("**%s** %s: %s words, %s bytes on the wire%s" % (
@@ -104,8 +117,23 @@ def write():
                 a("| %s | %s | %s | %s |" % ((label,) + tuple(num(d[B][k]) for B in ("16", "8", "4"))))
         fz = float(r["clock"].split()[0]) * 1e6
         a("| Total as time | %s | %s | %s |" % tuple(time(d[B]["total"], fz) for B in ("16", "8", "4")))
-        if d["16"]["first_edge"]:
-            a("| End of RUN to the first pad change | %s | %s | %s |" % tuple(num(d[B]["first_edge"] or 0) for B in ("16", "8", "4")))
+    a("")
+    a("### RUN to the first pad change")
+    a("")
+    a("Engines run %s clocks after the end of the RUN frame. Most programs then wait for the host or the partner: no pad "
+      "changes in the 3 000 clocks after RUN; from the host byte on, see \"Host byte in the FIFO to ...\" in the tables "
+      "below. These programs drive a pad without being asked, clocks after the end of RUN at 16, 8 and 4 clocks per bit:" %
+      rng(min(int(v["running"]) for d in load.values() for v in d.values()),
+          max(int(v["running"]) for d in load.values() for v in d.values()), 1))
+    a("")
+    a("| Program | 16 | 8 | 4 |")
+    a("|---|---|---|---|")
+    seen = set()
+    for r in scn:
+        d = load.get(r["id"])
+        if d and d["16"]["first_edge"] and r["program"] not in seen:
+            seen.add(r["program"])
+            a("| %s | %s | %s | %s |" % ((r["program"].replace(" ", " + "),) + tuple(num(d[B]["first_edge"]) for B in ("16", "8", "4"))))
     for f in fams[2:]:
         a("")
         a("## " + f)
@@ -151,6 +179,6 @@ def table(a, title, rs, cyc):
             f = float(clk.split()[0]) * 1e6
             for k, m in enumerate(cyc[r["id"]]):
                 name = "`%s`%s" % (r["id"], " " + r["options"].replace("[", "(").replace("]", ")") if r["options"] else "") if not k else ""
-                pads = "Pad changes" in m["measure"]
+                pads = "Pad changes" in m["measure"] or m["measure"].startswith("UART bytes sent")
                 a("| %s | %s | %s | %s |" % (name, m["measure"], rng(m["least"], m["most"], f),
                                              "" if pads else trng(m["least"], m["most"], f)))
