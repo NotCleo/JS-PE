@@ -227,6 +227,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── interop_*.py              Linux and OpenOCD talk to the simulated chip
 │   ├── power_gl.py               workloads for the power runs
 │   ├── cycles_rtl.py             cycle counts on the RTL against the ISS
+│   ├── power_replay.py           recorded host and pad inputs replayed on the netlist, for the power figures
 │   ├── sdf_*, gl_rand.v          helpers for the timing and gate-level simulation
 │   ├── ihp_sram/                 IHP's simulation model of the SRAM
 │   ├── tb.v, Makefile            testbench and make targets
