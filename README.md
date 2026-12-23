@@ -249,6 +249,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── images/                   pictures for the README and the datasheet
 │   ├── slides/                   walkthrough slides
 │   ├── ai/, history/             process records
+│   ├── scenarios/                every program and mode, as a list for cycles, power and waveforms
 │   └── trial_logs/               logs of the flexibility trial
 ├── diagrams/                     61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
 │   ├── 0*/, isa/                 the diagrams, by topic

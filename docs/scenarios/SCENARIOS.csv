@@ -1,0 +1,304 @@
+id,family,program,options,clock,partner,measured,program_rows
+chip-reset,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),"rst_n release to link idle (H_TX high, H_RDY 0)",
+chip-sync,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),"SYNC byte to ID reply 0x4A10, at the reset link speed",
+chip-link-16,Chip: start-up and load,none,[host: LINK 16],50 MHz,models of the host UART (ISS link model),switch to 16 clk per bit; cost of one byte and one frame,
+chip-link-8,Chip: start-up and load,none,[host: LINK 8],50 MHz,models of the host UART (ISS link model),switch to 8 clk per bit; cost of one byte and one frame,
+chip-link-4,Chip: start-up and load,none,[host: LINK 4],50 MHz,models of the host UART (ISS link model),switch to 4 clk per bit; cost of one byte and one frame,
+chip-stop-rst,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),STOP and RST of the engines: frame time and time to effect,
+chip-config,Chip: start-up and load,none,,50 MHz,models of the host UART (ISS link model),"slot map, filter and pad writes: frame time each",
+chip-load-smallest,Chip: start-up and load,dshot.s,,50 MHz,models of the host UART (ISS link model),"SYNC to RUN: WRMEM with escapes, RDMEM read-back, init, first pad edge (small image)",
+chip-load-uart,Chip: start-up and load,uart_tx.s uart_rx.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge (typical two-engine image),
+chip-load-spi,Chip: start-up and load,spi_ctrl.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge,
+chip-load-i2c,Chip: start-up and load,i2c_ctrl.s,,50 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge,
+chip-load-largest,Chip: start-up and load,usb_ls.s,CRC5=1 RSTDET=1 PWR=1,48 MHz,models of the host UART (ISS link model),SYNC to RUN and first pad edge (large image),
+chip-reload-running,Chip: start-up and load,ws2812.s,ENG=3,50 MHz,models of the host UART (ISS link model),engine 3 reloaded while engines 1 and 2 stream UART,
+idle-reset,Chip: idle,none,,50 MHz,none,"no edge on any output after reset; clocked, not synchronised",
+idle-sync,Chip: idle,none,,50 MHz,host UART model,"link synchronised, no engine running",
+idle-loaded,Chip: idle,uart_tx.s uart_rx.s,,50 MHz,"host UART model, quiet line",engines running and waiting: no pad edge,
+uart-tx-8n1-1m,Brief: UART,uart_tx.s,,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-8n1-115200,Brief: UART,uart_tx.s,BAUD=115200,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-8n1-921600,Brief: UART,uart_tx.s,BAUD=921600,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-8n1-300,Brief: UART,uart_tx.s,BAUD=300,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-8n1-4m5,Brief: UART,uart_tx.s,BAUD=4500000,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-5bit,Brief: UART,uart_tx.s,DBITS=5,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-6bit,Brief: UART,uart_tx.s,DBITS=6,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-7bit,Brief: UART,uart_tx.s,DBITS=7,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-9bit,Brief: UART,uart_tx.s,DBITS=9,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-even,Brief: UART,uart_tx.s,PARITY=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-odd,Brief: UART,uart_tx.s,PARITY=2,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-mark,Brief: UART,uart_tx.s,PARITY=3,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-space,Brief: UART,uart_tx.s,PARITY=4,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-stop1.5,Brief: UART,uart_tx.s,STOP15=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-stop2,Brief: UART,uart_tx.s,STOP2=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-inv,Brief: UART,uart_tx.s,INV=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-msb,Brief: UART,uart_tx.s,MSB=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-tx-cts,Brief: UART,uart_tx.s,CTS=1,50 MHz,models.uart_decode,"bit, frame, gap between frames, host byte to start bit",1
+uart-rx-8n1-1m,Brief: UART,uart_rx.s,,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-8n1-115200,Brief: UART,uart_rx.s,BAUD=115200,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-8n1-921600,Brief: UART,uart_rx.s,BAUD=921600,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-8n1-3m,Brief: UART,uart_rx.s,BAUD=3000000,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-5bit,Brief: UART,uart_rx.s,DBITS=5,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-6bit,Brief: UART,uart_rx.s,DBITS=6,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-7bit,Brief: UART,uart_rx.s,DBITS=7,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-9bit,Brief: UART,uart_rx.s,DBITS=9,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-even,Brief: UART,uart_rx.s,PARITY=1,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-odd,Brief: UART,uart_rx.s,PARITY=2,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-mark,Brief: UART,uart_rx.s,PARITY=3,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-space,Brief: UART,uart_rx.s,PARITY=4,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-inv,Brief: UART,uart_rx.s,INV=1,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-msb,Brief: UART,uart_rx.s,MSB=1,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-rts,Brief: UART,uart_rx.s,RTS=1,50 MHz,models.UartSender,"bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+uart-rx-stop2,Brief: UART,uart_rx.s,,50 MHz,"models.UartSender, two stop bits","bit, frame, last bit to byte in the host FIFO, shortest gap accepted",2
+autobaud-9600,Brief: UART,autobaud.s,,50 MHz,"models.UartSender at 9600 baud, 0x55 first","sync character to lock record, first byte after lock",3
+autobaud-115200,Brief: UART,autobaud.s,,50 MHz,"models.UartSender at 115200 baud, 0x55 first","sync character to lock record, first byte after lock",3
+autobaud-1000000,Brief: UART,autobaud.s,,50 MHz,"models.UartSender at 1000000 baud, 0x55 first","sync character to lock record, first byte after lock",3
+uart-mon-ts0,Brief: UART,uart_mon.s,,50 MHz,models.UartSender on both lines,"last bit to host byte per line, time stamps",4
+uart-mon-ts1,Brief: UART,uart_mon.s,TS=1,50 MHz,models.UartSender on both lines,"last bit to host byte per line, time stamps",4
+uart-mon-ts2,Brief: UART,uart_mon.s,TS=2,50 MHz,models.UartSender on both lines,"last bit to host byte per line, time stamps",4
+rs485-tx,Brief: UART,uart_frm.s,BAUD=1000000 LEAD=2 TAIL=1,50 MHz,models.uart_decode and driver enable,"driver enable lead and tail, frame, gap",5
+uart-gap-idle,Brief: UART,uart_gap.s,BAUD=1000000 IDLEB=20,50 MHz,models.UartSender,last byte to idle event,6
+uart-gap-modbus,Brief: UART,uart_gap.s,BAUD=1000000 MODBUS=1,50 MHz,models.UartSender,last byte to end-of-frame event (3.5 characters),6
+uart-brk,Brief: UART,uart_brk.s,BAUD=250000,50 MHz,models.UartSender with breaks,"break to event, byte latency",7
+uart-brk-even,Brief: UART,uart_brk.s,BAUD=250000 PARITY=1,50 MHz,models.UartSender with breaks,"break to event, byte latency",7
+multidrop-rx,Brief: UART,uart_md.s,,50 MHz,models.UartSender (9 bits),"own address to first byte, other address silent",8
+uart-maj-500k,Brief: UART,uart_maj.s,BAUD=500000,50 MHz,models.UartSender with noise,"bit, frame, byte latency",9
+uart-maj-even,Brief: UART,uart_maj.s,BAUD=500000 PARITY=1,50 MHz,models.UartSender with noise,"bit, frame, byte latency",9
+uart-hd-1m,Brief: UART,uart_hd.s,BAUD=1000000 PARITY=1,50 MHz,models.UartSender on one wire,"bit, frame, turnaround, collision to event",10
+irda-tx-9600,Brief: UART,irda_tx.s,BAUD=9600,50 MHz,"light pulses, models.level_at","bit, pulse width, frame",11
+irda-rx-9600,Brief: UART,irda_rx.s,BAUD=9600,50 MHz,"light pulses, models.level_at","bit, byte latency",12
+irda-tx-115200,Brief: UART,irda_tx.s,BAUD=115200,50 MHz,"light pulses, models.level_at","bit, pulse width, frame",11
+irda-rx-115200,Brief: UART,irda_rx.s,BAUD=115200,50 MHz,"light pulses, models.level_at","bit, byte latency",12
+lin-resp-19200,Brief: UART,lin_resp.s,BAUD=19200,50 MHz,LIN controller waveform,"header end to response start, response length",13
+lin-resp-125000,Brief: UART,lin_resp.s,BAUD=125000,50 MHz,LIN controller waveform,"header end to response start, response length",13
+iso7816-direct,Brief: UART,iso7816.s,BAUD=500000,50 MHz,"card waveform, parity error and repeat","character, guard time, error signal, repeat",14
+iso7816-inverse,Brief: UART,iso7816.s,BAUD=500000 INVC=1,50 MHz,"card waveform, parity error and repeat","character, guard time, error signal, repeat",14
+dmx512,Brief: UART,uart_frm.s uart_brk.s,uart_frm.s:BAUD=250000 uart_frm.s:STOP2=1 uart_frm.s:MAB=3 uart_brk.s:BAUD=250000 uart_brk.s:ENG=1,50 MHz,"loop-back, models.uart_decode","break, mark, slot, packet of 24 slots",15
+modbus-rtu,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1000000 uart_frm.s:CRC=1 uart_frm.s:PARITY=1 uart_frm.s:GAP=39 uart_gap.s:BAUD=1000000 uart_gap.s:MODBUS=1 uart_gap.s:PARITY=1 uart_gap.s:ENG=1,50 MHz,"loop-back, models.uart_decode","request frame with CRC, silent interval, end-of-frame event",16
+lin-ctrl,Brief: UART,uart_frm.s,,50 MHz,models.uart_decode,"break, sync, identifier; frame at 19 200 baud",17
+sdi12-1200,Brief: UART,uart_hd.s,BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10,50 MHz,sensor waveform,"break, mark, command, turnaround",18
+midi,Brief: UART,uart_tx.s uart_rx.s,uart_tx.s:BAUD=31250 uart_rx.s:BAUD=31250,50 MHz,"loop-back, models.uart_decode","bit, three-byte message, byte latency",19
+profibus,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1,50 MHz,f11_models.pb_line,"SYN time, telegram, station delay",20
+updi-225k,Brief: UART,uart_hd.s,BAUD=225000 PARITY=1 STOP2=1,50 MHz,f11_models.UpdiDevice,"break, instruction, reply turnaround",21
+sbus,Brief: UART,uart_tx.s uart_gap.s,uart_tx.s:BAUD=100000 uart_tx.s:PARITY=1 uart_tx.s:STOP2=1 uart_tx.s:INV=1 uart_gap.s:BAUD=100000 uart_gap.s:PARITY=1 uart_gap.s:STOP2=1 uart_gap.s:INV=1 uart_gap.s:IDLEB=20 uart_gap.s:ENG=1,50 MHz,"loop-back, f12_models.sbus_decode","25-byte frame, end-of-frame event",22
+spi-ctrl-mode0,Brief: SPI,spi_ctrl.s,,50 MHz,models.SpiTarget mode 0,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-mode1,Brief: SPI,spi_ctrl.s,CPHA=1,50 MHz,models.SpiTarget mode 1,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-mode2,Brief: SPI,spi_ctrl.s,CPOL=1,50 MHz,models.SpiTarget mode 2,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-mode3,Brief: SPI,spi_ctrl.s,CPHA=1 CPOL=1,50 MHz,models.SpiTarget mode 3,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-5m,Brief: SPI,spi_ctrl.s,BIT=10,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-1m,Brief: SPI,spi_ctrl.s,BIT=50,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-lsb,Brief: SPI,spi_ctrl.s,LSB=1,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-wl4,Brief: SPI,spi_ctrl.s,WL=4,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-wl16,Brief: SPI,spi_ctrl.s,WL=16,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-cshi,Brief: SPI,spi_ctrl.s,CSHI=1,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-ncs2,Brief: SPI,spi_ctrl.s,NCS=2,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-ctrl-ncs4,Brief: SPI,spi_ctrl.s,NCS=4,50 MHz,models.SpiTarget,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23
+spi-tgt-mode0,Brief: SPI,spi_tgt.s,,50 MHz,"models.SpiController mode 0, 4 MHz","SCK edge to MISO valid, CS fall to ready, word, shortest CS high",24
+spi-tgt-mode1,Brief: SPI,spi_tgt.s,MODE12=1,50 MHz,"models.SpiController mode 1, 4 MHz","SCK edge to MISO valid, CS fall to ready, word, shortest CS high",24
+spi-tgt-mode2,Brief: SPI,spi_tgt.s,MODE12=1,50 MHz,"models.SpiController mode 2, 4 MHz","SCK edge to MISO valid, CS fall to ready, word, shortest CS high",24
+spi-tgt-mode3,Brief: SPI,spi_tgt.s,,50 MHz,"models.SpiController mode 3, 4 MHz","SCK edge to MISO valid, CS fall to ready, word, shortest CS high",24
+spi-tgt-cshi,Brief: SPI,spi_tgt.s,CSHI=1,50 MHz,"models.SpiController, CS active high","SCK edge to MISO valid, CS fall to ready, word, shortest CS high",24
+spi-mon-mode0,Brief: SPI,spi_mon.s,,50 MHz,models.SpiController and models.SpiTarget mode 0,"last SCK edge to host byte, CS event",25
+spi-mon-mode1,Brief: SPI,spi_mon.s,MODE12=1,50 MHz,models.SpiController and models.SpiTarget mode 1,"last SCK edge to host byte, CS event",25
+spi-mon-mode2,Brief: SPI,spi_mon.s,MODE12=1,50 MHz,models.SpiController and models.SpiTarget mode 2,"last SCK edge to host byte, CS event",25
+spi-mon-mode3,Brief: SPI,spi_mon.s,,50 MHz,models.SpiController and models.SpiTarget mode 3,"last SCK edge to host byte, CS event",25
+spi-mon-ts,Brief: SPI,spi_mon.s,TS=1,50 MHz,models.SpiController and models.SpiTarget,time stamp per CS edge,25
+spi-hd-mode0,Brief: SPI,spi_hd.s,,50 MHz,spi_models.ThreeWireDev,"SCK, turnaround, write then read",26
+spi-hd-mode1,Brief: SPI,spi_hd.s,CPHA=1,50 MHz,spi_models.ThreeWireDev,"SCK, turnaround, write then read",26
+spi-hd-mode2,Brief: SPI,spi_hd.s,CPOL=1,50 MHz,spi_models.ThreeWireDev,"SCK, turnaround, write then read",26
+spi-hd-mode3,Brief: SPI,spi_hd.s,CPHA=1 CPOL=1,50 MHz,spi_models.ThreeWireDev,"SCK, turnaround, write then read",26
+spi-hd-ta2,Brief: SPI,spi_hd.s,TA=2,50 MHz,spi_models.ThreeWireDev,"SCK, turnaround, write then read",26
+spi-dual-read,Brief: SPI,spi_hd.s spi_dsmp.s,spi_hd.s:DUAL=1 spi_dsmp.s:ENG=1,50 MHz,"spi_models.DualDev, FlashRef","command, address, data byte on two lines",27
+spi-3wt,Brief: SPI,spi_3wt.s,,50 MHz,spi_models.Master,"turnaround, byte",28
+spi-3wt-nsm,Brief: SPI,spi_3wt.s,NSM=1,50 MHz,spi_models.MwMaster,"control byte to data, word",28
+microwire-93c46,Brief: SPI,spi_mw.s,,50 MHz,spi_models.Eeprom93,"SK, read, write with ready poll",29
+microwire-nsm,Brief: SPI,spi_mw.s,NSM=1,50 MHz,spi_models.NsDev,"SK, control to data",29
+microwire-tgt,Brief: SPI,spi_mwt.s,,50 MHz,spi_models.MwMaster,"opcode to dummy bit, write cycle",30
+ti-ssi-ctrl-wl8,Brief: SPI,spi_ssi.s,WL=8,50 MHz,spi_models.SsiSlave,"SCK, frame pulse, word, back-to-back gap",31
+ti-ssi-ctrl-wl16,Brief: SPI,spi_ssi.s,WL=16,50 MHz,spi_models.SsiSlave,"SCK, frame pulse, word, back-to-back gap",31
+ti-ssi-tgt,Brief: SPI,spi_ssit.s,,50 MHz,spi_models.SsiMaster,"frame pulse to data out, word",32
+ti-ssi-tgt-rx,Brief: SPI,spi_ssit.s,TX=0,50 MHz,spi_models.SsiMaster,word to host,32
+spi-chain,Brief: SPI,spi_chain.s,,50 MHz,spi_models.Master,"pass-through delay, latch at CS rise",33
+spi-word-24,Brief: SPI,spi_wtgt.s,BITS=24,50 MHz,spi_models.Master,"CS to ready, word",34
+spi-word-32,Brief: SPI,spi_wtgt.s,BITS=32,50 MHz,spi_models.Master,"CS to ready, word",34
+spi-flash,Brief: SPI,spi_flash.s,,50 MHz,spi_models.Master,"9F, 03, 0B, 02 and 05 commands: first data byte, byte, busy time",35
+spi-flash-dual,Brief: SPI,spi_flash.s,DUAL=1,50 MHz,spi_models.DualDev (master side),"3B command: first data byte, byte",35
+qspi-read,Brief: SPI,spi_hd.s qspi_smp.s,spi_hd.s:DUAL=1,50 MHz,f12_models.QspiFlash,"6Bh command, dummy clocks, byte on four lines",36
+sd-spi,Brief: SPI,sd_spi.s,,50 MHz,f11_models.SdCard,"CMD0 to R1, 512-byte block read, block write",37
+max7219,Brief: SPI,spi_ctrl.s,WL=16,50 MHz,f11_models.Max7219,"word, LOAD pulse",38
+i2c-ctrl-400k,Brief: I2C,i2c_ctrl.s,,50 MHz,"models.I2cTargetModel, I2cLine","SCL low and high, START, STOP, byte with ACK, register read",39
+i2c-ctrl-100k,Brief: I2C,i2c_ctrl.s,TLOW=242 THIGH=240,50 MHz,"models.I2cTargetModel, I2cLine","SCL low and high, START, STOP, byte with ACK, register read",39
+i2c-ctrl-10bit,Brief: I2C,i2c_ctrl.s,,50 MHz,models.I2cTarget10Model,"SCL low and high, START, STOP, byte with ACK, register read",39
+i2c-ctrl-stretch,Brief: I2C,i2c_ctrl.s,,50 MHz,"models.I2cTargetModel, I2cLine stretching",stretch released to next SCL rise,39
+i2c-ctrl-recov,Brief: I2C,i2c_ctrl.s,RECOV=1,50 MHz,SDA held low,bus clear pulses to STOP,39
+i2c-tgt-400k,Brief: I2C,i2c_tgt.s,,50 MHz,"models.I2cControllerModel, I2cLine 400 kHz","SCL fall to SDA valid, ACK, stretch while the host is late",40
+i2c-tgt-ten,Brief: I2C,i2c_tgt.s,TEN=1,50 MHz,"models.I2cControllerModel, I2cLine 400 kHz","SCL fall to SDA valid, ACK, stretch while the host is late",40
+i2c-tgt-gc,Brief: I2C,i2c_tgt.s,GC=1,50 MHz,"models.I2cControllerModel, I2cLine 400 kHz","SCL fall to SDA valid, ACK, stretch while the host is late",40
+i2c-tgt-pec,Brief: I2C,i2c_tgt.s,PEC=1,50 MHz,"models.I2cControllerModel, I2cLine 400 kHz","SCL fall to SDA valid, ACK, stretch while the host is late",40
+i2c-tgt-100k,Brief: I2C,i2c_tgt.s,,50 MHz,"models.I2cControllerModel, I2cLine 100 kHz","SCL fall to SDA valid, ACK, stretch while the host is late",40
+i2c-mon-100k,Brief: I2C,i2c_mon.s,RATE=100000,50 MHz,"models.I2cControllerModel, I2cLine, target model","START, byte and STOP to host record",41
+i2c-mon-400k,Brief: I2C,i2c_mon.s,RATE=400000,50 MHz,"models.I2cControllerModel, I2cLine, target model","START, byte and STOP to host record",41
+i2c-mon-1000k,Brief: I2C,i2c_mon.s,RATE=1000000,50 MHz,"models.I2cControllerModel, I2cLine, target model","START, byte and STOP to host record",41
+i2c-mc-400k,Brief: I2C,i2c_mc.s i2c_busw.s,i2c_busw.s:ENG=3,50 MHz,models.I2cMultiController,"bus free to START, arbitration loss to release",42 43
+i2c-mc-100k,Brief: I2C,i2c_mc.s i2c_busw.s,i2c_mc.s:TLOW=242 i2c_mc.s:THIGH=240 i2c_busw.s:ENG=3,50 MHz,models.I2cMultiController,"bus free to START, arbitration loss to release",42 43
+smbus-pec-100k,Brief: I2C,i2c_pec.s,,50 MHz,models.SmbusTargetModel,"write and read with PEC, byte",44
+smbus-pec-400k,Brief: I2C,i2c_pec.s,TLOW=72 THIGH=32,50 MHz,models.SmbusTargetModel,"write and read with PEC, byte",44
+i2c-eeprom,Brief: I2C,i2c_eeprom.s,,50 MHz,"models.I2cControllerModel, I2cLine, Eeprom24Ref","page write, write cycle, sequential read, stretch",45
+i2c-regs,Brief: I2C,i2c_regs.s,,50 MHz,"models.I2cControllerModel, I2cLine, RegMapRef","register read, write notice to host",46
+bridge-uart-spi-14,Brief: Bridges (UART / SPI / I2C),bridge_uart_spi.s,UBIT=14 BIT=6,50 MHz,"models.UartSender, models.SpiTarget","UART stop bit to CS fall, byte period",47
+bridge-uart-spi-50,Brief: Bridges (UART / SPI / I2C),bridge_uart_spi.s,UBIT=50 BIT=8,50 MHz,"models.UartSender, models.SpiTarget","UART stop bit to CS fall, byte period",47
+bridge-uart-spi-434,Brief: Bridges (UART / SPI / I2C),bridge_uart_spi.s,UBIT=434 BIT=30,50 MHz,"models.UartSender, models.SpiTarget","UART stop bit to CS fall, byte period",47
+bridge-i2c-uart-50,Brief: Bridges (UART / SPI / I2C),bridge_i2c_uart.s,UBIT=50,50 MHz,"models.I2cControllerModel, I2cLine, models.uart_decode","I2C ACK to UART start bit, SCL stretch",48
+bridge-i2c-uart-434,Brief: Bridges (UART / SPI / I2C),bridge_i2c_uart.s,UBIT=434,50 MHz,"models.I2cControllerModel, I2cLine, models.uart_decode","I2C ACK to UART start bit, SCL stretch",48
+usb-dev-in,Stretch: USB low speed,usb_ls.s,,48 MHz,"models.UsbHostLine, usb_host.UsbHost","IN token to data packet, packet, NAK",49
+usb-dev-out,Stretch: USB low speed,usb_ls.s,,48 MHz,"models.UsbHostLine, usb_host.UsbHost",OUT data to ACK turnaround,49
+usb-dev-setup,Stretch: USB low speed,usb_ls.s,,48 MHz,"models.UsbHostLine, usb_host.UsbHost","SETUP data to ACK, control transfer GET_DESCRIPTOR",49
+usb-dev-opts,Stretch: USB low speed,usb_ls.s,CRC5=1 RSTDET=1 PWR=1,48 MHz,"models.UsbHostLine, usb_host.UsbHost","token to reply with CRC-5 on chip, bus reset to event, suspend, wake-up",49
+usb-host-in,Stretch: USB low speed,usb_hc.s,,48 MHz,models.UsbDevModel,"token, reply to ACK",50
+usb-host-out,Stretch: USB low speed,usb_hc.s,,48 MHz,models.UsbDevModel,"token to data gap, handshake to event",50
+usb-host-setup,Stretch: USB low speed,usb_hc.s,,48 MHz,models.UsbDevModel,"SETUP transaction, keep-alive",50
+usb-sniff,Stretch: USB low speed,usb_sniff.s,,48 MHz,models.usb_session,packet end to verdict event,51
+eth-tx-40m,Stretch: 10BASE-T Ethernet (and its management bits),eth_tx.s,CLK_HZ=40000000,40 MHz,eth_line.decode,"host start to preamble, byte, 64-byte frame, end-of-frame pulse, 9.6 us gap",52
+eth-tx-20m,Stretch: 10BASE-T Ethernet (and its management bits),eth_tx.s,,20 MHz,eth_line.decode,"host start to preamble, byte, 64-byte frame, end-of-frame pulse",52
+eth-rx,Stretch: 10BASE-T Ethernet (and its management bits),none,[host: Ethernet RX block on],40 MHz,eth_rx_stim.Line,"preamble to lock, byte, end of frame to status word",53
+eth-nlp,Stretch: 10BASE-T Ethernet (and its management bits),lp_tx.s,,50 MHz,models.pulses_of,"pulse width, 16 ms period",54
+eth-flp,Stretch: 10BASE-T Ethernet (and its management bits),lp_tx.s,,50 MHz,models.flp_word,"burst, pulse spacing 62.5 us",54
+eth-lp-rx,Stretch: 10BASE-T Ethernet (and its management bits),lp_rx.s,,50 MHz,models.PulseLine,"third pulse to link up, burst to code word",55
+mii-tx,Stretch: 10BASE-T Ethernet (and its management bits),mii_tx.s,,50 MHz,models.MiiTxPhy,"TX_CLK edge to data, frame, reload",56
+crc32,Stretch: 10BASE-T Ethernet (and its management bits),crc32.s,,50 MHz,"none (host stream, zlib)","clocks per byte, last byte to result",57
+mdio-ctrl-c22,Stretch: 10BASE-T Ethernet (and its management bits),mdio_ctrl.s,,50 MHz,"models.MdioPhy, clause 22","MDC period, frame, turnaround",58
+mdio-ctrl-c45,Stretch: 10BASE-T Ethernet (and its management bits),mdio_ctrl.s,,50 MHz,"models.MdioPhy, clause 45","MDC period, frame, turnaround",58
+mdio-phy-c22,Stretch: 10BASE-T Ethernet (and its management bits),mdio_phy.s,,50 MHz,"models.MdioStation, clause 22",turnaround to data,59
+mdio-phy-c45,Stretch: 10BASE-T Ethernet (and its management bits),mdio_phy.s,C45=1,50 MHz,"models.MdioStation, clause 45",turnaround to data,59
+arp-udp-tx,Stretch: 10BASE-T Ethernet (and its management bits),eth_tx.s,CLK_HZ=40000000,40 MHz,"eth_line.decode, f12_models.parse_frame","ARP frame, UDP frame, host upload per frame",60
+can-legacy,Others: CAN,can.s,,50 MHz,models.CanNode,"bit, sample point, frame, inter-frame space, ACK slot",61
+can-2a-500k,Others: CAN,can2b.s,,50 MHz,"models.Can2Node, 11-bit frames","bit, sample point, frame, inter-frame space, ACK slot",62
+can-2b-500k,Others: CAN,can2b.s,,50 MHz,"models.Can2Node, 29-bit frames","bit, sample point, frame, inter-frame space, ACK slot",62
+can-1m,Others: CAN,can2b.s,BIT=50,50 MHz,"models.Can2Node, 1 Mbit/s","bit, sample point, frame, inter-frame space, ACK slot",62
+can-sjw,Others: CAN,can2b.s,SJW=12,50 MHz,"models.Can2Node, clock offset","bit, sample point, frame, inter-frame space, ACK slot",62
+can-triple,Others: CAN,can2b.s,TRIPLE=1,50 MHz,"models.Can2Node, 11-bit frames","bit, sample point, frame, inter-frame space, ACK slot",62
+can-xcvr,Others: CAN,can2b.s,XCVR=1,50 MHz,"models.Can2Node, separate TXD and RXD","bit, sample point, frame, inter-frame space, ACK slot",62
+can-listen,Others: CAN,can2b.s,LISTEN=1,50 MHz,models.Can2Node,"end of frame to event, no pad driven",63
+can-fd-listen,Others: CAN,can2b.s,LISTEN=1 FD=1,50 MHz,models.canfd_frame,"end of frame to event, 0 and 64 data bytes",63
+jtag-ctrl-6m25,Others: Debug and programming,jtag_ctrl.s,BIT=8 SMP=6,50 MHz,models.JtagTap,"TCK, 32-bit IDCODE scan",64
+jtag-ctrl-4m17,Others: Debug and programming,jtag_ctrl.s,BIT=12 SMP=6,50 MHz,models.JtagTap,"TCK, 32-bit IDCODE scan",64
+jtag-tap,Others: Debug and programming,jtag_tap.s,,50 MHz,models.JtagDriver,"TCK fall to TDO, scan",65
+swd-host,Others: Debug and programming,swd_host.s,,50 MHz,models.SwdTarget,"SWCLK, request to ACK, read, write",66
+swd-host-8m3,Others: Debug and programming,swd_host.s,BIT=6 SMP=3,50 MHz,models.SwdTarget,"SWCLK, request to ACK, read, write",66
+swd-dp,Others: Debug and programming,swd_dp.s,,50 MHz,models.SwdHost,"request to ACK, read, write",67
+swd-dp-mdrop,Others: Debug and programming,swd_dp.s,MDROP=1,50 MHz,"models.SwdHost, TARGETSEL","select, request to ACK",67
+swo-man,Others: Debug and programming,swo_man.s,,50 MHz,models.ManchesterSender,"bit, byte latency, frame end",68
+swo-man-pol,Others: Debug and programming,swo_man.s,POL=1,50 MHz,"models.ManchesterSender, inverted","bit, byte latency, frame end",68
+swo-nrz,Others: Debug and programming,uart_rx.s,BAUD=3125000,50 MHz,"models.UartSender, ITM packets","bit, byte latency",69
+swim-low,Others: Debug and programming,swim.s,,50 MHz,f11_models.SwimDevice,"entry, bit, SRST, ROTF, WOTF",70
+swim-high,Others: Debug and programming,swim.s,HS=1,50 MHz,f11_models.SwimDevice,"bit, ROTF, WOTF",70
+ps2-dev,Others: PS/2,ps2_dev.s,,50 MHz,models.Ps2HostModel,"clock, frame, host command to ACK",71
+ps2-host,Others: PS/2,ps2_host.s,,50 MHz,models.Ps2DeviceModel,"frame, inhibit, command to ACK",72
+manch-802.3,Others: Manchester,manchester.s,,50 MHz,"models.manchester_decode, ManchesterSender","bit, frame, byte latency, end of frame",73
+manch-inv,Others: Manchester,manchester.s,[host: inv on the TX pad and the RX bind],50 MHz,"models.manchester_decode, ManchesterSender, inverted","bit, frame, byte latency",73
+manch-cvchk,Others: Manchester,manchester.s,CVCHK=1,50 MHz,"models.manchester_decode, ManchesterSender",code violation to event,73
+dman-tx-one0,Others: Manchester,dman_tx.s,ONE=0,50 MHz,f12_models.dman_decode,"bit, frame",74
+dman-rx-one0,Others: Manchester,dman_rx.s,ONE=0,50 MHz,f12_models.DmanLine,"bit, byte latency, end of frame",75
+dman-tx-one1,Others: Manchester,dman_tx.s,ONE=1,50 MHz,f12_models.dman_decode,"bit, frame",74
+dman-rx-one1,Others: Manchester,dman_rx.s,ONE=1,50 MHz,f12_models.DmanLine,"bit, byte latency, end of frame",75
+meter-pre0,Others: Measurement,meter.s,PRE=0,50 MHz,square wave (extras_models.Wave),"edge to host record, shortest phase",76
+meter-pre1,Others: Measurement,meter.s,PRE=1,50 MHz,square wave (extras_models.Wave),"edge to host record, shortest phase",76
+meter-ext,Others: Measurement,meter.s,EXT=1,50 MHz,square wave (extras_models.Wave),"edge to host record, wrap event",76
+freq,Others: Measurement,freq.s,,50 MHz,square wave (extras_models.Wave),"gate window, window end to host record",77
+nec-rx,Others: Measurement,nec.s,,50 MHz,extras_models.ir_receiver_edges,"leader, 32 bits, frame end to host record, repeat code",78
+ws2812,"Others: Pulse, LED and motor",ws2812.s,,50 MHz,models.ws2812_decode,"T0H, T1H, bit, LED, reset pause",79
+sk6812,"Others: Pulse, LED and motor",ws2812.s,QUAD=1,50 MHz,models.ws2812_decode,"T0H, T1H, bit, LED",80
+apa102,"Others: Pulse, LED and motor",apa102.s,,50 MHz,extras_models.apa102_decode,"SCK, LED frame, end clocks",81
+dshot150,"Others: Pulse, LED and motor",dshot.s,RATE=150,50 MHz,extras_models.dshot_decode,"bit, T0H, T1H, frame",82
+dshot300,"Others: Pulse, LED and motor",dshot.s,RATE=300,50 MHz,extras_models.dshot_decode,"bit, T0H, T1H, frame",82
+dshot600,"Others: Pulse, LED and motor",dshot.s,RATE=600,50 MHz,extras_models.dshot_decode,"bit, T0H, T1H, frame",82
+pwm-50k,"Others: Pulse, LED and motor",pwm.s,,50 MHz,extras_models.high_pulses,"period, duty, update to first new period",83
+servo,"Others: Pulse, LED and motor",pwm.s,PRE=1 PERIOD=62500,50 MHz,extras_models.high_pulses,"20 ms frame, pulse",83
+ppm,"Others: Pulse, LED and motor",ppm.s,,50 MHz,extras_models.high_pulses,"pulse, frame of 8 channels",84
+quad-dec,"Others: Pulse, LED and motor",quad.s,,50 MHz,quadrature Wave,edge to count,85
+quad-gen,"Others: Pulse, LED and motor",quad_gen.s,,50 MHz,extras_models.edges_of,"edge spacing, command to first edge",86
+stepdir-pre0,"Others: Pulse, LED and motor",stepdir.s,PRE=0 PULSE_NS=1000,50 MHz,f11_models.stepdir_pulses,"DIR setup, pulse, period, ESTOP to stop",87
+stepdir-pre1,"Others: Pulse, LED and motor",stepdir.s,PRE=1,50 MHz,f11_models.stepdir_pulses,"DIR setup, pulse, period, ESTOP to stop",87
+stepdir-pre2,"Others: Pulse, LED and motor",stepdir.s,PRE=2 PULSE_NS=20000,50 MHz,f11_models.stepdir_pulses,"DIR setup, pulse, period, ESTOP to stop",87
+ir-tx-36k,"Others: Pulse, LED and motor",ir_tx.s,CARRIER=36000,50 MHz,extras_models.IrDemod,"carrier period, NEC frame",88
+ir-tx-38k,"Others: Pulse, LED and motor",ir_tx.s,CARRIER=38000,50 MHz,extras_models.IrDemod,"carrier period, NEC frame",88
+ir-tx-40k,"Others: Pulse, LED and motor",ir_tx.s,CARRIER=40000,50 MHz,extras_models.IrDemod,"carrier period, NEC frame",88
+ir-rx-nec,"Others: Pulse, LED and motor",ir_rx.s,,50 MHz,"extras_models.ir_ref, NEC","segment, frame end to host record",89
+ir-rx-rc5,"Others: Pulse, LED and motor",ir_rx.s,,50 MHz,"extras_models.ir_ref, RC5","segment, frame end to host record",89
+ir-rx-rc6,"Others: Pulse, LED and motor",ir_rx.s,,50 MHz,"extras_models.ir_ref, RC6","segment, frame end to host record",89
+ir-rx-sony,"Others: Pulse, LED and motor",ir_rx.s,,50 MHz,"extras_models.ir_ref, Sony","segment, frame end to host record",89
+hcsr04,"Others: Pulse, LED and motor",hcsr04.s,,50 MHz,extras_models.Sr04Sensor,"trigger pulse, echo end to record",90
+hcsr04-dev,"Others: Pulse, LED and motor",hcsr04_dev.s,,50 MHz,trigger Wave,"trigger to echo, echo width",91
+onewire-std,Others: Sensors and encoders,onewire.s,,50 MHz,"extras_models.OwDevice, standard [host: speed]","reset and presence, bit slot, byte",92
+onewire-od,Others: Sensors and encoders,onewire.s,,50 MHz,"extras_models.OwDevice, overdrive [host: speed]","reset and presence, bit slot, byte",92
+onewire-dev,Others: Sensors and encoders,onewire_dev.s,,50 MHz,extras_models.OwMaster,"reset to presence, read slot response",93
+dht22,Others: Sensors and encoders,dht.s,,50 MHz,extras_models.DhtSensor,"start pulse, 40 bits, record",94
+dht22-dev,Others: Sensors and encoders,dht_dev.s,,50 MHz,extras_models.DhtHost,"start to response, 40 bits",95
+hx711,Others: Sensors and encoders,hx711.s,,50 MHz,f11_models.Hx711,"SCK, conversion read of 25, 26 and 27 clocks",96
+hx711-dev,Others: Sensors and encoders,hx711_dev.s,,50 MHz,f11_models.HxMaster,"SCK rise to DOUT, read",97
+ssi-enc-ctrl,Others: Sensors and encoders,ssi.s,,50 MHz,f11_models.SsiSlave,"MA, 13-bit and 26-bit SSI read, BiSS ACK and start",98
+ssi-enc-dev,Others: Sensors and encoders,ssi_enc.s,,50 MHz,f11_models.SsiMaster,"MA edge to data, timeout",99
+sent-rx-3us,Others: Sensors and encoders,sent_rx.s,TICK_NS=3000,50 MHz,extras_models.sent_edges,"sync, nibble, frame end to record",100
+sent-tx-3us,Others: Sensors and encoders,sent_tx.s,TICK_NS=3000,50 MHz,extras_models.sent_pulses,"tick, sync, frame",101
+sent-rx-90us,Others: Sensors and encoders,sent_rx.s,TICK_NS=90000,50 MHz,extras_models.sent_edges,"sync, nibble, frame end to record",100
+sent-tx-90us,Others: Sensors and encoders,sent_tx.s,TICK_NS=90000,50 MHz,extras_models.sent_pulses,"tick, sync, frame",101
+psi5-tx-125k,Others: Sensors and encoders,psi5_tx.s,BAUD=125000,50 MHz,f12_models.psi5_decode,"bit, frame, gap",102
+psi5-rx-125k,Others: Sensors and encoders,psi5_rx.s,BAUD=125000,50 MHz,f12_models.Psi5Line,"bit, frame end to record",103
+psi5-tx-189k,Others: Sensors and encoders,psi5_tx.s,BAUD=189000,50 MHz,f12_models.psi5_decode,"bit, frame, gap",102
+psi5-rx-189k,Others: Sensors and encoders,psi5_rx.s,BAUD=189000,50 MHz,f12_models.Psi5Line,"bit, frame end to record",103
+psi5-tx-sync,Others: Sensors and encoders,psi5_tx.s,SYNC=1,50 MHz,"f12_models.psi5_decode, sync pulses",sync to slot start,102
+wiegand-tx,Others: Sensors and encoders,wiegand_tx.s,,50 MHz,extras_models.wiegand_pulses,"pulse, interval, 26-bit frame",104
+wiegand-rx,Others: Sensors and encoders,wiegand_rx.s,,50 MHz,extras_models.wiegand_edges,last pulse to frame record,105
+dali,Others: Other buses and links,dali.s,,50 MHz,extras_models.DaliSlave,"forward frame, answer window, backward frame",106
+dali-gear,Others: Other buses and links,dali_gear.s,,50 MHz,extras_models.dali_edges,forward frame to answer,107
+cec-init,Others: Other buses and links,cec_init.s,,50 MHz,extras_models.CecWatch,"free time, start bit, bit, ACK",108
+cec-fol,Others: Other buses and links,cec_fol.s,,50 MHz,extras_models.CecInit,"start bit, byte, ACK",109
+j1850-vpw,Others: Other buses and links,j1850_vpw.s,,50 MHz,f11_models.VpwNode,"SOF, frame, in-frame response",110
+j1850-pwm,Others: Other buses and links,j1850_pwm.s,,50 MHz,f11_models.PwmNode,"SOF, bit, frame, in-frame response",111
+i2s-tx,Others: Other buses and links,i2s.s,,50 MHz,extras_models.I2sWire,"BCLK, word select, stereo frame",112
+i2s-duplex,Others: Other buses and links,i2s.s,DUPLEX=1,50 MHz,extras_models.I2sWire,"BCLK, stereo frame, word to host",112
+spdif-tx-32000,Others: Other buses and links,spdif_tx.s,FS=32000,50 MHz,f11_models.spdif_decode,"unit interval, subframe, frame, block",113
+spdif-rx-32000,Others: Other buses and links,spdif_rx.s,FS=32000,50 MHz,f12_models.SpdifLine,"lock time, subframe to host",114
+spdif-tx-44100,Others: Other buses and links,spdif_tx.s,FS=44100,50 MHz,f11_models.spdif_decode,"unit interval, subframe, frame, block",113
+spdif-rx-44100,Others: Other buses and links,spdif_rx.s,FS=44100,50 MHz,f12_models.SpdifLine,"lock time, subframe to host",114
+spdif-tx-48000,Others: Other buses and links,spdif_tx.s,FS=48000,50 MHz,f11_models.spdif_decode,"unit interval, subframe, frame, block",113
+spdif-rx-48000,Others: Other buses and links,spdif_rx.s,FS=48000,50 MHz,f12_models.SpdifLine,"lock time, subframe to host",114
+tm1637,Others: Other buses and links,tm1637.s,,50 MHz,f11_models.Tm1637,"clock, byte with ACK, key read",115
+irig-tx,Others: Other buses and links,irig_tx.s,,50 MHz,f12_models.irig_ms,"element, frame",116
+irig-rx,Others: Other buses and links,irig_rx.s,,50 MHz,f12_models.IrigLine,"element to host, marker to 1PPS",117
+ltc-tx-24,Others: Other buses and links,ltc_tx.s,FPS=24 NTSC=0,50 MHz,f12_models.bmc_decode,"bit, frame of 80 bits",118
+ltc-rx-24,Others: Other buses and links,ltc_rx.s,FPS=24 NTSC=0,50 MHz,f12_models.BmcLine,sync word to frame record,119
+ltc-tx-25,Others: Other buses and links,ltc_tx.s,FPS=25 NTSC=0,50 MHz,f12_models.bmc_decode,"bit, frame of 80 bits",118
+ltc-rx-25,Others: Other buses and links,ltc_rx.s,FPS=25 NTSC=0,50 MHz,f12_models.BmcLine,sync word to frame record,119
+ltc-tx-30,Others: Other buses and links,ltc_tx.s,FPS=30 NTSC=0,50 MHz,f12_models.bmc_decode,"bit, frame of 80 bits",118
+ltc-rx-30,Others: Other buses and links,ltc_rx.s,FPS=30 NTSC=0,50 MHz,f12_models.BmcLine,sync word to frame record,119
+ltc-tx-30df,Others: Other buses and links,ltc_tx.s,FPS=30 NTSC=1,50 MHz,f12_models.bmc_decode,"bit, frame of 80 bits",118
+ltc-rx-30df,Others: Other buses and links,ltc_rx.s,FPS=30 NTSC=1,50 MHz,f12_models.BmcLine,sync word to frame record,119
+spw-tx-10m,Others: Other buses and links,spw_tx.s,,50 MHz,f12_models.ds_decode,"bit, character, 8-byte packet",120
+spw-tx-25m,Others: Other buses and links,spw_tx.s,BIT=2,50 MHz,f12_models.ds_decode,"bit, character, 8-byte packet",120
+spw-rx,Others: Other buses and links,spw_rx.s,,50 MHz,f12_models.DsLine,"bit, bits to host byte",121
+fault-uart-tx,Others: Fault injection,uart_tx.s,FAULTS=1,50 MHz,models.uart_decode [host: fault word],"fault word written to fault on the line, next clean frame",122
+fault-spi-tgt,Others: Fault injection,spi_tgt.s,FAULTS=1,50 MHz,models.SpiController [host: fault word],"fault word written to fault on the line, next clean frame",122
+fault-i2c-tgt,Others: Fault injection,i2c_tgt.s,FAULTS=1,50 MHz,"models.I2cControllerModel, I2cLine [host: fault word]","fault word written to fault on the line, next clean frame",122
+fault-can,Others: Fault injection,can.s,FAULTS=1,50 MHz,models.CanNode [host: fault word],"fault word written to fault on the line, next clean frame",122
+tdm,Others: Flexibility trial (drawn 17 Dec 2026),tdm.s,,50 MHz,trial_tdm_model.Sink and Master,"BCLK, 8-slot frame, slot to host",123 124
+lpc,Others: Flexibility trial (drawn 17 Dec 2026),lpc.s,,50 MHz,trial_lpc_model.Peripheral,"LCLK, I/O read, I/O write, wait states",125
+em4100,Others: Flexibility trial (drawn 17 Dec 2026),em4100.s,,50 MHz,trial_em4100_model.TagSignal,"bit, 64-bit frame, frame end to record",126 127
+em4100-inv,Others: Flexibility trial (drawn 17 Dec 2026),em4100.s,INV=1,50 MHz,"trial_em4100_model.TagSignal, inverted","bit, 64-bit frame, frame end to record",126 127
+qi,Others: Flexibility trial (drawn 17 Dec 2026),qi.s,,50 MHz,trial_qi_model.Signal,"bit, packet, checksum to record",128 129
+maple,Others: Flexibility trial (drawn 17 Dec 2026),maple.s,,50 MHz,trial_maple_model.Bus,"start pattern, request frame, reply to host",130
+multi-uart-echo,Several engines at once,uart_tx.s uart_rx.s,uart_rx.s:RXPIN=1,50 MHz,"models.UartSender, models.uart_decode",byte in to byte out through the host model,
+multi-uart-spi,Several engines at once,uart_tx.s uart_rx.s spi_ctrl.s,spi_ctrl.s:ENG=2,50 MHz,"models.UartSender, models.SpiTarget",per-protocol timing next to the other engines,
+multi-c2-full,Several engines at once,i2c_tgt.s uart_tx.s uart_rx.s spi_tgt.s,i2c_tgt.s:ENG=0 uart_tx.s:ENG=1 uart_rx.s:ENG=2 spi_tgt.s:ENG=3,50 MHz,all four partner models,per-protocol timing with all four engines busy,
+multi-can-uart,Several engines at once,can.s uart_tx.s uart_rx.s,uart_tx.s:ENG=2 uart_rx.s:ENG=3,50 MHz,"models.CanNode, models.UartSender",CAN and UART timing equal to each alone,
+multi-can2b-uart,Several engines at once,can2b.s uart_tx.s uart_rx.s,can2b.s:SLOTS=0 uart_tx.s:ENG=2 uart_tx.s:ORG=384 uart_rx.s:ENG=3 uart_rx.s:ORG=400,50 MHz,"models.Can2Node, models.UartSender",CAN and UART timing on the default slot map,
+multi-listen-uart,Several engines at once,can2b.s uart_tx.s uart_rx.s,can2b.s:LISTEN=1 can2b.s:SLOTS=0 uart_tx.s:ENG=2 uart_tx.s:ORG=384 uart_rx.s:ENG=3 uart_rx.s:ORG=400,50 MHz,"models.Can2Node, models.UartSender",listen-only CAN beside UART,
+multi-spi-pair-mon,Several engines at once,spi_ctrl.s spi_tgt.s spi_mon.s,spi_ctrl.s:BIT=16 spi_tgt.s:ENG=1 spi_mon.s:ENG_MOSI=2 spi_mon.s:ENG_MISO=3,50 MHz,chip to itself on one bus,"SCK, word, monitor record",
+multi-uart-mon,Several engines at once,uart_tx.s uart_rx.s uart_mon.s,uart_rx.s:RXPIN=0 uart_mon.s:ENG_A=2 uart_mon.s:ENG_B=3,50 MHz,"chip to itself, models.UartSender","byte, monitor record",
+multi-i2c-mon,Several engines at once,i2c_ctrl.s i2c_mon.s,i2c_mon.s:ENG=1,50 MHz,"models.I2cTargetModel, I2cLine","byte, monitor record",
+multi-i2c-pair,Several engines at once,i2c_ctrl.s i2c_tgt.s,i2c_tgt.s:ENG=1 [pads: i2c_tgt.s uio6=uio2 uio5=uio1],50 MHz,"chip to itself, I2cLine","byte, register read",
+multi-meter-freq,Several engines at once,meter.s freq.s,freq.s:ENG=1 freq.s:ORG=40,50 MHz,square wave (extras_models.Wave),both records on one input,
+multi-jtag-pair,Several engines at once,jtag_ctrl.s jtag_tap.s,jtag_ctrl.s:BIT=50 jtag_ctrl.s:SMP=25 jtag_tap.s:ENG=1,50 MHz,chip to itself,IDCODE scan,
+multi-swd-pair,Several engines at once,swd_host.s swd_dp.s,swd_host.s:BIT=64 swd_dp.s:ENG=1 swd_dp.s:DIO=4,50 MHz,chip to itself,DPIDR read,
+multi-ps2-pair,Several engines at once,ps2_host.s ps2_dev.s,ps2_dev.s:ENG=1 ps2_dev.s:PINS2=1,50 MHz,chip to itself,"key frame, command",
+multi-mdio-pair,Several engines at once,mdio_ctrl.s mdio_phy.s,mdio_phy.s:ENG=1 mdio_phy.s:C45=1 mdio_phy.s:PINS2=1,50 MHz,chip to itself,clause 22 and 45 frames,
+multi-lp-crc,Several engines at once,lp_tx.s lp_rx.s crc32.s,lp_rx.s:ENG=1 crc32.s:ENG=2,50 MHz,loop-back,"link up, code word, CRC beside it",

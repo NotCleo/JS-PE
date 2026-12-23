@@ -44,6 +44,7 @@ docs/*.md, docs/*.pdf | datasheet, write-up, verification, interfaces, decisions
 docs/images/ | pictures for the README and the datasheet
 docs/slides/ | walkthrough slides
 docs/ai/, docs/history/ | process records
+docs/scenarios/ | every program and mode, as a list for cycles, power and waveforms
 docs/trial_logs/ | logs of the flexibility trial
 diagrams/ | 61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
 diagrams/0*/, diagrams/isa/ | the diagrams, by topic
