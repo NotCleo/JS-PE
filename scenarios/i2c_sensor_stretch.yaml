@@ -1,0 +1,19 @@
+# Sensor emulation: a controller reads register 0x00 of the sensor at 0x48 four times at 100 kHz; the chip is the sensor
+# (i2c_tgt FAULTS=1, programs/fault_design.md) and holds SCL low about 80 us on the 3rd read only, before the data byte.
+# Fault word 0xA8FA: ARMED, TYPE 2 stretch, POS 8 = the 9th ACK (3 per read: address W, register, address R), ARG 250 x 16 clk.
+# The host supplies the four values up front. Board: the driver under test and the two pull-ups sit on uio[6] SCL, uio[5] SDA.
+name: i2c_sensor_stretch
+clk_hz: 50000000
+backends: [iss, rtl, board]
+programs:
+  - {file: i2c_tgt.s, engines: [0], D: {FAULTS: 1, ADDR: 0x48}}
+gpio: {pmod: ["uio[6]:od", "uio[5]:od"]}
+stimulus:
+  - {at: 0, fault: {e: 0, word: 0xA8FA}}
+  - {at: 100, send: {e: 0, data: [0x19, 0x1A, 0x1B, 0x1C]}}
+  - {at: 3000, partner: {model: i2c_ctrl, id: driver, pins: ["uio[6]:od", "uio[5]:od"], addr: 0x48, reg: 0x00, reads: 4, thigh: 250, tlow: 250}}
+expect:
+  - {partner: driver, data: [0x19, 0x1A, 0x1B, 0x1C], stretched: {read: 3, clk: [3850, 3950]}}
+  - {stream: {e: 0}, data: [0x90, 0x00, 0x91, 0x90, 0x00, 0x91, 0x90, 0x00, 0x91, 0x90, 0x00, 0x91]}
+  - {clean: [ovr, trap, notes]}     # not late: the FAULTS check latches one tick per ACK slot
+timeout: 100000

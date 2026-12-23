@@ -855,7 +855,15 @@ Default pins; a program can bind its logical pins to other pads (only the host l
 ### 7.5 Writing your own protocol
 
 1. Start a work folder from the template: `python3 sw/trial/new_protocol.py --dry <name>` writes a program, a design note, an ISS test and an RTL test from [sw/trial/template](sw/trial/template) and adds the RTL test to `test/Makefile`. The flexibility trial started every drawn protocol this way.
-2. Then follow the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out): write, assemble with the timing check, run on the ISS and the RTL, load into the chip.
+2. Write the program and replace the partner model and the checks in the two tests; the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out) explains each step. Then assemble it and run it on the ISS and on the RTL (no `-D CLK_HZ` here: the template does not define it):
+
+   ```sh
+   mkdir -p build && python3 sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name>
+   JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py
+   make test-par M=test_trial_<name> J=1
+   ```
+
+   `make check` now reports that the test counts quoted in the docs are out of date; that is expected. If `pytest` stops at start-up on a missing module of another toolchain (ROS sets `PYTHONPATH`), run `unset PYTHONPATH` first.
 3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
 
 ### 7.6 Power, margins and decoder checks per protocol

@@ -17,9 +17,8 @@ import scenario as S                                                # noqa: E402
 SCN = os.environ.get("SCENARIO") or os.path.join(ROOT, "scenarios", "uart_echo.yaml")
 
 
-@cocotb.test()
-async def test_scenario_rtl(dut):
-    scn = S.load(SCN)
+async def run_scenario(dut, path):
+    scn = S.load(path)
     img, _ = S.check(scn)
     assert not scn.get("backends") or "rtl" in scn["backends"], "rtl not in backends %s" % scn["backends"]
     b = await bench(dut)
@@ -42,3 +41,9 @@ async def test_scenario_rtl(dut):
     for ln in text.splitlines():
         cocotb.log.info(ln)
     assert ok, text
+    return b, r
+
+
+@cocotb.test()
+async def test_scenario_rtl(dut):
+    await run_scenario(dut, SCN)

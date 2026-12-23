@@ -47,6 +47,7 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [test_bridge.py](test_bridge.py), [test_monitor.py](test_monitor.py) | 2 + 2 | UART to SPI and I2C to UART bridges; SPI monitor at 12.5 MHz |
 | [test_measure.py](test_measure.py), [test_fault.py](test_fault.py) | 1 + 1 | frequency meter; UART fault injection |
 | [test_concurrent.py](test_concurrent.py), [test_scenario.py](test_scenario.py), [test_rnd.py](test_rnd.py) | 1 + 1 + 3 | CAN and UART together; a scenario file on the RTL; random UART, SPI, I2C (RND2) |
+| [test_usecases.py](test_usecases.py) | 2 | the organisers' use cases: I2C sensor that stretches one chosen read; UART, SPI, I2C controller loaded in turn |
 | [test_extras.py](test_extras.py) | 22 | 1-Wire, DShot, LEDs, IR, meters, DALI, CEC, SENT, Wiegand, I2S, servo |
 | [test_f11.py](test_f11.py) | 13 | family 11: HX711, MAX7219, TM1637, S/PDIF, SSI/BiSS, PROFIBUS, UPDI, SWIM, SD, J1850 |
 | [test_f12.py](test_f12.py) | 12 | family 12: IRIG-B, PSI5, S.BUS, SpaceWire, QSPI flash, ARP/UDP over MII, diff. Manchester, LTC, S/PDIF RX |
