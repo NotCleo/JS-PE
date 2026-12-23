@@ -14,7 +14,7 @@ Sections are added before the slides that use them.
 - F005 | rated clock 50 MHz (clock_hz 50000000) | info.yaml:8, README.md:119
 - F006 | Fmax estimate about 55.7 MHz from slack; 55.6 and 60 MHz layout runs failed setup | README.md:119
 - F007 | 10BASE-T images run at 40 MHz | README.md:120
-- F008 | 4 identical engines share one 512 x 16 program memory | README.md:282
+- F008 | 4 identical engines share one 512 x 16 program memory | README.md:284
 - F009 | pin edge to pin change 3 to 4 clocks | README.md:9
 - F010 | no silicon yet | README.md:11
 - F011 | no silicon, no hardware result claimed | docs/LIMITS.md:9, docs/LIMITS.md:10
@@ -24,9 +24,9 @@ Sections are added before the slides that use them.
 
 ## Blocks
 
-- F020 | 8 FIFOs, 4-entry byte FIFO each direction per engine | README.md:297
-- F021 | 8 signal flags shared by engines and host | README.md:298
-- F022 | one shared 32-bit LFSR for CRCs | README.md:299
+- F020 | 8 FIFOs, 4-entry byte FIFO each direction per engine | README.md:299
+- F021 | 8 signal flags shared by engines and host | README.md:300
+- F022 | one shared 32-bit LFSR for CRCs | README.md:301
 - F023 | input pads: 2 flip-flops, optional 3-sample filter | docs/ARCHITECTURE.md:36
 - F024 | 16 clean input levels go to all 4 engines | docs/ARCHITECTURE.md:37
 - F025 | host link 3 pins: H_RX in, H_TX and H_RDY out | docs/ARCHITECTURE.md:22
@@ -38,7 +38,7 @@ Sections are added before the slides that use them.
 
 ## ISA
 
-- F040 | 16-bit instructions, 6 formats, 67 instructions, 15 configuration registers | README.md:312, docs/ISA_REFERENCE.md:3
+- F040 | 16-bit instructions, 6 formats, 67 instructions, 15 configuration registers | README.md:314, docs/ISA_REFERENCE.md:3
 - F041 | E: guard yes; pin actions on up to 2 logical pins, shin, loop field; 1 clk | docs/ISA_REFERENCE.md:23
 - F042 | JP: guard yes; jhi, jlo, +/-64 words; 1 clk | docs/ISA_REFERENCE.md:24
 - F043 | JF: no guard; jmp and 24 conditional flag jumps; 1 clk | docs/ISA_REFERENCE.md:25
@@ -85,10 +85,10 @@ Sections are added before the slides that use them.
 - F107 | differs from programmable I/O blocks: guard : operation, latched events, time-division fetch with proven bounds, 4 engines share memory, formal sign-off | docs/DESIGN_RATIONALE.md:5
 - F108 | reaction 3 to 4 clk + pad whatever the protocol | docs/DESIGN_RATIONALE.md:29
 - F109 | when Cleo helps: case 3 line parts but no IP, case 4 needs a breakout Pmod too | diagrams/DIAGRAMS.md:20
-- F110 | flexibility trial: 5 protocols, 72 hours each, pass rules published before the draw | README.md:501
-- F111 | trial words/engines: TDM 59/2 PASS, LPC 144/2 FAIL, EM4100 66/2 PASS, Qi 85/2 PASS, Maple 138/1 PASS | README.md:506
-- F112 | trial took about 3 h 50 min, no frozen file changed | README.md:511
-- F113 | RTL changed 3 times after 18 Nov freeze: D109 reset fix, D249 feeder, 10BASE-T RX block | README.md:499
+- F110 | flexibility trial: 5 protocols, 72 hours each, pass rules published before the draw | README.md:503
+- F111 | trial words/engines: TDM 59/2 PASS, LPC 144/2 FAIL, EM4100 66/2 PASS, Qi 85/2 PASS, Maple 138/1 PASS | README.md:508
+- F112 | trial took about 3 h 50 min, no frozen file changed | README.md:513
+- F113 | RTL changed 3 times after 18 Nov freeze: D109 reset fix, D249 feeder, 10BASE-T RX block | README.md:501
 
 ## Engine and timing
 
@@ -103,53 +103,53 @@ Sections are added before the slides that use them.
 - F128 | reaction 3 to 4 clocks = 60 to 80 ns at 50 MHz plus pads | docs/ISA_REFERENCE.md:163
 - F129 | default slot map 0xE4: slot s owned by engine s, one slot per engine every 4 clk | docs/spec/ARCH.md:81
 - F130 | next instruction: prefetched 1 clk; fetch 2 to 5 clk default map, 2 clk solo | docs/ARCHITECTURE.md:183
-- F131 | unconditional jmp in prefetch buffer: 0 clk (folded) | README.md:563
-- F132 | rel7 = label - (PC + 1), -64 to +63 | README.md:423
+- F131 | unconditional jmp in prefetch buffer: 0 clk (folded) | README.md:565
+- F132 | rel7 = label - (PC + 1), -64 to +63 | README.md:425
 - F133 | ISA_REFERENCE states JP range as +/-64 words (rel7 is -64 to +63) | docs/ISA_REFERENCE.md:24
 
 ## Design decisions
 
-- F140 | 4 reactive engines, guard : operation (D009, D017); rejected bit lanes, one CPU, eFPGA | README.md:438
-- F141 | strict time-division fetch, 1-word prefetch, jump folding (D018, D025); rejected fixed priority | README.md:439
-- F142 | latched events, second sets OVR (D019); rejected unlatched | README.md:440
-- F143 | generic shifter taps, one shared LFSR (D013, D029); rejected per-protocol coders | README.md:441
-- F144 | one owner per pad, enable by host only (D014, D033); monitor cannot drive, a_safe proven | README.md:442
-- F145 | 3-pin UART-style host link, push model (D001, D011, D031); rejected SPI host link | README.md:443
-- F146 | static arming bound in assembler (D054, D100); rejected simulation only | README.md:445
-- F147 | pads load registered pin state (D081): slow corner failed by 1.17 ns, +1 clk | README.md:446
+- F140 | 4 reactive engines, guard : operation (D009, D017); rejected bit lanes, one CPU, eFPGA | README.md:440
+- F141 | strict time-division fetch, 1-word prefetch, jump folding (D018, D025); rejected fixed priority | README.md:441
+- F142 | latched events, second sets OVR (D019); rejected unlatched | README.md:442
+- F143 | generic shifter taps, one shared LFSR (D013, D029); rejected per-protocol coders | README.md:443
+- F144 | one owner per pad, enable by host only (D014, D033); monitor cannot drive, a_safe proven | README.md:444
+- F145 | 3-pin UART-style host link, push model (D001, D011, D031); rejected SPI host link | README.md:445
+- F146 | static arming bound in assembler (D054, D100); rejected simulation only | README.md:447
+- F147 | pads load registered pin state (D081): slow corner failed by 1.17 ns, +1 clk | README.md:448
 
 ## ISA tools and UART example
 
-- F150 | UART TX default program 8 words | README.md:430
-- F151 | UART TX code excerpt (idle, tsync, pull, start, loop, stop, jrx, jmp) | README.md:522
-- F152 | assembler prints 8 words, 1 engines, 1 deadlines ok | README.md:534
-- F153 | example bytes Hello = 48 65 6c 6c 6f at 1 Mbaud on uo_out[0] | README.md:548
+- F150 | UART TX default program 8 words | README.md:432
+- F151 | UART TX code excerpt (idle, tsync, pull, start, loop, stop, jrx, jmp) | README.md:524
+- F152 | assembler prints 8 words, 1 engines, 1 deadlines ok | README.md:536
+- F153 | example bytes Hello = 48 65 6c 6c 6f at 1 Mbaud on uo_out[0] | README.md:550
 - F154 | gen_isa.py makes sw/isa_def.py and src/jspe_isa.vh; formal check fv_seq_dec.v proves decoder | docs/ISA_REFERENCE.md:3
-- F155 | isa_card.py generates tables, figure, card; --check fails on any difference | README.md:312
+- F155 | isa_card.py generates tables, figure, card; --check fails on any difference | README.md:314
 
 ## Protocols
 
-- F160 | UART TX >= 11 clk/bit, 4.5 Mbaud; 1 Mbaud tested RTL and GL | README.md:569
-- F161 | UART RX 3.3 Mbaud 8N1 | README.md:570
-- F162 | SPI controller 6.25 MHz SCK | README.md:571
-- F163 | SPI target 4 MHz | README.md:572
-- F164 | I2C controller 0.83 MHz; 100 and 400 kHz to the standard | README.md:573
-- F165 | I2C target 400 kHz | README.md:574
-- F166 | CAN 2.0A/B 1 Mbit/s | README.md:575
-- F167 | USB LS 1.5 Mbit/s, 32 clk/bit at 48 MHz | README.md:576
-- F168 | 10BASE-T 10 Mbit/s, 4 clk/bit at 40 MHz | README.md:577
-- F169 | JTAG / SWD probe 6.25 / 8.3 MHz | README.md:580
-- F170 | SPI monitor 12.5 MHz SCK, simulation only | README.md:581
-- F171 | all rates from simulation | README.md:584
-- F173 | OpenOCD JTAG and SWD on RTL: IDCODE, memory read and write (run 49590575074) | README.md:650
-- F174 | Linux enumerates USB LS over USB/IP on the ISS (run 48482964318) | README.md:651
-- F175 | Linux ARP over TAP on RTL: REACHABLE, arping reply (run 49995903953) | README.md:652
-- F176 | CAN program 128 words | README.md:458
-- F177 | bridges: UART RX to SPI TX via memory ring; I2C target to UART TX | README.md:713
-- F178 | fault injection: -D FAULTS=1 builds of uart_tx, i2c_tgt, spi_tgt, can | README.md:759
-- F179 | monitor: all pads disabled, cannot drive the bus | README.md:767
-- F180 | measurement: pulse widths +/-1 clk, frequency <= 7.1 MHz | README.md:749
-- F181 | scenario YAML runs on ISS and RTL in CI; board backend not run | README.md:770
+- F160 | UART TX >= 11 clk/bit, 4.5 Mbaud; 1 Mbaud tested RTL and GL | README.md:571
+- F161 | UART RX 3.3 Mbaud 8N1 | README.md:572
+- F162 | SPI controller 6.25 MHz SCK | README.md:573
+- F163 | SPI target 4 MHz | README.md:574
+- F164 | I2C controller 0.83 MHz; 100 and 400 kHz to the standard | README.md:575
+- F165 | I2C target 400 kHz | README.md:576
+- F166 | CAN 2.0A/B 1 Mbit/s | README.md:577
+- F167 | USB LS 1.5 Mbit/s, 32 clk/bit at 48 MHz | README.md:578
+- F168 | 10BASE-T 10 Mbit/s, 4 clk/bit at 40 MHz | README.md:579
+- F169 | JTAG / SWD probe 6.25 / 8.3 MHz | README.md:582
+- F170 | SPI monitor 12.5 MHz SCK, simulation only | README.md:583
+- F171 | all rates from simulation | README.md:612
+- F173 | OpenOCD JTAG and SWD on RTL: IDCODE, memory read and write (run 49590575074) | README.md:678
+- F174 | Linux enumerates USB LS over USB/IP on the ISS (run 48482964318) | README.md:679
+- F175 | Linux ARP over TAP on RTL: REACHABLE, arping reply (run 49995903953) | README.md:680
+- F176 | CAN program 128 words | README.md:460
+- F177 | bridges: UART RX to SPI TX via memory ring; I2C target to UART TX | README.md:741
+- F178 | fault injection: -D FAULTS=1 builds of uart_tx, i2c_tgt, spi_tgt, can | README.md:787
+- F179 | monitor: all pads disabled, cannot drive the bus | README.md:795
+- F180 | measurement: pulse widths +/-1 clk, frequency <= 7.1 MHz | README.md:777
+- F181 | scenario YAML runs on ISS and RTL in CI; board backend not run | README.md:798
 - F182 | UART sequence steps | diagrams/DIAGRAMS.md:515
 - F183 | SPI controller sequence steps | diagrams/DIAGRAMS.md:559
 - F184 | I2C controller sequence steps | diagrams/DIAGRAMS.md:644
@@ -161,15 +161,15 @@ Sections are added before the slides that use them.
 
 ## Verification
 
-- F200 | coverage line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local make cov, b3cea74, 167 system + 65 block) | README.md:607
-- F201 | 704 slow tests more; 4 766 assembler/simulator tests in all | README.md:601
-- F202 | engine lockstep 6.24 M clocks, 312 seeds | README.md:627
-- F203 | random regression 200 seeds, 27.9 M clocks, no divergence | README.md:629
-- F204 | sigrok 361 of 373 pass, 12 failures root-caused; CAN 14/15, I2C 37/37, SPI 182/182, UART 47/48 | README.md:633
-- F205 | X start-up: 3 of 167 Gate 2 tests fail, X pessimism of cell models | README.md:495
-- F206 | formal engines k-induction, PDR | README.md:631
-- F207 | bound vs sweep: 0 violations over 4 slot maps x 4 phases | README.md:617
-- F208 | what each method misses (blind spots) | README.md:655
+- F200 | coverage line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local make cov, b3cea74, 167 system + 65 block) | README.md:635
+- F201 | 704 slow tests more; 4 766 assembler/simulator tests in all | README.md:629
+- F202 | engine lockstep 6.24 M clocks, 312 seeds | README.md:655
+- F203 | random regression 200 seeds, 27.9 M clocks, no divergence | README.md:657
+- F204 | sigrok 361 of 373 pass, 12 failures root-caused; CAN 14/15, I2C 37/37, SPI 182/182, UART 47/48 | README.md:661
+- F205 | X start-up: 3 of 167 Gate 2 tests fail, X pessimism of cell models | README.md:497
+- F206 | formal engines k-induction, PDR | README.md:659
+- F207 | bound vs sweep: 0 violations over 4 slot maps x 4 phases | README.md:645
+- F208 | what each method misses (blind spots) | README.md:683
 - F209 | D109 reset bug: RUN after reset without EXEC ran word 0 twice; caught by formal | docs/ai/LLM_FAILURES.md:27
 - F210 | CAN resync fix ignored later edges; caught by author requiring a test (D521, D524) | docs/ai/LLM_FAILURES.md:25
 - F211 | SWD target lacked overrun mode; caught by OpenOCD interop (D527) | docs/ai/LLM_FAILURES.md:26
@@ -179,7 +179,7 @@ Sections are added before the slides that use them.
 - F215 | SRAM LVS misdiagnosed, macro dropped 9 days; human asked for retry (D062, D128) | docs/ai/LLM_FAILURES.md:13
 - F216 | prefetcher planned 6k, built 10.7k um2, failed slow setup -1.215 ns; caught by CI (D438) | docs/ai/LLM_FAILURES.md:14
 - F217 | GL CI in one job, cancelled after 7 h 19 min; sharding after (D446) | docs/ai/LLM_FAILURES.md:15
-- F218 | 25 failures listed, 6 false claims | README.md:852
+- F218 | 25 failures listed, 6 false claims | README.md:880
 
 ## Physical and flow
 
@@ -210,10 +210,10 @@ Sections are added before the slides that use them.
 - F248 | full: slow tests, RND2, random chip, engine lockstep; manual or schedule | .github/workflows/full.yaml:2
 - F249 | docs: doc_lint and docs checks on docs changes | .github/workflows/docs.yaml:6
 - F251 | hardcaml: builds translation, prints Verilog; no tests | .github/workflows/hardcaml.yaml:2
-- F252 | author: requirements, rules, architecture, 65 logged decisions (rule: docs/AI_USAGE.md:70), pushes and CI, evidence review | README.md:830
-- F253 | stage timeline with models (Opus 5.5, Fable 5.2, Sonnet 5.5; Haiku 5.5 subagents) | README.md:837
-- F254 | Haiku 5.5 subagents ran tests and fetched pages | README.md:848
-- F255 | 372 of 751 commits on main (20 Nov to 20 Dec) Opus co-author, 283 Sonnet | README.md:848
+- F252 | author: requirements, rules, architecture, 65 logged decisions (rule: docs/AI_USAGE.md:70), pushes and CI, evidence review | README.md:858
+- F253 | stage timeline with models (Opus 5.5, Fable 5.2, Sonnet 5.5; Haiku 5.5 subagents) | README.md:865
+- F254 | Haiku 5.5 subagents ran tests and fetched pages | README.md:876
+- F255 | 372 of 751 commits on main (20 Nov to 20 Dec) Opus co-author, 283 Sonnet | README.md:876
 - F258 | RP2350 code ran only against simulations | docs/LIMITS.md:11
 - F259 | 4-clk-per-bit link: RP2350 side only in PIO emulation | docs/LIMITS.md:12
 - F260 | no silicon; every result simulation, proof or layout | docs/LIMITS.md:9
@@ -227,8 +227,8 @@ Sections are added before the slides that use them.
 
 ## Pins and host link
 
-- F270 | default pins: host link ui_in[3], uo_out[4], uo_out[5] fixed; UART uo_out[0]/ui_in[7]; SPI uio[0..3]; I2C uio[6], uio[5]; CAN uio[4]; WS2812 uo_out[2]; Manchester uo_out[3]/ui_in[4]; 10BASE-T uio[0..2] | README.md:787-810
-- F271 | only host link pins fixed; others set by program at load | README.md:812
+- F270 | default pins: host link ui_in[3], uo_out[4], uo_out[5] fixed; UART uo_out[0]/ui_in[7]; SPI uio[0..3]; I2C uio[6], uio[5]; CAN uio[4]; WS2812 uo_out[2]; Manchester uo_out[3]/ui_in[4]; 10BASE-T uio[0..2] | README.md:815-838
+- F271 | only host link pins fixed; others set by program at load | README.md:840
 - F272 | UART, SPI, Manchester, I2C 100 kHz demo need no extra parts; 3.3 V, no pull-ups, only uio open-drain | README.md:198
 - F273 | 10BASE-T Pmod: RJ45 LPJ0011FBNL, SN74LVC125A, TLV3501, TPD4E05U06 | README.md:200
 - F274 | host link: 8N1, 16 clk/bit after reset, 8 or 4 via LINK: 3.125 / 6.25 / 12.5 Mbaud at 50 MHz | docs/HOST_INTERFACE.md:11
@@ -236,11 +236,11 @@ Sections are added before the slides that use them.
 - F276 | image records CLK, RST, REG, MEM (<= 256-word chunks + read-back), EXEC, RUN | docs/HOST_INTERFACE.md:90
 - F277 | SYNC reply ESC 0xC4 + ID 0x4A10 | docs/HOST_INTERFACE.md:46
 - F278 | pads enabled only after initialisation | docs/HOST_INTERFACE.md:94
-- F279 | glossary | README.md:934
+- F279 | glossary | README.md:962
 
 ## Conflicts
 
 - JP/JF jump range: docs/ISA_REFERENCE.md:24 says "+/-64 words"; README.md (F132) says rel7 = label - (PC + 1), -64..+63. Same encoding seen from PC (-63 to +64) or PC + 1 (-64 to +63); not a number conflict. Slides use "-64 to +63 from PC + 1".
-- Resolved: README.md:843 (stage 13) said "prefetcher (later removed)"; it now says the pfm mode was removed and the 1-word prefetch stays (D018/D025), as F048.
+- Resolved: README.md:871 (stage 13) said "prefetcher (later removed)"; it now says the pfm mode was removed and the 1-word prefetch stays (D018/D025), as F048.
 - Resolved: "65 logged judgement calls" (F252) is the docs/AI_USAGE.md:70 rule ("user decision", "user request" or "approved", minus D273, D294, D438) at cab1038; the earlier recount of 55 left out "user request". scripts/doc_lint.py recounts it and checks the number in README, AI_USAGE, WRITEUP, F252 and the slides (D556).
 - Stage dates: docs/AI_USAGE.md:21 gives stages 0 to 9 as one block, 14 to 20 Nov; slides show one row for it.

@@ -226,6 +226,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── unit/                     block tests, one folder per block
 │   ├── interop_*.py              Linux and OpenOCD talk to the simulated chip
 │   ├── power_gl.py               workloads for the power runs
+│   ├── cycles_rtl.py             cycle counts on the RTL against the ISS
 │   ├── sdf_*, gl_rand.v          helpers for the timing and gate-level simulation
 │   ├── ihp_sram/                 IHP's simulation model of the SRAM
 │   ├── tb.v, Makefile            testbench and make targets
@@ -249,7 +250,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── images/                   pictures for the README and the datasheet
 │   ├── slides/                   walkthrough slides
 │   ├── ai/, history/             process records
-│   ├── scenarios/                every program and mode, as a list for cycles, power and waveforms
+│   ├── scenarios/                every program and mode as a list, with the measured cycle counts
 │   └── trial_logs/               logs of the flexibility trial
 ├── diagrams/                     61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
 │   ├── 0*/, isa/                 the diagrams, by topic
@@ -258,7 +259,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   └── *.md                      index and plan
 ├── files/                        one folder per ASIC flow step, from PDK to precheck, naming its files
 ├── src_hardcaml/                 the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
-├── scripts/                      doc lint, sigrok check, gate-level, power, layout and flow helpers
+├── scripts/                      doc lint, cycle counts, sigrok check, gate-level, power, layout and flow helpers
 ├── .github/                      CI
 │   ├── workflows/                test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze, full
 │   └── actions/                  shared install steps
@@ -582,6 +583,32 @@ make test-par M=test_uart J=4
 | Bridge UART → SPI ([bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
 
 All rates come from simulation (ISS, RTL, gate level).
+
+**Measured per scenario** (303 programs and modes, [CYCLES](docs/CYCLES.md)): exact clocks on the ISS; five scenarios give the same counts on the RTL. Start-up and loading, link model without gaps between commands (RP2350 boot, MicroPython and the demo board's set-up are outside the chip and not counted):
+
+| Stage | Clocks | Time at 50 MHz |
+|---|---|---|
+| Reset release to a link that accepts the first start bit (RTL) | 0 | 0 |
+| `SYNC` and ID reply, 16 clocks per bit | 948 | 18.96 µs |
+| Change to 4 clocks per bit, `SYNC` again | 1 060 | 21.2 µs |
+| UART TX + RX image: write, read back, set up, run at 4 clocks per bit | 7 800 | 156 µs |
+| Total for that image | 9 808 | 196.2 µs |
+| Total for the longest load (USB low speed, 278 words, 48 MHz) | 60 728 | 1.265 ms |
+
+One line per core protocol, in clocks, 50 MHz unless noted ("to" = least and most in the run; SPI target and I2C target rates are the partner's):
+
+| Protocol, mode | Unit on the wire | Latency in the chip |
+|---|---|---|
+| UART TX, 8N1, 1 Mbaud ([uart_tx.s](docs/spec/programs/uart_tx.s)) | bit 50, frame 500 | host byte to start bit 50 |
+| UART RX, 8N1, 1 Mbaud ([uart_rx.s](docs/spec/programs/uart_rx.s)) | bit 50, frame 500 | start bit to host byte 429 |
+| SPI controller, mode 0, 6.25 MHz ([spi_ctrl.s](docs/spec/programs/spi_ctrl.s)) | SCK 8, word to word 94 to 96 | host byte to CS 20, CS to first SCK edge 32 |
+| SPI target, mode 0, 1 MHz ([spi_tgt.s](docs/spec/programs/spi_tgt.s)) | SCK 50 | SCK edge to MISO 4 to 7, CS to MISO driven 3 |
+| I2C controller, 400 kHz ([i2c_ctrl.s](docs/spec/programs/i2c_ctrl.s)) | byte with ACK 1 168 to 1 212 | last SCL edge to host byte 8 to 12 |
+| I2C target, 400 kHz ([i2c_tgt.s](docs/spec/programs/i2c_tgt.s)) | SCL 93 to 126 | SCL fall to SDA 16 to 21, stretch 37 to 42 |
+| CAN 2.0A, 500 kbit/s ([can2b.s](docs/spec/programs/can2b.s)) | bit 99 to 101 | host byte to start of frame 14 |
+| USB low-speed device, 48 MHz ([usb_ls.s](docs/spec/programs/usb_ls.s)) | bit 32 | end of the host's packet to the reply 87 to 105 |
+| 10BASE-T transmit, 40 MHz ([eth_tx.s](docs/spec/programs/eth_tx.s)) | bit 4 (half bit 2) | end pulse (TP_IDL) 32 to 36 |
+| 10BASE-T receive, 40 MHz (hardwired block) | bit 4 | start delimiter to 2 bytes in memory 64 to 65, last bit to status 5 to 6 |
 
 ## 6. Verification and sign-off
 
