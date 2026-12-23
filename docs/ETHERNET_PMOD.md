@@ -98,7 +98,7 @@ Steps
 
 ### 1.2 Pin table
 
-Checked against the tt-demo-pcb layout (J15, a 2×6 female socket, footprint PinSocket_2x06_P2.54mm_PMODHost1A): pads 1–4 = uio[0..3], 5 = GND, 6 = 3V3, 7–10 = uio[4..7], 11 = GND, 12 = 3V3, which is Digilent numbering. The Pmod therefore needs a male 2×6 right-angle header. From the placement coordinates, pins 1–6 are the row farther from the board edge, with pin 1 at the right-hand end seen from the top with the edge toward you. Confirm against the silkscreen when you first plug in.
+Checked against the tt-demo-pcb layout (J15, a 2×6 female socket, footprint PinSocket_2x06_P2.54mm_PMODHost1A): pads 1–4 = uio[0..3], 5 = GND, 6 = 3V3, 7–10 = uio[4..7], 11 = GND, 12 = 3V3, which is the standard Pmod numbering. The Pmod therefore needs a male 2×6 right-angle header. From the placement coordinates, pins 1–6 are the row farther from the board edge, with pin 1 at the right-hand end seen from the top with the edge toward you. Confirm against the silkscreen when you first plug in.
 
 | Pmod pin | Cleo pin | uio_oe | Pmod net | Function |
 |---|---|---|---|---|
