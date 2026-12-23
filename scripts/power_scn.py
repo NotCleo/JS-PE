@@ -118,10 +118,10 @@ def period_ps(sid, rows={}):
     return 2 * round(5e11 / cycles.hz(rows[sid]))
 
 
-def replay(jobs, shard):
+def replay(jobs, shard, only=()):
     # one simulation per workload; make must have built test/sim_build/gl_power/sim.vvp
     k, n = shard
-    w = list(workloads().items())[k - 1::n]
+    w = [x for x in workloads().items() if not only or x[0] in only][k - 1::n]
     record(jobs, [v["scenario"] for _, v in w])
     use = runs()
     for name, v in w:
@@ -199,6 +199,7 @@ if __name__ == "__main__":
     if a[0] == "group":
         group()
     if a[0] == "replay":
-        sys.exit(replay(j, [int(x) for x in a[a.index("--shard") + 1].split("/")] if "--shard" in a else (1, 1)))
+        sys.exit(replay(j, [int(x) for x in a[a.index("--shard") + 1].split("/")] if "--shard" in a else (1, 1),
+                        os.environ.get("ONLY", "").split()))
     if a[0] == "table":
         sys.exit(table(a[1]))

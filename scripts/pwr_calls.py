@@ -49,7 +49,7 @@ def spi_ctrl():
 
 def spi_tgt():
     import test_spi as f
-    f.tgt_run(50, 0, [0, 1, 6, 0, 1, 6, 0, 1], 2, 0)
+    f.tgt_run(50, 0, [0, 1, 5, 0, 1, 5, 0, 1], 2, 0)          # not 6: the word after the table, never sent whole, is not written
 
 
 def eth_tx(frames=None, **d):
