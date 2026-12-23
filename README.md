@@ -935,7 +935,8 @@ make check       # quick: freeze, lint, structure, ISA files, doc lint
 make lint        # Verilator lint
 make struct      # yosys structure check: no combinational loops, no latches
 make swtest      # assembler and simulator tests
-make test        # system tests, RTL against the simulator
+make test        # system tests, RTL against the simulator, one at a time (hours)
+                 # the same in parallel: make test-par J=8
 make formal B=arb T="prove cover"   # one block's proofs into build/formal/, RESULTS.md untouched
 ```
 
