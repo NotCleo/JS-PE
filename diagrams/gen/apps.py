@@ -47,7 +47,7 @@ def driver_test():
                      (4, "Cleo → Under test", "Cleo answers in the protocol's timing, from its table in memory or with bytes the script sends"),
                      (5, "Cleo → RP2350", "What the driver sent: addresses, data bytes, events"),
                      (6, "RP2350 → PC", "The script checks the transaction and what the driver did with the reply")]),
-            ("Note", [("i", "Example setup", "JS-PE runs these target programs against bus models in simulation (ISS, RTL). On the Arty S7-25 board Cleo's own SPI and I2C targets answered Cleo's own controllers. No customer driver has been tested against Cleo.")])],
+            ("Note", [("i", "Example setup", "JS-PE runs these target programs against bus models in simulation (ISS, RTL). No customer driver has been tested against Cleo.")])],
            "driver_test",
            ["I2C sensor: load i2c_tgt.s, or i2c_regs.s for a register map, at the sensor's address; the script sets the register values; check that the driver reads the right registers and converts the values.",
             "SPI flash: load spi_flash.s with its array in Cleo's memory; check the driver's command sequence (read, page program, erase, status polling).",
@@ -55,7 +55,7 @@ def driver_test():
             "CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.",
             "USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.",
             "Example setup: JS-PE tests these programs against bus models in simulation, not against a real driver."],
-           "docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md, docs/FPGA_MANUAL_ARTY_S7.md (tested on a board)")
+           "docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md")
 
 
 def bus_monitor():

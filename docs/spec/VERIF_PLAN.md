@@ -16,7 +16,7 @@ Test levels in the tables: **I** = ISS, **B** = block, **R** = system RTL, **G**
 | L5 gate level | subset of L3 on the post-layout netlist | `make gl` (`GATES=yes`), GDS action | 5, 8 |
 | L6 STA, physical | timing at 20 ns, DRC/LVS, Tiny Tapeout precheck, utilisation | LibreLane reports of the GDS action | 5, 8 |
 
-The FPGA build and the RP2350 demos in `host/` are bring-up aids, not sign-off evidence.
+The RP2350 demos in `host/` are bring-up aids, not sign-off evidence.
 
 ## 2. Models and checkers (`sw/tests`, shared by L1, L3, L5)
 

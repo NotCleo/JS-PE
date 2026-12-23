@@ -268,7 +268,7 @@ Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rul
 
 | Who | Did | Model |
 |---|---|---|
-| Me | requirements, the architecture choice, process rules, 66 logged decisions, pushes and pull-request merges, reading CI | - |
+| Me | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
 | Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
 | Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
@@ -287,7 +287,7 @@ Where the models failed is listed in [LLM_FAILURES.md](ai/LLM_FAILURES.md): 25 f
 
 ## Limits
 
-No silicon so far. The FPGA version of the frozen RTL has run on one Arty S7-25 board: 11 functions confirmed with a logic analyser ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); the A7-100T build is untested. The full list, one line each: [LIMITS.md](LIMITS.md).
+No silicon so far, and no hardware result is claimed: every result is simulation, formal proof or layout sign-off. The full list, one line each: [LIMITS.md](LIMITS.md).
 
 [44563418098]: https://github.com/NotCleo/JS-PE/actions/runs/44563418098
 [44600383906]: https://github.com/NotCleo/JS-PE/actions/runs/44600383906

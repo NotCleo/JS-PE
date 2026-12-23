@@ -53,7 +53,7 @@ Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_r
 | DPLL, gain ½ / ¼ | ±12 / ±12.5 ns |
 | **DPLL, gain ⅛ (chosen)** | **±12 / ±13.5 ns**; ±12.5 alternating fails (the one-sample bound); ±2000 ppm at ±10 ns clean |
 
-802.3 asks the receiver to accept ±13.5 ns (unverified: the DP83848 10BASE-T sections give no receive jitter tolerance; 802.3 cl. 14.3.1.3 not available). The 4x sampler meets it for random jitter but not for worst-case alternating jitter, which is 1.5 ns short by construction. Duty-cycle distortion counts against the same budget: 6 ns DCD costs 1/40 frames at ±10 ns. Closing the gap would take 8 samples per half-bit (an 80 MHz sampling grid), which is not available. The Arty test (section 8) measures the real margin on a cable.
+802.3 asks the receiver to accept ±13.5 ns (unverified: the DP83848 10BASE-T sections give no receive jitter tolerance; 802.3 cl. 14.3.1.3 not available). The 4x sampler meets it for random jitter but not for worst-case alternating jitter, which is 1.5 ns short by construction. Duty-cycle distortion counts against the same budget: 6 ns DCD costs 1/40 frames at ±10 ns. Closing the gap would take 8 samples per half-bit (an 80 MHz sampling grid), which is not available.
 
 **Squelch by pattern.** There is no analogue squelch. Carrier comes on after **16** mid-bit edges in a row, one bit apart, with alternating bits (the preamble's 1,0,…); any other edge while hunting restarts the hunt. Measured: one NLP never opens it; random edge bursts (60 edges, spacing 10–150 ns) open it 47 / 1 / 0 times in 4000 at 8 / 12 / 16 edges. A 56-bit preamble that loses its first bits still leaves ≥ 30 bits.
 
@@ -182,18 +182,17 @@ The D127 chain applies in full: isa.yaml → gen_isa → ISS → RTL → formal 
 | `make equiv` (new target) | yosys: gold = src at tag `signoff-v1`, gate = new src with the link's ETH register write strobe cut to 0 (`connect` in the script, no RTL ifdef), reset applied; `equiv_make` (registers matched by name), `equiv_simple -seq 5`, `equiv_induct`, `equiv_status -assert`. Fallback if induction does not close on the whole chip: SymbiYosys miter, bmc 40 from reset (as top a_idle) + per-block `equiv` on the changed blocks (link, pins, sig, top) | equal on all top outputs | 1 |
 | GDS + STA | sampler-only GDS attempt first (section 6); full GDS at CLOCK_PERIOD 20; STA at 50 MHz (sign-off, all corners) and 40 MHz (Ethernet operating point, OpenSTA on the run's netlist + SPEF with a 25 ns SDC) | setup/hold ≥ 0 all corners at both; precheck, LVS, DRC, antenna clean; area within section 7 | 1 + CI time per attempt |
 | GLS | `make gl-all` 45/45 + the new eth unit and lockstep tests on the run's netlist | all pass, no RTL-vs-GL mismatch | 1 (≈ 2 h CI) |
-| FPGA (Arty A7) | Cleo RTL at 40 MHz (MMCM), SRAM model in BRAM, host link on the USB-UART; the 10BASE-T Pmod (TX magnetics + driver on uio[0]/uio[1], comparator on uio_in[2]) on a Pmod port; cable to the Arty's own RJ45, whose on-board 10/100 PHY (MII) is driven by a small FPGA test MAC forced to 10BASE-T: frames both ways, CRC checked at both ends, link pulses; then a PC NIC: ping through the engine responder | 10⁴ frames each way with 0 CRC errors on a 1 m and a 30 m cable; ping replies | 2 (no FPGA flow in the repo yet) |
 | Reviewer | `reviewer` subagent on spec + RTL + programs; findings fixed | 0 open | 0.5 |
 
-Sum ≈ 15.5 days plus CI and GDS turnaround. Before the go/no-go gate (no src/): spec, models, ISS, unit benches ≈ 4 days; after it: the remaining ≈ 9.5 + Arty 2. VERIF_PLAN 1 still holds: the FPGA build is a bring-up aid, not sign-off evidence.
+Sum ≈ 13.5 days plus CI and GDS turnaround. Before the go/no-go gate (no src/): spec, models, ISS, unit benches ≈ 4 days; after it: the remaining ≈ 9.5.
 
 ## 9. Schedule and recommendation
 Gates: the G1–G4 gate plan was not in the repo when this note was written. The mapping below uses the gate table of BACKLOG.md and ROADMAP_V2 §6 and must be re-checked against that plan: **G1** 2026-12-10 RTL go/no-go (default no-go; needs ranks 1–4 and 6 green, no open board-side issue, an approved ≤ 1-page note, fresh area/timing); **G2** 2026-12-20 last src/ change (D124); **G3** 2027-01-05 / 01-10 final GDS + GLS, docs; **G4** 2027-01-15 submit. G1 → G2 = 7 working days (10 calendar). G1 has one RTL slot, already pencilled in for the second LFSR (BACKLOG (ii)).
 
 | Option | Before G1 (no src/) | G1 → G2 | Fits 7 days? | Main risk | Primary axis |
 |---|---|---|---|---|---|
-| TX + RX `jspe_eth` | 4 d | 9.5 d (+ Arty 2 d after G2, findings no longer fixable) | **no** | negedge sampler through CTS/STA (no negedge cell); 2 GDS attempts likely; RX jitter ±12 ns worst case vs ±13.5 (unverified) | low: a designed-in protocol, not a program |
-| TX only `jspe_eth_tx` | 2 d | ≈ 6.5 d (one GDS attempt, no sampler) | yes, 0.5 d margin, no room for a second GDS attempt | E4 grant path; FPGA test only after G2 | low: designed in, and with no receive path it cannot answer ARP |
+| TX + RX `jspe_eth` | 4 d | 9.5 d | **no** | negedge sampler through CTS/STA (no negedge cell); 2 GDS attempts likely; RX jitter ±12 ns worst case vs ±13.5 (unverified) | low: a designed-in protocol, not a program |
+| TX only `jspe_eth_tx` | 2 d | ≈ 6.5 d (one GDS attempt, no sampler) | yes, 0.5 d margin, no room for a second GDS attempt | E4 grant path | low: designed in, and with no receive path it cannot answer ARP |
 | TX-lite feeder (section 1; generic memory → RX FIFO stream, 4.5k synth) | 1 d | ≈ 5 d (link/FIFO formal touched) | yes, 2 d margin | E4 class grant path only | **high**: 10BASE-T TX becomes a *program* (measured loop: 1 clk/half-bit at 20 MHz; 2 clk at 40 MHz, clean in solo map), and so do other memory-streamed outputs (long WS2812 strings, SPI-flash personality reads) |
 | none | 0 | 0 | — | — | the write-up documents the measured gap (D125) |
 

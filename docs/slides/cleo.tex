@@ -57,9 +57,9 @@ Process, size & IHP SG13 130 nm, 8x4 tiles & gds.yaml (\texttt{ihp-sg13cmos5l}) 
 Clock & 50 MHz rated; 10BASE-T images at 40 MHz & timing after layout \\
 Core & 4 engines, one 512 x 16 program memory & RTL \\
 Instruction set & 67 instructions in 6 formats & isa.yaml \\
-Programs & 131 program rows in 16 families & simulation \\
+Programs & 130 program rows in 16 families & simulation \\
 System tests & 191 of 191 pass at RTL and gate level & simulation \\
-Hardware runs & no silicon; one Arty S7-25 FPGA report & team report, 18 Dec \\
+Hardware & no silicon yet; no hardware result claimed & LIMITS \\
 \bottomrule
 \end{tabularx}
 \end{frame}
@@ -72,7 +72,7 @@ Hardware runs & no silicon; one Arty S7-25 FPGA report & team report, 18 Dec \\
 \toprule
 Requirement (brief) & Status & Where \\
 \midrule
-UART, SPI, I2C & done, simulation and FPGA & README 7.2 \\
+UART, SPI, I2C & done, in simulation & README 7.2 \\
 USB low speed, 10 Mbit Ethernet & done in simulation only & INTEROP, LIMITS \\
 IHP 130 nm, at most 8x4 tiles & 8x4, GDS and precheck pass & gds run 50610213595 \\
 New protocols after fabrication & trial: 4 of 5 drawn pass & trial report \\
@@ -320,12 +320,12 @@ stop: @tick : p0 <- 1
 \centering
 \small\begin{tabularx}{\textwidth}{llLL}
 \toprule
-Protocol & Role & Fastest, simulation & Hardware or outside check \\
+Protocol & Role & Fastest, simulation & Outside check, simulation \\
 \midrule
-UART & TX, RX & 4.5 / 3.3 Mbaud & FPGA: 1 Mbaud loop \\
-SPI & controller, target & 6.25 / 4 MHz & FPGA: 4 MHz \\
-I2C & controller, target & 0.83 MHz / 400 kHz & FPGA: about 300 kHz \\
-CAN 2.0A/B & node & 1 Mbit/s & FPGA: 250 kbit/s, one node \\
+UART & TX, RX & 4.5 / 3.3 Mbaud & sigrok, on the RTL \\
+SPI & controller, target & 6.25 / 4 MHz & sigrok, on the RTL \\
+I2C & controller, target & 0.83 MHz / 400 kHz & sigrok, on the RTL \\
+CAN 2.0A/B & node & 1 Mbit/s & sigrok, on the RTL \\
 USB low speed & device & 1.5 Mbit/s at 48 MHz & Linux USB/IP, on the ISS \\
 10BASE-T & TX, RX & 10 Mbit/s at 40 MHz & Linux ARP, on the RTL \\
 JTAG, SWD & probe & 6.25 / 8.3 MHz & OpenOCD, on the RTL \\
@@ -401,7 +401,7 @@ JTAG, SWD & probe & 6.25 / 8.3 MHz & OpenOCD, on the RTL \\
 \toprule
 Protocol & Program & Added & Result \\
 \midrule
-CAN 2.0A/B & 128 words & later, no RTL change & FPGA: 250 kbit/s \\
+CAN 2.0A/B & 128 words & later, no RTL change & 1 Mbit/s, simulation \\
 USB LS, JTAG, SWD & programs & later, no RTL change & Linux, OpenOCD pass \\
 TDM audio & 59 words, 2 engines & trial & PASS \\
 LPC bus & 144 words, 2 engines & trial & FAIL: sigrok decoder check \\
@@ -488,7 +488,6 @@ Scenario files & one YAML on ISS and RTL in CI & 7 scenarios; board not run \\
 \begin{steplist}
 \sitem{4} Netlist logic and layout delays checked
 \sitem{5} Outside software acts as the partner
-\sitem{6} Real pins on one FPGA board
 \end{steplist}
 \end{columns}
 \end{frame}
@@ -667,8 +666,8 @@ Folder & Contents \\
 \texttt{test/} & cocotb system tests and block tests \\
 \texttt{formal/} & SymbiYosys proofs, mutants, results \\
 \texttt{host/}, \texttt{scenarios/} & RP2350 library and demos; YAML benches \\
-\texttt{fpga/}, \texttt{files/} & FPGA port; one folder per flow step \\
-\texttt{docs/}, \texttt{diagrams/} & spec, programs, write-up; 60 diagrams \\
+\texttt{files/} & one folder per flow step \\
+\texttt{docs/}, \texttt{diagrams/} & spec, programs, write-up; 59 diagrams \\
 \bottomrule
 \end{tabularx}
 \end{frame}
@@ -686,7 +685,7 @@ gds & push to src, or by hand & layout, precheck, gate level \\
 sdf, neteq, power & own scripts, or by hand & Gate 2 netlist checks \\
 interop & push, pull request & OpenOCD, USB/IP, ARP \\
 docs, freeze & push & doc lint; \texttt{src/} equals tag \\
-fpga, hardcaml, full & push; full by schedule & FPGA sim; slow tests \\
+hardcaml, full & push; full by schedule & Hardcaml build; slow tests \\
 \bottomrule
 \end{tabularx}
 \end{frame}
@@ -708,7 +707,7 @@ Subagents & all & Haiku 5.5 ran tests \\
 \bottomrule
 \end{tabularx}
 \par\vspace{3mm}
-Human: requirements, rules, architecture, 66 logged decisions, pushes and CI.
+Human: requirements, rules, architecture, 65 logged decisions, pushes and CI.
 \end{frame}
 
 \begin{frame}{LLM failure points}
@@ -728,26 +727,6 @@ False equivalence tie check & review & D440, D447 \\
 \end{tabularx}
 \par\vspace{3mm}
 25 failures logged, 6 of them false claims.
-\end{frame}
-
-\begin{frame}{FPGA status}
-\src{docs/FPGA\_MANUAL\_ARTY\_S7.md}
-\centering
-\small\begin{tabularx}{\textwidth}{lL}
-\toprule
-Tested: one Arty S7-25, 50 MHz, 18 Dec & Not tested \\
-\midrule
-UART echo 115200; 1 Mbaud loop & Arty A7-100T build \\
-SPI 1 and 4 MHz & RP2350 host code on an RP2350 \\
-I2C 100 kHz and about 300 kHz & 4-clk-per-bit host link \\
-PWM, WS2812 & 10BASE-T, USB \\
-Manchester 1 Mbit/s & chip pads, speed, power \\
-CAN 250 kbit/s, one node, no ACK & trial protocols \\
-Load from PC, ID 0x4A10 & \\
-\bottomrule
-\end{tabularx}
-\par\vspace{3mm}
-Team member's report; no captures in the repo.
 \end{frame}
 
 \begin{frame}{Limits and next steps}

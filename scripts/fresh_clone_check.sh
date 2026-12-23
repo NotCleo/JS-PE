@@ -25,7 +25,7 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
              # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
   [ "$(gh api repos/NotCleo/JS-PE/commits/main -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
-  for w in freeze docs test verify interop fpga gds; do
+  for w in freeze docs test verify interop gds; do
     read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
@@ -47,14 +47,11 @@ check "src/ and info.yaml equal the tag rtl-freeze" git diff --exit-code --stat 
 check "lint, SRAM and flop memory" bash -c 'make -s lint && make -s lint MEM=flop'
 check "generated ISA files" python3 sw/gen_isa.py --check
 check "doc_lint" python3 scripts/doc_lint.py
-for d in fpga/handover/*/; do
-  [ -f "$d/SHA256SUMS" ] && check "checksums $d" bash -c "cd $d && sha256sum -c --strict SHA256SUMS"
-done
 n=0
 while IFS= read -r cmd; do
   case "$cmd" in
     git\ clone*|python3\ -m\ venv*|pip\ install*) continue ;;                        # done above, or the active .venv
-    mpremote*|*cleo_pc.py*--port*) echo "----  README: $cmd (not run: needs the board)"; continue ;;
+    mpremote*) echo "----  README: $cmd (not run: needs the board)"; continue ;;
     make\ swtest*|make\ test*|make\ formal*|*BACKEND=rtl*) echo "----  README: $cmd (not run: slow)"; continue ;;
   esac
   n=$((n + 1))
