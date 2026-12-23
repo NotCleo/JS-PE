@@ -52,6 +52,13 @@ def spi_tgt():
     f.tgt_run(50, 0, [0, 1, 5, 0, 1, 5, 0, 1], 2, 0)          # not 6: the word after the table, never sent whole, is not written
 
 
+def spi_tgt_cshi():
+    import test_spi_family as f
+    v = [0, 3, 5, 1, 4, 2] * 3
+    c, ctrls, got = f.tgt_cshi(25, 0, v, 2, 0, 1)
+    assert [g for g in got] == [[0] + f.TAB[k:k + 2] for k in v]
+
+
 def eth_tx(frames=None, **d):
     import test_eth_tx as f
     c, i = f.chip(**d)
@@ -149,7 +156,7 @@ def spi_mon(mode):
     assert f.stream(c, f.E_MOSI) == want[f.E_MOSI] and f.stream(c, f.E_MISO) == want[f.E_MISO]
 
 
-CASES = {"uart-tx-8n1-1m": uart_tx, "uart-rx-8n1-1m": uart_rx, "spi-ctrl-mode0": spi_ctrl, "spi-tgt-mode0": spi_tgt,
+CASES = {"uart-tx-8n1-1m": uart_tx, "uart-rx-8n1-1m": uart_rx, "spi-ctrl-mode0": spi_ctrl, "spi-tgt-mode0": spi_tgt, "spi-tgt-cshi": spi_tgt_cshi,
          "eth-tx-40m": lambda: eth_tx(CLK_HZ=40000000), "eth-tx-20m": eth_tx, "arp-udp-tx": arp_udp, "spw-tx-25m": spw_tx, "spw-rx": spw_rx,
          "crc32": crc32, "dman-tx-one0": dman_tx, "mii-tx": mii_tx, **{"spi-mon-mode%d" % k: lambda k=k: spi_mon(k) for k in range(4)}}
 

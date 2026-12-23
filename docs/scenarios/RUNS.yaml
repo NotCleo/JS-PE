@@ -80,7 +80,7 @@ spi-tgt-mode0: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode0]", power:
 spi-tgt-mode1: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode1]"}
 spi-tgt-mode2: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode2]"}
 spi-tgt-mode3: {test: "scripts/scn_calls.py::test_shared[spi-tgt-mode3]"}
-spi-tgt-cshi: {test: "sw/tests/test_spi_family.py::test_tgt_cs_active_high[0-25-0]"}
+spi-tgt-cshi: {test: "sw/tests/test_spi_family.py::test_tgt_cs_active_high[0-25-0]", power: "scripts/pwr_calls.py::test_pwr[spi-tgt-cshi]"}
 spi-mon-mode0: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode0]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode0]"}
 spi-mon-mode1: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode1]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode1]"}
 spi-mon-mode2: {test: "scripts/scn_calls.py::test_shared[spi-mon-mode2]", power: "scripts/pwr_calls.py::test_pwr[spi-mon-mode2]"}

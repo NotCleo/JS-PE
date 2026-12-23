@@ -125,6 +125,7 @@ def replay(jobs, shard, only=()):
     # one simulation per workload; make must have built test/sim_build/gl_power/sim.vvp
     k, n = shard
     w = [x for x in workloads().items() if not only or x[0] in only][k - 1::n]
+    assert w, "no workload selected"
     record(jobs, [v["scenario"] for _, v in w])
     use = runs()
     for name, v in w:
