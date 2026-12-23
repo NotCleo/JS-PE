@@ -1,0 +1,163 @@
+# Loading of every scenario image through the host-link model of the ISS (docs/spec/cycles_design.md 4), exact clocks.
+# usage: scn_load.py <out.json> [-j N]
+import csv, json, os, re, sys, time
+from concurrent.futures import ProcessPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "sw"))
+from jspe_asm import Assembler                       # noqa: E402
+from jspe_iss import Chip, HostLink, play_bin, ESC   # noqa: E402
+
+CSV = os.path.join(ROOT, "docs", "scenarios", "SCENARIOS.csv")
+PROG = os.path.join(ROOT, "docs", "spec", "programs")
+
+
+def rows():
+    return list(csv.DictReader(open(CSV)))
+
+
+def image(row):
+    # the scenario's image: program files, -D options, and a pad move given as [pads: file.s uioA=uioB ...]
+    if row["program"] == "none":
+        return None
+    defs = dict(x.split("=", 1) for x in re.sub(r"\[[^]]*\]", "", row["options"]).split())
+    mv = re.search(r"\[pads: (\S+) ([^]]*)\]", row["options"])
+    src = []
+    for p in row["program"].split():
+        t = open(os.path.join(PROG, p)).read()
+        if mv and p == mv.group(1):
+            for q in mv.group(2).split():
+                a, b = q.split("=")
+                t = re.sub(r"\.pad( +)%s\b" % a, r".pad\1" + b, t)
+                t = re.sub(r"\b%d\b(?=[^\n]*BIND01)" % (8 + int(a[3:])), str(8 + int(b[3:])), t)
+        if "[host: inv" in row["options"]:            # Manchester: pad inverted, receiver bind inverted
+            t = t.replace(".pad uo3, p0", ".pad uo3, p0, inv").replace("li    R0, #4  ", "li    R0, #0x24")
+        src.append((os.path.join(PROG, p), t))
+    return Assembler(src, defs).run()
+
+
+class Host:
+    # sends without gaps; clock of each command's first start bit and of its last stop bit's end
+    def __init__(self, B=16):
+        self.c, self.B = Chip(direct=False), B
+        self.h = HostLink(16)
+        self.wire = 0
+        self.uo = []
+
+    def step(self):
+        lv = self.h.level(self.c)
+        self.c.step(0x08 if lv else 0, 0)
+        self.h.sample(self.c)
+
+    def op(self, data, reply=0, limit=2000000):
+        # send; wait for `reply` bytes; returns (clocks to the end of the last stop bit, clocks to the last reply byte)
+        t0, n0 = self.c.cycle, len(self.h.got)
+        self.h.send(data)
+        self.wire += len(data)
+        while not self.h.idle():
+            self.step()
+        t1 = self.c.cycle
+        while len(self.h.got) < n0 + reply:
+            self.step()
+            if self.c.cycle - t1 > limit:
+                raise RuntimeError("no reply")
+        while reply and self.h.rx_state != "idle":
+            self.step()
+        return t1 - t0, self.c.cycle - t0
+
+    def rate(self, B):
+        r = self.op(bytes([ESC, 0x72, 0x01, {16: 0, 8: 1, 4: 2}[B], 0]))
+        for _ in range(20):
+            self.step()
+        self.h.B = B
+        return r
+
+
+def reads(rec):
+    # WRMEM command of play_bin -> the read-back command and its reply length: ESC C1, then 2n raw bytes
+    a, n = rec[2] | rec[3] << 8, rec[4] + 1
+    return bytes([ESC, 0x71, a & 255, a >> 8, n - 1]), 2 + 2 * n
+
+
+def load(img, B):
+    h = Host()
+    out = {"B": B, "bytes": 0, "t": {}}
+    t = out["t"]
+    t["sync"] = h.op(bytes([ESC, 0x74]), 4)[1]
+    assert h.h.got[-2:] == [0x10, 0x4A], h.h.got
+    t["rate"] = 0
+    if B != 16:
+        c0 = h.c.cycle
+        h.rate(B)
+        h.op(bytes([ESC, 0x74]), 4)
+        t["rate"] = h.c.cycle - c0
+    h.wire, stage = 0, None
+    recs = play_bin(img.bin_bytes())
+    seen_exec = False
+    for r in recs:
+        code = r[1]
+        if code == 0x70:
+            k = "write"
+        elif code == 0x72 and seen_exec:
+            k = "pads_on"
+        elif code == 0x72:
+            k = "config" if "write" in t else "stop"
+        elif code & 0xF0 == 0x60:
+            k, seen_exec = "init", True
+        elif code & 0xF0 == 0x30:
+            k = "run"
+        else:
+            k = "stop"
+        c0 = h.c.cycle
+        if k == "run":
+            h.op(r)
+            t["run"] = h.c.cycle - c0
+            break
+        h.op(r)
+        t[k] = t.get(k, 0) + h.c.cycle - c0
+        if k == "write":
+            c0 = h.c.cycle
+            q, n = reads(r)
+            h.op(q, n)
+            t["read"] = t.get("read", 0) + h.c.cycle - c0
+            data = h.h.got[-(n - 2):]
+            assert bytes(data) == r[5:], "read-back differs"
+    out["bytes"] = h.wire
+    out["total"] = sum(v for k, v in t.items())
+    t1, uo, n = h.c.cycle, (h.c.uo & ~0x30, h.c.uio_out, h.c.uio_oe), len(h.c.pad_trace)
+    on = None
+    for _ in range(3000):
+        h.step()
+        if on is None and any(e.run for e in h.c.eng):
+            on = h.c.cycle
+        now = (h.c.uo & ~0x30, h.c.uio_out, h.c.uio_oe)
+        if now != uo:
+            out["first_edge"] = h.c.cycle - t1
+            break
+    out["running"] = None if on is None else on - t1
+    out["words"] = len(img.words)
+    return out
+
+
+def job(a):
+    row, B = a
+    t = time.time()
+    r = load(image(row), B)
+    return row["id"], dict(r, secs=round(time.time() - t, 2))
+
+
+if __name__ == "__main__":
+    n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 8
+    first, same = {}, {}
+    for r in rows():
+        i = image(r)
+        if i:
+            k = i.bin_bytes()
+            first.setdefault(k, r)
+            same[r["id"]] = first[k]["id"]
+    res = {}
+    with ProcessPoolExecutor(n) as ex:
+        for i, d in ex.map(job, [(r, B) for B in (16, 8, 4) for r in first.values()], chunksize=4):
+            res.setdefault(i, {})[str(d["B"])] = d
+    json.dump({k: res[v] for k, v in same.items()}, open(sys.argv[1], "w"), indent=0)
+    print(len(first), "images,", len(same), "scenarios")
