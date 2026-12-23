@@ -721,14 +721,43 @@ When Cleo helps at all (hard IP and line parts present or missing): [four cases]
 
 ### 7.4 IO usage per protocol
 
-Only the three host-link pins are fixed; every other pad is assigned by the program at load time. These are the defaults of the shipped programs. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/layout/pmod_pins.dark.svg">
+  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the Tiny Tapeout demo board: pins 1 to 4 carry bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 VCC" src="diagrams/layout/pmod_pins.light.svg">
+</picture>
 
-| Pins | Use | Pins | Use |
+*Pin numbers from Tiny Tapeout's [demo-board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb), headers J14, J15 and J16.*
+
+A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in[7]`.
+
+| Protocol | INPUT `ui_in` | BIDIR `uio` | OUTPUT `uo_out` |
 |---|---|---|---|
-| `ui_in[3]`, `uo_out[4]`, `uo_out[5]` | host link RX, TX, ready (fixed) | `uio[4]` | CAN (open-drain) |
-| `uo_out[0]`, `ui_in[7]` (+ `uo_out[1]`, `ui_in[2]`) | UART TX, RX (+ RTS, CTS) | `uo_out[2]` | WS2812 data |
-| `uio[0]`–`uio[3]` | SPI CS, MOSI, MISO, SCK | `uo_out[3]`, `ui_in[4]` | Manchester TX, RX |
-| `uio[6]`, `uio[5]` | I2C SCL, SDA (open-drain) | `uio[0]`, `uio[1]`, `uio[2]` | 10BASE-T TXP, TXN, RXD (Pmod) |
+| Host link (fixed) | ✓ (3: H_RX) | — | ✓ (4: H_TX, 5: H_RDY) |
+| UART (+ RTS/CTS) | ✓ (7: RXD, 2: CTS) | — | ✓ (0: TXD, 1: RTS) |
+| RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
+| LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
+| Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
+| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK) | — |
+| I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
+| CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
+| CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
+| WS2812 | — | — | ✓ (2: DOUT) |
+| Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
+| 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
+| USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
+| JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
+| SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
+| 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
+| Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
+| PWM, PPM, DShot | — | — | ✓ (6: output) |
+| APA102 | — | — | ✓ (6: CKI, 7: DI) |
+| Quadrature | ✓ (5: A, 6: B) | — | ✓ (6: A, 7: B) |
+| Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
+| HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
+| DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
+| I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
+
+Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
 
 ### 7.5 Writing your own protocol
 

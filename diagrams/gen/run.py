@@ -1,4 +1,4 @@
-import sys, build, protocols, concepts, apps, verif, arch, ethernet, dg
+import sys, build, protocols, concepts, apps, verif, arch, ethernet, pinout, dg
 arch.architecture()
 concepts.build_all()
 apps.build_all()
@@ -12,4 +12,5 @@ protocols.build_monitor()
 protocols.build_d2()
 verif.build_all()
 build.finish()
+pinout.pmod_pins(sys.argv[1])
 print("\n".join(dg.WARN) or "no warnings")

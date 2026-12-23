@@ -179,7 +179,7 @@ Sections are added before the slides that use them.
 - F215 | SRAM LVS misdiagnosed, macro dropped 9 days; human asked for retry (D062, D128) | docs/ai/LLM_FAILURES.md:13
 - F216 | prefetcher planned 6k, built 10.7k um2, failed slow setup -1.215 ns; caught by CI (D438) | docs/ai/LLM_FAILURES.md:14
 - F217 | GL CI in one job, cancelled after 7 h 19 min; sharding after (D446) | docs/ai/LLM_FAILURES.md:15
-- F218 | 25 failures listed, 6 false claims | README.md:771
+- F218 | 25 failures listed, 6 false claims | README.md:800
 
 ## Physical and flow
 
@@ -210,10 +210,10 @@ Sections are added before the slides that use them.
 - F248 | full: slow tests, RND2, random chip, engine lockstep; manual or schedule | .github/workflows/full.yaml:2
 - F249 | docs: doc_lint and docs checks on docs changes | .github/workflows/docs.yaml:6
 - F251 | hardcaml: builds translation, prints Verilog; no tests | .github/workflows/hardcaml.yaml:2
-- F252 | author: requirements, rules, architecture, 65 logged decisions (rule: docs/AI_USAGE.md:70), pushes and CI, evidence review | README.md:749
-- F253 | stage timeline with models (Opus 5.5, Fable 5.2, Sonnet 5.5; Haiku 5.5 subagents) | README.md:756
-- F254 | Haiku 5.5 subagents ran tests and fetched pages | README.md:767
-- F255 | 372 of 751 commits on main (20 Nov to 20 Dec) Opus co-author, 283 Sonnet | README.md:767
+- F252 | author: requirements, rules, architecture, 65 logged decisions (rule: docs/AI_USAGE.md:70), pushes and CI, evidence review | README.md:778
+- F253 | stage timeline with models (Opus 5.5, Fable 5.2, Sonnet 5.5; Haiku 5.5 subagents) | README.md:785
+- F254 | Haiku 5.5 subagents ran tests and fetched pages | README.md:796
+- F255 | 372 of 751 commits on main (20 Nov to 20 Dec) Opus co-author, 283 Sonnet | README.md:796
 - F258 | RP2350 code ran only against simulations | docs/LIMITS.md:11
 - F259 | 4-clk-per-bit link: RP2350 side only in PIO emulation | docs/LIMITS.md:12
 - F260 | no silicon; every result simulation, proof or layout | docs/LIMITS.md:9
@@ -227,8 +227,8 @@ Sections are added before the slides that use them.
 
 ## Pins and host link
 
-- F270 | default pins: host link ui_in[3], uo_out[4], uo_out[5] fixed; UART uo_out[0]/ui_in[7]; SPI uio[0..3]; I2C uio[6], uio[5]; CAN uio[4]; WS2812 uo_out[2]; Manchester uo_out[3]/ui_in[4]; 10BASE-T uio[0..2] | README.md:728
-- F271 | only host link pins fixed; others set by program at load | README.md:724
+- F270 | default pins: host link ui_in[3], uo_out[4], uo_out[5] fixed; UART uo_out[0]/ui_in[7]; SPI uio[0..3]; I2C uio[6], uio[5]; CAN uio[4]; WS2812 uo_out[2]; Manchester uo_out[3]/ui_in[4]; 10BASE-T uio[0..2] | README.md:735-758
+- F271 | only host link pins fixed; others set by program at load | README.md:760
 - F272 | UART, SPI, Manchester, I2C 100 kHz demo need no extra parts; 3.3 V, no pull-ups, only uio open-drain | README.md:190
 - F273 | 10BASE-T Pmod: RJ45 LPJ0011FBNL, SN74LVC125A, TLV3501, TPD4E05U06 | README.md:192
 - F274 | host link: 8N1, 16 clk/bit after reset, 8 or 4 via LINK: 3.125 / 6.25 / 12.5 Mbaud at 50 MHz | docs/HOST_INTERFACE.md:11
@@ -236,11 +236,11 @@ Sections are added before the slides that use them.
 - F276 | image records CLK, RST, REG, MEM (<= 256-word chunks + read-back), EXEC, RUN | docs/HOST_INTERFACE.md:90
 - F277 | SYNC reply ESC 0xC4 + ID 0x4A10 | docs/HOST_INTERFACE.md:46
 - F278 | pads enabled only after initialisation | docs/HOST_INTERFACE.md:94
-- F279 | glossary | README.md:853
+- F279 | glossary | README.md:882
 
 ## Conflicts
 
 - JP/JF jump range: docs/ISA_REFERENCE.md:24 says "+/-64 words"; README.md (F132) says rel7 = label - (PC + 1), -64..+63. Same encoding seen from PC (-63 to +64) or PC + 1 (-64 to +63); not a number conflict. Slides use "-64 to +63 from PC + 1".
-- Resolved: README.md:762 (stage 13) said "prefetcher (later removed)"; it now says the pfm mode was removed and the 1-word prefetch stays (D018/D025), as F048.
+- Resolved: README.md:791 (stage 13) said "prefetcher (later removed)"; it now says the pfm mode was removed and the 1-word prefetch stays (D018/D025), as F048.
 - Resolved: "65 logged judgement calls" (F252) is the docs/AI_USAGE.md:70 rule ("user decision", "user request" or "approved", minus D273, D294, D438) at cab1038; the earlier recount of 55 left out "user request". scripts/doc_lint.py recounts it and checks the number in README, AI_USAGE, WRITEUP, F252 and the slides (D556).
 - Stage dates: docs/AI_USAGE.md:21 gives stages 0 to 9 as one block, 14 to 20 Nov; slides show one row for it.
