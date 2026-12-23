@@ -2,7 +2,7 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [28_LVS_AND_FINAL_LEC](../28_LVS_AND_FINAL_LEC/README.md)
 
-The submission checks of Tiny Tapeout: all 10 pass. The precheck also passes in the final run on `50c9b86`: gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
+The submission checks of Tiny Tapeout: all 10 pass. The precheck also passes in the final [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
 
 **Tool:** Tiny Tapeout precheck action (KLayout, Magic, netlist and pin checks)
 

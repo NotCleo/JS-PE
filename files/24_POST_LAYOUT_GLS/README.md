@@ -2,14 +2,14 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [23_STA_POST_PNR](../23_STA_POST_PNR/README.md) · next: [25_POWER_AND_IR_DROP](../25_POWER_AND_IR_DROP/README.md)
 
-Runs the tests on the final netlist: 167 pass, 0 fail without delays and with random power-up; 10 of 10 runs pass with slow-corner SDF delays. These are the Gate 2 counts; on `50c9b86`, 191/191 pass at gate level (the trial and family 12 tests added) in gds [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), and 10 of 10 SDF runs in sdf [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), on the same netlist.
+Runs the tests on the final netlist: 167 pass, 0 fail without delays and with random power-up; 10 of 10 runs pass with slow-corner SDF delays. These are the Gate 2 counts; in the final runs 191/191 pass at gate level (the trial and family 12 tests added) in [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), and 10 of 10 SDF runs in [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), on the same netlist.
 
 **Tool:** Icarus Verilog + cocotb
 
 | file | what it is | in repo or link | size |
 |---|---|---|---|
 | `gls_func_pass_fail.rpt` | one line per test: 167 pass, 0 fail, 3 RND2 tests not run; extracted from the result XML files of [gl-results-0](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16818502101), [gl-results-1](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16817220920), [gl-results-2](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16817483366), [gl-results-3](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16814972708), [gl-results-4](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16813593947), [gl-results-5](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16816236577) | in repo: [reports/gls_func_pass_fail.rpt](reports/gls_func_pass_fail.rpt) | 10.0 kB |
-| `SDF_SIM.md` | results of the timed (SDF) runs, sdf run [49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) | in repo: [docs/SDF_SIM.md](../../docs/SDF_SIM.md) | 5.6 kB |
+| `SDF_SIM.md` | results of the timed (SDF) runs, [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) | in repo: [docs/SDF_SIM.md](../../docs/SDF_SIM.md) | 5.6 kB |
 | `tb_gls.sv` | testbench top, gate level with `GATES=yes` | in repo: [test/tb.v](../../test/tb.v) | 4.9 kB |
 | `top.gls.v` | netlist that was simulated | Not copied: 6.4 MB, too large for the repo: artifact [tt_submission](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16812628613) `tt_submission/tt_um_notcleo_jspe.v` | 6.4 MB |
 | `gl_netlist.py` | fetches that netlist by range reads | in repo: [scripts/gl_netlist.py](../../scripts/gl_netlist.py) | 3.5 kB |

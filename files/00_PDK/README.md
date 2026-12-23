@@ -2,7 +2,7 @@
 
 [Root README](../../README.md) · [files/](../README.md) · next: [01_SOURCE_FILES](../01_SOURCE_FILES/README.md)
 
-The IHP SG13 CMOS5L files every later step reads, at ciel version `e73adb4045731ddec21634146d536380057f6a26`.
+The IHP SG13 CMOS5L files every later step reads, at one pinned PDK version (the links below point to it).
 
 **Tool:** ciel (PDK manager)
 
