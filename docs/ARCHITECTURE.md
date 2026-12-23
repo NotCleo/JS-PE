@@ -10,36 +10,41 @@ Four identical engines (E0–E3) run 16-bit `guard : operation` instructions fro
 
 ## 2. Data paths
 
-![Cleo data paths: pins, engines, arbiter, memory, host link and Ethernet receiver](images/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="../diagrams/01_concepts/architecture.light.svg">
+</picture>
 
-**From a pin to a pin**
+The numbers are the steps under the drawing. The same steps with the reasons behind them:
 
-1. Every input pad goes through two flip-flops, and through a 3-sample filter if the host switched it on.
-2. The 16 clean levels go to all four engines. Each engine picks the pins it needs.
-3. When the waiting instruction's guard is true, the engine changes its pin state in that clock.
-4. Each output pad takes the state of the one engine that owns it, through an output flip-flop. Only the host can enable a pad.
+**Program load (1–6)**
 
-**Fetching the next instruction**
+- The RP2350 talks over three pins: H_RX in (1), H_TX and H_RDY out (2). They use the same input synchronizer and output flip-flops as all other pins, but not the filter.
+- Program words and memory reads take a slot no engine uses (3), so they never delay an engine. The arbiter makes one access per clock (4).
+- The word comes back one clock later, on the same 16 wires for the engines, the host link, the feeder and the Ethernet receiver (5).
+- Only the host writes the configuration: pads, filter, slot map, feeder and Ethernet receiver (6).
 
-5. The engine sends a request and an address to the arbiter. For a store, the data goes the same way.
-6. The slot counter picks one engine per clock. That engine's address goes to the memory.
-7. The word comes back one clock later. The same memory output also serves the host interface, the feeder and the Ethernet receiver.
+**Run (7–16)**
 
-**Host**
+- The host link starts, stops and steps the engines and can inject one instruction (7).
+- An engine sends a request and an address to the arbiter; for a store, the data goes the same way (8). The slot counter picks one engine per clock.
+- Bytes for a running program go through the FIFOs: host to engine (9, 10) and engine to host (10, 11). The feeder fills an engine's input FIFO from memory instead (12, 13).
+- Engines never talk to each other directly: they share eight flags (14), which the host also reads and writes (15), one LFSR for CRCs (16), and the memory.
 
-8. The RP2350 talks over three pins: H_RX in, H_TX and H_RDY out. They use the same input synchronizer and output flip-flops as all other pins.
-9. Bytes for a running program go to and from the FIFOs.
-10. Each engine reads its own input FIFO and writes its own output FIFO.
-11. The host interface starts, stops and configures the engines and sets up the pads.
-12. Program load and memory reads take a slot no engine uses, so they never delay an engine.
+**Pin I/O (17–22)**
 
-**Ethernet receive**
+- Every input pad goes through two flip-flops (17), and through a 3-sample filter if the host switched it on (18).
+- The 16 clean levels go to all four engines (19). Each engine picks the pins it needs.
+- When the waiting instruction's guard is true, the engine changes its pin state in that clock (20).
+- Each output pad takes the state of the one engine that owns it (21), through an output flip-flop (22). Only the host can enable a pad.
 
-13. The receive line is sampled twice per clock: at the falling edge by the sampler, at the rising edge by the pin synchronizer.
-14. The receiver recovers the bit clock, finds the frame, checks its CRC and writes it to a ring in the memory, again in free slots. The host interface goes first.
-15. A flag tells engines and host that a frame is complete.
+**Ethernet RX (23–27)**
 
-Not drawn: the memory feeder (`jspe_feed`), the configuration wires to the pads, the arbiter and the Ethernet receiver, and the flag access of the host. Ethernet transmit has no block of its own: it is a program on an engine.
+- The receive line is sampled twice per clock: at the falling edge by the sampler (23, 24), at the rising edge by the pin synchronizer (25).
+- The receiver recovers the bit clock, finds the frame, checks its CRC and writes it to a ring in the memory, again in free slots (26). The host link goes first, the feeder last.
+- A flag tells engines and host that a frame is complete (27).
+
+Not drawn: `clk` and reset, the host link's read of all pin levels, the feeder's done flag, and the receiver's loopback from TXP. Ethernet transmit has no block of its own: it is a program on an engine.
 
 <details>
 <summary>The same in text form, with signal names and register addresses</summary>
@@ -125,7 +130,7 @@ Area: `make area LIB=<sg13g2 typ liberty>` (yosys + abc, typical corner, synthes
 | [jspe_arb](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_arb.v) | memory slot arbiter | 1 | 150 | 1 616 | 15 properties, k=4; 6/6 mutants | [test_jspe_arb.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_arb/test_jspe_arb.py) (9) |
 | [jspe_lfsr](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_lfsr.v) | shared 32-bit LFSR / CRC | 1 | 366 | 6 428 | 5 properties, k=2; 11/11 mutants | [test_jspe_lfsr.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) |
 | [jspe_sig](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_sig.v) | 8 inter-engine signal flags | 1 | 65 | 934 | 6 properties, k=2; 10/10 mutants | [test_jspe_sig.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_sig/test_jspe_sig.py) (7) |
-| [jspe_feed](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_feed.v) | memory feeder: streams bytes from program memory into one TX FIFO | 1 | 279 | 4 552 | 19 properties, k=3; 27/28 mutants (1 equivalent) | [test_jspe_feed.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_feed/test_jspe_feed.py) (2) |
+| [jspe_feed](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_feed.v) | memory feeder: streams bytes from program memory into one engine's RX FIFO (host-to-engine side) | 1 | 279 | 4 552 | 19 properties, k=3; 27/28 mutants (1 equivalent) | [test_jspe_feed.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_feed/test_jspe_feed.py) (2) |
 | [jspe_eth_rx](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) | 10BASE-T receiver: preamble, SFD, frame ring in program memory, status | 1 | 828 | 14 501 | 43 properties, k=4; 43/44 mutants (1 equivalent) | [test_jspe_eth_rx.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) |
 | [jspe_eth_dpll](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_dpll.v) | bit-clock recovery and Manchester decode | 1 | 209 | 1 992 | inside the `eth_rx` proof | with `jspe_eth_rx` |
 | [jspe_eth_crc](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_crc.v) | CRC-32 check of the received frame | 1 | 112 | 2 645 | inside the `eth_rx` proof | with `jspe_eth_rx` |

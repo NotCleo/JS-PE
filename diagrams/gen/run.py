@@ -1,4 +1,5 @@
-import sys, build, protocols, concepts, apps, verif, dg
+import sys, build, protocols, concepts, apps, verif, arch, dg
+arch.architecture()
 concepts.build_all()
 apps.build_all()
 protocols.build_jtag()

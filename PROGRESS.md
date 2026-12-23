@@ -10,7 +10,7 @@ Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card 
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
 - Hardware: no result claimed. Not run: silicon, RP2350 host code, Ethernet Pmod. Earlier board line withdrawn: FPGA work moved to tag archive/fpga-v1 (D557).
 - Open: nothing. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md. Limits: docs/LIMITS.md.
-- Diagrams (D548, merged in PR #94): 59 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/.
+- Diagrams (D548, merged in PR #94): 60 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/.
 - Baseline (D549): final runs on 50c9b86 (gds 50610213595, GL 191/191; sdf 50610217136; neteq 50610219945; power 50610223642; verify 50610209062; test 50610226424). README rewritten for judges (PR #95).
 - ISA card (D550): scripts/isa_card.py turns isa.yaml into diagrams/isa/formats.*.svg, docs/ISA_CARD.md + .pdf and README 5.2; `--check` in make check and docs CI.
 - Next: after the two review PRs merge: gallery refresh from main, scripts/fresh_clone_check.sh --remote, then no commits.

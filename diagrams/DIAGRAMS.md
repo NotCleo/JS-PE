@@ -4,6 +4,73 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 ## Concepts
 
+### Cleo architecture: blocks and connections of the RTL
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: blocks and connections of the RTL" src="01_concepts/architecture.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+**Program load**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Input sync → Host link | H_RX = ui_in[3]: the host's command bytes; not filtered |
+| 2 | Host link → Output routing | H_TX = uo_out[4] and H_RDY = uo_out[5]: replies and ready, always driven |
+| 3 | Host link → Arbiter | Program words and memory reads on the host leg: only in a clock no engine uses |
+| 4 | Arbiter → SRAM | One access per clock: enable, write, address, data |
+| 5 | SRAM → readers | The same 16 read wires go to the engines, the host link, the feeder and the Ethernet receiver |
+| 6 | Host link → registers | Pad control and filter, slot map, feeder and Ethernet RX registers |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Host link ↔ Engines | Run, stop, step, reset and one injected instruction; state and program counter back |
+| 8 | Engines ↔ Arbiter | Request, address and store data; grant back in the engine's own slot |
+| 9 | Host link → FIFOs | Bytes for a program, into the RX FIFO of one engine |
+| 10 | FIFOs ↔ Engines | Each engine reads its own RX FIFO and writes its own TX FIFO |
+| 11 | FIFOs → Host link | Bytes and events from the four TX FIFOs, sent to the host |
+| 12 | Feeder → FIFOs | Bytes from memory into one engine's RX FIFO, without the host |
+| 13 | Feeder ↔ Arbiter | One read per 16-bit word, last on the host leg: link first, then Ethernet RX, then feeder |
+| 14 | Engines ↔ Flags | Any engine sets or clears a flag, all engines see it |
+| 15 | Host link ↔ Flags | The host reads and writes the same eight flags |
+| 16 | Engines ↔ LFSR | One shared 32-bit LFSR for CRCs: bits in, value out |
+
+**Pin I/O**
+
+| Step | Where | What happens |
+|---|---|---|
+| 17 | Pads → Input sync | All 16 inputs go through two flip-flops |
+| 18 | Input sync → Input filter | A 3-sample filter the host switches on per pin |
+| 19 | Input filter → Engines | The 16 levels go to every engine; each one selects its four logical pins |
+| 20 | Engines → Output routing | Value and output enable of the 4 x 4 logical pins |
+| 21 | Pad control → Output routing | Per pad: owner engine and pin, inverted, open-drain, on |
+| 22 | Output routing → Pads | Registered uo_out, uio_out and uio_oe |
+
+**Ethernet RX**
+
+| Step | Where | What happens |
+|---|---|---|
+| 23 | RXD → Edge sampler | uio_in[2] straight from the pad, sampled at the falling clock edge |
+| 24 | Edge sampler → Receiver | First of two samples per clock |
+| 25 | Input sync → Receiver | Second sample: the same pin after the synchronizer, rising clock edge |
+| 26 | Receiver ↔ Arbiter | Frame words and status into a ring in the SRAM, after the link on the host leg |
+| 27 | Receiver → Flags | Sets a flag when a frame is stored |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Not drawn | clk goes to every block, rst_n (synchronized in the top) to the control logic; the host link can also read all 16 pin levels; the feeder sets a flag when it is done; the receiver can take TXP as its input for a loopback test |
+| i | Build option | JSPE_MEM_FLOP replaces the SRAM by 128 x 16 flip-flops |
+
+</details>
+
+Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/ARCHITECTURE.md
+
 ### When Cleo helps: hard IP and physical interface present or missing
 
 <picture>

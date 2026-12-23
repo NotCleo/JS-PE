@@ -25,11 +25,39 @@
 
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
-*Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).*
+*Cleo's layout in the Tiny Tapeout GDS viewer, in its colours: the 512 x 16 SRAM is at bottom left, logic in the middle and fill cells on the right (`src/` = tag `rtl-freeze`).* [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
 
-[Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/layout/layout_map.dark.png">
+  <img alt="Labelled layout of Cleo: the region of each block on the placed die, with cell and flip-flop counts" src="diagrams/layout/layout_map.png">
+</picture>
 
-**Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 59 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
+Regions: cells of each block in the placed design ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](scripts/layout_map.py).
+
+| # | Block | What it does | Cells / FFs |
+|---|---|---|---|
+| 1–4 | Engines E0, E1, E2, E3 | each runs one program: sequencer, timer, shifter, ALU, four logical pins | 5 671, 5 644, 5 809, 5 627 / 378 each |
+| 5 | Host link | serial framing, commands, registers, byte streams | 2 452 / 242 |
+| 6 | FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 / 304 |
+| 7 | Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 / 196 |
+| 8 | Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 / 196 |
+| 9 | LFSR | shared 32-bit shift register for CRCs | 830 / 65 |
+| 10 | Feeder | copies bytes from memory into one engine's FIFO | 423 / 46 |
+| 11 | Arbiter | four time slots for the memory port | 266 / 2 |
+| 12 | Flags | eight flags shared by engines and host | 142 / 8 |
+| 13 | SRAM 512 x 16 | program and table memory: one macro, plus the cells at its pins | 126 / 0 |
+| – | Clock tree and reset | no region: spread over the whole chip | 455 / 2 |
+
+Together 33 463 cells; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
+
+*Every block and connection above is an instance or a port in [src/](src/tt_um_notcleo_jspe.v); the steps are also [a table](diagrams/DIAGRAMS.md#cleo-architecture-blocks-and-connections-of-the-rtl).*
+
+**Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 60 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
 
 Prefer slides? [Project walkthrough (PDF)](docs/slides/cleo.pdf)
 
@@ -134,7 +162,7 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows) |
 | Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md) (section 4.5) |
 | Documents | [WRITEUP](docs/WRITEUP.md), [VERIFICATION](docs/VERIFICATION.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
-| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (59, light and dark SVG), [gallery](https://notcleo.github.io/cleo-gallery/) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (60, light and dark SVG), [labelled layout](diagrams/layout/layout_map.png), [gallery](https://notcleo.github.io/cleo-gallery/) |
 
 ### 4.3 Try it
 
@@ -176,7 +204,7 @@ scenarios/      one YAML per bench: programs, pins, stimulus, expected traffic
 files/          one folder per ASIC flow step, from PDK to precheck, naming its files
 docs/           reader docs, decision log, write-up; ai/, history/ = process records
 docs/spec/      the spec; programs/ = every program and its design note
-diagrams/       59 numbered flow diagrams (SVG) and DIAGRAMS.md
+diagrams/       60 numbered flow diagrams (SVG), the labelled layout and DIAGRAMS.md
 scripts/        doc lint, sigrok check, gate-level, power and flow helpers
 .github/        CI: test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze,
                 full
@@ -188,7 +216,10 @@ Makefile        every command; make help lists them
 
 ### 5.1 Block diagram and RTL files
 
-![Cleo data paths: pins, engines, arbiter, memory, host link and Ethernet receiver](docs/images/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
 
 Four identical engines share one 512 x 16 program memory. Each engine holds one armed `guard : operation` instruction and waits until the guard is true. The guard can be a pin edge, a timer event, a FIFO level or a condition. The whole operation then happens in that clock. Nothing protocol-specific is in hardware except the 10BASE-T receiver: the program decides what a bit, a frame or an acknowledge is. The numbered paths are explained in [ARCHITECTURE](docs/ARCHITECTURE.md#2-data-paths), and the inside of the chip in [transmit](diagrams/01_concepts/cleo_tx.light.svg) and [receive](diagrams/01_concepts/cleo_rx.light.svg) diagrams.
 
