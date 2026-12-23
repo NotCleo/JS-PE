@@ -73,7 +73,7 @@ def activity(run):
 CORE = ("uart-tx-8n1-1m", "uart-rx-8n1-1m", "spi-ctrl-mode0", "spi-tgt-mode0", "i2c-ctrl-400k", "i2c-tgt-400k", "can-2a-500k",
         "usb-dev-in", "eth-tx-40m")
 DIMS = (("pads", 1), ("bytes", 5), ("fires", 1), ("reads", 1))       # a host byte is about 5 edges on its line
-NEAR, REL = 200, 0.25
+NEAR, REL, CHECKS = 200, 0.25, 8
 
 
 def distance(x, lead):
@@ -104,8 +104,11 @@ def group():
          "load-uart: {scenario: multi-uart-echo, window: load, members: [chip-load-uart], far: 0}"]
     for g, m in lead.items():
         o.append("%s: {scenario: %s, members: [%s], far: %.2f}" % (g, g, ", ".join(x for x, _ in m), max([d for _, d in m] or [0])))
+    # the farthest members get their own run, to see what the grouping costs in mW
+    far = sorted(((d, x, g) for g, m in lead.items() for x, d in m if x in good), reverse=True)[:CHECKS]
+    o += ["check-%s: {scenario: %s, stands_in: %s, members: [], far: %.2f}" % (x, x, g, d) for d, x, g in far]
     open(LOADS, "w").write("\n".join(o) + "\n")
-    print(len(lead) + 1, "workloads for", len(act), "scenarios")
+    print(len(lead) + 1, "workloads for", len(act), "scenarios,", len(far), "members checked")
 
 
 def workloads():

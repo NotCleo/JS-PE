@@ -54,3 +54,11 @@ spi-word-32: {scenario: spi-word-32, members: [spi-ctrl-mode3], far: 0.82}
 ti-ssi-ctrl-wl16: {scenario: ti-ssi-ctrl-wl16, members: [spi-ctrl-mode1], far: 0.72}
 spi-ctrl-ncs2: {scenario: spi-ctrl-ncs2, members: [spi-ctrl-cshi], far: 0.77}
 spi-ctrl-wl16: {scenario: spi-ctrl-wl16, members: [max7219], far: 0.00}
+check-microwire-nsm: {scenario: microwire-nsm, stands_in: spi-mon-mode0, members: [], far: 0.99}
+check-swo-nrz: {scenario: swo-nrz, stands_in: modbus-rtu, members: [], far: 0.97}
+check-spi-tgt-cshi: {scenario: spi-tgt-cshi, stands_in: i2s-tx, members: [], far: 0.97}
+check-spi-ctrl-mode2: {scenario: spi-ctrl-mode2, stands_in: maple, members: [], far: 0.97}
+check-spi-ctrl-lsb: {scenario: spi-ctrl-lsb, stands_in: maple, members: [], far: 0.97}
+check-multi-uart-spi: {scenario: multi-uart-spi, stands_in: spdif-tx-44100, members: [], far: 0.97}
+check-ti-ssi-ctrl-wl8: {scenario: ti-ssi-ctrl-wl8, stands_in: spi-dual-read, members: [], far: 0.96}
+check-bridge-uart-spi-50: {scenario: bridge-uart-spi-50, stands_in: microwire-93c46, members: [], far: 0.95}
