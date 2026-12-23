@@ -7,8 +7,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | Not claimed | Why |
 |---|---|
 | Working silicon | The chip has not been manufactured yet. Every result is simulation, formal proof or layout sign-off. |
-| Any rate measured on the chip | Only the FPGA version ran on hardware (next row); its rates say nothing about the chip's pads or speed. |
-| A run on every FPGA board | The [FPGA version](FPGA_MANUAL.md) has run on one Arty S7-25: 11 functions confirmed ([results](FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)). The Arty A7-100T build has not been loaded into a board yet. A board run shows the RTL at work, not the chip's speed, power or pads. |
+| Any hardware result | None is claimed: every rate comes from simulation, and the demo-board scripts have not run on a board. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 

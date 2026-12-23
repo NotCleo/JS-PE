@@ -1,12 +1,12 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg) ![](../../workflows/fpga/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
 
 # Cleo: a programmable protocol emulator ASIC
 
 ## 1. Summary
 
 - **A protocol is a program, not a block.** Cleo is a Tiny Tapeout chip (IHP SG13 130 nm, 8x4 tiles, rated 50 MHz). Four engines each hold one `guard : operation` instruction and act in the clock its event arrives, so a pin edge becomes a pin change 3–4 clocks later.
-- **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 131 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
-- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. The frozen RTL has run on one Arty S7-25 FPGA board (a team member's report of 18 Dec, [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). There is no silicon yet.
+- **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 130 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out).
+- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. There is no silicon yet, and no hardware result is claimed.
 
 *As of `50c9b86`, `src/` = tag `rtl-freeze`:*
 
@@ -29,7 +29,7 @@
 
 [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas)
 
-**Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 60 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
+**Diagram gallery: https://notcleo.github.io/cleo-gallery/**: 59 numbered flow diagrams, plus a [highlights video](https://notcleo.github.io/cleo-gallery/video/cleo_diagrams.mp4) of 15 of them (150 s). The same diagrams are in [diagrams/](diagrams/DIAGRAMS.md), with the steps of each diagram as a table.
 
 Prefer slides? [Project walkthrough (PDF)](docs/slides/cleo.pdf)
 
@@ -53,7 +53,7 @@ From the [Jane Street post](https://blog.janestreet.com/protocol-emulator-asic-c
 
 | Section | What it covers |
 |---|---|
-| [4. Deliverables](#4-deliverables) | sign-off tables with run links, what is handed over and where, how to try it on the demo board or an FPGA, extra hardware, the Hardcaml copy, repository map |
+| [4. Deliverables](#4-deliverables) | sign-off tables with run links, what is handed over and where, how to try it on the demo board, extra hardware, the Hardcaml copy, repository map |
 | [5. Architecture and ISA](#5-architecture-and-isa) | block diagram, RTL files, ISA reference card, design choices, strengths and limits, flexibility after the freeze and the flexibility trial, adding a protocol in 4 steps, cycle counts |
 | [6. Verification and sign-off](#6-verification-and-sign-off) | every method with its tool, what it proves and its result; what each method catches that the others miss |
 | [7. Protocols](#7-protocols) | how a protocol runs, every family with its programs, application diagrams, pins, writing your own protocol |
@@ -131,22 +131,12 @@ Tags: `rtl-freeze` (2387fee) is the RTL of every result here, and a CI job on ma
 | Spec | [docs/spec/](docs/spec): REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN |
 | Tests and proofs | [test/](test) (cocotb system and block tests), [sw/tests/](sw/tests) (ISS, assembler, bus models), [formal/](formal/RESULTS.md) |
 | Toolchain | [sw/jspe_asm.py](sw/jspe_asm.py) assembler, [sw/jspe_iss.py](sw/jspe_iss.py) cycle-accurate simulator, [sw/gen_isa.py](sw/gen_isa.py), [host/jspe.py](host/jspe.py) MicroPython host library |
-| Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (131 rows) |
-| FPGA bitstreams | [fpga/handover/](fpga/handover/README.md): Arty A7-100T and Arty S7-25, with SHA-256 sums |
+| Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows) |
 | Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md) (section 4.5) |
 | Documents | [WRITEUP](docs/WRITEUP.md), [VERIFICATION](docs/VERIFICATION.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
-| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (60, light and dark SVG), [gallery](https://notcleo.github.io/cleo-gallery/) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (59, light and dark SVG), [gallery](https://notcleo.github.io/cleo-gallery/) |
 
 ### 4.3 Try it
-
-**FPGA: Digilent Arty S7-25. This build has run on one board** (a team member's report of 18 Dec, in [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25); no captures in the repo). The bitstream is the frozen RTL at 50 MHz, with block RAM in place of the SRAM macro. The full manual is [FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md), with a [one-page quick start](fpga/handover/arty_s7_25/QUICKSTART_ARTY_S7.md). Diagram: [v23 FPGA board run](diagrams/04_verification/v23_fpga.light.svg).
-
-1. Download [cleo_arty_s7_25.bit](fpga/handover/arty_s7_25/cleo_arty_s7_25.bit) and compare its SHA-256 with [SHA256SUMS](fpga/handover/arty_s7_25/SHA256SUMS).
-2. Set all four switches off and connect USB to J10. Then run `openFPGALoader -b arty_s7_25 cleo_arty_s7_25.bit`. DONE, LD3 and LD5 should be on, with LD2 blinking.
-3. Open the second USB serial port at 115200 8N1 and press BTN0. The board prints `Cleo FPGA echo`, then echoes what you type: the UART program, loaded by Cleo's own host link, is running.
-4. Switches SW1 and SW0 select the SPI, I2C and PWM images. With SW3 on (PC mode), the PC loads any program: see [step 4 of the walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga).
-
-The report lists 11 functions that worked on that board: UART echo at 115200 and a 1 Mbaud loop, SPI at 1 and 4 MHz, I2C at 100 and ~300 kHz, PWM, Manchester at 1 Mbit/s, WS2812, CAN at 250 kbit/s (no ACK, one node) and loading from the PC (ID 0x4A10). The results per test are in the manual's [table](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25).
 
 **Tiny Tapeout demo board: written, not yet run (the chip is not made).** The script runs against the ISS in CI at 50, 48, 40 and 25 MHz ([sw/tests/test_demo_board.py](sw/tests/test_demo_board.py)). The echo script runs at 50 MHz, while the demos in [host/examples/](host/examples/README.md) run at 48 MHz (eth_arp.py at 40 MHz), so build each image at its demo's clock. Step by step: [DEMO_BOARD](docs/DEMO_BOARD.md). Diagrams: [loading a program](diagrams/01_concepts/cleo_load.light.svg), [how a protocol runs](diagrams/03_protocols/how_a_protocol_runs.light.svg).
 
@@ -159,8 +149,6 @@ The report lists 11 functions that worked on that board: UART echo at 115200 and
 | Item | Needed for | Link |
 |---|---|---|
 | Tiny Tapeout demo board (RP2350) with the Cleo chip | everything on the ASIC | [TT demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
-| Digilent Arty S7-25 and a micro-USB data cable | FPGA tests | no shop link in the repo; any distributor |
-| USB logic analyser, 8 channels, 24 MHz, 3.3 V inputs, and 11 jumper wires | FPGA tests that look at the pins (manual sections 3 and 4) | generic part, any distributor |
 | PC with Python 3.11+ | assembler, simulator, tests | — |
 
 ### 4.4 Extra hardware per protocol
@@ -185,14 +173,13 @@ test/           cocotb system tests (RTL in lockstep with the ISS) and unit/ blo
 formal/         SymbiYosys proofs, mutants and RESULTS.md
 host/           MicroPython host library and demos for the RP2350; scenario runner (PC)
 scenarios/      one YAML per bench: programs, pins, stimulus, expected traffic
-fpga/           FPGA port (Arty A7-100T, Arty S7-25); handover/ = ready bitstreams
 files/          one folder per ASIC flow step, from PDK to precheck, naming its files
 docs/           reader docs, decision log, write-up; ai/, history/ = process records
 docs/spec/      the spec; programs/ = every program and its design note
-diagrams/       60 numbered flow diagrams (SVG) and DIAGRAMS.md
+diagrams/       59 numbered flow diagrams (SVG) and DIAGRAMS.md
 scripts/        doc lint, sigrok check, gate-level, power and flow helpers
-.github/        CI: test, verify, gds, sdf, neteq, power, docs, fpga, interop, hardcaml,
-                freeze, full
+.github/        CI: test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze,
+                full
 .claude/        Claude Code rules, phase commands and subagents (with CLAUDE.md)
 Makefile        every command; make help lists them
 ```
@@ -436,9 +423,9 @@ The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has 
 
 <a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a>
 
-#### Adding or changing a protocol after tape-out (shown on the FPGA)
+#### Adding or changing a protocol after tape-out
 
-A protocol is a program, so nothing here touches the RTL, the FPGA bitstream or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`.
+A protocol is a program, so nothing here touches the RTL or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`.
 
 **1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md); the language is in [ISA_REFERENCE](docs/ISA_REFERENCE.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late. Its default build (8N1, no CTS, no faults) is these 8 words; the `.init` block before them sets the bit timer and is sent over the host link, so it takes no program memory:
 
@@ -469,13 +456,7 @@ python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
 make test-par M=test_uart J=4
 ```
 
-**4. Load it into the running hardware.** On the Arty S7-25 with SW3 on (PC mode), this sends "Hello" at 1 Mbaud on `uo_out[0]`:
-
-```console
-$ python3 fpga/tools/cleo_pc.py --port /dev/ttyUSB1 load build/uart_tx.bin --send 0:48656c6c6f
-```
-
-On the Tiny Tapeout board, the RP2350 does the same with `link.load("uart_tx.bin")` and `link.send(0, b"Hello")` (not yet run on that board).
+**4. Load it into the chip.** On the Tiny Tapeout board, the RP2350 does this with `link.load("uart_tx.bin")` and `link.send(0, b"Hello")` (not yet run on a board).
 
 ### 5.6 Cycle counts
 
@@ -511,7 +492,7 @@ On the Tiny Tapeout board, the RP2350 does the same with `link.load("uart_tx.bin
 | SPI monitor ([spi_mon.s](docs/spec/programs/spi_mon.s)) | — | 12.5 MHz SCK | simulation only |
 | Bridge UART → SPI ([bridge_uart_spi.s](docs/spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
 
-All rates come from simulation (ISS, RTL, gate level), except the FPGA board rows in section 4.3.
+All rates come from simulation (ISS, RTL, gate level).
 
 ## 6. Verification and sign-off
 
@@ -522,7 +503,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
   <img alt="Every verification method, by the layer it checks" src="diagrams/04_verification/v24_overview.light.svg">
 </picture>
 
-*Diagram v24: every method, by the layer it checks. Diagrams v01–v23 show one method each and are linked below.*
+*Diagram v24: every method, by the layer it checks. Diagrams v01–v22 show one method each and are linked below.*
 
 ### 6.1 Totals
 
@@ -573,7 +554,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Physical sign-off ([v15](diagrams/04_verification/v15_signoff.light.svg)) | LibreLane / OpenROAD, KLayout, Netgen, TT precheck | timing in 3 corners, DRC, LVS, antenna | section 4.1 ([50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Power and IR drop ([v16](diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4.1 ([50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
 
-**Outside partners and board**
+**Outside partners**
 
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
@@ -581,7 +562,6 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Linux USB over USB/IP ([v19b](diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([48482964318](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
 | Linux ARP over a TAP device ([v19c](diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([49995903953](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
 | Flexibility trial ([v22](diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS (section 5.5) |
-| FPGA board ([v23](diagrams/04_verification/v23_fpga.light.svg)) | Arty S7-25, logic analyser | the frozen RTL works on real pins | 11 functions on one board, a team member's report of 18 Dec ([FPGA_MANUAL_ARTY_S7](docs/FPGA_MANUAL_ARTY_S7.md#tested-on-a-board-arty-s7-25)); no captures in the repo |
 
 ### 6.3 What each method catches that the others don't
 
@@ -594,13 +574,12 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Netlist equivalence | any logic difference between netlist and RTL, for all inputs | the SRAM macro (black box); timing |
 | SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; one corner (STA covers all paths) |
 | Interop (OpenOCD, Linux) | a misread spec: the partner is software nobody here wrote | only the features that partner uses; simulation speed limits |
-| FPGA board | real pins, real clocks, a real logic analyser | the chip's own speed, power and pads |
 
 What none of this proves (silicon, analog behaviour, Ethernet and USB on a real link): [VERIFICATION section 9](docs/VERIFICATION.md#9-what-this-does-not-prove).
 
 ## 7. Protocols
 
-All rates are from simulation unless the FPGA board results in section 4.3 say otherwise. Every program, with its size, speed, demo, tests and sigrok decoder, is in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (131 rows). The modes and options are checked against the standards in [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md), and the limits are in [CAPABILITY](docs/CAPABILITY.md).
+All rates are from simulation. Every program, with its size, speed, demo, tests and sigrok decoder, is in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows). The modes and options are checked against the standards in [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md), and the limits are in [CAPABILITY](docs/CAPABILITY.md).
 
 ### 7.1 How a protocol runs
 
@@ -611,7 +590,7 @@ All rates are from simulation unless the FPGA board results in section 4.3 say o
 
 *Any program, any engine. The PC assembles the program, and the RP2350 loads it over the host link. The engine then drives and reads the pads, and bytes and events go back to the host. Per protocol, three things change: the program, the pad settings and the external parts.*
 
-Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SPI controller](diagrams/03_protocols/spi_ctrl.light.svg), [SPI target](diagrams/03_protocols/spi_tgt.light.svg), [I2C controller](diagrams/03_protocols/i2c_ctrl.light.svg), [I2C target](diagrams/03_protocols/i2c_tgt.light.svg), [CAN](diagrams/03_protocols/can.light.svg), [USB LS](diagrams/03_protocols/usb_ls.light.svg), [10BASE-T TX](diagrams/03_protocols/eth_tx.light.svg), [10BASE-T RX](diagrams/03_protocols/eth_rx.light.svg), [JTAG](diagrams/03_protocols/jtag_ctrl.light.svg), [SWD](diagrams/03_protocols/swd_host.light.svg), [MDIO](diagrams/03_protocols/mdio_ctrl.light.svg), [WS2812](diagrams/03_protocols/ws2812.light.svg), [Manchester](diagrams/03_protocols/manchester.light.svg), [UART → SPI bridge](diagrams/03_protocols/bridge_uart_spi.light.svg), [I2C → UART bridge](diagrams/03_protocols/bridge_i2c_uart.light.svg), [SPI monitor](diagrams/03_protocols/monitor.light.svg), [fault injection](diagrams/03_protocols/fault_injection.light.svg), [data in program memory](diagrams/03_protocols/memory_data.light.svg). The [program index](diagrams/DIAGRAMS.md#program-index) maps all 131 programs to their pads, external parts and diagram.
+Diagrams for single protocols: [UART](diagrams/03_protocols/uart.light.svg), [SPI controller](diagrams/03_protocols/spi_ctrl.light.svg), [SPI target](diagrams/03_protocols/spi_tgt.light.svg), [I2C controller](diagrams/03_protocols/i2c_ctrl.light.svg), [I2C target](diagrams/03_protocols/i2c_tgt.light.svg), [CAN](diagrams/03_protocols/can.light.svg), [USB LS](diagrams/03_protocols/usb_ls.light.svg), [10BASE-T TX](diagrams/03_protocols/eth_tx.light.svg), [10BASE-T RX](diagrams/03_protocols/eth_rx.light.svg), [JTAG](diagrams/03_protocols/jtag_ctrl.light.svg), [SWD](diagrams/03_protocols/swd_host.light.svg), [MDIO](diagrams/03_protocols/mdio_ctrl.light.svg), [WS2812](diagrams/03_protocols/ws2812.light.svg), [Manchester](diagrams/03_protocols/manchester.light.svg), [UART → SPI bridge](diagrams/03_protocols/bridge_uart_spi.light.svg), [I2C → UART bridge](diagrams/03_protocols/bridge_i2c_uart.light.svg), [SPI monitor](diagrams/03_protocols/monitor.light.svg), [fault injection](diagrams/03_protocols/fault_injection.light.svg), [data in program memory](diagrams/03_protocols/memory_data.light.svg). The [program index](diagrams/DIAGRAMS.md#program-index) maps all 130 programs to their pads, external parts and diagram.
 
 ### 7.2 Protocol families
 
@@ -712,7 +691,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 ### 7.5 Writing your own protocol
 
 1. Start a work folder from the template: `python3 sw/trial/new_protocol.py --dry <name>` writes a program, a design note, an ISS test and an RTL test from [sw/trial/template](sw/trial/template) and adds the RTL test to `test/Makefile`. The flexibility trial started every drawn protocol this way.
-2. Then follow the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga): write, assemble with the timing check, run on the ISS and the RTL, load into the hardware.
+2. Then follow the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out): write, assemble with the timing check, run on the ISS and the RTL, load into the chip.
 3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
 
 ### 7.6 Power, margins and decoder checks per protocol
@@ -725,7 +704,7 @@ Only the three host-link pins are fixed; every other pad is assigned by the prog
 
 ## 8. AI usage
 
-Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 66 decisions logged as the author's in DECISIONS.md (rows saying "user decision", "user request" or "approved", 3 false matches removed; [AI_USAGE 2](docs/AI_USAGE.md#my-decisions)), ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line. Details: [AI_USAGE](docs/AI_USAGE.md), prompts in [docs/ai/](docs/ai/PROMPT-LIST/prompts.md).
+Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 65 decisions logged as the author's in DECISIONS.md (rows saying "user decision", "user request" or "approved", 3 false matches removed; [AI_USAGE 2](docs/AI_USAGE.md#my-decisions)), ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line. Details: [AI_USAGE](docs/AI_USAGE.md), prompts in [docs/ai/](docs/ai/PROMPT-LIST/prompts.md).
 
 ### 8.1 Stage timeline
 
@@ -740,8 +719,8 @@ Claude wrote the RTL, code, tests, proofs, programs and documents. The author se
 | 12 second terminal joins | 30 Nov – 5 Dec | Opus 5.5, Sonnet 5.5 | Ethernet design, formal and CI hardening, UART / SPI / I2C / USB families |
 | 13 rtl-v2 and interop | 6–10 Dec | Opus 5.5, Sonnet 5.5 | Ethernet receive RTL, prefetch mode pfm (later removed); the 1-word prefetch stays (D018/D025), families 11 and 12, OpenOCD and USB/IP |
 | 14 Gate 2 | 11–15 Dec | Opus 5.5, Sonnet 5.5 | sharded gate-level CI, tag `rtl-freeze`, ARP over TAP |
-| 15 sign-off checks | 16 Dec | Opus 5.5, Sonnet 5.5 | netlist equivalence, SDF simulation, activity power, FPGA port |
-| 16 trial and final review | 16–20 Dec | Opus 5.5, Sonnet 5.5 | flexibility trial, biphase-mark protocols, Arty S7-25 board results, review fixes |
+| 15 sign-off checks | 16 Dec | Opus 5.5, Sonnet 5.5 | netlist equivalence, SDF simulation, activity power |
+| 16 trial and final review | 16–20 Dec | Opus 5.5, Sonnet 5.5 | flexibility trial, biphase-mark protocols, review fixes |
 
 Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling model. From 20 Nov to 20 Dec, 372 of the 751 commits on main carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line. The history before 20 Nov was squashed. Token counts (self-reported, stages 1–9 only): 5.7 M output tokens, 503 M cache-read tokens ([AI_USAGE section 3](docs/AI_USAGE.md#3-tokens-method-and-totals-self-reported-local-logs)).
 
@@ -755,14 +734,13 @@ Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling
 4. **F05, unsound timing bound.** The assembler's static bound, the chip's main guarantee, was wrong three times before exhaustive sweeps checked it.
 5. **F04, slew violations in a green run.** The sign-off run had 15 slew and 2 capacitance violations that no check read. A green flow is not sign-off.
 
-### 8.3 Languages, tools, libraries and hardware
+### 8.3 Languages, tools and libraries
 
 | Area | Used |
 |---|---|
 | Languages | Verilog-2005 (RTL), Python 3.11 (assembler, ISS, tests, scripts), MicroPython (RP2350 host), Cleo assembly (programs), OCaml with Hardcaml (translation), Tcl (flow and power scripts), YAML (ISA, scenarios, CI) |
 | ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1 with OpenROAD and OpenSTA, KLayout, Netgen, IHP SG13 PDK e73adb4, IHP 512 x 16 SRAM macro |
 | Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev, Linux USB/IP and TAP devices, rp2040-pio-emulator (reference only) |
-| FPGA and hardware | Vivado, openFPGALoader; Digilent Arty S7-25 (run) and Arty A7-100T (built, untested); USB logic analyser |
 | AI | Claude Code with Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
 
 ### 8.4 What we changed beyond the AI's first version
@@ -781,7 +759,7 @@ Needs Python 3.11+, Icarus Verilog, Verilator and Yosys; formal also needs the O
 git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r test/requirements.txt
-make check       # quick: freeze, lint, structure, ISA files, doc lint, checksums
+make check       # quick: freeze, lint, structure, ISA files, doc lint
 make lint        # Verilator lint
 make struct      # yosys structure check: no combinational loops, no latches
 make swtest      # assembler and simulator tests
@@ -789,7 +767,7 @@ make test        # system tests, RTL against the simulator
 make formal B=arb T="prove cover"   # one block's proofs into build/formal/, RESULTS.md untouched
 ```
 
-One program end to end (the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out-shown-on-the-fpga)):
+One program end to end (the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out)):
 
 ```sh
 mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 \
@@ -806,7 +784,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl   # the same file on the RT
 make scenario S=scenarios/can_uart.yaml BACKEND=board  # files for host/scenario_board.py
 ```
 
-`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze, checksums and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make formal B=<block>` without `T` (all tasks; updates formal/RESULTS.md), `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).
+`make help` lists every target. `scripts/fresh_clone_check.sh` runs the quick checks on a fresh clone, plus the RTL freeze and CI status, in under a minute. Other targets: `make unit B=<module>` (block tests; `make unit-all` runs every block), `make area`, `make mutate B=<block>`, `make formal B=<block>` without `T` (all tasks; updates formal/RESULTS.md), `make gl-all` (gate level). `MEM=flop` builds the 128 x 16 flip-flop fallback (assemble with `--mem 128`).
 
 ### 9.2 On the demo board
 

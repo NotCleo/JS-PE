@@ -51,8 +51,8 @@ The history before 20 Nov was squashed into one commit, [`9fcfd0b`](https://gith
 | 12 second terminal joins | 30 Nov – 5 Dec | Ethernet design note, formal and CI hardening, gate level, coverage; UART, SPI, I2C and USB families, extras | 203 (0) | 51 | 152 | 0 |
 | 13 rtl-v2 and interop | 6–10 Dec | Ethernet receive RTL, prefetcher (later removed), families 11 and 12, margins, CAN fix, OpenOCD and USB/IP (PR #7), tag `rtl-freeze-g1` | 176 (18) | 63 | 100 | 13 |
 | 14 Gate 2 | 11–15 Dec | gate-level CI in shards, rtl-v2 merged (PR #15), tag `rtl-freeze`, ARP over TAP (PR #18) | 32 (10) | 19 | 5 | 8 |
-| 15 sign-off checks, write-up | 16 Dec, to 18:33 | netlist equivalence, SDF simulation, activity power, failure list, `files/`, write-up, FPGA version for two boards | 69 (29) | 32 | 12 | 25 |
-| 16 trial, biphase-mark, board results, final review | 16 Dec, 18:33 – 20 Dec, 10:33 | flexibility trial (5 drawn protocols, PR #64), held biphase-mark protocols (PRs #66–#68), Arty S7-25 board results (PR #71), CI in parallel (PR #70), D474 formal properties (PR #69), demo-board guide, review fixes | 135 (54) | 76 | 14 | 45 |
+| 15 sign-off checks, write-up | 16 Dec, to 18:33 | netlist equivalence, SDF simulation, activity power, failure list, `files/`, write-up; withdrawn: FPGA work moved to tag archive/fpga-v1 (D557) | 69 (29) | 32 | 12 | 25 |
+| 16 trial, biphase-mark, final review | 16 Dec, 18:33 – 20 Dec, 10:33 | flexibility trial (5 drawn protocols, PR #64), held biphase-mark protocols (PRs #66–#68), withdrawn: FPGA work moved to tag archive/fpga-v1 (D557), CI in parallel (PR #70), D474 formal properties (PR #69), demo-board guide, review fixes | 135 (54) | 76 | 14 | 45 |
 | **total** | | | **751 (114)** | **372** | **283** | **96** |
 
 - Dates are author dates. A stage starts where the main work changes, read from commit subjects, merges, tags and PROGRESS.md.
@@ -67,7 +67,7 @@ TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
 
 ### My decisions
 
-66 rows in DECISIONS.md record a decision of mine (65 at `cab1038`, before D550): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l`; scripts/doc_lint.py recounts it and fails if README, this file, WRITEUP, docs/slides/facts.md or the slides give another number. The requirement answers D001–D008 are not in the 66. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
+65 rows in DECISIONS.md record a decision of mine (D459 and D460, withdrawn by D557, no longer count): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l`; scripts/doc_lint.py recounts it and fails if README, this file, WRITEUP, docs/slides/facts.md or the slides give another number. The requirement answers D001–D008 are not in the 65. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
 
 ## 3. Tokens: method and totals (self-reported, local logs)
 
@@ -104,11 +104,11 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 | Requirements | wrote the answers that fixed scope, pins, bandwidth, memory, clocks and demos | D001–D008, prompts stage 1 |
 | Architecture | chose Cleo and changed it (time-division fetch, latched events, solo map) | D017–D021 |
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
-| Judgement calls | every "stop and ask" during the build: 66 DECISIONS rows (section 2) | DECISIONS.md |
+| Judgement calls | every "stop and ask" during the build: 65 DECISIONS rows (section 2) | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
 | Images | the pictures: [floorplan](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg), [Ethernet](https://github.com/NotCleo/JS-PE/blob/main/docs/images/ethernet.jpeg), [block diagram](https://github.com/NotCleo/JS-PE/blob/main/docs/images/architecture.svg) | The floorplan is my capture of the Tiny Tapeout GDS viewer showing the published layout (the GDS of run 49389605957); Claude trimmed the border and saved it as JPEG with ImageMagick (2026-12-20, D545; it replaces a labelled render made by Claude). The Ethernet figure of 2026-12-15 replaces the author's concept drawing (an RMII MAC + external PHY, wrong for Cleo): redrawn from scratch by Claude with ImageMagick (boxes and text by script). The block diagram is an SVG written by Claude (D462). The margin plots are output of `make margin`. |
 
-Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 66 decisions logged as mine in DECISIONS.md (counting rule in section 2), ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
+Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 decisions logged as mine in DECISIONS.md (counting rule in section 2), ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
 
 ## 5. What we changed beyond the AI's first version
 

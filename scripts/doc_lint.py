@@ -9,8 +9,7 @@ from draw import POOL
 REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
-       sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("fpga/**/*.md", recursive=True)) + \
-       sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
+       sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
        ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
        sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/PROMPT-LIST/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]

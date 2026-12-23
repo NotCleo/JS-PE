@@ -179,14 +179,13 @@ margin: venv-check ## ISS timing margin sweeps -> docs/MARGIN.md + docs/images/m
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files and ISA card, doc_lint, FPGA checksums
+check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files and ISA card, doc_lint
 	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/doc_lint.py
-	@for f in fpga/handover/*/SHA256SUMS; do (cd $$(dirname $$f) && sha256sum -c --strict SHA256SUMS) || exit 1; done
 
 venv-check: ## fail unless this repo's .venv is active
 	@[ -n "$$VIRTUAL_ENV" ] && [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: README.md)" >&2; exit 1; }

@@ -21,12 +21,12 @@ SRC = {
     "usb_ls": "docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py",
     "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/ETHERNET_PMOD.md; host/eth.py",
     "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/ETHERNET_PMOD.md; host/eth.py",
-    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md; docs/FPGA_MANUAL_ARTY_S7.md (status)",
+    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md",
     "bridge_uart_spi": "docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
     "bridge_i2c_uart": "docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
     "monitor": "docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py",
     "fault_injection": "docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml",
-    "memory_data": "docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; fpga/programs/uart_echo.s",
+    "memory_data": "docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc",
 }
 
 
@@ -433,8 +433,8 @@ def build_general():
           legend=[("ctl", "Control"), ("out", "Outgoing data"), ("ret", "Returning data"), ("line", "Bus line"),
                   ("mem", "Memory"), ("role:ext", "External parts")],
           note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5)."),
-                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (131 rows of docs/PROGRAMS_BY_PROTOCOL.md)."),
-                ("i", "Status", "All programs run in simulation (ISS, RTL); 11 functions ran on an Arty S7-25 FPGA board; nothing has run on silicon.")])
+                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/PROGRAMS_BY_PROTOCOL.md)."),
+                ("i", "Status", "All programs run in simulation (ISS, RTL); nothing has run on silicon.")])
 
 
 def _handoff(d, P, flag, st_badge, g_badge, both=False):
@@ -598,5 +598,5 @@ def build_d2():
           "its host script", "the program", mem="feed", after=mem_map,
           legend=STD_LEGEND[:3] + [("mem", "Memory traffic"), ("badge", "Step")],
           note=[("i", "Per-image regions", "Below MEM_DATA = 422, sized by -D TOP and the options: i2c_eeprom 158–421, spi_flash 277–421, 10BASE-T RX ring 294–421, spi_mwt 320–383, i2c_regs 358–421, eth_tx.s frame buffer FBUF; the assembler rejects overlaps."),
-                ("i", "Programs", "Index rows drawn here: uart_echo, lin_resp, spi_3wt, spi_mwt, spi_flash, i2c_eeprom, i2c_regs, mii_tx, mdio_phy, swd_dp, em4100."),
-                ("i", "Status", "Simulation (ISS, RTL); uart_echo ran on the Arty S7-25 FPGA board; nothing on silicon.")])
+                ("i", "Programs", "Index rows drawn here: lin_resp, spi_3wt, spi_mwt, spi_flash, i2c_eeprom, i2c_regs, mii_tx, mdio_phy, swd_dp, em4100."),
+                ("i", "Status", "Simulation (ISS, RTL); nothing on silicon.")])
