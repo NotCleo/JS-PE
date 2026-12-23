@@ -655,7 +655,7 @@ Cleanup for submission. Step 1 only: list candidates for removal (untracked buil
 **Prompt 82 (same)**
 ```
 Approved:
-- Delete (git rm): test/tb.gtkw, .github/workflows/fpga.yaml, .devcontainer/, .vscode/. Remove any reference to tb.gtkw.
+- Delete (git rm): test/tb.gtkw, [one template workflow], .devcontainer/, .vscode/. Remove any reference to tb.gtkw.
 - Move (git mv) docs/spec/ARCH_CANDIDATES.md, REVIEW.md, RTL_REVIEW.md → docs/history/; update every reference (DECISIONS, ARCH, sw/tests/test_first.py, .claude/commands, PROGRESS). Add docs/history/README.md (3 lines: what these are).
 - Rewrite test/README.md (≤10 lines): how to run make test, swtest, unit, gl-fetch/gl-local/gl-all, formal, mutate.
 - Keep README.md (rewritten at writeup), can_design.md, formal/PLAN.md.
@@ -700,7 +700,7 @@ Answers to your TODOs:
 - Prompts: yes, publish my typed prompts verbatim in docs/ai/prompts/ with personal details removed.
 - Human vs AI, per-stage decisions, acknowledgements: draft them and mark TODO(Jojo) for me to confirm.
 - ARCH.md memory size: yes, fix it to 128x16 (flop build) in its own spec commit.
-- Leave line 1 untouched including the broken fpga badge.
+- Leave line 1 untouched including the broken [template] badge.
 ```
 (The `< >` choices were left unfilled when this was sent.)
 
