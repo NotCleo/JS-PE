@@ -1,0 +1,23 @@
+id,measure,rtl_least,rtl_most,samples,iss_least,iss_most
+uart-tx-8n1-1m,Bit,50,50,15,50,50
+uart-tx-8n1-1m,"Frame, start bit to next start bit",500,500,3,500,500
+spi-ctrl-mode0,SCK period,8,8,28,8,8
+spi-ctrl-mode0,CS on to first SCK edge,32,32,2,32,32
+spi-ctrl-mode0,Word to next word,94,96,2,94,96
+spi-ctrl-mode0,Last SCK edge to CS off,32,32,2,32,32
+spi-ctrl-mode0,CS off to CS on,24,24,1,24,24
+ws2812,High time of a 0,21,21,28,21,21
+ws2812,High time of a 1,42,42,20,42,42
+ws2812,Bit,63,63,47,63,63
+ws2812,"One LED, 24 bits",1512,1512,1,1512,1512
+manch-802.3,Bit,50,50,26,50,50
+manch-802.3,"Frame, first to last edge",1975,1975,1,1975,1975
+multi-i2c-pair,SCL low,93,109,52,93,109
+multi-i2c-pair,SCL high,35,35,54,35,35
+multi-i2c-pair,START to SCL low,33,33,2,33,33
+multi-i2c-pair,SCL high to STOP,36,36,2,36,36
+multi-i2c-pair,Byte with ACK,1168,1212,6,1168,1212
+multi-i2c-pair,STOP to START,204,204,1,204,204
+multi-i2c-pair,Target: SCL fall to SDA driven,17,21,7,17,21
+chip-reset,"rst_n release to idle link (H_TX high, H_RDY low)",0,0,8,,
+chip-reset,rst_n release to the first start bit the chip accepts,0,0,1,,

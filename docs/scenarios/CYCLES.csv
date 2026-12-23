@@ -1,0 +1,1209 @@
+id,measure,least,most,samples
+chip-reset,"rst_n release to idle link (H_TX high, H_RDY low)",0,0,8
+chip-reset,rst_n release to the first start bit the chip accepts,0,0,1
+chip-sync,"SYNC, 2 bytes at 16 clocks per bit",320,320,1
+chip-sync,SYNC start bit to the ID reply (its last stop bit sampled),948,948,1
+chip-link-16,"SYNC start bit to the ID reply, at this speed",948,948,1
+chip-link-16,"One byte, 10 bits",160,160,1
+chip-link-8,"Link speed write, 5 bytes at 16 clocks per bit",800,800,1
+chip-link-8,"SYNC start bit to the ID reply, at this speed",476,476,1
+chip-link-8,"One byte, 10 bits",80,80,1
+chip-link-4,"Link speed write, 5 bytes at 16 clocks per bit",800,800,1
+chip-link-4,"SYNC start bit to the ID reply, at this speed",240,240,1
+chip-link-4,"One byte, 10 bits",40,40,1
+chip-stop-rst,"STOP frame, 2 bytes at 16 clocks per bit",320,320,1
+chip-stop-rst,STOP start bit to all engines stopped,316,316,1
+chip-stop-rst,"RST frame, 2 bytes at 16 clocks per bit",320,320,1
+chip-stop-rst,RST start bit to all engines stopped,316,316,1
+chip-config,"Register write, slot map, 5 bytes at 16 clocks per bit",800,800,1
+chip-config,"Register write, filter, 5 bytes at 16 clocks per bit",800,800,1
+chip-config,"Register write, pad, 5 bytes at 16 clocks per bit",800,800,1
+chip-reload-running,"Reload of engine 3 with read-back, 93 bytes for it and 20 UART bytes on the same link",27644,27644,1
+chip-reload-running,UART bit of engine 1 during the reload,50,50,80
+chip-reload-running,UART bytes sent by engine 1 and received by engine 2 without an error,20,20,1
+idle-reset,Pad changes in 100 000 clocks,0,0,1
+idle-sync,Pad changes in 100 000 clocks,0,0,1
+idle-loaded,"Pad changes in 100 000 clocks, two engines waiting",0,0,1
+uart-tx-8n1-1m,Bit,50,50,15
+uart-tx-8n1-1m,"Frame, start bit to next start bit",500,500,3
+uart-tx-8n1-1m,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-8n1-115200,Bit,434,434,15
+uart-tx-8n1-115200,"Frame, start bit to next start bit",4340,4340,3
+uart-tx-8n1-115200,"Host byte in the FIFO to start bit, line idle",434,434,1
+uart-tx-8n1-921600,Bit,54,55,15
+uart-tx-8n1-921600,"Frame, start bit to next start bit",542,543,3
+uart-tx-8n1-921600,"Host byte in the FIFO to start bit, line idle",54,54,1
+uart-tx-8n1-300,Bit,166656,166672,13
+uart-tx-8n1-300,"Frame, start bit to next start bit",1666656,1666656,1
+uart-tx-8n1-300,"Host byte in the FIFO to start bit, line idle",166658,166658,1
+uart-tx-8n1-4m5,Bit,11,12,15
+uart-tx-8n1-4m5,"Frame, start bit to next start bit",111,111,3
+uart-tx-8n1-4m5,"Host byte in the FIFO to start bit, line idle",11,11,1
+uart-tx-5bit,Bit,50,50,9
+uart-tx-5bit,"Frame, start bit to next start bit",350,350,3
+uart-tx-5bit,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-6bit,Bit,50,50,11
+uart-tx-6bit,"Frame, start bit to next start bit",400,400,3
+uart-tx-6bit,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-7bit,Bit,50,50,13
+uart-tx-7bit,"Frame, start bit to next start bit",450,450,3
+uart-tx-7bit,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-9bit,Bit,50,64,17
+uart-tx-9bit,"Frame, start bit to next start bit",564,564,3
+uart-tx-9bit,"Host byte in the FIFO to start bit, line idle",54,54,1
+uart-tx-even,Bit,50,50,18
+uart-tx-even,"Frame, start bit to next start bit",550,550,3
+uart-tx-even,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-odd,Bit,50,50,13
+uart-tx-odd,"Frame, start bit to next start bit",550,550,3
+uart-tx-odd,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-mark,Bit,50,50,13
+uart-tx-mark,"Frame, start bit to next start bit",550,550,3
+uart-tx-mark,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-space,Bit,50,50,18
+uart-tx-space,"Frame, start bit to next start bit",550,550,3
+uart-tx-space,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-stop1.5,Bit,50,50,13
+uart-tx-stop1.5,"Frame, start bit to next start bit",525,525,3
+uart-tx-stop1.5,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-stop2,Bit,50,50,13
+uart-tx-stop2,"Frame, start bit to next start bit",550,550,3
+uart-tx-stop2,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-inv,Bit,50,50,15
+uart-tx-inv,"Frame, start bit to next start bit",500,500,3
+uart-tx-inv,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-msb,Bit,50,50,12
+uart-tx-msb,"Frame, start bit to next start bit",500,500,3
+uart-tx-msb,"Host byte in the FIFO to start bit, line idle",50,50,1
+uart-tx-cts,Bit,50,50,24
+uart-tx-cts,"Frame, start bit to next start bit",500,500,5
+uart-tx-cts,"Host byte in the FIFO to start bit, line idle",45,48,2
+uart-tx-cts,CTS low to start bit,54,54,3
+uart-rx-8n1-1m,Bit,50,50,15
+uart-rx-8n1-1m,Frame spacing in the run,500,500,3
+uart-rx-8n1-1m,Start bit to byte in the host FIFO,429,429,4
+uart-rx-8n1-115200,Bit,434,434,15
+uart-rx-8n1-115200,Frame spacing in the run,4340,4340,3
+uart-rx-8n1-115200,Start bit to byte in the host FIFO,3693,3693,4
+uart-rx-8n1-921600,Bit,54,55,15
+uart-rx-8n1-921600,Frame spacing in the run,542,543,3
+uart-rx-8n1-921600,Start bit to byte in the host FIFO,465,465,4
+uart-rx-8n1-3m,Bit,16,17,15
+uart-rx-8n1-3m,Frame spacing in the run,166,167,3
+uart-rx-8n1-3m,Start bit to byte in the host FIFO,145,145,4
+uart-rx-5bit,Bit,50,50,9
+uart-rx-5bit,Frame spacing in the run,350,350,3
+uart-rx-5bit,Start bit to byte in the host FIFO,279,279,4
+uart-rx-6bit,Bit,50,50,11
+uart-rx-6bit,Frame spacing in the run,400,400,3
+uart-rx-6bit,Start bit to byte in the host FIFO,329,329,4
+uart-rx-7bit,Bit,50,50,13
+uart-rx-7bit,Frame spacing in the run,450,450,3
+uart-rx-7bit,Start bit to byte in the host FIFO,379,379,4
+uart-rx-9bit,Bit,50,50,17
+uart-rx-9bit,Frame spacing in the run,550,550,3
+uart-rx-9bit,Start bit to byte in the host FIFO,479,479,4
+uart-rx-even,Bit,50,50,18
+uart-rx-even,Frame spacing in the run,550,550,3
+uart-rx-even,Start bit to byte in the host FIFO,479,479,4
+uart-rx-odd,Bit,50,50,13
+uart-rx-odd,Frame spacing in the run,550,550,3
+uart-rx-odd,Start bit to byte in the host FIFO,479,479,4
+uart-rx-mark,Bit,50,50,13
+uart-rx-mark,Frame spacing in the run,550,550,3
+uart-rx-mark,Start bit to byte in the host FIFO,429,429,4
+uart-rx-space,Bit,50,50,18
+uart-rx-space,Frame spacing in the run,550,550,3
+uart-rx-space,Start bit to byte in the host FIFO,429,429,4
+uart-rx-inv,Bit,50,50,15
+uart-rx-inv,Frame spacing in the run,500,500,3
+uart-rx-inv,Start bit to byte in the host FIFO,429,429,4
+uart-rx-msb,Bit,50,50,15
+uart-rx-msb,Frame spacing in the run,500,500,3
+uart-rx-msb,Start bit to byte in the host FIFO,429,429,4
+uart-rx-rts,Bit,50,50,42
+uart-rx-rts,Frame spacing in the run,500,501,12
+uart-rx-rts,Start bit to byte in the host FIFO,429,434,10
+uart-rx-rts,RTS high (host FIFO nearly full),4075,4075,1
+uart-rx-stop2,Bit,50,50,13
+uart-rx-stop2,Frame spacing in the run,550,550,3
+uart-rx-stop2,Start bit to byte in the host FIFO,429,429,4
+autobaud-9600,Bit in the run,5208,5608,13
+autobaud-9600,Sync character start to first lock byte,41784,41784,1
+autobaud-9600,Lock record of 4 bytes,12,12,1
+autobaud-9600,Start bit to first data byte,44274,44274,1
+autobaud-115200,Bit in the run,434,434,12
+autobaud-115200,Sync character start to first lock byte,3592,3592,1
+autobaud-115200,Lock record of 4 bytes,12,12,1
+autobaud-115200,Start bit to first data byte,3693,3693,1
+autobaud-1000000,Bit in the run,50,50,12
+autobaud-1000000,Sync character start to first lock byte,520,520,1
+autobaud-1000000,Lock record of 4 bytes,12,12,1
+autobaud-1000000,Start bit to first data byte,429,429,1
+uart-mon-ts0,"Bit, line A",434,434,13
+uart-mon-ts0,"Start bit to first host byte, line A",3693,3693,2
+uart-mon-ts0,"Bit, line B",434,434,2
+uart-mon-ts0,"Start bit to first host byte, line B",3693,3693,2
+uart-mon-ts1,"Bit, line A",434,435,41
+uart-mon-ts1,"Start bit to first host byte, line A",4161,4164,12
+uart-mon-ts1,"Bit, line B",434,435,44
+uart-mon-ts1,"Start bit to first host byte, line B",4161,4164,12
+uart-mon-ts2,"Bit, line A",434,434,4
+uart-mon-ts2,"Start bit to first host byte, line A",689,692,3
+uart-mon-ts2,"Bit, line B",434,434,5
+uart-mon-ts2,"Start bit to first host byte, line B",690,692,3
+rs485-tx,Bit,50,50,14
+rs485-tx,Driver enable to first start bit,96,96,2
+rs485-tx,Last start bit to driver off,560,560,2
+rs485-tx,Start bit to next start bit,500,500,2
+uart-gap-idle,Bit,50,50,20
+uart-gap-idle,Frame spacing in the run,500,525,2
+uart-gap-idle,Start bit to byte in the host FIFO,429,429,6
+uart-gap-idle,Last start bit to event,1489,1492,3
+uart-gap-modbus,Bit,50,50,10
+uart-gap-modbus,Frame spacing in the run,500,500,4
+uart-gap-modbus,Start bit to byte in the host FIFO,429,429,6
+uart-gap-modbus,Last start bit to event,88020,88020,2
+uart-brk,Bit,200,200,18
+uart-brk,Frame spacing in the run,2000,2400,2
+uart-brk,Start bit to byte in the host FIFO,1904,1904,3
+uart-brk,Last start bit to event,4316,4316,1
+uart-brk-even,Bit,200,200,18
+uart-brk-even,Frame spacing in the run,2200,2600,2
+uart-brk-even,Start bit to byte in the host FIFO,2104,2104,3
+uart-brk-even,Last start bit to event,4316,4316,1
+multidrop-rx,Bit,50,50,85
+multidrop-rx,Frame spacing in the run,550,550,37
+multidrop-rx,Start bit to byte in the host FIFO,498,512,30
+multidrop-rx,Last start bit to event,498,508,9
+uart-maj-500k,Bit,100,100,15
+uart-maj-500k,Frame spacing in the run,1000,1000,3
+uart-maj-500k,Start bit to byte in the host FIFO,904,908,4
+uart-maj-even,Bit,100,100,18
+uart-maj-even,Frame spacing in the run,1100,1100,3
+uart-maj-even,Start bit to byte in the host FIFO,1008,1008,4
+uart-hd-1m,Bit,49,51,31
+uart-hd-1m,Start bit to next start bit,550,558,7
+uart-hd-1m,Start bit to byte in the host FIFO,479,479,5
+uart-hd-1m,Start bit to event,551,551,2
+irda-tx-9600,Pulse,977,978,29
+irda-tx-9600,"Bit, pulse to next pulse",5208,5209,18
+irda-tx-9600,Host byte in the FIFO to first pulse,5206,5206,1
+irda-rx-9600,"Bit, pulse to next pulse",4816,5620,24
+irda-rx-9600,Start pulse to byte in the host FIFO,49482,49514,10
+irda-tx-115200,Pulse,81,82,29
+irda-tx-115200,"Bit, pulse to next pulse",434,435,18
+irda-tx-115200,Host byte in the FIFO to first pulse,431,431,1
+irda-rx-115200,"Bit, pulse to next pulse",397,476,17
+irda-rx-115200,Start pulse to byte in the host FIFO,4127,4160,10
+lin-resp-19200,Bit,2604,2605,49
+lin-resp-19200,Identifier start bit to response start bit,29984,30024,3
+lin-resp-19200,"Response, first to last start bit",26041,208333,3
+lin-resp-125000,Bit,400,400,18
+lin-resp-125000,Identifier start bit to response start bit,4636,4656,2
+lin-resp-125000,"Response, first to last start bit",4000,20000,2
+iso7816-direct,Bit,100,100,18
+iso7816-direct,Character spacing in the run,1200,1400,3
+iso7816-direct,Start bit to byte at the host,956,957,3
+iso7816-direct,Start bit to the chip's error signal,1053,1053,1
+iso7816-direct,Error signal,150,150,1
+iso7816-inverse,Bit,100,100,12
+iso7816-inverse,Character spacing in the run,1200,1400,3
+iso7816-inverse,Start bit to byte at the host,956,957,3
+iso7816-inverse,Start bit to the chip's error signal,1053,1053,1
+iso7816-inverse,Error signal,150,150,1
+dmx512,Bit,200,200,92
+dmx512,Break,5000,5000,2
+dmx512,Mark after break,600,600,2
+dmx512,"Slot, start bit to next start bit",2200,2424,49
+dmx512,Slot start bit to byte in the host FIFO,1905,1905,50
+modbus-rtu,Bit,50,50,38
+modbus-rtu,"Character, start bit to next start bit",550,550,14
+modbus-rtu,"Silence, last start bit to next frame",2590,2590,1
+modbus-rtu,Last start bit to end-of-frame event,88073,88073,1
+lin-ctrl,Bit,2604,2605,21
+lin-ctrl,Break,33854,33854,1
+lin-ctrl,Break end to sync start bit,2604,2604,1
+lin-ctrl,"Header and data, break to last start bit",140624,140624,1
+sdi12-1200,Bit,41666,41667,7
+sdi12-1200,Break,624999,624999,1
+sdi12-1200,Host byte in the FIFO to line change,41674,41674,1
+midi,Bit,1600,1600,4
+midi,"Frame, start bit to next start bit",16000,16000,2
+midi,"Host byte in the FIFO to start bit, line idle",1601,1601,1
+midi,Start bit to byte in the host FIFO,13605,13605,3
+profibus,Bit,33,34,20
+profibus,"Character, start bit to next start bit",366,367,10
+profibus,"Silence, last start bit to next frame",1522,1522,1
+profibus,Last start bit to end-of-frame event,1387,1387,2
+updi-225k,Bit,221,224,228
+updi-225k,Start bit to next start bit,2666,2667,49
+updi-225k,Start bit to byte in the host FIFO,2114,2114,29
+updi-225k,Start bit to event,2667,5112,17
+sbus,Bit,500,500,61
+sbus,"Frame, start bit to next start bit",6000,6000,24
+sbus,"Host byte in the FIFO to start bit, line idle",496,496,1
+sbus,Start bit to byte in the host FIFO,4755,4755,25
+sbus,Last start bit to end-of-frame event,15265,15265,1
+spi-ctrl-mode0,SCK period,8,8,28
+spi-ctrl-mode0,CS on to first SCK edge,32,32,2
+spi-ctrl-mode0,Word to next word,94,96,2
+spi-ctrl-mode0,Last SCK edge to CS off,30,32,2
+spi-ctrl-mode0,CS off to CS on,24,24,1
+spi-ctrl-mode0,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-mode0,Last SCK edge of a word to host byte,2,4,4
+spi-ctrl-mode1,SCK period,8,8,84
+spi-ctrl-mode1,CS on to first SCK edge,26,26,3
+spi-ctrl-mode1,Word to next word,90,92,9
+spi-ctrl-mode1,Last SCK edge to CS off,30,30,3
+spi-ctrl-mode1,CS off to CS on,24,24,2
+spi-ctrl-mode1,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-mode1,Last SCK edge of a word to host byte,1,1,12
+spi-ctrl-mode2,SCK period,8,8,28
+spi-ctrl-mode2,CS on to first SCK edge,32,32,2
+spi-ctrl-mode2,Word to next word,94,96,2
+spi-ctrl-mode2,Last SCK edge to CS off,30,32,2
+spi-ctrl-mode2,CS off to CS on,24,24,1
+spi-ctrl-mode2,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-mode2,Last SCK edge of a word to host byte,2,4,4
+spi-ctrl-mode3,SCK period,8,8,56
+spi-ctrl-mode3,CS on to first SCK edge,26,26,2
+spi-ctrl-mode3,Word to next word,90,92,6
+spi-ctrl-mode3,Last SCK edge to CS off,30,30,2
+spi-ctrl-mode3,CS off to CS on,24,24,1
+spi-ctrl-mode3,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-mode3,Last SCK edge of a word to host byte,1,1,8
+spi-ctrl-5m,SCK period,10,10,21
+spi-ctrl-5m,CS on to first SCK edge,34,34,1
+spi-ctrl-5m,Word to next word,110,112,2
+spi-ctrl-5m,Last SCK edge to CS off,30,30,1
+spi-ctrl-5m,"Host byte in the FIFO to CS on, idle",28,28,1
+spi-ctrl-5m,Last SCK edge of a word to host byte,1,2,3
+spi-ctrl-1m,SCK period,50,50,21
+spi-ctrl-1m,CS on to first SCK edge,74,74,1
+spi-ctrl-1m,Word to next word,470,472,2
+spi-ctrl-1m,Last SCK edge to CS off,30,30,1
+spi-ctrl-1m,"Host byte in the FIFO to CS on, idle",28,28,1
+spi-ctrl-1m,Last SCK edge of a word to host byte,1,1,3
+spi-ctrl-lsb,SCK period,8,8,28
+spi-ctrl-lsb,CS on to first SCK edge,32,32,2
+spi-ctrl-lsb,Word to next word,94,96,2
+spi-ctrl-lsb,Last SCK edge to CS off,30,32,2
+spi-ctrl-lsb,CS off to CS on,24,24,1
+spi-ctrl-lsb,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-lsb,Last SCK edge of a word to host byte,2,4,4
+spi-ctrl-wl4,SCK period,8,8,12
+spi-ctrl-wl4,CS on to first SCK edge,32,32,2
+spi-ctrl-wl4,Word to next word,62,64,2
+spi-ctrl-wl4,Last SCK edge to CS off,30,32,2
+spi-ctrl-wl4,CS off to CS on,24,24,1
+spi-ctrl-wl4,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-wl4,Last SCK edge of a word to host byte,2,4,4
+spi-ctrl-wl16,SCK period,8,8,90
+spi-ctrl-wl16,CS on to first SCK edge,32,32,3
+spi-ctrl-wl16,Word to next word,166,166,3
+spi-ctrl-wl16,Last SCK edge to CS off,36,36,3
+spi-ctrl-wl16,CS off to CS on,28,28,2
+spi-ctrl-wl16,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-wl16,Last SCK edge of a word to host byte,2,8,12
+spi-ctrl-cshi,SCK period,8,8,42
+spi-ctrl-cshi,CS on to first SCK edge,32,32,3
+spi-ctrl-cshi,Word to next word,94,96,3
+spi-ctrl-cshi,Last SCK edge to CS off,30,32,3
+spi-ctrl-cshi,CS off to CS on,24,24,2
+spi-ctrl-cshi,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-ctrl-cshi,Last SCK edge of a word to host byte,2,4,6
+spi-ctrl-ncs2,SCK period,8,8,56
+spi-ctrl-ncs2,CS on to first SCK edge,39,39,2
+spi-ctrl-ncs2,Word to next word,95,95,1
+spi-ctrl-ncs2,Last SCK edge to CS off,31,32,2
+spi-ctrl-ncs2,"Host byte in the FIFO to CS on, idle",32,32,1
+spi-ctrl-ncs2,Last SCK edge of a word to host byte,3,4,8
+spi-ctrl-ncs4,SCK period,8,8,70
+spi-ctrl-ncs4,CS on to first SCK edge,39,39,2
+spi-ctrl-ncs4,Word to next word,95,95,1
+spi-ctrl-ncs4,Last SCK edge to CS off,32,33,2
+spi-ctrl-ncs4,"Host byte in the FIFO to CS on, idle",32,32,1
+spi-ctrl-ncs4,Last SCK edge of a word to host byte,3,4,10
+spi-tgt-mode0,SCK period in the run,50,50,69
+spi-tgt-mode0,SCK edge to MISO change,4,7,28
+spi-tgt-mode0,CS on to MISO driven,3,3,3
+spi-tgt-mode0,CS off to MISO released,5,8,3
+spi-tgt-mode1,SCK period in the run,50,50,69
+spi-tgt-mode1,SCK edge to MISO change,4,9,28
+spi-tgt-mode1,CS on to MISO driven,3,3,3
+spi-tgt-mode1,CS off to MISO released,7,7,3
+spi-tgt-mode2,SCK period in the run,50,50,69
+spi-tgt-mode2,SCK edge to MISO change,4,7,28
+spi-tgt-mode2,CS on to MISO driven,3,3,3
+spi-tgt-mode2,CS off to MISO released,5,8,3
+spi-tgt-mode3,SCK period in the run,50,50,69
+spi-tgt-mode3,SCK edge to MISO change,4,9,28
+spi-tgt-mode3,CS on to MISO driven,3,3,3
+spi-tgt-mode3,CS off to MISO released,7,7,3
+spi-tgt-cshi,SCK period in the run,25,25,69
+spi-tgt-cshi,SCK edge to MISO change,4,7,24
+spi-tgt-cshi,CS on to MISO driven,3,3,3
+spi-tgt-cshi,CS off to MISO released,6,8,3
+spi-mon-mode0,SCK period in the run,12,13,69
+spi-mon-mode0,Last SCK edge to host byte,3,3,18
+spi-mon-mode0,CS edge to event,3,15,6
+spi-mon-mode1,SCK period in the run,12,13,69
+spi-mon-mode1,Last SCK edge to host byte,3,3,18
+spi-mon-mode1,CS edge to event,3,14,6
+spi-mon-mode2,SCK period in the run,12,13,69
+spi-mon-mode2,Last SCK edge to host byte,3,3,18
+spi-mon-mode2,CS edge to event,3,15,6
+spi-mon-mode3,SCK period in the run,12,13,69
+spi-mon-mode3,Last SCK edge to host byte,3,3,18
+spi-mon-mode3,CS edge to event,3,14,6
+spi-mon-ts,SCK period in the run,28,28,60
+spi-mon-ts,Last SCK edge to host byte,3,3,16
+spi-mon-ts,CS edge to event,3,14,8
+spi-hd-mode0,SCK period,8,8,154
+spi-hd-mode0,CS on to first SCK edge,34,34,7
+spi-hd-mode0,Word to next word,88,100,15
+spi-hd-mode0,Last SCK edge to CS off,28,32,7
+spi-hd-mode0,CS off to CS on,24,24,6
+spi-hd-mode0,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-hd-mode0,Last SCK edge of a word to host byte,4,4,5
+spi-hd-mode0,Data line released to next SCK edge,12,12,7
+spi-hd-mode1,SCK period,8,8,161
+spi-hd-mode1,CS on to first SCK edge,28,28,7
+spi-hd-mode1,Word to next word,84,92,16
+spi-hd-mode1,Last SCK edge to CS off,30,38,7
+spi-hd-mode1,CS off to CS on,24,24,6
+spi-hd-mode1,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-hd-mode1,Last SCK edge of a word to host byte,1,1,12
+spi-hd-mode1,Data line released to next SCK edge,24,24,5
+spi-hd-mode2,SCK period,8,8,161
+spi-hd-mode2,CS on to first SCK edge,34,34,7
+spi-hd-mode2,Word to next word,88,100,16
+spi-hd-mode2,Last SCK edge to CS off,28,32,7
+spi-hd-mode2,CS off to CS on,24,24,6
+spi-hd-mode2,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-hd-mode2,Last SCK edge of a word to host byte,4,4,12
+spi-hd-mode2,Data line released to next SCK edge,12,12,7
+spi-hd-mode3,SCK period,8,8,105
+spi-hd-mode3,CS on to first SCK edge,28,28,4
+spi-hd-mode3,Word to next word,84,92,11
+spi-hd-mode3,Last SCK edge to CS off,30,30,4
+spi-hd-mode3,CS off to CS on,24,24,3
+spi-hd-mode3,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-hd-mode3,Last SCK edge of a word to host byte,1,1,11
+spi-hd-mode3,Data line released to next SCK edge,24,24,4
+spi-hd-ta2,SCK period,8,8,161
+spi-hd-ta2,CS on to first SCK edge,34,34,7
+spi-hd-ta2,Word to next word,88,96,21
+spi-hd-ta2,Last SCK edge to CS off,28,32,7
+spi-hd-ta2,CS off to CS on,24,24,6
+spi-hd-ta2,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-hd-ta2,Last SCK edge of a word to host byte,4,4,12
+spi-hd-ta2,Data line released to next SCK edge,12,12,7
+spi-dual-read,SCK period,8,8,259
+spi-dual-read,CS on to first SCK edge,34,34,6
+spi-dual-read,Word to next word,92,205,37
+spi-dual-read,Last SCK edge to CS off,28,40,6
+spi-dual-read,CS off to CS on,24,24,5
+spi-dual-read,"Host byte in the FIFO to CS on, idle",20,20,1
+spi-dual-read,Last SCK edge of a word to host byte,4,4,15
+spi-dual-read,Data line released to next SCK edge,12,12,6
+spi-3wt,SCK period in the run,27,27,261
+spi-3wt,SCK edge to data out,3,9,75
+spi-3wt,SCK edge to output driven,9,9,8
+spi-3wt,CS off to output released,8,8,8
+spi-3wt-nsm,SCK period in the run,50,50,272
+spi-3wt-nsm,SCK edge to data out,3,3,93
+spi-3wt-nsm,SCK edge to output driven,3,3,11
+spi-3wt-nsm,CS off to output released,7,7,11
+microwire-93c46,SK period,50,50,391
+microwire-93c46,CS on to first SK edge,81,81,17
+microwire-93c46,Last SK edge to CS off,40,4094,22
+microwire-93c46,"CS on, one instruction",560,4000,22
+microwire-93c46,"Host byte in the FIFO to CS on, idle",33,33,6
+microwire-nsm,SK period,50,76,113
+microwire-nsm,CS on to first SK edge,81,81,3
+microwire-nsm,Last SK edge to CS off,40,44,3
+microwire-nsm,"CS on, one instruction",1432,3112,3
+microwire-nsm,"Host byte in the FIFO to CS on, idle",33,33,1
+microwire-tgt,SCK period in the run,40,40,138
+microwire-tgt,SCK edge to data out,3,4,22
+microwire-tgt,SCK edge to output driven,4,4,3
+microwire-tgt,CS off to output released,7,7,6
+ti-ssi-ctrl-wl8,SCK period,8,8,60
+ti-ssi-ctrl-wl8,Frame pulse,15,28,10
+ti-ssi-ctrl-wl8,Word to next word,112,172,9
+ti-ssi-ctrl-wl8,Last SCK edge to host byte,1,1,10
+ti-ssi-ctrl-wl16,SCK period,8,8,140
+ti-ssi-ctrl-wl16,Frame pulse,15,36,10
+ti-ssi-ctrl-wl16,Word to next word,176,252,9
+ti-ssi-ctrl-wl16,Last SCK edge to host byte,1,6,20
+ti-ssi-tgt,SCK period,25,25,72
+ti-ssi-tgt,Frame pulse,25,25,9
+ti-ssi-tgt,Word to next word,200,325,8
+ti-ssi-tgt,SCK edge to data out,3,11,32
+ti-ssi-tgt,Last SCK edge to host byte,6,13,9
+ti-ssi-tgt-rx,SCK period,40,40,57
+ti-ssi-tgt-rx,Frame pulse,360,360,3
+ti-ssi-tgt-rx,Word to next word,1440,1440,2
+ti-ssi-tgt-rx,Last SCK edge to host byte,7,7,6
+spi-chain,SCK period in the run,25,25,83
+spi-chain,SCK edge to data out,3,3,53
+spi-chain,CS off to output released,5,8,5
+spi-chain,Last SCK edge to host byte,42,45,5
+spi-word-24,SCK period in the run,12,12,131
+spi-word-24,SCK edge to data out,1,4,61
+spi-word-24,CS off to output released,3,6,6
+spi-word-24,Last SCK edge to host byte,16,28,20
+spi-word-32,SCK period in the run,10,10,131
+spi-word-32,SCK edge to data out,4,4,79
+spi-word-32,CS off to output released,3,3,4
+spi-word-32,Last SCK edge to host byte,14,27,16
+spi-flash,SCK period in the run,40,40,348
+spi-flash,SCK edge to data out,4,14,45
+spi-flash,SCK edge to output driven,14,20,8
+spi-flash,CS off to output released,6,8,8
+spi-flash-dual,SCK period in the run,32,32,161
+spi-flash-dual,SCK edge to data out,3,9,59
+spi-flash-dual,SCK edge to output driven,3,16,3
+spi-flash-dual,CS off to output released,8,8,2
+qspi-read,SCK period,8,8,280
+qspi-read,CS on to first SCK edge,34,34,5
+qspi-read,Word to next word,92,120,35
+qspi-read,Last SCK edge to CS off,28,64,5
+qspi-read,CS off to CS on,164,360,3
+qspi-read,"Host byte in the FIFO to CS on, idle",18,28,3
+qspi-read,Last SCK edge of a word to host byte,4,4,22
+qspi-read,Data line released to next SCK edge,12,12,5
+sd-spi,"SCK period, fast phase",8,8,7414
+sd-spi,Longest SCK burst (512-byte block),51880,51880,1
+sd-spi,"Host byte in the FIFO to first SCK edge, idle",22,299,15
+sd-spi,Last SCK edge to host byte,3,16,532
+max7219,SCK period,8,8,90
+max7219,CS on to first SCK edge,32,32,3
+max7219,Word to next word,166,166,3
+max7219,Last SCK edge to CS off,36,36,3
+max7219,CS off to CS on,28,28,2
+max7219,"Host byte in the FIFO to CS on, idle",20,20,1
+max7219,Last SCK edge of a word to host byte,2,8,12
+i2c-ctrl-400k,SCL low,93,109,52
+i2c-ctrl-400k,SCL high,35,35,54
+i2c-ctrl-400k,START to SCL low,33,33,2
+i2c-ctrl-400k,SCL high to STOP,36,36,2
+i2c-ctrl-400k,Byte with ACK,1168,1212,6
+i2c-ctrl-400k,STOP to START,204,204,1
+i2c-ctrl-400k,Last SCL edge to host byte,8,12,12
+i2c-ctrl-100k,SCL low,313,373,84
+i2c-ctrl-100k,SCL high,243,243,81
+i2c-ctrl-100k,START to SCL low,241,241,3
+i2c-ctrl-100k,SCL high to STOP,294,294,2
+i2c-ctrl-100k,Byte with ACK,5020,5064,9
+i2c-ctrl-100k,STOP to START,704,704,1
+i2c-ctrl-100k,Last SCL edge to host byte,8,12,18
+i2c-ctrl-10bit,SCL low,109,145,78
+i2c-ctrl-10bit,SCL high,35,35,81
+i2c-ctrl-10bit,START to SCL low,33,33,3
+i2c-ctrl-10bit,SCL high to STOP,51,51,2
+i2c-ctrl-10bit,Byte with ACK,1312,1356,9
+i2c-ctrl-10bit,STOP to START,190,190,1
+i2c-ctrl-10bit,Last SCL edge to host byte,9,13,18
+i2c-ctrl-stretch,SCL low,92,109,17
+i2c-ctrl-stretch,SCL high,35,35,18
+i2c-ctrl-stretch,START to SCL low,33,33,1
+i2c-ctrl-stretch,SCL high to STOP,36,36,1
+i2c-ctrl-stretch,Byte with ACK,1176,1520,2
+i2c-ctrl-stretch,Partner releases SCL to next SCL fall,35,173,19
+i2c-ctrl-stretch,Last SCL edge to host byte,7,12,4
+i2c-ctrl-recov,SCL low,96,108,2
+i2c-ctrl-recov,SCL high,40,40,1
+i2c-ctrl-recov,SCL high to STOP,51,51,1
+i2c-ctrl-recov,Last SCL edge to host byte,112,112,1
+i2c-tgt-400k,SCL period in the run,93,126,45
+i2c-tgt-400k,SCL fall to SDA driven or released,16,21,16
+i2c-tgt-400k,SCL held low by the chip,37,42,5
+i2c-tgt-400k,SCL edge to host byte,17,17,3
+i2c-tgt-ten,SCL period in the run,93,126,54
+i2c-tgt-ten,SCL fall to SDA driven or released,16,19,14
+i2c-tgt-ten,SCL held low by the chip,34,53,6
+i2c-tgt-ten,SCL edge to host byte,17,32,4
+i2c-tgt-gc,SCL period in the run,93,126,72
+i2c-tgt-gc,SCL fall to SDA driven or released,16,16,12
+i2c-tgt-gc,SCL held low by the chip,36,39,6
+i2c-tgt-gc,SCL edge to host byte,17,17,6
+i2c-tgt-pec,SCL period in the run,93,132,197
+i2c-tgt-pec,SCL fall to SDA driven or released,16,16,45
+i2c-tgt-pec,SCL held low by the chip,37,93,19
+i2c-tgt-pec,SCL edge to host byte,17,17,16
+i2c-tgt-pec,SCL or SDA edge to event,29,31,3
+i2c-tgt-100k,SCL period in the run,371,501,45
+i2c-tgt-100k,SCL fall to SDA driven or released,16,19,16
+i2c-tgt-100k,SCL held low by the chip,38,41,5
+i2c-tgt-100k,SCL edge to host byte,17,17,3
+i2c-mon-100k,SCL period in the run,371,501,90
+i2c-mon-100k,START to host record,17,20,3
+i2c-mon-100k,Ninth SCL rise to host byte,4,4,10
+i2c-mon-100k,STOP to host record,9,11,2
+i2c-mon-400k,SCL period in the run,121,126,21
+i2c-mon-400k,START to host record,20,20,2
+i2c-mon-400k,Ninth SCL rise to host byte,4,4,2
+i2c-mon-400k,STOP to host record,10,12,2
+i2c-mon-1000k,SCL period in the run,26,39,90
+i2c-mon-1000k,START to host record,17,19,3
+i2c-mon-1000k,Ninth SCL rise to host byte,4,4,10
+i2c-mon-1000k,STOP to host record,9,10,2
+i2c-mc-400k,SCL low,80,109,69
+i2c-mc-400k,SCL high,39,51,72
+i2c-mc-400k,START to SCL low,36,45,2
+i2c-mc-400k,SCL high to STOP,51,61,2
+i2c-mc-400k,Byte with ACK,1134,1432,8
+i2c-mc-400k,STOP to START,65,65,1
+i2c-mc-400k,"Host byte in the FIFO to START, idle",114,114,1
+i2c-mc-400k,Last SCL edge to host byte,12,60,9
+i2c-mc-100k,SCL low,290,417,74
+i2c-mc-100k,SCL high,231,258,72
+i2c-mc-100k,START to SCL low,230,237,2
+i2c-mc-100k,SCL high to STOP,281,294,2
+i2c-mc-100k,Byte with ACK,4689,5160,8
+i2c-mc-100k,STOP to START,240,240,1
+i2c-mc-100k,"Host byte in the FIFO to START, idle",286,286,1
+i2c-mc-100k,Last SCL edge to host byte,12,303,9
+smbus-pec-100k,SCL low,317,433,185
+smbus-pec-100k,SCL high,243,243,180
+smbus-pec-100k,START to SCL low,241,241,5
+smbus-pec-100k,SCL high to STOP,294,294,3
+smbus-pec-100k,Byte with ACK,5060,5156,20
+smbus-pec-100k,STOP to START,716,716,2
+smbus-pec-100k,Last SCL edge to host byte,4,48,42
+smbus-pec-400k,SCL low,97,123,42
+smbus-pec-400k,SCL high,35,35,45
+smbus-pec-400k,START to SCL low,33,33,1
+smbus-pec-400k,SCL high to STOP,36,36,1
+smbus-pec-400k,Byte with ACK,1208,1304,5
+smbus-pec-400k,"Host byte in the FIFO to START, idle",123,123,1
+smbus-pec-400k,Last SCL edge to host byte,4,16,10
+i2c-eeprom,SCL period in the run,78,111,27
+i2c-eeprom,SCL fall to SDA driven or released,16,16,4
+i2c-eeprom,SCL held low by the chip,38,47,2
+i2c-regs,SCL period in the run,111,176,119
+i2c-regs,SCL fall to SDA driven or released,16,16,28
+i2c-regs,SCL held low by the chip,34,83,13
+i2c-regs,SCL edge to host byte,45,50,8
+bridge-uart-spi-14,UART byte spacing in the run,140,140,39
+bridge-uart-spi-14,UART start bit to CS on,40,40,39
+bridge-uart-spi-14,SCK period,6,6,280
+bridge-uart-spi-14,"CS on, one byte",92,92,40
+bridge-uart-spi-50,UART byte spacing in the run,500,500,39
+bridge-uart-spi-50,UART start bit to CS on,484,484,40
+bridge-uart-spi-50,SCK period,8,8,280
+bridge-uart-spi-50,"CS on, one byte",108,108,40
+bridge-uart-spi-434,UART byte spacing in the run,4340,4340,39
+bridge-uart-spi-434,UART start bit to CS on,3750,3750,40
+bridge-uart-spi-434,SCK period,30,30,280
+bridge-uart-spi-434,"CS on, one byte",308,308,40
+bridge-i2c-uart-50,SCL period in the run,126,186,55
+bridge-i2c-uart-50,SCL edge to UART start bit,15,17,2
+bridge-i2c-uart-50,SCL held low by the chip,34,51,3
+bridge-i2c-uart-434,SCL period in the run,93,126,61
+bridge-i2c-uart-434,SCL edge to UART start bit,10,256,3
+bridge-i2c-uart-434,UART start bit to next start bit,4343,4344,3
+bridge-i2c-uart-434,SCL held low by the chip,34,1826,7
+usb-dev-in,Bit,32,32,109
+usb-dev-in,"Packet sent by the chip, pads driven",576,3136,2
+usb-dev-in,End of the partner's packet (SE0 end) to the chip's packet,87,105,2
+usb-dev-out,Bit,32,32,43
+usb-dev-out,"Packet sent by the chip, pads driven",576,576,1
+usb-dev-out,End of the partner's packet (SE0 end) to the chip's packet,87,87,1
+usb-dev-out,End of the partner's packet to host byte or event,666,666,1
+usb-dev-setup,Bit,32,32,89
+usb-dev-setup,"Packet sent by the chip, pads driven",576,576,1
+usb-dev-setup,End of the partner's packet (SE0 end) to the chip's packet,87,87,1
+usb-dev-setup,End of the partner's packet to host byte or event,666,666,1
+usb-dev-opts,Bit,32,32,270
+usb-dev-opts,"Packet sent by the chip, pads driven",576,3200,5
+usb-dev-opts,End of the partner's packet (SE0 end) to the chip's packet,87,111,5
+usb-dev-opts,End of the partner's packet to host byte or event,664,664,2
+usb-host-in,Bit,32,32,170
+usb-host-in,"Packet sent by the chip, pads driven",576,1088,4
+usb-host-in,End of the partner's packet (SE0 end) to the chip's packet,87,1013,3
+usb-host-in,End of the partner's packet to host byte or event,6,6,2
+usb-host-out,Bit,32,32,314
+usb-host-out,"Packet sent by the chip, pads driven",1088,3520,10
+usb-host-out,End of the partner's packet (SE0 end) to the chip's packet,991,991,4
+usb-host-out,Chip's packet to its next packet,126,126,5
+usb-host-setup,Bit,32,32,314
+usb-host-setup,"Packet sent by the chip, pads driven",1088,3520,10
+usb-host-setup,End of the partner's packet (SE0 end) to the chip's packet,991,991,4
+usb-host-setup,Chip's packet to its next packet,126,126,5
+usb-sniff,Bit in the run,32,32,66
+usb-sniff,End of packet (SE0 end) to verdict event,11,11,4
+eth-tx-40m,Half bit,2,2,1294
+eth-tx-40m,Frame with preamble and end pulse,2336,2432,2
+eth-tx-40m,End pulse (TP_IDL),32,36,2
+eth-tx-40m,Frame end to next frame,2544,2544,1
+eth-tx-20m,Half bit,1,1,612
+eth-tx-20m,Frame with preamble and end pulse,1160,1160,1
+eth-tx-20m,End pulse (TP_IDL),8,8,1
+eth-rx,Last edge of the start delimiter to the frame start in the chip,1,1,8
+eth-rx,End of the start delimiter to the first 2 bytes in memory,64,65,8
+eth-rx,End of the last data bit to the status word in memory,5,6,8
+eth-nlp,Link pulse,5,5,4
+eth-nlp,Pulse to next pulse,800000,800000,3
+eth-flp,Link pulse,5,5,23
+eth-flp,Pulse spacing in a burst,3125,6250,22
+eth-flp,"Burst, first to last pulse",100000,100000,1
+eth-flp,Host word in the FIFO to first pulse,3121,3121,1
+eth-lp-rx,Pulse spacing in the run,3125,6250,19
+eth-lp-rx,Last pulse of the burst to code word,10528,10528,1
+mii-tx,TX_CLK period in the run,20,20,346
+mii-tx,TX_CLK edge to data,3,4,300
+mii-tx,"TX_EN high, one frame",2880,2880,2
+mii-tx,Frame end to next frame,560,560,1
+crc32,"Byte to next byte, FIFO full",4,2828,14
+crc32,Last byte in the FIFO to first result byte,2810,2810,1
+crc32,First byte to last result byte,3003,3003,1
+mdio-ctrl-c22,MDC period,20,20,118
+mdio-ctrl-c22,MDC edge to MDIO change,10,58,25
+mdio-ctrl-c22,Frame of 64 MDC clocks,1489,1504,2
+mdio-ctrl-c22,Last MDC edge to host byte,6,10,2
+mdio-ctrl-c45,MDC period,20,20,177
+mdio-ctrl-c45,MDC edge to MDIO change,10,46,39
+mdio-ctrl-c45,Frame of 64 MDC clocks,1489,1512,3
+mdio-ctrl-c45,Last MDC edge to host byte,6,10,2
+mdio-phy-c22,MDC period,12,12,679
+mdio-phy-c22,MDC edge to MDIO driven,4,4,6
+mdio-phy-c22,MDC rise to MDIO change,3,3,35
+mdio-phy-c22,Last MDC edge to host byte,2,6,12
+mdio-phy-c45,MDC period,20,20,1319
+mdio-phy-c45,MDC edge to MDIO driven,3,9,10
+mdio-phy-c45,MDC rise to MDIO change,3,3,59
+mdio-phy-c45,Last MDC edge to host byte,1,7,34
+arp-udp-tx,Half bit,2,2,772
+arp-udp-tx,Frame with preamble and end pulse,2336,2336,1
+arp-udp-tx,End pulse (TP_IDL),32,32,1
+can-legacy,Bit,99,113,45
+can-legacy,"Frame, start of frame to last edge",10805,11523,2
+can-legacy,Start of frame to next start of frame,15014,15014,1
+can-legacy,"Host byte in the FIFO to start of frame, bus idle",18,18,1
+can-legacy,Last edge to event,82,188,3
+can-2a-500k,Bit,99,101,14
+can-2a-500k,"Frame, start of frame to last edge",6303,6303,1
+can-2a-500k,"Host byte in the FIFO to start of frame, bus idle",14,14,1
+can-2a-500k,Last edge to event,678,781,2
+can-2b-500k,Bit,99,101,28
+can-2b-500k,"Frame, start of frame to last edge",7703,7703,1
+can-2b-500k,"Host byte in the FIFO to start of frame, bus idle",20,20,1
+can-2b-500k,Last edge to event,678,781,2
+can-1m,Bit,43,59,154
+can-1m,"Frame, start of frame to last edge",2304,4254,9
+can-1m,Start of frame to next start of frame,5750,14250,8
+can-1m,"Host byte in the FIFO to start of frame, bus idle",14,20,5
+can-1m,Last edge to event,37,396,15
+can-sjw,Bit,98,108,32
+can-sjw,"Frame, start of frame to last edge",4511,6803,2
+can-sjw,Start of frame to next start of frame,23800,23800,1
+can-sjw,"Host byte in the FIFO to start of frame, bus idle",20,20,2
+can-sjw,Last edge to event,90,785,4
+can-triple,Bit,98,108,32
+can-triple,"Frame, start of frame to last edge",4511,6803,2
+can-triple,Start of frame to next start of frame,23800,23800,1
+can-triple,"Host byte in the FIFO to start of frame, bus idle",20,20,2
+can-triple,Last edge to event,92,785,4
+can-xcvr,Bit,98,100,45
+can-xcvr,"Frame, start of frame to last edge",98,8302,6
+can-xcvr,Start of frame to next start of frame,4632,23868,5
+can-xcvr,"Host byte in the FIFO to start of frame, bus idle",17,20,3
+can-xcvr,Last edge to event,90,1082,9
+can-listen,Bit,100,100,64
+can-listen,"Frame, start of frame to last edge",3700,7700,4
+can-listen,Start of frame to next start of frame,8498,12901,3
+can-listen,Last edge to event,678,679,4
+can-fd-listen,Bit,100,100,60
+can-fd-listen,"Frame, start of frame to last edge",8700,14200,2
+can-fd-listen,Start of frame to next start of frame,13320,13320,1
+can-fd-listen,Last edge to event,89,679,2
+jtag-ctrl-6m25,TCK period,8,8,106
+jtag-ctrl-6m25,TCK edge to TMS or TDI change,2,60,49
+jtag-ctrl-6m25,TCK burst of 32 clocks,488,780,4
+jtag-ctrl-6m25,Last TCK edge to host byte,4,4,30
+jtag-ctrl-4m17,TCK period,12,12,106
+jtag-ctrl-4m17,TCK edge to TMS or TDI change,6,60,49
+jtag-ctrl-4m17,TCK burst of 32 clocks,612,904,4
+jtag-ctrl-4m17,Last TCK edge to host byte,1,1,30
+jtag-tap,TCK period,50,50,127
+jtag-tap,TCK rise to TDO change,4,4,18
+swd-host,SWCLK period,10,10,387
+swd-host,SWDIO released to first SWCLK edge,5,5,8
+swd-host,Last SWCLK edge to host byte,3,7,37
+swd-host-8m3,SWCLK period,6,6,387
+swd-host-8m3,SWDIO released to first SWCLK edge,3,3,8
+swd-host-8m3,"Host byte in the FIFO to first SWCLK edge, idle",34,34,1
+swd-host-8m3,Last SWCLK edge to host byte,5,9,37
+swd-dp,SWCLK period,48,48,885
+swd-dp,SWCLK edge to SWDIO driven (ACK),3,3,20
+swd-dp,SWCLK rise to SWDIO change,3,3,42
+swd-dp,"ACK driven, answer without data or with 32 bits",144,1728,20
+swd-dp-mdrop,SWCLK period,100,110,1067
+swd-dp-mdrop,SWCLK edge to SWDIO driven (ACK),3,3,20
+swd-dp-mdrop,SWCLK rise to SWDIO change,3,3,42
+swd-dp-mdrop,"ACK driven, answer without data or with 32 bits",300,3600,20
+swo-man,Bit in the run,45,49,14
+swo-man,Frame in the run,2850,2850,1
+swo-man,Host byte to next host byte,486,487,5
+swo-man,Last line edge to last host byte,40,40,1
+swo-man-pol,Bit in the run,50,50,14
+swo-man-pol,Frame in the run,400,1200,2
+swo-man-pol,Host byte to next host byte,400,400,2
+swo-man-pol,Last line edge to last host byte,15,15,1
+swo-nrz,Bit,16,17,349
+swo-nrz,Frame spacing in the run,163,164,132
+swo-nrz,Start bit to byte in the host FIFO,140,140,133
+swim-low,"Low of a 1 bit, chip sends",12,13,4
+swim-low,"Low of a 0 bit, chip sends",125,126,41
+swim-low,"Bit, chip sends",137,138,40
+swim-high,"Low of a 1 bit, chip sends",12,51,172
+swim-high,"Bit, chip sends",62,63,147
+swim-high,Last line edge to host byte,28,40,7
+ps2-dev,Clock period,4000,4001,70
+ps2-dev,"Frame, first to last clock fall",40000,40001,7
+ps2-dev,Data change to clock fall,996,1000,34
+ps2-dev,Last clock edge to host byte,1007,1007,2
+ps2-host,Clock period,4000,4000,70
+ps2-host,"Frame, first to last clock fall",40000,40000,7
+ps2-host,Clock held low before a command,22,10040,8
+ps2-host,Last clock edge to host byte,27,29,5
+manch-802.3,Bit,50,50,26
+manch-802.3,"Frame, first to last edge",1975,1975,1
+manch-802.3,"Host byte in the FIFO to first edge, idle",47,47,1
+manch-802.3,Byte to next byte at the host,400,400,1
+manch-802.3,Last line edge to event,70,70,1
+manch-inv,Bit,50,50,26
+manch-inv,"Frame, first to last edge",1975,1975,1
+manch-inv,Byte to next byte at the host,400,400,1
+manch-inv,Last line edge to event,70,70,1
+manch-cvchk,Bit,50,50,32
+manch-cvchk,"Frame, first to last edge",1200,1600,2
+manch-cvchk,Byte to next byte at the host,400,400,1
+manch-cvchk,Last line edge to event,43,45,2
+dman-tx-one0,Half bit,25,25,138
+dman-tx-one0,"Frame, first to last edge",400,3600,4
+dman-tx-one0,Last edge to first edge of the next frame,282,290,3
+dman-tx-one0,"Host byte in the FIFO to first edge, idle",61,61,1
+dman-rx-one0,Half bit,25,25,96
+dman-rx-one0,"Frame, first to last edge",800,800,6
+dman-rx-one0,Last edge to first edge of the next frame,170,170,5
+dman-rx-one0,Last edge to last host entry of the frame,80,82,6
+dman-tx-one1,Half bit,25,25,120
+dman-tx-one1,"Frame, first to last edge",400,3600,4
+dman-tx-one1,Last edge to first edge of the next frame,284,290,3
+dman-tx-one1,"Host byte in the FIFO to first edge, idle",59,59,1
+dman-rx-one1,Half bit,25,25,32
+dman-rx-one1,"Frame, first to last edge",800,800,2
+dman-rx-one1,Last edge to first edge of the next frame,225,225,1
+dman-rx-one1,Last edge to last host entry of the frame,82,83,2
+meter-pre0,Shortest phase in the run,25,25,1
+meter-pre0,Input edge to first record byte,4,4,15
+meter-pre0,Record of 2 bytes,2,5,45
+meter-pre1,Shortest phase in the run,300,300,1
+meter-pre1,Input edge to first record byte,4,4,4
+meter-pre1,Record of 2 bytes,2,4,12
+meter-ext,Shortest phase in the run,300,300,1
+meter-ext,Input edge to first record byte,4,4,7
+meter-ext,Record of 2 bytes,4,4,7
+freq,Gate window to next window,50048,50048,2
+freq,Record of 4 bytes,12,12,3
+nec-rx,Shortest segment in the run,25349,25349,1
+nec-rx,"Frame in the run, first to last edge",3366304,3366304,1
+nec-rx,Last edge to last host entry,42253,42253,1
+ws2812,High time of a 0,21,21,91
+ws2812,High time of a 1,42,42,101
+ws2812,Bit,63,63,191
+ws2812,"One LED, 24 bits",1512,1512,7
+ws2812,"Host byte in the FIFO to first rise, idle",18,18,1
+sk6812,High time of a 0,15,15,126
+sk6812,High time of a 1,30,30,130
+sk6812,Bit,60,60,255
+sk6812,"One LED, 32 bits",1920,1920,7
+sk6812,"Host byte in the FIFO to first rise, idle",11,11,1
+apa102,Clock period,12,12,9210
+apa102,"One LED, 32 clocks",424,444,306
+apa102,Data change to clock rise,6,6,3606
+apa102,"Host byte in the FIFO to first clock, idle",24,24,1
+dshot150,High time of a 0,124,125,84
+dshot150,High time of a 1,249,250,76
+dshot150,Bit,333,334,150
+dshot150,"Frame of 16 bits, first to last rise",4999,4999,10
+dshot150,Frame to next frame,6060,6060,9
+dshot150,"Host byte in the FIFO to first rise, idle",389,389,1
+dshot300,High time of a 0,62,63,74
+dshot300,High time of a 1,124,125,86
+dshot300,Bit,166,167,150
+dshot300,"Frame of 16 bits, first to last rise",2499,2499,10
+dshot300,Frame to next frame,3060,3060,9
+dshot300,"Host byte in the FIFO to first rise, idle",222,222,1
+dshot600,High time of a 0,31,32,82
+dshot600,High time of a 1,62,63,78
+dshot600,Bit,83,84,150
+dshot600,"Frame of 16 bits, first to last rise",1249,1249,10
+dshot600,Frame to next frame,1560,1560,9
+dshot600,"Host byte in the FIFO to first rise, idle",139,139,1
+pwm-50k,"Period, rise to rise",1000,12000,9
+pwm-50k,High time,100,11100,10
+pwm-50k,Host word in the FIFO to first rise,1997,1997,1
+servo,"Period, rise to rise",1000000,1000000,1
+servo,High time,75008,75008,2
+servo,Host word in the FIFO to first rise,1999896,1999896,1
+ppm,"Period, rise to rise",50012,519500,11
+ppm,High time,14996,14996,12
+ppm,Host word in the FIFO to first rise,15,15,1
+quad-dec,Input edge spacing in the run,60,60,40
+quad-dec,"Host query to count, 2 bytes",35,35,1
+quad-gen,Edge to next edge,100,100,3
+quad-gen,Host command in the FIFO to first edge,136,136,1
+stepdir-pre0,STEP pulse,50,50,13
+stepdir-pre0,STEP period,64,1392,12
+stepdir-pre0,DIR change to STEP,326,910,4
+stepdir-pre0,Host command in the FIFO to first STEP,616,616,1
+stepdir-pre1,STEP pulse,111,111,13
+stepdir-pre1,STEP period,128,1760,12
+stepdir-pre1,DIR change to STEP,409,1065,4
+stepdir-pre1,Host command in the FIFO to first STEP,718,718,1
+stepdir-pre2,STEP pulse,1023,1023,13
+stepdir-pre2,STEP period,1280,7776,12
+stepdir-pre2,DIR change to STEP,1801,4361,4
+stepdir-pre2,Host command in the FIFO to first STEP,2352,2352,1
+ir-tx-36k,Carrier period,1384,1389,399
+ir-tx-36k,Carrier high time,458,463,404
+ir-tx-36k,"Leader mark, first to last carrier pulse",448605,448605,1
+ir-tx-36k,Leader start to next mark,675020,675020,1
+ir-tx-36k,Host word in the FIFO to first carrier pulse,8,8,1
+ir-tx-38k,Carrier period,1311,1316,446
+ir-tx-38k,Carrier high time,434,439,459
+ir-tx-38k,"Leader mark, first to last carrier pulse",118416,118416,1
+ir-tx-38k,Leader start to next mark,150020,150020,1
+ir-tx-38k,Host word in the FIFO to first carrier pulse,8,8,1
+ir-tx-40k,Carrier period,1246,1250,447
+ir-tx-40k,Carrier high time,412,416,452
+ir-tx-40k,"Leader mark, first to last carrier pulse",448746,448746,1
+ir-tx-40k,Leader start to next mark,675020,675020,1
+ir-tx-40k,Host word in the FIFO to first carrier pulse,8,8,1
+ir-rx-nec,Shortest segment in the run,28125,28125,1
+ir-rx-nec,"Frame in the run, first to last edge",3403125,3403125,1
+ir-rx-nec,Edge to host byte,4,4,67
+ir-rx-nec,Last edge to last host entry,600077,600077,1
+ir-rx-rc5,Shortest segment in the run,44450,44450,1
+ir-rx-rc5,"Frame in the run, first to last edge",1155700,1155700,1
+ir-rx-rc5,Edge to host byte,4,4,19
+ir-rx-rc5,Last edge to last host entry,600078,600078,1
+ir-rx-rc6,Shortest segment in the run,22220,22220,1
+ir-rx-rc6,"Frame in the run, first to last edge",1155440,1155440,1
+ir-rx-rc6,Edge to host byte,4,4,35
+ir-rx-rc6,Last edge to last host entry,600078,600078,1
+ir-rx-sony,Shortest segment in the run,30000,30000,1
+ir-rx-sony,"Frame in the run, first to last edge",960000,960000,1
+ir-rx-sony,Edge to host byte,4,4,25
+ir-rx-sony,Last edge to last host entry,600078,600078,1
+hcsr04,Trigger pulse,516,516,2
+hcsr04,Host command in the FIFO to trigger,12,16,2
+hcsr04,Echo in the run,29000,580000,2
+hcsr04,Echo end to host record,15,15,2
+hcsr04-dev,Trigger end to echo,22310,22310,1
+hcsr04-dev,Echo (1160 us asked),58116,58116,1
+onewire-std,Reset low,24005,24005,1
+onewire-std,Bit slot,3512,3768,151
+onewire-std,Low of a 1 or a read slot,305,305,146
+onewire-std,Low of a 0,3107,3107,6
+onewire-od,Reset low,3505,3505,1
+onewire-od,Bit slot,432,472,148
+onewire-od,Low of a 1 or a read slot,55,55,146
+onewire-od,Low of a 0,382,382,6
+onewire-dev,Reset end to presence,1505,1505,1
+onewire-dev,Presence low,6002,6002,1
+onewire-dev,"Slot start to the chip's low, read 0",3,16,10
+onewire-dev,Low held for a 0,1503,1510,10
+dht22,Start pulse,55005,55005,1
+dht22,"Answer and 40 bits, first to last fall",211450,211450,1
+dht22,Last edge to last host byte,28,28,1
+dht22-dev,Start pulse end to answer,1521,1521,1
+dht22-dev,Answer low,4002,4002,1
+dht22-dev,Low before each bit,2502,2506,41
+dht22-dev,Answer and 40 bits,192672,192672,1
+hx711,SCK period,100,108,99
+hx711,Read of 25 to 27 clocks,2408,2608,4
+hx711,Data ready to first SCK,71,71,4
+hx711,Last SCK edge to last host entry,64,64,1
+hx711-dev,SCK period in the run,20,20,75
+hx711-dev,SCK rise to DOUT,3,3,33
+ssi-enc-ctrl,MA period,50,50,39
+ssi-enc-ctrl,"Read, first to last MA fall",650,650,3
+ssi-enc-ctrl,Host command in the FIFO to first MA edge,83,92,3
+ssi-enc-ctrl,Last MA edge to last host entry,1028,1028,1
+ssi-enc-dev,MA period in the run,50,50,24
+ssi-enc-dev,MA rise to data,3,3,13
+sent-rx-3us,Low pulse,750,750,31
+sent-rx-3us,"Sync, 56 ticks",8400,8400,3
+sent-rx-3us,"Data nibble, 12 to 27 ticks",1800,4050,26
+sent-rx-3us,Fall to host entry,280,600,22
+sent-tx-3us,Low pulse,750,750,30
+sent-tx-3us,"Sync, 56 ticks",8400,8400,3
+sent-tx-3us,"Data nibble, 12 to 27 ticks",1800,4050,26
+sent-tx-3us,Host byte in the FIFO to first fall,173,173,1
+sent-rx-90us,Low pulse,22500,22500,21
+sent-rx-90us,"Sync, 56 ticks",252000,252000,2
+sent-rx-90us,"Data nibble, 12 to 27 ticks",54000,121500,18
+sent-rx-90us,Fall to host entry,278,518,18
+sent-tx-90us,Low pulse,22500,22500,10
+sent-tx-90us,"Sync, 56 ticks",252000,252000,1
+sent-tx-90us,"Data nibble, 12 to 27 ticks",63000,121500,8
+sent-tx-90us,Host byte in the FIFO to first fall,4523,4523,1
+psi5-tx-125k,Half bit,200,200,57
+psi5-tx-125k,"Frame, first to last edge",4800,5000,4
+psi5-tx-125k,Last edge to first edge of the next frame,808,808,3
+psi5-tx-125k,"Host byte in the FIFO to first edge, idle",186,186,1
+psi5-rx-125k,Half bit,200,200,93
+psi5-rx-125k,"Frame, first to last edge",4800,5000,6
+psi5-rx-125k,Last edge to first edge of the next frame,620,820,5
+psi5-rx-125k,Last edge to last host entry of the frame,308,508,6
+psi5-tx-189k,Half bit,132,133,49
+psi5-tx-189k,"Frame, first to last edge",3174,3306,4
+psi5-tx-189k,Last edge to first edge of the next frame,538,670,3
+psi5-tx-189k,"Host byte in the FIFO to first edge, idle",118,118,1
+psi5-rx-189k,Half bit,132,133,93
+psi5-rx-189k,"Frame, first to last edge",3174,3307,6
+psi5-rx-189k,Last edge to first edge of the next frame,410,543,5
+psi5-rx-189k,Last edge to last host entry of the frame,206,341,6
+psi5-tx-sync,Half bit,200,200,38
+psi5-tx-sync,"Frame, first to last edge",4800,4800,3
+psi5-tx-sync,Last edge to first edge of the next frame,15200,35200,2
+psi5-tx-sync,Sync pulse end to first edge,2407,2407,3
+wiegand-tx,Pulse,2512,2512,17
+wiegand-tx,Bit interval,99999,100001,25
+wiegand-tx,"Frame of 26 bits, first to last pulse",2500001,2500001,1
+wiegand-tx,Host byte in the FIFO to first pulse,100011,100011,1
+wiegand-rx,Pulse,2500,2500,17
+wiegand-rx,Bit interval,100000,100000,25
+wiegand-rx,"Frame of 26 bits, first to last pulse",2500000,2500000,1
+wiegand-rx,Last pulse to frame record,250071,250071,1
+dali,Half bit sent,20832,20895,25
+dali,"Forward frame sent, first to last edge",729215,729215,1
+dali,Last bus edge to last host entry,31255,31255,1
+dali-gear,Half bit sent,20832,20832,4
+dali-gear,"Backward frame sent, first to last edge",374992,374992,1
+dali-gear,Host byte in the FIFO to first edge,83376,83376,1
+dali-gear,Last bus edge to last host entry,31259,31259,1
+cec-init,Start bit low,185004,185004,1
+cec-init,Start bit,225016,225016,1
+cec-init,Bit,120016,120052,19
+cec-init,Host byte in the FIFO to start bit,840067,840067,1
+cec-fol,Bit in the run,120000,120000,19
+cec-fol,Fall of the ACK bit to the chip's low,3,3,2
+cec-fol,ACK low held,74998,74998,2
+cec-fol,Fall to host byte,52509,52513,4
+j1850-vpw,Start of frame,10021,10021,1
+j1850-vpw,Shortest symbol sent,3221,3221,1
+j1850-vpw,"Frame sent, first to last edge",38645,132293,2
+j1850-vpw,Host byte in the FIFO to start of frame,28,33798,2
+j1850-vpw,Last edge to host event,10,9327,6
+j1850-pwm,Start of frame,1605,1605,1
+j1850-pwm,Shortest symbol sent,398,398,1
+j1850-pwm,"Frame sent, first to last edge",5218,59263,4
+j1850-pwm,Host byte in the FIFO to start of frame,27,31195,4
+j1850-pwm,Last edge to host event,20,1497,10
+i2s-tx,Bit clock period,32,33,572
+i2s-tx,"Word select or frame sync, rise to rise",1036,1044,17
+i2s-tx,Bit clock fall to data,0,0,260
+i2s-duplex,Bit clock period,32,33,188
+i2s-duplex,"Word select or frame sync, rise to rise",1032,1044,5
+i2s-duplex,Bit clock fall to data,0,0,48
+i2s-duplex,Host byte to next host byte,2,519,15
+spdif-tx-32000,Unit interval,12,13,4164
+spdif-tx-32000,"Subframe, preamble to preamble",781,782,191
+spdif-tx-32000,Frame of 2 subframes,1562,1563,95
+spdif-rx-32000,Unit interval,12,13,668
+spdif-rx-32000,"Subframe, preamble to preamble",781,782,22
+spdif-rx-32000,First edge to first host byte,493,493,1
+spdif-tx-44100,Unit interval,8,9,4275
+spdif-tx-44100,"Subframe, preamble to preamble",567,567,191
+spdif-tx-44100,Frame of 2 subframes,1134,1134,95
+spdif-rx-44100,Unit interval,8,9,668
+spdif-rx-44100,"Subframe, preamble to preamble",566,567,23
+spdif-rx-44100,First edge to first host byte,140,140,1
+spdif-tx-48000,Unit interval,8,9,1280
+spdif-tx-48000,"Subframe, preamble to preamble",520,521,47
+spdif-tx-48000,Frame of 2 subframes,1041,1042,23
+spdif-rx-48000,Unit interval,8,9,688
+spdif-rx-48000,"Subframe, preamble to preamble",520,521,23
+spdif-rx-48000,First edge to first host byte,130,130,1
+tm1637,Clock period,500,784,83
+tm1637,"Byte with ACK, 9 clocks",4500,4500,1
+tm1637,"Host byte in the FIFO to first edge, idle",254,254,1
+tm1637,Last clock edge to host entry,129,131,3
+irig-tx,"Element, rise to rise",500000,500000,1
+irig-tx,Pulses,100000,400000,2
+irig-tx,Host byte in the FIFO to first pulse,215,215,1
+irig-rx,"Element, rise to rise",500000,500000,5
+irig-rx,Pulses,100000,400000,6
+irig-rx,Edge to host entry,80,88,7
+ltc-tx-24,Bit,26041,26042,80
+ltc-tx-24,Half bit,13020,13021,159
+ltc-tx-24,Host byte in the FIFO to first edge,13031,13031,1
+ltc-rx-24,Bit,26041,26042,112
+ltc-rx-24,Half bit,13020,13021,255
+ltc-rx-24,Line edge to first host entry,6514,6514,1
+ltc-rx-24,Host byte to next host byte,2,5,8
+ltc-tx-25,Bit,25000,25000,76
+ltc-tx-25,Half bit,12500,12500,167
+ltc-tx-25,Host byte in the FIFO to first edge,12511,12511,1
+ltc-rx-25,Bit,25000,25000,76
+ltc-rx-25,Half bit,12500,12500,167
+ltc-rx-25,Line edge to first host entry,18754,18754,1
+ltc-rx-25,Host byte to next host byte,2,2,4
+ltc-tx-30,Bit,20833,20834,68
+ltc-tx-30,Half bit,10416,10417,183
+ltc-tx-30,Host byte in the FIFO to first edge,10427,10427,1
+ltc-rx-30,Bit,20833,20834,68
+ltc-rx-30,Half bit,10416,10417,183
+ltc-rx-30,Line edge to first host entry,15628,15628,1
+ltc-rx-30,Host byte to next host byte,2,4,4
+ltc-tx-30df,Bit,20854,20855,68
+ltc-tx-30df,Half bit,10427,10428,183
+ltc-tx-30df,Host byte in the FIFO to first edge,10438,10438,1
+ltc-rx-30df,Bit,20854,20855,68
+ltc-rx-30df,Half bit,10427,10428,183
+ltc-rx-30df,Line edge to first host entry,15644,15644,1
+ltc-rx-30df,Host byte to next host byte,3,5,4
+spw-tx-10m,Bit,4,5,124
+spw-tx-10m,"Burst, first to last edge",115,395,3
+spw-tx-10m,Last edge to event,1,5,3
+spw-tx-25m,Bit,1,1,166
+spw-tx-25m,"Burst, first to last edge",1310,1310,1
+spw-tx-25m,Last edge to event,1,1,1
+spw-rx,Bit,2,2,291
+spw-rx,Host byte to next host byte,16,16,35
+spw-rx,Line edge to host byte,1,1,36
+fault-uart-tx,"Bit or fault pulse, shortest",50,50,1
+fault-uart-tx,"Host byte in the FIFO to start bit, line idle",53,53,5
+fault-spi-tgt,SCK edge to MISO change,1,4,12
+fault-spi-tgt,SCK period in the run,50,50,39
+fault-i2c-tgt,SCL period in the run,126,186,28
+fault-i2c-tgt,SCL fall to SDA driven or released,16,50,6
+fault-i2c-tgt,SCL held low by the chip,71,75,3
+fault-i2c-tgt,SCL edge to host byte,50,54,3
+fault-can,Bit,99,101,152
+fault-can,"Frame, start of frame to last edge",5505,6305,14
+fault-can,Start of frame to next start of frame,10980,11020,13
+fault-can,"Host byte in the FIFO to start of frame, bus idle",20,20,14
+fault-can,Last edge to event,82,583,28
+tdm,Bit clock period,48,59,647
+tdm,"Word select or frame sync, rise to rise",6250,6250,4
+tdm,Bit clock fall to data,0,1,228
+tdm,Host byte to next host byte,390,391,79
+lpc,LCLK period in the run,64,64,222
+lpc,LFRAME# low,64,64,12
+lpc,LCLK rise to LAD change,4,9,91
+lpc,Host byte in the FIFO to LFRAME#,109,1005,12
+lpc,Last LAD change to host entry,19,203,18
+em4100,Shortest half bit,12800,12800,1
+em4100,Longest interval between edges,25600,25600,1
+em4100,"Frame or packet, first to last edge",3276800,3276800,1
+em4100,Last edge to host entry,6420,19220,6
+em4100-inv,Shortest half bit,12800,12800,1
+em4100-inv,Longest interval between edges,25600,25600,1
+em4100-inv,"Frame or packet, first to last edge",3276800,3276800,1
+em4100-inv,Last edge to host entry,6420,19220,6
+qi,Shortest half bit,12500,12500,1
+qi,Longest interval between edges,25000,25000,1
+qi,"Frame or packet, first to last edge",1175000,1175000,1
+qi,Last edge to host entry,6264,31276,4
+maple,Shortest clock phase,25,25,1
+maple,"Request, pads driven",2429,2429,1
+maple,Host byte in the FIFO to pads driven,56,56,1
+maple,Line edge to host byte,6,6,117
+multi-uart-echo,Bit,50,50,13
+multi-uart-echo,"Frame, start bit to next start bit",500,500,2
+multi-uart-echo,"Host byte in the FIFO to start bit, line idle",53,53,1
+multi-uart-echo,Start bit received to byte in the host FIFO,429,429,3
+multi-uart-echo,Start bit received to start bit sent,483,483,3
+multi-uart-spi,UART: Bit,50,50,15
+multi-uart-spi,"UART: Frame, start bit to next start bit",500,500,3
+multi-uart-spi,"UART: Host byte in the FIFO to start bit, line idle",50,50,1
+multi-uart-spi,SPI: SCK period,8,8,42
+multi-uart-spi,SPI: CS on to first SCK edge,32,32,2
+multi-uart-spi,SPI: Word to next word,94,96,4
+multi-uart-spi,SPI: Last SCK edge to CS off,32,32,2
+multi-uart-spi,SPI: CS off to CS on,24,24,1
+multi-uart-spi,"SPI: Host byte in the FIFO to CS on, idle",16,16,1
+multi-uart-spi,SPI: Last SCK edge of a word to host byte,2,4,6
+multi-c2-full,UART: Bit,50,50,16
+multi-c2-full,"UART: Frame, start bit to next start bit",500,500,4
+multi-c2-full,"UART: Host byte in the FIFO to start bit, line idle",46,46,1
+multi-c2-full,SPI: SCK edge to MISO change,4,9,2
+multi-c2-full,I2C: SCL fall to SDA driven or released,16,16,4
+multi-can-uart,UART: Bit,50,50,168
+multi-can-uart,"UART: Frame, start bit to next start bit",500,500,55
+multi-can-uart,"UART: Host byte in the FIFO to start bit, line idle",48,48,1
+multi-can-uart,CAN: Bit,99,113,45
+multi-can-uart,"CAN: Frame, start of frame to last edge",10805,11523,2
+multi-can-uart,CAN: Start of frame to next start of frame,15014,15014,1
+multi-can-uart,"CAN: Host byte in the FIFO to start of frame, bus idle",18,28,2
+multi-can-uart,CAN: Last edge to event,82,188,3
+multi-can2b-uart,UART: Bit,50,50,90
+multi-can2b-uart,"UART: Frame, start bit to next start bit",500,500,23
+multi-can2b-uart,"UART: Host byte in the FIFO to start bit, line idle",48,48,1
+multi-can2b-uart,CAN: Bit,99,110,40
+multi-can2b-uart,"CAN: Frame, start of frame to last edge",7611,9405,2
+multi-can2b-uart,CAN: Start of frame to next start of frame,12654,12654,1
+multi-can2b-uart,"CAN: Host byte in the FIFO to start of frame, bus idle",40,40,1
+multi-can2b-uart,CAN: Last edge to event,672,783,3
+multi-listen-uart,UART: Bit,50,50,60
+multi-listen-uart,"UART: Frame, start bit to next start bit",500,500,15
+multi-listen-uart,"UART: Host byte in the FIFO to start bit, line idle",48,48,1
+multi-listen-uart,CAN: Bit,100,100,101
+multi-listen-uart,"CAN: Frame, start of frame to last edge",11500,12300,2
+multi-listen-uart,CAN: Start of frame to next start of frame,18500,18500,1
+multi-listen-uart,CAN: Last edge to event,683,683,2
+multi-spi-pair-mon,SCK period,16,16,105
+multi-spi-pair-mon,CS on to first SCK edge,40,40,4
+multi-spi-pair-mon,Word to next word,164,166,11
+multi-spi-pair-mon,Last SCK edge to CS off,28,28,4
+multi-spi-pair-mon,CS off to CS on,24,24,3
+multi-spi-pair-mon,"Host byte in the FIFO to CS on, idle",20,20,1
+multi-spi-pair-mon,Last SCK edge of a word to host byte,1,1,15
+multi-spi-pair-mon,Target: SCK edge to MISO change,5,9,36
+multi-spi-pair-mon,Monitor: last SCK edge to host byte,4,4,30
+multi-uart-mon,Bit,50,50,15
+multi-uart-mon,"Frame, start bit to next start bit",500,500,3
+multi-uart-mon,"Host byte in the FIFO to start bit, line idle",50,50,1
+multi-i2c-mon,SCL low,93,129,80
+multi-i2c-mon,SCL high,35,35,81
+multi-i2c-mon,START to SCL low,33,33,4
+multi-i2c-mon,SCL high to STOP,36,36,3
+multi-i2c-mon,Byte with ACK,1168,1212,9
+multi-i2c-mon,STOP to START,204,204,2
+multi-i2c-mon,Monitor: ninth SCL rise to host byte,4,4,9
+multi-i2c-pair,SCL low,93,109,52
+multi-i2c-pair,SCL high,35,35,54
+multi-i2c-pair,START to SCL low,33,33,2
+multi-i2c-pair,SCL high to STOP,36,36,2
+multi-i2c-pair,Byte with ACK,1168,1212,6
+multi-i2c-pair,STOP to START,204,204,1
+multi-i2c-pair,Target: SCL fall to SDA driven,17,21,7
+multi-meter-freq,Meter: record of 2 bytes,3,4,960
+multi-meter-freq,Counter: window to next window,50048,50048,2
+multi-jtag-pair,TCK period,50,50,34
+multi-jtag-pair,TCK edge to TMS or TDI change,24,25,6
+multi-jtag-pair,TCK burst of 32 clocks,2044,2044,1
+multi-jtag-pair,Last TCK edge to host byte,1,1,9
+multi-jtag-pair,TAP: TCK rise to TDO change,5,15,6
+multi-swd-pair,SWCLK period,64,92,100
+multi-swd-pair,Target: SWCLK edge to SWDIO driven (ACK),4,4,1
+multi-swd-pair,Last SWCLK edge to host byte,3,7,14
+multi-ps2-pair,Clock period,4000,4001,10
+multi-ps2-pair,Last clock edge to host byte,29,29,1
+multi-mdio-pair,MDC period,20,20,678
+multi-mdio-pair,MDC rise to MDIO change,10,58,97
+multi-mdio-pair,Last MDC edge to host byte,6,19,30
+multi-mdio-pair,PHY: MDC edge to MDIO driven,3,3,6
+multi-lp-crc,Link pulse,5,5,40
+multi-lp-crc,Pulse spacing,3125,6250,38
+multi-lp-crc,Pulse to host entry of the receiver,10527,10535,6
+multi-lp-crc,CRC: byte to next byte,1,20,65
