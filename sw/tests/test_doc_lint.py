@@ -5,8 +5,11 @@ from harness import ROOT
 
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import doc_lint  # noqa: E402
+import new_protocol  # noqa: E402  (doc_lint puts sw/trial on the path)
 
 TEST = "def test_a():\n    pass\n"
+EACH = ("import glob\nimport pytest\n\n\n@pytest.mark.parametrize('name', sorted(p[19:-2] for p in glob.glob('docs/spec/programs/*.s')))\n"
+        "def test_each(name):\n    pass\n")
 BENCH = "import cocotb\n\n\n@cocotb.test()\nasync def t(dut):\n    pass\n"
 
 
@@ -15,7 +18,34 @@ def put(path, text):
     path.write_text(text)
 
 
+def own_protocols_are_not_counted(tmp_path, monkeypatch):
+    # new_protocol.py --dry <name> adds a program, an ISS and an RTL test: make check stays green (D568)
+    monkeypatch.chdir(tmp_path)
+    put(tmp_path / "formal/RESULTS.md", "")
+    put(tmp_path / "test/Makefile", "COCOTB_TEST_MODULES = test\n")
+    put(tmp_path / "test/test.py", BENCH)
+    put(tmp_path / "docs/spec/programs/uart_tx.s", "")
+    put(tmp_path / "sw/tests/test_trial_draw.py", TEST)
+    put(tmp_path / "sw/tests/test_each.py", EACH)
+    before = doc_lint.facts()
+    assert (before["all_fast"], before["all_sw"], before["all_cocotb"]) == (2, 2, 1)
+    for name, ref in (("myproto", False), ("my_2", True)):
+        new_protocol.make(str(tmp_path), name, True, new_protocol.DRAW, ref)
+    assert doc_lint.own() == ["my_2", "myproto"]
+    assert doc_lint.facts() == before
+    # a pool id is a trial test and counts; so does a test file without a program
+    put(tmp_path / ("docs/spec/programs/%s.s" % doc_lint.POOL[0]), "")
+    put(tmp_path / ("sw/tests/test_trial_%s.py" % doc_lint.POOL[0]), TEST)
+    put(tmp_path / ("test/test_trial_%s.py" % doc_lint.POOL[0]), BENCH)
+    put(tmp_path / "sw/tests/test_trial_noprog.py", TEST)
+    after = doc_lint.facts()
+    assert doc_lint.own() == ["my_2", "myproto"]
+    assert (after["all_fast"], after["all_sw"], after["all_cocotb"], after["trial_cocotb"]) == (5, 5, 2, 1)
+
+
 def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
+    (tmp_path / "own").mkdir()
+    own_protocols_are_not_counted(tmp_path / "own", monkeypatch)
     monkeypatch.chdir(tmp_path)
     put(tmp_path / "formal/RESULTS.md", "")
     put(tmp_path / "sw/tests/test_old.py", TEST)

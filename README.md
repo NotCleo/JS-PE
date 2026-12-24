@@ -926,7 +926,7 @@ Default pins; a program can bind its logical pins to other pads (only the host l
    make test-par M=test_trial_<name> J=1
    ```
 
-   `make check` now reports that the test counts quoted in the docs are out of date; that is expected. If `pytest` stops at start-up on a missing module of another toolchain (ROS sets `PYTHONPATH`), run `unset PYTHONPATH` first.
+   `make check` leaves your own protocol out of the test counts it compares with the docs. If `pytest` stops at start-up on a missing module of another toolchain (ROS sets `PYTHONPATH`), run `unset PYTHONPATH` first.
 3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
 
 ### 7.6 Power, margins and decoder checks per protocol
