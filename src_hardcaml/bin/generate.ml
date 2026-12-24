@@ -1,7 +1,7 @@
 (* Prints the Verilog of the Hardcaml translation:
      generate.exe [--mem sram|flop] [-o DIR] [--list] [MODULE ... | all]
-   MODULE defaults to the top. Each output holds the module and everything below it; the SRAM macro is a black box
-   and is only instantiated. With -o, one file DIR/MODULE.v per module, else everything goes to stdout. *)
+   MODULE defaults to the top. Printed are the modules named and everything below them, each once; the SRAM macro is a
+   black box and is only instantiated. With -o, one file DIR/MODULE.v per module, else everything goes to stdout. *)
 open Hardcaml
 open Jspe_hardcaml
 
@@ -58,7 +58,8 @@ let blocks : (string * (Jspe_mem.variant -> (module Design))) list =
   ]
 ;;
 
-let generate ~mem ~dir name =
+(* [written] holds the modules already printed: all = the top and its children, so nothing comes twice *)
+let generate ~mem ~dir ~written name =
   let design =
     match List.assoc_opt name blocks with
     | Some design -> design mem
@@ -69,9 +70,15 @@ let generate ~mem ~dir name =
   let output_mode =
     match dir with
     | None -> Rtl.Output_mode.To_channel stdout
-    | Some dir -> To_file (Filename.concat dir (name ^ ".v"))
+    | Some dir -> In_directory dir
   in
-  Rtl.output ~output_mode ~database:(Scope.circuit_database scope) Verilog circuit
+  let database = Scope.circuit_database scope in
+  if not (Hashtbl.mem written name)
+  then (
+    Rtl.output ~output_mode ~database Verilog circuit;
+    List.iter
+      (fun c -> Hashtbl.replace written (Circuit.name c) ())
+      (circuit :: Circuit_database.get_circuits database))
 ;;
 
 let rec mkdir_p dir =
@@ -96,7 +103,7 @@ let () =
   let usage = "generate.exe [--mem sram|flop] [-o DIR] [--list] [MODULE ... | all]" in
   Arg.parse
     [ "--mem", Arg.Symbol ([ "sram"; "flop" ], set_mem), " memory of jspe_mem (default sram)"
-    ; "-o", Arg.String (fun d -> dir := Some d), "DIR write DIR/MODULE.v instead of stdout"
+    ; "-o", Arg.String (fun d -> dir := Some d), "DIR write one file DIR/MODULE.v per module instead of stdout"
     ; "--list", Arg.Unit list, " print the module names"
     ]
     (fun name -> names := name :: !names)
@@ -108,7 +115,7 @@ let () =
     | names -> names
   in
   Option.iter mkdir_p !dir;
-  try List.iter (generate ~mem:!mem ~dir:!dir) names with
+  try List.iter (generate ~mem:!mem ~dir:!dir ~written:(Hashtbl.create 32)) names with
   | Arg.Bad message ->
     prerr_endline message;
     exit 2
