@@ -1,8 +1,8 @@
 # power workloads (docs/spec/power_matrix_design.md), made by scripts/power_scn.py group from ACTIVITY.csv; scenario: the one that
 # is replayed; members: the scenarios it stands for; far: largest distance of a member, 1 = the limit
 load-uart: {scenario: multi-uart-echo, window: load, members: [chip-load-uart], far: 0}
-uart-tx-8n1-1m: {scenario: uart-tx-8n1-1m, members: [dman-tx-one0, multi-uart-mon, multi-uart-echo, spi-ctrl-5m, dman-tx-one1], far: 0.94}
-uart-rx-8n1-1m: {scenario: uart-rx-8n1-1m, members: [multidrop-rx, dmx512, updi-225k, i2c-ctrl-100k, smbus-pec-100k, dshot150, hx711, sent-tx-3us, j1850-pwm, uart-hd-1m, fault-uart-tx, stepdir-pre1, ssi-enc-ctrl, i2c-mon-400k, uart-tx-9bit, uart-tx-even, uart-tx-odd, uart-tx-mark, uart-tx-space, uart-tx-stop1.5, uart-tx-stop2, uart-tx-inv, uart-tx-msb, uart-rx-9bit, uart-rx-even, uart-rx-odd, uart-rx-mark, uart-rx-space, uart-rx-stop2, uart-rx-8n1-921600, uart-rx-inv, uart-rx-msb, rs485-tx, uart-rx-7bit, uart-rx-6bit, uart-rx-5bit, quad-gen, uart-rx-rts, uart-mon-ts1, uart-mon-ts2, spi-mon-ts], far: 0.87}
+uart-tx-8n1-1m: {scenario: uart-tx-8n1-1m, members: [dman-tx-one0, multi-uart-mon, multi-uart-echo, dman-tx-one1], far: 0.81}
+uart-rx-8n1-1m: {scenario: uart-rx-8n1-1m, members: [multidrop-rx, dmx512, updi-225k, i2c-ctrl-100k, i2c-mc-100k, smbus-pec-100k, dshot150, hx711, sent-tx-3us, j1850-pwm, uart-hd-1m, fault-uart-tx, stepdir-pre1, dman-rx-one0, ssi-enc-ctrl, i2c-mon-400k, uart-tx-9bit, uart-tx-even, uart-tx-odd, uart-tx-mark, uart-tx-space, uart-tx-stop1.5, uart-tx-stop2, uart-tx-inv, uart-tx-msb, uart-rx-9bit, uart-rx-even, uart-rx-odd, uart-rx-mark, uart-rx-space, uart-rx-stop2, uart-rx-8n1-921600, uart-rx-inv, uart-rx-msb, rs485-tx, dman-rx-one1, uart-rx-7bit, uart-rx-6bit, uart-rx-5bit, quad-gen, uart-rx-rts, uart-mon-ts1, uart-mon-ts2, spi-mon-ts], far: 0.92}
 spi-ctrl-mode0: {scenario: spi-ctrl-mode0, members: [spi-ctrl-ncs4], far: 0.82}
 spi-tgt-mode0: {scenario: spi-tgt-mode0, members: [swd-dp, spi-tgt-mode1, spi-tgt-mode3, spi-tgt-mode2, spi-3wt, spi-3wt-nsm, spi-flash-dual], far: 0.90}
 i2c-ctrl-400k: {scenario: i2c-ctrl-400k, members: [i2c-ctrl-10bit, ws2812, sk6812, multi-listen-uart, i2c-ctrl-stretch, multi-i2c-pair], far: 0.80}
@@ -11,26 +11,26 @@ can-2a-500k: {scenario: can-2a-500k, members: [can-2b-500k, can-1m, can-sjw, can
 usb-dev-in: {scenario: usb-dev-in, members: [usb-dev-opts, usb-host-in], far: 0.66}
 eth-tx-40m: {scenario: eth-tx-40m, members: [arp-udp-tx], far: 0.60}
 uart-tx-8n1-115200: {scenario: uart-tx-8n1-115200, members: [uart-tx-8n1-300, uart-tx-cts, uart-rx-8n1-115200, autobaud-9600, autobaud-115200, uart-mon-ts0, uart-gap-modbus, uart-brk, uart-brk-even, irda-tx-9600, irda-rx-9600, irda-tx-115200, irda-rx-115200, lin-resp-19200, lin-resp-125000, lin-ctrl, sdi12-1200, midi, sbus, i2c-tgt-100k, i2c-mon-100k, bridge-uart-spi-434, eth-nlp, eth-lp-rx, ps2-dev, ps2-host, meter-pre0, meter-pre1, meter-ext, freq, nec-rx, pwm-50k, servo, ppm, stepdir-pre2, ir-tx-36k, ir-tx-38k, ir-tx-40k, ir-rx-nec, ir-rx-rc5, ir-rx-rc6, ir-rx-sony, hcsr04, hcsr04-dev, onewire-std, onewire-od, onewire-dev, dht22, dht22-dev, ssi-enc-dev, sent-rx-3us, sent-rx-90us, sent-tx-90us, psi5-tx-125k, psi5-rx-125k, psi5-tx-189k, psi5-rx-189k, wiegand-tx, wiegand-rx, dali, dali-gear, cec-init, cec-fol, j1850-vpw, tm1637, irig-tx, irig-rx, ltc-tx-24, ltc-rx-24, ltc-tx-25, ltc-rx-25, ltc-tx-30, ltc-rx-30, ltc-tx-30df, ltc-rx-30df, em4100, em4100-inv, qi, multi-ps2-pair, multi-lp-crc, iso7816-direct, iso7816-inverse, uart-tx-8n1-921600, uart-tx-5bit, uart-tx-6bit, uart-tx-7bit, eth-flp, psi5-tx-sync, uart-gap-idle], far: 0.53}
-modbus-rtu: {scenario: modbus-rtu, members: [profibus, smbus-pec-400k, bridge-i2c-uart-434, swo-nrz, swim-low, spi-ctrl-wl4, uart-tx-8n1-4m5, i2c-ctrl-recov], far: 0.97}
+modbus-rtu: {scenario: modbus-rtu, members: [profibus, spi-flash, can-listen, can-fd-listen, dshot300, autobaud-1000000, quad-dec], far: 0.85}
 spi-tgt-cshi: {scenario: spi-tgt-cshi, members: [i2s-tx, microwire-nsm], far: 0.95}
 spi-mon-mode0: {scenario: spi-mon-mode0, members: [spi-mon-mode1, spi-mon-mode2, spi-mon-mode3], far: 0.05}
 microwire-93c46: {scenario: microwire-93c46, members: [bridge-uart-spi-50], far: 0.95}
 microwire-tgt: {scenario: microwire-tgt, members: [], far: 0.00}
 spi-word-24: {scenario: spi-word-24, members: [], far: 0.00}
-spi-flash: {scenario: spi-flash, members: [i2c-mc-400k, i2c-mc-100k, can-listen, can-fd-listen, dshot300, dman-rx-one0, manch-cvchk, dman-rx-one1, autobaud-1000000, uart-rx-8n1-3m, quad-dec], far: 0.90}
+i2c-mc-400k: {scenario: i2c-mc-400k, members: [smbus-pec-400k, bridge-i2c-uart-434, maple, swim-low, multi-jtag-pair, i2c-ctrl-recov], far: 0.95}
 usb-host-out: {scenario: usb-host-out, members: [usb-host-setup], far: 0.00}
 usb-sniff: {scenario: usb-sniff, members: [], far: 0.00}
 eth-tx-20m: {scenario: eth-tx-20m, members: [], far: 0.00}
 mii-tx: {scenario: mii-tx, members: [], far: 0.00}
 mdio-phy-c45: {scenario: mdio-phy-c45, members: [], far: 0.00}
 can-xcvr: {scenario: can-xcvr, members: [can-legacy], far: 0.07}
+swo-nrz: {scenario: swo-nrz, members: [spi-ctrl-mode2, spi-ctrl-lsb], far: 1.00}
 swim-high: {scenario: swim-high, members: [multi-i2c-mon], far: 0.71}
 apa102: {scenario: apa102, members: [], far: 0.00}
 spdif-tx-32000: {scenario: spdif-tx-32000, members: [spdif-rx-32000], far: 0.47}
 spdif-tx-44100: {scenario: spdif-tx-44100, members: [spdif-rx-44100, spdif-tx-48000, spdif-rx-48000, multi-uart-spi, multi-spi-pair-mon], far: 0.97}
 tdm: {scenario: tdm, members: [i2s-duplex, spw-tx-10m], far: 0.99}
 lpc: {scenario: lpc, members: [], far: 0.00}
-maple: {scenario: maple, members: [jtag-tap, multi-jtag-pair, multi-c2-full, manch-802.3, manch-inv, spi-ctrl-mode2, spi-ctrl-lsb, fault-spi-tgt], far: 0.97}
 multi-can-uart: {scenario: multi-can-uart, members: [multi-can2b-uart], far: 0.24}
 multi-meter-freq: {scenario: multi-meter-freq, members: [stepdir-pre0], far: 0.88}
 multi-mdio-pair: {scenario: multi-mdio-pair, members: [], far: 0.00}
@@ -39,6 +39,7 @@ crc32: {scenario: crc32, members: [], far: 0.00}
 mdio-phy-c22: {scenario: mdio-phy-c22, members: [], far: 0.00}
 bridge-uart-spi-14: {scenario: bridge-uart-spi-14, members: [], far: 0.00}
 multi-swd-pair: {scenario: multi-swd-pair, members: [i2c-mon-1000k], far: 0.41}
+jtag-tap: {scenario: jtag-tap, members: [multi-c2-full, fault-spi-tgt], far: 0.75}
 swd-host: {scenario: swd-host, members: [], far: 0.00}
 usb-dev-setup: {scenario: usb-dev-setup, members: [usb-dev-out], far: 0.34}
 spi-dual-read: {scenario: spi-dual-read, members: [spi-hd-ta2, ti-ssi-ctrl-wl8], far: 0.96}
@@ -47,6 +48,7 @@ qspi-read: {scenario: qspi-read, members: [swd-host-8m3], far: 0.92}
 spw-tx-25m: {scenario: spw-tx-25m, members: [], far: 0.00}
 uart-maj-even: {scenario: uart-maj-even, members: [uart-maj-500k], far: 0.16}
 mdio-ctrl-c45: {scenario: mdio-ctrl-c45, members: [mdio-ctrl-c22], far: 0.11}
+manch-802.3: {scenario: manch-802.3, members: [manch-inv, manch-cvchk, spi-ctrl-5m, spi-ctrl-wl4, uart-rx-8n1-3m, uart-tx-8n1-4m5], far: 1.00}
 spi-hd-mode2: {scenario: spi-hd-mode2, members: [spi-hd-mode1, spi-hd-mode0, spi-hd-mode3], far: 0.83}
 spi-chain: {scenario: spi-chain, members: [], far: 0.00}
 ti-ssi-tgt: {scenario: ti-ssi-tgt, members: [], far: 0.00}
@@ -54,11 +56,11 @@ spi-word-32: {scenario: spi-word-32, members: [spi-ctrl-mode3], far: 0.82}
 ti-ssi-ctrl-wl16: {scenario: ti-ssi-ctrl-wl16, members: [spi-ctrl-mode1], far: 0.72}
 spi-ctrl-ncs2: {scenario: spi-ctrl-ncs2, members: [spi-ctrl-cshi], far: 0.77}
 spi-ctrl-wl16: {scenario: spi-ctrl-wl16, members: [max7219], far: 0.00}
-check-swo-nrz: {scenario: swo-nrz, stands_in: modbus-rtu, members: [], far: 0.97}
-check-spi-ctrl-mode2: {scenario: spi-ctrl-mode2, stands_in: maple, members: [], far: 0.97}
-check-spi-ctrl-lsb: {scenario: spi-ctrl-lsb, stands_in: maple, members: [], far: 0.97}
+check-spi-ctrl-wl4: {scenario: spi-ctrl-wl4, stands_in: manch-802.3, members: [], far: 1.00}
+check-spi-ctrl-mode2: {scenario: spi-ctrl-mode2, stands_in: swo-nrz, members: [], far: 1.00}
+check-spi-ctrl-lsb: {scenario: spi-ctrl-lsb, stands_in: swo-nrz, members: [], far: 1.00}
 check-multi-uart-spi: {scenario: multi-uart-spi, stands_in: spdif-tx-44100, members: [], far: 0.97}
 check-ti-ssi-ctrl-wl8: {scenario: ti-ssi-ctrl-wl8, stands_in: spi-dual-read, members: [], far: 0.96}
+check-multi-jtag-pair: {scenario: multi-jtag-pair, stands_in: i2c-mc-400k, members: [], far: 0.95}
 check-i2s-tx: {scenario: i2s-tx, stands_in: spi-tgt-cshi, members: [], far: 0.95}
 check-bridge-uart-spi-50: {scenario: bridge-uart-spi-50, stands_in: microwire-93c46, members: [], far: 0.95}
-check-spi-ctrl-5m: {scenario: spi-ctrl-5m, stands_in: uart-tx-8n1-1m, members: [], far: 0.94}

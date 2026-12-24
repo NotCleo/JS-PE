@@ -1,6 +1,6 @@
 # Power from simulated activity (D453, D566)
 
-as of `50c9b86` (final), on the Gate 2 netlist: GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze 2387fee), nominal SPEF, PDK e73adb4, OpenSTA of LibreLane 3.1.0rc1 (the sign-off version). Source of every number: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) on `50c9b86` (final), which repeats the numbers of the first run, [49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e, history). The fast corner, the program load and the [scenarios](#per-scenario) are from power run [51451874033](https://github.com/NotCleo/JS-PE/actions/runs/51451874033), which gives the same slow and typical numbers for the first three workloads. The final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers as the Gate 2 run.
+as of `50c9b86` (final), on the Gate 2 netlist: GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze 2387fee), nominal SPEF, PDK e73adb4, OpenSTA of LibreLane 3.1.0rc1 (the sign-off version). Source of every number: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) on `50c9b86` (final), which repeats the numbers of the first run, [49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e, history). The fast corner, the program load and the [scenarios](#per-scenario) are from power run [51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902), which gives the same slow and typical numbers for the first three workloads. The final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers as the Gate 2 run.
 
 The flow's 10.86 mW uses OpenSTA's default switching activity, not a workload. Here the activity comes from gate-level simulation of three workloads.
 
@@ -31,7 +31,7 @@ Typical corner, by group (mW):
 
 ## Per scenario
 
-Gate level, [power run 51451874033](https://github.com/NotCleo/JS-PE/actions/runs/51451874033): 53 workloads stand for the 286 scenarios of [CYCLES](CYCLES.md) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
+Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 workloads stand for the 286 scenarios of [CYCLES](CYCLES.md) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
 
 ### Brief: UART
 
@@ -42,7 +42,7 @@ Clock 50 MHz.
 | `uart-tx-8n1-1m` | 8.71 mW | 10.80 mW | 13.41 mW |
 | `uart-rx-8n1-1m` | 8.73 mW | 10.82 mW | 13.43 mW |
 | `uart-tx-8n1-115200` | 8.71 mW | 10.79 mW | 13.40 mW |
-| `modbus-rtu` | 8.82 mW | 10.93 mW | 13.58 mW |
+| `modbus-rtu` | 8.76 mW | 10.86 mW | 13.49 mW |
 | `uart-maj-even` | 8.94 mW | 11.07 mW | 13.75 mW |
 
 ### Brief: SPI
@@ -58,7 +58,6 @@ Clock 50 MHz.
 | `microwire-93c46` | 8.88 mW | 11.01 mW | 13.68 mW |
 | `microwire-tgt` | 9.10 mW | 11.27 mW | 14.00 mW |
 | `spi-word-24` | 8.73 mW | 10.81 mW | 13.42 mW |
-| `spi-flash` | 8.81 mW | 10.92 mW | 13.56 mW |
 | `spi-dual-read` | 8.96 mW | 11.12 mW | 13.81 mW |
 | `qspi-read` | 9.03 mW | 11.19 mW | 13.90 mW |
 | `spi-hd-mode2` | 8.91 mW | 11.06 mW | 13.74 mW |
@@ -77,6 +76,7 @@ Clock 50 MHz.
 |---|---|---|---|
 | `i2c-ctrl-400k` | 8.86 mW | 10.98 mW | 13.64 mW |
 | `i2c-tgt-400k` | 8.71 mW | 10.79 mW | 13.40 mW |
+| `i2c-mc-400k` | 8.83 mW | 10.94 mW | 13.59 mW |
 
 ### Others: CAN
 
@@ -118,7 +118,9 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
+| `swo-nrz` | 8.77 mW | 10.87 mW | 13.50 mW |
 | `swim-high` | 8.91 mW | 11.04 mW | 13.72 mW |
+| `jtag-tap` | 8.77 mW | 10.86 mW | 13.48 mW |
 | `swd-host` | 8.95 mW | 11.10 mW | 13.80 mW |
 | `jtag-ctrl-4m17` | 8.87 mW | 11.01 mW | 13.67 mW |
 
@@ -149,7 +151,6 @@ Clock 50 MHz.
 |---|---|---|---|
 | `tdm` | 8.81 mW | 10.90 mW | 13.54 mW |
 | `lpc` | 9.09 mW | 11.27 mW | 14.01 mW |
-| `maple` | 8.80 mW | 10.91 mW | 13.55 mW |
 
 ### Several engines at once
 
@@ -170,14 +171,22 @@ Clock 50 MHz.
 |---|---|---|---|
 | `bridge-uart-spi-14` | 9.04 mW | 11.21 mW | 13.93 mW |
 
+### Others: Manchester
+
+Clock 50 MHz.
+
+| Workload | Slow | Typical | Fast |
+|---|---|---|---|
+| `manch-802.3` | 8.80 mW | 10.91 mW | 13.55 mW |
+
 ### What each workload stands for
 
 Scenarios with similar activity share a workload: pad edges, instructions and memory reads within 200 per 10 000 clocks, or within 25 % of the workload's value where that is more; host bytes count as 5; same clock ([ACTIVITY.csv](scenarios/ACTIVITY.csv), measured on the ISS).
 
 | Workload | Also stands for |
 |---|---|
-| `uart-tx-8n1-1m` | `dman-tx-one0`, `multi-uart-mon`, `multi-uart-echo`, `spi-ctrl-5m`, `dman-tx-one1` |
-| `uart-rx-8n1-1m` | `multidrop-rx`, `dmx512`, `updi-225k`, `i2c-ctrl-100k`, `smbus-pec-100k`, `dshot150`, `hx711`, `sent-tx-3us`, `j1850-pwm`, `uart-hd-1m`, `fault-uart-tx`, `stepdir-pre1`, `ssi-enc-ctrl`, `i2c-mon-400k`, `uart-tx-9bit`, `uart-tx-even`, `uart-tx-odd`, `uart-tx-mark`, `uart-tx-space`, `uart-tx-stop1.5`, `uart-tx-stop2`, `uart-tx-inv`, `uart-tx-msb`, `uart-rx-9bit`, `uart-rx-even`, `uart-rx-odd`, `uart-rx-mark`, `uart-rx-space`, `uart-rx-stop2`, `uart-rx-8n1-921600`, `uart-rx-inv`, `uart-rx-msb`, `rs485-tx`, `uart-rx-7bit`, `uart-rx-6bit`, `uart-rx-5bit`, `quad-gen`, `uart-rx-rts`, `uart-mon-ts1`, `uart-mon-ts2`, `spi-mon-ts` |
+| `uart-tx-8n1-1m` | `dman-tx-one0`, `multi-uart-mon`, `multi-uart-echo`, `dman-tx-one1` |
+| `uart-rx-8n1-1m` | `multidrop-rx`, `dmx512`, `updi-225k`, `i2c-ctrl-100k`, `i2c-mc-100k`, `smbus-pec-100k`, `dshot150`, `hx711`, `sent-tx-3us`, `j1850-pwm`, `uart-hd-1m`, `fault-uart-tx`, `stepdir-pre1`, `dman-rx-one0`, `ssi-enc-ctrl`, `i2c-mon-400k`, `uart-tx-9bit`, `uart-tx-even`, `uart-tx-odd`, `uart-tx-mark`, `uart-tx-space`, `uart-tx-stop1.5`, `uart-tx-stop2`, `uart-tx-inv`, `uart-tx-msb`, `uart-rx-9bit`, `uart-rx-even`, `uart-rx-odd`, `uart-rx-mark`, `uart-rx-space`, `uart-rx-stop2`, `uart-rx-8n1-921600`, `uart-rx-inv`, `uart-rx-msb`, `rs485-tx`, `dman-rx-one1`, `uart-rx-7bit`, `uart-rx-6bit`, `uart-rx-5bit`, `quad-gen`, `uart-rx-rts`, `uart-mon-ts1`, `uart-mon-ts2`, `spi-mon-ts` |
 | `spi-ctrl-mode0` | `spi-ctrl-ncs4` |
 | `spi-tgt-mode0` | `swd-dp`, `spi-tgt-mode1`, `spi-tgt-mode3`, `spi-tgt-mode2`, `spi-3wt`, `spi-3wt-nsm`, `spi-flash-dual` |
 | `i2c-ctrl-400k` | `i2c-ctrl-10bit`, `ws2812`, `sk6812`, `multi-listen-uart`, `i2c-ctrl-stretch`, `multi-i2c-pair` |
@@ -186,26 +195,26 @@ Scenarios with similar activity share a workload: pad edges, instructions and me
 | `usb-dev-in` | `usb-dev-opts`, `usb-host-in` |
 | `eth-tx-40m` | `arp-udp-tx` |
 | `uart-tx-8n1-115200` | `uart-tx-8n1-300`, `uart-tx-cts`, `uart-rx-8n1-115200`, `autobaud-9600`, `autobaud-115200`, `uart-mon-ts0`, `uart-gap-modbus`, `uart-brk`, `uart-brk-even`, `irda-tx-9600`, `irda-rx-9600`, `irda-tx-115200`, `irda-rx-115200`, `lin-resp-19200`, `lin-resp-125000`, `lin-ctrl`, `sdi12-1200`, `midi`, `sbus`, `i2c-tgt-100k`, `i2c-mon-100k`, `bridge-uart-spi-434`, `eth-nlp`, `eth-lp-rx`, `ps2-dev`, `ps2-host`, `meter-pre0`, `meter-pre1`, `meter-ext`, `freq`, `nec-rx`, `pwm-50k`, `servo`, `ppm`, `stepdir-pre2`, `ir-tx-36k`, `ir-tx-38k`, `ir-tx-40k`, `ir-rx-nec`, `ir-rx-rc5`, `ir-rx-rc6`, `ir-rx-sony`, `hcsr04`, `hcsr04-dev`, `onewire-std`, `onewire-od`, `onewire-dev`, `dht22`, `dht22-dev`, `ssi-enc-dev`, `sent-rx-3us`, `sent-rx-90us`, `sent-tx-90us`, `psi5-tx-125k`, `psi5-rx-125k`, `psi5-tx-189k`, `psi5-rx-189k`, `wiegand-tx`, `wiegand-rx`, `dali`, `dali-gear`, `cec-init`, `cec-fol`, `j1850-vpw`, `tm1637`, `irig-tx`, `irig-rx`, `ltc-tx-24`, `ltc-rx-24`, `ltc-tx-25`, `ltc-rx-25`, `ltc-tx-30`, `ltc-rx-30`, `ltc-tx-30df`, `ltc-rx-30df`, `em4100`, `em4100-inv`, `qi`, `multi-ps2-pair`, `multi-lp-crc`, `iso7816-direct`, `iso7816-inverse`, `uart-tx-8n1-921600`, `uart-tx-5bit`, `uart-tx-6bit`, `uart-tx-7bit`, `eth-flp`, `psi5-tx-sync`, `uart-gap-idle` |
-| `modbus-rtu` | `profibus`, `smbus-pec-400k`, `bridge-i2c-uart-434`, `swo-nrz`, `swim-low`, `spi-ctrl-wl4`, `uart-tx-8n1-4m5`, `i2c-ctrl-recov` |
+| `modbus-rtu` | `profibus`, `spi-flash`, `can-listen`, `can-fd-listen`, `dshot300`, `autobaud-1000000`, `quad-dec` |
 | `spi-tgt-cshi` | `i2s-tx`, `microwire-nsm` |
 | `spi-mon-mode0` | `spi-mon-mode1`, `spi-mon-mode2`, `spi-mon-mode3` |
 | `microwire-93c46` | `bridge-uart-spi-50` |
 | `microwire-tgt` | itself only |
 | `spi-word-24` | itself only |
-| `spi-flash` | `i2c-mc-400k`, `i2c-mc-100k`, `can-listen`, `can-fd-listen`, `dshot300`, `dman-rx-one0`, `manch-cvchk`, `dman-rx-one1`, `autobaud-1000000`, `uart-rx-8n1-3m`, `quad-dec` |
+| `i2c-mc-400k` | `smbus-pec-400k`, `bridge-i2c-uart-434`, `maple`, `swim-low`, `multi-jtag-pair`, `i2c-ctrl-recov` |
 | `usb-host-out` | `usb-host-setup` |
 | `usb-sniff` | itself only |
 | `eth-tx-20m` | itself only |
 | `mii-tx` | itself only |
 | `mdio-phy-c45` | itself only |
 | `can-xcvr` | `can-legacy` |
+| `swo-nrz` | `spi-ctrl-mode2`, `spi-ctrl-lsb` |
 | `swim-high` | `multi-i2c-mon` |
 | `apa102` | itself only |
 | `spdif-tx-32000` | `spdif-rx-32000` |
 | `spdif-tx-44100` | `spdif-rx-44100`, `spdif-tx-48000`, `spdif-rx-48000`, `multi-uart-spi`, `multi-spi-pair-mon` |
 | `tdm` | `i2s-duplex`, `spw-tx-10m` |
 | `lpc` | itself only |
-| `maple` | `jtag-tap`, `multi-jtag-pair`, `multi-c2-full`, `manch-802.3`, `manch-inv`, `spi-ctrl-mode2`, `spi-ctrl-lsb`, `fault-spi-tgt` |
 | `multi-can-uart` | `multi-can2b-uart` |
 | `multi-meter-freq` | `stepdir-pre0` |
 | `multi-mdio-pair` | itself only |
@@ -214,6 +223,7 @@ Scenarios with similar activity share a workload: pad edges, instructions and me
 | `mdio-phy-c22` | itself only |
 | `bridge-uart-spi-14` | itself only |
 | `multi-swd-pair` | `i2c-mon-1000k` |
+| `jtag-tap` | `multi-c2-full`, `fault-spi-tgt` |
 | `swd-host` | itself only |
 | `usb-dev-setup` | `usb-dev-out` |
 | `spi-dual-read` | `spi-hd-ta2`, `ti-ssi-ctrl-wl8` |
@@ -222,6 +232,7 @@ Scenarios with similar activity share a workload: pad edges, instructions and me
 | `spw-tx-25m` | itself only |
 | `uart-maj-even` | `uart-maj-500k` |
 | `mdio-ctrl-c45` | `mdio-ctrl-c22` |
+| `manch-802.3` | `manch-inv`, `manch-cvchk`, `spi-ctrl-5m`, `spi-ctrl-wl4`, `uart-rx-8n1-3m`, `uart-tx-8n1-4m5` |
 | `spi-hd-mode2` | `spi-hd-mode1`, `spi-hd-mode0`, `spi-hd-mode3` |
 | `spi-chain` | itself only |
 | `ti-ssi-tgt` | itself only |
@@ -234,14 +245,14 @@ What the sharing costs: the eight scenarios farthest from their workload were ru
 
 | Scenario | Own run, typical | Its workload, typical | Difference |
 |---|---|---|---|
-| `swo-nrz` | 10.87 mW | 10.93 mW (`modbus-rtu`) | +0.6 % |
-| `spi-ctrl-mode2` | 10.86 mW | 10.91 mW (`maple`) | +0.4 % |
-| `spi-ctrl-lsb` | 10.86 mW | 10.91 mW (`maple`) | +0.4 % |
+| `spi-ctrl-wl4` | 10.85 mW | 10.91 mW (`manch-802.3`) | +0.6 % |
+| `spi-ctrl-mode2` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
+| `spi-ctrl-lsb` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
 | `multi-uart-spi` | 10.98 mW | 10.97 mW (`spdif-tx-44100`) | -0.1 % |
 | `ti-ssi-ctrl-wl8` | 11.15 mW | 11.12 mW (`spi-dual-read`) | -0.3 % |
+| `multi-jtag-pair` | 10.90 mW | 10.94 mW (`i2c-mc-400k`) | +0.3 % |
 | `i2s-tx` | 10.91 mW | 10.83 mW (`spi-tgt-cshi`) | -0.7 % |
 | `bridge-uart-spi-50` | 11.04 mW | 11.01 mW (`microwire-93c46`) | -0.2 % |
-| `spi-ctrl-5m` | 10.80 mW | 10.80 mW (`uart-tx-8n1-1m`) | -0.0 % |
 
 Largest difference: 0.7 %.
 

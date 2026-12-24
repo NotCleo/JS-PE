@@ -56,12 +56,12 @@ lin-resp-19200: {test: "sw/tests/test_uart_family.py::test_lin_responder[19200-0
 lin-resp-125000: {test: "sw/tests/test_uart_family.py::test_lin_break_during_response[cuts0-0]", chip: 3}
 iso7816-direct: {test: "scripts/scn_calls.py::test_iso_direct"}
 iso7816-inverse: {test: "scripts/scn_calls.py::test_iso_inverse"}
-dmx512: {test: "scripts/scn_calls.py::test_frames[dmx512-25-80000-0]"}
-modbus-rtu: {test: "scripts/scn_calls.py::test_frames[modbus-rtu-0-150000-0]"}
+dmx512: {test: "scripts/scn_calls.py::test_dmx512"}
+modbus-rtu: {test: "scripts/scn_calls.py::test_modbus_rtu"}
 lin-ctrl: {test: "scripts/scn_calls.py::test_lin_ctrl"}
 sdi12-1200: {test: "scripts/scn_calls.py::test_sdi12"}
 midi: {test: "scripts/scn_calls.py::test_midi"}
-profibus: {test: "scripts/scn_calls.py::test_frames[profibus-0-60000-0]"}
+profibus: {test: "scripts/scn_calls.py::test_profibus"}
 updi-225k: {test: "scripts/scn_calls.py::test_updi"}
 sbus: {test: "sw/tests/test_f12_sbus.py::test_sbus_loopback[0]"}
 spi-ctrl-mode0: {test: "sw/tests/test_spi.py::test_ctrl_formats[0-0-8]", chip: 1, power: "scripts/pwr_calls.py::test_pwr[spi-ctrl-mode0]"}

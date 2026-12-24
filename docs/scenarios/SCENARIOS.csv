@@ -57,7 +57,7 @@ uart-mon-ts1,Brief: UART,uart_mon.s,TS=1,50 MHz,models.UartSender on both lines,
 uart-mon-ts2,Brief: UART,uart_mon.s,TS=2,50 MHz,models.UartSender on both lines,"last bit to host byte per line, time stamps",4
 rs485-tx,Brief: UART,uart_frm.s,BAUD=1000000 LEAD=2 TAIL=1,50 MHz,models.uart_decode and driver enable,"driver enable lead and tail, frame, gap",5
 uart-gap-idle,Brief: UART,uart_gap.s,BAUD=1000000 IDLEB=20,50 MHz,models.UartSender,last byte to idle event,6
-uart-gap-modbus,Brief: UART,uart_gap.s,BAUD=1000000 MODBUS=1,50 MHz,models.UartSender,last byte to end-of-frame event (3.5 characters),6
+uart-gap-modbus,Brief: UART,uart_gap.s,BAUD=1000000 MODBUS=1,50 MHz,"line driver of the test (Seg), frames with CRC",last byte to end-of-frame event (3.5 characters),6
 uart-brk,Brief: UART,uart_brk.s,BAUD=250000,50 MHz,models.UartSender with breaks,"break to event, byte latency",7
 uart-brk-even,Brief: UART,uart_brk.s,BAUD=250000 PARITY=1,50 MHz,models.UartSender with breaks,"break to event, byte latency",7
 multidrop-rx,Brief: UART,uart_md.s,,50 MHz,models.UartSender (9 bits),"own address to first byte, other address silent",8
@@ -73,11 +73,11 @@ lin-resp-125000,Brief: UART,lin_resp.s,BAUD=125000,50 MHz,LIN controller wavefor
 iso7816-direct,Brief: UART,iso7816.s,BAUD=500000,50 MHz,"card waveform, parity error and repeat","character, guard time, error signal, repeat",14
 iso7816-inverse,Brief: UART,iso7816.s,BAUD=500000 INVC=1,50 MHz,"card waveform, parity error and repeat","character, guard time, error signal, repeat",14
 dmx512,Brief: UART,uart_frm.s uart_brk.s,uart_frm.s:BAUD=250000 uart_frm.s:STOP2=1 uart_frm.s:MAB=3 uart_brk.s:BAUD=250000 uart_brk.s:ENG=1,50 MHz,"loop-back, models.uart_decode","break, mark, slot, packet of 24 slots",15
-modbus-rtu,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1000000 uart_frm.s:CRC=1 uart_frm.s:PARITY=1 uart_frm.s:GAP=39 uart_gap.s:BAUD=1000000 uart_gap.s:MODBUS=1 uart_gap.s:PARITY=1 uart_gap.s:ENG=1,50 MHz,"loop-back, models.uart_decode","request frame with CRC, silent interval, end-of-frame event",16
+modbus-rtu,Brief: UART,uart_frm.s,BAUD=1000000 CRC=1 PARITY=1 GAP=1751,50 MHz,test_uart_family.frm_check (its own CRC-16),"request frame with CRC, silent interval, frame-sent event",16
 lin-ctrl,Brief: UART,uart_frm.s,,50 MHz,models.uart_decode,"break, sync, identifier; frame at 19 200 baud",17
 sdi12-1200,Brief: UART,uart_hd.s,BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10,50 MHz,sensor waveform,"break, mark, command, turnaround",18
 midi,Brief: UART,uart_tx.s uart_rx.s,uart_tx.s:BAUD=31250 uart_rx.s:BAUD=31250,50 MHz,"loop-back, models.uart_decode","bit, three-byte message, byte latency",19
-profibus,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1,50 MHz,f11_models.pb_line,"SYN time, telegram, station delay",20
+profibus,Brief: UART,uart_frm.s uart_gap.s,uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1,50 MHz,"f11_models.pb_line, a slave station (Seg)","SYN time, telegram, answer, telegram end to host event",20
 updi-225k,Brief: UART,uart_hd.s,BAUD=225000 PARITY=1 STOP2=1 BRKU=22,50 MHz,f11_models.UpdiDevice,"break, instruction, reply turnaround",21
 sbus,Brief: UART,uart_tx.s uart_gap.s,uart_tx.s:BAUD=100000 uart_tx.s:PARITY=1 uart_tx.s:STOP2=1 uart_tx.s:INV=1 uart_gap.s:BAUD=100000 uart_gap.s:PARITY=1 uart_gap.s:STOP2=1 uart_gap.s:INV=1 uart_gap.s:IDLEB=20 uart_gap.s:ENG=1,50 MHz,"loop-back, f12_models.sbus_decode","25-byte frame, end-of-frame event",22
 spi-ctrl-mode0,Brief: SPI,spi_ctrl.s,,50 MHz,models.SpiTarget mode 0,"SCK period, CS setup and hold, word, gap between words, first host byte to CS",23

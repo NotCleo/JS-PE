@@ -132,7 +132,7 @@ Final runs, all green: [final sign-off run](https://github.com/NotCleo/JS-PE/act
 | SRAM macro | IHP `RM_IHPSG13_1P_512x16`, 45 309 µm², 512 x 16 program memory | [ARCHITECTURE](docs/ARCHITECTURE.md#3-modules) |
 | Synthesized, before layout | 20 698 cells, 314 383 µm² plus the macro | `make area`, per module in ARCHITECTURE |
 
-**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md), which also has the fast corner and every scenario: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) for the first four rows, [power run](https://github.com/NotCleo/JS-PE/actions/runs/51451874033) for the others.
+**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md), which also has the fast corner and every scenario: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) for the first four rows, [power run](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) for the others.
 
 | Workload | Slow corner | Typical corner | Clock |
 |---|---|---|---|
@@ -471,7 +471,7 @@ Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per p
 | Strength | Limitation |
 |---|---|
 | waiting is the instruction: no polling loop, no jitter from polling | 512 words shared by all four engines; CAN (128 words) fits next to UART TX + RX, but every image must fit |
-| micro-loop and follow pin: a whole SPI byte is one held instruction pair, no fetch between bits | one shared CRC/LFSR unit: two CRC protocols cannot run at once |
+| micro-loop and follow pin: a whole SPI byte is one held instruction pair, no fetch between bits | one shared CRC/LFSR unit: one CRC/LFSR user per chip at a time; the assembler does not check this yet |
 | 16-bit data path: 9-bit UART, 16-bit SPI words and timer constants in one register | FIFOs are 4 entries deep, so a stream tolerates only a short host delay |
 | one source file (isa.yaml) for assembler, ISS, RTL and formal decoder | no 32-bit shifts for long fields |
 

@@ -181,9 +181,15 @@ def _(R, o, hz):
     st = frames(R.edges("uo0", "f"), 10.4 * bit)
     b = bursts(st, 14 * bit)
     yield "Bit", one_bit(R, "uo0", bit)
+    yield "Driver on to first start bit", lat(R.edges("uo1", "r"), st)
     yield "Character, start bit to next start bit", span(x for x in steps(st) if x < 14 * bit)
+    yield "Last start bit to driver off", since(R.edges("uo1", "f"), st)
     yield "Silence, last start bit to next frame", gaps(b)
-    yield "Last start bit to end-of-frame event", since(R.host("out", 1, evt=True), st)
+    yield "Last start bit to frame-sent event", since(R.host("out", 0, evt=True), st)
+    if R.sid == "profibus":
+        rx = frames(R.edges("ui7", "f"), 10.4 * bit)
+        yield "Start bit received to byte in the host FIFO", lat(rx, R.host("out", 1, evt=False), 14 * bit)
+        yield "Last start bit received to end-of-telegram event", since(R.host("out", 1, evt=True), rx)
 
 
 @m("lin-ctrl")
