@@ -42,17 +42,26 @@ def apart(root="."):
             [p for p in POST_FREEZE if os.path.exists(os.path.join(root, p))])
 
 
+def own():
+    # protocols a reader started with new_protocol.py --dry (not in the trial pool, D568): not in the docs' counts
+    names = {re.search(r"test_trial_(\w+)\.py$", p).group(1) for d in ("sw/tests", "test") for p in glob.glob(d + "/test_trial_*.py")}
+    return sorted(n for n in names if n not in POOL and os.path.exists("docs/spec/programs/%s.s" % n))
+
+
 def cocotb_count(files):
     return sum(open(p).read().count("@cocotb.test") for p in files)
 
 
 def collect(args, **env):
-    # (tests selected, all tests) of pytest --collect-only, or None
+    # (tests selected, all tests) of pytest --collect-only, or None; without the own() protocols' test files and cases
+    mine = own()
+    args = args + ["--ignore=sw/tests/test_trial_%s.py" % n for n in mine]
     env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH="", **env)
     out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"] + args, capture_output=True,
                          text=True, env=env).stdout
     m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
-    return (int(m.group(1)), int(m.group(m.lastindex))) if m else None
+    cases = sum(l.endswith("[%s]" % n) for l in out.splitlines() for n in mine)  # one per program file (test_header_words.py)
+    return (int(m.group(1)) - cases, int(m.group(m.lastindex)) - cases) if m else None
 
 
 def facts():
@@ -76,7 +85,8 @@ def facts():
     f["mut_eq"] = sum(v[2] for v in mut.values())
     trial, post = apart()
     skip = set(trial + post)
-    f["cocotb"] = cocotb_count(p for p in glob.glob("test/test*.py") if p not in skip)
+    bench = [p for p in glob.glob("test/test*.py") if p not in ["test/test_trial_%s.py" % n for n in own()]]
+    f["cocotb"] = cocotb_count(p for p in bench if p not in skip)
     f["unit"] = cocotb_count(glob.glob("test/unit/**/*.py", recursive=True))
     n = collect(["-m", "not slow", "sw/tests"] + ["--ignore=" + p for p in sorted(skip) if p.startswith("sw/")])
     if n:
@@ -85,7 +95,7 @@ def facts():
     n = collect(["-m", "not slow", "sw/tests"])
     if n:
         f["all_fast"], f["all_sw"], f["all_slow"] = n[0], n[1], n[1] - n[0]
-    f["all_cocotb"] = cocotb_count(glob.glob("test/test*.py"))
+    f["all_cocotb"] = cocotb_count(bench)
     for name, files in (("trial", trial), ("post", post)):
         sw = [p for p in files if p.startswith("sw/")]
         f[name + "_cocotb"] = cocotb_count(p for p in files if p.startswith("test/"))
