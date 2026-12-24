@@ -132,7 +132,7 @@ Final runs, all green: [final sign-off run](https://github.com/NotCleo/JS-PE/act
 | SRAM macro | IHP `RM_IHPSG13_1P_512x16`, 45 309 µm², 512 x 16 program memory | [ARCHITECTURE](docs/ARCHITECTURE.md#3-modules) |
 | Synthesized, before layout | 20 698 cells, 314 383 µm² plus the macro | `make area`, per module in ARCHITECTURE |
 
-**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md), which also has the fast corner and every scenario: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) for the first four rows, [power run](https://github.com/NotCleo/JS-PE/actions/runs/51451874033) for the others.
+**Power.** Activity from gate-level simulation of real workloads, read by OpenSTA. The numbers are from [POWER](docs/POWER.md), which also has the fast corner and every scenario: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) for the first four rows, [power run](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) for the others.
 
 | Workload | Slow corner | Typical corner | Clock |
 |---|---|---|---|
