@@ -1,11 +1,12 @@
 name: hardcaml
-# Builds the Hardcaml translation (src_hardcaml/) and prints the Verilog of every module. No tests, no check against src/.
+# Hardcaml translation (src_hardcaml/) = src/: build, print the Verilog, prove every module equivalent (scripts/hardcaml_equiv.sh),
+# plant errors the proof must find, run three system tests on the printed top. SRAM and flop memory builds.
 on:
   pull_request:
-    paths: ['src_hardcaml/**', '.github/workflows/hardcaml.yaml']
+    paths: &paths ['src_hardcaml/**', 'src/**', 'scripts/hardcaml_equiv.sh', '.github/workflows/hardcaml.yaml']
   push:
     branches: [main]
-    paths: ['src_hardcaml/**', '.github/workflows/hardcaml.yaml']
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -15,12 +16,16 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ocaml-base-compiler.5.3.0
@@ -29,9 +34,85 @@ jobs:
         run: opam install ./src_hardcaml --deps-only --yes
       - name: dune build
         run: cd src_hardcaml && opam exec -- dune build
-      - name: generate every module, SRAM and flop memory
+      - name: generate every module, SRAM and flop memory, one file per module
         run: |
           cd src_hardcaml
           opam exec -- dune exec bin/generate.exe -- -o build/sram all
           opam exec -- dune exec bin/generate.exe -- --mem flop -o build/flop all
-          wc -l build/sram/*.v build/flop/*.v
+          for d in sram flop; do
+            test "$(ls build/$d/*.v | wc -l)" = 20
+            test -z "$(grep -h '^module' build/$d/*.v | sort | uniq -d)"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hardcaml-verilog
+          path: src_hardcaml/build/
+
+  equiv:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: blocks, args: '', top: false }
+          - { name: top-sram, args: '-m sram', top: true }
+          - { name: top-flop, args: '-m flop', top: true }
+          - { name: planted-1, args: '-m sram -x 1', top: false }
+          - { name: planted-2, args: '-m sram -x 2', top: false }
+          - { name: planted-3, args: '-m sram -x 3', top: false }
+    name: equiv (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/download-artifact@v8
+        with:
+          name: hardcaml-verilog
+          path: src_hardcaml/build
+      - name: equivalence with src/
+        run: |
+          export PATH="$HOME/tools/oss-cad-suite/bin:$PATH"
+          if ${{ matrix.top }}; then mods=tt_um_notcleo_jspe; else mods="$(cd src; ls jspe_*.v | sed 's/\.v$//') jspe_fifo_w9"; fi
+          scripts/hardcaml_equiv.sh -j 4 -g src_hardcaml/build ${{ matrix.args }} $mods | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: equiv-logs-${{ matrix.name }}
+          path: |
+            build/hardcaml_equiv*/table.md
+            build/hardcaml_equiv*/*/*/*.log
+
+  sim:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { module: test_uart, test: test_u3_u7_duplex }
+          - { module: test_spi, test: test_sc1_ctrl_formats }
+          - { module: test_i2c, test: test_ic1_ic3_ctrl }
+    name: sim (${{ matrix.module }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: test/requirements.txt
+      - run: pip install -r test/requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: hardcaml-verilog
+          path: src_hardcaml/build
+      - name: ${{ matrix.test }} on the Hardcaml top, SRAM build
+        run: |
+          gen=$PWD/src_hardcaml/build/sram
+          cp src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v $gen/
+          make -C test SRC_DIR=$gen PROJECT_SOURCES="$(cd $gen; ls *.v | tr '\n' ' ')" FST=-none \
+            COCOTB_TEST_MODULES=${{ matrix.module }} COCOTB_TEST_FILTER='\.${{ matrix.test }}$$' > sim.log 2>&1 || { tail -40 sim.log; exit 1; }
+          python3 scripts/test_summary.py test/results.xml sim.log | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q 'TESTS=1 PASS=1 FAIL=0 SKIP=0' sim.log
