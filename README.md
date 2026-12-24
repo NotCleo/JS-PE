@@ -189,7 +189,7 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows) |
 | Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md) (section 4.5) |
 | Documents | [WRITEUP](docs/WRITEUP.md), [VERIFICATION](docs/VERIFICATION.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
-| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (61, light and dark SVG, each with its steps as a table), [labelled layout](diagrams/layout/layout_map.png) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (63, light and dark SVG, each with its steps as a table; plus schematics and wiring guides), [labelled layout](diagrams/layout/layout_map.png) |
 
 ### 4.3 Try it
 
@@ -206,11 +206,51 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Tiny Tapeout demo board (RP2350) with the Cleo chip | everything on the ASIC | [TT demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
 | PC with Python 3.11+ | assembler, simulator, tests | — |
 
-### 4.4 Extra hardware per protocol
+### 4.4 External parts per protocol
 
-UART, SPI, Manchester and the I2C 100 kHz demo need nothing: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups. Only `uio` pads can be open-drain. Sources: [PINS](docs/spec/PINS.md) section 5, [ETHERNET_PMOD](docs/ETHERNET_PMOD.md).
+A protocol that is not in the table needs no part: UART, SPI with one chip select, Manchester, JTAG and quadrature connect directly at 3.3 V. All I/O is 3.3 V, there are no on-chip pull-ups, and only `uio` pads can be open drain. None of these circuits has been built.
 
-The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI interface, USB breakout, and the 10BASE-T Pmod's RJ45 LPJ0011FBNL, SN74LVC125A, TLV3501 and TPD4E05U06 with shop links) are in [INTERFACING section 5](docs/INTERFACING.md#5-parts-per-protocol).
+| Protocol | External parts needed |
+|---|---|
+| I2C, SMBus | 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz |
+| SPI with four chip selects (`NCS=4`) | 4.7 kΩ pull-up on each CS line |
+| Quad SPI flash | Pull-ups on IO2 and IO3 |
+| SD card (SPI mode) | 3.3 V card socket, pull-up on MISO |
+| RS-485, Modbus RTU, DMX512, PROFIBUS | 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]` |
+| RS-232 | RS-232 level transceiver |
+| LIN | LIN transceiver with 3.3 V logic, 12 V bus supply |
+| MIDI | Current-loop driver (OUT), opto-isolator (IN) |
+| IrDA SIR | SIR transceiver (LED driver and receiver) |
+| Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction |
+| ISO 7816 smart card | Card socket, pull-up on I/O, 3 V card supply |
+| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver, 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
+| CAN bench bus, no transceiver | 1 pull-up, 2.2 kΩ to 3.3 V |
+| SAE J1850 (VPW, PWM) | J1850 bus transceiver |
+| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer, 330 Ω series resistor, 5 V supply with ≥ 470 µF |
+| APA102, servo, PPM, DShot, SENT output at 5 V | 74AHCT buffer, 5 V supply |
+| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V |
+| HDMI-CEC | 27 kΩ pull-up to 3.3 V, series protection, HDMI connector |
+| PS/2 | A pull-up on CLK and on DATA |
+| TM1637 display, SWIM | Pull-up to 3.3 V on the data wire (DIO, SWIM) |
+| SWD | Pull-up on SWDIO |
+| MDIO | 1.5 kΩ pull-up on MDIO |
+| MII transmit, 10 Mbit/s | MII PHY chip, pull-down on TX_EN |
+| LPC bus, SEGA Maple | Pull-ups on LAD[3:0]; Maple: on both lines |
+| Infrared remote control | Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz) |
+| HC-SR04, HX711, SENT, Wiegand input from 5 V parts | Divider or level shifter on every 5 V input |
+| Wiegand output to a 5 V panel | Open-collector buffer on D0 and D1 |
+| DALI | Opto-isolated DALI interface, bus power supply (16 V: never on a pad) |
+| PSI5 | Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator |
+| I2S | 3.3 V I2S DAC or ADC module |
+| S/PDIF, SMPTE LTC, Differential Manchester | Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator) |
+| SSI and BiSS-C encoders, IRIG-B | RS-422 driver and receiver |
+| SpaceWire | LVDS drivers and receivers |
+| EM4100 RFID, Qi backchannel | Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator |
+| USB low speed, device | 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector |
+| USB low speed, host | 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector |
+| 10BASE-T Ethernet | Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built |
+
+Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
 
 ### 4.5 Hardcaml translation
 
@@ -266,7 +306,7 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── ai/, history/             process records
 │   ├── scenarios/                every program and mode as a list, with the measured cycle counts
 │   └── trial_logs/               logs of the flexibility trial
-├── diagrams/                     61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
+├── diagrams/                     63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
 │   ├── 0*/, isa/                 the diagrams, by topic
 │   ├── layout/                   labelled chip layout and pin headers
 │   ├── gen/                      the scripts that draw them
@@ -802,13 +842,22 @@ Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falli
 
 ### 7.3 Applications
 
-| Diagram | What Cleo does there |
+The competition describes two uses for the chip:
+
+1. **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one chosen read, to see how the driver under test copes ([diagram](diagrams/02_applications/sensor_emulation.light.svg)).
+2. **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, `load()` puts in the next program without a reset ([diagram](diagrams/02_applications/controller_reload.light.svg)).
+
+[test/test_usecases.py](test/test_usecases.py) runs both on the RTL and [sw/tests/test_usecases.py](sw/tests/test_usecases.py) on the ISS. To simulate a protocol of your own, see [section 7.5](#75-writing-your-own-protocol).
+
+| Also possible | What Cleo does there |
 |---|---|
-| [Driver and firmware test](diagrams/02_applications/driver_test.light.svg) | Cleo plays the device, so the firmware under test talks to a programmable partner |
-| [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | Cleo listens with every pad disabled: by construction it cannot drive the bus |
+| [Driver and firmware test](diagrams/02_applications/driver_test.light.svg) | plays the device (SPI flash, CAN node, USB keyboard, modem), so the firmware under test talks to a programmable partner |
+| [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | listens with every pad disabled: by construction it cannot drive the bus |
 | [Protocol bridge](diagrams/02_applications/protocol_bridge.light.svg) | two engines convert between buses; the data never passes through the host |
-| [Fault testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
-| [Hardware-in-the-loop CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL in CI; the board backend is written, not run on hardware |
+| [Fault and robustness testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
+| [Scenario files in CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL; the board backend is written, not run on hardware |
+
+How to do each one, with its programs and tests: [CAPABILITY section 5](docs/CAPABILITY.md#5-applications).
 
 When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
 
@@ -830,17 +879,24 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
 | LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
 | Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
-| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK) | — |
+| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK; with four CS also 4: CS1, 5: CS2, 6: CS3) | — |
+| Quad SPI flash | — | ✓ (0: CS, 1: IO0, 2: IO1, 3: SCK, 4: IO2, 5: IO3) | — |
 | I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
+| PS/2 | — | ✓ (5: DATA, 6: CLK, open drain) | — |
 | CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
 | CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
+| SAE J1850 | ✓ (6: RXD) | — | ✓ (6: TXD) |
 | WS2812 | — | — | ✓ (2: DOUT) |
 | Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
 | 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
+| MII transmit | — | ✓ (0: TXD0, 1: TXD1, 2: TXD2, 3: TXD3, 6: TX_EN, 7: TX_CLK) | — |
+| MDIO | — | ✓ (4: MDC, 5: MDIO) | — |
 | USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
 | JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
 | SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
+| LPC | — | ✓ (0: LAD0, 1: LAD1, 2: LAD2, 3: LAD3, 4: LCLK, 5: LFRAME#) | — |
 | 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
+| TM1637, SWIM | — | ✓ (4: DIO or SWIM, open drain) | ✓ (6: CLK, TM1637 only) |
 | Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
 | PWM, PPM, DShot | — | — | ✓ (6: output) |
 | APA102 | — | — | ✓ (6: CKI, 7: DI) |
@@ -848,6 +904,11 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
 | HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
 | DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
+| PSI5 | ✓ (6: sync or data) | — | ✓ (6: data) |
+| S/PDIF, SMPTE LTC, Differential Manchester | ✓ (6: RX) | — | ✓ (6: TX) |
+| SSI, BiSS-C | ✓ (6: SLO; encoder 5: MA) | — | ✓ (6: MA; encoder 7: SLO) |
+| SpaceWire | ✓ (6: D, 5: S) | — | ✓ (6: D, 7: S) |
+| EM4100, Qi | ✓ (5: RX) | — | ✓ (6: TX) |
 | I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
 
 Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).

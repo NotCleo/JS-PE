@@ -1,0 +1,29 @@
+* I2C rise time against bus capacitance (extra, not required by the competition)
+* Question: up to which bus capacitance do 4.7k and 2.2k pull-ups meet the I2C rise-time limits?
+* Limits, 30 % to 70 % of 3.3 V: 1000 ns at 100 kHz, 300 ns at 400 kHz. Pad: ideal open-drain switch, 20 ohm on.
+.param cb=100p
+Vdd vdd 0 3.3
+Vg  g 0 PULSE(3.3 0 100n 1n 1n 20u 40u)
+.model od SW(Ron=20 Roff=100Meg Vt=1.65 Vh=0)
+R1 vdd a 4.7k
+C1 a 0 {cb}
+S1 a 0 g 0 od
+R2 vdd b 2.2k
+C2 b 0 {cb}
+S2 b 0 g 0 od
+.control
+set filetype=ascii
+echo "cb_pF tr_4k7_ns tr_2k2_ns" > i2c_rise.txt
+foreach c 25 50 70 100 150 200 250 300 350 400
+  alterparam cb = {$c}p
+  reset
+  tran 1n 12u
+  meas tran t47 TRIG v(a) VAL=0.99 RISE=1 TARG v(a) VAL=2.31 RISE=1
+  meas tran t22 TRIG v(b) VAL=0.99 RISE=1 TARG v(b) VAL=2.31 RISE=1
+  let x = t47*1e9
+  let y = t22*1e9
+  echo "$c $&x $&y" >> i2c_rise.txt
+end
+quit
+.endc
+.end

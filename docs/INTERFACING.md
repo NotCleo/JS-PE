@@ -176,22 +176,48 @@ The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmo
 
 Not supported: RMII (a PHY chip with a MAC on the chip side). It needs a new 2-bit value every clock at 50 MHz, beyond the reaction floor of pad edge → pad change in 3–4 clk + pad (ARCH 4.1); 10BASE-T works because the receive decoder is hardware and the transmitter is a tight loop of 2 clk per half-bit at 40 MHz (a program on its own, not the general Manchester program, whose limits are BIT ≥ 22 for TX and BIT ≥ 18 for RX, [manchester.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs/manchester.s) header).
 
-## 5. Parts per protocol
+## 5. External parts per protocol
 
-The extra parts each protocol needs beyond the demo board (moved here from the README). UART, SPI, Manchester and the I2C 100 kHz demo need none: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open-drain.
+A protocol that is not in the table needs no part. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open drain. The table comes from [diagrams/gen/parts.py](../diagrams/gen/parts.py), which also draws the schematics and the wiring guides. The programs are verified in simulation; none of these circuits has been built.
 
-| Item | Needed for | Link |
-|---|---|---|
-| 2 x 4.7 kΩ pull-ups to 3.3 V (2.2 kΩ for long wires or 1 MHz) | I2C 400 kHz | generic part, any distributor |
-| 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812 strip at 5 V | generic part, any distributor |
-| one 2.2 kΩ pull-up on a `uio` pad | CAN bench bus (wired-AND, no transceiver) | generic part, any distributor |
-| CAN, RS-485, LIN or RS-232 transceiver | CAN on a real bus, RS-485 / DMX512 / Modbus, LIN, RS-232 (programs verified in simulation, parts untested) | generic part, any distributor |
-| 4.7 kΩ pull-up | 1-Wire, DHT22 | generic part, any distributor |
-| IR LED with a transistor driver; 36–40 kHz demodulating receiver | infrared TX / RX, NEC | generic part, any distributor |
-| 27 kΩ pull-up | HDMI-CEC | generic part, any distributor |
-| opto-isolated DALI interface and bus supply | DALI (16 V bus, never on a pad) | generic part, any distributor |
-| 2 x 27 Ω, 1.5 kΩ, micro-USB breakout | USB low speed ([section 3](#usb-ls-pmod)) | generic part, any distributor |
-| RJ45 with magnetics LPJ0011FBNL | 10BASE-T Pmod (designed, not built) | [LCSC](https://www.lcsc.com/product-image/C49274774.html) |
-| SN74LVC125A line driver | 10BASE-T Pmod, TX | [TI](https://www.ti.com/lit/gpn/SN74LVC125A), [LCSC](https://www.lcsc.com/product-detail/C7813.html) |
-| TLV3501 comparator | 10BASE-T Pmod, RX | [TI](https://www.ti.com/lit/gpn/TLV3501), [LCSC](https://www.lcsc.com/product-detail/C193413.html) |
-| TPD4E05U06 ESD array | 10BASE-T Pmod | [TI](https://www.ti.com/product/TPD4E05U06) |
+| Protocol | External parts needed |
+|---|---|
+| I2C, SMBus | 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz |
+| SPI with four chip selects (`NCS=4`) | 4.7 kΩ pull-up on each CS line |
+| Quad SPI flash | Pull-ups on IO2 and IO3 |
+| SD card (SPI mode) | 3.3 V card socket, pull-up on MISO |
+| RS-485, Modbus RTU, DMX512, PROFIBUS | 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]` |
+| RS-232 | RS-232 level transceiver |
+| LIN | LIN transceiver with 3.3 V logic, 12 V bus supply |
+| MIDI | Current-loop driver (OUT), opto-isolator (IN) |
+| IrDA SIR | SIR transceiver (LED driver and receiver) |
+| Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction |
+| ISO 7816 smart card | Card socket, pull-up on I/O, 3 V card supply |
+| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver, 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
+| CAN bench bus, no transceiver | 1 pull-up, 2.2 kΩ to 3.3 V |
+| SAE J1850 (VPW, PWM) | J1850 bus transceiver |
+| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer, 330 Ω series resistor, 5 V supply with ≥ 470 µF |
+| APA102, servo, PPM, DShot, SENT output at 5 V | 74AHCT buffer, 5 V supply |
+| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V |
+| HDMI-CEC | 27 kΩ pull-up to 3.3 V, series protection, HDMI connector |
+| PS/2 | A pull-up on CLK and on DATA |
+| TM1637 display, SWIM | Pull-up to 3.3 V on the data wire (DIO, SWIM) |
+| SWD | Pull-up on SWDIO |
+| MDIO | 1.5 kΩ pull-up on MDIO |
+| MII transmit, 10 Mbit/s | MII PHY chip, pull-down on TX_EN |
+| LPC bus, SEGA Maple | Pull-ups on LAD[3:0]; Maple: on both lines |
+| Infrared remote control | Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz) |
+| HC-SR04, HX711, SENT, Wiegand input from 5 V parts | Divider or level shifter on every 5 V input |
+| Wiegand output to a 5 V panel | Open-collector buffer on D0 and D1 |
+| DALI | Opto-isolated DALI interface, bus power supply (16 V: never on a pad) |
+| PSI5 | Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator |
+| I2S | 3.3 V I2S DAC or ADC module |
+| S/PDIF, SMPTE LTC, Differential Manchester | Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator) |
+| SSI and BiSS-C encoders, IRIG-B | RS-422 driver and receiver |
+| SpaceWire | LVDS drivers and receivers |
+| EM4100 RFID, Qi backchannel | Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator |
+| USB low speed, device | 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector |
+| USB low speed, host | 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector |
+| 10BASE-T Ethernet | Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built |
+
+Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).

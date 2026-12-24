@@ -35,5 +35,18 @@ for r in reg:
     if msg:
         bad += 1
         print(f"{r['folder']}/{r['name']}: " + "; ".join(msg))
+import external
+for r in json.load(open(f"{OUT}/_parts.json")):
+    for th in ("light", "dark"):
+        f = f"{r['folder']}/{r['name']}.{th}.svg"
+        if not os.path.exists(f"{REPO or OUT}/{f}"):
+            bad += 1
+            print(f"{f}: missing")
+        elif REPO and r["folder"] != "schematics/spice" and open(f"{REPO}/{f}").read() != open(f"{OUT}/{f}").read():
+            bad += 1
+            print(f"{f}: committed SVG differs from the generator")
+pins = external.check(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+bad += len(pins)
+print("\n".join(pins) or "every drawn pin is in the README pin table")
 print(f"{len(reg)} diagrams, {bad} with step / badge mismatches")
 sys.exit(1 if bad else 0)

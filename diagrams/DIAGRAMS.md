@@ -1,6 +1,6 @@
 # Cleo diagrams
 
-Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round (in a fresh clone, without `_registry.json`, it first regenerates every diagram into a temporary directory).
+Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, schemdraw, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py diagrams` checks that every step in a list has its badge on the drawing and the other way round (in a fresh clone, without `_registry.json`, it first regenerates every diagram into a temporary directory).
 
 ## Concepts
 
@@ -325,6 +325,95 @@ Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); doc
 
 ## Applications
 
+### Sensor emulation: Cleo is the I2C sensor and stretches one chosen read
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/sensor_emulation.dark.svg">
+  <img alt="Sensor emulation: Cleo is the I2C sensor and stretches one chosen read" src="02_applications/sensor_emulation.light.svg">
+</picture>
+
+- Program: i2c_tgt.s with -D FAULTS=1 and -D ADDR=<sensor address>; for a full register map without the stretch option, i2c_regs.s.
+- Queue the values the sensor should report, one byte per read (host/jspe.py send()).
+- Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.
+- Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.
+- Read back what the driver sent and compare with what it should have done; repeat with other reads, times and faults (NACK, ignored address, SDA held low).
+- Shown by: scenarios/i2c_sensor_stretch.yaml, test_sensor_stretches_only_read_k and four more in sw/tests/test_usecases.py (ISS), test_a1_sensor_stretches_one_read in test/test_usecases.py (RTL). Example setup: the real driver under test.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | PC → RP2350 | Copy the image, the register values and the stretch to try |
+| 2 | RP2350 → Engine | load(): i2c_tgt.s built with -D FAULTS=1 and the sensor's address; SCL uio[6] and SDA uio[5] are open drain |
+| 3 | RP2350 → Fault word | One WRMEM: type 2 (stretch), position 8 (the ACK before the third read's data byte; three ACKs per read), length 250 x 16 clk |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Under test → Engine | The driver reads the register: address, register number, repeated START, address |
+| 5 | Engine → Under test | Cleo acknowledges and sends the value the host queued; reads 1, 2 and 4 are not stretched |
+| 6 | Fault word → SCL | On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word |
+| 7 | Engine → RP2350 | Every byte the driver sent; the script checks how the driver coped: waited, timed out or read a wrong value |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Limits | One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes. |
+| i | Example setup | Simulation only (ISS and RTL) with a controller model that waits for SCL. No real driver has been tested against Cleo. |
+
+</details>
+
+Sources: docs/spec/programs/i2c_tgt.s, docs/spec/programs/fault_design.md, scenarios/i2c_sensor_stretch.yaml, sw/tests/test_usecases.py, test/test_usecases.py
+
+### Controller in a system: a new program for each protocol, no reset
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/controller_reload.dark.svg">
+  <img alt="Controller in a system: a new program for each protocol, no reset" src="02_applications/controller_reload.light.svg">
+</picture>
+
+- Wire all three devices once: they use different pads (UART uo_out[0] and ui_in[7], SPI uio[0] to uio[3], I2C uio[5] and uio[6]).
+- Assemble one image per protocol on the PC and copy them to the RP2350 with host/jspe.py.
+- Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.
+- Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.
+- To keep one protocol running while another engine changes its program, call load(path, keep=True).
+- Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL). Example setup: the real devices.
+
+<details><summary>Steps as a table</summary>
+
+**First protocol**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → Cleo | load("uart.bin"): write, read back, start; the UART line then idles high |
+| 2 | Cleo ↔ UART device | The host sends a request, uart_rx.s returns the answer |
+
+**Change**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | load(): stop | All engines stop and the old program leaves the pins: uio pads are released, uo_out[0] stays at its idle level so the UART device sees no break |
+| 4 | load("spi.bin") | The new image is written and read back; its pads are enabled last |
+| 5 | Cleo ↔ SPI device | CS falls, the command and reply bytes are clocked, CS rises |
+| 6 | load("i2c.bin") | The same change again, in one call |
+| 7 | Cleo ↔ I2C device | START, address, register, repeated START, two bytes read, STOP |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Pull resistors | While a program is off the pins its uio lines are not driven: CS needs a pull-up, as SCL and SDA do. |
+| i | Time | A load takes about 3.3 ms per KB plus read-back on the slowest link (16 clk per bit). |
+| i | Example setup | Simulation only: device models on all three buses stay wired the whole time (ISS and RTL). Not run on a board. |
+
+</details>
+
+Sources: host/jspe.py, docs/spec/HOSTIF.md section 6, sw/tests/test_usecases.py, test/test_usecases.py
+
 ### Testing a driver or firmware with Cleo as the device
 
 <picture>
@@ -337,7 +426,7 @@ Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); doc
 - UART modem or GPS: load uart_tx.s and uart_rx.s; the script answers AT commands or streams NMEA sentences; check parsing and timeouts.
 - CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
 - USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
-- Example setup: JS-PE tests these programs against bus models in simulation, not against a real driver.
+- Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test.
 
 <details><summary>Steps as a table</summary>
 
@@ -379,7 +468,7 @@ Sources: docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md
 - The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).
 - Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.
 - uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).
-- Example setup: the monitors are tested in simulation only.
+- Shown by: sw/tests/test_i2c_mon.py, test_spi_mon.py, test_uart_mon.py, test_usb_sniff.py (ISS), test_f4_listen_fd (RTL), scenarios/uart_monitor.yaml. Example setup: a real bus.
 
 <details><summary>Steps as a table</summary>
 
@@ -420,7 +509,7 @@ Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b
 - bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.
 - Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.
 - host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.
-- Example setup: tested in simulation only.
+- Shown by: test_br1_uart_spi and test_br2_i2c_uart in test/test_bridge.py (RTL), sw/tests/test_bridge.py (ISS). Example setup: real parts on both sides.
 
 <details><summary>Steps as a table</summary>
 
@@ -464,7 +553,7 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/M
 - Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).
 - Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.
 - Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.
-- Example setup: tested in simulation only.
+- Shown by: test_fi1_uart_faults_lockstep in test/test_fault.py (RTL), sw/tests/test_faults.py (ISS). Example setup: a real receiver.
 
 <details><summary>Steps as a table</summary>
 
@@ -505,9 +594,9 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 - Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
 - The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
-- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).
+- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
-- Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
+- Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
 - The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg).
 
 <details><summary>Steps as a table</summary>
@@ -524,7 +613,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 | Step | Where | What happens |
 |---|---|---|
 | 3 | scenario.py → ISS | make scenario S=scenarios/<name>.yaml (default backend) |
-| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart); CI runs all 7 on the ISS and uart_echo on the RTL |
+| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch); CI runs all 8 on the ISS, uart_echo and i2c_sensor_stretch on the RTL |
 | 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
 | 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
 
@@ -2442,7 +2531,7 @@ Sources: docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; 
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
+| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
 | 4 | ISS / RTL → verdict | One PASS / FAIL line per expectation, then the verdict |
 | 5 | Board → verdict | MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run) |
 
@@ -2450,7 +2539,7 @@ Sources: docs/HOST_INTERFACE.md sections 1 and 8; docs/spec/pio_link_design.md; 
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Tests | sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL. |
+| i | Tests | sw/tests/test_scenario.py: all 8 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL, test/test_usecases.py i2c_sensor_stretch.yaml. |
 | i | Proves | One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading. |
 | i | Does not prove | The board backend (not run on hardware), or anything a scenario does not state as an expectation. |
 
@@ -2557,3 +2646,89 @@ Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 
 </details>
 
 Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–22
+
+## External parts and wiring
+
+One schematic and one wiring guide per protocol that needs parts, from [gen/parts.py](gen/parts.py), and three SPICE plots (`NGSPICE=ngspice python3 diagrams/gen/spice.py diagrams`; extra, not required by the competition). Nothing here has been built. The guides show the Tiny Tapeout demo board from its [published layout](https://github.com/TinyTapeout/tt-demo-pcb); they are our own drawings. All pictures at full size: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
+
+| What | Drawing |
+|---|---|
+| Wiring: Sensor-driver bench: Cleo as the I2C sensor | [use_sensor_wiring](wiring/use_sensor_wiring.light.svg) |
+| Wiring: Controller in a system: UART, SPI and I2C devices | [use_reload_wiring](wiring/use_reload_wiring.light.svg) |
+| Schematic: I2C, SMBus | [i2c_schematic](schematics/i2c_schematic.light.svg) |
+| Wiring: I2C, SMBus | [i2c_wiring](wiring/i2c_wiring.light.svg) |
+| Schematic: SPI with four chip selects (NCS=4) | [spi_cs_schematic](schematics/spi_cs_schematic.light.svg) |
+| Wiring: SPI with four chip selects (NCS=4) | [spi_cs_wiring](wiring/spi_cs_wiring.light.svg) |
+| Schematic: Quad SPI flash | [qspi_schematic](schematics/qspi_schematic.light.svg) |
+| Wiring: Quad SPI flash | [qspi_wiring](wiring/qspi_wiring.light.svg) |
+| Schematic: SD card (SPI mode) | [sd_schematic](schematics/sd_schematic.light.svg) |
+| Wiring: SD card (SPI mode) | [sd_wiring](wiring/sd_wiring.light.svg) |
+| Schematic: RS-485, Modbus RTU, DMX512, PROFIBUS | [rs485_schematic](schematics/rs485_schematic.light.svg) |
+| Wiring: RS-485, Modbus RTU, DMX512, PROFIBUS | [rs485_wiring](wiring/rs485_wiring.light.svg) |
+| Schematic: RS-232 | [rs232_schematic](schematics/rs232_schematic.light.svg) |
+| Wiring: RS-232 | [rs232_wiring](wiring/rs232_wiring.light.svg) |
+| Schematic: LIN | [lin_schematic](schematics/lin_schematic.light.svg) |
+| Wiring: LIN | [lin_wiring](wiring/lin_wiring.light.svg) |
+| Schematic: MIDI | [midi_schematic](schematics/midi_schematic.light.svg) |
+| Wiring: MIDI | [midi_wiring](wiring/midi_wiring.light.svg) |
+| Schematic: IrDA SIR | [irda_schematic](schematics/irda_schematic.light.svg) |
+| Wiring: IrDA SIR | [irda_wiring](wiring/irda_wiring.light.svg) |
+| Schematic: Single-wire UART, UPDI, SDI-12 | [hd_schematic](schematics/hd_schematic.light.svg) |
+| Wiring: Single-wire UART, UPDI, SDI-12 | [hd_wiring](wiring/hd_wiring.light.svg) |
+| Schematic: ISO 7816 smart card | [iso7816_schematic](schematics/iso7816_schematic.light.svg) |
+| Wiring: ISO 7816 smart card | [iso7816_wiring](wiring/iso7816_wiring.light.svg) |
+| Schematic: CAN with a transceiver (XCVR=1) | [can_schematic](schematics/can_schematic.light.svg) |
+| Wiring: CAN with a transceiver (XCVR=1) | [can_wiring](wiring/can_wiring.light.svg) |
+| Schematic: CAN bench bus, no transceiver | [can_bench_schematic](schematics/can_bench_schematic.light.svg) |
+| Wiring: CAN bench bus, no transceiver | [can_bench_wiring](wiring/can_bench_wiring.light.svg) |
+| Schematic: SAE J1850 (VPW, PWM) | [j1850_schematic](schematics/j1850_schematic.light.svg) |
+| Wiring: SAE J1850 (VPW, PWM) | [j1850_wiring](wiring/j1850_wiring.light.svg) |
+| Schematic: WS2812, SK6812 strip at 5 V | [ws2812_schematic](schematics/ws2812_schematic.light.svg) |
+| Wiring: WS2812, SK6812 strip at 5 V | [ws2812_wiring](wiring/ws2812_wiring.light.svg) |
+| Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [buf5_schematic](schematics/buf5_schematic.light.svg) |
+| Wiring: APA102, servo, PPM, DShot, SENT output at 5 V | [buf5_wiring](wiring/buf5_wiring.light.svg) |
+| Schematic: 1-Wire, DHT22 | [onewire_schematic](schematics/onewire_schematic.light.svg) |
+| Wiring: 1-Wire, DHT22 | [onewire_wiring](wiring/onewire_wiring.light.svg) |
+| Schematic: HDMI-CEC | [cec_schematic](schematics/cec_schematic.light.svg) |
+| Wiring: HDMI-CEC | [cec_wiring](wiring/cec_wiring.light.svg) |
+| Schematic: PS/2 | [ps2_schematic](schematics/ps2_schematic.light.svg) |
+| Wiring: PS/2 | [ps2_wiring](wiring/ps2_wiring.light.svg) |
+| Schematic: TM1637 display, SWIM | [od_one_schematic](schematics/od_one_schematic.light.svg) |
+| Wiring: TM1637 display, SWIM | [od_one_wiring](wiring/od_one_wiring.light.svg) |
+| Schematic: SWD | [swd_schematic](schematics/swd_schematic.light.svg) |
+| Wiring: SWD | [swd_wiring](wiring/swd_wiring.light.svg) |
+| Schematic: MDIO | [mdio_schematic](schematics/mdio_schematic.light.svg) |
+| Wiring: MDIO | [mdio_wiring](wiring/mdio_wiring.light.svg) |
+| Schematic: MII transmit, 10 Mbit/s | [mii_schematic](schematics/mii_schematic.light.svg) |
+| Wiring: MII transmit, 10 Mbit/s | [mii_wiring](wiring/mii_wiring.light.svg) |
+| Schematic: LPC bus, SEGA Maple | [lpc_schematic](schematics/lpc_schematic.light.svg) |
+| Wiring: LPC bus, SEGA Maple | [lpc_wiring](wiring/lpc_wiring.light.svg) |
+| Schematic: Infrared remote control | [ir_schematic](schematics/ir_schematic.light.svg) |
+| Wiring: Infrared remote control | [ir_wiring](wiring/ir_wiring.light.svg) |
+| Schematic: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [div5_schematic](schematics/div5_schematic.light.svg) |
+| Wiring: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [div5_wiring](wiring/div5_wiring.light.svg) |
+| Schematic: Wiegand output to a 5 V panel | [wiegand_schematic](schematics/wiegand_schematic.light.svg) |
+| Wiring: Wiegand output to a 5 V panel | [wiegand_wiring](wiring/wiegand_wiring.light.svg) |
+| Schematic: DALI | [dali_schematic](schematics/dali_schematic.light.svg) |
+| Wiring: DALI | [dali_wiring](wiring/dali_wiring.light.svg) |
+| Schematic: PSI5 | [psi5_schematic](schematics/psi5_schematic.light.svg) |
+| Wiring: PSI5 | [psi5_wiring](wiring/psi5_wiring.light.svg) |
+| Schematic: I2S | [i2s_schematic](schematics/i2s_schematic.light.svg) |
+| Wiring: I2S | [i2s_wiring](wiring/i2s_wiring.light.svg) |
+| Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [spdif_schematic](schematics/spdif_schematic.light.svg) |
+| Wiring: S/PDIF, SMPTE LTC, Differential Manchester | [spdif_wiring](wiring/spdif_wiring.light.svg) |
+| Schematic: SSI and BiSS-C encoders, IRIG-B | [rs422_schematic](schematics/rs422_schematic.light.svg) |
+| Wiring: SSI and BiSS-C encoders, IRIG-B | [rs422_wiring](wiring/rs422_wiring.light.svg) |
+| Schematic: SpaceWire | [spw_schematic](schematics/spw_schematic.light.svg) |
+| Wiring: SpaceWire | [spw_wiring](wiring/spw_wiring.light.svg) |
+| Schematic: EM4100 RFID, Qi backchannel | [rfid_schematic](schematics/rfid_schematic.light.svg) |
+| Wiring: EM4100 RFID, Qi backchannel | [rfid_wiring](wiring/rfid_wiring.light.svg) |
+| Schematic: USB low speed, device | [usb_dev_schematic](schematics/usb_dev_schematic.light.svg) |
+| Wiring: USB low speed, device | [usb_dev_wiring](wiring/usb_dev_wiring.light.svg) |
+| Schematic: USB low speed, host | [usb_host_schematic](schematics/usb_host_schematic.light.svg) |
+| Wiring: USB low speed, host | [usb_host_wiring](wiring/usb_host_wiring.light.svg) |
+| Schematic: 10BASE-T Ethernet | [eth_schematic](schematics/eth_schematic.light.svg) |
+| Wiring: 10BASE-T Ethernet | [eth_wiring](wiring/eth_wiring.light.svg) |
+| SPICE: I2C rise time for two pull-up values | [i2c_rise](schematics/spice/i2c_rise.light.svg) |
+| SPICE: 10BASE-T transmit level on 100 Ω | [eth_tx](schematics/spice/eth_tx.light.svg) |
+| SPICE: WS2812 data level at a 5 V strip | [ws2812_level](schematics/spice/ws2812_level.light.svg) |

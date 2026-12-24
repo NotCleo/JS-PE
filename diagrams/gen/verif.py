@@ -718,10 +718,10 @@ def v21_scenario():
     finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "test"],
            [("Check", [(1, "YAML → runner", "Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms"),
                        (2, "Runner → rejected", "An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ")]),
-            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
+            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
                      (4, "ISS / RTL → verdict", "One PASS / FAIL line per expectation, then the verdict"),
                      (5, "Board → verdict", "MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run)")]),
-            ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 7 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL."),
+            ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 8 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL, test/test_usecases.py i2c_sensor_stretch.yaml."),
                       ("i", "Proves", "One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading."),
                       ("i", "Does not prove", "The board backend (not run on hardware), or anything a scenario does not state as an expectation.")])],
            "v21_scenario", "docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py")

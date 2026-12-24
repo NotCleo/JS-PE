@@ -454,18 +454,20 @@ SEGA Maple bus & 138 words, 1 engine & trial & PASS \\
 \end{columns}
 \end{frame}
 
-\begin{frame}{Other uses}
+\begin{frame}{Applications}
 \src{README.md}
 \centering
 \small\begin{tabularx}{\textwidth}{lLL}
 \toprule
 Use & How & Evidence \\
 \midrule
-Bridges & UART to SPI, I2C to UART; no host in path & system tests \\
-Bus monitor & every pad disabled; cannot drive & proof \texttt{a\_safe} \\
-Fault injection & \texttt{-D FAULTS=1}: UART, I2C, SPI, CAN & system tests \\
-Measurement & pulse widths, 1 clk; frequency up to 7.1 MHz & simulation \\
-Scenario files & one YAML on ISS and RTL in CI & 7 scenarios; board not run \\
+I2C sensor emulation & stretches one chosen read & ISS, RTL tests \\
+UART, SPI, I2C controller & next program loaded, no reset & ISS, RTL tests \\
+Driver test & plays flash or CAN node & ISS or RTL tests \\
+Bridges & UART to SPI, I2C to UART & system tests \\
+Bus monitor & every pad disabled & proof \texttt{a\_safe} \\
+Fault injection & \texttt{-D FAULTS=1} builds & system tests \\
+Scenario files & one YAML, ISS and RTL & 8 scenarios \\
 \bottomrule
 \end{tabularx}
 \end{frame}
@@ -835,12 +837,12 @@ Trial (drawn) & TDM audio, LPC I/O cycles, EM4100, Qi backchannel, SEGA Maple \\
 \toprule
 Pins (program defaults) & Use & External parts \\
 \midrule
-\texttt{ui\_in[3]}, \texttt{uo\_out[4]}, \texttt{uo\_out[5]} & host link RX, TX, ready (fixed) & RP2350 on demo board \\
+\texttt{ui\_in[3]}, \texttt{uo\_out[4]}, \texttt{uo\_out[5]} & host link (fixed) & RP2350 on demo board \\
 \texttt{uo\_out[0]}, \texttt{ui\_in[7]} & UART TX, RX & none \\
 \texttt{uio[0]} to \texttt{uio[3]} & SPI CS, MOSI, MISO, SCK & none \\
-\texttt{uio[6]}, \texttt{uio[5]} & I2C SCL, SDA, open drain & pull-ups \\
-\texttt{uio[4]} & CAN, open drain & transceiver \\
-\texttt{uo\_out[2]}; \texttt{uo\_out[3]}, \texttt{ui\_in[4]} & WS2812; Manchester TX, RX & none \\
+\texttt{uio[6]}, \texttt{uio[5]} & I2C SCL, SDA, open drain & 2 $\times$ 4.7~k$\Omega$ \\
+\texttt{uio[4]} & CAN, open drain & pull-up or transceiver \\
+\texttt{uo\_out[2]}; \texttt{uo\_out[3]}, \texttt{ui\_in[4]} & WS2812; Manchester TX, RX & 5~V buffer (WS2812) \\
 \texttt{uio[0]}, \texttt{uio[1]}, \texttt{uio[2]} & 10BASE-T TXP, TXN, RXD & Pmod, not built \\
 \bottomrule
 \end{tabularx}

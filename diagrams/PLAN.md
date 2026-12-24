@@ -10,6 +10,7 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 - 02_use_cases (3) is removed in batch B, not audited.
 
 ## B. General protocol diagram and applications (at most 3 per batch)
+- B0 02_applications/sensor_emulation and controller_reload: the two uses the competition describes (I2C sensor that stretches one chosen read; UART / SPI / I2C controller, a new program without reset). First in the folder.
 - B1 03_protocols/how_a_protocol_runs: host + RP2350 → host link → RX / TX FIFO → engine running any program → pads → device; setup steps, then run steps; Note: what changes per protocol (program, pads, external parts).
 - B1 02_applications/driver_test: Cleo as the device under a driver or firmware (I2C sensor, SPI flash, UART modem / GPS, CAN node, USB HID).
 - B1 02_applications/bus_monitor: monitor or sniffer, every pad enable = 0.
@@ -27,6 +28,10 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 - D2 fault_injection (fault word per engine, written by the host, read by the engine), memory_data (tables, buffers, rings, feeder).
 
 Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
+
+## E. External parts and wiring
+- gen/parts.py: one row per protocol that needs parts; source of the README 4.4 / INTERFACING 5 table, the schematics (schematics/, schemdraw) and the wiring guides (wiring/, isometric, our own drawing). gen/external.py writes them and checks every pin against README 7.4.
+- schematics/spice/: three extra ngspice questions (I2C rise time, 10BASE-T level, WS2812 level); gen/spice.py runs and plots them.
 
 Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 59 diagrams, run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.
 

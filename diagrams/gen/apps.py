@@ -26,6 +26,95 @@ def finish(d, y, legend, groups, name, bullets, sources):
     save(d, A, name, bullets=bullets, sources=sources)
 
 
+def sensor_emulation():
+    d = D(W, "Sensor emulation: Cleo is the I2C sensor and stretches one chosen read")
+    d.container(400, 24, 250, 286, "Cleo chip", role="chip")
+    d.box(20, 60, 130, 104, "PC", ["Register values,", "which read to", "stretch, how long"], role="host")
+    d.box(210, 60, 130, 104, "RP2350", ["host/jspe.py,", "logs the traffic"], role="host")
+    d.box(425, 60, 200, 104, "Engine 0", ["i2c_tgt.s, FAULTS=1,", "address 0x48"], role="cleo")
+    d.box(425, 218, 200, 70, "Fault word", ["memory word 475:", "0xA8FA = read 3, + 78 µs"], role="mem")
+    d.box(770, 60, 170, 104, "Under test", ["I2C controller and", "its sensor driver"], role="test")
+    d.arrow([(150, 112), (208, 112)], "out", badges=[(1, 0, "up")])
+    d.arrow([(340, 94), (423, 94)], "out", badges=[(2, 0, "up", 0.3)])
+    d.arrow([(255, 164), (255, 253), (423, 253)], "mem", badges=[(3, 0, "left")])
+    d.arrow([(768, 82), (627, 82)], "out", badges=[(4, 0, "up", 0.4)])
+    d.arrow([(627, 112), (768, 112)], "ret", badges=[(5, 0, "on", 0.6)])
+    d.arrow([(525, 218), (525, 166)], "mem", badges=[(6, 0, "right")])
+    d.arrow([(627, 142), (768, 142)], "ctl", badges=[(6, 0, "down", 0.6)])
+    d.arrow([(423, 142), (342, 142)], "ret", badges=[(7, 0, "down", 0.7)])
+    # SCL as the driver sees it: four data bytes, the clock held low before the third
+    x0, y, h = 690, 282, 22
+    d.text(690, 226, "SCL, four reads of one register", 12)
+    pts, x = [(x0, y - h)], x0
+    for k in range(4):
+        for _ in range(3):
+            pts += [(x + 6, y - h), (x + 6, y), (x + 12, y), (x + 12, y - h)]
+            x += 12
+        if k == 2:
+            pts += [(x + 6, y - h), (x + 6, y), (x + 60, y), (x + 60, y - h)]
+            d.text(x + 33, y + 14, "+ 78 µs", 12, anchor="middle")
+            x += 60
+        else:
+            pts += [(x + 12, y - h)]
+            x += 12
+        d.text(x - (68 if k == 2 else 24), y - h - 14, str(k + 1), 12, anchor="middle")
+    d.arrow(pts + [(x + 6, y - h)], "out", head=False)
+    finish(d, 350, [("out", "Load, request"), ("mem", "Fault word"), ("ret", "Reply, log"), ("ctl", "SCL held low"), ("role:test", "Under test"), ("badge", "Step")],
+           [("Setup", [(1, "PC → RP2350", "Copy the image, the register values and the stretch to try"),
+                       (2, "RP2350 → Engine", "load(): i2c_tgt.s built with -D FAULTS=1 and the sensor's address; SCL uio[6] and SDA uio[5] are open drain"),
+                       (3, "RP2350 → Fault word", "One WRMEM: type 2 (stretch), position 8 (the ACK before the third read's data byte; three ACKs per read), length 250 x 16 clk")]),
+            ("Run", [(4, "Under test → Engine", "The driver reads the register: address, register number, repeated START, address"),
+                     (5, "Engine → Under test", "Cleo acknowledges and sends the value the host queued; reads 1, 2 and 4 are not stretched"),
+                     (6, "Fault word → SCL", "On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word"),
+                     (7, "Engine → RP2350", "Every byte the driver sent; the script checks how the driver coped: waited, timed out or read a wrong value")]),
+            ("Note", [("i", "Limits", "One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes."),
+                      ("i", "Example setup", "Simulation only (ISS and RTL) with a controller model that waits for SCL. No real driver has been tested against Cleo.")])],
+           "sensor_emulation",
+           ["Program: i2c_tgt.s with -D FAULTS=1 and -D ADDR=<sensor address>; for a full register map without the stretch option, i2c_regs.s.",
+            "Queue the values the sensor should report, one byte per read (host/jspe.py send()).",
+            "Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.",
+            "Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.",
+            "Read back what the driver sent and compare with what it should have done; repeat with other reads, times and faults (NACK, ignored address, SDA held low).",
+            "Shown by: scenarios/i2c_sensor_stretch.yaml, test_sensor_stretches_only_read_k and four more in sw/tests/test_usecases.py (ISS), test_a1_sensor_stretches_one_read in test/test_usecases.py (RTL). Example setup: the real driver under test."],
+           "docs/spec/programs/i2c_tgt.s, docs/spec/programs/fault_design.md, scenarios/i2c_sensor_stretch.yaml, sw/tests/test_usecases.py, test/test_usecases.py")
+
+
+def controller_reload():
+    d = D(W, "Controller in a system: a new program for each protocol, no reset")
+    d.box(20, 120, 170, 120, "RP2350", ["Holds uart.bin, spi.bin", "and i2c.bin, calls", "load() and send()"], role="host")
+    d.container(280, 24, 290, 312, "Cleo chip", role="chip")
+    d.box(305, 60, 240, 72, "First: UART", ["uart_tx.s + uart_rx.s", "uo_out[0], ui_in[7]"], role="cleo")
+    d.box(305, 150, 240, 72, "Then: SPI controller", ["spi_ctrl.s", "uio[0] to uio[3]"], role="cleo")
+    d.box(305, 240, 240, 72, "Then: I2C controller", ["i2c_ctrl.s", "uio[6], uio[5]"], role="cleo")
+    d.box(740, 60, 200, 72, "UART device", ["Modem, GPS, display"], role="dev")
+    d.box(740, 150, 200, 72, "SPI device", ["Flash, ADC, display"], role="dev")
+    d.box(740, 240, 200, 72, "I2C device", ["Sensor, EEPROM"], role="dev")
+    d.arrow([(105, 120), (105, 78), (303, 78)], "ctl", badges=[(1, 1, "up", 0.35)])
+    d.arrow([(190, 172), (303, 172)], "ctl", badges=[(3, 0, "up", 0.3), (4, 0, "up", 0.62)])
+    d.arrow([(105, 240), (105, 294), (303, 294)], "ctl", badges=[(6, 1, "down", 0.35)])
+    for y, n in ((96, 2), (186, 5), (276, 7)):
+        d.arrow([(547, y), (738, y)], "out", both=True, badges=[(n, 0, "up", 0.6)])
+    finish(d, 376, [("ctl", "Stop, load"), ("out", "Bus traffic"), ("role:cleo", "Cleo, one program at a time"), ("role:dev", "Devices, always wired"), ("badge", "Step")],
+           [("First protocol", [(1, "RP2350 → Cleo", 'load("uart.bin"): write, read back, start; the UART line then idles high'),
+                                (2, "Cleo ↔ UART device", "The host sends a request, uart_rx.s returns the answer")]),
+            ("Change", [(3, "load(): stop", "All engines stop and the old program leaves the pins: uio pads are released, uo_out[0] stays at its idle level so the UART device sees no break"),
+                        (4, 'load("spi.bin")', "The new image is written and read back; its pads are enabled last"),
+                        (5, "Cleo ↔ SPI device", "CS falls, the command and reply bytes are clocked, CS rises"),
+                        (6, 'load("i2c.bin")', "The same change again, in one call"),
+                        (7, "Cleo ↔ I2C device", "START, address, register, repeated START, two bytes read, STOP")]),
+            ("Note", [("i", "Pull resistors", "While a program is off the pins its uio lines are not driven: CS needs a pull-up, as SCL and SDA do."),
+                      ("i", "Time", "A load takes about 3.3 ms per KB plus read-back on the slowest link (16 clk per bit)."),
+                      ("i", "Example setup", "Simulation only: device models on all three buses stay wired the whole time (ISS and RTL). Not run on a board.")])],
+           "controller_reload",
+           ["Wire all three devices once: they use different pads (UART uo_out[0] and ui_in[7], SPI uio[0] to uio[3], I2C uio[5] and uio[6]).",
+            "Assemble one image per protocol on the PC and copy them to the RP2350 with host/jspe.py.",
+            "Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.",
+            "Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.",
+            "To keep one protocol running while another engine changes its program, call load(path, keep=True).",
+            "Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL). Example setup: the real devices."],
+           "host/jspe.py, docs/spec/HOSTIF.md section 6, sw/tests/test_usecases.py, test/test_usecases.py")
+
+
 def driver_test():
     d = D(W, "Testing a driver or firmware with Cleo as the device")
     d.container(255, 24, 490, 160, "TT demo board", role="board")
@@ -54,7 +143,7 @@ def driver_test():
             "UART modem or GPS: load uart_tx.s and uart_rx.s; the script answers AT commands or streams NMEA sentences; check parsing and timeouts.",
             "CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.",
             "USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.",
-            "Example setup: JS-PE tests these programs against bus models in simulation, not against a real driver."],
+            "Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test."],
            "docs/PROGRAMS.md, docs/PROGRAMS_BY_PROTOCOL.md")
 
 
@@ -83,7 +172,7 @@ def bus_monitor():
             "The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).",
             "Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.",
             "uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).",
-            "Example setup: the monitors are tested in simulation only."],
+            "Shown by: sw/tests/test_i2c_mon.py, test_spi_mon.py, test_uart_mon.py, test_usb_sniff.py (ISS), test_f4_listen_fd (RTL), scenarios/uart_monitor.yaml. Example setup: a real bus."],
            "program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROGRAMS.md; docs/spec/PINS.md 3.8")
 
 
@@ -120,7 +209,7 @@ def protocol_bridge():
             "bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.",
             "Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.",
             "host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.",
-            "Example setup: tested in simulation only."],
+            "Shown by: test_br1_uart_spi and test_br2_i2c_uart in test/test_bridge.py (RTL), sw/tests/test_bridge.py (ISS). Example setup: real parts on both sides."],
            "program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/MEMMAP.md; docs/PROGRAMS.md rows 11, 12")
 
 
@@ -154,7 +243,7 @@ def fault_testing():
             "Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).",
             "Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.",
             "Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.",
-            "Example setup: tested in simulation only."],
+            "Shown by: test_fi1_uart_faults_lockstep in test/test_fault.py (RTL), sw/tests/test_faults.py (ISS). Example setup: a real receiver."],
            "docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROGRAMS_BY_PROTOCOL.md (fault injection row)")
 
 
@@ -178,7 +267,7 @@ def hil_ci():
            [("Check", [(1, "YAML → scenario.py", "One file names the programs and -D options, engines, driven pins, stimulus and the expected results with tolerances"),
                        (2, "Inside scenario.py", "Rejects conflicts first: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside, link pads, slot maps that disagree, two LFSR users, a CLK_HZ mismatch")]),
             ("Run", [(3, "scenario.py → ISS", "make scenario S=scenarios/<name>.yaml (default backend)"),
-                     (4, "scenario.py → RTL", "BACKEND=rtl for scenarios that list it (uart_echo, can_uart); CI runs all 7 on the ISS and uart_echo on the RTL"),
+                     (4, "scenario.py → RTL", "BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch); CI runs all 8 on the ISS, uart_echo and i2c_sensor_stretch on the RTL"),
                      (5, "scenario.py → Board plan", "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350"),
                      (6, "Backends → report", "Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL")]),
             ("Note", [("i", "Example setup", "ISS and RTL backends run in this repository; the board plan has not run on hardware."),
@@ -186,14 +275,16 @@ def hil_ci():
            "hil_ci",
            ["Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.",
             "The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.",
-            "make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart).",
+            "make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).",
             "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).",
-            "Seven scenarios ship in scenarios/: uart_echo, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.",
+            "Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.",
             "The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg)."],
            "docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/scenario.py; scenarios/")
 
 
 def build_all():
+    sensor_emulation()
+    controller_reload()
     driver_test()
     bus_monitor()
     protocol_bridge()

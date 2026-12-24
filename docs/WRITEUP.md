@@ -12,6 +12,15 @@ Cleo is a small chip, built through Tiny Tapeout on IHP's 130 nm process, that s
 
 The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It loads programs, starts and stops engines, and swaps data with them. To add a protocol, you write a short assembly program, assemble it on a PC and load it. The assembler refuses a program that could miss a timing deadline it was given. All results so far come from simulation, not silicon.
 
+## What it is for
+
+The competition describes two uses.
+
+- **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
+- **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
+
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [CAPABILITY section 5](CAPABILITY.md#5-applications). A protocol of your own can be simulated from a clean clone: [README section 7.5](../README.md#75-writing-your-own-protocol).
+
 ## Why
 
 Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. My reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.

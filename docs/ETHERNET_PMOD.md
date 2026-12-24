@@ -122,20 +122,18 @@ Board-level notes:
 
 Two build variants. **A (recommended)**: MagJack with integrated magnetics, which is the choice already made for this Pmod (LPJ0011FBNL). **B**: discrete transformer + plain RJ45, only if the MagJack can't be sourced.
 
-Stock was read on 16 Dec 2026 from DigiKey and LCSC product pages. Several pages were cached copies from late Nov to mid Dec 2026. Mouser stock was read on 16 Dec 2026 where its pages loaded (some were cached copies from late Oct 2026): J0011D01BNL 3,331; H1102NLT 23,148; SN74LVC125APWR 21,825; TLV3501AIDBVR 9,825; LMV7219M5X/NOPB 2,899; SP3012-04UTG shows "restricted availability" with no count. Recheck everything before ordering.
-
 ### 2.1 Active parts and magnetics
 
-| Ref | Part | Option 1 (stock seen) | Option 2 (stock seen) | Key spec | Why |
+| Ref | Part | Option 1 | Option 2 | Key spec | Why |
 |---|---|---|---|---|---|
-| J1 (A) | RJ45 + 10/100 magnetics | LINK-PP **LPJ0011FBNL**, LCSC C49274774 (49 pcs) | HanRun **HR911105A**, LCSC C12074 (34k+ pcs). DigiKey alternate: Pulse **J0011D01BNL** (2,062 pcs) | 1CT:1CT TX and RX, IL ≤ 1 dB, RL ≥ 20 dB 1–10 MHz, 350 µH OCL, 1500 Vrms, Bob Smith network inside (LPJ0011FBNL) | Magnetics, CMC and chassis termination in one footprint. 1:1 is what all common MagJacks offer. Pinouts differ between options: check each footprint. LPJ0011FBNL's datasheet labels the centre taps only as P4 and P5; P4 = TX CT, P5 = RX CT is likely but **[verify]** by continuity on a sample or with LINK-PP |
-| T1 (B) | 10/100 transformer | Pulse **H1102NLT**, LCSC C18584 (64,270), DigiKey (15) | Pulse **HX1188NLT**, LCSC C9363 (65,890) | 1CT:1CT, 350 µH, 1.5 kV | Only for variant B |
-| J1 (B) | RJ45, no magnetics | Amphenol **RJHSE-5380** (DigiKey 0, 1,440 due 22 Feb 2027) | Amphenol **RJHSE-5381**, LCSC C599446 (out of stock) | Shielded, THT | **Stock not confirmed for either.** Another reason to stay with variant A |
-| U1 | TX line driver | TI **SN74LVC125APWR**, LCSC C7813 (40,015), DigiKey (41,572) | Nexperia **74LVC125APW,118**, LCSC C6059 (6,770) | Quad buffer, ±24 mA, tpd 2.5 ns typ at 3.3 V, abs max ±50 mA per output | Keeps line current off Cleo's pads. Two gates per leg halve the driver resistance and the current per gate |
-| U2 | RX comparator | TI **TLV3501AIDBVR**, LCSC C193413 (8,390), DigiKey (10,972) | TI **LMV7219M5X/NOPB**, LCSC C283912 (18,836), DigiKey (10,651) | TLV3501: 4.5 ns, 2.7–5.5 V, push-pull, rail-to-rail in, 6 mV internal hysteresis, offset ±6.5 mV max. LMV7219: 7 ns typ, 2.7–5 V, push-pull, 7 mV hysteresis, input common mode only up to VCC − 1 V typ | Fast enough that its delay spread (a few ns) is well under one 12.5 ns sample of Cleo. Push-pull output drives RXD directly. TLV3501 has a shutdown pin (DBV pin 6, active high): tie SHDN to GND to enable. Enabled below (V+) − 1.7 V, shut down above (V+) − 0.9 V |
-| U3 | ESD array | TI **TPD4E05U06DQAR**, LCSC C138714 (stock not shown on page) | Littelfuse **SP3012-04UTG**, LCSC C151304 (8,990) | 4 ch, 0.5 pF, 5.5 V standoff | Low capacitance, so it doesn't load the 10 MHz signal. Place it only on nodes that stay within 0–3.3 V (see 2.3) |
+| J1 (A) | RJ45 + 10/100 magnetics | LINK-PP **LPJ0011FBNL** | HanRun **HR911105A**. Alternate: Pulse **J0011D01BNL** | 1CT:1CT TX and RX, IL ≤ 1 dB, RL ≥ 20 dB 1–10 MHz, 350 µH OCL, 1500 Vrms, Bob Smith network inside (LPJ0011FBNL) | Magnetics, CMC and chassis termination in one footprint. 1:1 is what all common MagJacks offer. Pinouts differ between options: check each footprint. LPJ0011FBNL's datasheet labels the centre taps only as P4 and P5; P4 = TX CT, P5 = RX CT is likely but **[verify]** by continuity on a sample or with LINK-PP |
+| T1 (B) | 10/100 transformer | Pulse **H1102NLT** | Pulse **HX1188NLT** | 1CT:1CT, 350 µH, 1.5 kV | Only for variant B |
+| J1 (B) | RJ45, no magnetics | Amphenol **RJHSE-5380** | Amphenol **RJHSE-5381** | Shielded, THT | Only for variant B |
+| U1 | TX line driver | TI **SN74LVC125APWR** | Nexperia **74LVC125APW,118** | Quad buffer, ±24 mA, tpd 2.5 ns typ at 3.3 V, abs max ±50 mA per output | Keeps line current off Cleo's pads. Two gates per leg halve the driver resistance and the current per gate |
+| U2 | RX comparator | TI **TLV3501AIDBVR** | TI **LMV7219M5X/NOPB** | TLV3501: 4.5 ns, 2.7–5.5 V, push-pull, rail-to-rail in, 6 mV internal hysteresis, offset ±6.5 mV max. LMV7219: 7 ns typ, 2.7–5 V, push-pull, 7 mV hysteresis, input common mode only up to VCC − 1 V typ | Fast enough that its delay spread (a few ns) is well under one 12.5 ns sample of Cleo. Push-pull output drives RXD directly. TLV3501 has a shutdown pin (DBV pin 6, active high): tie SHDN to GND to enable. Enabled below (V+) − 1.7 V, shut down above (V+) − 0.9 V |
+| U3 | ESD array | TI **TPD4E05U06DQAR** | Littelfuse **SP3012-04UTG** | 4 ch, 0.5 pF, 5.5 V standoff | Low capacitance, so it doesn't load the 10 MHz signal. Place it only on nodes that stay within 0–3.3 V (see 2.3) |
 
-### 2.2 Passives (generic 1 % 0603 thick film, X7R ceramics; stock not checked, any major brand)
+### 2.2 Passives (generic 1 % 0603 thick film, X7R ceramics, any major brand)
 
 | Ref | Value | Qty | Where | Why |
 |---|---|---|---|---|
@@ -225,7 +223,7 @@ The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. 
 | Option | Problem |
 |---|---|
 | Cleo pins straight into resistors and transformer | Needs about 25 mA per pin at 3.3 V. TT's GPIO page rates the SKY130 pad at 4 mA. The IHP SG13G2 IO library has 4, 16 and 30 mA pad variants; which one ttihp uses for uio is **[verify]**. Even a 30 mA pad would run at its limit, so the buffer stays. The pad would sag and the amplitude would be unpredictable |
-| 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no stocked 10/100 MagJack is 1:√2. A possible later improvement for return loss |
+| 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no common 10/100 MagJack is 1:√2. A possible later improvement for return loss |
 | **Buffer + 1:1 MagJack (chosen)** | Cleo's pads see only CMOS inputs. The amplitude is set by parts on the Pmod |
 
 ### 3.4 DC block and line states
@@ -401,7 +399,7 @@ Checked on 2026-12-16 against the RTL, the programs and their tests. Nothing her
 | 6 | No auto-MDIX | Link fails with the wrong cable to a non-MDIX peer | Straight cable to a switch. Most PC NICs auto-MDIX |
 | 7 | Buffer R_o spread | Amplitude 1.9–2.9 V over datasheet corners | Trim R_g on the bench (3.2) |
 | 8 | Demo-board sharing of uio pins | RP2350 fighting TXP/TXN, or series resistors slowing RXD | No series resistors on uio (checked). Keep RP2350 GPIO25–27 high-Z and J6 unconnected |
-| 9 | Part supply | LPJ0011FBNL showed only 49 pcs at LCSC; some pages were cached copies | Footprint-check HR911105A / J0011D01BNL as drop-in fallbacks. Recheck stock before ordering |
+| 9 | Part supply | The MagJack may not be available when the board is made | Footprint-check HR911105A / J0011D01BNL as drop-in fallbacks |
 | 10 | MagJack pin details | TX/RX centre-tap pins (P4/P5) not named TX/RX in the datasheet | Continuity-check a sample or ask LINK-PP before layout |
 
 ---
@@ -413,26 +411,17 @@ Standard and test references
 - UNH-IOL 10BASE-Te MAU Test Suite v1.1: https://www.iol.unh.edu/sites/default/files/testsuites/ethernet/CL14_MAU/10BASE-Te_MAU_Test_Suite_v1.1.pdf
 - Intel 82555 datasheet (585 mV–3.1 V accept, <300 mV reject): https://www.manualslib.com/manual/77778/Intel-82555.html?page=26
 - TI DP83848C electrical specs (10M TX 2.2/2.5/2.8 V, NLP 100 ns / 16 ms): https://www.ti.com/document-viewer/DP83848C/datasheet/specifications
-- TI DP83924B datasheet (TP_IDL hold 250 ns, 225 ns to 585 mV; 0.01 % reference): https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/DP83924B.pdf
+- TI DP83924B datasheet (TP_IDL hold 250 ns, 225 ns to 585 mV; 0.01 % reference)
 - UNH-IOL Clause 28 auto-negotiation knowledgebase (FLP timing): https://www.iol.unh.edu/services/testing/ethernet/knowledgebase/Clause_28_Auto-Negotiation.pdf
 - TIA/EIA-568-B.2, Table 5 (Cat5e cable insertion loss)
 - TI DP83825I datasheet (squelch timing qualification, NLP): https://www.ti.com/document-viewer/lit/html/SNLS638B/GUID-02EC4A6A-B7D7-45B8-AEAE-909D4E617FB9
 
 Parts
 - LINK-PP LPJ0011FBNL datasheet: https://m.rj45-modularjack.com/photo/rj45-modularjack/document/71925/LPJ0011FBNL.pdf
-- LPJ0011FBNL at LCSC: https://www.lcsc.com/product-image/C49274774.html
-- HanRun HR911105A at LCSC: https://lcsc.com/product-detail/Ethernet-Connectors-Modular-Connectors-RJ45-RJ11_HANRUN-Zhongshan-HanRun-Elec-HR911105A_C12074.html
-- Pulse J0011D01BNL at DigiKey: https://www.digikey.ca/en/products/detail/pulse-electronics/J0011D01BNL/1036891
-- Pulse H1102NLT at LCSC: https://www.lcsc.com/product-detail/C18584.html and DigiKey: https://www.digikey.com/en/products/detail/pulse-electronics/H1102NLT/2265467
-- Pulse HX1188NLT at LCSC: https://www.lcsc.com/product-detail/C9363.html
-- TI SN74LVC125A datasheet: https://www.ti.com/lit/gpn/SN74LVC125A ; LCSC: https://www.lcsc.com/product-detail/C7813.html ; DigiKey: https://www.digikey.com/en/products/detail/texas-instruments/SN74LVC125APWR/13499369
-- Nexperia 74LVC125APW at LCSC: https://www.lcsc.com/product-detail/C6059.html
-- TI TLV3501 datasheet: https://www.ti.com/lit/gpn/TLV3501 (specs incl. SHDN levels: https://www.ti.com/document-viewer/TLV3501/datasheet/specifications ; pins: https://www.ti.com/document-viewer/TLV3501/datasheet/pin_configuration_and_functions) ; LCSC: https://www.lcsc.com/product-detail/C193413.html ; DigiKey: https://www.digikey.cn/en/products/detail/texas-instruments/TLV3501AIDBVR/1669420
-- TI LMV7219 datasheet: https://www.ti.com/document-viewer/LMV7219/datasheet/specifications ; LCSC: https://www.lcsc.com/product-image/C283912.html ; DigiKey: https://www.digikey.cn/en/products/detail/texas-instruments/LMV7219M5X-NOPB/367501
-- TI TPD4E05U06: https://www.ti.com/product/TPD4E05U06 ; JLCPCB/LCSC: https://jlcpcb.com/partdetail/TPD4E05U06DQAR/C138714
-- Littelfuse SP3012-04UTG at LCSC: https://lcsc.com/product-detail/TVS_Littelfuse_SP3012-04UTG_Littelfuse-SP3012-04UTG_C151304.html
-- Mouser search pages (stock): https://www.mouser.com/c/?q=SN74LVC125APWR , https://www.mouser.com/c/?q=TLV3501AIDBVR , https://www.mouser.com/c/?q=LMV7219M5X%2FNOPB , https://www.mouser.com/c/?q=J0011D01BNL , https://www.mouser.com/c/?q=H1102NLT , https://www.mouser.com/c/?q=SP3012-04UTG
-- Amphenol RJHSE-5380 at DigiKey: https://www.digikey.com/en/products/detail/amphenol-cs-commercial-products/RJHSE5380A1/4891457
+- TI SN74LVC125A datasheet: https://www.ti.com/lit/gpn/SN74LVC125A
+- TI TLV3501 datasheet: https://www.ti.com/lit/gpn/TLV3501 (specs incl. SHDN levels: https://www.ti.com/document-viewer/TLV3501/datasheet/specifications ; pins: https://www.ti.com/document-viewer/TLV3501/datasheet/pin_configuration_and_functions)
+- TI LMV7219 datasheet: https://www.ti.com/document-viewer/LMV7219/datasheet/specifications
+- TI TPD4E05U06: https://www.ti.com/product/TPD4E05U06
 
 Board
 - Tiny Tapeout pinouts (uio rows): https://www.tinytapeout.com/specs/pinouts
