@@ -221,3 +221,5 @@ A protocol that is not in the table needs no part. All I/O is 3.3 V, with no on-
 | 10BASE-T Ethernet | Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built |
 
 Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
+
+The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](https://tinytapeout.com/specs/pcb-etr/), [quick start](https://tinytapeout.com/guides/get-started-demoboard-etr/)). That the `ttihp27a` chips ship on this board is an assumption: Tiny Tapeout has not published a board for this shuttle yet. Its three Pmod headers are INPUT (`ui_in`), BIDIR (`uio`) and OUTPUT (`uo_out`): pins 1 to 4 are bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 3.3 V ([board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb)). Keep all DIP switches off: a switch and a wire must not drive the same `ui_in` pin.

@@ -388,7 +388,7 @@ def finish(p, r, color, aux, pw, plug=False):
                        % (cx, y + 4.2, 600 if bold else 400, th["text" if bold else "sub"], escape(v)))
             cx += dx
     x1, y1 = max(x1, lx + W0), max(y1, ly + 24 * len(rows))
-    cap = ["Wiring guide; not built. The RP2350 on the board loads the program over the host link: ui_in[3], uo_out[4] and uo_out[5] stay free."]
+    cap = ["Wiring guide; not built. The RP2350 on the board loads the program over the host link: ui_in[3], uo_out[4] and uo_out[5] stay free. DIP switches: all off."]
     if r["note"]:
         cap.insert(0, r["note"] + ".")
     W, H = max(x1 - x0, max(dg.tw(c, 12) for c in cap)) + 48, y1 - y0 + 40 + 20 * len(cap)

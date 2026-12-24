@@ -2,6 +2,7 @@
 
 Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card done and merged (PRs #94–#96, main ea90da6); a README review and the audit fixes (D551) follow as two PRs. Older status notes: `git log -p PROGRESS.md`.
 
+- 2026-12-24, branch applications (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), applications text, external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573); gallery changes wait on branch applications of cleo-gallery until the merge.
 - 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/CYCLES.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 54 workloads for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/POWER.md, D566); waveforms of every scenario in the gallery. Next: tests of branch applications as scenarios once merged.
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
 - Gate 2 sign-off, GDS run 49389605957 (SRAM build, PDK e73adb4): 41.1 % of the core, setup +2.059 ns slow and hold +0.104 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
@@ -11,7 +12,7 @@ Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card 
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
 - Hardware: no result claimed. Not run: silicon, RP2350 host code, Ethernet Pmod. Earlier board line withdrawn: FPGA work moved to tag archive/fpga-v1 (D557).
 - Open: nothing. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md. Limits: docs/LIMITS.md.
-- Diagrams (D548, merged in PR #94): 61 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/.
+- Diagrams (D548, merged in PR #94): 63 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/.
 - Baseline (D549): final runs on 50c9b86 (gds 50610213595, GL 191/191; sdf 50610217136; neteq 50610219945; power 50610223642; verify 50610209062; test 50610226424). README rewritten for judges (PR #95).
 - ISA card (D550): scripts/isa_card.py turns isa.yaml into diagrams/isa/formats.*.svg, docs/ISA_CARD.md + .pdf and README 5.2; `--check` in make check and docs CI.
 - Next: after the two review PRs merge: gallery refresh from main, scripts/fresh_clone_check.sh --remote, then no commits.
