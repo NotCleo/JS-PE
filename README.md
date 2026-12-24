@@ -2,6 +2,8 @@
 
 # Cleo
 
+> **Cleo is NotCleo's entry to the Jane Street Protocol Emulator ASIC competition.** Developed in this repository since 20 Nov 2026; full commit and CI history public. Licensed under Apache-2.0: copies must keep this notice and the [LICENSE](LICENSE) file.
+
 <a id="1-summary"></a>
 
 ## 1. Cleo: a programmable protocol emulator ASIC
