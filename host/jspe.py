@@ -7,6 +7,30 @@ ID = 0x4A10
 RECORD = {1: 4, 2: 3, 3: 3, 4: 1, 5: 1, 6: 4}       # .bin record type -> payload bytes (1 = MEM: and n words)
 
 
+PADS = [r for r in range(0x10, 0x20) if r not in (0x14, 0x15)]      # PAD_* registers; uo_out[5:4] are the host link
+
+
+def records(d):
+    # (type, payload) of a checked .bin
+    p = 8
+    while p < len(d):
+        n = RECORD[d[p]]
+        if d[p] == 1:
+            n += 2 * struct.unpack_from("<H", d, p + 3)[0]
+        yield d[p], d[p + 1:p + 1 + n]
+        p += 1 + n
+
+
+def pin_levels(w, v):
+    # levels v[0..3] of an engine's logical pins after one .init instruction (ISA 8.1); follow and toggle count as 0
+    if w >> 15 == 0:
+        a, b = w >> 10 & 7, w >> 7 & 3
+        if a and a != 3:
+            v[w >> 13] = int(a == 2)
+        if b:
+            v[w >> 9 & 1] = int(b == 2)
+
+
 def check_bin(d):
     # whole structure first, before anything is sent: a cut or padded file never leaves the chip half loaded
     if d[:5] != b"JSPE\x01":
@@ -299,6 +323,9 @@ class Link(Parser):
         Parser.__init__(self)
         self.clk_hz, self.B = clk_hz, B
         self.port = PioPort(clk_hz, B, **pio) if pio is not None else UartPort(uart_id, uart_kw)
+        self.pads = None           # enabled pads: PAD register -> value; None: chip state not known yet
+        self.idle = {}             # PAD register of a uo_out pad -> level its program idles at
+        self.loaded = 0            # engines that hold a program
 
     def op(self, code, *args):
         self.port.cmd(bytes((ESC, code) + args))
@@ -364,6 +391,10 @@ class Link(Parser):
 
     def wrreg(self, r, v):
         self.op(0x72, r, v & 0xFF, v >> 8)
+        if r in PADS and self.pads is not None:
+            self.pads.pop(r, None)
+            if v & 0x40:
+                self.pads[r] = v
 
     def rdmem(self, a, n):
         if not (0 <= a < 512 and 1 <= n <= 256):
@@ -379,31 +410,64 @@ class Link(Parser):
         self.op(0x70, a & 0xFF, a >> 8, len(words) - 1)
         self.port.cmd(struct.pack("<%dH" % len(words), *words))
 
-    def load(self, path):
+    def load(self, path, keep=False):
         # HOSTIF 7: replay the records in file order; every MEM chunk is read back, in short RDMEMs while other
-        # engines run so their streams never wait > 2000 clk behind a reply (HOSTIF 8, D088)
+        # engines run so their streams never wait > 2000 clk behind a reply (HOSTIF 8, D088).
+        # The program before it is taken off the pins first (D571): all engines stop, its uio pads are released, its
+        # uo_out pads (always driven) keep their idle level. keep=True: engines the image does not name run on.
         with open(path, "rb") as f:
             d = f.read()
         check_bin(d)
         # no flow control: a load sends only commands, and H_RDY of a full stream would hold them back (D468)
         self.port.flow(False)
         try:
-            self._replay(d)
+            self._replay(d, keep)
             self.sent()        # D258: return only once RUN is on the wire, so callers time from RUN
         finally:
             self.port.flow(True)
 
-    def _replay(self, d):
-        running = any(self.rdreg(0x08 + e) >> 9 & 1 for e in range(4))
+    def _retire(self, new, st, keep):
+        # new: mask of the engines the image replaces; st: EST0-3
+        if self.pads is None:                  # first load of this Link: all 0 = chip fresh from reset
+            self.pads = dict((r, 0x40) for r in PADS) if any(st) and not keep else {}
+        if not any(st) and not self.pads:
+            return
+        old = new if keep else 15
+        self.op(0x20 | old)
+        if not keep:
+            self.wrreg(0x02, 0xE4)             # SLOTMAP and SIG as after reset
+            self.wrreg(0x03, 0)
+        mine = [r for r in self.pads if old >> (self.pads[r] >> 2 & 3) & 1]
+        # a pin at 0 of an engine without a program holds the uo_out pads, inverted for idle high
+        busy = [new >> e & 1 or keep and (self.loaded >> e & 1 or st[e]) for e in range(4)]
+        used = [v & 15 for v in self.pads.values()]
+        free = [h for h in range(16) if not busy[h >> 2] and h not in used]
+        hold = free[0] if free else None       # an image on all four engines: uo_out pads drop to 0 for the load
+        if hold is not None and any(self.idle.get(r) for r in mine):
+            w = (hold & 3) << 13 | 1 << 10     # pK <- 0
+            self.op(0x60 | hold >> 2, w & 0xFF, w >> 8)
+        for r in mine:
+            self.wrreg(r, 0x50 | hold if hold is not None and self.idle.get(r) else 0)
+        if old & ~new:
+            self.op(0x50 | old & ~new)
+        self.loaded &= ~old
+
+    def _replay(self, d, keep):
+        new, lev = 0, {}
+        for t, p in records(d):
+            if t == 5:
+                new |= p[0]
+            elif t == 6 and struct.unpack("<I", p)[0] != self.clk_hz:
+                raise ValueError("image assembled for clk %d Hz, host drives %d Hz"
+                                 % (struct.unpack("<I", p)[0], self.clk_hz))
+        st = [self.rdreg(0x08 + e) for e in range(4)]
+        self._retire(new, st, keep)
+        running = keep and any(st[e] >> 9 & 1 for e in range(4) if not new >> e & 1)
         chunk = (200 // self.B - 3) // 2 if running else 256
-        p = 8
-        for _ in range(struct.unpack_from("<H", d, 6)[0]):
-            t = d[p]
-            p += 1
+        for t, p in records(d):
             if t == 1:
-                a, n = struct.unpack_from("<HH", d, p)
-                ws = struct.unpack_from("<%dH" % n, d, p + 4)
-                p += 4 + 2 * n
+                a, n = struct.unpack_from("<HH", p, 0)
+                ws = struct.unpack_from("<%dH" % n, p, 4)
                 for k in range(0, n, 256):
                     self.wrmem(a + k, ws[k:k + 256])
                 for k in range(0, n, chunk):
@@ -411,25 +475,22 @@ class Link(Parser):
                     if self.rdmem(a + k, len(ch)) != tuple(ch):
                         raise OSError("load read-back")
             elif t == 2:
-                r, v = struct.unpack_from("<BH", d, p)
-                p += 3
-                self.wrreg(r, v)
+                r, v = struct.unpack("<BH", p)
+                if v & 0x40 or not (r < 0x18 and r in self.pads):      # a held uo_out pad would drop to 0
+                    self.wrreg(r, v)
             elif t == 3:
-                e, w = struct.unpack_from("<BH", d, p)
-                p += 3
+                e, w = struct.unpack("<BH", p)
+                pin_levels(w, lev.setdefault(e, [0] * 4))
                 self.op(0x60 | e, w & 0xFF, w >> 8)
             elif t == 4:
-                self.op(0x30 | d[p])
-                p += 1
+                self.op(0x30 | p[0])
             elif t == 5:
-                self.op(0x20 | d[p])
-                self.op(0x50 | d[p])
-                p += 1
-            else:
-                hz = struct.unpack_from("<I", d, p)[0]
-                p += 4
-                if hz != self.clk_hz:
-                    raise ValueError("image assembled for clk %d Hz, host drives %d Hz" % (hz, self.clk_hz))
+                self.op(0x20 | p[0])
+                self.op(0x50 | p[0])
+        self.loaded |= new
+        for r, v in self.pads.items():
+            if r < 0x18 and v >> 2 & 3 in lev:
+                self.idle[r] = lev[v >> 2 & 3][v & 3] ^ (v >> 4 & 1)
 
     def send(self, e, data):
         if e not in (0, 1, 2, 3):      # ESC + any other code is a command, or keeps the old stream

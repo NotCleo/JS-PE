@@ -335,8 +335,49 @@ class UsbPartner(Partner):
         return not bad, "usb host: %s" % (", ".join(bad) or "enumerated, addr %d, %s" % (rp.addr, x.get("result")))
 
 
+class I2cCtrlPartner(Partner):
+    # I2C controller under test: `reads` times {START, addr W, reg, repeated START, addr R, one byte NACKed, STOP}; it
+    # waits while SCL is held low. Verdict: the bytes read, and the extra SCL low time of each read against the shortest
+    # one: `stretched` {read (from 1), clk [min, max]}, every other read at most `slack` clk (default 0)
+    def __init__(self, run, t0, a):
+        super().__init__(run, t0, a)
+        self.m = models.I2cControllerModel([], a["thigh"], a["tlow"])
+        self.m.busy_until = t0
+        self.low, self.fall, self.scl = [], None, 1
+
+    def levels(self, t):
+        return {self.key(0): self.m.scl_rel, self.key(1): self.m.sda_rel}
+
+    def observe(self, t, ui, uio):
+        a, m = self.a, self.m
+        scl, sda = _level(self.key(0), ui, uio), _level(self.key(1), ui, uio)
+        if m.done() and t >= m.busy_until and len(self.low) < a["reads"]:
+            m.script = [("S",), ("W", a["addr"] << 1), ("W", a["reg"]), ("S",), ("W", a["addr"] << 1 | 1), ("R", 1), ("P",)]
+            self.low.append(0)
+        if self.scl and not scl:
+            self.fall = t
+        elif scl and not self.scl:
+            self.low[-1] += t - self.fall
+        self.scl = scl
+        m.step(t, scl, sda)
+
+    def verdict(self, x):
+        m, n = self.m, self.a["reads"]
+        if len(self.low) < n or not m.done():
+            return False, "i2c controller: %d of %d reads done" % (len(m.read), n)
+        extra = [v - min(self.low) for v in self.low]
+        st, bad = x.get("stretched") or {}, []
+        if m.read != list(x["data"]) or any(m.acks):
+            bad.append("read %s, acks %s" % ([hex(v) for v in m.read], m.acks))
+        for k, v in enumerate(extra, 1):
+            lo, hi = st["clk"] if k == st.get("read") else (0, x.get("slack", 0))
+            if not lo <= v <= hi:
+                bad.append("read %d stretched %d clk, want %d..%d" % (k, v, lo, hi))
+        return not bad, "i2c controller: %d reads, SCL held low %s clk longer%s" % (n, extra, "; " + "; ".join(bad) if bad else "")
+
+
 PARTNERS = {"uart": UartPartner, "can_node": CanPartner, "square": SquarePartner, "wire": WirePartner,
-            "usb_host": UsbPartner}
+            "usb_host": UsbPartner, "i2c_ctrl": I2cCtrlPartner}
 ESC = 0x1B
 
 

@@ -413,7 +413,7 @@ COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), 
 
 
 def plain_counts(s):  # commit id and link texts taken out (README names its runs in words, D558, D560); the run links still count
-    s = re.sub(r"`[0-9a-f]{7,40}` \(main, (\d{4}-\d\d-\d\d); ", r"\1 (", s)
+    s = re.sub(r"`[0-9a-f]{7,40}` \((?:main|branch [\w-]+), (\d{4}-\d\d-\d\d); ", r"\1 (", s)
     return re.sub(r"\[[^\]]* run(?: \d{11})?\]\(", "[run](", s)
 
 

@@ -11,7 +11,7 @@
 
 - **A protocol is a program, not a block.** Cleo is a Tiny Tapeout chip (IHP SG13 130 nm, 8x4 tiles, rated 50 MHz). Four engines each hold one `guard : operation` instruction and act in the clock its event arrives, so a pin edge becomes a pin change 3–4 clocks later.
 - **It runs protocols nobody designed in.** Beyond the brief's UART, SPI and I2C, the same frozen RTL runs CAN, USB low speed, 10BASE-T, JTAG, SWD and more as programs: 130 program rows in 16 families. After the freeze, five protocols were drawn at random for a [flexibility trial](docs/FLEXIBILITY_TRIAL.md): 4 of 5 passed; LPC failed only the sigrok decoder check. A new protocol takes [4 steps](#adding-or-changing-a-protocol-after-tape-out).
-- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. All 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. There is no silicon yet, and no hardware result is claimed.
+- **Signed off as a hand-off would be.** Setup and hold are met in all three corners, and DRC, LVS, antenna and the TT precheck are clean. 191 system tests pass on the post-layout netlist, and the netlist is proven equivalent to the RTL. There is no silicon yet, and no hardware result is claimed.
 
 *Results on the frozen design (tag `rtl-freeze`), 20 December 2026:*
 
@@ -22,8 +22,8 @@
 | Area | 41.1 % of the core, SRAM macro included (limit 60 %) | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Physical checks | DRC 0, LVS 0 differences, antenna 0, TT precheck pass | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Power, typical corner, 50 MHz (Gate 2 netlist, same `src/`) | 10.78 mW idle, 11.32 mW UART + SPI | [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642), [POWER](docs/POWER.md) |
-| Assembler and simulator tests | 4 062 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| System and block tests | 191/191 at RTL, 191/191 at gate level; 65 block tests | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Assembler and simulator tests | 4 085 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) |
+| System and block tests | RTL 193/193; gate level 191/191 (the 2 use-case tests run at gate level in the final gds run); 65 block tests | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
 | Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
@@ -82,7 +82,7 @@ each: sequencer, timer, shifter, ALU, four logical pins
 
 *Every block and connection above is an instance or a port in [src/](src/tt_um_notcleo_jspe.v); the steps are also [a table](diagrams/DIAGRAMS.md#cleo-architecture-blocks-and-connections-of-the-rtl).*
 
-Counts as of 2026-12-20 (`src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 The long version is the [write-up](docs/WRITEUP.md). Everything not claimed is listed in [LIMITS](docs/LIMITS.md).
 
@@ -169,7 +169,7 @@ Idle costs 95 % of busy, because there is no clock gating (a project rule). Glit
 |---|---|---|---|
 | Netlist equivalence (yosys) | the routed netlist computes the RTL | 2 691 output and next-state functions and 18 reset functions proven; 20 of 20 planted netlist errors caught | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
 | SDF timing simulation | the netlist works with slow-corner layout delays | 10 of 10 tests pass, 0 setup, hold or width violations; least margins 8.492 ns setup, 0.810 ns hold | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [SDF_SIM](docs/SDF_SIM.md) |
-| Gate-level simulation | every system test on the post-layout netlist | 191/191 with random power-up, in 8 shards | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Gate-level simulation | the system tests on the post-layout netlist | 191/191 with random power-up, in 8 shards (the 2 use-case tests run in the final gds run) | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal (SymbiYosys) | block properties from the spec, for all reachable states | 232 formal properties proven, 329 covers reached, 15 blocks; 327 of 332 mutants caught, 5 equivalent | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062), [mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) |
 
 Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails if `src/` differs from it. The final run against the Gate 2 sign-off, older sign-off points (`signoff-v1`, `rtl-freeze-g1`) and the flip-flop memory option: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off).
@@ -189,7 +189,7 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) (130 rows) |
 | Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md) (section 4.5) |
 | Documents | [WRITEUP](docs/WRITEUP.md), [VERIFICATION](docs/VERIFICATION.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
-| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (61, light and dark SVG, each with its steps as a table), [labelled layout](diagrams/layout/layout_map.png) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (63, light and dark SVG, each with its steps as a table; plus schematics and wiring guides), [labelled layout](diagrams/layout/layout_map.png) |
 
 ### 4.3 Try it
 
@@ -206,11 +206,51 @@ Tags: `rtl-freeze` is the RTL of every result here, and a CI job on main fails i
 | Tiny Tapeout demo board (RP2350) with the Cleo chip | everything on the ASIC | [TT demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
 | PC with Python 3.11+ | assembler, simulator, tests | — |
 
-### 4.4 Extra hardware per protocol
+### 4.4 External parts per protocol
 
-UART, SPI, Manchester and the I2C 100 kHz demo need nothing: the RP2350 is the bus partner. All I/O is 3.3 V, with no on-chip pull-ups. Only `uio` pads can be open-drain. Sources: [PINS](docs/spec/PINS.md) section 5, [ETHERNET_PMOD](docs/ETHERNET_PMOD.md).
+A protocol that is not in the table needs no part: UART, SPI with one chip select, Manchester, JTAG and quadrature connect directly at 3.3 V. All I/O is 3.3 V, there are no on-chip pull-ups, and only `uio` pads can be open drain. None of these circuits has been built.
 
-The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI interface, USB breakout, and the 10BASE-T Pmod's RJ45 LPJ0011FBNL, SN74LVC125A, TLV3501 and TPD4E05U06 with shop links) are in [INTERFACING section 5](docs/INTERFACING.md#5-parts-per-protocol).
+| Protocol | External parts needed |
+|---|---|
+| I2C, SMBus | 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz |
+| SPI with four chip selects (`NCS=4`) | 4.7 kΩ pull-up on each CS line |
+| Quad SPI flash | Pull-ups on IO2 and IO3 |
+| SD card (SPI mode) | 3.3 V card socket, pull-up on MISO |
+| RS-485, Modbus RTU, DMX512, PROFIBUS | 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]` |
+| RS-232 | RS-232 level transceiver |
+| LIN | LIN transceiver with 3.3 V logic, 12 V bus supply |
+| MIDI | Current-loop driver (OUT), opto-isolator (IN) |
+| IrDA SIR | SIR transceiver (LED driver and receiver) |
+| Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction |
+| ISO 7816 smart card | Card socket, pull-up on I/O, 3 V card supply |
+| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
+| CAN bench bus, no transceiver | 1 pull-up, 2.2 kΩ to 3.3 V |
+| SAE J1850 (VPW, PWM) | J1850 bus transceiver |
+| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF |
+| APA102, servo, PPM, DShot, SENT output at 5 V | 74AHCT buffer, 5 V supply |
+| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V |
+| HDMI-CEC | 27 kΩ pull-up to 3.3 V, series protection, HDMI connector |
+| PS/2 | A pull-up on CLK and on DATA |
+| TM1637 display, SWIM | Pull-up to 3.3 V on the data wire (DIO, SWIM) |
+| SWD | Pull-up on SWDIO |
+| MDIO | 1.5 kΩ pull-up on MDIO |
+| MII transmit, 10 Mbit/s | MII PHY chip, pull-down on TX_EN |
+| LPC bus, SEGA Maple | Pull-ups on LAD[3:0]; Maple: on both lines |
+| Infrared remote control | Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz) |
+| HC-SR04, HX711, SENT, Wiegand input from 5 V parts | Divider or level shifter on every 5 V input |
+| Wiegand output to a 5 V panel | Open-collector buffer on D0 and D1 |
+| DALI | Opto-isolated DALI interface, bus power supply (16 V: never on a pad) |
+| PSI5 | Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator |
+| I2S | 3.3 V I2S DAC or ADC module |
+| S/PDIF, SMPTE LTC, Differential Manchester | Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator) |
+| SSI and BiSS-C encoders, IRIG-B | RS-422 driver and receiver |
+| SpaceWire | LVDS drivers and receivers |
+| EM4100 RFID, Qi backchannel | Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator |
+| USB low speed, device | 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector |
+| USB low speed, host | 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector |
+| 10BASE-T Ethernet | Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built |
+
+Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
 
 ### 4.5 Hardcaml translation
 
@@ -266,9 +306,11 @@ The parts per protocol (pull-ups, level shifter, transceivers, IR parts, DALI in
 │   ├── ai/, history/             process records
 │   ├── scenarios/                every program and mode as a list, with the measured cycle counts
 │   └── trial_logs/               logs of the flexibility trial
-├── diagrams/                     61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
+├── diagrams/                     63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
 │   ├── 0*/, isa/                 the diagrams, by topic
 │   ├── layout/                   labelled chip layout and pin headers
+│   ├── schematics/, schematics/spice/ external circuit per protocol; three extra SPICE plots with netlists
+│   ├── wiring/                   wiring guides with the demo board, not built
 │   ├── gen/                      the scripts that draw them
 │   └── *.md                      index and plan
 ├── files/                        one folder per ASIC flow step, from PDK to precheck, naming its files
@@ -639,10 +681,10 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 
 | Method | Result |
 |---|---|
-| Assembler and simulator tests | 4 062 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 766 assembler/simulator tests in all) |
+| Assembler and simulator tests | 4 085 in `make swtest` and CI, all pass; 704 slow ones more in `make swtest-all`: 696 pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), the other 8 pass locally (4 789 assembler/simulator tests in all) |
 | RTL block tests | 65 | 
-| System tests, RTL and simulator in lockstep | 191/191, the 15 trial tests included |
-| Gate level | the 191/191 system tests at RTL pass again on the post-layout netlist, random power-up ([gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
+| System tests, RTL and simulator in lockstep | 193/193, the 15 trial tests included |
+| Gate level | 193/193 system tests at RTL; 191/191 pass again on the post-layout netlist, random power-up; the 2 use-case tests run at gate level in the final gds run ([gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
 | Formal proofs (SymbiYosys, 15 blocks) | 232 properties proven, 329 covers reached |
 | Mutation testing of the proofs | 327 of 332 mutants caught, 5 equivalent |
 | Coverage of the RTL by the tests (Verilator) | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local `make cov`, 167 system + 65 block tests) |
@@ -654,7 +696,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | ISA from one source ([v02](diagrams/04_verification/v02_isa_source.light.svg)) | `sw/gen_isa.py --check`; formal decoder check | assembler, ISS, RTL and formal use the same encodings | clean |
-| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 062 pass ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
+| ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 085 pass ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
 | Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
 | Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
@@ -664,9 +706,9 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | Method | Tool | What it proves | Result, run |
 |---|---|---|---|
 | Lint and structure ([v01](diagrams/04_verification/v01_lint.light.svg)) | Verilator `-Wall`, yosys `check -assert` | no warnings, combinational loops, latches, multiple drivers | clean (`make lint`, `make struct`) |
-| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| Block tests ([v05](diagrams/04_verification/v05_block_tests.light.svg)) | cocotb + Icarus | each block against ARCH.md | 65 pass ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)) |
 | Engine lockstep ([v06](diagrams/04_verification/v06_engine_lockstep.light.svg)) | cocotb | one RTL engine equals the ISS engine, internal state every clock | 6.24 M clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
-| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 191/191 ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)) |
+| System lockstep ([v07](diagrams/04_verification/v07_system_lockstep.light.svg)) | cocotb | the whole chip equals the ISS on all 24 pad bits every clock; bus models pass | 193/193 ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)) |
 | Random regression ([v08](diagrams/04_verification/v08_random.light.svg)) | random programs (RND1), random protocol traffic (RND2) | glue between blocks; programs under random traffic | 200 seeds, 27.9 M clocks, no divergence; 17 400 + 60 runs pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | Coverage ([v09](diagrams/04_verification/v09_coverage.light.svg)) | Verilator `make cov` | what the tests exercise | 6.1 above, [COVERAGE](docs/COVERAGE.md) |
 | Formal ([v10](diagrams/04_verification/v10_formal.light.svg)) | SymbiYosys, k-induction, PDR | spec properties for all reachable states, per block | 232 proven ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
@@ -802,13 +844,22 @@ Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falli
 
 ### 7.3 Applications
 
-| Diagram | What Cleo does there |
+The competition describes two uses for the chip:
+
+1. **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one chosen read, to see how the driver under test copes ([diagram](diagrams/02_applications/sensor_emulation.light.svg)).
+2. **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, `load()` puts in the next program without a reset ([diagram](diagrams/02_applications/controller_reload.light.svg)).
+
+[test/test_usecases.py](test/test_usecases.py) runs both on the RTL and [sw/tests/test_usecases.py](sw/tests/test_usecases.py) on the ISS. To simulate a protocol of your own, see [section 7.5](#75-writing-your-own-protocol).
+
+| Also possible | What Cleo does there |
 |---|---|
-| [Driver and firmware test](diagrams/02_applications/driver_test.light.svg) | Cleo plays the device, so the firmware under test talks to a programmable partner |
-| [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | Cleo listens with every pad disabled: by construction it cannot drive the bus |
+| [Driver and firmware test](diagrams/02_applications/driver_test.light.svg) | plays the device (SPI flash, CAN node, USB keyboard, modem), so the firmware under test talks to a programmable partner |
+| [Bus monitor](diagrams/02_applications/bus_monitor.light.svg) | listens with every pad disabled: by construction it cannot drive the bus |
 | [Protocol bridge](diagrams/02_applications/protocol_bridge.light.svg) | two engines convert between buses; the data never passes through the host |
-| [Fault testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
-| [Hardware-in-the-loop CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL in CI; the board backend is written, not run on hardware |
+| [Fault and robustness testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
+| [Scenario files in CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL; the board backend is written, not run on hardware |
+
+How to do each one, with its programs and tests: [CAPABILITY section 5](docs/CAPABILITY.md#5-applications).
 
 When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
 
@@ -830,17 +881,24 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
 | LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
 | Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
-| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK) | — |
+| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK; with four CS also 4: CS1, 5: CS2, 6: CS3) | — |
+| Quad SPI flash | — | ✓ (0: CS, 1: IO0, 2: IO1, 3: SCK, 4: IO2, 5: IO3) | — |
 | I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
+| PS/2 | — | ✓ (5: DATA, 6: CLK, open drain) | — |
 | CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
 | CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
+| SAE J1850 | ✓ (6: RXD) | — | ✓ (6: TXD) |
 | WS2812 | — | — | ✓ (2: DOUT) |
 | Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
 | 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
+| MII transmit | — | ✓ (0: TXD0, 1: TXD1, 2: TXD2, 3: TXD3, 6: TX_EN, 7: TX_CLK) | — |
+| MDIO | — | ✓ (4: MDC, 5: MDIO) | — |
 | USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
 | JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
 | SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
+| LPC | — | ✓ (0: LAD0, 1: LAD1, 2: LAD2, 3: LAD3, 4: LCLK, 5: LFRAME#) | — |
 | 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
+| TM1637, SWIM | — | ✓ (4: DIO or SWIM, open drain) | ✓ (6: CLK, TM1637 only) |
 | Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
 | PWM, PPM, DShot | — | — | ✓ (6: output) |
 | APA102 | — | — | ✓ (6: CKI, 7: DI) |
@@ -848,6 +906,11 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
 | HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
 | DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
+| PSI5 | ✓ (6: sync or data) | — | ✓ (6: data) |
+| S/PDIF, SMPTE LTC, Differential Manchester | ✓ (6: RX) | — | ✓ (6: TX) |
+| SSI, BiSS-C | ✓ (6: SLO; encoder 5: MA) | — | ✓ (6: MA; encoder 7: SLO) |
+| SpaceWire | ✓ (6: D, 5: S) | — | ✓ (6: D, 7: S) |
+| EM4100, Qi | ✓ (5: RX) | — | ✓ (6: TX) |
 | I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
 
 Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](docs/PROGRAMS.md) section 2, the [program index](diagrams/DIAGRAMS.md#program-index) and [PINS](docs/spec/PINS.md).
@@ -855,7 +918,15 @@ Default pins; a program can bind its logical pins to other pads (only the host l
 ### 7.5 Writing your own protocol
 
 1. Start a work folder from the template: `python3 sw/trial/new_protocol.py --dry <name>` writes a program, a design note, an ISS test and an RTL test from [sw/trial/template](sw/trial/template) and adds the RTL test to `test/Makefile`. The flexibility trial started every drawn protocol this way.
-2. Then follow the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out): write, assemble with the timing check, run on the ISS and the RTL, load into the chip.
+2. Write the program and replace the partner model and the checks in the two tests; the [4-step walkthrough](#adding-or-changing-a-protocol-after-tape-out) explains each step. Then assemble it and run it on the ISS and on the RTL (no `-D CLK_HZ` here: the template does not define it):
+
+   ```sh
+   mkdir -p build && python3 sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name>
+   JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py
+   make test-par M=test_trial_<name> J=1
+   ```
+
+   `make check` now reports that the test counts quoted in the docs are out of date; that is expected. If `pytest` stops at start-up on a missing module of another toolchain (ROS sets `PYTHONPATH`), run `unset PYTHONPATH` first.
 3. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
 
 ### 7.6 Power, margins and decoder checks per protocol
@@ -927,7 +998,8 @@ make check       # quick: freeze, lint, structure, ISA files, doc lint
 make lint        # Verilator lint
 make struct      # yosys structure check: no combinational loops, no latches
 make swtest      # assembler and simulator tests
-make test        # system tests, RTL against the simulator
+make test        # system tests, RTL against the simulator, one at a time (hours)
+                 # the same in parallel: make test-par J=8
 make formal B=arb T="prove cover"   # one block's proofs into build/formal/, RESULTS.md untouched
 ```
 
@@ -964,7 +1036,7 @@ $ mpremote cp build/uart.bin host/jspe.py :
 $ mpremote run host/examples/tt_demoboard/cleo_uart_echo.py
 ```
 
-`sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image; engines you don't replace keep running. Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
+`sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image: `load` first stops the old program and takes it off the pins (`keep=True` leaves the engines the new image does not use running). Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
 
 ### 9.3 Licence and credits
 

@@ -4,13 +4,22 @@ Results are simulation, formal proof and layout sign-off. There is no silicon ye
 
 An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
-Counts as of `50c9b86` (main, 2026-12-20; `src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+Counts as of `4ec5fad` (branch applications, 2026-12-24; `src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 ## What Cleo is
 
 Cleo is a small chip, built through Tiny Tapeout on IHP's 130 nm process, that speaks serial protocols chosen after it is made. The protocols under test have no fixed hardware: apart from the host link there is no UART, SPI or I2C block. Instead, four small engines run short programs from one shared 512-word memory. Each instruction waits for one event, such as a pin edge, a timer tick or a byte from the host, and acts in the same clock the event arrives, so a pin change is answered 3 to 4 clocks later.
 
 The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It loads programs, starts and stops engines, and swaps data with them. To add a protocol, you write a short assembly program, assemble it on a PC and load it. The assembler refuses a program that could miss a timing deadline it was given. All results so far come from simulation, not silicon.
+
+## What it is for
+
+The competition describes two uses.
+
+- **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
+- **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
+
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [CAPABILITY section 5](CAPABILITY.md#5-applications). A protocol of your own can be simulated from a clean clone: [README section 7.5](../README.md#75-writing-your-own-protocol).
 
 ## Why
 
@@ -157,14 +166,14 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 
 | Layer | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 062 pass | [50610209062] |
+| Assembler and simulator tests | 4 085 pass | [51518109734] |
 | The 704 slow ones | 696 pass in CI, the other 8 pass locally | [48608906344] |
-| RTL system tests against the simulator | 191 pass | [50610226424] |
-| RTL block tests | 65 pass | [50610226424] |
+| RTL system tests against the simulator | 193 pass | [51518109739] |
+| RTL block tests | 65 pass | [51518109739] |
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
 | Formal, 15 blocks | 232 properties proven | [50610209062] |
-| Gate level, final run | 191 pass, 0 skipped | [50610213595] |
+| Gate level, final run | 191 pass, 0 skipped; the 2 use-case tests run at gate level in the final gds run | [50610213595] |
 | Gate level at the Gate 2 sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
 | The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
@@ -316,4 +325,6 @@ No silicon so far, and no hardware result is claimed: every result is simulation
 [50610217136]: https://github.com/NotCleo/JS-PE/actions/runs/50610217136
 [50610219945]: https://github.com/NotCleo/JS-PE/actions/runs/50610219945
 [50610223642]: https://github.com/NotCleo/JS-PE/actions/runs/50610223642
+[51518109734]: https://github.com/NotCleo/JS-PE/actions/runs/51518109734
+[51518109739]: https://github.com/NotCleo/JS-PE/actions/runs/51518109739
 [50610226424]: https://github.com/NotCleo/JS-PE/actions/runs/50610226424

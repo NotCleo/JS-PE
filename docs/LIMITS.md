@@ -19,6 +19,8 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | More than 50 MHz | Slow-corner setup slack is 2.059 ns at 50 MHz. Every layout run with a faster clock target failed. |
 | Measured power | 8.76 to 11.32 mW (typical corner) comes from simulated activity; glitches, pads and the board are not included ([POWER.md](POWER.md)). |
 | A signed-off IR drop | It is a hand estimate. The tool's own figure treats the power stripes as ideal sources ([IR_DROP.md](IR_DROP.md)). |
+| Output pins that idle high from reset on | `uo_out` pins are 0 from reset until the first program is loaded, so a UART device that is already powered sees one break. Only a hardware change could avoid it. Work-around: load Cleo first, then enable the device, or ignore the first break. |
+| Held output pins under a four-engine image | On a change of program, `load()` holds the old program's `uo_out` pins at their idle level with an engine the new image does not use. An image on all four engines leaves none, so these pins are 0 during the load. Work-around: load a program on three engines or fewer when a UART line must stay high. |
 | Behaviour under metastability | Not simulated; the input synchronizers are checked by structure only. |
 
 ## Protocols

@@ -48,9 +48,11 @@ docs/slides/ | walkthrough slides
 docs/ai/, docs/history/ | process records
 docs/scenarios/ | every program and mode as a list, with the measured cycle counts
 docs/trial_logs/ | logs of the flexibility trial
-diagrams/ | 61 numbered flow diagrams (SVG), indexed in DIAGRAMS.md
+diagrams/ | 63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
 diagrams/0*/, diagrams/isa/ | the diagrams, by topic
 diagrams/layout/ | labelled chip layout and pin headers
+diagrams/schematics/, diagrams/schematics/spice/ | external circuit per protocol; three extra SPICE plots with netlists
+diagrams/wiring/ | wiring guides with the demo board, not built
 diagrams/gen/ | the scripts that draw them
 diagrams/*.md | index and plan
 files/ | one folder per ASIC flow step, from PDK to precheck, naming its files

@@ -98,7 +98,7 @@ Engine registers and configuration are not host registers. The host reaches them
 ## 6. Procedures
 
 **Load and start** (after power-up, reset, deselect, or to replace a program):
-1. Pulse `rst_n` (whole chip), or `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID. `WRREG FEED` = 0 and `WRREG ERXCFG` = 0 before memory is rewritten.
+1. Pulse `rst_n` (whole chip), or take the old program off its pads (below), then `STOP m`, `RST m` for the engines being replaced. `SYNC` and check ID. `WRREG FEED` = 0 and `WRREG ERXCFG` = 0 before memory is rewritten.
 2. `WRREG SLOTMAP` if the image asks for a non-default map (all engines stopped).
 3. `WRMEM` the image; `RDMEM` it back and compare (load integrity, D016).
 For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image labels and `WRMEM` 0 to every slot status word; `WRREG ERXCFG` with `en` after step 7, then `WRREG ERXCMD` = 2 (clears RXDROP / RXUND; ignored while `en` = 0).
@@ -106,6 +106,14 @@ For 10BASE-T RX (eth_rx.md 5): after step 3, `WRREG ERXB`, `ERXS` from the image
 5. `EXEC` the engine's initialisation instructions (bindings, shifter, timer, constants, initial pin levels, watchers), then `EXEC jmp entry` (absolute form).
 6. `WRREG PAD_*` again with `en` = 1.
 7. `SEL e`, pre-fill data if wanted, then one `RUN m` for all engines that must start together.
+
+**Change the program without `rst_n`** (D571; `load()` in host/jspe.py does all of it): the image writes only the pads it names, so before step 1 the host
+1. `STOP`s every engine and writes SLOTMAP = 0xE4 and SIG = 0;
+2. writes 0 to the old program's `PAD_UIO*` (released; the board's pull-ups or pull-downs hold the lines);
+3. points each old `PAD_UO*` that idles high at a pin that stays 0, inverted (`EXEC pK <- 0` on an engine the new image does not use, then PAD = 0x50 | eng << 2 | K), and writes 0 to the other old `PAD_UO*`. A `uo_out` pad cannot be released, and with `en` = 0 it is 0: on a UART line that is a break;
+4. `RST`s the engines the new image does not name.
+
+In step 4 of the load the host then leaves out the `en` = 0 write of a held `PAD_UO*`; the write with `en` = 1 moves the pad from the held level to the program's idle level in one clock. To replace one engine while others run (`load(path, keep=True)`), only the pads of that engine are treated so, and SLOTMAP and SIG stay.
 
 **Stop / inspect / resume**: `STOP m`; `RDREG ESTe`; `EXEC` register read-outs; `RUN m` (the engine refetches from PC).
 **Single step**: `STOP`, then `STEP` + `RDREG ESTe` per instruction.

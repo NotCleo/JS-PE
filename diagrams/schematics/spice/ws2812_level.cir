@@ -1,0 +1,24 @@
+* WS2812 data level at a 5 V strip (extra, not required by the competition)
+* Question: why the 74AHCT1G125? The WS2812B needs VIH = 0.7 x 5 V = 3.5 V; a Cleo pad drives 3.3 V.
+* Assumed, not from the repo: pad and buffer output 25 ohm, 100 pF for wire and input, buffer threshold 1.5 V, 5 ns delay.
+Vpad pad 0 PULSE(0 3.3 100n 4n 4n 396n 1250n)
+* direct
+R1 pad d1 25
+C1 d1 0 100p
+* 74AHCT1G125 at 5 V, then 330 ohm
+B1 y0 0 V = v(pad) > 1.5 ? 5 : 0
+R2 y0 y1 100
+C2 y1 0 50p
+E1 y2 0 y1 0 1
+R3 y2 y 25
+R4 y d2 330
+C3 d2 0 100p
+.control
+tran 0.5n 1.3u
+meas tran vdirect MAX v(d1)
+meas tran vbuf MAX v(d2)
+set wr_singlescale
+wrdata ws2812_level.txt v(d1) v(d2)
+quit
+.endc
+.end

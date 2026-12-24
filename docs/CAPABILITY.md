@@ -265,3 +265,90 @@ Batch 1 is the v1 scope (REQUIREMENTS). Batch 2 programs were chosen in Phase 1 
 | 2026-12-18 | 100 | SMPTE LTC (matrix 12.9, after the trial draw): ISS + lockstep Z9, Z10, gate level local (D472) |
 | 2026-12-18 | 101 | S/PDIF receive (matrix 12.10, after the trial draw): ISS + lockstep Z11, Z12, gate level local, sigrok spdif on the input pad (D473) |
 | 2026-12-20 | 102–106 | the five programs of the [flexibility trial](FLEXIBILITY_TRIAL.md), written 2026-12-17 (matrix T.15, T.13, T.5, T.4, T.14): ISS + lockstep `test_trial_*`, gate level in CI (D541) |
+
+## 5. Applications
+
+The two uses the competition describes come first. Every result is a simulation (ISS or RTL, named in each "Shown by" line); nothing has been run on hardware. "Example setup" marks the part JS-PE does not run end to end. Wiring pictures: [diagram gallery](https://notcleo.github.io/cleo-gallery/#applications).
+
+### 5.1 Sensor emulation: Cleo as an I2C sensor
+
+The first use the competition describes: Cleo stands in for a sensor and stretches the clock on one chosen read, to see how the driver copes.
+
+Diagram: [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg).
+
+- Program: i2c_tgt.s with -D FAULTS=1 and -D ADDR=<sensor address>; for a full register map without the stretch option, i2c_regs.s.
+- Queue the values the sensor should report, one byte per read (host/jspe.py send()).
+- Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.
+- Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.
+- Read back what the driver sent and compare with what it should have done; repeat with other reads, times and faults (NACK, ignored address, SDA held low).
+- Shown by: scenarios/i2c_sensor_stretch.yaml, test_sensor_stretches_only_read_k and four more in sw/tests/test_usecases.py (ISS), test_a1_sensor_stretches_one_read in test/test_usecases.py (RTL). Example setup: the real driver under test.
+
+### 5.2 Controller in a system: UART, SPI or I2C, reloaded as needed
+
+The second use the competition describes: Cleo is the controller for real devices, and a new program is loaded when another protocol is needed.
+
+Diagram: [controller_reload](../diagrams/02_applications/controller_reload.light.svg).
+
+- Wire all three devices once: they use different pads (UART uo_out[0] and ui_in[7], SPI uio[0] to uio[3], I2C uio[5] and uio[6]).
+- Assemble one image per protocol on the PC and copy them to the RP2350 with host/jspe.py.
+- Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.
+- Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.
+- To keep one protocol running while another engine changes its program, call load(path, keep=True).
+- Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL). Example setup: the real devices.
+
+### 5.3 Driver and firmware test for other devices
+
+The same idea as 5.1 for other peripherals.
+
+Diagram: [driver_test](../diagrams/02_applications/driver_test.light.svg).
+
+- I2C sensor: load i2c_tgt.s, or i2c_regs.s for a register map, at the sensor's address; the script sets the register values; check that the driver reads the right registers and converts the values.
+- SPI flash: load spi_flash.s with its array in Cleo's memory; check the driver's command sequence (read, page program, erase, status polling).
+- UART modem or GPS: load uart_tx.s and uart_rx.s; the script answers AT commands or streams NMEA sentences; check parsing and timeouts.
+- CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
+- USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
+- Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test.
+
+### 5.4 Bus monitor
+
+Diagram: [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg).
+
+- Pick the program for the bus: i2c_mon.s, spi_mon.s (MOSI and MISO on two engines), uart_mon.s (both directions on two engines), usb_sniff.s, or can2b.s with LISTEN=1 (FD=1 for a CAN FD monitor).
+- Wire the bus lines to the input pads named in the program header.
+- The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).
+- Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.
+- uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).
+- Shown by: sw/tests/test_i2c_mon.py, test_spi_mon.py, test_uart_mon.py, test_usb_sniff.py (ISS), test_f4_listen_fd (RTL), scenarios/uart_monitor.yaml. Example setup: a real bus.
+
+### 5.5 Protocol bridge
+
+Diagram: [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg).
+
+- Use it when two parts speak different buses and you do not want a CPU in between: the RP2350 only loads the image and reads error events.
+- bridge_uart_spi.s: a UART stream (E1) becomes SPI writes (E0), buffered in a 32-slot ring in program memory (words 480–511).
+- bridge_i2c_uart.s: an I2C controller writes to Cleo's target address (E0) and every byte goes out on UART TX (E1) through a one-word mailbox; SCL stretching is the back-pressure.
+- Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.
+- host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.
+- Shown by: test_br1_uart_spi and test_br2_i2c_uart in test/test_bridge.py (RTL), sw/tests/test_bridge.py (ISS). Example setup: real parts on both sides.
+
+### 5.6 Fault and robustness testing
+
+Diagram: [fault_testing](../diagrams/02_applications/fault_testing.light.svg).
+
+- Build the device program with -D FAULTS=1: uart_tx.s, i2c_tgt.s, spi_tgt.s or can.s. Each engine gets one fault word at FAULT_W + engine.
+- Arm a fault between transactions: TYPE, the byte POS it hits and ARG; the program clears the word once the fault fired.
+- Corrupted bits: a wrong parity or stop bit or a break (uart_tx), an XOR mask or a bit slip on a response byte (spi_tgt), a CRC error (can).
+- Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.
+- Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.
+- Shown by: test_fi1_uart_faults_lockstep in test/test_fault.py (RTL), sw/tests/test_faults.py (ISS). Example setup: a real receiver.
+
+### 5.7 Scenario files in CI
+
+Diagram: [hil_ci](../diagrams/02_applications/hil_ci.light.svg).
+
+- Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
+- The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
+- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
+- BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
+- Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
+- The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](../diagrams/04_verification/v21_scenario.light.svg).
