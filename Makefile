@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -189,12 +189,13 @@ margin: venv-check ## ISS timing margin sweeps -> docs/MARGIN.md + docs/images/m
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files and ISA card, doc_lint
+check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files and ISA card, diagrams, doc_lint
 	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/isa_card.py --check
+	@python3 diagrams/gen/check.py
 	@python3 scripts/doc_lint.py
 
 venv-check: ## fail unless this repo's .venv is active

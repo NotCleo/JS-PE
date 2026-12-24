@@ -42,7 +42,8 @@
 {\usebeamercolor[fg]{title}\huge\bfseries Cleo}\par\vspace{1mm}
 {\Large Programmable protocol emulator, Tiny Tapeout IHP SG13 130 nm}\par\vspace{4mm}
 \includegraphics[width=0.92\textwidth]{../images/floorplan.jpeg}\par\vspace{3mm}
-\texttt{github.com/NotCleo/JS-PE} \hfill numbers as of commit \texttt{50c9b86}, \texttt{src/} = tag \texttt{rtl-freeze}
+\texttt{github.com/NotCleo/JS-PE} \hfill \texttt{src/} = tag \texttt{rtl-freeze}\\
+Sign-off as of commit \texttt{50c9b86}, test counts as of 24 Dec 2026
 \end{frame}
 
 \begin{frame}{At a glance}
@@ -669,7 +670,7 @@ Folder & Contents \\
 \texttt{formal/} & SymbiYosys proofs, mutants, results \\
 \texttt{host/}, \texttt{scenarios/} & RP2350 library and demos; YAML benches \\
 \texttt{files/} & one folder per flow step \\
-\texttt{docs/}, \texttt{diagrams/} & spec, programs, write-up; 61 diagrams \\
+\texttt{docs/}, \texttt{diagrams/} & spec, programs, write-up; 63 diagrams \\
 \bottomrule
 \end{tabularx}
 \end{frame}
@@ -839,7 +840,7 @@ Pins (program defaults) & Use & External parts \\
 \midrule
 \texttt{ui\_in[3]}, \texttt{uo\_out[4]}, \texttt{uo\_out[5]} & host link (fixed) & RP2350 on demo board \\
 \texttt{uo\_out[0]}, \texttt{ui\_in[7]} & UART TX, RX & none \\
-\texttt{uio[0]} to \texttt{uio[3]} & SPI CS, MOSI, MISO, SCK & none \\
+\texttt{uio[0]} to \texttt{uio[3]} & SPI CS, MOSI, MISO, SCK & none (one CS) \\
 \texttt{uio[6]}, \texttt{uio[5]} & I2C SCL, SDA, open drain & 2 $\times$ 4.7~k$\Omega$ \\
 \texttt{uio[4]} & CAN, open drain & pull-up or transceiver \\
 \texttt{uo\_out[2]}; \texttt{uo\_out[3]}, \texttt{ui\_in[4]} & WS2812; Manchester TX, RX & 5~V buffer (WS2812) \\

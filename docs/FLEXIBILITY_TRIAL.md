@@ -127,7 +127,7 @@ The times overlap: gate-level runs of one protocol went on while the next was wr
 
 **Verdict: 4 of 5 PASS (tdm, em4100, qi, maple); lpc FAIL: it failed criterion 5: the sigrok decode check that was fixed before the draw.** Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
 
-Timing: the five trial programs use no `.deadline` check (the other programs hold 118, in 44 files). Their timing is shown by the tests only: ISS, RTL and gate level at the stated rates and limits.
+Timing: 44 of 112 programs carry 118 `.deadline` checks; the rest rely on the test_sweep arming sweep and lockstep tests. The five trial programs have no `.deadline` and are not in the sweep, so their timing is shown by their tests only: ISS, RTL and gate level at the stated rates and limits.
 
 The decoders of the pool were not dry-run before the draw: that `lpc` cannot decode the cycles its row asks for was found during the trial.
 

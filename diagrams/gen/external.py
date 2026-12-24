@@ -5,8 +5,6 @@ import re
 import sys
 
 import parts
-import schematics
-import wiring
 
 SPICE = [
     ("i2c_rise", "SPICE: I2C rise time for two pull-up values",
@@ -49,6 +47,8 @@ def check(repo):
 
 
 def build(out):
+    import schematics  # needs schemdraw; check() runs without it
+    import wiring
     schematics.build(out)
     wiring.build(out)
     reg = []

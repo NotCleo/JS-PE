@@ -13,7 +13,7 @@ on:
       - 'scripts/doc_lint.py'
       - 'scripts/isa_card.py'
       - 'scripts/scn_load.py'
-      - 'diagrams/isa/**'
+      - 'diagrams/**'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
@@ -21,9 +21,13 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   docs:
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -37,6 +41,7 @@ jobs:
 
   doc_lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -59,6 +64,10 @@ jobs:
       # D567: every scenario builds, with one CRC/LFSR user per chip
       - name: scenario images
         run: python scripts/scn_load.py check
+
+      # steps against badges, drawings in both themes, pins against README 7.4 (no fonts or drawing packages needed)
+      - name: diagrams
+        run: python diagrams/gen/check.py
 
       # I-11: paths, run IDs (gh), counts vs sources, info.md vs HOSTIF 6, "as of" stamps
       - name: doc lint

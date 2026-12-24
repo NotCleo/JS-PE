@@ -521,7 +521,7 @@ Every limitation is listed with its reason in [LIMITS](docs/LIMITS.md) and per p
 
 | Strength | Limitation |
 |---|---|
-| the assembler proves each `.deadline` path from the slot map; the ISS sweep never measured a path above the bound | the trial programs carry no `.deadline`: their timing is shown by tests only |
+| the assembler proves each `.deadline` path from the slot map: 44 of 112 programs carry 118 `.deadline` checks; the ISS sweep never measured a path above the bound | the other 68, the 5 trial programs included, have no `.deadline`: 60 rely on the arming sweep of [test_sweep.py](sw/tests/test_sweep.py) and lockstep tests, 8 on their own ISS and lockstep tests only |
 | cycle-accurate ISS, written before the RTL; scenario files run on ISS, RTL and board | no assembler check yet for two CRC users in one image, or for code above the data map's limit |
 | each image carries its clock; the loader refuses a mismatch | the RP2350 host code has run only against simulations; the 4-clk-per-bit PIO host link only on a PIO model |
 
@@ -699,7 +699,7 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | ISS and toolchain tests ([v03](diagrams/04_verification/v03_iss_tests.light.svg)) | pytest, bus models in [models.py](sw/tests/models.py) | every program meets its protocol timing in the ISS | 4 085 pass ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734)) |
 | Static bound vs ISS sweep ([v04](diagrams/04_verification/v04_bounds.light.svg)) | [test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py) | the assembler's arming bound is never below the measured time | 0 violations over 4 slot maps x 4 phases (D100) |
 | Timing margin ([v17](diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](docs/MARGIN.md)) |
-| Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 7 scenarios in [scenarios/](scenarios) |
+| Scenario runner ([v21](diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 8 scenarios in [scenarios/](scenarios) |
 
 **RTL**
 
