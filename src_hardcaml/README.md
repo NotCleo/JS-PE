@@ -7,9 +7,38 @@ It is a complementary deliverable: **the silicon is built from the Verilog in `s
 
 ## Status
 
-- It builds (`dune build`), and the generator prints Verilog for the top and for every module. CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml)) does both, for the SRAM and the flop memory; green ([CI run](https://github.com/NotCleo/JS-PE/actions/runs/50610249968)).
-- It has **not been simulated**.
-- It has **not been checked for equivalence** with `src/`.
+**All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build.** Checked by [`scripts/hardcaml_equiv.sh`](../scripts/hardcaml_equiv.sh) with Yosys and ABC, in CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml), [CI run](https://github.com/NotCleo/JS-PE/actions/runs/51654060393)).
+
+| Module | Register bits, paired one to one | Induction | Miter from zero | Result |
+|---|---|---|---|---|
+| `tt_um_notcleo_jspe` | 2 566 (SRAM), 4 619 (flop) | proven | proven | **equivalent** |
+| `jspe_alu` | 48 | proven | proven | **equivalent** |
+| `jspe_arb` | 2 | proven | proven | **equivalent** |
+| `jspe_engine` | 378 | proven | proven | **equivalent** |
+| `jspe_epins` | 42 | proven | proven | **equivalent** |
+| `jspe_eth_crc` | 32 | proven | proven | **equivalent** |
+| `jspe_eth_dpll` | 0 | proven | proven | **equivalent** |
+| `jspe_eth_rx` | 193 | proven | proven | **equivalent** |
+| `jspe_eth_smp` | 3 | proven | proven | **equivalent** |
+| `jspe_feed` | 46 | proven | proven | **equivalent** |
+| `jspe_fifo` | 36 (8 bits wide), 40 (9 bits wide) | proven | proven | **equivalent** |
+| `jspe_lfsr` | 65 | proven | proven | **equivalent** |
+| `jspe_link` | 235 | proven | proven | **equivalent** |
+| `jspe_mem` | 0 (SRAM), 2 055 (flop) | proven | proven | **equivalent** |
+| `jspe_pins` | 196 | proven | proven | **equivalent** |
+| `jspe_seq` | 160 | proven | proven | **equivalent** |
+| `jspe_shift` | 46 | proven | proven | **equivalent** |
+| `jspe_sig` | 8 | proven | proven | **equivalent** |
+| `jspe_timer` | 82 | proven | proven | **equivalent** |
+
+- **Register bits:** every register bit in `src/` has one partner here, with the same name, clock and clock edge. `bnd`, `poly` and the pad configuration registers have other names here and are matched by a list in the script.
+- **Induction:** Yosys `equiv_make`, `equiv_simple`, `equiv_induct`. From any state that is equal on both sides, all outputs and registers stay equal, with no limit in time. This covers the registers without a reset, as long as both sides power up alike. For the top, this step cuts out the blocks below it (compared at their ports, each proven in its own row).
+- **Miter from zero:** both sides flat, the top with everything in it, all registers starting at 0, inputs and resets free. ABC `scorr` proves the outputs equal with no limit in time, so a bounded check (BMC) is only run for a counterexample when this proof fails.
+- **SRAM macro:** a black box. All its inputs are compared; its read data is a free input shared by both sides.
+- **Constants:** the 370 constants of [`jspe_isa.ml`](src/jspe_isa.ml) equal those of [`src/jspe_isa.vh`](../src/jspe_isa.vh), value and width.
+- **Can the check fail?** CI plants one error in each block below the top, with three seeds, SRAM build: all 57 are found.
+- **Simulation:** three system tests pass on the generated top (SRAM build) in the same bench as `src/`: `test_u3_u7_duplex` (UART), `test_sc1_ctrl_formats` (SPI), `test_ic1_ic3_ctrl` (I2C). The other system tests have not been run on it.
+- Not done: synthesis or layout of the generated Verilog.
 
 ## Install, build, generate
 
@@ -27,7 +56,15 @@ dune exec bin/generate.exe -- -o build all            # one file per module in b
 dune exec bin/generate.exe -- --mem flop -o build all # with the flop memory instead of the SRAM macro
 ```
 
-`--list` prints the module names. The SRAM macro is a black box: it is instantiated but has no definition in the output.
+The equivalence check runs from the repository root, in the same opam switch, with `yosys` and `yosys-abc` of the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) on `PATH`:
+
+```sh
+scripts/hardcaml_equiv.sh -j 8                        # every module, both memories, about 5 minutes
+scripts/hardcaml_equiv.sh jspe_timer jspe_seq         # only these
+scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, which must be found
+```
+
+`--list` prints the module names. Every module is printed once. The SRAM macro is a black box: it is instantiated but has no definition in the output.
 
 ## Modules
 
