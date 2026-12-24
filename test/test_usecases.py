@@ -6,6 +6,7 @@
 
 import os
 import sys
+import tempfile
 import types
 
 import cocotb
@@ -81,7 +82,7 @@ async def test_a2_controller_reload(dut):
     for name in ("uart", "spi", "i2c", "uart"):
         files, defs, eng, out, back = U.JOBS[name]
         before = b.dev.seen()
-        path = os.path.join(os.getcwd(), "a2_%s.bin" % name)
+        path = os.path.join(tempfile.mkdtemp(), name + ".bin")
         with open(path, "wb") as f:
             f.write(img_of(files, **defs).bin_bytes())
 
