@@ -7,7 +7,7 @@ Status 2026-12-22: design, verification, trial, write-up, diagrams and ISA card 
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
 - Gate 2 sign-off, GDS run 49389605957 (SRAM build, PDK e73adb4): 41.1 % of the core, setup +2.059 ns slow and hold +0.104 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
 - Further sign-off, final runs on 50c9b86 against the Gate 2 netlist: netlist = RTL (neteq 50610219945), slow-corner SDF 10/10 (sdf 50610217136), power from activity 8.76 to 11.32 mW (power 50610223642).
-- Tests: 193/193 system tests at RTL; gate level 191/191 (gds 50610213595; the 2 use-case tests run at gate level in the final gds run), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: the "Counts as of" line of README.md.
+- Tests: 193/193 system tests at RTL; gate level 193/193 (gds 51531819193, on tag submission-v1, D574), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: the "Counts as of" line of README.md.
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/INTEROP.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
 - Hardware: no result claimed. Not run: silicon, RP2350 host code, Ethernet Pmod. Earlier board line withdrawn: FPGA work moved to tag archive/fpga-v1 (D557).
