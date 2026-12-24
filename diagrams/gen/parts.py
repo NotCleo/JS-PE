@@ -135,7 +135,7 @@ REF = {
     "rs485": ("RS-485, Modbus RTU, DMX512", "uart_tx.s"), "rs232": ("UART (+ RTS/CTS)", "uart_tx.s"), "lin": ("LIN, MIDI, IrDA SIR", "lin_resp.s"),
     "midi": ("LIN, MIDI, IrDA SIR", "uart_tx.s"), "irda": ("LIN, MIDI, IrDA SIR", "irda_tx.s"), "hd": ("Single-wire UART, ISO 7816", "uart_hd.s"),
     "iso7816": ("Single-wire UART, ISO 7816", "uart_hd.s"), "can": ("CAN with a transceiver (`XCVR=1`)", "can.s"), "can_bench": ("CAN, no transceiver", "can.s"),
-    "j1850": ("SAE J1850", "j1850_vpw.s"), "ws2812": ("WS2812", "ws2812.s"), "buf5": ("APA102", "apa102.s"), "onewire": ("1-Wire, DHT22, HDMI-CEC", "ow_ctrl.s"),
+    "j1850": ("SAE J1850", "j1850_vpw.s"), "ws2812": ("WS2812", "ws2812.s"), "buf5": ("APA102", "apa102.s"), "onewire": ("1-Wire, DHT22, HDMI-CEC", "onewire.s"),
     "cec": ("1-Wire, DHT22, HDMI-CEC", "cec_init.s"), "ps2": ("PS/2", "ps2_host.s"), "od_one": ("TM1637, SWIM", "tm1637.s"), "swd": ("SWD", "swd_host.s"),
     "mdio": ("MDIO", "mdio_ctrl.s"), "mii": ("MII transmit", "mii_tx.s"), "lpc": ("LPC", "lpc.s"), "ir": ("Infrared, SENT", "nec.s"),
     "div5": ("HC-SR04", "hcsr04.s"), "wiegand": ("Wiegand", "wiegand_tx.s"), "dali": ("DALI", "dali.s"), "psi5": ("PSI5", "psi5_tx.s"), "i2s": ("I2S", "i2s.s"),

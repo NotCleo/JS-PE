@@ -309,6 +309,8 @@ Schematics and wiring pictures for each: [diagram gallery](https://notcleo.githu
 ├── diagrams/                     63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
 │   ├── 0*/, isa/                 the diagrams, by topic
 │   ├── layout/                   labelled chip layout and pin headers
+│   ├── schematics/, schematics/spice/ external circuit per protocol; three extra SPICE plots with netlists
+│   ├── wiring/                   wiring guides with the demo board, not built
 │   ├── gen/                      the scripts that draw them
 │   └── *.md                      index and plan
 ├── files/                        one folder per ASIC flow step, from PDK to precheck, naming its files

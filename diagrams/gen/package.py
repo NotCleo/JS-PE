@@ -1,5 +1,7 @@
 import json, os, subprocess
 import sys
+import glob
+from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 reg = json.load(open(f"{OUT}/_registry.json"))
@@ -67,4 +69,6 @@ for folder in list(names) + ["schematics", "schematics/spice", "wiring"]:
             jobs.append([os.environ.get("RSVG", "rsvg-convert"), "-z", "2", f"{OUT}/{folder}/{f}", "-o", f"{OUT}/build/png/{folder}/{f[:-4]}.png"])
 with ThreadPoolExecutor(8) as ex:
     list(ex.map(lambda c: subprocess.run(c, check=True), jobs))
+for f in glob.glob(f"{OUT}/build/png/wiring/*.png"):
+    Image.open(f).convert("RGBA").quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(f, optimize=True)  # flat colours: a third of the size
 print(len(reg), "diagrams,", len(parts), "schematics, wiring guides and plots")
