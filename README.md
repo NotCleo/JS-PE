@@ -2,7 +2,8 @@
 
 # Cleo
 
-> **Cleo is NotCleo's entry to the Jane Street Protocol Emulator ASIC competition.** Developed in this repository since 20 Nov 2026; full commit and CI history public. Licensed under Apache-2.0: copies must keep this notice and the [LICENSE](LICENSE) file.
+<!-- update the date and add "judged version: tag submission-v1" when the form is actually submitted -->
+> **Submitted to the Jane Street Protocol Emulator ASIC competition on 24 Dec 2026.** Cleo is NotCleo's entry, developed in this repository since 20 Nov 2026; full commit and CI history public. Licensed under Apache-2.0: copies must keep this notice and the [LICENSE](https://github.com/NotCleo/JS-PE/blob/main/LICENSE) file.
 
 <a id="1-summary"></a>
 
