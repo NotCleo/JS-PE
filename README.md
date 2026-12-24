@@ -973,7 +973,7 @@ $ mpremote cp build/uart.bin host/jspe.py :
 $ mpremote run host/examples/tt_demoboard/cleo_uart_echo.py
 ```
 
-`sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image; engines you don't replace keep running. Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
+`sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image: `load` first stops the old program and takes it off the pins (`keep=True` leaves the engines the new image does not use running). Demos for every family are in [host/examples/](host/examples/README.md), whose table says which ones need outside hardware.
 
 ### 9.3 Licence and credits
 

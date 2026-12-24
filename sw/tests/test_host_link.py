@@ -69,7 +69,7 @@ def test_load_one_engine_while_another_stream_is_full(tmp_path, port):
     c, w, k = world(port)
     k.load(U.write_bin(tmp_path, assemble_text(SPIN).bin_bytes()))
     fill(c, w, k)
-    k.load(U.write_bin(tmp_path, assemble_text(ECHO % (1, 64)).bin_bytes(), "e1.bin"))
+    k.load(U.write_bin(tmp_path, assemble_text(ECHO % (1, 64)).bin_bytes(), "e1.bin"), keep=True)
     w.run(200)
     assert c.uo >> 5 & 1 == 1 and c.eng[0].run and c.eng[1].run and c.eng[0].ovr == 0
     k.op_noflow(1)                                       # SEL 1: CTS would hold it back as well

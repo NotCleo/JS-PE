@@ -9,11 +9,6 @@ I2C_ADDR, I2C_REG, I2C_DATA = 0x48, 0x0F, [0x19, 0x80]
 # i2c_ctrl.s steps (flags, data): START addr W, register, repeated START addr R, read + ACK, read + NACK + STOP
 I2C_STEPS = [7, I2C_ADDR << 1, 6, I2C_REG, 7, I2C_ADDR << 1 | 1, 2, 0xFF, 14, 0xFF]
 I2C_SEEN = ["S", (I2C_ADDR << 1, 0), (I2C_REG, 0), "S", (I2C_ADDR << 1 | 1, 0), (I2C_DATA[0], 0), (I2C_DATA[1], 1), "P"]
-STOP_ALL = 0x2F
-# host register writes (HOSTIF PAD_*) before the next image: outputs the other devices watch are parked high (pin 0 of the
-# unused engine 3, inverted), every other pad is released
-PARK = [(0x10, 0x5C), (0x18, 0x5C)] + [(0x18 + k, 0) for k in (1, 3, 5, 6)]
-
 
 class UartDevice:
     # 8N1 receiver sampling at mid bit; answers each "ID?" once
@@ -77,11 +72,10 @@ JOBS = {
 }
 
 
-def check_alone(name, before, after, first=True):
-    # only the device of this program saw anything, and it saw exactly its own transaction. A UART image that is not the
-    # first one also gives its device one break: uo_out[0] is low from PAD en = 0 to en = 1 of the load
+def check_alone(name, before, after):
+    # only the device of this program saw anything, and it saw exactly its own transaction: no byte, break, clock or START
+    # from the load itself or from the pads of the program before it
     (u0, e0, b0, w0, i0), (u1, e1, b1, w1, i1) = before, after
-    brk = int(name == "uart" and not first)
-    assert u1[len(u0):] == [0] * brk + (UART_ASK if name == "uart" else []) and e1 == e0 + brk, (name, "UART device", u1, e1)
+    assert u1[len(u0):] == (UART_ASK if name == "uart" else []) and e1 == e0, (name, "UART device", u1, e1)
     assert w1[len(w0):] == (SPI_OUT if name == "spi" else []) and b1 == 8 * len(w1), (name, "SPI device", w1, b1)
     assert i1[len(i0):] == (I2C_SEEN if name == "i2c" else []), (name, "I2C device", i1)

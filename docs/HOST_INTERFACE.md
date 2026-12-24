@@ -117,7 +117,7 @@ Pads are enabled only after initialisation, so no pad drives a wrong level while
 | `sync()` | `SYNC`, check ID 0x4A10 |
 | `rdreg(r)`, `wrreg(r, v)` | host registers |
 | `rdmem(a, n)`, `wrmem(a, words)` | memory, 1 to 256 words from address 0 to 511; anything else is a `ValueError` |
-| `load(path)` | check the whole `.bin`, then replay it (CLK check, RST, REG, MEM + read-back, EXEC, RUN) with the UART's CTS off, so a reload works while a stream is full (H_RDY = 1); data queued before it must drain within 200 ms, else an error |
+| `load(path, keep=False)` | check the whole `.bin` and its CLK, stop all engines and take the program before it off the pins (its `uio` pads released, its `uo_out` pads held at their idle level), then replay the file (RST, REG, MEM + read-back, EXEC, RUN) with the UART's CTS off, so a reload works while a stream is full (H_RDY = 1); data queued before it must drain within 200 ms, else an error. `keep=True`: engines the image does not name run on, with their pads |
 | `send(e, data)` | `SEL e` twice (H_RDY then shows stream e), then data with 0x1B escaped. On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: `op_noflow(e)` first |
 | `recv(e)` | stream bytes received from engine e so far |
 | `poll()` | parse incoming bytes into per-engine streams, `events` (engine, code, position) and `notes` (0x100 = PIO ring overrun: resync) |

@@ -2,16 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # The two use cases of the competition organisers on the RTL, pads == ISS every clock (Bench); ISS twins and variants in
 # sw/tests/test_usecases.py. A1: the chip is an I2C sensor and stretches SCL on one chosen read only. A2: UART, SPI, then
-# I2C controller, each program loaded over the host link without a reset, each talking to its own device model.
+# I2C controller, each program loaded by host/jspe.py without a reset, each talking to its own device model.
 
 import os
+import sys
+import types
 
 import cocotb
+from cocotb.task import bridge, resume
 
 from test_uart import Bench, ESC, ROOT, img_of                       # noqa: E402 (sets sys.path)
 from test_ws2812 import nbench                                       # noqa: E402
 from test_scenario import run_scenario                               # noqa: E402
 import usecase_models as U                                           # noqa: E402
+
+sys.path.append(os.path.join(ROOT, "host"))
+import jspe                                                          # noqa: E402
 
 
 @cocotb.test()
@@ -35,23 +41,61 @@ class SystemBench(Bench):
         return self.dev.pins(c, ui, uio) if self.dev else (ui, uio)
 
 
+class BenchPort:
+    # port of host/jspe.py's Link (the methods of UartPort) on the bench's host line: the loader itself runs unchanged in
+    # a thread; every poll advances the simulation, so its time is the simulated time
+    def __init__(self, b):
+        self.b, self.n = b, len(b.hl.got)
+        self.step = resume(b.run)
+        jspe.time = types.SimpleNamespace(ticks_ms=lambda: b.now // 50000, ticks_diff=lambda x, y: x - y)
+
+    def cmd(self, d):
+        self.b.hl.send(bytes(d))
+
+    def data(self, d):
+        for x in d:
+            self.b.hl.send(bytes([ESC, ESC]) if x == ESC else bytes([x]), is_data=True)
+
+    def flow(self, on):                                 # H_RDY is only honoured for data (is_data)
+        pass
+
+    def txdone(self):
+        self.step(40)
+        return self.b.hl.idle()
+
+    def read(self):
+        self.step(40)
+        n, self.n = self.n, len(self.b.hl.got)
+        return bytes(self.b.hl.got[n:])
+
+
 @cocotb.test()
 async def test_a2_controller_reload(dut):
+    # UART, SPI, I2C, UART again: plain Link.load() each time. The UART line shows no break and no old pad stays on
     b = await nbench(dut, 212, cls=SystemBench)
     b.dev = U.Devices(50)
-    for n, name in enumerate(("uart", "spi", "i2c")):
+    b.parse()
+    jspe.UartPort = lambda *a: BenchPort(b)
+    k = jspe.Link(None, 50_000_000, B=4)
+    pads = {"uart": {0}, "spi": {0, 8, 9, 11}, "i2c": {0, 13, 14}}      # uo_out[0] stays at its idle level
+    for name in ("uart", "spi", "i2c", "uart"):
         files, defs, eng, out, back = U.JOBS[name]
         before = b.dev.seen()
-        if n:
-            await b.op([ESC, U.STOP_ALL])
-            for reg, v in U.PARK:
-                await b.op([ESC, 0x72, reg, v & 0xFF, v >> 8])
-        await b.load(img_of(files, **defs))
-        await b.run(50)
-        b.clear()
-        b.send(eng if name != "uart" else 0, out)
-        await b.run(10 ** 5, lambda: len(b.rx_data(eng)) >= len(back), "%s answer" % name)
+        path = os.path.join(os.getcwd(), "a2_%s.bin" % name)
+        with open(path, "wb") as f:
+            f.write(img_of(files, **defs).bin_bytes())
+
+        def session():
+            k.load(path)
+            k.send(eng if name != "uart" else 0, bytes(out))
+            got = b""
+            while len(got) < len(back) and b.now < t0 + 10 ** 5:
+                got += k.recv(eng)
+            return got
+        t0 = b.now
+        got = await bridge(session)()
         await b.run(1500)
-        assert b.stream(eng) == back and b.notes() == [] and not any(e.ovr for e in b.chip.eng), b.stream(eng)
+        assert list(got) == back and k.notes == [] and not any(e.ovr for e in b.chip.eng), (name, got, k.notes)
         U.check_alone(name, before, b.dev.seen())
+        assert {j for j in range(16) if b.chip.pad[j] >> 6 & 1} == pads[name] and b.chip.uo & 1, name
         cocotb.log.info("A2: %s program loaded without reset, its device answered %s", name, [hex(x) for x in back])

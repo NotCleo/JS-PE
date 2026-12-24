@@ -3,7 +3,7 @@
 # of a system, one program loaded after the other by host/jspe.py without a reset or power cycle.
 import os
 import pytest
-from harness import PROG, assemble, boot, prog, record
+from harness import PROG, assemble, assemble_text, boot, prog, record
 from models import I2cControllerModel
 from test_i2c import i2c_run
 from test_uart_link import world, write_bin
@@ -117,16 +117,17 @@ def test_sensor_scenario_catches_a_wrong_stretch(tmp_path, old, new, why):
 
 
 # ---------------- 2) controller in a system
-def talk(c, w, k, dev, name, tmp_path, park):
-    files, defs, eng, out, back = U.JOBS[name]
+def image(name):
+    files, defs = U.JOBS[name][:2]
     clk = {f + ".s:CLK_HZ": 48000000 for f in files if f != "i2c_ctrl"}
-    img = assemble([os.path.join(PROG, f + ".s") for f in files], {a: str(v) for a, v in {**defs, **clk}.items()})
+    return assemble([os.path.join(PROG, f + ".s") for f in files], {a: str(v) for a, v in {**defs, **clk}.items()})
+
+
+def talk(w, k, dev, name, tmp_path):
+    # plain host/jspe.py load(), then one transaction
+    eng, out, back = U.JOBS[name][2:]
     before = dev.seen()
-    if park:
-        k.op(U.STOP_ALL)
-        for r, v in U.PARK:
-            k.wrreg(r, v)
-    k.load(write_bin(tmp_path, img.bin_bytes(), name + ".bin"))
+    k.load(write_bin(tmp_path, image(name).bin_bytes(), name + ".bin"))
     k.send(eng if name != "uart" else 0, bytes(out))
     got = b""
     for _ in range(400):
@@ -140,26 +141,126 @@ def talk(c, w, k, dev, name, tmp_path, park):
     return before, dev.seen()
 
 
-@pytest.mark.parametrize("order", [("uart", "spi", "i2c"), ("i2c", "uart", "spi"), ("spi", "i2c", "uart")])
+def system():
+    c, w, k = world()
+    dev = U.Devices(48)
+    w.pins = dev.pins
+    k.sync()
+    k.set_rate(4)
+    return c, w, k, dev
+
+
+def enabled(c):
+    return {j for j in range(16) if c.pad[j] >> 6 & 1}
+
+
+PADS = {"uart": {0}, "spi": {8, 11, 9}, "i2c": {14, 13}}    # uo_out[0]; uio[0], [3], [1]; uio[6], [5]
+
+
+@pytest.mark.parametrize("order", [("uart", "spi", "i2c"), ("i2c", "uart", "spi"), ("spi", "i2c", "uart"),
+                                   ("uart", "uart", "spi", "uart"), ("spi", "spi", "i2c", "spi")])
 def test_controller_reload_without_reset(tmp_path, order):
-    c, w, k = world()
-    dev = U.Devices(48)
-    w.pins = dev.pins
-    k.sync()
-    k.set_rate(4)
-    for n, name in enumerate(order):
-        before, after = talk(c, w, k, dev, name, tmp_path, park=n > 0)
-        U.check_alone(name, before, after, first=n == 0)
+    c, w, k, dev = system()
+    uart = False
+    for name in order:
+        before, after = talk(w, k, dev, name, tmp_path)
+        U.check_alone(name, before, after)
+        uart |= name == "uart"
+        # the old pads are off; a uo_out pad cannot be released: the UART line stays at its idle level
+        assert enabled(c) == PADS[name] | ({0} if uart else set()) and (c.uo & 1 or not uart), (name, enabled(c))
 
 
-def test_old_pads_reach_the_old_device_unless_parked(tmp_path):
-    # a load does not touch pads the new image does not name: without PARK the I2C program also moves CS and SCK
-    c, w, k = world()
-    dev = U.Devices(48)
-    w.pins = dev.pins
-    k.sync()
-    k.set_rate(4)
-    talk(c, w, k, dev, "spi", tmp_path, park=False)
-    before, after = talk(c, w, k, dev, "i2c", tmp_path, park=False)
+def test_reload_puts_no_break_on_the_uart_line(tmp_path):
+    # from the first enable on, uo_out[0] is only low inside the bytes sent, through four more loads
+    c, w, k, dev = system()
+    talk(w, k, dev, "uart", tmp_path)
+    low, pins = [], w.pins
+
+    def watch(c, ui, uio):
+        if not c.uo & 1:
+            low.append(c.cycle)
+        return pins(c, ui, uio)
+    w.pins = watch
+    for name in ("spi", "i2c", "uart", "uart"):
+        n = len(low)
+        k.load(write_bin(tmp_path, image(name).bin_bytes(), name + ".bin"))
+        w.run(2000)
+        assert len(low) == n, name
+
+
+def test_without_the_retire_step_old_pads_reach_the_old_device(tmp_path):
+    # the control case: an image alone does not touch pads it does not name, so the I2C program moves CS and SCK too
+    c, w, k, dev = system()
+    talk(w, k, dev, "spi", tmp_path)
+    k._retire = lambda *a: None
+    before, after = talk(w, k, dev, "i2c", tmp_path)
     with pytest.raises(AssertionError, match="SPI device"):
         U.check_alone("i2c", before, after)
+
+
+def test_keep_leaves_other_engines_running(tmp_path):
+    # keep=True: ws2812 on E2 replaces i2c_ctrl there while the UART (E0, E1) runs on; then plain load() stops all
+    c, w, k, dev = system()
+    talk(w, k, dev, "uart", tmp_path)
+    i2c = assemble([os.path.join(PROG, "i2c_ctrl.s")], {"ENG": "2"})
+    k.load(write_bin(tmp_path, i2c.bin_bytes()), keep=True)
+    w.run(100)
+    assert enabled(c) == {0, 13, 14} and [e.run for e in c.eng] == [True, True, True, False]
+    ws = assemble([os.path.join(PROG, "ws2812.s")], {"ENG": "2"})
+    k.load(write_bin(tmp_path, ws.bin_bytes()), keep=True)
+    w.run(100)
+    assert enabled(c) == {0, 2} and c.eng[0].run and c.eng[1].run
+    k.send(0, bytes(U.UART_ASK))
+    w.run(12000)
+    assert k.recv(1) == bytes(U.UART_REPLY) and dev.uart.rx == U.UART_ASK * 2 and dev.uart.errs == 0
+    k.load(write_bin(tmp_path, image("i2c").bin_bytes()))
+    w.run(100)
+    assert enabled(c) == {0, 13, 14} and c.uo & 1 and [e.run for e in c.eng] == [True, False, False, False]
+    # the held line moves on when its holder is loaded, and nothing is left for it once all four engines are used
+    for n in (3, 1, 2):
+        one = assemble([os.path.join(PROG, "ws2812.s")], {"ENG": str(n), "ORG": str(64 * n)})
+        k.load(write_bin(tmp_path, one.bin_bytes()), keep=True)
+        w.run(100)
+        assert c.uo & 1 == (n != 2) and all(c.eng[e].run for e in (0, n)), n
+    assert not k.notes
+
+
+def test_new_link_on_a_running_chip_takes_its_pads(tmp_path):
+    # a script started again without a reset does not know the old program: every pad it does not name is released
+    c, w, k, dev = system()
+    talk(w, k, dev, "spi", tmp_path)
+    k2 = type(k)(1, k.clk_hz, B=4, baudrate=k.clk_hz // 4, tx=k.port.kw["tx"], rx=k.port.kw["rx"], cts=k.port.kw["cts"],
+                 flow=k.port.kw["flow"], rxbuf=8192)
+    before, after = talk(w, k2, dev, "uart", tmp_path)
+    U.check_alone("uart", before, after)
+    assert enabled(c) == PADS["uart"]
+
+
+def test_slotmap_of_the_old_image_does_not_stay(tmp_path):
+    c, w, k, dev = system()
+    src = ".engine 0\n.slots 0, 0, 0, 0\n.entry l\n.code\nl:      jmp   l\n"
+    k.load(write_bin(tmp_path, assemble_text(src).bin_bytes()))
+    assert k.rdreg(0x02) == 0
+    k.load(write_bin(tmp_path, image("spi").bin_bytes()))
+    assert k.rdreg(0x02) == 0xE4 and not k.notes
+
+
+def test_idle_levels_read_from_an_image_match_the_chip():
+    # host/jspe.py pin_levels() on the .init of every program that builds with its defaults, against the ISS
+    import jspe
+    n = 0
+    for f in sorted(os.listdir(PROG)):
+        if not f.endswith(".s"):
+            continue
+        try:
+            img = assemble([os.path.join(PROG, f)], {})
+        except Exception:                                  # needs other options or a partner file
+            continue
+        c = boot(img, trace=False)
+        for e in img.engines:
+            v = [0] * 4
+            for w in img.exec_words(e):
+                jspe.pin_levels(w, v)
+            assert v == list(c.eng[e].val), (f, e)
+            n += 1
+    assert n > 100, n
