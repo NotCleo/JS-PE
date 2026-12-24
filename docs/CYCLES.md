@@ -2,7 +2,7 @@
 
 Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1221 measures). No number is estimated and none comes from hardware.
 
-- Measured at commit `8f8d16b`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
+- Measured at commit `9c58c32`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
 - Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).
 - "310 to 312" = least and most in the run. The FIFO is the chip's 4-byte host FIFO: latencies to or from it do not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).
 - "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); it shows what the chip was fed, not a limit.
