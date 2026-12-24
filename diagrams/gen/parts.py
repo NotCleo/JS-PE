@@ -2,7 +2,7 @@
 # line = (Cleo pin or None, signal, [items], partner pin or None); items from Cleo towards the partner:
 #   PU(value) pull-up to 3.3 V, PD(value) pull-down, R(value) series, X(value) between this line and the next one,
 #   M(left pin, right pin) through the middle block (None: no pin on that side)
-# mid / far = [(title, [subtitle], supply, first line, last line)]; nognd: partners without a ground wire; values only where PINS.md, INTERFACING.md or a program
+# mid / far = [(title, [subtitle], supply, first line, last line)]; nognd: partners without a ground wire; oe: enable pin of the middle block, tied to GND; values only where PINS.md, INTERFACING.md or a program
 # header states them, or the maintainer gave them (CAN termination).
 
 
@@ -16,8 +16,8 @@ def M(a, b): return ("m", a, b)
 V3, V5 = "3.3 V", "5 V"
 
 
-def row(key, proto, parts, lines, mid=(), far=(), note="", cap=None, nognd=()):
-    return dict(key=key, proto=proto, parts=parts, lines=lines, mid=list(mid), far=list(far), note=note, cap=cap, nognd=nognd)
+def row(key, proto, parts, lines, mid=(), far=(), note="", cap=None, nognd=(), oe=None):
+    return dict(key=key, proto=proto, parts=parts, lines=lines, mid=list(mid), far=list(far), note=note, cap=cap, nognd=nognd, oe=oe)
 
 
 ROWS = [
@@ -55,17 +55,18 @@ ROWS = [
         [("uio[4]", "DATA", [PU()], "DATA")], far=[("Single-wire device", ["3.3 V, UPDI"], V3, 0, 0)], note="SDI-12: put a direction-following 5 V translator in the wire"),
     row("iso7816", "ISO 7816 smart card", "Card socket, pull-up on I/O, 3 V card supply",
         [("uio[4]", "I/O", [PU()], "I/O")], far=[("Card socket", ["CLK, RST: RP2350"], "3 V", 0, 0)], note="CLK and RST come from RP2350 GPIOs"),
-    row("can", "CAN with a transceiver (`XCVR=1`)", "3.3 V CAN transceiver, 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus",
+    row("can", "CAN with a transceiver (`XCVR=1`)", "3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus",
         [("uio[4]", "TXD", [PU("10 kΩ"), M("TXD", "CANH"), X("120 Ω")], "CANH"), ("ui_in[6]", "RXD", [M("RXD", "CANL")], "CANL")],
-        mid=[("CAN transceiver", ["3.3 V part"], V3, 0, 1)], far=[("CAN bus", ["other end: 120 Ω"], None, 0, 1)]),
+        mid=[("CAN transceiver", ["3.3 V part"], V3, 0, 1)], far=[("CAN bus", ["other end: 120 Ω"], None, 0, 1)],
+        note="The transceiver must be a 3.3 V part, not a 5 V-only one"),
     row("can_bench", "CAN bench bus, no transceiver", "1 pull-up, 2.2 kΩ to 3.3 V",
         [("uio[4]", "bus", [PU("2.2 kΩ")], "bus")], far=[("CAN node", ["open drain,", "e.g. the RP2350"], V3, 0, 0)]),
     row("j1850", "SAE J1850 (VPW, PWM)", "J1850 bus transceiver",
         [("uo_out[6]", "TXD", [M("TXD", "BUS +")], "BUS +"), ("ui_in[6]", "RXD", [M("RXD", "BUS −")], "BUS −")],
         mid=[("J1850 transceiver", ["VPW: BUS + only"], None, 0, 1)], far=[("Vehicle bus", [], None, 0, 1)]),
-    row("ws2812", "WS2812, SK6812 strip at 5 V", "74AHCT1G125 buffer, 330 Ω series resistor, 5 V supply with ≥ 470 µF",
+    row("ws2812", "WS2812, SK6812 strip at 5 V", "74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF",
         [("uo_out[2]", "DOUT", [M("A", "Y"), R("330 Ω")], "DIN")],
-        mid=[("74AHCT1G125", ["3.3 V in, 5 V out"], V5, 0, 0)], far=[("LED strip", ["WS2812B"], V5, 0, 0)], cap="≥ 470 µF"),
+        mid=[("74AHCT1G125", ["3.3 V in, 5 V out"], V5, 0, 0)], far=[("LED strip", ["WS2812B"], V5, 0, 0)], cap="≥ 470 µF", oe="OE"),
     row("buf5", "APA102, servo, PPM, DShot, SENT output at 5 V", "74AHCT buffer, 5 V supply",
         [("uo_out[6]", "CKI", [M("1A", "1Y")], "CI"), ("uo_out[7]", "DI", [M("2A", "2Y")], "DI")],
         mid=[("74AHCT buffer", ["3.3 V in, 5 V out"], V5, 0, 1)], far=[("APA102 strip", [], V5, 0, 1)], note="Servo, PPM, DShot, SENT: uo_out[6] only"),

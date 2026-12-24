@@ -149,6 +149,11 @@ def draw(r, theme):
         s.box(x_mid, ys[a] + 0.95 + 0.42 * len(subs) + 0.25, ys[b] - 0.6, MW, title, subs, "ext", sup)
     for k, (title, subs, sup, a, b) in enumerate(r["far"]):
         s.box(x_far, ys[a] + 0.95 + 0.42 * len(subs) + 0.25, ys[b] - 0.6, FW, title, subs, "dev", sup, k not in r["nognd"])
+    if r["oe"]:
+        b = ys[r["mid"][0][4]] - 0.6
+        s.text(x_mid + 2.0, b + 0.25, r["oe"], 10.5, s.t["roles"]["ext"][3])
+        s.wire(x_mid + 2.0, b, x_mid + 2.0, b - 0.2)
+        s.d += elm.Ground().theta(0).at((x_mid + 2.0, b - 0.2))
     cl, fg = s.t["roles"]["cleo"][3], s.t["roles"]["dev"][2]
     for i, (pin, sig, items, end) in enumerate(L):
         y = ys[i]

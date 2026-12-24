@@ -157,6 +157,10 @@ def partner(p, x0, x1, y, title, subs, pins):
     return d
 
 
+def uses_v3(r):
+    return any(b[2] == "3.3 V" for b in r["mid"] + r["far"]) or any(it[0] == "pu" for l in r["lines"] for it in l[2])
+
+
 def draw(r, theme):
     p = Pic(theme)
     L = r["lines"]
@@ -183,7 +187,7 @@ def draw(r, theme):
             vcc = c if s else None
             c += 2 if s else 0
             gnd = c
-            c += 3
+            c += 3 + (2 if r["oe"] else 0)
             for i in range(a, b + 1):
                 if L[i][2][split(i)][2]:
                     col[i, 1] = c
@@ -226,7 +230,8 @@ def draw(r, theme):
 
     # supply wires first: they stay at the back
     g, v = pin_xyz(pw, 5), pin_xyz(pw, 6)
-    p.wire(v, (X(lo + 1), RAIL_P, 5), RED, 12, 12)
+    if uses_v3(r):
+        p.wire(v, (X(lo + 1), RAIL_P, 5), RED, 12, 12)
     p.wire(g, (X(lo + 2), RAIL_N, 5), BLK, 12, 12)
     if aux:
         # GND joins the front rail; the extra supply stands left of the breadboard
@@ -239,7 +244,8 @@ def draw(r, theme):
                 p.wire((X(vcc), RAIL_P, 5), hole(vcc, 2), RED, 7)
             else:
                 p.wire(hole(vcc, 2), (X(vcc), AUX_P, 5), AUX, 9)
-        p.wire((X(gnd), RAIL_N, 5), hole(gnd, 2), BLK, 6)
+        for k in (gnd, gnd + 2) if r["oe"] else (gnd,):
+            p.wire((X(k), RAIL_N, 5), hole(k, 2), BLK, 6)
 
     # signals from the Pmod headers
     for i, (pin, sig, items, end) in enumerate(L):
@@ -268,7 +274,7 @@ def draw(r, theme):
                 seg2 = max(s for (l, s) in col if l == j)
                 vals.append(p.part(hole(at, 3), hole(col[j, seg2 if seg else 0], 3), it[1]))
     if r["cap"]:
-        vals.append(p.part((X(n - 5), AUX_P, 5), (X(n - 5) + 0.01, AUX_N + 0.8, 5), r["cap"], "c"))
+        vals.append(p.part((X(n - 2), AUX_P, 5), (X(n - 2) + 0.01, AUX_N + 0.8, 5), r["cap"], "c"))
 
     # partners in front of the breadboard
     end_col = lambda i: max(s for (l, s) in col if l == i)
@@ -354,7 +360,7 @@ def finish(p, r, color, aux, pw, plug=False):
             o.append({"pu": v + " to 3.3 V", "pd": v + " to GND", "r": v + " in series", "x": v + " to " + nxt}[k])
         return "".join(", " + t for t in o)
 
-    rows = []
+    rows, bus = [], []
     for i, (pin, sig, its, end) in enumerate(L):
         k = next((k for k, it in enumerate(its) if it[0] == "m"), None)
         block = next((b[0] for b in r["mid"] if b[3] <= i <= b[4]), "")
@@ -365,11 +371,23 @@ def finish(p, r, color, aux, pw, plug=False):
             t = "%s to %s" % (up, L[i - 1][3]) if up else t
         else:
             a, b = its[k][1:3]
+            j = next((j for j in (i, i - 1) if j >= 0 and any(it[0] == "x" for it in L[j][2])), None)
+            if j is not None:                            # a part across two wires behind the block: one row for the pair
+                if j == i:
+                    pair = [next(it for it in L[n][2] if it[0] == "m")[2] for n in (i, i + 1)]
+                    v = next(it[1] for it in its if it[0] == "x")
+                    bus = [((color[i], color[i + 1]), "Bus", "", "", "%s to %s, %s to %s; %s from %s to %s" % (pair[0], end, pair[1], L[i + 1][3], v, *pair))]
+                b, its = None, its[:k + 1]
             t = "; ".join(x for x in ("%s of the %s%s" % (a, block, words(i, its[:k])) if a else "",
                                       "%s%s to %s%s" % (b, "" if a else " of the " + block, end, words(i, its[k + 1:])) if b and end else "") if x)
         h = "%s pin %d" % pmod(pin) if pin else ""
         rows.append((color[i], h, pin or "", sig, t))
-    rows += [(RED, "%s pin 6" % pw, "3.3 V", "", "Pmod plug" if plug else "red rail"), (BLK, "%s pin 5" % pw, "GND", "", "Pmod plug" if plug else "black rail, every ground")]
+    rows += bus
+    if plug or uses_v3(r):
+        rows.append((RED, "%s pin 6" % pw, "3.3 V", "", "Pmod plug" if plug else "red rail"))
+    rows += [(BLK, "%s pin 5" % pw, "GND", "", "Pmod plug" if plug else "black rail, every ground")]
+    if r["oe"]:
+        rows.append((BLK, "", "GND", "", "%s of the %s to GND" % (r["oe"], r["mid"][0][0])))
     if aux:
         rows.append((AUX, "", aux, "", "from its own supply, front rail"))
     w = [22, 104, 74, 62]
@@ -380,8 +398,9 @@ def finish(p, r, color, aux, pw, plug=False):
     ly = max(y1 - 24 * len(rows) - 6, iso(100, 118)[1])
     for k, (c, a, b, s, t) in enumerate(rows):
         y = ly + 24 * k
-        p.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-opacity="0.5" stroke-width="5.4" stroke-linecap="round"/>'
-                   '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % (lx, y, lx + 13, y, th["text"], lx, y, lx + 13, y, c))
+        c1, c2 = c if isinstance(c, tuple) else (c, c)
+        for x1_, x2_, cc, ww, op in ((lx, lx + 13, th["text"], 5.4, 0.5), (lx, lx + 13, c1, 4, 1), (lx + 7, lx + 13, c2, 4, 1)):
+            p.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-opacity="%s" stroke-width="%s" stroke-linecap="round"/>' % (x1_, y, x2_, y, cc, op, ww))
         cx = lx + w[0]
         for v, dx, bold in ((a, w[1], 0), (b, w[2], 1), (s, w[3], 0), (t, 0, 0)):
             p.o.append('<text x="%.1f" y="%.1f" font-size="12" font-weight="%d" fill="%s">%s</text>'

@@ -223,10 +223,10 @@ A protocol that is not in the table needs no part: UART, SPI with one chip selec
 | IrDA SIR | SIR transceiver (LED driver and receiver) |
 | Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction |
 | ISO 7816 smart card | Card socket, pull-up on I/O, 3 V card supply |
-| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver, 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
+| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
 | CAN bench bus, no transceiver | 1 pull-up, 2.2 kΩ to 3.3 V |
 | SAE J1850 (VPW, PWM) | J1850 bus transceiver |
-| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer, 330 Ω series resistor, 5 V supply with ≥ 470 µF |
+| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF |
 | APA102, servo, PPM, DShot, SENT output at 5 V | 74AHCT buffer, 5 V supply |
 | 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V |
 | HDMI-CEC | 27 kΩ pull-up to 3.3 V, series protection, HDMI connector |
