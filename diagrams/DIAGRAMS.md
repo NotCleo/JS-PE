@@ -2582,13 +2582,13 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 | Step | Where | What happens |
 |---|---|---|
 | i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | In CI, 15 of the 193 system tests in test run 51503183274 are trial tests. |
+| i | CI | In CI, 15 of the 193 system tests in test run 51509019979 are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 51503183274; gds run 49389605957; D421, D538
+Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 51509019979; gds run 49389605957; D421, D538
 
 ### 24 · Every method, by the layer it checks
 
