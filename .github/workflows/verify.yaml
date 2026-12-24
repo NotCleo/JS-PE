@@ -27,6 +27,9 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   # the selection of make swtest, every 4th test per shard
   swtest:
@@ -73,6 +76,7 @@ jobs:
     needs: swtest
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v8
         with:

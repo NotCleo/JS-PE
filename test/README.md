@@ -6,7 +6,7 @@
 - `make swtest` — pytest for sw/ (assembler, ISS, checkers; skips slow); `make swtest-all` includes slow tests
 - `make gl-fetch RUN=<gds run id>` — download the GDS run's netlist to test/gate_level_netlist.v
 - `make gl-local` / `make gl-all` — gate-level sim of the top-level test / all tests against that netlist
-- `make formal B=<block>` — SymbiYosys proof of formal/<block>.sby; `make mutate B=<block>` — mutation check of its properties
+- `make formal B=<block> T="prove cover"` — SymbiYosys proof of formal/<block>.sby (without `T` it also rewrites formal/RESULTS.md); `make mutate B=<block>` — mutation check of its properties
 - `make lint` — verilator -Wall; `make area [B=<module>]` — yosys cell area
 - `make test-par M=test_uart J=4` — one module, tests in parallel; `make unit-all` — every block; `make sdf-cases` — self-test of the SDF timing checker (under 1 s)
 

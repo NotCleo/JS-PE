@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked doc cites the private raw inputs. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys, zlib
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -24,7 +24,10 @@ NEW_TESTS = 0
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
 
-PRIVATE = "docs/" + "inputs"  # gitignored raw inputs; split so this file does not match
+# local-only names, split so this file does not match; the local notes file may be named where the workflow is described
+PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"]
+PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/ai/PROMPTING_GUIDE.md", "docs/DECISIONS.md"}}
+RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
 
 
 def num(s):
@@ -120,6 +123,8 @@ COUNTS = [
     ("docs/VERIFICATION.md", r"engine against the ISS \| ([\d ]+) tests pass", ["unit"]),
     ("docs/VERIFICATION.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
     ("docs/VERIFICATION.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
+    ("docs/info.md", r"at RTL, ([\d ]+) system and ([\d ]+) block tests pass", ["all_cocotb", "unit"]),
+    ("docs/info.md", r"with ([\d ]+) assembler and simulator tests and ([\d ]+) formal properties", ["all_fast", "props"]),
     ("docs/WRITEUP.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
     ("docs/WRITEUP.md", r"The ([\d ]+) slow ones", ["all_slow"]),
     ("docs/WRITEUP.md", r"RTL system tests against the simulator \| ([\d ]+) pass", ["all_cocotb"]),
@@ -193,7 +198,7 @@ def check_block_counts(f, out):
 
 def check_images(out):
     size = {p: os.path.getsize(p) for p in glob.glob("docs/**/*", recursive=True)
-            if re.search(r"\.(png|jpe?g|svg|gif|webp)$", p, re.I) and not p.startswith(PRIVATE)}
+            if re.search(r"\.(png|jpe?g|svg|gif|webp)$", p, re.I) and not p.startswith(PRIVATE[0])}
     out += [f"{p}: {n} bytes, limit {IMG_MAX} per image (D535)" for p, n in sorted(size.items()) if n >= IMG_MAX]
     if sum(size.values()) >= IMG_SUM:
         out.append(f"docs/: images {sum(size.values())} bytes together, limit {IMG_SUM} (D535)")
@@ -389,17 +394,28 @@ def check_private(out):
                         text=True, check=True).stdout
     for p in filter(os.path.isfile, ls.split("\0")):
         for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
-            if PRIVATE in line:
-                out.append(f"{p}:{n}: private path {PRIVATE}")
+            out += [f"{p}:{n}: private name {x}" for x in PRIVATE if x in line and p not in PRIVATE_OK.get(x, ())]
 
 
 def check_runs(texts, out):
-    ids = sorted({m for t in texts.values() for m in re.findall(r"(?<![\d.])([45]\d{10})(?![\d.])", t)})
+    ids = sorted({m for t in texts.values() for m in re.findall(RUN_ID, t)})
     for i in ids:
         r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/runs/{i}", "--jq", ".id"], capture_output=True, text=True)
         if r.returncode != 0 or r.stdout.strip() != i:
             out.append(f"run {i}: not found on {REPO}")
     return len(ids)
+
+
+def check_run_index(out):
+    # every CI run id in a tracked text file of docs/ has a line in docs/LOG_INDEX.md (WRITEUP.md says so)
+    ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
+    where = {}
+    for p in ls:
+        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p):
+            for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
+                where.setdefault(i, set()).add(p)
+    known = set(re.findall(RUN_ID, open("docs/LOG_INDEX.md").read()))
+    out += [f"docs/LOG_INDEX.md: run {i} is not indexed, cited in {', '.join(sorted(where[i]))}" for i in sorted(set(where) - known)]
 
 
 def check_mutation(f, out):
@@ -559,6 +575,7 @@ def main():
     check_tree(out)
     check_decisions(out)
     check_private(out)
+    check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:
         print(l)

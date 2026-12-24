@@ -31,7 +31,7 @@ Typical corner, by group (mW):
 
 ## Per scenario
 
-Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 workloads stand for the 286 scenarios of [CYCLES](CYCLES.md) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
+Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [CYCLES](CYCLES.md) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
 
 ### Brief: UART
 

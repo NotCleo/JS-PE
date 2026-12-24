@@ -1,3 +1,5 @@
+> Historical handoff file: the standing instructions the AI worked from. How it was used: [docs/AI_USAGE.md](docs/AI_USAGE.md).
+
 # Cleo — Programmable Protocol Emulator ASIC (Jane Street competition, Tiny Tapeout IHP)
 
 Goal: a reprogrammable protocol-emulator chip. Primary judging axis = running protocols NOT designed in.

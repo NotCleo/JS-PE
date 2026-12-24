@@ -1,5 +1,6 @@
 # scripts/doc_lint.py stays green when trial tests land: they are counted apart from the headline counts (D538).
 import os
+import subprocess
 import sys
 from harness import ROOT
 
@@ -62,7 +63,30 @@ def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
     assert (after["trial_sw"], after["trial_cocotb"], after["post_sw"]) == (2, 1, 1)
 
 
+def private_names_and_run_index(tmp_path, monkeypatch):
+    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in LOG_INDEX.md (D575)
+    monkeypatch.chdir(tmp_path)
+    raw, notes, form = doc_lint.PRIVATE
+    a, b, c = "51000000001", "51000000002", "51000000003"
+    put(tmp_path / "docs/LOG_INDEX.md", "| [%s](x) |\n" % a)
+    put(tmp_path / "docs/a.md", "run %s, run %s. Job 151000000009, 51000000004.5\n" % (a, b))
+    put(tmp_path / "docs/spec/b.yaml", "run: %s\n" % c)
+    put(tmp_path / "docs/DECISIONS.md", "see %s\n" % notes)
+    put(tmp_path / "README.md", "%s/x\n%s\n%s.md\n" % (raw, notes, form))
+    put(tmp_path / "docs/untracked.md", "51000000005 %s\n" % form)
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "docs/LOG_INDEX.md", "docs/a.md", "docs/spec", "docs/DECISIONS.md", "README.md"], check=True)
+    out = []
+    doc_lint.check_run_index(out)
+    assert out == ["docs/LOG_INDEX.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
+    out = []
+    doc_lint.check_private(out)
+    assert out == ["README.md:%d: private name %s" % x for x in ((1, raw), (2, notes), (3, form))]
+
+
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
+    (tmp_path / "names").mkdir()
+    private_names_and_run_index(tmp_path / "names", monkeypatch)
     monkeypatch.chdir(tmp_path)
     good = "# A `b` & c\n\n## X\n## X\n| a | b |\n|---|---|\n| 1 \\| 2 | `x` |\n\n```\n| 1 |\n```\n[l](#a-b--c) [m](#x-1) [n](#L3)\n"
     out = []

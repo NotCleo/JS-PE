@@ -21,6 +21,9 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   # every test its own simulation, 4 at a time, in 4 shards of about equal time; no waveforms
   test:
@@ -74,6 +77,7 @@ jobs:
     needs: test
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
