@@ -1,7 +1,7 @@
 # Slide facts
 
 Every number on the slides comes from this file. One fact per line: id, value, source file:line.
-Baseline: final runs "as of 50c9b86" (2026-12-20, `src/` = tag `rtl-freeze`): gds 50610213595 (GL 191/191), sdf 50610217136, neteq 50610219945, power 50610223642, verify 50610209062, test 50610226424.
+Baseline: final runs "as of 50c9b86" (2026-12-20, `src/` = tag `rtl-freeze`): gds 50610213595 (GL 191/191), sdf 50610217136, neteq 50610219945, power 50610223642, verify 50610209062, test 50610226424. Test counts since 2026-12-24: verify 51502998967, test 51503183274.
 sdf, neteq and power read the Gate 2 netlist (gds 49389605957, same `src/`).
 Sections are added before the slides that use them.
 
@@ -66,10 +66,10 @@ Sections are added before the slides that use them.
 - F071 | SDF slow corner 10 of 10, 0 violations, margins 8.492 ns setup, 0.810 ns hold (sdf 50610217136) | README.md:168
 - F072 | netlist equivalence 2 691 + 18 functions, 20 of 20 netlist mutants caught (neteq 50610219945) | README.md:25, README.md:167
 
-## Tests (verify 50610209062, test 50610226424)
+## Tests (verify 51502998967, test 51503183274)
 
-- F080 | 4 062 assembler and simulator tests pass | README.md:22
-- F081 | 191/191 system tests at RTL, 15 of them trial tests; 65 block tests | README.md:23, README.md:82
+- F080 | 4 085 assembler and simulator tests pass | README.md:22
+- F081 | 193/193 system tests at RTL, 15 of them trial tests; 65 block tests | README.md:23, README.md:82
 - F082 | 232 formal properties, 329 covers, 15 blocks | README.md:24, README.md:170
 - F083 | 327 of 332 mutants caught, 5 equivalent (run 50354262902) | README.md:170
 
@@ -162,7 +162,7 @@ Sections are added before the slides that use them.
 ## Verification
 
 - F200 | coverage line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (local make cov, b3cea74, 167 system + 65 block) | README.md:646
-- F201 | 704 slow tests more; 4 766 assembler/simulator tests in all | README.md:640
+- F201 | 704 slow tests more; 4 789 assembler/simulator tests in all | README.md:640
 - F202 | engine lockstep 6.24 M clocks, 312 seeds | README.md:666
 - F203 | random regression 200 seeds, 27.9 M clocks, no divergence | README.md:668
 - F204 | sigrok 361 of 373 pass, 12 failures root-caused; CAN 14/15, I2C 37/37, SPI 182/182, UART 47/48 | README.md:672

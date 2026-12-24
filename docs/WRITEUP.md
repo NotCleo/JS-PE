@@ -4,7 +4,7 @@ Results are simulation, formal proof and layout sign-off. There is no silicon ye
 
 An 11-digit number is the CI run that produced the result; [LOG_INDEX.md](LOG_INDEX.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/ARCH.md).
 
-Counts as of `50c9b86` (main, 2026-12-20; `src/` = tag `rtl-freeze`), all passing: 4 062 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062); 191 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424); gate level 191/191 in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+Counts as of `e0c3e18` (branch applications, 2026-12-24; `src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 51502998967](https://github.com/NotCleo/JS-PE/actions/runs/51502998967); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 51503183274](https://github.com/NotCleo/JS-PE/actions/runs/51503183274); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
 ## What Cleo is
 
@@ -166,14 +166,14 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 
 | Layer | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 062 pass | [50610209062] |
+| Assembler and simulator tests | 4 085 pass | [51502998967] |
 | The 704 slow ones | 696 pass in CI, the other 8 pass locally | [48608906344] |
-| RTL system tests against the simulator | 191 pass | [50610226424] |
-| RTL block tests | 65 pass | [50610226424] |
+| RTL system tests against the simulator | 193 pass | [51503183274] |
+| RTL block tests | 65 pass | [51503183274] |
 | Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
 | Formal, 15 blocks | 232 properties proven | [50610209062] |
-| Gate level, final run | 191 pass, 0 skipped | [50610213595] |
+| Gate level, final run | 191 pass, 0 skipped; the 2 use-case tests run at gate level in the final gds run | [50610213595] |
 | Gate level at the Gate 2 sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
 | The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
@@ -325,4 +325,6 @@ No silicon so far, and no hardware result is claimed: every result is simulation
 [50610217136]: https://github.com/NotCleo/JS-PE/actions/runs/50610217136
 [50610219945]: https://github.com/NotCleo/JS-PE/actions/runs/50610219945
 [50610223642]: https://github.com/NotCleo/JS-PE/actions/runs/50610223642
+[51502998967]: https://github.com/NotCleo/JS-PE/actions/runs/51502998967
+[51503183274]: https://github.com/NotCleo/JS-PE/actions/runs/51503183274
 [50610226424]: https://github.com/NotCleo/JS-PE/actions/runs/50610226424

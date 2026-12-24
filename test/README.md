@@ -10,7 +10,7 @@
 - `make lint` — verilator -Wall; `make area [B=<module>]` — yosys cell area
 - `make test-par M=test_uart J=4` — one module, tests in parallel; `make unit-all` — every block; `make sdf-cases` — self-test of the SDF timing checker (under 1 s)
 
-Every system test drives the chip through its pads and compares all 24 output and output-enable pad bits with the ISS ([sw/jspe_iss.py](../sw/jspe_iss.py)) in every clock; bus models are in [sw/tests/models.py](../sw/tests/models.py). Results of the final runs: 191/191 system and 65/65 block tests at RTL ([test run](https://github.com/NotCleo/JS-PE/actions/runs/50610226424)), 191/191 at gate level with random power-up ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), 10/10 SDF tests at the slow corner ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)).
+Every system test drives the chip through its pads and compares all 24 output and output-enable pad bits with the ISS ([sw/jspe_iss.py](../sw/jspe_iss.py)) in every clock; bus models are in [sw/tests/models.py](../sw/tests/models.py). Results: 193/193 system and 65/65 block tests at RTL ([test run](https://github.com/NotCleo/JS-PE/actions/runs/51503183274)), 191/191 at gate level with random power-up (the 2 use-case tests run at gate level in the final gds run; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), 10/10 SDF tests at the slow corner ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)).
 
 ## Benches and helpers
 
@@ -28,7 +28,7 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [interop_arp_rtl.py](interop_arp_rtl.py) | ARP over 10BASE-T on the RTL; `CLEO_TAP=tap0` uses Linux (CI) |
 | [requirements.txt](requirements.txt) | pinned Python packages (cocotb, pytest, pytest-xdist, pyyaml, pioasm) |
 
-## System tests (191 in 32 files)
+## System tests (193 in 33 files)
 
 | File | Tests | Covers |
 |---|---|---|

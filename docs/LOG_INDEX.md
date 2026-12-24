@@ -16,7 +16,9 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Claim | Run and job |
 |---|---|
-| **final, current counts:** 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50610209062, verify](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) (main 50c9b86): swtest_summary `4062 passed of 4062 collected` |
+| **current counts:** 4 085 assembler / simulator tests (not slow), the use-case and loader ones included; 232 formal properties, 329 covers | [run 51502998967, verify](https://github.com/NotCleo/JS-PE/actions/runs/51502998967) (branch applications ecc2334): swtest_summary `4085 passed of 4085 collected` |
+| **current counts:** 193/193 system tests at RTL, the 2 use-case tests included; 65 block tests | [run 51503183274, test](https://github.com/NotCleo/JS-PE/actions/runs/51503183274) (branch applications e0c3e18): test_summary `PASS 193, FAIL 0, SKIP 0 of 193`; job unit: 65 pass |
+| **final:** 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50610209062, verify](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) (main 50c9b86): swtest_summary `4062 passed of 4062 collected` |
 | **final:** 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached (sum of the 15 block lines) |
 | **final:** 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50610226424, test](https://github.com/NotCleo/JS-PE/actions/runs/50610226424) (main 50c9b86): test_summary `PASS 191, FAIL 0, SKIP 0 of 191`; job unit: 9 blocks, 65 pass |
 | **final:** 191/191 system tests at gate level, random power-up; setup, hold, area, DRC, LVS, antenna and precheck equal to the Gate 2 row below | [run 50610213595, gds](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (main 50c9b86): gl_summary `PASS 191, FAIL 0, SKIP 0 of 191`; `final/metrics.json` |

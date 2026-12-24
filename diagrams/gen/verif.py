@@ -111,7 +111,7 @@ def v03_iss_tests():
         "bin": (384, 70, 120, 96, ".bin image", ["Words, pads,", "registers"], "mem"),
         "iss": (540, 70, 170, 96, "sw/jspe_iss.py", ["Cycle-accurate ISS,", "written from the spec"], "cleo"),
         "mod": (540, 220, 170, 96, "Bus models", ["sw/tests/models.py,", "from the standards"], "hip"),
-        "ok": (756, 70, 176, 96, "pytest", ["4 062 pass; of 704", "slow, 696 pass in CI"], "test")},
+        "ok": (756, 70, 176, 96, "pytest", ["4 085 pass; of 704", "slow, 696 pass in CI"], "test")},
         "GitHub Actions: verify.yaml (make swtest), full.yaml (slow)", (20, 24, 924, 312))
     h(d, B["s"], B["asm"], 48, "mem", 1)
     h(d, B["asm"], B["bin"], 48, "mem", 2)
@@ -226,7 +226,7 @@ def v07_system_lockstep():
         "in": (400, 150, 150, 96, "Inputs", ["ui_in, uio_in:", "same to both"], "mem"),
         "rtl": (590, 50, 170, 96, "Chip RTL", ["tb.v, Icarus"], "cleo"),
         "iss": (590, 250, 170, 96, "ISS chip", ["sw/jspe_iss.py,", "every engine"], "hip"),
-        "ok": (796, 140, 136, 130, "191/191", ["24 pad bits", "equal; checks", "pass"], "test", 42)},
+        "ok": (796, 140, 136, 130, "193/193", ["24 pad bits", "equal; checks", "pass"], "test", 42)},
         "test/: make test (cocotb, Icarus); CI test workflow", (20, 10, 924, 350))
     h(d, B["prog"], B["host"], 48, "mem", 1)
     d.arrow([(365, 108), (382, 108), (382, 180), (398, 180)], "line", badges=[(2, 1, "on", 0.5)])
@@ -242,7 +242,7 @@ def v07_system_lockstep():
                        (3, "Bus models → inputs", "UART, SPI, I2C, CAN and other partners drive the protocol pins and read the chip's outputs"),
                        (4, "Inputs → RTL and ISS", "The same ui_in and uio_in every clock; a uio pad nobody drives reads high")]),
             ("Compare", [(5, "RTL, ISS → compare", "At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS"),
-                         (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 191/191 in CI (the 15 trial tests included)")]),
+                         (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included)")]),
             ("Note", [("i", "Proves", "The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS."),
                       ("i", "Does not prove", "That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads.")])],
            "v07_system_lockstep", "docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py")
@@ -306,7 +306,7 @@ def v09_coverage():
     d.arrow([(700, 368), (725, 368), (725, 266), (748, 266)], "ret")
     d.badge(770, 190, 7)
     finish(d, ["mem", "ret"], ["mem", "host", "test"],
-           [("Code", [(1, "Tests → make cov", "167 system tests, measured at b3cea74 (the 191 in diagrams 7 and 12 includes later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped"),
+           [("Code", [(1, "Tests → make cov", "167 system tests, measured at b3cea74 (the counts in diagrams 7 and 12 include later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped"),
                       (2, "make cov → counts", "Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470")]),
             ("Formal", [(3, "cover statements → SymbiYosys", "Every block's covers are run with its proofs"),
                         (4, "SymbiYosys → reached", "329 covers reached")]),
@@ -758,7 +758,7 @@ def v22_trial():
                           (5, "Decode, chip", "sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged")]),
             ("Verdict", [(6, "Criteria → verdict", "4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3)")]),
             ("Note", [("i", "Time", "Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min."),
-                      ("i", "CI", f"On main, 15 of the 191 system tests in test run {TEST} are trial tests."),
+                      ("i", "CI", f"In CI, 15 of the 193 system tests in test run {TEST} are trial tests."),
                       ("i", "Proves", "Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level."),
                       ("i", "Does not prove", "Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL.")])],
            "v22_trial", f"docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")

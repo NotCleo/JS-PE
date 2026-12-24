@@ -1923,7 +1923,7 @@ Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine
 | Step | Where | What happens |
 |---|---|---|
 | 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
-| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 191/191 in CI (the 15 trial tests included) |
+| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included) |
 
 **Note**
 
@@ -1986,7 +1986,7 @@ Sources: docs/VERIFICATION.md sections 2 and 7; docs/COVERAGE.md section 3; D283
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Tests → make cov | 167 system tests, measured at b3cea74 (the 191 in diagrams 7 and 12 includes later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
+| 1 | Tests → make cov | 167 system tests, measured at b3cea74 (the counts in diagrams 7 and 12 include later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
 | 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
 
 **Formal**
@@ -2582,13 +2582,13 @@ Sources: docs/HOST_INTERFACE.md section 10; docs/spec/scenario_design.md; host/s
 | Step | Where | What happens |
 |---|---|---|
 | i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | On main, 15 of the 191 system tests in test run 50610226424 are trial tests. |
+| i | CI | In CI, 15 of the 193 system tests in test run 51503183274 are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 50610226424; gds run 49389605957; D421, D538
+Sources: docs/FLEXIBILITY_TRIAL.md; sw/trial/draw.py, new_protocol.py; test run 51503183274; gds run 49389605957; D421, D538
 
 ### 24 · Every method, by the layer it checks
 
