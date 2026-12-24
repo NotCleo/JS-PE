@@ -1,7 +1,7 @@
 # Slide facts
 
 Every number on the slides comes from this file. One fact per line: id, value, source file:line.
-Baseline: final runs "as of 50c9b86" (2026-12-20, `src/` = tag `rtl-freeze`): gds 50610213595 (GL 191/191), sdf 50610217136, neteq 50610219945, power 50610223642, verify 50610209062, test 50610226424. Test counts since 2026-12-24: verify 51509019978, test 51509019979.
+Baseline: final runs "as of 50c9b86" (2026-12-20, `src/` = tag `rtl-freeze`): gds 50610213595 (GL 191/191), sdf 50610217136, neteq 50610219945, power 50610223642, verify 50610209062, test 50610226424. Test counts since 2026-12-24: verify 51518109734, test 51518109739.
 sdf, neteq and power read the Gate 2 netlist (gds 49389605957, same `src/`).
 Sections are added before the slides that use them.
 
@@ -66,7 +66,7 @@ Sections are added before the slides that use them.
 - F071 | SDF slow corner 10 of 10, 0 violations, margins 8.492 ns setup, 0.810 ns hold (sdf 50610217136) | README.md:168
 - F072 | netlist equivalence 2 691 + 18 functions, 20 of 20 netlist mutants caught (neteq 50610219945) | README.md:25, README.md:167
 
-## Tests (verify 51509019978, test 51509019979)
+## Tests (verify 51518109734, test 51518109739)
 
 - F080 | 4 085 assembler and simulator tests pass | README.md:22
 - F081 | 193/193 system tests at RTL, 15 of them trial tests; 65 block tests | README.md:23, README.md:82
