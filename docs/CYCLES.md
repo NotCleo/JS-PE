@@ -1,8 +1,8 @@
 # Cycle counts per scenario (simulation)
 
-Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1215 measures). No number is estimated and none comes from hardware.
+Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1221 measures). No number is estimated and none comes from hardware.
 
-- Measured at commit `3ac647e`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
+- Measured at commit `8f8d16b`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), [scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: [scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md).
 - Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).
 - "310 to 312" = least and most in the run. The FIFO is the chip's 4-byte host FIFO: latencies to or from it do not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).
 - "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); it shows what the chip was fed, not a limit.
@@ -318,7 +318,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 | `uart-gap-modbus` BAUD=1000000 MODBUS=1 | Bit | 50 | 1 µs |
 |  | Frame spacing in the run | 500 | 10 µs |
 |  | Start bit to byte in the host FIFO | 429 | 8.58 µs |
-|  | Last start bit to event | 88 020 | 1.76 ms |
+|  | Last start bit to event | 88 028 | 1.761 ms |
 | `uart-brk` BAUD=250000 | Bit | 200 | 4 µs |
 |  | Frame spacing in the run | 2 000 to 2 400 | 40 to 48 µs |
 |  | Start bit to byte in the host FIFO | 1 904 | 38.08 µs |
@@ -372,10 +372,12 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Mark after break | 600 | 12 µs |
 |  | Slot, start bit to next start bit | 2 200 to 2 424 | 44 to 48.48 µs |
 |  | Slot start bit to byte in the host FIFO | 1 905 | 38.1 µs |
-| `modbus-rtu` uart_frm.s:BAUD=1000000 uart_frm.s:CRC=1 uart_frm.s:PARITY=1 uart_frm.s:GAP=39 uart_gap.s:BAUD=1000000 uart_gap.s:MODBUS=1 uart_gap.s:PARITY=1 uart_gap.s:ENG=1 | Bit | 50 | 1 µs |
+| `modbus-rtu` BAUD=1000000 CRC=1 PARITY=1 GAP=1751 | Bit | 50 | 1 µs |
+|  | Driver on to first start bit | 46 | 920 ns |
 |  | Character, start bit to next start bit | 550 | 11 µs |
-|  | Silence, last start bit to next frame | 2 590 | 51.8 µs |
-|  | Last start bit to end-of-frame event | 88 073 | 1.761 ms |
+|  | Last start bit to driver off | 551 | 11.02 µs |
+|  | Silence, last start bit to next frame | 88 190 | 1.764 ms |
+|  | Last start bit to frame-sent event | 88 108 | 1.762 ms |
 | `lin-ctrl` | Bit | 2 604 to 2 605 | 52.08 to 52.1 µs |
 |  | Break | 33 854 | 677.1 µs |
 |  | Break end to sync start bit | 2 604 | 52.08 µs |
@@ -388,9 +390,13 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Host byte in the FIFO to start bit, line idle | 1 601 | 32.02 µs |
 |  | Start bit to byte in the host FIFO | 13 605 | 272.1 µs |
 | `profibus` uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1 | Bit | 33 to 34 | 660 to 680 ns |
+|  | Driver on to first start bit | 1 128 | 22.56 µs |
 |  | Character, start bit to next start bit | 366 to 367 | 7.32 to 7.34 µs |
-|  | Silence, last start bit to next frame | 1 522 | 30.44 µs |
-|  | Last start bit to end-of-frame event | 1 387 | 27.74 µs |
+|  | Last start bit to driver off | 368 | 7.36 µs |
+|  | Silence, last start bit to next frame | 11 600 | 232 µs |
+|  | Last start bit to frame-sent event | 372 | 7.44 µs |
+|  | Start bit received to byte in the host FIFO | 319 | 6.38 µs |
+|  | Last start bit received to end-of-telegram event | 1 388 | 27.76 µs |
 | `updi-225k` BAUD=225000 PARITY=1 STOP2=1 BRKU=22 | Bit | 221 to 224 | 4.42 to 4.48 µs |
 |  | Start bit to next start bit | 2 666 to 2 667 | 53.32 to 53.34 µs |
 |  | Start bit to byte in the host FIFO | 2 114 | 42.28 µs |

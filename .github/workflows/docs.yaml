@@ -12,6 +12,7 @@ on:
       - 'test/**'
       - 'scripts/doc_lint.py'
       - 'scripts/isa_card.py'
+      - 'scripts/scn_load.py'
       - 'diagrams/isa/**'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
@@ -54,6 +55,10 @@ jobs:
       # D550: ISA card, figure and README 5.2 equal what isa.yaml gives
       - name: ISA card
         run: python scripts/isa_card.py --check
+
+      # D567: every scenario builds, with one CRC/LFSR user per chip
+      - name: scenario images
+        run: python scripts/scn_load.py check
 
       # I-11: paths, run IDs (gh), counts vs sources, info.md vs HOSTIF 6, "as of" stamps
       - name: doc lint

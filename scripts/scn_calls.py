@@ -315,8 +315,13 @@ def segs(sid, bit, parity, groups, e=1, brk=None, tail=100000):
 
 
 def test_uart_gap_modbus():
-    got = segs("uart-gap-modbus", 50, 0, [(0, [1, 3, 0, 0]), (2000, [1, 4])])
-    assert [v for v in got if isinstance(v, int)] == [1, 3, 0, 0, 1, 4] and len(got) == 8, got
+    # what a listener on the bus sees: the request for 2 registers and the answer, each with its CRC
+    import test_uart_family as f
+    import uart_layers as ul
+    q, a = [1, 3, 0, 0, 0, 2], [1, 3, 4, 0x12, 0x34, 0xAB, 0xCD]
+    q, a = (x + [f.ref_crc16(x) & 255, f.ref_crc16(x) >> 8] for x in (q, a))
+    got = segs("uart-gap-modbus", 50, 0, [(0, q), (2000, a)])
+    assert ul.modbus_parse(got) == [(True, q[:-2]), (True, a[:-2])], got
 
 
 @pytest.mark.parametrize("sid,par", [("uart-brk", 0), ("uart-brk-even", 1)])
@@ -348,14 +353,52 @@ def test_iso_direct(monkeypatch):
     assert f.bytes_of(c, 0) == [0x3B, 0xA5, 0x13]
 
 
-@pytest.mark.parametrize("sid,brk,n,wait", [("modbus-rtu", 0, 150000, 0), ("profibus", 0, 60000, 0), ("dmx512", 25, 80000, 0)])
-def test_frames(sid, brk, n, wait):
-    c = boot(img(sid), 0, trace=False)
-    simulate(c, 200, loop(0, 7))
-    data = [1, 3, 0, 0, 0, 10] if brk == 0 else [0] + list(range(1, 25))
+def test_modbus_rtu(monkeypatch):
+    # two polls; the CRC the chip appends is compared with ref_crc16
+    f = family(monkeypatch, "modbus-rtu")
+    fr = [(0, [1, 3, 0, 0, 0, 10])] * 2
+    c, tx, de = f.frm_run(fr, 0, BAUD=1000000, CRC=1, PARITY=1, GAP=1751)
+    f.frm_check(fr, tx, de, 50, 8, 1, crc=True)
+
+
+def test_profibus():
+    # master: SD2 request; the slave station answers 11 bit times after the request (transceiver: RXD idle while DE is on)
+    import f11_layers as fl
+    import f11_models as fm
+    import test_uart_family as f
+    bit = HZ / 1500000.0
+    c, st = boot(img("profibus"), 0, trace=False), {"on": 0, "s": None, "n": 0}
+    simulate(c, 200, lambda t, ch: (0x88, 0xFF))
+    req, rsp = fl.pb_sd2(8, 2, 0x7D, [1, 2, 3, 4]), fl.pb_sd2(2, 8, 0x08, [9, 8, 7])
+
+    def line(t, ch):
+        de = ch.uo >> 1 & 1
+        if st["on"] and not de:
+            st["s"] = f.Seg(bit, ch.cycle + 11 * bit, parity=1)
+            for v in rsp:
+                st["s"].char(v)
+            st["n"] += 1
+        st["on"] = de
+        return 8 | (st["s"].level(t) if st["s"] else 1) << 7, 0xFF
     for _ in range(2):
-        c.host_in[0] += [brk, len(data), 0] + data
-    simulate(c, n * 2, loop(0, 7))
+        c.host_in[0] += fl.pb_send(req)
+        simulate(c, 16000, line)
+    rx, got = fl.PbRx(), []
+    for x in f.bytes_of(c, 1):
+        got += rx.feed([x])
+    want = ("SD2", 2, 8, 0x08, [9, 8, 7])
+    assert st["n"] == 2 and [g[1] for g in got] == [want] * 2, got
+    tx = f.line_of(c, 0, 0, 10)
+    assert [o[2] for o in fm.pb_line(f.line_items(tx, bit, 8, 1), bit)] == [req] * 2
+
+
+def test_dmx512():
+    c = boot(img("dmx512"), 0, trace=False)
+    simulate(c, 200, loop(0, 7))
+    data = [0] + list(range(1, 25))
+    for _ in range(2):
+        c.host_in[0] += [25, len(data), 0] + data
+    simulate(c, 160000, loop(0, 7))
     got = [v for _, v in c.host_out[1] if v < 256]
     assert bytes(data) in bytes(got) and any(v & 256 for _, v in c.host_out[1]), got
 

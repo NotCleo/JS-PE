@@ -43,7 +43,7 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | CAN error counters on the chip | Fault confinement is left to the host. |
 | I2C High-speed and Ultra-fast modes | High-speed mode needs a current-source pull-up and a faster reaction. Fast-mode Plus is reached only in part: the controller runs at 0.83 MHz. |
 | RMII | It needs a new bit in every clock at 50 MHz. |
-| Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit. |
+| Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit (the shared LFSR): one CRC/LFSR user per chip at a time; the assembler does not check this yet. Example: a Modbus RTU sender and receiver on one chip spoil each other's CRC when both see the same frame. |
 | An assembler check for two CRC users in one image, or for code above the data map's limit | After submission. Until then the program headers (`can2b.s`) and [MEMMAP.md](spec/MEMMAP.md) (`lpc.s`, `maple.s`) state both rules. |
 | Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) says which. |
 

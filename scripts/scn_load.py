@@ -1,19 +1,37 @@
 # Loading of every scenario image through the host-link model of the ISS (docs/spec/cycles_design.md 4), exact clocks.
-# usage: scn_load.py <out.json> [-j N]
+# usage: scn_load.py <out.json> [-j N]    or: scn_load.py check   (build every scenario, one CRC/LFSR user per chip)
 import csv, json, os, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "sw"))
-from jspe_asm import Assembler                       # noqa: E402
+from jspe_asm import Assembler, AsmError, decode     # noqa: E402
 from jspe_iss import Chip, HostLink, play_bin, ESC   # noqa: E402
 
 CSV = os.path.join(ROOT, "docs", "scenarios", "SCENARIOS.csv")
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
+LFSR_RULE = "one CRC/LFSR user per chip at a time; the assembler does not check this yet"
 
 
 def rows():
     return list(csv.DictReader(open(CSV)))
+
+
+def lfsr_users(img):
+    # program files whose built words use the shared LFSR: a write or read of its registers, or TAPCFG with lfen (bit 3)
+    code = [(img.file[a], w) for a, w in sorted(img.words.items())]
+    init = [(f, w) for e in img.engines.values() for w, f, _ in e["init"]]
+    out = set()
+    for seq in (init, code):
+        low = {}                                      # last li per file and register
+        for f, w in seq:
+            i, q = decode(w)
+            m = i and i["name"]
+            if m == "li":
+                low[f, q["rd"]] = q["imm"]
+            elif m in ("wcfg", "rcfg") and (16 <= q["creg"] <= 20 or m == "wcfg" and q["creg"] == 1 and low.get((f, q["rs"]), 0) & 8):
+                out.add(os.path.basename(f))
+    return sorted(out)
 
 
 def image(row):
@@ -33,7 +51,10 @@ def image(row):
         if "[host: inv" in row["options"]:            # Manchester: pad inverted, receiver bind inverted
             t = t.replace(".pad uo3, p0", ".pad uo3, p0, inv").replace("li    R0, #4  ", "li    R0, #0x24")
         src.append((os.path.join(PROG, p), t))
-    return Assembler(src, defs).run()
+    img = Assembler(src, defs).run()
+    if len(lfsr_users(img)) > 1:
+        raise AsmError("%s: %s: %s" % (row.get("id", "image"), " and ".join(lfsr_users(img)), LFSR_RULE))
+    return img
 
 
 class Host:
@@ -147,6 +168,17 @@ def job(a):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["check"]:
+        # every scenario builds, and an image with two LFSR users does not
+        n = sum(image(r) is not None for r in rows())
+        try:
+            image({"id": "self-test", "program": "uart_frm.s uart_gap.s", "options": "uart_frm.s:CRC=1 uart_gap.s:MODBUS=1"})
+        except AsmError as e:
+            assert LFSR_RULE in str(e), e
+        else:
+            sys.exit("two LFSR users were not refused")
+        print("%d images built, two LFSR users are refused" % n)
+        sys.exit()
     n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 8
     first, same = {}, {}
     for r in rows():

@@ -160,10 +160,10 @@ uart-gap-idle,Bit,50,50,20
 uart-gap-idle,Frame spacing in the run,500,525,2
 uart-gap-idle,Start bit to byte in the host FIFO,429,429,6
 uart-gap-idle,Last start bit to event,1489,1492,3
-uart-gap-modbus,Bit,50,50,10
-uart-gap-modbus,Frame spacing in the run,500,500,4
-uart-gap-modbus,Start bit to byte in the host FIFO,429,429,6
-uart-gap-modbus,Last start bit to event,88020,88020,2
+uart-gap-modbus,Bit,50,50,38
+uart-gap-modbus,Frame spacing in the run,500,500,15
+uart-gap-modbus,Start bit to byte in the host FIFO,429,429,17
+uart-gap-modbus,Last start bit to event,88028,88028,2
 uart-brk,Bit,200,200,18
 uart-brk,Frame spacing in the run,2000,2400,2
 uart-brk,Start bit to byte in the host FIFO,1904,1904,3
@@ -217,10 +217,12 @@ dmx512,Break,5000,5000,2
 dmx512,Mark after break,600,600,2
 dmx512,"Slot, start bit to next start bit",2200,2424,49
 dmx512,Slot start bit to byte in the host FIFO,1905,1905,50
-modbus-rtu,Bit,50,50,38
+modbus-rtu,Bit,50,50,40
+modbus-rtu,Driver on to first start bit,46,46,2
 modbus-rtu,"Character, start bit to next start bit",550,550,14
-modbus-rtu,"Silence, last start bit to next frame",2590,2590,1
-modbus-rtu,Last start bit to end-of-frame event,88073,88073,1
+modbus-rtu,Last start bit to driver off,551,551,2
+modbus-rtu,"Silence, last start bit to next frame",88190,88190,1
+modbus-rtu,Last start bit to frame-sent event,88108,88108,2
 lin-ctrl,Bit,2604,2605,21
 lin-ctrl,Break,33854,33854,1
 lin-ctrl,Break end to sync start bit,2604,2604,1
@@ -232,10 +234,14 @@ midi,Bit,1600,1600,4
 midi,"Frame, start bit to next start bit",16000,16000,2
 midi,"Host byte in the FIFO to start bit, line idle",1601,1601,1
 midi,Start bit to byte in the host FIFO,13605,13605,3
-profibus,Bit,33,34,20
-profibus,"Character, start bit to next start bit",366,367,10
-profibus,"Silence, last start bit to next frame",1522,1522,1
-profibus,Last start bit to end-of-frame event,1387,1387,2
+profibus,Bit,33,34,50
+profibus,Driver on to first start bit,1128,1128,2
+profibus,"Character, start bit to next start bit",366,367,24
+profibus,Last start bit to driver off,368,368,2
+profibus,"Silence, last start bit to next frame",11600,11600,1
+profibus,Last start bit to frame-sent event,372,372,2
+profibus,Start bit received to byte in the host FIFO,319,319,24
+profibus,Last start bit received to end-of-telegram event,1388,1388,2
 updi-225k,Bit,221,224,228
 updi-225k,Start bit to next start bit,2666,2667,49
 updi-225k,Start bit to byte in the host FIFO,2114,2114,29
