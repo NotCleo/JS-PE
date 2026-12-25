@@ -284,9 +284,9 @@ Claude wrote the RTL, code, tests, proofs and documents. Our team set the goals 
 | Who | Did | Model |
 |---|---|---|
 | Our team | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
-| Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
-| Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
-| Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
+| Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for Claude Code | Opus |
+| Claude Code | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
+| Claude Code | protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
 | Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
 
 From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges included) carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line.

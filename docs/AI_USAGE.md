@@ -21,7 +21,6 @@ The prompts, phase by phase, are in [prompts.md](ai/PROMPT-LIST/prompts.md); the
 | Claude Sonnet 5.5 | protocol families, CI, timing margins, OpenOCD and USB/IP bridges |
 | Claude Haiku 5.5 | subagent for test runs and reading web pages |
 
-- Two terminals of Claude Code worked side by side: A6 from the start, A237 from 30 November.
 - Each phase was a slash command with a written procedure in [.claude/commands/](../.claude/commands). Fresh-eyes reviews ran as [subagents](../.claude/agents).
 - State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](DECISIONS.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
 
@@ -43,25 +42,21 @@ Methods, results and blind spots: [VERIFICATION](VERIFICATION.md).
 
 Self-reported from the local session logs of Claude Code, which are not in the repository; written by [scripts/ai_tokens.py](../scripts/ai_tokens.py).
 Output includes thinking. Cache reads dominate because every turn reads the context again. The planner chat has no usage export and is not in the table.
-For 14 to 20 November subagents count for the main model of their stage, and those 32 sessions are only in the last row.
+For 14 to 20 November subagents count for the main model of their stage, and those 32 sessions are only in the last row; the other sessions count once per model they used.
 
 <!-- ai_tokens:begin -->
 
-| Model | Terminal | Sessions | Input tokens | Output tokens | Cache read | Cache write | Total |
-|---|---|---|---|---|---|---|---|
-| claude-opus-5-5 | A6 | 37 | 54,771 | 10,447,586 | 1,656,577,845 | 30,830,351 | 1,697,910,553 |
-| claude-sonnet-5-5 | A6 | 13 | 5,012 | 3,749,056 | 593,489,199 | 11,911,891 | 609,155,158 |
-| claude-opus-5-6 | A6 | 5 | 1,414 | 1,216,241 | 146,392,135 | 5,841,749 | 153,451,539 |
-| claude-opus-5-5 and claude-fable-5-2, RTL blocks (not logged apart) | A6 | - | 731 | 537,890 | 48,176,411 | 1,274,485 | 49,989,517 |
-| claude-fable-5-2 | A6 | - | 314 | 1,471,185 | 33,262,249 | 1,876,999 | 36,610,747 |
-| claude-haiku-5-5 | A6 | 6 | 246 | 27,918 | 698,343 | 356,673 | 1,083,180 |
-| claude-sonnet-5-5 | A237 | 9 | 3,788 | 2,181,976 | 303,992,120 | 8,212,662 | 314,390,546 |
-| claude-opus-5-5 | A237 | 6 | 1,665 | 762,232 | 135,442,655 | 4,373,869 | 140,580,421 |
-| claude-opus-5-6 | A237 | 2 | 488 | 358,625 | 47,851,605 | 2,085,460 | 50,296,178 |
-| claude-haiku-5-5 | A237 | 1 | 24 | 11,552 | 141,562 | 114,093 | 267,231 |
-| **All** | both | 103 | 68,453 | 20,764,261 | 2,966,024,124 | 66,878,232 | 3,053,735,070 |
+| Model | Sessions | Input tokens | Output tokens | Cache read | Cache write | Total |
+|---|---|---|---|---|---|---|
+| claude-opus-5-5 | 46 | 58,186 | 12,389,988 | 1,976,728,104 | 39,188,315 | 2,028,364,593 |
+| claude-sonnet-5-5 | 22 | 8,800 | 5,931,032 | 897,481,319 | 20,124,553 | 923,545,704 |
+| claude-opus-5-6 | 7 | 2,010 | 1,656,814 | 206,055,161 | 8,354,146 | 216,068,131 |
+| claude-opus-5-5 and claude-fable-5-2, RTL blocks (not logged apart) | - | 731 | 537,890 | 48,176,411 | 1,274,485 | 49,989,517 |
+| claude-fable-5-2 | - | 314 | 1,471,185 | 33,262,249 | 1,876,999 | 36,610,747 |
+| claude-haiku-5-5 | 7 | 270 | 39,470 | 839,905 | 470,766 | 1,350,411 |
+| **All** | 106 | 70,311 | 22,026,379 | 3,162,543,149 | 71,289,264 | 3,255,929,103 |
 
-Covers 14 Nov to 25 Nov and 27 Nov to 25 Dec 2026; logs older than 30 days were partly deleted by Claude Code's retention, so early days are counted from an earlier snapshot.
+Covers 14 Nov to 25 Dec 2026; Claude Code deletes logs older than 30 days, so the first days come from an earlier copy of the logs.
 
 <!-- ai_tokens:end -->
 
@@ -78,7 +73,7 @@ grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|
 
 ## 5. Where the models failed
 
-The 25 most significant failures, 14 November to 16 December; a selection, not a full list. F = terminals, P = planner.
+The 25 most significant failures, 14 November to 16 December; a selection, not a full list. F = Claude Code, P = planner.
 Six were false claims by the model: F10, F12, P01, P02, P03 and P05.
 
 | ID | What went wrong | How it was found | Fix |
@@ -103,7 +98,7 @@ Six were false claims by the model: F10, F12, P01, P02, P03 and P05.
 | F18 | Block tests had been failing unnoticed; CI did not run them | coverage run | fixed, and in CI (D285) |
 | P01 | An old status line was read as a current usage limit | we checked | no wait needed |
 | P02 | Told us to use a command that no longer exists | we tried it | another command |
-| P03 | Told us to start a review without its account set up | it failed twice | account connected first |
+| P03 | Told us to start a review before its set-up was done | it failed twice | set up first |
 | P04 | Approved the prefetcher plan of F02 | GDS run | default path must stay intact first |
 | P05 | Gave a merge instruction for pull requests already merged | we saw the state | state read before instructing |
 | P06 | Missed that a helper downloaded a whole artifact | we saw it run | helper reads only the netlist (D122) |

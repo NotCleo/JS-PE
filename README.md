@@ -1,6 +1,6 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
 
-> Entry to the Jane Street Protocol Emulator ASIC competition. Judged version: tag submission-v2.
+> Entry to the Jane Street Protocol Emulator ASIC competition. Judged version: tag submission-v2. Developed in this repository since 14 Nov 2026; the commits before 20 Nov were squashed into one.
 
 <a id="1-summary"></a>
 
@@ -105,7 +105,7 @@ Fastest rates in simulation, at 50 MHz unless noted:
 - **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and made the 65 decisions logged as our team's in [DECISIONS](docs/DECISIONS.md).
 - **We did not trust the model's word.** The spec came first, the bus models were written apart from the programs, the RTL is compared with the simulator in every clock, the proofs are tested with planted errors, and CI repeats tests and proofs on every change to the code. Our team checked results and review reports, not every line of RTL.
 - **It went wrong 25 times, and we wrote each one down.** The worst: a layout error blamed on the wrong cause cost nine days on a quarter of the memory. Six of the 25 were false claims by the model.
-- Method, tokens per model and terminal, and every failure with its fix: [AI_USAGE](docs/AI_USAGE.md).
+- Method, tokens per model, and every failure with its fix: [AI_USAGE](docs/AI_USAGE.md).
 
 ## 2. Team
 
@@ -175,7 +175,7 @@ Written by [scripts/repo_tree.py](scripts/repo_tree.py); the doc check fails if 
 | [.claude/](.claude) | rules, phase commands and subagents for Claude Code |
 | [.devcontainer/](.devcontainer) | the toolchain as a container |
 | [.github/](.github) | CI workflows and shared install steps |
-| [diagrams/](diagrams) | numbered diagrams, schematics, wiring guides and their generator |
+| [diagrams/](diagrams) | 68 numbered diagrams, schematics, wiring guides, their generator |
 | [docs/](docs) | all documents, the spec and the protocol programs |
 | [files/](files) | every file of the ASIC flow, step by step |
 | [formal/](formal) | proofs, properties and planted errors |
@@ -256,7 +256,7 @@ The [labelled layout](#cleo) at the top of this page shows where each block sits
 | Formal proofs | [formal/](formal/RESULTS.md) | properties, planted errors and the result of each |
 | Sign-off dossier | [files/](files/README.md) | one folder per flow step, from PDK to precheck, every file described |
 | Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/WRITEUP.md) | the pages of section 3; [LOG_INDEX](docs/LOG_INDEX.md) names the CI run behind each number |
-| Diagrams and wiring guides | [diagrams/](diagrams/DIAGRAMS.md) | numbered diagrams, schematics and wiring guides, light and dark |
+| Diagrams and wiring guides | [diagrams/](diagrams/DIAGRAMS.md) | 68 numbered diagrams, schematics and wiring guides, light and dark |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 
 <a id="9-reproduce-licence-and-credits"></a><a id="reproduce"></a>

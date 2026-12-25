@@ -98,6 +98,21 @@ def em_dashes_are_found(tmp_path, monkeypatch):
     assert out == ["a.md:2: em dash (U+2014)", "x/b.py:2: em dash (U+2014)"]
 
 
+def diagram_counts_are_compared(tmp_path, monkeypatch):
+    # a page with another number of numbered diagrams than DIAGRAMS.md fails; external drawings do not count (D589)
+    monkeypatch.chdir(tmp_path)
+    pic = '<img src="%s.light.svg">\n'
+    put(tmp_path / "diagrams/DIAGRAMS.md", pic % "01_a/x" + pic % "05_b/y" + "\n## External parts and wiring\n" + pic % "wiring/z")
+    put(tmp_path / "README.md", "2 numbered diagrams, schematics\n")
+    put(tmp_path / "PROGRESS.md", "3 diagrams in diagrams/\n")
+    put(tmp_path / "scripts/repo_tree.py", "diagrams/ | 2 numbered diagrams\n")
+    put(tmp_path / "docs/a.md", "1 numbered diagrams\n")
+    put(tmp_path / "docs/DECISIONS.md", "1 numbered diagrams\n")
+    out = []
+    doc_lint.check_diagram_count(out)
+    assert [m.split(",")[0] for m in out] == ["PROGRESS.md: 3 numbered diagrams", "docs/a.md: 1 numbered diagrams"]
+
+
 def mermaid_blocks_are_found(tmp_path, monkeypatch):
     # a fenced Mermaid block fails in every tracked .md file; the word in text, other fences and untracked files pass (D584)
     monkeypatch.chdir(tmp_path)
@@ -117,6 +132,8 @@ def mermaid_blocks_are_found(tmp_path, monkeypatch):
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
     (tmp_path / "mermaid").mkdir()
     mermaid_blocks_are_found(tmp_path / "mermaid", monkeypatch)
+    (tmp_path / "count").mkdir()
+    diagram_counts_are_compared(tmp_path / "count", monkeypatch)
     (tmp_path / "names").mkdir()
     private_names_and_run_index(tmp_path / "names", monkeypatch)
     (tmp_path / "dash").mkdir()
