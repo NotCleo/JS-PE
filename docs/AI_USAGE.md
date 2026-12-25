@@ -42,7 +42,7 @@ Methods, results and blind spots: [VERIFICATION](VERIFICATION.md).
 
 Self-reported from the local session logs of Claude Code, which are not in the repository; written by [scripts/ai_tokens.py](../scripts/ai_tokens.py).
 Output includes thinking. Cache reads dominate because every turn reads the context again. The planner chat has no usage export and is not in the table.
-For 14 to 20 November subagents count for the main model of their stage, and those 32 sessions are only in the last row; the other sessions count once per model they used.
+A session counts once for each model it used. In the first days subagents count for the main model of their stage, and the 32 sessions of those days are only in the last row.
 
 <!-- ai_tokens:begin -->
 
