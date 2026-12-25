@@ -22,7 +22,7 @@ COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/PROT
 STAMPED = [("docs/VERIFICATION.md", "# "), ("docs/WRITEUP.md", "# "), ("docs/PROTOCOLS.md", "## 8. Flexibility trial"), ("docs/VERIFICATION.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 28
+NEW_TESTS = 44
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 

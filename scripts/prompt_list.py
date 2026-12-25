@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Every prompt typed for this project, from the local Claude Code logs, in one list by time: docs/ai/PROMPT-LIST/prompts.md.
+# The prompts typed for this project, from the local Claude Code logs, in one list by time: docs/ai/PROMPT-LIST/prompts.md.
 # usage: prompt_list.py [--write] [--full FILE]   (--write: the public list; --full: a private copy, not redacted, with sources)
 # Names that must not be public are not in this file: they come from a private rules file (RULES, never committed).
 import datetime, glob, json, os, re, subprocess, sys, textwrap
@@ -175,6 +175,12 @@ RULES_GENERIC = [
     ("private file name", r"(?:[\w~.-]*/)*" + re.escape(INPUTS) + r"(?:/[\w./*-]*\w)?/?|" + re.escape(NOTES) + r"|\bsubmission_" + r"answers(?:\.md)?", "[private file]"),
     ("terminal or account name", r"(?:\b(?:the other|another) (?:terminal|session) \()?\b%s\b(?:(?:/| and | or |, )%s\b)*" % (NAME, NAME), CUT),
 ]
+# whole prompts that stay off the public page, by content; the page says how many
+LEFT_OUT = re.compile("|".join([
+    r"prior art and the other repo", r"an earlier public entry", r"prior-art inventory", r"the analysed repo",
+    r"any mention of [^.\n]*\b(?:prior art|other entries|competitors)\b", r"competitor notes|prior-art notes",
+    r"\b(?:review|study|compar|analys)ing\b[^.\n]{0,40}\b(?:other (?:competition )?entries|competitors?|prior-art repos?)\b",
+    r"\b(?:drop|exclud|omit|skip|leav)\w*\b[^.\n]{0,40}\b26 Nov\b"]), re.I)
 KINDS = [("directory tree", re.compile(r"[\s│]*[├└│]")),
          ("log output", re.compile(r"\s*(\[?\d{4}-\d\d-\d\d[T ]\d\d:|\[?(INFO|WARN(ING)?|ERROR|DEBUG|OK|FAIL(ED)?|PASS(ED)?)\b|\S+\.\w+:\d+:|[-dl][rwx-]{9}\s)"))]
 
@@ -266,7 +272,7 @@ def fenced(t):
     return f"{f}text\n" + "\n".join(out) + f"\n{f}\n"
 
 
-def pages(es, ui, n):
+def pages(es, ui, n, left_out=()):
     # {file name: text}
     first = {}
     for i, e in enumerate(es, 1):
@@ -286,17 +292,20 @@ def pages(es, ui, n):
     split = sum(len(x.encode()) for v in body.values() for x in v) > SPLIT
     a, b = when(es[0]).date(), when(es[-1]).date()
     have = {when(e).date() for e in es}
-    empty = [d for d in (a + datetime.timedelta(k) for k in range((b - a).days + 1)) if d not in have]
+    cut = {when(e).date() for e in left_out} - have  # days that had only prompts left out: not days without a prompt
+    empty = [d for d in (a + datetime.timedelta(k) for k in range((b - a).days + 1)) if d not in have | cut]
     marks = sum(bool(PLACE.search(e["text"])) for e in es)
     per = Counter(when(e).strftime("%Y-%m") for e in es)
     gone = sum(bool(e.get("only_history")) for e in es)
     logs = next((d for d in sorted(have) if 2 * sum(when(e).date() == d and not e.get("only_history") for e in es) > sum(when(e).date() == d for e in es)), a)
-    head = ["# Cleo: every prompt, in order\n",
-            f"Every prompt typed into Claude Code for this project from {a} to {b}: **{len(es)} prompts**, by day, with the time in IST (UTC+5:30). "
+    head = ["# Cleo: the prompts, in order\n",
+            f"The prompts typed into Claude Code for this project from {a} to {b}: **{len(es)} prompts**, by day, with the time in IST (UTC+5:30). "
             "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
             "How the prompts were used: [AI_USAGE](../../AI_USAGE.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
             "**What is not here**\n",
+            (f"- Prompts that deal with other competition entries or with which days the token count covers: {len(left_out)} left out whole"
+             + (" (all of " + ", ".join(f"{d:%Y-%m-%d}" for d in sorted(cut)) + ")" if cut else "") + ".\n" if left_out else "") +
             f"- Commands of the program itself, which send nothing to the model ({len(ui)}: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).\n"
             f"- Text of some early pastes. Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone, "
             f"which keeps some pastes only as a mark such as `[Pasted text #1 +15 lines]`: {marks} prompts still have such a mark.\n"
@@ -337,18 +346,20 @@ def main(argv):
         if subprocess.run(["git", "check-ignore", "-q", path], cwd=os.path.dirname(priv)).returncode:
             sys.exit(f"{path} is not ignored by git: the private copy is not written there")
         open(path, "w", encoding="utf-8").write(full(es, ui))
+    gone = [e for e in es if LEFT_OUT.search(e["text"])]
+    es = [e for e in es if not LEFT_OUT.search(e["text"])]
     n = Counter()
     for e in es:
         e["only_history"] = all(s.endswith("history.jsonl") for s in e["src"])
         e["text"] = redact(e["text"], rules, n)
-    out = pages(es, ui, n)
+    out = pages(es, ui, n, gone)
     bad = [(f, *x) for f, t in out.items() for x in leaks(t)]
     if bad:
         sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))
     if "--write" in argv:
         for f, t in out.items():
             open(os.path.join(OUT, f), "w", encoding="utf-8").write(t)
-    print(f"{len(es)} prompts, {len(ui)} program commands left out, {sum(len(t.encode()) for t in out.values())} bytes in {len(out)} file(s)")
+    print(f"{len(es)} prompts, {len(gone)} left out by content, {len(ui)} program commands left out, {sum(len(t.encode()) for t in out.values())} bytes in {len(out)} file(s)")
     print("per month:", dict(sorted(Counter(when(e).strftime("%Y-%m") for e in es).items())))
     print("redactions:", dict(sorted(n.items())))
 

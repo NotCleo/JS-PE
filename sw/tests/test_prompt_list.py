@@ -44,6 +44,34 @@ def test_other_text_stays(text):
     assert pl.redact(text, RULES) == text
 
 
+@pytest.mark.parametrize("text", [
+    "remove all mentions of Prior Art and the other repo's summary", "keep it anonymous (\"an earlier public entry\")",
+    "5. Prior-art inventory: every mention", "the analysed repo (name, URL)", "remove any mention of prior art, other entries or external repos",
+    "names of entries, competitor notes, prior-art notes", "a prompt that mentions reviewing, studying or comparing other competition entries",
+    "Token table: exclude 26 Nov from all totals", "drop 26 Nov from the token data", "dropping/excluding 26 Nov from token data"])
+def test_prompts_left_out_by_content(text):
+    assert pl.LEFT_OUT.search("Task:\n1. first\n2. " + text)
+
+
+@pytest.mark.parametrize("text", ["Naming: \"Cleo\" in prose; prior art only generically.", "no self-scores, no comparison with other entries",
+                                  "No competitor names, no personal data", "the gds run of 26 Nov is green", "review the RTL and compare it with the ISS"])
+def test_other_prompts_are_not_left_out(text):
+    assert not pl.LEFT_OUT.search(text)
+
+
+def test_page_says_how_many_are_left_out(tmp_path, monkeypatch):
+    # through main(): the prompt is gone, the numbers have no gap, the page gives the number
+    es = [dict(t=T0 + 86400 * i, text=t, sid="s", cwd=CWD, src=[]) for i, t in enumerate(["one", "drop 26 Nov from the table", "two"])]
+    (tmp_path / "prompt_list_rules.txt").write_text("")
+    monkeypatch.setattr(pl, "collect", lambda: (es, []))
+    monkeypatch.setattr(pl, "private_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(pl, "OUT", str(tmp_path))
+    pl.main(["--write"])
+    page = (tmp_path / "prompts.md").read_text()
+    assert "26 Nov" not in page and "**2 prompts**" in page and ": 1 left out whole (all of 2026-11-19)" in page and "Days without a prompt: none" in page
+    assert re.findall(r"^\*\*(\d+)\.\*\*", page, re.M) == ["1", "2"]
+
+
 def test_long_dumps_are_cut_but_not_tasks():
     tree = "\n".join("│   ├── f%d.v" % i for i in range(60))
     assert pl.redact("before\n" + tree + "\nafter") == "before\n[pasted 60 lines of directory tree]\nafter"
