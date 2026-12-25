@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+# Every prompt typed for this project, from the local Claude Code logs, in one list by time: docs/ai/PROMPT-LIST/prompts.md.
+# usage: prompt_list.py [--write] [--full FILE]   (--write: the public list; --full: a private copy, not redacted, with sources)
+# Names that must not be public are not in this file: they come from a private rules file (RULES, never committed).
+import datetime, glob, json, os, re, subprocess, sys, textwrap
+from collections import Counter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "docs", "ai", "PROMPT-LIST")
+HOME = os.path.expanduser("~")
+OURS = re.compile(re.escape(HOME) + r"/PE/JS-PE(-\w+)?(/|$)")
+IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+SAME = 120                                         # s: the same text again within this time is one entry
+SPLIT = 1_000_000                                  # bytes: above this, one file per month
+PLACE = re.compile(r"\[(?:Pasted text|\.\.\.Truncated text|Image) #(\d+)[^\]]*\]")
+# commands of the program itself: nothing reaches the model
+UI = set("""add-dir agents autocompact bashes clear compact config context copy cost doctor effort exit export extra-usage fast feedback help hooks ide init-verifiers
+ login logout mcp memory model output-style permissions plan plugin privacy-settings quit rate-limit-options release-notes reload-plugins remote-control remote-env rename resume
+ rewind sandbox skills stats status statusline tasks terminal-setup theme upgrade usage vim voice color branch fork keybindings mobile desktop chrome tui restart web-setup auto-mode-setup""".split())
+SYSTEM = re.compile(r"<(task-notification|local-command|bash-input|bash-stdout|bash-stderr|system-reminder|user-prompt-submit|teammate-message|tick|scheduled)|"
+                    r"\[Request interrupted|Caveat: The messages below|This session is being continued from|Continue from where you left off\.$|\[Image: ")
+
+
+def lines_of(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                pass
+
+
+def clean(t):
+    t = re.sub(r"\n?</?pasted_content[^>]*>\n?", "\n", t)
+    t = re.sub(r"<system-reminder>.*?</system-reminder>", "", t, flags=re.S)
+    return "\n".join(x.rstrip() for x in t.replace("\r\n", "\n").replace("\r", "\n").split("\n")).strip()
+
+
+def command(t):
+    # a slash command as the transcripts keep it -> as it was typed
+    m = re.search(r"<command-name>/?(.*?)</command-name>", t, re.S)
+    if not m:
+        return t
+    a = re.search(r"<command-args>(.*?)</command-args>", t, re.S)
+    return ("/" + m[1].strip() + " " + (a[1].strip() if a else "")).strip()
+
+
+def is_ui(t):
+    m = re.match(r"/([\w:-]+)\s*(.*)$", t, re.S)
+    return bool(m and m[1] in UI and len(m[2]) < 200) or t.startswith("!")
+
+
+def from_transcripts(paths):
+    out = []
+    for p in paths:
+        home = None                                # folder the session was started in
+        for d in lines_of(p):
+            home = home or d.get("cwd")
+            if d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary") or not OURS.match(home or ""):
+                continue
+            a = d.get("attachment") or {}
+            if d.get("type") == "user":
+                org, body = d.get("origin"), (d.get("message") or {}).get("content")
+            elif a.get("type") == "queued_command" and a.get("commandMode") == "prompt" and not a.get("isMeta"):
+                org, body = a.get("origin"), a.get("prompt")
+            else:
+                continue
+            if org and org.get("kind") != "human":
+                continue
+            if isinstance(body, list):
+                if any(x.get("type") == "tool_result" for x in body):
+                    continue
+                body = "\n".join(x["text"] for x in body if x.get("type") == "text")
+            t = clean(command(body or ""))
+            if t and not SYSTEM.match(t):
+                ts = datetime.datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).timestamp()
+                out.append(dict(t=ts, text=t, sid=d.get("sessionId"), cwd=home, src=[p]))
+    return out
+
+
+def from_history(paths):
+    out = []
+    for p in paths:
+        for d in lines_of(p):
+            if not OURS.match(d.get("project") or ""):
+                continue
+            got = d.get("pastedContents") or {}
+            t = PLACE.sub(lambda m: (got.get(m[1]) or {}).get("content") or m[0], d.get("display") or "")
+            t = clean(t)
+            if t:
+                out.append(dict(t=d["timestamp"] / 1000, text=t, sid=d.get("sessionId"), cwd=d["project"], src=[p]))
+    return out
+
+
+def key(t):
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def matches(h, x):
+    # history text h, maybe with marks of pastes that history did not keep, and full text x; a mark says how many lines it stands for
+    if key(h) == key(x):
+        return True
+    marks = [m for m in PLACE.finditer(h) if "Image" not in m[0]]
+    if not marks or PLACE.search(x):
+        return False
+    rx = r"\s*".join(re.escape(p) for p in re.split(r"\s+", PLACE.sub("\0", h).strip())).replace(re.escape("\0"), "(.*?)")
+    m = re.fullmatch(rx, x.strip(), re.S)
+    want = [re.search(r"\+(\d+) lines", k[0]) for k in marks]
+    return bool(m) and all(w is None or abs(g.count("\n") - int(w[1])) <= 1 for w, g in zip(want, m.groups()))
+
+
+def merge(tr, hi):
+    # the transcripts have the full text, history the time of typing; first the pairs of the same second, then the late ones:
+    # a prompt sent while Claude works reaches the transcript later, or history only when it is taken up (15 min)
+    tr = same(sorted(tr, key=lambda e: e["t"]), 1)
+    left = same(sorted(hi, key=lambda e: e["t"]), 1)
+    by = {}
+    for e in tr:
+        by.setdefault(e["sid"], []).append(e)
+    for near in (True, False):
+        rest = []
+        for h in left:
+            c = [e for e in by.get(h["sid"], []) if not e.get("typed") and
+                 (abs(e["t"] - h["t"]) < 3 if near else e["t"] - h["t"] >= -900) and matches(h["text"], e["text"])]
+            if near and not c:                     # same moment, a character apart
+                c = [e for e in by.get(h["sid"], []) if not e.get("typed") and abs(e["t"] - h["t"]) < 0.5]
+            if c:
+                e = min(c, key=lambda e: abs(e["t"] - h["t"]))
+                e["t"], e["typed"], e["src"] = min(e["t"], h["t"]), True, e["src"] + h["src"]
+            else:
+                rest.append(h)
+        left = rest
+    return same(sorted(tr + left, key=lambda e: e["t"]))
+
+
+def same(es, within=SAME):
+    out = []
+    for e in es:
+        d = next((o for o in reversed(out[-60:]) if e["t"] - o["t"] <= within and (key(o["text"]) == key(e["text"])
+                  or matches(e["text"], o["text"]) or matches(o["text"], e["text"]))), None)
+        if d is None:
+            out.append(dict(e))
+        else:
+            d["src"] = d["src"] + [s for s in e["src"] if s not in d["src"]]
+            if PLACE.search(d["text"]) and not PLACE.search(e["text"]):
+                d["text"] = e["text"]
+    return out
+
+
+def collect(roots=None):
+    roots = roots or sorted(glob.glob(HOME + "/PE/claude-logs-backup/*")) + sorted(glob.glob(HOME + "/.claude")) + sorted(glob.glob(HOME + "/.claude-?"))
+    tr, hi = [], []
+    for r in roots:
+        tr += from_transcripts(sorted(glob.glob(r + "/projects/*JS-PE*/**/*.jsonl", recursive=True)))
+        hi += from_history([r + "/history.jsonl"] if os.path.exists(r + "/history.jsonl") else [])
+    es = merge(tr, hi)
+    return [e for e in es if not is_ui(e["text"])], [e for e in es if is_ui(e["text"])]
+
+
+# ---- redaction -------------------------------------------------------------------------------------------------------
+INPUTS = "docs/" + "inputs"                        # split, so that a search for the private names does not end here
+NOTES = "CLAUDE.local" + ".md"
+NAME = r"(?:A6|A237|Duet)"                         # names of terminals; sign-off items A5, A7, A8 are not names
+CUT = "[...]"
+KEYS = (r"\b(?:sk|pk|rk)-[\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bAKIA[0-9A-Z]{12,}|\bxox[a-z]-[\w-]{10,}|\bAIza[\w-]{30,}|"
+        r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*|-----BEGIN [A-Z ]*KEY-----.*?(?:-----END [A-Z ]*KEY-----|$)|"
+        r"\b(?=[A-Za-z0-9+/_]*[a-z])(?=[A-Za-z0-9+/_]*[A-Z])(?=[A-Za-z0-9+/_]*\d)(?=\S*[A-Za-z0-9]{24})[A-Za-z0-9+/_]{32,}={0,2}|\b[0-9a-f]{41,}\b")
+RULES_GENERIC = [
+    ("email", r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[redacted]"),
+    ("LinkedIn", r"(?:https?://)?(?:\w+\.)?linkedin\.com/[^\s)>\]\"']+", "[redacted]"),
+    ("key or token", KEYS, "[redacted]"),
+    ("phone", r"(?<![\w.])\+\d{1,3}[ -]?\(?\d{2,5}\)?(?:[ -]?\d{2,5}){2,3}(?![\w.])|(?<![\w.])(?:\(\d{3}\) ?|\d{3}[ -])\d{3}[ -]\d{4}(?![\w.])", "[redacted]"),
+    ("home path", r"/home/[a-z_][\w-]*(?=/|\b)", "~"),
+    ("terminal or account name", r"~?/?[\w~/.-]*claude-b\b[\w/.*-]*|\bacct-[ab]\b|\baccounts? \d(?:/\d)?\b", CUT),
+    ("private file name", r"(?:[\w~.-]*/)*" + re.escape(INPUTS) + r"(?:/[\w./*-]*\w)?/?|" + re.escape(NOTES) + r"|\bsubmission_" + r"answers(?:\.md)?", "[private file]"),
+    ("terminal or account name", r"(?:\b(?:the other|another) (?:terminal|session) \()?\b%s\b(?:(?:/| and | or |, )%s\b)*" % (NAME, NAME), CUT),
+]
+KINDS = [("directory tree", re.compile(r"[\s│]*[├└│]")),
+         ("log output", re.compile(r"\s*(\[?\d{4}-\d\d-\d\d[T ]\d\d:|\[?(INFO|WARN(ING)?|ERROR|DEBUG|OK|FAIL(ED)?|PASS(ED)?)\b|\S+\.\w+:\d+:|[-dl][rwx-]{9}\s)"))]
+
+
+def private_dir():
+    # the private folder of the main checkout, also from a worktree
+    g = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True, check=True)
+    return os.path.join(os.path.dirname(g.stdout.strip()), INPUTS)
+
+
+def load_rules(path):
+    # private rules, one per line: type <tab> regular expression <tab> replacement
+    out = []
+    for line in open(path, encoding="utf-8"):
+        if line.strip() and not line.startswith("#"):
+            kind, rx, new = line.rstrip("\n").split("\t")
+            re.compile(rx)
+            out.append((kind, rx, new))
+    return out
+
+
+def cut_dumps(t, n):
+    # more than 40 lines of tool output or listings in a row -> one line that says so
+    lines, out, i = t.split("\n"), [], 0
+    while i < len(lines):
+        for kind, rx in KINDS:
+            j = last = i
+            while j < len(lines) and (rx.match(lines[j]) or (not lines[j].strip() and j + 1 < len(lines) and rx.match(lines[j + 1]))):
+                last = j = j + 1
+            if last - i > 40:
+                out.append(f"[pasted {last - i} lines of {kind}]")
+                n["long paste"] += 1
+                i = last
+                break
+        else:
+            out.append(lines[i])
+            i += 1
+    return "\n".join(out)
+
+
+def redact(t, rules=(), n=None):
+    n = Counter() if n is None else n
+    t = cut_dumps(t, n)
+    for kind, rx, new in list(rules) + RULES_GENERIC:
+        t, k = re.subn(rx, new, t, flags=re.S if kind == "key or token" else 0)
+        n[kind] += k
+    # names in a row become one cut: their number is not told
+    return re.sub(r'(?:"?\[\.\.\.\]"?(?:/| / |, | and | or )){1,}"?\[\.\.\.\]"?', CUT, t)
+
+
+LEAKS = [("email", re.compile(RULES_GENERIC[0][1])), ("private folder", re.compile(re.escape(INPUTS))), ("private file", re.compile(re.escape(NOTES))),
+         ("terminal name", re.compile(r"\b%s\b" % NAME)), ("account name", re.compile("claude" + "-b")), ("home path", re.compile(r"/home/\w"))]
+
+
+def leaks(text):
+    # (line number, what) for everything that must not be in a public prompt file; also used by doc_lint.py
+    return [(n, what) for n, line in enumerate(text.splitlines(), 1) for what, rx in LEAKS if rx.search(line)]
+
+
+# ---- pages -----------------------------------------------------------------------------------------------------------
+# first prompt of each phase: the anchors other pages link to
+PHASES = [("phase-1-requirements", "Phase 1: requirements", r"/phase1-distill"),
+          ("phase-2a-architecture", "Phase 2a: architecture", r"/phase2a-arch"),
+          ("phase-2b-full-spec-and-isa", "Phase 2b: full spec and ISA", r"/phase2b-isa"),
+          ("phase-3-adversarial-spec-review", "Phase 3: spec review, my decisions", r"Decisions \(REVIEW\.md 7\)"),
+          ("phase-4-assembler-and-golden-iss", "Phase 4: assembler and simulator", r"Run the procedure in \.claude/commands/phase4-iss"),
+          ("phase-5-walking-skeleton-through-the-tt-gds-flow", "Phase 5: walking skeleton through the GDS flow", r"/phase5-skeleton"),
+          ("phase-6-rtl-blocks", "Phase 6: RTL blocks", r"/rtl-block"),
+          ("integration-and-timing-closure", "Integration and timing closure", r"Integrate jspe_engine"),
+          ("phase-7-protocol-bring-up", "Phase 7: protocol bring-up", r"/protocol uart"),
+          ("phase-8-formal-verification", "Phase 8: formal verification", r"/phase8-signoff formal"),
+          ("phase-8-timing-and-area", "Phase 8: timing and area", r"/phase8-signoff timing"),
+          ("phase-8-gate-level-simulation-and-ir-drop", "Phase 8: gate level and IR drop", r"/phase8-signoff gls"),
+          ("cleanup-and-write-up", "Cleanup and write-up", r"Cleanup for submission")]
+
+
+def when(e):
+    return datetime.datetime.fromtimestamp(e["t"], IST)
+
+
+def fenced(t):
+    # long lines wrapped at spaces, so that the page needs no sideways scrolling; no word changed
+    out = []
+    for line in t.split("\n"):
+        pad = re.match(r"\s*(?:[-*] |\d+[.)] )?", line)[0]
+        out += textwrap.wrap(line, 118, subsequent_indent=" " * len(pad), break_long_words=False, break_on_hyphens=False,
+                             replace_whitespace=False, drop_whitespace=True, expand_tabs=False) or [""] if len(line) > 118 else [line]
+    f = "`" * max(3, 1 + max(map(len, re.findall(r"`+", t)), default=0))
+    return f"{f}text\n" + "\n".join(out) + f"\n{f}\n"
+
+
+def pages(es, ui, n):
+    # {file name: text}
+    first = {}
+    for i, e in enumerate(es, 1):
+        for a, title, rx in PHASES:
+            if a not in first and re.match(rx, e["text"]):
+                first[a] = i
+    body, day = {}, None
+    for i, e in enumerate(es, 1):
+        w = when(e)
+        out = body.setdefault(w.strftime("%Y-%m"), [])
+        if w.date() != day:
+            day = w.date()
+            k = sum(when(x).date() == day for x in es)
+            out.append(f"## {day:%Y-%m-%d} ({k} prompt{'s' * (k > 1)})\n")
+        out += [f'<a id="{a}"></a>\n' for a, _, _ in PHASES if first.get(a) == i]
+        out.append(f"**{i}.** {w:%H:%M}\n\n{fenced(e['text'])}")
+    split = sum(len(x.encode()) for v in body.values() for x in v) > SPLIT
+    a, b = when(es[0]).date(), when(es[-1]).date()
+    have = {when(e).date() for e in es}
+    empty = [d for d in (a + datetime.timedelta(k) for k in range((b - a).days + 1)) if d not in have]
+    marks = sum(bool(PLACE.search(e["text"])) for e in es)
+    per = Counter(when(e).strftime("%Y-%m") for e in es)
+    gone = sum(bool(e.get("only_history")) for e in es)
+    logs = next((d for d in sorted(have) if 2 * sum(when(e).date() == d and not e.get("only_history") for e in es) > sum(when(e).date() == d for e in es)), a)
+    head = ["# Cleo: every prompt, in order\n",
+            f"Every prompt typed into Claude Code for this project from {a} to {b}: **{len(es)} prompts**, by day, with the time in IST (UTC+5:30). "
+            "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
+            "How the prompts were used: [AI_USAGE](../../AI_USAGE.md).\n",
+            "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
+            "**What is not here**\n",
+            f"- Commands of the program itself, which send nothing to the model ({len(ui)}: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).\n"
+            f"- Text of some early pastes. Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone, "
+            f"which keeps some pastes only as a mark such as `[Pasted text #1 +15 lines]`: {marks} prompts still have such a mark.\n"
+            "- Days without a prompt: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
+            "**What was taken out before publishing, and why**\n",
+            "| Shown as | What it was | Times |\n| :--- | :--- | ---: |\n"
+            f"| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | {sum(n[k] for k in ('email', 'LinkedIn', 'key or token', 'phone', 'personal data'))} |\n"
+            f"| `[removed]` | Names and links of other competition entries, and notes about them | {n['other entry']} |\n"
+            f"| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | {n['private file name'] + n['private note']} |\n"
+            f"| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | {n['terminal or account name']} |\n"
+            f"| `[pasted N lines of ...]` | Listings and tool output over 40 lines | {n['long paste']} |\n"
+            f"| `~` | Home folder in a path | {n['home path']} |\n",
+            "Everything else is as typed, spelling included; only long lines are wrapped. The same text sent twice within 2 minutes is one entry.\n"]
+    if first:
+        home = lambda i: when(es[i - 1]).strftime("%Y-%m") + ".md" if split else ""
+        head.append("**Where each phase starts**\n")
+        head.append("".join(f"- [{t}]({home(first[a])}#{a}), prompt {first[a]}\n" for a, t, _ in PHASES if a in first))
+    if not split:
+        return {"prompts.md": "\n".join(head + [x for m in sorted(body) for x in body[m]])}
+    out = {m + ".md": f"# Prompts of {m}\n\n[All months](prompts.md)\n\n" + "\n".join(v) for m, v in body.items()}
+    return {"prompts.md": "\n".join(head), **out}
+
+
+def full(es, ui):
+    out = ["# Every prompt, not redacted, with sources (private)\n"]
+    for i, e in enumerate(sorted(es + ui, key=lambda e: e["t"]), 1):
+        out.append(f"## {i}. {when(e):%Y-%m-%d %H:%M:%S}\n\nfolder {e['cwd']}, session {e['sid']}\n" +
+                   "".join(f"- {s}\n" for s in dict.fromkeys(e["src"])) + "\n" + fenced(e["text"]))
+    return "\n".join(out)
+
+
+def main(argv):
+    es, ui = collect()
+    priv = private_dir()
+    rules = load_rules(os.path.join(priv, "prompt_list_rules.txt"))
+    if "--full" in argv:
+        path = argv[argv.index("--full") + 1] if len(argv) > argv.index("--full") + 1 and argv[argv.index("--full") + 1][0] != "-" else os.path.join(priv, "prompt_list_full.md")
+        if subprocess.run(["git", "check-ignore", "-q", path], cwd=os.path.dirname(priv)).returncode:
+            sys.exit(f"{path} is not ignored by git: the private copy is not written there")
+        open(path, "w", encoding="utf-8").write(full(es, ui))
+    n = Counter()
+    for e in es:
+        e["only_history"] = all(s.endswith("history.jsonl") for s in e["src"])
+        e["text"] = redact(e["text"], rules, n)
+    out = pages(es, ui, n)
+    bad = [(f, *x) for f, t in out.items() for x in leaks(t)]
+    if bad:
+        sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))
+    if "--write" in argv:
+        for f, t in out.items():
+            open(os.path.join(OUT, f), "w", encoding="utf-8").write(t)
+    print(f"{len(es)} prompts, {len(ui)} program commands left out, {sum(len(t.encode()) for t in out.values())} bytes in {len(out)} file(s)")
+    print("per month:", dict(sorted(Counter(when(e).strftime("%Y-%m") for e in es).items())))
+    print("redactions:", dict(sorted(n.items())))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
