@@ -29,9 +29,9 @@ Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw
 
 ## Why
 
-Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. My reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
+Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. Our reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
 
-That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols I anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
+That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols we anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
 
 Cleo makes the wait itself the instruction: `guard : operation`. Four things set it apart:
 
@@ -279,11 +279,11 @@ Two checks passed for the wrong reason and were replaced.
 
 ## AI usage
 
-Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rules, made the judgement calls and checked the evidence. Details: [AI_USAGE.md](AI_USAGE.md).
+Claude wrote the RTL, code, tests, proofs and documents. Our team set the goals and rules, made the judgement calls and checked the evidence. Details: [AI_USAGE.md](AI_USAGE.md).
 
 | Who | Did | Model |
 |---|---|---|
-| Me | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
+| Our team | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
 | Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
 | Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
@@ -296,9 +296,9 @@ From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges includ
 | CI | RTL against the simulator in every clock; gate level; layout checks; a guard on the frozen RTL |
 | Formal proofs and planted errors | bugs the tests miss, and properties that prove nothing |
 | Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
-| Me | summaries and CI results; I did not read every RTL line |
+| Our team | summaries and CI results; we did not read every RTL line |
 
-Where the models failed is listed in [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
+Where the models failed is listed in [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
 
 ## Limits
 

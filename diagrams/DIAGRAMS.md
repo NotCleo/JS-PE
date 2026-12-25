@@ -323,6 +323,32 @@ Sources: docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.
 
 Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); docs/spec/ARCH.md
 
+### UART echo on the demo board: which RP2350 pin meets which Cleo pin
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/demo_board_echo.dark.svg">
+  <img alt="UART echo on the demo board: which RP2350 pin meets which Cleo pin" src="01_concepts/demo_board_echo.light.svg">
+</picture>
+
+- Not run on a board: the script is checked against the simulator.
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350 → clk, rst_n | Holds reset while the link UART opens, then releases it; clk is 50 MHz |
+| 2 | UART1 → H_RX | SYNC, then the image: registers, program words, start |
+| 3 | H_TX → UART1 | The chip's ID, the memory read back, later the bytes of the engines |
+| 4 | H_RDY → UART1 | Low = Cleo can take a data byte |
+| 5 | Host link → Engine E0 | The host selects engine 0 and sends bytes |
+| 6 | TXD → UART0 | uart_tx.s puts each byte on uo_out[0], 8N1 |
+| 7 | UART0 → RXD | The partner sends bytes into ui_in[1]; uart_rx.s receives them |
+| 8 | Engine E1 → Host link | The bytes go to the host as stream 1. The host sends them again through step 5: that is the echo |
+
+</details>
+
+Sources: docs/spec/PINS.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/WIRING.md section 7.
+
 ## Applications
 
 ### Sensor emulation: Cleo is the I2C sensor and stretches one chosen read
@@ -1266,6 +1292,42 @@ Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.m
 </details>
 
 Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/WIRING.md
+
+### Ethernet Pmod: the analog parts between Cleo and the RJ45 jack
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="03_protocols/eth_pmod.dark.svg">
+  <img alt="Ethernet Pmod: the analog parts between Cleo and the RJ45 jack" src="03_protocols/eth_pmod.light.svg">
+</picture>
+
+- Nothing here has been built; amplitudes are calculated in docs/WIRING.md 8.3 and 8.4.
+
+<details><summary>Steps as a table</summary>
+
+**Transmit**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | TXP, TXN → U1 | Two complementary 3.3 V levels. Between frames and link pulses Cleo releases both pins, and R10 and R11 pull them low |
+| 2 | U1 → R1 to R4 | Two gates in parallel per leg, so the chip's pads carry no line current |
+| 3 | R1 to R4 → C1, C2 | The resistors set the source resistance and with it the amplitude on the line |
+| 4 | C1, C2 → TX transformer | No DC: a pin that is stuck cannot short the driver through the winding |
+| 5 | TX transformer → RJ45 | 2.2 to 2.8 V peak on the pair at pins 1 and 2 |
+
+**Receive**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | RJ45 → RX transformer | The partner's signal at pins 3 and 6: 0.585 V peak at least after 100 m, about 2.5 V on a short cable |
+| 7 | RX transformer → R5, R6 | RD+ and RD−, terminated with 100 Ω |
+| 8 | Bias → R5, R6, RX transformer | 1.65 V at the midpoint and the centre tap, so the signal sits in the middle of the supply |
+| 9 | R5, R6 → resistor network | The network sets the window: high above +400 mV, low below +130 mV |
+| 10 | Resistor network → U2 | Difference of the pair to a logic level |
+| 11 | U2 → R9 → RXD | 3.3 V logic level; Cleo samples it on both edges of 40 MHz |
+
+</details>
+
+Sources: docs/WIRING.md section 8.
 
 ### How a protocol runs on Cleo (any program, any engine)
 

@@ -10,7 +10,7 @@ Handoff from a separate analysis chat (2026-11-24). Every number below was check
 - 7SEMI RJ45 breakout, LPJ0011FBNL MagJack (P1 TD+, P2 TD−, P3 RD+, P6 RD−, P4/P5 centre taps; confirm which tap is TX by continuity).
 - TX: 74LVC244A, 2 gates per wire, each with its own 100 Ω; 10 kΩ pull-downs on TXP/TXN; TX centre tap to GND via 100 nF. Idle = both low.
 - RX: TLV3501 comparator, 100 nF AC coupling on each input, 100 Ω termination, bias dividers giving −IN ≈ 1.650 V and +IN ≈ 1.610 V (R12 = 9.53 kΩ), so RXD idles at 0.
-- LTspice/ngspice: RX decodes the exact frame at 2.5 V and 0.6 V input; TX delivers ±1.6 V at the PC, which decodes correctly. Schematic, netlist, BOM and .asc files exist (author's folder `peltwork/`).
+- LTspice/ngspice: RX decodes the exact frame at 2.5 V and 0.6 V input; TX delivers ±1.6 V at the PC, which decodes correctly. Schematic, netlist, BOM and .asc files exist (our team's folder `peltwork/`).
 
 **USB LS Pmod (uio[4] D+, uio[5] D−, uio[6] pull-up enable):** 7SEMI micro-USB breakout (DP, DN, GND; VBUS and ID unconnected), 27 Ω in series on each data line, 1.5 kΩ from D− to uio[6] (soft connect). No active parts.
 

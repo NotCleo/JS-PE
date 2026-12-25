@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the team lead's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), our team's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -10,7 +10,7 @@ REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
+       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
        sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/PROMPT-LIST/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
@@ -380,6 +380,8 @@ def check_paths(path, text, out):
             out.append(f"{path}: missing {m.group(1)}")
     for m in re.finditer(r"`([\w.-]+/[\w./-]+)`", text):
         t = m.group(1)
+        if path.startswith("template/") and re.search(r"(/|_)demo[_.]", t):
+            continue  # files the reader makes with new_protocol.py --dry demo (D586)
         if t.split("/")[0] in TOP and t not in EXTERNAL and not re.search(r"[*<>]", t) and not os.path.exists(t.rstrip("/").split(":")[0]):
             out.append(f"{path}: missing `{t}`")
 
@@ -415,6 +417,13 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
         if p.startswith(NO_DASH_CHECK) or b"\0" in data:
             continue
         out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
+
+
+def check_mermaid(out):  # D584: drawings come from diagrams/, a components table stands beside them
+    for p in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split():
+        for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            if re.match(r"\s*(```+|~~~+)\s*\{?\.?mermaid", line, re.I):
+                out.append(f"{p}:{n}: Mermaid block, use a drawing of diagrams/ or a table")
 
 
 def check_runs(texts, out):
@@ -473,12 +482,12 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
-def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every tracked file has a line (D562)
+def check_tree(out):  # the table in README.md = scripts/repo_tree.py, every top-level folder and file has a line (D562, D585)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
     elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
-        out.append("README.md: file tree differs from scripts/repo_tree.py, run it with --write")
+        out.append("README.md: repository structure differs from scripts/repo_tree.py, run it with --write")
 
 
 def check_quoted(out):
@@ -523,14 +532,11 @@ def check_info(out):
         out.append(f"docs/spec/HOSTIF.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
-# docs/AI_USAGE.md section 2: rows of the team lead's decisions = lines with these phrases, minus false matches
+# docs/AI_USAGE.md section 4: rows of our team's decisions = lines with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the team lead's"),
-            ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of mine"),
-            ("docs/AI_USAGE.md", r"are not in the (\d+)\."),
-            ("docs/AI_USAGE.md", r"(\d+) DECISIONS rows \(section 2\)"),
-            ("docs/AI_USAGE.md", r"the (\d+) decisions logged as mine"),
+DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as our team's"),
+            ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of our team"),
             ("docs/WRITEUP.md", r"(\d+) logged decisions")]
 
 
@@ -542,7 +548,7 @@ def check_decisions(out):
         if len(found) != 1:
             out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
         elif found[0] != n:
-            out.append(f"{p}: says {found[0]} logged decisions, docs/DECISIONS.md has {n} (AI_USAGE section 2 rule)")
+            out.append(f"{p}: says {found[0]} logged decisions, docs/DECISIONS.md has {n} (AI_USAGE section 4 rule)")
 
 
 def check_stamps(out):
@@ -581,6 +587,7 @@ def main():
     check_decisions(out)
     check_private(out)
     check_em_dash(out)
+    check_mermaid(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

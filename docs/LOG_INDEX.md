@@ -126,15 +126,15 @@ Runs on main that a document cites and no table above explains: failures and sup
 
 | Run | Workflow | Commit | Date | Result | Cited in |
 |---|---|---|---|---|---|
-| [43566330232](https://github.com/NotCleo/JS-PE/actions/runs/43566330232) | docs | b4873a7 | 2026-11-14 | failure | [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed) |
+| [43566330232](https://github.com/NotCleo/JS-PE/actions/runs/43566330232) | docs | b4873a7 | 2026-11-14 | failure | [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed) |
 | [43840785645](https://github.com/NotCleo/JS-PE/actions/runs/43840785645) | gds | c69024b | 2026-11-16 | failure | [DECISIONS.md](DECISIONS.md) |
 | [43844057572](https://github.com/NotCleo/JS-PE/actions/runs/43844057572) | gds | 50f89f4 | 2026-11-16 | failure | [DECISIONS.md](DECISIONS.md) |
-| [43845628155](https://github.com/NotCleo/JS-PE/actions/runs/43845628155) | gds | 6896dd8 | 2026-11-16 | failure | [DECISIONS.md](DECISIONS.md), [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed), [sram_retry.md](history/sram_retry.md), [ARCH.md](spec/ARCH.md) |
+| [43845628155](https://github.com/NotCleo/JS-PE/actions/runs/43845628155) | gds | 6896dd8 | 2026-11-16 | failure | [DECISIONS.md](DECISIONS.md), [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed), [sram_retry.md](history/sram_retry.md), [ARCH.md](spec/ARCH.md) |
 | [43849101041](https://github.com/NotCleo/JS-PE/actions/runs/43849101041) | gds | b4f4af6 | 2026-11-16 | success | [DECISIONS.md](DECISIONS.md), [VERIF_PLAN.md](spec/VERIF_PLAN.md) |
 | [44184771880](https://github.com/NotCleo/JS-PE/actions/runs/44184771880) | gds | cc42573 | 2026-11-17 | failure | [DECISIONS.md](DECISIONS.md), [ARCHITECTURE](ARCHITECTURE.md), [prompts.md](ai/PROMPT-LIST/prompts.md), [ARCH.md](spec/ARCH.md) |
 | [44246474825](https://github.com/NotCleo/JS-PE/actions/runs/44246474825) | gds | 210ce8c | 2026-11-18 | success | [DECISIONS.md](DECISIONS.md), [VERIFICATION.md](VERIFICATION.md), [prompts.md](ai/PROMPT-LIST/prompts.md), [ARCH.md](spec/ARCH.md) |
-| [44528280411](https://github.com/NotCleo/JS-PE/actions/runs/44528280411) | docs | 2dc1fdc | 2026-11-19 | failure | [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed) |
-| [44563418209](https://github.com/NotCleo/JS-PE/actions/runs/44563418209) | docs | 557fc2b | 2026-11-19 | success | [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed) |
+| [44528280411](https://github.com/NotCleo/JS-PE/actions/runs/44528280411) | docs | 2dc1fdc | 2026-11-19 | failure | [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed) |
+| [44563418209](https://github.com/NotCleo/JS-PE/actions/runs/44563418209) | docs | 557fc2b | 2026-11-19 | success | [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed) |
 | [45591139824](https://github.com/NotCleo/JS-PE/actions/runs/45591139824) | gds | 3f9bb0a | 2026-11-25 | success | [ROADMAP_V2.md](history/ROADMAP_V2.md), [sram_retry.md](history/sram_retry.md), [VERIF_PLAN.md](spec/VERIF_PLAN.md) |
 | [46629079939](https://github.com/NotCleo/JS-PE/actions/runs/46629079939) | verify | d8407c3 | 2026-12-01 | failure | [DECISIONS.md](DECISIONS.md) |
 | [50444610676](https://github.com/NotCleo/JS-PE/actions/runs/50444610676) | test | 3f22159 | 2026-12-19 | success | [PROTOCOLS 8](PROTOCOLS.md#8-flexibility-trial) |
@@ -182,4 +182,4 @@ Worst slow-corner setup slack at the run's own clock, from `runs/wokwi/final/met
 
 ## No source
 
-Removed on 2026-12-09 and not restored: the 82/82 gate-level table (superseded by the gate-level rows above), the flop fallback gate level 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The one figure left without a source in the repository is the per-stage token table in [AI_USAGE.md](AI_USAGE.md), self-reported from the author's local session logs. The slow tests, RND2, the long random runs and gate level with the skips enabled (3 random seeds, and X start-up) run in [full.yaml](../.github/workflows/full.yaml), weekly and on dispatch.
+Removed on 2026-12-09 and not restored: the 82/82 gate-level table (superseded by the gate-level rows above), the flop fallback gate level 45/45 (CI shows 19 pass, 26 skipped), the README token total and the "40 of ~120 decisions". The token table in [AI_USAGE](AI_USAGE.md#3-tokens) has no source in the repository: [ai_tokens.py](../scripts/ai_tokens.py) reads our local session logs. The slow tests, RND2, the long random runs and gate level with the skips enabled (3 random seeds, and X start-up) run in [full.yaml](../.github/workflows/full.yaml), weekly and on dispatch.

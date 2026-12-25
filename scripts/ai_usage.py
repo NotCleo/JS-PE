@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Token use per Claude Code session and per project stage, from the local session logs.
-# Usage: python scripts/ai_usage.py [--sessions] [--prompts <out dir>] [--update docs/AI_USAGE.md]
+# Usage: python scripts/ai_usage.py [--sessions] [--prompts <out dir>]
 import getpass
 import glob
 import json
@@ -157,18 +157,7 @@ def main():
             main_stage = max((n for n, _ in bounds), key=lambda n: st[n])
             sess.append((t0, sid, main_stage, st))
 
-    import contextlib
-    import io
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        table(bounds, tok, models, efforts, modes, agents, sess)
-    sys.stdout.write(buf.getvalue())
-    if "--update" in sys.argv:
-        doc = sys.argv[sys.argv.index("--update") + 1]
-        s = open(doc, encoding="utf-8").read()
-        a, b = "<!-- ai_usage:begin -->", "<!-- ai_usage:end -->"
-        s = s[:s.index(a) + len(a)] + "\n" + buf.getvalue() + s[s.index(b):]
-        open(doc, "w", encoding="utf-8").write(s)
+    table(bounds, tok, models, efforts, modes, agents, sess)
     if "--sessions" in sys.argv:
         sessions(sess)
     if "--prompts" in sys.argv:

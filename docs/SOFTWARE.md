@@ -2,7 +2,7 @@
 
 The tools around the chip: an assembler that checks timing, a simulator that is exact to the clock, a host library for the RP2350, and scripts for everything else.
 All of it is plain Python (MicroPython on the board) without a framework, so a protocol can be written and tested on a PC without the chip.
-Setup and a first run are in [GETTING_STARTED](GETTING_STARTED.md).
+Setup and a first run are in [template/](../template/README.md).
 
 - [1. Overview](#1-overview)
 - [2. Assembler](#2-assembler)
@@ -132,7 +132,7 @@ While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088)
 
 ## 8. Trial kit
 
-`new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test. The flexibility trial started every drawn protocol this way ([PROTOCOLS](PROTOCOLS.md#8-flexibility-trial)). [GETTING_STARTED](GETTING_STARTED.md#5-write-a-new-protocol) goes through it step by step.
+`new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test. The flexibility trial started every drawn protocol this way ([PROTOCOLS](PROTOCOLS.md#8-flexibility-trial)). [The guide](../template/README.md#6-write-your-own-protocol) goes through it step by step.
 
 ## 9. Hardcaml generator
 
@@ -147,8 +147,8 @@ dune exec bin/generate.exe -- -o build all
 
 | Script | Does |
 |---|---|
-| [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per terminal and model from the local session logs, totals only; writes the token table in AI_USAGE.md |
-| [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs; writes the stage table in AI_USAGE.md |
+| [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per model and terminal from the local session logs, totals only; writes the token table in AI_USAGE.md |
+| [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs (source of the early days in ai_tokens.py) |
 | [area.py](../scripts/area.py) | cell count and area per module with yosys (`make area`) |
 | [cov_summary.py](../scripts/cov_summary.py) | merges Verilator coverage files into points hit per RTL module (`make cov`) |
 | [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of TIMING.md from the CSV files in docs/scenarios (`cycles.py doc`) |
