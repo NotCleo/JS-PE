@@ -1,6 +1,6 @@
 # Applications
 
-What Cleo is for, beyond a table of protocols: standing in for a sensor, controlling a system, testing a driver, listening, bridging, breaking things on purpose, and running it all in CI.
+How to use Cleo as a sensor, as a bus controller, as a monitor, as a bridge and as a fault injector, and how to run each case in CI.
 The two uses the competition describes come first.
 Every result is a simulation; nothing has been run on hardware.
 

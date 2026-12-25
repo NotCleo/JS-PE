@@ -22,23 +22,23 @@ The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It load
 
 The competition describes two uses.
 
-- **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
-- **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
+- Cleo stands in for an I2C sensor and stretches the clock on one chosen read, to test how a driver handles it. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
+- Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
 
-Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](applications.md). A protocol of your own can be simulated from a clean clone: [README 1.3](../README.md#writing-your-own-protocol).
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](applications.md). A protocol of your own can be simulated from a clean clone: [template/README.md](../template/README.md#6-write-your-own-protocol).
 
 ## Why
 
 Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. Our reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
 
-That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols we anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
+Three other designs were considered and rejected. Fixed hardware per protocol family only serves the protocols we anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
 
-Cleo makes the wait itself the instruction: `guard : operation`. Four things set it apart:
+In Cleo the wait is part of the instruction: `guard : operation`. The design has these properties:
 
-- **Latched events:** a busy engine answers an edge late instead of silently missing it.
-- **Predictable timing:** each engine fetches in fixed time slots, so the assembler can prove a program meets its deadlines before it runs.
-- **Safe pins:** each output pad has one owner and only the host can enable it, so a monitor program cannot drive the bus.
-- **Generic helpers:** parity, bit stuffing and CRC come from shifter taps, not protocol blocks.
+- Events are latched. A busy engine answers an edge late, and a second missed edge sets a flag.
+- Each engine fetches in fixed time slots, so the assembler can check the deadlines a program states before it runs.
+- Each output pad has one owner and only the host can enable it, so a monitor program cannot drive the bus.
+- Parity, bit stuffing and CRC come from taps of the shifter, which every program can use.
 
 CAN, USB low speed, bridges and monitors were later added as programs only. Ethernet needed two additions: a generic memory feeder and a small 10BASE-T receive block.
 
@@ -56,10 +56,10 @@ Four identical engines share one 512 x 16 program memory. Each engine holds one 
 | Signal flags, CRC | 8 flags between engines, one shared 32-bit LFSR |
 | Ethernet receiver | 10BASE-T frames into a ring in the program memory |
 
-Two properties matter most.
+Reaction and fetch times:
 
-- **Fast reaction.** The waiting instruction is already fetched. From a pad edge to a pad change takes 3 to 4 clocks plus the pads, 70 to 90 ns at 50 MHz.
-- **Predictable timing.** An engine's fetch time depends only on the slot counter and a map set at load time, never on what the other engines do. With the default map a fetch takes 2 to 5 clocks. So the assembler can compute, for every path marked with a deadline, the latest clock at which the next instruction is waiting, and it rejects a program that can be late.
+- The waiting instruction is already fetched. From a pad edge to a pad change takes 3 to 4 clocks plus the pads, 70 to 90 ns at 50 MHz.
+- An engine's fetch time depends only on the slot counter and a map set at load time, never on what the other engines do. With the default map a fetch takes 2 to 5 clocks. So the assembler can compute, for every path marked with a deadline, the latest clock at which the next instruction is waiting, and it rejects a program that can be late.
 
 An event that arrives while an engine is busy is stored and answered late. A second one sets an overrun flag, so a missed event is visible.
 
@@ -91,7 +91,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
-Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](isa.md). From source to running hardware in four steps: [README 1.3](../README.md#3-try-it-add-a-protocol).
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](isa.md). The steps from a source file to the board: [template/README.md](../template/README.md#6-write-your-own-protocol).
 
 ## RTL
 

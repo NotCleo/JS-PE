@@ -488,8 +488,8 @@ Design note, 2026-12-16. **Not built and not tested**: no board exists, and ever
 Scope. Cleo does the MAC and the digital PHY on chip: Manchester encode/decode, framing, CRC, link pulses. The Pmod holds only analog line parts: RJ45 + magnetics, TX line driver and resistor network, RX line receiver (comparator with hysteresis), termination, bias and ESD. There is no RMII/MII PHY chip and no MAC chip on the Pmod.
 
 Marks used below:
-- **[verify]**: number taken from a secondary source or an estimate. Check it against the primary datasheet or IEEE 802.3 before release.
-- **[bench]**: value to confirm or trim on the first board.
+- [verify]: number taken from a secondary source or an estimate. Check it against the primary datasheet or IEEE 802.3 before release.
+- [bench]: value to confirm or trim on the first board.
 
 What Cleo itself does, checked against the RTL and the programs, is in section 8.5.
 
@@ -497,7 +497,7 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 
 ### 8.1 Block diagram and pin table
 
-#### 8.1.1 Block diagram
+### 8.1.1 Block diagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/eth_pmod.dark.svg">
@@ -519,7 +519,7 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 | U2 comparator | TLV3501 | output through R9 (33 Ω) to RXD `uio[2]` |
 | U3 ESD array | TPD4E05U06 | line side of both pairs to GND |
 
-#### 8.1.2 Pin table
+### 8.1.2 Pin table
 
 Checked against the tt-demo-pcb layout (J15, a 2×6 female socket, footprint PinSocket_2x06_P2.54mm_PMODHost1A): pads 1–4 = uio[0..3], 5 = GND, 6 = 3V3, 7–10 = uio[4..7], 11 = GND, 12 = 3V3, which is the standard Pmod numbering. The Pmod therefore needs a male 2×6 right-angle header. From the placement coordinates, pins 1–6 are the row farther from the board edge, with pin 1 at the right-hand end seen from the top with the edge toward you. Confirm against the silkscreen when you first plug in.
 
@@ -545,7 +545,7 @@ Board-level notes:
 
 Two build variants. **A (recommended)**: MagJack with integrated magnetics, which is the choice already made for this Pmod (LPJ0011FBNL). **B**: discrete transformer + plain RJ45, only if the MagJack can't be sourced.
 
-#### 8.2.1 Active parts and magnetics
+### 8.2.1 Active parts and magnetics
 
 | Ref | Part | Option 1 | Option 2 | Key spec | Why |
 |---|---|---|---|---|---|
@@ -556,7 +556,7 @@ Two build variants. **A (recommended)**: MagJack with integrated magnetics, whic
 | U2 | RX comparator | TI **TLV3501AIDBVR** | TI **LMV7219M5X/NOPB** | TLV3501: 4.5 ns, 2.7–5.5 V, push-pull, rail-to-rail in, 6 mV internal hysteresis, offset ±6.5 mV max. LMV7219: 7 ns typ, 2.7–5 V, push-pull, 7 mV hysteresis, input common mode only up to VCC − 1 V typ | Fast enough that its delay spread (a few ns) is well under one 12.5 ns sample of Cleo. Push-pull output drives RXD directly. TLV3501 has a shutdown pin (DBV pin 6, active high): tie SHDN to GND to enable. Enabled below (V+) − 1.7 V, shut down above (V+) − 0.9 V |
 | U3 | ESD array | TI **TPD4E05U06DQAR** | Littelfuse **SP3012-04UTG** | 4 ch, 0.5 pF, 5.5 V standoff | Low capacitance, so it doesn't load the 10 MHz signal. Place it only on nodes that stay within 0–3.3 V (see 2.3) |
 
-#### 8.2.2 Passives (generic 1 % 0603 thick film, X7R ceramics, any major brand)
+### 8.2.2 Passives (generic 1 % 0603 thick film, X7R ceramics, any major brand)
 
 | Ref | Value | Qty | Where | Why |
 |---|---|---|---|---|
@@ -577,7 +577,7 @@ Two build variants. **A (recommended)**: MagJack with integrated magnetics, whic
 | P1 | 2×6 right-angle male header, 2.54 mm | 1 | Pmod plug | Standard Pmod |
 | (B only) | 75 Ω × 2 + 1 nF 2 kV | 3 | Line-side centre taps to chassis | Bob Smith termination (inside the MagJack in variant A) |
 
-#### 8.2.3 ESD placement rule
+### 8.2.3 ESD placement rule
 
 U3 diodes clamp to GND, so a node that swings below 0 V would forward-bias them.
 
@@ -593,7 +593,7 @@ Rule of thumb: the magnetics' 1500 Vrms isolation handles cable-side ESD. U3 pro
 
 ### 8.3 TX: driving 10BASE-T from 3.3 V CMOS
 
-#### 8.3.1 Target (IEEE 802.3 clause 14)
+### 8.3.1 Target (IEEE 802.3 clause 14)
 
 | Parameter | Requirement | Source |
 |---|---|---|
@@ -603,7 +603,7 @@ Rule of thumb: the magnetics' 1500 Vrms isolation handles cable-side ESD. U3 pro
 | Idle (silence) level | 0 mV ± 50 mV | 14.2.1.1 |
 | Link test pulse (NLP) | About 100 ns wide, every 16 ± 8 ms when idle, must fit Fig. 14-12 template | 14.2.1.1, TI DP83848 / DP83825 |
 
-#### 8.3.2 Calculation
+### 8.3.2 Calculation
 
 Model: each leg is a Thevenin source swinging 0 or VCC through its resistance. With TXP and TXN complementary, the differential source is ±VCC with total resistance R_src = R_leg+ + R_leg−. With two gates in parallel per leg:
 
@@ -641,7 +641,7 @@ Step 3, choose R_g. Corners: typ = 3.3 V, R_o 12 Ω, IL 0.5 dB. Low = 3.135 V, R
 
 The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. Real parts sit near the typical column. **[bench]** Put a 100 Ω resistor across RJ45 pins 1/2 (through a breakout), send all-ones, and measure peak differential with a differential probe. Move R_g within 10–22 Ω to land 2.4–2.6 V.
 
-#### 8.3.3 Why not drive straight from Cleo's pads
+### 8.3.3 Why not drive straight from Cleo's pads
 
 | Option | Problem |
 |---|---|
@@ -649,7 +649,7 @@ The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. 
 | 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no common 10/100 MagJack is 1:√2. A possible later improvement for return loss |
 | **Buffer + 1:1 MagJack (chosen)** | Cleo's pads see only CMOS inputs. The amplitude is set by parts on the Pmod |
 
-#### 8.3.4 DC block and line states
+### 8.3.4 DC block and line states
 
 | Item | Value and reason |
 |---|---|
@@ -659,7 +659,7 @@ The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. 
 | End of frame (TP_IDL) | Hold the positive level for at least 250 ns after the last bit (225 ns if measured down to 585 mV), then return to 0 V and stay within ±50 mV. Per 802.3 14.2.1.1 / 14.3.1.2.1, Fig. 14-10, as quoted in TI's DP83924B datasheet. Typical is 300 ns. Cleo holds it longer at 40 MHz (section 8.5) |
 | Bit-rate accuracy | 10 Mb/s ± 0.01 % (±100 ppm) **[verify]**: TI's DP83924B specifies its 20 MHz reference at 0.01 %, but the 802.3 text itself wasn't readable from here. The 40 MHz clock must come from a crystal-derived source (RP2350 PLL from its crystal is fine). An RC oscillator won't do |
 
-#### 8.3.5 Pull-downs on TXP and TXN
+### 8.3.5 Pull-downs on TXP and TXN
 
 `eth_tx.s` drives the pair only during a frame or a link pulse. One engine pin drives TXP and its inverse drives TXN, so the program cannot drive both low. It releases them instead, and the Pmod has to pull them down.
 
@@ -673,7 +673,7 @@ The pull-down also sets how fast a pulse ends. Estimate for about 30 pF on the n
 
 The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's input edge-rate limit **[verify]** and look for double edges at the end of a link pulse **[bench]**. A buffer with Schmitt-trigger inputs would remove the question.
 
-#### 8.3.6 Harmonics and return loss (not met, by design)
+### 8.3.6 Harmonics and return loss (not met, by design)
 
 - A square ±V drive has its 3rd harmonic only about 9.5 dB below the fundamental. The spec wants 27 dB. Real PHYs shape the edge internally. C3 (DNP, 220–470 pF) adds a gentle pole near 16 MHz with 470 pF (R_src ∥ 100 Ω ≈ 21 Ω). It trims EMI but won't reach 27 dB.
 - Source resistance 27 Ω against 100 Ω gives about 5 dB return loss vs the 15 dB required. In practice this matters little on short cables, because the far-end receiver is matched and there's little energy to re-reflect.
@@ -682,7 +682,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 
 ### 8.4 RX: line receiver, threshold, squelch, link pulses
 
-#### 8.4.1 Requirements (IEEE 802.3 clause 14)
+### 8.4.1 Requirements (IEEE 802.3 clause 14)
 
 | Parameter | Requirement | Source |
 |---|---|---|
@@ -693,7 +693,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 | link_test_max | 25–150 ms | 14.2.1.7 |
 | link_loss | 50–150 ms | 14.2.1.7 |
 
-#### 8.4.2 Comparator choice
+### 8.4.2 Comparator choice
 
 | | TLV3501 (Option 1) | LMV7219 (Option 2) |
 |---|---|---|
@@ -706,7 +706,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 
 Rule of thumb: pick a comparator whose delay spread over overdrive is well under one sample period. Here that's 12.5 ns (40 MHz, both edges). Both parts qualify. Slower "fast" comparators (40 ns class) add data-dependent delay and should be avoided.
 
-#### 8.4.3 Why an offset window (idle = low)
+### 8.4.3 Why an offset window (idle = low)
 
 | Window type | Behaviour | Problem |
 |---|---|---|
@@ -715,7 +715,7 @@ Rule of thumb: pick a comparator whose delay spread over overdrive is well under
 
 So in idle RXD = 0, a frame is a burst of edges, and an NLP is a clean, isolated high pulse about 100 ns wide.
 
-#### 8.4.4 Threshold calculation
+### 8.4.4 Threshold calculation
 
 Network:
 - IN+ = RD+ through Rin (1.00 kΩ), plus output feedback through Rf (13.0 kΩ).
@@ -756,7 +756,7 @@ Side effects (all small):
 | DC current from Ra and Rf into the RD nodes | About 0.28 mA steady + 0.13 mA following RXD. Through the 500 Ω VBIAS divider this moves the common mode about 140 mV, which shifts the rising threshold by under 20 mV. That's why the bias divider is 1 kΩ/1 kΩ with 1 µF, not 10 kΩ |
 | Input overdrive | RD± stay within 0.25–3.05 V. Rin limits clamp current far below the 10 mA the TLV3501 allows |
 
-#### 8.4.5 Timing distortion vs signal size
+### 8.4.5 Timing distortion vs signal size
 
 Rising edges are detected late (at +400 mV) and falling edges early (at +130 mV), so high pulses shrink. Estimate with a 10 MHz sine of peak A: t = asin(V_th/A) / (2π × 10 MHz).
 
@@ -774,14 +774,14 @@ Rough cable estimate (Cat5e horizontal cable, 6.5 dB/100 m at 10 MHz per TIA/EIA
 
 The decoder in Cleo follows the mid-bit edges with a slow loop (gain 1/8) and takes the bit from the edge direction, so it does not depend on a fixed sample point ([eth_rx.md](spec/eth_rx.md), section 3).
 
-#### 8.4.6 Squelch split: analog vs Cleo
+### 8.4.6 Squelch split: analog vs Cleo
 
 | Layer | What it rejects |
 |---|---|
 | Analog window (this Pmod) | Anything under about 380 mV peak, so crosstalk and noise never toggle RXD |
 | Cleo RTL | A frame starts only after 16 mid-bit edges in a row with alternating bits, then the start-of-frame delimiter. A single pulse never starts a frame |
 
-#### 8.4.7 Link pulse handling (needed for a link at all)
+### 8.4.7 Link pulse handling (needed for a link at all)
 
 | Item | Note |
 |---|---|

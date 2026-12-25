@@ -504,7 +504,7 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
-def check_tree(out):  # the table in README.md = scripts/repo_tree.py, every top-level folder and file has a line (D562, D585)
+def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-level folder and file has a line (D562, D585, D590)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
@@ -557,8 +557,8 @@ def check_info(out):
 # docs/ai_usage.md section 4: rows of our team's decisions = lines with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as our team's"),
-            ("docs/ai_usage.md", r"(\d+) rows in DECISIONS\.md record a decision of our team"),
+DEC_SAYS = [("README.md", r"(\d+) logged decisions in \[decisions\.md\]"),
+            ("docs/ai_usage.md", r"(\d+) rows in decisions\.md record a decision of our team"),
             ("docs/writeup.md", r"(\d+) logged decisions")]
 
 

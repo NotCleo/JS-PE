@@ -140,7 +140,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | rst_n release to idle link, SYNC, link speed, load, RUN | yes, below | chip and host link |
 | Gaps between commands that a real host adds | no: the model sends without gaps | host |
 
-#### Chip: start-up and load
+### Chip: start-up and load
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -167,7 +167,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 |  | UART bit of engine 1 during the reload | 50 | 1 µs |
 |  | UART bytes sent by engine 1 and received by engine 2 without an error | 20 |  |
 
-#### Chip: idle
+### Chip: idle
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -175,7 +175,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | `idle-sync` | Pad changes in 100 000 clocks | 0 |  |
 | `idle-loaded` | Pad changes in 100 000 clocks, two engines waiting | 0 |  |
 
-#### Check against the RTL
+### Check against the RTL
 
 Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host link: pads equal to the ISS on every clock, and the same measures from both. Clocks; [scenarios/rtl_cycles.csv](scenarios/rtl_cycles.csv).
 
@@ -203,7 +203,7 @@ Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host li
 |  | STOP to START | 204 | 204 |
 |  | Target: SCL fall to SDA driven | 17 to 21 | 17 to 21 |
 
-#### Loading, stage by stage
+### Loading, stage by stage
 
 Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.
 
@@ -287,7 +287,7 @@ Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.
 | Total, first start bit to the end of RUN | 235 792 | 119 672 | 60 728 |
 | Total as time | 4.912 ms | 2.493 ms | 1.265 ms |
 
-#### RUN to the first pad change
+### RUN to the first pad change
 
 Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wait for the host or the partner: no pad changes in the 3 000 clocks after RUN; from the host byte on, see "Host byte in the FIFO to ..." in the tables below. These programs drive a pad without being asked, clocks after the end of RUN at 16, 8 and 4 clocks per bit:
 

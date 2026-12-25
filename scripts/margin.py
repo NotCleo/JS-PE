@@ -401,7 +401,7 @@ def main(argv=None):
             sum(v for p, v in grid.items() if p not in inside)))
         exact = sum([s for s in ys if derived(bit, e)[0] - 1e-9 <= s <= derived(bit, e)[1] + 1e-9]
                     == [s for s in ys if grid[(e, s)]] for e in OFFSETS)
-        tables += ["", "#### BIT = %d" % bit, "", "![uart_rx margin, BIT %d](images/margin_uart_rx_bit%d.svg)" % (bit, bit),
+        tables += ["", "### BIT = %d" % bit, "", "![uart_rx margin, BIT %d](images/margin_uart_rx_bit%d.svg)" % (bit, bit),
                    "", "Assembler: first sample guard armed <= %d clk after the start edge; start guard armed %d clk after "
                    "the stop sample." % (b0, arm), "",
                    "The sampling inequality alone (without the assembler's s >= %d) equals the measured passing set in "

@@ -1,6 +1,6 @@
 # Cleo: the prompts, in order
 
-The prompts typed into Claude Code for this project from 2026-11-14 to 2026-12-25: **354 prompts**, by day, with the time in IST (UTC+5:30). Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. How the prompts were used: [AI_USAGE](../../AI_USAGE.md).
+The prompts typed into Claude Code for this project from 2026-11-14 to 2026-12-25: **354 prompts**, by day, with the time in IST (UTC+5:30). Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. How the prompts were used: [AI_USAGE](../../ai_usage.md).
 
 | Month | Prompts |
 | :--- | ---: |

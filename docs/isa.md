@@ -178,10 +178,10 @@ At the start the first instruction is waiting and the second is already prefetch
 
 What to read from it:
 
-- **Reaction: 3 to 4 clocks.** The output pad changes at the start of clock 4. The input may have changed at the end of clock 0 (3 clocks earlier) or at its start (4 clocks). That is 60 to 80 ns at 50 MHz, plus the pads.
-- **No fetch in the reaction path.** The next instruction was armed in clock 3, one clock after the guard, because it was already prefetched.
-- **The fetch waits for the slot, not for other engines.** Here the guard fired in slot 1 and the grant came in clock 5. Fired in slot 3, the grant comes in clock 3 (best case); fired in slot 0, in clock 6 (worst case).
-- **An early edge is not lost.** If the pin falls before clock 11, `@fall` fires on time, and only the instruction after it arrives later. Section 8 gives the bound for that.
+- The reaction takes 3 to 4 clocks. The output pad changes at the start of clock 4. The input may have changed at the end of clock 0 (3 clocks earlier) or at its start (4 clocks). That is 60 to 80 ns at 50 MHz, plus the pads.
+- There is no fetch in the reaction path. The next instruction was armed in clock 3, one clock after the guard, because it was already prefetched.
+- The fetch waits only for the slot of its own engine. Here the guard fired in slot 1 and the grant came in clock 5. Fired in slot 3, the grant comes in clock 3 (best case); fired in slot 0, in clock 6 (worst case).
+- An early edge is kept. If the pin falls before clock 11, `@fall` fires on time, and only the instruction after it arrives later. Section 8 gives the bound for that.
 
 The clock numbers were read from an RTL simulation of the whole chip (`src/` at tag `rtl-freeze`, a local run on 2026-12-16). The signals are `s1`, `lvl` and `uo_out` in `jspe_pins`, `val` in `jspe_epins`, `fire`, `req`, `gnt`, `ir` and `pf` in `jspe_seq`, and `slot` in `jspe_arb`.
 

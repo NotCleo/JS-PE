@@ -148,7 +148,7 @@ def write():
     for f in fams[:2]:
         table(a, f, [r for r in scn if r["family"] == f and r["id"] in cyc], cyc)
     a("")
-    a("#### Check against the RTL")
+    a("### Check against the RTL")
     a("")
     a("Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host link: pads equal to the ISS on every "
       "clock, and the same measures from both. Clocks; [scenarios/rtl_cycles.csv](scenarios/rtl_cycles.csv).")
@@ -162,7 +162,7 @@ def write():
                                          rng(r["iss_least"], r["iss_most"], 1)))
             last = r["id"]
     a("")
-    a("#### Loading, stage by stage")
+    a("### Loading, stage by stage")
     a("")
     a("Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.")
     for i, name in (("chip-load-smallest", "fewest bytes"), ("chip-load-uart", "typical, two engines"), ("chip-load-spi", ""),
@@ -181,7 +181,7 @@ def write():
         fz = float(r["clock"].split()[0]) * 1e6
         a("| Total as time | %s | %s | %s |" % tuple(time(d[B]["total"], fz) for B in ("16", "8", "4")))
     a("")
-    a("#### RUN to the first pad change")
+    a("### RUN to the first pad change")
     a("")
     a("Engines run %s clocks after the end of the RUN frame. Most programs then wait for the host or the partner: no pad "
       "changes in the 3 000 clocks after RUN; from the host byte on, see \"Host byte in the FIFO to ...\" in the tables "
@@ -229,7 +229,7 @@ def table(a, title, rs, cyc):
     for clk in dict.fromkeys(r["clock"] for r in rs):
         a("")
         if title:
-            a("#### " + title)
+            a("### " + title)
             a("")
         if clk != "50 MHz":
             a("Clock %s:" % clk)
