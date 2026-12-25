@@ -1,6 +1,8 @@
 # Text between <!-- name:begin --> and <!-- name:end --> of a Markdown file, for the generators. nb(): no line break between
 # a number and its unit, nor inside a number (D598); put() applies it to every table row it writes.
+# usage: mdblock.py --write [file.md ...]   (nb() on every table row of these files, default: all that doc_lint.py checks)
 import re
+import sys
 
 UNIT = r"(?:[kMG]?B|[pnuµm]?s|min|h|[kMG]?Hz|clk|clocks?|[kM]?bit/s|[kMG]bit|[kM]?baud|[muµ]?V|[nuµm]?A|[nuµm]?W|[kM]?[Ωω]|[pnuµ]F|[nuµm]m²?|°C|%|bits?|bytes?|words?|cells|tiles)(?![\w/])"
 BREAK = re.compile(r"(?<=\d) (?=%s)" % UNIT)
@@ -38,3 +40,15 @@ def put(path, name, text):
     i, j = t.index(a) + len(a), t.index(b)
     with open(path, "w", encoding="utf-8") as f:
         f.write(t[:i] + "\n" + nb_tables(text).strip("\n") + "\n\n" + t[j:])
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--write"]:
+    if not sys.argv[2:]:
+        import doc_lint
+    for p in sys.argv[2:] or sorted(set(doc_lint.DOCS) - {doc_lint.PROMPTS + "prompts.md"}):
+        with open(p, encoding="utf-8") as f:
+            old = f.read()
+        if nb_tables(old) != old:
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(nb_tables(old))
+            print("changed", p)

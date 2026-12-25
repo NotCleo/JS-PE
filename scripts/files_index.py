@@ -145,7 +145,7 @@ def index():
     out = []
     for d, rows in sorted(folders.items()):
         out += [f"### {d}", "", "| File | Contents | Size |", "|---|---|---|"]
-        out += [f"| [{n.removeprefix('reports/')}]({d}/{n}) | {t} | {s} |" for n, t, s in rows] + [""]
+        out += [f"| [{n.removeprefix('reports/')}]({d}/{n}) | {nb(t)} | {s} |" for n, t, s in rows] + [""]
     return "\n".join(out).rstrip("\n"), sum(map(len, folders.values()))
 
 

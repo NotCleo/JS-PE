@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # make formal: per-property result of formal/<block>.sby from the sby status database -> terminal + formal/RESULTS.md
 import csv, glob, io, os, re, subprocess, sys, datetime
+from mdblock import nb_tables
 
 BUILD = "build/formal"
 
@@ -116,7 +117,7 @@ def write_results(block, lines, extra, covers):
     parts = [p for p in parts if not p.startswith(f"## {block} ")]
     parts.append("\n".join(sec) + "\n\n")
     head, secs = parts[0], sorted(parts[1:], key=lambda p: p.split()[1])
-    open(path, "w").write(head.rstrip("\n") + "\n\n" + "".join(secs).rstrip("\n") + "\n")
+    open(path, "w").write(nb_tables(head.rstrip("\n") + "\n\n" + "".join(secs).rstrip("\n") + "\n"))
 
 
 if __name__ == "__main__":

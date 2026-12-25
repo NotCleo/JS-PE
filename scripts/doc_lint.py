@@ -7,12 +7,13 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from draw import POOL
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from prompt_list import leaks
+from mdblock import nb_tables
 
 REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
+       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md", "scenarios/README.md", "scripts/README.md"] + \
        sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/prompt-list/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
@@ -33,6 +34,10 @@ PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/comman
 # frozen files, not edited for punctuation
 NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/", PROMPTS)
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
+
+
+def read(path):  # a no-break space (check_units) reads as a space
+    return open(path, encoding="utf-8").read().replace("\u00a0", " ")
 
 
 def num(s):
@@ -57,7 +62,7 @@ def own():
 
 
 def cocotb_count(files):
-    return sum(open(p).read().count("@cocotb.test") for p in files)
+    return sum(read(p).count("@cocotb.test") for p in files)
 
 
 def collect(args, **env):
@@ -74,7 +79,7 @@ def collect(args, **env):
 
 def facts():
     f = {}
-    res = open("formal/RESULTS.md").read()
+    res = read("formal/RESULTS.md")
     secs = re.split(r"(?m)^## ", res)[1:]
     per, cov = {}, {}
     for s in secs:
@@ -143,7 +148,7 @@ COUNTS = [
 def check_counts(f, out):
     f = {k: v - NEW_TESTS if k in ("all_fast", "all_sw") else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
-        ms = list(re.finditer(rx, open(path).read()))
+        ms = list(re.finditer(rx, read(path)))
         if not ms:
             out.append(f"{path}: count pattern not found: {rx}")
         for m in ms:
@@ -151,7 +156,7 @@ def check_counts(f, out):
                 if k in f and num(m.group(i)) != f[k]:
                     out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
     # ARCHITECTURE block table: '[jspe_x](..)' or top row: 'N properties' and 'C/T mutants (E equivalent)'
-    for line in open("docs/architecture.md"):
+    for line in read("docs/architecture.md").splitlines():
         m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
         if not m:
             continue
@@ -170,7 +175,7 @@ def check_counts(f, out):
 
 def check_table(f, out):
     # VERIFICATION 3: one row per RESULTS.md block plus Total; properties, covers, mutants equal the results
-    text = open("docs/verification.md").read()
+    text = read("docs/verification.md")
     i = text.find("## 3. Formal results per block")
     sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
     cells = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
@@ -192,7 +197,7 @@ def check_table(f, out):
 def check_block_counts(f, out):
     # VERIFICATION 5: every '<block>: N properties' equals RESULTS.md
     path = "docs/verification.md"
-    text = open(path).read()
+    text = read(path)
     i = text.find("\n## 5. ")
     ms = re.findall(r"\b(\w+): (\d+) properties\b", text[i:text.find("\n## ", i + 1)]) if i >= 0 else []
     if not ms:
@@ -264,7 +269,7 @@ def check_anchors(path, text, out, seen):
         if not t.endswith(".md") or not os.path.exists(t):  # a missing file is check_paths' finding
             continue
         if t not in seen:
-            body = open(t).read()
+            body = read(t)
             seen[t] = anchors(body) | {f"L{n}" for n in range(1, body.count("\n") + 2)}  # #L12 = a line of the file
         if a not in seen[t]:
             out.append(f"{path}: no heading or line #{a} in {t}")
@@ -282,7 +287,7 @@ def md_rows(text, head):
 def matrix_done_rows():
     # "Checked against the standard" tables of docs/protocols.md, each behind <!-- matrix:N -->; N is the key in protocol_tests.yaml
     rows, sec = [], None
-    for line in open("docs/protocols.md"):
+    for line in read("docs/protocols.md").splitlines():
         m = re.match(r"<!-- matrix:(\d+) -->", line)
         sec = m.group(1) if m else None if line.startswith("#") else sec
         if sec is None:
@@ -297,7 +302,7 @@ def check_coverage(f, out):
     # D284: VERIFICATION 10 totals; 10.1 formal covers = RESULTS.md, 10.2 and 10.3 recomputed / summed
     import yaml
     path = "docs/verification.md"
-    text = open(path).read()
+    text = read(path)
     names = {"tt_um_notcleo_jspe": "top"}
     b1 = md_rows(text, "### 10.1 ")
     if not b1:
@@ -328,7 +333,7 @@ def check_coverage(f, out):
     for k, v in m.items():
         for t in v.get("iss", []) + v.get("rtl", []):
             fn, _, fun = t.partition("::")
-            if not os.path.exists(fn) or fun and not re.search(r"def %s\(" % fun, open(fn).read()):
+            if not os.path.exists(fn) or fun and not re.search(r"def %s\(" % fun, read(fn)):
                 out.append(f"docs/spec/protocol_tests.yaml: {k}: missing {t}")
     want = {}
     for k, v in m.items():
@@ -340,7 +345,7 @@ def check_coverage(f, out):
     got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "### 10.2 ")}
     if got != want:
         out.append(f"{path} 10.2: {got}, protocol_tests.yaml gives {want}")
-    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", open("docs/verification.md").read())
+    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", read("docs/verification.md"))
     if not v or [int(x) for x in v.groups()] != want["Total"]:
         out.append(f"docs/verification.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
     gens = collect(["sw/tests/test_rnd.py"], JSPE_RND_SEEDS="1")
@@ -363,7 +368,7 @@ def check_mode_programs(out):
     # P12: every program named in a DONE / PART row of the work lists in docs/protocols.md is run by a test in sw/tests
     sw = "".join(open(f).read() for f in glob.glob("sw/tests/*.py"))
     n, miss = 0, []
-    for line in open("docs/protocols.md"):
+    for line in read("docs/protocols.md").splitlines():
         c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
         if len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
             n += 1
@@ -371,7 +376,7 @@ def check_mode_programs(out):
                 if not re.search(r"[\"']%s[\"']|\b%s\.s\b" % (p, p), sw):
                     miss.append(f"{c[0]} {p}")
     out += [f"docs/protocols.md: work list row {x}: no test in sw/tests names the program" for x in miss]
-    t = open("docs/verification.md").read()
+    t = read("docs/verification.md")
     m = re.search(r"(\d+) DONE/PART rows of the work lists", t)
     if not m or int(m.group(1)) != n:
         out.append(f"docs/verification.md 10.4: {m and m.group(1)} DONE/PART rows of the work lists, docs/protocols.md has {n}")
@@ -393,7 +398,7 @@ def check_links(out):  # every relative link and picture in every tracked .md fi
     ls = subprocess.run(["git", "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True).stdout.split("\0")
     seen, n = {}, 0
     for p in filter(os.path.isfile, ls):
-        text = open(p, encoding="utf-8").read()
+        text = read(p)
         body = re.sub(r"`[^`\n]*`|\(\"[^\"\n]*\"\)", "", "\n".join(line for _, line in unfenced(text)))
         for t in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", body) + re.findall(r"(?:src|srcset|href)=\"([^\"#\s]+)", body):
             n += 1
@@ -415,7 +420,7 @@ def check_private(out):
 
 def check_prompts(out):  # the public prompt list has no e-mail address, private file or name of a terminal or account
     for p in sorted(glob.glob(PROMPTS + "*.md")):
-        out += [f"{p}:{n}: {what} in the public prompt list" for n, what in leaks(open(p, encoding="utf-8").read())]
+        out += [f"{p}:{n}: {what} in the public prompt list" for n, what in leaks(read(p))]
 
 
 def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instead; en dashes stay in number ranges
@@ -431,14 +436,42 @@ DIAGRAM_SAYS = re.compile(r"\b(\d+) (?:numbered(?: flow)? diagrams|diagrams in d
 
 
 def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/DIAGRAMS.md
-    index = open("diagrams/DIAGRAMS.md", encoding="utf-8").read().split("\n## External parts and wiring", 1)[0]
+    index = read("diagrams/DIAGRAMS.md").split("\n## External parts and wiring", 1)[0]
     n = len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', index)))
     for p in ["README.md", "PROGRESS.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/decisions.md"}) + \
             sorted(glob.glob("template/**/*.md", recursive=True)):
-        said = DIAGRAM_SAYS.findall(open(p, encoding="utf-8").read())
+        said = DIAGRAM_SAYS.findall(read(p))
         out += [f"{p}: {x} numbered diagrams, diagrams/DIAGRAMS.md has {n}" for x in said if int(x) != n]
         if p == "README.md" and not said:
             out.append("README.md: the number of numbered diagrams is missing")
+
+
+def check_units(out):  # D598: no table cell can break between a number and its unit, or inside a number
+    for p in sorted(set(DOCS) - {PROMPTS + "prompts.md"}):
+        text = open(p, encoding="utf-8").read()
+        out += [f"{p}:{n}: normal space between a number and its unit in a table, use U+00A0 (python3 scripts/mdblock.py --write)"
+                for n, (a, b) in enumerate(zip(text.split("\n"), nb_tables(text).split("\n")), 1) if a != b]
+
+
+def check_folder_lists(out):  # D597: the guide of a folder links every tracked file in it, and test/README.md has each file's test count
+    for d in ("formal", "scenarios", "scripts", "test"):
+        text = read(f"{d}/README.md")
+        ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
+        out += [f"{d}/README.md: no entry for {p}" for p in ls if p != f"{d}/README.md" and f"]({p[len(d) + 1:]})" not in text]
+    for f, n in re.findall(r"(?m)^\| \[[^\]]*\]\(([\w/]+\.py)\) \| (\d*) \|", read("test/README.md")):
+        have = cocotb_count(["test/" + f])
+        if int(n or 0) != have:
+            out.append(f"test/README.md: {f}: {n or 0} tests, the file has {have}")
+
+
+def check_io(out):  # D596: the IO table of the datasheet has the pin names of info.yaml
+    import yaml
+    pins = yaml.safe_load(open("info.yaml"))["pinout"]
+    want = [[str(i)] + [pins[f"{k}[{i}]"] for k in ("ui", "uo", "uio")] for i in range(8)]
+    got = md_rows(read("docs/info.md"), "## IO")
+    out += [f"docs/info.md: IO row {w[0]}: {g[1:]}, info.yaml has {w[1:]}" for w, g in zip(want, got) if w != g]
+    if len(got) != 8:
+        out.append(f"docs/info.md: IO table has {len(got)} rows, expected 8")
 
 
 def check_mermaid(out):  # D584: drawings come from diagrams/, a components table stands beside them
@@ -465,14 +498,14 @@ def check_run_index(out):
         if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith(PROMPTS):
             for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
                 where.setdefault(i, set()).add(p)
-    known = set(re.findall(RUN_ID, open("docs/log_index.md").read()))
+    known = set(re.findall(RUN_ID, read("docs/log_index.md")))
     out += [f"docs/log_index.md: run {i} is not indexed, cited in {', '.join(sorted(where[i]))}" for i in sorted(set(where) - known)]
 
 
 def check_mutation(f, out):
     # VERIFICATION 11: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
     path = "docs/verification.md"
-    text = open(path).read()
+    text = read(path)
     got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "## 11. Mutation") if len(r) == 4}
     want = {b: (t, c, t - c) for b, (t, c, e) in f["mut"].items()}
     want["total"] = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"])
@@ -508,13 +541,13 @@ def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
-    elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
+    elif r.stdout.strip() not in read("README.md"):
         out.append("README.md: repository structure differs from scripts/repo_tree.py, run it with --write")
 
 
 def check_quoted(out):
     # coverage totals and test basis quoted elsewhere equal VERIFICATION 10; the COUNT_DOCS share one "Counts as of" line
-    cov = open("docs/verification.md").read()
+    cov = read("docs/verification.md")
     total = next((r for r in md_rows(cov, "### 10.1 ") if r[0] == "Total"), None)
     base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
     if not total or not base:
@@ -522,17 +555,17 @@ def check_quoted(out):
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
     for path in ("docs/verification.md", "docs/limits.md", "docs/log_index.md"):
-        ms = list(re.finditer(COVQ, open(path).read()))
+        ms = list(re.finditer(COVQ, read(path)))
         if not ms:
             out.append(f"{path}: quoted coverage totals not found")
         for m in ms:
             bad = [g for g, w in zip(m.groups(), want) if g is not None and num(g) != w]
             if bad:
                 out.append(f"{path}: '{m.group(0)}' differs from docs/verification.md 10.1 {total[2:6]}")
-    m = re.search(r"(\d+) system \+ (\d+) block tests", open("docs/verification.md").read())
+    m = re.search(r"(\d+) system \+ (\d+) block tests", read("docs/verification.md"))
     if not m or m.groups() != base.groups():
         out.append(f"docs/verification.md: coverage basis {m and m.groups()}, section 10 has {base.groups()}")
-    stamps = {p: re.findall(r"Counts as of .*", open(p).read()) for p in COUNT_DOCS}
+    stamps = {p: re.findall(r"Counts as of .*", read(p)) for p in COUNT_DOCS}
     stamps = {p: [plain_counts(x) for x in s] for p, s in stamps.items()}
     out += [f"{p}: 'Counts as of' line missing, repeated or not equal to README.md's" for p, s in stamps.items()
             if len(s) != 1 or s != stamps["README.md"]]
@@ -540,12 +573,12 @@ def check_quoted(out):
 
 def check_info(out):
     # HOSTIF 6 load order as worded in info.md step 2: sync, write + read back, pads en = 0, init, pads on, run
-    info = open("docs/info.md").read()
+    info = read("docs/info.md")
     steps = ["sync()", "reads back", "enable = 0", "initialisation instructions", "enables the pads", "starts the engines"]
     pos = [info.find(s) for s in steps]
     if -1 in pos or pos != sorted(pos):
         out.append(f"docs/info.md: load steps missing or out of HOSTIF 6 order: {dict(zip(steps, pos))}")
-    hostif = open("docs/spec/hostif.md").read()
+    hostif = read("docs/spec/hostif.md")
     hostif = hostif[hostif.find("## 6."):hostif.find("## 7.")]
     order = ["`SYNC`", "`WRMEM` the image; `RDMEM`", "with `en` = 0", "`EXEC` the engine's initialisation",
              "again with `en` = 1", "`RUN m`"]
@@ -566,7 +599,7 @@ def check_decisions(out):
     rows = [l for l in open("docs/decisions.md") if DEC_RX.search(l) and not re.match(r"\|? ?(%s) " % "|".join(DEC_FALSE), l)]
     n = str(len(rows))
     for p, rx in DEC_SAYS:
-        found = re.findall(rx, open(p).read())
+        found = re.findall(rx, read(p))
         if len(found) != 1:
             out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
         elif found[0] != n:
@@ -575,7 +608,7 @@ def check_decisions(out):
 
 def check_stamps(out):
     for path, anchor in STAMPED:
-        text = open(path).read()
+        text = read(path)
         i = text.find(anchor)
         m = re.search(r"[Aa]s of `?([0-9a-f]{7,40})`?", text[i:i + 4000]) if i >= 0 else None
         if not m:
@@ -586,7 +619,7 @@ def check_stamps(out):
 
 def main():
     out = []
-    texts = {p: open(p).read() for p in DOCS if p not in SKIP}
+    texts = {p: read(p) for p in DOCS if p not in SKIP}
     for p, t in texts.items():
         check_paths(p, t, out)
         check_tables(p, t, out)
@@ -611,6 +644,9 @@ def main():
     check_prompts(out)
     check_em_dash(out)
     check_mermaid(out)
+    check_units(out)
+    check_folder_lists(out)
+    check_io(out)
     check_diagram_count(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
