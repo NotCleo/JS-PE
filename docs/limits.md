@@ -1,13 +1,16 @@
 # Limits
 
-What is **not** claimed for Cleo, and why. Run ids are in [log_index.md](log_index.md); limits of each program are in [PROTOCOLS](protocols.md).
+What is not claimed for Cleo, and why.
+
+- The CI run behind each number: [log_index.md](log_index.md).
+- The limits of each program: [protocols](protocols.md).
 
 ## Hardware
 
 | Not claimed | Why |
 |---|---|
-| Working silicon | The chip has not been manufactured yet. Every result is simulation, formal proof or layout sign-off. |
-| Any hardware result | None is claimed: every rate comes from simulation, and the demo-board scripts have not run on a board. |
+| Working silicon | The chip has not been manufactured yet. Every result is simulation, proof or layout sign-off. |
+| Any hardware result | Every rate comes from simulation; the demo-board scripts have not run on a board. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 
@@ -15,105 +18,140 @@ What is **not** claimed for Cleo, and why. Run ids are in [log_index.md](log_ind
 
 | Not claimed | Why |
 |---|---|
-| Measured timing margins | Timing is signed off by static analysis (STA) with library models. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([VERIFICATION 13](verification.md#13-gate-level-with-real-delays-sdf)). |
+| Measured timing margins | Static analysis (STA) signs off the timing, with library models. |
 | More than 50 MHz | Slow-corner setup slack is 2.059 ns at 50 MHz. Every layout run with a faster clock target failed. |
-| Measured power | 8.76 to 11.32 mW (typical corner) comes from simulated activity; glitches, pads and the board are not included ([power.md](power.md)). |
-| A signed-off IR drop | It is a hand estimate. The tool's own figure treats the power stripes as ideal sources ([POWER](power.md#ir-drop-hand-estimate-verif_plan-9)). |
-| Output pins that idle high from reset on | `uo_out` pins are 0 from reset until the first program is loaded, so a UART device that is already powered sees one break. Only a hardware change could avoid it. Work-around: load Cleo first, then enable the device, or ignore the first break. |
-| Held output pins under a four-engine image | On a change of program, `load()` holds the old program's `uo_out` pins at their idle level with an engine the new image does not use. An image on all four engines leaves none, so these pins are 0 during the load. Work-around: load a program on three engines or fewer when a UART line must stay high. |
+| Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner ([power](power.md)). |
+| A signed-off IR drop | It is a [hand estimate](power.md#ir-drop-hand-estimate-verif_plan-9). |
+| Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
+| Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
 | Behaviour under metastability | Not simulated; the input synchronizers are checked by structure only. |
+
+- Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
+- The power leaves out glitches, pads and the board.
+- The tool's own IR-drop figure treats the power stripes as ideal sources.
+- A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
+- Only a hardware change could avoid that break.
+- On a change of program, `load()` keeps the old `uo_out` pins at their idle level with an engine that the new image does not use.
+- An image on all four engines leaves none, so these pins are 0 during the load. Use three engines or fewer if a UART line must stay high.
 
 ## Protocols
 
 | Not claimed | Why |
 |---|---|
-| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built ([WIRING 8](wiring.md#8-ethernet-pmod-parts-and-calculations)). |
-| A compliant 10BASE-T transmitter | The Pmod's driver does not meet the harmonic and return-loss limits of 802.3, and 100 m of cable is not a target. |
+| Ethernet on a real cable | 10BASE-T runs in simulation only; the [Pmod](wiring.md#8-ethernet-pmod-parts-and-calculations) has not been built. |
+| A compliant 10BASE-T transmitter | The Pmod misses the harmonic and return-loss limits of 802.3; 100 m is not a target. |
 | Both Ethernet transmit pins driven low when idle | The program releases them, so the Pmod must pull them down. |
-| A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns on the simulator. The 250 ns minimum is met, but the typical value is 300 ns and an upper limit was not checked. |
-| Ethernet link supervision during traffic | The receiver ignores link pulses. The program that checks them (`lp_rx.s`) has not run together with frame transmit and receive. |
+| A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns in simulation; the minimum is 250 ns, the typical value 300 ns. |
+| Ethernet link supervision during traffic | The receiver ignores link pulses. |
 | A swapped Ethernet receive pair | There is no polarity correction. |
-| A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, autonegotiation only as FLP send/decode in simulation (arbitration only on the host, never against a real PHY), and receive needs a 40 MHz clock. |
-| USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([VERIFICATION 15](verification.md#15-interoperability-with-outside-software)). |
-| USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
-| A SpaceWire link | Partial: bits are sent and received, but there is no link start-up, flow control or disconnect detection. LVDS drivers are external. |
-| S/PDIF within its jitter limit | Transmit is partial: at 50 MHz edges move by 0.12 of a unit interval at 48 kHz, against the 0.05 usually quoted. No receiver has been connected. |
-| S/PDIF receive above 48 kHz | spdif_rx.s needs a unit interval of 8 clk or more: 48 kHz at 50 MHz, 96 kHz not at all. At 48 kHz the first lock after a quiet line can be one frame late (2 of 96 starts in the ISS); the host checks parity and channel status, the chip only the preambles. Coax or optical receiver external. |
-| SMPTE LTC beyond play speed | ltc_rx.s reads 0.8 .. 1.33 x play speed forwards only: no reverse play, no shuttle; the frame layout is SMPTE 12M from memory (the standard was not read); level shifting and the rise-time filter are external. |
-| Differential Manchester as a full link | dman_tx.s / dman_rx.s carry frames of whole bytes only: no Token Ring J / K symbols, no delimiters or CRC on the chip (host), no rate above 1.85 Mbit/s receive (3.5 transmit); the coding rule is from memory, IEEE 802.5 was not read. |
-| CAN FD as a full node | Receive only, without bit-rate switching and without acknowledge; the RP2350 checks the CRC. |
+| A general Ethernet interface | Replies are ARP only, frames up to 126 bytes by default, no collision handling. |
+| USB on a real port | USB low speed runs in simulation only. |
+| USB full speed | Not feasible: 4 clocks per bit at 48 MHz, and a program needs 14. |
+| A SpaceWire link | Bits are sent and received; no link start-up, flow control or disconnect detection. |
+| S/PDIF within its jitter limit | At 48 kHz edges move by 0.12 of a unit interval, against the usual 0.05. |
+| S/PDIF receive above 48 kHz | `spdif_rx.s` needs a unit interval of 8 clk or more: 48 kHz at 50 MHz. |
+| SMPTE LTC beyond play speed | `ltc_rx.s` reads 0.8 to 1.33 x play speed, forwards only. |
+| Differential Manchester as a full link | Frames of whole bytes only: no J and K symbols, no delimiters, no CRC on the chip. |
+| CAN FD as a full node | Receive only, without bit-rate switching or acknowledge; the RP2350 checks the CRC. |
 | CAN error counters on the chip | Fault confinement is left to the host. |
-| I2C High-speed and Ultra-fast modes | High-speed mode needs a current-source pull-up and a faster reaction. Fast-mode Plus is reached only in part: the controller runs at 0.83 MHz. |
+| I2C High-speed and Ultra-fast modes | They need a faster reaction, High-speed mode also a current-source pull-up. |
 | RMII | It needs a new bit in every clock at 50 MHz. |
-| Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit (the shared LFSR): one CRC/LFSR user per chip at a time; the assembler does not check this yet. Example: a Modbus RTU sender and receiver on one chip spoil each other's CRC when both see the same frame. |
-| An assembler check for two CRC users in one image, or for code above the data map's limit | After submission. Until then the program headers (`can2b.s`) and [memmap.md](spec/memmap.md) (`lpc.s`, `maple.s`) state both rules. |
-| Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOLS](protocols.md) says which. |
+| Any mix of programs at once | 512 words of memory and one CRC unit are shared by all four engines. |
+| An assembler check for two CRC users, or for code above the data limit | The rules are only in the program headers and in [memmap.md](spec/memmap.md). |
+| Conformance to every standard | Some programs were written from secondary sources or memory; [protocols](protocols.md) says which. |
+
+- No upper limit was checked for the end-of-frame pulse of 10BASE-T.
+- The program that checks link pulses (`lp_rx.s`) has not run together with frame transmit and receive.
+- Autonegotiation: link code words are sent and decoded in simulation. The arbitration is only on the host and has never met a real PHY.
+- Ethernet receive needs a 40 MHz clock.
+- Linux attached to the instruction-set simulator. The RTL simulation was too slow for the kernel's limit of 5 s ([verification 15](verification.md#15-interoperability-with-outside-software)).
+- The LVDS drivers for SpaceWire are external.
+- No S/PDIF receiver has been connected to the transmitter.
+- At 48 kHz the first S/PDIF lock after a quiet line can be one frame late (2 of 96 starts in the ISS).
+- The chip checks only the S/PDIF preambles, the host checks parity and channel status. The coax or optical receiver is external.
+- The LTC frame layout is SMPTE 12M from memory; the standard was not read. Level shifting and the rise-time filter are external.
+- Differential Manchester receives up to 1.85 Mbit/s and transmits up to 3.5 Mbit/s. The coding rule is from memory; IEEE 802.5 was not read.
+- Fast-mode Plus is reached only in part: the I2C controller runs at 0.83 MHz.
+- Only one program at a time may use the CRC unit (LFSR). A Modbus RTU sender and receiver on one chip spoil each other's CRC when both see the same frame.
 
 ## Flexibility trial
 
 | Not claimed | Why |
 |---|---|
-| Partner models independent of memory | The five formats were written from memory of the public descriptions, then checked against them afterwards: `lpc`, `maple` and `em4100` (frame and polarity), `qi` in part. `tdm` was checked only by the sigrok decoder ([PROTOCOLS 8](protocols.md#8-flexibility-trial)). |
+| Partner models independent of memory | The five formats were written from memory and checked afterwards. |
 | A slow host on the RTL | Slow-host cases ran in the ISS only; the RTL bench has no slow-host model. |
-| `em4100` and `qi` at their real rate on the RTL | RTL, gate level and sigrok ran with the bit time scaled by 64 and 62.5 (allowed below 10 kbit/s); one ISS test each runs at the real rate. |
-| Timing checked by the assembler | The trial programs carry no `.deadline`; their timing is shown by the tests only. Of all 112 programs, 44 carry 118 `.deadline` checks; the rest rely on the test_sweep arming sweep (60 of them) and lockstep tests. |
+| `em4100` and `qi` at their real rate on the RTL | The bit time was scaled by 64 and 62.5; one ISS test each runs at the real rate. |
+| Timing checked by the assembler | The trial programs have no `.deadline`; only the tests show their timing. |
 | Any trial protocol on hardware | None was run on a board or on silicon. |
-| `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw: sigrok's `lpc` reads neither I/O writes nor wait states, which its row asks for. |
+| `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw. |
+
+- Checked against public descriptions: `lpc`, `maple`, `em4100` (frame and polarity), and `qi` in part. `tdm` was checked only by the sigrok decoder ([protocols 8](protocols.md#8-flexibility-trial)).
+- The rules allow a scaled bit time below 10 kbit/s. It was used on the RTL, at gate level and with sigrok.
+- Of all 112 programs, 44 carry 118 `.deadline` checks. The rest rely on the test_sweep arming sweep (60 of them) and lockstep tests.
+- sigrok's `lpc` decoder reads neither I/O writes nor wait states, which the row of `lpc` asks for.
 
 ## Verification
 
 | Not claimed | Why |
 |---|---|
-| Two independent readings of the spec | Simulator and RTL follow the same one. Independent bus models, formal properties and outside software reduce the risk. |
+| Two independent readings of the spec | Simulator and RTL follow the same one. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. |
-| A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([VERIFICATION 12](verification.md#12-netlist-equivalence)). |
-| A clean gate-level run from X start-up | At sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([verification.md](verification.md), section 8). |
+| A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in simulation. |
+| A clean gate-level run from X start-up | 3 of 167 tests fail there, because the cell models keep unknown values. |
 | Full code coverage | Two lines and some expressions are never hit ([VERIFICATION 10](verification.md#10-coverage)). |
-| Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off. |
+| Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. |
+
+- Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
+- All 167 tests pass from random 0/1 states ([verification 8](verification.md#8-gate-level-run)).
 
 ## Strengths and limitations by area
 
 Per program: [PROTOCOLS 3](protocols.md#3-families).
 
-**ISA**
+### ISA
 
 | Strength | Limitation |
 |---|---|
-| waiting is the instruction: no polling loop, no jitter from polling | 512 words shared by all four engines; CAN (128 words) fits next to UART TX + RX, but every image must fit |
-| micro-loop and follow pin: a whole SPI byte is one held instruction pair, no fetch between bits | one shared CRC/LFSR unit: one CRC/LFSR user per chip at a time; the assembler does not check this yet |
-| 16-bit data path: 9-bit UART, 16-bit SPI words and timer constants in one register | FIFOs are 4 entries deep, so a stream tolerates only a short host delay |
+| waiting is the instruction: no polling loop, no polling jitter | 512 words, shared by all four engines |
+| a whole SPI byte is one held instruction pair | one CRC unit: one user per chip at a time, not checked |
+| 16-bit data path: 9-bit UART and 16-bit SPI words in one register | FIFOs are 4 entries deep: only a short host delay |
 | one source file (isa.yaml) for assembler, ISS, RTL and formal decoder | no 32-bit shifts for long fields |
 
-**Firmware and toolchain**
+### Firmware and toolchain
 
 | Strength | Limitation |
 |---|---|
-| the assembler proves each `.deadline` path from the slot map: 44 of 112 programs carry 118 `.deadline` checks; the ISS sweep never measured a path above the bound | the other 68, the 5 trial programs included, have no `.deadline`: 60 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and lockstep tests, 8 on their own ISS and lockstep tests only |
-| cycle-accurate ISS, written before the RTL; scenario files run on ISS, RTL and board | no assembler check yet for two CRC users in one image, or for code above the data map's limit |
-| each image carries its clock; the loader refuses a mismatch | the RP2350 host code has run only against simulations; the 4-clk-per-bit PIO host link only on a PIO model |
+| the assembler proves each `.deadline` path: 118 checks in 44 programs | 68 programs have no `.deadline` |
+| ISS exact to the clock, written before the RTL | no assembler check for two CRC users in one image |
+| each image carries its clock; the loader refuses a mismatch | the RP2350 host code has run only against simulations |
 
-**Verification**
+- Of the 68 programs without a `.deadline`, 60 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and lockstep tests.
+- The other 8 rely on their own ISS and lockstep tests only.
+
+### Verification of the chip
 
 | Strength | Limitation |
 |---|---|
-| RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
+| RTL compared with the ISS on all 24 output pad bits in every clock | ISS and RTL follow one reading of the spec |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
-| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, 167 system + 65 block tests, [VERIFICATION 10](verification.md#10-coverage)) |
+| outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
 
-**Architecture**
+Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470.
+
+### Architecture
 
 | Strength | Limitation |
 |---|---|
-| 3–4 clk from pad edge to pad change, with no fetch in that path | rated 50 MHz: links that need a new bit every clock (RMII) or 4 clk per bit (USB full speed) are out of reach |
+| 3–4 clk from pad edge to pad change, with no fetch in that path | RMII and USB full speed are out of reach at 50 MHz |
 | events are latched; a missed event sets OVR | 10BASE-T receive needs exactly 40 MHz |
-| one owner per pad and a host-only enable: no contention, safe monitors | the chip keeps no state when deselected; the host reloads the image |
-| one engine can be reloaded while the others run | I2C Hs-mode and Ultra-fast mode not supported; Fm+ only in part (controller 0.83 MHz) |
+| one owner per pad, enabled only by the host: no contention | the chip keeps no state when deselected |
+| one engine can be reloaded while the others run | no I2C High-speed mode; Fast-mode Plus only in part |
 
-**ASIC implementation**
+### ASIC implementation
 
 | Strength | Limitation |
 |---|---|
-| setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon: every result is simulation, formal proof or layout sign-off |
+| setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
-| netlist proven equivalent to the RTL; SDF simulation and activity power added to the TT flow | IR drop is a hand estimate; the equivalence proof treats the SRAM macro as a black box |
-| gate level passes from random power-up | from X start-up, 3 of 167 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION 8](verification.md#8-gate-level-run)) |
+| netlist proven equivalent to the RTL | IR drop is a hand estimate; the SRAM macro is a black box |
+| gate level passes from random power-up | from X start-up, 3 of 167 tests fail |

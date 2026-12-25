@@ -88,18 +88,27 @@ make swtest-all    # all of them
 
 | Call | Does |
 |---|---|
-| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART; the caller sets the UART clock first when clk is not 48 MHz ([ARCHITECTURE 10.1](architecture.md#101-physical-layer)) (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
-| `Link(None, clk_hz, 16, pio=dict(sm=0))` | PIO link instead (state machines sm, sm + 1, one DMA channel; GPIO base 16); per-byte H_RDY: command bytes never wait, data bytes do |
+| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
+| `Link(None, clk_hz, 16, pio=dict(sm=0))` | PIO link instead of the UART |
 | `set_rate(B)` | `LINK` register, host baud change, `SYNC` (3 tries) |
 | `connect(clk_hz, uart_kw, pio, reset)` | PIO link at B = 4, else `reset()` and the hardware UART at B = 16 |
-| `forward(out, ms)` | pass-through: raw chip → host bytes to `out` (USB CDC), no decoding on the board; the PC decodes with `jspe.Parser` + host/monitor.py |
+| `forward(out, ms)` | pass raw chip bytes to `out` (USB CDC); the PC decodes them with `jspe.Parser` |
 | `sync()` | `SYNC`, check ID 0x4A10 |
 | `rdreg(r)`, `wrreg(r, v)` | host registers |
 | `rdmem(a, n)`, `wrmem(a, words)` | memory, 1 to 256 words from address 0 to 511; anything else is a `ValueError` |
-| `load(path, keep=False)` | check the whole `.bin` and its CLK, stop all engines and take the program before it off the pins (its `uio` pads released, its `uo_out` pads held at their idle level), then replay the file (RST, REG, MEM + read-back, EXEC, RUN) with the UART's CTS off, so a reload works while a stream is full (H_RDY = 1); data queued before it must drain within 200 ms, else an error. `keep=True`: engines the image does not name run on, with their pads |
-| `send(e, data)` | `SEL e` twice (H_RDY then shows stream e), then data with 0x1B escaped. On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: `op_noflow(e)` first |
+| `load(path, keep=False)` | load an image with read-back and start its engines |
+| `send(e, data)` | select stream e and send data |
 | `recv(e)` | stream bytes received from engine e so far |
 | `poll()` | parse incoming bytes into per-engine streams, `events` (engine, code, position) and `notes` (0x100 = PIO ring overrun: resync) |
+
+- `Link`: set the UART clock first when clk is not 48 MHz ([architecture 10.1](architecture.md#101-physical-layer)).
+- `Link(None, ...)` uses state machines sm and sm + 1, one DMA channel and GPIO base 16. Command bytes never wait for H_RDY, data bytes do.
+- `load()` checks the whole `.bin` and its CLK, stops all engines and takes the program before it off the pins.
+- Its `uio` pads are released, and its `uo_out` pads are held at their idle level. Then the file is replayed: RST, REG, MEM and read-back, EXEC, RUN.
+- The UART's CTS is off during `load()`, so a reload works while a stream is full. Data queued before it must drain within 200 ms, else it is an error.
+- With `keep=True`, engines that the image does not name run on with their pads.
+- `send()` sends `SEL e` twice, so that H_RDY shows stream e. Bytes 0x1B are escaped.
+- On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: call `op_noflow(e)` first.
 
 - The PIO link was checked without hardware only.
 - `host/jspe.py` itself runs on a PIO model (`sw/pio_emu.py`) clocked with the ISS ([sw/tests/test_pio_link.py](../sw/tests/test_pio_link.py)), and one case runs on the RTL (`test_pio_link_b4`).
@@ -210,7 +219,7 @@ dune exec bin/generate.exe -- -o build all
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
 | [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md |
 | [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
-| [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository into a temporary folder and runs the quick checks; `--remote [branch]` also reads the CI status |
+| [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository and runs the quick checks; `--remote [branch]` reads the CI status |
 | [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |
 | [gds_file.py](../scripts/gds_file.py) | reads single files out of a GDS run artifact by HTTP range request |
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
@@ -282,7 +291,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [arch.py](../diagrams/gen/arch.py) | architecture diagram |
 | [boards.py](../diagrams/gen/boards.py) | demo board echo and Ethernet Pmod |
 | [build.py](../diagrams/gen/build.py) | saves one drawing in both themes and records its steps for the README |
-| [check.py](../diagrams/gen/check.py) | checks the committed diagrams: badges, steps, pins and folder tables; `--regen` compares a fresh build, `--templates` runs the template scripts |
+| [check.py](../diagrams/gen/check.py) | checks badges, steps, pins and folder tables; `--regen` compares with a fresh build |
 | [concepts.py](../diagrams/gen/concepts.py) | concept diagrams |
 | [dg.py](../diagrams/gen/dg.py) | drawing library: blocks, arrows, badges, themes |
 | [ethernet.py](../diagrams/gen/ethernet.py) | 10BASE-T diagram |

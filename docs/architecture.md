@@ -149,7 +149,7 @@ The top module [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) synchroni
 | [jspe_epins](../src/jspe_epins.v) | [src/jspe_epins.v](../src/jspe_epins.v) (98) | 4 logical pins: bind, edges, pin state | 4 x 311 | engine lockstep | 9 properties, k=2; 26/26 mutants |
 | [jspe_link](../src/jspe_link.v) | [src/jspe_link.v](../src/jspe_link.v) (488) | host link: UART framing, commands, registers, streams | 1 546 | [test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) (5) | 23 properties, k=2 (+ bmc 16 cut tasks); 44/44 mutants |
 | [jspe_pins](../src/jspe_pins.v) | [src/jspe_pins.v](../src/jspe_pins.v) (92) | sync, filter, pad config, owner mux, pad registers | 728 | [test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) (7) | 10 properties, k=4; 20/20 mutants |
-| [jspe_mem](../src/jspe_mem.v) | [src/jspe_mem.v](../src/jspe_mem.v) (41) | 512 x 16 program/table memory: IHP `RM_IHPSG13_1P_512x16` macro (45 309 µm², not in the cell count); flop fallback 128 x 16: 5 002 cells / 162 095 µm² | 2 | top-level tests | read = last write, both builds, PDR; 9/10 mutants (1 equivalent) |
+| [jspe_mem](../src/jspe_mem.v) | [src/jspe_mem.v](../src/jspe_mem.v) (41) | 512 x 16 memory: IHP SRAM macro, or 128 x 16 flip-flops | 2 | top-level tests | read = last write, both builds, PDR; 9/10 mutants (1 equivalent) |
 | [jspe_fifo](../src/jspe_fifo.v) | [src/jspe_fifo.v](../src/jspe_fifo.v) (45) | 4-deep byte FIFO; RX W=8, TX W=9 | 4 + 4 x 138 / 151 | [test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) (8) | 8 properties, k=2, both widths; 14/14 mutants |
 | [jspe_arb](../src/jspe_arb.v) | [src/jspe_arb.v](../src/jspe_arb.v) (47) | memory slot arbiter | 150 | [test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) (9) | 15 properties, k=4; 6/6 mutants |
 | [jspe_lfsr](../src/jspe_lfsr.v) | [src/jspe_lfsr.v](../src/jspe_lfsr.v) (55) | shared 32-bit LFSR / CRC | 366 | [test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) | 5 properties, k=2; 11/11 mutants |
@@ -160,6 +160,8 @@ The top module [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) synchroni
 | [jspe_eth_crc](../src/jspe_eth_crc.v) | [src/jspe_eth_crc.v](../src/jspe_eth_crc.v) (19) | CRC-32 check of the received frame | 112 | with `jspe_eth_rx` | inside the `eth_rx` proof |
 | [jspe_eth_smp](../src/jspe_eth_smp.v) | [src/jspe_eth_smp.v](../src/jspe_eth_smp.v) (17) | samples RXD on the falling edge (2 FF), retimed to the rising edge | 5 | with `jspe_eth_rx` | inside the `eth_rx` proof |
 
+The SRAM macro takes 45 309 µm² and is not in the cell count. The memory in flip-flops takes 5 002 cells and 162 095 µm².
+
 - Generated file: [src/jspe_isa.vh](../src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](../sw/gen_isa.py) from [docs/spec/isa.yaml](spec/isa.yaml).
 - [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
@@ -169,13 +171,16 @@ Area per module, cells per block after layout and the totals: [AREA](area.md).
 
 | Block | What it does | Numbers that matter |
 |---|---|---|
-| Pins (ARCH 2.1) | Every input: pad → 2 FF → optional 3-sample filter → `lvl[15:0]`. Every output pad has a 7-bit host-only config `PAD[j]`: enable, open-drain, invert, owning engine, logical pin. Exactly one (engine, pin) owns a pad, so two engines can never drive one pad. | filter +2 clk, removes pulses < 40 ns; `en` is host-only, so a program loaded with all `en` = 0 cannot drive anything (monitor guarantee) |
+| Pins (ARCH 2.1) | Input: pad → 2 FF → optional filter → `lvl[15:0]`. Output: one owner per pad, set by the host. | filter +2 clk, removes pulses < 40 ns |
 | Arbiter (ARCH 2.2) | One memory port, four slots. A 2-bit counter picks the slot owner from the 8-bit SLOTMAP; an unused slot serves the host. | default `0xE4` = one slot per engine every 4 clk (max wait 3 clk); `0x00` = solo, E0 every clock |
 | Memory (ARCH 2.3) | 512 x 16 single-port SRAM macro, read data one clock after the grant. Holds code, `.word` tables and buffers of every engine; no protection. | 9-bit addresses, 512 words (flop fallback: 128 words, alias modulo 128); contents undefined after reset or deselect |
 | FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine, 8 bit) and a TX FIFO (engine → host, 9 bit; bit 8 marks an event code). | depth 4; write to full / read of empty is ignored and sets the engine's sticky OVR |
 | Host link (ARCH 2.5) | UART-style link to the RP2350: framing, commands, registers, memory access, stream multiplexing. See [section 10](#10-host-link-chip-side). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
 | Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set/clear and read as if they were pins (level, rise, fall). | clear wins over set; the host can write all eight |
 | LFSR (ARCH 2.7) | One shared 32-bit LFSR with programmable polynomial, left or right form, stepped by any engine's shifter. Used for CRC. | lowest-numbered engine wins on a collision (D074, D084) |
+
+- Each output pad has a 7-bit configuration `PAD[j]` that only the host writes: enable, open drain, invert, owning engine, logical pin.
+- Two engines can never drive one pad, and a program loaded with all `en` = 0 cannot drive anything.
 
 ## 5. The engine
 
@@ -272,8 +277,14 @@ The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slac
 | Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
 | Byte | 8N1, LSB first, idle high |
 | Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
-| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (pins.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([WIRING 7.4](wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
+| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact |
 | Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
+
+- At clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit, because the RP2350 UART clock stays at 48 MHz. Most host examples use that.
+- At any other clk, call `machine.freq(f, f)` with `f = machine.freq()`, after `tt.clock_project_PWM(clk)` and before opening the UART.
+- Without that call the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([wiring 7.4](wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` make it.
+- `set_rate(8)` on the hardware UART also needs it, at 48 MHz too. `set_rate(4)` is out of the hardware UART's reach.
+- A PIO link reaches 4 clk per bit, 12 Mbaud ([design](spec/pio_link_design.md)). It was emulated, not run on hardware.
 
 Who uses the memory slot that no engine takes, in this order:
 
@@ -369,7 +380,9 @@ The assembler writes a `.bin` image: header `"JSPE"`, version 1, record count, t
 | Overhead | 1 link byte per data byte (2 for 0x1B); stream change +2; event 2 bytes |
 | Host → FIFO latency | 9.5 B + 3 clk after the start bit (155 / 79 / 41 clk) |
 | FIFOs | 4 bytes each way per engine; H_RDY keeps 2 entries in reserve, so no host byte is lost |
-| With the PIO link (B = 4, 48 MHz) | 1.18 MB/s host → chip, 1.2 MB/s chip → host, into a 16 KB DMA ring; sustained only as fast as the consumer: on-board parsing unmeasured, pass-through to the PC over USB CDC assumed 0.8 MB/s (**unmeasured**). Emulated, not run on hardware |
+| With the PIO link (B = 4, 48 MHz) | 1.18 MB/s host → chip, 1.2 MB/s chip → host, into a 16 KB DMA ring; emulated only |
+
+The PIO rate holds only as fast as the consumer reads. On-board parsing was not measured, and 0.8 MB/s over USB CDC is an assumption.
 
 - Replies hold the chip → host link.
 - A reply (`RDMEM`, `RDREG`, `SYNC`) is sent before any stream byte, so engines that push without waiting must not lose bytes behind it.
@@ -395,7 +408,9 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 | An eFPGA fabric | runs any logic | does not fit the area of 32 tiles next to a program memory | D009 |
 | Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for the protocols that were planned | useless for every other protocol, which is the main judging axis | D013, D029 |
 | Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
-| A PIO-style state machine | proven for pin timing | a PIO instruction runs and then waits or delays; Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, so a late program answers late instead of losing the edge. The memory slots are fixed, so the assembler can prove the worst-case reaction (`.deadline`) before anything runs | D018, D019, D054 |
+| A PIO-style state machine | proven for pin timing | runs an instruction, then waits; a late program loses the edge | D018, D019, D054 |
+
+Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, and the fixed memory slots let the assembler prove the worst-case reaction.
 
 - The decisions that shaped the chip, what was rejected, and why.
 - Every decision has a line in [docs/decisions.md](decisions.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there.
