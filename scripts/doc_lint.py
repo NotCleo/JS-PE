@@ -427,6 +427,20 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
         out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
 
 
+DIAGRAM_SAYS = re.compile(r"\b(\d+) (?:numbered(?: flow)? diagrams|diagrams in diagrams/)")
+
+
+def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/DIAGRAMS.md
+    index = open("diagrams/DIAGRAMS.md", encoding="utf-8").read().split("\n## External parts and wiring", 1)[0]
+    n = len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', index)))
+    for p in ["README.md", "PROGRESS.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/DECISIONS.md"}) + \
+            sorted(glob.glob("template/**/*.md", recursive=True)):
+        said = DIAGRAM_SAYS.findall(open(p, encoding="utf-8").read())
+        out += [f"{p}: {x} numbered diagrams, diagrams/DIAGRAMS.md has {n}" for x in said if int(x) != n]
+        if p == "README.md" and not said:
+            out.append("README.md: the number of numbered diagrams is missing")
+
+
 def check_mermaid(out):  # D584: drawings come from diagrams/, a components table stands beside them
     for p in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split():
         for n, line in enumerate(open(p, encoding="utf-8"), 1):
@@ -597,6 +611,7 @@ def main():
     check_prompts(out)
     check_em_dash(out)
     check_mermaid(out)
+    check_diagram_count(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

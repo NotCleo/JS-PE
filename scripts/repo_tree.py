@@ -5,7 +5,7 @@ MAP = """
 .claude/ | rules, phase commands and subagents for Claude Code
 .devcontainer/ | the toolchain as a container
 .github/ | CI workflows and shared install steps
-diagrams/ | numbered diagrams, schematics, wiring guides and their generator
+diagrams/ | 68 numbered diagrams, schematics, wiring guides, their generator
 docs/ | all documents, the spec and the protocol programs
 files/ | every file of the ASIC flow, step by step
 formal/ | proofs, properties and planted errors
