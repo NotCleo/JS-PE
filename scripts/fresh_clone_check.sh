@@ -66,7 +66,8 @@ for page in README.md template/README.md; do
     [ -z "${seen[$cmd]:-}" ] || continue
     seen[$cmd]=1
     case "$cmd" in
-      git\ clone*|python3\ -m\ venv*|pip\ install*|sudo\ apt*) continue ;;             # done above, or the active .venv
+      *git\ clone*|python3\ -m\ venv*|pip\ install*|sudo\ *|curl\ *|cd\ ~*|tools/install*) continue ;;  # done above, or the active .venv
+      docker\ *|scripts/workspace_check.sh*) why="run by the workspace workflow" ;;
       mpremote*) why="needs the board" ;;
       gh\ *|git\ switch*) why="needs a fork" ;;
       surfer*|gtkwave*) why="opens a window" ;;

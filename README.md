@@ -175,28 +175,33 @@ Written by [scripts/repo_tree.py](scripts/repo_tree.py). The doc check fails if 
 
 ```text
 .
-├── .claude/        # rules, phase commands and subagents for Claude Code
-├── .devcontainer/  # the toolchain as a container
-├── .github/        # CI workflows and shared install steps
-├── diagrams/       # 68 numbered diagrams, schematics, wiring guides, their generator
-├── docs/           # design, verification and usage documents, protocol programs
-├── files/          # every file of the ASIC flow, step by step
-├── formal/         # proofs, properties and planted errors
-├── host/           # MicroPython library and demos for the RP2350
-├── scenarios/      # test benches, one YAML file each
-├── scripts/        # checks, reports and flow helpers
-├── src/            # the RTL in Verilog, frozen
-├── src_hardcaml/   # the same RTL in Hardcaml, proven equivalent
-├── sw/             # assembler, simulator, their tests, protocol template
-├── template/       # step-by-step guide, from clone to board
-├── test/           # simulation of the chip with cocotb
-├── .gitignore      # files git leaves out
-├── CLAUDE.md       # working rules the models followed
-├── LICENSE         # Apache-2.0
-├── Makefile        # every command, listed by make help
-├── PROGRESS.md     # progress log of the AI-assisted work
-├── README.md       # this page
-└── info.yaml       # Tiny Tapeout project file: pins, sources, tiles
+├── .claude/           # rules, phase commands and subagents for Claude Code
+├── .devcontainer/     # the container for VS Code and GitHub Codespaces
+├── .github/           # CI workflows and shared install steps
+├── diagrams/          # 68 numbered diagrams, schematics, wiring guides, their generator
+├── docs/              # design, verification and usage documents, protocol programs
+├── files/             # every file of the ASIC flow, step by step
+├── formal/            # proofs, properties and planted errors
+├── host/              # MicroPython library and demos for the RP2350
+├── scenarios/         # test benches, one YAML file each
+├── scripts/           # checks, reports and flow helpers
+├── src/               # the RTL in Verilog, frozen
+├── src_hardcaml/      # the same RTL in Hardcaml, proven equivalent
+├── sw/                # assembler, simulator, their tests, protocol template
+├── template/          # step-by-step guide, from clone to board
+├── test/              # simulation of the chip with cocotb
+├── tools/             # pinned versions and installer of the OSS CAD Suite
+├── .dockerignore      # files the image build may read
+├── .gitattributes     # line endings, LF on every system
+├── .gitignore         # files git leaves out
+├── CLAUDE.md          # working rules the models followed
+├── Dockerfile         # the image with every tool, pinned
+├── LICENSE            # Apache-2.0
+├── Makefile           # every command, listed by make help
+├── PROGRESS.md        # progress log of the AI-assisted work
+├── README.md          # this page
+├── info.yaml          # Tiny Tapeout project file: pins, sources, tiles
+└── requirements.lock  # Python packages with exact versions and hashes
 ```
 
 ## 6. Power, timing and area
@@ -263,7 +268,7 @@ The blocks are outlined in the second picture of [section 1.1](#11-what-the-chip
 
 ## 8. Running it
 
-All steps for a Linux PC, the simulator, the RTL and the demo board are in [template/README.md](template/README.md).
+[Open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE), or follow [template/README.md](template/README.md): it has the steps for Linux, macOS and Windows, the simulator, the RTL and the demo board.
 
 ## 9. Licence
 

@@ -1,0 +1,14 @@
+# LF in every clone, also with core.autocrlf on Windows: CR breaks the scripts, make and the checks that compare bytes
+* text=auto eol=lf
+*.sh text eol=lf
+Makefile* text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.s text eol=lf
+*.v text eol=lf
+*.vh text eol=lf
+*.yaml text eol=lf
+*.tcl text eol=lf
+*.lock text eol=lf
+# a report of the flow, kept as the tool wrote it
+files/06_FLOW_SCRIPTS/reports/metrics.csv -text

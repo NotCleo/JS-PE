@@ -1,0 +1,142 @@
+name: workspace
+# The image of the Dockerfile for amd64 and arm64, and the routes of template/README.md section 1 run as written there:
+# Docker (1.2) on both, the dev container (1.5), native Ubuntu 24.04 (1.6). ghcr.io/notcleo/cleo:latest moves only when all pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['Dockerfile', '.dockerignore', '.gitattributes', '.devcontainer/**', 'requirements.lock', 'test/requirements.txt', 'tools/**', 'template/**', 'scripts/**', 'Makefile', '.github/workflows/workspace.yaml']
+  workflow_dispatch:
+
+concurrency:
+  group: workspace-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMG: ghcr.io/notcleo/cleo
+  TAG: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name == 'main' && 'main' || format('run-{0}', github.run_id) }}
+  # a pull request from a fork cannot push: its jobs build the image themselves
+  PUBLISH: ${{ github.repository == 'NotCleo/JS-PE' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    name: image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: build
+        run: docker build --provenance=false --label org.opencontainers.image.source=https://github.com/NotCleo/JS-PE --label org.opencontainers.image.revision=${{ github.sha }} -t $IMG:$TAG-${{ matrix.arch }} .
+      - name: size
+        run: docker image ls $IMG
+      - name: push
+        if: env.PUBLISH == 'true'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push $IMG:$TAG-${{ matrix.arch }}
+
+  index:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: one tag for both processors, and the digests
+        if: env.PUBLISH == 'true'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker buildx imagetools create -t $IMG:$TAG $IMG:$TAG-amd64 $IMG:$TAG-arm64
+          docker buildx imagetools inspect $IMG:$TAG --raw | jq -r '.manifests[] | "\(.platform.architecture) \(.digest)"' | tee digests.txt
+          { echo "### $IMG:$TAG"; echo '```'; cat digests.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # section 1.2 of the guide from its git clone on, in the image of this run instead of the published one
+  docker:
+    needs: index
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    name: docker (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: the image of this run
+        run: |
+          docker pull -q $IMG:$TAG-${{ matrix.arch }} && docker tag $IMG:$TAG-${{ matrix.arch }} $IMG:latest || docker build -t $IMG:latest .
+      - name: the steps of the guide
+        run: scripts/guide_steps.sh 1.2 'git clone'
+      - name: summary
+        if: always()
+        run: |
+          { echo "### Docker, ${{ matrix.arch }}"; echo '```'; cat ~/guide/JS-PE/build/workspace_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  devcontainer:
+    needs: index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: the image of this run
+        run: |
+          docker pull -q $IMG:$TAG-amd64 && docker tag $IMG:$TAG-amd64 $IMG:latest || docker build -t $IMG:latest .
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22  # the CLI needs 22.12 or newer
+      - name: start it, which runs make check
+        run: npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
+      - name: a scenario on the RTL inside it
+        run: npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
+
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: the steps of the guide
+        run: scripts/guide_steps.sh 1.6
+      - name: summary
+        if: always()
+        run: |
+          { echo "### Native, Ubuntu 24.04"; echo '```'; cat ~/guide/JS-PE/build/workspace_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # the published tag: main's image, and until main has one the newest pull request's
+  latest:
+    needs: [docker, devcontainer, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: move the tag
+        if: env.PUBLISH == 'true' && github.event_name != 'workflow_dispatch'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          if [ $TAG != main ] && docker buildx imagetools inspect $IMG:main > /dev/null 2>&1; then echo "latest stays on main's image"; exit 0; fi
+          docker buildx imagetools create -t $IMG:latest $IMG:$TAG
+          docker buildx imagetools inspect $IMG:latest --raw | jq -r '.manifests[] | "latest \(.platform.architecture) \(.digest)"' | tee -a "$GITHUB_STEP_SUMMARY"

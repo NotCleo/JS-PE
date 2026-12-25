@@ -1,12 +1,9 @@
 {
   "name": "cleo",
-  "build": { "dockerfile": "Dockerfile", "options": ["--platform=linux/amd64"] },
-  "runArgs": ["--platform=linux/amd64"],
-  "remoteUser": "vscode",
-  "mounts": ["source=cleo-venv-${devcontainerId},target=${containerWorkspaceFolder}/.venv,type=volume"],
-  "postCreateCommand": "sudo chown vscode:vscode .venv && python3 -m venv .venv && .venv/bin/pip install -r test/requirements.txt",
-  "remoteEnv": {
-    "VIRTUAL_ENV": "${containerWorkspaceFolder}/.venv",
-    "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
-  }
+  // the published image; without access to it, replace this line by the next one to build it here
+  "image": "ghcr.io/notcleo/cleo:latest",
+  // "build": { "dockerfile": "../Dockerfile", "context": ".." },
+  "remoteUser": "cleo",
+  "hostRequirements": { "cpus": 4, "memory": "8gb", "storage": "32gb" },
+  "postCreateCommand": "bash .devcontainer/post_create.sh"
 }

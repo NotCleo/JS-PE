@@ -3,7 +3,7 @@ import re, subprocess, sys
 
 MAP = """
 .claude/ | rules, phase commands and subagents for Claude Code
-.devcontainer/ | the toolchain as a container
+.devcontainer/ | the container for VS Code and GitHub Codespaces
 .github/ | CI workflows and shared install steps
 diagrams/ | 68 numbered diagrams, schematics, wiring guides, their generator
 docs/ | design, verification and usage documents, protocol programs
@@ -17,13 +17,18 @@ src_hardcaml/ | the same RTL in Hardcaml, proven equivalent
 sw/ | assembler, simulator, their tests, protocol template
 template/ | step-by-step guide, from clone to board
 test/ | simulation of the chip with cocotb
+tools/ | pinned versions and installer of the OSS CAD Suite
+.dockerignore | files the image build may read
+.gitattributes | line endings, LF on every system
 .gitignore | files git leaves out
 CLAUDE.md | working rules the models followed
+Dockerfile | the image with every tool, pinned
 LICENSE | Apache-2.0
 Makefile | every command, listed by make help
 PROGRESS.md | progress log of the AI-assisted work
 README.md | this page
 info.yaml | Tiny Tapeout project file: pins, sources, tiles
+requirements.lock | Python packages with exact versions and hashes
 """
 DOC = "README.md"
 BLOCK = re.compile(r"(?<=folder or file is missing here\.\n\n)(?:TREE|```text\n.*?\n```)(?=\n\n)", re.S)
