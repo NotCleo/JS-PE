@@ -1,8 +1,374 @@
-# Cleo diagrams
+# Diagrams
 
-Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. PNG copies at 2x are rendered into `build/png/` (not committed). Regenerate from the repository root with `python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` (needs Pillow, schemdraw, the Inter font and rsvg-convert); `python3 diagrams/gen/check.py` (also in `make check`) checks that every step in a list has its badge on the drawing and the other way round; with `--regen` it also draws every diagram again and compares.
+This folder holds the drawings of the project. 68 numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
 
-## Concepts
+- Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
+- The [gallery](https://notcleo.github.io/cleo-gallery/) shows them at full size.
+- The scripts in [gen/](gen) make the drawings. This command draws them again and writes this page:
+
+```sh
+python3 diagrams/gen/run.py
+```
+
+- It needs the two packages in [gen/requirements.txt](gen/requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
+- `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [wiring.md](../docs/wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
+- `NGSPICE=ngspice python3 diagrams/gen/spice.py` runs the three SPICE simulations and draws their plots.
+- [template/](template/README.md) has a small script for each kind of drawing, to start your own.
+- [docs/misc.md](../docs/misc.md#diagrams-how-the-set-grew) lists how the set grew.
+
+## 01_concepts
+
+When the chip helps, what is inside it, and how a program gets in and runs.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| [architecture](#cleo-architecture-blocks-and-connections-of-the-rtl) | Every block of the chip and the connections between them | [light](01_concepts/architecture.light.svg), [dark](01_concepts/architecture.dark.svg) | [architecture_diagram](https://notcleo.github.io/cleo-gallery/#architecture_diagram) |
+| [four_cases](#when-cleo-helps-hard-ip-and-physical-interface-present-or-missing) | Four boards, with and without the protocol block and the line parts | [light](01_concepts/four_cases.light.svg), [dark](01_concepts/four_cases.dark.svg) | [four_cases](https://notcleo.github.io/cleo-gallery/#four_cases) |
+| [hard_ip_setup](#hard-ip-mode-setup) | How a driver sets up a fixed protocol block | [light](01_concepts/hard_ip_setup.light.svg), [dark](01_concepts/hard_ip_setup.dark.svg) | [hard_ip_setup](https://notcleo.github.io/cleo-gallery/#hard_ip_setup) |
+| [hard_ip_tx](#hard-ip-transmit) | How a fixed protocol block sends bytes | [light](01_concepts/hard_ip_tx.light.svg), [dark](01_concepts/hard_ip_tx.dark.svg) | [hard_ip_tx](https://notcleo.github.io/cleo-gallery/#hard_ip_tx) |
+| [hard_ip_rx](#hard-ip-receive) | How a fixed protocol block receives bytes | [light](01_concepts/hard_ip_rx.light.svg), [dark](01_concepts/hard_ip_rx.dark.svg) | [hard_ip_rx](https://notcleo.github.io/cleo-gallery/#hard_ip_rx) |
+| [cleo_case_a](#case-3-hard-ip-missing-physical-interface-present-cleo-fills-the-ip) | Cleo replaces a missing protocol block; the line parts are on the board | [light](01_concepts/cleo_case_a.light.svg), [dark](01_concepts/cleo_case_a.dark.svg) | [cleo_case_a](https://notcleo.github.io/cleo-gallery/#cleo_case_a) |
+| [cleo_case_b](#case-4-hard-ip-and-physical-interface-missing-cleo-plus-a-breakout-pmod) | Cleo and a breakout Pmod replace both the protocol block and the line parts | [light](01_concepts/cleo_case_b.light.svg), [dark](01_concepts/cleo_case_b.dark.svg) | [cleo_case_b](https://notcleo.github.io/cleo-gallery/#cleo_case_b) |
+| [cleo_load](#cleo-how-a-protocol-program-is-loaded-and-started) | How a program is assembled, loaded, checked and started | [light](01_concepts/cleo_load.light.svg), [dark](01_concepts/cleo_load.dark.svg) | [cleo_load](https://notcleo.github.io/cleo-gallery/#cleo_load) |
+| [cleo_tx](#cleo-transmit-path-inside-the-chip) | The way of a byte from the host to a pin | [light](01_concepts/cleo_tx.light.svg), [dark](01_concepts/cleo_tx.dark.svg) | [cleo_tx](https://notcleo.github.io/cleo-gallery/#cleo_tx) |
+| [cleo_rx](#cleo-receive-path-inside-the-chip) | The way of a byte from a pin to the host | [light](01_concepts/cleo_rx.light.svg), [dark](01_concepts/cleo_rx.dark.svg) | [cleo_rx](https://notcleo.github.io/cleo-gallery/#cleo_rx) |
+| [demo_board_echo](#uart-echo-on-the-demo-board-which-rp2350-pin-meets-which-cleo-pin) | Which RP2350 pin meets which Cleo pin in the UART echo | [light](01_concepts/demo_board_echo.light.svg), [dark](01_concepts/demo_board_echo.dark.svg) | [demo_board_echo](https://notcleo.github.io/cleo-gallery/#demo_board_echo) |
+
+## 02_applications
+
+What you can do with the chip on a bench or in a system.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| [sensor_emulation](#sensor-emulation-cleo-is-the-i2c-sensor-and-stretches-one-chosen-read) | Cleo answers as an I2C sensor and stretches one chosen read | [light](02_applications/sensor_emulation.light.svg), [dark](02_applications/sensor_emulation.dark.svg) | [sensor_emulation](https://notcleo.github.io/cleo-gallery/#sensor_emulation) |
+| [controller_reload](#controller-in-a-system-a-new-program-for-each-protocol-no-reset) | Cleo controls a UART, an SPI and an I2C device, one program after the other | [light](02_applications/controller_reload.light.svg), [dark](02_applications/controller_reload.dark.svg) | [controller_reload](https://notcleo.github.io/cleo-gallery/#controller_reload) |
+| [driver_test](#testing-a-driver-or-firmware-with-cleo-as-the-device) | Cleo plays the device that a driver or firmware expects | [light](02_applications/driver_test.light.svg), [dark](02_applications/driver_test.dark.svg) | [driver_test](https://notcleo.github.io/cleo-gallery/#driver_test) |
+| [bus_monitor](#bus-monitor-cleo-listens-and-never-drives) | Cleo listens on a live bus and drives no pin | [light](02_applications/bus_monitor.light.svg), [dark](02_applications/bus_monitor.dark.svg) | [bus_monitor](https://notcleo.github.io/cleo-gallery/#bus_monitor) |
+| [protocol_bridge](#protocol-bridge-two-engines-the-data-never-passes-through-the-host) | Two engines turn one bus into another inside the chip | [light](02_applications/protocol_bridge.light.svg), [dark](02_applications/protocol_bridge.dark.svg) | [protocol_bridge](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
+| [fault_testing](#fault-and-robustness-testing-with--d-faults1) | Cleo sends chosen errors to test how the other side reacts | [light](02_applications/fault_testing.light.svg), [dark](02_applications/fault_testing.dark.svg) | [fault_testing](https://notcleo.github.io/cleo-gallery/#fault_testing) |
+| [hil_ci](#scenario-files-one-yaml-run-on-iss-and-rtl-in-ci-board-plan-ready) | One YAML file runs on the simulator and the RTL and gives a board plan | [light](02_applications/hil_ci.light.svg), [dark](02_applications/hil_ci.dark.svg) | [hil_ci](https://notcleo.github.io/cleo-gallery/#hil_ci) |
+
+## 03_protocols
+
+One protocol or one feature each: the program, the engines, the pads and the parts outside.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| [jtag_ctrl](#jtag-controller-jtag_ctrls) | JTAG controller on one engine | [light](03_protocols/jtag_ctrl.light.svg), [dark](03_protocols/jtag_ctrl.dark.svg) | [jtag_ctrl](https://notcleo.github.io/cleo-gallery/#jtag_ctrl) |
+| [uart](#uart-tx-and-rx-uart_txs-on-e0-uart_rxs-on-e1) | UART transmit and receive on two engines | [light](03_protocols/uart.light.svg), [dark](03_protocols/uart.dark.svg) | [uart](https://notcleo.github.io/cleo-gallery/#uart) |
+| [spi_ctrl](#spi-controller-spi_ctrls-on-e0) | SPI controller on one engine | [light](03_protocols/spi_ctrl.light.svg), [dark](03_protocols/spi_ctrl.dark.svg) | [spi_ctrl](https://notcleo.github.io/cleo-gallery/#spi_ctrl) |
+| [spi_tgt](#spi-target-with-a-register-table-spi_tgts-on-e0) | SPI target that answers from a register table in memory | [light](03_protocols/spi_tgt.light.svg), [dark](03_protocols/spi_tgt.dark.svg) | [spi_tgt](https://notcleo.github.io/cleo-gallery/#spi_tgt) |
+| [i2c_ctrl](#i2c-controller-i2c_ctrls-on-e0) | I2C controller on one engine | [light](03_protocols/i2c_ctrl.light.svg), [dark](03_protocols/i2c_ctrl.dark.svg) | [i2c_ctrl](https://notcleo.github.io/cleo-gallery/#i2c_ctrl) |
+| [i2c_tgt](#i2c-target-cleo-plays-the-sensor-i2c_tgts-on-e0) | I2C target on one engine, in the place of a sensor | [light](03_protocols/i2c_tgt.light.svg), [dark](03_protocols/i2c_tgt.dark.svg) | [i2c_tgt](https://notcleo.github.io/cleo-gallery/#i2c_tgt) |
+| [swd_host](#swd-host-swd_hosts-on-e0) | SWD host on one engine | [light](03_protocols/swd_host.light.svg), [dark](03_protocols/swd_host.dark.svg) | [swd_host](https://notcleo.github.io/cleo-gallery/#swd_host) |
+| [mdio_ctrl](#mdio-station-clause-22-and-45-mdio_ctrls-on-e0) | MDIO station for clauses 22 and 45 | [light](03_protocols/mdio_ctrl.light.svg), [dark](03_protocols/mdio_ctrl.dark.svg) | [mdio_ctrl](https://notcleo.github.io/cleo-gallery/#mdio_ctrl) |
+| [can](#can-20ab-node-with-a-transceiver-can2bs-xcvr1) | CAN 2.0A/B node with an external transceiver | [light](03_protocols/can.light.svg), [dark](03_protocols/can.dark.svg) | [can](https://notcleo.github.io/cleo-gallery/#can) |
+| [ws2812](#ws2812--sk6812-leds-ws2812s-on-e0) | Data stream for WS2812 and SK6812 LEDs | [light](03_protocols/ws2812.light.svg), [dark](03_protocols/ws2812.dark.svg) | [ws2812](https://notcleo.github.io/cleo-gallery/#ws2812) |
+| [manchester](#manchester-tx-and-rx-manchesters-tx-on-e0-rx-on-e1) | Manchester transmit and receive on two engines | [light](03_protocols/manchester.light.svg), [dark](03_protocols/manchester.dark.svg) | [manchester](https://notcleo.github.io/cleo-gallery/#manchester) |
+| [usb_ls](#usb-20-low-speed-device-usb_lss-tx-on-e0-rx-on-e1) | USB low-speed device on two engines | [light](03_protocols/usb_ls.light.svg), [dark](03_protocols/usb_ls.dark.svg) | [usb_ls](https://notcleo.github.io/cleo-gallery/#usb_ls) |
+| [eth_tx](#10base-t-transmit-eth_txs-on-e0-fed-from-memory-by-jspe_feed) | 10BASE-T transmit: a program sends frames from memory | [light](03_protocols/eth_tx.light.svg), [dark](03_protocols/eth_tx.dark.svg) | [eth_tx](https://notcleo.github.io/cleo-gallery/#eth_tx) |
+| [eth_rx](#10base-t-receive-hardware-block-jspe_eth_rx-frames-into-a-memory-ring) | 10BASE-T receive: a hardware block stores frames in a ring | [light](03_protocols/eth_rx.light.svg), [dark](03_protocols/eth_rx.dark.svg) | [eth_rx](https://notcleo.github.io/cleo-gallery/#eth_rx) |
+| [ethernet_10baset](#10base-t-on-cleo-transmit-is-a-program-receive-has-dedicated-rtl) | 10BASE-T transmit and receive in one picture | [light](03_protocols/ethernet_10baset.light.svg), [dark](03_protocols/ethernet_10baset.dark.svg) | [ethernet_10baset](https://notcleo.github.io/cleo-gallery/#ethernet_10baset) |
+| [eth_pmod](#ethernet-pmod-the-analog-parts-between-cleo-and-the-rj45-jack) | The analog parts between Cleo and the RJ45 jack | [light](03_protocols/eth_pmod.light.svg), [dark](03_protocols/eth_pmod.dark.svg) | [eth_pmod](https://notcleo.github.io/cleo-gallery/#eth_pmod) |
+| [how_a_protocol_runs](#how-a-protocol-runs-on-cleo-any-program-any-engine) | What every protocol has in common, and the three things that change | [light](03_protocols/how_a_protocol_runs.light.svg), [dark](03_protocols/how_a_protocol_runs.dark.svg) | [how_a_protocol_runs](https://notcleo.github.io/cleo-gallery/#how_a_protocol_runs) |
+| [bridge_uart_spi](#bridge-uart-rx--spi-controller-tx-bridge_uart_spis-on-e1-and-e0) | UART bytes in, SPI bytes out, through a ring in memory | [light](03_protocols/bridge_uart_spi.light.svg), [dark](03_protocols/bridge_uart_spi.dark.svg) | [bridge_uart_spi](https://notcleo.github.io/cleo-gallery/#bridge_uart_spi) |
+| [bridge_i2c_uart](#bridge-i2c-target-write--uart-tx-bridge_i2c_uarts-on-e0-and-e1) | I2C writes in, UART bytes out, through a mailbox in memory | [light](03_protocols/bridge_i2c_uart.light.svg), [dark](03_protocols/bridge_i2c_uart.dark.svg) | [bridge_i2c_uart](https://notcleo.github.io/cleo-gallery/#bridge_i2c_uart) |
+| [monitor](#spi-monitor-two-engines-listen-no-pad-is-driven-spi_mons-on-e0-and-e1) | Two engines record both SPI data lines and drive no pin | [light](03_protocols/monitor.light.svg), [dark](03_protocols/monitor.dark.svg) | [monitor](https://notcleo.github.io/cleo-gallery/#monitor) |
+| [fault_injection](#fault-injection-a-fault-word-per-engine-written-by-the-host-read-by-the-engine-uart_txs-faults1) | A fault word that the host writes and the engine reads | [light](03_protocols/fault_injection.light.svg), [dark](03_protocols/fault_injection.dark.svg) | [fault_injection](https://notcleo.github.io/cleo-gallery/#fault_injection) |
+| [memory_data](#data-in-program-memory-tables-buffers-rings-and-the-feeder) | Tables, buffers and rings in program memory, and the feeder | [light](03_protocols/memory_data.light.svg), [dark](03_protocols/memory_data.dark.svg) | [memory_data](https://notcleo.github.io/cleo-gallery/#memory_data) |
+
+## 04_verification
+
+One verification method each: what goes in, which tool runs, and what decides pass or fail.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| [v01_lint](#1--lint-and-structure-verilator-and-yosys-read-every-rtl-file) | Verilator and yosys read every RTL file | [light](04_verification/v01_lint.light.svg), [dark](04_verification/v01_lint.dark.svg) | [v01_lint](https://notcleo.github.io/cleo-gallery/#v01_lint) |
+| [v02_isa_source](#2--one-isa-source-isayaml-generates-every-encoding) | One file generates the encodings of the tools and the RTL | [light](04_verification/v02_isa_source.light.svg), [dark](04_verification/v02_isa_source.dark.svg) | [v02_isa_source](https://notcleo.github.io/cleo-gallery/#v02_isa_source) |
+| [v03_iss_tests](#3--iss-and-toolchain-tests-all-112-programs-against-independent-bus-models) | Every program runs in the simulator against a bus model | [light](04_verification/v03_iss_tests.light.svg), [dark](04_verification/v03_iss_tests.dark.svg) | [v03_iss_tests](https://notcleo.github.io/cleo-gallery/#v03_iss_tests) |
+| [v04_bounds](#4--static-arming-bound-against-the-iss-sweep) | The deadline check of the assembler against measured times | [light](04_verification/v04_bounds.light.svg), [dark](04_verification/v04_bounds.dark.svg) | [v04_bounds](https://notcleo.github.io/cleo-gallery/#v04_bounds) |
+| [v05_block_tests](#5--rtl-block-tests-one-cocotb-test-file-per-block) | One test file per RTL block | [light](04_verification/v05_block_tests.light.svg), [dark](04_verification/v05_block_tests.dark.svg) | [v05_block_tests](https://notcleo.github.io/cleo-gallery/#v05_block_tests) |
+| [v06_engine_lockstep](#6--engine-lockstep-one-rtl-engine-against-the-iss-clock-by-clock) | One RTL engine against the simulator, clock by clock | [light](04_verification/v06_engine_lockstep.light.svg), [dark](04_verification/v06_engine_lockstep.dark.svg) | [v06_engine_lockstep](https://notcleo.github.io/cleo-gallery/#v06_engine_lockstep) |
+| [v07_system_lockstep](#7--system-lockstep-the-whole-chip-against-the-iss-at-the-pads) | The whole chip against the simulator at the pads | [light](04_verification/v07_system_lockstep.light.svg), [dark](04_verification/v07_system_lockstep.dark.svg) | [v07_system_lockstep](https://notcleo.github.io/cleo-gallery/#v07_system_lockstep) |
+| [v08_random](#8--random-regression-random-programs-rnd1-and-random-protocol-traffic-rnd2) | Random programs and random protocol traffic | [light](04_verification/v08_random.light.svg), [dark](04_verification/v08_random.dark.svg) | [v08_random](https://notcleo.github.io/cleo-gallery/#v08_random) |
+| [v09_coverage](#9--coverage-what-the-tests-and-proofs-reach) | Which RTL lines, branches and signals the tests reach | [light](04_verification/v09_coverage.light.svg), [dark](04_verification/v09_coverage.dark.svg) | [v09_coverage](https://notcleo.github.io/cleo-gallery/#v09_coverage) |
+| [v10_formal](#10--formal-every-block-proven-against-properties-from-the-spec) | Proofs of properties for every block | [light](04_verification/v10_formal.light.svg), [dark](04_verification/v10_formal.dark.svg) | [v10_formal](https://notcleo.github.io/cleo-gallery/#v10_formal) |
+| [v11_mutation](#11--mutation-do-the-formal-properties-catch-real-faults) | Planted faults that the proofs must find | [light](04_verification/v11_mutation.light.svg), [dark](04_verification/v11_mutation.dark.svg) | [v11_mutation](https://notcleo.github.io/cleo-gallery/#v11_mutation) |
+| [v12_gate_level](#12--gate-level-the-system-tests-on-the-post-layout-netlist) | The system tests on the netlist after layout | [light](04_verification/v12_gate_level.light.svg), [dark](04_verification/v12_gate_level.dark.svg) | [v12_gate_level](https://notcleo.github.io/cleo-gallery/#v12_gate_level) |
+| [v13_sdf](#13--sdf-simulation-the-netlist-with-slow-corner-delays) | The netlist with the delays of the slow corner | [light](04_verification/v13_sdf.light.svg), [dark](04_verification/v13_sdf.dark.svg) | [v13_sdf](https://notcleo.github.io/cleo-gallery/#v13_sdf) |
+| [v14_neteq](#14--netlist-equivalence-the-post-route-netlist-computes-the-rtl) | Proof that the netlist after layout computes the same as the RTL | [light](04_verification/v14_neteq.light.svg), [dark](04_verification/v14_neteq.dark.svg) | [v14_neteq](https://notcleo.github.io/cleo-gallery/#v14_neteq) |
+| [v15_signoff](#15--physical-sign-off-timing-layout-checks-power) | Timing, layout checks and power of the final layout | [light](04_verification/v15_signoff.light.svg), [dark](04_verification/v15_signoff.dark.svg) | [v15_signoff](https://notcleo.github.io/cleo-gallery/#v15_signoff) |
+| [v16_power](#16--power-from-real-workloads-and-ir-drop) | Power from simulated workloads, and an estimate of the supply drop | [light](04_verification/v16_power.light.svg), [dark](04_verification/v16_power.dark.svg) | [v16_power](https://notcleo.github.io/cleo-gallery/#v16_power) |
+| [v17_margin](#17--timing-margin-sweep-two-parameters-compare-with-the-predicted-boundary) | Where a protocol stops working when one timing value moves | [light](04_verification/v17_margin.light.svg), [dark](04_verification/v17_margin.dark.svg) | [v17_margin](https://notcleo.github.io/cleo-gallery/#v17_margin) |
+| [v18_sigrok](#18--sigrok-cross-check-third-party-decoders-read-the-rtl-pads) | The sigrok decoders read the signals of the RTL | [light](04_verification/v18_sigrok.light.svg), [dark](04_verification/v18_sigrok.dark.svg) | [v18_sigrok](https://notcleo.github.io/cleo-gallery/#v18_sigrok) |
+| [v19a_openocd](#19a--interop-unmodified-openocd-debugs-cleo-over-jtag-and-swd) | OpenOCD debugs through Cleo over JTAG and SWD | [light](04_verification/v19a_openocd.light.svg), [dark](04_verification/v19a_openocd.dark.svg) | [v19a_openocd](https://notcleo.github.io/cleo-gallery/#v19a_openocd) |
+| [v19b_usbip](#19b--interop-the-linux-kernel-enumerates-cleos-usb-device-over-usbip) | Linux finds the simulated USB device over USB/IP | [light](04_verification/v19b_usbip.light.svg), [dark](04_verification/v19b_usbip.dark.svg) | [v19b_usbip](https://notcleo.github.io/cleo-gallery/#v19b_usbip) |
+| [v19c_arp_tap](#19c--interop-linux-resolves-cleos-address-with-arp-over-a-tap-device) | Linux resolves the address of the simulated chip with ARP | [light](04_verification/v19c_arp_tap.light.svg), [dark](04_verification/v19c_arp_tap.dark.svg) | [v19c_arp_tap](https://notcleo.github.io/cleo-gallery/#v19c_arp_tap) |
+| [v20_pio_model](#20--pio-host-link-checked-on-a-pio-model-that-two-references-agree-with) | The host link of the RP2350 on a model of its PIO block | [light](04_verification/v20_pio_model.light.svg), [dark](04_verification/v20_pio_model.dark.svg) | [v20_pio_model](https://notcleo.github.io/cleo-gallery/#v20_pio_model) |
+| [v21_scenario](#21--scenario-runner-one-yaml-file-checked-then-run-on-the-iss-the-rtl-or-a-board) | One YAML file per test, checked and run on the simulator or the RTL | [light](04_verification/v21_scenario.light.svg), [dark](04_verification/v21_scenario.dark.svg) | [v21_scenario](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
+| [v22_trial](#22--flexibility-trial-five-protocols-drawn-by-a-public-beacon-on-the-frozen-chip) | Five protocols from a public random draw, on the frozen chip | [light](04_verification/v22_trial.light.svg), [dark](04_verification/v22_trial.dark.svg) | [v22_trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
+| [v24_overview](#24--every-method-by-the-layer-it-checks) | All methods on one page, by the layer they check | [light](04_verification/v24_overview.light.svg), [dark](04_verification/v24_overview.dark.svg) | [v24_overview](https://notcleo.github.io/cleo-gallery/#v24_overview) |
+
+## 05_software
+
+The tools on the PC and the library on the demo board.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| [s01_toolchain](#toolchain-from-a-s-program-to-a-checked-image-and-its-three-users) | From a program to a checked image, and who uses the image | [light](05_software/s01_toolchain.light.svg), [dark](05_software/s01_toolchain.dark.svg) | [s01_toolchain](https://notcleo.github.io/cleo-gallery/#s01_toolchain) |
+| [s02_host_stack](#host-stack-from-the-pc-through-the-rp2350-to-a-device) | From the PC through the RP2350 to a device | [light](05_software/s02_host_stack.light.svg), [dark](05_software/s02_host_stack.dark.svg) | [s02_host_stack](https://notcleo.github.io/cleo-gallery/#s02_host_stack) |
+| [s03_new_protocol](#new-protocol-from-the-template-to-the-board-without-a-change-to-the-chip) | The steps of a new protocol, from the template to the board | [light](05_software/s03_new_protocol.light.svg), [dark](05_software/s03_new_protocol.dark.svg) | [s03_new_protocol](https://notcleo.github.io/cleo-gallery/#s03_new_protocol) |
+
+## 06_schematics
+
+The external parts of each protocol that needs some. [spice/](06_schematics/spice) has three simulated plots with their netlists. Nothing here has been built.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| i2c_schematic | I2C, SMBus: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz | [light](06_schematics/i2c_schematic.light.svg), [dark](06_schematics/i2c_schematic.dark.svg) | [i2c_schematic](https://notcleo.github.io/cleo-gallery/#i2c_schematic) |
+| spi_cs_schematic | SPI with four chip selects (`NCS=4`): 4.7 kΩ pull-up on each CS line | [light](06_schematics/spi_cs_schematic.light.svg), [dark](06_schematics/spi_cs_schematic.dark.svg) | [spi_cs_schematic](https://notcleo.github.io/cleo-gallery/#spi_cs_schematic) |
+| qspi_schematic | Quad SPI flash: Pull-ups on IO2 and IO3 | [light](06_schematics/qspi_schematic.light.svg), [dark](06_schematics/qspi_schematic.dark.svg) | [qspi_schematic](https://notcleo.github.io/cleo-gallery/#qspi_schematic) |
+| sd_schematic | SD card (SPI mode): 3.3 V card socket, pull-up on MISO | [light](06_schematics/sd_schematic.light.svg), [dark](06_schematics/sd_schematic.dark.svg) | [sd_schematic](https://notcleo.github.io/cleo-gallery/#sd_schematic) |
+| rs485_schematic | RS-485, Modbus RTU, DMX512, PROFIBUS: 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]` | [light](06_schematics/rs485_schematic.light.svg), [dark](06_schematics/rs485_schematic.dark.svg) | [rs485_schematic](https://notcleo.github.io/cleo-gallery/#rs485_schematic) |
+| rs232_schematic | RS-232: RS-232 level transceiver | [light](06_schematics/rs232_schematic.light.svg), [dark](06_schematics/rs232_schematic.dark.svg) | [rs232_schematic](https://notcleo.github.io/cleo-gallery/#rs232_schematic) |
+| lin_schematic | LIN: LIN transceiver with 3.3 V logic, 12 V bus supply | [light](06_schematics/lin_schematic.light.svg), [dark](06_schematics/lin_schematic.dark.svg) | [lin_schematic](https://notcleo.github.io/cleo-gallery/#lin_schematic) |
+| midi_schematic | MIDI: Current-loop driver (OUT), opto-isolator (IN) | [light](06_schematics/midi_schematic.light.svg), [dark](06_schematics/midi_schematic.dark.svg) | [midi_schematic](https://notcleo.github.io/cleo-gallery/#midi_schematic) |
+| irda_schematic | IrDA SIR: SIR transceiver (LED driver and receiver) | [light](06_schematics/irda_schematic.light.svg), [dark](06_schematics/irda_schematic.dark.svg) | [irda_schematic](https://notcleo.github.io/cleo-gallery/#irda_schematic) |
+| hd_schematic | Single-wire UART, UPDI, SDI-12: Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction | [light](06_schematics/hd_schematic.light.svg), [dark](06_schematics/hd_schematic.dark.svg) | [hd_schematic](https://notcleo.github.io/cleo-gallery/#hd_schematic) |
+| iso7816_schematic | ISO 7816 smart card: Card socket, pull-up on I/O, 3 V card supply | [light](06_schematics/iso7816_schematic.light.svg), [dark](06_schematics/iso7816_schematic.dark.svg) | [iso7816_schematic](https://notcleo.github.io/cleo-gallery/#iso7816_schematic) |
+| can_schematic | CAN with a transceiver (`XCVR=1`): 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus | [light](06_schematics/can_schematic.light.svg), [dark](06_schematics/can_schematic.dark.svg) | [can_schematic](https://notcleo.github.io/cleo-gallery/#can_schematic) |
+| can_bench_schematic | CAN bench bus, no transceiver: 1 pull-up, 2.2 kΩ to 3.3 V | [light](06_schematics/can_bench_schematic.light.svg), [dark](06_schematics/can_bench_schematic.dark.svg) | [can_bench_schematic](https://notcleo.github.io/cleo-gallery/#can_bench_schematic) |
+| j1850_schematic | SAE J1850 (VPW, PWM): J1850 bus transceiver | [light](06_schematics/j1850_schematic.light.svg), [dark](06_schematics/j1850_schematic.dark.svg) | [j1850_schematic](https://notcleo.github.io/cleo-gallery/#j1850_schematic) |
+| ws2812_schematic | WS2812, SK6812 strip at 5 V: 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF | [light](06_schematics/ws2812_schematic.light.svg), [dark](06_schematics/ws2812_schematic.dark.svg) | [ws2812_schematic](https://notcleo.github.io/cleo-gallery/#ws2812_schematic) |
+| buf5_schematic | APA102, servo, PPM, DShot, SENT output at 5 V: 74AHCT buffer, 5 V supply | [light](06_schematics/buf5_schematic.light.svg), [dark](06_schematics/buf5_schematic.dark.svg) | [buf5_schematic](https://notcleo.github.io/cleo-gallery/#buf5_schematic) |
+| onewire_schematic | 1-Wire, DHT22: 4.7 kΩ pull-up to 3.3 V | [light](06_schematics/onewire_schematic.light.svg), [dark](06_schematics/onewire_schematic.dark.svg) | [onewire_schematic](https://notcleo.github.io/cleo-gallery/#onewire_schematic) |
+| cec_schematic | HDMI-CEC: 27 kΩ pull-up to 3.3 V, series protection, HDMI connector | [light](06_schematics/cec_schematic.light.svg), [dark](06_schematics/cec_schematic.dark.svg) | [cec_schematic](https://notcleo.github.io/cleo-gallery/#cec_schematic) |
+| ps2_schematic | PS/2: A pull-up on CLK and on DATA | [light](06_schematics/ps2_schematic.light.svg), [dark](06_schematics/ps2_schematic.dark.svg) | [ps2_schematic](https://notcleo.github.io/cleo-gallery/#ps2_schematic) |
+| od_one_schematic | TM1637 display, SWIM: Pull-up to 3.3 V on the data wire (DIO, SWIM) | [light](06_schematics/od_one_schematic.light.svg), [dark](06_schematics/od_one_schematic.dark.svg) | [od_one_schematic](https://notcleo.github.io/cleo-gallery/#od_one_schematic) |
+| swd_schematic | SWD: Pull-up on SWDIO | [light](06_schematics/swd_schematic.light.svg), [dark](06_schematics/swd_schematic.dark.svg) | [swd_schematic](https://notcleo.github.io/cleo-gallery/#swd_schematic) |
+| mdio_schematic | MDIO: 1.5 kΩ pull-up on MDIO | [light](06_schematics/mdio_schematic.light.svg), [dark](06_schematics/mdio_schematic.dark.svg) | [mdio_schematic](https://notcleo.github.io/cleo-gallery/#mdio_schematic) |
+| mii_schematic | MII transmit, 10 Mbit/s: MII PHY chip, pull-down on TX_EN | [light](06_schematics/mii_schematic.light.svg), [dark](06_schematics/mii_schematic.dark.svg) | [mii_schematic](https://notcleo.github.io/cleo-gallery/#mii_schematic) |
+| lpc_schematic | LPC bus, SEGA Maple: Pull-ups on LAD[3:0]; Maple: on both lines | [light](06_schematics/lpc_schematic.light.svg), [dark](06_schematics/lpc_schematic.dark.svg) | [lpc_schematic](https://notcleo.github.io/cleo-gallery/#lpc_schematic) |
+| ir_schematic | Infrared remote control: Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz) | [light](06_schematics/ir_schematic.light.svg), [dark](06_schematics/ir_schematic.dark.svg) | [ir_schematic](https://notcleo.github.io/cleo-gallery/#ir_schematic) |
+| div5_schematic | HC-SR04, HX711, SENT, Wiegand input from 5 V parts: Divider or level shifter on every 5 V input | [light](06_schematics/div5_schematic.light.svg), [dark](06_schematics/div5_schematic.dark.svg) | [div5_schematic](https://notcleo.github.io/cleo-gallery/#div5_schematic) |
+| wiegand_schematic | Wiegand output to a 5 V panel: Open-collector buffer on D0 and D1 | [light](06_schematics/wiegand_schematic.light.svg), [dark](06_schematics/wiegand_schematic.dark.svg) | [wiegand_schematic](https://notcleo.github.io/cleo-gallery/#wiegand_schematic) |
+| dali_schematic | DALI: Opto-isolated DALI interface, bus power supply (16 V: never on a pad) | [light](06_schematics/dali_schematic.light.svg), [dark](06_schematics/dali_schematic.dark.svg) | [dali_schematic](https://notcleo.github.io/cleo-gallery/#dali_schematic) |
+| psi5_schematic | PSI5: Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator | [light](06_schematics/psi5_schematic.light.svg), [dark](06_schematics/psi5_schematic.dark.svg) | [psi5_schematic](https://notcleo.github.io/cleo-gallery/#psi5_schematic) |
+| i2s_schematic | I2S: 3.3 V I2S DAC or ADC module | [light](06_schematics/i2s_schematic.light.svg), [dark](06_schematics/i2s_schematic.dark.svg) | [i2s_schematic](https://notcleo.github.io/cleo-gallery/#i2s_schematic) |
+| spdif_schematic | S/PDIF, SMPTE LTC, Differential Manchester: Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator) | [light](06_schematics/spdif_schematic.light.svg), [dark](06_schematics/spdif_schematic.dark.svg) | [spdif_schematic](https://notcleo.github.io/cleo-gallery/#spdif_schematic) |
+| rs422_schematic | SSI and BiSS-C encoders, IRIG-B: RS-422 driver and receiver | [light](06_schematics/rs422_schematic.light.svg), [dark](06_schematics/rs422_schematic.dark.svg) | [rs422_schematic](https://notcleo.github.io/cleo-gallery/#rs422_schematic) |
+| spw_schematic | SpaceWire: LVDS drivers and receivers | [light](06_schematics/spw_schematic.light.svg), [dark](06_schematics/spw_schematic.dark.svg) | [spw_schematic](https://notcleo.github.io/cleo-gallery/#spw_schematic) |
+| rfid_schematic | EM4100 RFID, Qi backchannel: Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator | [light](06_schematics/rfid_schematic.light.svg), [dark](06_schematics/rfid_schematic.dark.svg) | [rfid_schematic](https://notcleo.github.io/cleo-gallery/#rfid_schematic) |
+| usb_dev_schematic | USB low speed, device: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector | [light](06_schematics/usb_dev_schematic.light.svg), [dark](06_schematics/usb_dev_schematic.dark.svg) | [usb_dev_schematic](https://notcleo.github.io/cleo-gallery/#usb_dev_schematic) |
+| usb_host_schematic | USB low speed, host: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector | [light](06_schematics/usb_host_schematic.light.svg), [dark](06_schematics/usb_host_schematic.dark.svg) | [usb_host_schematic](https://notcleo.github.io/cleo-gallery/#usb_host_schematic) |
+| eth_schematic | 10BASE-T Ethernet: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built | [light](06_schematics/eth_schematic.light.svg), [dark](06_schematics/eth_schematic.dark.svg) | [eth_schematic](https://notcleo.github.io/cleo-gallery/#eth_schematic) |
+| spice/i2c_rise | I2C rise time for two pull-up values | [light](06_schematics/spice/i2c_rise.light.svg), [dark](06_schematics/spice/i2c_rise.dark.svg) | [i2c_rise](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
+| spice/eth_tx | 10BASE-T transmit level on 100 Ω | [light](06_schematics/spice/eth_tx.light.svg), [dark](06_schematics/spice/eth_tx.dark.svg) | [eth_tx_level](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
+| spice/ws2812_level | WS2812 data level at a 5 V strip | [light](06_schematics/spice/ws2812_level.light.svg), [dark](06_schematics/spice/ws2812_level.dark.svg) | [ws2812_level](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
+
+## 07_wiring
+
+The same circuits on the demo board and a breadboard. The board follows its [published layout](https://github.com/TinyTapeout/tt-demo-pcb); the drawings are our own. Nothing here has been built.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| use_sensor_wiring | Sensor-driver bench: Cleo as the I2C sensor on `uio[6]` and `uio[5]` | [light](07_wiring/use_sensor_wiring.light.svg), [dark](07_wiring/use_sensor_wiring.dark.svg) | [use_sensor_wiring](https://notcleo.github.io/cleo-gallery/#use_sensor_wiring) |
+| use_reload_wiring | Controller in a system: UART, SPI and I2C devices on `uo_out[0]`, `ui_in[7]`, `uio[3]`, `uio[0]`, `uio[1]`, `uio[2]`, `uio[6]` and `uio[5]` | [light](07_wiring/use_reload_wiring.light.svg), [dark](07_wiring/use_reload_wiring.dark.svg) | [use_reload_wiring](https://notcleo.github.io/cleo-gallery/#use_reload_wiring) |
+| i2c_wiring | I2C, SMBus on `uio[6]` and `uio[5]` | [light](07_wiring/i2c_wiring.light.svg), [dark](07_wiring/i2c_wiring.dark.svg) | [i2c_wiring](https://notcleo.github.io/cleo-gallery/#i2c_wiring) |
+| spi_cs_wiring | SPI with four chip selects (`NCS=4`) on `uio[3]`, `uio[1]`, `uio[2]`, `uio[0]`, `uio[4]`, `uio[5]` and `uio[6]` | [light](07_wiring/spi_cs_wiring.light.svg), [dark](07_wiring/spi_cs_wiring.dark.svg) | [spi_cs_wiring](https://notcleo.github.io/cleo-gallery/#spi_cs_wiring) |
+| qspi_wiring | Quad SPI flash on `uio[3]`, `uio[0]`, `uio[1]`, `uio[2]`, `uio[4]` and `uio[5]` | [light](07_wiring/qspi_wiring.light.svg), [dark](07_wiring/qspi_wiring.dark.svg) | [qspi_wiring](https://notcleo.github.io/cleo-gallery/#qspi_wiring) |
+| sd_wiring | SD card (SPI mode) on `uio[3]`, `uio[0]`, `uio[1]` and `uio[2]` | [light](07_wiring/sd_wiring.light.svg), [dark](07_wiring/sd_wiring.dark.svg) | [sd_wiring](https://notcleo.github.io/cleo-gallery/#sd_wiring) |
+| rs485_wiring | RS-485, Modbus RTU, DMX512, PROFIBUS on `uo_out[0]`, `uo_out[1]` and `ui_in[7]` | [light](07_wiring/rs485_wiring.light.svg), [dark](07_wiring/rs485_wiring.dark.svg) | [rs485_wiring](https://notcleo.github.io/cleo-gallery/#rs485_wiring) |
+| rs232_wiring | RS-232 on `uo_out[0]` and `ui_in[7]` | [light](07_wiring/rs232_wiring.light.svg), [dark](07_wiring/rs232_wiring.dark.svg) | [rs232_wiring](https://notcleo.github.io/cleo-gallery/#rs232_wiring) |
+| lin_wiring | LIN on `uo_out[0]` and `ui_in[7]` | [light](07_wiring/lin_wiring.light.svg), [dark](07_wiring/lin_wiring.dark.svg) | [lin_wiring](https://notcleo.github.io/cleo-gallery/#lin_wiring) |
+| midi_wiring | MIDI on `uo_out[0]` and `ui_in[7]` | [light](07_wiring/midi_wiring.light.svg), [dark](07_wiring/midi_wiring.dark.svg) | [midi_wiring](https://notcleo.github.io/cleo-gallery/#midi_wiring) |
+| irda_wiring | IrDA SIR on `uo_out[0]` and `ui_in[7]` | [light](07_wiring/irda_wiring.light.svg), [dark](07_wiring/irda_wiring.dark.svg) | [irda_wiring](https://notcleo.github.io/cleo-gallery/#irda_wiring) |
+| hd_wiring | Single-wire UART, UPDI, SDI-12 on `uio[4]` | [light](07_wiring/hd_wiring.light.svg), [dark](07_wiring/hd_wiring.dark.svg) | [hd_wiring](https://notcleo.github.io/cleo-gallery/#hd_wiring) |
+| iso7816_wiring | ISO 7816 smart card on `uio[4]` | [light](07_wiring/iso7816_wiring.light.svg), [dark](07_wiring/iso7816_wiring.dark.svg) | [iso7816_wiring](https://notcleo.github.io/cleo-gallery/#iso7816_wiring) |
+| can_wiring | CAN with a transceiver (`XCVR=1`) on `uio[4]` and `ui_in[6]` | [light](07_wiring/can_wiring.light.svg), [dark](07_wiring/can_wiring.dark.svg) | [can_wiring](https://notcleo.github.io/cleo-gallery/#can_wiring) |
+| can_bench_wiring | CAN bench bus, no transceiver on `uio[4]` | [light](07_wiring/can_bench_wiring.light.svg), [dark](07_wiring/can_bench_wiring.dark.svg) | [can_bench_wiring](https://notcleo.github.io/cleo-gallery/#can_bench_wiring) |
+| j1850_wiring | SAE J1850 (VPW, PWM) on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/j1850_wiring.light.svg), [dark](07_wiring/j1850_wiring.dark.svg) | [j1850_wiring](https://notcleo.github.io/cleo-gallery/#j1850_wiring) |
+| ws2812_wiring | WS2812, SK6812 strip at 5 V on `uo_out[2]` | [light](07_wiring/ws2812_wiring.light.svg), [dark](07_wiring/ws2812_wiring.dark.svg) | [ws2812_wiring](https://notcleo.github.io/cleo-gallery/#ws2812_wiring) |
+| buf5_wiring | APA102, servo, PPM, DShot, SENT output at 5 V on `uo_out[6]` and `uo_out[7]` | [light](07_wiring/buf5_wiring.light.svg), [dark](07_wiring/buf5_wiring.dark.svg) | [buf5_wiring](https://notcleo.github.io/cleo-gallery/#buf5_wiring) |
+| onewire_wiring | 1-Wire, DHT22 on `uio[4]` | [light](07_wiring/onewire_wiring.light.svg), [dark](07_wiring/onewire_wiring.dark.svg) | [onewire_wiring](https://notcleo.github.io/cleo-gallery/#onewire_wiring) |
+| cec_wiring | HDMI-CEC on `uio[4]` | [light](07_wiring/cec_wiring.light.svg), [dark](07_wiring/cec_wiring.dark.svg) | [cec_wiring](https://notcleo.github.io/cleo-gallery/#cec_wiring) |
+| ps2_wiring | PS/2 on `uio[6]` and `uio[5]` | [light](07_wiring/ps2_wiring.light.svg), [dark](07_wiring/ps2_wiring.dark.svg) | [ps2_wiring](https://notcleo.github.io/cleo-gallery/#ps2_wiring) |
+| od_one_wiring | TM1637 display, SWIM on `uo_out[6]` and `uio[4]` | [light](07_wiring/od_one_wiring.light.svg), [dark](07_wiring/od_one_wiring.dark.svg) | [od_one_wiring](https://notcleo.github.io/cleo-gallery/#od_one_wiring) |
+| swd_wiring | SWD on `uio[3]` and `uio[1]` | [light](07_wiring/swd_wiring.light.svg), [dark](07_wiring/swd_wiring.dark.svg) | [swd_wiring](https://notcleo.github.io/cleo-gallery/#swd_wiring) |
+| mdio_wiring | MDIO on `uio[4]` and `uio[5]` | [light](07_wiring/mdio_wiring.light.svg), [dark](07_wiring/mdio_wiring.dark.svg) | [mdio_wiring](https://notcleo.github.io/cleo-gallery/#mdio_wiring) |
+| mii_wiring | MII transmit, 10 Mbit/s on `uio[0]`, `uio[1]`, `uio[2]`, `uio[3]`, `uio[6]` and `uio[7]` | [light](07_wiring/mii_wiring.light.svg), [dark](07_wiring/mii_wiring.dark.svg) | [mii_wiring](https://notcleo.github.io/cleo-gallery/#mii_wiring) |
+| lpc_wiring | LPC bus, SEGA Maple on `uio[0]`, `uio[1]`, `uio[2]`, `uio[3]`, `uio[4]` and `uio[5]` | [light](07_wiring/lpc_wiring.light.svg), [dark](07_wiring/lpc_wiring.dark.svg) | [lpc_wiring](https://notcleo.github.io/cleo-gallery/#lpc_wiring) |
+| ir_wiring | Infrared remote control on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/ir_wiring.light.svg), [dark](07_wiring/ir_wiring.dark.svg) | [ir_wiring](https://notcleo.github.io/cleo-gallery/#ir_wiring) |
+| div5_wiring | HC-SR04, HX711, SENT, Wiegand input from 5 V parts on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/div5_wiring.light.svg), [dark](07_wiring/div5_wiring.dark.svg) | [div5_wiring](https://notcleo.github.io/cleo-gallery/#div5_wiring) |
+| wiegand_wiring | Wiegand output to a 5 V panel on `uo_out[6]` and `uo_out[7]` | [light](07_wiring/wiegand_wiring.light.svg), [dark](07_wiring/wiegand_wiring.dark.svg) | [wiegand_wiring](https://notcleo.github.io/cleo-gallery/#wiegand_wiring) |
+| dali_wiring | DALI on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/dali_wiring.light.svg), [dark](07_wiring/dali_wiring.dark.svg) | [dali_wiring](https://notcleo.github.io/cleo-gallery/#dali_wiring) |
+| psi5_wiring | PSI5 on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/psi5_wiring.light.svg), [dark](07_wiring/psi5_wiring.dark.svg) | [psi5_wiring](https://notcleo.github.io/cleo-gallery/#psi5_wiring) |
+| i2s_wiring | I2S on `uo_out[6]`, `uo_out[7]`, `uo_out[3]` and `ui_in[6]` | [light](07_wiring/i2s_wiring.light.svg), [dark](07_wiring/i2s_wiring.dark.svg) | [i2s_wiring](https://notcleo.github.io/cleo-gallery/#i2s_wiring) |
+| spdif_wiring | S/PDIF, SMPTE LTC, Differential Manchester on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/spdif_wiring.light.svg), [dark](07_wiring/spdif_wiring.dark.svg) | [spdif_wiring](https://notcleo.github.io/cleo-gallery/#spdif_wiring) |
+| rs422_wiring | SSI and BiSS-C encoders, IRIG-B on `uo_out[6]` and `ui_in[6]` | [light](07_wiring/rs422_wiring.light.svg), [dark](07_wiring/rs422_wiring.dark.svg) | [rs422_wiring](https://notcleo.github.io/cleo-gallery/#rs422_wiring) |
+| spw_wiring | SpaceWire on `uo_out[6]`, `uo_out[7]`, `ui_in[6]` and `ui_in[5]` | [light](07_wiring/spw_wiring.light.svg), [dark](07_wiring/spw_wiring.dark.svg) | [spw_wiring](https://notcleo.github.io/cleo-gallery/#spw_wiring) |
+| rfid_wiring | EM4100 RFID, Qi backchannel on `uo_out[6]` and `ui_in[5]` | [light](07_wiring/rfid_wiring.light.svg), [dark](07_wiring/rfid_wiring.dark.svg) | [rfid_wiring](https://notcleo.github.io/cleo-gallery/#rfid_wiring) |
+| usb_dev_wiring | USB low speed, device on `uio[4]`, `uio[5]` and `uio[6]` | [light](07_wiring/usb_dev_wiring.light.svg), [dark](07_wiring/usb_dev_wiring.dark.svg) | [usb_dev_wiring](https://notcleo.github.io/cleo-gallery/#usb_dev_wiring) |
+| usb_host_wiring | USB low speed, host on `uio[4]` and `uio[5]` | [light](07_wiring/usb_host_wiring.light.svg), [dark](07_wiring/usb_host_wiring.dark.svg) | [usb_host_wiring](https://notcleo.github.io/cleo-gallery/#usb_host_wiring) |
+| eth_wiring | 10BASE-T Ethernet on `uio[0]`, `uio[1]` and `uio[2]` | [light](07_wiring/eth_wiring.light.svg), [dark](07_wiring/eth_wiring.dark.svg) | [eth_wiring](https://notcleo.github.io/cleo-gallery/#eth_wiring) |
+
+## 08_isa
+
+The instruction formats, drawn by [scripts/isa_card.py](../scripts/isa_card.py) from the ISA source.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| formats | Bit fields of the 8 instruction formats | [light](08_isa/formats.light.svg), [dark](08_isa/formats.dark.svg) | [isa_formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
+
+## 09_layout
+
+The placed chip and the pin headers of the demo board. [scripts/layout_map.py](../scripts/layout_map.py) draws the map.
+
+| Diagram | What it shows | Files | Gallery |
+|---|---|---|---|
+| layout_map | The area of each block on the picture of the placed chip | [one picture](09_layout/layout_map.png) | [layout_map](https://notcleo.github.io/cleo-gallery/#layout_map) |
+| pmod_pins | Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers | [light](09_layout/pmod_pins.light.svg), [dark](09_layout/pmod_pins.dark.svg) | [pmod_pins](https://notcleo.github.io/cleo-gallery/#pmod_pins) |
+
+## Program index
+
+Which diagram shows which protocol, for every row of [protocols.md](../docs/protocols.md). "od" means open drain.
+
+| # | Protocol | Program | Role | Pads | External parts | Diagram |
+|---|---|---|---|---|---|---|
+| 1 | UART (8N1, parity, 9-bit) | uart_tx.s | peer (TX) | TXD uo_out[0] | none | [uart](03_protocols/uart.light.svg) |
+| 2 | UART (8N1, parity, 9-bit) | uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 3 | UART with autobaud (0x55 sync) | autobaud.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 4 | UART, both directions | uart_mon.s | monitor | ui_in[7], ui_in[6] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 5 | Framed UART TX: RS-485, LIN controller, DMX512, Modbus RTU presets | uart_frm.s | controller (TX) | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 6 | UART RX with gap timing (idle timeout, Modbus RTU framing) | uart_gap.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 7 | UART RX with break by length (DMX512 RX, LIN) | uart_brk.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 8 | 9-bit multidrop RX, own-address match | uart_md.s | target | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 9 | UART RX, 3-sample majority + noise flag | uart_maj.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 10 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 11 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 12 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 13 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | [memory_data](03_protocols/memory_data.light.svg) |
+| 14 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 15 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 16 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 17 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 18 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 19 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 20 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 21 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 22 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 23 | SPI (modes 0-3, 1-16 bit, n chip selects) | spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
+| 24 | SPI register device | spi_tgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_tgt](03_protocols/spi_tgt.light.svg) |
+| 25 | SPI, both data lines | spi_mon.s | monitor | SCK, CS, MOSI, MISO (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 26 | SPI 3-wire (half duplex); dual read with spi_dsmp | spi_hd.s | controller | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 27 | SPI dual read, second data line (with spi_hd DUAL=1) | spi_dsmp.s | controller (helper engine) | SCK, CS, IO0 (inputs) | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 28 | SPI 3-wire target; National Microwire device (NSM=1) | spi_3wt.s | target | SCK uio[3], CS uio[0], SDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 29 | Microwire: 93C46 EEPROM and National frame | spi_mw.s | controller | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 30 | Microwire 93C46 EEPROM emulation | spi_mwt.s | target | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 31 | TI SSI | spi_ssi.s | controller | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 32 | TI SSI | spi_ssit.s | target (or receive-only) | SCK uio[3], FS uio[0], RXD uio[1], TXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 33 | SPI daisy-chain device | spi_chain.s | target | SCK uio[3], CS uio[0], DIN uio[1], DOUT uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 34 | SPI 24 / 32-bit word | spi_wtgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 35 | SPI serial flash personality | spi_flash.s | target | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 36 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 37 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 38 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
+| 39 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_ctrl](03_protocols/i2c_ctrl.light.svg) |
+| 40 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_tgt](03_protocols/i2c_tgt.light.svg) |
+| 41 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 42 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 43 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 44 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 45 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
+| 46 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
+| 47 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | [bridge_uart_spi](03_protocols/bridge_uart_spi.light.svg) |
+| 48 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | [bridge_i2c_uart](03_protocols/bridge_i2c_uart.light.svg) |
+| 49 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | [usb_ls](03_protocols/usb_ls.light.svg) |
+| 50 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | [usb_ls](03_protocols/usb_ls.light.svg) |
+| 51 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
+| 52 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | [eth_tx](03_protocols/eth_tx.light.svg) |
+| 53 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | [eth_rx](03_protocols/eth_rx.light.svg) |
+| 54 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 55 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 56 | MII 10 Mb/s TX to a PHY chip | mii_tx.s | controller (MAC) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip, pull-down on TX_EN | [memory_data](03_protocols/memory_data.light.svg) |
+| 57 | CRC-32 (IEEE 802.3 FCS) on the shared LFSR | crc32.s | helper (no wire) | none | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 58 | MDIO clause 22 + 45 | mdio_ctrl.s | controller (station) | MDC uio[4], MDIO uio[5] | pull-up on MDIO | [mdio_ctrl](03_protocols/mdio_ctrl.light.svg) |
+| 59 | MDIO PHY / MMD emulator | mdio_phy.s | target (PHY) | MDC uio[4] in, MDIO uio[5] | pull-up on MDIO | [memory_data](03_protocols/memory_data.light.svg) |
+| 60 | Gratuitous ARP and UDP TX (eth_tx or mii_tx + host) | uses eth_tx.s or mii_tx.s | peer (TX) | as the TX program | as the TX program | [eth_tx](03_protocols/eth_tx.light.svg) |
+| 61 | CAN 2.0A (legacy bench demo, superseded by can2b) | can.s | peer (node) | bus uio[4] od | 2.2 kΩ pull-up | [can](03_protocols/can.light.svg) |
+| 62 | CAN 2.0A/B (29-bit, overload frames, SJW / triple sampling) | can2b.s | peer (node) | bus uio[4] od; XCVR=1: TXD uio[4], RXD ui_in[6] | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [can](03_protocols/can.light.svg) |
+| 63 | CAN listen-only and CAN FD monitor (can2b LISTEN=1, FD=1) | option of can2b.s | monitor | bus input only, no pad driven | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [monitor](03_protocols/monitor.light.svg) |
+| 64 | JTAG | jtag_ctrl.s | controller (probe) | TCK uio[3], TMS uio[0], TDI uio[1], TDO uio[2] | none | [jtag_ctrl](03_protocols/jtag_ctrl.light.svg) |
+| 65 | JTAG TAP emulator | jtag_tap.s | target | TCK, TMS, TDI, TRST in; TDO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 66 | SWD | swd_host.s | controller (probe) | SWCLK uio[3], SWDIO uio[1] | pull-up on SWDIO | [swd_host](03_protocols/swd_host.light.svg) |
+| 67 | SWD DP emulator, v1 and v2 multidrop | swd_dp.s | target | SWCLK uio[3] in, SWDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 68 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 69 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 70 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 71 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 72 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 73 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | [manchester](03_protocols/manchester.light.svg) |
+| 74 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 75 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 76 | Pulse meter (high and low time per period) | meter.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 77 | Frequency counter | freq.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 78 | NEC IR receiver (from an IR receiver module) | nec.s | peer (RX) | ui_in[0] | IR receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 79 | WS2812 LED stream | ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
+| 80 | SK6812 LED stream (ws2812 QUAD=1) | option of ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
+| 81 | APA102 / SK9822 LED chain | apa102.s | controller (TX) | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 82 | DShot150 / 300 / 600 | dshot.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 83 | PWM / servo | pwm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 84 | PPM (RC) generate | ppm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 85 | Quadrature encoder decode | quad.s | peer (RX) | A ui_in[5], B ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 86 | Quadrature encoder generate | quad_gen.s | peer (TX) | A uo_out[6], B uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 87 | Step / direction pulses | stepdir.s | controller (TX) | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 88 | Infrared TX with carrier | ir_tx.s | peer (TX) | uo_out[6] | IR LED with a transistor driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 89 | Infrared RX (demodulated) | ir_rx.s | peer (RX) | ui_in[6] | demodulating receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 90 | HC-SR04 ultrasonic | hcsr04.s | controller (measuring side) | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 91 | HC-SR04 sensor emulator | hcsr04_dev.s | target | TRIG ui_in[5], ECHO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 92 | 1-Wire (standard and overdrive) | onewire.s | controller | DQ uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 93 | 1-Wire scripted device | onewire_dev.s | target | DQ uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 94 | DHT22 reader | dht.s | controller | DATA uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 95 | DHT22 sensor emulator | dht_dev.s | target | DATA uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 96 | HX711 24-bit ADC reader | hx711.s | controller | SCK uo_out[6], DOUT ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 97 | HX711 emulator | hx711_dev.s | target | SCK ui_in[5], DOUT uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 98 | SSI and BiSS-C encoder | ssi.s | controller (controller) | MA uo_out[6], SLO ui_in[6] | RS-422 receiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 99 | SSI / BiSS-C encoder emulator | ssi_enc.s | target | MA ui_in[5], SLO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 100 | SENT (SAE J2716) | sent_rx.s | peer (RX, ECU side) | ui_in[6] | divider on 5 V input | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 101 | SENT (SAE J2716) | sent_tx.s | peer (TX, sensor side) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 102 | PSI5 | psi5_tx.s | peer (TX, sensor side) | out uo_out[6], sync ui_in[6] | current-loop transmitter, pulse comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 103 | PSI5 | psi5_rx.s | peer (RX, ECU side) | ui_in[6] | current comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 104 | Wiegand | wiegand_tx.s | peer (TX) | D0, D1 uo_out[7:6] | open-collector buffer | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 105 | Wiegand | wiegand_rx.s | peer (RX) | D0, D1 ui_in[6:5] | divider on 5 V inputs | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 106 | DALI | dali.s | controller (controller) | TX uo_out[6], RX ui_in[6] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 107 | DALI control gear | dali_gear.s | target | TX uo_out[7], RX ui_in[5] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 108 | HDMI-CEC | cec_init.s | controller (initiator) | CEC uio[4] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 109 | HDMI-CEC | cec_fol.s | target (follower) | CEC uio[7] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 110 | SAE J1850 VPW | j1850_vpw.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 111 | SAE J1850 PWM | j1850_pwm.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 112 | I2S 16-bit stereo, optional receive | i2s.s | controller | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | 3.3 V I2S DAC / ADC module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 113 | S/PDIF (IEC 60958) | spdif_tx.s | peer (TX) | uo_out[6] | coax or optical driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 114 | S/PDIF (IEC 60958) | spdif_rx.s | peer (RX) | ui_in[6] | coax receiver or optical module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 115 | TM1637 display driver with keyscan | tm1637.s | controller | CLK uo_out[6], DIO uio[4] od | pull-up on DIO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 116 | IRIG-B DC level shift | irig_tx.s | peer (TX) | out uo_out[6], PPS ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 117 | IRIG-B DC level shift | irig_rx.s | peer (RX) | in ui_in[6], 1PPS uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 118 | SMPTE LTC | ltc_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 119 | SMPTE LTC | ltc_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 120 | SpaceWire burst | spw_tx.s | peer (TX) | D uo_out[6], S uo_out[7] | LVDS drivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 121 | SpaceWire bit receiver | spw_rx.s | peer (RX) | D ui_in[6], S ui_in[5] | LVDS receivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 122 | Fault injection (FAULTS=1 builds of uart_tx, spi_tgt, i2c_tgt, can) | -D FAULTS=1 of the base programs | as the base program | as the base program | as the base program | [fault_injection](03_protocols/fault_injection.light.svg) |
+| 123 | TDM audio, 8 slots of 16 bits | tdm.s | controller (TX) | TX: BCLK uo_out[6], FS uo_out[7], SD uo_out[3] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 124 | TDM audio, 8 slots of 16 bits | tdm.s | target (RX) | RX: BCLK ui_in[4], FS ui_in[5], SD ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 125 | Low Pin Count (LPC), I/O cycles | lpc.s | controller (host) | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 126 | EM4100 RFID, digital data line | em4100.s | peer (tag, TX) | tag uo_out[6] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 127 | EM4100 RFID, digital data line | em4100.s | peer (reader, RX) | reader ui_in[5] | none | [memory_data](03_protocols/memory_data.light.svg) |
+| 128 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 129 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 130 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+
+## Steps of the numbered diagrams
+
+Each part has the drawing and its steps as a table. The table opens with a click.
 
 ### Cleo architecture: blocks and connections of the RTL
 
@@ -84,7 +450,7 @@ Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_
 |---|---|---|
 | 1 | Case 1 | Ideal: the board already has the IP and the line parts |
 | 2 | Case 2 | A breakout PCB adds the transceiver; GPIOs are routed to the existing IP |
-| 3 | Case 3 | Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging |
+| 3 | Case 3 | Line parts exist (or the protocol is plain 3.3 V logic) but no IP: Cleo loads a program instead of a CPU core bit-banging |
 | 4 | Case 4 | Worst case: breakout for the analog part plus Cleo for the digital part, e.g. 10BASE-T: the Pmod carries the MagJack, line driver and comparator |
 
 </details>
@@ -263,7 +629,7 @@ Sources: docs/wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header
 | 3 | Host link → RP2350 | Reply ESC 0xC4 + ID 0x4A10: the link works |
 | 4 | RP2350 → Host link | Replay the image records: CLK check, then STOP and RST of the image's engines |
 | 5 | Host link → Pads | REG records: SLOTMAP, input filters, PAD owner / mode with enable = 0 |
-| 6 | Host link → Arbiter → Memory | MEM records: WRMEM in chunks of up to 256 words, written in free slots |
+| 6 | Host link → Arbiter → Memory | MEM records: WRMEM in chunks of up to 256 words, written in free slots |
 | 7 | Memory → Host link → RP2350 | RDMEM read-back and compare; a mismatch stops the load |
 | 8 | Host link → Engine | EXEC injects the init instructions and jmp entry into the stopped engine |
 | 9 | Host link → Pads | PAD records again, now with enable = 1: no pad drives a wrong level during setup |
@@ -314,7 +680,7 @@ Sources: docs/architecture.md (host link, FIFOs, engines, pads); docs/spec/arch.
 |---|---|---|
 | 1 | Device → Pads | The device drives the line whenever it wants |
 | 2 | Pads → Engine E0 | 2-FF synchronizer (+ optional 3-sample filter); an edge is latched even while the engine is busy |
-| 3 | Inside Engine E0 | The armed guard fires 3–4 clk after the pad edge: start the bit timer, sample mid-bit, shift into S |
+| 3 | Inside Engine E0 | The armed guard fires 3–4 clk after the pad edge: start the bit timer, sample mid-bit, shift into S |
 | 4 | Engine E0 → TX FIFO | At the word boundary the byte is pushed; evt #n adds an event code (bit 8 set) |
 | 5 | TX FIFO → Host link | Stream change announced (ESC e), then data; a stream is served until empty |
 | 6 | Host link → RP2350 | Bytes and events on H_TX; jspe.py poll() splits them per engine |
@@ -336,7 +702,7 @@ Sources: docs/architecture.md (pin synchronizer, engines, FIFOs, host link); doc
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | RP2350 → clk, rst_n | Holds reset while the link UART opens, then releases it; clk is 50 MHz |
+| 1 | RP2350 → clk, rst_n | Holds reset while the link UART opens, then releases it; clk is 50 MHz |
 | 2 | UART1 → H_RX | SYNC, then the image: registers, program words, start |
 | 3 | H_TX → UART1 | The chip's ID, the memory read back, later the bytes of the engines |
 | 4 | H_RDY → UART1 | Low = Cleo can take a data byte |
@@ -348,8 +714,6 @@ Sources: docs/architecture.md (pin synchronizer, engines, FIFOs, host link); doc
 </details>
 
 Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/wiring.md section 7.
-
-## Applications
 
 ### Sensor emulation: Cleo is the I2C sensor and stretches one chosen read
 
@@ -373,7 +737,7 @@ Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.
 |---|---|---|
 | 1 | PC → RP2350 | Copy the image, the register values and the stretch to try |
 | 2 | RP2350 → Engine | load(): i2c_tgt.s built with -D FAULTS=1 and the sensor's address; SCL uio[6] and SDA uio[5] are open drain |
-| 3 | RP2350 → Fault word | One WRMEM: type 2 (stretch), position 8 (the ACK before the third read's data byte; three ACKs per read), length 250 x 16 clk |
+| 3 | RP2350 → Fault word | One WRMEM: type 2 (stretch), position 8 (the ACK before the third read's data byte; three ACKs per read), length 250 x 16 clk |
 
 **Run**
 
@@ -381,14 +745,14 @@ Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.
 |---|---|---|
 | 4 | Under test → Engine | The driver reads the register: address, register number, repeated START, address |
 | 5 | Engine → Under test | Cleo acknowledges and sends the value the host queued; reads 1, 2 and 4 are not stretched |
-| 6 | Fault word → SCL | On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word |
+| 6 | Fault word → SCL | On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word |
 | 7 | Engine → RP2350 | Every byte the driver sent; the script checks how the driver coped: waited, timed out or read a wrong value |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Limits | One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes. |
+| i | Limits | One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes. |
 | i | Example setup | Simulation only (ISS and RTL) with a controller model that waits for SCL. No real driver has been tested against Cleo. |
 
 </details>
@@ -433,7 +797,7 @@ Sources: docs/spec/programs/i2c_tgt.s, docs/spec/programs/fault_design.md, scena
 | Step | Where | What happens |
 |---|---|---|
 | i | Pull resistors | While a program is off the pins its uio lines are not driven: CS needs a pull-up, as SCL and SDA do. |
-| i | Time | A load takes about 3.3 ms per KB plus read-back on the slowest link (16 clk per bit). |
+| i | Time | A load takes about 3.3 ms per KB plus read-back on the slowest link (16 clk per bit). |
 | i | Example setup | Simulation only: device models on all three buses stay wired the whole time (ISS and RTL). Not run on a board. |
 
 </details>
@@ -516,7 +880,7 @@ Sources: docs/protocols.md
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates | Simulation figures: i2c_mon 400 kHz and 1 MHz; spi_mon SCK 12.5 MHz (bench figure ≤ 8 MHz until measured); uart_mon 2.63 Mbaud with TS=0; usb_sniff 1.5 Mbit/s; can2b LISTEN=1 at 1 Mbit/s. |
+| i | Rates | Simulation figures: i2c_mon 400 kHz and 1 MHz; spi_mon SCK 12.5 MHz (bench figure ≤ 8 MHz until measured); uart_mon 2.63 Mbaud with TS=0; usb_sniff 1.5 Mbit/s; can2b LISTEN=1 at 1 Mbit/s. |
 | i | Example setup | Monitors run in simulation only (ISS; spi_mon, usb_sniff and can2b LISTEN=1 also at RTL). None has watched a real bus. |
 
 </details>
@@ -559,8 +923,8 @@ Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates | UART in up to 3.57 Mbaud (UBIT 14) with no byte lost when the SPI side keeps up (SPI BIT ≤ 6 at CSDLY 16). |
-| i | Second bridge | bridge_i2c_uart.s: I2C target writes (E0) → one mailbox word 479 → UART TX (E1); SCL is held low until the mailbox is empty; 38.8 kB/s at I2C 400 kHz; reads are NACKed. |
+| i | Rates | UART in up to 3.57 Mbaud (UBIT 14) with no byte lost when the SPI side keeps up (SPI BIT ≤ 6 at CSDLY 16). |
+| i | Second bridge | bridge_i2c_uart.s: I2C target writes (E0) → one mailbox word 479 → UART TX (E1); SCL is held low until the mailbox is empty; 38.8 kB/s at I2C 400 kHz; reads are NACKed. |
 | i | Example setup | Both bridges are tested in simulation (ISS, RTL in lockstep); not on hardware. |
 
 </details>
@@ -603,7 +967,7 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/m
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Cost | Larger; UART ≤ 1.08 Mbaud and SPI ≤ 1 MHz; I2C ACKs stretched ≈ 40 clk; CAN rates unchanged. |
+| i | Cost | Larger; UART ≤ 1.08 Mbaud and SPI ≤ 1 MHz; I2C ACKs stretched ≈ 40 clk; CAN rates unchanged. |
 | i | Hot-unplug | No program change: set a pad's enable to 0 (formally proven). |
 | i | Example setup | Tested in simulation (ISS; the UART faults also RTL in lockstep); not run against a real device. |
 
@@ -653,8 +1017,6 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 </details>
 
 Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/
-
-## Protocols
 
 ### JTAG controller (jtag_ctrl.s)
 
@@ -716,12 +1078,12 @@ Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | PC → RP2350 | host/examples/uart.py sends text; one stream byte per character (two for 9 bits) |
+| 5 | PC → RP2350 | host/examples/uart.py sends text; one stream byte per character (two for 9 bits) |
 | 6 | RP2350 → Host link | SEL 0, then the bytes; H_RDY low means the chip can take one more |
 | 7 | Host link → RX FIFO E0 | Bytes queue in engine 0's input FIFO |
 | 8 | RX FIFO → Engine E0 | Auto-pull at the word boundary: the next byte loads while the stop bit runs |
 | 9 | Engine E0 → Pads | TXD follows the shifter's out tap, one bit per BIT clocks; optional CTS holds the next start bit |
-| 10 | Pads → UART device | Idle-high 3.3 V line, LSB first (MSB and inverted line are options) |
+| 10 | Pads → UART device | Idle-high 3.3 V line, LSB first (MSB and inverted line are options) |
 | 11 | UART device → Pads | The partner's TX arrives on RXD |
 | 12 | Pads → Engine E1 | Falling start edge re-times the bit timer; each bit sampled mid-period |
 | 13 | Engine E1 → TX FIFO | Received byte pushed; event 1 framing error, event 2 parity error |
@@ -732,7 +1094,7 @@ Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Limits at 50 MHz | TX 4.5 Mbaud, RX 3.3 Mbaud 8N1 (program bounds). RS-485, LIN, DMX512, MIDI, IrDA use the same pads with uart_frm.s, uart_brk.s and related programs. |
+| i | Limits at 50 MHz | TX 4.5 Mbaud, RX 3.3 Mbaud 8N1 (program bounds). RS-485, LIN, DMX512, MIDI, IrDA use the same pads with uart_frm.s, uart_brk.s and related programs. |
 
 </details>
 
@@ -776,7 +1138,7 @@ Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates at 50 MHz | 6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. WL > 8 adds 3 words. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6]. |
+| i | Rates at 50 MHz | 6.25 MHz read/write, 8.3 MHz write-only, 12.5 MHz with the solo slot map. WL > 8 adds 3 words. NCS=4 adds open-drain chip selects on uio[4], uio[5], uio[6]. |
 
 </details>
 
@@ -810,14 +1172,14 @@ Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/protoc
 | 8 | Pads → Engine E0 | CS fall and SCK edges are the guards; MOSI shifts in the register address |
 | 9 | Engine E0 → Arbiter | ld request: table address = base + register number |
 | 10 | Memory → Engine E0 | The reply word comes back one clock after the grant |
-| 11 | Engine E0 → Pads | MISO driven within 4 clk + pad of CS falling; released (Z) while CS is high |
+| 11 | Engine E0 → Pads | MISO driven within 4 clk + pad of CS falling; released (Z) while CS is high |
 | 12 | Pads → Controller | The controller reads the register value |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Timing rule | CS high ≥ 500 ns between transfers, first sampling edge ≥ 140 ns after CS falls, SCK ≤ 4 MHz (2 MHz is the requirement; about 6 MHz in the solo slot map). The host can rewrite the table while the bus is idle. |
+| i | Timing rule | CS high ≥ 500 ns between transfers, first sampling edge ≥ 140 ns after CS falls, SCK ≤ 4 MHz (2 MHz is the requirement; about 6 MHz in the solo slot map). The host can rewrite the table while the bus is idle. |
 
 </details>
 
@@ -860,7 +1222,7 @@ Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/protoco
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates | 100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (up to 9 SCL pulses, then STOP). |
+| i | Rates | 100 and 400 kHz; Fast-mode Plus controller 0.83 MHz. RECOV=1 adds bus recovery (up to 9 SCL pulses, then STOP). |
 
 </details>
 
@@ -898,7 +1260,7 @@ Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/protoc
 | 12 | RP2350 → Host link | The reply bytes for the read |
 | 13 | Host link → RX FIFO E0 | Meanwhile SCL is held low (clock stretching) until they arrive |
 | 14 | RX FIFO → Engine E0 | The engine releases SCL and shifts the byte out |
-| 15 | Engine E0 → Pads | SDA driven low for 0 bits, released for 1 bits |
+| 15 | Engine E0 → Pads | SDA driven low for 0 bits, released for 1 bits |
 | 16 | Pads → Controller | The driver receives the value, or the fault you chose |
 
 **Note**
@@ -971,13 +1333,13 @@ Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.m
 | Step | Where | What happens |
 |---|---|---|
 | 5 | PC → RP2350 | host/eth.py c22_read, c22_write, c45_* build the frame |
-| 6 | RP2350 → Host link | Header 2 bytes (+ 2 data bytes for writes) |
+| 6 | RP2350 → Host link | Header 2 bytes (+ 2 data bytes for writes) |
 | 7 | Host link → RX FIFO E0 | Queued for engine 0 |
 | 8 | RX FIFO → Engine E0 | The engine loads the header |
 | 9 | Engine E0 → Pads | Optional 32-bit preamble, then start, opcode, PHY and register address |
-| 10 | Pads → PHY | MDC clocks the PHY (2.5 MHz as written, 8.3 MHz max) |
+| 10 | Pads → PHY | MDC clocks the PHY (2.5 MHz as written, 8.3 MHz max) |
 | 11 | PHY → MDIO | After turnaround the PHY drives 16 data bits |
-| 12 | Engine E0 → TX FIFO | Read data, 2 bytes; event 1 NOPHY if no PHY answered |
+| 12 | Engine E0 → TX FIFO | Read data, 2 bytes; event 1 NOPHY if no PHY answered |
 | 13 | TX FIFO → Host link | Engine 0's stream |
 | 14 | Host link → RP2350 | eth.py mdio_parse returns the register value |
 
@@ -1012,11 +1374,11 @@ Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md
 | 7 | Host link → RX FIFO E0 | Queued for the TX engine |
 | 8 | RX FIFO → Engine E0 | Waits for bus idle (11 recessive bits) |
 | 9 | Engine E0 → Pads | SOF, ID, control, data, CRC-15 with stuff bits; loses arbitration cleanly |
-| 10 | Pads → Transceiver | 3.3 V logic TXD |
+| 10 | Pads → Transceiver | 3.3 V logic TXD |
 | 11 | Transceiver ↔ Bus | CANH and CANL; the bus level comes back on RXD |
 | 12 | Transceiver → Pads | Every node, Cleo included, hears the bus |
 | 13 | Pads → Engine E1 | Hard sync on SOF, resync with SJW, sample at SPP; destuff and check |
-| 14 | Engine E1 → TX FIFO | Header (3 or 6 bytes), data, event: 1 good, 2 CRC, 3 stuff, 4 form |
+| 14 | Engine E1 → TX FIFO | Header (3 or 6 bytes), data, event: 1 good, 2 CRC, 3 stuff, 4 form |
 | 15 | TX FIFO → Host link | Engine 1's stream |
 | 16 | Host link → RP2350 | can.py decodes the frame |
 
@@ -1024,7 +1386,7 @@ Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Without a transceiver | Bench build: one open-drain wire on uio[4] with a 2.2 kΩ pull-up, the RP2350 as the other node. LISTEN=1 runs E1 alone and drives no pad. The ACK slot is driven by E0 from E1's result. |
+| i | Without a transceiver | Bench build: one open-drain wire on uio[4] with a 2.2 kΩ pull-up, the RP2350 as the other node. LISTEN=1 runs E1 alone and drives no pad. The ACK slot is driven by E0 from E1's result. |
 
 </details>
 
@@ -1053,19 +1415,19 @@ Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; ho
 | Step | Where | What happens |
 |---|---|---|
 | 5 | PC → RP2350 | host/examples/ws2812.py builds the colours |
-| 6 | RP2350 → Host link | 3 bytes per LED (G, R, B) as one burst; 4 with QUAD=1 |
+| 6 | RP2350 → Host link | 3 bytes per LED (G, R, B) as one burst; 4 with QUAD=1 |
 | 7 | Host link → RX FIFO E0 | Bytes stream in faster than the LEDs use them |
 | 8 | RX FIFO → Engine E0 | Auto-pull at each byte boundary, no gap between bytes |
 | 9 | Engine E0 → Pads | The bit timer shapes every pulse |
-| 10 | Pads → Buffer | 3.3 V data, 330 Ω series resistor |
-| 11 | Buffer → LED strip | 5 V data; each LED takes 24 bits and passes the rest on; a pause ≥ 280 µs latches |
+| 10 | Pads → Buffer | 3.3 V data, 330 Ω series resistor |
+| 11 | Buffer → LED strip | 5 V data; each LED takes 24 bits and passes the rest on; a pause ≥ 280 µs latches |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | SK6812 | QUAD=1: 10 words, bit 1.2 µs, high 0.30 or 0.60 µs, 4 bytes per RGBW LED, a pause ≥ 80 µs latches. |
-| i | Short strips | A few LEDs run straight from the 3.3 V pad without the buffer. |
+| i | SK6812 | QUAD=1: 10 words, bit 1.2 µs, high 0.30 or 0.60 µs, 4 bytes per RGBW LED, a pause ≥ 80 µs latches. |
+| i | Short strips | A few LEDs run straight from the 3.3 V pad without the buffer. |
 
 </details>
 
@@ -1100,7 +1462,7 @@ Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md
 | 9 | Engine E0 → Pads | Transition in every bit centre; pad invert picks the other convention |
 | 10 | Pads → Peer | Self-clocked line, no separate clock |
 | 11 | Peer → Pads | The peer's line arrives on RX |
-| 12 | Pads → Engine E1 | Locks on each mid-bit edge and samples 3/4 bit later; CVCHK flags code violations |
+| 12 | Pads → Engine E1 | Locks on each mid-bit edge and samples 3/4 bit later; CVCHK flags code violations |
 | 13 | Engine E1 → TX FIFO | Bytes after the SFD; event 4 = end of frame or code violation |
 | 14 | TX FIFO → Host link | Engine 1's stream |
 | 15 | Host link → RP2350 | manchester.py compares what came back |
@@ -1131,7 +1493,7 @@ Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; do
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | PC → RP2350 | host/examples/usb_hid.py; clk must be 48 MHz (32 clk per bit) |
+| 5 | PC → RP2350 | host/examples/usb_hid.py; clk must be 48 MHz (32 clk per bit) |
 | 6 | USB host → Pmod → Pads | The PC sends SETUP or IN tokens and data on D+ / D− |
 | 7 | Pads → Engine E1 | E1 resyncs on every NRZI edge, removes stuff bits, checks CRC-16 |
 | 8 | Engine E1 → TX FIFO | DATA PID, payload, CRC, token PID + event 1 (OK) or 2 (CRC error) |
@@ -1140,7 +1502,7 @@ Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; do
 | 11 | RP2350 → Host link | WRMEM the reply into the IN buffer and the token keys |
 | 12 | Host link → Arbiter → Memory | Written in free slots, never delaying an engine |
 | 13 | Memory → Engine E0 | On the next IN token E0 reads the IN buffer |
-| 14 | Engine E0 → Pads | SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), about 3 bit times after the token (USB allows 6.5) |
+| 14 | Engine E0 → Pads | SYNC, PID, data, CRC-16, EOP (2 bits SE0 + J), about 3 bit times after the token (USB allows 6.5) |
 | 15 | Pads → USB host | The PC ACKs; E1 sees it and sends event 3 to the RP2350 |
 
 **Note**
@@ -1181,7 +1543,7 @@ Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md
 | 8 | Arbiter → Feeder | jspe_feed reads FLEN bytes from FADDR, one free slot at a time |
 | 9 | Feeder → RX FIFO E0 | Bytes go straight into engine 0's input FIFO, no host link bandwidth used |
 | 10 | RX FIFO → Engine E0 | Auto-pull per byte; preamble and SFD come from the program |
-| 11 | Engine E0 → Pads | Manchester half-bits of 50 ns on TXP, the inverse on TXN; both released when idle |
+| 11 | Engine E0 → Pads | Manchester half-bits of 50 ns on TXP, the inverse on TXN; both released when idle |
 | 12 | Pads → Pmod | Line driver and resistor network make the differential signal |
 | 13 | Pmod → Partner | Magnetics couple it onto pins 1, 2 of the RJ45; FEED done flag tells the host |
 
@@ -1189,7 +1551,7 @@ Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Clock and status | 10BASE-T runs at clk = 40 MHz. The FCS (CRC-32) is in the frame written by the host. Simulation only; the analog Pmod is unbuilt. |
+| i | Clock and status | 10BASE-T runs at clk = 40 MHz. The FCS (CRC-32) is in the frame written by the host. Simulation only; the analog Pmod is unbuilt. |
 
 </details>
 
@@ -1219,8 +1581,8 @@ Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; d
 |---|---|---|
 | 5 | PC → RP2350 | host/eth.py waits for frames (eth_arp.py answers ARP) |
 | 6 | Partner → Pmod | Manchester on RJ45 pins 3, 6 through the RX magnetics |
-| 7 | Pmod → Pads | Termination, bias, comparator with hysteresis: a 3.3 V CMOS level, idle low |
-| 8 | Pads → Receiver | Sampled at both clock edges: 8 samples per bit at clk = 40 MHz; squelch needs 16 good edges, the DPLL locks, SFD found, CRC-32 checked |
+| 7 | Pmod → Pads | Termination, bias, comparator with hysteresis: a 3.3 V CMOS level, idle low |
+| 8 | Pads → Receiver | Sampled at both clock edges: 8 samples per bit at clk = 40 MHz; squelch needs 16 good edges, the DPLL locks, SFD found, CRC-32 checked |
 | 9 | Receiver → Arbiter | Frame bytes, then a status word, written into the next ring slot in free memory slots |
 | 10 | Arbiter → Memory | Ring at words 294–421; the signal flag rxg is set one clock after the status write |
 | 11 | RP2350 → Host link | The host sees rxg (RDREG SIG) and ERXST, then sends RDMEM for the slot |
@@ -1256,10 +1618,10 @@ Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.m
 | 3 | Host link → Feeder | Start address, length and target engine: registers FADDR, FLEN, FEED |
 | 4 | SRAM → Feeder | One read per 16-bit word, in memory slots nobody else uses |
 | 5 | Feeder → Engine E0 | Bytes into the engine's input FIFO, two for each word |
-| 6 | Engine E0 → TXP, TXN | eth_tx.s sends Manchester, 2 clocks per half-bit; TXN is the same logical pin, inverted by the pad settings. Between frames it sends link pulses and releases both pins |
-| 7 | TXP, TXN → TX network | 3.3 V logic levels to the line driver and its resistors |
+| 6 | Engine E0 → TXP, TXN | eth_tx.s sends Manchester, 2 clocks per half-bit; TXN is the same logical pin, inverted by the pad settings. Between frames it sends link pulses and releases both pins |
+| 7 | TXP, TXN → TX network | 3.3 V logic levels to the line driver and its resistors |
 | 8 | TX network → RJ45 | Through the transformer in the jack |
-| 9 | RJ45 → Link partner | Transmit pair of the cable, 10 Mbit/s |
+| 9 | RJ45 → Link partner | Transmit pair of the cable, 10 Mbit/s |
 | 10 | Feeder → Flags | Sets a flag when the last byte is in the engine's FIFO |
 
 **RX: dedicated blocks**
@@ -1269,7 +1631,7 @@ Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.m
 | 11 | Host link → Frame writer | Once, before the first frame: ring address, slot size, number of slots, flag, enable (ERX registers) |
 | 12 | Link partner → RJ45 | Receive pair of the cable |
 | 13 | RJ45 → RX line receiver | Transformer, termination and bias, then a comparator with hysteresis |
-| 14 | RX line receiver → RXD | 3.3 V logic level, low when the line is idle |
+| 14 | RX line receiver → RXD | 3.3 V logic level, low when the line is idle |
 | 15 | RXD → Edge sampler | Samples the pin at the falling clock edge |
 | 16 | RXD → Input sync | Samples the same pin at the rising clock edge, in the synchronizer all inputs use |
 | 17 | Edge sampler → Clock recovery | First of the two samples per clock |
@@ -1308,22 +1670,22 @@ Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_et
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | TXP, TXN → U1 | Two complementary 3.3 V levels. Between frames and link pulses Cleo releases both pins, and R10 and R11 pull them low |
+| 1 | TXP, TXN → U1 | Two complementary 3.3 V levels. Between frames and link pulses Cleo releases both pins, and R10 and R11 pull them low |
 | 2 | U1 → R1 to R4 | Two gates in parallel per leg, so the chip's pads carry no line current |
 | 3 | R1 to R4 → C1, C2 | The resistors set the source resistance and with it the amplitude on the line |
 | 4 | C1, C2 → TX transformer | No DC: a pin that is stuck cannot short the driver through the winding |
-| 5 | TX transformer → RJ45 | 2.2 to 2.8 V peak on the pair at pins 1 and 2 |
+| 5 | TX transformer → RJ45 | 2.2 to 2.8 V peak on the pair at pins 1 and 2 |
 
 **Receive**
 
 | Step | Where | What happens |
 |---|---|---|
-| 6 | RJ45 → RX transformer | The partner's signal at pins 3 and 6: 0.585 V peak at least after 100 m, about 2.5 V on a short cable |
-| 7 | RX transformer → R5, R6 | RD+ and RD−, terminated with 100 Ω |
-| 8 | Bias → R5, R6, RX transformer | 1.65 V at the midpoint and the centre tap, so the signal sits in the middle of the supply |
-| 9 | R5, R6 → resistor network | The network sets the window: high above +400 mV, low below +130 mV |
+| 6 | RJ45 → RX transformer | The partner's signal at pins 3 and 6: 0.585 V peak at least after 100 m, about 2.5 V on a short cable |
+| 7 | RX transformer → R5, R6 | RD+ and RD−, terminated with 100 Ω |
+| 8 | Bias → R5, R6, RX transformer | 1.65 V at the midpoint and the centre tap, so the signal sits in the middle of the supply |
+| 9 | R5, R6 → resistor network | The network sets the window: high above +400 mV, low below +130 mV |
 | 10 | Resistor network → U2 | Difference of the pair to a logic level |
-| 11 | U2 → R9 → RXD | 3.3 V logic level; Cleo samples it on both edges of 40 MHz |
+| 11 | U2 → R9 → RXD | 3.3 V logic level; Cleo samples it on both edges of 40 MHz |
 
 </details>
 
@@ -1357,9 +1719,9 @@ Sources: docs/wiring.md section 8.
 | 8 | RX FIFO → Engine | pull, or auto-pull at the word boundary |
 | 9 | Memory → Engine | The next guarded instruction is fetched in the engine's own memory slot |
 | 10 | Engine → Pads | When the guard fires, the pin changes in that clock; pads are registered |
-| 11 | Pads → External parts → Device | Plain 3.3 V logic, or through pull-ups, a transceiver or a level shifter |
+| 11 | Pads → External parts → Device | Plain 3.3 V logic, or through pull-ups, a transceiver or a level shifter |
 | 12 | Device → External parts → Pads | The device answers or sends on its own |
-| 13 | Pads → Engine | 2-FF synchronizer; the armed guard reacts 3–4 clk after the pad edge |
+| 13 | Pads → Engine | 2-FF synchronizer; the armed guard reacts 3–4 clk after the pad edge |
 | 14 | Engine → TX FIFO | Received bytes, and events (bit 8) such as errors or frame ends |
 | 15 | TX FIFO → Host link | ESC e announces the engine's stream, then its bytes |
 | 16 | Host link → RP2350 | host/jspe.py splits the streams per engine |
@@ -1369,7 +1731,7 @@ Sources: docs/wiring.md section 8.
 | Step | Where | What happens |
 |---|---|---|
 | i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/pins.md section 5). |
-| i | Which program | Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/protocols.md). |
+| i | Which program | Every program and its pads: the program index in diagrams/README.md (130 rows of docs/protocols.md). |
 | i | Status | All programs run in simulation (ISS, RTL); nothing has run on silicon. |
 
 </details>
@@ -1398,10 +1760,10 @@ Sources: docs/architecture.md; host/jspe.py; docs/protocols.md; docs/protocols.m
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | UART sender → Pads | 8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 % |
+| 5 | UART sender → Pads | 8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 % |
 | 6 | Pads → Engine E1 | Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven |
 | 7 | Engine E1 → Arbiter | st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun) |
-| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/memmap.md) |
+| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/memmap.md) |
 | 9 | Engine E1 → Engine E0 | sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0) |
 | 10 | Engine E0 → Arbiter | ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again |
 | 11 | Memory → Engine E0 | The byte comes back one clock after the grant |
@@ -1415,7 +1777,7 @@ Sources: docs/architecture.md; host/jspe.py; docs/protocols.md; docs/protocols.m
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rate | SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20. |
+| i | Rate | SPI byte period P = 9·BIT + 3·CSDLY + 36 clk; no drop while P ≤ 10·UBIT (BIT ≤ 6 at 3.57 Mbaud). A slower SPI side drops bytes once the ring fills: first drop near byte 307, 117, 68 at BIT 8, 12, 20. |
 | i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); scenarios/bridge_uart_spi.yaml runs on the ISS; not run on hardware. |
 
 </details>
@@ -1452,14 +1814,14 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 | 10 | Engine E1 → Arbiter | ld the mailbox, then sclr #0 empties it |
 | 11 | Memory → Engine E1 | The byte comes back one clock after the grant |
 | 12 | Engine E1 → Pads | Start bit as soon as the mailbox fills, 8 data bits, stop bit ≥ UBIT |
-| 13 | Pads → UART receiver | Idle-high 3.3 V line |
-| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
+| 13 | Pads → UART receiver | Idle-high 3.3 V line |
+| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rate | 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud. |
+| i | Rate | 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes with START, address, STOP; UBIT 50). SMBus: each stretch < 25 ms needs > 400 baud; 32 bytes in 25 ms need > 13 kbaud. |
 | i | Status | ISS and RTL in lockstep: sw/tests/test_bridge.py (ISS), test/test_bridge.py (RTL); host/examples/bridge.py BRIDGE = "i2c_uart" not run on hardware. |
 
 </details>
@@ -1500,7 +1862,7 @@ Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rates | SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST. |
+| i | Rates | SCK 12.5 MHz in simulation (bench ≤ 8 MHz until measured). The host link sets the sustained rate: SCK ≤ 830 kHz at B = 16, ≤ 3.3 MHz with the PIO link; faster traffic is lossless in bursts, then evt 63 LOST. |
 | i | Other monitors | uart_mon.s (two lines on two engines), i2c_mon.s, usb_sniff.s, i2c_busw.s, can2b.s LISTEN=1: the same shape, inputs only. |
 | i | Status | ISS and RTL in lockstep (test/test_monitor.py, sw/tests/test_mon1.py); not run on hardware. |
 
@@ -1534,7 +1896,7 @@ Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.
 | 6 | RP2350 → Host link | Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs |
 | 7 | Host link → Arbiter | The write uses a free memory slot |
 | 8 | Arbiter → Memory | FAULT_W + engine: words 475–478, one per engine (docs/spec/memmap.md) |
-| 9 | Host link → RX FIFO E0 | The next character on engine 0's stream, 8E1 at 1 Mbaud |
+| 9 | Host link → RX FIFO E0 | The next character on engine 0's stream, 8E1 at 1 Mbaud |
 | 10 | Engine E0 → Arbiter | In every start bit: ld the fault word |
 | 11 | Memory → Engine E0 | ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once |
 | 12 | Engine E0 → Pads | The character, with the fault, on TXD |
@@ -1549,7 +1911,7 @@ Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.
 | Step | Where | What happens |
 |---|---|---|
 | i | Other programs | Same word, other faults: i2c_tgt.s NACK, longer stretch, not addressed, SDA low; spi_tgt.s XOR mask or bit slip on a response byte; can.s CRC error. Hot-unplug needs no program: PAD enable = 0. |
-| i | Cost | uart_tx.s FAULTS=1: 29 words + the fault word, BIT ≥ 46 clk (≤ 1.08 Mbaud); default images are byte-identical. |
+| i | Cost | uart_tx.s FAULTS=1: 29 words + the fault word, BIT ≥ 46 clk (≤ 1.08 Mbaud); default images are byte-identical. |
 | i | Status | Simulation: ISS, and the UART faults also RTL in lockstep; not run against a real device. |
 
 </details>
@@ -1601,145 +1963,6 @@ Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header
 </details>
 
 Sources: docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
-
-### Program index
-
-Pads from docs/protocols.md section 3 and the program headers (default build); external parts from docs/spec/pins.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
-
-| # | Protocol | Program | Role | Pads | External parts | Diagram |
-|---|---|---|---|---|---|---|
-| 1 | UART (8N1, parity, 9-bit) | uart_tx.s | peer (TX) | TXD uo_out[0] | none | [uart](03_protocols/uart.light.svg) |
-| 2 | UART (8N1, parity, 9-bit) | uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
-| 3 | UART with autobaud (0x55 sync) | autobaud.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 4 | UART, both directions | uart_mon.s | monitor | ui_in[7], ui_in[6] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 5 | Framed UART TX: RS-485, LIN controller, DMX512, Modbus RTU presets | uart_frm.s | controller (TX) | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 6 | UART RX with gap timing (idle timeout, Modbus RTU framing) | uart_gap.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 7 | UART RX with break by length (DMX512 RX, LIN) | uart_brk.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 8 | 9-bit multidrop RX, own-address match | uart_md.s | target | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 9 | UART RX, 3-sample majority + noise flag | uart_maj.s | peer (RX) | RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 10 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 11 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 12 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 13 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | [memory_data](03_protocols/memory_data.light.svg) |
-| 14 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 15 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 16 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 17 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 18 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 19 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
-| 20 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 21 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 22 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 23 | SPI (modes 0-3, 1-16 bit, n chip selects) | spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
-| 24 | SPI register device | spi_tgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_tgt](03_protocols/spi_tgt.light.svg) |
-| 25 | SPI, both data lines | spi_mon.s | monitor | SCK, CS, MOSI, MISO (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 26 | SPI 3-wire (half duplex); dual read with spi_dsmp | spi_hd.s | controller | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 27 | SPI dual read, second data line (with spi_hd DUAL=1) | spi_dsmp.s | controller (helper engine) | SCK, CS, IO0 (inputs) | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 28 | SPI 3-wire target; National Microwire device (NSM=1) | spi_3wt.s | target | SCK uio[3], CS uio[0], SDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 29 | Microwire: 93C46 EEPROM and National frame | spi_mw.s | controller | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 30 | Microwire 93C46 EEPROM emulation | spi_mwt.s | target | SK uio[3], CS uio[0], DI uio[1], DO uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 31 | TI SSI | spi_ssi.s | controller | SCK uio[3], FS uio[0], TXD uio[1], RXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 32 | TI SSI | spi_ssit.s | target (or receive-only) | SCK uio[3], FS uio[0], RXD uio[1], TXD uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 33 | SPI daisy-chain device | spi_chain.s | target | SCK uio[3], CS uio[0], DIN uio[1], DOUT uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 34 | SPI 24 / 32-bit word | spi_wtgt.s | target | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 35 | SPI serial flash personality | spi_flash.s | target | SCK uio[3], CS uio[0], IO0 uio[1], IO1 uio[2] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 36 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 37 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 38 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
-| 39 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_ctrl](03_protocols/i2c_ctrl.light.svg) |
-| 40 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_tgt](03_protocols/i2c_tgt.light.svg) |
-| 41 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 42 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 43 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 44 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 45 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
-| 46 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
-| 47 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | [bridge_uart_spi](03_protocols/bridge_uart_spi.light.svg) |
-| 48 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | [bridge_i2c_uart](03_protocols/bridge_i2c_uart.light.svg) |
-| 49 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | [usb_ls](03_protocols/usb_ls.light.svg) |
-| 50 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | [usb_ls](03_protocols/usb_ls.light.svg) |
-| 51 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 52 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | [eth_tx](03_protocols/eth_tx.light.svg) |
-| 53 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | [eth_rx](03_protocols/eth_rx.light.svg) |
-| 54 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 55 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 56 | MII 10 Mb/s TX to a PHY chip | mii_tx.s | controller (MAC) | TX_CLK uio[7] in, TXD0..3 uio[0..3], TX_EN uio[6] | PHY chip, pull-down on TX_EN | [memory_data](03_protocols/memory_data.light.svg) |
-| 57 | CRC-32 (IEEE 802.3 FCS) on the shared LFSR | crc32.s | helper (no wire) | none | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 58 | MDIO clause 22 + 45 | mdio_ctrl.s | controller (station) | MDC uio[4], MDIO uio[5] | pull-up on MDIO | [mdio_ctrl](03_protocols/mdio_ctrl.light.svg) |
-| 59 | MDIO PHY / MMD emulator | mdio_phy.s | target (PHY) | MDC uio[4] in, MDIO uio[5] | pull-up on MDIO | [memory_data](03_protocols/memory_data.light.svg) |
-| 60 | Gratuitous ARP and UDP TX (eth_tx or mii_tx + host) | uses eth_tx.s or mii_tx.s | peer (TX) | as the TX program | as the TX program | [eth_tx](03_protocols/eth_tx.light.svg) |
-| 61 | CAN 2.0A (legacy bench demo, superseded by can2b) | can.s | peer (node) | bus uio[4] od | 2.2 kΩ pull-up | [can](03_protocols/can.light.svg) |
-| 62 | CAN 2.0A/B (29-bit, overload frames, SJW / triple sampling) | can2b.s | peer (node) | bus uio[4] od; XCVR=1: TXD uio[4], RXD ui_in[6] | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [can](03_protocols/can.light.svg) |
-| 63 | CAN listen-only and CAN FD monitor (can2b LISTEN=1, FD=1) | option of can2b.s | monitor | bus input only, no pad driven | 2.2 kΩ pull-up; XCVR=1: CAN transceiver | [monitor](03_protocols/monitor.light.svg) |
-| 64 | JTAG | jtag_ctrl.s | controller (probe) | TCK uio[3], TMS uio[0], TDI uio[1], TDO uio[2] | none | [jtag_ctrl](03_protocols/jtag_ctrl.light.svg) |
-| 65 | JTAG TAP emulator | jtag_tap.s | target | TCK, TMS, TDI, TRST in; TDO uio[2] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 66 | SWD | swd_host.s | controller (probe) | SWCLK uio[3], SWDIO uio[1] | pull-up on SWDIO | [swd_host](03_protocols/swd_host.light.svg) |
-| 67 | SWD DP emulator, v1 and v2 multidrop | swd_dp.s | target | SWCLK uio[3] in, SWDIO uio[1] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 68 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 69 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
-| 70 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 71 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 72 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 73 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | [manchester](03_protocols/manchester.light.svg) |
-| 74 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 75 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 76 | Pulse meter (high and low time per period) | meter.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 77 | Frequency counter | freq.s | monitor | ui_in[0] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 78 | NEC IR receiver (from an IR receiver module) | nec.s | peer (RX) | ui_in[0] | IR receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 79 | WS2812 LED stream | ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
-| 80 | SK6812 LED stream (ws2812 QUAD=1) | option of ws2812.s | controller (TX) | DOUT uo_out[2] | 74AHCT1G125, 330 Ω, 5 V supply | [ws2812](03_protocols/ws2812.light.svg) |
-| 81 | APA102 / SK9822 LED chain | apa102.s | controller (TX) | CKI uo_out[6], DI uo_out[7] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 82 | DShot150 / 300 / 600 | dshot.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 83 | PWM / servo | pwm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 84 | PPM (RC) generate | ppm.s | controller (TX) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 85 | Quadrature encoder decode | quad.s | peer (RX) | A ui_in[5], B ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 86 | Quadrature encoder generate | quad_gen.s | peer (TX) | A uo_out[6], B uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 87 | Step / direction pulses | stepdir.s | controller (TX) | STEP uo_out[6], DIR uo_out[7], ESTOP ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 88 | Infrared TX with carrier | ir_tx.s | peer (TX) | uo_out[6] | IR LED with a transistor driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 89 | Infrared RX (demodulated) | ir_rx.s | peer (RX) | ui_in[6] | demodulating receiver module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 90 | HC-SR04 ultrasonic | hcsr04.s | controller (measuring side) | TRIG uo_out[6], ECHO ui_in[6] | divider on 5 V ECHO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 91 | HC-SR04 sensor emulator | hcsr04_dev.s | target | TRIG ui_in[5], ECHO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 92 | 1-Wire (standard and overdrive) | onewire.s | controller | DQ uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 93 | 1-Wire scripted device | onewire_dev.s | target | DQ uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 94 | DHT22 reader | dht.s | controller | DATA uio[4] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 95 | DHT22 sensor emulator | dht_dev.s | target | DATA uio[7] od | 4.7 kΩ pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 96 | HX711 24-bit ADC reader | hx711.s | controller | SCK uo_out[6], DOUT ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 97 | HX711 emulator | hx711_dev.s | target | SCK ui_in[5], DOUT uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 98 | SSI and BiSS-C encoder | ssi.s | controller (controller) | MA uo_out[6], SLO ui_in[6] | RS-422 receiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 99 | SSI / BiSS-C encoder emulator | ssi_enc.s | target | MA ui_in[5], SLO uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 100 | SENT (SAE J2716) | sent_rx.s | peer (RX, ECU side) | ui_in[6] | divider on 5 V input | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 101 | SENT (SAE J2716) | sent_tx.s | peer (TX, sensor side) | uo_out[6] | 74AHCT buffer at 5 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 102 | PSI5 | psi5_tx.s | peer (TX, sensor side) | out uo_out[6], sync ui_in[6] | current-loop transmitter, pulse comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 103 | PSI5 | psi5_rx.s | peer (RX, ECU side) | ui_in[6] | current comparator | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 104 | Wiegand | wiegand_tx.s | peer (TX) | D0, D1 uo_out[7:6] | open-collector buffer | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 105 | Wiegand | wiegand_rx.s | peer (RX) | D0, D1 ui_in[6:5] | divider on 5 V inputs | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 106 | DALI | dali.s | controller (controller) | TX uo_out[6], RX ui_in[6] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 107 | DALI control gear | dali_gear.s | target | TX uo_out[7], RX ui_in[5] | opto-isolated DALI interface, bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 108 | HDMI-CEC | cec_init.s | controller (initiator) | CEC uio[4] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 109 | HDMI-CEC | cec_fol.s | target (follower) | CEC uio[7] od | 27 kΩ pull-up, series protection | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 110 | SAE J1850 VPW | j1850_vpw.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 111 | SAE J1850 PWM | j1850_pwm.s | peer (node) | TXD uo_out[6], RXD ui_in[6] | bus transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 112 | I2S 16-bit stereo, optional receive | i2s.s | controller | BCLK uo_out[6], WS uo_out[7], SD uo_out[3], SDIN ui_in[6] | 3.3 V I2S DAC / ADC module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 113 | S/PDIF (IEC 60958) | spdif_tx.s | peer (TX) | uo_out[6] | coax or optical driver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 114 | S/PDIF (IEC 60958) | spdif_rx.s | peer (RX) | ui_in[6] | coax receiver or optical module | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 115 | TM1637 display driver with keyscan | tm1637.s | controller | CLK uo_out[6], DIO uio[4] od | pull-up on DIO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 116 | IRIG-B DC level shift | irig_tx.s | peer (TX) | out uo_out[6], PPS ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 117 | IRIG-B DC level shift | irig_rx.s | peer (RX) | in ui_in[6], 1PPS uo_out[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 118 | SMPTE LTC | ltc_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 119 | SMPTE LTC | ltc_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 120 | SpaceWire burst | spw_tx.s | peer (TX) | D uo_out[6], S uo_out[7] | LVDS drivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 121 | SpaceWire bit receiver | spw_rx.s | peer (RX) | D ui_in[6], S ui_in[5] | LVDS receivers | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 122 | Fault injection (FAULTS=1 builds of uart_tx, spi_tgt, i2c_tgt, can) | -D FAULTS=1 of the base programs | as the base program | as the base program | as the base program | [fault_injection](03_protocols/fault_injection.light.svg) |
-| 123 | TDM audio, 8 slots of 16 bits | tdm.s | controller (TX) | TX: BCLK uo_out[6], FS uo_out[7], SD uo_out[3] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 124 | TDM audio, 8 slots of 16 bits | tdm.s | target (RX) | RX: BCLK ui_in[4], FS ui_in[5], SD ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 125 | Low Pin Count (LPC), I/O cycles | lpc.s | controller (host) | LAD uio[0..3], LCLK uio[4], LFRAME# uio[5] | pull-ups on LAD | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 126 | EM4100 RFID, digital data line | em4100.s | peer (tag, TX) | tag uo_out[6] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 127 | EM4100 RFID, digital data line | em4100.s | peer (reader, RX) | reader ui_in[5] | none | [memory_data](03_protocols/memory_data.light.svg) |
-| 128 | Qi power receiver backchannel | qi.s | peer (TX) | TX uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 129 | Qi power receiver backchannel | qi.s | peer (RX) | RX ui_in[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 130 | SEGA Maple bus | maple.s | controller (host) | SDCKA uio[6], SDCKB uio[7] | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-
-## Verification
 
 ### 1 · Lint and structure: Verilator and yosys read every RTL file
 
@@ -1847,7 +2070,7 @@ Sources: docs/verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 
 </details>
 
-Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
+Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)
 
 ### 4 · Static arming bound against the ISS sweep
 
@@ -1870,7 +2093,7 @@ Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/
 | Step | Where | What happens |
 |---|---|---|
 | 3 | .s → ISS | The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases |
-| 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
+| 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
 | 5 | ISS → measured | T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed |
 
 **Verdict**
@@ -1954,13 +2177,13 @@ Sources: docs/verification.md sections 2 and 7 (RTL block tests); test/unit/; .g
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Size | Default 16 seeds x 5 000 clk; full run 48608906344: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
 | i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
 | i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
 
 </details>
 
-Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344
+Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)
 
 ### 7 · System lockstep: the whole chip against the ISS at the pads
 
@@ -1984,7 +2207,7 @@ Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
+| 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
 | 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included) |
 
 **Note**
@@ -2011,7 +2234,7 @@ Sources: docs/verification.md section 2 (system lockstep); test/test.py; test/*.
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Seed → programs | Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds |
+| 1 | Seed → programs | Random full-memory programs (512 words; 128 on the flop fallback) on 4 engines, undefined words on odd seeds |
 | 2 | Programs → chip | Random pads, host commands, breaks, mid-run reset and reload, while RTL and ISS run in lockstep |
 | 3 | Chip → verdict | 200 seeds, 27.9 M clk without a divergence; 2 seeds on a push |
 
@@ -2048,7 +2271,7 @@ Sources: docs/verification.md sections 2, 7 and 10.3; D283; test/test.py, test/t
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Tests → make cov | 167 system tests, measured at b3cea74 (the counts in diagrams 7 and 12 include later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
+| 1 | Tests → make cov | 167 system tests, measured at [this commit](https://github.com/NotCleo/JS-PE/commit/b3cea74) (the counts in diagrams 7 and 12 include later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
 | 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
 
 **Formal**
@@ -2167,7 +2390,7 @@ Sources: docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutan
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist | The post-layout netlist of GDS run 50610213595 (main 50c9b86); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
+| 1 | gds → netlist | The post-layout netlist of [GDS run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (main [this commit](https://github.com/NotCleo/JS-PE/commit/50c9b86)); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
 | 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
 | 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
 
@@ -2182,13 +2405,13 @@ Sources: docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutan
 
 | Step | Where | What happens |
 |---|---|---|
-| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on 50c9b86 (D439, D441). |
+| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on [this commit](https://github.com/NotCleo/JS-PE/commit/50c9b86) (D439, D441). |
 | i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
 | i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
 
 </details>
 
-Sources: docs/verification.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -2203,7 +2426,7 @@ Sources: docs/verification.md section 8; gds run 50610213595 (gl_summary); test/
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist + SDF | The Gate 2 netlist and its slow-corner SDF (src/ = tag rtl-freeze), clock 20 ns |
+| 1 | gds → netlist + SDF | The Gate 2 netlist and its slow-corner SDF (src/ = tag rtl-freeze), clock 20 ns |
 | 2 | SDF → Icarus | Interconnect and max-column cell delays; SDF entries Icarus misreads are rewritten, checked first by test/sdf_cases.v |
 
 **Run**
@@ -2211,19 +2434,19 @@ Sources: docs/verification.md section 8; gds run 50610213595 (gl_summary); test/
 | Step | Where | What happens |
 |---|---|---|
 | 3 | Checkers ↔ netlist | Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths |
-| 4 | Tests ↔ netlist | Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns |
-| 5 | Netlist → verdict | All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge |
+| 4 | Tests ↔ netlist | Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns |
+| 5 | Netlist → verdict | All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
-| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
 
 </details>
 
-Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 50610217136
+Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)
 
 ### 14 · Netlist equivalence: the post-route netlist computes the RTL
 
@@ -2263,7 +2486,7 @@ Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_c
 
 </details>
 
-Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 50610219945
+Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)
 
 ### 15 · Physical sign-off: timing, layout checks, power
 
@@ -2278,16 +2501,16 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4 |
+| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK [commit](https://github.com/IHP-GmbH/IHP-Open-PDK/commit/[this commit](https://github.com/NotCleo/JS-PE/commit/e73adb4)) |
 
 **Checks**
 
 | Step | Where | What happens |
 |---|---|---|
-| 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
+| 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
 | 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
 | 4 | Tiny Tapeout | The TT precheck passes |
-| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
+| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
 
 **Result**
 
@@ -2299,13 +2522,13 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Rating | 50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370). |
+| i | Rating | 50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370). |
 | i | Proves | The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks. |
 | i | Does not prove | That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled. |
 
 </details>
 
-Sources: docs/verification.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370
+Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (final/metrics.json); D051, D370
 
 ### 16 · Power from real workloads, and IR drop
 
@@ -2321,29 +2544,29 @@ Sources: docs/verification.md sections 2 and 4; gds run 49389605957 (final/metri
 | Step | Where | What happens |
 |---|---|---|
 | 1 | gds → netlist | The Gate 2 netlist, its nominal SPEF, the flow's SDC and power reports, read by range request |
-| 2 | Workloads ↔ netlist | Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window |
-| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
-| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
-| 5 | OpenSTA → verdict | Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating) |
+| 2 | Workloads ↔ netlist | Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window |
+| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
+| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
+| 5 | OpenSTA → verdict | Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating) |
 
 **IR drop**
 
 | Step | Where | What happens |
 |---|---|---|
-| 6 | gds → power grid | The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored |
-| 7 | Grid → estimate | Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix |
-| 8 | Estimate → verdict | Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV |
+| 6 | gds → power grid | The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored |
+| 7 | Grid → estimate | Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix |
+| 8 | Estimate → verdict | Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin. |
+| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin. |
 | i | Does not prove | Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon. |
 
 </details>
 
-Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 50610223642; gds run 49389605957; D370, D453
+Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D370, D453
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2374,10 +2597,10 @@ Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | The programs sample right across the stated clock error and timing, and the assembler's static bounds are never optimistic. |
-| i | UART | 907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error. |
-| i | SPI | The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points. |
-| i | CAN | No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %. |
-| i | Does not prove | Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only. |
+| i | UART | 907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error. |
+| i | SPI | The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points. |
+| i | CAN | No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %. |
+| i | Does not prove | Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only. |
 
 </details>
 
@@ -2404,7 +2627,7 @@ Sources: docs/verification.md section 16; docs/spec/margin_design.md; scripts/ma
 
 | Step | Where | What happens |
 |---|---|---|
-| 4 | VCD → sigrok_run.py | One channel per pad, sampled every 10 ns: chip pads change on rising, bench pads on falling edges of the 20 ns clock |
+| 4 | VCD → sigrok_run.py | One channel per pad, sampled every 10 ns: chip pads change on rising, bench pads on falling edges of the 20 ns clock |
 | 5 | Cases → sigrok_run.py | The expected payload; scaled-clock builds get the matching lower sample rate |
 | 6 | sigrok_run.py → sigrok-cli | sigrok-cli -I binary with the case's decoder (i2c, spi, can, usb_packet, ...) |
 | 7 | sigrok-cli → sigrok_run.py | Decoded items, compared item by item with the expected payload |
@@ -2435,7 +2658,7 @@ Sources: docs/verification.md section 14; docs/spec/sigrok_check.md; scripts/sig
 | Step | Where | What happens |
 |---|---|---|
 | 1 | OpenOCD ↔ bridge | remote_bitbang: one character per pin change over TCP; TDO and SWDIO are read back the same way |
-| 2 | Bridge ↔ pads | Each TCK / SWCLK level held 40 clk = 625 kHz at 50 MHz (limits: 1.39 MHz jtag_tap.s, 781 kHz swd_dp.s) |
+| 2 | Bridge ↔ pads | Each TCK / SWCLK level held 40 clk = 625 kHz at 50 MHz (limits: 1.39 MHz jtag_tap.s, 781 kHz swd_dp.s) |
 | 3 | Chip ↔ host link | JTAG: MEM=1 adds MADR / MDAT over Cleo's own SRAM, also read over the host link. SWD: AP accesses go to the host model, so the memory is the host's |
 | 4 | RTL ↔ ISS | Every output compared every clock |
 
@@ -2449,7 +2672,7 @@ Sources: docs/verification.md section 14; docs/spec/sigrok_check.md; scripts/sig
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
+| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
 | i | Proves | OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery. |
 | i | Does not prove | Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session. |
 
@@ -2480,20 +2703,20 @@ Sources: docs/verification.md section 15 (OpenOCD); test/interop_openocd.py; .gi
 | Step | Where | What happens |
 |---|---|---|
 | 5 | Host model → server | Data stages and handshakes as USB/IP replies; STALL for the missing string descriptor |
-| 6 | Server → Linux | The slowest request, the report descriptor, took 4.9 s of simulation against the kernel's 5 s limit |
+| 6 | Server → Linux | The slowest request, the report descriptor, took 4.9 s of simulation against the kernel's 5 s limit |
 | 7 | Linux → verdict | "new low-speed USB device", configured; lsusb lists device, configuration, interface, endpoint and report descriptor; detached cleanly |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Simulators | Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock. |
+| i | Simulators | Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock. |
 | i | Proves | An unmodified Linux USB stack enumerates the device whose packet layer usb_ls.s implements. |
-| i | Does not prove | HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon. |
+| i | Does not prove | HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon. |
 
 </details>
 
-Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run 48482964318
+Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)
 
 ### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
 
@@ -2509,13 +2732,13 @@ Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tes
 | Step | Where | What happens |
 |---|---|---|
 | 1 | Linux → bridge | A UDP datagram to 198.18.7.2 starts neighbour resolution; the kernel's and arping's ARP requests leave on tap0 |
-| 2 | Bridge → RXD | Padded to 60 bytes with its FCS, played as Manchester on RXD by the RX kit's line model |
+| 2 | Bridge → RXD | Padded to 60 bytes with its FCS, played as Manchester on RXD by the RX kit's line model |
 
 **Answer**
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | Chip ↔ host model | The RX block puts the frame in the ring; host/eth.py reads it over the UART host link (4 clk per bit), builds the reply and writes it back |
+| 3 | Chip ↔ host model | The RX block puts the frame in the ring; host/eth.py reads it over the UART host link (4 clk per bit), builds the reply and writes it back |
 | 4 | TXP / TXN → bridge | eth_tx.s sends the reply; the bridge decodes the pads and checks the FCS |
 | 5 | Bridge → Linux | The reply frame written to tap0 |
 | 6 | RTL ↔ ISS | Every output compared every clock |
@@ -2524,19 +2747,19 @@ Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tes
 
 | Step | Where | What happens |
 |---|---|---|
-| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
+| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
+| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
 | i | Proves | An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS. |
-| i | Does not prove | Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon. |
+| i | Does not prove | Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon. |
 
 </details>
 
-Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451
+Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953); D451
 
 ### 20 · PIO host link: checked on a PIO model that two references agree with
 
@@ -2551,8 +2774,8 @@ Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | jspe.py → model | Link(None, clk, 16, pio=...) loads its programs and DMA on the model; system clock 96 MHz = 2 × clk, 2-cycle input sync |
-| 2 | Model ↔ chip | 4 clk per bit = 12 Mbaud at clk 48 MHz; per-byte H_RDY: command bytes never wait, data bytes do |
+| 1 | jspe.py → model | Link(None, clk, 16, pio=...) loads its programs and DMA on the model; system clock 96 MHz = 2 × clk, 2-cycle input sync |
+| 2 | Model ↔ chip | 4 clk per bit = 12 Mbaud at clk 48 MHz; per-byte H_RDY: command bytes never wait, data bytes do |
 | 3 | Chip → verdict | sw/tests/test_pio_link.py on the ISS; test.py test_pio_link_b4 on the RTL: load + read-back, H_RDY back-pressure on a stopped stream, echo |
 
 **Model**
@@ -2566,7 +2789,7 @@ Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with. |
+| i | Proves | host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with. |
 | i | Does not prove | A real RP2350: link pins above GPIO31, the USB CDC rate and the on-board parse rate are open bench checks. Emulated only. |
 
 </details>
@@ -2630,7 +2853,7 @@ Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario
 | Step | Where | What happens |
 |---|---|---|
 | 3 | Program, ISS | Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37 |
-| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run 49389605957, random and X power-up |
+| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), random and X power-up |
 | 5 | Decode, chip | sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged |
 
 **Verdict**
@@ -2643,14 +2866,14 @@ Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | In CI, 15 of the 193 system tests in test run 51518109739 are trial tests. |
+| i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
+| i | CI | In CI, 15 of the 193 system tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run 51518109739; gds run 49389605957; D421, D538
+Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D421, D538
 
 ### 24 · Every method, by the layer it checks
 
@@ -2709,8 +2932,6 @@ Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run 51518109
 
 Sources: docs/verification.md sections 1, 2, 7 and 9; diagrams 1–22
 
-## Software
-
 ### Toolchain: from a .s program to a checked image and its three users
 
 <picture>
@@ -2731,7 +2952,7 @@ Sources: docs/verification.md sections 1, 2, 7 and 9; diagrams 1–22
 | 2 | -D → constants | NAME=value replaces an .equ in every file, file.s:NAME=value in one file. CLK_HZ is the clock the chip will get |
 | 3 | Constants → encode | Labels are placed and each instruction is encoded with the tables generated from isa.yaml |
 | 4 | Encode → bound check | For each .deadline, the slowest path from one guard to the next, with the slowest memory timing of the slot map |
-| 5 | Check → .bin and .lst | All paths are in time: "8 words, 1 engines, 1 deadlines ok" for uart_tx.s. The .hex file holds the same words as text |
+| 5 | Check → .bin and .lst | All paths are in time: "8 words, 1 engines, 1 deadlines ok" for uart_tx.s. The .hex file holds the same words as text |
 | 6 | Check → error | One path can be late: the line, the deadline and the bound are printed, and nothing is written |
 
 **Use the image**
@@ -2788,7 +3009,7 @@ Sources: docs/software.md sections 2 and 3; docs/isa.md section 7; sw/jspe_asm.p
 | 7 | jspe.py → host link | send(engine, data): the stream is selected, then the bytes follow |
 | 8 | Host link → RP2350 | H_RDY high = wait: the RX FIFO of the selected stream is nearly full. The UART stops by itself, on its CTS input |
 | 9 | Host link → engine → pins | The program takes a byte from its FIFO and drives the pins at the times of the protocol |
-| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (wiring.md) |
+| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (wiring.md) |
 | 11 | Device → pins → engine | The program reads the answer and puts bytes and events into its TX FIFO |
 | 12 | Host link → jspe.py | Bytes and events of all engines share H_TX, marked with the engine number |
 | 13 | jspe.py → layer → script | recv(engine) returns the bytes; the layer module turns them into fields or messages |
@@ -2827,8 +3048,8 @@ Sources: docs/software.md sections 5 and 6; docs/architecture.md section 10; hos
 
 | Step | Where | What happens |
 |---|---|---|
-| 4 | Image → simulator test | JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py, under 1 s for the template |
-| 5 | Simulator test → RTL test | make test-par M=test_trial_<name> J=1: the RTL and the simulator have equal pads in every clock, 13 s for the template |
+| 4 | Image → simulator test | JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py, under 1 s for the template |
+| 5 | Simulator test → RTL test | make test-par M=test_trial_<name> J=1: the RTL and the simulator have equal pads in every clock, 13 s for the template |
 | 6 | Failure → your files | A late path, a wrong bit or a difference: edit and run the same command again |
 
 **Before the board**
@@ -2848,89 +3069,3 @@ Sources: docs/software.md sections 5 and 6; docs/architecture.md section 10; hos
 </details>
 
 Sources: docs/software.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml
-
-## External parts and wiring
-
-One schematic and one wiring guide per protocol that needs parts, from [gen/parts.py](gen/parts.py), and three SPICE plots (`NGSPICE=ngspice python3 diagrams/gen/spice.py diagrams`; extra, not required by the competition). Nothing here has been built. The guides show the Tiny Tapeout demo board from its [published layout](https://github.com/TinyTapeout/tt-demo-pcb); they are our own drawings. All pictures at full size: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
-
-| What | Drawing |
-|---|---|
-| Wiring: Sensor-driver bench: Cleo as the I2C sensor | [use_sensor_wiring](wiring/use_sensor_wiring.light.svg) |
-| Wiring: Controller in a system: UART, SPI and I2C devices | [use_reload_wiring](wiring/use_reload_wiring.light.svg) |
-| Schematic: I2C, SMBus | [i2c_schematic](schematics/i2c_schematic.light.svg) |
-| Wiring: I2C, SMBus | [i2c_wiring](wiring/i2c_wiring.light.svg) |
-| Schematic: SPI with four chip selects (NCS=4) | [spi_cs_schematic](schematics/spi_cs_schematic.light.svg) |
-| Wiring: SPI with four chip selects (NCS=4) | [spi_cs_wiring](wiring/spi_cs_wiring.light.svg) |
-| Schematic: Quad SPI flash | [qspi_schematic](schematics/qspi_schematic.light.svg) |
-| Wiring: Quad SPI flash | [qspi_wiring](wiring/qspi_wiring.light.svg) |
-| Schematic: SD card (SPI mode) | [sd_schematic](schematics/sd_schematic.light.svg) |
-| Wiring: SD card (SPI mode) | [sd_wiring](wiring/sd_wiring.light.svg) |
-| Schematic: RS-485, Modbus RTU, DMX512, PROFIBUS | [rs485_schematic](schematics/rs485_schematic.light.svg) |
-| Wiring: RS-485, Modbus RTU, DMX512, PROFIBUS | [rs485_wiring](wiring/rs485_wiring.light.svg) |
-| Schematic: RS-232 | [rs232_schematic](schematics/rs232_schematic.light.svg) |
-| Wiring: RS-232 | [rs232_wiring](wiring/rs232_wiring.light.svg) |
-| Schematic: LIN | [lin_schematic](schematics/lin_schematic.light.svg) |
-| Wiring: LIN | [lin_wiring](wiring/lin_wiring.light.svg) |
-| Schematic: MIDI | [midi_schematic](schematics/midi_schematic.light.svg) |
-| Wiring: MIDI | [midi_wiring](wiring/midi_wiring.light.svg) |
-| Schematic: IrDA SIR | [irda_schematic](schematics/irda_schematic.light.svg) |
-| Wiring: IrDA SIR | [irda_wiring](wiring/irda_wiring.light.svg) |
-| Schematic: Single-wire UART, UPDI, SDI-12 | [hd_schematic](schematics/hd_schematic.light.svg) |
-| Wiring: Single-wire UART, UPDI, SDI-12 | [hd_wiring](wiring/hd_wiring.light.svg) |
-| Schematic: ISO 7816 smart card | [iso7816_schematic](schematics/iso7816_schematic.light.svg) |
-| Wiring: ISO 7816 smart card | [iso7816_wiring](wiring/iso7816_wiring.light.svg) |
-| Schematic: CAN with a transceiver (XCVR=1) | [can_schematic](schematics/can_schematic.light.svg) |
-| Wiring: CAN with a transceiver (XCVR=1) | [can_wiring](wiring/can_wiring.light.svg) |
-| Schematic: CAN bench bus, no transceiver | [can_bench_schematic](schematics/can_bench_schematic.light.svg) |
-| Wiring: CAN bench bus, no transceiver | [can_bench_wiring](wiring/can_bench_wiring.light.svg) |
-| Schematic: SAE J1850 (VPW, PWM) | [j1850_schematic](schematics/j1850_schematic.light.svg) |
-| Wiring: SAE J1850 (VPW, PWM) | [j1850_wiring](wiring/j1850_wiring.light.svg) |
-| Schematic: WS2812, SK6812 strip at 5 V | [ws2812_schematic](schematics/ws2812_schematic.light.svg) |
-| Wiring: WS2812, SK6812 strip at 5 V | [ws2812_wiring](wiring/ws2812_wiring.light.svg) |
-| Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [buf5_schematic](schematics/buf5_schematic.light.svg) |
-| Wiring: APA102, servo, PPM, DShot, SENT output at 5 V | [buf5_wiring](wiring/buf5_wiring.light.svg) |
-| Schematic: 1-Wire, DHT22 | [onewire_schematic](schematics/onewire_schematic.light.svg) |
-| Wiring: 1-Wire, DHT22 | [onewire_wiring](wiring/onewire_wiring.light.svg) |
-| Schematic: HDMI-CEC | [cec_schematic](schematics/cec_schematic.light.svg) |
-| Wiring: HDMI-CEC | [cec_wiring](wiring/cec_wiring.light.svg) |
-| Schematic: PS/2 | [ps2_schematic](schematics/ps2_schematic.light.svg) |
-| Wiring: PS/2 | [ps2_wiring](wiring/ps2_wiring.light.svg) |
-| Schematic: TM1637 display, SWIM | [od_one_schematic](schematics/od_one_schematic.light.svg) |
-| Wiring: TM1637 display, SWIM | [od_one_wiring](wiring/od_one_wiring.light.svg) |
-| Schematic: SWD | [swd_schematic](schematics/swd_schematic.light.svg) |
-| Wiring: SWD | [swd_wiring](wiring/swd_wiring.light.svg) |
-| Schematic: MDIO | [mdio_schematic](schematics/mdio_schematic.light.svg) |
-| Wiring: MDIO | [mdio_wiring](wiring/mdio_wiring.light.svg) |
-| Schematic: MII transmit, 10 Mbit/s | [mii_schematic](schematics/mii_schematic.light.svg) |
-| Wiring: MII transmit, 10 Mbit/s | [mii_wiring](wiring/mii_wiring.light.svg) |
-| Schematic: LPC bus, SEGA Maple | [lpc_schematic](schematics/lpc_schematic.light.svg) |
-| Wiring: LPC bus, SEGA Maple | [lpc_wiring](wiring/lpc_wiring.light.svg) |
-| Schematic: Infrared remote control | [ir_schematic](schematics/ir_schematic.light.svg) |
-| Wiring: Infrared remote control | [ir_wiring](wiring/ir_wiring.light.svg) |
-| Schematic: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [div5_schematic](schematics/div5_schematic.light.svg) |
-| Wiring: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [div5_wiring](wiring/div5_wiring.light.svg) |
-| Schematic: Wiegand output to a 5 V panel | [wiegand_schematic](schematics/wiegand_schematic.light.svg) |
-| Wiring: Wiegand output to a 5 V panel | [wiegand_wiring](wiring/wiegand_wiring.light.svg) |
-| Schematic: DALI | [dali_schematic](schematics/dali_schematic.light.svg) |
-| Wiring: DALI | [dali_wiring](wiring/dali_wiring.light.svg) |
-| Schematic: PSI5 | [psi5_schematic](schematics/psi5_schematic.light.svg) |
-| Wiring: PSI5 | [psi5_wiring](wiring/psi5_wiring.light.svg) |
-| Schematic: I2S | [i2s_schematic](schematics/i2s_schematic.light.svg) |
-| Wiring: I2S | [i2s_wiring](wiring/i2s_wiring.light.svg) |
-| Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [spdif_schematic](schematics/spdif_schematic.light.svg) |
-| Wiring: S/PDIF, SMPTE LTC, Differential Manchester | [spdif_wiring](wiring/spdif_wiring.light.svg) |
-| Schematic: SSI and BiSS-C encoders, IRIG-B | [rs422_schematic](schematics/rs422_schematic.light.svg) |
-| Wiring: SSI and BiSS-C encoders, IRIG-B | [rs422_wiring](wiring/rs422_wiring.light.svg) |
-| Schematic: SpaceWire | [spw_schematic](schematics/spw_schematic.light.svg) |
-| Wiring: SpaceWire | [spw_wiring](wiring/spw_wiring.light.svg) |
-| Schematic: EM4100 RFID, Qi backchannel | [rfid_schematic](schematics/rfid_schematic.light.svg) |
-| Wiring: EM4100 RFID, Qi backchannel | [rfid_wiring](wiring/rfid_wiring.light.svg) |
-| Schematic: USB low speed, device | [usb_dev_schematic](schematics/usb_dev_schematic.light.svg) |
-| Wiring: USB low speed, device | [usb_dev_wiring](wiring/usb_dev_wiring.light.svg) |
-| Schematic: USB low speed, host | [usb_host_schematic](schematics/usb_host_schematic.light.svg) |
-| Wiring: USB low speed, host | [usb_host_wiring](wiring/usb_host_wiring.light.svg) |
-| Schematic: 10BASE-T Ethernet | [eth_schematic](schematics/eth_schematic.light.svg) |
-| Wiring: 10BASE-T Ethernet | [eth_wiring](wiring/eth_wiring.light.svg) |
-| SPICE: I2C rise time for two pull-up values | [i2c_rise](schematics/spice/i2c_rise.light.svg) |
-| SPICE: 10BASE-T transmit level on 100 Ω | [eth_tx](schematics/spice/eth_tx.light.svg) |
-| SPICE: WS2812 data level at a 5 V strip | [ws2812_level](schematics/spice/ws2812_level.light.svg) |

@@ -1,4 +1,4 @@
-# External parts and wiring: writes the schematics, the wiring guides and their list (_parts.json) for package.py.
+# External parts and wiring: writes the schematics, the wiring guides and their list (_parts.json) for readme.py.
 import json
 import os
 import re
@@ -53,17 +53,17 @@ def build(out):
     wiring.build(out)
     reg = []
     for r in parts.USES:
-        reg.append(dict(folder="wiring", name=r["key"] + "_wiring", title="Wiring: " + r["proto"], steps=None, bullets=USE_TEXT[r["key"]], sources="test/test_usecases.py"))
+        reg.append(dict(folder="07_wiring", name=r["key"] + "_wiring", title="Wiring: " + r["proto"], steps=None, bullets=USE_TEXT[r["key"]], sources="test/test_usecases.py"))
     for r in parts.ROWS:
         ttl, src = r["proto"].replace("`", ""), "docs/spec/programs/" + parts.REF[r["key"]][1]
         need = "Parts: " + r["parts"].replace("`", "") + "."
         note = [r["note"] + "."] if r["note"] else []
         if r["key"] == "eth":
             src = "docs/wiring.md"
-        reg.append(dict(folder="schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
-        reg.append(dict(folder="wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
+        reg.append(dict(folder="06_schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
+        reg.append(dict(folder="07_wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
     for n, t, b, s in SPICE:
-        reg.append(dict(folder="schematics/spice", name=n, title=t, steps=None, bullets=b + ["Extra, not required by the competition. Netlist: diagrams/schematics/spice/%s.cir" % n], sources=s))
+        reg.append(dict(folder="06_schematics/spice", name=n, title=t, steps=None, bullets=b + ["Extra, not required by the competition. Netlist: diagrams/06_schematics/spice/%s.cir" % n], sources=s))
     json.dump(reg, open(os.path.join(out, "_parts.json"), "w"), indent=1)
     return reg
 

@@ -8,7 +8,7 @@ description: Draw numbered flow diagrams (UML communication diagrams): blocks, c
 Formal name: UML communication diagram (formerly collaboration diagram): participants as blocks, links as arrows, numbered messages giving the order.
 
 ## Tooling
-Use diagrams/gen (dg.py primitives, frame.py chip frame, protocols.py, concepts.py, verif.py). Never hand-edit SVG. Run `python3 diagrams/gen/run.py diagrams` and require 0 warnings (text overflow and legend width are measured with Inter metrics). Render with `rsvg-convert -z 2` into diagrams/build/png/ (gitignored) and look at every PNG, light and dark, before committing.
+Use diagrams/gen (dg.py primitives, frame.py chip frame, protocols.py, concepts.py, verif.py). Never hand-edit SVG. Run `python3 diagrams/gen/run.py` and require 0 warnings (text overflow and legend width are measured with Inter metrics). Render with `rsvg-convert -z 2` into diagrams/build/png/ (gitignored) and look at every PNG, light and dark, before committing.
 
 ## Anatomy (all five, every time)
 1. Blocks: rounded rects, title 14 px medium + up to 3 subtitle lines 12 px. Real names: module, file, pin, tool.
@@ -29,4 +29,4 @@ Same family = same coordinates. Host/PC top-left, external device top-right, chi
 Every name and number from the repo (pins.md, protocols.md, program headers, architecture.md, architecture.md, verification.md and its linked reports). Missing value = leave it out. Simulation-only = say so.
 
 ## Checklist
-Both themes rendered and viewed; every badge in the step list and on the drawing (`python3 diagrams/gen/check.py diagrams` exits 0); legend matches the kinds used; no arrow crosses a block; sources listed in DIAGRAMS.md.
+Both themes rendered and viewed; every badge in the step list and on the drawing (`python3 diagrams/gen/check.py diagrams` exits 0); legend matches the kinds used; no arrow crosses a block; sources listed in diagrams/README.md.

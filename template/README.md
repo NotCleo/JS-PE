@@ -40,7 +40,7 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 | RTL, Hardcaml | [src_hardcaml/](../src_hardcaml/README.md) | sections 1, 8 |
 | Tests and proofs | [sw/tests/](../sw/tests), [test/](../test/README.md), [formal/](../formal) | sections 3, 7 |
 | Host library and demos | [host/jspe.py](../host/jspe.py), [host/examples/](../host/examples/README.md) | sections 9, 10 |
-| Wiring, schematics, SPICE | [docs/wiring.md](../docs/wiring.md), [diagrams/](../diagrams/DIAGRAMS.md) | sections 4, 9 |
+| Wiring, schematics, SPICE | [docs/wiring.md](../docs/wiring.md), [diagrams/](../diagrams/README.md) | sections 4, 9 |
 | Layout and sign-off files | [files/](../files/README.md) | section 8 |
 
 ## 1. Install
@@ -435,8 +435,8 @@ Expected: the pads of the chip and every register, below `tb`. With a container,
 ### 4.1 The three Pmod headers
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/layout/pmod_pins.dark.svg">
-  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the demo board with the bit on every pin" src="../diagrams/layout/pmod_pins.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/09_layout/pmod_pins.dark.svg">
+  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the demo board with the bit on every pin" src="../diagrams/09_layout/pmod_pins.light.svg">
 </picture>
 
 | Header | Pads | Direction | Taken by the host link |
@@ -799,4 +799,4 @@ What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 | Layout flow, area, timing, power | [IMPLEMENTATION](../docs/implementation.md), [AREA](../docs/area.md), [TIMING](../docs/timing.md), [POWER](../docs/power.md) |
 | What it cannot do | [LIMITS](../docs/limits.md) |
 | Why it is built this way | [DECISIONS](../docs/decisions.md) |
-| All drawings | [DIAGRAMS](../diagrams/DIAGRAMS.md), [gallery](https://notcleo.github.io/cleo-gallery/) |
+| All drawings | [diagrams/](../diagrams/README.md), [your own](../diagrams/template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/) |

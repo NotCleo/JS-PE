@@ -77,7 +77,7 @@ The RP2350 on the demo board can stand in for every supported partner (PIO UART/
   <img alt="UART on Cleo: host, two engines and the pads TXD, RXD, RTS and CTS, with numbered steps" src="../diagrams/03_protocols/uart.light.svg">
 </picture>
 
-*uart_tx.s on E0 and uart_rx.s on E1. The numbered steps are also [tables](../diagrams/DIAGRAMS.md).*
+*uart_tx.s on E0 and uart_rx.s on E1. The numbered steps are also [tables](../diagrams/README.md).*
 
 | Part | Value | Connects to |
 |---|---|---|
@@ -253,8 +253,8 @@ The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](ht
 ## 6. IO usage per protocol
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/layout/pmod_pins.dark.svg">
-  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the Tiny Tapeout demo board: pins 1 to 4 carry bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 VCC" src="../diagrams/layout/pmod_pins.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/09_layout/pmod_pins.dark.svg">
+  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the Tiny Tapeout demo board: pins 1 to 4 carry bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 VCC" src="../diagrams/09_layout/pmod_pins.light.svg">
 </picture>
 
 *Pin numbers from Tiny Tapeout's [demo-board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb), headers J14, J15 and J16.*
@@ -300,7 +300,7 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | EM4100, Qi | ✓ (5: RX) | - | ✓ (6: TX) |
 | I2S | ✓ (6: SDIN) | - | ✓ (6: BCLK, 7: WS, 3: SD) |
 
-Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROTOCOLS](protocols.md) section 3, the [program index](../diagrams/DIAGRAMS.md#program-index) and [PINS](spec/pins.md).
+Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROTOCOLS](protocols.md) section 3, the [program index](../diagrams/README.md#program-index) and [PINS](spec/pins.md).
 
 ## 7. The demo board
 
@@ -863,15 +863,15 @@ One schematic and one wiring guide per protocol that needs parts, drawn from [di
 Parts: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/i2c_schematic.dark.svg">
-  <img alt="I2C, SMBus: schematic" src="../diagrams/schematics/i2c_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/i2c_schematic.dark.svg">
+  <img alt="I2C, SMBus: schematic" src="../diagrams/06_schematics/i2c_schematic.light.svg">
 </picture>
 
 *I2C, SMBus: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/i2c_wiring.dark.svg">
-  <img alt="I2C, SMBus: wiring" src="../diagrams/wiring/i2c_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/i2c_wiring.dark.svg">
+  <img alt="I2C, SMBus: wiring" src="../diagrams/07_wiring/i2c_wiring.light.svg">
 </picture>
 
 *I2C, SMBus: wiring on the Tiny Tapeout demo board, not built.*
@@ -883,15 +883,15 @@ Parts: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz.
 Parts: 4.7 kΩ pull-up on each CS line.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spi_cs_schematic.dark.svg">
-  <img alt="SPI with four chip selects (NCS=4): schematic" src="../diagrams/schematics/spi_cs_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spi_cs_schematic.dark.svg">
+  <img alt="SPI with four chip selects (NCS=4): schematic" src="../diagrams/06_schematics/spi_cs_schematic.light.svg">
 </picture>
 
 *SPI with four chip selects (`NCS=4`): schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/spi_cs_wiring.dark.svg">
-  <img alt="SPI with four chip selects (NCS=4): wiring" src="../diagrams/wiring/spi_cs_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/spi_cs_wiring.dark.svg">
+  <img alt="SPI with four chip selects (NCS=4): wiring" src="../diagrams/07_wiring/spi_cs_wiring.light.svg">
 </picture>
 
 *SPI with four chip selects (`NCS=4`): wiring on the Tiny Tapeout demo board, not built.*
@@ -903,15 +903,15 @@ Parts: 4.7 kΩ pull-up on each CS line.
 Parts: Pull-ups on IO2 and IO3.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/qspi_schematic.dark.svg">
-  <img alt="Quad SPI flash: schematic" src="../diagrams/schematics/qspi_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/qspi_schematic.dark.svg">
+  <img alt="Quad SPI flash: schematic" src="../diagrams/06_schematics/qspi_schematic.light.svg">
 </picture>
 
 *Quad SPI flash: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/qspi_wiring.dark.svg">
-  <img alt="Quad SPI flash: wiring" src="../diagrams/wiring/qspi_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/qspi_wiring.dark.svg">
+  <img alt="Quad SPI flash: wiring" src="../diagrams/07_wiring/qspi_wiring.light.svg">
 </picture>
 
 *Quad SPI flash: wiring on the Tiny Tapeout demo board, not built.*
@@ -923,15 +923,15 @@ Parts: Pull-ups on IO2 and IO3.
 Parts: 3.3 V card socket, pull-up on MISO.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/sd_schematic.dark.svg">
-  <img alt="SD card (SPI mode): schematic" src="../diagrams/schematics/sd_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/sd_schematic.dark.svg">
+  <img alt="SD card (SPI mode): schematic" src="../diagrams/06_schematics/sd_schematic.light.svg">
 </picture>
 
 *SD card (SPI mode): schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/sd_wiring.dark.svg">
-  <img alt="SD card (SPI mode): wiring" src="../diagrams/wiring/sd_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/sd_wiring.dark.svg">
+  <img alt="SD card (SPI mode): wiring" src="../diagrams/07_wiring/sd_wiring.light.svg">
 </picture>
 
 *SD card (SPI mode): wiring on the Tiny Tapeout demo board, not built.*
@@ -943,15 +943,15 @@ Parts: 3.3 V card socket, pull-up on MISO.
 Parts: 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/rs485_schematic.dark.svg">
-  <img alt="RS-485, Modbus RTU, DMX512, PROFIBUS: schematic" src="../diagrams/schematics/rs485_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/rs485_schematic.dark.svg">
+  <img alt="RS-485, Modbus RTU, DMX512, PROFIBUS: schematic" src="../diagrams/06_schematics/rs485_schematic.light.svg">
 </picture>
 
 *RS-485, Modbus RTU, DMX512, PROFIBUS: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/rs485_wiring.dark.svg">
-  <img alt="RS-485, Modbus RTU, DMX512, PROFIBUS: wiring" src="../diagrams/wiring/rs485_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/rs485_wiring.dark.svg">
+  <img alt="RS-485, Modbus RTU, DMX512, PROFIBUS: wiring" src="../diagrams/07_wiring/rs485_wiring.light.svg">
 </picture>
 
 *RS-485, Modbus RTU, DMX512, PROFIBUS: wiring on the Tiny Tapeout demo board, not built.*
@@ -963,15 +963,15 @@ Parts: 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]`.
 Parts: RS-232 level transceiver.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/rs232_schematic.dark.svg">
-  <img alt="RS-232: schematic" src="../diagrams/schematics/rs232_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/rs232_schematic.dark.svg">
+  <img alt="RS-232: schematic" src="../diagrams/06_schematics/rs232_schematic.light.svg">
 </picture>
 
 *RS-232: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/rs232_wiring.dark.svg">
-  <img alt="RS-232: wiring" src="../diagrams/wiring/rs232_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/rs232_wiring.dark.svg">
+  <img alt="RS-232: wiring" src="../diagrams/07_wiring/rs232_wiring.light.svg">
 </picture>
 
 *RS-232: wiring on the Tiny Tapeout demo board, not built.*
@@ -983,15 +983,15 @@ Parts: RS-232 level transceiver.
 Parts: LIN transceiver with 3.3 V logic, 12 V bus supply.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/lin_schematic.dark.svg">
-  <img alt="LIN: schematic" src="../diagrams/schematics/lin_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/lin_schematic.dark.svg">
+  <img alt="LIN: schematic" src="../diagrams/06_schematics/lin_schematic.light.svg">
 </picture>
 
 *LIN: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/lin_wiring.dark.svg">
-  <img alt="LIN: wiring" src="../diagrams/wiring/lin_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/lin_wiring.dark.svg">
+  <img alt="LIN: wiring" src="../diagrams/07_wiring/lin_wiring.light.svg">
 </picture>
 
 *LIN: wiring on the Tiny Tapeout demo board, not built.*
@@ -1003,15 +1003,15 @@ Parts: LIN transceiver with 3.3 V logic, 12 V bus supply.
 Parts: Current-loop driver (OUT), opto-isolator (IN).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/midi_schematic.dark.svg">
-  <img alt="MIDI: schematic" src="../diagrams/schematics/midi_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/midi_schematic.dark.svg">
+  <img alt="MIDI: schematic" src="../diagrams/06_schematics/midi_schematic.light.svg">
 </picture>
 
 *MIDI: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/midi_wiring.dark.svg">
-  <img alt="MIDI: wiring" src="../diagrams/wiring/midi_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/midi_wiring.dark.svg">
+  <img alt="MIDI: wiring" src="../diagrams/07_wiring/midi_wiring.light.svg">
 </picture>
 
 *MIDI: wiring on the Tiny Tapeout demo board, not built.*
@@ -1023,15 +1023,15 @@ Parts: Current-loop driver (OUT), opto-isolator (IN).
 Parts: SIR transceiver (LED driver and receiver).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/irda_schematic.dark.svg">
-  <img alt="IrDA SIR: schematic" src="../diagrams/schematics/irda_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/irda_schematic.dark.svg">
+  <img alt="IrDA SIR: schematic" src="../diagrams/06_schematics/irda_schematic.light.svg">
 </picture>
 
 *IrDA SIR: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/irda_wiring.dark.svg">
-  <img alt="IrDA SIR: wiring" src="../diagrams/wiring/irda_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/irda_wiring.dark.svg">
+  <img alt="IrDA SIR: wiring" src="../diagrams/07_wiring/irda_wiring.light.svg">
 </picture>
 
 *IrDA SIR: wiring on the Tiny Tapeout demo board, not built.*
@@ -1043,15 +1043,15 @@ Parts: SIR transceiver (LED driver and receiver).
 Parts: Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/hd_schematic.dark.svg">
-  <img alt="Single-wire UART, UPDI, SDI-12: schematic" src="../diagrams/schematics/hd_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/hd_schematic.dark.svg">
+  <img alt="Single-wire UART, UPDI, SDI-12: schematic" src="../diagrams/06_schematics/hd_schematic.light.svg">
 </picture>
 
 *Single-wire UART, UPDI, SDI-12: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/hd_wiring.dark.svg">
-  <img alt="Single-wire UART, UPDI, SDI-12: wiring" src="../diagrams/wiring/hd_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/hd_wiring.dark.svg">
+  <img alt="Single-wire UART, UPDI, SDI-12: wiring" src="../diagrams/07_wiring/hd_wiring.light.svg">
 </picture>
 
 *Single-wire UART, UPDI, SDI-12: wiring on the Tiny Tapeout demo board, not built.*
@@ -1063,15 +1063,15 @@ Parts: Pull-up on the wire; SDI-12: 5 V translator that follows the pad directio
 Parts: Card socket, pull-up on I/O, 3 V card supply.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/iso7816_schematic.dark.svg">
-  <img alt="ISO 7816 smart card: schematic" src="../diagrams/schematics/iso7816_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/iso7816_schematic.dark.svg">
+  <img alt="ISO 7816 smart card: schematic" src="../diagrams/06_schematics/iso7816_schematic.light.svg">
 </picture>
 
 *ISO 7816 smart card: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/iso7816_wiring.dark.svg">
-  <img alt="ISO 7816 smart card: wiring" src="../diagrams/wiring/iso7816_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/iso7816_wiring.dark.svg">
+  <img alt="ISO 7816 smart card: wiring" src="../diagrams/07_wiring/iso7816_wiring.light.svg">
 </picture>
 
 *ISO 7816 smart card: wiring on the Tiny Tapeout demo board, not built.*
@@ -1083,15 +1083,15 @@ Parts: Card socket, pull-up on I/O, 3 V card supply.
 Parts: 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/can_schematic.dark.svg">
-  <img alt="CAN with a transceiver (XCVR=1): schematic" src="../diagrams/schematics/can_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/can_schematic.dark.svg">
+  <img alt="CAN with a transceiver (XCVR=1): schematic" src="../diagrams/06_schematics/can_schematic.light.svg">
 </picture>
 
 *CAN with a transceiver (`XCVR=1`): schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/can_wiring.dark.svg">
-  <img alt="CAN with a transceiver (XCVR=1): wiring" src="../diagrams/wiring/can_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/can_wiring.dark.svg">
+  <img alt="CAN with a transceiver (XCVR=1): wiring" src="../diagrams/07_wiring/can_wiring.light.svg">
 </picture>
 
 *CAN with a transceiver (`XCVR=1`): wiring on the Tiny Tapeout demo board, not built.*
@@ -1103,15 +1103,15 @@ Parts: 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 �
 Parts: 1 pull-up, 2.2 kΩ to 3.3 V.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/can_bench_schematic.dark.svg">
-  <img alt="CAN bench bus, no transceiver: schematic" src="../diagrams/schematics/can_bench_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/can_bench_schematic.dark.svg">
+  <img alt="CAN bench bus, no transceiver: schematic" src="../diagrams/06_schematics/can_bench_schematic.light.svg">
 </picture>
 
 *CAN bench bus, no transceiver: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/can_bench_wiring.dark.svg">
-  <img alt="CAN bench bus, no transceiver: wiring" src="../diagrams/wiring/can_bench_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/can_bench_wiring.dark.svg">
+  <img alt="CAN bench bus, no transceiver: wiring" src="../diagrams/07_wiring/can_bench_wiring.light.svg">
 </picture>
 
 *CAN bench bus, no transceiver: wiring on the Tiny Tapeout demo board, not built.*
@@ -1123,15 +1123,15 @@ Parts: 1 pull-up, 2.2 kΩ to 3.3 V.
 Parts: J1850 bus transceiver.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/j1850_schematic.dark.svg">
-  <img alt="SAE J1850 (VPW, PWM): schematic" src="../diagrams/schematics/j1850_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/j1850_schematic.dark.svg">
+  <img alt="SAE J1850 (VPW, PWM): schematic" src="../diagrams/06_schematics/j1850_schematic.light.svg">
 </picture>
 
 *SAE J1850 (VPW, PWM): schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/j1850_wiring.dark.svg">
-  <img alt="SAE J1850 (VPW, PWM): wiring" src="../diagrams/wiring/j1850_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/j1850_wiring.dark.svg">
+  <img alt="SAE J1850 (VPW, PWM): wiring" src="../diagrams/07_wiring/j1850_wiring.light.svg">
 </picture>
 
 *SAE J1850 (VPW, PWM): wiring on the Tiny Tapeout demo board, not built.*
@@ -1143,15 +1143,15 @@ Parts: J1850 bus transceiver.
 Parts: 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/ws2812_schematic.dark.svg">
-  <img alt="WS2812, SK6812 strip at 5 V: schematic" src="../diagrams/schematics/ws2812_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ws2812_schematic.dark.svg">
+  <img alt="WS2812, SK6812 strip at 5 V: schematic" src="../diagrams/06_schematics/ws2812_schematic.light.svg">
 </picture>
 
 *WS2812, SK6812 strip at 5 V: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/ws2812_wiring.dark.svg">
-  <img alt="WS2812, SK6812 strip at 5 V: wiring" src="../diagrams/wiring/ws2812_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/ws2812_wiring.dark.svg">
+  <img alt="WS2812, SK6812 strip at 5 V: wiring" src="../diagrams/07_wiring/ws2812_wiring.light.svg">
 </picture>
 
 *WS2812, SK6812 strip at 5 V: wiring on the Tiny Tapeout demo board, not built.*
@@ -1163,15 +1163,15 @@ Parts: 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with �
 Parts: 74AHCT buffer, 5 V supply.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/buf5_schematic.dark.svg">
-  <img alt="APA102, servo, PPM, DShot, SENT output at 5 V: schematic" src="../diagrams/schematics/buf5_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/buf5_schematic.dark.svg">
+  <img alt="APA102, servo, PPM, DShot, SENT output at 5 V: schematic" src="../diagrams/06_schematics/buf5_schematic.light.svg">
 </picture>
 
 *APA102, servo, PPM, DShot, SENT output at 5 V: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/buf5_wiring.dark.svg">
-  <img alt="APA102, servo, PPM, DShot, SENT output at 5 V: wiring" src="../diagrams/wiring/buf5_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/buf5_wiring.dark.svg">
+  <img alt="APA102, servo, PPM, DShot, SENT output at 5 V: wiring" src="../diagrams/07_wiring/buf5_wiring.light.svg">
 </picture>
 
 *APA102, servo, PPM, DShot, SENT output at 5 V: wiring on the Tiny Tapeout demo board, not built.*
@@ -1183,15 +1183,15 @@ Parts: 74AHCT buffer, 5 V supply.
 Parts: 4.7 kΩ pull-up to 3.3 V.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/onewire_schematic.dark.svg">
-  <img alt="1-Wire, DHT22: schematic" src="../diagrams/schematics/onewire_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/onewire_schematic.dark.svg">
+  <img alt="1-Wire, DHT22: schematic" src="../diagrams/06_schematics/onewire_schematic.light.svg">
 </picture>
 
 *1-Wire, DHT22: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/onewire_wiring.dark.svg">
-  <img alt="1-Wire, DHT22: wiring" src="../diagrams/wiring/onewire_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/onewire_wiring.dark.svg">
+  <img alt="1-Wire, DHT22: wiring" src="../diagrams/07_wiring/onewire_wiring.light.svg">
 </picture>
 
 *1-Wire, DHT22: wiring on the Tiny Tapeout demo board, not built.*
@@ -1203,15 +1203,15 @@ Parts: 4.7 kΩ pull-up to 3.3 V.
 Parts: 27 kΩ pull-up to 3.3 V, series protection, HDMI connector.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/cec_schematic.dark.svg">
-  <img alt="HDMI-CEC: schematic" src="../diagrams/schematics/cec_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/cec_schematic.dark.svg">
+  <img alt="HDMI-CEC: schematic" src="../diagrams/06_schematics/cec_schematic.light.svg">
 </picture>
 
 *HDMI-CEC: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/cec_wiring.dark.svg">
-  <img alt="HDMI-CEC: wiring" src="../diagrams/wiring/cec_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/cec_wiring.dark.svg">
+  <img alt="HDMI-CEC: wiring" src="../diagrams/07_wiring/cec_wiring.light.svg">
 </picture>
 
 *HDMI-CEC: wiring on the Tiny Tapeout demo board, not built.*
@@ -1223,15 +1223,15 @@ Parts: 27 kΩ pull-up to 3.3 V, series protection, HDMI connector.
 Parts: A pull-up on CLK and on DATA.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/ps2_schematic.dark.svg">
-  <img alt="PS/2: schematic" src="../diagrams/schematics/ps2_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ps2_schematic.dark.svg">
+  <img alt="PS/2: schematic" src="../diagrams/06_schematics/ps2_schematic.light.svg">
 </picture>
 
 *PS/2: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/ps2_wiring.dark.svg">
-  <img alt="PS/2: wiring" src="../diagrams/wiring/ps2_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/ps2_wiring.dark.svg">
+  <img alt="PS/2: wiring" src="../diagrams/07_wiring/ps2_wiring.light.svg">
 </picture>
 
 *PS/2: wiring on the Tiny Tapeout demo board, not built.*
@@ -1243,15 +1243,15 @@ Parts: A pull-up on CLK and on DATA.
 Parts: Pull-up to 3.3 V on the data wire (DIO, SWIM).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/od_one_schematic.dark.svg">
-  <img alt="TM1637 display, SWIM: schematic" src="../diagrams/schematics/od_one_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/od_one_schematic.dark.svg">
+  <img alt="TM1637 display, SWIM: schematic" src="../diagrams/06_schematics/od_one_schematic.light.svg">
 </picture>
 
 *TM1637 display, SWIM: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/od_one_wiring.dark.svg">
-  <img alt="TM1637 display, SWIM: wiring" src="../diagrams/wiring/od_one_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/od_one_wiring.dark.svg">
+  <img alt="TM1637 display, SWIM: wiring" src="../diagrams/07_wiring/od_one_wiring.light.svg">
 </picture>
 
 *TM1637 display, SWIM: wiring on the Tiny Tapeout demo board, not built.*
@@ -1263,15 +1263,15 @@ Parts: Pull-up to 3.3 V on the data wire (DIO, SWIM).
 Parts: Pull-up on SWDIO.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/swd_schematic.dark.svg">
-  <img alt="SWD: schematic" src="../diagrams/schematics/swd_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/swd_schematic.dark.svg">
+  <img alt="SWD: schematic" src="../diagrams/06_schematics/swd_schematic.light.svg">
 </picture>
 
 *SWD: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/swd_wiring.dark.svg">
-  <img alt="SWD: wiring" src="../diagrams/wiring/swd_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/swd_wiring.dark.svg">
+  <img alt="SWD: wiring" src="../diagrams/07_wiring/swd_wiring.light.svg">
 </picture>
 
 *SWD: wiring on the Tiny Tapeout demo board, not built.*
@@ -1283,15 +1283,15 @@ Parts: Pull-up on SWDIO.
 Parts: 1.5 kΩ pull-up on MDIO.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/mdio_schematic.dark.svg">
-  <img alt="MDIO: schematic" src="../diagrams/schematics/mdio_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/mdio_schematic.dark.svg">
+  <img alt="MDIO: schematic" src="../diagrams/06_schematics/mdio_schematic.light.svg">
 </picture>
 
 *MDIO: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/mdio_wiring.dark.svg">
-  <img alt="MDIO: wiring" src="../diagrams/wiring/mdio_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/mdio_wiring.dark.svg">
+  <img alt="MDIO: wiring" src="../diagrams/07_wiring/mdio_wiring.light.svg">
 </picture>
 
 *MDIO: wiring on the Tiny Tapeout demo board, not built.*
@@ -1303,15 +1303,15 @@ Parts: 1.5 kΩ pull-up on MDIO.
 Parts: MII PHY chip, pull-down on TX_EN.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/mii_schematic.dark.svg">
-  <img alt="MII transmit, 10 Mbit/s: schematic" src="../diagrams/schematics/mii_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/mii_schematic.dark.svg">
+  <img alt="MII transmit, 10 Mbit/s: schematic" src="../diagrams/06_schematics/mii_schematic.light.svg">
 </picture>
 
 *MII transmit, 10 Mbit/s: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/mii_wiring.dark.svg">
-  <img alt="MII transmit, 10 Mbit/s: wiring" src="../diagrams/wiring/mii_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/mii_wiring.dark.svg">
+  <img alt="MII transmit, 10 Mbit/s: wiring" src="../diagrams/07_wiring/mii_wiring.light.svg">
 </picture>
 
 *MII transmit, 10 Mbit/s: wiring on the Tiny Tapeout demo board, not built.*
@@ -1323,15 +1323,15 @@ Parts: MII PHY chip, pull-down on TX_EN.
 Parts: Pull-ups on LAD[3:0]; Maple: on both lines.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/lpc_schematic.dark.svg">
-  <img alt="LPC bus, SEGA Maple: schematic" src="../diagrams/schematics/lpc_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/lpc_schematic.dark.svg">
+  <img alt="LPC bus, SEGA Maple: schematic" src="../diagrams/06_schematics/lpc_schematic.light.svg">
 </picture>
 
 *LPC bus, SEGA Maple: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/lpc_wiring.dark.svg">
-  <img alt="LPC bus, SEGA Maple: wiring" src="../diagrams/wiring/lpc_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/lpc_wiring.dark.svg">
+  <img alt="LPC bus, SEGA Maple: wiring" src="../diagrams/07_wiring/lpc_wiring.light.svg">
 </picture>
 
 *LPC bus, SEGA Maple: wiring on the Tiny Tapeout demo board, not built.*
@@ -1343,15 +1343,15 @@ Parts: Pull-ups on LAD[3:0]; Maple: on both lines.
 Parts: Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/ir_schematic.dark.svg">
-  <img alt="Infrared remote control: schematic" src="../diagrams/schematics/ir_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ir_schematic.dark.svg">
+  <img alt="Infrared remote control: schematic" src="../diagrams/06_schematics/ir_schematic.light.svg">
 </picture>
 
 *Infrared remote control: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/ir_wiring.dark.svg">
-  <img alt="Infrared remote control: wiring" src="../diagrams/wiring/ir_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/ir_wiring.dark.svg">
+  <img alt="Infrared remote control: wiring" src="../diagrams/07_wiring/ir_wiring.light.svg">
 </picture>
 
 *Infrared remote control: wiring on the Tiny Tapeout demo board, not built.*
@@ -1363,15 +1363,15 @@ Parts: Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating re
 Parts: Divider or level shifter on every 5 V input.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/div5_schematic.dark.svg">
-  <img alt="HC-SR04, HX711, SENT, Wiegand input from 5 V parts: schematic" src="../diagrams/schematics/div5_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/div5_schematic.dark.svg">
+  <img alt="HC-SR04, HX711, SENT, Wiegand input from 5 V parts: schematic" src="../diagrams/06_schematics/div5_schematic.light.svg">
 </picture>
 
 *HC-SR04, HX711, SENT, Wiegand input from 5 V parts: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/div5_wiring.dark.svg">
-  <img alt="HC-SR04, HX711, SENT, Wiegand input from 5 V parts: wiring" src="../diagrams/wiring/div5_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/div5_wiring.dark.svg">
+  <img alt="HC-SR04, HX711, SENT, Wiegand input from 5 V parts: wiring" src="../diagrams/07_wiring/div5_wiring.light.svg">
 </picture>
 
 *HC-SR04, HX711, SENT, Wiegand input from 5 V parts: wiring on the Tiny Tapeout demo board, not built.*
@@ -1383,15 +1383,15 @@ Parts: Divider or level shifter on every 5 V input.
 Parts: Open-collector buffer on D0 and D1.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/wiegand_schematic.dark.svg">
-  <img alt="Wiegand output to a 5 V panel: schematic" src="../diagrams/schematics/wiegand_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/wiegand_schematic.dark.svg">
+  <img alt="Wiegand output to a 5 V panel: schematic" src="../diagrams/06_schematics/wiegand_schematic.light.svg">
 </picture>
 
 *Wiegand output to a 5 V panel: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/wiegand_wiring.dark.svg">
-  <img alt="Wiegand output to a 5 V panel: wiring" src="../diagrams/wiring/wiegand_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/wiegand_wiring.dark.svg">
+  <img alt="Wiegand output to a 5 V panel: wiring" src="../diagrams/07_wiring/wiegand_wiring.light.svg">
 </picture>
 
 *Wiegand output to a 5 V panel: wiring on the Tiny Tapeout demo board, not built.*
@@ -1403,15 +1403,15 @@ Parts: Open-collector buffer on D0 and D1.
 Parts: Opto-isolated DALI interface, bus power supply (16 V: never on a pad).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/dali_schematic.dark.svg">
-  <img alt="DALI: schematic" src="../diagrams/schematics/dali_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/dali_schematic.dark.svg">
+  <img alt="DALI: schematic" src="../diagrams/06_schematics/dali_schematic.light.svg">
 </picture>
 
 *DALI: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/dali_wiring.dark.svg">
-  <img alt="DALI: wiring" src="../diagrams/wiring/dali_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/dali_wiring.dark.svg">
+  <img alt="DALI: wiring" src="../diagrams/07_wiring/dali_wiring.light.svg">
 </picture>
 
 *DALI: wiring on the Tiny Tapeout demo board, not built.*
@@ -1423,15 +1423,15 @@ Parts: Opto-isolated DALI interface, bus power supply (16 V: never on a pad).
 Parts: Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/psi5_schematic.dark.svg">
-  <img alt="PSI5: schematic" src="../diagrams/schematics/psi5_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/psi5_schematic.dark.svg">
+  <img alt="PSI5: schematic" src="../diagrams/06_schematics/psi5_schematic.light.svg">
 </picture>
 
 *PSI5: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/psi5_wiring.dark.svg">
-  <img alt="PSI5: wiring" src="../diagrams/wiring/psi5_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/psi5_wiring.dark.svg">
+  <img alt="PSI5: wiring" src="../diagrams/07_wiring/psi5_wiring.light.svg">
 </picture>
 
 *PSI5: wiring on the Tiny Tapeout demo board, not built.*
@@ -1443,15 +1443,15 @@ Parts: Sensor side: current-loop transmitter and sync-pulse comparator; ECU side
 Parts: 3.3 V I2S DAC or ADC module.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/i2s_schematic.dark.svg">
-  <img alt="I2S: schematic" src="../diagrams/schematics/i2s_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/i2s_schematic.dark.svg">
+  <img alt="I2S: schematic" src="../diagrams/06_schematics/i2s_schematic.light.svg">
 </picture>
 
 *I2S: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/i2s_wiring.dark.svg">
-  <img alt="I2S: wiring" src="../diagrams/wiring/i2s_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/i2s_wiring.dark.svg">
+  <img alt="I2S: wiring" src="../diagrams/07_wiring/i2s_wiring.light.svg">
 </picture>
 
 *I2S: wiring on the Tiny Tapeout demo board, not built.*
@@ -1463,15 +1463,15 @@ Parts: 3.3 V I2S DAC or ADC module.
 Parts: Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spdif_schematic.dark.svg">
-  <img alt="S/PDIF, SMPTE LTC, Differential Manchester: schematic" src="../diagrams/schematics/spdif_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spdif_schematic.dark.svg">
+  <img alt="S/PDIF, SMPTE LTC, Differential Manchester: schematic" src="../diagrams/06_schematics/spdif_schematic.light.svg">
 </picture>
 
 *S/PDIF, SMPTE LTC, Differential Manchester: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/spdif_wiring.dark.svg">
-  <img alt="S/PDIF, SMPTE LTC, Differential Manchester: wiring" src="../diagrams/wiring/spdif_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/spdif_wiring.dark.svg">
+  <img alt="S/PDIF, SMPTE LTC, Differential Manchester: wiring" src="../diagrams/07_wiring/spdif_wiring.light.svg">
 </picture>
 
 *S/PDIF, SMPTE LTC, Differential Manchester: wiring on the Tiny Tapeout demo board, not built.*
@@ -1483,15 +1483,15 @@ Parts: Line driver and line receiver (coax, optical or transformer; LTC: level s
 Parts: RS-422 driver and receiver.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/rs422_schematic.dark.svg">
-  <img alt="SSI and BiSS-C encoders, IRIG-B: schematic" src="../diagrams/schematics/rs422_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/rs422_schematic.dark.svg">
+  <img alt="SSI and BiSS-C encoders, IRIG-B: schematic" src="../diagrams/06_schematics/rs422_schematic.light.svg">
 </picture>
 
 *SSI and BiSS-C encoders, IRIG-B: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/rs422_wiring.dark.svg">
-  <img alt="SSI and BiSS-C encoders, IRIG-B: wiring" src="../diagrams/wiring/rs422_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/rs422_wiring.dark.svg">
+  <img alt="SSI and BiSS-C encoders, IRIG-B: wiring" src="../diagrams/07_wiring/rs422_wiring.light.svg">
 </picture>
 
 *SSI and BiSS-C encoders, IRIG-B: wiring on the Tiny Tapeout demo board, not built.*
@@ -1503,15 +1503,15 @@ Parts: RS-422 driver and receiver.
 Parts: LVDS drivers and receivers.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spw_schematic.dark.svg">
-  <img alt="SpaceWire: schematic" src="../diagrams/schematics/spw_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spw_schematic.dark.svg">
+  <img alt="SpaceWire: schematic" src="../diagrams/06_schematics/spw_schematic.light.svg">
 </picture>
 
 *SpaceWire: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/spw_wiring.dark.svg">
-  <img alt="SpaceWire: wiring" src="../diagrams/wiring/spw_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/spw_wiring.dark.svg">
+  <img alt="SpaceWire: wiring" src="../diagrams/07_wiring/spw_wiring.light.svg">
 </picture>
 
 *SpaceWire: wiring on the Tiny Tapeout demo board, not built.*
@@ -1523,15 +1523,15 @@ Parts: LVDS drivers and receivers.
 Parts: Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/rfid_schematic.dark.svg">
-  <img alt="EM4100 RFID, Qi backchannel: schematic" src="../diagrams/schematics/rfid_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/rfid_schematic.dark.svg">
+  <img alt="EM4100 RFID, Qi backchannel: schematic" src="../diagrams/06_schematics/rfid_schematic.light.svg">
 </picture>
 
 *EM4100 RFID, Qi backchannel: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/rfid_wiring.dark.svg">
-  <img alt="EM4100 RFID, Qi backchannel: wiring" src="../diagrams/wiring/rfid_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/rfid_wiring.dark.svg">
+  <img alt="EM4100 RFID, Qi backchannel: wiring" src="../diagrams/07_wiring/rfid_wiring.light.svg">
 </picture>
 
 *EM4100 RFID, Qi backchannel: wiring on the Tiny Tapeout demo board, not built.*
@@ -1543,15 +1543,15 @@ Parts: Sender: load-modulation switch and coil; receiver: coil, envelope detecto
 Parts: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/usb_dev_schematic.dark.svg">
-  <img alt="USB low speed, device: schematic" src="../diagrams/schematics/usb_dev_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/usb_dev_schematic.dark.svg">
+  <img alt="USB low speed, device: schematic" src="../diagrams/06_schematics/usb_dev_schematic.light.svg">
 </picture>
 
 *USB low speed, device: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/usb_dev_wiring.dark.svg">
-  <img alt="USB low speed, device: wiring" src="../diagrams/wiring/usb_dev_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/usb_dev_wiring.dark.svg">
+  <img alt="USB low speed, device: wiring" src="../diagrams/07_wiring/usb_dev_wiring.light.svg">
 </picture>
 
 *USB low speed, device: wiring on the Tiny Tapeout demo board, not built.*
@@ -1563,15 +1563,15 @@ Parts: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connec
 Parts: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/usb_host_schematic.dark.svg">
-  <img alt="USB low speed, host: schematic" src="../diagrams/schematics/usb_host_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/usb_host_schematic.dark.svg">
+  <img alt="USB low speed, host: schematic" src="../diagrams/06_schematics/usb_host_schematic.light.svg">
 </picture>
 
 *USB low speed, host: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/usb_host_wiring.dark.svg">
-  <img alt="USB low speed, host: wiring" src="../diagrams/wiring/usb_host_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/usb_host_wiring.dark.svg">
+  <img alt="USB low speed, host: wiring" src="../diagrams/07_wiring/usb_host_wiring.light.svg">
 </picture>
 
 *USB low speed, host: wiring on the Tiny Tapeout demo board, not built.*
@@ -1583,15 +1583,15 @@ Parts: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector.
 Parts: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/eth_schematic.dark.svg">
-  <img alt="10BASE-T Ethernet: schematic" src="../diagrams/schematics/eth_schematic.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/eth_schematic.dark.svg">
+  <img alt="10BASE-T Ethernet: schematic" src="../diagrams/06_schematics/eth_schematic.light.svg">
 </picture>
 
 *10BASE-T Ethernet: schematic, not built.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/eth_wiring.dark.svg">
-  <img alt="10BASE-T Ethernet: wiring" src="../diagrams/wiring/eth_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/eth_wiring.dark.svg">
+  <img alt="10BASE-T Ethernet: wiring" src="../diagrams/07_wiring/eth_wiring.light.svg">
 </picture>
 
 *10BASE-T Ethernet: wiring on the Tiny Tapeout demo board, not built.*
@@ -1601,8 +1601,8 @@ Parts: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45
 ### Sensor-driver bench: Cleo as the I2C sensor
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/use_sensor_wiring.dark.svg">
-  <img alt="Sensor-driver bench: Cleo as the I2C sensor: wiring" src="../diagrams/wiring/use_sensor_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/use_sensor_wiring.dark.svg">
+  <img alt="Sensor-driver bench: Cleo as the I2C sensor: wiring" src="../diagrams/07_wiring/use_sensor_wiring.light.svg">
 </picture>
 
 *Sensor-driver bench: Cleo as the I2C sensor: wiring on the Tiny Tapeout demo board, not built.*
@@ -1612,33 +1612,33 @@ Parts: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45
 ### Controller in a system: UART, SPI and I2C devices
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/wiring/use_reload_wiring.dark.svg">
-  <img alt="Controller in a system: UART, SPI and I2C devices: wiring" src="../diagrams/wiring/use_reload_wiring.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/07_wiring/use_reload_wiring.dark.svg">
+  <img alt="Controller in a system: UART, SPI and I2C devices: wiring" src="../diagrams/07_wiring/use_reload_wiring.light.svg">
 </picture>
 
 *Controller in a system: UART, SPI and I2C devices: wiring on the Tiny Tapeout demo board, not built.*
 
 ## 10. SPICE plots
 
-Three questions checked with ngspice, as an extra; decks and results are in [diagrams/schematics/spice](../diagrams/schematics/spice).
+Three questions checked with ngspice, as an extra; decks and results are in [diagrams/06_schematics/spice](../diagrams/06_schematics/spice).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spice/i2c_rise.dark.svg">
-  <img alt="I2C: rise time of SCL and SDA with the pull-up values" src="../diagrams/schematics/spice/i2c_rise.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/i2c_rise.dark.svg">
+  <img alt="I2C: rise time of SCL and SDA with the pull-up values" src="../diagrams/06_schematics/spice/i2c_rise.light.svg">
 </picture>
 
 *I2C: rise time of SCL and SDA with the pull-up values*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spice/ws2812_level.dark.svg">
-  <img alt="WS2812: data level through the 5 V buffer" src="../diagrams/schematics/spice/ws2812_level.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/ws2812_level.dark.svg">
+  <img alt="WS2812: data level through the 5 V buffer" src="../diagrams/06_schematics/spice/ws2812_level.light.svg">
 </picture>
 
 *WS2812: data level through the 5 V buffer*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/schematics/spice/eth_tx.dark.svg">
-  <img alt="10BASE-T: transmit level at the cable" src="../diagrams/schematics/spice/eth_tx.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/eth_tx.dark.svg">
+  <img alt="10BASE-T: transmit level at the cable" src="../diagrams/06_schematics/spice/eth_tx.light.svg">
 </picture>
 
 *10BASE-T: transmit level at the cable*

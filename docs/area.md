@@ -72,7 +72,7 @@ Totals: one engine 52 484 µm² (x 4 = 209 936); shipped SRAM build 20 698 cells
 
 ## 4. Cells per block after layout
 
-Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/layout/layout_map.png). Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
+Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/09_layout/layout_map.png). Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
 
 | Engine | Cells | FFs | Share of logic cells |
 |---|---|---|---|
