@@ -63,7 +63,7 @@ The second use the competition describes: Cleo is the controller for real device
 
 ## 4. Driver and firmware test for other devices
 
-The same idea as 5.1 for other peripherals.
+The same idea as in [section 2](#2-sensor-emulation-cleo-as-an-i2c-sensor), for other peripherals.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/02_applications/driver_test.dark.svg">
