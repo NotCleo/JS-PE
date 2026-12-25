@@ -15,4 +15,4 @@ Return ≤20 lines:
 - PASS/FAIL counts (or lint warning count, or area numbers)
 - for each failure (max 5): test name, assertion message, sim time, file:line if present
 - for compile/elaboration errors: the first 5 error lines verbatim
-If you need more detail, read the log file named in the output with Grep — never return the full log.
+If you need more detail, read the log file named in the output with Grep; never return the full log.

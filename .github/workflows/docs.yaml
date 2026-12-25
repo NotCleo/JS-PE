@@ -12,6 +12,8 @@ on:
       - 'test/**'
       - 'scripts/doc_lint.py'
       - 'scripts/isa_card.py'
+      - 'scripts/files_index.py'
+      - 'files/**'
       - 'scripts/scn_load.py'
       - 'diagrams/**'
       - '.github/workflows/docs.yaml'
@@ -60,6 +62,10 @@ jobs:
       # D550: ISA card and figure equal what isa.yaml gives
       - name: ISA card
         run: python scripts/isa_card.py --check
+
+      # D579: every file under files/ is described in files/README.md
+      - name: files index
+        run: python scripts/files_index.py --check
 
       # D567: every scenario builds, with one CRC/LFSR user per chip
       - name: scenario images

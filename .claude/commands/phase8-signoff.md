@@ -1,5 +1,5 @@
 ---
-description: Phase 8 — formal properties, gate-level sim, timing closure
+description: "Phase 8: formal properties, gate-level sim, timing closure"
 argument-hint: formal | gls | timing
 ---
 Sign-off task: $ARGUMENTS

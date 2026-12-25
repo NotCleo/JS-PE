@@ -42,7 +42,7 @@ Token figures come from the author's local Claude Code session logs, which are n
 
 | Stage | Model, effort, mode | Prompt (short form) | Tokens | Outcome | My decisions |
 |---|---|---|---|---|---|
-| 0 kit + plan | Claude in a claude.ai chat | — | not recorded (claude.ai chat, no usage export) | CLAUDE.md, agents, commands, scripts (commit 2085b89) | phase plan, constraints, rules |
+| 0 kit + plan | Claude in a claude.ai chat | - | not recorded (claude.ai chat, no usage export) | CLAUDE.md, agents, commands, scripts (commit 2085b89) | phase plan, constraints, rules |
 | 1 distill + setup | Opus 5.5, high, acceptEdits | `/phase1-distill`, then my answers to REQUIREMENTS §9 ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-1-requirements), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/phase1-distill.md)) | out 63k, read 2.3M | REQUIREMENTS.md; 5 commits | D001–D008: host pins, bandwidth, memory, UART MUST, pull-ups, not-designed-in demos, 50 MHz, RP2350 as partner |
 | 2a architecture | Fable 5.2, max | `/phase2a-arch` ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-2a-architecture), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/phase2a-arch.md)) | out 169k, read 3.8M | 3 candidates scored, Cleo recommended; 3 commits | chose Cleo with changes: TDM fetch, latched events, shift-assist and solo-mode evaluations (D017–D021) |
 | 2b spec | Fable 5.2, max, acceptEdits | `/phase2b-isa B`, resume prompts ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-2b-full-spec-and-isa), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/phase2b-isa.md)) | out 833k, read 19.9M | ARCH, ISA + isa.yaml, PINS, HOSTIF, 9 paper programs, VERIF_PLAN; 13 commits | UART timing criteria (D040) |
@@ -55,7 +55,7 @@ Token figures come from the author's local Claude Code session logs, which are n
 | 8a formal | Opus 5.5, max, auto | `/phase8-signoff` formal sub-steps ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-8-formal-verification), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/phase8-signoff.md)) | out 674k, read 79.4M | 11 blocks proven, 213 mutants; found the FP reset bug; 30 commits | fix option (b) for D109; formal obligations rule (D113, D115) |
 | 8b timing closure | Opus 5.5, high, auto | flow tuning with run rules ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-8-timing-and-area)) | out 62k, read 10.5M | runs 6–8; run 8 is sign-off; 8 commits | try AREA synthesis + fanout with fallback rules (D119–D121) |
 | 8c GL + IR | Opus 5.5, high, auto | local GL, all 45 tests, IR estimate ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#phase-8-gate-level-simulation-and-ir-drop)) | out 70k, read 8.7M | GL 45/45, IR_DROP.md; 5 commits | all 45 tests at gate level (D123) |
-| 8d cleanup | Opus 5.5, medium | template leftovers ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up)) | out 9k, read 0.8M | 1 commit | — |
+| 8d cleanup | Opus 5.5, medium | template leftovers ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up)) | out 9k, read 0.8M | 1 commit | - |
 | 9 write-up | Opus 5.5, xhigh, auto | README + docs in steps ([prompts](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md#cleanup-and-write-up), [procedure](https://github.com/NotCleo/JS-PE/blob/main/.claude/commands/writeup.md)) | in progress | this page and the rest of docs/ | answers to the write-up TODO list |
 
 ### Stages 10 to 16 (20 Nov to 20 Dec, from the public git history)
@@ -85,7 +85,7 @@ TZ=Asia/Kolkata git log --date=format-local:%F --format=%ad \
 
 ### My decisions
 
-65 rows in DECISIONS.md record a decision of mine (D459 and D460, withdrawn by D557, no longer count): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l`; scripts/doc_lint.py recounts it and fails if README, this file, WRITEUP, docs/slides/facts.md or the slides give another number. The requirement answers D001–D008 are not in the 65. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
+65 rows in DECISIONS.md record a decision of mine (D459 and D460, withdrawn by D557, no longer count): they say "user decision", "user request" or "approved". Three more rows use these words without being one (D273, D294, D438). Recount: `grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l`; scripts/doc_lint.py recounts it and fails if README, this file or WRITEUP give another number. The requirement answers D001–D008 are not in the 65. A few rows word it differently ("user rule", "user choice") and are not counted either. Every other row was proposed by Claude and accepted when I approved the step.
 
 ## 3. Tokens: method and totals (self-reported, local logs)
 
@@ -97,16 +97,16 @@ Snapshot 2026-11-20: it covers stages 1 to 9 only, not the work after 20 Nov (ma
 | Stage | Main-session models (messages) | Effort (messages) | Permission mode (prompts) | Subagents (runs) | Input | Output | Cache write | Cache read |
 |---|---|---|---|---|---|---|---|---|
 | 1 distill + setup | claude-opus-5-5 25 | high 21, medium 4 | not recorded 5, acceptEdits 1 | statusline-setup (claude-sonnet-5-5) 1 | 106 | 62 952 | 402 151 | 2 302 350 |
-| 2a architecture candidates | claude-fable-5-2 27, claude-opus-5-5 2 | max 27, high 2 | not recorded 4 | — | 60 | 168 922 | 239 739 | 3 811 670 |
+| 2a architecture candidates | claude-fable-5-2 27, claude-opus-5-5 2 | max 27, high 2 | not recorded 4 | - | 60 | 168 922 | 239 739 | 3 811 670 |
 | 2b spec (ARCH, ISA, PINS, HOSTIF, VERIF) | claude-fable-5-2 75 | max 75 | acceptEdits 4, not recorded 4, auto 1 | web-fetch (claude-haiku-5-5) 1 | 166 | 832 621 | 1 104 183 | 19 857 177 |
-| 3 spec review | claude-fable-5-2 39 | max 39 | acceptEdits 3, not recorded 1 | — | 88 | 469 642 | 533 077 | 9 593 402 |
+| 3 spec review | claude-fable-5-2 39 | max 39 | acceptEdits 3, not recorded 1 | - | 88 | 469 642 | 533 077 | 9 593 402 |
 | 4 ISS, assembler, tests | claude-opus-5-5 377, claude-fable-5-2 2 | high 377, max 2 | auto 6, not recorded 3 | test-runner (claude-haiku-5-5) 2 | 801 | 528 589 | 954 620 | 74 528 562 |
 | 5 walking skeleton + GDS | claude-opus-5-5 168 | high 168 | not recorded 8, auto 4 | web-fetch (claude-haiku-5-5) 2 | 367 | 166 830 | 756 826 | 41 118 692 |
 | 6 RTL blocks | claude-fable-5-2 123, claude-opus-5-5 121 | high 244 | not recorded 13, auto 5, plan 2 | test-runner (claude-haiku-5-5) 11, reviewer (claude-fable-5-2) 1 | 731 | 537 890 | 1 274 485 | 48 176 411 |
 | 6b integration, timing fix, RTL review | claude-opus-5-5 206 | max 125, high 81 | auto 6, not recorded 1 | test-runner (claude-haiku-5-5) 5 | 542 | 316 060 | 841 052 | 57 116 051 |
 | 7 protocol bring-up (UART..CAN) | claude-opus-5-5 568 | high 563, medium 3, max 2 | auto 19, not recorded 6 | reviewer (claude-opus-5-5) 5, test-runner (claude-haiku-5-5) 5, web-fetch (claude-haiku-5-5) 2 | 1 636 | 1 711 253 | 3 069 460 | 131 811 729 |
 | 8a formal | claude-opus-5-5 277 | max 276, high 1 | auto 12, not recorded 4 | test-runner (claude-haiku-5-5) 2 | 636 | 673 911 | 983 051 | 79 368 224 |
-| 8b timing closure | claude-opus-5-5 109 | high 97, medium 10, max 2 | not recorded 4, auto 4 | — | 234 | 62 096 | 502 832 | 10 469 814 |
+| 8b timing closure | claude-opus-5-5 109 | high 97, medium 10, max 2 | not recorded 4, auto 4 | - | 234 | 62 096 | 502 832 | 10 469 814 |
 | 8c gate level + IR drop | claude-opus-5-5 96 | high 96 | auto 3, not recorded 2 | test-runner (claude-haiku-5-5) 2 | 264 | 69 567 | 237 110 | 8 667 267 |
 | 8d cleanup | claude-opus-5-5 14 | medium 13, high 1 | not recorded 2, auto 2 | test-runner (claude-haiku-5-5) 1 | 60 | 9 203 | 73 627 | 841 970 |
 | 9 write-up | claude-opus-5-5 89 | xhigh 88, medium 1 | auto 2, not recorded 1 | test-runner (claude-haiku-5-5) 1 | 190 | 105 707 | 278 230 | 15 812 237 |

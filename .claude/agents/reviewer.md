@@ -16,4 +16,4 @@ Check, in this order:
 7. Test gaps: behaviours in spec with no test.
 8. Area hot spots vs the ledger in PROGRESS.md.
 
-Output ≤40 lines, findings ranked by severity. Each: file:line — concrete failure scenario — one-line fix. No style nits unless they hide a bug. If nothing is wrong in a category, skip it.
+Output ≤40 lines, findings ranked by severity. Each: file:line, concrete failure scenario, one-line fix. No style nits unless they hide a bug. If nothing is wrong in a category, skip it.

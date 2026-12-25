@@ -19,7 +19,7 @@ Slash commands such as `/phase1-distill` run the files in `.claude/commands/`; t
 ```
 Answers to REQUIREMENTS §9. Write them into REQUIREMENTS.md (replace §9 with "Resolved"), add DECISIONS.md lines, commit.
 
-1. Host link pins: max 4, prefer ≤3, only on ui_in/uo_out — all 8 uio stay free for protocols.
+1. Host link pins: max 4, prefer ≤3, only on ui_in/uo_out: all 8 uio stay free for protocols.
    Confirmed: the RP2350 is wired to every ASIC pin plus clk and rst_n, so host pins are lost to protocols.
    Phase 2a must compare at least a 2-pin UART-style link (TT convention ui_in[7]/uo_out[0]) against 3–4-pin SPI.
 2. Host bandwidth: program load speed doesn't matter (≤1 KB). Runtime data must sustain UART 1 Mbaud full duplex
@@ -52,7 +52,7 @@ New conversation (old one not resumed):
 ```
 Read PROGRESS.md, docs/spec/REQUIREMENTS.md, docs/spec/ARCH_CANDIDATES.md and docs/DECISIONS.md first.
 
-Approve Candidate B (REFLEX) with these changes — log in DECISIONS.md and update ARCH_CANDIDATES.md, then commit:
+Approve Candidate B (REFLEX) with these changes: log in DECISIONS.md and update ARCH_CANDIDATES.md, then commit:
 
 1. Memory arbitration: replace fixed priority with round-robin/TDM fetch + a 1-instruction prefetch buffer per engine.
    Guarantee a fixed, documented worst-case fetch latency per engine (state it in clocks), so the assembler bound is static and formally provable.
@@ -188,7 +188,7 @@ Commit each, update PROGRESS.md. Reply ≤3 lines.
 **Prompt 17 (Opus 5.5, high, manual)**
 ```
 /phase5-skeleton
-Notes: info.yaml still has the template (top_module tt_um_example, source_files project.v) — the last GDS run built the example adder, not ours. Replace it: top module tt_um_notcleo_jspe, 8x4 tiles, our source files, clock_hz 50000000, pinout names from PINS.md; update test/tb.v and test/Makefile to match. Use the 512x16 SRAM macro path per D051; find how the TT IHP template expects macros (config.json, info.yaml, macro placement) and log it. Make sure the host-link registers and memory read path drive real outputs so synthesis can't prune them. Keep the stub engine trivial — this phase only proves the flow.
+Notes: info.yaml still has the template (top_module tt_um_example, source_files project.v); the last GDS run built the example adder, not ours. Replace it: top module tt_um_notcleo_jspe, 8x4 tiles, our source files, clock_hz 50000000, pinout names from PINS.md; update test/tb.v and test/Makefile to match. Use the 512x16 SRAM macro path per D051; find how the TT IHP template expects macros (config.json, info.yaml, macro placement) and log it. Make sure the host-link registers and memory read path drive real outputs so synthesis can't prune them. Keep the stub engine trivial; this phase only proves the flow.
 Write files as you go, commit after each. When local make test/lint/area pass, stop and tell me to push. Reply ≤10 lines.
 ```
 
@@ -229,7 +229,7 @@ Don't change any job steps. Commit, push. Reply 2 lines.
 **Prompt 22 (Fable 5.2, high, plan, then auto after approval)**
 ```
 /rtl-block jspe_engine
-Scope: sequencer, TDM fetch + prefetch, guard evaluation, latched event flags + OVR, watchers, loop control — per ARCH.md 4–6 and ISA.md. Must match sw/jspe_iss.py cycle-exact; reuse its test vectors. Memory is the 128x16 flop build by default (JSPE_MEM_SRAM selects the macro); keep the memory interface identical for both.
+Scope: sequencer, TDM fetch + prefetch, guard evaluation, latched event flags + OVR, watchers, loop control, per ARCH.md 4–6 and ISA.md. Must match sw/jspe_iss.py cycle-exact; reuse its test vectors. Memory is the 128x16 flop build by default (JSPE_MEM_SRAM selects the macro); keep the memory interface identical for both.
 Area is tight (D064: ~69k µm² margin): report synthesized area vs its ARCH 11 budget before committing.
 Write files as you go, commit every ~20 min. Final reply ≤10 lines.
 ```
@@ -258,7 +258,7 @@ Check which of jspe_arb, jspe_fifo, jspe_sig, jspe_lfsr are done (git log, PROGR
 
 **Prompt 26 (same)**
 ```
-FIFO: no — keep rdata registered per ARCH 2.4/P5. Log the alternative coding (−2.1k µm²) as a Phase 8 area lever. Commit, push.
+FIFO: no, keep rdata registered per ARCH 2.4/P5. Log the alternative coding (−2.1k µm²) as a Phase 8 area lever. Commit, push.
 Then continue: /rtl-block jspe_pins, then /rtl-block jspe_link (the real host link replacing the Phase 5 skeleton), each per .claude/commands/rtl-block.md with area vs ARCH 11 budget. Commit and push each, update PROGRESS.md. Stop after jspe_link. Reply ≤8 lines.
 ```
 
@@ -295,7 +295,7 @@ Read only: error.log, 55-openroad-stapostpnr/summary.rpt, and for the failing co
 Report in ≤8 lines: failing corner(s), WNS/TNS, the worst path (start → end, module chain, logic depth), and the cause.
 Then propose the minimal RTL fix (pipeline register / retime / split the mux), with its cycle impact on the ISS/ISA. Don't apply it until I approve, unless it adds no cycle of latency and keeps ISS lockstep unchanged.
 
-Also: H_RDY fix — approved. Keep H_RDY high (not ready) during the escape state; update ISS, jspe_link and HOSTIF §1, add a test for the 4-clk/bit escaped-0x1B-into-one-free-entry case, remove the test's data-ordering workaround. Log as a decision.
+Also: H_RDY fix: approved. Keep H_RDY high (not ready) during the escape state; update ISS, jspe_link and HOSTIF §1, add a test for the 4-clk/bit escaped-0x1B-into-one-free-entry case, remove the test's data-ordering workaround. Log as a decision.
 ```
 
 **Prompt 31 (same)**
@@ -311,7 +311,7 @@ Commit each step, push (including 4050e25), update PROGRESS.md. Reply ≤10 line
 ```
 GDS run 44246474825 is green: utilisation 52.545 %, 42044 cells (4387 dfrbpq, 12445 buf, 4247 dlygate, 4240 mux), precheck all ✅, gl_test passed.
 Use gh (gh run view / gh run download with only the needed files, not the whole artifact) to get slow/typ/fast setup WNS, hold WNS and the max-slew/max-cap violation counts. If gh isn't authenticated, tell me and I'll paste them.
-Record everything in the PROGRESS ledger. Add to the Phase 8 area list: 12445 buffers (~30 % of cells, likely from the long-wire buffering in D082) and 4247 hold-delay cells — investigate both. Commit, push. Reply ≤5 lines.
+Record everything in the PROGRESS ledger. Add to the Phase 8 area list: 12445 buffers (~30 % of cells, likely from the long-wire buffering in D082) and 4247 hold-delay cells; investigate both. Commit, push. Reply ≤5 lines.
 ```
 
 **Prompt 33 (same)**
@@ -336,7 +336,7 @@ Fix high/medium findings with a regression test each, respecting the CLAUDE.md a
 
 **Prompt 35 (same)**
 ```
-Decisions: J1–J4 — accept your recommendations; rule: current RTL+ISS behaviour defines these same-clock cases, the spec text follows (no RTL change under the area freeze). J5 — yes, align the ISS reply handling with the RTL so lockstep holds even when the host breaks the one-reply rule; add a test.
+Decisions: J1–J4: accept your recommendations; rule: current RTL+ISS behaviour defines these same-clock cases, the spec text follows (no RTL change under the area freeze). J5: yes, align the ISS reply handling with the RTL so lockstep holds even when the host breaks the one-reply rule; add a test.
 Approve spec edits F2 and F6–F11. Document both one-clock STOP races in HOSTIF as defined behaviour.
 Log as decisions, commit each, push once at the end. Update PROGRESS.md (Next: /protocol uart). Reply ≤4 lines.
 ```
@@ -391,7 +391,7 @@ Before the final push, run the full make test once (UART + SPI + I2C) via test-r
 **Prompt 41 (same)**
 ```
 Approve both spec fixes: (1) IT5 text → "TSU + 2..5 clk (≥ 440 ns with TSU 20)", IT5 asserts ≥ TSU+2; (2) IC6/i2c_ctrl.s/D056 → 60 clk/bit (0.83 MHz), noting D081 as the cause. Log both, plus D094 for E1's uio[2:1] move.
-ACK setup: don't rely on SCL rise time. In i2c_tgt.s, after placing ACK on SDA, keep SCL stretched until ACK has been stable ≥ tSU;DAT + margin for the configured mode (≥ 300 ns at 100 kHz, ≥ 150 ns at 400 kHz) — program/.equ change only, no RTL. Add a test asserting ACK-to-SCL-release ≥ that value with zero rise time, at both rates.
+ACK setup: don't rely on SCL rise time. In i2c_tgt.s, after placing ACK on SDA, keep SCL stretched until ACK has been stable ≥ tSU;DAT + margin for the configured mode (≥ 300 ns at 100 kHz, ≥ 150 ns at 400 kHz); program/.equ change only, no RTL. Add a test asserting ACK-to-SCL-release ≥ that value with zero rise time, at both rates.
 Then continue: reviewer, host demo, full make test via test-runner, commit, push once. Reply ≤8 lines.
 ```
 
@@ -413,7 +413,7 @@ Yes: update PROGRESS.md (I2C full sweep 11/11, 5.9 min), commit, push. Reply 1 l
 
 **Prompt 44 (Opus 5.5, high, auto)**
 ```
-Bring up the not-designed-in programs (docs/spec/programs/ws2812.s, manchester.s) per .claude/commands/protocol.md steps 1–4, using only the assembler and existing RTL — no RTL changes. If RTL changes would be needed, stop and list them as a write-up finding.
+Bring up the not-designed-in programs (docs/spec/programs/ws2812.s, manchester.s) per .claude/commands/protocol.md steps 1–4, using only the assembler and existing RTL, no RTL changes. If RTL changes would be needed, stop and list them as a write-up finding.
 WS2812: test bit timings (T0H/T1H/TL ±150 ns), reset ≥280 µs, ≥64 LEDs streamed from the host without underrun. Manchester: TX+RX on two engines at ≥1 Mbit/s, the 0x55 preamble case, and an error case (missing transition).
 Area freeze applies. Default test run ≤5 min. Pre-fill memory with random words. Full make test once via test-runner before the single push.
 ```
@@ -476,7 +476,7 @@ Step 2b: TX path + arbitration per can_design.md. Assemble (default and --mem 12
 **Prompt 53 (same)**
 ```
 No cuts now: correctness first. Document "CAN uses 126/128 words; runs alone on the flop build" in can.s header and REQUIREMENTS §1 combos, and note in PROGRESS that the SRAM retry (512 words) would allow CAN+UART concurrently. Trimming options go in the write-up findings, not applied.
-Step 2c: ISS smoke test — chip TX → Python CAN node RX, and Python TX → chip RX, one frame each at 500 kbit/s; also chip TX → chip RX on two engines. Fix bugs in can.s only. Commit. Reply ≤5 lines.
+Step 2c: ISS smoke test: chip TX → Python CAN node RX, and Python TX → chip RX, one frame each at 500 kbit/s; also chip TX → chip RX on two engines. Fix bugs in can.s only. Commit. Reply ≤5 lines.
 ```
 
 **Prompt 54 (same)**
@@ -518,7 +518,7 @@ Next block: seq, split into sub-steps, one per response, committing each: (1) fe
 
 **Prompt 60 (same)**
 ```
-Good. Track the D107 assumptions as obligations: in the link step, prove the link cannot issue EXEC to a running engine / with an injection pending, RUN/STEP while pending, or two pulse kinds per clock. If the link CAN (host-dependent), say so: then it's a documented host rule (HOSTIF) and the write-up states the bound is conditional on it — report before changing RTL.
+Good. Track the D107 assumptions as obligations: in the link step, prove the link cannot issue EXEC to a running engine / with an injection pending, RUN/STEP while pending, or two pulse kinds per clock. If the link CAN (host-dependent), say so: then it's a documented host rule (HOSTIF) and the write-up states the bound is conditional on it; report before changing RTL.
 Next sub-step: events/OVR.
 ```
 
@@ -529,7 +529,7 @@ Next sub-step: watchers + trap/halt.
 
 **Prompt 62 (same)**
 ```
-Decision: (b). Reset FP to 1 (PC=0, FP=PC+1) in RTL, ISS and ARCH 9.1; it's a correctness bug, zero area. Log as a decision and in PROGRESS's list of src/ changes since rtl-freeze-v1 (bug fix, unrelated to protocol bring-up). Add a regression test (RUN straight after reset/RST with no EXEC runs word 0 exactly once) at ISS and cocotb level, and a formal assertion in seq. Rerun make test + make swtest via test-runner and the seq formal suite. Commit; don't push yet — batch the push with any other RTL fixes found during formal, so only one GDS run starts.
+Decision: (b). Reset FP to 1 (PC=0, FP=PC+1) in RTL, ISS and ARCH 9.1; it's a correctness bug, zero area. Log as a decision and in PROGRESS's list of src/ changes since rtl-freeze-v1 (bug fix, unrelated to protocol bring-up). Add a regression test (RUN straight after reset/RST with no EXEC runs word 0 exactly once) at ISS and cocotb level, and a formal assertion in seq. Rerun make test + make swtest via test-runner and the seq formal suite. Commit; don't push yet; batch the push with any other RTL fixes found during formal, so only one GDS run starts.
 Then sub-step 4: decoder vs isa.yaml.
 ```
 
@@ -555,7 +555,7 @@ Then the link block: prove the D107 obligations (no EXEC to a running engine or 
 **Prompt 66 (same)**
 ```
 SLOTMAP: yes, change HOSTIF 5/9 and ARCH 2.2 to "accepted only while all engines are stopped and none has an injected instruction pending"; log it. No RTL change.
-Next block: top — from an arbitrary state, after reset all pad outputs and OEs take their reset values and stay safe (no pad driven) until the host configures pads; no X on outputs after reset. Then timer, shift, sig, lfsr, one per response. Commit each, don't push.
+Next block: top, from an arbitrary state, after reset all pad outputs and OEs take their reset values and stay safe (no pad driven) until the host configures pads; no X on outputs after reset. Then timer, shift, sig, lfsr, one per response. Commit each, don't push.
 ```
 
 **Prompts 67–70 (same)**, sent once each for timer, shift, sig and lfsr:
@@ -581,13 +581,13 @@ Small steps, one per response: (1) diagnose buffer and hold-cell causes from the
 **Prompt 72 (same)**
 ```
 Approve T2 (SYNTH_STRATEGY AREA 0) + T3 (MAX_FANOUT 16). Reject T1: hold margin stays (unmeasured silicon, no OCV derate; hold failures are unrecoverable post-silicon, setup isn't). Reject T4.
-Rule for the run: if slow-corner setup goes negative, drop T2 and keep T3 — don't touch clock or hold margins. Log as a decision.
-Also fix the failing docs workflow ("Build docs") — likely docs/info.md format; check the TT docs template rules. Commit both, push once. When the GDS run finishes, report placed area %, cells by category, setup/hold WNS per corner, slew/cap counts, precheck, gl_test. Reply ≤8 lines now.
+Rule for the run: if slow-corner setup goes negative, drop T2 and keep T3; don't touch clock or hold margins. Log as a decision.
+Also fix the failing docs workflow ("Build docs"); likely docs/info.md format; check the TT docs template rules. Commit both, push once. When the GDS run finishes, report placed area %, cells by category, setup/hold WNS per corner, slew/cap counts, precheck, gl_test. Reply ≤8 lines now.
 ```
 
 **Prompt 73 (same)**
 ```
-Stop the artifact download — not needed. Get the slow-corner setup WNS/TNS for run 44563418098 from the job text log (gh run view --log-failed, grep the STA summary), or, if needed, fetch only that report via HTTP range requests as before. Then log D120 with the number, commit and push the fallback (fanout 16 only) to start run 7. Reply ≤4 lines.
+Stop the artifact download, not needed. Get the slow-corner setup WNS/TNS for run 44563418098 from the job text log (gh run view --log-failed, grep the STA summary), or, if needed, fetch only that report via HTTP range requests as before. Then log D120 with the number, commit and push the fallback (fanout 16 only) to start run 7. Reply ≤4 lines.
 ```
 
 **Prompt 74 (same)**
@@ -672,19 +672,19 @@ Write the submission README.md and its supporting docs. Small steps: one section
 
 Rules:
 - Keep everything in README.md up to and including the line starting "![](../../workflows/gds/badge.svg)" byte-for-byte untouched; all new content goes after it.
-- Style: like https://github.com/NotCleo/GDS-to-RTL README — long single page, first-person, plain and candid, tables carry most content, numbered sections with anchors, contents as grouped tables (number, linked section, "what it covers"), every file reference a repo link (blob/main/... or tree/main/...). No marketing language, no badges added.
-- Every number must come from a source in the repo (test, formal/RESULTS.md, PROGRESS.md ledger, GDS run ID, DECISIONS ID). If unsure, mark "(estimate)" or leave TODO(Jojo) — never invent.
+- Style: like https://github.com/NotCleo/GDS-to-RTL README: long single page, first-person, plain and candid, tables carry most content, numbered sections with anchors, contents as grouped tables (number, linked section, "what it covers"), every file reference a repo link (blob/main/... or tree/main/...). No marketing language, no badges added.
+- Every number must come from a source in the repo (test, formal/RESULTS.md, PROGRESS.md ledger, GDS run ID, DECISIONS ID). If unsure, mark "(estimate)" or leave TODO(Jojo); never invent.
 - Details live in docs/*.md; README summarises and links. Create/refresh: docs/ARCHITECTURE.md, docs/ISA_REFERENCE.md, docs/HOST_INTERFACE.md, docs/VERIFICATION.md, docs/DESIGN_RATIONALE.md, docs/CAPABILITY.md, docs/PROGRAMS.md, docs/AI_USAGE.md, docs/INTERFACING.md. Design CAPABILITY.md and PROGRAMS.md so future protocol batches only append rows.
 
 README sections, in order:
 Top: 1 title + 3-line pitch; 2 results-at-a-glance table; 3 contents (grouped tables: Start here / The chip / Using it / How it was built / Reference).
 Start here: 4 the challenge (link Jane Street post, constraints); 5 timeline (from git log dates per phase); 6 how I started (inputs, not copying PIO, files-as-memory); 7 what I built + docs/images/floorplan.png captioned "author's drawing, simplified"; 8 quick start (copy-paste commands).
 The chip: 9 sign-off table (GDS run, precheck, DRC, LVS, antenna, STA 3 corners setup/hold, slew/cap, IR estimate, GLS 45/45, area %); 10 pinout (host pins + per-demo pads, open-drain capable pins, from PINS.md); 11 architecture overview; 12 module table (module, purpose, area µm², formal status, unit tests); 13 ISA (formats table + grouped instruction summary, link isa.yaml); 14 design rationale (8–10 key decisions with rejected alternatives, D-IDs).
-Using it: 15 software (assembler incl. .deadline/.assume + static bounds, ISS, gen_isa, host SDK host/jspe.py, make targets table); 16 protocols table (protocol, roles/modes, tested configs, measured max rate, words, engines, links to .s and test; mark items added after rtl-freeze-v1); 17 program catalogue (link PROGRAMS.md); 18 complete picture: power-on → RP2350 boot (MicroPython/TT SDK) → project select + clock → reset → image load over host link + CLK check → pad config → RUN → FIFO streaming → events/errors → reload another protocol; 19 interfacing external devices (table: device class, protocol/modes, pins/Pmod, extra parts like pull-ups/transceivers/level shifters, status supported/feasible/not supported; details in INTERFACING.md with one text/mermaid diagram per protocol family; include docs/images/ethernet_concept.png captioned "concept only — not implemented: RMII needs 2 bits every clock at 50 MHz, beyond the 3–4 clk reaction floor"); 20 verification (methods table: method, tool, scope, proves, result — ISS tests, RTL unit, lockstep, random full-chip, bus models, bound-vs-ISS sweep, formal k-induction, mutation, GLS, STA, IR; then protocol × method matrix); 21 limits and known issues stated plainly.
+Using it: 15 software (assembler incl. .deadline/.assume + static bounds, ISS, gen_isa, host SDK host/jspe.py, make targets table); 16 protocols table (protocol, roles/modes, tested configs, measured max rate, words, engines, links to .s and test; mark items added after rtl-freeze-v1); 17 program catalogue (link PROGRAMS.md); 18 complete picture: power-on → RP2350 boot (MicroPython/TT SDK) → project select + clock → reset → image load over host link + CLK check → pad config → RUN → FIFO streaming → events/errors → reload another protocol; 19 interfacing external devices (table: device class, protocol/modes, pins/Pmod, extra parts like pull-ups/transceivers/level shifters, status supported/feasible/not supported; details in INTERFACING.md with one text/mermaid diagram per protocol family; include docs/images/ethernet_concept.png captioned "concept only, not implemented: RMII needs 2 bits every clock at 50 MHz, beyond the 3–4 clk reaction floor"); 20 verification (methods table: method, tool, scope, proves, result: ISS tests, RTL unit, lockstep, random full-chip, bus models, bound-vs-ISS sweep, formal k-induction, mutation, GLS, STA, IR; then protocol × method matrix); 21 limits and known issues stated plainly.
 How it was built: 22 AI-assisted workflow (method summary; stage table: stage, model, effort, mode, prompt short form + link to the full prompt text saved under docs/ai/prompts/, tokens, outcome, human decision). For tokens: write scripts/ai_usage.py that sums input/output/cache tokens per Claude Code session from ~/.claude/projects/<this repo>/*.jsonl and maps sessions to stages by date/commit range; mark totals approximate and explain method; leave TODO(Jojo) for stages whose logs are missing. Also state the two README images are author-made (TODO(Jojo): confirm whether AI-assisted). 23 what went wrong; 24 human vs AI split (TODO(Jojo) to confirm).
 Reference: 25 repo map; 26 reproducing every result (claim → command); 27 future work (SRAM macro + area freed, per-engine CRC, deeper FIFOs, capture/replay, USB LS, wide-shift); 28 acknowledgements + licence.
 
-Step 1 now: the plan only — list each doc to write and any facts you can't source (as TODO(Jojo)). Wait for my OK.
+Step 1 now: the plan only: list each doc to write and any facts you can't source (as TODO(Jojo)). Wait for my OK.
 ```
 
 **Prompt 84 (same)**
@@ -692,7 +692,7 @@ Step 1 now: the plan only — list each doc to write and any facts you can't sou
 Go: run all steps 1–11 in order without waiting for my OK between them. Commit after each step, update PROGRESS.md "Next" after each. Never print files; reply ≤3 lines per step. If context passes ~60%, finish the current step, commit, update PROGRESS.md and stop.
 
 Answers to your TODOs:
-- Images: I'll add docs/images/floorplan.png and ethernet_concept.png; reference them now. They were <made by me by hand / made with AI help — say which>.
+- Images: I'll add docs/images/floorplan.png and ethernet_concept.png; reference them now. They were <made by me by hand / made with AI help; say which>.
 - Narrative: <2–3 lines on your motivation/background>.
 - Hardware: no board results yet; state clearly that all rates are from simulation (ISS / RTL / gate-level) and label each rate's source in the protocols table.
 - 60 MHz: write "≈53 MHz slow corner (estimate from 1.183 ns slack)".
@@ -706,7 +706,7 @@ Answers to your TODOs:
 
 **Prompt 85 (same; latest)**
 ```
-Fill/remove the remaining TODO(Jojo) markers (ignore docs/ai/prompts/ and PROGRESS.md). Keep the tone neutral and factual — no personal narrative anywhere:
+Fill/remove the remaining TODO(Jojo) markers (ignore docs/ai/prompts/ and PROGRESS.md). Keep the tone neutral and factual, no personal narrative anywhere:
 1. README:129 motivation: delete the line and anything else that asks for personal narrative; "How I started" stays factual (inputs, approach).
 2. Images (README:527, AI_USAGE:78): "<Diagrams drawn by the author; simplified.>" OR "<Diagrams generated with an AI image tool from the author's description; simplified.>"
 3. Stage-0 tokens (README:510, AI_USAGE:9, :23): "not recorded (claude.ai chat, no usage export)".

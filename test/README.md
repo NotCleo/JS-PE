@@ -2,13 +2,13 @@
 
 [Root README](../README.md) · [VERIFICATION](../docs/VERIFICATION.md) · [COVERAGE](../docs/COVERAGE.md) · [INTEROP](../docs/INTEROP.md) · [SDF_SIM](../docs/SDF_SIM.md) · [POWER](../docs/POWER.md)
 
-- `make test` — top-level cocotb suite (tb.v + test_*.py); `make unit B=<jspe_block>` — per-block test in test/unit/<block>/
-- `make swtest` — pytest for sw/ (assembler, ISS, checkers; skips slow); `make swtest-all` includes slow tests
-- `make gl-fetch RUN=<gds run id>` — download the GDS run's netlist to test/gate_level_netlist.v
-- `make gl-local` / `make gl-all` — gate-level sim of the top-level test / all tests against that netlist
-- `make formal B=<block> T="prove cover"` — SymbiYosys proof of formal/<block>.sby (without `T` it also rewrites formal/RESULTS.md); `make mutate B=<block>` — mutation check of its properties
-- `make lint` — verilator -Wall; `make area [B=<module>]` — yosys cell area
-- `make test-par M=test_uart J=4` — one module, tests in parallel; `make unit-all` — every block; `make sdf-cases` — self-test of the SDF timing checker (under 1 s)
+- `make test`: top-level cocotb suite (tb.v + test_*.py); `make unit B=<jspe_block>`: per-block test in test/unit/<block>/
+- `make swtest`: pytest for sw/ (assembler, ISS, checkers; skips slow); `make swtest-all` includes slow tests
+- `make gl-fetch RUN=<gds run id>`: download the GDS run's netlist to test/gate_level_netlist.v
+- `make gl-local` / `make gl-all`: gate-level sim of the top-level test / all tests against that netlist
+- `make formal B=<block> T="prove cover"`: SymbiYosys proof of formal/<block>.sby (without `T` it also rewrites formal/RESULTS.md); `make mutate B=<block>`: mutation check of its properties
+- `make lint`: verilator -Wall; `make area [B=<module>]`: yosys cell area
+- `make test-par M=test_uart J=4`: one module, tests in parallel; `make unit-all`: every block; `make sdf-cases`: self-test of the SDF timing checker (under 1 s)
 
 Every system test drives the chip through its pads and compares all 24 output and output-enable pad bits with the ISS ([sw/jspe_iss.py](../sw/jspe_iss.py)) in every clock; bus models are in [sw/tests/models.py](../sw/tests/models.py). Results: 193/193 system and 65/65 block tests at RTL ([test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)), 191/191 at gate level with random power-up (the 2 use-case tests run at gate level in the final gds run; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), 10/10 SDF tests at the slow corner ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)).
 

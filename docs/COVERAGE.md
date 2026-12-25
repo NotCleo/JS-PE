@@ -8,12 +8,12 @@ Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: fo
 |---|---|---|---|---|---|
 | jspe_alu | 36 | 27/27 | 76/76 | 68/68 | 852/852 |
 | jspe_arb | 20 | 1/1 | 2/2 | 14/14 | 372/372 |
-| jspe_engine | — | 0/0 | 8/8 | 37/37 | 852/852 |
+| jspe_engine | - | 0/0 | 8/8 | 37/37 | 852/852 |
 | jspe_epins | 17 | 9/9 | 16/16 | 41/41 | 347/362 |
-| jspe_eth_crc | — | 2/2 | 2/2 | 0/0 | 136/136 |
-| jspe_eth_dpll | — | 8/8 | 7/8 | 28/29 | 284/284 |
+| jspe_eth_crc | - | 2/2 | 2/2 | 0/0 | 136/136 |
+| jspe_eth_dpll | - | 8/8 | 7/8 | 28/29 | 284/284 |
 | jspe_eth_rx | 48 | 12/12 | 73/74 | 150/152 | 887/988 |
-| jspe_eth_smp | — | 2/2 | 0/0 | 0/0 | 10/10 |
+| jspe_eth_smp | - | 2/2 | 0/0 | 0/0 | 10/10 |
 | jspe_feed | 20 | 7/7 | 14/14 | 33/33 | 250/250 |
 | jspe_fifo | 10 | 7/7 | 10/10 | 24/25 | 146/146 |
 | jspe_lfsr | 6 | 3/3 | 6/6 | 24/24 | 578/578 |
@@ -48,7 +48,7 @@ Numbers only; as of `b3cea74` (2026-12-16, `src/` = tag rtl-freeze). Sources: fo
 |---|---|---|---|---|---|
 | ISS, every program | 87 | 200 | 17400 | 17400 | 0 |
 | RTL lockstep, UART / SPI / I2C | 3 | 20 | 60 | 60 | 0 |
-| Total | 90 | — | 17460 | 17460 | 0 |
+| Total | 90 | - | 17460 | 17460 | 0 |
 
 ## 4. Protocol mode rows outside the DONE mapping (P12, 2026-12-09)
 

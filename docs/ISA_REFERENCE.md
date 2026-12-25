@@ -112,7 +112,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.filter PIN …` | input filter enables |
 | `.if/.else/.endif`, `.assert expr, "text"` | conditional assembly, assembly-time checks |
 | `.deadline n [, label]` | after a guarded instruction G: the next guard on that path must be armed ≤ n clk after G fires, else assembly fails |
-| `.assume armed m` | after G: G fires ≥ m clk after it is armed — a stated environment precondition that credits the prefetch; checked by ISS test T6 |
+| `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment precondition that credits the prefetch; checked by ISS test T6 |
 
 Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses). Outputs: `.hex`, `.bin` (load image for the host, [HOST_INTERFACE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md)), `.lst` (address, word, source, arming bound). The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
 
@@ -124,7 +124,7 @@ For every guarded instruction G and every path from it, the assembler computes t
 - Prefetch of G's successor is credited only if the program states `.assume armed m`; without it the wait is 0.
 - `.deadline n` turns a path's bound into an error when it exceeds n. The paper programs give the bound itself as n, so an event spaced ≥ n + 1 clk after the previous one finds its guard armed.
 
-The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases with event spacing down to 0 — 0 violations; the first step is swept on all 256 slot maps and checked in RTL lockstep on 0x00, 0x24, 0x90 (D297) ([sw/tests/test_timing.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_timing.py), [sw/tests/test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py), PROGRESS "Write-up findings").
+The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases with event spacing down to 0, with 0 violations; the first step is swept on all 256 slot maps and checked in RTL lockstep on 0x00, 0x24, 0x90 (D297) ([sw/tests/test_timing.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_timing.py), [sw/tests/test_bounds.py](https://github.com/NotCleo/JS-PE/blob/main/sw/tests/test_bounds.py), PROGRESS "Write-up findings").
 
 ## 9. Encoding summary
 

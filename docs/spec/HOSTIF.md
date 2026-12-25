@@ -1,4 +1,4 @@
-# HOSTIF — host link (Phase 2b, 2026-11-15)
+# HOSTIF: host link (Phase 2b, 2026-11-15)
 
 RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (`host:`); block ports in ARCH.md 2.5; pins in PINS.md 2.
 
@@ -28,18 +28,18 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 
 | Op | Name | Arguments | Effect | Reply |
 |---|---|---|---|---|
-| 0x1B | literal | — | data byte 0x1B to the selected stream | — |
-| 0x00–0x03 | `SEL e` | — | select engine e for following data bytes | — |
-| 0x20 \| m | `STOP m` | — | stop the engines in mask m (bit e = engine e); an injected instruction that has not completed is cancelled | — |
-| 0x30 \| m | `RUN m` | — | run the engines in m, all in the same clock; clears their `halted` flags | — |
-| 0x40 \| m | `STEP m` | — | each engine in m executes one instruction, then stops | — |
-| 0x50 \| m | `RST m` | — | engine reset (ARCH.md 9.1) and flush of both FIFOs of each engine in m; engines stay stopped | — |
-| 0x60 \| e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e (ARCH.md 9.2) | — |
-| 0x70 | `WRMEM` | addr lo, addr hi, n − 1, then n words (lo, hi) | write n = 1…256 words from `addr` (wraps at 512) | — |
+| 0x1B | literal | - | data byte 0x1B to the selected stream | - |
+| 0x00–0x03 | `SEL e` | - | select engine e for following data bytes | - |
+| 0x20 \| m | `STOP m` | - | stop the engines in mask m (bit e = engine e); an injected instruction that has not completed is cancelled | - |
+| 0x30 \| m | `RUN m` | - | run the engines in m, all in the same clock; clears their `halted` flags | - |
+| 0x40 \| m | `STEP m` | - | each engine in m executes one instruction, then stops | - |
+| 0x50 \| m | `RST m` | - | engine reset (ARCH.md 9.1) and flush of both FIFOs of each engine in m; engines stay stopped | - |
+| 0x60 \| e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e (ARCH.md 9.2) | - |
+| 0x70 | `WRMEM` | addr lo, addr hi, n − 1, then n words (lo, hi) | write n = 1…256 words from `addr` (wraps at 512) | - |
 | 0x71 | `RDMEM` | addr lo, addr hi, n − 1 | read n words | `ESC 0xC1` + 2n bytes |
-| 0x72 | `WRREG` | reg, lo, hi | write a host register | — |
+| 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
 | 0x73 | `RDREG` | reg | read a host register | `ESC 0xC3`, lo, hi |
-| 0x74 | `SYNC` | — | no effect | `ESC 0xC4`, ID lo, ID hi |
+| 0x74 | `SYNC` | - | no effect | `ESC 0xC4`, ID lo, ID hi |
 
 - An operation takes effect in the clock after the stop-bit sample of its last byte. `addr hi` and the engine field use their low bits only; other bits must be 0.
 - `STOP` against an injected instruction, two one-clock cases (defined behaviour, D086): an injected instruction that fires in the clock of the STOP pulse (the clock after the stop sample) completes with all its effects, as if it had fired one clock earlier; an injected `ld` granted in that clock is dropped, an injected `st` granted in that clock is written, with its base write-back. The `st` case cannot be reached through the link: an injected `ld`/`st` is granted within 4 clk of its `EXEC` pulse, or never if the engine owns no slot.
@@ -51,13 +51,13 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 
 | Code | Meaning | Followed by |
 |---|---|---|
-| 0x1B | literal data byte 0x1B of the current stream | — |
-| 0x00–0x03 | following data and events belong to engine e (stream change) | — |
-| 0x40 \| c | event c (0–63) from the engine of the current stream (`evt #c`), in order with its data | — |
-| 0x80 \| e | engine e: overrun flag became set | — |
-| 0x84 \| e | engine e stopped by `halt` | — |
-| 0x88 \| e | engine e trapped on an undefined instruction | — |
-| 0x8C | link error (section 9) | — |
+| 0x1B | literal data byte 0x1B of the current stream | - |
+| 0x00–0x03 | following data and events belong to engine e (stream change) | - |
+| 0x40 \| c | event c (0–63) from the engine of the current stream (`evt #c`), in order with its data | - |
+| 0x80 \| e | engine e: overrun flag became set | - |
+| 0x84 \| e | engine e stopped by `halt` | - |
+| 0x88 \| e | engine e trapped on an undefined instruction | - |
+| 0x8C | link error (section 9) | - |
 | 0xC1 | `RDMEM` reply | 2n raw bytes |
 | 0xC3 | `RDREG` reply | lo, hi |
 | 0xC4 | `SYNC` reply | ID lo, hi |
@@ -73,8 +73,8 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x02 | SLOTMAP | RW | 0xE4 | [2s+1:2s] = engine owning memory slot s. Accepted only while all engines are stopped and none has an injected instruction pending |
 | 0x03 | SIG | RW | 0 | [7:0] signal flags G7…G0; a write replaces all eight |
 | 0x04 | FILT | W | 0 | input filter enable, [7:0] `ui_in`, [15:8] `uio_in` |
-| 0x05 | PINS | R | — | synchronized input levels, [7:0] `ui_in`, [15:8] `uio_in` |
-| 0x06 | ECLR | W | — | [3:0] clear the overrun flag, [7:4] clear `halted` and `trap`, of the engines in the mask; a clear wins over the engine setting that flag in the same clock (D065, D084) |
+| 0x05 | PINS | R | - | synchronized input levels, [7:0] `ui_in`, [15:8] `uio_in` |
+| 0x06 | ECLR | W | - | [3:0] clear the overrun flag, [7:4] clear `halted` and `trap`, of the engines in the mask; a clear wins over the engine setting that flag in the same clock (D065, D084) |
 | 0x08–0x0B | EST0–EST3 | R | 0 | engine status, below |
 | 0x0C | FEED | RW | 0 | feeder (ARCH 2.8, D249): [0] `en`, [2:1] `eng` target RX FIFO, [3] `dsig`, [6:4] `sidx`. `en` clears itself when FLEN reaches 0 (then flag `sidx` is set if `dsig`); clearing it pauses, setting it resumes |
 | 0x0D | FADDR | RW | 0 | [8:0] next word the feeder reads (advances per word, wraps at 512); a write empties the word buffer |
@@ -85,7 +85,7 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | 0x21 | ERXB | RW | 0 | [8:0] first RX slot address |
 | 0x22 | ERXS | RW | 0 | [8:0] slot words incl. status (3…511), [11:9] slots − 1. ERXB/ERXS writes are refused with the error notice while `en`, an ERXS write with SW < 3 always |
 | 0x23 | ERXST | R | 0 | [7:0] RXDROP (saturating), [8] RXUND sticky (while set, the host discards the data of every TRUNC frame, eth_rx.md 4, D449), [9] carrier, [10] in frame, [13:11] next slot |
-| 0x24 | ERXCMD | W | — | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
+| 0x24 | ERXCMD | W | - | [0] clear flag `rxg`, [1] clear RXDROP and RXUND |
 
 Unlisted addresses: writes ignored, reads 0. Write-only registers read 0.
 

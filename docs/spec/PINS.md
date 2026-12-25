@@ -1,4 +1,4 @@
-# PINS — pads, host pins, demo pin maps, Pmod parts (Phase 2b, 2026-11-15)
+# PINS: pads, host pins, demo pin maps, Pmod parts (Phase 2b, 2026-11-15)
 
 Only three pads have a fixed function (the host link). Every other pad is assigned at load time: inputs by the engine's BIND registers, outputs by the host-only pad configuration (ARCH.md 2.1, ISA.md 5). The maps below are the defaults used by the paper programs, tests and demos.
 
@@ -55,7 +55,7 @@ Inverted lines: TX by pad `inv`, RX by the bind invert bit. RTS and CTS are low 
 | uart_tx.s / uart_rx.s `BAUD=31250`: MIDI | `uo_out[0]`, `ui_in[7]` | MIDI OUT current loop driver; opto-isolator on MIDI IN |
 | iso7816.s | I/O `uio[4]` open drain | card socket, I/O pull-up, 3 V card supply; CLK and RST from RP2350 GPIOs |
 
-### 3.2 SPI controller (spi_ctrl.s on E0) — TT Pmod row uio[3:0]
+### 3.2 SPI controller (spi_ctrl.s on E0): TT Pmod row uio[3:0]
 | Signal | Pad | Engine pin | Pad mode |
 |---|---|---|---|
 | SCK | `uio[3]` | E0.p0 | push-pull; `inv` for CPOL = 1 |

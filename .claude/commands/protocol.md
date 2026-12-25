@@ -1,5 +1,5 @@
 ---
-description: Phase 7 — system-level bring-up of one protocol (RTL vs ISS lockstep + cocotb bus models)
+description: "Phase 7: system-level bring-up of one protocol (RTL vs ISS lockstep + cocotb bus models)"
 argument-hint: uart | spi | i2c | <other>
 ---
 Protocol bring-up: $ARGUMENTS

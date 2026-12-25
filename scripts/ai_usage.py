@@ -192,7 +192,7 @@ def table(bounds, tok, models, efforts, modes, agents, sess):
             continue
         f = lambda cnt: ", ".join("%s %d" % kv for kv in cnt.most_common())
         print("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            n, f(models[n]), f(efforts[n]), f(modes[n]), f(agents[n]) or "—",
+            n, f(models[n]), f(efforts[n]), f(modes[n]), f(agents[n]) or "-",
             k(c["inp"]), k(c["out"]), k(c["cw"]), k(c["cr"])))
     print("| **total** | | | | | %s | %s | %s | %s |" % (k(total["inp"]), k(total["out"]), k(total["cw"]), k(total["cr"])))
     print("\nsessions: %d main logs, subagent messages included in their session's stage by timestamp" % len(sess))

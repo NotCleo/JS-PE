@@ -1,5 +1,5 @@
 ---
-description: Phase 3 — adversarial review of the frozen spec in a fresh session
+description: "Phase 3: adversarial review of the frozen spec in a fresh session"
 ---
 Phase 3. You did not write this spec; try to break it.
 Read: REQUIREMENTS.md, ARCH.md, ISA.md, isa.yaml, PINS.md, HOSTIF.md, VERIF_PLAN.md, docs/spec/programs/*.s.

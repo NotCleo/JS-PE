@@ -36,7 +36,6 @@ Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assemble
 | Wiring | schematic and wiring picture for every protocol that needs external parts | [gallery, parts](https://notcleo.github.io/cleo-gallery/#parts) |
 | GDS viewer | Cleo's layout in 3D in the browser, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
 | GDS Explorer | the layout simulated in the browser, transistor by transistor: drive the inputs, watch the outputs ([what to click](docs/DEMO_BOARD.md#12-without-a-board-cleo-in-the-gds-explorer)) | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
-| Slides | walkthrough of the whole project (PDF) | [docs/slides/cleo.pdf](docs/slides/cleo.pdf) |
 | Write-up | the long version of this page | [docs/WRITEUP.md](docs/WRITEUP.md) |
 | Challenge | the Jane Street protocol emulator ASIC competition: rules and judging | https://blog.janestreet.com/protocol-emulator-asic-competition/ |
 

@@ -1,5 +1,5 @@
 ---
-description: Phase 6 — implement one RTL block test-first against the spec
+description: "Phase 6: implement one RTL block test-first against the spec"
 argument-hint: <module name, e.g. jspe_shifter>
 ---
 Implement block: $ARGUMENTS

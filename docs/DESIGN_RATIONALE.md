@@ -50,7 +50,7 @@ Fixed NRZI, Manchester, stuffing and CRC pipelines are what a protocol chip norm
 
 ### 2.7 One owner per pad (D014, D033)
 
-Engine-side output binding with OR or priority resolution allows two engines to drive one pad. Making the pad pick its owner — and making the drive enable writable only by the host — rules out contention by construction and gives a monitor mode for free: a program loaded with every `en` = 0 cannot drive anything (ARCH 2.1; proven at top level, a_safe). Signal flags reuse the same bind sources, so engines coordinate through the pin machinery (D033).
+Engine-side output binding with OR or priority resolution allows two engines to drive one pad. Making the pad pick its owner (and making the drive enable writable only by the host) rules out contention by construction and gives a monitor mode for free: a program loaded with every `en` = 0 cannot drive anything (ARCH 2.1; proven at top level, a_safe). Signal flags reuse the same bind sources, so engines coordinate through the pin machinery (D033).
 
 ### 2.8 3-pin host link (D001, D011, D031)
 
@@ -58,7 +58,7 @@ All eight `uio` pins are the only bidirectional/open-drain group, so the host st
 
 ### 2.9 Configuration through the ISA (D030)
 
-A host configuration bus would need a second access path into every engine register plus read-back muxes. Instead the host injects instructions into a stopped engine (`EXEC`), and initialisation is emitted by the assembler as injected instructions rather than stored code — which matters on a 128-word memory.
+A host configuration bus would need a second access path into every engine register plus read-back muxes. Instead the host injects instructions into a stopped engine (`EXEC`), and initialisation is emitted by the assembler as injected instructions rather than stored code, which matters on a 128-word memory.
 
 ### 2.10 Static arming bound (D054, D100)
 

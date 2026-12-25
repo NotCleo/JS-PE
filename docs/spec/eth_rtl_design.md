@@ -1,4 +1,4 @@
-# 10BASE-T TX/RX block `jspe_eth` — RTL design note (2026-11-30)
+# 10BASE-T TX/RX block `jspe_eth`: RTL design note (2026-11-30)
 
 Status: design note only, no src/ change. Proposes an opt-in block `jspe_eth` for 10BASE-T frames (802.3 clause 14 MAU signalling, Manchester, frames with FCS); every new configuration bit resets to 0, and with all of them 0 the chip is today's chip (signed-off build of D131). Decisions taken here are measured (ISS, RTL lockstep, yosys) or marked as estimates.
 
@@ -49,7 +49,7 @@ Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_r
 
 | Recovery | Edge jitter with 0 frames lost (worst case: alternating extremes / uniform) |
 |---|---|
-| hard re-time on every mid-bit edge (manchester.s style) | ±6 ns / — (fails 40/40 at ±7.5: the interval carries both edges' jitter) |
+| hard re-time on every mid-bit edge (manchester.s style) | ±6 ns / none (fails 40/40 at ±7.5: the interval carries both edges' jitter) |
 | DPLL, gain ½ / ¼ | ±12 / ±12.5 ns |
 | **DPLL, gain ⅛ (chosen)** | **±12 / ±13.5 ns**; ±12.5 alternating fails (the one-sample bound); ±2000 ppm at ±10 ns clean |
 
@@ -158,10 +158,10 @@ Against the 60 % limit (724.9k placed incl. macro; run 10 = 457.9k = 37.9 %, hea
 
 | Build | Placed | % of core | ±25 % |
 |---|---|---|---|
-| today (run 10) | 457.9k | 37.9 % | — |
+| today (run 10) | 457.9k | 37.9 % | - |
 | + TX + RX, option (a) | ≈ 507.3k | **≈ 42.0 %** | 41.0–43.0 % |
 | + TX only | ≈ 481.7k | ≈ 39.9 % | 39.4–40.4 % |
-| + TX-lite feeder | ≈ 464.5k | ≈ 38.4 % | — |
+| + TX-lite feeder | ≈ 464.5k | ≈ 38.4 % | - |
 | + TX + RX, option (b) (macro 45.3k, 61.2k with halo) | ≈ 552.5k–568.4k | 45.7–47.0 % | |
 
 Area is not the constraint. The area freeze rule (CLAUDE.md: any synthesized increase > 2k µm² needs the user's approval) applies to every row except "today"; TX + RX is ≈ 17x that threshold.
@@ -194,7 +194,7 @@ Gates: the G1–G4 gate plan was not in the repo when this note was written. The
 | TX + RX `jspe_eth` | 4 d | 9.5 d | **no** | negedge sampler through CTS/STA (no negedge cell); 2 GDS attempts likely; RX jitter ±12 ns worst case vs ±13.5 (unverified) | low: a designed-in protocol, not a program |
 | TX only `jspe_eth_tx` | 2 d | ≈ 6.5 d (one GDS attempt, no sampler) | yes, 0.5 d margin, no room for a second GDS attempt | E4 grant path | low: designed in, and with no receive path it cannot answer ARP |
 | TX-lite feeder (section 1; generic memory → RX FIFO stream, 4.5k synth) | 1 d | ≈ 5 d (link/FIFO formal touched) | yes, 2 d margin | E4 class grant path only | **high**: 10BASE-T TX becomes a *program* (measured loop: 1 clk/half-bit at 20 MHz; 2 clk at 40 MHz, clean in solo map), and so do other memory-streamed outputs (long WS2812 strings, SPI-flash personality reads) |
-| none | 0 | 0 | — | — | the write-up documents the measured gap (D125) |
+| none | 0 | 0 | - | - | the write-up documents the measured gap (D125) |
 
 **Recommendation: none for `jspe_eth` in this tapeout.**
 - TX + RX misses the G1 → G2 window by ≈ 2.5 days before any GDS retry.

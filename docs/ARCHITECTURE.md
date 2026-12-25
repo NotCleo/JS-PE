@@ -196,7 +196,7 @@ What makes it fast enough for bit-level protocols without a high clock:
 - **Prefetch with jump folding.** One prefetch word; an unconditional `jmp` in the prefetch buffer is replaced by its target and never executes (ARCH 4.2).
 - **Micro-loop.** An E-format instruction can repeat itself (`rep`) or alternate with its neighbour (`head`/`tail`) without fetching, until the shifter completes a word (ARCH 4.4). A whole SPI byte is one held pair.
 - **Follow pins and auto-transfer.** A pin can follow the shifter's out tap every clock; at a word boundary the shifter can push the finished byte and pull the next one from the FIFOs in the same clock (ARCH 8, D026).
-- **Watchers.** Two condition cells (any 2-input function of levels, flags or timer state) can preempt any wait with an abort or a call — used for timeouts, STOP conditions, CS rising (ISA 6).
+- **Watchers.** Two condition cells (any 2-input function of levels, flags or timer state) can preempt any wait with an abort or a call; used for timeouts, STOP conditions, CS rising (ISA 6).
 - **Timer idiom.** *tock = end of a phase, tick = deadline*: normal flow restarts the timer before it reaches 0, so a tick means the phase overran and goes to a watcher (ARCH 7).
 
 ## 6. Cycle timing

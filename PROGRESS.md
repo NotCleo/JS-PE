@@ -1,8 +1,8 @@
 > Historical handoff file, see [docs/AI_USAGE.md](docs/AI_USAGE.md).
 
-# PROGRESS (handoff file — keep ≤15 lines above the ledger; overwrite, don't append history)
+# PROGRESS (handoff file; keep ≤15 lines above the ledger; overwrite, don't append history)
 
-Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); after it a polish round (D575), the Hardcaml equivalence proof (D576) and the README trim (D577). Older status notes: `git log -p PROGRESS.md`.
+Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); after it a polish round (D575), the Hardcaml equivalence proof (D576), the README trim (D577), slides removed (D578), punctuation and the files/ index (D579). Next: docs consolidation, then the README rewrite. Older status notes: `git log -p PROGRESS.md`.
 
 - 2026-12-24 (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573).
 - 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/CYCLES.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/POWER.md, D566, D567); waveforms of every scenario in the gallery.
@@ -20,9 +20,9 @@ Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card 
 ## Area ledger (yosys cells and µm² from `make area LIB=…`; update after each block)
 | module | cells | area µm² | cap µm² | note |
 |---|---|---|---|---|
-| tt_um_notcleo_jspe (skeleton, cmos5l typ lib) | 1 011 | 18 571 | — | Phase 5: link 967 / 16 668, pins 38 / 1 742, stub, top; + SRAM 45 309 |
+| tt_um_notcleo_jspe (skeleton, cmos5l typ lib) | 1 011 | 18 571 | - | Phase 5: link 967 / 16 668, pins 38 / 1 742, stub, top; + SRAM 45 309 |
 | tt_um_notcleo_jspe (flop build, cmos5l typ lib) | 6 001 | 184 344 | 724 900 (core 60 %) | jspe_mem 4 990 / 165 756, link 969 / 16 690, pins 38 / 1 742; placed x1.2 ≈ 221k = 18.3 % of core |
-| run 3 (SRAM build, flow) | 1 899 std cells, 219 FF | 29 640 std + 45 309 macro | — | utilisation 6.2 %, KLayout DRC 0, LVS fail (D062) |
+| run 3 (SRAM build, flow) | 1 899 std cells, 219 FF | 29 640 std + 45 309 macro | - | utilisation 6.2 %, KLayout DRC 0, LVS fail (D062) |
 | jspe_engine (sg13g2 typ lib, 2026-11-17) | 3 691 | 52 012 | 53 500 | caps as re-split in D070: seq 1 243 / 18 889 (cap 19 500), alu 1 099 / 12 374 (12 700), timer 504 / 8 192 (8 400), shift 453 / 6 621 (6 800), epins 299 / 5 122 (5 250), glue 98 / 815 (850); x4 = 208.0k; 378 flops (seq 160, timer 82, alu 48, shift 46, epins 42) |
 | jspe_arb (sg13g2 typ lib, 2026-11-16) | 150 | 1 612 | 2 800 (budget 2 400) | 2 flops (slot counter); per mux bit a22oi + 3 nand3 + nand4 (26 bits ≈ 1 227 µm²); mux4-then-mux2 coding measured 1 789 (D071) |
 | jspe_fifo (sg13g2 typ lib, 2026-11-16) | 137 (4x8), 151 (4x9) | 2 959 (4x8), 3 273 (4x9); x8 = 24 929 | 28 500 (budget 26 904) | 36 / 40 flops; shift register with the head in entry 0; pointer coding 3 121 / 3 420, shift-up with head AND-OR 2 706 / 2 997 (not adopted, D072) |
@@ -35,7 +35,7 @@ Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card 
 | full top after D081 (sg13g2 typ lib, 2026-11-18) | 23 681 | 445 495 | 724 900 placed | epins 294 / 5 089 per engine (was 299 / 5 122); placed x1.42 ≈ 632.6k = 52.4 % |
 | jspe_seq after D109 FP reset (sg13g2 typ lib, 2026-11-19) | 1 257 | 18 917.7 | 19 500 | was 1 250 / 18 883.1 measured the same day; +34.6 µm² per engine, x4 = +138 µm² |
 | **run 5 flow, full top (44246474825, 2026-11-18)** | 42 044 cells (TT summary: 4 387 dfrbpq, 12 445 buf, 4 247 dlygate, 4 240 mux); metrics: 46 535 inst, 9 620 buffer, 6 627 timing-repair buffer, 4 242 hold buffer, 445 clock buffer + 168 clock inv | final std-cell area 697 098 (synth 445 495 → x1.56); TT summary utilisation 52.5 % | 724 900 | final utilisation 57.7 % of core 1 208 170; setup WS slow 1.562 / typ 8.390 / fast 12.307 ns, TNS 0; hold WS fast 0.070 / typ 0.240 / slow 0.548 ns, TNS 0; max slew 2 (slow corner, was 17), max cap 0 (was 9), max fanout 307 (not a signoff check); route DRC 0, Magic DRC 0, LVS 0 err, antenna 0 (53 diodes); precheck all ok; GL test pass; power 19.1 mW (typ); wire 2 148 mm |
-| note: Metal4 cost of the SRAM all-column straps (retry only) | 32 straps x ≈ 6 tracks | — | — | ≈ 186 of 493 vertical Metal4 tracks (pitch 0.48) above the macro (≈ 38 % locally, full die height; ≈ 5 % of the die's 3 592) |
+| note: Metal4 cost of the SRAM all-column straps (retry only) | 32 straps x ≈ 6 tracks | - | - | ≈ 186 of 493 vertical Metal4 tracks (pitch 0.48) above the macro (≈ 38 % locally, full die height; ≈ 5 % of the die's 3 592) |
 | **run 10 flow, SRAM build (45553919240; confirmed all green on main by 45591139824, 2026-11-25)** | std cells + 1 macro (RM_IHPSG13_1P_512x16) | 457.9k placed incl. macro | 1 208 170 core | 37.9 % (run 8 flop build 57.3 %); LVS 0, KLayout/route DRC 0, precheck pass; setup WS 2.68 / 9.08 / 12.66 ns, hold WS 0.602 / 0.284 / 0.105 ns (slow/typ/fast) |
 | tt_um_notcleo_jspe + jspe_feed (sg13g2 typ lib, 2026-11-30, D249) | 19 108 | 288 402 + 45 309 macro | 1 208 170 core | jspe_feed 268 / 4 400; link + top glue +972; delta +5 372 vs D131 (user-requested feeder) |
 | tt_um_notcleo_jspe, SRAM default build (sg13g2 typ lib, 2026-11-25, D131) | 18 802 | 283 014 + 45 309 macro | 1 208 170 core | `make area`; flop fallback `make area MEM=flop` 23 669 / 445 560 → −162.5k synthesized; formal top prove (a_rst, a_safe, h_en) still k=4 on the SRAM default |
