@@ -27,13 +27,18 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 - D1 bridge_uart_spi (ring in memory), bridge_i2c_uart (mailbox in memory), monitor (no pad driven).
 - D2 fault_injection (fault word per engine, written by the host, read by the engine), memory_data (tables, buffers, rings, feeder).
 
-Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
+## E. Software (05_software/, gen/software.py)
+- E1 s01_toolchain: .s and -D → assembler (constants, encode, bound check) → image → simulator with the lint, RTL test, loader. The lint runs inside the simulator, so it is drawn there.
+- E2 s02_host_stack: PC → RP2350 (script, layer module, jspe.py) → host link → engines → pins → device.
+- E3 s03_new_protocol: template → edit → assemble → simulator → RTL → make check → gate level → board.
+
+Totals: 23 audited, 3 removed, 6 + 26 + 5 + 3 = 40 new diagrams, 16 batches.
 
 ## E. External parts and wiring
 - gen/parts.py: one row per protocol that needs parts; source of the WIRING 5 table, the schematics (schematics/, schemdraw) and the wiring guides (wiring/, isometric, our own drawing). gen/external.py writes them and checks every pin against WIRING 6.
 - schematics/spice/: three extra ngspice questions (I2C rise time, 10BASE-T level, WS2812 level); gen/spice.py runs and plots them.
 
-Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 59 diagrams at that date, 63 on 2026-12-24, 65 since 2026-12-25 (plus 37 schematics, 39 wiring guides and 3 SPICE plots), run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.
+Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 59 diagrams at that date, 63 on 2026-12-24, 68 since 2026-12-25 (plus 37 schematics, 39 wiring guides and 3 SPICE plots), run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.
 
 ## Index: every row of docs/PROTOCOLS.md and its diagram
 

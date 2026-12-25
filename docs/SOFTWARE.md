@@ -29,7 +29,28 @@ Setup and a first run are in [template/](../template/README.md).
 | [Trial kit](../sw/trial/new_protocol.py) | a protocol name | program, design note and two tests to fill in | `python3 sw/trial/new_protocol.py --dry <name>` |
 | [Hardcaml generator](../src_hardcaml/README.md) | the OCaml port | Verilog, one file per module | `dune exec bin/generate.exe -- -o build all` |
 
-Three drawings of this page are being added to the repository under `diagrams/05_software/` (s01_toolchain, s02_host_stack, s03_new_protocol).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s01_toolchain.dark.svg">
+  <img alt="Toolchain: a program and its options go through the assembler and its bound check into an image, used by the simulator, the RTL test and the loader" src="../diagrams/05_software/s01_toolchain.light.svg">
+</picture>
+
+*The toolchain. A path that can miss its deadline stops the build; the lint runs inside the simulator (sections 2 and 3).*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s02_host_stack.dark.svg">
+  <img alt="Host stack: PC tools, the RP2350 with script, layer module and jspe.py, the 3-pin host link, Cleo's engines and pins, and the device" src="../diagrams/05_software/s02_host_stack.light.svg">
+</picture>
+
+*The host stack. The RP2350 loads the image and moves bytes; the engines run the protocol (section 5).*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
+</picture>
+
+*A new protocol, from the template to the board (section 8).*
+
+The steps as tables: [DIAGRAMS](../diagrams/DIAGRAMS.md#software).
 
 ## 2. Assembler
 
@@ -227,6 +248,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 |---|---|
 | [apps.py](../diagrams/gen/apps.py) | application diagrams |
 | [arch.py](../diagrams/gen/arch.py) | architecture diagram |
+| [boards.py](../diagrams/gen/boards.py) | demo board echo and Ethernet Pmod |
 | [build.py](../diagrams/gen/build.py) | saves one drawing in both themes and records its steps for DIAGRAMS.md |
 | [check.py](../diagrams/gen/check.py) | checks the committed diagrams: badges, steps, cited runs; `--regen` compares a fresh build |
 | [concepts.py](../diagrams/gen/concepts.py) | concept diagrams |
@@ -241,6 +263,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [run.py](../diagrams/gen/run.py) | builds every diagram |
 | [runs.py](../diagrams/gen/runs.py) | CI run ids the diagrams cite |
 | [schematics.py](../diagrams/gen/schematics.py) | external circuits |
+| [software.py](../diagrams/gen/software.py) | software diagrams |
 | [spice.py](../diagrams/gen/spice.py) | three SPICE plots with ngspice |
 | [verif.py](../diagrams/gen/verif.py) | verification diagrams |
 | [wiring.py](../diagrams/gen/wiring.py) | wiring guides on the demo board |
