@@ -95,8 +95,8 @@ Fastest rates in simulation, at 50 MHz unless noted:
 
 ### 1.5 How we used LLMs
 
-- **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. The author set the requirements and rules, chose the architecture and made the 65 decisions logged as the author's in [DECISIONS](docs/DECISIONS.md).
-- **We did not trust the model's word.** The spec came first, the bus models were written apart from the programs, the RTL is compared with the simulator in every clock, the proofs are tested with planted errors, and CI repeats tests and proofs on every change to the code. The author checked results and review reports, not every line of RTL.
+- **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. Amruth Ayaan Gulawani (team lead) set the requirements and rules, chose the architecture and made the 65 decisions logged as the team lead's in [DECISIONS](docs/DECISIONS.md).
+- **We did not trust the model's word.** The spec came first, the bus models were written apart from the programs, the RTL is compared with the simulator in every clock, the proofs are tested with planted errors, and CI repeats tests and proofs on every change to the code. The team lead checked results and review reports, not every line of RTL.
 - **It went wrong 25 times, and we wrote each one down.** The worst: a layout error blamed on the wrong cause cost nine days on a quarter of the memory. Six of the 25 were false claims by the model.
 - Method, tokens per model and terminal, failures and prompting rules: [AI_USAGE](docs/AI_USAGE.md).
 
@@ -143,7 +143,7 @@ Fastest rates in simulation, at 50 MHz unless noted:
 | GDS Explorer | the layout simulated in the browser, transistor by transistor | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Website | diagrams, waveforms, wiring guides, project history | [Cleo gallery](https://notcleo.github.io/cleo-gallery/) |
 | Challenge page | rules and judging | [Jane Street blog](https://blog.janestreet.com/protocol-emulator-asic-competition/) |
-| Tiny Tapeout project | the shuttle side of the competition | [competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/) |
+| Tiny Tapeout IHP 27a shuttle | the repository of the shuttle | [tinytapeout-ihp-27a](https://github.com/TinyTapeout/tinytapeout-ihp-27a) |
 
 **GDS viewer**
 - Drag to turn the chip, scroll to zoom. The pins are on the top edge.

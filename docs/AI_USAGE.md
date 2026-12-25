@@ -1,7 +1,7 @@
 # AI usage
 
 Claude wrote the RTL, the tools, the tests, the proofs and the documents; I set the requirements, chose the architecture and made the decisions logged as mine.
-This page shows the method, the stages, the tokens per model and terminal, what I did myself, where the models failed, and the prompting rules that came out of it.
+This page shows the method, the stages, the tokens per model and terminal, what I did myself, where the models failed, and the prompting rules that came out of it. "I" is Amruth Ayaan Gulawani (team lead).
 Raw material: the session logs of Claude Code on my machine, the [prompt list by phase](ai/PROMPT-LIST/prompts.md) (appendix), and [DECISIONS](DECISIONS.md).
 
 - [1. Method](#1-method)
@@ -50,7 +50,7 @@ Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling
 
 ### Stages 0 to 9 (14 to 20 Nov)
 
-Token figures come from the author's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
+Token figures come from the team lead's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.
 
 | Stage | Model, effort, mode | Prompt (short form) | Tokens | Outcome | My decisions |
 |---|---|---|---|---|---|
@@ -131,7 +131,7 @@ sessions: 32 main logs, subagent messages included in their session's stage by t
 
 Made on 2026-12-25 with [scripts/ai_tokens.py](../scripts/ai_tokens.py), which prints totals only. It starts the day after the snapshot above, so the two tables can be added up. A message is counted once, also when a resumed session repeats it in its log.
 
-- Terminal 1 is the main one; terminal 2 ran in parallel from 7 Dec, in its own checkout. One day of work in a separate folder (26 Nov) is included.
+- Terminal 1 is the main one; terminal 2 ran in parallel from 7 Dec, in its own checkout.
 - "Subagent" in the mode column: the log does not record a mode of its own for subagent messages.
 - Not recorded, so not in any table: the claude.ai chat before the repository existed, and the part of 20 Nov after the snapshot. The logs of 14 to 20 Nov are mostly no longer on the machine, so the snapshot cannot be made again.
 - Cache reads are the context read again on every turn; they are not comparable to fresh input.
@@ -140,17 +140,19 @@ Made on 2026-12-25 with [scripts/ai_tokens.py](../scripts/ai_tokens.py), which p
 
 | Terminal | Model | Sessions | Messages (in subagents) | Effort (messages) | Permission mode (messages) | Input | Output | Cache write | Cache read |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | claude-opus-5-5 | 44 | 8 520 (1 648) | high 7 636, max 383, xhigh 335, medium 166 | auto 6 734, subagent 1 648, default 45, plan 42, not recorded 31, acceptEdits 20 | 53 207 | 8 693 153 | 29 657 431 | 1 503 119 577 |
+| 1 | claude-opus-5-5 | 40 | 7 775 (999) | high 7 263, xhigh 335, medium 166, max 11 | auto 6 654, subagent 999, default 45, plan 42, acceptEdits 20, not recorded 15 | 51 685 | 7 921 588 | 26 715 487 | 1 419 248 553 |
 | 1 | claude-sonnet-5-5 | 13 | 2 435 (2 067) | high 2 427, medium 8 | subagent 2 067, auto 337, not recorded 31 | 5 012 | 3 749 056 | 11 911 891 | 593 489 199 |
-| 1 | claude-opus-5-6 | 5 | 597 (0) | high 597 | auto 597 | 1 266 | 1 085 866 | 5 167 228 | 130 018 874 |
+| 1 | claude-opus-5-6 | 5 | 632 (0) | high 632 | auto 632 | 1 346 | 1 128 303 | 5 301 759 | 138 669 905 |
 | 1 | claude-haiku-5-5 | 6 | 98 (98) | medium 98 | subagent 98 | 246 | 27 918 | 356 673 | 698 343 |
 | 2 | claude-sonnet-5-5 | 9 | 1 772 (493) | high 1 772 | auto 1 279, subagent 493 | 3 788 | 2 181 976 | 8 212 662 | 303 992 120 |
 | 2 | claude-opus-5-5 | 6 | 771 (15) | high 771 | auto 756, subagent 15 | 1 667 | 763 021 | 4 374 402 | 135 747 239 |
-| 2 | claude-opus-5-6 | 2 | 210 (0) | high 210 | auto 210 | 442 | 321 127 | 1 778 495 | 43 471 475 |
+| 2 | claude-opus-5-6 | 2 | 214 (0) | high 214 | auto 214 | 454 | 324 678 | 1 970 998 | 44 002 627 |
 | 2 | claude-haiku-5-5 | 1 | 10 (10) | medium 10 | subagent 10 | 24 | 11 552 | 114 093 | 141 562 |
-| **both** | all | 78 | 14 413 (4 331) | | | 65 652 | 16 833 669 | 61 572 875 | 2 710 678 389 |
+| **both** | all | 74 | 13 707 (3 682) | | | 64 222 | 16 108 092 | 58 957 965 | 2 635 989 548 |
 
-First and last day in the logs: terminal 1 2026-11-24 to 2026-12-25, 30 days with work, 61 sessions; terminal 2 2026-12-07 to 2026-12-25, 15 days with work, 17 sessions.
+Excludes one day (26 Nov) of background reading in a separate folder, not project work. Logs before 21 Nov are partly gone (30-day retention); 14-20 Nov comes from an earlier snapshot.
+
+First and last day in the logs: terminal 1 2026-11-24 to 2026-12-25, 30 days with work, 57 sessions; terminal 2 2026-12-07 to 2026-12-25, 15 days with work, 17 sessions.
 
 <!-- ai_tokens:end -->
 
@@ -163,7 +165,7 @@ First and last day in the logs: terminal 1 2026-11-24 to 2026-12-25, 30 days wit
 | Rules of the process | phase plan, CLAUDE.md rules, area freeze, run rules for the GDS flow, macro last-attempt rule | CLAUDE.md, D062, D083, D119–D121 |
 | Judgement calls | every "stop and ask" during the build: 65 DECISIONS rows (section 2) | DECISIONS.md |
 | Pushes and CI | pushed every batch and watched the GitHub Actions runs | prompts (`git push`) |
-| Images | the pictures: [floorplan](images/floorplan.jpeg), [10BASE-T](../diagrams/03_protocols/ethernet_10baset.light.svg), [labelled layout](../diagrams/layout/layout_map.png), [architecture](../diagrams/01_concepts/architecture.light.svg) | The floorplan is my capture of the Tiny Tapeout GDS viewer showing the published layout (the GDS of run 49389605957); Claude trimmed the border and saved it as JPEG with ImageMagick (2026-12-20, D545; it replaces a labelled render made by Claude). The author's first Ethernet concept drawing (an RMII MAC + external PHY, wrong for Cleo) was replaced by a figure Claude drew on 2026-12-15, and that one by the 10BASE-T diagram from diagrams/gen/ethernet.py (D560). The labelled layout is drawn by scripts/layout_map.py from the placed DEF, the architecture diagram by diagrams/gen/arch.py; Claude wrote these scripts (D559). The margin plots are output of `make margin`. |
+| Images | the pictures: [floorplan](images/floorplan.jpeg), [10BASE-T](../diagrams/03_protocols/ethernet_10baset.light.svg), [labelled layout](../diagrams/layout/layout_map.png), [architecture](../diagrams/01_concepts/architecture.light.svg) | The floorplan is my capture of the Tiny Tapeout GDS viewer showing the published layout (the GDS of run 49389605957); Claude trimmed the border and saved it as JPEG with ImageMagick (2026-12-20, D545; it replaces a labelled render made by Claude). The team lead's first Ethernet concept drawing (an RMII MAC + external PHY, wrong for Cleo) was replaced by a figure Claude drew on 2026-12-15, and that one by the 10BASE-T diagram from diagrams/gen/ethernet.py (D560). The labelled layout is drawn by scripts/layout_map.py from the placed DEF, the architecture diagram by diagrams/gen/arch.py; Claude wrote these scripts (D559). The margin plots are output of `make margin`. |
 
 Split: Claude wrote all RTL, Python, tests, formal properties, programs and documents; I set the requirements and constraints, made the architecture choice and the 65 decisions logged as mine in DECISIONS.md (counting rule in section 2), ran the pushes and CI, and reviewed results through the summaries and the reviewer subagent. I did not hand-review every RTL line.
 
@@ -186,7 +188,7 @@ Taken from [DECISIONS](DECISIONS.md) and [section 6](#6-where-the-models-failed)
 
 The 25 most significant failures of the LLM sessions that built Cleo, 2026-11-14 to 2026-12-16. It is a selection, not a full list.
 
-**Sources.** Local Claude Code session logs of the two build terminals (A6, A237), [DECISIONS.md](DECISIONS.md), git history, pull requests and CI run history, plus seven failures of the planning chat (terminal "planner") reported by the author. Candidates came from scripts (user corrections, admissions, reverts, repeated red runs, banned commands, very long turns) and were then checked one by one.
+**Sources.** Local Claude Code session logs of the two build terminals (A6, A237), [DECISIONS.md](DECISIONS.md), git history, pull requests and CI run history, plus seven failures of the planning chat (terminal "planner") reported by the team lead. Candidates came from scripts (user corrections, admissions, reverts, repeated red runs, banned commands, very long turns) and were then checked one by one.
 
 **How to read.** One row has one category, the closest one. "Caught by" is who or what exposed the failure: human, CI, review (a review pass or audit) or self (the model's own later work). "Log" means the evidence is a session log that is not in the repository; the planner rows have no repository evidence unless one is named. Git history before 11-20 was squashed, so commits from those days are not cited. Dates are 2026.
 
@@ -206,18 +208,18 @@ The 25 most significant failures of the LLM sessions that built Cleo, 2026-11-14
 | F10 | 11-20 | A6 | Opus | false claim | The result summary printed PASS for skip-only runs; a gate-level 45/45 was reported where CI showed 19 pass, 26 skipped | [LOG_INDEX.md](LOG_INDEX.md), "No source"; log | Gate-level coverage overstated; counts had to be rechecked | human | Report pass, fail and skip separately, from CI only |
 | F11 | 11-27 | A6 | Opus | docs | Docs listed UART RTS/CTS and SK6812 as working: RTS/CTS was not in the programs, SK6812 timing was out of window. Later 8 stale and several unsourced verification claims were found | Commits a29facb, 4f6eb1c, 2f159e9 | Public claims wrong for days; two audit passes | review | Every claim names the test or run that proves it |
 | F12 | 12-10 | A6 | Opus | false claim | An equivalence "tie check" reported 10 of 11 proven; it compared a constant with itself and proved nothing | D440, D447; PR #15 | False proof claim for 5 days | review | Make a new check fail on purpose before trusting it |
-| F13 | 12-08 | A237 | Sonnet | missed bug | A CAN resynchronisation fix made the receiver ignore later edges; the finding was treated as a nit until the author required a test | D521, D524; commit 54f7ddf | Slow arbitration winner lost after a fast loser | human | No finding is a nit until a test says so |
+| F13 | 12-08 | A237 | Sonnet | missed bug | A CAN resynchronisation fix made the receiver ignore later edges; the finding was treated as a nit until the team lead required a test | D521, D524; commit 54f7ddf | Slow arbitration winner lost after a fast loser | human | No finding is a nit until a test says so |
 | F14 | 11-27 | A6 | Opus | missed bug | The SWD target was marked done without the debugger's overrun mode; a real debugger lost the session on WAIT | D527; commit 709f8c3; PR #7 | Two weeks as done while unusable after a WAIT | CI (OpenOCD interop) | Test against a real partner tool, not only an own model |
 | F15 | 11-18 | A6 | Opus | missed bug | A full RTL review missed that RUN after reset without EXEC ran word 0 twice | D109; [RTL_REVIEW.md](history/RTL_REVIEW.md) | A day undetected; RTL change after the freeze tag | self (formal) | Prove reset state formally; review alone misses it |
 | F16 | 11-30 | A6 | Opus | rule broken | A public spec cited private input paths, against a standing rule | Run [46502173117](https://github.com/NotCleo/JS-PE/actions/runs/46502173117); commit 2c44444 | Red CI; a repo-wide cleanup | CI | Lint for private paths on every push |
 | F17 | 11-25 | A6 | Opus | instruction | A requested CAN plus UART concurrency test was left out of the delivered task | Commit e1e4ff5; log | One more round trip | human | Check each requested item before reporting done |
 | F18 | 12-02 | A6 | Opus | missed bug | Two block tests had been failing unnoticed because CI did not run block tests | D284, D285; commit ad406e3 | Stale tests for an unknown time | self (coverage run) | If CI does not run a test, treat it as broken |
-| P01 | n/r | planner | Opus (claude.ai) | false claim | Read a 29-day-old session row as "A6 rate limited" and told the author to wait until 1:50 AM; there was no limit | author's report | Idle wait | human | Check the date of a status line before acting on it |
-| P02 | n/r | planner | Opus (claude.ai) | false claim | Told the author to use `/restart` after the CLI had removed it | author's report | Wasted step | human | Verify a command exists in the current version |
-| P03 | n/r | planner | Opus (claude.ai) | false claim | Told the author to run `/ultrareview` on a PR without checking that a GitHub account was connected | author's report | Failed twice | human | Check preconditions before giving a command |
+| P01 | n/r | planner | Opus (claude.ai) | false claim | Read a 29-day-old session row as "A6 rate limited" and told the team lead to wait until 1:50 AM; there was no limit | team lead's report | Idle wait | human | Check the date of a status line before acting on it |
+| P02 | n/r | planner | Opus (claude.ai) | false claim | Told the team lead to use `/restart` after the CLI had removed it | team lead's report | Wasted step | human | Verify a command exists in the current version |
+| P03 | n/r | planner | Opus (claude.ai) | false claim | Told the team lead to run `/ultrareview` on a PR without checking that a GitHub account was connected | team lead's report | Failed twice | human | Check preconditions before giving a command |
 | P04 | 12-08 | planner | Opus (claude.ai) | area/timing | Approved the aggressive prefetcher plan; it broke the default 50 MHz rating and was removed | D438 | About 2 days of work by the git log (see F02) | CI | Require the default path to stay intact as the first gate |
-| P05 | 12-16 | planner | Opus (claude.ai) | false claim | Gave a merge prompt that was already stale ("merge #21 once swtest is green") after both PRs were merged | PR #21; author's report | A wasted prompt | human | Read PR state before writing a merge instruction |
-| P06 | 12-09 | planner | Opus (claude.ai) | rule broken | Did not catch that `gl-fetch` downloaded a whole artifact until a terminal used it | [gl_netlist.py](../scripts/gl_netlist.py) replaced it; D122; author's report | No-full-download rule broken; logs show the target run on 4 days from 11-20 | human | Check what a helper downloads when it is written |
+| P05 | 12-16 | planner | Opus (claude.ai) | false claim | Gave a merge prompt that was already stale ("merge #21 once swtest is green") after both PRs were merged | PR #21; team lead's report | A wasted prompt | human | Read PR state before writing a merge instruction |
+| P06 | 12-09 | planner | Opus (claude.ai) | rule broken | Did not catch that `gl-fetch` downloaded a whole artifact until a terminal used it | [gl_netlist.py](../scripts/gl_netlist.py) replaced it; D122; team lead's report | No-full-download rule broken; logs show the target run on 4 days from 11-20 | human | Check what a helper downloads when it is written |
 | P07 | 12-10 | planner | Opus (claude.ai) | missed bug | Proposed tag name `rtl-freeze-v1` while the terminal created `rtl-freeze-g1`; the mismatch went unnoticed | D444 | Inconsistent tag naming | human | Fix names in one place and quote them from there |
 
 ### Summary

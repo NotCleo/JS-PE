@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the team lead's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -523,10 +523,10 @@ def check_info(out):
         out.append(f"docs/spec/HOSTIF.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
-# docs/AI_USAGE.md section 2: rows of the author's decisions = lines with these phrases, minus false matches
+# docs/AI_USAGE.md section 2: rows of the team lead's decisions = lines with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the author's"),
+DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the team lead's"),
             ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of mine"),
             ("docs/AI_USAGE.md", r"are not in the (\d+)\."),
             ("docs/AI_USAGE.md", r"(\d+) DECISIONS rows \(section 2\)"),
