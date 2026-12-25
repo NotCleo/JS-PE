@@ -1,4 +1,4 @@
-# UART options and layers (PROTOCOL_MATRIX 10 family 6, uart_options_design.md) against independent models.
+# UART options and layers (PROTOCOLS 10 family 6, uart_options_design.md) against independent models.
 import os
 import random
 import sys

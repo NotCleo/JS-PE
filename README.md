@@ -25,8 +25,8 @@
 | Assembler and simulator tests | 4 085 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) |
 | System and block tests | RTL 193/193; gate level 191/191 (the 2 use-case tests run at gate level in the final gds run); 65 block tests | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [NETLIST_EQUIV](docs/NETLIST_EQUIV.md) |
-| Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md) |
+| Netlist equivalence (Gate 2 netlist, same `src/`) | 2 691 + 18 functions proven equal to the RTL | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), [VERIFICATION 12](docs/VERIFICATION.md#12-netlist-equivalence) |
+| Flexibility trial | 4 of 5 drawn protocols passed (LPC: sigrok check) | [PROTOCOLS 8](docs/PROTOCOLS.md#8-flexibility-trial) |
 
 Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
@@ -35,7 +35,7 @@ Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assemble
 | Diagram gallery | numbered diagrams of the architecture, the protocols, applications and verification, the labelled chip layout, a highlights video and an animation of the project history | https://notcleo.github.io/cleo-gallery/ |
 | Wiring | schematic and wiring picture for every protocol that needs external parts | [gallery, parts](https://notcleo.github.io/cleo-gallery/#parts) |
 | GDS viewer | Cleo's layout in 3D in the browser, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
-| GDS Explorer | the layout simulated in the browser, transistor by transistor: drive the inputs, watch the outputs ([what to click](docs/DEMO_BOARD.md#12-without-a-board-cleo-in-the-gds-explorer)) | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
+| GDS Explorer | the layout simulated in the browser, transistor by transistor: drive the inputs, watch the outputs ([what to click](docs/GETTING_STARTED.md#712-without-a-board-cleo-in-the-gds-explorer)) | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Write-up | the long version of this page | [docs/WRITEUP.md](docs/WRITEUP.md) |
 | Challenge | the Jane Street protocol emulator ASIC competition: rules and judging | https://blog.janestreet.com/protocol-emulator-asic-competition/ |
 
@@ -75,7 +75,7 @@ More: [data paths](docs/ARCHITECTURE.md#2-data-paths), [the 19 RTL files](docs/A
 
 ![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/layout/layout_map.png)
 
-*The same picture with each block outlined. Cells and flip-flops per block, and how they were counted: [ARCHITECTURE section 3](docs/ARCHITECTURE.md#cells-per-block-after-layout).*
+*The same picture with each block outlined. Cells and flip-flops per block, and how they were counted: [AREA 4](docs/AREA.md#4-cells-per-block-after-layout).*
 
 ### Instruction set
 
@@ -90,7 +90,7 @@ More: [data paths](docs/ARCHITECTURE.md#2-data-paths), [the 19 RTL files](docs/A
 | IM | no | load, add and compare with an 8-bit immediate |
 | RX | no | ALU, memory, configuration registers, far jump, call |
 
-One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the ISS tables and `src/jspe_isa.vh`, and a formal check proves that the RTL decoder matches it. Every encoding: [ISA_CARD](docs/ISA_CARD.md) (one landscape page: [PDF](docs/ISA_CARD.pdf)). Explanations and the assembler's directives: [ISA_REFERENCE](docs/ISA_REFERENCE.md). Normative text: [spec/ISA.md](docs/spec/ISA.md).
+One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the ISS tables and `src/jspe_isa.vh`, and a formal check proves that the RTL decoder matches it. Every encoding: [ISA 12](docs/ISA.md#12-every-encoding) (one landscape page: [PDF](docs/ISA_CARD.pdf)). Explanations and the assembler's directives: [ISA](docs/ISA.md). Normative text: [spec/ISA.md](docs/spec/ISA.md).
 
 ### Design choices
 
@@ -106,7 +106,7 @@ One file, [isa.yaml](docs/spec/isa.yaml), generates the assembler tables, the IS
 | Static arming bound in the assembler (D054, D100) | a program that can miss a deadline it states does not assemble | simulation only |
 | Pads load the registered pin state (D081) | closed slow-corner timing (failed by 1.17 ns) for +1 clk latency | flow-side fix |
 
-All reasons, with each alternative and why it lost: [DESIGN_RATIONALE](docs/DESIGN_RATIONALE.md). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
+All reasons, with each alternative and why it lost: [ARCHITECTURE 11](docs/ARCHITECTURE.md#11-why-this-design). Candidate architectures and their scoring: [ARCH_CANDIDATES](docs/history/ARCH_CANDIDATES.md).
 
 ### The same RTL in Hardcaml
 
@@ -119,7 +119,7 @@ All reasons, with each alternative and why it lost: [DESIGN_RATIONALE](docs/DESI
 
 A protocol is a program, so nothing here touches the RTL or the chip. The example is the 8-word UART transmitter; a new protocol goes the same way. The trial used these steps, without `.deadline`. Set up the tools first ([section 8](#8-where-to-look-reproduce-licence-and-credits)).
 
-**1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROGRAMS](docs/PROGRAMS.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late. Its default build (8N1, no CTS, no faults) is these 8 words; the `.init` block before them sets the bit timer and is sent over the host link, so it takes no program memory:
+**1. Write it.** Write one `guard : operation` per instruction, and add a `.deadline` where the next event must not be missed. Start from the nearest program in [PROTOCOLS](docs/PROTOCOLS.md). [uart_tx.s](docs/spec/programs/uart_tx.s) holds `.deadline 10, tx`: the next start bit may not be late. Its default build (8N1, no CTS, no faults) is these 8 words; the `.init` block before them sets the bit timer and is sent over the host link, so it takes no program memory:
 
 ```asm
 idle:   @hrx  : nop                     ; line idle: wait for the host
@@ -147,7 +147,7 @@ make test-par M=test_uart J=4                                # step 3, RTL
 
 **4. Load it into the chip.** On the Tiny Tapeout demo board, the RP2350 does this with `link.load("uart_tx.bin")` and `link.send(0, b"Hello")`. To switch protocol, load another image: `load` first stops the old program and takes it off the pins.
 
-The board steps are written but not yet run, because the chip is not made; the board script runs against the ISS in CI at 50, 48, 40 and 25 MHz. Hardware, commands and expected output: [DEMO_BOARD](docs/DEMO_BOARD.md). Demos for every family: [host/examples/](host/examples/README.md).
+The board steps are written but not yet run, because the chip is not made; the board script runs against the ISS in CI at 50, 48, 40 and 25 MHz. Hardware, commands and expected output: [GETTING_STARTED 7](docs/GETTING_STARTED.md#7-load-it-on-the-demo-board). Demos for every family: [host/examples/](host/examples/README.md).
 
 <a id="75-writing-your-own-protocol"></a>
 
@@ -157,7 +157,7 @@ The board steps are written but not yet run, because the chip is not made; the b
 2. Write the program and replace the partner model and the checks in the two tests.
 3. Assemble it: `python3 sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name>` (no `-D CLK_HZ` here: the template does not define it).
 4. Run it on the ISS with `JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py`, and on the RTL with `make test-par M=test_trial_<name> J=1`.
-5. To check the result with a third-party decoder, add a sigrok case ([SIGROK](docs/SIGROK.md)).
+5. To check the result with a third-party decoder, add a sigrok case ([VERIFICATION 14](docs/VERIFICATION.md#14-sigrok-cross-check)).
 
 `make check` leaves your own protocol out of the test counts it compares with the docs. If `pytest` stops at start-up on a missing module of another toolchain (ROS sets `PYTHONPATH`), run `unset PYTHONPATH` first.
 
@@ -174,7 +174,7 @@ Diagrams for single protocols, for example [UART](diagrams/03_protocols/uart.lig
 
 ### Protocol families
 
-**Brief: UART** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-uart))
+**Brief: UART** ([programs](docs/PROTOCOLS.md#fam-uart))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -184,7 +184,7 @@ Diagrams for single protocols, for example [UART](diagrams/03_protocols/uart.lig
 | IrDA SIR, ISO 7816-3 T=0, MIDI, S.BUS | TX, RX; terminal or card | 3/16 pulses; character layer; 31 250 baud; 100 kbaud |
 | UART monitor | monitor | both lines, optional timestamps, no pad driven |
 
-**Brief: SPI** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-spi))
+**Brief: SPI** ([programs](docs/PROTOCOLS.md#fam-spi))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -194,7 +194,7 @@ Diagrams for single protocols, for example [UART](diagrams/03_protocols/uart.lig
 | Devices on SPI | target, controller | serial flash (JEDEC ID, read, program, erase); SD card; MAX7219 |
 | SPI monitor | monitor | both data lines, 12.5 MHz SCK |
 
-**Brief: I2C, and bridges** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-i2c))
+**Brief: I2C, and bridges** ([programs](docs/PROTOCOLS.md#fam-i2c))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -203,7 +203,7 @@ Diagrams for single protocols, for example [UART](diagrams/03_protocols/uart.lig
 | Device personalities, monitor | target, monitor | 24C01/24C02 EEPROM, register-map sensor; passive monitor |
 | Bridges, no host in the data path | bridge | UART RX → SPI TX through a ring in memory; I2C target writes → UART TX, SCL stretched while busy |
 
-**Stretch goals: USB low speed and 10BASE-T Ethernet** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-usb))
+**Stretch goals: USB low speed and 10BASE-T Ethernet** ([programs](docs/PROTOCOLS.md#fam-usb))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -211,9 +211,9 @@ Diagrams for single protocols, for example [UART](diagrams/03_protocols/uart.lig
 | 10BASE-T | TX, RX | TX: Manchester fed from memory; RX: hardware block, frames into a ring in memory; link pulses NLP/FLP; ARP and UDP transmit |
 | MII, MDIO, CRC-32 | MAC; station, PHY emulator | MII 10 Mb/s TX; MDIO clauses 22 and 45; CRC-32 on the shared LFSR |
 
-Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falling clock edge (`jspe_eth_smp`), squelch, clock recovery and SFD detection (`jspe_eth_dpll`), the CRC-32 check (`jspe_eth_crc`), and writing frame and status into the memory ring (`jspe_eth_rx`). TX is an ordinary program on one engine, fed by the generic memory feeder; every other protocol uses no protocol-specific hardware. Simulation only, at 40 MHz: the Pmod has not been built ([diagram](diagrams/03_protocols/ethernet_10baset.light.svg), [circuit](docs/ETHERNET_PMOD.md)).
+Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falling clock edge (`jspe_eth_smp`), squelch, clock recovery and SFD detection (`jspe_eth_dpll`), the CRC-32 check (`jspe_eth_crc`), and writing frame and status into the memory ring (`jspe_eth_rx`). TX is an ordinary program on one engine, fed by the generic memory feeder; every other protocol uses no protocol-specific hardware. Simulation only, at 40 MHz: the Pmod has not been built ([diagram](diagrams/03_protocols/ethernet_10baset.light.svg), [circuit](docs/WIRING.md#8-ethernet-pmod-parts-and-calculations)).
 
-**Vehicle, debug and programming** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-can))
+**Vehicle, debug and programming** ([programs](docs/PROTOCOLS.md#fam-can))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -222,7 +222,7 @@ Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falli
 | JTAG, SWD, SWO | probe and target | JTAG TAP emulator; SWD DP v1 and v2 multidrop; SWO Manchester or NRZ |
 | SWIM, UPDI, PS/2 | host, programmer, device | STM8 SWIM; UPDI (uart_hd preset); PS/2 keyboard or mouse side and host |
 
-**Line codes, LEDs, motors and measurement** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-manchester))
+**Line codes, LEDs, motors and measurement** ([programs](docs/PROTOCOLS.md#fam-manchester))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -232,7 +232,7 @@ Only 10BASE-T needed dedicated RTL, all of it for receive: sampling at the falli
 | Infrared, ultrasonic | TX, RX, emulator | IR with carrier, demodulated RX, NEC frames; HC-SR04 and its emulator |
 | Measurement | monitor | pulse widths ±1 clk, frequency per gate window (≤ 7.1 MHz) |
 
-**Sensors, audio, timing and other links** ([programs](docs/PROGRAMS_BY_PROTOCOL.md#fam-sensors))
+**Sensors, audio, timing and other links** ([programs](docs/PROTOCOLS.md#fam-sensors))
 
 | Protocol | Roles | Modes and options |
 |---|---|---|
@@ -259,13 +259,13 @@ Pad edge to pin action takes 3–4 clocks plus the pad (70–90 ns at 50 MHz), w
 | JTAG, SWD | probe 6.25 and 8.3 MHz, target 1.39 MHz and 781 kHz |
 | UART → SPI bridge | 3.57 Mbaud in |
 
-Clocks per bit, latencies and load times: [CYCLES](docs/CYCLES.md#summary).
+Clocks per bit, latencies and load times: [TIMING 5](docs/TIMING.md#summary).
 
 ### Programs, parts and pins
 
-- **Every program** (130 rows: size, speed, demo, tests, sigrok decoder): [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md). Checked against the standards: [PROTOCOL_MATRIX](docs/PROTOCOL_MATRIX.md). A diagram per protocol: [DIAGRAMS](diagrams/DIAGRAMS.md).
-- <a id="44-external-parts-per-protocol"></a>**External parts.** UART, SPI with one chip select, Manchester, JTAG and quadrature need none; I2C needs two pull-ups. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open drain. None of the circuits has been built. [Table per protocol](docs/INTERFACING.md#5-external-parts-per-protocol).
-- <a id="74-io-usage-per-protocol"></a>**Pins.** Only the host link is fixed (`ui_in[3]`, `uo_out[4]`, `uo_out[5]`); a program can bind its logical pins to any other pad. [Default pins per protocol](docs/INTERFACING.md#6-io-usage-per-protocol).
+- **Every program** (130 rows: size, speed, demo, tests, sigrok decoder): [PROTOCOLS](docs/PROTOCOLS.md). The families checked against the standards: [PROTOCOLS 3](docs/PROTOCOLS.md#3-families). A diagram per protocol: [DIAGRAMS](diagrams/DIAGRAMS.md).
+- <a id="44-external-parts-per-protocol"></a>**External parts.** UART, SPI with one chip select, Manchester, JTAG and quadrature need none; I2C needs two pull-ups. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open drain. None of the circuits has been built. [Table per protocol](docs/WIRING.md#5-external-parts-per-protocol).
+- <a id="74-io-usage-per-protocol"></a>**Pins.** Only the host link is fixed (`ui_in[3]`, `uo_out[4]`, `uo_out[5]`); a program can bind its logical pins to any other pad. [Default pins per protocol](docs/WIRING.md#6-io-usage-per-protocol).
 
 ### The two uses in the competition brief
 
@@ -282,13 +282,13 @@ Clocks per bit, latencies and load times: [CYCLES](docs/CYCLES.md#summary).
 | [Fault and robustness testing](diagrams/02_applications/fault_testing.light.svg) | a `-D FAULTS=1` build injects one armed fault where the host asks |
 | [Scenario files in CI](diagrams/02_applications/hil_ci.light.svg) | one scenario file runs on the ISS and the RTL; the board backend is written, not run on hardware |
 
-How to do each one, with its programs and tests: [CAPABILITY section 5](docs/CAPABILITY.md#5-applications). When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
+How to do each one, with its programs and tests: [APPLICATIONS](docs/APPLICATIONS.md). When Cleo helps at all (hard IP and line parts present or missing): [four cases](diagrams/01_concepts/four_cases.light.svg).
 
 ### Flexibility after the RTL freeze
 
 The first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has changed three times: a reset bug fix found by formal verification (D109), a generic memory feeder (D249) and the 10BASE-T receive block (8 Dec). Every other protocol added since is a program on that chip. UART, SPI and I2C were in the brief. WS2812 and Manchester were sketched while the ISA was written. CAN 2.0A/B, USB low speed, JTAG, SWD, bridges, monitors, measurement, fault injection and families 11 and 12 came later.
 
-**Flexibility trial.** After the freeze, five protocols were drawn by a public random beacon. Each had 72 hours to run as a program on the unchanged chip, under pass rules published before the draw ([FLEXIBILITY_TRIAL](docs/FLEXIBILITY_TRIAL.md), [diagram](diagrams/04_verification/v22_trial.light.svg)).
+**Flexibility trial.** After the freeze, five protocols were drawn by a public random beacon. Each had 72 hours to run as a program on the unchanged chip, under pass rules published before the draw ([PROTOCOLS 8](docs/PROTOCOLS.md#8-flexibility-trial), [diagram](diagrams/04_verification/v22_trial.light.svg)).
 
 | Protocol | Words / engines | Verdict | Cause |
 |---|---|---|---|
@@ -322,26 +322,26 @@ The ISS was written from the spec before the RTL. Every program was proven on it
 | [System tests, RTL in lockstep with the ISS](diagrams/04_verification/v07_system_lockstep.light.svg) | all 24 output pad bits equal in every clock | states no test reaches; the shared misreading | 193/193 system tests at RTL, the 15 trial tests included ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)) |
 | [Random regression](diagrams/04_verification/v08_random.light.svg) | random programs and random traffic | the shared misreading | 200 seeds, 27.9 M clocks, no divergence ([full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)) |
 | [Formal proofs](formal/RESULTS.md) (SymbiYosys, 15 blocks) | block properties in all reachable states | protocols | 232 formal properties proven, 329 covers reached ([verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062)) |
-| [Mutation testing](docs/MUTATION.md) of the proofs | the proofs catch planted errors | | 327 of 332 mutants caught, 5 equivalent ([mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
-| [Code coverage](docs/COVERAGE.md) (Verilator) | what the tests exercise | whether the checks are right | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (167 system + 65 block tests) |
+| [Mutation testing](docs/VERIFICATION.md#11-mutation) of the proofs | the proofs catch planted errors | | 327 of 332 mutants caught, 5 equivalent ([mutation run](https://github.com/NotCleo/JS-PE/actions/runs/50354262902)) |
+| [Code coverage](docs/VERIFICATION.md#10-coverage) (Verilator) | what the tests exercise | whether the checks are right | line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 (167 system + 65 block tests) |
 | [Gate level](diagrams/04_verification/v12_gate_level.light.svg) | the system tests on the post-layout netlist | timing (zero delay) | 191/191 from random power-up; the 2 use-case tests run at gate level in the final gds run ([gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
-| [Netlist equivalence](docs/NETLIST_EQUIV.md) | the routed netlist computes the RTL, for all inputs | inside the SRAM macro; timing | 2 691 + 18 functions proven; 20 of 20 planted netlist errors caught ([netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
-| [SDF timing simulation](docs/SDF_SIM.md) | the netlist works with slow-corner layout delays | paths the tests do not toggle | 10 of 10 pass, 0 setup, hold or width violations ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
+| [Netlist equivalence](docs/VERIFICATION.md#12-netlist-equivalence) | the routed netlist computes the RTL, for all inputs | inside the SRAM macro; timing | 2 691 + 18 functions proven; 20 of 20 planted netlist errors caught ([netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
+| [SDF timing simulation](docs/VERIFICATION.md#13-gate-level-with-real-delays-sdf) | the netlist works with slow-corner layout delays | paths the tests do not toggle | 10 of 10 pass, 0 setup, hold or width violations ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
 | [Physical sign-off](diagrams/04_verification/v15_signoff.light.svg) | static timing in 3 corners, DRC, LVS, antenna, precheck | behaviour | clean, numbers in the scorecard above ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)) |
-| [Power](docs/POWER.md) and [IR drop](docs/IR_DROP.md) | power from simulated activity; grid drop | glitches, pads, board | 8.76 to 11.32 mW (typical corner, 40 and 50 MHz), idle costs 95 % of busy ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)); IR drop 4.2 % by hand estimate |
-| [sigrok decoders](docs/SIGROK.md) | third-party decoders read what the tests assert | what a decoder does not support | 361 of 373 cases pass; 12 failures root-caused |
-| [Timing margin](docs/MARGIN.md) | receivers pass inside the predicted clock error | the analog side | UART RX, SPI target: no predicted point fails; CAN within 0.30 % of theory |
-| [OpenOCD, Linux USB, Linux ARP](docs/INTEROP.md) | outside software as the partner | only what that partner uses | OpenOCD reads and writes memory over JTAG and SWD ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)); Linux lists the keyboard, on the ISS ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)); Linux ARP gets its reply on the RTL ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
+| [Power](docs/POWER.md) and [IR drop](docs/POWER.md#ir-drop-hand-estimate-verif_plan-9) | power from simulated activity; grid drop | glitches, pads, board | 8.76 to 11.32 mW (typical corner, 40 and 50 MHz), idle costs 95 % of busy ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)); IR drop 4.2 % by hand estimate |
+| [sigrok decoders](docs/VERIFICATION.md#14-sigrok-cross-check) | third-party decoders read what the tests assert | what a decoder does not support | 361 of 373 cases pass; 12 failures root-caused |
+| [Timing margin](docs/VERIFICATION.md#16-timing-margin) | receivers pass inside the predicted clock error | the analog side | UART RX, SPI target: no predicted point fails; CAN within 0.30 % of theory |
+| [OpenOCD, Linux USB, Linux ARP](docs/VERIFICATION.md#15-interoperability-with-outside-software) | outside software as the partner | only what that partner uses | OpenOCD reads and writes memory over JTAG and SWD ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)); Linux lists the keyboard, on the ISS ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)); Linux ARP gets its reply on the RTL ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
 
-Timing per corner, area in detail, the other layout checks and older sign-off points: [VERIFICATION section 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off). What each method catches that the others miss: [VERIFICATION section 2](docs/VERIFICATION.md#what-each-method-catches-that-the-others-dont). Every CI run behind a number: [LOG_INDEX](docs/LOG_INDEX.md). `rtl-freeze` is the RTL of every result here, and a CI job on main fails if `src/` differs from it.
+Timing per corner, area in detail, the other layout checks and older sign-off points: [VERIFICATION 4](docs/VERIFICATION.md#4-timing-physical-and-power-sign-off). What each method catches that the others miss: [VERIFICATION](docs/VERIFICATION.md#what-each-method-catches-that-the-others-dont). Every CI run behind a number: [LOG_INDEX](docs/LOG_INDEX.md). `rtl-freeze` is the RTL of every result here, and a CI job on main fails if `src/` differs from it.
 
 ## 6. AI usage
 
-Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 65 decisions logged as the author's in DECISIONS.md (rows saying "user decision", "user request" or "approved", 3 false matches removed; [AI_USAGE 2](docs/AI_USAGE.md#my-decisions)), ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line.
+Claude wrote the RTL, code, tests, proofs, programs and documents. The author set the requirements and rules, chose the architecture, made the 65 decisions logged as the author's in DECISIONS.md (rows saying "user decision", "user request" or "approved", 3 false matches removed; [AI_USAGE](docs/AI_USAGE.md#my-decisions)), ran the pushes and CI, and checked the evidence through test results and review reports, not by reading every RTL line.
 
 - **Process.** 17 stages from 14 Nov to 20 Dec, spec first, then ISS, then RTL, with Fable 5.2, Opus 5.5 and Sonnet 5.5: [timeline](docs/AI_USAGE.md#all-stages-at-a-glance), [prompts](docs/ai/PROMPT-LIST/prompts.md), [token counts](docs/AI_USAGE.md#3-tokens-method-and-totals-self-reported-local-logs).
-- **Where it went wrong.** [LLM_FAILURES](docs/ai/LLM_FAILURES.md) lists 25 failures with evidence, 6 of them false claims. The five most costly are listed below.
-- **What we changed.** Eight changes replaced the AI's first version, among them the memory access scheme, the trimmed ISA and the timing bound: [AI_USAGE section 5](docs/AI_USAGE.md#5-what-we-changed-beyond-the-ais-first-version).
+- **Where it went wrong.** [AI_USAGE 6](docs/AI_USAGE.md#6-where-the-models-failed) lists 25 failures with evidence, 6 of them false claims. The five most costly are listed below.
+- **What we changed.** Eight changes replaced the AI's first version, among them the memory access scheme, the trimmed ISA and the timing bound: [AI_USAGE 5](docs/AI_USAGE.md#5-what-we-changed-beyond-the-ais-first-version).
 
 The five most costly failures, ranked by lost time and risk (a judgement):
 
@@ -361,20 +361,98 @@ The five most costly failures, ranked by lost time and risk (a judgement):
 - **Deadlines.** 44 of 112 programs carry 118 `.deadline` checks. The other 68 have none: 60 rely on the arming sweep of [test_sweep.py](sw/tests/test_sweep.py) and lockstep tests, 8 on their own ISS and lockstep tests only.
 - **No clock gating.** Power hardly depends on the load.
 
-Every limit with its reason, and strengths against limitations by area: [LIMITS](docs/LIMITS.md). Per program: [CAPABILITY](docs/CAPABILITY.md#3-limits-per-protocol-stated-plainly).
+Every limit with its reason, and strengths against limitations by area: [LIMITS](docs/LIMITS.md). Per program: [PROTOCOLS 3](docs/PROTOCOLS.md#3-families).
 
 ## 8. Where to look, reproduce, licence and credits
 
-| To find | Look in |
+| Deliverable | Where |
 |---|---|
-| Every deliverable, the file tree, languages and tools | [REPO_MAP](docs/REPO_MAP.md) |
-| RTL, layout settings | [src/](src), [info.yaml](info.yaml); flow reports by step in [files/](files/README.md) |
-| Spec | [docs/spec/](docs/spec) |
-| Assembler, simulator, host library | [sw/jspe_asm.py](sw/jspe_asm.py), [sw/jspe_iss.py](sw/jspe_iss.py), [host/jspe.py](host/jspe.py) |
-| Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROGRAMS_BY_PROTOCOL](docs/PROGRAMS_BY_PROTOCOL.md) |
-| Tests and proofs | [test/](test), [sw/tests/](sw/tests), [formal/](formal/RESULTS.md) |
-| Datasheet, wiring, demo board | [info.md](docs/info.md), [INTERFACING](docs/INTERFACING.md), [DEMO_BOARD](docs/DEMO_BOARD.md) |
-| Decisions and their reasons | [DECISIONS](docs/DECISIONS.md) |
+| RTL: 19 Verilog-2005 modules, one per file | [src/](src); encodings generated from [isa.yaml](docs/spec/isa.yaml) |
+| Constraints | [src/config.json](src/config.json) (clock, die, macro, repair margins); resolved SDC (LibreLane's default, no hand-written SDC) in [files/05_CONSTRAINTS](files/05_CONSTRAINTS/README.md) |
+| Gate-level netlist, GDS, LEF, OAS | artifacts `tt_submission` and `GDS_logs` of [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
+| Flow reports, every step | [files/](files/README.md): one folder per flow step, from the PDK to the TT precheck, each listing its files |
+| Datasheet | [docs/info.md](docs/info.md), [info.yaml](info.yaml) |
+| Spec | [docs/spec/](docs/spec): REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN |
+| Tests and proofs | [test/](test) (cocotb system and block tests), [sw/tests/](sw/tests) (ISS, assembler, bus models), [formal/](formal/RESULTS.md) |
+| Toolchain | [sw/jspe_asm.py](sw/jspe_asm.py) assembler, [sw/jspe_iss.py](sw/jspe_iss.py) cycle-accurate simulator, [sw/gen_isa.py](sw/gen_isa.py), [host/jspe.py](host/jspe.py) MicroPython host library |
+| Programs | [docs/spec/programs/](docs/spec/programs), indexed in [PROTOCOLS](docs/PROTOCOLS.md) (130 rows) |
+| Hardcaml translation | [src_hardcaml/](src_hardcaml/README.md): all 19 modules proven equivalent to `src/` |
+| Documents | [WRITEUP](docs/WRITEUP.md), [PROTOCOLS](docs/PROTOCOLS.md), [WAVEFORMS](docs/WAVEFORMS.md), [WIRING](docs/WIRING.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [ISA](docs/ISA.md), [SOFTWARE](docs/SOFTWARE.md), [VERIFICATION](docs/VERIFICATION.md), [IMPLEMENTATION](docs/IMPLEMENTATION.md), [POWER](docs/POWER.md), [TIMING](docs/TIMING.md), [AREA](docs/AREA.md), [APPLICATIONS](docs/APPLICATIONS.md), [GETTING_STARTED](docs/GETTING_STARTED.md), [AI_USAGE](docs/AI_USAGE.md), [LIMITS](docs/LIMITS.md), [DECISIONS](docs/DECISIONS.md), [LOG_INDEX](docs/LOG_INDEX.md) (every CI run behind a number) |
+| Diagrams | [diagrams/](diagrams/DIAGRAMS.md) (63, light and dark SVG, each with its steps as a table; plus schematics and wiring guides), [labelled layout](diagrams/layout/layout_map.png) |
+
+Every decision and its reason: [DECISIONS](docs/DECISIONS.md). Languages, tools and versions: [IMPLEMENTATION 5](docs/IMPLEMENTATION.md#5-tools-languages-and-libraries).
+
+### File tree
+
+Written by [scripts/repo_tree.py](scripts/repo_tree.py); doc_lint fails if a tracked file has no line here.
+
+```
+.
+├── src/                          RTL (Verilog-2005), flat as Tiny Tapeout requires
+│   ├── tt_um_notcleo_jspe.v      top module
+│   ├── jspe_*.v                  the 18 blocks: engine, sequencer, shifter, timer, pins, link, memory, Ethernet RX, ...
+│   ├── jspe_isa.vh               instruction encodings, generated from docs/spec/isa.yaml
+│   ├── RM_IHPSG13_*.v            empty shell of the IHP SRAM macro, for synthesis
+│   └── config.json, pdn_cfg.tcl  flow settings and power grid
+├── sw/                           PC tools in Python
+│   ├── jspe_asm.py               assembler
+│   ├── jspe_iss.py               cycle-accurate simulator (ISS)
+│   ├── jspe_lint.py              read-before-write check for programs
+│   ├── gen_isa.py, isa_def.py    encodings from isa.yaml
+│   ├── pio_emu.py                RP2350 PIO model for the host link
+│   ├── tests/                    ISS and assembler tests, independent bus models
+│   └── trial/                    flexibility-trial draw and the new-protocol template
+├── test/                         simulation of the chip (cocotb)
+│   ├── test*.py                  system tests, RTL in lockstep with the ISS
+│   ├── unit/                     block tests, one folder per block
+│   ├── interop_*.py              Linux and OpenOCD talk to the simulated chip
+│   ├── power_gl.py               workloads for the power runs
+│   ├── cycles_rtl.py             cycle counts on the RTL against the ISS
+│   ├── power_replay.py           recorded host and pad inputs replayed on the netlist, for the power figures
+│   ├── sdf_*, gl_rand.v          helpers for the timing and gate-level simulation
+│   ├── ihp_sram/                 IHP's simulation model of the SRAM
+│   ├── tb.v, Makefile            testbench and make targets
+│   ├── sigrok_hook.py            records pads for the sigrok check
+│   └── requirements.txt, README.md Python packages; how to run
+├── formal/                       SymbiYosys proofs
+│   ├── *.sby                     one proof job per block
+│   ├── fv_*                      the properties and their environments
+│   ├── jspe_fv_isa.vh, equiv_ties.txt encodings and nets the proofs use
+│   ├── mutants/                  errors planted to test the proofs
+│   └── RESULTS.md, PLAN.md       result per property; plan
+├── host/                         code for the RP2350 on the demo board (MicroPython)
+│   ├── jspe.py                   loader and streams over the host link
+│   ├── scenario*.py              runs the benches in scenarios/, on the PC or the board
+│   ├── *.py                      protocol layers on top of the programs
+│   └── examples/                 demos, with the demo-board echo script
+├── scenarios/                    one YAML per bench: programs, pins, stimulus, expected traffic
+├── docs/                         reader documents: a few complete pages
+│   ├── spec/                     the spec; programs/ = every protocol program and its design note
+│   ├── *.md, *.pdf               protocols, wiring, architecture, ISA, software, verification, timing, area, power, decisions, limits
+│   ├── images/                   pictures for the README and the datasheet
+│   ├── ai/, history/             prompt list; process records
+│   ├── scenarios/                every program and mode as a list, with the measured cycle counts
+│   └── trial_logs/               logs of the flexibility trial
+├── diagrams/                     63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
+│   ├── 0*/, isa/                 the diagrams, by topic
+│   ├── layout/                   labelled chip layout and pin headers
+│   ├── schematics/, schematics/spice/ external circuit per protocol; three extra SPICE plots with netlists
+│   ├── wiring/                   wiring guides with the demo board, not built
+│   ├── gen/                      the scripts that draw them
+│   └── *.md                      index and plan
+├── files/                        one folder per ASIC flow step, from PDK to precheck, naming its files
+├── src_hardcaml/                 the same RTL in Hardcaml, every module proven equivalent to src/; the chip is built from src/
+├── scripts/                      doc lint, cycle counts, sigrok check, gate-level, power, layout and flow helpers
+├── .github/                      CI
+│   ├── workflows/                test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze, full
+│   └── actions/                  shared install steps
+├── .claude/                      Claude Code rules, phase commands and subagents
+├── .devcontainer/                the toolchain as a container
+├── Makefile                      every command; make help lists them
+├── info.yaml                     Tiny Tapeout project file: pins, sources, tiles
+├── CLAUDE.md, PROGRESS.md        rules and progress log of the AI-assisted work
+└── README.md, LICENSE, .gitignore
+```
 
 ### Reproduce
 

@@ -6,7 +6,7 @@ Proves properties of each block for all inputs (verify workflow, `make formal B=
 
 **Tool:** SymbiYosys (yosys)
 
-**Run:** `make formal B=arb T="prove cover"` (about 2 s; without `T` the command also rewrites `formal/RESULTS.md`) proves the arbiter's properties and reaches its covers; the 15 block names are in [VERIFICATION section 6](../../docs/VERIFICATION.md#6-how-to-rerun).
+**Run:** `make formal B=arb T="prove cover"` (about 2 s; without `T` the command also rewrites `formal/RESULTS.md`) proves the arbiter's properties and reaches its covers; the 15 block names are in [VERIFICATION 6](../../docs/VERIFICATION.md#6-how-to-rerun).
 
 | file | what it is | in repo or link | size |
 |---|---|---|---|

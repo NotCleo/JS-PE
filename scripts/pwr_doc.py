@@ -17,7 +17,7 @@ n = sum(1 + len(v["members"]) for v in main.values())
 at50 = [float(pw[k]["typ"]) for k in main if rows[k]["clock"] == "50 MHz"]
 lo, hi = (f((float(pw[k]["typ"]), k) for k in main if rows[k]["clock"] == "50 MHz") for f in (min, max))
 o = ["## Per scenario", "",
-     "Gate level, [power run %s](https://github.com/NotCleo/JS-PE/actions/runs/%s): %d scenario workloads (+%d load workload, %d check runs) stand for the %d scenarios of [CYCLES](CYCLES.md) that have a recorded run. At 50 MHz the typical corner lies between %.2f mW (`%s`) and %.2f mW (`%s`)."
+     "Gate level, [power run %s](https://github.com/NotCleo/JS-PE/actions/runs/%s): %d scenario workloads (+%d load workload, %d check runs) stand for the %d scenarios of [TIMING](TIMING.md#5-cycle-counts-per-scenario) that have a recorded run. At 50 MHz the typical corner lies between %.2f mW (`%s`) and %.2f mW (`%s`)."
      % (RUN, RUN, len(main), sum(v.get("window") == "load" for v in loads.values()), sum("stands_in" in v for v in loads.values()), n, lo[0], lo[1], hi[0], hi[1]), ""]
 fam = {}
 for k in main:

@@ -1,4 +1,66 @@
-# Cycle counts per scenario (simulation)
+# Timing
+
+Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no corner has a setup or hold violation.
+This page gives the slack per corner, the clock rules (50, 48 and 40 MHz), the reaction times, how timing was closed, and the measured cycle counts of every scenario.
+All numbers are from static timing analysis of the layout and from simulation; there is no silicon yet.
+
+- [1. Slack per corner](#1-slack-per-corner)
+- [2. Which clock to use](#2-which-clock-to-use)
+- [3. Reaction times](#3-reaction-times)
+- [4. How timing was closed](#4-how-timing-was-closed)
+- [5. Cycle counts per scenario](#5-cycle-counts-per-scenario)
+
+## 1. Slack per corner
+
+Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers ([VERIFICATION](VERIFICATION.md#4-timing-physical-and-power-sign-off)).
+
+| Corner | Setup, worst slack | Setup, register to register | Hold, worst slack | Clock skew, setup / hold | Violations |
+|---|---|---|---|---|---|
+| Slow, 1.08 V, 125 °C | 2.059 ns | 2.059 ns | 0.601 ns | 0.504 / −0.605 ns | 0 |
+| Typical, 1.20 V, 25 °C | 6.194 ns | 8.614 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
+| Fast, 1.32 V, −40 °C | 6.045 ns | 9.574 ns | 0.104 ns | 0.425 / −0.430 ns | 0 |
+
+- Constraints: 0.25 ns clock uncertainty, 0.15 ns clock transition, 4 ns input and output delay. Total negative slack, max slew and max capacitance violations are 0 at every corner.
+- The critical path in the slow corner starts at a flip-flop and ends at the SRAM macro's inputs.
+- Reports per corner and the critical paths: [files/23_STA_POST_PNR](../files/23_STA_POST_PNR/README.md); constraints: [files/05_CONSTRAINTS](../files/05_CONSTRAINTS/README.md).
+
+## 2. Which clock to use
+
+| Clock | Use | Why |
+|---|---|---|
+| 50 MHz | default, the rated clock | `CLOCK_PERIOD` 20 ns with slack in every corner |
+| 48 MHz | most scripts in [host/examples](../host/examples/README.md) | the RP2350's UART reaches the 3 Mbaud host link exactly (16 clocks per bit) |
+| 40 MHz | 10BASE-T Ethernet | the receiver takes 8 samples per bit, on both edges, so the clock also needs 50 % duty |
+| other, up to 50 MHz | allowed | assemble with `-D CLK_HZ=` equal to the clock you drive: the loader refuses a mismatch |
+
+The chip has one clock domain and no clock gating. The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock. Setting the clock on the board: [GETTING_STARTED](GETTING_STARTED.md).
+
+## 3. Reaction times
+
+| Event | Time | At 50 MHz |
+|---|---|---|
+| Pad edge to pad change, instruction armed | 3 to 4 clocks + pad | 70 to 90 ns |
+| The same with the input filter on | 5 to 6 clocks + pad | 110 to 130 ns |
+| Pad edge, shift, then pin in follow mode | 4 to 5 clocks + pad | 90 to 110 ns |
+| Timer event to pad | exact to the clock, no jitter | - |
+| Next instruction after a fire, already prefetched | 1 clock | 20 ns |
+| Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks for one engine alone | 40 to 100 ns |
+
+"Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([ISA section 8](ISA.md#8-static-arming-bound)).
+
+## 4. How timing was closed
+
+Sign-off figures from GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, commit 451bfdc, `src/` = tag rtl-freeze; SRAM build, TT action `ttihp27a` = LibreLane 3.1.0rc1, PDK e73adb4, D434), `CLOCK_PERIOD` 20 ns: setup worst slack 2.059 ns (slow) / 6.194 (typ) / 6.045 (fast); hold worst slack 0.104 ns (fast) / 0.283 (typ) / 0.601 (slow); TNS 0; max slew 0 and max cap 0 at every corner; IR drop (PSM) 0.38 mV; power 10.86 mW (typ). **Rated clock: 50 MHz** (D370): 2.059 ns slow-corner setup slack; the TT host demos keep 48 MHz as their default (3 Mbaud host UART = 16 clk per bit), and 10BASE-T Ethernet runs at 40 MHz (RX decoder, 8 samples per bit). 60 MHz was a stretch goal (D007) and is not met: ≈ 55.7 MHz slow corner (estimate, 1 / (20 − 2.059) ns); the 16.67 ns flow runs failed setup (D277). Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier SRAM sign-off (run 45553919240): 2.68 ns slow setup slack, the drop is explained in D278. Flop fallback, run 44625407065: setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns. How timing was closed (runs 5–8, D081, D119–D121): [VERIFICATION.md](VERIFICATION.md) and [ARCHITECTURE](ARCHITECTURE.md).
+
+Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins (1 typ, 1 fast; 4 nets, none on the worst setup path), 0 max-cap, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier sign-off (run 46595517421, PDK 89d42ee, LibreLane 3.1.0.dev4, SRAM at y = 3.78 µm; fails under the TT action's e73adb4 / dev8 at the IR-drop step, D369, D370): setup 0.598 / 7.754 / 11.854 ns, hold 0.595 / 0.276 / 0.096 ns, 15 slow-corner slew, 2 max-cap, 465 319 µm² = 38.5 %, 9.58 mW, PSM 0.46 mV. Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
+
+Flop fallback (`-DJSPE_MEM_FLOP`, run 44625407065): setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns, 2 slow-corner slew violations, 692 464 µm² = 57.3 %, 19.5 mW.
+
+Timing closure history: run 5 (44246474825) green at 57.7 %; run 6 (AREA 0 synthesis + fanout 16, D119) failed slow setup −4.983 ns; run 7 (fanout 16 only, D120) failed −0.499 ns; D121 returned to the run-5 configuration and run 8 (with the D109 fix) signed off the flop build. GDS runs 1–2 failed PSM-0069 and run 3 (SRAM) failed LVS (D060–D062; cause corrected in D128: unconnected macro supply pins). The SRAM retry (D128–D130) passed on its second GDS attempt, run 45553919240, which is the shipped build (D131).
+
+## 5. Cycle counts per scenario
+
+<!-- cycles:begin -->
 
 Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) (303 scenarios, 1221 measures). No number is estimated and none comes from hardware.
 
@@ -10,9 +72,9 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 
 **Contents:** [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · [Brief: UART](#brief-uart) · [Brief: SPI](#brief-spi) · [Brief: I2C](#brief-i2c) · [Brief: Bridges (UART / SPI / I2C)](#brief-bridges-uart--spi--i2c) · [Stretch: USB low speed](#stretch-usb-low-speed) · [Stretch: 10BASE-T Ethernet (and its management bits)](#stretch-10base-t-ethernet-and-its-management-bits) · [Others: CAN](#others-can) · [Others: Debug and programming](#others-debug-and-programming) · [Others: PS/2](#others-ps2) · [Others: Manchester](#others-manchester) · [Others: Measurement](#others-measurement) · [Others: Pulse, LED and motor](#others-pulse-led-and-motor) · [Others: Sensors and encoders](#others-sensors-and-encoders) · [Others: Other buses and links](#others-other-buses-and-links) · [Others: Fault injection](#others-fault-injection) · [Others: Flexibility trial (drawn 17 Dec 2026)](#others-flexibility-trial-drawn-17-dec-2026) · [Several engines at once](#several-engines-at-once) · [Load time of every program](#load-time-of-every-program)
 
-## Summary
+### Summary
 
-**Per instruction class and path** ([ARCHITECTURE section 6](ARCHITECTURE.md#6-cycle-timing), [ISA_REFERENCE section 10](ISA_REFERENCE.md#10-worked-timing-example))
+**Per instruction class and path** ([ARCHITECTURE section 6](ARCHITECTURE.md#6-cycle-timing), [ISA section 10](ISA.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -25,7 +87,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROGRAMS_BY_PROTOCOL](PROGRAMS_BY_PROTOCOL.md), [CAPABILITY](CAPABILITY.md)).
+**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](PROTOCOLS.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
@@ -70,7 +132,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | 10BASE-T transmit, 40 MHz ([eth_tx.s](spec/programs/eth_tx.s)) | bit 4 (half bit 2) | end pulse (TP_IDL) 32 to 36 |
 | 10BASE-T receive, 40 MHz (hardwired block) | bit 4 | start delimiter to 2 bytes in memory 64 to 65, last bit to status 5 to 6 |
 
-## Start-up and loading
+### Start-up and loading
 
 | Stage | Counted | Where |
 |---|---|---|
@@ -78,7 +140,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | rst_n release to idle link, SYNC, link speed, load, RUN | yes, below | chip and host link |
 | Gaps between commands that a real host adds | no: the model sends without gaps | host |
 
-### Chip: start-up and load
+#### Chip: start-up and load
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -105,7 +167,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 |  | UART bit of engine 1 during the reload | 50 | 1 µs |
 |  | UART bytes sent by engine 1 and received by engine 2 without an error | 20 |  |
 
-### Chip: idle
+#### Chip: idle
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -113,7 +175,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | `idle-sync` | Pad changes in 100 000 clocks | 0 |  |
 | `idle-loaded` | Pad changes in 100 000 clocks, two engines waiting | 0 |  |
 
-### Check against the RTL
+#### Check against the RTL
 
 Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host link: pads equal to the ISS on every clock, and the same measures from both. Clocks; [scenarios/RTL_CYCLES.csv](scenarios/RTL_CYCLES.csv).
 
@@ -141,7 +203,7 @@ Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host li
 |  | STOP to START | 204 | 204 |
 |  | Target: SCL fall to SDA driven | 17 to 21 | 17 to 21 |
 
-### Loading, stage by stage
+#### Loading, stage by stage
 
 Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.
 
@@ -225,7 +287,7 @@ Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.
 | Total, first start bit to the end of RUN | 235 792 | 119 672 | 60 728 |
 | Total as time | 4.912 ms | 2.493 ms | 1.265 ms |
 
-### RUN to the first pad change
+#### RUN to the first pad change
 
 Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wait for the host or the partner: no pad changes in the 3 000 clocks after RUN; from the host byte on, see "Host byte in the FIFO to ..." in the tables below. These programs drive a pad without being asked, clocks after the end of RUN at 16, 8 and 4 clocks per bit:
 
@@ -235,7 +297,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 | lpc.s | 33 | 37 | 39 |
 | lp_tx.s + lp_rx.s + crc32.s | 1 008 | 507 | 1 819 |
 
-## Brief: UART
+### Brief: UART
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -467,7 +529,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Start bit to byte in the host FIFO | 4 755 | 95.1 µs |
 |  | Last start bit to end-of-frame event | 15 265 | 305.3 µs |
 
-## Brief: SPI
+### Brief: SPI
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -713,7 +775,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Host byte in the FIFO to CS on, idle | 20 | 400 ns |
 |  | Last SCK edge of a word to host byte | 2 to 8 | 40 to 160 ns |
 
-## Brief: I2C
+### Brief: I2C
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -825,7 +887,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | SCL held low by the chip | 34 to 83 | 680 ns to 1.66 µs |
 |  | SCL edge to host byte | 45 to 50 | 900 ns to 1 µs |
 
-## Brief: Bridges (UART / SPI / I2C)
+### Brief: Bridges (UART / SPI / I2C)
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -849,7 +911,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | UART start bit to next start bit | 4 343 to 4 344 | 86.86 to 86.88 µs |
 |  | SCL held low by the chip | 34 to 1 826 | 680 ns to 36.52 µs |
 
-## Stretch: USB low speed
+### Stretch: USB low speed
 
 Clock 48 MHz:
 
@@ -885,7 +947,7 @@ Clock 48 MHz:
 | `usb-sniff` | Bit in the run | 32 | 666.7 ns |
 |  | End of packet (SE0 end) to verdict event | 11 | 229.2 ns |
 
-## Stretch: 10BASE-T Ethernet (and its management bits)
+### Stretch: 10BASE-T Ethernet (and its management bits)
 
 Clock 40 MHz:
 
@@ -944,7 +1006,7 @@ Clock 20 MHz:
 |  | MDC rise to MDIO change | 3 | 60 ns |
 |  | Last MDC edge to host byte | 1 to 7 | 20 to 140 ns |
 
-## Others: CAN
+### Others: CAN
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -990,7 +1052,7 @@ Clock 20 MHz:
 |  | Start of frame to next start of frame | 13 320 | 266.4 µs |
 |  | Last edge to event | 89 to 679 | 1.78 to 13.58 µs |
 
-## Others: Debug and programming
+### Others: Debug and programming
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1037,7 +1099,7 @@ Clock 20 MHz:
 |  | Bit, chip sends | 62 to 63 | 1.24 to 1.26 µs |
 |  | Last line edge to host byte | 28 to 40 | 560 to 800 ns |
 
-## Others: PS/2
+### Others: PS/2
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1050,7 +1112,7 @@ Clock 20 MHz:
 |  | Clock held low before a command | 22 to 10 040 | 440 ns to 200.8 µs |
 |  | Last clock edge to host byte | 27 to 29 | 540 to 580 ns |
 
-## Others: Manchester
+### Others: Manchester
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1084,7 +1146,7 @@ Clock 20 MHz:
 |  | Last edge to first edge of the next frame | 225 | 4.5 µs |
 |  | Last edge to last host entry of the frame | 82 to 83 | 1.64 to 1.66 µs |
 
-## Others: Measurement
+### Others: Measurement
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1103,7 +1165,7 @@ Clock 20 MHz:
 |  | Frame in the run, first to last edge | 3 366 304 | 67.33 ms |
 |  | Last edge to last host entry | 42 253 | 845.1 µs |
 
-## Others: Pulse, LED and motor
+### Others: Pulse, LED and motor
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1202,7 +1264,7 @@ Clock 20 MHz:
 | `hcsr04-dev` | Trigger end to echo | 22 310 | 446.2 µs |
 |  | Echo (1160 us asked) | 58 116 | 1.162 ms |
 
-## Others: Sensors and encoders
+### Others: Sensors and encoders
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1282,7 +1344,7 @@ Clock 20 MHz:
 |  | Frame of 26 bits, first to last pulse | 2 500 000 | 50 ms |
 |  | Last pulse to frame record | 250 071 | 5.001 ms |
 
-## Others: Other buses and links
+### Others: Other buses and links
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1384,7 +1446,7 @@ Clock 20 MHz:
 |  | Host byte to next host byte | 16 | 320 ns |
 |  | Line edge to host byte | 1 | 20 ns |
 
-## Others: Fault injection
+### Others: Fault injection
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1402,7 +1464,7 @@ Clock 20 MHz:
 |  | Host byte in the FIFO to start of frame, bus idle | 20 | 400 ns |
 |  | Last edge to event | 82 to 583 | 1.64 to 11.66 µs |
 
-## Others: Flexibility trial (drawn 17 Dec 2026)
+### Others: Flexibility trial (drawn 17 Dec 2026)
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1432,7 +1494,7 @@ Clock 20 MHz:
 |  | Host byte in the FIFO to pads driven | 56 | 1.12 µs |
 |  | Line edge to host byte | 6 | 120 ns |
 
-## Several engines at once
+### Several engines at once
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
@@ -1528,7 +1590,7 @@ Clock 20 MHz:
 |  | Pulse to host entry of the receiver | 10 527 to 10 535 | 210.5 to 210.7 µs |
 |  | CRC: byte to next byte | 1 to 20 | 20 to 400 ns |
 
-## Load time of every program
+### Load time of every program
 
 SYNC to the end of RUN with read-back of every memory word, in clocks. Scenarios with the same image share a row.
 
@@ -1811,3 +1873,5 @@ SYNC to the end of RUN with read-back of every memory word, in clocks. Scenarios
 | `multi-ps2-pair` (565) | 132 296 | 67 920 | 34 848 |
 | `multi-mdio-pair` (365) | 96 136 | 49 840 | 25 808 |
 | `multi-lp-crc` (509) | 116 592 | 60 072 | 30 928 |
+
+<!-- cycles:end -->

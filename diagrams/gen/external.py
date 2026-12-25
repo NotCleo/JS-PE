@@ -13,7 +13,7 @@ SPICE = [
     ("eth_tx", "SPICE: 10BASE-T transmit level on 100 Ω",
      ["Question: does the Pmod's line driver reach the 2.2 to 2.8 V peak of the standard?",
       "Typical values give 2.45 V, inside the range.", "The worst corners do not: 1.88 V low and 2.86 V high. The 15 Ω resistors are therefore to be trimmed on the bench.",
-      "Same result as the hand calculation in ETHERNET_PMOD section 3."], "docs/ETHERNET_PMOD.md"),
+      "Same result as the hand calculation in WIRING section 8.3."], "docs/WIRING.md"),
     ("ws2812_level", "SPICE: WS2812 data level at a 5 V strip",
      ["Question: why the 74AHCT1G125?", "A 5 V strip needs 3.5 V for a 1. A 3.3 V pad stays below that; the buffer reaches 5 V.",
       "Assumed: 25 Ω outputs and 100 pF of wire and input capacitance."], "docs/spec/PINS.md"),
@@ -29,8 +29,8 @@ USE_TEXT = {
 
 
 def check(repo):
-    # every pin of a drawing must be in the row of the pin table (docs/INTERFACING.md 6) it belongs to
-    t = open(os.path.join(repo, "docs", "INTERFACING.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
+    # every pin of a drawing must be in the row of the pin table (docs/WIRING.md 6) it belongs to
+    t = open(os.path.join(repo, "docs", "WIRING.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
     table = {}
     for l in t.splitlines()[2:]:
         c = [v.strip() for v in l.strip("|").split("|")]
@@ -42,7 +42,7 @@ def check(repo):
                 ref = parts.REF[r["key"]][0] if r["key"] in parts.REF else parts.USE_REF[pin]
                 b, k = pin[:-1].split("[")
                 if k not in table.get(ref, {}).get(b, ()):
-                    bad.append("%s: %s (%s) is not in the INTERFACING row %s" % (r["key"], pin, sig, ref))
+                    bad.append("%s: %s (%s) is not in the WIRING row %s" % (r["key"], pin, sig, ref))
     return bad
 
 
@@ -59,7 +59,7 @@ def build(out):
         need = "Parts: " + r["parts"].replace("`", "") + "."
         note = [r["note"] + "."] if r["note"] else []
         if r["key"] == "eth":
-            src = "docs/ETHERNET_PMOD.md"
+            src = "docs/WIRING.md"
         reg.append(dict(folder="schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
         reg.append(dict(folder="wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
     for n, t, b, s in SPICE:
@@ -71,6 +71,6 @@ def build(out):
 if __name__ == "__main__":
     out = sys.argv[1]
     bad = check(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-    print("\n".join(bad) or "every drawn pin is in the pin table of docs/INTERFACING.md")
+    print("\n".join(bad) or "every drawn pin is in the pin table of docs/WIRING.md")
     print(len(build(out)), "schematics, wiring guides and SPICE plots")
     sys.exit(1 if bad else 0)

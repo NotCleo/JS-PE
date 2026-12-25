@@ -1,5 +1,5 @@
 # tdm (pool row 15: TDM audio): docs/spec/programs/tdm.s against a partner model written from the wire format, not
-# from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md).
+# from the program (criteria 1 and 2 of docs/PROTOCOLS.md).
 import os
 import random
 import sys

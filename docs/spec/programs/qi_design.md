@@ -1,6 +1,6 @@
 # qi design note (pool row 4: Qi receiver backchannel)
 
-Required (FLEXIBILITY_TRIAL.md, fixed): send and receive Signal Strength, Identification and Configuration packets, 2 kbit/s
+Required (PROTOCOLS.md, fixed): send and receive Signal Strength, Identification and Configuration packets, 2 kbit/s
 
 Checked by: sigrok `qi`
 

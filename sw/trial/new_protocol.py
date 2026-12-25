@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Work folder of one drawn protocol from sw/trial/template (docs/FLEXIBILITY_TRIAL.md run checklist).
+# Work folder of one drawn protocol from sw/trial/template (docs/PROTOCOLS.md run checklist).
 # usage: new_protocol.py <pool id> | --dry <other id> [--ref] [--root DIR] [--now ISO]
 # A pool id is refused before the draw instant (D421). --dry: any id outside the pool (template check, UART decoder;
 # --ref: checked by a reference decoder like rows 16-25).
@@ -22,7 +22,7 @@ FILES = [("prog.s", "docs/spec/programs/{id}.s", 1), ("design.md", "docs/spec/pr
 
 
 def pool_row(root, pid):
-    for n, i, proto, req, chk in ROW.findall(open(os.path.join(root, "docs", "FLEXIBILITY_TRIAL.md")).read()):
+    for n, i, proto, req, chk in ROW.findall(open(os.path.join(root, "docs", "PROTOCOLS.md")).read()):
         if i == pid:
             m = re.match(r"sigrok `(\w+)`", chk)
             return dict(ROW=n, PROTO=proto, REQUIRED=req, CHECKED=chk, DECODER=m.group(1) if m else "")

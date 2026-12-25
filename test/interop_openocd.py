@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
 # OpenOCD (not written here) is the JTAG / SWD host: its remote_bitbang adapter drives the pads of the RTL
-# simulation, RTL == ISS every clock (docs/INTEROP.md). `make interop`; OPENOCD=<path> picks the binary.
+# simulation, RTL == ISS every clock (docs/VERIFICATION.md). `make interop`; OPENOCD=<path> picks the binary.
 
 import os
 import re

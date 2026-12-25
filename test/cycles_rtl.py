@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Cycle counts of five scenarios on the RTL and on the ISS, same stimulus, and of the reset (docs/CYCLES.md): the image
+# Cycle counts of five scenarios on the RTL and on the ISS, same stimulus, and of the reset (docs/TIMING.md): the image
 # goes over the host link. Writes docs/scenarios/RTL_CYCLES.csv. `make cycles-rtl`.
 import csv, os, sys
 

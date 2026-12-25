@@ -1,6 +1,6 @@
 # Ethernet demo (eth_tx.s + the 10BASE-T RX block): send one ARP request, read back a received frame.
 # LOOP = 1: the RX block listens to the chip's own TXP (ERXCFG loop), so no Pmod is needed and the frame read back is
-# the request itself. LOOP = 0: Ethernet Pmod on TXP uio[0], TXN uio[1], RXD uio[2] (docs/ETHERNET_PMOD.md), and the
+# the request itself. LOOP = 0: Ethernet Pmod on TXP uio[0], TXN uio[1], RXD uio[2] (docs/WIRING.md), and the
 # frame waited for is TARGET's ARP reply. Verified in simulation only (not run on hardware).
 # clk = 40 MHz (10BASE-T needs it), link 2.5 Mbaud. On the PC (FBUF_N keeps the frame buffer below the RX ring):
 #   python sw/jspe_asm.py -D CLK_HZ=40000000 -D FBUF_N=262 docs/spec/programs/eth_tx.s -o eth

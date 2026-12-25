@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -15,8 +15,8 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/FLEXIBILITY_TRIAL.md"]  # one shared "Counts as of" line (D543)
-STAMPED = {p: "# " for p in COUNT_DOCS[1:] + ["docs/COVERAGE.md"]}
+COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/PROTOCOLS.md"]  # one shared "Counts as of" line (D543)
+STAMPED = [("docs/VERIFICATION.md", "# "), ("docs/WRITEUP.md", "# "), ("docs/PROTOCOLS.md", "## 8. Flexibility trial"), ("docs/VERIFICATION.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
 NEW_TESTS = 0
@@ -26,7 +26,7 @@ EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/inclu
 
 # local-only names, split so this file does not match; the local notes file may be named where the workflow is described
 PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"]
-PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/ai/PROMPTING_GUIDE.md", "docs/DECISIONS.md"}}
+PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/AI_USAGE.md", "docs/DECISIONS.md"}}
 # frozen files, not edited for punctuation
 NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/")
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
@@ -271,20 +271,22 @@ def check_anchors(path, text, out, seen):
 
 
 def md_rows(text, head):
-    # cells of the table rows of section `head` (header and separator dropped)
-    i = text.find(head)
-    sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
+    # cells of the table rows of section `head` (header and separator dropped), up to the next heading of its level or above
+    i = text.find("\n" + head)
+    end = re.search(r"\n#{1,%d} " % len(head.split()[0]), text[i + 1:]) if i >= 0 else None
+    sec = text[i:i + 1 + end.start()] if end else text[i:] if i >= 0 else ""
     rows = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
     return rows[2:]
 
 
 def matrix_done_rows():
+    # "Checked against the standard" tables of docs/PROTOCOLS.md, each behind <!-- matrix:N -->; N is the key in protocol_tests.yaml
     rows, sec = [], None
-    for line in open("docs/PROTOCOL_MATRIX.md"):
-        if line.startswith("## 10."):
-            break
-        m = re.match(r"## (\d+)\. ", line)
-        sec = m.group(1) if m else sec
+    for line in open("docs/PROTOCOLS.md"):
+        m = re.match(r"<!-- matrix:(\d+) -->", line)
+        sec = m.group(1) if m else None if line.startswith("#") else sec
+        if sec is None:
+            continue
         c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
         if len(c) == 3 and "DONE" in c[2]:
             rows.append("%s|%s" % (sec, c[0]))
@@ -292,28 +294,28 @@ def matrix_done_rows():
 
 
 def check_coverage(f, out):
-    # D284: docs/COVERAGE.md totals; section 1 formal covers = RESULTS.md, sections 2 and 3 recomputed / summed
+    # D284: VERIFICATION 10 totals; 10.1 formal covers = RESULTS.md, 10.2 and 10.3 recomputed / summed
     import yaml
-    path = "docs/COVERAGE.md"
+    path = "docs/VERIFICATION.md"
     text = open(path).read()
     names = {"tt_um_notcleo_jspe": "top"}
-    b1 = md_rows(text, "## 1. ")
+    b1 = md_rows(text, "### 10.1 ")
     if not b1:
-        out.append(f"{path}: section 1 table missing")
+        out.append(f"{path}: 10.1 table missing")
     sums = [[0, 0] for _ in range(4)]
     for r in b1:
         blk = names.get(r[0], r[0].replace("jspe_", ""))
         fc = None if r[1] == "-" else num(r[1])
         if r[0] == "Total":
             if fc != f["covers"]:
-                out.append(f"{path} section 1: total formal covers {fc}, RESULTS.md has {f['covers']}")
+                out.append(f"{path} 10.1: total formal covers {fc}, RESULTS.md has {f['covers']}")
             for k, c in enumerate(r[2:6]):
                 h, t = (num(x) for x in c.split("/"))
                 if [h, t] != sums[k]:
-                    out.append(f"{path} section 1: total column {k + 3} {h}/{t}, rows sum to {sums[k][0]}/{sums[k][1]}")
+                    out.append(f"{path} 10.1: total column {k + 3} {h}/{t}, rows sum to {sums[k][0]}/{sums[k][1]}")
             continue
         if fc != f["cov"].get(blk):
-            out.append(f"{path} section 1: {r[0]} formal covers {fc}, RESULTS.md has {f['cov'].get(blk)}")
+            out.append(f"{path} 10.1: {r[0]} formal covers {fc}, RESULTS.md has {f['cov'].get(blk)}")
         for k, c in enumerate(r[2:6]):
             h, t = (num(x) for x in c.split("/"))
             sums[k][0] += h
@@ -321,7 +323,7 @@ def check_coverage(f, out):
     m = yaml.safe_load(open("docs/spec/protocol_tests.yaml"))
     done = matrix_done_rows()
     if sorted(done) != sorted(m):
-        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the PROTOCOL_MATRIX DONE rows: "
+        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the DONE rows of docs/PROTOCOLS.md: "
                    f"{sorted(set(done) ^ set(m))}")
     for k, v in m.items():
         for t in v.get("iss", []) + v.get("rtl", []):
@@ -335,62 +337,70 @@ def check_coverage(f, out):
         for i, c in enumerate((True, bool(v.get("iss")), scope == "full", scope == "part", scope is None)):
             s[i] += c
     want["Total"] = [sum(x[i] for x in want.values()) for i in range(5)]
-    got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "## 2. ")}
+    got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "### 10.2 ")}
     if got != want:
-        out.append(f"{path} section 2: {got}, protocol_tests.yaml gives {want}")
+        out.append(f"{path} 10.2: {got}, protocol_tests.yaml gives {want}")
     v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", open("docs/VERIFICATION.md").read())
     if not v or [int(x) for x in v.groups()] != want["Total"]:
         out.append(f"docs/VERIFICATION.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
     gens = collect(["sw/tests/test_rnd.py"], JSPE_RND_SEEDS="1")
     tot = [0, 0, 0, 0]
-    for r in md_rows(text, "## 3. "):
+    for r in md_rows(text, "### 10.3 "):
         progs, runs, ok, bad = (num(r[i]) for i in (1, 3, 4, 5))
         if r[0] == "Total":
             if [progs, runs, ok, bad] != tot:
-                out.append(f"{path} section 3: total {[progs, runs, ok, bad]}, rows sum to {tot}")
+                out.append(f"{path} 10.3: total {[progs, runs, ok, bad]}, rows sum to {tot}")
             continue
         seeds = num(r[2])
         if r[0] == "ISS, every program" and gens and progs != gens[1]:
-            out.append(f"{path} section 3: {progs} programs in the ISS, sw/tests/test_rnd.py has {gens[1]}")
+            out.append(f"{path} 10.3: {progs} programs in the ISS, sw/tests/test_rnd.py has {gens[1]}")
         if runs != progs * seeds or ok + bad != runs:
-            out.append(f"{path} section 3: {r[0]}: runs {runs} != {progs} x {seeds} or pass + fail != runs")
+            out.append(f"{path} 10.3: {r[0]}: runs {runs} != {progs} x {seeds} or pass + fail != runs")
         tot = [a + b for a, b in zip(tot, (progs, runs, ok, bad))]
 
 
 def check_mode_programs(out):
-    # P12: every program named in a DONE / PART row of PROTOCOL_MATRIX sections 10+ is run by a test in sw/tests
+    # P12: every program named in a DONE / PART row of the work lists in docs/PROTOCOLS.md is run by a test in sw/tests
     sw = "".join(open(f).read() for f in glob.glob("sw/tests/*.py"))
-    sec, n, miss = 0, 0, []
-    for line in open("docs/PROTOCOL_MATRIX.md"):
-        m = re.match(r"## (\d+)\. ", line)
-        sec = int(m.group(1)) if m else sec
+    n, miss = 0, []
+    for line in open("docs/PROTOCOLS.md"):
         c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
-        if sec >= 10 and len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
+        if len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
             n += 1
             for p in sorted(set(re.findall(r"`?([a-z][a-z0-9_]+)\.s\b", c[3]))):
                 if not re.search(r"[\"']%s[\"']|\b%s\.s\b" % (p, p), sw):
                     miss.append(f"{c[0]} {p}")
-    out += [f"docs/PROTOCOL_MATRIX.md: row {x}: no test in sw/tests names the program" for x in miss]
-    t = open("docs/COVERAGE.md").read()
-    m = re.search(r"(\d+) DONE/PART rows of sections 10", t)
+    out += [f"docs/PROTOCOLS.md: work list row {x}: no test in sw/tests names the program" for x in miss]
+    t = open("docs/VERIFICATION.md").read()
+    m = re.search(r"(\d+) DONE/PART rows of the work lists", t)
     if not m or int(m.group(1)) != n:
-        out.append(f"docs/COVERAGE.md section 4: {m and m.group(1)} DONE/PART rows of sections 10+, matrix has {n}")
+        out.append(f"docs/VERIFICATION.md 10.4: {m and m.group(1)} DONE/PART rows of the work lists, docs/PROTOCOLS.md has {n}")
 
 
 def check_paths(path, text, out):
     for m in re.finditer(rf"github\.com/{REPO}/(?:blob|tree)/main/([^)\s#?\"'>]+)", text):
         if not os.path.exists(m.group(1).rstrip("/")):
             out.append(f"{path}: missing {m.group(1)}")
-    for m in re.finditer(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
-        t = m.group(1)
-        if re.match(r"\w+:", t) or t.startswith("/") or t.startswith("../../workflows/"):  # GitHub badge routes
-            continue
-        if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(path), t))):
-            out.append(f"{path}: missing link target {t}")
     for m in re.finditer(r"`([\w.-]+/[\w./-]+)`", text):
         t = m.group(1)
         if t.split("/")[0] in TOP and t not in EXTERNAL and not re.search(r"[*<>]", t) and not os.path.exists(t.rstrip("/").split(":")[0]):
             out.append(f"{path}: missing `{t}`")
+
+
+def check_links(out):  # every relative link and picture in every tracked .md file resolves: file and #anchor (D580)
+    ls = subprocess.run(["git", "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True).stdout.split("\0")
+    seen, n = {}, 0
+    for p in filter(os.path.isfile, ls):
+        text = open(p, encoding="utf-8").read()
+        body = re.sub(r"`[^`\n]*`|\(\"[^\"\n]*\"\)", "", "\n".join(line for _, line in unfenced(text)))
+        for t in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", body) + re.findall(r"(?:src|srcset|href)=\"([^\"#\s]+)", body):
+            n += 1
+            if re.match(r"\w+:", t) or t.startswith("/") or t.startswith("../../workflows/"):  # GitHub badge routes
+                continue
+            if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(p), t))):
+                out.append(f"{p}: missing link target {t}")
+        check_anchors(p, text, out, seen)
+    return n
 
 
 def check_private(out):
@@ -432,10 +442,10 @@ def check_run_index(out):
 
 
 def check_mutation(f, out):
-    # MUTATION.md: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
-    path = "docs/MUTATION.md"
+    # VERIFICATION 11: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
+    path = "docs/VERIFICATION.md"
     text = open(path).read()
-    got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "# Mutation") if len(r) == 4}
+    got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "## 11. Mutation") if len(r) == 4}
     want = {b: (t, c, t - c) for b, (t, c, e) in f["mut"].items()}
     want["total"] = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"])
     for b in sorted(set(got) | set(want)):
@@ -447,7 +457,7 @@ def check_mutation(f, out):
         out.append(f"{path}: headline {m and m.groups()}, RESULTS.md has {head}")
 
 
-# line, branch (optional), expression, toggle as quoted outside COVERAGE.md
+# line, branch (optional), expression, toggle as quoted outside VERIFICATION 10
 COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
 
 
@@ -464,21 +474,21 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
-def check_tree(out):  # docs/REPO_MAP.md section 2 = scripts/repo_tree.py, every tracked file has a line (D562)
+def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every tracked file has a line (D562)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
-    elif r.stdout.strip() not in open("docs/REPO_MAP.md", encoding="utf-8").read():
-        out.append("docs/REPO_MAP.md 2: tree differs from scripts/repo_tree.py, run it with --write")
+    elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
+        out.append("README.md: file tree differs from scripts/repo_tree.py, run it with --write")
 
 
 def check_quoted(out):
-    # coverage totals and test basis quoted elsewhere equal docs/COVERAGE.md; the COUNT_DOCS share one "Counts as of" line
-    cov = open("docs/COVERAGE.md").read()
-    total = next((r for r in md_rows(cov, "## 1. ") if r[0] == "Total"), None)
+    # coverage totals and test basis quoted elsewhere equal VERIFICATION 10; the COUNT_DOCS share one "Counts as of" line
+    cov = open("docs/VERIFICATION.md").read()
+    total = next((r for r in md_rows(cov, "### 10.1 ") if r[0] == "Total"), None)
     base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
     if not total or not base:
-        out.append("docs/COVERAGE.md: Total row or 'N system tests and the M block tests' missing")
+        out.append("docs/VERIFICATION.md 10.1: Total row or 'N system tests and the M block tests' missing")
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
     for path in ("README.md", "docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
@@ -488,10 +498,10 @@ def check_quoted(out):
         for m in ms:
             bad = [g for g, w in zip(m.groups(), want) if g is not None and num(g) != w]
             if bad:
-                out.append(f"{path}: '{m.group(0)}' differs from docs/COVERAGE.md section 1 {total[2:6]}")
+                out.append(f"{path}: '{m.group(0)}' differs from docs/VERIFICATION.md 10.1 {total[2:6]}")
     m = re.search(r"(\d+) system \+ (\d+) block tests", open("docs/VERIFICATION.md").read())
     if not m or m.groups() != base.groups():
-        out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, docs/COVERAGE.md has {base.groups()}")
+        out.append(f"docs/VERIFICATION.md: coverage basis {m and m.groups()}, section 10 has {base.groups()}")
     stamps = {p: re.findall(r"Counts as of .*", open(p).read()) for p in COUNT_DOCS}
     stamps = {p: [plain_counts(x) for x in s] for p, s in stamps.items()}
     out += [f"{p}: 'Counts as of' line missing, repeated or not equal to README.md's" for p, s in stamps.items()
@@ -537,7 +547,7 @@ def check_decisions(out):
 
 
 def check_stamps(out):
-    for path, anchor in STAMPED.items():
+    for path, anchor in STAMPED:
         text = open(path).read()
         i = text.find(anchor)
         m = re.search(r"[Aa]s of `?([0-9a-f]{7,40})`?", text[i:i + 4000]) if i >= 0 else None
@@ -548,12 +558,12 @@ def check_stamps(out):
 
 
 def main():
-    out, seen = [], {}
+    out = []
     texts = {p: open(p).read() for p in DOCS if p not in SKIP}
     for p, t in texts.items():
         check_paths(p, t, out)
         check_tables(p, t, out)
-        check_anchors(p, t, out, seen)
+    check_links(out)
     check_images(out)
     f = facts()
     if "sw_all" not in f:

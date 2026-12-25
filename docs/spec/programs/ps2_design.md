@@ -1,4 +1,4 @@
-# PS/2 family (PROTOCOL_MATRIX 10, items 2.1, 2.2)
+# PS/2 family (PROTOCOLS 3, items 2.1, 2.2)
 
 Program/host only. The chip does the wire (framing, clock generation, request-to-send, ACK, inhibit, error flags); keyboard and mouse command models live on the host (host/ps2.py, MicroPython and CPython). At 50 MHz, default slot map. CLK and DATA are open drain on uio pads (a pull-up per line, Pmod as for I2C).
 

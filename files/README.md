@@ -93,8 +93,8 @@ One row per file in the repository, by step folder. The table is made by `python
 | File | Contents | Size |
 |---|---|---|
 | [COCOTB/README.md](03_FUNCTIONAL_VERIFICATION/COCOTB/README.md) | What this folder holds: the cocotb system and block tests, with a link for every file that is too large to copy. | 6.2 kB |
-| [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | What this folder holds: the coverage reports, with a link for every file that is too large to copy. | 541 B |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | What this folder holds: the RTL and simulator tests, with a link for every file that is too large to copy. | 22.4 kB |
+| [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | What this folder holds: the coverage reports, with a link for every file that is too large to copy. | 556 B |
+| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | What this folder holds: the RTL and simulator tests, with a link for every file that is too large to copy. | 22.6 kB |
 | [SV_TB/README.md](03_FUNCTIONAL_VERIFICATION/SV_TB/README.md) | What this folder holds: the testbench top, with a link for every file that is too large to copy. | 405 B |
 | [WAVEFORMS/README.md](03_FUNCTIONAL_VERIFICATION/WAVEFORMS/README.md) | What this folder holds: the waveform files a run writes, with a link for every file that is too large to copy. | 407 B |
 
@@ -338,7 +338,7 @@ One row per file in the repository, by step folder. The table is made by `python
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](25_POWER_AND_IR_DROP/README.md) | What this folder holds: power and IR drop, with a link for every file that is too large to copy. | 4.2 kB |
+| [README.md](25_POWER_AND_IR_DROP/README.md) | What this folder holds: power and IR drop, with a link for every file that is too large to copy. | 4.3 kB |
 | [reports/56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | Power by group (sequential, combinational, clock, macro) in the fast corner (1.32 V, -40 °C), default activity. | 1.1 kB |
 | [reports/56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt) | Power by group (sequential, combinational, clock, macro) in the slow corner (1.08 V, 125 °C), default activity. | 1.1 kB |
 | [reports/56-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt) | Power by group (sequential, combinational, clock, macro) in the typical corner (1.20 V, 25 °C), default activity. | 1.1 kB |

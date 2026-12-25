@@ -1,6 +1,6 @@
 # @ID@ design note (pool row @ROW@: @PROTO@)
 
-Required (FLEXIBILITY_TRIAL.md, fixed): @REQUIRED@
+Required (PROTOCOLS.md, fixed): @REQUIRED@
 
 Checked by: @CHECKED@
 

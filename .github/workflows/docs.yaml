@@ -71,7 +71,7 @@ jobs:
       - name: scenario images
         run: python scripts/scn_load.py check
 
-      # steps against badges, drawings in both themes, pins against docs/INTERFACING.md 6 (no fonts or drawing packages needed)
+      # steps against badges, drawings in both themes, pins against docs/WIRING.md 6 (no fonts or drawing packages needed)
       - name: diagrams
         run: python diagrams/gen/check.py
 

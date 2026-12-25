@@ -1,4 +1,4 @@
-# Family 12 (PROTOCOL_MATRIX section 10, items 12.1 – 12.10)
+# Family 12 (PROTOCOLS section 3, items 12.1 – 12.10)
 
 Program / host only; 50 MHz unless stated. Host helpers: `host/f12_layers.py`. Reference models: `sw/tests/f12_models.py`. Lockstep: `test/test_f12.py`. Traffic for the T5 / T6 sweeps: `sw/tests/f12_sweep.py`.
 
@@ -41,7 +41,7 @@ Choices:
 
 Rejected: one generic BMC receiver for LTC and S/PDIF (S/PDIF needs the 3-UI preamble, LTC +-20 % speed tolerance); sync search for LTC on the host (8-bit alignment would be lost); reverse-play LTC (sync word read backwards) and Token Ring J / K symbols: not built.
 
-## Not built: in the trial pool (docs/FLEXIBILITY_TRIAL.md)
+## Not built: in the trial pool (docs/PROTOCOLS.md)
 ARINC 429, MIL-STD-1553B, HDLC, NMRA DCC, I3C, USB Power Delivery, UNI/O, Qi, SD bus mode.
 
 ## Plan

@@ -2,16 +2,16 @@
 
 # PROGRESS (handoff file; keep ≤15 lines above the ledger; overwrite, don't append history)
 
-Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); after it a polish round (D575), the Hardcaml equivalence proof (D576), the README trim (D577), slides removed (D578), punctuation and the files/ index (D579). Next: docs consolidation, then the README rewrite. Older status notes: `git log -p PROGRESS.md`.
+Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); after it a polish round (D575), the Hardcaml equivalence proof (D576), the README trim (D577), slides removed (D578), punctuation and the files/ index (D579). docs consolidation (D580). Next: the README rewrite. Older status notes: `git log -p PROGRESS.md`.
 
 - 2026-12-24 (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573).
-- 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/CYCLES.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/POWER.md, D566, D567); waveforms of every scenario in the gallery.
+- 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/TIMING.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/POWER.md, D566, D567); waveforms of every scenario in the gallery.
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
 - Gate 2 sign-off, GDS run 49389605957 (SRAM build, PDK e73adb4): 41.1 % of the core, setup +2.059 ns slow and hold +0.104 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
 - Further sign-off, final runs on 50c9b86 against the Gate 2 netlist: netlist = RTL (neteq 50610219945), slow-corner SDF 10/10 (sdf 50610217136), power from activity 8.76 to 11.32 mW (power 50610223642).
 - Tests: 193/193 system tests at RTL; gate level 193/193 (gds 51531819193, on tag submission-v1, D574), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: the "Counts as of" line of README.md.
-- Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/INTEROP.md).
-- Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/FLEXIBILITY_TRIAL.md, D541).
+- Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/VERIFICATION.md).
+- Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/PROTOCOLS.md, D541).
 - Hardware: no result claimed. Not run: silicon, RP2350 host code, Ethernet Pmod. Earlier board line withdrawn: FPGA work moved to tag archive/fpga-v1 (D557).
 - Next: the final set on the final commit, then one pass over the count stamps and the tag submission-v2. Sources of every number: docs/LOG_INDEX.md. Story: docs/WRITEUP.md. Limits: docs/LIMITS.md.
 - Diagrams (D548, merged in PR #94): 63 diagrams in diagrams/, run ids in diagrams/gen/runs.py (50c9b86 runs); gallery https://notcleo.github.io/cleo-gallery/. ISA card (D550): scripts/isa_card.py, `--check` in make check and docs CI.

@@ -1,4 +1,4 @@
-# USB low-speed enumeration (programs/usb_ls_design.md, INTERFACING USB Pmod): usb_ls (E0 TX, E1 RX, 512-word build)
+# USB low-speed enumeration (programs/usb_ls_design.md, WIRING USB Pmod): usb_ls (E0 TX, E1 RX, 512-word build)
 # against a USB host model; the RP2350 stand-in answers SETUPs over the real host link (B = 16, WRMEM only).
 # Time scaled as in sw/tests/test_usb_enum.py (bus reset 1 500 clk). One SET_ADDRESS DATA packet is corrupted:
 # the chip reports evt CRC once and the host retries. Board: USB Pmod on uio[4..6], a PC as the host.

@@ -2,7 +2,7 @@
 
 Host-only; not run on hardware. D219.
 
-Validation (emulated): sw/tests/test_pio_link.py, test/test.py `test_pio_link_b4`, and the PIO model checked against pico-examples (`scripts/pio_check_pico.py`) and rp2040-pio-emulator (`scripts/pio_check_xemu.py`); see HOST_INTERFACE 8.
+Validation (emulated): sw/tests/test_pio_link.py, test/test.py `test_pio_link_b4`, and the PIO model checked against pico-examples (`scripts/pio_check_pico.py`) and rp2040-pio-emulator (`scripts/pio_check_xemu.py`); see SOFTWARE 5.
 
 ## Clocking (exact ratios)
 

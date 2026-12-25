@@ -1,6 +1,24 @@
 # Architecture
 
-This is the reader's version of the architecture. The normative text, with every per-clock rule, is [docs/spec/ARCH.md](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/ARCH.md); where this page and the spec differ, the spec wins. Section numbers in brackets (ARCH 4.2) point into it.
+Four identical engines run short programs of `guard : operation` instructions; a protocol is one of these programs, not a hardware block.
+This page describes the blocks, the timing and the memory of the chip, the host link that loads it, why it is built this way, and lists every diagram.
+The normative text is [docs/spec/ARCH.md](spec/ARCH.md); where this page and the spec differ, the spec wins. Section numbers in brackets (ARCH 4.2) point into it.
+
+- [1. The idea in one paragraph](#1-the-idea-in-one-paragraph)
+- [2. Data paths](#2-data-paths)
+- [3. Modules](#3-modules)
+- [4. Shared blocks](#4-shared-blocks)
+- [5. The engine](#5-the-engine)
+- [6. Cycle timing](#6-cycle-timing)
+- [7. Memory map](#7-memory-map)
+- [8. Reset, start, reload](#8-reset-start-reload)
+- [9. Timing closure](#9-timing-closure)
+- [10. Host link, chip side](#10-host-link-chip-side)
+- [11. Why this design](#11-why-this-design)
+- [12. Hardcaml port](#12-hardcaml-port)
+- [13. Concept diagrams](#13-concept-diagrams)
+- [14. All diagrams](#14-all-diagrams)
+- [15. Glossary](#15-glossary)
 
 Code identifiers use the prefix jspe_ (the project's working name); the chip is Cleo.
 
@@ -88,85 +106,57 @@ Lines of each file in `src/` at tag `rtl-freeze`, comments included; 19 modules,
 
 | Module | Lines | Purpose |
 |---|---|---|
-| `tt_um_notcleo_jspe` | [332](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) | top level: reset synchronizer, wiring, host leg of the arbiter |
-| `jspe_pins` | [92](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_pins.v) | input synchronizers and filter, pad ownership, output flip-flops |
-| `jspe_engine` | [121](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_engine.v) | one engine: connects the five blocks below |
-| `jspe_seq` | [344](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_seq.v) | fetch, decode, guards, watchers, jumps, run control |
-| `jspe_alu` | [134](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_alu.v) | registers R0 to R2, 16-bit arithmetic, memory addresses |
-| `jspe_timer` | [88](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_timer.v) | bit timer with fraction, prescaler and sync to a pin edge |
-| `jspe_shift` | [149](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_shift.v) | shift register, bit counter, parity and run-length taps |
-| `jspe_epins` | [98](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_epins.v) | four logical pins: source select, edge detect, pin state |
-| `jspe_arb` | [47](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_arb.v) | four-slot time-division arbiter for the memory port |
-| `jspe_mem` | [41](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_mem.v) | 512 x 16 SRAM macro (or a flip-flop memory as a build option) |
-| `jspe_link` | [488](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_link.v) | host link: serial framing, commands, registers, byte streams |
-| `jspe_fifo` | [45](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_fifo.v) | 4-entry byte FIFO, one in and one out per engine |
-| `jspe_sig` | [23](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_sig.v) | eight flags shared by engines and host |
-| `jspe_lfsr` | [55](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_lfsr.v) | shared 32-bit shift register for CRCs |
-| `jspe_feed` | [84](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_feed.v) | memory feeder: copies bytes from memory into one engine's FIFO |
-| `jspe_eth_smp` | [17](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_smp.v) | samples the Ethernet input on the falling clock edge |
-| `jspe_eth_rx` | [192](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) | 10BASE-T receiver: finds the frame, stores it in the memory ring |
-| `jspe_eth_dpll` | [76](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_dpll.v) | recovers the bit clock, decodes Manchester |
-| `jspe_eth_crc` | [19](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_crc.v) | CRC-32 check of the received frame |
+| `tt_um_notcleo_jspe` | [332](../src/tt_um_notcleo_jspe.v) | top level: reset synchronizer, wiring, host leg of the arbiter |
+| `jspe_pins` | [92](../src/jspe_pins.v) | input synchronizers and filter, pad ownership, output flip-flops |
+| `jspe_engine` | [121](../src/jspe_engine.v) | one engine: connects the five blocks below |
+| `jspe_seq` | [344](../src/jspe_seq.v) | fetch, decode, guards, watchers, jumps, run control |
+| `jspe_alu` | [134](../src/jspe_alu.v) | registers R0 to R2, 16-bit arithmetic, memory addresses |
+| `jspe_timer` | [88](../src/jspe_timer.v) | bit timer with fraction, prescaler and sync to a pin edge |
+| `jspe_shift` | [149](../src/jspe_shift.v) | shift register, bit counter, parity and run-length taps |
+| `jspe_epins` | [98](../src/jspe_epins.v) | four logical pins: source select, edge detect, pin state |
+| `jspe_arb` | [47](../src/jspe_arb.v) | four-slot time-division arbiter for the memory port |
+| `jspe_mem` | [41](../src/jspe_mem.v) | 512 x 16 SRAM macro (or a flip-flop memory as a build option) |
+| `jspe_link` | [488](../src/jspe_link.v) | host link: serial framing, commands, registers, byte streams |
+| `jspe_fifo` | [45](../src/jspe_fifo.v) | 4-entry byte FIFO, one in and one out per engine |
+| `jspe_sig` | [23](../src/jspe_sig.v) | eight flags shared by engines and host |
+| `jspe_lfsr` | [55](../src/jspe_lfsr.v) | shared 32-bit shift register for CRCs |
+| `jspe_feed` | [84](../src/jspe_feed.v) | memory feeder: copies bytes from memory into one engine's FIFO |
+| `jspe_eth_smp` | [17](../src/jspe_eth_smp.v) | samples the Ethernet input on the falling clock edge |
+| `jspe_eth_rx` | [192](../src/jspe_eth_rx.v) | 10BASE-T receiver: finds the frame, stores it in the memory ring |
+| `jspe_eth_dpll` | [76](../src/jspe_eth_dpll.v) | recovers the bit clock, decodes Manchester |
+| `jspe_eth_crc` | [19](../src/jspe_eth_crc.v) | CRC-32 check of the received frame |
 
-The top module [src/tt_um_notcleo_jspe.v](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks. There is one clock, `clk`; no gated or generated clocks.
+The top module [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks. There is one clock, `clk`; no gated or generated clocks.
 
 ## 3. Modules
 
-Area: `make area LIB=<sg13g2 typ liberty>` (yosys + abc, typical corner, synthesized, not placed), run 2026-12-16 on commit `b3cea74` (`src/` = tag rtl-freeze), PDK e73adb4. Formal: [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md); "properties" counts assertions plus helper invariants, all proven. Unit tests: cocotb files under [test/unit/](https://github.com/NotCleo/JS-PE/tree/main/test/unit).
+Cells: synthesized, from `make area` on 2026-12-16; "4 x 1 262" means four instances of that size. Formal: [formal/RESULTS.md](../formal/RESULTS.md); "properties" counts assertions plus helper invariants, all proven. Unit tests: cocotb files under [test/unit/](../test/unit).
 
-| Module | Purpose | Inst. | Cells | Area µm² (each) | Formal | Unit tests |
-|---|---|---|---|---|---|---|
-| [tt_um_notcleo_jspe](https://github.com/NotCleo/JS-PE/blob/main/src/tt_um_notcleo_jspe.v) | top: reset sync, wiring, `_unused` | 1 | 99 | 1 179 | top: 7 properties, k-induction k=4 from an arbitrary state + whole-chip idle bmc 40; 11/11 mutants | [test/test.py](https://github.com/NotCleo/JS-PE/blob/main/test/test.py) (7) |
-| [jspe_engine](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_engine.v) | one engine; glue only (stream mux, requests, status) | 4 | 98 | 815 | via sub-blocks | [test_jspe_engine.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_engine/test_jspe_engine.py) (12, lockstep vs ISS) |
-| [jspe_seq](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_seq.v) | IR/PF/HR, fetch FSM, decode, guards, watchers, events | 4 | 1 262 | 18 976 | 56 properties, k=1…7; 47/49 mutants (2 equivalent) | engine lockstep |
-| [jspe_alu](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_alu.v) | R0–R2, 16-bit ALU, address adder | 4 | 1 099 | 12 462 | 11 properties, k=2; 18/18 mutants | engine lockstep |
-| [jspe_timer](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_timer.v) | T/P/C timer, fraction, prescaler, sync | 4 | 495 | 8 290 | 12 properties, k=2 (ghost: every prescaler and fraction); 20/20 mutants | engine lockstep |
-| [jspe_shift](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_shift.v) | S register, bit counter, taps, auto-transfer | 4 | 482 | 6 815 | 7 properties, k=2; 21/21 mutants | engine lockstep |
-| [jspe_epins](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_epins.v) | 4 logical pins: bind, edges, pin state | 4 | 311 | 5 244 | 9 properties, k=2; 26/26 mutants | engine lockstep |
-| [jspe_link](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_link.v) | host link: UART framing, commands, registers, streams | 1 | 1 546 | 24 519 | 23 properties, k=2 (+ bmc 16 cut tasks); 44/44 mutants | [test_jspe_link.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_link/test_jspe_link.py) (5) |
-| [jspe_pins](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_pins.v) | sync, filter, pad config, owner mux, pad registers | 1 | 728 | 17 980 | 10 properties, k=4; 20/20 mutants | [test_jspe_pins.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_pins/test_jspe_pins.py) (7) |
-| [jspe_mem](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_mem.v) | 512 x 16 program/table memory: IHP `RM_IHPSG13_1P_512x16` macro (45 309 µm², not in the cell count); flop fallback 128 x 16: 5 002 cells / 162 095 µm² | 1 | 2 | 5 | read = last write, both builds, PDR; 9/10 mutants (1 equivalent) | top-level tests |
-| [jspe_fifo](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_fifo.v) | 4-deep byte FIFO; RX W=8, TX W=9 | 4 + 4 | 138 / 151 | 3 025 / 3 346 | 8 properties, k=2, both widths; 14/14 mutants | [test_jspe_fifo.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_fifo/test_jspe_fifo.py) (8) |
-| [jspe_arb](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_arb.v) | memory slot arbiter | 1 | 150 | 1 616 | 15 properties, k=4; 6/6 mutants | [test_jspe_arb.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_arb/test_jspe_arb.py) (9) |
-| [jspe_lfsr](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_lfsr.v) | shared 32-bit LFSR / CRC | 1 | 366 | 6 428 | 5 properties, k=2; 11/11 mutants | [test_jspe_lfsr.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) |
-| [jspe_sig](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_sig.v) | 8 inter-engine signal flags | 1 | 65 | 934 | 6 properties, k=2; 10/10 mutants | [test_jspe_sig.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_sig/test_jspe_sig.py) (7) |
-| [jspe_feed](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_feed.v) | memory feeder: streams bytes from program memory into one engine's RX FIFO (host-to-engine side) | 1 | 279 | 4 552 | 19 properties, k=3; 27/28 mutants (1 equivalent) | [test_jspe_feed.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_feed/test_jspe_feed.py) (2) |
-| [jspe_eth_rx](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_rx.v) | 10BASE-T receiver: preamble, SFD, frame ring in program memory, status | 1 | 828 | 14 501 | 43 properties, k=4; 43/44 mutants (1 equivalent) | [test_jspe_eth_rx.py](https://github.com/NotCleo/JS-PE/blob/main/test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) |
-| [jspe_eth_dpll](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_dpll.v) | bit-clock recovery and Manchester decode | 1 | 209 | 1 992 | inside the `eth_rx` proof | with `jspe_eth_rx` |
-| [jspe_eth_crc](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_crc.v) | CRC-32 check of the received frame | 1 | 112 | 2 645 | inside the `eth_rx` proof | with `jspe_eth_rx` |
-| [jspe_eth_smp](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_eth_smp.v) | samples RXD on the falling edge (2 FF), retimed to the rising edge | 1 | 5 | 158 | inside the `eth_rx` proof | with `jspe_eth_rx` |
+| Module | File (lines) | Job | Cells | Tests | Formal |
+|---|---|---|---|---|---|
+| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) (332) | top: reset sync, wiring, `_unused` | 99 | [test/test.py](../test/test.py) (7) | top: 7 properties, k-induction k=4 from an arbitrary state + whole-chip idle bmc 40; 11/11 mutants |
+| [jspe_engine](../src/jspe_engine.v) | [src/jspe_engine.v](../src/jspe_engine.v) (121) | one engine; glue only (stream mux, requests, status) | 4 x 98 | [test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) (12, lockstep vs ISS) | via sub-blocks |
+| [jspe_seq](../src/jspe_seq.v) | [src/jspe_seq.v](../src/jspe_seq.v) (344) | IR/PF/HR, fetch FSM, decode, guards, watchers, events | 4 x 1 262 | engine lockstep | 56 properties, k=1…7; 47/49 mutants (2 equivalent) |
+| [jspe_alu](../src/jspe_alu.v) | [src/jspe_alu.v](../src/jspe_alu.v) (134) | R0–R2, 16-bit ALU, address adder | 4 x 1 099 | engine lockstep | 11 properties, k=2; 18/18 mutants |
+| [jspe_timer](../src/jspe_timer.v) | [src/jspe_timer.v](../src/jspe_timer.v) (88) | T/P/C timer, fraction, prescaler, sync | 4 x 495 | engine lockstep | 12 properties, k=2 (ghost: every prescaler and fraction); 20/20 mutants |
+| [jspe_shift](../src/jspe_shift.v) | [src/jspe_shift.v](../src/jspe_shift.v) (149) | S register, bit counter, taps, auto-transfer | 4 x 482 | engine lockstep | 7 properties, k=2; 21/21 mutants |
+| [jspe_epins](../src/jspe_epins.v) | [src/jspe_epins.v](../src/jspe_epins.v) (98) | 4 logical pins: bind, edges, pin state | 4 x 311 | engine lockstep | 9 properties, k=2; 26/26 mutants |
+| [jspe_link](../src/jspe_link.v) | [src/jspe_link.v](../src/jspe_link.v) (488) | host link: UART framing, commands, registers, streams | 1 546 | [test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) (5) | 23 properties, k=2 (+ bmc 16 cut tasks); 44/44 mutants |
+| [jspe_pins](../src/jspe_pins.v) | [src/jspe_pins.v](../src/jspe_pins.v) (92) | sync, filter, pad config, owner mux, pad registers | 728 | [test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) (7) | 10 properties, k=4; 20/20 mutants |
+| [jspe_mem](../src/jspe_mem.v) | [src/jspe_mem.v](../src/jspe_mem.v) (41) | 512 x 16 program/table memory: IHP `RM_IHPSG13_1P_512x16` macro (45 309 µm², not in the cell count); flop fallback 128 x 16: 5 002 cells / 162 095 µm² | 2 | top-level tests | read = last write, both builds, PDR; 9/10 mutants (1 equivalent) |
+| [jspe_fifo](../src/jspe_fifo.v) | [src/jspe_fifo.v](../src/jspe_fifo.v) (45) | 4-deep byte FIFO; RX W=8, TX W=9 | 4 + 4 x 138 / 151 | [test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) (8) | 8 properties, k=2, both widths; 14/14 mutants |
+| [jspe_arb](../src/jspe_arb.v) | [src/jspe_arb.v](../src/jspe_arb.v) (47) | memory slot arbiter | 150 | [test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) (9) | 15 properties, k=4; 6/6 mutants |
+| [jspe_lfsr](../src/jspe_lfsr.v) | [src/jspe_lfsr.v](../src/jspe_lfsr.v) (55) | shared 32-bit LFSR / CRC | 366 | [test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) | 5 properties, k=2; 11/11 mutants |
+| [jspe_sig](../src/jspe_sig.v) | [src/jspe_sig.v](../src/jspe_sig.v) (23) | 8 inter-engine signal flags | 65 | [test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) (7) | 6 properties, k=2; 10/10 mutants |
+| [jspe_feed](../src/jspe_feed.v) | [src/jspe_feed.v](../src/jspe_feed.v) (84) | memory feeder: streams bytes from program memory into one engine's RX FIFO (host-to-engine side) | 279 | [test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) (2) | 19 properties, k=3; 27/28 mutants (1 equivalent) |
+| [jspe_eth_rx](../src/jspe_eth_rx.v) | [src/jspe_eth_rx.v](../src/jspe_eth_rx.v) (192) | 10BASE-T receiver: preamble, SFD, frame ring in program memory, status | 828 | [test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) | 43 properties, k=4; 43/44 mutants (1 equivalent) |
+| [jspe_eth_dpll](../src/jspe_eth_dpll.v) | [src/jspe_eth_dpll.v](../src/jspe_eth_dpll.v) (76) | bit-clock recovery and Manchester decode | 209 | with `jspe_eth_rx` | inside the `eth_rx` proof |
+| [jspe_eth_crc](../src/jspe_eth_crc.v) | [src/jspe_eth_crc.v](../src/jspe_eth_crc.v) (19) | CRC-32 check of the received frame | 112 | with `jspe_eth_rx` | inside the `eth_rx` proof |
+| [jspe_eth_smp](../src/jspe_eth_smp.v) | [src/jspe_eth_smp.v](../src/jspe_eth_smp.v) (17) | samples RXD on the falling edge (2 FF), retimed to the rising edge | 5 | with `jspe_eth_rx` | inside the `eth_rx` proof |
 
-Totals: one engine 52 484 µm² (x 4 = 209 936); shipped SRAM build 20 698 cells / 314 383 µm² synthesized + the 45 309 µm² macro. After place and route (Gate 2, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)): 497.1k µm² placed including the macro = 41.1 % of the 1 208 170 µm² core (limit 60 %, D051); 33 473 standard cells (3 206 hold buffers, 8 096 timing-repair buffers), 2 573 flip-flops. Before Gate 2: 457.9k = 37.9 % (run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), D131) and 38.7 % (run 47765044466). The macro failed LVS in run 3 because pdngen left its supply pins unconnected (D128); a macro power grid on all 40 supply columns fixed it (D128–D130). Flop fallback (`-DJSPE_MEM_FLOP`, D062): 23 669 cells / 445 560 µm² synthesized, 692 464 µm² placed = 57.3 % (run [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)); there the memory alone is 36 % of the synthesized area.
+Generated file: [src/jspe_isa.vh](../src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](../sw/gen_isa.py) from [docs/spec/isa.yaml](spec/isa.yaml). [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
-Generated file: [src/jspe_isa.vh](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](https://github.com/NotCleo/JS-PE/blob/main/sw/gen_isa.py) from [docs/spec/isa.yaml](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/isa.yaml). [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](https://github.com/NotCleo/JS-PE/blob/main/src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
-
-### Cells per block after layout
-
-Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/layout/layout_map.png). Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
-
-| Engine | Cells | FFs | Share of logic cells |
-|---|---|---|---|
-| E0 | 5 671 | 378 | 16.9 % |
-| E1 | 5 644 | 378 | 16.9 % |
-| E2 | 5 809 | 378 | 17.4 % |
-| E3 | 5 627 | 378 | 16.8 % |
-
-each: sequencer, timer, shifter, ALU, four logical pins
-
-| Block | What it does | Cells (FFs) | Share |
-|---|---|---|---|
-| Host link | serial framing, commands, registers, byte streams | 2 452 (242) | 7.3 % |
-| FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 (304) | 7.2 % |
-| Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 (196) | 4.3 % |
-| Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 (196) | 6.4 % |
-| LFSR | shared 32-bit shift register for CRCs | 830 (65) | 2.5 % |
-| Feeder | copies bytes from memory into one engine's FIFO | 423 (46) | 1.3 % |
-| Arbiter | four time slots for the memory port | 266 (2) | 0.8 % |
-| Flags | eight flags shared by engines and host | 142 (8) | 0.4 % |
-| SRAM macro + pin cells | program and table memory, 512 x 16 | 1 macro + 126 (0) | 0.4 % |
-| Clock tree and reset | clock buffers and reset flip-flops, spread over the whole chip | 455 (2) | 1.4 % |
-
-100 % = 33 463 assigned logic cells with 2 573 flip-flops, without the SRAM macro; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
+Area per module, cells per block after layout and the totals: [AREA](AREA.md).
 
 ## 4. Shared blocks
 
@@ -176,7 +166,7 @@ each: sequencer, timer, shifter, ALU, four logical pins
 | Arbiter (ARCH 2.2) | One memory port, four slots. A 2-bit counter picks the slot owner from the 8-bit SLOTMAP; an unused slot serves the host. | default `0xE4` = one slot per engine every 4 clk (max wait 3 clk); `0x00` = solo, E0 every clock |
 | Memory (ARCH 2.3) | 512 x 16 single-port SRAM macro, read data one clock after the grant. Holds code, `.word` tables and buffers of every engine; no protection. | 9-bit addresses, 512 words (flop fallback: 128 words, alias modulo 128); contents undefined after reset or deselect |
 | FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine, 8 bit) and a TX FIFO (engine → host, 9 bit; bit 8 marks an event code). | depth 4; write to full / read of empty is ignored and sets the engine's sticky OVR |
-| Host link (ARCH 2.5) | UART-style link to the RP2350: framing, commands, registers, memory access, stream multiplexing. See [HOST_INTERFACE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/HOST_INTERFACE.md). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
+| Host link (ARCH 2.5) | UART-style link to the RP2350: framing, commands, registers, memory access, stream multiplexing. See [section 10](#10-host-link-chip-side). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
 | Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set/clear and read as if they were pins (level, rise, fall). | clear wins over set; the host can write all eight |
 | LFSR (ARCH 2.7) | One shared 32-bit LFSR with programmable polynomial, left or right form, stepped by any engine's shifter. Used for CRC. | lowest-numbered engine wins on a collision (D074, D084) |
 
@@ -211,7 +201,7 @@ What makes it fast enough for bit-level protocols without a high clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA_REFERENCE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ISA_REFERENCE.md) section 8). At run time OVR is the witness when an event was missed.
+Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA](ISA.md) section 8). At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
 
@@ -250,4 +240,458 @@ Initialisation code does not use memory: the assembler emits it as host-injected
 
 ## 9. Timing closure
 
-Sign-off figures from GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, commit 451bfdc, `src/` = tag rtl-freeze; SRAM build, TT action `ttihp27a` = LibreLane 3.1.0rc1, PDK e73adb4, D434), `CLOCK_PERIOD` 20 ns: setup worst slack 2.059 ns (slow) / 6.194 (typ) / 6.045 (fast); hold worst slack 0.104 ns (fast) / 0.283 (typ) / 0.601 (slow); TNS 0; max slew 0 and max cap 0 at every corner; IR drop (PSM) 0.38 mV; power 10.86 mW (typ). **Rated clock: 50 MHz** (D370): 2.059 ns slow-corner setup slack; the TT host demos keep 48 MHz as their default (3 Mbaud host UART = 16 clk per bit), and 10BASE-T Ethernet runs at 40 MHz (RX decoder, 8 samples per bit). 60 MHz was a stretch goal (D007) and is not met: ≈ 55.7 MHz slow corner (estimate, 1 / (20 − 2.059) ns); the 16.67 ns flow runs failed setup (D277). Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier SRAM sign-off (run 45553919240): 2.68 ns slow setup slack, the drop is explained in D278. Flop fallback, run 44625407065: setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns. How timing was closed (runs 5–8, D081, D119–D121): [VERIFICATION.md](https://github.com/NotCleo/JS-PE/blob/main/docs/VERIFICATION.md) and [DESIGN_RATIONALE.md](https://github.com/NotCleo/JS-PE/blob/main/docs/DESIGN_RATIONALE.md).
+The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [TIMING](TIMING.md).
+
+## 10. Host link, chip side
+
+How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](../host/jspe.py) and [host/examples/](../host/examples). Step by step on the demo board: [GETTING_STARTED 7](GETTING_STARTED.md#7-load-it-on-the-demo-board). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](../sw/tests/test_uart_link.py)), and [test/test_uart.py](../test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
+
+### 10.1 Physical layer
+
+| Item | Value |
+|---|---|
+| Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
+| Byte | 8N1, LSB first, idle high |
+| Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
+| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([GETTING_STARTED 7.4](GETTING_STARTED.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
+| Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
+
+```mermaid
+flowchart LR
+  H[RP2350] -- "H_RX" --> L[jspe_link]
+  L -- "H_TX, H_RDY" --> H
+  L --> P{{"host port: link > RX block > feeder"}}
+  X[10BASE-T RX block] --> P
+  F[memory feeder] --> P
+  P --> A[jspe_arb: a slot no engine uses]
+  E[engines 0-3: own slots] --> A
+  A --> M[(SRAM 512 x 16)]
+```
+
+### 10.2 Framing
+
+`ESC` = 0x1B in both directions; any other byte is stream data. After `ESC` comes one operation byte and its fixed number of raw argument bytes. Host → chip data goes to the RX FIFO of the engine chosen with `SEL`; chip → host data comes from the TX FIFO of the current stream, and the chip announces every stream change.
+
+### 10.3 Commands (host → chip, byte after ESC)
+
+| Op | Name | Arguments | Effect | Reply |
+|---|---|---|---|---|
+| 0x1B | literal | - | data byte 0x1B | - |
+| 0x00–0x03 | `SEL e` | - | select engine e for data | - |
+| 0x20\|m | `STOP m` | - | stop engines in mask m | - |
+| 0x30\|m | `RUN m` | - | start engines in m in the same clock | - |
+| 0x40\|m | `STEP m` | - | one instruction, then stop | - |
+| 0x50\|m | `RST m` | - | engine reset + flush its FIFOs | - |
+| 0x60\|e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e | - |
+| 0x70 | `WRMEM` | addr lo, hi, n−1, n words | write 1–256 words | - |
+| 0x71 | `RDMEM` | addr lo, hi, n−1 | read n words | `ESC 0xC1` + 2n bytes |
+| 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
+| 0x73 | `RDREG` | reg | read a host register | `ESC 0xC3` lo hi |
+| 0x74 | `SYNC` | - | none | `ESC 0xC4` + ID (0x4A10) |
+
+### 10.4 Chip → host escapes
+
+| Code | Meaning |
+|---|---|
+| 0x1B | literal data 0x1B |
+| 0x00–0x03 | following data and events belong to engine e |
+| 0x40\|c | event c (0–63) from `evt #c`, in stream order |
+| 0x80\|e, 0x84\|e, 0x88\|e | engine e: overrun set / halted / trapped |
+| 0x8C | link error (framing, break, unknown op, data with no stream, refused command, lost memory write) |
+| 0xC1, 0xC3, 0xC4 | replies to `RDMEM`, `RDREG`, `SYNC` |
+
+Scheduling: reply in progress, then notices, then engine streams (a stream is served until empty, or 4 entries when another engine has data waiting). Escape sequences are never interleaved, proven for any host behaviour in [formal/RESULTS.md](../formal/RESULTS.md) (link, a_esc).
+
+### 10.5 Host registers
+
+| Addr | Name | Access | Contents |
+|---|---|---|---|
+| 0x00 | ID | R | 0x4A10 |
+| 0x01 | LINK | RW | bit time 16 / 8 / 4 clk |
+| 0x02 | SLOTMAP | RW | memory slot owners, reset 0xE4; accepted only with all engines stopped |
+| 0x03 | SIG | RW | signal flags G7–G0 |
+| 0x04 | FILT | W | input filter enables (16 inputs) |
+| 0x05 | PINS | R | synchronized input levels |
+| 0x06 | ECLR | W | clear overrun / halt-trap flags |
+| 0x08–0x0B | EST0–3 | R | engine status: PC, running, waiting, overrun, trap, halted, RX/TX FIFO not empty |
+| 0x0C | FEED | RW | memory feeder: enable, target engine, done flag |
+| 0x0D | FADDR | RW | next memory word the feeder reads |
+| 0x0E | FLEN | RW | bytes still to feed |
+| 0x10–0x1F | PAD_UO0–7, PAD_UIO0–7 | W | pad configuration: logical pin, engine, invert, open-drain, enable |
+| 0x20–0x24 | ERXCFG, ERXB, ERXS, ERXST, ERXCMD | RW / R / W | 10BASE-T receiver: enable, ring base and slot size, drop and underrun counts, flag clear |
+
+Engine registers are not host registers; the host reads them by `EXEC`-ing `push R0` and reading the stream.
+
+### 10.6 Load image and procedure
+
+The assembler writes a `.bin` image: header `"JSPE"`, version 1, record count, then records the host replays in order:
+
+| Record | Host action |
+|---|---|
+| 0x06 CLK | stop if the host does not drive `clk` at the image's clk_hz (D089) |
+| 0x05 RST | `STOP` + `RST` the image's engines |
+| 0x02 REG | `WRREG` (SLOTMAP, FILT, PAD with `en` = 0, later PAD with `en` = 1) |
+| 0x01 MEM | `WRMEM` in ≤ 256-word chunks, then `RDMEM` read-back and compare |
+| 0x03 EXEC | `EXEC` initialisation instructions, then `jmp entry` |
+| 0x04 RUN | `RUN` mask |
+
+Pads are enabled only after initialisation, so no pad drives a wrong level while the program is being set up. While other engines keep running, the read-back uses short `RDMEM`s (4 / 11 / 23 words at 16 / 8 / 4 clk per bit) so that their streams never wait more than 2 000 clk behind a reply (D088). Program load: 1 KB in ≈ 3.3 ms at 16 clk per bit (HOSTIF 8; a full 512-word image is 1 KB; the 128-word flop fallback is 256 bytes).
+
+### 10.7 Bandwidth
+
+| Item | Value (HOSTIF 8) |
+|---|---|
+| Raw rate per direction at 50 MHz | 312.5 / 625 / 1250 KB/s at 16 / 8 / 4 clk per bit |
+| Overhead | 1 link byte per data byte (2 for 0x1B); stream change +2; event 2 bytes |
+| Host → FIFO latency | 9.5 B + 3 clk after the start bit (155 / 79 / 41 clk) |
+| FIFOs | 4 bytes each way per engine; H_RDY keeps 2 entries in reserve, so no host byte is lost |
+| With the PIO link (B = 4, 48 MHz) | 1.18 MB/s host → chip, 1.2 MB/s chip → host, into a 16 KB DMA ring; sustained only as fast as the consumer: on-board parsing unmeasured, pass-through to the PC over USB CDC assumed 0.8 MB/s (**unmeasured**). Emulated, not run on hardware |
+
+**Replies hold the chip → host link.** A reply (`RDMEM`, `RDREG`, `SYNC`) is sent before any stream byte, so engines that push without waiting must not lose bytes behind it. For a program whose receiver pushes at line rate (USB LS, CAN), the host sends no command with a reply while the bus is active. USB LS measured: one 4-byte `RDREG` reply at a packet tail overflowed the 4-entry FIFO at 16 clk per bit (usb_ls_design.md §9). Line levels are read on the RP2350's own GPIOs instead: the demo board wires every ASIC pin to the RP2350, and those GPIOs stay inputs with no pulls while the chip drives the pins.
+
+### 10.8 Errors and recovery
+
+Every error is reported, nothing hangs the link: framing errors, breaks, unknown ops, data with no stream selected and refused commands give `ESC 0x8C`; a byte for a full RX FIFO sets that engine's OVR (`ESC 0x80|e`). Recovery from any host-side confusion: a break (H_RX low ≥ 11 bit times), then `SYNC`. After reset or deselect all state is lost and the host reloads (HOSTIF 6, 9).
+
+The host library, the cold start of the board and the scenario runner: [SOFTWARE](SOFTWARE.md#5-host-library-hostjspepy).
+
+## 11. Why this design
+
+### 11.1 Why not a CPU, an eFPGA, fixed blocks or a PIO
+
+| Alternative | What speaks for it | Why Cleo is not that | Where |
+|---|---|---|---|
+| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | every bit goes through the one CPU, so the reaction time is gone as soon as two protocols run together | D009, [ARCH_CANDIDATES](history/ARCH_CANDIDATES.md) |
+| An eFPGA fabric | runs any logic | does not fit the area of 32 tiles next to a program memory | D009 |
+| Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for the protocols that were planned | useless for every other protocol, which is the main judging axis | D013, D029 |
+| Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
+| A PIO-style state machine | proven for pin timing | a PIO instruction runs and then waits or delays; Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, so a late program answers late instead of losing the edge. The memory slots are fixed, so the assembler can prove the worst-case reaction (`.deadline`) before anything runs | D018, D019, D054 |
+
+The decisions that shaped the chip, what I rejected, and why. Every decision has a line in [docs/DECISIONS.md](DECISIONS.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there. The candidate architectures and their scoring are in [docs/history/ARCH_CANDIDATES.md](history/ARCH_CANDIDATES.md).
+
+Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
+
+### 11.2 Every main decision and what it replaced
+
+| # | Decision | Rejected | D-IDs |
+|---|---|---|---|
+| 1 | Four reactive engines; every instruction is `guard : operation`, held until the guard fires | A "LANES" (hardware bit lanes + field sequencer), C "CONDUCTOR" (one event-driven CPU + timed pin channels), an eFPGA fabric | D009, D017 |
+| 2 | One memory port, strict time division (4 slots), 1-word prefetch with jump folding; slot map set at load time | fixed priority between engines; depth-2 prefetch; run-time slot donation | D018, D025, D027 |
+| 3 | Guard events are latched; a late instruction answers late, a second event sets OVR | instantaneous (unlatched) events | D019 |
+| 4 | Micro-loop as 2 bits inside the pin/shift instruction, ended by the shifter's word boundary | a `loop n` header word; a separate iteration counter | D024 |
+| 5 | Follow pin + word-boundary auto-transfer instead of a shift-on-edge unit | an autonomous shifter armed by one instruction | D020, D026 |
+| 6 | Bit-level helpers are generic taps (parity, run length, differential, shared LFSR), no line-code engines | fixed NRZI / Manchester / stuffing / CRC pipelines | D013, D029 |
+| 7 | One owner per output pad, host-only drive enable | engine-side output binding with OR/priority resolution; fixed pin roles | D014, D033 |
+| 8 | 3-pin UART-style host link, clock-ratio-locked, push model with escape-multiplexed streams | SPI host link (pull model); host on `uio`; more pins | D001, D011, D031 |
+| 9 | Configuration and start go through the ISA (`wcfg`, host-injected `EXEC`); no init code in memory | a host configuration bus with read-back muxes | D030 |
+| 10 | Static arming bound in the assembler; waits credited only by a stated `.assume` | trusting simulation alone; crediting prefetch implicitly | D054, D100 |
+| 11 | 16-bit data path | 8-bit data path with a 16-bit timer | D022 |
+| 12 | Program memory in flops (128 x 16) after the SRAM macro failed LVS; later the 512 x 16 macro after a fixed power grid (shipped) | further macro attempts before the deadline (taken up in v2 step 1) | D003, D010, D062, D063, D128–D131 |
+| 13 | Pads load the engine's registered pin state (+1 clk latency) to close timing | keeping the combinational pin-value → pad path | D081 |
+
+### 11.3 The decisions one by one
+
+#### 11.3.1 Reactive engines (D009, D017)
+
+The judging axis is protocols that were not designed in. LANES would have been fast for the protocols whose bit lanes I built and useless for the rest; CONDUCTOR puts every bit through one CPU and runs out of reaction time once two protocols run. An eFPGA fabric did not fit the area. Cleo makes the *wait* the instruction: an engine sits on one armed instruction and acts in the clock its event arrives, so the reaction is 3–4 clk + pad (ARCH 4.1) no matter what the protocol is. Everything protocol-specific is a program, which is what let WS2812, Manchester and CAN run later with no RTL change.
+
+#### 11.3.2 Time-division memory (D018, D025, D027)
+
+D010 first proposed fixed priority E0 > E1 > E2 > E3. That makes E3's fetch time depend on what the others do, and no static timing claim survives that. Strict time division makes every engine's fetch latency a function of the slot counter and a load-time map only: 2–5 clk with the default map, 2 clk solo. One prefetch word plus jump folding covers every MUST path; a second prefetch word (≈ 45 cells per engine) would only have helped SPI target multi-byte reads at 4 MHz in the default map, which the solo map already covers (ARCH 13).
+
+#### 11.3.3 Latched events (D019)
+
+With instantaneous events, an edge that arrives while the engine is fetching is simply lost and the protocol breaks silently. Latching turns that into "answered late", and the doubled flag makes a truly missed event visible as OVR. The cost is the stale-event hazard: a guard armed after an event fires on it at once. That bit the SPI target in Phase 4 (26 of 84 cases, D055) and is now a documented idiom (ISA 4).
+
+#### 11.3.4 Micro-loop in the instruction (D024)
+
+A loop header word costs an un-prefetched fetch on every turnaround; an iteration counter is a second counter next to the shifter's bit counter that already knows where the word ends. Two loop bits in the E instruction (`rep`, `head`, `tail`) cost no fetch on entry and exit on the word boundary. A whole SPI byte is one held pair.
+
+#### 11.3.5 Follow pin and auto-transfer (D020, D026)
+
+Phase 2b looked at a separate shift-on-edge unit to push the SPI target past 4 MHz. It was ≈ 60–75 cells per engine, a second mechanism for what the micro-loop already does, and S would change under a running instruction. The follow pin state (a pin tracks the shifter's out tap every clock) and auto-push/pull at the word boundary cost ≈ 35 cells per engine and serve any shifted stream, not only SPI (ARCH 13).
+
+#### 11.3.6 Generic taps, no line-code engines (D013, D029)
+
+Fixed NRZI, Manchester, stuffing and CRC pipelines are what a protocol chip normally has, and each one is a protocol designed in. Taps on the shifted bit (parity, run length with limit, differential, an alternate drive source `q`, a step of the shared 32-bit LFSR) cost one branch per bit instead of a hardware mode. CAN's bit stuffing (run-length 5 + `q`) and CRC-15 (shared LFSR) are built from these.
+
+#### 11.3.7 One owner per pad (D014, D033)
+
+Engine-side output binding with OR or priority resolution allows two engines to drive one pad. Making the pad pick its owner (and making the drive enable writable only by the host) rules out contention by construction and gives a monitor mode for free: a program loaded with every `en` = 0 cannot drive anything (ARCH 2.1; proven at top level, a_safe). Signal flags reuse the same bind sources, so engines coordinate through the pin machinery (D033).
+
+#### 11.3.8 3-pin host link (D001, D011, D031)
+
+All eight `uio` pins are the only bidirectional/open-drain group, so the host stays on `ui_in`/`uo_out` (D001). An SPI host link is a pull model: the chip would need hundreds of bytes of FIFO or continuous polling. An asynchronous link at a fixed ratio to `clk` (16, 8 or 4 clk per bit) with a CTS-style ready line lets the chip push stream data and events when it has them, using a hardware UART on the RP2350. 1 Mbaud full-duplex UART moves 32 % of the slowest link setting (HOSTIF 8).
+
+#### 11.3.9 Configuration through the ISA (D030)
+
+A host configuration bus would need a second access path into every engine register plus read-back muxes. Instead the host injects instructions into a stopped engine (`EXEC`), and initialisation is emitted by the assembler as injected instructions rather than stored code, which matters on a 128-word memory.
+
+#### 11.3.10 Static arming bound (D054, D100)
+
+Every program claim is of the form "the next guard is armed before the next event". The assembler computes that bound per path from the slot map and turns `.deadline` into an assembly error. D054 fixed the formula for non-uniform maps after the ISS caught a 13-clk path; D100 made it sound by crediting a prefetch only when the program states the wait (`.assume armed m`), which the ISS then checks in contract (T6). This tightened several published limits (uart_rx 1-clk stop→start, Manchester RX BIT ≥ 18).
+
+#### 11.3.11 16-bit data path (D022)
+
+An 8-bit path saves ≈ 290 synthesized cells per engine (7 % of the total) but costs two registers for every timer constant and 9-bit address, no 9-bit UART or I2C word and no 16-bit SPI word in one shift, and grows the I2C controller from 41 to ≈ 50 words. After D018 the execute path is ≈ 8 ns either way (ARCH 13).
+
+#### 11.3.12 Flop memory (D003, D010, D062, D063)
+
+The plan was one 512 x 16 IHP SRAM macro (45.3k µm²) with a 128 x 16 flop fallback. GDS run 3 with the macro was clean on DRC and timing but failed LVS on supply names inside the macro (`VDD!` vs `VDD`, D062). I had set that run as the last macro attempt, so the flop build became the product: 162k µm² synthesized, 36 % of the logic, and the reason CAN fills the whole memory. The cause was misread: pdngen had cut every supply strap at the macro edge, so its supply pins were never connected (D128). A macro power grid on all 40 supply columns fixed it, and the second retry run (45553919240) was green on every check; the SRAM build now ships (D131) with 512 words at 37.9 % placed, and the flop build stays as a fallback (`-DJSPE_MEM_FLOP`).
+
+#### 11.3.13 Registered pin state to the pads (D081)
+
+GDS run 44184771880 failed setup in the slow corner by 1.17 ns, all on one path: pin level → guard → fire → shift → out tap → pin value → owner mux → pad register, with about 7 ns in three long, weakly driven nets. Feeding the owner mux from the engine's registered pin state cut the path in two and added one clock of pad latency to every program (headers updated after D081). Timing then closed with 1.56 ns slack (run 5) and 1.183 ns in the sign-off run 8.
+
+### 11.4 Smaller decisions worth knowing
+
+| Topic | Decision | D-IDs |
+|---|---|---|
+| ISA trim | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed after the Phase 3 review; 67 instructions | D048 |
+| Area rule | placed cell area ≤ 60 % of the *core* (724.9k µm²), not the nominal die | D051, D063, D083 |
+| Area freeze | from Phase 7 RTL changes are bug fixes only; one since the freeze (D109) | D083, D109 |
+| Reload while running | short `RDMEM` read-back chunks so running streams wait < 2 000 clk | D088 |
+| Clock check in the image | `.bin` CLK record; the loader refuses a wrong `clk` | D089 |
+| Formal method | wrappers around unmodified RTL, assume-guarantee: link proven against a free host, so the sequencer's host obligations need no host rule | D106, D107, D114, D116 |
+| Flow tuning | AREA synthesis and fanout limits tried and reverted after failing slow-corner setup | D119, D120, D121 |
+| Gate-level sign-off | all 45 tests on the netlist (CI `gl_test`, run 45553919240) | D122, D123 |
+
+## 12. Hardcaml port
+
+[src_hardcaml/](../src_hardcaml/README.md) is a hand translation of the frozen RTL into Hardcaml: one OCaml module per Verilog module, with the same ports, hierarchy and instance names. All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. The silicon is built from the Verilog, not from the port. How the proof works: [VERIFICATION](VERIFICATION.md#17-hardcaml-equivalence).
+
+## 13. Concept diagrams
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/four_cases.dark.svg">
+  <img alt="When Cleo helps: hard IP and physical interface present or missing" src="../diagrams/01_concepts/four_cases.light.svg">
+</picture>
+
+*When Cleo helps: hard IP and physical interface present or missing.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/hard_ip_setup.dark.svg">
+  <img alt="Hard IP: mode setup" src="../diagrams/01_concepts/hard_ip_setup.light.svg">
+</picture>
+
+*Hard IP: mode setup.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/hard_ip_tx.dark.svg">
+  <img alt="Hard IP: transmit" src="../diagrams/01_concepts/hard_ip_tx.light.svg">
+</picture>
+
+*Hard IP: transmit.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/hard_ip_rx.dark.svg">
+  <img alt="Hard IP: receive" src="../diagrams/01_concepts/hard_ip_rx.light.svg">
+</picture>
+
+*Hard IP: receive.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/cleo_case_a.dark.svg">
+  <img alt="Case 3 (hard IP missing, physical interface present): Cleo fills the IP" src="../diagrams/01_concepts/cleo_case_a.light.svg">
+</picture>
+
+*Case 3 (hard IP missing, physical interface present): Cleo fills the IP.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/cleo_case_b.dark.svg">
+  <img alt="Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod" src="../diagrams/01_concepts/cleo_case_b.light.svg">
+</picture>
+
+*Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/cleo_load.dark.svg">
+  <img alt="Cleo: how a protocol program is loaded and started" src="../diagrams/01_concepts/cleo_load.light.svg">
+</picture>
+
+*Cleo: how a protocol program is loaded and started.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/cleo_tx.dark.svg">
+  <img alt="Cleo: transmit path inside the chip" src="../diagrams/01_concepts/cleo_tx.light.svg">
+</picture>
+
+*Cleo: transmit path inside the chip.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/cleo_rx.dark.svg">
+  <img alt="Cleo: receive path inside the chip" src="../diagrams/01_concepts/cleo_rx.light.svg">
+</picture>
+
+*Cleo: receive path inside the chip.*
+
+The placed chip, every block in its own colour ([scripts/layout_map.py](../scripts/layout_map.py)):
+
+![The placed chip, each block in its own colour](../diagrams/layout/layout_map.png)
+
+## 14. All diagrams
+
+Every picture in [diagrams/](../diagrams/DIAGRAMS.md), with its page in the [gallery](https://notcleo.github.io/cleo-gallery/). DIAGRAMS.md also has the numbered steps of each drawing as a table.
+
+| Diagram | Description | Gallery |
+|---|---|---|
+| [architecture](../diagrams/01_concepts/architecture.light.svg) | Cleo architecture: blocks and connections of the RTL | [view](https://notcleo.github.io/cleo-gallery/#architecture_diagram) |
+| [four_cases](../diagrams/01_concepts/four_cases.light.svg) | When Cleo helps: hard IP and physical interface present or missing | [view](https://notcleo.github.io/cleo-gallery/#four_cases) |
+| [hard_ip_setup](../diagrams/01_concepts/hard_ip_setup.light.svg) | Hard IP: mode setup | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_setup) |
+| [hard_ip_tx](../diagrams/01_concepts/hard_ip_tx.light.svg) | Hard IP: transmit | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_tx) |
+| [hard_ip_rx](../diagrams/01_concepts/hard_ip_rx.light.svg) | Hard IP: receive | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_rx) |
+| [cleo_case_a](../diagrams/01_concepts/cleo_case_a.light.svg) | Case 3 (hard IP missing, physical interface present): Cleo fills the IP | [view](https://notcleo.github.io/cleo-gallery/#cleo_case_a) |
+| [cleo_case_b](../diagrams/01_concepts/cleo_case_b.light.svg) | Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod | [view](https://notcleo.github.io/cleo-gallery/#cleo_case_b) |
+| [cleo_load](../diagrams/01_concepts/cleo_load.light.svg) | Cleo: how a protocol program is loaded and started | [view](https://notcleo.github.io/cleo-gallery/#cleo_load) |
+| [cleo_tx](../diagrams/01_concepts/cleo_tx.light.svg) | Cleo: transmit path inside the chip | [view](https://notcleo.github.io/cleo-gallery/#cleo_tx) |
+| [cleo_rx](../diagrams/01_concepts/cleo_rx.light.svg) | Cleo: receive path inside the chip | [view](https://notcleo.github.io/cleo-gallery/#cleo_rx) |
+| [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) | Sensor emulation: Cleo is the I2C sensor and stretches one chosen read | [view](https://notcleo.github.io/cleo-gallery/#sensor_emulation) |
+| [controller_reload](../diagrams/02_applications/controller_reload.light.svg) | Controller in a system: a new program for each protocol, no reset | [view](https://notcleo.github.io/cleo-gallery/#controller_reload) |
+| [driver_test](../diagrams/02_applications/driver_test.light.svg) | Testing a driver or firmware with Cleo as the device | [view](https://notcleo.github.io/cleo-gallery/#driver_test) |
+| [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg) | Bus monitor: Cleo listens and never drives | [view](https://notcleo.github.io/cleo-gallery/#bus_monitor) |
+| [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg) | Protocol bridge: two engines, the data never passes through the host | [view](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
+| [fault_testing](../diagrams/02_applications/fault_testing.light.svg) | Fault and robustness testing with -D FAULTS=1 | [view](https://notcleo.github.io/cleo-gallery/#fault_testing) |
+| [hil_ci](../diagrams/02_applications/hil_ci.light.svg) | Scenario files: one YAML, run on ISS and RTL in CI, board plan ready | [view](https://notcleo.github.io/cleo-gallery/#hil_ci) |
+| [jtag_ctrl](../diagrams/03_protocols/jtag_ctrl.light.svg) | JTAG controller (jtag_ctrl.s) | [view](https://notcleo.github.io/cleo-gallery/#jtag_ctrl) |
+| [uart](../diagrams/03_protocols/uart.light.svg) | UART TX and RX (uart_tx.s on E0, uart_rx.s on E1) | [view](https://notcleo.github.io/cleo-gallery/#uart) |
+| [spi_ctrl](../diagrams/03_protocols/spi_ctrl.light.svg) | SPI controller (spi_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#spi_ctrl) |
+| [spi_tgt](../diagrams/03_protocols/spi_tgt.light.svg) | SPI target with a register table (spi_tgt.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#spi_tgt) |
+| [i2c_ctrl](../diagrams/03_protocols/i2c_ctrl.light.svg) | I2C controller (i2c_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#i2c_ctrl) |
+| [i2c_tgt](../diagrams/03_protocols/i2c_tgt.light.svg) | I2C target: Cleo plays the sensor (i2c_tgt.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#i2c_tgt) |
+| [swd_host](../diagrams/03_protocols/swd_host.light.svg) | SWD host (swd_host.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#swd_host) |
+| [mdio_ctrl](../diagrams/03_protocols/mdio_ctrl.light.svg) | MDIO station, clause 22 and 45 (mdio_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#mdio_ctrl) |
+| [can](../diagrams/03_protocols/can.light.svg) | CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can) |
+| [ws2812](../diagrams/03_protocols/ws2812.light.svg) | WS2812 / SK6812 LEDs (ws2812.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#ws2812) |
+| [manchester](../diagrams/03_protocols/manchester.light.svg) | Manchester TX and RX (manchester.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo-gallery/#manchester) |
+| [usb_ls](../diagrams/03_protocols/usb_ls.light.svg) | USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo-gallery/#usb_ls) |
+| [eth_tx](../diagrams/03_protocols/eth_tx.light.svg) | 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed) | [view](https://notcleo.github.io/cleo-gallery/#eth_tx) |
+| [eth_rx](../diagrams/03_protocols/eth_rx.light.svg) | 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring) | [view](https://notcleo.github.io/cleo-gallery/#eth_rx) |
+| [ethernet_10baset](../diagrams/03_protocols/ethernet_10baset.light.svg) | 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL | [view](https://notcleo.github.io/cleo-gallery/#ethernet_10baset) |
+| [how_a_protocol_runs](../diagrams/03_protocols/how_a_protocol_runs.light.svg) | How a protocol runs on Cleo (any program, any engine) | [view](https://notcleo.github.io/cleo-gallery/#how_a_protocol_runs) |
+| [bridge_uart_spi](../diagrams/03_protocols/bridge_uart_spi.light.svg) | Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0) | [view](https://notcleo.github.io/cleo-gallery/#bridge_uart_spi) |
+| [bridge_i2c_uart](../diagrams/03_protocols/bridge_i2c_uart.light.svg) | Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#bridge_i2c_uart) |
+| [monitor](../diagrams/03_protocols/monitor.light.svg) | SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#monitor) |
+| [fault_injection](../diagrams/03_protocols/fault_injection.light.svg) | Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1) | [view](https://notcleo.github.io/cleo-gallery/#fault_injection) |
+| [memory_data](../diagrams/03_protocols/memory_data.light.svg) | Data in program memory: tables, buffers, rings and the feeder | [view](https://notcleo.github.io/cleo-gallery/#memory_data) |
+| [v01_lint](../diagrams/04_verification/v01_lint.light.svg) | 1 · Lint and structure: Verilator and yosys read every RTL file | [view](https://notcleo.github.io/cleo-gallery/#v01_lint) |
+| [v02_isa_source](../diagrams/04_verification/v02_isa_source.light.svg) | 2 · One ISA source: isa.yaml generates every encoding | [view](https://notcleo.github.io/cleo-gallery/#v02_isa_source) |
+| [v03_iss_tests](../diagrams/04_verification/v03_iss_tests.light.svg) | 3 · ISS and toolchain tests: all 112 programs against independent bus models | [view](https://notcleo.github.io/cleo-gallery/#v03_iss_tests) |
+| [v04_bounds](../diagrams/04_verification/v04_bounds.light.svg) | 4 · Static arming bound against the ISS sweep | [view](https://notcleo.github.io/cleo-gallery/#v04_bounds) |
+| [v05_block_tests](../diagrams/04_verification/v05_block_tests.light.svg) | 5 · RTL block tests: one cocotb test file per block | [view](https://notcleo.github.io/cleo-gallery/#v05_block_tests) |
+| [v06_engine_lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | 6 · Engine lockstep: one RTL engine against the ISS, clock by clock | [view](https://notcleo.github.io/cleo-gallery/#v06_engine_lockstep) |
+| [v07_system_lockstep](../diagrams/04_verification/v07_system_lockstep.light.svg) | 7 · System lockstep: the whole chip against the ISS at the pads | [view](https://notcleo.github.io/cleo-gallery/#v07_system_lockstep) |
+| [v08_random](../diagrams/04_verification/v08_random.light.svg) | 8 · Random regression: random programs (RND1) and random protocol traffic (RND2) | [view](https://notcleo.github.io/cleo-gallery/#v08_random) |
+| [v09_coverage](../diagrams/04_verification/v09_coverage.light.svg) | 9 · Coverage: what the tests and proofs reach | [view](https://notcleo.github.io/cleo-gallery/#v09_coverage) |
+| [v10_formal](../diagrams/04_verification/v10_formal.light.svg) | 10 · Formal: every block proven against properties from the spec | [view](https://notcleo.github.io/cleo-gallery/#v10_formal) |
+| [v11_mutation](../diagrams/04_verification/v11_mutation.light.svg) | 11 · Mutation: do the formal properties catch real faults? | [view](https://notcleo.github.io/cleo-gallery/#v11_mutation) |
+| [v12_gate_level](../diagrams/04_verification/v12_gate_level.light.svg) | 12 · Gate level: the system tests on the post-layout netlist | [view](https://notcleo.github.io/cleo-gallery/#v12_gate_level) |
+| [v13_sdf](../diagrams/04_verification/v13_sdf.light.svg) | 13 · SDF simulation: the netlist with slow-corner delays | [view](https://notcleo.github.io/cleo-gallery/#v13_sdf) |
+| [v14_neteq](../diagrams/04_verification/v14_neteq.light.svg) | 14 · Netlist equivalence: the post-route netlist computes the RTL | [view](https://notcleo.github.io/cleo-gallery/#v14_neteq) |
+| [v15_signoff](../diagrams/04_verification/v15_signoff.light.svg) | 15 · Physical sign-off: timing, layout checks, power | [view](https://notcleo.github.io/cleo-gallery/#v15_signoff) |
+| [v16_power](../diagrams/04_verification/v16_power.light.svg) | 16 · Power from real workloads, and IR drop | [view](https://notcleo.github.io/cleo-gallery/#v16_power) |
+| [v17_margin](../diagrams/04_verification/v17_margin.light.svg) | 17 · Timing margin: sweep two parameters, compare with the predicted boundary | [view](https://notcleo.github.io/cleo-gallery/#v17_margin) |
+| [v18_sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | 18 · sigrok cross-check: third-party decoders read the RTL pads | [view](https://notcleo.github.io/cleo-gallery/#v18_sigrok) |
+| [v19a_openocd](../diagrams/04_verification/v19a_openocd.light.svg) | 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD | [view](https://notcleo.github.io/cleo-gallery/#v19a_openocd) |
+| [v19b_usbip](../diagrams/04_verification/v19b_usbip.light.svg) | 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP | [view](https://notcleo.github.io/cleo-gallery/#v19b_usbip) |
+| [v19c_arp_tap](../diagrams/04_verification/v19c_arp_tap.light.svg) | 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device | [view](https://notcleo.github.io/cleo-gallery/#v19c_arp_tap) |
+| [v20_pio_model](../diagrams/04_verification/v20_pio_model.light.svg) | 20 · PIO host link: checked on a PIO model that two references agree with | [view](https://notcleo.github.io/cleo-gallery/#v20_pio_model) |
+| [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board | [view](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
+| [v22_trial](../diagrams/04_verification/v22_trial.light.svg) | 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip | [view](https://notcleo.github.io/cleo-gallery/#v22_trial) |
+| [v24_overview](../diagrams/04_verification/v24_overview.light.svg) | 24 · Every method, by the layer it checks | [view](https://notcleo.github.io/cleo-gallery/#v24_overview) |
+| [formats](../diagrams/isa/formats.light.svg) | The 8 instruction formats, field by field | - |
+| [pmod_pins](../diagrams/layout/pmod_pins.light.svg) | Pin numbers of the three Pmod headers on the demo board | - |
+| [buf5_schematic](../diagrams/schematics/buf5_schematic.light.svg) | Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo-gallery/#buf5_schematic) |
+| [can_bench_schematic](../diagrams/schematics/can_bench_schematic.light.svg) | Schematic: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo-gallery/#can_bench_schematic) |
+| [can_schematic](../diagrams/schematics/can_schematic.light.svg) | Schematic: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can_schematic) |
+| [cec_schematic](../diagrams/schematics/cec_schematic.light.svg) | Schematic: HDMI-CEC | [view](https://notcleo.github.io/cleo-gallery/#cec_schematic) |
+| [dali_schematic](../diagrams/schematics/dali_schematic.light.svg) | Schematic: DALI | [view](https://notcleo.github.io/cleo-gallery/#dali_schematic) |
+| [div5_schematic](../diagrams/schematics/div5_schematic.light.svg) | Schematic: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo-gallery/#div5_schematic) |
+| [eth_schematic](../diagrams/schematics/eth_schematic.light.svg) | Schematic: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo-gallery/#eth_schematic) |
+| [hd_schematic](../diagrams/schematics/hd_schematic.light.svg) | Schematic: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo-gallery/#hd_schematic) |
+| [i2c_schematic](../diagrams/schematics/i2c_schematic.light.svg) | Schematic: I2C, SMBus | [view](https://notcleo.github.io/cleo-gallery/#i2c_schematic) |
+| [i2s_schematic](../diagrams/schematics/i2s_schematic.light.svg) | Schematic: I2S | [view](https://notcleo.github.io/cleo-gallery/#i2s_schematic) |
+| [ir_schematic](../diagrams/schematics/ir_schematic.light.svg) | Schematic: Infrared remote control | [view](https://notcleo.github.io/cleo-gallery/#ir_schematic) |
+| [irda_schematic](../diagrams/schematics/irda_schematic.light.svg) | Schematic: IrDA SIR | [view](https://notcleo.github.io/cleo-gallery/#irda_schematic) |
+| [iso7816_schematic](../diagrams/schematics/iso7816_schematic.light.svg) | Schematic: ISO 7816 smart card | [view](https://notcleo.github.io/cleo-gallery/#iso7816_schematic) |
+| [j1850_schematic](../diagrams/schematics/j1850_schematic.light.svg) | Schematic: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo-gallery/#j1850_schematic) |
+| [lin_schematic](../diagrams/schematics/lin_schematic.light.svg) | Schematic: LIN | [view](https://notcleo.github.io/cleo-gallery/#lin_schematic) |
+| [lpc_schematic](../diagrams/schematics/lpc_schematic.light.svg) | Schematic: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo-gallery/#lpc_schematic) |
+| [mdio_schematic](../diagrams/schematics/mdio_schematic.light.svg) | Schematic: MDIO | [view](https://notcleo.github.io/cleo-gallery/#mdio_schematic) |
+| [midi_schematic](../diagrams/schematics/midi_schematic.light.svg) | Schematic: MIDI | [view](https://notcleo.github.io/cleo-gallery/#midi_schematic) |
+| [mii_schematic](../diagrams/schematics/mii_schematic.light.svg) | Schematic: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo-gallery/#mii_schematic) |
+| [od_one_schematic](../diagrams/schematics/od_one_schematic.light.svg) | Schematic: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo-gallery/#od_one_schematic) |
+| [onewire_schematic](../diagrams/schematics/onewire_schematic.light.svg) | Schematic: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo-gallery/#onewire_schematic) |
+| [ps2_schematic](../diagrams/schematics/ps2_schematic.light.svg) | Schematic: PS/2 | [view](https://notcleo.github.io/cleo-gallery/#ps2_schematic) |
+| [psi5_schematic](../diagrams/schematics/psi5_schematic.light.svg) | Schematic: PSI5 | [view](https://notcleo.github.io/cleo-gallery/#psi5_schematic) |
+| [qspi_schematic](../diagrams/schematics/qspi_schematic.light.svg) | Schematic: Quad SPI flash | [view](https://notcleo.github.io/cleo-gallery/#qspi_schematic) |
+| [rfid_schematic](../diagrams/schematics/rfid_schematic.light.svg) | Schematic: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo-gallery/#rfid_schematic) |
+| [rs232_schematic](../diagrams/schematics/rs232_schematic.light.svg) | Schematic: RS-232 | [view](https://notcleo.github.io/cleo-gallery/#rs232_schematic) |
+| [rs422_schematic](../diagrams/schematics/rs422_schematic.light.svg) | Schematic: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo-gallery/#rs422_schematic) |
+| [rs485_schematic](../diagrams/schematics/rs485_schematic.light.svg) | Schematic: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo-gallery/#rs485_schematic) |
+| [sd_schematic](../diagrams/schematics/sd_schematic.light.svg) | Schematic: SD card (SPI mode) | [view](https://notcleo.github.io/cleo-gallery/#sd_schematic) |
+| [spdif_schematic](../diagrams/schematics/spdif_schematic.light.svg) | Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo-gallery/#spdif_schematic) |
+| [spi_cs_schematic](../diagrams/schematics/spi_cs_schematic.light.svg) | Schematic: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo-gallery/#spi_cs_schematic) |
+| [eth_tx](../diagrams/schematics/spice/eth_tx.light.svg) | SPICE: 10BASE-T transmit level on 100 Ω | [view](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
+| [i2c_rise](../diagrams/schematics/spice/i2c_rise.light.svg) | SPICE: I2C rise time for two pull-up values | [view](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
+| [ws2812_level](../diagrams/schematics/spice/ws2812_level.light.svg) | SPICE: WS2812 data level at a 5 V strip | [view](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
+| [spw_schematic](../diagrams/schematics/spw_schematic.light.svg) | Schematic: SpaceWire | [view](https://notcleo.github.io/cleo-gallery/#spw_schematic) |
+| [swd_schematic](../diagrams/schematics/swd_schematic.light.svg) | Schematic: SWD | [view](https://notcleo.github.io/cleo-gallery/#swd_schematic) |
+| [usb_dev_schematic](../diagrams/schematics/usb_dev_schematic.light.svg) | Schematic: USB low speed, device | [view](https://notcleo.github.io/cleo-gallery/#usb_dev_schematic) |
+| [usb_host_schematic](../diagrams/schematics/usb_host_schematic.light.svg) | Schematic: USB low speed, host | [view](https://notcleo.github.io/cleo-gallery/#usb_host_schematic) |
+| [wiegand_schematic](../diagrams/schematics/wiegand_schematic.light.svg) | Schematic: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo-gallery/#wiegand_schematic) |
+| [ws2812_schematic](../diagrams/schematics/ws2812_schematic.light.svg) | Schematic: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo-gallery/#ws2812_schematic) |
+| [buf5_wiring](../diagrams/wiring/buf5_wiring.light.svg) | Wiring: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo-gallery/#buf5_wiring) |
+| [can_bench_wiring](../diagrams/wiring/can_bench_wiring.light.svg) | Wiring: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo-gallery/#can_bench_wiring) |
+| [can_wiring](../diagrams/wiring/can_wiring.light.svg) | Wiring: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can_wiring) |
+| [cec_wiring](../diagrams/wiring/cec_wiring.light.svg) | Wiring: HDMI-CEC | [view](https://notcleo.github.io/cleo-gallery/#cec_wiring) |
+| [dali_wiring](../diagrams/wiring/dali_wiring.light.svg) | Wiring: DALI | [view](https://notcleo.github.io/cleo-gallery/#dali_wiring) |
+| [div5_wiring](../diagrams/wiring/div5_wiring.light.svg) | Wiring: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo-gallery/#div5_wiring) |
+| [eth_wiring](../diagrams/wiring/eth_wiring.light.svg) | Wiring: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo-gallery/#eth_wiring) |
+| [hd_wiring](../diagrams/wiring/hd_wiring.light.svg) | Wiring: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo-gallery/#hd_wiring) |
+| [i2c_wiring](../diagrams/wiring/i2c_wiring.light.svg) | Wiring: I2C, SMBus | [view](https://notcleo.github.io/cleo-gallery/#i2c_wiring) |
+| [i2s_wiring](../diagrams/wiring/i2s_wiring.light.svg) | Wiring: I2S | [view](https://notcleo.github.io/cleo-gallery/#i2s_wiring) |
+| [ir_wiring](../diagrams/wiring/ir_wiring.light.svg) | Wiring: Infrared remote control | [view](https://notcleo.github.io/cleo-gallery/#ir_wiring) |
+| [irda_wiring](../diagrams/wiring/irda_wiring.light.svg) | Wiring: IrDA SIR | [view](https://notcleo.github.io/cleo-gallery/#irda_wiring) |
+| [iso7816_wiring](../diagrams/wiring/iso7816_wiring.light.svg) | Wiring: ISO 7816 smart card | [view](https://notcleo.github.io/cleo-gallery/#iso7816_wiring) |
+| [j1850_wiring](../diagrams/wiring/j1850_wiring.light.svg) | Wiring: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo-gallery/#j1850_wiring) |
+| [lin_wiring](../diagrams/wiring/lin_wiring.light.svg) | Wiring: LIN | [view](https://notcleo.github.io/cleo-gallery/#lin_wiring) |
+| [lpc_wiring](../diagrams/wiring/lpc_wiring.light.svg) | Wiring: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo-gallery/#lpc_wiring) |
+| [mdio_wiring](../diagrams/wiring/mdio_wiring.light.svg) | Wiring: MDIO | [view](https://notcleo.github.io/cleo-gallery/#mdio_wiring) |
+| [midi_wiring](../diagrams/wiring/midi_wiring.light.svg) | Wiring: MIDI | [view](https://notcleo.github.io/cleo-gallery/#midi_wiring) |
+| [mii_wiring](../diagrams/wiring/mii_wiring.light.svg) | Wiring: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo-gallery/#mii_wiring) |
+| [od_one_wiring](../diagrams/wiring/od_one_wiring.light.svg) | Wiring: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo-gallery/#od_one_wiring) |
+| [onewire_wiring](../diagrams/wiring/onewire_wiring.light.svg) | Wiring: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo-gallery/#onewire_wiring) |
+| [ps2_wiring](../diagrams/wiring/ps2_wiring.light.svg) | Wiring: PS/2 | [view](https://notcleo.github.io/cleo-gallery/#ps2_wiring) |
+| [psi5_wiring](../diagrams/wiring/psi5_wiring.light.svg) | Wiring: PSI5 | [view](https://notcleo.github.io/cleo-gallery/#psi5_wiring) |
+| [qspi_wiring](../diagrams/wiring/qspi_wiring.light.svg) | Wiring: Quad SPI flash | [view](https://notcleo.github.io/cleo-gallery/#qspi_wiring) |
+| [rfid_wiring](../diagrams/wiring/rfid_wiring.light.svg) | Wiring: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo-gallery/#rfid_wiring) |
+| [rs232_wiring](../diagrams/wiring/rs232_wiring.light.svg) | Wiring: RS-232 | [view](https://notcleo.github.io/cleo-gallery/#rs232_wiring) |
+| [rs422_wiring](../diagrams/wiring/rs422_wiring.light.svg) | Wiring: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo-gallery/#rs422_wiring) |
+| [rs485_wiring](../diagrams/wiring/rs485_wiring.light.svg) | Wiring: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo-gallery/#rs485_wiring) |
+| [sd_wiring](../diagrams/wiring/sd_wiring.light.svg) | Wiring: SD card (SPI mode) | [view](https://notcleo.github.io/cleo-gallery/#sd_wiring) |
+| [spdif_wiring](../diagrams/wiring/spdif_wiring.light.svg) | Wiring: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo-gallery/#spdif_wiring) |
+| [spi_cs_wiring](../diagrams/wiring/spi_cs_wiring.light.svg) | Wiring: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo-gallery/#spi_cs_wiring) |
+| [spw_wiring](../diagrams/wiring/spw_wiring.light.svg) | Wiring: SpaceWire | [view](https://notcleo.github.io/cleo-gallery/#spw_wiring) |
+| [swd_wiring](../diagrams/wiring/swd_wiring.light.svg) | Wiring: SWD | [view](https://notcleo.github.io/cleo-gallery/#swd_wiring) |
+| [usb_dev_wiring](../diagrams/wiring/usb_dev_wiring.light.svg) | Wiring: USB low speed, device | [view](https://notcleo.github.io/cleo-gallery/#usb_dev_wiring) |
+| [usb_host_wiring](../diagrams/wiring/usb_host_wiring.light.svg) | Wiring: USB low speed, host | [view](https://notcleo.github.io/cleo-gallery/#usb_host_wiring) |
+| [use_reload_wiring](../diagrams/wiring/use_reload_wiring.light.svg) | Wiring: Controller in a system: UART, SPI and I2C devices | [view](https://notcleo.github.io/cleo-gallery/#use_reload_wiring) |
+| [use_sensor_wiring](../diagrams/wiring/use_sensor_wiring.light.svg) | Wiring: Sensor-driver bench: Cleo as the I2C sensor | [view](https://notcleo.github.io/cleo-gallery/#use_sensor_wiring) |
+| [wiegand_wiring](../diagrams/wiring/wiegand_wiring.light.svg) | Wiring: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo-gallery/#wiegand_wiring) |
+| [ws2812_wiring](../diagrams/wiring/ws2812_wiring.light.svg) | Wiring: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo-gallery/#ws2812_wiring) |
+| [layout_map](../diagrams/layout/layout_map.png) | The placed chip, each block in its own colour | [view](https://notcleo.github.io/cleo-gallery/#layout_map) |
+
+## 15. Glossary
+
+| Term | Meaning |
+|---|---|
+| engine | one of four identical units that hold and execute one instruction at a time (E0–E3) |
+| guard | the event an instruction waits for: `@tick`, `@rise p0`, `@hrx`, …; written `guard : operation` |
+| slot map | which engine owns each of the four memory slots; it fixes every engine's fetch time |
+| arming bound | the assembler's worst-case clocks from one guard firing to the next being armed; `.deadline` turns it into an error |
+| host link | the 3-pin UART-style link to the RP2350 that loads programs and carries data |
+| ISS | instruction-set simulator, the cycle-accurate Python model of the chip ([sw/jspe_iss.py](../sw/jspe_iss.py)) |
+| lockstep | RTL and ISS run together, and every output pad is compared in every clock |
+| GL | gate level: simulation of the post-layout netlist with the IHP cell models |
+| X start-up | a gate-level run where every flip-flop starts unknown; the models keep X values that silicon would not have |
+| Pmod | a small plug-in board on the demo board's connectors |

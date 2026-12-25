@@ -23,10 +23,10 @@ test-par: venv-check ## the same, every test its own simulation, J at a time, no
 	@python3 scripts/test_summary.py $(RPD)/res $(RPD)/log $(NOW)
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
-interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/INTEROP.md; OPENOCD=<path>)
+interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/VERIFICATION.md 15; OPENOCD=<path>)
 	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
-interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/INTEROP.md)
+interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/VERIFICATION.md 15)
 	@PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q test/interop_usbip.py
 
 interop-usbip-rtl: venv-check ## the same against the RTL simulation
@@ -180,10 +180,10 @@ swtest: venv-check ## pytest sw/tests without the slow ones
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
 
-sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/SIGROK.md (M="<test modules>" for a part)
+sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/VERIFICATION.md 14 (M="<test modules>" for a part)
 	@python3 scripts/sigrok_run.py $(M)
 
-margin: venv-check ## ISS timing margin sweeps -> docs/MARGIN.md + docs/images/margin_*.svg
+margin: venv-check ## ISS timing margin sweeps -> docs/VERIFICATION.md 16 + docs/images/margin_*.svg
 	@python3 scripts/margin.py
 
 clean: ## remove simulation output, logs and build/

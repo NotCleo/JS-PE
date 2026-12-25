@@ -1,6 +1,6 @@
 # Limits
 
-What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_INDEX.md); limits of each program are in [CAPABILITY.md](CAPABILITY.md).
+What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_INDEX.md); limits of each program are in [PROTOCOLS](PROTOCOLS.md).
 
 ## Hardware
 
@@ -15,10 +15,10 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 
 | Not claimed | Why |
 |---|---|
-| Measured timing margins | Timing is signed off by static analysis (STA) with library models. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([SDF_SIM.md](SDF_SIM.md)). |
+| Measured timing margins | Timing is signed off by static analysis (STA) with library models. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([VERIFICATION 13](VERIFICATION.md#13-gate-level-with-real-delays-sdf)). |
 | More than 50 MHz | Slow-corner setup slack is 2.059 ns at 50 MHz. Every layout run with a faster clock target failed. |
 | Measured power | 8.76 to 11.32 mW (typical corner) comes from simulated activity; glitches, pads and the board are not included ([POWER.md](POWER.md)). |
-| A signed-off IR drop | It is a hand estimate. The tool's own figure treats the power stripes as ideal sources ([IR_DROP.md](IR_DROP.md)). |
+| A signed-off IR drop | It is a hand estimate. The tool's own figure treats the power stripes as ideal sources ([POWER](POWER.md#ir-drop-hand-estimate-verif_plan-9)). |
 | Output pins that idle high from reset on | `uo_out` pins are 0 from reset until the first program is loaded, so a UART device that is already powered sees one break. Only a hardware change could avoid it. Work-around: load Cleo first, then enable the device, or ignore the first break. |
 | Held output pins under a four-engine image | On a change of program, `load()` holds the old program's `uo_out` pins at their idle level with an engine the new image does not use. An image on all four engines leaves none, so these pins are 0 during the load. Work-around: load a program on three engines or fewer when a UART line must stay high. |
 | Behaviour under metastability | Not simulated; the input synchronizers are checked by structure only. |
@@ -27,14 +27,14 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 
 | Not claimed | Why |
 |---|---|
-| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built ([ETHERNET_PMOD.md](ETHERNET_PMOD.md)). |
+| Ethernet on a real cable | 10BASE-T runs in simulation only. The Pmod with magnetics and line receiver has not been built ([WIRING 8](WIRING.md#8-ethernet-pmod-parts-and-calculations)). |
 | A compliant 10BASE-T transmitter | The Pmod's driver does not meet the harmonic and return-loss limits of 802.3, and 100 m of cable is not a target. |
 | Both Ethernet transmit pins driven low when idle | The program releases them, so the Pmod must pull them down. |
 | A typical end-of-frame pulse at 40 MHz | It lasts 800 to 900 ns on the simulator. The 250 ns minimum is met, but the typical value is 300 ns and an upper limit was not checked. |
 | Ethernet link supervision during traffic | The receiver ignores link pulses. The program that checks them (`lp_rx.s`) has not run together with frame transmit and receive. |
 | A swapped Ethernet receive pair | There is no polarity correction. |
 | A general Ethernet interface | Tested replies are ARP only; the default buffer holds frames up to 126 bytes; no collision handling, autonegotiation only as FLP send/decode in simulation (arbitration only on the host, never against a real PHY), and receive needs a 40 MHz clock. |
-| USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([INTEROP.md](INTEROP.md)). |
+| USB on a real port | USB low speed runs in simulation only. Linux attached to the instruction-set simulator; the RTL was too slow for the kernel's 5 s limit ([VERIFICATION 15](VERIFICATION.md#15-interoperability-with-outside-software)). |
 | USB full speed | Not feasible: there are 4 clocks per bit at 48 MHz, and coding plus bit stuffing in a program needs 14. |
 | A SpaceWire link | Partial: bits are sent and received, but there is no link start-up, flow control or disconnect detection. LVDS drivers are external. |
 | S/PDIF within its jitter limit | Transmit is partial: at 50 MHz edges move by 0.12 of a unit interval at 48 kHz, against the 0.05 usually quoted. No receiver has been connected. |
@@ -47,13 +47,13 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | RMII | It needs a new bit in every clock at 50 MHz. |
 | Any mix of programs at once | All four engines share 512 words of memory, and there is one CRC unit (the shared LFSR): one CRC/LFSR user per chip at a time; the assembler does not check this yet. Example: a Modbus RTU sender and receiver on one chip spoil each other's CRC when both see the same frame. |
 | An assembler check for two CRC users in one image, or for code above the data map's limit | After submission. Until then the program headers (`can2b.s`) and [MEMMAP.md](spec/MEMMAP.md) (`lpc.s`, `maple.s`) state both rules. |
-| Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) says which. |
+| Conformance to every standard | Some programs were written from secondary sources or from memory; [PROTOCOLS](PROTOCOLS.md) says which. |
 
 ## Flexibility trial
 
 | Not claimed | Why |
 |---|---|
-| Partner models independent of memory | The five formats were written from memory of the public descriptions, then checked against them afterwards: `lpc`, `maple` and `em4100` (frame and polarity), `qi` in part. `tdm` was checked only by the sigrok decoder ([FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md)). |
+| Partner models independent of memory | The five formats were written from memory of the public descriptions, then checked against them afterwards: `lpc`, `maple` and `em4100` (frame and polarity), `qi` in part. `tdm` was checked only by the sigrok decoder ([PROTOCOLS 8](PROTOCOLS.md#8-flexibility-trial)). |
 | A slow host on the RTL | Slow-host cases ran in the ISS only; the RTL bench has no slow-host model. |
 | `em4100` and `qi` at their real rate on the RTL | RTL, gate level and sigrok ran with the bit time scaled by 64 and 62.5 (allowed below 10 kbit/s); one ISS test each runs at the real rate. |
 | Timing checked by the assembler | The trial programs carry no `.deadline`; their timing is shown by the tests only. Of all 112 programs, 44 carry 118 `.deadline` checks; the rest rely on the test_sweep arming sweep (60 of them) and lockstep tests. |
@@ -66,14 +66,14 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 |---|---|
 | Two independent readings of the spec | Simulator and RTL follow the same one. Independent bus models, formal properties and outside software reduce the risk. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. |
-| A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([NETLIST_EQUIV.md](NETLIST_EQUIV.md)). |
+| A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([VERIFICATION 12](VERIFICATION.md#12-netlist-equivalence)). |
 | A clean gate-level run from X start-up | At the Gate 2 sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8). |
-| Full code coverage | Two lines and some expressions are never hit ([COVERAGE.md](COVERAGE.md)). |
+| Full code coverage | Two lines and some expressions are never hit ([VERIFICATION 10](VERIFICATION.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off at Gate 2. |
 
 ## Strengths and limitations by area
 
-Per program: [CAPABILITY section 3](CAPABILITY.md#3-limits-per-protocol-stated-plainly).
+Per program: [PROTOCOLS 3](PROTOCOLS.md#3-families).
 
 **ISA**
 
@@ -98,7 +98,7 @@ Per program: [CAPABILITY section 3](CAPABILITY.md#3-limits-per-protocol-stated-p
 |---|---|
 | RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
-| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, 167 system + 65 block tests, [COVERAGE](COVERAGE.md)) |
+| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, 167 system + 65 block tests, [VERIFICATION 10](VERIFICATION.md#10-coverage)) |
 
 **Architecture**
 
@@ -116,4 +116,4 @@ Per program: [CAPABILITY section 3](CAPABILITY.md#3-limits-per-protocol-stated-p
 | setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon: every result is simulation, formal proof or layout sign-off |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL; SDF simulation and activity power added to the TT flow | IR drop is a hand estimate; the equivalence proof treats the SRAM macro as a black box |
-| gate level passes from random power-up | from X start-up, 3 of 167 Gate 2 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION section 8](VERIFICATION.md#8-gate-level-run)) |
+| gate level passes from random power-up | from X start-up, 3 of 167 Gate 2 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION 8](VERIFICATION.md#8-gate-level-run)) |

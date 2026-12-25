@@ -1,4 +1,4 @@
-# SPI options (PROTOCOL_MATRIX 10, items 8.1-8.9)
+# SPI options (PROTOCOLS 3, items 8.1-8.9)
 
 Program/host only. 50 MHz, default slot map. spi_ctrl.s / spi_tgt.s get `.if` options (default builds keep the same words); everything else is a new program. Rules used: Motorola SPI modes; Microwire as the 93C46-class EEPROM data sheets and the National Microwire frame (8-bit control, one wait clock, 4-16 data bits); TI synchronous serial frame format (frame-sync pulse one clock before the MSB, launch on the rising edge, latch on the falling edge); JEDEC serial-flash command set (9F, 03, 0B, 05, 06, 04, 02, 20, 3B).
 

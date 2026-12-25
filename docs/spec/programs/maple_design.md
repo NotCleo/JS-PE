@@ -1,6 +1,6 @@
 # maple design note (pool row 14: SEGA Maple bus)
 
-Required (FLEXIBILITY_TRIAL.md, fixed): host: Device Info request and its reply, 1 Mbit/s
+Required (PROTOCOLS.md, fixed): host: Device Info request and its reply, 1 Mbit/s
 
 Checked by: sigrok `maple_bus`
 

@@ -23,18 +23,18 @@ Shows that the RTL does what the specifications and the simulator say; these com
 | `test/requirements.txt` | Python packages of the tests | in repo: [test/requirements.txt](../../test/requirements.txt) | 99 B |
 | `scripts/test_summary.py` | terse summary of a cocotb run | in repo: [scripts/test_summary.py](../../scripts/test_summary.py) | 1.9 kB |
 | `scripts/full_summary.py` | test counts of the full workflow | in repo: [scripts/full_summary.py](../../scripts/full_summary.py) | 1.7 kB |
-| `scripts/sigrok_run.py` | decodes recorded pads with sigrok, writes `docs/SIGROK.md` | in repo: [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | 21.1 kB |
-| `scripts/margin.py` | timing margin sweeps, writes `docs/MARGIN.md` | in repo: [scripts/margin.py](../../scripts/margin.py) | 23.6 kB |
+| `scripts/sigrok_run.py` | decodes recorded pads with sigrok, writes `docs/VERIFICATION.md` | in repo: [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | 21.1 kB |
+| `scripts/margin.py` | timing margin sweeps, writes `docs/VERIFICATION.md` | in repo: [scripts/margin.py](../../scripts/margin.py) | 23.6 kB |
 | `scripts/mutate.py` | plants RTL mutants and checks that formal catches them | in repo: [scripts/mutate.py](../../scripts/mutate.py) | 4.9 kB |
 | `.github/workflows/test.yaml` | CI workflow of the RTL tests | in repo: [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | 3.6 kB |
 | `.github/workflows/full.yaml` | CI workflow of the full regression | in repo: [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | 9.7 kB |
 | `.github/workflows/interop.yaml` | CI workflow of the interop tests | in repo: [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | 5.1 kB |
 | `docs/VERIFICATION.md` | verification method and results | in repo: [docs/VERIFICATION.md](../../docs/VERIFICATION.md) | 34.4 kB |
 | `docs/LOG_INDEX.md` | CI run ids and counts | in repo: [docs/LOG_INDEX.md](../../docs/LOG_INDEX.md) | 21.6 kB |
-| `docs/SIGROK.md` | sigrok decode results | in repo: [docs/SIGROK.md](../../docs/SIGROK.md) | 9.0 kB |
-| `docs/INTEROP.md` | interop results with third-party software | in repo: [docs/INTEROP.md](../../docs/INTEROP.md) | 9.1 kB |
-| `docs/MARGIN.md` | margin results | in repo: [docs/MARGIN.md](../../docs/MARGIN.md) | 5.6 kB |
-| `docs/MUTATION.md` | mutation results | in repo: [docs/MUTATION.md](../../docs/MUTATION.md) | 2.2 kB |
+| `docs/VERIFICATION.md` | sigrok decode results | in repo: [VERIFICATION 14](../../docs/VERIFICATION.md#14-sigrok-cross-check) | 9.0 kB |
+| `docs/VERIFICATION.md` | interop results with third-party software | in repo: [VERIFICATION 15](../../docs/VERIFICATION.md#15-interoperability-with-outside-software) | 9.1 kB |
+| `docs/VERIFICATION.md` | margin results | in repo: [VERIFICATION 16](../../docs/VERIFICATION.md#16-timing-margin) | 5.6 kB |
+| `docs/VERIFICATION.md` | mutation results | in repo: [VERIFICATION 11](../../docs/VERIFICATION.md#11-mutation) | 2.2 kB |
 | `sw/tests/conftest.py` | pytest configuration | in repo: [sw/tests/conftest.py](../../sw/tests/conftest.py) | 519 B |
 | `sw/tests/eth_line.py` | 10BASE-T line decoder | in repo: [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 2.8 kB |
 | `sw/tests/eth_probe_src.py` | Ethernet probe programs and line analysis | in repo: [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | 3.0 kB |

@@ -1,7 +1,7 @@
 # Cycle counts per scenario, ISS (docs/spec/cycles_design.md). Steps, in this order:
 #   cycles.py record [-j N] [id-prefix ...]   run the tests of docs/scenarios/RUNS.yaml, keep the pads and host bytes
 #   cycles.py measure [-j N]                  recordings -> docs/scenarios/CYCLES.csv, loading -> docs/scenarios/LOADING.csv
-#   cycles.py doc                             both CSV files -> docs/CYCLES.md
+#   cycles.py doc                             both CSV files -> docs/TIMING.md
 import csv, glob, hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 

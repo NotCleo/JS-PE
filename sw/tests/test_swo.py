@@ -1,4 +1,4 @@
-# SWO (PROTOCOL_MATRIX 1.6): ITM trace over NRZ (UART 8N1, LSB first) received by uart_rx.s unchanged, and over
+# SWO (PROTOCOLS row 1.6): ITM trace over NRZ (UART 8N1, LSB first) received by uart_rx.s unchanged, and over
 # Manchester (start bit, LSB first) received by swo_man.s; packets decoded by host/debug.py itm_decode against an
 # independent packet encoder.
 import bisect
