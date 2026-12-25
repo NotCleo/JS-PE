@@ -5,6 +5,8 @@ import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
 from draw import POOL
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from prompt_list import leaks
 
 REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
@@ -13,13 +15,14 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
        sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/PROMPT-LIST/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
-SKIP = {"docs/DECISIONS.md"}  # dated log: old paths and counts are history
+PROMPTS = "docs/ai/PROMPT-LIST/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
+SKIP = {"docs/DECISIONS.md", PROMPTS + "prompts.md"}  # dated logs: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 COUNT_DOCS = ["README.md", "docs/VERIFICATION.md", "docs/WRITEUP.md", "docs/PROTOCOLS.md"]  # one shared "Counts as of" line (D543)
 STAMPED = [("docs/VERIFICATION.md", "# "), ("docs/WRITEUP.md", "# "), ("docs/PROTOCOLS.md", "## 8. Flexibility trial"), ("docs/VERIFICATION.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 0
+NEW_TESTS = 44
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -28,7 +31,7 @@ EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/inclu
 PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"]
 PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/AI_USAGE.md", "docs/DECISIONS.md"}}
 # frozen files, not edited for punctuation
-NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/")
+NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/", PROMPTS)
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
 
 
@@ -38,7 +41,7 @@ def num(s):
 
 # tests also printed apart (D538): flexibility-trial tests, and tests added after the 16 Dec counts; the docs state the totals (D543)
 POST_FREEZE = ["sw/tests/test_doc_lint.py", "sw/tests/test_host_examples.py", "sw/tests/test_header_words.py",
-               "sw/tests/test_demo_board.py", "sw/tests/test_host_link.py", "sw/tests/test_lint_gaps.py"]
+               "sw/tests/test_demo_board.py", "sw/tests/test_host_link.py", "sw/tests/test_lint_gaps.py", "sw/tests/test_prompt_list.py"]
 
 
 def apart(root="."):
@@ -410,6 +413,11 @@ def check_private(out):
             out += [f"{p}:{n}: private name {x}" for x in PRIVATE if x in line and p not in PRIVATE_OK.get(x, ())]
 
 
+def check_prompts(out):  # the public prompt list has no e-mail address, private file or name of a terminal or account
+    for p in sorted(glob.glob(PROMPTS + "*.md")):
+        out += [f"{p}:{n}: {what} in the public prompt list" for n, what in leaks(open(p, encoding="utf-8").read())]
+
+
 def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instead; en dashes stay in number ranges
     ls = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout.split("\0")
     for p in filter(os.path.isfile, ls):
@@ -454,7 +462,7 @@ def check_run_index(out):
     ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
-        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p):
+        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith(PROMPTS):
             for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
                 where.setdefault(i, set()).add(p)
     known = set(re.findall(RUN_ID, open("docs/LOG_INDEX.md").read()))
@@ -600,6 +608,7 @@ def main():
     check_tree(out)
     check_decisions(out)
     check_private(out)
+    check_prompts(out)
     check_em_dash(out)
     check_mermaid(out)
     check_diagram_count(out)
