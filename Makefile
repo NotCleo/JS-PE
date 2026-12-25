@@ -189,13 +189,14 @@ margin: venv-check ## ISS timing margin sweeps -> docs/verification.md 16 + docs
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card and files/ index, diagrams, doc_lint
+check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, files/ index, program sizes, diagrams, doc_lint
 	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/files_index.py --check
+	@python3 scripts/program_sizes.py --check
 	@python3 diagrams/gen/check.py
 	@python3 scripts/doc_lint.py
 

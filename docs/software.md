@@ -197,10 +197,11 @@ dune exec bin/generate.exe -- -o build all
 | [power_scn.py](../scripts/power_scn.py) | power per scenario: records the stimulus, groups the scenarios, replays them, makes the table |
 | [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
 | [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
+| [program_sizes.py](../scripts/program_sizes.py) | writes and checks the table of program sizes and load times in [docs/spec/programs/](spec/programs/README.md) |
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
 | [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of power.md |
 | [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
-| [repo_tree.py](../scripts/repo_tree.py) | writes the file tree and checks that every tracked file has a line in it |
+| [repo_tree.py](../scripts/repo_tree.py) | writes the top-level tree of README.md and checks that every top-level folder and file is in it |
 | [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
 | [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks |
 | [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |

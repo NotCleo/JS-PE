@@ -13,6 +13,9 @@ on:
       - 'scripts/doc_lint.py'
       - 'scripts/isa_card.py'
       - 'scripts/files_index.py'
+      - 'scripts/program_sizes.py'
+      - 'host/jspe.py'
+      - 'sw/jspe_asm.py'
       - 'files/**'
       - 'scripts/scn_load.py'
       - 'diagrams/**'
@@ -66,6 +69,10 @@ jobs:
       # D579: every file under files/ is described in files/README.md
       - name: files index
         run: python scripts/files_index.py --check
+
+      # D592: program sizes and load times follow the programs, the assembler and the loader
+      - name: program sizes
+        run: python scripts/program_sizes.py --check
 
       # D567: every scenario builds, with one CRC/LFSR user per chip
       - name: scenario images
