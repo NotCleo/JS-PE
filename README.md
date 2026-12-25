@@ -20,7 +20,7 @@ Cleo is a chip with four programmable engines, 512 words of program memory and a
 
 *The layout in the Tiny Tapeout GDS viewer. The program memory is at bottom left, the logic in the middle, and fill cells are on the right.*
 
-![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/layout/layout_map.png)
+![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/09_layout/layout_map.png)
 
 *The same layout with the area of each block outlined.*
 
@@ -263,7 +263,7 @@ The blocks are outlined in the second picture of [section 1.1](#11-what-the-chip
 | Formal proofs | [formal/](formal/RESULTS.md) | properties, planted errors and the result of each |
 | Sign-off dossier | [files/](files/README.md) | one folder per flow step, from PDK to precheck, every file described |
 | Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/writeup.md) | the pages of section 3; [LOG_INDEX](docs/log_index.md) names the CI run behind each number |
-| Diagrams and wiring guides | [diagrams/](diagrams/DIAGRAMS.md) | 68 numbered diagrams, schematics and wiring guides, light and dark |
+| Diagrams and wiring guides | [diagrams/](diagrams/README.md) | 68 numbered diagrams, schematics and wiring guides, light and dark |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 
 ## 8. Running it

@@ -22,7 +22,7 @@ plt.rcParams.update({"font.family": ["Inter", "DejaVu Sans"], "font.size": 10, "
 
 def run(name):
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run([os.environ.get("NGSPICE", "ngspice"), "-b", os.path.join(OUT, "schematics", "spice", name + ".cir")], cwd=d, check=True, capture_output=True)
+        subprocess.run([os.environ.get("NGSPICE", "ngspice"), "-b", os.path.join(OUT, "06_schematics", "spice", name + ".cir")], cwd=d, check=True, capture_output=True)
         rows = []
         for l in open(os.path.join(d, name + ".txt")):
             try:
@@ -52,7 +52,7 @@ def frame(th, title, xl, yl):
 
 def save(f, name, th):
     f.tight_layout(rect=(0, 0.04, 1, 1))
-    f.savefig(os.path.join(OUT, "schematics", "spice", "%s.%s.svg" % (name, th)), metadata={"Date": None})
+    f.savefig(os.path.join(OUT, "06_schematics", "spice", "%s.%s.svg" % (name, th)), metadata={"Date": None})
     plt.close(f)
 
 

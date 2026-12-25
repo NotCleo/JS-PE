@@ -14,7 +14,7 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
        sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md", "scenarios/README.md", "scripts/README.md"] + \
-       sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/prompt-list/prompts.md",
+       sorted(glob.glob("diagrams/**/*.md", recursive=True)) + ["docs/history/README.md", "docs/ai/prompt-list/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
 SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"}  # dated logs: old paths and counts are history
@@ -435,13 +435,13 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
 DIAGRAM_SAYS = re.compile(r"\b(\d+) (?:numbered(?: flow)? diagrams|diagrams in diagrams/)")
 
 
-def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/DIAGRAMS.md
-    index = read("diagrams/DIAGRAMS.md").split("\n## External parts and wiring", 1)[0]
+def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/README.md
+    index = read("diagrams/README.md")
     n = len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', index)))
-    for p in ["README.md", "PROGRESS.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/decisions.md"}) + \
+    for p in ["README.md", "PROGRESS.md", "diagrams/README.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/decisions.md"}) + \
             sorted(glob.glob("template/**/*.md", recursive=True)):
         said = DIAGRAM_SAYS.findall(read(p))
-        out += [f"{p}: {x} numbered diagrams, diagrams/DIAGRAMS.md has {n}" for x in said if int(x) != n]
+        out += [f"{p}: {x} numbered diagrams, diagrams/README.md has {n}" for x in said if int(x) != n]
         if p == "README.md" and not said:
             out.append("README.md: the number of numbered diagrams is missing")
 

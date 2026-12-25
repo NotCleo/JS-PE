@@ -13,7 +13,7 @@ def _fonts():
             return os.path.join(d, "Inter-Regular.otf"), os.path.join(d, "Inter-Medium.otf")
     dv = "/usr/share/fonts/truetype/dejavu/"
     print("dg.py: warning: Inter not found (INTER_DIR, /usr/share/fonts/opentype/inter/, ~/.local/share/fonts/); "
-          "using DejaVu Sans, so the diagrams differ from the committed ones", file=sys.stderr)
+          "using DejaVu Sans, so the text widths differ from the committed drawings", file=sys.stderr)
     return dv + "DejaVuSans.ttf", dv + "DejaVuSans-Bold.ttf"
 
 

@@ -433,7 +433,7 @@ def build_general():
           legend=[("ctl", "Control"), ("out", "Outgoing data"), ("ret", "Returning data"), ("line", "Bus line"),
                   ("mem", "Memory"), ("role:ext", "External parts")],
           note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/pins.md section 5)."),
-                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/protocols.md)."),
+                ("i", "Which program", "Every program and its pads: the program index in diagrams/README.md (130 rows of docs/protocols.md)."),
                 ("i", "Status", "All programs run in simulation (ISS, RTL); nothing has run on silicon.")])
 
 

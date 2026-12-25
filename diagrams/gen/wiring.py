@@ -419,10 +419,10 @@ def finish(p, r, color, aux, pw, plug=False):
 
 
 def build(out):
-    os.makedirs(os.path.join(out, "wiring"), exist_ok=True)
+    os.makedirs(os.path.join(out, "07_wiring"), exist_ok=True)
     for r in USES + ROWS:
         for th in ("light", "dark"):
-            with open(os.path.join(out, "wiring", "%s_wiring.%s.svg" % (r["key"], th)), "w") as f:
+            with open(os.path.join(out, "07_wiring", "%s_wiring.%s.svg" % (r["key"], th)), "w") as f:
                 f.write((ethernet if r["key"] == "eth" else draw)(r, th))
     return USES + ROWS
 

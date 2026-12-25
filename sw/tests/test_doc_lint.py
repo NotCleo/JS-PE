@@ -99,10 +99,10 @@ def em_dashes_are_found(tmp_path, monkeypatch):
 
 
 def diagram_counts_are_compared(tmp_path, monkeypatch):
-    # a page with another number of numbered diagrams than DIAGRAMS.md fails; external drawings do not count (D589)
+    # a page with another number of numbered diagrams than diagrams/README.md fails; drawings that are only linked do not count (D589)
     monkeypatch.chdir(tmp_path)
     pic = '<img src="%s.light.svg">\n'
-    put(tmp_path / "diagrams/DIAGRAMS.md", pic % "01_a/x" + pic % "05_b/y" + "\n## External parts and wiring\n" + pic % "wiring/z")
+    put(tmp_path / "diagrams/README.md", "| [light](07_c/z.light.svg) |\n" + pic % "01_a/x" + pic % "05_b/y")
     put(tmp_path / "README.md", "2 numbered diagrams, schematics\n")
     put(tmp_path / "PROGRESS.md", "3 diagrams in diagrams/\n")
     put(tmp_path / "scripts/repo_tree.py", "diagrams/ | 2 numbered diagrams\n")

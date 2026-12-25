@@ -82,6 +82,13 @@ jobs:
       - name: diagrams
         run: python diagrams/gen/check.py
 
+      # D595: every script of diagrams/template/ runs and writes a light and a dark SVG
+      - name: diagram templates
+        run: |
+          [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] || sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          pip install -r diagrams/gen/requirements.txt
+          python diagrams/gen/check.py --templates
+
       # I-11: paths, run IDs (gh), counts vs sources, info.md vs HOSTIF 6, "as of" stamps
       - name: doc lint
         env:

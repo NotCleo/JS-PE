@@ -7,7 +7,7 @@ import yaml
 # Bits, opcodes, fields, flags and enums come from isa.yaml; the text dicts below must cover it exactly.
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 YAML = "docs/spec/isa.yaml"
-SVG = "diagrams/isa/formats.{}.svg"
+SVG = "diagrams/08_isa/formats.{}.svg"
 MD = "docs/isa.md"                                  # between <!-- isa_card:begin --> and <!-- isa_card:end -->
 PDF = "docs/isa_card.pdf"
 GH = "https://github.com/NotCleo/JS-PE/blob/main/"
@@ -368,8 +368,8 @@ def card_md(y):
          f"{n} instructions, {nf} formats, {len(y['enums']['guard'])} guards, {nc} configuration registers, "
          f"{y['word_bits']}-bit words, {y['addr_bits']}-bit addresses. Normative text: [spec/isa.md](spec/isa.md).", "",
          '<picture>',
-         '  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/isa/formats.dark.svg">',
-         '  <img alt="Cleo instruction formats: bit fields of every encoding" src="../diagrams/isa/formats.light.svg">',
+         '  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/08_isa/formats.dark.svg">',
+         '  <img alt="Cleo instruction formats: bit fields of every encoding" src="../diagrams/08_isa/formats.light.svg">',
          '</picture>', "",
          "### Table 1. Instructions by opcode", "",
          "op = the format's fixed top bits; function bits = the other fixed bits; every other bit is a field.", "",
@@ -642,7 +642,7 @@ def pdf(y, path, tag):
 # ---------- main ----------
 
 def outputs(y):
-    return {SVG.format("light"): svg(y, "light"), SVG.format("dark"): svg(y, "dark"), MD: card_md(y)}
+    return {SVG.format("light"): svg(y, "light"), SVG.format("dark"): svg(y, "dark"), MD: mdblock.nb_tables(card_md(y))}
 
 
 def current(p):

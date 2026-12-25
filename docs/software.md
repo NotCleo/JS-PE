@@ -50,7 +50,7 @@ Setup and a first run are in [template/](../template/README.md).
 
 *A new protocol, from the template to the board (section 8).*
 
-The steps as tables: [DIAGRAMS](../diagrams/DIAGRAMS.md#software).
+The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-numbered-diagrams).
 
 ## 2. Assembler
 
@@ -243,24 +243,25 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 
 ### Drawing the diagrams
 
-`python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` rebuilds all of them.
+`python3 diagrams/gen/run.py` draws all of them again and writes [diagrams/README.md](../diagrams/README.md). To make your own, start from [diagrams/template/](../diagrams/template/README.md).
 
 | Script | Does |
 |---|---|
 | [apps.py](../diagrams/gen/apps.py) | application diagrams |
 | [arch.py](../diagrams/gen/arch.py) | architecture diagram |
 | [boards.py](../diagrams/gen/boards.py) | demo board echo and Ethernet Pmod |
-| [build.py](../diagrams/gen/build.py) | saves one drawing in both themes and records its steps for DIAGRAMS.md |
-| [check.py](../diagrams/gen/check.py) | checks the committed diagrams: badges, steps, cited runs; `--regen` compares a fresh build |
+| [build.py](../diagrams/gen/build.py) | saves one drawing in both themes and records its steps for the README |
+| [check.py](../diagrams/gen/check.py) | checks the committed diagrams: badges, steps, pins and folder tables; `--regen` compares a fresh build, `--templates` runs the template scripts |
 | [concepts.py](../diagrams/gen/concepts.py) | concept diagrams |
 | [dg.py](../diagrams/gen/dg.py) | drawing library: blocks, arrows, badges, themes |
 | [ethernet.py](../diagrams/gen/ethernet.py) | 10BASE-T diagram |
 | [external.py](../diagrams/gen/external.py) | writes the schematics, wiring guides and their list; checks pins against wiring.md |
 | [frame.py](../diagrams/gen/frame.py) | page frame, legend and step list |
-| [package.py](../diagrams/gen/package.py) | writes DIAGRAMS.md, the registry and PNG copies |
+| [package.py](../diagrams/gen/package.py) | makes PNG copies for the gallery |
 | [parts.py](../diagrams/gen/parts.py) | external parts per protocol, the one source of the parts table, schematics and wiring guides |
 | [pinout.py](../diagrams/gen/pinout.py) | Pmod header pin picture |
 | [protocols.py](../diagrams/gen/protocols.py) | protocol diagrams |
+| [readme.py](../diagrams/gen/readme.py) | writes diagrams/README.md: folder tables, program index, steps |
 | [run.py](../diagrams/gen/run.py) | builds every diagram |
 | [runs.py](../diagrams/gen/runs.py) | CI run ids the diagrams cite |
 | [schematics.py](../diagrams/gen/schematics.py) | external circuits |
