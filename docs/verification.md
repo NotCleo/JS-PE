@@ -735,7 +735,7 @@ scripts/hardcaml_equiv.sh -x 1 jspe_timer       # with one planted error, which 
 
 ## 18. Verification diagrams
 
-One drawing per method; the numbered steps are listed in [DIAGRAMS](../diagrams/DIAGRAMS.md#verification).
+One drawing per method; the numbered steps are listed in [diagrams/README.md](../diagrams/README.md#04_verification).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v01_lint.dark.svg">

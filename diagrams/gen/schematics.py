@@ -81,6 +81,22 @@ class S:
                 % (W, H, x0, y0, W, H, FONT.replace('"', "'"), self.title, x0, y0, self.t["bg"], body, t))
 
 
+def symbol(d, x, y, kind, label, w=54):
+    # one schemdraw part, w px wide and centred on a horizontal wire of a numbered drawing (dg.D); it covers the wire below it
+    def f(th):
+        s = schemdraw.Drawing(show=False)
+        s.config(color=th["text"], lw=1.6, inches_per_unit=0.5, unit=1.5)
+        s += kind().right()
+        raw = s.get_imagedata("svg").decode()
+        vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', raw).group(1).split()]
+        h = w * vb[3] / vb[2]
+        body = raw[raw.index(">", raw.index("<svg")) + 1:raw.rindex("</svg>")]
+        return ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/><svg x="%.1f" y="%.1f" width="%.1f" height="%.1f" viewBox="%s">%s</svg>'
+                % (x - w / 2 + 2, y - 4, w - 4, 8, th["bg"], x - w / 2, y - h / 2, w, h, " ".join("%.2f" % v for v in vb), body))
+    d.add(f, 3)
+    d.text(x, y + 22, label, 12, anchor="middle", color="text")
+
+
 def layout(r):
     # y of each line: room for pull-ups above, pull-downs below, block headers and supplies
     ys, y = [], 0
@@ -297,10 +313,10 @@ SPECIAL = {"ir": infrared, "eth": ethernet}
 
 
 def build(out):
-    os.makedirs(os.path.join(out, "schematics"), exist_ok=True)
+    os.makedirs(os.path.join(out, "06_schematics"), exist_ok=True)
     for r in ROWS:
         for th in ("light", "dark"):
-            with open(os.path.join(out, "schematics", "%s_schematic.%s.svg" % (r["key"], th)), "w") as f:
+            with open(os.path.join(out, "06_schematics", "%s_schematic.%s.svg" % (r["key"], th)), "w") as f:
                 f.write(SPECIAL.get(r["key"], draw)(r, th))
     return ROWS
 

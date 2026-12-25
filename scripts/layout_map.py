@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # usage: layout_map.py <final.def> [out dir]   (python3 with Pillow)
-# Labelled layout (diagrams/layout/layout_map.png): regions of the blocks over the layout picture docs/images/floorplan.jpeg.
+# Labelled layout (diagrams/09_layout/layout_map.png): regions of the blocks over the layout picture docs/images/floorplan.jpeg.
 # Each placed cell of the DEF is given to its block; a 20 µm tile belongs to the block with the most cells in it.
 # DEF: scripts/gds_file.py <run> GDS_logs runs/wokwi/final/def/tt_um_notcleo_jspe.def=<out> (range reads, 4.5 MB)
 import collections
@@ -399,7 +399,7 @@ def tables(stat):  # the tables of docs/area.md 4; shares of the assigned logic 
 
 def main():
     path = sys.argv[1]
-    dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "diagrams", "layout")
+    dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "diagrams", "09_layout")
     os.makedirs(dst, exist_ok=True)
     die, comps, width, pins, stripes, nets = read_def(path)
     kinds, seed, out = assign(comps, nets)

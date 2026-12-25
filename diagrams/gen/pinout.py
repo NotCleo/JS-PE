@@ -25,7 +25,7 @@ def pmod_pins(out):
             d.text(x + C / 2, 64 if not low else 178, str(pin), 11, anchor="middle", color="muted")
     d.legend(222, [("role:cleo", "Bus bit, free for programs"), ("role:mem", "Host link, fixed"), ("role:host", "Power, VCC = 3.3 V")], x=26, gap=26)
     d.text(936, 222, "Numbers outside: Pmod pins. Seen from above, board edge toward you", 12, anchor="end")
-    os.makedirs(os.path.join(out, "layout"), exist_ok=True)
+    os.makedirs(os.path.join(out, "09_layout"), exist_ok=True)
     for th in ("light", "dark"):
-        with open(os.path.join(out, "layout", "pmod_pins.%s.svg" % th), "w") as f:
+        with open(os.path.join(out, "09_layout", "pmod_pins.%s.svg" % th), "w") as f:
             f.write(d.render(th, pad=16))
