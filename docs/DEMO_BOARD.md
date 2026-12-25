@@ -74,6 +74,13 @@ flowchart LR
 | Files on the board | `uart.bin` (section 7) and `host/jspe.py`: `mpremote cp uart.bin host/jspe.py :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py` (section 8) | [host/examples/README.md](https://github.com/NotCleo/JS-PE/blob/main/host/examples/README.md) |
 | TT Commander | Holds the board's serial port while connected; disconnect it before using `mpremote` **[inferred]** | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (Commander uses Web Serial) |
 
+Hardware required:
+
+| Item | Needed for | Link |
+|---|---|---|
+| Tiny Tapeout demo board (RP2350) with the Cleo chip | everything on the ASIC | [TT demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
+| PC with Python 3.11+ | assembler, simulator, tests | — |
+
 ## 3. Select the project
 
 | Way | How | Source |
@@ -210,6 +217,8 @@ Why BAUD = 500 000: it divides 40, 48 and 50 MHz to whole `clk` counts (80 / 96 
 
 For another clock, change `CLK` and assemble `uart.bin` again with the same `CLK_HZ`. `BAUD` must divide it to a whole number (500 000 does at 25 MHz).
 
+The same steps with the host library: `sync()` checks the chip ID. `load("x.bin")` checks the image's clock, writes and reads back the program, sets up the pads and starts the engines. `send`, `recv` and `poll` exchange data, events and errors. To switch protocol, load another image: `load` first stops the old program and takes it off the pins (`keep=True` leaves the engines the new image does not use running). Demos for every family are in [host/examples/](../host/examples/README.md), whose table says which ones need outside hardware. The demos there run at 48 MHz (eth_arp.py at 40 MHz), so build each image at its demo's clock.
+
 ## 9. Ethernet at 40 MHz
 
 | Change | Value | Source |
@@ -263,3 +272,12 @@ Before that, firmware log lines along the lines of `Enable design tt_um_notcleo_
 | `PIO.gpio_base` in `uart.py`, `bridge.py`, `manchester.py` | Added after reading the MicroPython and pico-sdk sources (section 6); passes on the simulator with the same pin rules, not run on a board |
 | `mpremote` while TT Commander is connected | Inferred from Commander's use of Web Serial |
 | What the 7-segment display shows | Not covered |
+
+## 12. Without a board: Cleo in the GDS Explorer
+
+The [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) is a transistor-level simulation of the layout in your browser, not the chip.
+
+- In *Circuit Monitor*, click `ena` to 1, leave *Auto Clock* on and press play.
+- Reset: with the clock running, hold `rst_n` at 0 for a few clocks, then click it to 1.
+- After reset `uo_out[4]` (H_TX, the host link's output) idles high and `uo_out[5]` (H_RDY) is 0, so `uo_out` shows 0x10. No program is loaded yet, so the protocol pins stay quiet.
+- It is slow: Cleo has 33 473 standard cells, and the page simulates every transistor. Lower *Speed* if the page stops responding.

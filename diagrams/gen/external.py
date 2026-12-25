@@ -29,8 +29,8 @@ USE_TEXT = {
 
 
 def check(repo):
-    # every pin of a drawing must be in the row of the README pin table it belongs to
-    t = open(os.path.join(repo, "README.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
+    # every pin of a drawing must be in the row of the pin table (docs/INTERFACING.md 6) it belongs to
+    t = open(os.path.join(repo, "docs", "INTERFACING.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
     table = {}
     for l in t.splitlines()[2:]:
         c = [v.strip() for v in l.strip("|").split("|")]
@@ -42,7 +42,7 @@ def check(repo):
                 ref = parts.REF[r["key"]][0] if r["key"] in parts.REF else parts.USE_REF[pin]
                 b, k = pin[:-1].split("[")
                 if k not in table.get(ref, {}).get(b, ()):
-                    bad.append("%s: %s (%s) is not in the README row %s" % (r["key"], pin, sig, ref))
+                    bad.append("%s: %s (%s) is not in the INTERFACING row %s" % (r["key"], pin, sig, ref))
     return bad
 
 
@@ -71,6 +71,6 @@ def build(out):
 if __name__ == "__main__":
     out = sys.argv[1]
     bad = check(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-    print("\n".join(bad) or "every drawn pin is in the README pin table")
+    print("\n".join(bad) or "every drawn pin is in the pin table of docs/INTERFACING.md")
     print(len(build(out)), "schematics, wiring guides and SPICE plots")
     sys.exit(1 if bad else 0)

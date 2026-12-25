@@ -112,11 +112,13 @@ COUNTS = [
     ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"([\d ]+) assembler/simulator tests", ["all_sw"]),
     ("README.md", r"([\d ]+) formal properties proven", ["props"]),
-    ("README.md", r"Assembler and simulator tests \| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["all_fast", "all_slow"]),
-    ("README.md", r"RTL block tests \| ([\d ]+) \|", ["unit"]),
-    ("README.md", r"System tests, RTL and simulator in lockstep \| ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
-    ("README.md", r"Formal proofs \(SymbiYosys, (\d+) blocks\) \| ([\d ]+) properties proven", ["blocks", "props"]),
+    ("README.md", r"\| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["all_fast", "all_slow"]),
+    ("README.md", r"\[RTL block tests\].*\| ([\d ]+) pass", ["unit"]),
+    ("README.md", r"RTL ([\d ]+)/([\d ]+); gate level [^|]*; ([\d ]+) block tests", ["all_cocotb", "all_cocotb", "unit"]),
+    ("README.md", r"Formal proofs\].*SymbiYosys, (\d+) blocks\).*\| ([\d ]+) formal properties proven, ([\d ]+) covers", ["blocks", "props", "covers"]),
     ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
+    ("README.md", r"Formal \| ([\d ]+) properties proven, ([\d ]+) covers", ["props", "covers"]),
+    ("README.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
     ("docs/VERIFICATION.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
     ("docs/VERIFICATION.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
     ("docs/VERIFICATION.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
@@ -451,12 +453,12 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
-def check_tree(out):  # README 4.6 = scripts/repo_tree.py, every tracked file has a line (D562)
+def check_tree(out):  # docs/REPO_MAP.md section 2 = scripts/repo_tree.py, every tracked file has a line (D562)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
-    elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
-        out.append("README.md 4.6: tree differs from scripts/repo_tree.py, run it with --write")
+    elif r.stdout.strip() not in open("docs/REPO_MAP.md", encoding="utf-8").read():
+        out.append("docs/REPO_MAP.md 2: tree differs from scripts/repo_tree.py, run it with --write")
 
 
 def check_quoted(out):
@@ -468,7 +470,7 @@ def check_quoted(out):
         out.append("docs/COVERAGE.md: Total row or 'N system tests and the M block tests' missing")
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
-    for path in ("README.md", "docs/VERIFICATION.md", "docs/LOG_INDEX.md"):
+    for path in ("README.md", "docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
         ms = list(re.finditer(COVQ, open(path).read()))
         if not ms:
             out.append(f"{path}: quoted coverage totals not found")

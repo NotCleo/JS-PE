@@ -26,7 +26,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | **final:** post-route netlist = RTL: 2 691 output and next-state functions and 18 reset functions proven, 20 of 20 netlist mutants caught | [run 50610219945, neteq](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) (main 50c9b86, Gate 2 netlist) |
 | **final:** power from simulated activity, the numbers of the power row below; 102 866 of 102 866 pins annotated | [run 50610223642, power](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) (main 50c9b86, Gate 2 netlist) |
 | power per scenario at three corners: 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios, netlist outputs equal to the ISS on every clock; the first three workloads repeat the numbers of the row above ([POWER.md](POWER.md)) | [run 51510109902, power](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) (branch lfsr-users, Gate 2 netlist) |
-| **final:** Hardcaml translation builds (`dune build`) and generates Verilog for every module, SRAM and flop memory; not simulated, not checked for equivalence | [run 50610249968, hardcaml](https://github.com/NotCleo/JS-PE/actions/runs/50610249968) (main 50c9b86, manual dispatch): job Build success |
+| Hardcaml copy: all 19 modules proven equivalent to `src/` in both memory builds; 57 of 57 planted errors found; three system tests (UART, SPI, I2C) pass on the generated top, SRAM build | [run 51658051646, hardcaml](https://github.com/NotCleo/JS-PE/actions/runs/51658051646) (main bbc58a8): jobs build, equiv (6) and sim (3) success; the same on the branch in [run 51654060393](https://github.com/NotCleo/JS-PE/actions/runs/51654060393) (17e60cf). Before the check existed, build and Verilog output only: [run 50610249968](https://github.com/NotCleo/JS-PE/actions/runs/50610249968) (main 50c9b86) |
 | earlier, same counts: 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50590445578, verify](https://github.com/NotCleo/JS-PE/actions/runs/50590445578) (main f3e8061): swtest_summary `4062 passed of 4062 collected` |
 | 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
 | 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50590445576, test](https://github.com/NotCleo/JS-PE/actions/runs/50590445576) (main f3e8061): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
@@ -118,6 +118,7 @@ Every run cited in the docs that did not run on main, the dated log DECISIONS.md
 | [51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) | power | `lfsr-users` | 9bffde0 | 2026-12-24 | success | yes |
 | [51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) | verify | `applications` | 4ec5fad | 2026-12-24 | success | yes |
 | [51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) | test | `applications` | 4ec5fad | 2026-12-24 | success | yes |
+| [51654060393](https://github.com/NotCleo/JS-PE/actions/runs/51654060393) | hardcaml | `hardcaml-equiv` | 17e60cf | 2026-12-24 | success | yes |
 
 ## Other runs on main
 

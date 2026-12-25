@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Quick check of a release candidate, under a minute: clones this repository's HEAD (--remote: GitHub's main) into a temporary
-# folder and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
-# Not run here (hours): swtest, test, formal, the RTL scenario; their results are the workflows of the last check.
+# Quick check of a release candidate, under a minute: clones this repository's HEAD into a temporary folder (--remote: GitHub's
+# main, or the branch named after it)
+# and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
+# Not run here (hours): swtest, test, formal, the RTL scenario; their results are the workflows of the last check
+# (on a branch: every check run on its head).
 # exit 0 = every check passed, 1 = a check failed or could not run
 set -uo pipefail
 URL=https://github.com/NotCleo/JS-PE
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 [ -n "${VIRTUAL_ENV:-}" ] || { echo "activate .venv first: . .venv/bin/activate"; exit 1; }
-case "${1:-}" in --remote) SRC=$URL ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--remote]"; exit 1 ;; esac
+case "${1:-}" in --remote) SRC=$URL ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--remote [branch]]"; exit 1 ;; esac
+BRANCH=${2:-main}
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "$T"' EXIT
 C=$T/JS-PE bad=0 t0=$SECONDS
@@ -17,8 +20,8 @@ check() {  # name, command...: one PASS / FAIL line, the output only on failure
   if "$@" > "$T/log" 2>&1; then echo "PASS  $name"; else echo "FAIL  $name"; tail -15 "$T/log" | sed 's/^/      /'; bad=1; return 1; fi
 }
 
-readme_commands() {  # the sh blocks of README's Reproduce section, one command per line, comments and line continuations removed
-  awk '/^## /{s = /^## ([0-9]+\. )?Reproduce/} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
+readme_commands() {  # the sh blocks of README's "Try it" and "Reproduce" sections, one command per line, comments and line continuations removed
+  awk '/^## /{s = /Try it|[Rr]eproduce/} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
 }
 
 workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD (freeze, gds) or
@@ -36,7 +39,15 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
   return $rc
 }
 
-git clone -q "$SRC" "$C" || exit 1
+branch_checks() {  # every check run on the branch head has finished and none failed
+  local r bad
+  r=$(gh api --paginate "repos/NotCleo/JS-PE/commits/$HEAD/check-runs?per_page=100" -q '.check_runs[]|"\(.name): \(.status) \(.conclusion)"') || return 1
+  [ -n "$r" ] || { echo "no check runs on ${HEAD:0:7}"; return 1; }
+  bad=$(grep -vE ': completed (success|skipped|neutral)$' <<< "$r")
+  [ -z "$bad" ] && echo "$(wc -l <<< "$r") check runs green on ${HEAD:0:7}" || { echo "$bad"; return 1; }
+}
+
+if [ "$SRC" = "$URL" ]; then git clone -q -b "$BRANCH" "$SRC" "$C" || exit 1; else git clone -q "$SRC" "$C" || exit 1; fi
 cd "$C" || exit 1
 HEAD=$(git rev-parse HEAD)
 echo "checking ${HEAD:0:7} from $SRC"
@@ -57,8 +68,8 @@ while IFS= read -r cmd; do
   n=$((n + 1))
   check "README: $cmd" timeout 60 bash -o pipefail -c "$cmd" < /dev/null
 done < <(readme_commands)
-[ $n -ge 4 ] || { echo "FAIL  README Reproduce section: only $n commands found"; bad=1; }
+[ $n -ge 4 ] || { echo "FAIL  README Try it and Reproduce sections: only $n commands found"; bad=1; }
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
-check "workflows on main" workflows && sed 's/^/      /' "$T/log"
+if [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && sed 's/^/      /' "$T/log"
 [ $bad = 0 ] && echo "all checks passed, $((SECONDS - t0)) s" || echo "NOT READY, $((SECONDS - t0)) s"
 exit $bad
