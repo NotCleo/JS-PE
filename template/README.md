@@ -2,7 +2,7 @@
 
 A guide from a fresh clone to your own protocol on Cleo, in the simulator, on the RTL and on the demo board.
 Each step gives the command, what you should see, how long it takes, and what to do if it fails.
-Sections 1 to 8 need only a PC. Section 9 needs the chip, which has not been made: nothing here has run on hardware.
+Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser. Section 9 needs the chip, which has not been made: nothing here has run on hardware.
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 
@@ -45,26 +45,282 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 
 ## 1. Install
 
-Linux. The Python packages go into a virtual environment inside the clone.
+Pick one route. All of them use the same tool versions. The routes with a container need no other installation: the image has the tools, and the repository stays in a folder that you mount into it.
 
-| Needed | For |
+| Route | Platforms | Status |
+|---|---|---|
+| [1.1 GitHub Codespaces](#11-github-codespaces) | any browser | expected, no run recorded |
+| [1.2 Docker on Linux](#12-docker-on-linux) | x86-64 | tested, job `docker (amd64)` of the [workspace workflow](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml) |
+| [1.2 Docker on Linux](#12-docker-on-linux) | ARM64 server | tested, job `docker (arm64)` of the same workflow |
+| [1.2 Docker on Linux](#12-docker-on-linux) | Raspberry Pi 4 or 5, 64-bit OS | expected, no run recorded |
+| [1.3 Docker Desktop on macOS](#13-docker-desktop-on-macos) | Apple Silicon, Intel | expected, no run recorded |
+| [1.4 Docker Desktop on Windows](#14-docker-desktop-on-windows) | Windows 10 and 11, x86-64 and ARM64 | expected, no run recorded |
+| [1.5 VS Code Dev Container](#15-vs-code-dev-container) | Linux x86-64 | tested without the VS Code window, job `devcontainer` of the same workflow |
+| [1.5 VS Code Dev Container](#15-vs-code-dev-container) | Linux ARM64, macOS, Windows | expected, no run recorded |
+| [1.6 Native Ubuntu 24.04](#16-native-ubuntu-2404) | x86-64 | tested, job `native` of the same workflow |
+| [1.6 Native Ubuntu 24.04](#16-native-ubuntu-2404) | ARM64 | expected, no run recorded |
+
+"Tested" means that the job runs the commands of that part, copied from this page, and that all checks pass. "Expected" means that nobody has recorded a run yet. If you try such a route, please report it with [TESTER.md](TESTER.md).
+
+What you need: 4 processors, 8 GB of memory, 15 GB of free disk and a network connection. The image is a download of about 1.5 GB.
+
+Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes about two hours on 4 processors. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute.
+
+### 1.1 GitHub Codespaces
+
+You need a GitHub account and a browser. Personal accounts have free hours every month; [GitHub's page](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) says how many.
+
+1. Open [codespaces.new/NotCleo/JS-PE](https://codespaces.new/NotCleo/JS-PE). Keep the 4-core machine and click "Create codespace".
+2. Wait until the editor is there and the first start has ended. It runs `make check` by itself; its last line contains `0 findings`.
+3. In the TERMINAL panel at the bottom, run:
+
+   ```sh
+   scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+4. When you are done, stop the codespace on [github.com/codespaces](https://github.com/codespaces): a running one uses up your free hours.
+
+| Symptom | Fix |
 |---|---|
-| Python 3.11 or newer | everything |
-| Icarus Verilog, Verilator, Yosys, make | RTL tests, lint, structure check |
-| [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build), optional | proofs and local gate level; unpack to `~/tools/oss-cad-suite`, or set `OSS=<its bin folder>` |
-| OCaml 5.3.0 with Hardcaml, optional | the Hardcaml port ([how](../src_hardcaml/README.md#install-build-generate)) |
-| sigrok-cli, Surfer or GTKWave, optional | section 7, looking at waveforms |
+| no machine with 4 cores in the list | your account or organisation limits the size; use another route |
+| the editor opens with a "recovery container" | the image could not be fetched: run "Codespaces: Rebuild Container" from the command palette (F1) |
+| the check stops because the codespace went to sleep | open it again and start the script again; set a longer idle timeout in your [Codespaces settings](https://github.com/settings/codespaces) |
+
+### 1.2 Docker on Linux
+
+For x86-64 and ARM64, including a Raspberry Pi 4 or 5 with 4 GB of memory or more. `uname -m` must print `x86_64` or `aarch64`.
+
+1. Install Docker Engine. Skip this step if `docker version` prints a "Server" part.
+
+   ```sh
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker "$USER"
+   ```
+
+   Log out and in again, so that the group takes effect. Then `docker version` prints a "Server" part without `sudo`.
+2. Fetch the repository and run the check. The first run downloads the image.
+
+   ```sh
+   git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+3. Open a shell in the image. Type the commands of the other sections there. `exit` leaves it; the files stay in your folder.
+
+   ```sh
+   docker run --rm -it --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest
+   ```
+
+   Expected: the prompt `cleo:/work$`.
+
+| Symptom | Fix |
+|---|---|
+| `permission denied` for `docker.sock` | log out and in after step 1, or restart the computer |
+| `git: command not found` | `sudo apt-get install -y git` |
+| `cannot write to /work/build` | keep `--user "$(id -u):$(id -g)"` in the command; if `build/` belongs to root from an earlier run, `sudo rm -rf build` |
+| `Permission denied` on every file, on Fedora or RHEL | write `-v "$PWD:/work:z"` (SELinux) |
+| `no matching manifest` | the system is 32-bit: `uname -m` must print `x86_64` or `aarch64` |
+| rows "Python packages" or versions FAIL | the image is older than your clone: `docker pull ghcr.io/notcleo/cleo:latest` |
+
+### 1.3 Docker Desktop on macOS
+
+For Apple Silicon and Intel. Docker picks the image for your processor.
+
+1. Install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/) and start it.
+2. In Docker Desktop open Settings, Resources. Set at least 4 CPUs and 6 GB of memory, then "Apply & restart".
+3. In the Terminal app, fetch the repository and run the check. If macOS offers to install the command line developer tools, accept: `git` is part of them.
+
+   ```sh
+   git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+4. Open a shell in the image for the other sections:
+
+   ```sh
+   docker run --rm -it --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest
+   ```
+
+Mounted folders are slower on macOS than on Linux. For faster runs keep the repository in a container volume, without a copy in your own folders:
 
 ```sh
-sudo apt install -y python3-venv iverilog verilator yosys make    # Debian, Ubuntu
-git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r test/requirements.txt
+docker run --rm -it --init -v cleo:/work ghcr.io/notcleo/cleo:latest
 ```
 
-- Expected: `pip` ends with `Successfully installed`. Time: a few minutes, most of it download.
-- If it fails: `ensurepip is not available` means that `python3-venv` is missing. In a new terminal run `. .venv/bin/activate` again.
-- Without installing anything: open the folder in the [dev container](../.devcontainer).
+In that shell, once:
+
+```sh
+git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+scripts/workspace_check.sh
+```
+
+The volume `cleo` keeps the files after `exit`. To copy the waveform to your current folder, on the Mac:
+
+```sh
+docker run --rm -v cleo:/work -v "$PWD:/out" ghcr.io/notcleo/cleo:latest cp JS-PE/build/uart_echo.vcd /out/
+```
+
+| Symptom | Fix |
+|---|---|
+| `Cannot connect to the Docker daemon` | start Docker Desktop and wait until it says that the engine is running |
+| a row fails with `Killed` | give Docker more memory in step 2 |
+| much slower than the time above | use the container volume |
+
+### 1.4 Docker Desktop on Windows
+
+For Windows 10 and 11 on x86-64 and ARM64, with the WSL 2 backend. Clone inside WSL as shown, not on a Windows drive such as `C:`; there it is slow and file modes get lost.
+
+1. Open PowerShell as administrator and install Ubuntu in WSL. Restart Windows if it asks for it, then open "Ubuntu-24.04" from the Start menu and choose a user name and a password.
+
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+
+2. Install [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/) with the WSL 2 option and start it. In Settings, Resources, WSL integration switch on "Ubuntu-24.04", then "Apply & restart".
+3. In the Ubuntu window, check the place, fetch the repository and run the check. `pwd` must print a path below `/home`, not `/mnt/c`.
+
+   ```sh
+   cd ~ && pwd
+   git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+4. Open a shell in the image for the other sections:
+
+   ```sh
+   docker run --rm -it --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest
+   ```
+
+In the Windows Explorer the files are under `\\wsl$\Ubuntu-24.04\home\`.
+
+| Symptom | Fix |
+|---|---|
+| `wsl --install` prints a help text only | WSL is there already: `wsl --update`, then `wsl --install -d Ubuntu-24.04` |
+| `docker: command not found` in Ubuntu | the WSL integration of step 2 is off, or Docker Desktop is not running |
+| a row fails with `Killed` | WSL gets half of the memory by default: write `[wsl2]` and `memory=8GB` into `.wslconfig` in your Windows user folder, then run `wsl --shutdown` in PowerShell |
+| `bad interpreter` or `$'\r': command not found` | the clone was made by Git for Windows: clone again inside Ubuntu |
+
+### 1.5 VS Code Dev Container
+
+The same image, with the editor connected to it. Do step 1 of your system's part first, so that Docker runs, and clone the repository as shown there.
+
+1. Install [VS Code](https://code.visualstudio.com/) and its extension [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
+2. Open the folder `JS-PE`. On Windows type `code .` in the Ubuntu window, inside `JS-PE`.
+3. Press F1 and choose "Dev Containers: Reopen in Container". VS Code also offers it in a message at the lower right.
+4. Wait for the first start. It installs what [requirements.lock](../requirements.lock) asks for and runs `make check`; its last line contains `0 findings`.
+5. In a new terminal of VS Code:
+
+   ```sh
+   scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+| Symptom | Fix |
+|---|---|
+| the image cannot be fetched | in [devcontainer.json](../.devcontainer/devcontainer.json) use the `build` line in place of the `image` line, then "Dev Containers: Rebuild Container" |
+| "Reopen in Container" is missing | the extension of step 1 is missing, or the folder you opened is not `JS-PE` itself |
+| slow on macOS | F1, "Dev Containers: Clone Repository in Container Volume...", then `NotCleo/JS-PE` |
+
+### 1.6 Native Ubuntu 24.04
+
+Without Docker. The four tools with a version behind them are the ones that decide results; Ubuntu keeps these versions for the life of the release. The others get security updates, so take what your system offers. CI ran with git 2.43.0, Python 3.12.3 and build-essential 12.10ubuntu1.
+
+1. Install the packages.
+
+   ```sh
+   sudo apt-get update
+   sudo apt-get install -y iverilog=12.0-2build2 verilator=5.020-1 yosys=0.33-5build2 make=4.3-4.1build2 git curl build-essential python3-venv python3-dev libpython3.12t64
+   ```
+
+2. Fetch the repository, and the OSS CAD Suite with the proof tools. The script checks its SHA-256 against [tools/oss-cad-suite.lock](../tools/oss-cad-suite.lock) and unpacks 2.5 GB into `~/tools`.
+
+   ```sh
+   git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+   tools/install_oss_cad.sh
+   ```
+
+   Expected last line: `OSS CAD Suite 20261130 in`, followed by the folder.
+3. Install the Python packages into a virtual environment inside the clone.
+
+   ```sh
+   python3 -m venv .venv && . .venv/bin/activate
+   pip install --require-hashes -r requirements.lock
+   ```
+
+   Expected: the last line starts with `Successfully installed`.
+4. Run the check. In every new shell, activate the environment first with `. .venv/bin/activate`.
+
+   ```sh
+   scripts/workspace_check.sh
+   ```
+
+   Expected last lines:
+
+   ```text
+   PASS  make swtest
+   
+   all 14 checks passed, ...
+   ```
+
+| Symptom | Fix |
+|---|---|
+| `Version ... was not found` | the release is not 24.04: use 1.2 |
+| `ensurepip is not available` | `python3-venv` of step 1 is missing |
+| `.venv is not active` | `. .venv/bin/activate` in this clone |
+| pytest stops at an unknown module | another toolchain sets `PYTHONPATH`: `unset PYTHONPATH` |
+| row "OSS CAD Suite" FAIL | an older suite is in `~/tools/oss-cad-suite`: move it away and repeat step 2 |
+
+### 1.7 What stays on your own machine
+
+- Waveforms: the image has no window system. Open the files on your computer with [Surfer](https://surfer-project.org/) or [GTKWave](https://gtkwave.sourceforge.net/), or drop them on the [Surfer web app](https://app.surfer-project.org/). `scripts/workspace_check.sh` leaves one in `build/uart_echo.vcd`; the RTL runs of section 3 write `tb.fst` in the folder `test`, which Surfer and GTKWave also read. In a codespace, right-click the file and choose "Download".
+- The demo board: install Python 3 and `mpremote` (`pip install mpremote`) on the computer with the USB cable, and run the `mpremote` commands of section 9 there, in the folder `JS-PE`. Docker Desktop on macOS and Windows does not pass USB into a container. Assemble in the image; the result is in `build/` on both sides.
+- OCaml with Hardcaml is not in the image. Its installation is in [src_hardcaml](../src_hardcaml/README.md#install-build-generate).
+
+### 1.8 Gate-level tests
+
+They need the netlist of a layout run and the process files, which are not in the repository.
+
+- In CI, without a local installation: run the layout workflow on your fork, as in [7.5](#75-at-gate-level-on-a-fork).
+- On your machine: `gh auth login`, `pip install ciel`, then `make gl-fetch RUN=<number of a gds run>` and `make gl-local T=<name of a test>`. The run must be less than 90 days old, because GitHub deletes its files after that.
 
 ## 2. First check
 
@@ -73,7 +329,7 @@ make check
 ```
 
 - Expected: `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. Time: 10 s.
-- If it fails: the message names the missing tool or the file that differs. `.venv is not active`: activate the environment of this clone. An unknown `rtl-freeze`: run `git fetch --tags`.
+- If it fails: the message names the missing tool or the file that differs. `.venv is not active`: activate the environment of this clone (only on the native route). An unknown `rtl-freeze`: run `git fetch --tags`.
 
 ## 3. Run an existing protocol
 
@@ -158,7 +414,7 @@ The RTL run of a scenario leaves its waveform, `tb.fst`, in the folder [test/](.
 surfer test/tb.fst    # or: gtkwave test/tb.fst
 ```
 
-Expected: the pads of the chip and every register, below `tb`.
+Expected: the pads of the chip and every register, below `tb`. With a container, open the file on your own computer: [1.7](#17-what-stays-on-your-own-machine).
 
 - To record the tests of another protocol, run `make -C test COCOTB_TEST_MODULES=test_spi`. `make test-par` writes no waveform.
 - Compare it with the picture in the [gallery](https://notcleo.github.io/cleo-gallery/#waveforms). What each signal means: [waveforms](../docs/waveforms.md).
@@ -513,7 +769,7 @@ What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `.venv is not active` | another environment, or a new terminal | `. .venv/bin/activate` in this clone |
+| `.venv is not active` | native route: another environment, or a new shell | `. .venv/bin/activate` in this clone |
 | pytest stops at start-up on a foreign module | `PYTHONPATH` set by another toolchain | `unset PYTHONPATH` |
 | `make check`: unknown revision `rtl-freeze` | tags not fetched | `git fetch --tags` |
 | `matches no .equ` | the program has no such option | read the `.equ` lines at its top |

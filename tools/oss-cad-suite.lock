@@ -1,0 +1,4 @@
+# OSS CAD Suite release for the formal proofs and gate level, the same one as .github/actions/oss-cad/action.yml.
+# Read by tools/install_oss_cad.sh. Format: the output of sha256sum.
+854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5  oss-cad-suite-linux-x64-20261130.tgz
+7019a280f8287bd7b0055061138cf893d87e834c9efa8dd29244f267b30c79fc  oss-cad-suite-linux-arm64-20261130.tgz

@@ -200,8 +200,8 @@ check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA fil
 	@python3 diagrams/gen/check.py
 	@python3 scripts/doc_lint.py
 
-venv-check: ## fail unless this repo's .venv is active
-	@[ -n "$$VIRTUAL_ENV" ] && [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: README.md)" >&2; exit 1; }
+venv-check: ## fail unless this repo's .venv is active (in the container: its own environment, CLEO_VENV)
+	@[ -n "$$VIRTUAL_ENV" ] && { [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || [ "$$VIRTUAL_ENV" = "$$CLEO_VENV" ]; } || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: template/README.md)" >&2; exit 1; }
 
 help: ## list the targets
 	@sed -n 's/^\([a-z][a-z0-9-]*\):.*## /\1\t/p' $(firstword $(MAKEFILE_LIST)) | awk -F'\t' '{printf "  %-18s %s\n", $$1, $$2}'
