@@ -50,13 +50,21 @@ The chip has one clock domain and no clock gating. The clock comes from the RP23
 
 ## 4. How timing was closed
 
-Sign-off figures from GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, commit 451bfdc, `src/` = tag rtl-freeze; SRAM build, TT action `ttihp27a` = LibreLane 3.1.0rc1, PDK e73adb4, D434), `CLOCK_PERIOD` 20 ns: setup worst slack 2.059 ns (slow) / 6.194 (typ) / 6.045 (fast); hold worst slack 0.104 ns (fast) / 0.283 (typ) / 0.601 (slow); TNS 0; max slew 0 and max cap 0 at every corner; IR drop (PSM) 0.38 mV; power 10.86 mW (typ). **Rated clock: 50 MHz** (D370): 2.059 ns slow-corner setup slack; the TT host demos keep 48 MHz as their default (3 Mbaud host UART = 16 clk per bit), and 10BASE-T Ethernet runs at 40 MHz (RX decoder, 8 samples per bit). 60 MHz was a stretch goal (D007) and is not met: ≈ 55.7 MHz slow corner (estimate, 1 / (20 − 2.059) ns); the 16.67 ns flow runs failed setup (D277). Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier SRAM sign-off (run 45553919240): 2.68 ns slow setup slack, the drop is explained in D278. Flop fallback, run 44625407065: setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns. How timing was closed (runs 5–8, D081, D119–D121): [verification.md](verification.md) and [ARCHITECTURE](architecture.md).
+The clock period in the flow is 20 ns. The sign-off figures are those of [GDS run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595):
 
-Before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), D370): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, 12 slow-corner max-slew pins (1 typ, 1 fast; 4 nets, none on the worst setup path), 0 max-cap, 38.7 %, 10.24 mW, PSM 0.39 mV. Earlier sign-off (run 46595517421, PDK 89d42ee, LibreLane 3.1.0.dev4, SRAM at y = 3.78 µm; fails under the TT action's e73adb4 / dev8 at the IR-drop step, D369, D370): setup 0.598 / 7.754 / 11.854 ns, hold 0.595 / 0.276 / 0.096 ns, 15 slow-corner slew, 2 max-cap, 465 319 µm² = 38.5 %, 9.58 mW, PSM 0.46 mV. Earlier sign-off of the SRAM build (run 45553919240 = signoff-v1, before the D249 feeder): setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns, 457.9k µm² = 37.9 %, 10.0 mW; the slack drop to 0.598 is root-caused in D278 (longer routed pin-to-SRAM paths, no new path class).
+| Corner | Setup slack | Hold slack |
+|---|---|---|
+| Slow | 2.059 ns | 0.601 ns |
+| Typical | 6.194 ns | 0.283 ns |
+| Fast | 6.045 ns | 0.104 ns |
 
-Flop fallback (`-DJSPE_MEM_FLOP`, run 44625407065): setup 1.183 / 8.105 / 12.128 ns, hold 0.097 / 0.273 / 0.588 ns, 2 slow-corner slew violations, 692 464 µm² = 57.3 %, 19.5 mW.
-
-Timing closure history: run 5 (44246474825) green at 57.7 %; run 6 (AREA 0 synthesis + fanout 16, D119) failed slow setup −4.983 ns; run 7 (fanout 16 only, D120) failed −0.499 ns; D121 returned to the run-5 configuration and run 8 (with the D109 fix) signed off the flop build. GDS runs 1–2 failed PSM-0069 and run 3 (SRAM) failed LVS (D060–D062; cause corrected in D128: unconnected macro supply pins). The SRAM retry (D128–D130) passed on its second GDS attempt, run 45553919240, which is the shipped build (D131).
+- Rated clock: 50 MHz (D370). No path violates setup or hold, and no net exceeds its slew or capacitance limit.
+- The host demos use 48 MHz by default, because 3 Mbaud on the host UART is then exactly 16 clocks per bit.
+- 10BASE-T runs at 40 MHz, where the receiver takes 8 samples per bit.
+- 60 MHz was a stretch goal (D007) and is not met. The slack gives about 55.7 MHz in the slow corner, an estimate.
+- Flow runs with a 16.67 ns period failed setup (D277).
+- The path from a pin to the pad register was cut by a register, which adds one clock of pad latency (D081).
+- Earlier layout runs and their slack: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
 
 ## 5. Cycle counts per scenario
 

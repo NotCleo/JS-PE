@@ -2,9 +2,9 @@
 
 Results are simulation, formal proof and layout sign-off. There is no silicon yet: [limits.md](limits.md) lists what is not claimed.
 
-An 11-digit number is the CI run that produced the result; [log_index.md](log_index.md) lists every one. Widths, depths and clock counts are design facts from the [spec](spec/arch.md).
-
-Counts as of `4ec5fad` (branch applications, 2026-12-24; `src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+- An 11-digit number is the CI run that produced the result; [log_index.md](log_index.md) lists every one.
+- Widths, depths and clock counts are design facts from the [spec](spec/arch.md).
+- The runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
 
 ## What Cleo is
 
@@ -140,9 +140,9 @@ The kernel's ARP retry time had to be raised from 1 s to 120 s, because the simu
 
 ## Timing and sign-off
 
-Everything here is for one layout: GDS run [50610213595] on 50c9b86, whose `src/` is the frozen RTL; its numbers equal the Gate 2 sign-off, GDS run [49389605957]. The sdf, neteq and power runs on the same commit check the netlist of that Gate 2 run (same `src/`).
+Everything here is for one layout, GDS run [50610213595] of the frozen RTL ([which netlist each check used](misc.md#counts-and-runs)).
 
-**Static timing (STA)** at 20 ns, 50 MHz. This is the timing sign-off.
+Static timing (STA) at 20 ns, 50 MHz, is the timing sign-off.
 
 | Corner | Setup slack | Hold slack |
 |---|---|---|
@@ -180,7 +180,7 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
 | Formal, 15 blocks | 232 properties proven | [50610209062] |
 | Gate level, final run | 191 pass, 0 skipped; the 2 use-case tests run at gate level in the final gds run | [50610213595] |
-| Gate level at the Gate 2 sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
+| Gate level at sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
 | The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
 

@@ -86,7 +86,7 @@ jobs:
       - name: diagram templates
         run: |
           [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] || sudo apt-get install -y --no-install-recommends fonts-dejavu-core
-          pip install -r diagrams/gen/requirements.txt
+          pip install -r requirements.txt
           python diagrams/gen/check.py --templates
 
       # I-11: paths, run IDs (gh), counts vs sources, info.md vs HOSTIF 6, "as of" stamps

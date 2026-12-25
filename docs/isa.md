@@ -357,7 +357,7 @@ Field encodings that select a mode. The run-time modes (slot map, pads, input fi
 | timer auto-sync edge | TCFG sedge [11:10] | 0 none, 1 rise, 2 fall, 3 both |
 | condition cell input | CCk sel_a [3:0], sel_b [7:4] | 0-3 lvl_p0..lvl_p3, 4-7 rise_p0..rise_p3, 8-11 fall_p0..fall_p3, 12 tick, 13 tock, 14 mis, 15 hrx |
 | watcher mode | CCk mode [13:12] | 0 off, 1 abort, 2 call |
-| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero, 25 one |
+| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero, 25 one |
 
 ### Table 5. Instructions by unit, full encoding
 

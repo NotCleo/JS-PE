@@ -19,8 +19,7 @@ DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/s
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
 SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"}  # dated logs: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-COUNT_DOCS = ["README.md", "docs/verification.md", "docs/writeup.md", "docs/protocols.md"]  # one shared "Counts as of" line (D543)
-STAMPED = [("docs/verification.md", "# "), ("docs/writeup.md", "# "), ("docs/protocols.md", "## 8. Flexibility trial"), ("docs/verification.md", "## 10. Coverage")]
+STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
 NEW_TESTS = 44
@@ -140,9 +139,9 @@ COUNTS = [
     ("docs/writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
     ("docs/writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
     ("docs/writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
-] + [(p, r"Counts as of [^:]*: ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers in [^;]*; "
-      r"([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests",
-      ["all_fast", "props", "covers", "all_cocotb", "trial_cocotb", "unit"]) for p in COUNT_DOCS]
+    ("docs/misc.md", r"- ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers: ", ["all_fast", "props", "covers"]),
+    ("docs/misc.md", r"- ([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests: ", ["all_cocotb", "trial_cocotb", "unit"]),
+]
 
 
 def check_counts(f, out):
@@ -522,11 +521,6 @@ def check_mutation(f, out):
 COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
 
 
-def plain_counts(s):  # commit id and link texts taken out (README names its runs in words, D558, D560); the run links still count
-    s = re.sub(r"`[0-9a-f]{7,40}` \((?:main|branch [\w-]+), (\d{4}-\d\d-\d\d); ", r"\1 (", s)
-    return re.sub(r"\[[^\]]* run(?: \d{11})?\]\(", "[run](", s)
-
-
 def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README; link targets may have them (D558)
     ls = subprocess.run(["git", "ls-files", "*README.md"], capture_output=True, text=True).stdout.split()
     for p in ls:
@@ -546,7 +540,7 @@ def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-
 
 
 def check_quoted(out):
-    # coverage totals and test basis quoted elsewhere equal VERIFICATION 10; the COUNT_DOCS share one "Counts as of" line
+    # coverage totals and test basis quoted elsewhere equal VERIFICATION 10
     cov = read("docs/verification.md")
     total = next((r for r in md_rows(cov, "### 10.1 ") if r[0] == "Total"), None)
     base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
@@ -565,10 +559,6 @@ def check_quoted(out):
     m = re.search(r"(\d+) system \+ (\d+) block tests", read("docs/verification.md"))
     if not m or m.groups() != base.groups():
         out.append(f"docs/verification.md: coverage basis {m and m.groups()}, section 10 has {base.groups()}")
-    stamps = {p: re.findall(r"Counts as of .*", read(p)) for p in COUNT_DOCS}
-    stamps = {p: [plain_counts(x) for x in s] for p, s in stamps.items()}
-    out += [f"{p}: 'Counts as of' line missing, repeated or not equal to README.md's" for p, s in stamps.items()
-            if len(s) != 1 or s != stamps["README.md"]]
 
 
 def check_info(out):

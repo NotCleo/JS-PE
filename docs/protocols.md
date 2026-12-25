@@ -47,7 +47,8 @@ A protocol is a program; only 10BASE-T receive has its own hardware. Every resul
 
 ## 1. How to read this page
 
-Checked against commit `50e3746` (16 Dec 2026), the flexibility trial rows against `37c9c72` (20 Dec 2026). Links point to `main`; line anchors are from that commit and drift when a file changes. Nothing in this table has run on a chip.
+- Nothing in these tables has run on a chip.
+- Which commit the tables were checked against: [notes](misc.md#counts-and-runs).
 
 How to read the columns:
 
@@ -56,7 +57,7 @@ How to read the columns:
 - Engines: from the same assembler run.
 - Max rate: the "max" line of the program header unless a link says otherwise ("cap" = the "Modes and rates" table of the family). Speeds assume clk 50 MHz unless stated. "As preset" and "as written" are the constants in the file, not a limit.
 - Host example: a runnable demo: a script in [host/examples](../host/examples), a scenario in [scenarios](../scenarios) run by [host/scenario.py](../host/scenario.py), or [scripts/usbip_cleo.py](../scripts/usbip_cleo.py). "none (library only: x.py)" means a host library drives the program but no demo runs it. "(ISS only)": the demo script has run against the simulator, not on a board.
-- Tests: ISS = pytest files in [sw/tests](../sw/tests); RTL = cocotb files in [test](../test). Up to three files per level, each linked to a test that loads the program; "+N more" counts the other files. GL = the same cocotb tests on the gate-level netlist, counted from [gls_func_pass_fail.rpt](../files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt) (GDS run 49389605957: 167 pass, 0 fail, 3 not run). A test that loads several programs counts for each of them.
+- Tests: ISS = pytest files in [sw/tests](../sw/tests); RTL = cocotb files in [test](../test). Up to three files per level, each linked to a test that loads the program; "+N more" counts the other files. GL = the same cocotb tests on the gate-level netlist, counted from [gls_func_pass_fail.rpt](../files/24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt) (167 tests at sign-off). A test that loads several programs counts for each of them.
 - Sigrok decoder: the libsigrokdecode decoder that [VERIFICATION 14](verification.md#14-sigrok-cross-check) reports for the RTL tests of that program. "none" links to the "Not covered" reason where that report gives one.
 
 In the master table: "Options" are the `.equ` names that `-D NAME=value` changes; "ISS ✓ 16" means that 16 test files run the program on the simulator, "RTL ✓ 8" the same on the RTL, "GL 27" that 27 gate-level tests of it pass; "direct" wiring needs no part at 3.3 V. "Trial" is the result of the flexibility trial (section 8), for the protocols drawn in it.
@@ -1649,7 +1650,7 @@ What was designed in, and what was not: the first protocols ran on the RTL of th
 
 Cleo's main claim is that it runs protocols it was not designed for. This trial tests that on protocols nobody chose: five of the 25 below are drawn after the rules are public. The rules, the pool and the draw script are fixed by the commit that adds this file; results are appended under "Results", whatever they are.
 
-Added after the trial: Counts as of `4ec5fad` (branch applications, 2026-12-24; `src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verify run 51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [test run 51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+The test counts of today: [counts and runs](misc.md#counts-and-runs).
 
 ### Draw
 
@@ -1746,11 +1747,9 @@ Draw: drand quicknet round 34901812, published 2026-12-17 12:00:00 UTC (17:30 IS
 - signature `b85bed2f9e18e47ceba46cd29e1f2e620dcb8d8066d9a5d0c8fd4bb0678bf39edbfb050e4fc68607eca1b7d9589abfb1`
 - `python3 sw/trial/draw.py <randomness> <signature>` (signature check passes): 1 `tdm`, 2 `lpc`, 3 `em4100`, 4 `qi`, 5 `maple`
 
-Late start: the value was public from 17:30 IST; the draw command was run and the work started at 2026-12-17 19:00 IST (13:30 UTC), 1 h 30 min into the 72 h box. The box still ends 2026-12-20 12:00 UTC. Nothing for a pool protocol was written before the draw.
-
-Chip under test: `src/` = tag rtl-freeze, commit `2387fee53e0b8824d3607d1c72cbb6c8a3381768`; `git diff --exit-code rtl-freeze HEAD -- src` is empty. Netlist: GDS run 49389605957, commit 451bfdc, no `src/` difference to rtl-freeze; SHA-256 `966fb91485f09bbfbdcb2d584f1311c9b0a771f38d8618d9e6e1f07b6846f69c`, fetched again at the start and equal to the local file.
-
-Dry runs of the draw command (not the trial): drand round 1000000 (2026-12-08) gives `hdlc`, `tdm`, `bdc`, `endat`, `hdq` (rows T.16, T.15, T.25, T.24, T.18); round 12345678 (2026-12-14, 2024-10-25 07:13:18 UTC) gives `usbpd`, `unio`, `iec`, `oregon`, `endat` (rows T.9, T.17, T.12, T.7, T.24); the signature check passes in both.
+- The value was public from 17:30 IST, and the work started at 19:00 IST, 1 h 30 min into the 72 hours. The end stayed at 2026-12-20 12:00 UTC.
+- Nothing for a pool protocol was written before the draw.
+- Dry runs of the draw and the checksum of the netlist: [notes on the trial](misc.md#flexibility-trial).
 
 | draw | id | row | words / engines | 1 lint | 2 ISS | 3 RTL | 4 GL | 5 decode | 6 chip unchanged | verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -1877,7 +1876,7 @@ Every criterion was run again on the changed files; the entries above hold only 
 
 Sources: the partner models were written from memory of the public formats. Checked afterwards: `lpc` against the published specification, `maple` and `em4100` against public format descriptions, `qi` in part against a receiver data sheet, `tdm` against nothing but the sigrok decoder. The design notes name the sources.
 
-Correction: commits 8d98442 and 66cd0e0 also overwrote row 4 of the pool table by a script error (a result written into the wrong table). 3f4b0fb restored it; pool, criteria and rules are equal to the draw commit b99c079. From b99c079 until the review commit `test_trial_draw.py` was red: it compares every row of the form number, quoted id with the pool, and the rows of the results table had that form too. The ids there are now unquoted; the test is unchanged.
+A script error in the pool table was corrected during the trial: [notes on the trial](misc.md#flexibility-trial).
 
 CI runs on main: the totals are at the top of this file, the runs per protocol in the entries. The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs; their logs are in [trial_logs/](trial_logs/README.md).
 

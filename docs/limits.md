@@ -67,9 +67,9 @@ What is **not** claimed for Cleo, and why. Run ids are in [log_index.md](log_ind
 | Two independent readings of the spec | Simulator and RTL follow the same one. Independent bus models, formal properties and outside software reduce the risk. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. |
 | A proof of the SRAM macro's inside | The netlist equivalence treats it as a black box, and simulation uses the PDK's model ([VERIFICATION 12](verification.md#12-netlist-equivalence)). |
-| A clean gate-level run from X start-up | At the Gate 2 sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([verification.md](verification.md), section 8). |
+| A clean gate-level run from X start-up | At sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([verification.md](verification.md), section 8). |
 | Full code coverage | Two lines and some expressions are never hit ([VERIFICATION 10](verification.md#10-coverage)). |
-| Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off at Gate 2. |
+| Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off. |
 
 ## Strengths and limitations by area
 
@@ -116,4 +116,4 @@ Per program: [PROTOCOLS 3](protocols.md#3-families).
 | setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon: every result is simulation, formal proof or layout sign-off |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL; SDF simulation and activity power added to the TT flow | IR drop is a hand estimate; the equivalence proof treats the SRAM macro as a black box |
-| gate level passes from random power-up | from X start-up, 3 of 167 Gate 2 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION 8](verification.md#8-gate-level-run)) |
+| gate level passes from random power-up | from X start-up, 3 of 167 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION 8](verification.md#8-gate-level-run)) |

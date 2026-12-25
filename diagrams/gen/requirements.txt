@@ -1,2 +1,0 @@
-Pillow==13.0.0
-schemdraw==0.23

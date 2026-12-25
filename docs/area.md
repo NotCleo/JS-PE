@@ -23,7 +23,7 @@ Sources: the metrics of the GDS run in [files/06_FLOW_SCRIPTS](../files/06_FLOW_
 | Placed total | 497 060 µm² = **41.1 %** of the core (limit 60 %, D051); standard cells alone 38.8 % |
 | Wire | 1 443 653 µm in total, longest net 989 µm, 213 691 vias |
 
-Gate 2 run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers.
+Source: [final gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
 
 ## 2. Cells by kind
 
@@ -68,7 +68,13 @@ Synthesized, not placed. Area: `make area LIB=<sg13g2 typ liberty>` (yosys + abc
 | [jspe_eth_crc](../src/jspe_eth_crc.v) | 1 | 112 | 2 645 |
 | [jspe_eth_smp](../src/jspe_eth_smp.v) | 1 | 5 | 158 |
 
-Totals: one engine 52 484 µm² (x 4 = 209 936); shipped SRAM build 20 698 cells / 314 383 µm² synthesized + the 45 309 µm² macro. After place and route (Gate 2, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957)): 497.1k µm² placed including the macro = 41.1 % of the 1 208 170 µm² core (limit 60 %, D051); 33 473 standard cells (3 206 hold buffers, 8 096 timing-repair buffers), 2 573 flip-flops. Before Gate 2: 457.9k = 37.9 % (run [45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), D131) and 38.7 % (run 47765044466). The macro failed LVS in run 3 because pdngen left its supply pins unconnected (D128); a macro power grid on all 40 supply columns fixed it (D128–D130). Flop fallback (`-DJSPE_MEM_FLOP`, D062): 23 669 cells / 445 560 µm² synthesized, 692 464 µm² placed = 57.3 % (run [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)); there the memory alone is 36 % of the synthesized area.
+Totals:
+
+- One engine: 52 484 µm² synthesized, 209 936 µm² for all four.
+- Shipped build: 20 698 cells and 314 383 µm² synthesized, plus the 45 309 µm² SRAM macro.
+- After place and route: 33 473 standard cells, of them 3 206 hold buffers and 8 096 timing-repair buffers, and 2 573 flip-flops.
+- Memory in flip-flops (`-DJSPE_MEM_FLOP`, D062): 23 669 cells, 445 560 µm² synthesized, 692 464 µm² placed = 57.3 % of the core.
+- Earlier layout runs: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
 
 ## 4. Cells per block after layout
 
