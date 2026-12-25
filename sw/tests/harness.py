@@ -88,7 +88,7 @@ def record(name, ok, measured):
 
 
 def g_map(img):
-    # address -> (G start, G end) for every guarded instruction and loop (ISA.md 10)
+    # address -> (G start, G end) for every guarded instruction and loop (isa.md 10)
     out = {}
     for a in sorted(img.words):
         if a in out or ".word" in img.src[a][2].lower():

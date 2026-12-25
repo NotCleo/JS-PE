@@ -78,7 +78,7 @@ All within 2–6.5 (detachable cable), ≥ 3.3 bits of margin. Assembler bound v
 - A bus reset in the middle of a SETUP/OUT closes the pending data packet as EV_CRC (no bytes); the next SETUP works at once (tested).
 
 ## 12. Builds and slow edges (step 6)
-`MEMWORDS` sets the defaults; each is overridable with `-D`. Default sets: 512 words (default since D204, the shipped SRAM build) = `-D OWNCHK=1 -D PIDCHK=1 -D EOPCHK=3 -D TXJK=1` (142 words, all checks on); 128 words (flop fallback, `-D MEMWORDS=128 --mem 128`) = `-D OWNCHK=1 -D PIDCHK=0 -D EOPCHK=1 -D TXJK=0` (128 words). BUF = `USB_BUF_FLOP` 118 (128 words, one-word `li`) or `USB_BUF` 465 (512 words, MEMMAP.md, D209: `li` is two words, +3; also makes a 512 build fail at `--mem 128`).
+`MEMWORDS` sets the defaults; each is overridable with `-D`. Default sets: 512 words (default since D204, the shipped SRAM build) = `-D OWNCHK=1 -D PIDCHK=1 -D EOPCHK=3 -D TXJK=1` (142 words, all checks on); 128 words (flop fallback, `-D MEMWORDS=128 --mem 128`) = `-D OWNCHK=1 -D PIDCHK=0 -D EOPCHK=1 -D TXJK=0` (128 words). BUF = `USB_BUF_FLOP` 118 (128 words, one-word `li`) or `USB_BUF` 465 (512 words, memmap.md, D209: `li` is two words, +3; also makes a 512 build fail at `--mem 128`).
 
 | Option | 128 words (128) | 512 words (147) | Words |
 |---|---|---|---|

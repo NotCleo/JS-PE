@@ -3,7 +3,7 @@
 Variants `-D FAULTS=1`; default images byte-identical (tested).
 
 ## Fault word
-`FW = FAULT_W + ENG` = 475…478 (MEMMAP.md, `cleo_mem.inc`), 512-word build only. Claimed by `.reserve` (overlaps fail assembly).
+`FW = FAULT_W + ENG` = 475…478 (memmap.md, `cleo_mem.inc`), 512-word build only. Claimed by `.reserve` (overlaps fail assembly).
 
 | Bits | Field |
 |---|---|

@@ -2,7 +2,7 @@
 ; engines: E0 = TX (owns D+, D-), E1 = RX | slots 0,1,0,1 (G = 2) | words: 158 (TX 94 + RX 64) + 10 buffer
 ; clk: 48 MHz, BIT = 32 clk; 50 MHz is not supported (TX bit grid 33 clk = -1 % against the 1.5 % limit; untested)
 ; pins: uio4 = D+ (E0.p0), uio5 = D- (E0.p1, pad inv); external: 15 kOhm pull-downs on both, 5 V on VBUS
-; memory: USB_BUF (10 words, MEMMAP.md; same region as usb_ls.s, the two never share an image), RP2350 writes:
+; memory: USB_BUF (10 words, memmap.md; same region as usb_ls.s, the two never share an image), RP2350 writes:
 ;   BUF+0..2  token  [32, preset, SYNC | PID << 8]; preset chosen so the LFSR leaves b1 | b2 << 8 in the CRC slot
 ;             (the RP2350 computes the token CRC-5)
 ;   BUF+3..9  data   [32 + 8n, preset (LFSR 0xFFFF after the PID), SYNC | PID << 8, data LSB first], n <= 8

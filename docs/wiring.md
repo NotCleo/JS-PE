@@ -15,7 +15,7 @@ No circuit on this page has been built; the programs behind them are verified in
 - [9. Schematics and wiring guides](#9-schematics-and-wiring-guides)
 - [10. SPICE plots](#10-spice-plots)
 
-What can be wired to the chip and what it needs. Pin maps and parts come from [docs/spec/PINS.md](spec/PINS.md) (sections 3–5) and the program headers in [docs/spec/programs/](spec/programs). No external device has been connected yet: every "supported" row is verified in simulation only (ISS, RTL, gate level; see [VERIFICATION.md](VERIFICATION.md)). "Feasible" rows are our reading of the timing limits, with no program or test behind them.
+What can be wired to the chip and what it needs. Pin maps and parts come from [docs/spec/pins.md](spec/pins.md) (sections 3–5) and the program headers in [docs/spec/programs/](spec/programs). No external device has been connected yet: every "supported" row is verified in simulation only (ISS, RTL, gate level; see [verification.md](verification.md)). "Feasible" rows are our reading of the timing limits, with no program or test behind them.
 
 ## 1. Electrical rules
 
@@ -101,7 +101,7 @@ The RP2350 on the demo board can stand in for every supported partner (PIO UART/
 
 As controller the chip drives SCK, CS, MOSI; as target it drives MISO only while CS is low (released otherwise).
 
-SPI options (pins in each program header and in [PINS.md](spec/PINS.md) 3.2); SCK stays on `uio[3]`, CS on `uio[0]`:
+SPI options (pins in each program header and in [pins.md](spec/pins.md) 3.2); SCK stays on `uio[3]`, CS on `uio[0]`:
 
 | Use | Programs | Data wiring | External parts |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/
 
 *10BASE-T on Cleo: transmit is a program, receive has dedicated RTL, and only analog parts are on the Pmod. Simulation only; the Pmod has not been built.*
 
-The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmod carries only the analog part: an RJ45 with integrated magnetics, a buffer and resistor network that drives the pair from TXP `uio[0]` and TXN `uio[1]` (with pull-downs: the program releases both pins when idle), and a line receiver (comparator with hysteresis, 3.3 V output idling low) into RXD `uio[2]`. Transmit is `eth_tx.s` on one engine (frames from program memory by the feeder, link pulses between them); receive is the hardware block `jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc` (a slot ring in program memory, host registers 0x20–0x24); both need clk = 40 MHz. Parts, circuit and calculations: [section 8](#8-ethernet-pmod-parts-and-calculations). Design: [eth_rx.md](spec/eth_rx.md) (receive, section 1 for the parts), [eth_rtl_design.md](spec/eth_rtl_design.md). Evidence: RTL equal to the simulator every clock, and Linux ARP over a TAP device on the RTL simulation ([VERIFICATION](VERIFICATION.md#arp-over-a-tap-device-10base-t-rx-and-tx)). No collision handling, no autonegotiation arbitration, no run on a real cable.
+The chip does the Manchester coding, framing (preamble, SFD) and CRC-32; the Pmod carries only the analog part: an RJ45 with integrated magnetics, a buffer and resistor network that drives the pair from TXP `uio[0]` and TXN `uio[1]` (with pull-downs: the program releases both pins when idle), and a line receiver (comparator with hysteresis, 3.3 V output idling low) into RXD `uio[2]`. Transmit is `eth_tx.s` on one engine (frames from program memory by the feeder, link pulses between them); receive is the hardware block `jspe_eth_smp`, `jspe_eth_rx`, `jspe_eth_crc` (a slot ring in program memory, host registers 0x20–0x24); both need clk = 40 MHz. Parts, circuit and calculations: [section 8](#8-ethernet-pmod-parts-and-calculations). Design: [eth_rx.md](spec/eth_rx.md) (receive, section 1 for the parts), [eth_rtl_design.md](spec/eth_rtl_design.md). Evidence: RTL equal to the simulator every clock, and Linux ARP over a TAP device on the RTL simulation ([VERIFICATION](verification.md#arp-over-a-tap-device-10base-t-rx-and-tx)). No collision handling, no autonegotiation arbitration, no run on a real cable.
 
 Not supported: RMII (a PHY chip with a MAC on the chip side). It needs a new 2-bit value every clock at 50 MHz, beyond the reaction floor of pad edge → pad change in 3–4 clk + pad (ARCH 4.1); 10BASE-T works because the receive decoder is hardware and the transmitter is a tight loop of 2 clk per half-bit at 40 MHz (a program on its own, not the general Manchester program, whose limits are BIT ≥ 22 for TX and BIT ≥ 18 for RX, [manchester.s](spec/programs/manchester.s) header).
 
@@ -300,7 +300,7 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 | EM4100, Qi | ✓ (5: RX) | - | ✓ (6: TX) |
 | I2S | ✓ (6: SDIN) | - | ✓ (6: BCLK, 7: WS, 3: SD) |
 
-Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROTOCOLS](PROTOCOLS.md) section 3, the [program index](../diagrams/DIAGRAMS.md#program-index) and [PINS](spec/PINS.md).
+Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROTOCOLS](protocols.md) section 3, the [program index](../diagrams/DIAGRAMS.md#program-index) and [PINS](spec/pins.md).
 
 ## 7. The demo board
 
@@ -332,9 +332,9 @@ RP2350 GPIO numbers from the firmware's demo board v3 map ([gpio_map_dbv3.py L90
 | `uio[0..7]` | GPIO25..32 | unused here (inputs, no RP drive) | none |
 | Project mux | GPIO0 (ena), 1 (nrst), 2 (inc) | used by `enable()` | GPIO |
 
-Host link pins are fixed in Cleo ([PINS.md section 2](spec/PINS.md#2-fixed-pins-host-link-d031)). MicroPython accepts these UART pins: TX even, RX odd, CTS `pin & 3 == 2`, all in the right UART block ([machine_uart.c L71-L80](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/machine_uart.c#L71-L80)), and selects the aux UART function on GPIO18 ([L417](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/machine_uart.c#L417)).
+Host link pins are fixed in Cleo ([pins.md section 2](spec/pins.md#2-fixed-pins-host-link-d031)). MicroPython accepts these UART pins: TX even, RX odd, CTS `pin & 3 == 2`, all in the right UART block ([machine_uart.c L71-L80](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/machine_uart.c#L71-L80)), and selects the aux UART function on GPIO18 ([L417](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/machine_uart.c#L417)).
 
-[host/examples/uart.py](../host/examples/uart.py) puts the echo partner on `ui_in[7]` (GPIO24) with a PIO UART, because GPIO24 is UART1 TX and UART1 is the link ([PINS.md section 3.1](spec/PINS.md#31-uart-uart_txs-on-e0-uart_rxs-on-e1)). This page uses the documented alternative, hardware UART0 TX on GPIO18 = `ui_in[1]` with `-D RXPIN=1`, so it needs no PIO.
+[host/examples/uart.py](../host/examples/uart.py) puts the echo partner on `ui_in[7]` (GPIO24) with a PIO UART, because GPIO24 is UART1 TX and UART1 is the link ([pins.md section 3.1](spec/pins.md#31-uart-uart_txs-on-e0-uart_rxs-on-e1)). This page uses the documented alternative, hardware UART0 TX on GPIO18 = `ui_in[1]` with `-D RXPIN=1`, so it needs no PIO.
 
 **PIO and GPIO32 or higher.** A PIO block reaches GPIO0-31 or GPIO16-47, and starts at 0. All `uo_out` pins are GPIO33-40, so a script that gives them to a state machine must first call `rp2.PIO(0).gpio_base(Pin(16))`, before any program is loaded into that PIO. If it is missing, an `out_base`, `set_base` or `sideset_base` of 32 or more raises `ValueError` ([rp2_pio.c, `asm_pio_get_pins`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/rp2_pio.c#L261-L271)). An `in_base` or `jmp_pin` raises nothing: the SDK refuses the pin settings ([pio.h, `pio_sm_set_config`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio.h#L838-L884)), MicroPython ignores the return value, and the state machine runs without its pins.
 
@@ -346,7 +346,7 @@ The rest of this section is the reference behind [template/README.md section 9](
 |---|---|---|
 | Firmware | TT MicroPython SDK UF2 from the releases page (hold BOOT, copy the UF2). Updating erases the board's files, `config.ini` included | [firmware README, Installation](https://github.com/TinyTapeout/tt-micropython-firmware#installation), [ETR demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
 | Project index | The firmware only knows the projects in the index files it ships; Cleo is in none yet, so `tt.shuttle.tt_um_notcleo_jspe` raises `AttributeError` today | [release.yml](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/.github/workflows/release.yml#L11) |
-| DIP switches | All `ui_in` switches **off**: the RP2350 drives `ui_in[1]` and `ui_in[3]` | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (inputs are driven by the RP2350 or by switches and Pmods, not both), [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side) |
+| DIP switches | All `ui_in` switches **off**: the RP2350 drives `ui_in[1]` and `ui_in[3]` | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (inputs are driven by the RP2350 or by switches and Pmods, not both), [ARCHITECTURE 10](architecture.md#10-host-link-chip-side) |
 | Pmods | None for this demo. With a Pmod that drives `ui_in` (for example the Ethernet Pmod), use `mode = ASIC_MANUAL_INPUTS` (section 7.7) | [firmware config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md), [host/coldstart.py](../host/coldstart.py) |
 | Files on the board | `uart.bin` (section 7.6) and `host/jspe.py`: `mpremote cp uart.bin host/jspe.py :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py` | [host/examples/README.md](../host/examples/README.md) |
 | TT Commander | Holds the board's serial port while connected; disconnect it before using `mpremote` **[inferred]** | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (Commander uses Web Serial) |
@@ -369,7 +369,7 @@ What `enable()` does that matters here ([project_mux.py L525](https://github.com
 
 `tt.clock_project_PWM(hz)` ([demoboard.py L340](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L340)) turns on RP clock drive, picks a system clock with `_get_best_rp2040_freq` ([L449](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L449)), sets it with `machine.freq(f)` ([platform/rp2.py L80](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/util/platform/rp2.py#L80)) and runs PWM on GPIO16 ([gpio_map_dbv3.py L90](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/gpio_map_dbv3.py#L90)).
 
-The catch is the link UART. Cleo's link bit is exactly 16 `clk` after reset, so the host baud must be exactly `clk / 16` ([ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side), [PINS.md section 2](spec/PINS.md)). The RP2350 UART runs from `clk_peri`, which `machine.freq(f)` sets to 48 MHz ([pico-sdk clocks.c, `set_sys_clock_pll`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_clocks/clocks.c#L391-L426)). `machine.freq(f, f)` then moves `clk_peri` onto the system PLL ([MicroPython modmachine.c, `mp_machine_set_freq`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/modmachine.c#L105-L149)).
+The catch is the link UART. Cleo's link bit is exactly 16 `clk` after reset, so the host baud must be exactly `clk / 16` ([ARCHITECTURE 10](architecture.md#10-host-link-chip-side), [pins.md section 2](spec/pins.md)). The RP2350 UART runs from `clk_peri`, which `machine.freq(f)` sets to 48 MHz ([pico-sdk clocks.c, `set_sys_clock_pll`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_clocks/clocks.c#L391-L426)). `machine.freq(f, f)` then moves `clk_peri` onto the system PLL ([MicroPython modmachine.c, `mp_machine_set_freq`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/modmachine.c#L105-L149)).
 
 | `clk` | Sys clock the firmware picks (computed by running its function) | Link baud (`clk/16`) | UART baud with `clk_peri` 48 MHz | With `machine.freq(f, f)` | Use for |
 |---|---|---|---|---|---|
@@ -383,7 +383,7 @@ Baud errors are computed with the pico-sdk divider formula ([uart.c, `uart_set_b
 
 | Rule | Why |
 |---|---|
-| Assemble with `-D CLK_HZ=` equal to the clock you drive | The `.bin` CLK record is checked by the loader; program bit timings are built from `CLK_HZ` ([HOSTIF.md section 7](spec/HOSTIF.md#7-load-image-bin)) |
+| Assemble with `-D CLK_HZ=` equal to the clock you drive | The `.bin` CLK record is checked by the loader; program bit timings are built from `CLK_HZ` ([hostif.md section 7](spec/hostif.md#7-load-image-bin)) |
 | Call `machine.freq(f, f)`, with `f = machine.freq()`, **after** every firmware call that may change the system clock (`enable()`, `clock_project_PWM()`, `reset_system_clock()`), and before creating the UARTs | Those calls use `machine.freq(f)`, which puts `clk_peri` back on 48 MHz |
 | Read `f` back; do not assume `2 * clk` | The firmware picks `f = k * clk` with an even `k`: 2 at 40, 48 and 50 MHz, but 4 at 25 MHz (100 MHz) and 12 at 10 MHz (120 MHz). Its PWM divider is set for that `f`, so another system clock would give the chip a wrong `clk`. The link is exact for every whole `k` |
 | Do it with the project in reset | Re-setting the PLL can glitch the PWM clock for a moment **[inferred]** |
@@ -399,11 +399,11 @@ Baud errors are computed with the pico-sdk divider formula ([uart.c, `uart_set_b
 | `tt.reset_project(False)` | Drives high, then makes the pin an input (board pull-up and button hold it high) | same |
 | `config.ini` `start_in_reset = yes` | Project held in reset when enabled | [config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md) |
 
-Cleo-specific order ([ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side), [host/examples/uart.py](../host/examples/uart.py)): hold reset, open the link UART so H_RX idles high, then release. H_RX low after reset reads as a break and gives `ESC 0x8C` ([HOSTIF.md section 9](spec/HOSTIF.md#9-errors)). After reset all engines are stopped, `LINK` = 16 clk per bit, no stream is selected, and every pad is off; anything loaded before is gone.
+Cleo-specific order ([ARCHITECTURE 10](architecture.md#10-host-link-chip-side), [host/examples/uart.py](../host/examples/uart.py)): hold reset, open the link UART so H_RX idles high, then release. H_RX low after reset reads as a break and gives `ESC 0x8C` ([hostif.md section 9](spec/hostif.md#9-errors)). After reset all engines are stopped, `LINK` = 16 clk per bit, no stream is selected, and every pad is off; anything loaded before is gone.
 
 ### 7.6 Host link operations and the image
 
-Normative spec: [docs/spec/HOSTIF.md](spec/HOSTIF.md); summary: [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side); reference host code: [host/jspe.py](../host/jspe.py) (`Link.load`, `Link.send`).
+Normative spec: [docs/spec/hostif.md](spec/hostif.md); summary: [ARCHITECTURE 10](architecture.md#10-host-link-chip-side); reference host code: [host/jspe.py](../host/jspe.py) (`Link.load`, `Link.send`).
 
 | Item | Value |
 |---|---|
@@ -462,7 +462,7 @@ Why BAUD = 500 000: it divides 40, 48 and 50 MHz to whole `clk` counts (80 / 96 
 | Link | 2.5 Mbaud (`CLK // 16`); exact only after `machine.freq(f, f)`, which `eth_arp.py` calls; −0.26 % without it. `eth_arp.py` also checks that `f` is an even multiple of 40 MHz: the receiver samples on both edges, so `clk` needs 50 % duty | [host/examples/eth_arp.py](../host/examples/eth_arp.py) |
 | Image | Assemble with `-D CLK_HZ=40000000`; Ethernet RX samples on both edges of 40 MHz and only works at 40 MHz | [WIRING 8](#8-ethernet-pmod-parts-and-calculations) |
 | Clock source | Crystal-derived (RP2350 PLL is fine) for the ±100 ppm Ethernet bit-rate limit | same |
-| Board mode | Pmod drives `ui_in`, so `config.ini` `[DEFAULT] mode = ASIC_MANUAL_INPUTS` plus `[tt_um_notcleo_jspe] start_in_reset = yes`, then the cold start in `host/coldstart.py` (pulls off, only `ui_in[3]` driven) | [host/coldstart.py](../host/coldstart.py), [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side) |
+| Board mode | Pmod drives `ui_in`, so `config.ini` `[DEFAULT] mode = ASIC_MANUAL_INPUTS` plus `[tt_um_notcleo_jspe] start_in_reset = yes`, then the cold start in `host/coldstart.py` (pulls off, only `ui_in[3]` driven) | [host/coldstart.py](../host/coldstart.py), [ARCHITECTURE 10](architecture.md#10-host-link-chip-side) |
 
 The UART echo script itself runs at 40 MHz unchanged apart from `CLK` (checked in simulation).
 
@@ -483,13 +483,13 @@ The UART echo script itself runs at 40 MHz unchanged apart from `CLK` (checked i
 
 ## 8. Ethernet Pmod: parts and calculations
 
-Design note, 2026-12-16. **Not built and not tested**: no board exists, and every Cleo result quoted here is simulation ([LIMITS](LIMITS.md)). Chip: Cleo, Tiny Tapeout, IHP 130 nm, 3.3 V digital I/O.
+Design note, 2026-12-16. **Not built and not tested**: no board exists, and every Cleo result quoted here is simulation ([LIMITS](limits.md)). Chip: Cleo, Tiny Tapeout, IHP 130 nm, 3.3 V digital I/O.
 
 Scope. Cleo does the MAC and the digital PHY on chip: Manchester encode/decode, framing, CRC, link pulses. The Pmod holds only analog line parts: RJ45 + magnetics, TX line driver and resistor network, RX line receiver (comparator with hysteresis), termination, bias and ESD. There is no RMII/MII PHY chip and no MAC chip on the Pmod.
 
 Marks used below:
-- **[verify]**: number taken from a secondary source or an estimate. Check it against the primary datasheet or IEEE 802.3 before release.
-- **[bench]**: value to confirm or trim on the first board.
+- [verify]: number taken from a secondary source or an estimate. Check it against the primary datasheet or IEEE 802.3 before release.
+- [bench]: value to confirm or trim on the first board.
 
 What Cleo itself does, checked against the RTL and the programs, is in section 8.5.
 
@@ -497,7 +497,7 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 
 ### 8.1 Block diagram and pin table
 
-#### 8.1.1 Block diagram
+### 8.1.1 Block diagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/eth_pmod.dark.svg">
@@ -519,7 +519,7 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 | U2 comparator | TLV3501 | output through R9 (33 Ω) to RXD `uio[2]` |
 | U3 ESD array | TPD4E05U06 | line side of both pairs to GND |
 
-#### 8.1.2 Pin table
+### 8.1.2 Pin table
 
 Checked against the tt-demo-pcb layout (J15, a 2×6 female socket, footprint PinSocket_2x06_P2.54mm_PMODHost1A): pads 1–4 = uio[0..3], 5 = GND, 6 = 3V3, 7–10 = uio[4..7], 11 = GND, 12 = 3V3, which is the standard Pmod numbering. The Pmod therefore needs a male 2×6 right-angle header. From the placement coordinates, pins 1–6 are the row farther from the board edge, with pin 1 at the right-hand end seen from the top with the edge toward you. Confirm against the silkscreen when you first plug in.
 
@@ -545,7 +545,7 @@ Board-level notes:
 
 Two build variants. **A (recommended)**: MagJack with integrated magnetics, which is the choice already made for this Pmod (LPJ0011FBNL). **B**: discrete transformer + plain RJ45, only if the MagJack can't be sourced.
 
-#### 8.2.1 Active parts and magnetics
+### 8.2.1 Active parts and magnetics
 
 | Ref | Part | Option 1 | Option 2 | Key spec | Why |
 |---|---|---|---|---|---|
@@ -556,7 +556,7 @@ Two build variants. **A (recommended)**: MagJack with integrated magnetics, whic
 | U2 | RX comparator | TI **TLV3501AIDBVR** | TI **LMV7219M5X/NOPB** | TLV3501: 4.5 ns, 2.7–5.5 V, push-pull, rail-to-rail in, 6 mV internal hysteresis, offset ±6.5 mV max. LMV7219: 7 ns typ, 2.7–5 V, push-pull, 7 mV hysteresis, input common mode only up to VCC − 1 V typ | Fast enough that its delay spread (a few ns) is well under one 12.5 ns sample of Cleo. Push-pull output drives RXD directly. TLV3501 has a shutdown pin (DBV pin 6, active high): tie SHDN to GND to enable. Enabled below (V+) − 1.7 V, shut down above (V+) − 0.9 V |
 | U3 | ESD array | TI **TPD4E05U06DQAR** | Littelfuse **SP3012-04UTG** | 4 ch, 0.5 pF, 5.5 V standoff | Low capacitance, so it doesn't load the 10 MHz signal. Place it only on nodes that stay within 0–3.3 V (see 2.3) |
 
-#### 8.2.2 Passives (generic 1 % 0603 thick film, X7R ceramics, any major brand)
+### 8.2.2 Passives (generic 1 % 0603 thick film, X7R ceramics, any major brand)
 
 | Ref | Value | Qty | Where | Why |
 |---|---|---|---|---|
@@ -577,7 +577,7 @@ Two build variants. **A (recommended)**: MagJack with integrated magnetics, whic
 | P1 | 2×6 right-angle male header, 2.54 mm | 1 | Pmod plug | Standard Pmod |
 | (B only) | 75 Ω × 2 + 1 nF 2 kV | 3 | Line-side centre taps to chassis | Bob Smith termination (inside the MagJack in variant A) |
 
-#### 8.2.3 ESD placement rule
+### 8.2.3 ESD placement rule
 
 U3 diodes clamp to GND, so a node that swings below 0 V would forward-bias them.
 
@@ -593,7 +593,7 @@ Rule of thumb: the magnetics' 1500 Vrms isolation handles cable-side ESD. U3 pro
 
 ### 8.3 TX: driving 10BASE-T from 3.3 V CMOS
 
-#### 8.3.1 Target (IEEE 802.3 clause 14)
+### 8.3.1 Target (IEEE 802.3 clause 14)
 
 | Parameter | Requirement | Source |
 |---|---|---|
@@ -603,7 +603,7 @@ Rule of thumb: the magnetics' 1500 Vrms isolation handles cable-side ESD. U3 pro
 | Idle (silence) level | 0 mV ± 50 mV | 14.2.1.1 |
 | Link test pulse (NLP) | About 100 ns wide, every 16 ± 8 ms when idle, must fit Fig. 14-12 template | 14.2.1.1, TI DP83848 / DP83825 |
 
-#### 8.3.2 Calculation
+### 8.3.2 Calculation
 
 Model: each leg is a Thevenin source swinging 0 or VCC through its resistance. With TXP and TXN complementary, the differential source is ±VCC with total resistance R_src = R_leg+ + R_leg−. With two gates in parallel per leg:
 
@@ -641,7 +641,7 @@ Step 3, choose R_g. Corners: typ = 3.3 V, R_o 12 Ω, IL 0.5 dB. Low = 3.135 V, R
 
 The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. Real parts sit near the typical column. **[bench]** Put a 100 Ω resistor across RJ45 pins 1/2 (through a breakout), send all-ones, and measure peak differential with a differential probe. Move R_g within 10–22 Ω to land 2.4–2.6 V.
 
-#### 8.3.3 Why not drive straight from Cleo's pads
+### 8.3.3 Why not drive straight from Cleo's pads
 
 | Option | Problem |
 |---|---|
@@ -649,7 +649,7 @@ The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. 
 | 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no common 10/100 MagJack is 1:√2. A possible later improvement for return loss |
 | **Buffer + 1:1 MagJack (chosen)** | Cleo's pads see only CMOS inputs. The amplitude is set by parts on the Pmod |
 
-#### 8.3.4 DC block and line states
+### 8.3.4 DC block and line states
 
 | Item | Value and reason |
 |---|---|
@@ -659,7 +659,7 @@ The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. 
 | End of frame (TP_IDL) | Hold the positive level for at least 250 ns after the last bit (225 ns if measured down to 585 mV), then return to 0 V and stay within ±50 mV. Per 802.3 14.2.1.1 / 14.3.1.2.1, Fig. 14-10, as quoted in TI's DP83924B datasheet. Typical is 300 ns. Cleo holds it longer at 40 MHz (section 8.5) |
 | Bit-rate accuracy | 10 Mb/s ± 0.01 % (±100 ppm) **[verify]**: TI's DP83924B specifies its 20 MHz reference at 0.01 %, but the 802.3 text itself wasn't readable from here. The 40 MHz clock must come from a crystal-derived source (RP2350 PLL from its crystal is fine). An RC oscillator won't do |
 
-#### 8.3.5 Pull-downs on TXP and TXN
+### 8.3.5 Pull-downs on TXP and TXN
 
 `eth_tx.s` drives the pair only during a frame or a link pulse. One engine pin drives TXP and its inverse drives TXN, so the program cannot drive both low. It releases them instead, and the Pmod has to pull them down.
 
@@ -673,7 +673,7 @@ The pull-down also sets how fast a pulse ends. Estimate for about 30 pF on the n
 
 The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's input edge-rate limit **[verify]** and look for double edges at the end of a link pulse **[bench]**. A buffer with Schmitt-trigger inputs would remove the question.
 
-#### 8.3.6 Harmonics and return loss (not met, by design)
+### 8.3.6 Harmonics and return loss (not met, by design)
 
 - A square ±V drive has its 3rd harmonic only about 9.5 dB below the fundamental. The spec wants 27 dB. Real PHYs shape the edge internally. C3 (DNP, 220–470 pF) adds a gentle pole near 16 MHz with 470 pF (R_src ∥ 100 Ω ≈ 21 Ω). It trims EMI but won't reach 27 dB.
 - Source resistance 27 Ω against 100 Ω gives about 5 dB return loss vs the 15 dB required. In practice this matters little on short cables, because the far-end receiver is matched and there's little energy to re-reflect.
@@ -682,7 +682,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 
 ### 8.4 RX: line receiver, threshold, squelch, link pulses
 
-#### 8.4.1 Requirements (IEEE 802.3 clause 14)
+### 8.4.1 Requirements (IEEE 802.3 clause 14)
 
 | Parameter | Requirement | Source |
 |---|---|---|
@@ -693,7 +693,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 | link_test_max | 25–150 ms | 14.2.1.7 |
 | link_loss | 50–150 ms | 14.2.1.7 |
 
-#### 8.4.2 Comparator choice
+### 8.4.2 Comparator choice
 
 | | TLV3501 (Option 1) | LMV7219 (Option 2) |
 |---|---|---|
@@ -706,7 +706,7 @@ The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ). Check U1's i
 
 Rule of thumb: pick a comparator whose delay spread over overdrive is well under one sample period. Here that's 12.5 ns (40 MHz, both edges). Both parts qualify. Slower "fast" comparators (40 ns class) add data-dependent delay and should be avoided.
 
-#### 8.4.3 Why an offset window (idle = low)
+### 8.4.3 Why an offset window (idle = low)
 
 | Window type | Behaviour | Problem |
 |---|---|---|
@@ -715,7 +715,7 @@ Rule of thumb: pick a comparator whose delay spread over overdrive is well under
 
 So in idle RXD = 0, a frame is a burst of edges, and an NLP is a clean, isolated high pulse about 100 ns wide.
 
-#### 8.4.4 Threshold calculation
+### 8.4.4 Threshold calculation
 
 Network:
 - IN+ = RD+ through Rin (1.00 kΩ), plus output feedback through Rf (13.0 kΩ).
@@ -756,7 +756,7 @@ Side effects (all small):
 | DC current from Ra and Rf into the RD nodes | About 0.28 mA steady + 0.13 mA following RXD. Through the 500 Ω VBIAS divider this moves the common mode about 140 mV, which shifts the rising threshold by under 20 mV. That's why the bias divider is 1 kΩ/1 kΩ with 1 µF, not 10 kΩ |
 | Input overdrive | RD± stay within 0.25–3.05 V. Rin limits clamp current far below the 10 mA the TLV3501 allows |
 
-#### 8.4.5 Timing distortion vs signal size
+### 8.4.5 Timing distortion vs signal size
 
 Rising edges are detected late (at +400 mV) and falling edges early (at +130 mV), so high pulses shrink. Estimate with a 10 MHz sine of peak A: t = asin(V_th/A) / (2π × 10 MHz).
 
@@ -768,20 +768,20 @@ Rising edges are detected late (at +400 mV) and falling edges early (at +130 mV)
 | 0.75 V | 9.0 ns | 2.8 ns | 11.7 ns | about one sample |
 | 0.585 V | 12.0 ns | 3.6 ns | 15.5 ns | over one sample |
 
-Against Cleo's receiver: it accepts up to 12 ns of peak edge displacement, counted as half the pulse distortion plus the jitter ([LOG_INDEX](LOG_INDEX.md)). At 0.585 V the distortion alone takes 7.8 ns and leaves about 4 ns for jitter; at 1.0 V it takes 4.3 ns and leaves about 7 ns.
+Against Cleo's receiver: it accepts up to 12 ns of peak edge displacement, counted as half the pulse distortion plus the jitter ([LOG_INDEX](log_index.md)). At 0.585 V the distortion alone takes 7.8 ns and leaves about 4 ns for jitter; at 1.0 V it takes 4.3 ns and leaves about 7 ns.
 
 Rough cable estimate (Cat5e horizontal cable, 6.5 dB/100 m at 10 MHz per TIA/EIA-568-B.2 Table 5, 20 °C; patch cords and heat add loss; 2.45 V launch): 10 m ≈ 2.3 V, 30 m ≈ 2.0 V, 50 m ≈ 1.7 V, 100 m ≈ 1.2 V before inter-symbol effects. **Design target: ≤ 30 m.** Rule of thumb: keep the edge distortion under one sample of the receiver clock.
 
 The decoder in Cleo follows the mid-bit edges with a slow loop (gain 1/8) and takes the bit from the edge direction, so it does not depend on a fixed sample point ([eth_rx.md](spec/eth_rx.md), section 3).
 
-#### 8.4.6 Squelch split: analog vs Cleo
+### 8.4.6 Squelch split: analog vs Cleo
 
 | Layer | What it rejects |
 |---|---|
 | Analog window (this Pmod) | Anything under about 380 mV peak, so crosstalk and noise never toggle RXD |
 | Cleo RTL | A frame starts only after 16 mid-bit edges in a row with alternating bits, then the start-of-frame delimiter. A single pulse never starts a frame |
 
-#### 8.4.7 Link pulse handling (needed for a link at all)
+### 8.4.7 Link pulse handling (needed for a link at all)
 
 | Item | Note |
 |---|---|
@@ -805,7 +805,7 @@ Checked on 2026-12-16 against the RTL, the programs and their tests. Nothing her
 | Ignores isolated link pulses | Yes: no frame and no drop count | `test_eth_rx_iss.py` (RX4) |
 | Samples RXD on both edges of 40 MHz | Yes. Receive works only at 40 MHz, so transmit must use its 40 MHz build (`CLK_HZ=40000000`). Both edges need a 50 % duty cycle: the RP2350's system clock must be an even multiple of 40 MHz (for example 80 MHz ÷ 2), which `host/examples/eth_arp.py` asserts. An odd divider such as 120 MHz ÷ 3 moves the falling edge by 4.17 ns and shortens the half-cycle path from 12.5 to 8.33 ns, a third of the receiver's 12 ns edge budget (not simulated: the models use a 50 % clock) | `jspe_eth_smp.v` |
 | Corrects a swapped receive pair | No: there is no polarity correction. RD+ and RD− must be wired as in section 8.1 | `jspe_eth_dpll.v` |
-| Detects collisions | No | [LIMITS](LIMITS.md) |
+| Detects collisions | No | [LIMITS](limits.md) |
 | Watches the partner's link pulses while frames run | Not tested together | `lp_rx.s`, section 8.4.7 |
 
 ---
@@ -854,7 +854,7 @@ Board
 
 ## 9. Schematics and wiring guides
 
-One schematic and one wiring guide per protocol that needs parts, drawn from [diagrams/gen/parts.py](../diagrams/gen/parts.py). Every program's pads: [PROTOCOLS](PROTOCOLS.md).
+One schematic and one wiring guide per protocol that needs parts, drawn from [diagrams/gen/parts.py](../diagrams/gen/parts.py). Every program's pads: [PROTOCOLS](protocols.md).
 
 <a id="wire-i2c"></a>
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# make sigrok (docs/spec/sigrok_check.md): simulate the tests that record cases, decode their pads, write docs/VERIFICATION.md 14.
+# make sigrok (docs/spec/sigrok_check.md): simulate the tests that record cases, decode their pads, write docs/verification.md 14.
 # usage: sigrok_run.py [-j N] [--decode-only] [module ...]
 import argparse
 import ast
@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEST = os.path.join(ROOT, "test")
 WORK = os.path.join(TEST, "sim_build", "sigrok")
 RATE = 100_000_000                                    # 10 ns samples
-REPORT = os.path.join(ROOT, "docs", "VERIFICATION.md")
+REPORT = os.path.join(ROOT, "docs", "verification.md")
 # tests that reach the hook but record nothing by design
 NO_CASE = {"test_spi.test_sc3_answer_window",           # negative test: MISO deliberately too late
            "test_i2c.test_it4_tgt_start_stop_anywhere",  # START / STOP mid-byte: no complete expected stream

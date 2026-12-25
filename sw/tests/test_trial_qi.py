@@ -1,5 +1,5 @@
 # qi (pool row 4: Qi receiver backchannel): docs/spec/programs/qi.s against partner models written from the
-# packet format (qi_design.md), not from the program (criteria 1 and 2 of docs/PROTOCOLS.md). BIT = 400: the scaled build.
+# packet format (qi_design.md), not from the program (criteria 1 and 2 of docs/protocols.md). BIT = 400: the scaled build.
 import os
 import random
 import sys

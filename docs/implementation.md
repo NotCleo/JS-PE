@@ -16,11 +16,11 @@ Reports, logs and settings of every step are in [files/](../files/README.md), on
 
 | Goal | Target | Result | Details |
 |---|---|---|---|
-| Clock | 50 MHz in the slow corner; 60 MHz as a stretch goal | 50 MHz with 2.059 ns slack; 60 MHz not met (about 55.7 MHz, an estimate) | [TIMING](TIMING.md) |
-| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [AREA](AREA.md) |
-| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate 2.1 % per net | [POWER](POWER.md) |
-| Clean checks | 0 violations: DRC, LVS, antenna, slew, capacitance; Tiny Tapeout precheck passes | met | [VERIFICATION](VERIFICATION.md#4-timing-physical-and-power-sign-off) |
-| RTL | one clock, no latches, no gated clocks, no combinational loops | met, checked by `make lint` and `make struct` | [ARCHITECTURE](ARCHITECTURE.md) |
+| Clock | 50 MHz in the slow corner; 60 MHz as a stretch goal | 50 MHz with 2.059 ns slack; 60 MHz not met (about 55.7 MHz, an estimate) | [TIMING](timing.md) |
+| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [AREA](area.md) |
+| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate 2.1 % per net | [POWER](power.md) |
+| Clean checks | 0 violations: DRC, LVS, antenna, slew, capacitance; Tiny Tapeout precheck passes | met | [VERIFICATION](verification.md#4-timing-physical-and-power-sign-off) |
+| RTL | one clock, no latches, no gated clocks, no combinational loops | met, checked by `make lint` and `make struct` | [ARCHITECTURE](architecture.md) |
 
 The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.yaml` differs from it.
 

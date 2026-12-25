@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Flexibility trial draw (docs/PROTOCOLS.md). usage: draw.py <randomness hex> [signature hex]
+# Flexibility trial draw (docs/protocols.md). usage: draw.py <randomness hex> [signature hex]
 import hashlib
 import sys
 

@@ -7,7 +7,7 @@ model: inherit
 You review work you did not write. The spec in docs/spec/ is the reference; CLAUDE.md has the rules. Do not edit files.
 
 Check, in this order:
-1. Spec conformance, cycle-exact: every instruction/register/handshake behaves as ISA.md / ARCH.md / HOSTIF.md say.
+1. Spec conformance, cycle-exact: every instruction/register/handshake behaves as isa.md / arch.md / hostif.md say.
 2. Reset values, X sources, uninitialized state after reset and after host reload.
 3. Pin safety: uio_oe never drives a line meant to be open-drain high; monitor programs never assert OE; two engines can't drive one pin; all pad outputs registered.
 4. Every external input synchronized before use; no edge detect on unsynchronized signals.

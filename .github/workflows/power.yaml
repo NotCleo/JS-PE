@@ -1,7 +1,7 @@
 name: power
 # Activity-based power on the Gate 2 netlist + SPEF, slow, typical and fast corner, OpenSTA of the sign-off LibreLane image.
 # power: idle, UART + SPI, Ethernet reception (D453); without activity the flow's own figure must come back.
-# scenarios: the workloads of docs/scenarios/WORKLOADS.yaml, inputs from the ISS (docs/spec/power_matrix_design.md).
+# scenarios: the workloads of docs/scenarios/workloads.yaml, inputs from the ISS (docs/spec/power_matrix_design.md).
 on:
   push:
     branches: ['**']
@@ -13,7 +13,7 @@ on:
       - 'scripts/pwr_rec.py'
       - 'scripts/vcd_window.py'
       - 'scripts/gds_file.py'
-      - 'docs/scenarios/WORKLOADS.yaml'
+      - 'docs/scenarios/workloads.yaml'
       - '.github/workflows/power.yaml'
       - '.github/actions/power-setup/**'
   workflow_dispatch:
@@ -113,5 +113,5 @@ jobs:
         with:
           name: power-scenarios
           path: |
-            build/pwr/out/POWER.csv
+            build/pwr/out/power.csv
             build/pwr/out/windows_*.csv

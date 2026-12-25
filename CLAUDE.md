@@ -1,4 +1,4 @@
-> Historical handoff file: the standing instructions the AI worked from. How it was used: [docs/AI_USAGE.md](docs/AI_USAGE.md).
+> Historical handoff file: the standing instructions the AI worked from. How it was used: [docs/ai_usage.md](docs/ai_usage.md).
 
 # Cleo: Programmable Protocol Emulator ASIC (Jane Street competition, Tiny Tapeout IHP)
 
@@ -18,8 +18,8 @@ v1 scope: UART, SPI, I2C fully implemented + verified. Everything else is later.
 - Host = RP2350 on TT demo board (MicroPython). Assembler runs on PC. External parts go on a Pmod, documented.
 
 ## Source of truth
-docs/spec/REQUIREMENTS.md → ARCH.md → ISA.md (+ isa.yaml, machine-readable) → PINS.md → HOSTIF.md → VERIF_PLAN.md.
-Spec changes come BEFORE code changes. Every non-trivial choice → one line in docs/DECISIONS.md.
+docs/spec/requirements.md → arch.md → isa.md (+ isa.yaml, machine-readable) → pins.md → hostif.md → verif_plan.md.
+Spec changes come BEFORE code changes. Every non-trivial choice → one line in docs/decisions.md.
 If the spec is ambiguous or wrong: stop, state the problem + proposed fix in ≤10 lines, wait.
 
 ## Layout
@@ -59,7 +59,7 @@ If the spec is ambiguous or wrong: stop, state the problem + proposed fix in ≤
 - Per task: tests first → implementation → lint → tests pass → area check → commit → update PROGRESS.md.
 - After EVERY completed subtask: `git add -A && git commit -m "<scope>: <what>"` and update PROGRESS.md (≤15 lines).
 - If context is past ~60% or usage is running low: finish the current edit, commit, update PROGRESS.md "Next", stop.
-- No new instruction / HW block / protocol without a DECISIONS.md line: which protocols need it, est. cells, alternative rejected.
+- No new instruction / HW block / protocol without a decisions.md line: which protocols need it, est. cells, alternative rejected.
 - Don't implement beyond the task's "Done =" criteria. Don't refactor unrelated code.
 - Before calling a protocol done: run the `reviewer` subagent and fix its findings.
 - Never reason through a large design in one response. For any task with design + implementation, first write a short design note to a file and commit it, then implement in steps of ≤1 file or ≤1 feature per response.

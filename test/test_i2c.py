@@ -112,7 +112,7 @@ class I2cBench(Bench):
 
 
 def move_pads(txt, scl, sda):
-    # the same program on other pads of the same bus (PINS.md 3.4: only the pad and bind lines differ, D094)
+    # the same program on other pads of the same bus (pins.md 3.4: only the pad and bind lines differ, D094)
     for a, b in (("uio6, p0", "uio%d, p0" % scl), ("uio5, p1", "uio%d, p1" % sda),
                  ("#14 | (13 << 8)", "#%d | (%d << 8)" % (8 + scl, 8 + sda))):
         assert txt.count(a) == 1, a

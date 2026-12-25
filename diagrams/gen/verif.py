@@ -71,7 +71,7 @@ def v01_lint():
             ("Note", [("i", "Proves", "No lint or style warnings; no combinational loops, no multiple or missing drivers, no latches."),
                       ("i", "Does not prove", "Anything about behaviour: both are static checks of the source text."),
                       ("i", "Where", "make check runs both on a PC; CI's verify workflow runs make struct in its formal job (D547).")])],
-           "v01_lint", "docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547")
+           "v01_lint", "docs/verification.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547")
 
 
 def v02_isa_source():
@@ -100,7 +100,7 @@ def v02_isa_source():
                        (4, "Inside --check", "It also self-checks the encoding; sw/tests/test_toolchain.py asserts \"67 instructions, 3416 undefined words, 0 errors\"")]),
             ("Note", [("i", "Proves", "The assembler, the ISS, the RTL and the formal properties use the same encodings."),
                       ("i", "Does not prove", "That the encodings mean what the spec says: that is the job of the ISS tests, lockstep and formal.")])],
-           "v02_isa_source", "docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py")
+           "v02_isa_source", "docs/verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py")
 
 
 def v03_iss_tests():
@@ -127,9 +127,9 @@ def v03_iss_tests():
                      (5, "ISS → pytest", "Host streams and events: bytes, error codes, frame ends"),
                      (6, "Models → pytest", "Protocol verdicts: timing violations, wrong bits, missing ACKs")]),
             ("Note", [("i", "Proves", "Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it."),
-                      ("i", "Slow tests", "The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2)."),
+                      ("i", "Slow tests", "The other 8 slow tests pass locally, outside CI (verification.md 2)."),
                       ("i", "Does not prove", "That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden.")])],
-           "v03_iss_tests", f"docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run {FULL}")
+           "v03_iss_tests", f"docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; full run {FULL}")
 
 
 def v04_bounds():
@@ -161,13 +161,13 @@ def v04_bounds():
             ("Note", [("i", "First step", "Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297)."),
                       ("i", "Proves", "An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase."),
                       ("i", "Does not prove", "Other maps for steps after the first, or traffic outside a program's stated contract (.assume); ISS only, except the first step.")])],
-           "v04_bounds", "docs/VERIFICATION.md section 2 (static bound row); docs/ISA.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py")
+           "v04_bounds", "docs/verification.md section 2 (static bound row); docs/isa.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py")
 
 
 def v05_block_tests():
     d = D(W, "5 · RTL block tests: one cocotb test file per block")
     B = pipeline(d, {
-        "spec": (36, 170, 150, 96, "ARCH.md", ["Block ports, timing", "and behaviour"], "mem"),
+        "spec": (36, 170, 150, 96, "arch.md", ["Block ports, timing", "and behaviour"], "mem"),
         "iss": (250, 40, 190, 90, "ISS traces", ["jspe_engine only", "(diagram 6)"], "hip"),
         "tb": (250, 170, 190, 96, "test_<block>.py", ["cocotb, written", "from the spec"], "host"),
         "dut": (500, 170, 190, 96, "Block RTL", ["One jspe_* module", "under Icarus"], "cleo"),
@@ -179,13 +179,13 @@ def v05_block_tests():
     d.arrow([(498, 240), (440, 240)], "ret")
     d.arrow([(690, 218), (748, 218)], "ret", badges=[(4, 0, "up", 0.5)])
     finish(d, ["mem", "out", "ret"], ["mem", "hip", "host", "cleo", "test"],
-           [("Write", [(1, "ARCH.md → test", "Each block's test is written from its ARCH.md section"),
+           [("Write", [(1, "arch.md → test", "Each block's test is written from its arch.md section"),
                        (2, "ISS → engine test", "The engine test replays traces recorded from the ISS (diagram 6)")]),
             ("Run", [(3, "Test ↔ block", "The test drives the block's ports under Icarus and checks what comes back"),
                      (4, "Block → verdict", "make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass")]),
-            ("Note", [("i", "Proves", "Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive."),
-                      ("i", "Does not prove", "Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks.")])],
-           "v05_block_tests", "docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)")
+            ("Note", [("i", "Proves", "Each of the 9 blocks behaves as arch.md says at its ports, in the cases the tests drive."),
+                      ("i", "Does not prove", "Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (verification.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks.")])],
+           "v05_block_tests", "docs/verification.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)")
 
 
 def v06_engine_lockstep():
@@ -214,7 +214,7 @@ def v06_engine_lockstep():
             ("Note", [("i", "Size", f"Default 16 seeds x 5 000 clk; full run {FULL}: 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests."),
                       ("i", "Proves", "The RTL engine equals the ISS engine, internal state included, on these traces."),
                       ("i", "Does not prove", "That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7).")])],
-           "v06_engine_lockstep", f"docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run {FULL}")
+           "v06_engine_lockstep", f"docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run {FULL}")
 
 
 def v07_system_lockstep():
@@ -245,7 +245,7 @@ def v07_system_lockstep():
                          (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included)")]),
             ("Note", [("i", "Proves", "The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS."),
                       ("i", "Does not prove", "That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads.")])],
-           "v07_system_lockstep", "docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py")
+           "v07_system_lockstep", "docs/verification.md section 2 (system lockstep); test/test.py; test/*.py")
 
 
 def v08_random():
@@ -280,7 +280,7 @@ def v08_random():
             ("Note", [("i", "History", "The first ISS run of RND2 found 32 failures; all were root-caused (D283)."),
                       ("i", "Proves", "RND1: the glue between blocks matches the ISS on random code. RND2: those 84 programs meet their headers under random traffic."),
                       ("i", "Does not prove", "RND2 at RTL for protocols other than UART, SPI and I2C; random code is not a protocol; the shared reading of the spec.")])],
-           "v08_random", "docs/VERIFICATION.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py")
+           "v08_random", "docs/verification.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py")
 
 
 def v09_coverage():
@@ -312,17 +312,17 @@ def v09_coverage():
                         (4, "SymbiYosys → reached", "329 covers reached")]),
             ("Protocols", [(5, "DONE rows → mapping", "Every PROTOCOLS row with a DONE item names its tests in docs/spec/protocol_tests.yaml; doc_lint checks the keys"),
                            (6, "Mapping → count", "101 DONE rows: all 101 have an ISS test; RTL tests cover every item of 70, some items of 26, none of 5")]),
-            ("Report", [(7, "All → VERIFICATION.md", "One table per kind, numbers only, with the commit they were measured on")]),
-            ("Note", [("i", "Unhit lines", "The 2 unhit lines are unreachable defaults of the link state machines (VERIFICATION.md 7)."),
+            ("Report", [(7, "All → verification.md", "One table per kind, numbers only, with the commit they were measured on")]),
+            ("Note", [("i", "Unhit lines", "The 2 unhit lines are unreachable defaults of the link state machines (verification.md 7)."),
                       ("i", "Proves", "Which lines, branches, covers and protocol rows the tests reach."),
                       ("i", "Does not prove", "That what is reached is checked correctly; ISS functional coverage bins are planned, not collected.")])],
-           "v09_coverage", "docs/VERIFICATION.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml")
+           "v09_coverage", "docs/verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml")
 
 
 def v10_formal():
     d = D(W, "10 · Formal: every block proven against properties from the spec")
     B = pipeline(d, {
-        "spec": (36, 60, 150, 96, "ARCH.md, ISA.md", ["Block behaviour,", "isa.yaml encodings"], "mem"),
+        "spec": (36, 60, 150, 96, "arch.md, isa.md", ["Block behaviour,", "isa.yaml encodings"], "mem"),
         "prop": (220, 60, 180, 96, "formal/fv_<block>.v", ["assert, assume, cover;", "one .sby per block"], "mem"),
         "sby": (440, 60, 180, 96, "SymbiYosys", ["k-induction; PDR", "for jspe_mem"], "host"),
         "rtl": (440, 220, 180, 96, "Block RTL", ["src/jspe_<block>.v;", "top: others cut free"], "cleo"),
@@ -335,7 +335,7 @@ def v10_formal():
     d.arrow([(620, 88), (668, 88)], "ret", badges=[(4, 0, "up", 0.5)])
     d.arrow([(620, 130), (645, 130), (645, 218), (668, 218)], "ret", badges=[(5, 1, "left", 0.5)])
     finish(d, ["mem", "ret"], ["mem", "host", "cleo", "test"],
-           [("Write", [(1, "Spec → properties", "Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free)"),
+           [("Write", [(1, "Spec → properties", "Assertions transcribed from arch.md and isa.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free)"),
                        (2, "Properties → SymbiYosys", "make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml")]),
             ("Prove", [(3, "RTL → SymbiYosys", "The block's own RTL; in the top-level proof the other blocks are cut to free outputs"),
                        (4, "SymbiYosys → proven", "k-induction (k = 1 to 7 by block), PDR (unbounded) for jspe_mem in the flop and SRAM builds: 232 properties PASS; plus bounded checks: link receiver-cut bmc 16, top whole-chip idle bmc 40"),
@@ -343,7 +343,7 @@ def v10_formal():
             ("Note", [("i", "Top level", "From any state, reset reaches the reset values with no X, and no pad drives until the host enables it."),
                       ("i", "Proves", "The properties hold in every reachable state of each block, not only in the states the tests visit."),
                       ("i", "Does not prove", "Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
-           "v10_formal", "docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby")
+           "v10_formal", "docs/verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby")
 
 
 def v11_mutation():
@@ -369,7 +369,7 @@ def v11_mutation():
                          (5, "Survivors", "5, all equivalent: eth_rx, feed, mem and two in seq; each file says why the change cannot be observed")]),
             ("Note", [("i", "Proves", "The properties detect real faults in the RTL: 327 of 332, and the other 5 change nothing observable."),
                       ("i", "Does not prove", "That faults nobody thought of would be caught: the mutants are hand-written.")])],
-           "v11_mutation", "docs/VERIFICATION.md sections 2 and 11; scripts/mutate.py; formal/mutants/")
+           "v11_mutation", "docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutants/")
 
 
 def v12_gate_level():
@@ -396,7 +396,7 @@ def v12_gate_level():
             ("Note", [("i", "X power-up", f"On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on {GDS_GL_SHA} (D439, D441)."),
                       ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
                       ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
-           "v12_gate_level", f"docs/VERIFICATION.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
+           "v12_gate_level", f"docs/verification.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
 
 
 def v13_sdf():
@@ -422,7 +422,7 @@ def v13_sdf():
                      (5, "Netlist → verdict", "All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge")]),
             ("Note", [("i", "Proves", "Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle."),
                       ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
-           "v13_sdf", f"docs/VERIFICATION.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
+           "v13_sdf", f"docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
 
 
 def v14_neteq():
@@ -448,7 +448,7 @@ def v14_neteq():
             ("Verdict", [(5, "cec → verdict", "Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail")]),
             ("Note", [("i", "Proves", "The netlist computes the same function as the RTL in every output and every register, for every input, with no depth limit."),
                       ("i", "Does not prove", "The SRAM macro (PDK model, gate level only); a misreading that yosys shares in synthesis and here; layout = netlist (that is LVS); timing (STA, SDF).")])],
-           "v14_neteq", f"docs/VERIFICATION.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run {NETEQ}")
+           "v14_neteq", f"docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run {NETEQ}")
 
 
 def v15_signoff():
@@ -481,13 +481,13 @@ def v15_signoff():
             ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
                       ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
                       ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled.")])],
-           "v15_signoff", f"docs/VERIFICATION.md sections 2 and 4; gds run {GDS_SIGNOFF} (final/metrics.json); D051, D370")
+           "v15_signoff", f"docs/verification.md sections 2 and 4; gds run {GDS_SIGNOFF} (final/metrics.json); D051, D370")
 
 
 def v16_power():
     d = D(W, "16 · Power from real workloads, and IR drop")
     d.container(20, 0, 924, 340, f"GitHub Actions: power workflow, run {POWER}", role="board")
-    d.container(190, 356, 754, 130, "By hand: docs/POWER.md", role="board")
+    d.container(190, 356, 754, 130, "By hand: docs/power.md", role="board")
     B = pipeline(d, {
         "gds": (36, 70, 140, 96, "gds workflow", ["Gate 2 sign-off,", f"run {GDS_SIGNOFF}"], "host"),
         "net": (206, 70, 160, 96, "Netlist, SPEF, SDC", ["Range requests;", "nominal parasitics"], "mem"),
@@ -517,7 +517,7 @@ def v16_power():
                          (8, "Estimate → verdict", "Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV")]),
             ("Note", [("i", "Proves", "Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin."),
                       ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon.")])],
-           "v16_power", f"docs/POWER.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; D370, D453")
+           "v16_power", f"docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; D370, D453")
 
 
 def v17_margin():
@@ -538,14 +538,14 @@ def v17_margin():
            [("Sweep", [(1, ".s → margin.py", "uart_rx.s 8N1 at BIT 50 and 16, spi_tgt.s mode 0, can2b.s listen-only (BIT 100, SJW 12); the programs are not changed"),
                        (2, "margin.py → ISS", "Axes: sender bit-period error × sample point (UART, CAN); SCK period × CS lead (SPI)"),
                        (3, "ISS → map", "A point passes only if every byte or frame is right for all slot phases and both start-edge extremes")]),
-            ("Predict", [(4, ".s → boundary", "Derived from when each bit is sampled; the assembler's static arming bounds (ISA.md 10) narrow it to the predicted region"),
+            ("Predict", [(4, ".s → boundary", "Derived from when each bit is sampled; the assembler's static arming bounds (isa.md 10) narrow it to the predicted region"),
                          (5, "Boundary → map", "make margin fails if a predicted point fails, or if a CAN point passes outside the theoretical boundary")]),
             ("Note", [("i", "Proves", "The programs sample right across the stated clock error and timing, and the assembler's static bounds are never optimistic."),
                       ("i", "UART", "907 (BIT 50) and 214 (BIT 16) predicted points, 0 fail; BIT 50 passes −4.8 .. +5.5 % sender error."),
                       ("i", "SPI", "The derived boundary (CS lead ≥ 7, SCK period ≥ 10 clk) equals the measurement at 315 of 315 points."),
                       ("i", "CAN", "No proven pass region: at 70 % −1.80 .. +2.30 % against −2.10 .. +2.60 % in theory; supported sample point 47–77 %."),
                       ("i", "Does not prove", "Pad, wire or transceiver delay (ISS pad levels), worst-case CAN frames (max stuffing: −1.25 .. +1.5 %), the RTL. Simulation only.")])],
-           "v17_margin", "docs/VERIFICATION.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524")
+           "v17_margin", "docs/verification.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524")
 
 
 def v18_sigrok():
@@ -578,7 +578,7 @@ def v18_sigrok():
                         (8, "Compare → verdict", "373 cases, 361 pass; the 12 fails are decoder limits (F1–F11), e.g. dmx512 needs mark time, ps2 waits for a 12th clock edge")]),
             ("Note", [("i", "Proves", "An independent decoder reads the data the tests assert at the RTL pads, in every family that has a decoder; the 12 fails are decoder limits."),
                       ("i", "Does not prove", "Families without a decoder (Manchester, 10BASE-T, SENT, SpaceWire, ...), PS/2 host-to-device frames, the netlist or the silicon.")])],
-           "v18_sigrok", "docs/VERIFICATION.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420")
+           "v18_sigrok", "docs/verification.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420")
 
 
 def v19a_openocd():
@@ -605,7 +605,7 @@ def v19a_openocd():
             ("Note", [("i", "Slow host", "The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries."),
                       ("i", "Proves", "OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery."),
                       ("i", "Does not prove", "Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session.")])],
-           "v19a_openocd", "docs/VERIFICATION.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527")
+           "v19a_openocd", "docs/verification.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527")
 
 
 def v19b_usbip():
@@ -636,7 +636,7 @@ def v19b_usbip():
             ("Note", [("i", "Simulators", "Kernel attach with the ISS only (the RTL is too slow for 5 s); make interop-usbip-rtl: the same enumeration by a client, RTL = ISS every clock."),
                       ("i", "Proves", "An unmodified Linux USB stack enumerates the device whose packet layer usb_ls.s implements."),
                       ("i", "Does not prove", "HID driver binding (not checked), OUT data stages (STALL), keep-alive and suspend, a slower runner (it can miss the 5 s), silicon.")])],
-           "v19b_usbip", f"docs/VERIFICATION.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run {USBIP}")
+           "v19b_usbip", f"docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run {USBIP}")
 
 
 def v19c_arp_tap():
@@ -667,7 +667,7 @@ def v19c_arp_tap():
             ("Note", [("i", "Kernel setting", "ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged."),
                       ("i", "Proves", "An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS."),
                       ("i", "Does not prove", "Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon.")])],
-           "v19c_arp_tap", f"docs/VERIFICATION.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run {ARP}; D451")
+           "v19c_arp_tap", f"docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run {ARP}; D451")
 
 
 def v20_pio_model():
@@ -693,7 +693,7 @@ def v20_pio_model():
                        (5, "Emulator ↔ model", "Our programs on both: the same pin waveform, instruction trace (stalls included) and RX FIFO, cycle for cycle")]),
             ("Note", [("i", "Proves", "host/jspe.py's PIO link and the chip's link agree at 4 clk per bit, on a PIO model two independent references agree with."),
                       ("i", "Does not prove", "A real RP2350: link pins above GPIO31, the USB CDC rate and the on-board parse rate are open bench checks. Emulated only.")])],
-           "v20_pio_model", "docs/ARCHITECTURE.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py")
+           "v20_pio_model", "docs/architecture.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py")
 
 
 def v21_scenario():
@@ -724,7 +724,7 @@ def v21_scenario():
             ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 8 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL, test/test_usecases.py i2c_sensor_stretch.yaml."),
                       ("i", "Proves", "One file describes a bench, the same expectations run on the ISS and the RTL, and conflicting setups are refused before loading."),
                       ("i", "Does not prove", "The board backend (not run on hardware), or anything a scenario does not state as an expectation.")])],
-           "v21_scenario", "docs/SOFTWARE.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py")
+           "v21_scenario", "docs/software.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py")
 
 
 def v22_trial():
@@ -761,7 +761,7 @@ def v22_trial():
                       ("i", "CI", f"In CI, 15 of the 193 system tests in test run {TEST} are trial tests."),
                       ("i", "Proves", "Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level."),
                       ("i", "Does not prove", "Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL.")])],
-           "v22_trial", f"docs/PROTOCOLS.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")
+           "v22_trial", f"docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")
 
 
 def v24_overview():
@@ -792,7 +792,7 @@ def v24_overview():
                               (21, "Scenarios", "One YAML bench run on the ISS (and the RTL), conflicts refused"),
                               (22, "Trial", "Five drawn protocols, ISS to gate level, on the frozen chip")]),
             ("RTL", [(1, "Lint, structure", "Verilator and yosys: no warnings, loops or latches"),
-                     (5, "Block tests", "Each block against ARCH.md"),
+                     (5, "Block tests", "Each block against arch.md"),
                      (6, "Engine lockstep", "One engine = ISS, internal state every clock"),
                      (7, "System lockstep", "Whole chip = ISS on all output pads every clock, bus models on the pads"),
                      (8, "Random", "Random programs and protocol traffic, chip vs ISS"),
@@ -809,7 +809,7 @@ def v24_overview():
                                     (16, "Power, IR drop", "Power from workloads; grid drop by hand")]),
             ("Note", [("i", "Shared weak point", "ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight."),
                       ("i", "Does not prove", "That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins.")])],
-           "v24_overview", "docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–22")
+           "v24_overview", "docs/verification.md sections 1, 2, 7 and 9; diagrams 1–22")
 
 
 def build_all():

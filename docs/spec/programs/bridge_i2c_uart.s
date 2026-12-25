@@ -1,5 +1,5 @@
 ; bridge_i2c_uart.s - on-chip bridge: I2C target writes (E0) -> mailbox -> UART TX (E1); no host in the data path
-; words: 30 code (park 2, E0 20, E1 8) + 1 mailbox at BR_MBOX (MEMMAP.md) | engines: 2 | flag: G0 = mailbox full
+; words: 30 code (park 2, E0 20, E1 8) + 1 mailbox at BR_MBOX (memmap.md) | engines: 2 | flag: G0 = mailbox full
 ; max: I2C limits while UART is faster: 38.8 kB/s at 400 kHz, 9.96 kB/s at 100 kHz (12-byte writes incl. START, address,
 ;       STOP; UBIT 50)
 ; pins: E0 p0 = SCL uio6 (od), p1 = SDA uio5 (od), p2 = G0; E1 p0 = TXD uo0, p1 = G0

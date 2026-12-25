@@ -1,5 +1,5 @@
 # Checks the committed diagrams, standard library only: every step of a table in DIAGRAMS.md has its badge on the drawing
-# and the other way round, every drawing exists in both themes and is listed, every drawn pin is in the pin table of docs/WIRING.md.
+# and the other way round, every drawing exists in both themes and is listed, every drawn pin is in the pin table of docs/wiring.md.
 # usage: check.py [--regen]; --regen also draws everything into a temporary directory and compares it with the committed
 # SVGs (needs Pillow, schemdraw and the Inter font). A _registry.json or _parts.json left in diagrams/ is never read.
 import glob

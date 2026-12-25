@@ -8,5 +8,5 @@ Code and feature coverage results.
 
 | file | what it is | in repo or link | size |
 |---|---|---|---|
-| `functional_code_cov.rpt` | coverage report | in repo: [VERIFICATION 10](../../../docs/VERIFICATION.md#10-coverage) | 3.8 kB |
+| `functional_code_cov.rpt` | coverage report | in repo: [VERIFICATION 10](../../../docs/verification.md#10-coverage) | 3.8 kB |
 | `cov_summary.py` | coverage points per RTL module | in repo: [scripts/cov_summary.py](../../../scripts/cov_summary.py) | 1.6 kB |

@@ -212,7 +212,7 @@ def infrared(r, theme):
 
 
 def ethernet(r, theme):
-    # docs/WIRING.md sections 8.1 and 2: same nets and values
+    # docs/wiring.md sections 8.1 and 2: same nets and values
     s = S(theme)
     s.title = "10BASE-T Pmod: line driver, magnetics and comparator"
     cl, ex = s.t["roles"]["cleo"][3], s.t["roles"]["ext"][3]

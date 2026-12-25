@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Cycle counts of five scenarios on the RTL and on the ISS, same stimulus, and of the reset (docs/TIMING.md): the image
-# goes over the host link. Writes docs/scenarios/RTL_CYCLES.csv. `make cycles-rtl`.
+# Cycle counts of five scenarios on the RTL and on the ISS, same stimulus, and of the reset (docs/timing.md): the image
+# goes over the host link. Writes docs/scenarios/rtl_cycles.csv. `make cycles-rtl`.
 import csv, os, sys
 
 import cocotb
@@ -119,7 +119,7 @@ async def cyc_reset(dut):
     assert first is not None
     OUT.append(("chip-reset", "rst_n release to idle link (H_TX high, H_RDY low)", idle, idle, 8, "", ""))
     OUT.append(("chip-reset", "rst_n release to the first start bit the chip accepts", first, first, 1, "", ""))
-    with open(os.path.join(ROOT, "docs", "scenarios", "RTL_CYCLES.csv"), "w", newline="") as f:
+    with open(os.path.join(ROOT, "docs", "scenarios", "rtl_cycles.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["id", "measure", "rtl_least", "rtl_most", "samples", "iss_least", "iss_most"])
         w.writerows(OUT)

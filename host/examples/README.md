@@ -1,6 +1,6 @@
 # Host examples
 
-[Root README](../../README.md) · [Start-here guide](../../template/README.md#9-the-board) · [ARCHITECTURE 10](../../docs/ARCHITECTURE.md#10-host-link-chip-side) · [WIRING](../../docs/WIRING.md)
+[Root README](../../README.md) · [Start-here guide](../../template/README.md#9-the-board) · [ARCHITECTURE 10](../../docs/architecture.md#10-host-link-chip-side) · [WIRING](../../docs/wiring.md)
 
 MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring
 and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then

@@ -2,7 +2,7 @@
 
 Program/host only. Chip does the bit timing and the decisions that must land inside one clock period; the host (host/debug.py, MicroPython and CPython) builds command bytes, walks the TAP, computes SWD parities, retries WAIT and models AP registers. At 50 MHz, default slot map unless stated.
 
-## Pins (PINS.md conventions, SPI row uio[3:0])
+## Pins (pins.md conventions, SPI row uio[3:0])
 | Program | p0 | p1 | p2 | p3 |
 |---|---|---|---|---|
 | jtag_ctrl | TCK out `uio[3]` | TMS out `uio[0]` | TDI out `uio[1]` | TDO in `uio_in[2]` (shift input) |

@@ -1,6 +1,6 @@
-# Manchester demo (PINS.md 3.6): manchester.s TX on E0 drives uo_out[3] (GPIO36), RX on E1 reads ui_in[4] (GPIO21).
+# Manchester demo (pins.md 3.6): manchester.s TX on E0 drives uo_out[3] (GPIO36), RX on E1 reads ui_in[4] (GPIO21).
 # Loop-back: a PIO relay copies GPIO36 to GPIO21 (RELAY = False: jumper uo_out[3] -> ui_in[4] instead).
-# clk = 48 MHz (PINS.md 2): BIT = 48 clk = 1 Mbit/s; code-violation check on (CVCHK = 1, D099). On the PC:
+# clk = 48 MHz (pins.md 2): BIT = 48 clk = 1 Mbit/s; code-violation check on (CVCHK = 1, D099). On the PC:
 #   python sw/jspe_asm.py -D BIT=48 docs/spec/programs/manchester.s -o manchester
 # Copy manchester.bin and host/jspe.py to the board, then run this file. Untested on hardware.
 import time

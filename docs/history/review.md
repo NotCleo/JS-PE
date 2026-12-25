@@ -1,6 +1,6 @@
 # REVIEW: Phase 3 adversarial review of the frozen spec (2026-11-15)
 
-Scope: REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN, the 8 paper programs. Nothing has run yet: every number below is a hand execution against ARCH.md 4–7, except the encoding check and the area proxies, which were machine-run.
+Scope: REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN, the 8 paper programs. Nothing has run yet: every number below is a hand execution against arch.md 4–7, except the encoding check and the area proxies, which were machine-run.
 Status: **fixed** = applied to the spec in this phase (decision number given); **call** = judgment call, listed again in section 7.
 
 ## 1. Findings, ranked
@@ -26,7 +26,7 @@ Status: **fixed** = applied to the spec in this phase (decision number given); *
 | 17 | low | ARCH 4.2 | `x: jmp x` folds forever: the fetcher spins and uses every slot of the engine. Use `@never : nop` | Documented | fixed (documented) |
 | 18 | low | PINS 1, ARCH 9.1 | Pad output-enable flops are undefined until the first clocks under reset; `uo` outputs are 0 until enabled (UART TXD shows a break, SPI CS floats during load) | Accepted; partner flushes; pull-up on CS if a real target is attached | noted |
 
-Checked and found consistent: isa.yaml against ISA.md 2, 8, 11 (71 instructions, no mask/value collision, every bit of every word covered by mask or field, 3 088 undefined words = the classes listed in ISA.md); host constants against HOSTIF.md; bind sources and pad lines of all programs against PINS.md; RP2350 function names. Timing paths P1–P5 leave ≥ 10 ns at 50 MHz by the spec's own unit delays.
+Checked and found consistent: isa.yaml against isa.md 2, 8, 11 (71 instructions, no mask/value collision, every bit of every word covered by mask or field, 3 088 undefined words = the classes listed in isa.md); host constants against hostif.md; bind sources and pad lines of all programs against pins.md; RP2350 function names. Timing paths P1–P5 leave ≥ 10 ns at 50 MHz by the spec's own unit delays.
 
 ## 2. Hand execution
 
@@ -97,7 +97,7 @@ Also early: the stale-flag case of finding 14 (ST4 + ST5 combined) and `STOP`/`R
 1. **Area (finding 1).** Options: (a) restate the limit as cell area ≤ 60 % of the die and re-baseline the caps from measured numbers (design stays as is, ≈ 52 % with the fallback); (b) make the SRAM macro the only 4-engine build and give the fallback 3 engines (−3.5K cells); (c) trim the ISA per section 5 (≈ −0.5K in total); (d) 8-bit data path (D022, now worth ≈ 2K cells). Recommendation: (a) now, decide (b)/(c) with the Phase 5 hardening numbers.
 2. **I2C target SDA hold (finding 6).** Add the windowed-sync form (+3 words, data edges 300 ns after SCL falls, SCL hold stays fused) or keep 40–60 ns and document "single-partner buses". Recommendation: add as an option, off by default.
 3. **`THIGH` 32 → 40 (finding 13)** for compliance on buses with a 300 ns rise; costs rate (≤ 373 kHz).
-4. **Instruction removals (section 5).** The ISA is frozen; each removal edits isa.yaml and ISA.md. Recommendation: drop `stgl` + SIG register and `halt` now (no program uses them), decide the ALU trim with the area numbers.
+4. **Instruction removals (section 5).** The ISA is frozen; each removal edits isa.yaml and isa.md. Recommendation: drop `stgl` + SIG register and `halt` now (no program uses them), decide the ALU trim with the area numbers.
 5. **i2c_ctrl defaults.** `THD` = 12 is on by default (41 words instead of 39, same bit period). Say so if the 39-word form should stay the default.
 
 ## 8. Resolutions (user, 2026-11-16)

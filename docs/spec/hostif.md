@@ -1,6 +1,6 @@
 # HOSTIF: host link (Phase 2b, 2026-11-15)
 
-RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (`host:`); block ports in ARCH.md 2.5; pins in PINS.md 2.
+RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (`host:`); block ports in arch.md 2.5; pins in pins.md 2.
 
 ## 1. Physical layer
 
@@ -33,8 +33,8 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 | 0x20 \| m | `STOP m` | - | stop the engines in mask m (bit e = engine e); an injected instruction that has not completed is cancelled | - |
 | 0x30 \| m | `RUN m` | - | run the engines in m, all in the same clock; clears their `halted` flags | - |
 | 0x40 \| m | `STEP m` | - | each engine in m executes one instruction, then stops | - |
-| 0x50 \| m | `RST m` | - | engine reset (ARCH.md 9.1) and flush of both FIFOs of each engine in m; engines stay stopped | - |
-| 0x60 \| e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e (ARCH.md 9.2) | - |
+| 0x50 \| m | `RST m` | - | engine reset (arch.md 9.1) and flush of both FIFOs of each engine in m; engines stay stopped | - |
+| 0x60 \| e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e (arch.md 9.2) | - |
 | 0x70 | `WRMEM` | addr lo, addr hi, n − 1, then n words (lo, hi) | write n = 1…256 words from `addr` (wraps at 512) | - |
 | 0x71 | `RDMEM` | addr lo, addr hi, n − 1 | read n words | `ESC 0xC1` + 2n bytes |
 | 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
@@ -43,7 +43,7 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 
 - An operation takes effect in the clock after the stop-bit sample of its last byte. `addr hi` and the engine field use their low bits only; other bits must be 0.
 - `STOP` against an injected instruction, two one-clock cases (defined behaviour, D086): an injected instruction that fires in the clock of the STOP pulse (the clock after the stop sample) completes with all its effects, as if it had fired one clock earlier; an injected `ld` granted in that clock is dropped, an injected `st` granted in that clock is written, with its base write-back. The `st` case cannot be reached through the link: an injected `ld`/`st` is granted within 4 clk of its `EXEC` pulse, or never if the engine owns no slot.
-- Memory access uses free memory slots (ARCH.md 2.2). A word is written when its second byte has arrived; with engines stopped this takes ≤ 1 clk. The link holds one pending write: if a slot does not become free before the next word is complete, the earlier word is lost and a link error is reported. This can only happen while all engines saturate their slots.
+- Memory access uses free memory slots (arch.md 2.2). A word is written when its second byte has arrived; with engines stopped this takes ≤ 1 clk. The link holds one pending write: if a slot does not become free before the next word is complete, the earlier word is lost and a link error is reported. This can only happen while all engines saturate their slots.
 - Only one reply is produced at a time: the host waits for the reply to `RDMEM`, `RDREG` or `SYNC` before sending another of these. A reply operation that arrives while a reply is still in progress replaces it: the byte on H_TX (and the second byte of a notice or stream escape) completes, the rest of the old reply is dropped, including words not yet read and a read in flight, and the new reply starts (D085).
 - Any other op value is ignored and reported as a link error.
 
@@ -89,7 +89,7 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 
 Unlisted addresses: writes ignored, reads 0. Write-only registers read 0.
 
-PAD: [1:0] `lp` logical pin, [3:2] `eng` engine, [4] `inv`, [5] `od`, [6] `en` (ARCH.md 2.1).
+PAD: [1:0] `lp` logical pin, [3:2] `eng` engine, [4] `inv`, [5] `od`, [6] `en` (arch.md 2.1).
 
 EST: [8:0] PC; [9] running; [10] waiting (an instruction is armed and its guard is false); [11] overrun; [12] trap; [13] halted; [14] RX FIFO not empty; [15] TX FIFO not empty.
 
@@ -139,7 +139,7 @@ The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree
 | Item | Value |
 |---|---|
 | FIFOs | per engine: RX 4 x 8 bit (host → engine), TX 4 x 9 bit (engine → host, bit 8 = event) |
-| Engine side | `@hrx : pull`, `@htx : push` block; unguarded forms never block and set OVR instead (ISA.md 8.4); auto-transfer (ISA.md 7) |
+| Engine side | `@hrx : pull`, `@htx : push` block; unguarded forms never block and set OVR instead (isa.md 8.4); auto-transfer (isa.md 7) |
 | Raw link rate, each direction, 50 MHz | 312.5 KB/s (B = 16), 625 KB/s (B = 8), 1250 KB/s (B = 4) |
 | Efficiency | one stream: 1 link byte per data byte, 2 for a data byte equal to 0x1B. Stream change: +2 bytes. Event: 2 bytes. Several active streams, worst case: 6 link bytes per 4 data bytes |
 | Host → chip latency | byte in the FIFO 9.5 B + 3 clk after its start bit (155 / 79 / 41 clk at B = 16 / 8 / 4, D086) |
@@ -171,7 +171,7 @@ Recovery from any host-side confusion: send a break (H_RX low for ≥ 11 bit tim
 ```python
 from machine import UART, Pin
 link = UART(1, baudrate=3_000_000, tx=Pin(20), rx=Pin(37), cts=Pin(38),
-            flow=UART.CTS, rxbuf=8192)          # clk = 48 MHz (PINS.md 2): B = 16
+            flow=UART.CTS, rxbuf=8192)          # clk = 48 MHz (pins.md 2): B = 16
 ESC = 0x1B
 def op(code, *args): link.write(bytes((ESC, code) + args))
 def wrmem(addr, words):

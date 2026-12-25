@@ -66,7 +66,7 @@
 .equ EV_RESUME, 6
 .equ EV_WAKE, 7
 .include "cleo_mem.inc"
-.equ BUF,    USB_BUF * (MEMWORDS > 128) + USB_BUF_FLOP * (MEMWORDS == 128)  ; MEMMAP.md; >= 256: li is 2 words
+.equ BUF,    USB_BUF * (MEMWORDS > 128) + USB_BUF_FLOP * (MEMWORDS == 128)  ; memmap.md; >= 256: li is 2 words
 .equ ORG_TX, 0
 .equ ORG_RX, 46 + 2 * TXJK + (BUF > 255) + 15 * PWR
 .equ KEY0,   BUF + 7

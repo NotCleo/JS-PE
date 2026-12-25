@@ -7,7 +7,7 @@
 ; pins: p0 = SCK (uio[3]), p1 = CS (uio[0]), p2 = MISO / IO1 (uio[2]), p3 = MOSI (uio[1], shift input; DUAL: IO0 out)
 ; modes: 0 and 3 as written; 1 and 2 with MODE12 = 1. MSB first. 24-bit addresses; only the bits below SIZE are used
 ; mem: array MBASE .. MBASE + SIZE - 1 (one byte per word, low byte), mailbox MBASE + SIZE, page buffer PBUF .. TOP - 1;
-;      TOP = MEM_DATA; defaults 277..404, 405, 406..421 (MEMMAP.md per-image regions). 512-word build only
+;      TOP = MEM_DATA; defaults 277..404, 405, 406..421 (memmap.md per-image regions). 512-word build only
 ; host: loads the contents with WRMEM at MBASE (host/spi_layers.py flash_words) and reads them with RDMEM at any time;
 ;       no host bytes. Signal flags G0 = WIP, G1 = WEL, G2 = erase, G3 = discard
 ; protocol: reads advance and wrap at SIZE. 06 / 04 act when CS rises after exactly 8 clocks (a select without clocks

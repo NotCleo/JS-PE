@@ -9,8 +9,8 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 - [0. Who this is for, and what is here](#0-who-this-is-for-and-what-is-here)
 - [1. Install](#1-install)
 - [2. First check](#2-first-check)
-- [3. Run what exists](#3-run-what-exists)
-- [4. Pins and Pmods](#4-pins-and-pmods)
+- [3. Run an existing protocol](#3-run-an-existing-protocol)
+- [4. Pins and wiring](#4-pins-and-wiring)
 - [5. The instruction set in short](#5-the-instruction-set-in-short)
 - [6. Write your own protocol](#6-write-your-own-protocol)
 - [7. Verify it](#7-verify-it)
@@ -22,9 +22,12 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 
 ## 0. Who this is for, and what is here
 
-- **Judges:** sections 1 to 3 (ten minutes), then demo (b) and (c) of section 10.
-- **Users with a protocol in mind:** sections 1, 2, 4, 5, 6 and 7.
-- **RTL readers:** sections 1, 2 and 8.
+| You want to | Read |
+|---|---|
+| see the design work | sections 1 to 3, about ten minutes, then demos (b) and (c) of section 10 |
+| run one of the existing protocols | sections 1 to 3, then 4 and 9 for the wiring |
+| write your own protocol | sections 1, 2, 4, 5, 6 and 7 |
+| change the RTL | sections 1, 2 and 8 |
 
 | Deliverable | Path | Used in |
 |---|---|---|
@@ -37,7 +40,7 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 | RTL, Hardcaml | [src_hardcaml/](../src_hardcaml/README.md) | sections 1, 8 |
 | Tests and proofs | [sw/tests/](../sw/tests), [test/](../test/README.md), [formal/](../formal) | sections 3, 7 |
 | Host library and demos | [host/jspe.py](../host/jspe.py), [host/examples/](../host/examples/README.md) | sections 9, 10 |
-| Wiring, schematics, SPICE | [docs/WIRING.md](../docs/WIRING.md), [diagrams/](../diagrams/DIAGRAMS.md) | sections 4, 9 |
+| Wiring, schematics, SPICE | [docs/wiring.md](../docs/wiring.md), [diagrams/](../diagrams/DIAGRAMS.md) | sections 4, 9 |
 | Layout and sign-off files | [files/](../files/README.md) | section 8 |
 
 ## 1. Install
@@ -59,8 +62,8 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r test/requirements.txt
 ```
 
-- **Expected:** `pip` ends with `Successfully installed`. **Time:** a few minutes, most of it download.
-- **If it fails:** `ensurepip is not available` means that `python3-venv` is missing. In a new terminal run `. .venv/bin/activate` again.
+- Expected: `pip` ends with `Successfully installed`. Time: a few minutes, most of it download.
+- If it fails: `ensurepip is not available` means that `python3-venv` is missing. In a new terminal run `. .venv/bin/activate` again.
 - Without installing anything: open the folder in the [dev container](../.devcontainer).
 
 ## 2. First check
@@ -69,58 +72,98 @@ pip install -r test/requirements.txt
 make check
 ```
 
-- **Expected:** `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. **Time:** 10 s.
-- **If it fails:** the message names the missing tool or the file that differs. `.venv is not active`: activate the environment of this clone. An unknown `rtl-freeze`: run `git fetch --tags`.
+- Expected: `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. Time: 10 s.
+- If it fails: the message names the missing tool or the file that differs. `.venv is not active`: activate the environment of this clone. An unknown `rtl-freeze`: run `git fetch --tags`.
 
-## 3. Run what exists
+## 3. Run an existing protocol
 
-**Step 1. Assemble a program.** The UART transmitter is 8 words.
+The steps use the UART transmitter. Each step says what to change for another protocol.
+
+### 3.1 Pick a program
+
+Look in the [table of every protocol](../docs/protocols.md#2-every-protocol). One row is one protocol in one role, such as controller or target.
+
+| Column | What to take from it |
+|---|---|
+| Program | the `.s` file in [docs/spec/programs/](../docs/spec/programs/README.md) |
+| Options (`-D`) | the names you can set when you assemble |
+| Demo | a script for the board or a scenario file, if there is one |
+| Wiring | the drawing of its circuit, or "direct" if it needs no parts |
+| Waveform | the picture you should get |
+
+The family parts below that table, for example [SPI](../docs/protocols.md#fam-spi), name the test files of each program.
+
+### 3.2 Assemble it
 
 ```sh
 mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
 ```
 
-- **Expected:** `8 words, 1 engines, 1 deadlines ok`. **Time:** under 1 s.
-- **If it fails:** a wrong option name is an error, not ignored; the message names it.
+Expected: `8 words, 1 engines, 1 deadlines ok`, in under 1 s.
 
-**Step 2. Run it on the simulator (ISS).**
+`CLK_HZ` is the clock the chip will get. It must be right, because the program computes its bit time from it and the loader refuses an image made for another clock. See if a program has the option, and which clock it assumes:
+
+```sh
+grep -n "^.equ" docs/spec/programs/uart_tx.s
+```
+
+- 72 of the 112 programs have `CLK_HZ`. Use 50000000, except 48000000 for USB low speed and 40000000 for 10BASE-T.
+- The other 40, for example [i2c_ctrl.s](../docs/spec/programs/i2c_ctrl.s) and [ws2812.s](../docs/spec/programs/ws2812.s), have their times written in clocks. Leave `-D CLK_HZ` out for them; the header of the file says which clock the numbers are for.
+- `matches no .equ` means that the program does not have the option you gave.
+- Two programs fit into one image if they use different engines, pads and addresses: name both files, and set an option for one of them with `-D uart_rx.s:RXPIN=1`.
+
+### 3.3 Run it on the simulator
 
 ```sh
 python3 -m pytest -q sw/tests/test_uart.py -k tx_rates
 ```
 
-- **Expected:** `4 passed, 17 deselected`. **Time:** 3 s.
-- **If it fails:** a missing module of another toolchain (ROS sets `PYTHONPATH`): run `unset PYTHONPATH`.
+Expected: `4 passed, 17 deselected`, in 3 s.
 
-**Step 3. Run it on the RTL,** compared with the simulator on every output pad in every clock.
+- For another protocol, run its file from the ISS list of the family table, for example `sw/tests/test_spi.py`. Leave out `-k` to run all its tests.
+- An error about a foreign module comes from another toolchain that sets `PYTHONPATH`, such as ROS. Run `unset PYTHONPATH`.
+
+### 3.4 Run it on the RTL
+
+The test compares the RTL with the simulator on every output pad in every clock.
 
 ```sh
 make test-par M=test_uart J=4
 ```
 
-- **Expected:** `PASS: PASS 10, FAIL 0, SKIP 0 of 10`. **Time:** 2 min.
-- **If it fails:** the log folder in the last line shows the clock and the pad that differ.
+Expected: `PASS: PASS 10, FAIL 0, SKIP 0 of 10`, in 2 min.
 
-**Step 4. Run a scenario:** programs, pins, stimulus and expected traffic in one [YAML file](../scenarios/uart_echo.yaml).
+- For another protocol, set `M` to its file from the RTL list, without `.py`. A few programs have a simulator test only; the list then says "none".
+- If a test fails, the log folder in the last line shows the clock and the pad that differ.
+
+### 3.5 Run a scenario
+
+A scenario is one [YAML file](../scenarios/uart_echo.yaml) with the programs, their options, the pins, the stimulus and the expected traffic.
 
 ```sh
 make scenario S=scenarios/uart_echo.yaml
 make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 ```
 
-- **Expected:** on the simulator one PASS line per expectation and `PASS uart_echo`; on the RTL `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. **Time:** under 1 s, then 6 s.
-- **If it fails:** `rejected` means that the file contradicts itself, for example two engines on one pad. The format: [SOFTWARE 6](../docs/SOFTWARE.md#6-cold-start-and-scenario-runner).
+Expected: on the simulator one PASS line per expectation and then `PASS uart_echo`, in under 1 s. On the RTL `PASS: PASS 1, FAIL 0, SKIP 0 of 1`, in 6 s.
 
-**Step 5. Open the waveform** the RTL run left behind.
+- There are 8 files in [scenarios/](../scenarios). For another protocol, copy the nearest one and change the program, its options and its pads. The format is in [software 6](../docs/software.md#6-cold-start-and-scenario-runner).
+- `rejected` means that the file contradicts itself, for example two engines on one pad.
+
+### 3.6 Look at the waveform
+
+The RTL run of a scenario leaves its waveform, `tb.fst`, in the folder [test/](../test).
 
 ```sh
 surfer test/tb.fst    # or: gtkwave test/tb.fst
 ```
 
-- **Expected:** the chip's pads and every register below `tb`. How to read one: [WAVEFORMS](../docs/WAVEFORMS.md).
-- **If it fails:** no file: `make test-par` writes none; use `make scenario ... BACKEND=rtl` or `make test`.
+Expected: the pads of the chip and every register, below `tb`.
 
-Every way to run a program:
+- To record the tests of another protocol, run `make -C test COCOTB_TEST_MODULES=test_spi`. `make test-par` writes no waveform.
+- Compare it with the picture in the [gallery](https://notcleo.github.io/cleo-gallery/#waveforms). What each signal means: [waveforms](../docs/waveforms.md).
+
+### 3.7 Every way to run a program
 
 | Where | Command | What it shows | Time |
 |---|---|---|---|
@@ -131,7 +174,9 @@ Every way to run a program:
 | Gate level | the [gds workflow](../.github/workflows/gds.yaml) on a fork | the finished layout's netlist | about 2 h |
 | Board | section 9 | the chip | not run yet |
 
-## 4. Pins and Pmods
+## 4. Pins and wiring
+
+### 4.1 The three Pmod headers
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/layout/pmod_pins.dark.svg">
@@ -144,13 +189,35 @@ Every way to run a program:
 | OUTPUT | `uo_out[7:0]` | always driven | `uo_out[4]` = H_TX, `uo_out[5]` = H_RDY (0 = ready) |
 | BIDIR | `uio[7:0]` | input, output or open drain | none |
 
-- **Output enable and open drain:** only `uio` pads have an output enable. `.pad uio5, p1, od` makes an open-drain pad: it drives low or lets go, never high.
-- **Ownership:** a program names pads p0 to p3 and `.pad` ties them to real ones. One pad has one owner; the assembler refuses two. Only the host can enable a pad.
-- **Levels:** 3.3 V only, not 5 V tolerant, and no pull-ups on the chip. An open-drain bus needs its own resistors.
-- **DIP switches of the demo board:** all off. A switch that is on fights the RP2350, which drives `ui_in[3]`.
-- After reset every `uio` pad is released and every output is 0, except H_TX, which is 1.
+In the drawing, pins 1 to 4 of a header carry bits 0 to 3, pins 7 to 10 carry bits 4 to 7, pins 5 and 11 are ground and pins 6 and 12 are 3.3 V.
 
-Pads and external parts of every protocol: [WIRING](../docs/WIRING.md#6-io-usage-per-protocol).
+After reset every `uio` pad is released and every output is 0, except H_TX, which is 1.
+
+### 4.2 Wire a protocol
+
+None of these circuits has been built. The drawings follow the pins that the programs use in simulation.
+
+1. Find the pads of the program. They are in its `.pad` lines and in the [IO table](../docs/wiring.md#6-io-usage-per-protocol); the table above turns a pad into a header and a pin. To list them:
+
+   ```sh
+   grep -n "^.pad" docs/spec/programs/i2c_ctrl.s
+   ```
+
+   For I2C this prints SDA on `uio[5]` and SCL on `uio[6]`, both `od` (open drain). They are pins 8 and 9 of the BIDIR header.
+2. Look up the parts in [external parts per protocol](../docs/wiring.md#5-external-parts-per-protocol). A protocol that is not in that table connects directly.
+3. Open its schematic and its wiring guide in [wiring 9](../docs/wiring.md#9-schematics-and-wiring-guides), for example [I2C](../docs/wiring.md#wire-i2c), [RS-485](../docs/wiring.md#wire-rs485) or [WS2812](../docs/wiring.md#wire-ws2812). The Wiring column of the protocol table has the same links.
+4. Add the pull-up resistors. The chip has none, so every open-drain line needs one to 3.3 V. For I2C use 4.7 kΩ on SDA and on SCL at 400 kHz.
+5. Check the levels. The pads take 3.3 V and are not 5 V tolerant. A 5 V part needs the buffer or divider shown in its schematic.
+6. Set all DIP switches of the demo board to off. A switch that is on drives an `ui_in` pin against the RP2350, and `ui_in[3]` is the host link.
+7. Connect the ground of your device to a GND pin of the header before the signals.
+
+### 4.3 Choose pads for your own program
+
+- A program names its pads p0 to p3, and a `.pad` line ties each one to a real pad: `.pad uo0, p0`.
+- An open-drain signal must be on `uio`. `.pad uio5, p1, od` makes a pad that pulls low or releases the line and never drives it high.
+- A signal in both directions must also be on `uio`, because only these pads have an output enable.
+- An output pad has one owner. The assembler refuses a second one, and only the host can enable the pad.
+- These pads are free in every default pin map: `ui_in[0,1,5,6]`, `uo_out[6,7]`, `uio[4,7]`.
 
 ## 5. The instruction set in short
 
@@ -160,7 +227,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 |---|---|
 | Engines | four, E0 to E3, each with its own program counter, timer, shifter, pins and FIFOs to the host |
 | Guards | `@tick`, `@tock` (timer), `@rise pK`, `@fall pK` (edges), `@hrx` (host byte waiting), `@htx` (room to send), `@c0`, `@c1` (condition cells). None: at once |
-| Late is not lost | timer events and edges are latched: a guard that is armed late still fires |
+| Late events | timer events and edges are latched: a guard that is armed late still fires |
 | Registers | R0, R1, R2 general; S shifter; P timer period; C compare value; T timer count, read only; L return address |
 | Timer | `tsync` starts it from P; `@tick` each time it reaches 0, `@tock` when it equals C (often the middle of a bit) |
 | Shifter | `out` drives the next bit, `shin` samples one. `q` drives a tap instead of the bit: inverted, parity, stuffing or the LFSR |
@@ -176,20 +243,20 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another. Programs written in clocks have no such option |
 
-Everything else, with a program explained clock by clock: [ISA](../docs/ISA.md).
+Everything else, with a program explained clock by clock: [ISA](../docs/isa.md).
 
 ## 6. Write your own protocol
 
-The RTL does not change. The example is called `demo`; use your protocol's name.
+The RTL does not change. The example is called `demo`; use the name of your protocol.
 
-**Step 1. Create the files.**
+### 6.1 Create the files
 
 ```sh
 python3 sw/trial/new_protocol.py --dry demo
 ```
 
-- **Expected:** four lines `wrote ...` and `added test_trial_demo to COCOTB_TEST_MODULES`. **Time:** under 1 s.
-- **If it fails:** `exists:` means that the name is taken.
+- Expected: four lines `wrote ...` and `added test_trial_demo to COCOTB_TEST_MODULES`. Time: under 1 s.
+- If it fails: `exists:` means that the name is taken.
 
 | File | What you put in |
 |---|---|
@@ -198,58 +265,74 @@ python3 sw/trial/new_protocol.py --dry demo
 | `sw/tests/test_trial_demo.py` | a partner model written from the specification, and the checks |
 | `test/test_trial_demo.py` | the same traffic on the RTL |
 
-What each line of these files does: [protocol/README.md](protocol/README.md). The nearest program to copy from: [PROTOCOLS](../docs/PROTOCOLS.md).
+The untouched files already pass their tests: they send bytes as a UART at 1 Mbit/s. Change one file at a time and run its test after each change.
 
-**Step 2. Assemble.**
+### 6.2 Write the program
+
+1. Fill in the design note: signals, idle levels, bit time in clocks at 50 MHz, one frame, and what the partner answers.
+2. Set the constants (`.equ`) and the pads (`.pad`) in the program.
+3. Write the idle state and the start of a frame first, and run the test in 7.1. Then add the data bits, then the end of the frame.
+4. Put `.deadline` after each instruction whose follow-up must be ready in time.
+5. Update the word count in the header line; a test checks it.
+
+What each line of these files does: [protocol/README.md](protocol/README.md). To start from a program close to yours, look in [protocols](../docs/protocols.md).
+
+### 6.3 Assemble it
 
 ```sh
 python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
 ```
 
-- **Expected:** `8 words, 1 engines, 1 deadlines ok` for the untouched template. **Time:** under 1 s.
-- **If it fails:** a missed deadline names the path and its clocks. Use fewer instructions between the two guards, lower the rate, or give the engine more memory slots.
+- Expected: `8 words, 1 engines, 1 deadlines ok` for the untouched template. Time: under 1 s.
+- If it fails: a missed deadline names the path and its clocks. Use fewer instructions between the two guards, lower the rate, or give the engine more memory slots.
 
-**Step 3. Read the result.**
+### 6.4 Read the timing result
 
 ```sh
 grep -E "deadline|assume" build/demo.lst
 ```
 
-- **Expected:** `deadline demo.s:29  n=10 bound=10 path=tx`: you allowed 10 clocks and the longest path needs 10. **Time:** under 1 s.
+- Expected: `deadline demo.s:29  n=10 bound=10 path=tx`: you allowed 10 clocks and the longest path needs 10. Time: under 1 s.
 - `build/demo.lst` also lists every word with its address and source line.
 
 ## 7. Verify it
 
-**Step 1. On the simulator.**
+### 7.1 On the simulator
 
 ```sh
 JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
 ```
 
-- **Expected:** `1 passed`. **Time:** 1 s.
-- **If it fails:** the assertion shows the first wrong byte. `JSPE_LINT=error` also fails when the program reads something it never wrote; set it in `.init`.
+- Expected: `1 passed`. Time: 1 s.
+- If it fails: the assertion shows the first wrong byte. `JSPE_LINT=error` also fails when the program reads something it never wrote; set it in `.init`.
 
-**Step 2. On the RTL, in lockstep.**
+### 7.2 On the RTL
 
 ```sh
 make test-par M=test_trial_demo J=1
 ```
 
-- **Expected:** `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. **Time:** 14 s.
-- **If it fails** but the simulator passes, look at the test's set-up first: both run the same program.
+- Expected: `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. Time: 14 s.
+- If it fails but the simulator passes, look at the test's set-up first: both run the same program.
 
-**Step 3. As a scenario.** Copy [uart_echo.yaml](../scenarios/uart_echo.yaml), name your program and pads, and run it as in section 3.
+### 7.3 As a scenario
 
-**Step 4. With a decoder you did not write.** The template's RTL test already records a case for sigrok's UART decoder.
+Copy [uart_echo.yaml](../scenarios/uart_echo.yaml), name your program and pads, and run it as in 3.5.
+
+### 7.4 With sigrok
+
+A decoder from another project checks your signals. The template's RTL test already records a case for sigrok's UART decoder.
 
 ```sh
 make sigrok M=test_trial_demo
 ```
 
-- **Expected:** `1 of 1 cases PASS`. **Time:** 15 s. Needs sigrok-cli.
-- **If it fails:** compare the decoder's options with your protocol; the list of decoders is in `sigrok-cli -L`.
+- Expected: `1 of 1 cases PASS`. Time: 15 s. Needs sigrok-cli.
+- If it fails: compare the decoder's options with your protocol; the list of decoders is in `sigrok-cli -L`.
 
-**Step 5. At gate level, on a fork.** The workflow builds the layout and runs every RTL test on its netlist, yours included.
+### 7.5 At gate level, on a fork
+
+The workflow builds the layout and runs every RTL test on its netlist, yours included.
 
 ```sh
 gh repo fork NotCleo/JS-PE --remote --remote-name fork
@@ -257,10 +340,12 @@ git switch -c demo && git add -A && git commit -m "demo protocol" && git push fo
 gh workflow run gds.yaml -R <you>/JS-PE --ref demo
 ```
 
-- **Expected:** the job `gl_summary` is green. **Time:** about 2 h.
-- **If it fails:** switch on Actions in the fork's settings first. The job `viewer` needs GitHub Pages; the others do not depend on it.
+- Expected: the job `gl_summary` is green. Time: about 2 h.
+- If it fails: switch on Actions in the fork's settings first. The job `viewer` needs GitHub Pages; the others do not depend on it.
 
-**Add your own kind of check.** Skeletons that run as they are: [verification/README.md](verification/README.md).
+### 7.6 Add another kind of check
+
+Skeletons that run as they are: [verification/README.md](verification/README.md).
 
 | New check | Copy | Put it in |
 |---|---|---|
@@ -269,7 +354,7 @@ gh workflow run gds.yaml -R <you>/JS-PE --ref demo
 | sigrok check | `sigrok_case` in the same file, helpers in [sigrok_hook.py](../test/sigrok_hook.py) | the RTL test |
 | formal property | [fv_fifo.v](../formal/fv_fifo.v), [fifo.sby](../formal/fifo.sby) | `formal/fv_<block>.v` |
 
-**Remove the example again:**
+### 7.7 Remove the example
 
 ```sh
 rm docs/spec/programs/demo.s docs/spec/programs/demo_design.md sw/tests/test_trial_demo.py test/test_trial_demo.py && git checkout -q test/Makefile
@@ -277,10 +362,10 @@ rm docs/spec/programs/demo.s docs/spec/programs/demo_design.md sw/tests/test_tri
 
 ## 8. If you change the RTL
 
-A new protocol does not need this. What stops being true when a file in `src/` changes:
+A new protocol does not need this. When a file in `src/` changes:
 
 - `make check` and the [freeze workflow](../.github/workflows/freeze.yaml) fail: they compare `src/` with the tag `rtl-freeze`.
-- The [flexibility trial](../docs/PROTOCOLS.md#8-flexibility-trial) ran on the frozen chip; its result does not carry over to another one.
+- The [flexibility trial](../docs/protocols.md#8-flexibility-trial) ran on the frozen chip; its result does not carry over to another one.
 - Every layout, timing and power number belongs to the old netlist.
 
 Run again, cheapest first:
@@ -300,11 +385,11 @@ make lint
 make struct
 ```
 
-- **Expected:** `lint done` and `struct done`. **Time:** 5 s. **If it fails:** the first message names the file and line. Encodings change only in [isa.yaml](../docs/spec/isa.yaml), followed by `python3 sw/gen_isa.py`.
+- Expected: `lint done` and `struct done`. Time: 5 s. If it fails: the first message names the file and line. Encodings change only in [isa.yaml](../docs/spec/isa.yaml), followed by `python3 sw/gen_isa.py`.
 
 ## 9. The board
 
-**Not run on hardware: the chip has not been made.** The echo script below runs in CI against the simulator with a model of the board.
+The chip has not been made, so nothing in this section has run on hardware. The echo script below runs in CI against the simulator with a model of the board.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/demo_board_echo.dark.svg">
@@ -316,19 +401,19 @@ make struct
 | Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
 | PC | Python 3.11 or newer, `mpremote` (`pip install mpremote`) | USB |
 | Your device | 3.3 V levels, common ground | the Pmod header of its pads |
-| External parts | per protocol: [WIRING 5](../docs/WIRING.md#5-external-parts-per-protocol) | between the header and the device |
+| External parts | per protocol: [WIRING 5](../docs/wiring.md#5-external-parts-per-protocol) | between the header and the device |
 
-1. **Firmware.** Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board. If it fails: use a USB cable that carries data.
-2. **Switches.** All DIP switches off, no Pmod for the echo.
-3. **Wiring.** None for the echo. For a device, follow its [schematic and wiring guide](../docs/WIRING.md#9-schematics-and-wiring-guides). Three [SPICE plots](../docs/WIRING.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
-4. **Image.** Assemble for the clock you will drive.
+1. Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board. If it fails: use a USB cable that carries data.
+2. Set all DIP switches to off. The echo needs no Pmod.
+3. The echo needs no wires. For a device, follow [4.2](#42-wire-a-protocol) and its [schematic and wiring guide](../docs/wiring.md#9-schematics-and-wiring-guides). Three [SPICE plots](../docs/wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
+4. Assemble for the clock you will drive.
 
    ```sh
    python3 sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o build/uart
    ```
 
    Expected: `16 words, 2 engines, 2 deadlines ok`.
-5. **Copy and run.**
+5. Copy the files to the board and run the script.
 
    ```sh
    mpremote cp build/uart.bin host/jspe.py :
@@ -367,9 +452,11 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 | 48 MHz | most scripts in `host/examples`, USB low speed |
 | 40 MHz | Ethernet |
 
-Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/WIRING.md#7-the-demo-board).
+Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/wiring.md#7-the-demo-board).
 
-**Without a board:** the [GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) simulates the drawn transistors in the browser.
+### Without a board
+
+The [GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) simulates the drawn transistors in the browser.
 
 - In *Circuit Monitor* set `ena` to 1, leave *Auto Clock* on and press play. Hold `rst_n` at 0 for a few clocks, then set it to 1.
 - `uo_out` then shows 0x10: H_TX idles high, H_RDY is 0. No program is loaded, so the other pins stay quiet.
@@ -377,7 +464,7 @@ Clock, reset, pin map, link operations and the points nobody has confirmed yet: 
 
 ## 10. End-to-end demos
 
-**(a) UART echo: simulator, RTL, board**
+### (a) UART echo on the simulator, the RTL and the board
 
 ```sh
 make scenario S=scenarios/uart_echo.yaml
@@ -387,9 +474,11 @@ mpremote cp build/uart.bin host/jspe.py :
 mpremote run host/examples/tt_demoboard/cleo_uart_echo.py
 ```
 
-- **Expected:** `PASS uart_echo`, `PASS: PASS 1, ...`, `16 words, ...`, then the six lines of section 9. **Time:** 10 s without the board.
+- Expected: `PASS uart_echo`, `PASS: PASS 1, ...`, `16 words, ...`, then the six lines of section 9. Time: 10 s without the board.
 
-**(b) Cleo as an I2C sensor that stretches one chosen read.** The [scenario](../scenarios/i2c_sensor_stretch.yaml) reads the sensor four times; only read 3 sees the long clock.
+### (b) An I2C sensor that stretches one chosen read
+
+The [scenario](../scenarios/i2c_sensor_stretch.yaml) reads the sensor four times; only read 3 sees the long clock.
 
 ```sh
 make scenario S=scenarios/i2c_sensor_stretch.yaml
@@ -399,11 +488,13 @@ mpremote cp build/i2c_sensor_stretch.json build/i2c_sensor_stretch.bin host/jspe
 mpremote exec "import scenario_board; scenario_board.run('i2c_sensor_stretch.json')"
 ```
 
-- **Expected:** `PASS i2c controller: 4 reads, SCL held low [0, 0, 3897, 0] clk longer`, then `PASS: PASS 1, ...`, then `board files build/i2c_sensor_stretch.json, ...`. **Time:** 6 s, 30 s, under 1 s.
-- **On the board:** connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/WIRING.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
-- **Another read or length:** the fault word in the file. Bits 11 to 8 are 3k - 1 for read k (up to 5), bits 7 to 0 the time in steps of 16 clocks ([fault_design.md](../docs/spec/programs/fault_design.md)).
+- Expected: `PASS i2c controller: 4 reads, SCL held low [0, 0, 3897, 0] clk longer`, then `PASS: PASS 1, ...`, then `board files build/i2c_sensor_stretch.json, ...`. Time: 6 s, 30 s, under 1 s.
+- On the board: connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/wiring.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
+- Another read or length: the fault word in the file. Bits 11 to 8 are 3k - 1 for read k (up to 5), bits 7 to 0 the time in steps of 16 clocks ([fault_design.md](../docs/spec/programs/fault_design.md)).
 
-**(c) One chip, reloaded from UART to SPI to I2C** without a reset or a power cycle, by the same `load()` the board uses.
+### (c) One chip, reloaded from UART to SPI to I2C
+
+The chip is not reset between the loads. The test uses the same `load()` as the board.
 
 ```sh
 python3 -m pytest -q sw/tests/test_usecases.py -k "controller_reload and order0"
@@ -413,10 +504,10 @@ python3 sw/jspe_asm.py docs/spec/programs/i2c_ctrl.s -o build/i2c
 mpremote cp build/uart.bin build/spi.bin build/i2c.bin host/jspe.py :
 ```
 
-- **Expected:** `1 passed`, `PASS: PASS 2, ...` (the RTL file also holds demo b), `18 words, ...`, `42 words, ...`. **Time:** 5 s, 31 s, under 1 s.
-- **On the board:** open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/WIRING.md#controller-in-a-system-uart-spi-and-i2c-devices)).
+- Expected: `1 passed`, `PASS: PASS 2, ...` (the RTL file also holds demo b), `18 words, ...`, `42 words, ...`. Time: 5 s, 31 s, under 1 s.
+- On the board: open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/wiring.md#controller-in-a-system-uart-spi-and-i2c-devices)).
 
-What these two show, and more uses: [APPLICATIONS](../docs/APPLICATIONS.md).
+What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 
 ## 11. Troubleshooting
 
@@ -442,14 +533,14 @@ What these two show, and more uses: [APPLICATIONS](../docs/APPLICATIONS.md).
 
 | Looking for | Page |
 |---|---|
-| Every protocol: modes, rates, tests | [PROTOCOLS](../docs/PROTOCOLS.md) |
-| Pins, parts, schematics, the board | [WIRING](../docs/WIRING.md) |
-| How to read a waveform | [WAVEFORMS](../docs/WAVEFORMS.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| How the chip works | [ARCHITECTURE](../docs/ARCHITECTURE.md), [ISA](../docs/ISA.md) |
-| Tools and host library | [SOFTWARE](../docs/SOFTWARE.md) |
-| How it was checked | [VERIFICATION](../docs/VERIFICATION.md) |
-| Uses | [APPLICATIONS](../docs/APPLICATIONS.md) |
-| Layout flow, area, timing, power | [IMPLEMENTATION](../docs/IMPLEMENTATION.md), [AREA](../docs/AREA.md), [TIMING](../docs/TIMING.md), [POWER](../docs/POWER.md) |
-| What it cannot do | [LIMITS](../docs/LIMITS.md) |
-| Why it is built this way | [DECISIONS](../docs/DECISIONS.md) |
+| Every protocol: modes, rates, tests | [PROTOCOLS](../docs/protocols.md) |
+| Pins, parts, schematics, the board | [WIRING](../docs/wiring.md) |
+| How to read a waveform | [WAVEFORMS](../docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| How the chip works | [ARCHITECTURE](../docs/architecture.md), [ISA](../docs/isa.md) |
+| Tools and host library | [SOFTWARE](../docs/software.md) |
+| How it was checked | [VERIFICATION](../docs/verification.md) |
+| Uses | [APPLICATIONS](../docs/applications.md) |
+| Layout flow, area, timing, power | [IMPLEMENTATION](../docs/implementation.md), [AREA](../docs/area.md), [TIMING](../docs/timing.md), [POWER](../docs/power.md) |
+| What it cannot do | [LIMITS](../docs/limits.md) |
+| Why it is built this way | [DECISIONS](../docs/decisions.md) |
 | All drawings | [DIAGRAMS](../diagrams/DIAGRAMS.md), [gallery](https://notcleo.github.io/cleo-gallery/) |

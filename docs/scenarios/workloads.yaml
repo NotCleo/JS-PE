@@ -1,4 +1,4 @@
-# power workloads (docs/spec/power_matrix_design.md), made by scripts/power_scn.py group from ACTIVITY.csv; scenario: the one that
+# power workloads (docs/spec/power_matrix_design.md), made by scripts/power_scn.py group from activity.csv; scenario: the one that
 # is replayed; members: the scenarios it stands for; far: largest distance of a member, 1 = the limit
 load-uart: {scenario: multi-uart-echo, window: load, members: [chip-load-uart], far: 0}
 uart-tx-8n1-1m: {scenario: uart-tx-8n1-1m, members: [dman-tx-one0, multi-uart-mon, multi-uart-echo, dman-tx-one1], far: 0.81}

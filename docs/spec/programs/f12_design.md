@@ -41,7 +41,7 @@ Choices:
 
 Rejected: one generic BMC receiver for LTC and S/PDIF (S/PDIF needs the 3-UI preamble, LTC +-20 % speed tolerance); sync search for LTC on the host (8-bit alignment would be lost); reverse-play LTC (sync word read backwards) and Token Ring J / K symbols: not built.
 
-## Not built: in the trial pool (docs/PROTOCOLS.md)
+## Not built: in the trial pool (docs/protocols.md)
 ARINC 429, MIL-STD-1553B, HDLC, NMRA DCC, I3C, USB Power Delivery, UNI/O, Qi, SD bus mode.
 
 ## Plan

@@ -1,6 +1,6 @@
 # sigrok cross-check of the RTL waveforms (D420)
 
-Third-party decoders (sigrok-cli / libsigrokdecode) read the pads of the existing cocotb system tests; their payloads must equal the data the test itself expects. `make sigrok` writes docs/VERIFICATION.md.
+Third-party decoders (sigrok-cli / libsigrokdecode) read the pads of the existing cocotb system tests; their payloads must equal the data the test itself expects. `make sigrok` writes docs/verification.md.
 
 - `test/tb.v`: with `JSPE_SIGROK` only the five pad vectors are dumped, to the VCD named by `+vcd=`. Without it the testbench is unchanged.
 - `test/sigrok_hook.py`: a test calls `sg.case(...)` after its own assertions, with the values it asserted. It records the time window, channels, decoder and expected payload; it does nothing unless `JSPE_SIGROK_OUT` is set, so `make test` and the lockstep are unaffected.

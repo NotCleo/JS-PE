@@ -23,10 +23,10 @@ test-par: venv-check ## the same, every test its own simulation, J at a time, no
 	@python3 scripts/test_summary.py $(RPD)/res $(RPD)/log $(NOW)
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
-interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/VERIFICATION.md 15; OPENOCD=<path>)
+interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/verification.md 15; OPENOCD=<path>)
 	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
-interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/VERIFICATION.md 15)
+interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/verification.md 15)
 	@PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q test/interop_usbip.py
 
 interop-usbip-rtl: venv-check ## the same against the RTL simulation
@@ -35,7 +35,7 @@ interop-usbip-rtl: venv-check ## the same against the RTL simulation
 interop-arp-rtl: venv-check ## Linux ARP over a TAP device (CLEO_TAP=<dev>; unset: a test client) against the RTL simulation
 	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_arp_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
-cycles-rtl: venv-check ## cycle counts of five scenarios and of the reset on the RTL, against docs/scenarios/CYCLES.csv
+cycles-rtl: venv-check ## cycle counts of five scenarios and of the reset on the RTL, against docs/scenarios/cycles.csv
 	@$(MAKE) -s -C test COCOTB_TEST_MODULES=cycles_rtl FST=-none > test/last_cycles.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_cycles.log $(NOW)
 
 gl: ## system tests on test/gate_level_netlist.v (needs the PDK)
@@ -77,7 +77,7 @@ power-vcd: $(IVL)/vvp ## activity windows of the power scenarios at gate level (
 	 python3 scripts/test_summary.py build/power/$$t.xml build/power/$$t.log $(NOW) || fail=1; \
 	 python3 scripts/vcd_window.py build/power/raw.vcd build/power/$$t.vcd || fail=1; rm -f build/power/raw.vcd; done; exit $$fail
 
-# workloads of docs/scenarios/WORKLOADS.yaml replayed at gate level (docs/spec/power_matrix_design.md): build/pwr/vcd/<name>.vcd
+# workloads of docs/scenarios/workloads.yaml replayed at gate level (docs/spec/power_matrix_design.md): build/pwr/vcd/<name>.vcd
 RPL_ARGS = $(GL_ARGS) SIM_BUILD=sim_build/gl_power FST= JSPE_DEFINES=-DJSPE_POWER GL_RAND=1 JSPE_SEED=1 COCOTB_TEST_MODULES=power_replay
 SHARD ?= 1/1
 power-replay: $(IVL)/vvp ## power workloads, inputs from the ISS, netlist outputs compared on every clock (SHARD=k/n, J)
@@ -180,22 +180,23 @@ swtest: venv-check ## pytest sw/tests without the slow ones
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
 
-sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/VERIFICATION.md 14 (M="<test modules>" for a part)
+sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/verification.md 14 (M="<test modules>" for a part)
 	@python3 scripts/sigrok_run.py $(M)
 
-margin: venv-check ## ISS timing margin sweeps -> docs/VERIFICATION.md 16 + docs/images/margin_*.svg
+margin: venv-check ## ISS timing margin sweeps -> docs/verification.md 16 + docs/images/margin_*.svg
 	@python3 scripts/margin.py
 
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card and files/ index, diagrams, doc_lint
+check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, files/ index, program sizes, diagrams, doc_lint
 	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/files_index.py --check
+	@python3 scripts/program_sizes.py --check
 	@python3 diagrams/gen/check.py
 	@python3 scripts/doc_lint.py
 

@@ -3,7 +3,7 @@
 ; words: 98 (101 when the array starts above address 255) + SIZE + PAGE data words | clk/bit: external | max: 400 kHz (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
 ; mem: array MBASE .. MBASE + SIZE - 1 (one byte per word, low byte), page buffer PBUF .. TOP - 1; TOP = MEM_DATA,
-;       defaults 158..413 and 414..421 (MEMMAP.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
+;       defaults 158..413 and 414..421 (memmap.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
 ; host: loads the contents with WRMEM at MBASE (host/i2c_layers.py eeprom_words) and reads them with RDMEM at any time;
 ;       no host bytes. Event 1 = a write cycle ended (the array has changed)
 ; protocol (24C02 data sheets; bus per UM10204): device address ADDR (0x50..0x57)
@@ -28,7 +28,7 @@
 .equ TSU,    20
 .equ TWR,    TWR_US * (CLK_HZ / 1000000) / 256 - 1
 .include "cleo_mem.inc"
-.equ TOP,    MEM_DATA           ; end of the data region (MEMMAP.md: lower it for a second owner)
+.equ TOP,    MEM_DATA           ; end of the data region (memmap.md: lower it for a second owner)
 .assert TOP <= MEM_DATA, "TOP"
 .equ PBUF,   TOP - PAGE
 .equ MBASE,  PBUF - SIZE

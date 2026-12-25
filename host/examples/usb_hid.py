@@ -1,7 +1,7 @@
 # USB Low-Speed HID keyboard demo (usb_ls.s, added after 18 Nov; docs/spec/programs/usb_ls_design.md).
 # *** NOT RUN ON HARDWARE. *** The same rules run against the chip in the ISS and in RTL lockstep
 # (sw/tests/usb_host.py Rp2350, test/test_usb_ls.py); this file is their MicroPython port.
-# Wiring (docs/WIRING.md, USB LS): uio[4] = D+, uio[5] = D- (27 Ohm each), uio[6] = 1.5 kOhm to D- (attach).
+# Wiring (docs/wiring.md, USB LS): uio[4] = D+, uio[5] = D- (27 Ohm each), uio[6] = 1.5 kOhm to D- (attach).
 # The RP2350 GPIOs on uio[4]/uio[5] (GPIO29/GPIO30) stay inputs without pulls; GPIO31 (uio[6]) too.
 # clk 48 MHz (BIT = 32 clk), host link B = 16 (3 Mbaud). On the PC, for the build on the board:
 #   512 words (default): python sw/jspe_asm.py docs/spec/programs/usb_ls.s -o usb_ls512

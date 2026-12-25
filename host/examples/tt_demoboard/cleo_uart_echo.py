@@ -1,7 +1,7 @@
 # cleo_uart_echo.py - MicroPython for the RP2350 on the Tiny Tapeout demo board.
 # Loads the assembler output of uart_tx.s (engine 0) + uart_rx.s (engine 1) into Cleo over the 3-pin host link
 # (H_RX ui_in[3] / H_TX uo_out[4] / H_RDY uo_out[5]) and runs a UART echo with the RP2350's UART0 as the far end.
-# Protocol: JS-PE docs/spec/HOSTIF.md, spoken by host/jspe.py. Not run on hardware.
+# Protocol: JS-PE docs/spec/hostif.md, spoken by host/jspe.py. Not run on hardware.
 #
 # Build on the PC (CLK_HZ and BAUD must match CLK and BAUD below):
 #   python sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 \

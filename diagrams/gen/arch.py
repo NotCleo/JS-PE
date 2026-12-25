@@ -120,4 +120,4 @@ def architecture():
              "feeder sets a flag when it is done; the receiver can take TXP as its input for a loopback test"),
             ("i", "Build option", "JSPE_MEM_FLOP replaces the SRAM by 128 x 16 flip-flops")])], col1=214)
     save(d, "01_concepts", "architecture", sources="src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; "
-         "src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/ARCHITECTURE.md")
+         "src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/architecture.md")

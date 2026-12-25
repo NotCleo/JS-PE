@@ -2,7 +2,7 @@
 # Quick check of a release candidate, about a minute: clones this repository's HEAD into a temporary folder (--remote: GitHub's
 # main, or the branch named after it)
 # and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
-# Runs every quick command (about 10 s or less) of README.md and template/README.md, each once.
+# Runs every quick command (about 10 s or less) of template/README.md, and of README.md if it has any, each once.
 # Not run here (hours): swtest, test, formal; their results are the workflows of the last check
 # (on a branch: every check run on its head).
 # exit 0 = every check passed, 1 = a check failed or could not run
@@ -78,7 +78,7 @@ for page in README.md template/README.md; do
     n=$((n + 1))
     check "$page: $cmd" timeout 60 bash -o pipefail -c "$cmd" < /dev/null
   done < <(sh_commands $page)
-  [ $n -ge 3 ] || { echo "FAIL  $page sh blocks: only $n commands found"; bad=1; }
+  [ $page = README.md ] || [ $n -ge 3 ] || { echo "FAIL  $page sh blocks: only $n commands found"; bad=1; }
 done
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
 if [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && sed 's/^/      /' "$T/log"

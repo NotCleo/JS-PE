@@ -7,13 +7,13 @@ HW = 920
 
 
 SRC = {
-    "four_cases": "general background (hard IP and line parts on a typical board); case 4 example: docs/WIRING.md, docs/spec/eth_rx.md",
+    "four_cases": "general background (hard IP and line parts on a typical board); case 4 example: docs/wiring.md, docs/spec/eth_rx.md",
     "hard_ip": "general background on a microcontroller's built-in peripheral; no Cleo numbers",
-    "cleo_case_a": "docs/ARCHITECTURE.md; docs/spec/PINS.md section 5",
-    "cleo_case_b": "docs/WIRING.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/ARCHITECTURE.md",
-    "cleo_load": "docs/ARCHITECTURE.md; docs/spec/HOSTIF.md; host/jspe.py (load)",
-    "cleo_tx": "docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.md",
-    "cleo_rx": "docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); docs/spec/ARCH.md",
+    "cleo_case_a": "docs/architecture.md; docs/spec/pins.md section 5",
+    "cleo_case_b": "docs/wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/architecture.md",
+    "cleo_load": "docs/architecture.md; docs/spec/hostif.md; host/jspe.py (load)",
+    "cleo_tx": "docs/architecture.md (host link, FIFOs, engines, pads); docs/spec/arch.md",
+    "cleo_rx": "docs/architecture.md (pin synchronizer, engines, FIFOs, host link); docs/spec/arch.md",
 }
 
 

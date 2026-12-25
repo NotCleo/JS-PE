@@ -1,6 +1,6 @@
 # Cleo RTL in Hardcaml
 
-[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/ARCHITECTURE.md)
+[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/architecture.md)
 
 A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
@@ -31,13 +31,13 @@ It is a complementary deliverable: **the silicon is built from the Verilog in `s
 | `jspe_sig` | 8 | proven | proven | **equivalent** |
 | `jspe_timer` | 82 | proven | proven | **equivalent** |
 
-- **Register bits:** every register bit in `src/` has one partner here, with the same name, clock and clock edge. `bnd`, `poly` and the pad configuration registers have other names here and are matched by a list in the script.
-- **Induction:** Yosys `equiv_make`, `equiv_simple`, `equiv_induct`. From any state that is equal on both sides, all outputs and registers stay equal, with no limit in time. This covers the registers without a reset, as long as both sides power up alike. For the top, this step cuts out the blocks below it (compared at their ports, each proven in its own row).
-- **Miter from zero:** both sides flat, the top with everything in it, all registers starting at 0, inputs and resets free. ABC `scorr` proves the outputs equal with no limit in time, so a bounded check (BMC) is only run for a counterexample when this proof fails.
-- **SRAM macro:** a black box. All its inputs are compared; its read data is a free input shared by both sides.
-- **Constants:** the 370 constants of [`jspe_isa.ml`](src/jspe_isa.ml) equal those of [`src/jspe_isa.vh`](../src/jspe_isa.vh), value and width.
-- **Can the check fail?** CI plants one error in each block below the top, with three seeds, SRAM build: all 57 are found.
-- **Simulation:** three system tests pass on the generated top (SRAM build) in the same bench as `src/`: `test_u3_u7_duplex` (UART), `test_sc1_ctrl_formats` (SPI), `test_ic1_ic3_ctrl` (I2C). The other system tests have not been run on it.
+- Register bits: every register bit in `src/` has one partner here, with the same name, clock and clock edge. `bnd`, `poly` and the pad configuration registers have other names here and are matched by a list in the script.
+- Induction: Yosys `equiv_make`, `equiv_simple`, `equiv_induct`. From any state that is equal on both sides, all outputs and registers stay equal, with no limit in time. This covers the registers without a reset, as long as both sides power up alike. For the top, this step cuts out the blocks below it (compared at their ports, each proven in its own row).
+- Miter from zero: both sides flat, the top with everything in it, all registers starting at 0, inputs and resets free. ABC `scorr` proves the outputs equal with no limit in time, so a bounded check (BMC) is only run for a counterexample when this proof fails.
+- SRAM macro: a black box. All its inputs are compared; its read data is a free input shared by both sides.
+- Constants: the 370 constants of [`jspe_isa.ml`](src/jspe_isa.ml) equal those of [`src/jspe_isa.vh`](../src/jspe_isa.vh), value and width.
+- To test the check itself, CI plants one error in each block below the top, with three seeds, SRAM build: all 57 are found.
+- Simulation: three system tests pass on the generated top (SRAM build) in the same bench as `src/`: `test_u3_u7_duplex` (UART), `test_sc1_ctrl_formats` (SPI), `test_ic1_ic3_ctrl` (I2C). The other system tests have not been run on it.
 - Not done: synthesis or layout of the generated Verilog.
 
 ## Install, build, generate

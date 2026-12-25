@@ -5,7 +5,7 @@ from build import save
 FOLDER = "03_protocols"
 
 
-COMMON = "; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md"
+COMMON = "; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md"
 SRC = {
     "jtag_ctrl": "docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py",
     "uart": "docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py",
@@ -19,14 +19,14 @@ SRC = {
     "ws2812": "docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py",
     "manchester": "docs/spec/programs/manchester.s header; host/examples/manchester.py",
     "usb_ls": "docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py",
-    "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/WIRING.md; host/eth.py",
-    "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/WIRING.md; host/eth.py",
-    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROTOCOLS.md",
-    "bridge_uart_spi": "docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
-    "bridge_i2c_uart": "docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
+    "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/wiring.md; host/eth.py",
+    "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.md; docs/wiring.md; host/eth.py",
+    "how_a_protocol_runs": "docs/architecture.md; host/jspe.py; docs/protocols.md",
+    "bridge_uart_spi": "docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py",
+    "bridge_i2c_uart": "docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py",
     "monitor": "docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py",
     "fault_injection": "docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml",
-    "memory_data": "docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc",
+    "memory_data": "docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc",
 }
 
 
@@ -432,8 +432,8 @@ def build_general():
           pmod=("External parts", ["Pull-ups, transceiver or level", "shifter, if the protocol needs it"], "ext"),
           legend=[("ctl", "Control"), ("out", "Outgoing data"), ("ret", "Returning data"), ("line", "Bus line"),
                   ("mem", "Memory"), ("role:ext", "External parts")],
-          note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5)."),
-                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/PROTOCOLS.md)."),
+          note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/pins.md section 5)."),
+                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/protocols.md)."),
                 ("i", "Status", "All programs run in simulation (ISS, RTL); nothing has run on silicon.")])
 
 
@@ -465,7 +465,7 @@ def build_bridges():
           [(5, "UART sender → Pads", "8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 %"),
            (6, "Pads → Engine E1", "Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven"),
            (7, "Engine E1 → Arbiter", "st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun)"),
-           (8, "Arbiter → Memory", "Ring of 32 words at 480–511 (BR_RING, docs/spec/MEMMAP.md)"),
+           (8, "Arbiter → Memory", "Ring of 32 words at 480–511 (BR_RING, docs/spec/memmap.md)"),
            (9, "Engine E1 → Engine E0", "sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0)"),
            (10, "Engine E0 → Arbiter", "ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again"),
            (11, "Memory → Engine E0", "The byte comes back one clock after the grant"),
@@ -492,7 +492,7 @@ def build_bridges():
           [(5, "I2C controller → Pull-ups", "START, then the 7-bit address ADDR with R/W = 0 and the data bytes"),
            (6, "Pads → Engine E0", "Own address with a write: every byte is ACKed; a read or another address gets no ACK"),
            (7, "Engine E0 → Arbiter", "st the byte into the mailbox"),
-           (8, "Arbiter → Memory", "One word at 479 (BR_MBOX, docs/spec/MEMMAP.md)"),
+           (8, "Arbiter → Memory", "One word at 479 (BR_MBOX, docs/spec/memmap.md)"),
            (9, "Engine E0 ↔ Engine E1", "sset #0: G0 = mailbox full. E1 waits on it; only E0 sets it, only E1 clears it"),
            (10, "Engine E1 → Arbiter", "ld the mailbox, then sclr #0 empties it"),
            (11, "Memory → Engine E1", "The byte comes back one clock after the grant"),
@@ -546,7 +546,7 @@ def build_d2():
           [(5, "PC → RP2350", "host/fault.py campaign(seed 2026): 6 of 24 characters get a parity, stop-bit-0 or break fault; the same seed gives the same list"),
            (6, "RP2350 → Host link", "Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs"),
            (7, "Host link → Arbiter", "The write uses a free memory slot"),
-           (8, "Arbiter → Memory", "FAULT_W + engine: words 475–478, one per engine (docs/spec/MEMMAP.md)"),
+           (8, "Arbiter → Memory", "FAULT_W + engine: words 475–478, one per engine (docs/spec/memmap.md)"),
            (9, "Host link → RX FIFO E0", "The next character on engine 0's stream, 8E1 at 1 Mbaud"),
            (10, "Engine E0 → Arbiter", "In every start bit: ld the fault word"),
            (11, "Memory → Engine E0", "ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once"),
@@ -568,7 +568,7 @@ def build_d2():
 
     def mem_map(d, P):
         y = P["chip_bottom"] + 34
-        d.text(30, y, "Program memory, 512-word build: the chip-wide map (docs/spec/MEMMAP.md)", 13, bold=True, color="text")
+        d.text(30, y, "Program memory, 512-word build: the chip-wide map (docs/spec/memmap.md)", 13, bold=True, color="text")
         x, gap, w0 = 30, 6, 190
         w = (930 - x - w0 - gap * (len(MAP) - 1)) / (len(MAP) - 1)
         for k, (t, s) in enumerate(MAP):

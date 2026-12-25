@@ -1,4 +1,4 @@
-# docs/scenarios/CYCLES.csv + LOADING.csv -> docs/TIMING.md section 5 (cycles.py doc)
+# docs/scenarios/cycles.csv + loading.csv -> docs/timing.md section 5 (cycles.py doc)
 import collections, csv, os, re, subprocess
 import mdblock, scn_load
 
@@ -10,10 +10,10 @@ STAGE = [("sync", "SYNC and ID reply, 16 clocks per bit"), ("rate", "Link speed 
          ("init", "Init words sent to the engines (EXEC)"), ("pads_on", "Pad registers"), ("run", "RUN command"),
          ("total", "Total, first start bit to the end of RUN")]
 
-# short tables for readers, written by hand from the tables below, the program headers and docs/ARCHITECTURE.md 6
+# short tables for readers, written by hand from the tables below, the program headers and docs/architecture.md 6
 SUMMARY = """### Summary
 
-**Per instruction class and path** ([ARCHITECTURE section 6](ARCHITECTURE.md#6-cycle-timing), [ISA section 10](ISA.md#10-worked-timing-example))
+**Per instruction class and path** ([ARCHITECTURE section 6](architecture.md#6-cycle-timing), [ISA section 10](isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -26,7 +26,7 @@ SUMMARY = """### Summary
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](PROTOCOLS.md)).
+**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
@@ -109,29 +109,29 @@ def slug(h):
 def write():
     scn = scn_load.rows()
     cyc, load = collections.defaultdict(list), collections.defaultdict(dict)
-    for r in rows("CYCLES.csv"):
+    for r in rows("cycles.csv"):
         cyc[r["id"]].append(r)
-    for r in rows("LOADING.csv"):
+    for r in rows("loading.csv"):
         load[r["id"]][r["clk_per_bit"]] = r
     fams = list(dict.fromkeys(r["family"] for r in scn))
     head = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     o = []
     a = o.append
     a("Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every "
-      "clock. One row per measure of every scenario in [scenarios/SCENARIOS.csv](scenarios/SCENARIOS.csv) "
+      "clock. One row per measure of every scenario in [scenarios/scenarios.csv](scenarios/scenarios.csv) "
       "(%d scenarios, %d measures). No number is estimated and none comes from hardware." % (
           len(scn), sum(len(v) for v in cyc.values())))
     a("")
     a("- Measured at commit `%s`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && "
-      "python3 scripts/cycles.py doc`. Raw values: [scenarios/CYCLES.csv](scenarios/CYCLES.csv), "
-      "[scenarios/LOADING.csv](scenarios/LOADING.csv); the test behind each scenario: "
-      "[scenarios/RUNS.yaml](scenarios/RUNS.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md)." % head)
+      "python3 scripts/cycles.py doc`. Raw values: [scenarios/cycles.csv](scenarios/cycles.csv), "
+      "[scenarios/loading.csv](scenarios/loading.csv); the test behind each scenario: "
+      "[scenarios/runs.yaml](scenarios/runs.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md)." % head)
     a("- Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).")
     a('- "310 to 312" = least and most in the run. The FIFO is the chip\'s 4-byte host FIFO: latencies to or from it do '
       "not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).")
     a('- "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); '
       "it shows what the chip was fed, not a limit.")
-    a('- One value = every sample of the run equal; the number of samples is in CYCLES.csv. A range is what this run '
+    a('- One value = every sample of the run equal; the number of samples is in cycles.csv. A range is what this run '
       "showed, not a proven limit; proven limits are in the header of each program.")
     a("")
     a("**Contents:** [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · " + " · ".join("[%s](#%s)" % (f, slug(f)) for f in fams[2:])
@@ -148,21 +148,21 @@ def write():
     for f in fams[:2]:
         table(a, f, [r for r in scn if r["family"] == f and r["id"] in cyc], cyc)
     a("")
-    a("#### Check against the RTL")
+    a("### Check against the RTL")
     a("")
     a("Five scenarios on the RTL (`make cycles-rtl`), the image loaded over the host link: pads equal to the ISS on every "
-      "clock, and the same measures from both. Clocks; [scenarios/RTL_CYCLES.csv](scenarios/RTL_CYCLES.csv).")
+      "clock, and the same measures from both. Clocks; [scenarios/rtl_cycles.csv](scenarios/rtl_cycles.csv).")
     a("")
     a("| Scenario | Measure | RTL | ISS |")
     a("|---|---|---|---|")
     last = None
-    for r in rows("RTL_CYCLES.csv"):
+    for r in rows("rtl_cycles.csv"):
         if r["iss_least"]:
             a("| %s | %s | %s | %s |" % ("" if r["id"] == last else "`%s`" % r["id"], r["measure"], rng(r["rtl_least"], r["rtl_most"], 1),
                                          rng(r["iss_least"], r["iss_most"], 1)))
             last = r["id"]
     a("")
-    a("#### Loading, stage by stage")
+    a("### Loading, stage by stage")
     a("")
     a("Every byte on the wire, escapes included, clocks at 16, 8 and 4 clocks per bit.")
     for i, name in (("chip-load-smallest", "fewest bytes"), ("chip-load-uart", "typical, two engines"), ("chip-load-spi", ""),
@@ -181,7 +181,7 @@ def write():
         fz = float(r["clock"].split()[0]) * 1e6
         a("| Total as time | %s | %s | %s |" % tuple(time(d[B]["total"], fz) for B in ("16", "8", "4")))
     a("")
-    a("#### RUN to the first pad change")
+    a("### RUN to the first pad change")
     a("")
     a("Engines run %s clocks after the end of the RUN frame. Most programs then wait for the host or the partner: no pad "
       "changes in the 3 000 clocks after RUN; from the host byte on, see \"Host byte in the FIFO to ...\" in the tables "
@@ -221,15 +221,15 @@ def write():
             for ids, d in body:
                 a("| %s (%s) | %s | %s | %s |" % ((", ".join("`%s`" % i for i in ids), num(d["16"]["bytes"]))
                                                  + tuple(num(d[B]["total"]) for B in ("16", "8", "4"))))
-    mdblock.put(os.path.join(ROOT, "docs", "TIMING.md"), "cycles", "\n".join(o))
-    print("docs/TIMING.md 5:", len(o), "lines")
+    mdblock.put(os.path.join(ROOT, "docs", "timing.md"), "cycles", "\n".join(o))
+    print("docs/timing.md 5:", len(o), "lines")
 
 
 def table(a, title, rs, cyc):
     for clk in dict.fromkeys(r["clock"] for r in rs):
         a("")
         if title:
-            a("#### " + title)
+            a("### " + title)
             a("")
         if clk != "50 MHz":
             a("Clock %s:" % clk)

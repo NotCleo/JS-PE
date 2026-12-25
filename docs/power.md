@@ -44,7 +44,7 @@ Typical corner, by group (mW):
 
 ## Per scenario
 
-Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [TIMING 5](TIMING.md#5-cycle-counts-per-scenario) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
+Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [TIMING 5](timing.md#5-cycle-counts-per-scenario) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
 
 ### Brief: UART
 
@@ -194,7 +194,7 @@ Clock 50 MHz.
 
 ### What each workload stands for
 
-Scenarios with similar activity share a workload: pad edges, instructions and memory reads within 200 per 10 000 clocks, or within 25 % of the workload's value where that is more; host bytes count as 5; same clock ([ACTIVITY.csv](scenarios/ACTIVITY.csv), measured on the ISS).
+Scenarios with similar activity share a workload: pad edges, instructions and memory reads within 200 per 10 000 clocks, or within 25 % of the workload's value where that is more; host bytes count as 5; same clock ([activity.csv](scenarios/activity.csv), measured on the ISS).
 
 | Workload | Also stands for |
 |---|---|
@@ -274,7 +274,7 @@ Largest difference: 0.7 %.
 ## Method
 1. [test/power_gl.py](../test/power_gl.py) runs each workload on the netlist with the instruction-set simulator in lockstep, so the activity belongs to correct operation. Program load is outside the window. Windows: 10 000 clocks (idle, busy), 9 529 clocks = two 126-byte frames (Ethernet). In the busy window the SPI moves 99 words and the UART 20 characters each way.
 2. tb.v writes a VCD of every cell pin; OpenSTA reads netlist, SPEF, the flow's SDC, liberty files and the VCD ([scripts/power.tcl](../scripts/power.tcl)).
-3. Scenarios ([design note](spec/power_matrix_design.md)): the ISS runs the scenario's test with the program and every host byte sent over the host link; [test/power_replay.py](../test/power_replay.py) puts the same inputs on the netlist and compares all 24 outputs with the ISS on every clock. The window is 10 000 clocks from the first traffic, or the whole run if it is shorter ([ACTIVITY.csv](scenarios/ACTIVITY.csv) has the lengths).
+3. Scenarios ([design note](spec/power_matrix_design.md)): the ISS runs the scenario's test with the program and every host byte sent over the host link; [test/power_replay.py](../test/power_replay.py) puts the same inputs on the netlist and compares all 24 outputs with the ISS on every clock. The window is 10 000 clocks from the first traffic, or the whole run if it is shorter ([activity.csv](scenarios/activity.csv) has the lengths).
 4. CI: [power.yaml](../.github/workflows/power.yaml).
 
 ## Checks

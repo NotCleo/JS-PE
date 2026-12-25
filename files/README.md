@@ -1,6 +1,6 @@
 # files: the files of each ASIC flow step
 
-[Root README](../README.md) · [VERIFICATION](../docs/VERIFICATION.md) · [LOG_INDEX](../docs/LOG_INDEX.md) · [LIMITS](../docs/LIMITS.md)
+[Root README](../README.md) · [VERIFICATION](../docs/verification.md) · [LOG_INDEX](../docs/log_index.md) · [LIMITS](../docs/limits.md)
 
 The design is `tt_um_notcleo_jspe` on IHP SG13 CMOS5L (Tiny Tapeout, 8x4 tiles, 50 MHz). Back-end files come from [Gate 2 gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze), with LibreLane 3.1.0rc1 and the IHP SG13 PDK.
 

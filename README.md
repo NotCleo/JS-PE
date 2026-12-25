@@ -1,92 +1,78 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
 
-> Entry to the Jane Street Protocol Emulator ASIC competition. Judged version: tag submission-v2. Developed in this repository since 14 Nov 2026; the commits before 20 Nov were squashed into one.
-
-<a id="1-summary"></a>
-
 # Cleo
-
-<p>
-  <img alt="Cleo's layout in the Tiny Tapeout GDS viewer" src="docs/images/floorplan.jpeg" width="49%">
-  <img alt="Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge" src="diagrams/layout/layout_map.png" width="49%">
-</p>
-
-*Left: the layout in the Tiny Tapeout GDS viewer, with the program memory at bottom left, logic in the middle and fill cells on the right. Right: the same picture with each block outlined.*
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
-  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
-</picture>
-
-*Every block and connection is an instance or a port in [src/](src/tt_um_notcleo_jspe.v). Blocks, timing and the reasons behind them: [ARCHITECTURE](docs/ARCHITECTURE.md).*
 
 ## 1. Cleo: a programmable protocol emulator ASIC
 
-The [challenge](https://blog.janestreet.com/protocol-emulator-asic-competition/) asks for a small open-source chip that can take the place of UART, SPI, I2C and other devices, and it asks first whether the chip can be reprogrammed for protocols it was not designed for. Cleo is our answer.
+The [brief](https://blog.janestreet.com/protocol-emulator-asic-competition/) asks for a small open-source chip that stands in for UART, SPI and I2C devices and can be reprogrammed for protocols it was not built for.
+Cleo is a chip with four programmable engines, 512 words of program memory and a three-pin link over which a host loads the programs.
 
 ### 1.1 What the chip does
 
-- **A protocol is a program, not a block.** Every instruction is written `guard : operation`. The guard is an event: a pin edge, a timer tick, a byte from the host. An engine holds one instruction and carries it out in the clock its event arrives.
-- **Four engines run side by side.** Each has its own timer, shifter and four logical pins, so one chip can be a UART and an SPI controller at once, or a bridge between two buses. An input edge becomes an output edge 3–4 clocks later (70–90 ns at 50 MHz), whatever the program.
-- **Deadlines are checked before anything runs.** Each engine's memory slots are fixed, so the assembler can work out the longest path between two events and refuses a program that misses a `.deadline` it states.
-- **Only 10BASE-T receive has hardware of its own.** Ten million bits per second at a 40 MHz clock leave a program too little time. Everything else, Ethernet transmit included, is a program.
-- **Size and state.** IHP SG13 130 nm, 8x4 Tiny Tapeout tiles, rated at 50 MHz, 512 words of program memory. The layout passes every sign-off check; the chip has not been made, and we claim no hardware result.
+- Each protocol is a program. An instruction has the form `guard : operation`; the guard is an event such as a pin edge, a timer tick or a byte from the host.
+- An engine holds one instruction and executes it in the clock in which its event arrives. An output edge follows an input edge after 3 to 4 clocks, which is 70 to 90 ns at 50 MHz.
+- Four engines run at the same time. Each has its own timer, shifter and four logical pins, so one chip can run a UART and an SPI controller together, or a bridge between two buses.
+- The engines read the program memory in fixed time slots. The assembler uses this to compute the longest path between two events, and it rejects a program that misses a `.deadline` written in its source.
+- 10BASE-T receive has its own hardware block, because 10 Mbit/s at a 40 MHz clock leaves 4 clocks per bit. All other protocols, Ethernet transmit included, are programs.
+- The layout uses the IHP SG13 130 nm process and 8x4 Tiny Tapeout tiles, and it meets timing at 50 MHz. The chip has not been made. All results on this page come from simulation, proofs and layout tools.
 
-<a id="flexibility-after-the-rtl-freeze"></a>
+![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
-### 1.2 The three things it does best
+*The layout in the Tiny Tapeout GDS viewer. The program memory is at bottom left, the logic in the middle, and fill cells are on the right.*
 
-- **Reacting on time, with a check to show it.** The assembler's bound was compared with the simulator over 4 slot maps and 4 phases and was never too short ([test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py), [diagram](diagrams/04_verification/v04_bounds.light.svg)). *Conditions:* it covers the paths a program marks; 44 of 112 programs carry 118 `.deadline` checks. *Untested:* the other 68 rely on the sweep and their own tests, and pad and board delays are not measured.
-- **Running protocols nobody picked.** After the freeze, a public random beacon drew five protocols from a list of 25, with 72 hours each and the pass rules published first. Four passed: TDM audio, EM4100, Qi backchannel and SEGA Maple. LPC works at RTL and gate level but failed the sigrok decoder criterion ([rules and results](docs/PROTOCOLS.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)). *Conditions:* unchanged RTL; EM4100 and Qi ran on the RTL with scaled bit times. *Untested:* real devices.
-- **The two uses the organisers describe.** Cleo stands in for an I2C sensor and stretches the clock on one chosen read, and no other; and one chip is reloaded from UART to SPI to I2C without a reset or a power cycle. Tests: [ISS](sw/tests/test_usecases.py) (five reads, five orders) and [RTL](test/test_usecases.py) ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739), [how to set it up](docs/APPLICATIONS.md)). *Conditions:* the partner devices are models. *Untested:* a real driver, and the RP2350 script on a board.
+![Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge](diagrams/layout/layout_map.png)
 
-<a id="3-try-it-add-a-protocol"></a><a id="writing-your-own-protocol"></a><a id="75-writing-your-own-protocol"></a><a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a><a id="adding-or-changing-a-protocol-after-tape-out"></a>
+*The same layout with the area of each block outlined.*
 
-### 1.3 Protocols, and how to add one
+### 1.2 Main results
 
-- **What runs:** [UART](docs/PROTOCOLS.md#fam-uart) and its buses, [SPI](docs/PROTOCOLS.md#fam-spi), [I2C](docs/PROTOCOLS.md#fam-i2c) and SMBus, [bridges](docs/PROTOCOLS.md#fam-bridges), [USB low speed](docs/PROTOCOLS.md#fam-usb), [10BASE-T and MDIO](docs/PROTOCOLS.md#fam-eth), [CAN](docs/PROTOCOLS.md#fam-can), [JTAG, SWD and SWO](docs/PROTOCOLS.md#fam-debug), [PS/2](docs/PROTOCOLS.md#fam-ps2), [Manchester](docs/PROTOCOLS.md#fam-manchester), [LEDs and motors](docs/PROTOCOLS.md#fam-pulse), [sensors](docs/PROTOCOLS.md#fam-sensors), [audio, time codes and more](docs/PROTOCOLS.md#fam-other). That is 130 rows of program and role in 16 families, all in [PROTOCOLS](docs/PROTOCOLS.md).
-- **Who does what:** bits, timing, sampling and acknowledges run on the chip. The RP2350 on the demo board loads programs and handles bytes and higher layers, such as USB descriptors. The PC only assembles programs and runs the tests.
-- **A new protocol needs no RTL.** `python3 sw/trial/new_protocol.py --dry <name>` sets up a program, a design note and two tests around a working transmitter. Write the program, assemble it, test it on the simulator, then on the RTL. All steps, with expected output and times: [template/](template/README.md).
-- **Good files to edit first:** [uart_tx.s](docs/spec/programs/uart_tx.s) (8 words), [new_protocol.py](sw/trial/new_protocol.py) and [uart_echo.yaml](scenarios/uart_echo.yaml), a test bench of two programs in one file.
+- The assembler's timing bound was compared with the simulator for 4 slot maps and 4 phases, and the simulated time never exceeded it ([test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py)). The bound covers only the paths that a program marks: 44 of the 112 programs contain 118 `.deadline` checks. The other 68 programs rely on the sweep and on their own tests. Pad and board delays have not been measured.
+- After the RTL was frozen, a public random beacon drew five protocols from a list of 25, with 72 hours for each. TDM audio, EM4100, Qi backchannel and SEGA Maple passed. LPC runs at RTL and gate level but failed the sigrok criterion ([rules and results](docs/protocols.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)). EM4100 and Qi ran on the RTL with scaled bit times. No real device was used.
+- The brief describes two uses, and both run on the RTL. Cleo stands in for an I2C sensor and stretches the clock on one chosen read. One chip is reloaded from UART to SPI to I2C without a reset or a power cycle. The tests are [test/test_usecases.py](test/test_usecases.py) and [sw/tests/test_usecases.py](sw/tests/test_usecases.py) ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)); the set-up is in [applications](docs/applications.md). The partner devices are models, and the board script has not run on a board.
 
-The whole UART transmitter, 8N1; the lines before it only set the bit time:
+### 1.3 Protocols
 
-```asm
-idle:   @hrx  : nop                     ; line idle: wait for the host
-        tsync                           ; fresh bit grid
-tx:     pull  S                         ; next character
-        @tick : p0 <- 0                 ; start bit
-        loop { @tick : p0 <- out }      ; data bits, LSB first
-stop:   @tick : p0 <- 1                 ; stop bit
-        .deadline 10, tx                ; the next start bit may not be late (its .assume line is left out here)
-        jrx   tx                        ; another character is waiting: back to back
-        jmp   idle
-```
+The programs cover 130 combinations of protocol and role. By class:
 
-```sh
-mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
-python3 -m pytest -q sw/tests/test_uart.py -k tx_rates    # the simulator checks the bits, 3 s
-```
+- UART family: [UART, RS-485, LIN, DMX512, Modbus RTU, MIDI, IrDA, ISO 7816, SDI-12, UPDI, Profibus-DP, S.BUS](docs/protocols.md#fam-uart)
+- SPI family: [SPI controller, target and monitor, 3-wire and dual SPI, quad flash read, Microwire, TI SSI, SD card in SPI mode](docs/protocols.md#fam-spi)
+- I2C and SMBus: [I2C controller, target and monitor, multi-controller I2C, SMBus with error check, EEPROM and sensor targets](docs/protocols.md#fam-i2c)
+- Debug: [JTAG, SWD, SWO, SWIM](docs/protocols.md#fam-debug)
+- Packet and network: [USB low speed](docs/protocols.md#fam-usb), [10BASE-T, MDIO and MII](docs/protocols.md#fam-eth), [CAN 2.0A/B and a CAN FD monitor](docs/protocols.md#fam-can)
+- Line codes: [Manchester and Differential Manchester](docs/protocols.md#fam-manchester)
+- PC peripherals: [PS/2 keyboard and mouse, host side](docs/protocols.md#fam-ps2)
+- LEDs and motors: [WS2812, SK6812, APA102, DShot, servo PWM, step and direction, quadrature, infrared](docs/protocols.md#fam-pulse)
+- Sensors and tags: [1-Wire, DHT22, HX711, SENT, PSI5, SSI and BiSS-C encoders, Wiegand](docs/protocols.md#fam-sensors), [EM4100, Qi](docs/protocols.md#fam-trial)
+- Audio and time codes: [I2S, S/PDIF, IRIG-B, SMPTE LTC](docs/protocols.md#fam-other), [TDM](docs/protocols.md#fam-trial)
+- Other buses: [DALI, HDMI-CEC, SAE J1850, SpaceWire, TM1637](docs/protocols.md#fam-other), [LPC, SEGA Maple](docs/protocols.md#fam-trial)
+- Bridges and measurement: [UART to SPI, I2C to UART](docs/protocols.md#fam-bridges), [pulse and frequency meters](docs/protocols.md#fam-measurement)
 
-Fastest rates in simulation, at 50 MHz unless noted:
+Highest rates in simulation, at 50 MHz unless noted:
 
 | Protocol | Rate |
 |---|---|
-| UART | TX 4.5 Mbaud, RX 3.3 Mbaud |
+| UART | transmit 4.5 Mbaud, receive 3.3 Mbaud |
 | SPI | controller 6.25 MHz, target 4 MHz, monitor 12.5 MHz |
 | I2C | controller 0.83 MHz, target 400 kHz |
 | CAN 2.0A/B | 1 Mbit/s |
-| USB low speed, 10BASE-T | 1.5 Mbit/s at 48 MHz, 10 Mbit/s at 40 MHz |
+| USB low speed | 1.5 Mbit/s at 48 MHz |
+| 10BASE-T | 10 Mbit/s at 40 MHz |
 | JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
 
-<a id="5-verification-and-sign-off"></a><a id="6-verification-and-sign-off"></a>
+The chip handles bits, timing, sampling and acknowledges; the RP2350 on the demo board loads the programs and handles bytes and higher layers such as USB descriptors; the PC assembles the programs and runs the tests.
 
-### 1.4 How we verified it
+How to run an existing protocol or add your own: [template/README.md](template/README.md).
 
-- **Simulator first.** The instruction-set simulator (ISS) was written from the spec before the RTL, and every program is tested on it against bus models that share no code with it. The RTL then has to match the simulator on all 24 output pad bits in every clock: 193/193 system tests at RTL, plus random programs for 27.9 million clocks.
-- **Proofs, and a test of the proofs.** 232 formal properties proven over 15 blocks. To check that they notice anything, we planted errors in the RTL: 327 of 332 mutants caught, 5 equivalent to the original.
-- **The layout is checked as well.** The system tests pass on the post-layout netlist, ten of them again with real delays, and the netlist is proven equal to the RTL. A second copy of the design in Hardcaml, all 19 modules, is proven equivalent too ([src_hardcaml/](src_hardcaml/README.md)).
-- **Partners we did not write.** OpenOCD debugs through Cleo's JTAG and SWD targets, Linux lists it as a USB keyboard and resolves its address over Ethernet, and sigrok decodes 361 of 373 captures; the 12 others are explained one by one. All of this is simulation.
+### 1.4 Verification
+
+We wrote the instruction-set simulator (ISS) from the specification before the RTL. Every program is tested on it against bus models that were written separately.
+The RTL is compared with the simulator on all 24 output pad bits in every clock. This holds for the 193/193 system tests at RTL and for random programs over 27.9 million clocks.
+
+There are 232 formal properties proven over 15 blocks. To test the properties, we planted errors in the RTL: 327 of 332 mutants caught, 5 equivalent to the original.
+
+The system tests also pass on the netlist of the finished layout, and ten of them were repeated with the delays of the layout. The netlist is proven equal to the RTL. The same design in Hardcaml, 19 modules, is proven equivalent to the RTL ([src_hardcaml/](src_hardcaml/README.md)).
+
+Outside software was used as the partner in some tests. OpenOCD debugs through the JTAG and SWD targets, Linux detects the simulated chip as a USB keyboard and resolves its address over Ethernet, and sigrok decodes 361 of 373 captures. The other 12 captures are explained in [verification 14](docs/verification.md#14-sigrok-cross-check).
 
 | Check | Result | Run |
 |---|---|---|
@@ -98,14 +84,30 @@ Fastest rates in simulation, at 50 MHz unless noted:
 | Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) |
 | Timing simulation, slow corner | 10 of 10, no violation | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) |
 
-**Run it again:** `make check` (seconds), `make test-par J=8` (all system tests), `make formal B=arb T="prove cover"` (one block's proofs). Every method, its result and its blind spot: [VERIFICATION](docs/VERIFICATION.md).
+Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
 
-### 1.5 How we used LLMs
+Every method, its result and what it cannot show: [verification](docs/verification.md).
 
-- **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and made the 65 decisions logged as our team's in [DECISIONS](docs/DECISIONS.md).
-- **We did not trust the model's word.** The spec came first, the bus models were written apart from the programs, the RTL is compared with the simulator in every clock, the proofs are tested with planted errors, and CI repeats tests and proofs on every change to the code. Our team checked results and review reports, not every line of RTL.
-- **It went wrong 25 times, and we wrote each one down.** The worst: a layout error blamed on the wrong cause cost nine days on a quarter of the memory. Six of the 25 were false claims by the model.
-- Method, tokens per model, and every failure with its fix: [AI_USAGE](docs/AI_USAGE.md).
+### 1.5 Use of LLMs
+
+| Done by our team | Done by the LLM (Claude) |
+|---|---|
+| Requirements and process rules | Specification text and instruction set, from the requirements |
+| Choice of the architecture | Architecture candidates with their costs |
+| 65 logged decisions in [decisions.md](docs/decisions.md) | RTL, Hardcaml port and layout settings |
+| Reading test results and review reports, not every line of RTL | Assembler, simulator, host library and scripts |
+| Approval of merges and releases | Tests, bus models and formal proofs |
+| Answers to open questions in the specification | Documents and diagrams |
+
+Correctness was checked without relying on the model: the specification came first, bus models were written apart from the programs, the RTL is compared with the simulator in every clock, proofs were tested with planted errors, and CI repeats tests and proofs when the code changes.
+25 failures of the models are logged with cause and fix in [docs/ai_usage.md](docs/ai_usage.md#5-where-the-models-failed).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
+
+*Blocks and connections of the chip, taken from [src/](src/tt_um_notcleo_jspe.v). Each block is described in [architecture](docs/architecture.md).*
 
 ## 2. Team
 
@@ -116,31 +118,29 @@ Fastest rates in simulation, at 50 MHz unless noted:
 | Date of submission | Commit SHA | Release tag | GitHub Actions run (passed) | Licence | Licence link |
 |---|---|---|---|---|---|
 | Not sent: tagged 24 Dec 2026, superseded by v2 | 6fdf0da | [submission-v1](https://github.com/NotCleo/JS-PE/releases/tag/submission-v1) | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/51531819193) | Apache-2.0 | [LICENSE](LICENSE) |
-| `<SUBMIT-DATE>` | this tag | submission-v2 | see release | Apache-2.0 | [LICENSE](LICENSE) |
+| `<SUBMIT-DATE>` | this tag | submission-v2 (judged version) | see release | Apache-2.0 | [LICENSE](LICENSE) |
 
 ## 3. Contents
 
-| Item | Description | Links |
+| Item | What you will find | Links |
 |---|---|---|
-| Links | layout viewers, website, challenge | [section 4](#4-links) |
-| Repository structure | top-level folders and files | [section 5](#5-repository-structure) |
-| Power | power from simulated activity, per scenario; IR drop | [6.1](#61-power), [POWER](docs/POWER.md) |
-| Timing | slack, clocks, reaction times, cycle counts | [6.2](#62-timing), [TIMING](docs/TIMING.md) |
-| Area | cells by kind, by module and by block | [6.3](#63-area), [AREA](docs/AREA.md) |
-| Protocols | every program: modes, options, rates, tests | [1.3](#13-protocols-and-how-to-add-one), [PROTOCOLS](docs/PROTOCOLS.md) |
-| Waveforms | how to read them, and the signals of each protocol | [WAVEFORMS](docs/WAVEFORMS.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| Wiring and schematics | <a id="44-external-parts-per-protocol"></a><a id="74-io-usage-per-protocol"></a>external parts, pins, a drawing per protocol | [WIRING](docs/WIRING.md), [parts](docs/WIRING.md#5-external-parts-per-protocol), [pins](docs/WIRING.md#6-io-usage-per-protocol), [gallery](https://notcleo.github.io/cleo-gallery/#wiring) |
-| Architecture | blocks, memory, host link, design reasons, glossary | [1.1](#11-what-the-chip-does), [ARCHITECTURE](docs/ARCHITECTURE.md), [gallery](https://notcleo.github.io/cleo-gallery/#architecture) |
-| ISA | 67 instructions, guards, registers, directives | [ISA](docs/ISA.md), [card (PDF)](docs/ISA_CARD.pdf), [gallery](https://notcleo.github.io/cleo-gallery/#isa) |
-| Software | assembler, simulator, host library, scripts | [SOFTWARE](docs/SOFTWARE.md), [gallery](https://notcleo.github.io/cleo-gallery/#software) |
-| Deliverables | everything we hand over, with its path | [section 7](#7-deliverables) |
-| Verification and sign-off | methods, results, how to rerun, blind spots | [1.4](#14-how-we-verified-it), [VERIFICATION](docs/VERIFICATION.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
-| Implementation | layout flow, settings, tools, CI workflows | [IMPLEMENTATION](docs/IMPLEMENTATION.md), [gallery](https://notcleo.github.io/cleo-gallery/#implementation) |
-| AI usage | who wrote what, checks, tokens, failures | [1.5](#15-how-we-used-llms), [AI_USAGE](docs/AI_USAGE.md) |
-| Applications | sensor emulation, driver tests, monitors, fault injection | [APPLICATIONS](docs/APPLICATIONS.md), [gallery](https://notcleo.github.io/cleo-gallery/#applications) |
-| Getting started | from clone to your own protocol to the demo board | [template/](template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/#getting-started) |
-| Limits | what Cleo cannot do and what is not shown | [LIMITS](docs/LIMITS.md) |
-| Decisions | every choice with its reason and the rejected option | [DECISIONS](docs/DECISIONS.md) |
+| Getting started | A numbered guide from installing the tools to running a protocol, writing a new one and wiring the demo board. | [template/](template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/#getting-started) |
+| Protocols | Every program with its role, options, highest rate, tests and limits. One table lists them all, and each family has its own part. | [1.3](#13-protocols), [protocols](docs/protocols.md) |
+| Program sizes | The words, file size and load time of every program. | [programs/](docs/spec/programs/README.md) |
+| Waveforms | How to read the waveforms in the gallery, and which signals belong to each protocol. | [waveforms](docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| Wiring | Which pins each protocol uses, which parts it needs outside the chip, and a schematic and a wiring drawing for each case. It also describes the demo board. | [wiring](docs/wiring.md), [gallery](https://notcleo.github.io/cleo-gallery/#wiring) |
+| Applications | How to use the chip as a sensor, a bus controller, a monitor or a fault injector, and which test shows each use. | [applications](docs/applications.md), [gallery](https://notcleo.github.io/cleo-gallery/#applications) |
+| Architecture | The blocks, the memory map, the host link and the timing of an instruction, with the reasons for each choice and a glossary. | [architecture](docs/architecture.md), [gallery](https://notcleo.github.io/cleo-gallery/#architecture) |
+| Instruction set | Every instruction, guard, register and assembler directive, with a program explained clock by clock. A printable card has the encodings. | [isa](docs/isa.md), [card](docs/isa_card.pdf), [gallery](https://notcleo.github.io/cleo-gallery/#isa) |
+| Software | The assembler, the simulator, the host library and every script, with their options. | [software](docs/software.md), [gallery](https://notcleo.github.io/cleo-gallery/#software) |
+| Verification | Each method, its result, how to run it again and what it does not show. | [1.4](#14-verification), [verification](docs/verification.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
+| Implementation | The layout flow step by step, the settings we changed and why, the tools and the CI workflows. | [implementation](docs/implementation.md), [gallery](https://notcleo.github.io/cleo-gallery/#implementation) |
+| Power | Power from simulated activity for each workload, and an estimate of the supply drop. | [6.1](#61-power), [power](docs/power.md) |
+| Timing | Slack per corner, clock rules, reaction times and measured cycle counts. | [6.2](#62-timing), [timing](docs/timing.md) |
+| Area | Cell area by kind, by module and by region of the layout. | [6.3](#63-area), [area](docs/area.md) |
+| Limits | What the chip cannot do, and what has not been tested. | [limits](docs/limits.md) |
+| Decisions | Each design choice with its date, its reason and the option that was rejected. | [decisions](docs/decisions.md) |
+| AI usage | Who did what, the tokens used, and the log of the models' failures. | [1.5](#15-use-of-llms), [ai_usage](docs/ai_usage.md) |
 
 ## 4. Links
 
@@ -149,51 +149,55 @@ Fastest rates in simulation, at 50 MHz unless noted:
 | GDS viewer | the layout in 3D, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
 | GDS Explorer | the layout simulated in the browser, transistor by transistor | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Website | diagrams, waveforms, wiring guides, project history | [Cleo gallery](https://notcleo.github.io/cleo-gallery/) |
-| Challenge page | rules and judging | [Jane Street blog](https://blog.janestreet.com/protocol-emulator-asic-competition/) |
+| Challenge page | the rules and the judging | [Jane Street blog](https://blog.janestreet.com/protocol-emulator-asic-competition/) |
 
-**GDS viewer**
-- Drag to turn the chip, scroll to zoom. The pins are on the top edge.
-- Key 1 hides the fill cells, key 2 the wiring of the top level. The large block at bottom left is the program memory.
-- Click a cell, then key 4 zooms to it and key 3 shows it alone. The [labelled layout](#cleo) tells you which block it belongs to.
+Tips for the GDS viewer:
 
-**GDS Explorer**
-- It simulates the drawn transistors: set the inputs, run the clock and watch the outputs.
-- Start with the clock and a reset; [the guide](template/README.md#9-the-board) lists what to click and what to expect.
-- It is far slower than a chip: good for a reset or a few clocks, not for a whole protocol.
+- Click a cell, then press the arrow keys: Left and Right go to the previous and next cell of the same parent, Up selects the parent. The key list on the screen names only the keys 1 to 4.
+- Open the closed folder "Cells/Instances" in the menu and set "Sort By" to "Count". Each cell type is listed with its number of instances and a checkbox that hides all of them.
+- In the folder "Experimental", the slider "Separate layers" moves the metal layers apart, and "Show section" draws a cross-section at the mouse pointer.
 
-**Website**
-- Each protocol has a waveform drawn from a recording of the real program; [WAVEFORMS](docs/WAVEFORMS.md) says how to read one.
-- The numbered diagrams go from the chip down to one protocol; the steps of each are also [tables](diagrams/DIAGRAMS.md).
-- The wiring part shows the schematic and the demo board connection of every protocol that needs parts.
+Tips for the GDS Explorer:
+
+- In the panel "Controls", type a pin name such as `uo_out` into "Search tree..." and pick an entry of the list below it. The whole net is highlighted on every layer.
+- In the panel "Circuit Monitor", click a signal such as `rst_n`, or one bit of `ui_in`, to change its level. Moving the slider "Speed" also starts a paused simulation.
+- The button "POWER NETS" in "Controls" is on at the start. Switch it off to see the signal wires below the power grid.
+
+Tips for the website:
+
+- The links "PNG (light)" and "PNG (dark)" above each diagram open the picture in the theme you choose. A click on the diagram itself follows the theme of your system.
+- A waveform panel is wider than the page. Scroll it sideways; the signal names stay in place on the left.
+- A strip titled "Edge zoom" repeats a few clocks of the panel above it at a larger scale, and its title gives the clock numbers.
 
 ## 5. Repository structure
 
-Written by [scripts/repo_tree.py](scripts/repo_tree.py); the doc check fails if a top-level folder or file has no line here.
+Written by [scripts/repo_tree.py](scripts/repo_tree.py). The doc check fails if a top-level folder or file is missing here.
 
-| Path | What it holds |
-|---|---|
-| [.claude/](.claude) | rules, phase commands and subagents for Claude Code |
-| [.devcontainer/](.devcontainer) | the toolchain as a container |
-| [.github/](.github) | CI workflows and shared install steps |
-| [diagrams/](diagrams) | 68 numbered diagrams, schematics, wiring guides, their generator |
-| [docs/](docs) | all documents, the spec and the protocol programs |
-| [files/](files) | every file of the ASIC flow, step by step |
-| [formal/](formal) | proofs, properties and planted errors |
-| [host/](host) | MicroPython library and demos for the RP2350 |
-| [scenarios/](scenarios) | test benches, one YAML file each |
-| [scripts/](scripts) | checks, reports and flow helpers |
-| [src/](src) | the RTL in Verilog, frozen |
-| [src_hardcaml/](src_hardcaml) | the same RTL in Hardcaml, proven equivalent |
-| [sw/](sw) | assembler, simulator, their tests, protocol template |
-| [template/](template) | start here: guide from clone to board |
-| [test/](test) | simulation of the chip with cocotb |
-| [.gitignore](.gitignore) | files git leaves out |
-| [CLAUDE.md](CLAUDE.md) | working rules the models followed |
-| [LICENSE](LICENSE) | Apache-2.0 |
-| [Makefile](Makefile) | every command; `make help` lists them |
-| [PROGRESS.md](PROGRESS.md) | progress log of the AI-assisted work |
-| [README.md](README.md) | this page |
-| [info.yaml](info.yaml) | Tiny Tapeout project file: pins, sources, tiles |
+```text
+.
+├── .claude/        # rules, phase commands and subagents for Claude Code
+├── .devcontainer/  # the toolchain as a container
+├── .github/        # CI workflows and shared install steps
+├── diagrams/       # 68 numbered diagrams, schematics, wiring guides, their generator
+├── docs/           # design, verification and usage documents, protocol programs
+├── files/          # every file of the ASIC flow, step by step
+├── formal/         # proofs, properties and planted errors
+├── host/           # MicroPython library and demos for the RP2350
+├── scenarios/      # test benches, one YAML file each
+├── scripts/        # checks, reports and flow helpers
+├── src/            # the RTL in Verilog, frozen
+├── src_hardcaml/   # the same RTL in Hardcaml, proven equivalent
+├── sw/             # assembler, simulator, their tests, protocol template
+├── template/       # step-by-step guide, from clone to board
+├── test/           # simulation of the chip with cocotb
+├── .gitignore      # files git leaves out
+├── CLAUDE.md       # working rules the models followed
+├── LICENSE         # Apache-2.0
+├── Makefile        # every command, listed by make help
+├── PROGRESS.md     # progress log of the AI-assisted work
+├── README.md       # this page
+└── info.yaml       # Tiny Tapeout project file: pins, sources, tiles
+```
 
 ## 6. Power, timing and area
 
@@ -207,7 +211,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 | UART both ways at 1 Mbaud and SPI at 6.25 MHz | 50 MHz | 11.32 mW |
 | 10BASE-T reception | 40 MHz | 8.76 mW |
 
-Power hardly depends on the program, because the clock is never gated: idle costs 95 % of busy. Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Other corners, 54 workloads for 286 scenarios, and IR drop: [POWER](docs/POWER.md).
+The clock is never gated, so the idle chip uses 95 % of the power of the UART and SPI workload. Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Other corners, 54 workloads for 286 scenarios, and IR drop: [POWER](docs/power.md).
 
 ### 6.2 Timing
 
@@ -217,7 +221,7 @@ Power hardly depends on the program, because the clock is never gated: idle cost
 | Typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns | 0 |
 | Fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns | 0 |
 
-USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). Reaction times, clock rules and the cycle counts of every scenario: [TIMING](docs/TIMING.md).
+USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). Reaction times, clock rules and the cycle counts of every scenario: [TIMING](docs/timing.md).
 
 ### 6.3 Area
 
@@ -229,11 +233,9 @@ USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run
 | Program memory, 512 x 16 SRAM macro | 45 309 µm² |
 | DRC, LVS, antenna, Tiny Tapeout precheck | clean |
 
-Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). By module and by block: [AREA](docs/AREA.md).
+Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). By module and by block: [AREA](docs/area.md).
 
-The [labelled layout](#cleo) at the top of this page shows where each block sits.
-
-<a id="8-where-to-look-reproduce-licence-and-credits"></a>
+The blocks are outlined in the second picture of [section 1.1](#11-what-the-chip-does).
 
 ## 7. Deliverables
 
@@ -245,38 +247,45 @@ The [labelled layout](#cleo) at the top of this page shows where each block sits
 | Hardcaml port | [src_hardcaml/](src_hardcaml/README.md) | the same 19 modules in OCaml, proven equivalent |
 | Start-here guide | [template/](template/README.md) | from clone to your own protocol to the board, with test skeletons |
 | Spec | [docs/spec/](docs/spec) | requirements, architecture, pins, host interface, verification plan |
-| ISA spec | [spec/ISA.md](docs/spec/ISA.md), [isa.yaml](docs/spec/isa.yaml) | the normative text, and the one source of every encoding |
+| ISA spec | [spec/isa.md](docs/spec/isa.md), [isa.yaml](docs/spec/isa.yaml) | the normative text, and the one source of every encoding |
 | Assembler | [sw/jspe_asm.py](sw/jspe_asm.py) | program to load image, with the deadline check |
 | Simulator (ISS) | [sw/jspe_iss.py](sw/jspe_iss.py) | the whole chip in Python, exact to the clock |
 | Lint | [sw/jspe_lint.py](sw/jspe_lint.py) | finds registers a program reads before writing them |
 | Host library | [host/jspe.py](host/jspe.py), [examples](host/examples/README.md) | MicroPython loader and streams for the RP2350, with demos |
-| Programs | [docs/spec/programs/](docs/spec/programs) | 112 protocol programs and their design notes |
-| Scenarios | [scenarios/](scenarios), [list](docs/scenarios/SCENARIOS.csv) | benches in YAML, and 303 measured program and option cases |
+| Programs | [docs/spec/programs/](docs/spec/programs/README.md) | 112 protocol programs with their design notes, and a table of size and load time |
+| Scenarios | [scenarios/](scenarios), [list](docs/scenarios/scenarios.csv) | benches in YAML, and 303 measured program and option cases |
 | Tests | [test/](test/README.md), [sw/tests/](sw/tests) | system and block tests on the RTL; simulator and assembler tests |
 | Formal proofs | [formal/](formal/RESULTS.md) | properties, planted errors and the result of each |
 | Sign-off dossier | [files/](files/README.md) | one folder per flow step, from PDK to precheck, every file described |
-| Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/WRITEUP.md) | the pages of section 3; [LOG_INDEX](docs/LOG_INDEX.md) names the CI run behind each number |
+| Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/writeup.md) | the pages of section 3; [LOG_INDEX](docs/log_index.md) names the CI run behind each number |
 | Diagrams and wiring guides | [diagrams/](diagrams/DIAGRAMS.md) | 68 numbered diagrams, schematics and wiring guides, light and dark |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 
-<a id="9-reproduce-licence-and-credits"></a><a id="reproduce"></a>
+## 8. Running it
 
-## 8. Reproduce, licence and credits
+All steps for a Linux PC, the simulator, the RTL and the demo board are in [template/README.md](template/README.md).
 
-Needs Python 3.11 or newer, Icarus Verilog, Verilator and Yosys.
+## 9. Licence
 
-```sh
-git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-python3 -m venv .venv && . .venv/bin/activate && pip install -r test/requirements.txt
-make check                                   # freeze, lint, structure, generated files, docs
-make scenario S=scenarios/uart_echo.yaml     # one bench on the simulator
-make test-par M=test_uart J=4                # UART on the RTL, in lockstep with the simulator, 2 min
-```
+The repository is licensed under Apache-2.0; the text is in [LICENSE](LICENSE). Copies must include the licence text and keep the copyright notices, and changed files must say that they were changed.
 
-`make help` lists every target; `scripts/fresh_clone_check.sh` runs the quick checks on a clean copy.
+## 10. Tiny Tapeout terms
 
-Counts as of 2026-12-24 (`src/` = tag `rtl-freeze`), all passing: 4 085 assembler and simulator tests, 232 formal properties and 329 covers in [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734); 193 system tests at RTL (15 of them trial tests) and 65 block tests in [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); gate level 191/191 (the 2 use-case tests run at gate level in the final gds run) in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595); SDF, netlist equivalence and power in [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136), [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) and [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Any other count below belongs to the older run named with it.
+The parts of the [Tiny Tapeout terms](https://tinytapeout.com/terms/) that concern a submitted design, and how this repository meets them:
 
-- Licence: [Apache-2.0](LICENSE). Copies must keep the licence and the copyright notice.
-- Thanks to Jane Street for the competition, and to Tiny Tapeout and IHP for the template, the flow and the process. Thanks also to the open-source EDA tools (LibreLane/OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb), to Ken Pettit's IHP SRAM macro walkthrough, and to Anthropic's Claude.
-- Code identifiers use the prefix `jspe_`, the project's working name; the chip is Cleo.
+| Term | In this repository |
+|---|---|
+| Design and documentation are under Apache-2.0 or a compatible licence (4.1) | Both are under Apache-2.0. |
+| The design follows the published submission requirements and comes with its documentation (1.2) | The repository keeps the structure of the Tiny Tapeout Verilog template: [info.yaml](info.yaml), [docs/info.md](docs/info.md), `src/`, `test/` and the workflows. The Tiny Tapeout precheck passes. |
+| Design and documentation are published (1.3) | The repository is public, with its CI runs. |
+| Third-party files are used under their own terms (4.1) | The IHP SRAM model in [test/ihp_sram/](test/ihp_sram), the process files in [files/00_PDK/](files/00_PDK/README.md) and the power-grid script [src/pdn_cfg.tcl](src/pdn_cfg.tcl), which is based on LibreLane's, are under Apache-2.0 and keep their notices. |
+
+## 11. Credits
+
+- Jane Street, for the competition.
+- Tiny Tapeout and IHP, for the template, the layout flow and the process.
+- The authors of LibreLane, OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb, sigrok and Hardcaml.
+- Ken Pettit, for the walkthrough of the IHP SRAM macro.
+- Anthropic, for Claude.
+
+Code identifiers use the prefix `jspe_`; the name of the chip is Cleo.

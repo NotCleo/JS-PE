@@ -57,7 +57,7 @@ The steps as tables: [DIAGRAMS](../diagrams/DIAGRAMS.md#software).
 - Purpose: turns programs into a load image and proves that each `.deadline` is met. It walks every path from one guard to the next with the slowest memory timing of the chosen slot map; a path that can be late is an error, not a warning.
 - Input: one or more `.s` files. `-D NAME=value` changes an `.equ` in every file, `-D file.s:NAME=value` in one file; `--mem 128` checks against the flip-flop memory.
 - Output: `<name>.bin` for the loader, `<name>.hex` for simulation, `<name>.lst` with the bound of each guarded instruction.
-- Language: [ISA](ISA.md#7-assembler). Building an image from several programs: [PROTOCOLS](PROTOCOLS.md#5-building-an-image).
+- Language: [ISA](isa.md#7-assembler). Building an image from several programs: [PROTOCOLS](protocols.md#5-building-an-image).
 
 ```sh
 python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
@@ -77,13 +77,13 @@ make swtest-all    # all of them
 
 ## 4. ISA generator
 
-`isa.yaml` is the only place where an encoding is written down. `gen_isa.py` makes [sw/isa_def.py](../sw/isa_def.py) (assembler and ISS), [src/jspe_isa.vh](../src/jspe_isa.vh) (RTL) and the header of the proofs. `--check` fails in CI when one of them is stale, or when two instructions overlap. [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](ISA.md#12-every-encoding) and the PDF card from the same file.
+`isa.yaml` is the only place where an encoding is written down. `gen_isa.py` makes [sw/isa_def.py](../sw/isa_def.py) (assembler and ISS), [src/jspe_isa.vh](../src/jspe_isa.vh) (RTL) and the header of the proofs. `--check` fails in CI when one of them is stale, or when two instructions overlap. [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](isa.md#12-every-encoding) and the PDF card from the same file.
 
 ## 5. Host library (`host/jspe.py`)
 
 | Call | Does |
 |---|---|
-| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART; the caller sets the UART clock first when clk is not 48 MHz ([ARCHITECTURE 10.1](ARCHITECTURE.md#101-physical-layer)) (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
+| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART; the caller sets the UART clock first when clk is not 48 MHz ([ARCHITECTURE 10.1](architecture.md#101-physical-layer)) (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
 | `Link(None, clk_hz, 16, pio=dict(sm=0))` | PIO link instead (state machines sm, sm + 1, one DMA channel; GPIO base 16); per-byte H_RDY: command bytes never wait, data bytes do |
 | `set_rate(B)` | `LINK` register, host baud change, `SYNC` (3 tries) |
 | `connect(clk_hz, uart_kw, pio, reset)` | PIO link at B = 4, else `reset()` and the hardware UART at B = 16 |
@@ -138,10 +138,10 @@ Each protocol family has a module next to `host/jspe.py` with its command stream
 **Cold start** (board power-up to RUN; [scenario_design.md](spec/scenario_design.md), D226; calls from tt-micropython-firmware @15ba5ce, [host/coldstart.py](../host/coldstart.py), not run on hardware):
 
 1. config.ini `[DEFAULT] mode = ASIC_MANUAL_INPUTS` and a `[tt_um_notcleo_jspe]` section with the same mode and `start_in_reset = yes`. The firmware's default `ASIC_RP_CONTROL` turns every `ui_in` into an RP2350 output at boot (`begin_asiconboard`), which fights any Pmod that drives `ui_in`. All `ui_in` DIP switches off.
-2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk ([ARCHITECTURE 10.1](ARCHITECTURE.md#101-physical-layer)).
+2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk ([ARCHITECTURE 10.1](architecture.md#101-physical-layer)).
 3. Every chip-facing pin: `.pull = None` (the firmware default is `PULL_DOWN`), `tt.uio_oe_pico.value = 0`.
 4. Still in reset: only `ui_in3` (H_RX, driven high) and the scenario's `gpio.rp` pins become push-pull outputs, each after a read that must be low (high = DIP switch or Pmod contention, abort; on an RP2350 A2 a floating input can read high (erratum E9) and the internal pull-down does not help: each of these pins needs an external pull-down of at most 8.2 kΩ, or an A4 chip, or this check aborts with nothing connected; not tried on a board); `gpio.pmod` pins and everything else stay inputs without pulls. Then `tt.reset_project(False)`: `uio` high-Z, `uo_out` 0, engines stopped, and no break on H_RX.
-5. `SYNC`, check the ID, `load()` the `.bin` ([ARCHITECTURE 10.6](ARCHITECTURE.md#106-load-image-and-procedure)), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
+5. `SYNC`, check the ID, `load()` the `.bin` ([ARCHITECTURE 10.6](architecture.md#106-load-image-and-procedure)), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
 
 While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088), one reply operation at a time (a new one replaces the old, D085), and none at all while a bus with a turnaround deadline is active (USB, usb_ls_design.md §4).
 
@@ -153,7 +153,7 @@ While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088)
 
 ## 8. Trial kit
 
-`new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test. The flexibility trial started every drawn protocol this way ([PROTOCOLS](PROTOCOLS.md#8-flexibility-trial)). [The guide](../template/README.md#6-write-your-own-protocol) goes through it step by step.
+`new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test. The flexibility trial started every drawn protocol this way ([PROTOCOLS](protocols.md#8-flexibility-trial)). [The guide](../template/README.md#6-write-your-own-protocol) goes through it step by step.
 
 ## 9. Hardcaml generator
 
@@ -168,11 +168,11 @@ dune exec bin/generate.exe -- -o build all
 
 | Script | Does |
 |---|---|
-| [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per model from the local session logs, totals only; writes the token table in AI_USAGE.md |
+| [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per model from the local session logs, totals only; writes the token table in ai_usage.md |
 | [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs (source of the early days in ai_tokens.py) |
 | [area.py](../scripts/area.py) | cell count and area per module with yosys (`make area`) |
 | [cov_summary.py](../scripts/cov_summary.py) | merges Verilator coverage files into points hit per RTL module (`make cov`) |
-| [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of TIMING.md from the CSV files in docs/scenarios (`cycles.py doc`) |
+| [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of timing.md from the CSV files in docs/scenarios (`cycles.py doc`) |
 | [cyc_measures.py](../scripts/cyc_measures.py) | what is measured in each scenario: functions over a recording |
 | [cycles.py](../scripts/cycles.py) | cycle counts per scenario on the ISS: record, measure, doc |
 | [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
@@ -185,9 +185,9 @@ dune exec bin/generate.exe -- -o build all
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
 | [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
 | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
-| [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of ISA.md, docs/ISA_CARD.pdf and the formats figure from isa.yaml |
+| [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of isa.md, docs/isa_card.pdf and the formats figure from isa.yaml |
 | [layout_map.py](../scripts/layout_map.py) | draws the labelled layout from the final DEF |
-| [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of VERIFICATION.md and its plots (`make margin`) |
+| [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
 | [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document |
 | [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
 | [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
@@ -197,17 +197,18 @@ dune exec bin/generate.exe -- -o build all
 | [power_scn.py](../scripts/power_scn.py) | power per scenario: records the stimulus, groups the scenarios, replays them, makes the table |
 | [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
 | [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
+| [program_sizes.py](../scripts/program_sizes.py) | writes and checks the table of program sizes and load times in [docs/spec/programs/](spec/programs/README.md) |
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
-| [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of POWER.md |
+| [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of power.md |
 | [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
-| [repo_tree.py](../scripts/repo_tree.py) | writes the file tree and checks that every tracked file has a line in it |
+| [repo_tree.py](../scripts/repo_tree.py) | writes the top-level tree of README.md and checks that every top-level folder and file is in it |
 | [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
 | [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks |
 | [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |
 | [scn_wave.py](../scripts/scn_wave.py) | measures times between edges in one recording |
 | [sdf_log.py](../scripts/sdf_log.py) | shortens the log of an SDF run and fails on timing violations (`make sdf`) |
 | [sdf_prep.py](../scripts/sdf_prep.py) | splits the SDF file for Icarus and generates the setup, hold and width checks |
-| [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of VERIFICATION.md (`make sigrok`) |
+| [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of verification.md (`make sigrok`) |
 | [test_summary.py](../scripts/test_summary.py) | short pass / fail summary of a cocotb run |
 | [usbip_cleo.py](../scripts/usbip_cleo.py) | USB/IP server that exports the USB device program running in the simulator |
 | [vcd_window.py](../scripts/vcd_window.py) | cuts a time window out of a VCD file |
@@ -254,7 +255,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [concepts.py](../diagrams/gen/concepts.py) | concept diagrams |
 | [dg.py](../diagrams/gen/dg.py) | drawing library: blocks, arrows, badges, themes |
 | [ethernet.py](../diagrams/gen/ethernet.py) | 10BASE-T diagram |
-| [external.py](../diagrams/gen/external.py) | writes the schematics, wiring guides and their list; checks pins against WIRING.md |
+| [external.py](../diagrams/gen/external.py) | writes the schematics, wiring guides and their list; checks pins against wiring.md |
 | [frame.py](../diagrams/gen/frame.py) | page frame, legend and step list |
 | [package.py](../diagrams/gen/package.py) | writes DIAGRAMS.md, the registry and PNG copies |
 | [parts.py](../diagrams/gen/parts.py) | external parts per protocol, the one source of the parts table, schematics and wiring guides |

@@ -1,10 +1,10 @@
 # Power per scenario (docs/spec/power_matrix_design.md):
 #   power_scn.py record [-j N] [id ...]       link-mode ISS runs -> build/pwr/rec
 #   power_scn.py direct [-j N] [id ...]       the same runs unchanged, activity only -> build/pwr/act
-#   power_scn.py activity                     recordings -> docs/scenarios/ACTIVITY.csv
-#   power_scn.py group                        activity -> docs/scenarios/WORKLOADS.yaml
+#   power_scn.py activity                     recordings -> docs/scenarios/activity.csv
+#   power_scn.py group                        activity -> docs/scenarios/workloads.yaml
 #   power_scn.py replay [-j N] [--shard k/n]  record and replay the workloads at gate level -> build/pwr/vcd, windows.csv
-#   power_scn.py table <dir>                  OpenSTA reports -> docs/scenarios/POWER.csv, checks
+#   power_scn.py table <dir>                  OpenSTA reports -> docs/scenarios/power.csv, checks
 import csv, json, os, pickle, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,7 +16,7 @@ import cycles, scn_load                              # noqa: E402
 REC = os.path.join(ROOT, "build", "pwr", "rec")
 ACT = os.path.join(ROOT, "build", "pwr", "act")
 VCD = os.path.join(ROOT, "build", "pwr", "vcd")
-LOADS = os.path.join(cycles.SCN, "WORKLOADS.yaml")
+LOADS = os.path.join(cycles.SCN, "workloads.yaml")
 CORNERS = ("slow", "typ", "fast")
 
 
@@ -25,7 +25,7 @@ def path(run, direct=False):
 
 
 def runs():
-    # RUNS.yaml with the power case where the scenario has one
+    # runs.yaml with the power case where the scenario has one
     return {i: {"test": r["power"]} if "power" in r else r for i, r in cycles.runs().items()}
 
 
@@ -83,7 +83,7 @@ def distance(x, lead):
 
 def group():
     # core protocols lead their own workload; then the longest windows first; a scenario joins the nearest workload in reach
-    act = {r["id"]: r for r in csv.DictReader(open(os.path.join(cycles.SCN, "ACTIVITY.csv")))}
+    act = {r["id"]: r for r in csv.DictReader(open(os.path.join(cycles.SCN, "activity.csv")))}
     clk = {r["id"]: r["clock"] for r in scn_load.rows()}
     use, lead = runs(), {}
 
@@ -99,7 +99,7 @@ def group():
             lead[i] = []
     bad = [i for i in lead if i not in good]
     assert not bad, "no workload near and no run over the link: " + " ".join(bad)
-    o = ["# power workloads (docs/spec/power_matrix_design.md), made by scripts/power_scn.py group from ACTIVITY.csv; scenario: the one that",
+    o = ["# power workloads (docs/spec/power_matrix_design.md), made by scripts/power_scn.py group from activity.csv; scenario: the one that",
          "# is replayed; members: the scenarios it stands for; far: largest distance of a member, 1 = the limit",
          "load-uart: {scenario: multi-uart-echo, window: load, members: [chip-load-uart], far: 0}"]
     for g, m in lead.items():
@@ -174,7 +174,7 @@ def table(d):
                 parts = ["%.3f" % g[k][3] for k in power_table.GROUPS[:4]]
         else:
             out.append(row + parts)
-    cycles.write_csv(os.path.join(d, "POWER.csv"), ["workload"] + list(CORNERS) + ["typ_" + k.lower() for k in power_table.GROUPS[:4]], out)
+    cycles.write_csv(os.path.join(d, "power.csv"), ["workload"] + list(CORNERS) + ["typ_" + k.lower() for k in power_table.GROUPS[:4]], out)
     print("| Workload | Slow | Typical | Fast |\n|---|---|---|---|")
     for x in out:
         print("| %s | %s | %s | %s |" % tuple(x[:4]))
@@ -198,7 +198,7 @@ if __name__ == "__main__":
                     print(i, x["err"])
                     continue
                 out.append([i] + [x[k] for k in keys])
-        cycles.write_csv(os.path.join(cycles.SCN, "ACTIVITY.csv"), ["id"] + keys, out)
+        cycles.write_csv(os.path.join(cycles.SCN, "activity.csv"), ["id"] + keys, out)
         print(len(out), "scenarios")
     if a[0] == "group":
         group()

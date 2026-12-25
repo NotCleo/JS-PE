@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/VERIFICATION.md 16 + SVGs
+# Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/verification.md 16 + SVGs
 import argparse
 import functools
 import mdblock
@@ -327,7 +327,7 @@ def can_section(res):
              "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid[p] for p in ideal),
              "| passing outside it | %d |" % len(beyond), "",
              "- **Supported sample point: %s %%** (default 70 %%; every 3 %% grid step passes -1.75..+2.0 %% sender error "
-             "on the swept frames; SJW resynchronisation as of [D524](DECISIONS.md)). Higher is not supported (%s %% fails even with a nominal "
+             "on the swept frames; SJW resynchronisation as of [D524](decisions.md)). Higher is not supported (%s %% fails even with a nominal "
              "sender, so not 87.5 %%); below 30 %% is out of scope." % (span_step(sup, 3), span_step(dead, 3)),
              "- The swept frames are not the worst case: an 8-byte frame with the most stuff bits (one resynchronising "
              "edge in 10 bits) passes at 70 % only from -1.25 to +1.5 % (`test_sjw_max_stuff_clock_offset`; "
@@ -401,12 +401,12 @@ def main(argv=None):
             sum(v for p, v in grid.items() if p not in inside)))
         exact = sum([s for s in ys if derived(bit, e)[0] - 1e-9 <= s <= derived(bit, e)[1] + 1e-9]
                     == [s for s in ys if grid[(e, s)]] for e in OFFSETS)
-        tables += ["", "#### BIT = %d" % bit, "", "![uart_rx margin, BIT %d](images/margin_uart_rx_bit%d.svg)" % (bit, bit),
+        tables += ["", "### BIT = %d" % bit, "", "![uart_rx margin, BIT %d](images/margin_uart_rx_bit%d.svg)" % (bit, bit),
                    "", "Assembler: first sample guard armed <= %d clk after the start edge; start guard armed %d clk after "
                    "the stop sample." % (b0, arm), "",
                    "The sampling inequality alone (without the assembler's s >= %d) equals the measured passing set in "
                    "%d of %d error columns. Points also pass below s = %d: the assembler credits instruction prefetch "
-                   "only where `.assume armed` states a minimum wait (ISA.md 10), and the start-edge guard states "
+                   "only where `.assume armed` states a minimum wait (isa.md 10), and the start-edge guard states "
                    "none, so its bound is conservative." %
                    (b0, exact, len(OFFSETS), b0), "",
                    "| error % | predicted s | measured passing s |", "|---|---|---|"]
@@ -418,7 +418,7 @@ def main(argv=None):
     can, can_bad = can_section(res)
     doc += summary + tables + spi + can
     broken += spi_bad + can_bad
-    mdblock.put(os.path.join(ROOT, "docs", "VERIFICATION.md"), "margin", "\n".join(doc))
+    mdblock.put(os.path.join(ROOT, "docs", "verification.md"), "margin", "\n".join(doc))
     print("margin: %d points, %d outside their bound" % (len(tasks), len(broken)))
     for p in broken[:20]:
         print("  predicted but failing (CAN: passing beyond theory):", p)

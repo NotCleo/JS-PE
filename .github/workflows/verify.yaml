@@ -122,7 +122,7 @@ jobs:
           echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
-      # VERIFICATION.md 2: no combinational loops, no latches, both memory builds (seconds)
+      # verification.md 2: no combinational loops, no latches, both memory builds (seconds)
       - name: make struct (yosys check -assert, no latches)
         run: make struct && make struct MEM=flop
 
