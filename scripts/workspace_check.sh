@@ -59,12 +59,6 @@ waveform() {  # the RTL run above left test/tb.fst; VCD opens in every viewer
     && echo "$PWD/build/uart_echo.vcd ($(du -h build/uart_echo.vcd | cut -f1))"
 }
 
-formal() {  # make formal writes its result into formal/RESULTS.md, a tracked file: put back what was there
-  local rc; cp formal/RESULTS.md $L/RESULTS.md
-  make formal B=arb T="prove cover"; rc=$?
-  cp $L/RESULTS.md formal/RESULTS.md; return $rc
-}
-
 echo "$(uname -sm), $(nproc) CPUs, $(awk '/MemTotal/{printf "%.0f", $2 / 1048576}' /proc/meminfo) GB of memory. The simulator tests take most of the time."
 touch $L/start
 suite=$(sed -n 's/.*linux-x64-\([0-9]*\)\.tgz/\1/p' tools/oss-cad-suite.lock)
@@ -79,7 +73,7 @@ check "make check" make check
 check "make scenario S=scenarios/uart_echo.yaml" make scenario S=scenarios/uart_echo.yaml
 check "make scenario S=scenarios/uart_echo.yaml BACKEND=rtl" make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 check "waveform of that run as VCD" waveform
-check 'make formal B=arb T="prove cover"' formal
+check 'make formal B=arb T="prove cover"' make formal B=arb T="prove cover"
 check "make test-par M=test_uart J=2" make test-par M=test_uart J=2
 check "make swtest" make swtest
 

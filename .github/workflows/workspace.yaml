@@ -103,6 +103,9 @@ jobs:
       - name: the image of this run
         run: |
           docker pull -q $IMG:$TAG-amd64 && docker tag $IMG:$TAG-amd64 $IMG:latest || docker build -t $IMG:latest .
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22  # the CLI needs 22.12 or newer
       - name: start it, which runs make check
         run: npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
       - name: a scenario on the RTL inside it
