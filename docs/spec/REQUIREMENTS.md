@@ -1,4 +1,4 @@
-# REQUIREMENTS — Cleo programmable protocol emulator
+# REQUIREMENTS: Cleo programmable protocol emulator
 
 Sources: Jane Street brief (2026-11-09), TT IHP template, checklist. MUST = v1 blocker; SHOULD = v1 goal; STRETCH = later.
 
@@ -23,7 +23,7 @@ Sources: Jane Street brief (2026-11-09), TT IHP template, checklist. MUST = v1 b
 | `ui_in[7:0]` | 8 | input only | RX, MISO, target-side SCLK/MOSI/CS, monitor taps, host link (≤ 4 pins total across ui/uo) |
 | `uo_out[7:0]` | 8 | push-pull, always driven | TX, controller-side SCLK/MOSI/CS, host link |
 | `uio[7:0]` | 8 | bidir; `uio_oe=1` drives | protocols only, never host link: open-drain, tri-state MISO/SWDIO/MDIO, I2C, PS/2 |
-| `clk`, `rst_n` | 2 | dedicated | — |
+| `clk`, `rst_n` | 2 | dedicated | - |
 
 - Open-drain/bidir lines (I2C, PS/2, SWD, MDIO, 3-wire SPI) MUST use `uio`.
 - Every input passes a 2-FF synchronizer (+2–3 clk, 40–60 ns); minimum reliable external pulse ≈ 2 clk. Pad outputs registered.
@@ -34,7 +34,7 @@ RP2350 (MicroPython) generates `clk`, drives `rst_n`, loads programs, exchanges 
 - Host link: ≤ 4 pins (prefer ≤ 3), `ui_in`/`uo_out` only (D001). Phase 2a compares a 2-pin UART-style link (TT convention `ui_in[7]`/`uo_out[0]`) vs 3–4-pin SPI.
 - Program load ≤ 1 KB, speed unconstrained. Runtime data ≥ 250 KB/s minimum, target ≥ 1 MB/s; MUST sustain UART 1 Mbaud full duplex (≈ 200 KB/s) with no FIFO overrun (D002).
 - RP2350 is the default bus partner for all hardware demos/tests; v1 needs no external devices (D008).
-- Pmod pull-ups allowed and documented: 4.7 kΩ for I2C 400 kHz; RP2350 internal pull-ups OK for 100 kHz demos only — tr may exceed 1 µs, so not compliance evidence (D005).
+- Pmod pull-ups allowed and documented: 4.7 kΩ for I2C 400 kHz; RP2350 internal pull-ups OK for 100 kHz demos only; tr may exceed 1 µs, so not compliance evidence (D005).
 
 ## 2. Deliverables (brief, due 2027-01-18)
 1. Public repo: RTL, tests, passing GDS + precheck from the TT flow.
@@ -52,7 +52,7 @@ RP2350 (MicroPython) generates `clk`, drives `rst_n`, loads programs, exchanges 
 |---|---|
 | **Flexibility (primary):** new protocols after fab | WS2812 and Manchester TX/RX (no protocol-specific RTL) implemented after RTL freeze with program-only commits (git history shows zero RTL diff); runs in ISS, RTL sim and GL sim. Checklist coverage table: protocol → primitives used → status. |
 | Protocols demonstrated | Per-protocol test matrix (modes, rates, widths, errors) passing against independent bus models; decoded waveforms. |
-| Unique capabilities | Concurrency, monitor, error injection, cycle-exact timing — each backed by tests. |
+| Unique capabilities | Concurrency, monitor, error injection, cycle-exact timing, each backed by tests. |
 | Design + verification | Spec-first flow, golden ISS + RTL lockstep, cocotb bus models, constrained-random, SBY formal, GL sim, coverage, area/timing reports. |
 | Write-up quality | Readable docs with diagrams, worked example programs, AI-use disclosure. |
 
@@ -143,10 +143,10 @@ USB LS, 10BASE-T, CAN FD (CAN 2.0A is the stretch showcase); I2C Hs/UFm; multi-c
 | Pattern gen / tester | Host-fed stimulus, compare vs expected, bit/timing override, counters |
 
 ## 9. Resolved (2026-11-14)
-1. Host link ≤ 4 pins (prefer ≤ 3), `ui_in`/`uo_out` only; all `uio` free for protocols — D001.
-2. Runtime host data ≥ 250 KB/s (target 1 MB/s), sustains UART 1 Mbaud full duplex; load speed irrelevant — D002.
-3. 1 KB SRAM macro planned (Phase 5 proves flow); ≤ 256 B flop fallback must work — D003.
-4. UART full duplex is MUST — D004.
-5. Pmod pull-ups allowed (4.7 kΩ for 400 kHz); RP2350 internal pull-ups for 100 kHz demos — D005.
-6. Post-freeze demos: WS2812, Manchester TX/RX; stretch showcase CAN 2.0A vs RP2350 — D006.
-7. Close at 50 MHz; 60 MHz stretch — D007. RP2350 is the default bus partner — D008.
+1. Host link ≤ 4 pins (prefer ≤ 3), `ui_in`/`uo_out` only; all `uio` free for protocols (D001).
+2. Runtime host data ≥ 250 KB/s (target 1 MB/s), sustains UART 1 Mbaud full duplex; load speed irrelevant (D002).
+3. 1 KB SRAM macro planned (Phase 5 proves flow); ≤ 256 B flop fallback must work (D003).
+4. UART full duplex is MUST (D004).
+5. Pmod pull-ups allowed (4.7 kΩ for 400 kHz); RP2350 internal pull-ups for 100 kHz demos (D005).
+6. Post-freeze demos: WS2812, Manchester TX/RX; stretch showcase CAN 2.0A vs RP2350 (D006).
+7. Close at 50 MHz; 60 MHz stretch (D007). RP2350 is the default bus partner (D008).

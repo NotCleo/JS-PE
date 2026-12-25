@@ -161,11 +161,11 @@ Sources: general background on a microcontroller's built-in peripheral; no Cleo 
 
 Sources: general background on a microcontroller's built-in peripheral; no Cleo numbers
 
-### Case 3: hard IP missing, physical interface present — Cleo fills the IP
+### Case 3 (hard IP missing, physical interface present): Cleo fills the IP
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_case_a.dark.svg">
-  <img alt="Case 3: hard IP missing, physical interface present — Cleo fills the IP" src="01_concepts/cleo_case_a.light.svg">
+  <img alt="Case 3 (hard IP missing, physical interface present): Cleo fills the IP" src="01_concepts/cleo_case_a.light.svg">
 </picture>
 
 <details><summary>Steps as a table</summary>
@@ -200,11 +200,11 @@ Sources: general background on a microcontroller's built-in peripheral; no Cleo 
 
 Sources: docs/ARCHITECTURE.md; docs/HOST_INTERFACE.md; docs/spec/PINS.md section 5
 
-### Case 4: hard IP and physical interface missing — Cleo plus a breakout Pmod
+### Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="01_concepts/cleo_case_b.dark.svg">
-  <img alt="Case 4: hard IP and physical interface missing — Cleo plus a breakout Pmod" src="01_concepts/cleo_case_b.light.svg">
+  <img alt="Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod" src="01_concepts/cleo_case_b.light.svg">
 </picture>
 
 <details><summary>Steps as a table</summary>

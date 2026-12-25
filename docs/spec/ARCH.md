@@ -1,4 +1,4 @@
-# ARCH — Cleo architecture (Phase 2b, 2026-11-15)
+# ARCH: Cleo architecture (Phase 2b, 2026-11-15)
 
 Candidate B of docs/history/ARCH_CANDIDATES.md with D017–D021 and the 2b decisions D022–D034. Where this file and docs/history/ARCH_CANDIDATES.md differ, this file wins.
 Instruction semantics and programmer-visible registers: ISA.md. Host protocol: HOSTIF.md. Pads: PINS.md.
@@ -48,7 +48,7 @@ Top module `tt_um_notcleo_jspe`: synchronizes `rst_n` (2 FF) into the internal s
 
 All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_smp, 2.10). Widths in bits. "pulse" = high for one clock.
 
-### 2.1 jspe_pins — pin plane (D014, D033)
+### 2.1 jspe_pins: pin plane (D014, D033)
 | Port | Dir | W | Meaning |
 |---|---|---|---|
 | `ui_in`, `uio_in` | in | 8+8 | raw pads |
@@ -67,7 +67,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
   - uo_out[4] = `h_tx`, uo_out[5] = `h_rdy` regardless of configuration; writes to PAD[4], PAD[5] are ignored.
 - `en` is host-only: no instruction can write a pad configuration. A program loaded with all `en` = 0 cannot drive anything; this is the monitor guarantee.
 
-### 2.2 jspe_arb — memory port arbiter (D018, D027)
+### 2.2 jspe_arb: memory port arbiter (D018, D027)
 | Port | Dir | W | Meaning |
 |---|---|---|---|
 | `slotmap` | in | 8 | host register SLOTMAP: engine that owns slot s at bits [2s+1:2s], reset `0xE4` (slot s → engine s) |
@@ -81,7 +81,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 - SLOTMAP is a load-time setting: the link accepts a write only while all four engines are stopped and none has an injected instruction pending. Default: one slot per engine every 4 clk. `0x00` = solo (E0 every clock), `0x44` = E0/E1 alternate, `0x24`-style maps weight engines. An engine that owns no slot must stay stopped.
 - One access per granted clock. Maximum wait for engine i = (largest gap between its slots) − 1: 3 clk default, 0 solo.
 
-### 2.3 jspe_mem — program and table memory (D010, D015)
+### 2.3 jspe_mem: program and table memory (D010, D015)
 | Port | Dir | W | Meaning |
 |---|---|---|---|
 | `en`, `we`, `addr`, `wdata` | in | 1, 1, 9, 16 | sampled at the clock edge |
@@ -90,7 +90,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 - Built (default, D131): IHP `RM_IHPSG13_1P_512x16_c2_bm_bist` behind this interface (BIST pins tied off, bit mask all ones), with a macro power grid on its 40 supply columns (D128–D130). Fallback `-DJSPE_MEM_FLOP` (D062/D063): 128x16 flops with registered read address; `addr[8:7]` ignored, so addresses alias modulo 128.
 - Contents are undefined after reset and after deselect. No engine may run before the host has loaded it.
 
-### 2.4 jspe_fifo — stream FIFO, depth 4 (x8)
+### 2.4 jspe_fifo: stream FIFO, depth 4 (x8)
 | Port | Dir | W | Meaning |
 |---|---|---|---|
 | `wr`, `wdata` | in | 1, W | write; ignored when full |
@@ -101,7 +101,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 - Per engine: RX (host → engine, W = 8) and TX (engine → host, W = 9; bit 8 marks an event code). Write and read in the same clock are both honoured, except at the limits, which follow the registered levels: a write to a full FIFO is ignored even if a pop frees an entry in that clock (an engine `push` then sets OVR), and a pop of an empty FIFO is ignored even if a write arrives in that clock (D046).
 - Engine guards: `hrx` = RX not empty, `htx` = TX not full.
 
-### 2.5 jspe_link — host link (D011, D016, D030, D031)
+### 2.5 jspe_link: host link (D011, D016, D030, D031)
 | Port | Dir | W | Meaning |
 |---|---|---|---|
 | `h_rx_s` | in | 1 | synchronized H_RX (= `lvl[3]`, unfiltered) |
@@ -123,19 +123,19 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 
 Framing, commands and registers are in HOSTIF.md. Cap 24.0k µm² without the FIFOs (D079; was 1.0K cells, D016).
 
-### 2.6 jspe_sig — inter-engine signal flags
+### 2.6 jspe_sig: inter-engine signal flags
 Eight flags G0–G7. Inputs: `set`, `clr` (8 bits each) from every engine, `sig_we`/`sig_wdata` from the host. Per flag and clock: `G' = (G | S) & ~C` with S, C = OR over engines (clear wins over set); a host write replaces the result. Engines read the flags through pin binding (sources 16–23), so a flag has level, rise and fall like a pin, and all eight at once with `rcfg SIG`. There is no toggle request and no engine write of all eight (D048).
 
-### 2.7 jspe_lfsr — shared 32-bit LFSR (D013)
+### 2.7 jspe_lfsr: shared 32-bit LFSR (D013)
 State `LFSR[31:0]`, polynomial `POLY[31:0]`, `right` (form). Inputs per engine: `step`, `bit`, and a 16-bit configuration write port (halves of LFSR and POLY, LFCFG). One step: left form `fb = bit ^ LFSR[31]; LFSR' = (LFSR << 1) ^ (fb ? POLY : 0)`; right form `fb = bit ^ LFSR[0]; LFSR' = (LFSR >> 1) ^ (fb ? POLY : 0)`. In one clock any write (any index, any engine) blocks every step; of several writes the lowest-numbered engine's wins, of several steps the lowest-numbered engine's bit is used (D074, D084). Output `lfsr[31:0]` to all engines (`rcfg`).
 
-### 2.8 jspe_feed — memory → RX FIFO feeder (D249, eth_rtl_design 10)
+### 2.8 jspe_feed: memory → RX FIFO feeder (D249, eth_rtl_design 10)
 Host registers FEED (`en`, `eng`, `dsig`, `sidx`), FADDR (word pointer), FLEN (bytes left), all reset 0. While `en` & FLEN ≠ 0 & word buffer empty & no read in flight & the link has no memory request, it requests a read of FADDR on the arbiter's host leg (3:1 mux in front of jspe_arb, link > RX > feeder: the request also waits for an RX request, grant = `h_gnt & ~l_req & ~x_req`, D422); the word arrives the next clock. Bytes leave low first into RX FIFO `eng` when that FIFO is not full and the link writes no RX FIFO in that clock (shared write-data mux). FLEN = 0 with `en` = 1: `en` clears, and with `dsig` flag `sidx` is set (OR into jspe_sig's set inputs). `en` = 0: no request, FIFO write or flag. FADDR/FLEN writes while busy (`en` or read in flight) are refused (`bad` → link error notice). Host rules (HOSTIF 5, 7): arm with FADDR every time; SEL a stream other than the target before arming (the target FIFO stays near full, H_RDY low); a load sends FEED = 0 after its RST.
 
-### 2.9 jspe_eth_rx — 10BASE-T receiver (D422, eth_rx.md)
+### 2.9 jspe_eth_rx: 10BASE-T receiver (D422, eth_rx.md)
 Host registers ERXCFG, ERXB, ERXS, ERXST, ERXCMD (HOSTIF 5), reset 0; `en` = 0 holds it in reset (no request, no flag). Decodes two RXD samples per clock (`s_neg`, `s_pos`) with an integer DPLL, squelch by preamble pattern, SFD, CRC-32 (jspe_eth_crc), and writes frames into a slot ring in program memory. Host leg of jspe_arb, 3:1 in front of it: link > RX > feeder (`x_gnt = h_gnt & ~l_req`, feeder `h_gnt & ~l_req & ~x_req`); a granted read's word is on `mem_rdata` the next clock. The status write sets flag `rxg` through jspe_sig's set-wins input (D424).
 
-### 2.10 jspe_eth_smp — half-clock RXD sampler (D423)
+### 2.10 jspe_eth_smp: half-clock RXD sampler (D423)
 Two falling-edge flops (synchronizer) and one rising-edge retiming flop on RXD (`uio_in[2]`); `s_neg` is the level half a clock before `lvl_raw[10]`, both valid in the same clock. The only falling-edge flops in the design; their output is ignored while ERXCFG `en` = 0.
 
 ## 3. Engine

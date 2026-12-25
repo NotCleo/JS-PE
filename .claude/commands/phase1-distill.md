@@ -1,14 +1,14 @@
 ---
-description: Phase 1 — read task, template, checklist; write REQUIREMENTS.md
+description: "Phase 1: read task, template, checklist; write REQUIREMENTS.md"
 ---
-Phase 1. Reading and distilling only — do NOT design anything.
+Phase 1. Reading and distilling only: do NOT design anything.
 
-Step A — read in this order:
+Step A: read in this order:
 1. The competition brief (path in CLAUDE.local.md).
 2. The template: info.yaml, src/project.v, src/config.json, test/Makefile, test/test.py, .github/workflows/gds.yaml (skim). Note what the flow requires.
 3. My protocol/feature exploration list (path in CLAUDE.local.md).
 
-Step B — write docs/spec/REQUIREMENTS.md (≤1500 words), sections:
+Step B: write docs/spec/REQUIREMENTS.md (≤1500 words), sections:
 - Hard constraints: process, tiles/cell budget, pins with electrical capability per group, clock, host, reset/deselect behaviour, flow requirements (precheck, GL sim).
 - Deliverables required by the brief.
 - Judging criteria → what evidence we must produce for each.

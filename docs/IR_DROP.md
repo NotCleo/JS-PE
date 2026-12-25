@@ -1,4 +1,4 @@
-# IR drop — hand estimate (VERIF_PLAN §9)
+# IR drop: hand estimate (VERIF_PLAN §9)
 
 This is a hand estimate, not a signed-off analysis. It covers the shipped SRAM build (D131; power grid as of D370; PSM of Gate 2 run 49389605957). PSM runs on that build again (D129, D370): it reports a worst IR drop of 0.38 mV (0.39 mV VPWR / 0.35 mV VGND in run 47765044466, before Gate 2), but without `VSRC_LOC_FILES` it treats the stripes as ideal sources and sees only rails and vias.
 

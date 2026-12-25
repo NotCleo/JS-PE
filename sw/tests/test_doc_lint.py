@@ -84,9 +84,25 @@ def private_names_and_run_index(tmp_path, monkeypatch):
     assert out == ["README.md:%d: private name %s" % x for x in ((1, raw), (2, notes), (3, form))]
 
 
+def em_dashes_are_found(tmp_path, monkeypatch):
+    # U+2014 fails in every tracked text file except the frozen ones; en dashes, binaries and untracked files pass (D579)
+    monkeypatch.chdir(tmp_path)
+    dash = chr(0x2014)
+    for p in ("a.md", "x/b.py", "src/c.v", "docs/spec/isa.yaml", "new.md"):
+        put(tmp_path / p, "one\ntwo %s three, 3\u20134 clk\n" % dash)
+    (tmp_path / "p.bin").write_bytes(b"\0" + dash.encode())
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "a.md", "x", "src", "docs", "p.bin"], check=True)
+    out = []
+    doc_lint.check_em_dash(out)
+    assert out == ["a.md:2: em dash (U+2014)", "x/b.py:2: em dash (U+2014)"]
+
+
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
     (tmp_path / "names").mkdir()
     private_names_and_run_index(tmp_path / "names", monkeypatch)
+    (tmp_path / "dash").mkdir()
+    em_dashes_are_found(tmp_path / "dash", monkeypatch)
     monkeypatch.chdir(tmp_path)
     good = "# A `b` & c\n\n## X\n## X\n| a | b |\n|---|---|\n| 1 \\| 2 | `x` |\n\n```\n| 1 |\n```\n[l](#a-b--c) [m](#x-1) [n](#L3)\n"
     out = []

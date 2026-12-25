@@ -1,4 +1,4 @@
-# CAN 2.0A — design (step 1; not designed in, no RTL/ISS change)
+# CAN 2.0A: design (step 1; not designed in, no RTL/ISS change)
 
 Scope: 11-bit ID, 125–500 kbit/s, one `od` `uio` pad + Pmod pull-up (1 kΩ). Partner: RP2350 PIO node (D090).
 

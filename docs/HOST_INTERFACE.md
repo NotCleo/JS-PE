@@ -32,18 +32,18 @@ flowchart LR
 
 | Op | Name | Arguments | Effect | Reply |
 |---|---|---|---|---|
-| 0x1B | literal | — | data byte 0x1B | — |
-| 0x00–0x03 | `SEL e` | — | select engine e for data | — |
-| 0x20\|m | `STOP m` | — | stop engines in mask m | — |
-| 0x30\|m | `RUN m` | — | start engines in m in the same clock | — |
-| 0x40\|m | `STEP m` | — | one instruction, then stop | — |
-| 0x50\|m | `RST m` | — | engine reset + flush its FIFOs | — |
-| 0x60\|e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e | — |
-| 0x70 | `WRMEM` | addr lo, hi, n−1, n words | write 1–256 words | — |
+| 0x1B | literal | - | data byte 0x1B | - |
+| 0x00–0x03 | `SEL e` | - | select engine e for data | - |
+| 0x20\|m | `STOP m` | - | stop engines in mask m | - |
+| 0x30\|m | `RUN m` | - | start engines in m in the same clock | - |
+| 0x40\|m | `STEP m` | - | one instruction, then stop | - |
+| 0x50\|m | `RST m` | - | engine reset + flush its FIFOs | - |
+| 0x60\|e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e | - |
+| 0x70 | `WRMEM` | addr lo, hi, n−1, n words | write 1–256 words | - |
 | 0x71 | `RDMEM` | addr lo, hi, n−1 | read n words | `ESC 0xC1` + 2n bytes |
-| 0x72 | `WRREG` | reg, lo, hi | write a host register | — |
+| 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
 | 0x73 | `RDREG` | reg | read a host register | `ESC 0xC3` lo hi |
-| 0x74 | `SYNC` | — | none | `ESC 0xC4` + ID (0x4A10) |
+| 0x74 | `SYNC` | - | none | `ESC 0xC4` + ID (0x4A10) |
 
 ## 4. Chip → host escapes
 
@@ -56,7 +56,7 @@ flowchart LR
 | 0x8C | link error (framing, break, unknown op, data with no stream, refused command, lost memory write) |
 | 0xC1, 0xC3, 0xC4 | replies to `RDMEM`, `RDREG`, `SYNC` |
 
-Scheduling: reply in progress, then notices, then engine streams (a stream is served until empty, or 4 entries when another engine has data waiting). Escape sequences are never interleaved — proven for any host behaviour in [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md) (link, a_esc).
+Scheduling: reply in progress, then notices, then engine streams (a stream is served until empty, or 4 entries when another engine has data waiting). Escape sequences are never interleaved, proven for any host behaviour in [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md) (link, a_esc).
 
 ## 5. Host registers
 

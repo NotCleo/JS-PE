@@ -123,8 +123,8 @@ def hard_ip(kind):
 
 
 def cleo_case(case):
-    title = {"a": "Case 3: hard IP missing, physical interface present — Cleo fills the IP",
-             "b": "Case 4: hard IP and physical interface missing — Cleo plus a breakout Pmod"}[case]
+    title = {"a": "Case 3 (hard IP missing, physical interface present): Cleo fills the IP",
+             "b": "Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod"}[case]
     d = D(HW, title)
     d.container(30, 30, 610, 370, "TT demo board")
     d.container(50, 60, 240, 320, "Host (RP2350)", role="hostbox", dashed=False)

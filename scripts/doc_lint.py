@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
-import glob, os, re, subprocess, sys, zlib
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
 from draw import POOL
@@ -27,6 +27,8 @@ EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/inclu
 # local-only names, split so this file does not match; the local notes file may be named where the workflow is described
 PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"]
 PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/ai/PROMPTING_GUIDE.md", "docs/DECISIONS.md"}}
+# frozen files, not edited for punctuation
+NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/")
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
 
 
@@ -301,7 +303,7 @@ def check_coverage(f, out):
     sums = [[0, 0] for _ in range(4)]
     for r in b1:
         blk = names.get(r[0], r[0].replace("jspe_", ""))
-        fc = None if r[1] == "—" else num(r[1])
+        fc = None if r[1] == "-" else num(r[1])
         if r[0] == "Total":
             if fc != f["covers"]:
                 out.append(f"{path} section 1: total formal covers {fc}, RESULTS.md has {f['covers']}")
@@ -397,6 +399,15 @@ def check_private(out):
     for p in filter(os.path.isfile, ls.split("\0")):
         for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
             out += [f"{p}:{n}: private name {x}" for x in PRIVATE if x in line and p not in PRIVATE_OK.get(x, ())]
+
+
+def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instead; en dashes stay in number ranges
+    ls = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout.split("\0")
+    for p in filter(os.path.isfile, ls):
+        data = open(p, "rb").read()
+        if p.startswith(NO_DASH_CHECK) or b"\0" in data:
+            continue
+        out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
 
 
 def check_runs(texts, out):
@@ -511,31 +522,14 @@ DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the author's"),
             ("docs/AI_USAGE.md", r"are not in the (\d+)\."),
             ("docs/AI_USAGE.md", r"(\d+) DECISIONS rows \(section 2\)"),
             ("docs/AI_USAGE.md", r"the (\d+) decisions logged as mine"),
-            ("docs/WRITEUP.md", r"(\d+) logged decisions"),
-            ("docs/slides/facts.md", r"F252 \| author: [^|]*?(\d+) logged decisions"),
-            ("docs/slides/cleo.tex", r"architecture, (\d+) logged decisions")]
+            ("docs/WRITEUP.md", r"(\d+) logged decisions")]
 
 
-def pdf_text(path):
-    # text-show strings of the Flate streams, spaces dropped (pdflatex sets most spaces as kerning): no pdftotext in CI
-    data, out = open(path, "rb").read(), []
-    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S):
-        try:
-            s = zlib.decompress(m.group(1))
-        except zlib.error:
-            continue
-        for arr, one in re.findall(rb"\[(.*?)\]\s*TJ|\((.*?)\)\s*Tj", s, re.S):
-            out.append(b"".join(re.findall(rb"\(((?:\\.|[^\\)])*)\)", arr)) if arr else one)
-    return re.sub(r"\s+", "", b"".join(out).decode("latin-1"))
-
-
-def check_decisions(out):  # the committed PDF must be rebuilt from cleo.tex too
+def check_decisions(out):
     rows = [l for l in open("docs/DECISIONS.md") if DEC_RX.search(l) and not re.match(r"\|? ?(%s) " % "|".join(DEC_FALSE), l)]
     n = str(len(rows))
-    says = [(p, rx, open(p).read()) for p, rx in DEC_SAYS]
-    says.append(("docs/slides/cleo.pdf", r"architecture,(\d+)loggeddecisions", pdf_text("docs/slides/cleo.pdf")))
-    for p, rx, text in says:
-        found = re.findall(rx, text)
+    for p, rx in DEC_SAYS:
+        found = re.findall(rx, open(p).read())
         if len(found) != 1:
             out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
         elif found[0] != n:
@@ -577,6 +571,7 @@ def main():
     check_tree(out)
     check_decisions(out)
     check_private(out)
+    check_em_dash(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

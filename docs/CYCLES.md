@@ -30,18 +30,18 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
 | UART TX ([uart_tx.s](spec/programs/uart_tx.s)) | ≥ 11 | 4.5 Mbaud | 1 Mbaud tested at RTL and gate level |
-| UART RX ([uart_rx.s](spec/programs/uart_rx.s)) | — | 3.3 Mbaud 8N1 | 2.6 with parity or 9 bits |
-| SPI controller ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | — | 6.25 MHz SCK | 8.3 MHz write-only |
-| SPI target ([spi_tgt.s](spec/programs/spi_tgt.s)) | — | 4 MHz | 4.44 MHz passes on the RTL |
+| UART RX ([uart_rx.s](spec/programs/uart_rx.s)) | - | 3.3 Mbaud 8N1 | 2.6 with parity or 9 bits |
+| SPI controller ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | - | 6.25 MHz SCK | 8.3 MHz write-only |
+| SPI target ([spi_tgt.s](spec/programs/spi_tgt.s)) | - | 4 MHz | 4.44 MHz passes on the RTL |
 | I2C controller ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | 60 (D096) | 0.83 MHz | Fm+ timing table met; 100 and 400 kHz to the standard |
-| I2C target ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | — | 400 kHz | 1 MHz marginal |
-| CAN 2.0A/B ([can2b.s](spec/programs/can2b.s)) | — | 1 Mbit/s | 500 kbit/s with a transceiver's loop delay |
+| I2C target ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | - | 400 kHz | 1 MHz marginal |
+| CAN 2.0A/B ([can2b.s](spec/programs/can2b.s)) | - | 1 Mbit/s | 500 kbit/s with a transceiver's loop delay |
 | USB 2.0 low speed ([usb_ls.s](spec/programs/usb_ls.s)) | 32 at 48 MHz (D126) | 1.5 Mbit/s | rate fixed by USB LS |
 | 10BASE-T ([eth_tx.s](spec/programs/eth_tx.s), RX block) | 4 at 40 MHz | 10 Mbit/s | RX samples on both edges |
-| Manchester ([manchester.s](spec/programs/manchester.s)) | — | 2.27 TX / 2.78 RX Mbit/s | |
+| Manchester ([manchester.s](spec/programs/manchester.s)) | - | 2.27 TX / 2.78 RX Mbit/s | |
 | SWO, Manchester ([swo_man.s](spec/programs/swo_man.s)) | ≥ 12 | 4.17 Mbit/s | |
-| JTAG probe / SWD probe | — | 6.25 / 8.3 MHz | targets 1.39 MHz / 781 kHz |
-| SPI monitor ([spi_mon.s](spec/programs/spi_mon.s)) | — | 12.5 MHz SCK | simulation only |
+| JTAG probe / SWD probe | - | 6.25 / 8.3 MHz | targets 1.39 MHz / 781 kHz |
+| SPI monitor ([spi_mon.s](spec/programs/spi_mon.s)) | - | 12.5 MHz SCK | simulation only |
 | Bridge UART → SPI ([bridge_uart_spi.s](spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
 
 **Start-up and loading**, link model without gaps between commands:

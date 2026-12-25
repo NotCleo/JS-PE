@@ -1,4 +1,4 @@
-# REVIEW — Phase 3 adversarial review of the frozen spec (2026-11-15)
+# REVIEW: Phase 3 adversarial review of the frozen spec (2026-11-15)
 
 Scope: REQUIREMENTS, ARCH, ISA + isa.yaml, PINS, HOSTIF, VERIF_PLAN, the 8 paper programs. Nothing has run yet: every number below is a hand execution against ARCH.md 4–7, except the encoding check and the area proxies, which were machine-run.
 Status: **fixed** = applied to the spec in this phase (decision number given); **call** = judgment call, listed again in section 7.
@@ -57,7 +57,7 @@ Scratch proxies written from ARCH 7–8 and ISA 7–8 (not project RTL), mapped 
 | `jspe_epins` | 150 / 170 | 287 | 42 | 5 057 |
 | `jspe_fifo` 4x8 / 4x9 | 88 / 100 each | 125 / 132 | 41 / 45 | 3 221 / 3 505 |
 | fallback memory 128x16 | 7.7K | 4 993 | 2 062 | 162 060 |
-| 16-bit register, enable (+ sync reset) | — | 32 (48) | 16 | 1 045 (1 190) |
+| 16-bit register, enable (+ sync reset) | - | 32 (48) | 16 | 1 045 (1 190) |
 
 - The four engine blocks measure 2.09x their budget. Flops per engine by the state lists of ARCH 3.3, 7, 8 and ISA 5: ≈ 377, not 330. Scaling the sequencer and the shared blocks by the same factor: engine ≈ 3.5K cells / 49k µm²; logic ≈ 18.5K cells / 272k µm².
 - With the fallback memory: 23.5K synthesized, ≈ 29K placed (x1.25) = **92 % of the 32K nominal, limit 70 %**. In area: 434k µm² of cells on a 1.00 mm² die = 43 %, ≈ 52 % with 20 % buffers.
@@ -73,7 +73,7 @@ The 71 names are about 21 decode classes (all 25 flag jumps are one 13:1 conditi
 
 | Candidate | Why it can go | Replacement | Saving (estimate) |
 |---|---|---|---|
-| `swap`, `adc`, `sbc`; ALU destination limited to R0–R2, S | byte order is covered by `push`/`pushh`, `pull`/`pullh`, `lih`; no protocol needs arithmetic wider than 16 bits; P, C, L stay reachable with `mov` | — | 73 cells per engine, measured |
+| `swap`, `adc`, `sbc`; ALU destination limited to R0–R2, S | byte order is covered by `push`/`pushh`, `pull`/`pullh`, `lih`; no protocol needs arithmetic wider than 16 bits; P, C, L stay reachable with `mov` | - | 73 cells per engine, measured |
 | `stgl`, configuration register SIG (`wcfg`/`rcfg SIG`) | `sset`/`sclr` and pin binding of the flags cover signalling; a byte between engines goes through a memory word (`st`/`ld`) | `sset` + `sclr`; mailbox | ≈ 25 per engine + 25 shared; `jspe_sig` becomes `(G \| S) & ~C` |
 | `halt` | same effect as `evt #c` + `@never : nop`, or a deliberate undefined word (trap) | 2 words | ≈ 10 per engine + 15 in the link (flag, notice code, ECLR/EST bits) |
 | `not` | `xor` with a constant | 1–3 words | ≈ 16 per engine |

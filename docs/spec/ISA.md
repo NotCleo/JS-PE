@@ -1,4 +1,4 @@
-# ISA — Cleo instruction set (Phase 2b, 2026-11-15)
+# ISA: Cleo instruction set (Phase 2b, 2026-11-15)
 
 Machine-readable twin: `isa.yaml` (assembler, ISS and `src/jspe_isa.vh` are generated from it; if the two disagree, `isa.yaml` wins and this file is fixed).
 Timing, slots, prefetch and the per-clock rule list: ARCH.md 4–6. Notation: `<-` is an update at the end of the clock in which the instruction fires; `sext`/`zext` extend to 16 bits; addresses are 9 bits and wrap.
@@ -135,7 +135,7 @@ Logical pin state `oe`, `val`, `fol` (reset 0). In every clock a pin with `fol =
 
 Clocks = from fire to completion (ARCH.md 4.3). "Next" = time until the successor is armed: +1 if prefetched, else per ARCH.md 4.2.
 
-### 8.1 E — pin/shift instant
+### 8.1 E: pin/shift instant
 Syntax: `[@guard :] action {, action}` with actions `pK <- 0|1|z|d|out|q|f`, `pK <- t` (p0, p1 only), `shin`, or `nop`. Loops: `loop { one or two E instructions }`.
 
 | Field | Values |
@@ -166,14 +166,14 @@ Operation, in this order within the fire clock:
 - `nop` = all fields 0 except the guard; `0x0000` is `nop`.
 - Defined corner cases (the assembler rejects them): A and B on the same pin → B wins for that pin; `out` together with `shin` → one shift (the sampling one), `out` acts as `d`; `t` on a following pin toggles `val` and ends follow; `z`/`od` on a `uo` pad has no electrical effect.
 
-### 8.2 JP — jump on pin level
+### 8.2 JP: jump on pin level
 Syntax: `[@guard :] jhi pK, label` / `jlo pK, label`. Encoding: `lv` = 1 for `jhi`, `pin` = K, `rel7` = label − (PC + 1), range −64…+63.
 ```
 if level(pK) == lv:  PC <- PC + 1 + sext(rel7)   (redirect)   else advance
 ```
 Clocks 1. The level is read in the clock the guard fires. Affects nothing else.
 
-### 8.3 JF — jump on flag
+### 8.3 JF: jump on flag
 Syntax: `jmp label`, `jz`, `jnz`, `jc`, `jnc`, `jb`, `jnb`, `jpar`, `jnpar`, `jrun`, `jnrun`, `jw`, `jnw`, `jrx`, `jnrx`, `jtx`, `jntx`, `jc0`, `jnc0`, `jc1`, `jnc1`, `jovr`, `jnovr`, `jmis`, `jnmis`.
 `cond[4:1]` = source, `cond[0]` = invert:
 
@@ -186,7 +186,7 @@ if cond:  PC <- PC + 1 + sext(rel7)   else advance
 ```
 Clocks 1, never waits. `jmp` (cond 0) is unconditional and is folded by the prefetcher (ARCH.md 4.2). Sources 13–15 and cond = 1 ("never") are undefined → trap.
 
-### 8.4 GM — guarded move, stream, timer, control, event
+### 8.4 GM: guarded move, stream, timer, control, event
 Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
 
 | sub | k | Syntax | Operation | Affects / notes |
@@ -206,23 +206,23 @@ Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
 | 2 | 1 | `tset rs` (n = rs) | timer start, one-shot, `T <- rs` | tick after rs + 1 clk; clears tick/tock flags |
 | 2 | 2, 3 | `sset #n`, `sclr #n` | signal flag G n set / cleared | several engines in one clock: clear wins (ARCH.md 2.6) |
 | 2 | 5 | `watch #m` (n = m, 0–3) | `wen <- m[1:0]` (bit k enables watcher k) | n[2] must be 0 |
-| 3 | — | `evt #c` (x6 = c, 0–63) | TX FIFO `<- {1, c}` | reported to the host in stream order; full FIFO as `push` |
+| 3 | - | `evt #c` (x6 = c, 0–63) | TX FIFO `<- {1, c}` | reported to the host in stream order; full FIFO as `push` |
 
 Undefined → trap: sub 1 with k ≥ 4; sub 2 with k = 0, n = 7; k = 4; k = 5, n ≥ 4; k = 6, 7.
 
-### 8.5 IM — immediates
+### 8.5 IM: immediates
 Syntax and operation (rd ∈ R0, R1, R2, S), 1 clock, no wait:
 
 | op | Syntax | Operation | Flags |
 |---|---|---|---|
-| 0 | `li rd, #imm8` | `rd <- zext(imm8)` | — |
-| 1 | `lih rd, #imm8` | `rd[15:8] <- imm8` | — |
+| 0 | `li rd, #imm8` | `rd <- zext(imm8)` | - |
+| 1 | `lih rd, #imm8` | `rd[15:8] <- imm8` | - |
 | 2 | `add rd, #simm8` | `rd <- rd + sext(imm8)` | Z, CY = carry out |
 | 3 | `cmp rd, #imm8` | `rd − zext(imm8)`, result dropped | Z, CY = 1 if rd ≥ imm (no borrow) |
 
 Assembler: `sub rd, #n` is `add rd, #−n`; `li rd, #v` with v > 255 expands to `li` + `lih`.
 
-### 8.6 RX — ALU
+### 8.6 RX: ALU
 Syntax `op rd, rs` (any registers; rd = T: result dropped, flags still set), 1 clock:
 
 | op | Syntax | Operation | CY |
@@ -241,7 +241,7 @@ Syntax `op rd, rs` (any registers; rd = T: result dropped, flags still set), 1 c
 
 Z = (16-bit result == 0) for every ALU operation. L takes the low 9 bits.
 
-### 8.7 RX — far jump, call
+### 8.7 RX: far jump, call
 | Syntax | Operation | Notes |
 |---|---|---|
 | `jmp label` (absolute form) | `PC <- addr` | chosen by the assembler when rel7 does not reach, or forced with `ljmp`; folded like the relative form |
@@ -249,14 +249,14 @@ Z = (16-bit result == 0) for every ALU operation. L takes the low 9 bits.
 
 1 clock, then a redirect (2–5 clk to the target being armed).
 
-### 8.8 RX — memory
+### 8.8 RX: memory
 Syntax: `ld rd, [rb]`, `ld rd, [rb+1]!`, `ld rd, [rb+S]`, `ld rd, [rb+S]!`, and `st rs, …` with the same operands. `rb` ∈ R0, R1, R2, S.
 
 | mode | Address | Write-back |
 |---|---|---|
-| 0 | `rb` | — |
+| 0 | `rb` | - |
 | 1 | `rb + 1` | `rb <- rb + 1` |
-| 2 | `rb + S` | — |
+| 2 | `rb + S` | - |
 | 3 | `rb + S` | `rb <- rb + S` |
 
 ```
@@ -268,7 +268,7 @@ st:  at completion:  mem[addr[8:0]] <- rs;  write-back
 - `st` reads rs in its completion clock (the clock of the write), not when it fires: `st T` stores the count of that clock (D066). The address and the write-back value cannot change in between.
 - Memory is shared and unprotected; a store into code that is already prefetched or armed does not change the copy in the engine.
 
-### 8.9 RX — configuration
+### 8.9 RX: configuration
 | Syntax | Operation |
 |---|---|
 | `wcfg creg, rs` | configuration register `creg` `<- rs` (section 5) |

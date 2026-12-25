@@ -1,5 +1,5 @@
 ---
-description: Phase 2a (Fable) — independent architecture candidates
+description: "Phase 2a (Fable): independent architecture candidates"
 ---
 Phase 2a. This is the most important thinking in the project. Think deeply; write files as you go so nothing is lost if the session ends.
 
@@ -8,7 +8,7 @@ Do not model the design on RP2040 PIO or TI PRU/Sitara.
 
 1. Write docs/history/ARCH_CANDIDATES.md with 2–3 genuinely different architectures. For each:
    - Execution model: number of engines/threads, instruction granularity (per-bit vs per-word/field), how timing is expressed (delays, wait-on-edge, timers).
-   - Bit-plane facilities, if any: configurable shifters, line coding (NRZ/NRZI/Manchester), bit stuffing, CRC/LFSR, parity — configured by instructions, not hardwired per protocol.
+   - Bit-plane facilities, if any: configurable shifters, line coding (NRZ/NRZI/Manchester), bit stuffing, CRC/LFSR, parity, configured by instructions, not hardwired per protocol.
    - Pin model: logical→physical mapping, OE/open-drain control, sharing/conflict rules between engines, sync + edge detect.
    - Host interface: pins used, protocol, bandwidth, runtime FIFO access, program load, status/IRQ.
    - Program/data memory: size, SRAM macro vs flops, width.

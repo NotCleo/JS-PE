@@ -48,7 +48,7 @@ What can be wired to the chip and what it needs. Pin maps and parts come from [d
 | I2S DAC / ADC | i2s.s (controller) | `uo_out[6]`, `uo_out[7]`, `uo_out[3]`, `ui_in[6]` | 3.3 V module; a host DMA / PIO feeder for sustained audio | program verified in simulation; untested |
 | 5 V logic device | any | any | level shifter | needs external parts |
 | Ethernet 10BASE-T Pmod (RJ45 + magnetics, TX resistors, RX comparator) | 10 Mbit/s Manchester, ARP over a TAP device in simulation (section 4) | TXP `uio[0]`, TXN `uio[1]`, RXD `uio[2]` | the Pmod of section 4 | simulation only; the Pmod is not built |
-| Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | — | — | not supported: beyond the 3–4 clk reaction floor |
+| Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | - | - | not supported: beyond the 3–4 clk reaction floor |
 | USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after 18 Nov; ISS + RTL lockstep; not on hardware |
 
 The RP2350 on the demo board can stand in for every supported partner (PIO UART/SPI, `SoftI2C`, GPIO capture), which is how the host examples are written (D008).
@@ -95,12 +95,12 @@ SPI options (pins in each program header and in [PINS.md](https://github.com/Not
 |---|---|---|---|
 | 3-wire | spi_hd.s, spi_3wt.s | SDIO on `uio[1]` | a series resistor (about 330 Ω) is advisable against a misbehaving partner |
 | National Microwire device | spi_3wt.s `NSM=1` | DI `uio[1]`, DO `uio[2]` | pull-up on DO and CS |
-| Dual | spi_hd.s `DUAL=1` + spi_dsmp.s; spi_flash.s `DUAL=1`; dual input received by spi_mon.s | IO0 `uio[1]`, IO1 `uio[2]` | — |
-| Several chip selects | spi_ctrl.s `NCS=2` | CS0 `uio[0]`, CS1 `uio[4]` | — |
+| Dual | spi_hd.s `DUAL=1` + spi_dsmp.s; spi_flash.s `DUAL=1`; dual input received by spi_mon.s | IO0 `uio[1]`, IO1 `uio[2]` | - |
+| Several chip selects | spi_ctrl.s `NCS=2` | CS0 `uio[0]`, CS1 `uio[4]` | - |
 | Four chip selects | spi_ctrl.s `NCS=4` | CS0..CS3 `uio[0]`, `uio[4]`, `uio[5]`, `uio[6]`, open drain | 4.7 kΩ pull-up on each CS |
-| Daisy chain | spi_chain.s | DIN `uio[1]`, DOUT `uio[2]`; DOUT to the next device's DIN | — |
+| Daisy chain | spi_chain.s | DIN `uio[1]`, DOUT `uio[2]`; DOUT to the next device's DIN | - |
 | Microwire | spi_mw.s, spi_mwt.s | DI of the device `uio[1]`, DO `uio[2]` | pull-up on DO (ready / released level); a pull-down on an active-high CS |
-| TI SSI | spi_ssi.s, spi_ssit.s | FS on `uio[0]`; controller: TXD `uio[1]`, RXD `uio[2]`; slave: RXD `uio[1]`, TXD `uio[2]` | — |
+| TI SSI | spi_ssi.s, spi_ssit.s | FS on `uio[0]`; controller: TXD `uio[1]`, RXD `uio[2]`; slave: RXD `uio[1]`, TXD `uio[2]` | - |
 | Serial flash | spi_flash.s | MOSI / IO0 `uio[1]`, MISO / IO1 `uio[2]` | pull-up on CS |
 
 All 3.3 V; parts of 5 V families (older 93C46) need level shifting. None of this is tested on hardware.
@@ -154,9 +154,9 @@ Program [usb_ls.s](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/programs
 |---|---|---|---|
 | D+ | `uio[4]` (E0.p0 drive, E1.p0 receive) | 27 Ω series | micro-USB breakout D+ |
 | D− | `uio[5]` (E0.p1, pad inv; E1.p1) | 27 Ω series | micro-USB breakout D− |
-| attach | `uio[6]` (E0.p2: 1 = attached, z = detached) | 1.5 kΩ from `uio[6]` to D− (device side of the 27 Ω) | — |
-| GND | GND | — | breakout GND |
-| VBUS, ID | — | unconnected (the board is powered by its own USB; never join the two VBUS rails) | — |
+| attach | `uio[6]` (E0.p2: 1 = attached, z = detached) | 1.5 kΩ from `uio[6]` to D− (device side of the 27 Ω) | - |
+| GND | GND | - | breakout GND |
+| VBUS, ID | - | unconnected (the board is powered by its own USB; never join the two VBUS rails) | - |
 
 - Levels: the pads drive 0 / 3.3 V; LS needs VOH ≥ 2.8 V into the host's 15 kΩ pull-downs and VOL ≤ 0.3 V: met by CMOS pads at LS currents. Edges: the pads are fast; the 27 Ω resistors and the cable slow them (LS asks 75–300 ns). Untested on hardware.
 - The demo board also wires the RP2350 to `uio[4]`, `uio[5]`, `uio[6]` (GPIO29–31): keep them inputs without pulls during USB operation; their pin capacitance adds to D+/D− (fine at LS). The RP2350 detects bus reset from GPIO29/30 (SE0 ≥ 2.5 µs), not over the link.
@@ -237,41 +237,41 @@ A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in
 
 | Protocol | INPUT `ui_in` | BIDIR `uio` | OUTPUT `uo_out` |
 |---|---|---|---|
-| Host link (fixed) | ✓ (3: H_RX) | — | ✓ (4: H_TX, 5: H_RDY) |
-| UART (+ RTS/CTS) | ✓ (7: RXD, 2: CTS) | — | ✓ (0: TXD, 1: RTS) |
-| RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
-| LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
-| Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
-| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK; with four CS also 4: CS1, 5: CS2, 6: CS3) | — |
-| Quad SPI flash | — | ✓ (0: CS, 1: IO0, 2: IO1, 3: SCK, 4: IO2, 5: IO3) | — |
-| I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
-| PS/2 | — | ✓ (5: DATA, 6: CLK, open drain) | — |
-| CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
-| CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
-| SAE J1850 | ✓ (6: RXD) | — | ✓ (6: TXD) |
-| WS2812 | — | — | ✓ (2: DOUT) |
-| Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
-| 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
-| MII transmit | — | ✓ (0: TXD0, 1: TXD1, 2: TXD2, 3: TXD3, 6: TX_EN, 7: TX_CLK) | — |
-| MDIO | — | ✓ (4: MDC, 5: MDIO) | — |
-| USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
-| JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
-| SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
-| LPC | — | ✓ (0: LAD0, 1: LAD1, 2: LAD2, 3: LAD3, 4: LCLK, 5: LFRAME#) | — |
-| 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
-| TM1637, SWIM | — | ✓ (4: DIO or SWIM, open drain) | ✓ (6: CLK, TM1637 only) |
-| Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
-| PWM, PPM, DShot | — | — | ✓ (6: output) |
-| APA102 | — | — | ✓ (6: CKI, 7: DI) |
-| Quadrature | ✓ (5: A, 6: B) | — | ✓ (6: A, 7: B) |
-| Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
-| HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
-| DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
-| PSI5 | ✓ (6: sync or data) | — | ✓ (6: data) |
-| S/PDIF, SMPTE LTC, Differential Manchester | ✓ (6: RX) | — | ✓ (6: TX) |
-| SSI, BiSS-C | ✓ (6: SLO; encoder 5: MA) | — | ✓ (6: MA; encoder 7: SLO) |
-| SpaceWire | ✓ (6: D, 5: S) | — | ✓ (6: D, 7: S) |
-| EM4100, Qi | ✓ (5: RX) | — | ✓ (6: TX) |
-| I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
+| Host link (fixed) | ✓ (3: H_RX) | - | ✓ (4: H_TX, 5: H_RDY) |
+| UART (+ RTS/CTS) | ✓ (7: RXD, 2: CTS) | - | ✓ (0: TXD, 1: RTS) |
+| RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | - | ✓ (0: TXD, 1: DE) |
+| LIN, MIDI, IrDA SIR | ✓ (7: RXD) | - | ✓ (0: TXD) |
+| Single-wire UART, ISO 7816 | - | ✓ (4: line, open drain) | - |
+| SPI | - | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK; with four CS also 4: CS1, 5: CS2, 6: CS3) | - |
+| Quad SPI flash | - | ✓ (0: CS, 1: IO0, 2: IO1, 3: SCK, 4: IO2, 5: IO3) | - |
+| I2C, SMBus | - | ✓ (5: SDA, 6: SCL, open drain) | - |
+| PS/2 | - | ✓ (5: DATA, 6: CLK, open drain) | - |
+| CAN, no transceiver | - | ✓ (4: bus, open drain) | - |
+| CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | - |
+| SAE J1850 | ✓ (6: RXD) | - | ✓ (6: TXD) |
+| WS2812 | - | - | ✓ (2: DOUT) |
+| Manchester | ✓ (4: RX) | - | ✓ (3: TX) |
+| 10BASE-T (Pmod, not built) | - | ✓ (0: TXP, 1: TXN, 2: RXD) | - |
+| MII transmit | - | ✓ (0: TXD0, 1: TXD1, 2: TXD2, 3: TXD3, 6: TX_EN, 7: TX_CLK) | - |
+| MDIO | - | ✓ (4: MDC, 5: MDIO) | - |
+| USB low speed | - | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | - |
+| JTAG | - | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | - |
+| SWD | - | ✓ (1: SWDIO, 3: SWCLK) | - |
+| LPC | - | ✓ (0: LAD0, 1: LAD1, 2: LAD2, 3: LAD3, 4: LCLK, 5: LFRAME#) | - |
+| 1-Wire, DHT22, HDMI-CEC | - | ✓ (4: controller side, 7: device side, open drain) | - |
+| TM1637, SWIM | - | ✓ (4: DIO or SWIM, open drain) | ✓ (6: CLK, TM1637 only) |
+| Infrared, SENT | ✓ (6: RX) | - | ✓ (6: TX) |
+| PWM, PPM, DShot | - | - | ✓ (6: output) |
+| APA102 | - | - | ✓ (6: CKI, 7: DI) |
+| Quadrature | ✓ (5: A, 6: B) | - | ✓ (6: A, 7: B) |
+| Wiegand | ✓ (5: D0, 6: D1) | - | ✓ (6: D0, 7: D1) |
+| HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | - | ✓ (6: TRIG; emulator 7: ECHO) |
+| DALI | ✓ (6: RX; gear 5: RX) | - | ✓ (6: TX; gear 7: TX) |
+| PSI5 | ✓ (6: sync or data) | - | ✓ (6: data) |
+| S/PDIF, SMPTE LTC, Differential Manchester | ✓ (6: RX) | - | ✓ (6: TX) |
+| SSI, BiSS-C | ✓ (6: SLO; encoder 5: MA) | - | ✓ (6: MA; encoder 7: SLO) |
+| SpaceWire | ✓ (6: D, 5: S) | - | ✓ (6: D, 7: S) |
+| EM4100, Qi | ✓ (5: RX) | - | ✓ (6: TX) |
+| I2S | ✓ (6: SDIN) | - | ✓ (6: BCLK, 7: WS, 3: SD) |
 
 Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](PROGRAMS.md) section 2, the [program index](../diagrams/DIAGRAMS.md#program-index) and [PINS](spec/PINS.md).

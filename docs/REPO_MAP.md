@@ -67,7 +67,6 @@ Written by [scripts/repo_tree.py](../scripts/repo_tree.py); doc_lint fails if a 
 │   ├── spec/                     the spec; programs/ = every protocol program and its design note
 │   ├── *.md, *.pdf               datasheet, write-up, verification, interfaces, decisions, limits
 │   ├── images/                   pictures for the README and the datasheet
-│   ├── slides/                   walkthrough slides
 │   ├── ai/, history/             process records
 │   ├── scenarios/                every program and mode as a list, with the measured cycle counts
 │   └── trial_logs/               logs of the flexibility trial

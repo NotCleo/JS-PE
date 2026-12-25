@@ -79,7 +79,7 @@ Hardware required:
 | Item | Needed for | Link |
 |---|---|---|
 | Tiny Tapeout demo board (RP2350) with the Cleo chip | everything on the ASIC | [TT demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
-| PC with Python 3.11+ | assembler, simulator, tests | — |
+| PC with Python 3.11+ | assembler, simulator, tests | - |
 
 ## 3. Select the project
 

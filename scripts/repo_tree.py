@@ -44,7 +44,6 @@ docs/ | reader documents, one topic per file
 docs/spec/ | the spec; programs/ = every protocol program and its design note
 docs/*.md, docs/*.pdf | datasheet, write-up, verification, interfaces, decisions, limits
 docs/images/ | pictures for the README and the datasheet
-docs/slides/ | walkthrough slides
 docs/ai/, docs/history/ | process records
 docs/scenarios/ | every program and mode as a list, with the measured cycle counts
 docs/trial_logs/ | logs of the flexibility trial

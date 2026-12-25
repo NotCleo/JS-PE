@@ -1,4 +1,4 @@
-# VERIF_PLAN — verification plan (Phase 2b, 2026-11-15)
+# VERIF_PLAN: verification plan (Phase 2b, 2026-11-15)
 
 What is checked, against what, with which tool, and when a block, a protocol and the chip count as done.
 References: REQUIREMENTS.md (what must work), ARCH.md / ISA.md / HOSTIF.md (how it behaves), programs/*.s (the programs under test).
@@ -43,7 +43,7 @@ The RP2350 demos in `host/` are bring-up aids, not sign-off evidence.
 - Phases: every L1 protocol test runs in the four slot phases (`RUN` delayed by 0–3 clk) and, for roles clocked from outside, with the partner shifted by 0, ¼, ½, ¾ clk. L3 runs phase 0 plus one random phase per seed; the seed is printed.
 - Metastability is not simulated. The synchronizer is checked structurally (two flops, no logic between, section 6).
 
-## 4. L1 — toolchain and ISS tests
+## 4. L1: toolchain and ISS tests
 
 | ID | Subject | Content |
 |---|---|---|
@@ -69,7 +69,7 @@ The RP2350 demos in `host/` are bring-up aids, not sign-off evidence.
 | T6 | static bound, every step (D100) | every guarded instruction and loop of every paper program (manchester also with `CVCHK = 0`): arming delay of the next guarded instruction ≤ the assembler's bound for the path taken at the measured wait (not-prefetched step when the wait is below the slot gap), slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases, random pad toggles and host bytes with event spacing down to 0 clk; every `.assume armed` holds, and every `.deadline` holds, in the in-contract worst cases (header rates, minimum spacings, ±2 %, jitter) |
 | T6 | isolation | pad trace of an engine alone = its trace with three other engines running `ld`/`st` loops (D018) |
 
-## 5. L2 — block tests
+## 5. L2: block tests
 
 Every block test also covers reset in the middle of an operation and back-to-back operations.
 
@@ -90,7 +90,7 @@ Every block test also covers reset in the middle of an operation and back-to-bac
 | `jspe_engine` | lockstep against the ISS engine: random legal programs with random pin levels, FIFO traffic and grant patterns (≥ 200 seeds x 20 000 clk), then the paper programs |
 | `tt_um_notcleo_jspe` | reset synchronizer; `ena` ignored; every output assigned |
 
-## 6. L4 — formal properties
+## 6. L4: formal properties
 
 Prove by induction where stated, otherwise bounded with the depth recorded; every block has cover statements showing the interesting states are reachable.
 

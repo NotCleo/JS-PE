@@ -1,4 +1,4 @@
-# BACKLOG — v2 ideas checked against the repo (2026-11-25)
+# BACKLOG: v2 ideas checked against the repo (2026-11-25)
 
 Triage of a private list of questions and ideas (planning notes, not in the repo) against the state of main after D131 (512-word SRAM build shipped) and D200–D204 (USB LS merged). Analysis and measurement only: nothing here is implemented. Verdicts: **covered** (already in the repo, cited), **improve** (worth doing: value, days, RTL or not), **drop** (with the reason). Measurements are in section 3, the ranked list in section 4, the recommendation in section 5.
 
@@ -18,9 +18,9 @@ Triage of a private list of questions and ideas (planning notes, not in the repo
 | 10 | Operating roles | **covered** in architecture; two roles lack programs | Roles are programs, not modes (REQUIREMENTS §8; no mode register). Controller, target, transmitter, receiver: rows 1–10 of CAPABILITY (USB LS device included). Monitor and error injection are SHOULD items with named tests MON1/EI1 and no programs (VERIF_PLAN 8, 13). New fact: `uart_rx.s` has no `.pad` at all, so two copies on two engines already are a passive full-duplex UART monitor. | Monitor and EI: see 14 and 13. |
 | 11 | Showcase: device personalities | **improve** (host side + small variants) | Split that works: the chip does the wire, the host the device model. I2C: `i2c_tgt` stretches SCL while the host is late (row 6), so EEPROM/RTC/register maps of any size can live on the RP2350; register pointer and auto-increment are host logic today (the target pushes every byte). SPI: the controller owns the clock, so read data must already be in chip memory; `spi_tgt` serves one register byte then a table; a flash-style 0x03 + 24-bit address needs a variant. | High demo value; 2 d for an I2C EEPROM + a sensor register map (host scripts), +1.5 d for a small SPI flash variant; no RTL. |
 | 12 | Showcase: sensor profiles | **improve** (host layer on 11) | Host writes new table values between transactions. One word write is atomic; a multi-word reading can tear. A pointer swap (one word) gives a double buffer. Neither target reports the end of a transaction today (`i2c_tgt`'s STOP watcher returns to idle silently; `spi_tgt` pushes nothing), so the variants add an `evt` at STOP / CS rise (+1–2 words) to tell the host when to write. Several I2C addresses on one bus cannot be several engines (one pad owner, D014): it has to be one target with an address mask or table (the address compare is one `cmp R1, R0`; a mask is +1–2 words). | 1 d host generators + 0.5 d multi-address variant; no RTL. |
-| 13 | Showcase: fault injection | **improve — top program item** | REQUIREMENTS §5 SHOULD, test EI1, no programs (VERIF_PLAN 13). Feasible as variants: I2C NACK-next-N / extra stretch / ignore address (I2C can wait for the host); UART wrong parity, low stop, break; SPI short/long word and CS glitch (controller variants); stuck SDA by an EXEC'd `p1 <- 0` on a stopped engine; hot-unplug by PAD `en` = 0, which is formally proven (`jspe_pins`: `en` = 0 ⇒ `uio_oe` = 0). Reproducible random faults from a seeded host PRNG; the on-chip LFSR is shared with CRC users. | Unique capability; 2–3 d incl. EI1 at I and R; no RTL. One "fault control word" in memory shared by the variants. |
-| 14 | Showcase: monitor | **improve — top program item** | PINS 3.8 defines monitor mode, the no-drive guarantee is formally proven, MON1 is named, programs are missing except UART (see 10). SPI needs two engines (one shifter each: MOSI and MISO on the same SCK/CS); I2C needs a no-drive `i2c_tgt` variant that reports START/STOP/ACK as events. A raw logic analyser is bounded by the host link (3.3): decoded monitoring is the honest claim. | Unique capability; 2 d (I2C + SPI monitors, MON1 at I and R); no RTL. |
-| 15 | Showcase: on-chip bridge | **improve — measured feasible (3.4)** | Mailbox word + signal flag G0 bound to a logical pin works today: UART → SPI and I2C → UART run with the host out of the data path; I2C → UART even back-pressures by stretching SCL on chip. | Strong reprogrammability demo; 1–1.5 d to turn the prototypes into programs with tests; no RTL. |
+| 13 | Showcase: fault injection | **improve, top program item** | REQUIREMENTS §5 SHOULD, test EI1, no programs (VERIF_PLAN 13). Feasible as variants: I2C NACK-next-N / extra stretch / ignore address (I2C can wait for the host); UART wrong parity, low stop, break; SPI short/long word and CS glitch (controller variants); stuck SDA by an EXEC'd `p1 <- 0` on a stopped engine; hot-unplug by PAD `en` = 0, which is formally proven (`jspe_pins`: `en` = 0 ⇒ `uio_oe` = 0). Reproducible random faults from a seeded host PRNG; the on-chip LFSR is shared with CRC users. | Unique capability; 2–3 d incl. EI1 at I and R; no RTL. One "fault control word" in memory shared by the variants. |
+| 14 | Showcase: monitor | **improve, top program item** | PINS 3.8 defines monitor mode, the no-drive guarantee is formally proven, MON1 is named, programs are missing except UART (see 10). SPI needs two engines (one shifter each: MOSI and MISO on the same SCK/CS); I2C needs a no-drive `i2c_tgt` variant that reports START/STOP/ACK as events. A raw logic analyser is bounded by the host link (3.3): decoded monitoring is the honest claim. | Unique capability; 2 d (I2C + SPI monitors, MON1 at I and R); no RTL. |
+| 15 | Showcase: on-chip bridge | **improve, measured feasible (3.4)** | Mailbox word + signal flag G0 bound to a logical pin works today: UART → SPI and I2C → UART run with the host out of the data path; I2C → UART even back-pressures by stretching SCL on chip. | Strong reprogrammability demo; 1–1.5 d to turn the prototypes into programs with tests; no RTL. |
 | 16 | Showcase: scenario runner | **improve** | No runner exists (`host/` = `jspe.py` + six examples; no scenario files). A small runner (load image → feed stimulus → collect events → compare → PASS/FAIL) makes 11–15 repeatable on the board and doubles as the hardware bring-up script. | High value per hour; 1.5 d (PC + MicroPython parts); no RTL. |
 | 17 | Showcase: pulse / measurement | **covered** (capture exists); programs **improve** | `mov rd, T` is the timer capture (ISA 8.4); measured in 3.3: exact to the input sampling (±1 clk = 20 ns), width and period, 1.3 ms / 21 ms / 335 ms range by prescale. So ROADMAP_V2 accelerator E is not needed. Autobaud is "measure start bit → re-EXEC `uart_rx` with a new BIT" (REQUIREMENTS §7 had it out of scope). PWM/servo/PPM/quadrature are one timer program (E can set two pins in one instant). | 1 d for a measure program (width, period, IR NEC decode on the host) + 0.5 d pulse generator; no RTL. |
 | 18 | LIN / Modbus RTU / I2S | **improve** (LIN, Modbus as host layers); I2S **improve, unverified** | LIN and Modbus are UART framing + host logic; `uart_rx` reports a break (0x00 + event 1), `uart_tx` has no break generator (SHOULD extra), so LIN TX needs a small variant or a host-side baud switch. Modbus CRC-16 can run on the host. I2S on one engine is plausible on paper (BCLK by action B, data from a padless `out` pin with SD following, LRCLK one instruction later); not run. Rate: 48 kHz × 2 × 16 bit = 192 KB/s fits link B = 16; 2 × 32 bit = 384 KB/s needs B = 8, i.e. the PIO host link (D090). | LIN/Modbus 1 d; I2S 1.5 d incl. a model; no RTL. |
@@ -67,19 +67,19 @@ Engine clocks per wire bit while the engine is active, split by what the engine 
 
 | Program, rate | clk/bit | busy clk/bit | fires/bit | pin/shift | branch | ALU | stream / timer / mem | stall | top pair (clk saved per bit) |
 |---|---|---|---|---|---|---|---|---|---|
-| uart_tx 1 Mbaud | 50 | 1.69 | 1.22 | 1.01 | 0.11 | — | 0.10 / 0.01 / — | 0.47 | `jrx`+`pull` 0.19 |
-| uart_rx 1 Mbaud | 50 | 1.42 | 1.20 | 0.80 | 0.20 | — | 0.10 / 0.10 / — | 0.22 | `shin`+`push` 0.10 |
-| spi_ctrl mode 0 | 8 | 5.62 | 2.92 | 2.15 | 0.24 | 0.12 | 0.26 / 0.15 / — | 2.70 | `push`+`add` 0.50, `add`+`jz` 0.50 |
-| spi_tgt mode 0 | 12.5 | 3.08 | 1.39 | 1.06 | 0.11 | 0.03 | — / 0.02 / 0.12 | 1.69 | `ld`+`jmp` 0.86 |
-| i2c_tgt 400 kHz | 125 | 3.17 | 1.77 | 1.38 | 0.12 | 0.02 | 0.11 / 0.11 / — | 1.41 | `push`+`tset` 0.46 |
-| i2c_ctrl 400 kHz | 125 | 32.35 | 11.90 | 4.10 | 3.49 | 0.56 | 0.44 / 3.31 / — | 20.44 | `call`+`tset` 3.1, `ret`+pin 3.0 |
-| ws2812 | 63 | 7.65 | 4.28 | 3.01 | 1.14 | — | 0.12 / 0.01 / — | 3.36 | pin+`jw` 1.0 |
-| manchester TX | 22 | 3.00 | 2.29 | 2.02 | 0.13 | — | 0.12 / 0.01 / — | 0.71 | `jrx`+`pull` 0.35 |
-| manchester RX | 22 | 2.55 | 1.38 | 1.00 | 0.16 | 0.17 | 0.01 / — / — | 1.17 | `cmp`+`jnz` 0.59 |
-| can TX, 8-byte frame | 100 | 20.88 | 6.21 | 1.00 | 2.92 | 2.14 | 0.09 / 0.01 / — | 14.67 | `add #-1`+`jnz` 7.28 |
-| can RX, same frame | 100 | 16.27 | 4.58 | 0.99 | 2.30 | 1.15 | 0.10 / — / — | 11.70 | `jnrun`+`add` 4.20, `add #-1`+`jnz` 3.66 |
-| usb_ls RX, SETUP + DATA0 | 32 | 7.65 | 3.80 | 1.02 | 2.10 | 0.39 | 0.10 / — / 0.06 | 3.85 | `jw`+`jnrun` 2.30 |
-| usb_ls TX, DATA1 8 bytes | 32 | 21.10 | 10.51 | 1.99 | 5.74 | 2.73 | — / — / 0.04 | 10.59 | `jrun`+`add` 2.97, `add #-1`+`jz` 2.00 |
+| uart_tx 1 Mbaud | 50 | 1.69 | 1.22 | 1.01 | 0.11 | - | 0.10 / 0.01 / - | 0.47 | `jrx`+`pull` 0.19 |
+| uart_rx 1 Mbaud | 50 | 1.42 | 1.20 | 0.80 | 0.20 | - | 0.10 / 0.10 / - | 0.22 | `shin`+`push` 0.10 |
+| spi_ctrl mode 0 | 8 | 5.62 | 2.92 | 2.15 | 0.24 | 0.12 | 0.26 / 0.15 / - | 2.70 | `push`+`add` 0.50, `add`+`jz` 0.50 |
+| spi_tgt mode 0 | 12.5 | 3.08 | 1.39 | 1.06 | 0.11 | 0.03 | - / 0.02 / 0.12 | 1.69 | `ld`+`jmp` 0.86 |
+| i2c_tgt 400 kHz | 125 | 3.17 | 1.77 | 1.38 | 0.12 | 0.02 | 0.11 / 0.11 / - | 1.41 | `push`+`tset` 0.46 |
+| i2c_ctrl 400 kHz | 125 | 32.35 | 11.90 | 4.10 | 3.49 | 0.56 | 0.44 / 3.31 / - | 20.44 | `call`+`tset` 3.1, `ret`+pin 3.0 |
+| ws2812 | 63 | 7.65 | 4.28 | 3.01 | 1.14 | - | 0.12 / 0.01 / - | 3.36 | pin+`jw` 1.0 |
+| manchester TX | 22 | 3.00 | 2.29 | 2.02 | 0.13 | - | 0.12 / 0.01 / - | 0.71 | `jrx`+`pull` 0.35 |
+| manchester RX | 22 | 2.55 | 1.38 | 1.00 | 0.16 | 0.17 | 0.01 / - / - | 1.17 | `cmp`+`jnz` 0.59 |
+| can TX, 8-byte frame | 100 | 20.88 | 6.21 | 1.00 | 2.92 | 2.14 | 0.09 / 0.01 / - | 14.67 | `add #-1`+`jnz` 7.28 |
+| can RX, same frame | 100 | 16.27 | 4.58 | 0.99 | 2.30 | 1.15 | 0.10 / - / - | 11.70 | `jnrun`+`add` 4.20, `add #-1`+`jnz` 3.66 |
+| usb_ls RX, SETUP + DATA0 | 32 | 7.65 | 3.80 | 1.02 | 2.10 | 0.39 | 0.10 / - / 0.06 | 3.85 | `jw`+`jnrun` 2.30 |
+| usb_ls TX, DATA1 8 bytes | 32 | 21.10 | 10.51 | 1.99 | 5.74 | 2.73 | - / - / 0.04 | 10.59 | `jrun`+`add` 2.97, `add #-1`+`jz` 2.00 |
 
 - The micro-loop already fuses the hottest pair of the NRZ programs (pin + pin at 1 clk, no fetch): UART, SPI, Manchester and the targets need 1.4–5.6 busy clocks per bit.
 - Stall (slot wait for a fetch after a redirect or an unprefetched word) is the largest busy class wherever busy > 3 clk/bit: the cost is the shared memory port (G = 4), not execution.
@@ -158,7 +158,7 @@ Scores 1–3: **R** = reprogrammability (a protocol or use not designed in, run 
 | 15 | Second LFSR | 2 | 1 | 1 | 4–6 | **yes** | 3.5: 13.1k placed; lifts can.s's 625 kbit/s CRC-window limit (D105), allows CAN + USB or two CAN nodes at once |
 | 16 | Oversampling capture register | 1 | 1 | 1 | 4–6 | **yes** | 3.5: 8.3k placed; only raw capture and glitch statistics gain |
 | 17 | Minimal timer-clocked shift + Manchester/biphase TX | 1 | 1 | 1 | 6–8 | **yes** | 3.5: ≤ 3.4k placed; no shipped row needs it; 10BASE-T still out (D125) |
-| — | Dropped: fused decrement-and-branch (3.2), hardware DMA (3.1), multi-lane shift, SCK-domain CDC, SJW resync, hardware CDR | | | | | | §1 rows 2, 3, 7, 9; 3.2 |
+| - | Dropped: fused decrement-and-branch (3.2), hardware DMA (3.1), multi-lane shift, SCK-domain CDC, SJW resync, hardware CDR | | | | | | §1 rows 2, 3, 7, 9; 3.2 |
 
 Ranks 1–8 add up to 13.5 days, ranks 1–14 to 22.5 days.
 

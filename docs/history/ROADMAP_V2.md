@@ -29,7 +29,7 @@ Handoff from a separate analysis chat (2026-11-24). Every number below was check
 | # | Change | Gain | Cost (estimate) | Lifts freeze? |
 |---|---|---|---|---|
 | 0 | PIO UART host link at LINK = 4 clk/bit | Host bandwidth ×4 (~1.2 MB/s); the hardware UART is stuck at 3 Mbaud (D090) | Host software only | No |
-| 1 | **SRAM macro retry** — **done** (D129–D131, shipped): run 45553919240 (confirmed on main by 45591139824), 457.9k µm² placed incl. macro = 37.9 %, setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns (slow / typ / fast) | −234k µm² placed vs the flop build (692k), 512 words | Flow work; flop build stays as fallback (`-DJSPE_MEM_FLOP`) | No |
+| 1 | **SRAM macro retry**: **done** (D129–D131, shipped): run 45553919240 (confirmed on main by 45591139824), 457.9k µm² placed incl. macro = 37.9 %, setup 2.68 / 9.08 / 12.66 ns, hold 0.602 / 0.284 / 0.105 ns (slow / typ / fast) | −234k µm² placed vs the flop build (692k), 512 words | Flow work; flop build stays as fallback (`-DJSPE_MEM_FLOP`) | No |
 | A | **Timer-clocked shifting**: shin on tock / out on tick in hardware, no instruction per bit | Bit rate limited by the timer (≥2 clk/bit), not fire/re-arm (~18–22): 5–10× faster bit layer for every protocol | ~27k µm² | Yes |
 | B | **Line-code modes**: Manchester (D XOR half-bit phase), biphase-mark, pin-pair output with SE0 override | 10BASE-T TX, hardware USB NRZI on two pins, RC5, DALI | ~11k µm² | Yes |
 | C | **Memory auto-transfer (DMA)**: per-engine pointer + count, push/pull to jspe_mem at word end | Whole frames (Ethernet, USB buffers, CAN bursts), logic-analyzer capture, pattern replay | ~22k µm² | Yes |
@@ -57,7 +57,7 @@ Original questions:
 ## 5. Suggested order
 
 1. No RTL: usb_ls.s (done, D200–D204), PIO host link (done host-side, D219/D220, not on hardware), 10BASE-T link-pulse program, write-up section stating the measured 10BASE-T gap.
-2. SRAM macro retry (time-boxed, fallback to flops) — done, shipped (D131).
+2. SRAM macro retry (time-boxed, fallback to flops): done, shipped (D131).
 3. If approved: A + B → C → rerun Manchester at 10 Mbit/s and 10BASE-T end to end → D/E if area allows. F is future work.
 
 ## 6. Schedule

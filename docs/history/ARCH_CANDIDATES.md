@@ -1,4 +1,4 @@
-# ARCH_CANDIDATES — Phase 2a (2026-11-14)
+# ARCH_CANDIDATES: Phase 2a (2026-11-14)
 
 Three candidate architectures, drafted before reviewing prior art; §9 holds the adjustments after comparing against it.
 None is modelled on RP2040 PIO or TI PRU. All numbers are pre-synthesis estimates (cells ±30 %) unless marked *measured*.
@@ -17,11 +17,11 @@ Two figures in §§0–8 are superseded by §9: the flop fallback is ≈ 7.7K ce
 
 | Memory | Capacity | Area µm² | Tiles | clk→DOUT slow |
 |---|---|---|---|---|
-| 1P 256x16 | 512 B | 28.1k | 0.9 | — |
+| 1P 256x16 | 512 B | 28.1k | 0.9 | - |
 | **1P 512x16** | **1 KB** | **45.3k** | **1.45** | **6.3 ns** (3.7 typ) |
-| 1P 1024x8 | 1 KB | 49.4k | 1.6 | — |
+| 1P 1024x8 | 1 KB | 49.4k | 1.6 | - |
 | 1P 256x32 | 1 KB | 49.5k | 1.6 | 5.1 ns |
-| 1P 1024x16 | 2 KB | 79.7k | 2.5 | — |
+| 1P 1024x16 | 2 KB | 79.7k | 2.5 | - |
 | 2P 512x16 (dual-port) | 1 KB | 88.5k | 2.8 | 6.4 ns |
 | Flop fallback 128x16 | 256 B | ≈ 165k (≈ 4.8K cells) | 5.3 | ≈ 2 ns (mux tree) |
 
@@ -67,7 +67,7 @@ Two figures in §§0–8 are superseded by §9: the flop fallback is ≈ 7.7K ce
 
 ---
 
-## 1. Candidate A — LANES: configurable bit-stream lanes + field sequencer
+## 1. Candidate A, LANES: configurable bit-stream lanes + field sequencer
 
 Lineage: a programmable serializer/framer. Hardware moves bits; software moves fields.
 
@@ -121,7 +121,7 @@ Lineage: a programmable serializer/framer. Hardware moves bits; software moves f
 
 ---
 
-## 2. Candidate B — Cleo: reactive engines, every instruction guarded
+## 2. Candidate B, Cleo: reactive engines, every instruction guarded
 
 Lineage: synchronous reactive languages (await / abort-when / parallel threads), applied to pins. The unit of programming is "when this event happens, do this, in that same clock cycle".
 
@@ -222,7 +222,7 @@ Since D018 instructions execute only from the instruction register, never straig
 
 ---
 
-## 3. Candidate C — CONDUCTOR: one event-driven CPU + timed pin channels
+## 3. Candidate C, CONDUCTOR: one event-driven CPU + timed pin channels
 
 Lineage: timer-processor units and timed ports. Software decides, hardware places the edges in time.
 

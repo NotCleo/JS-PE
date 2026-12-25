@@ -1,5 +1,5 @@
 ---
-description: Phase 9 — submission docs (architecture, ISA reference, verification write-up, AI-use disclosure, TT datasheet)
+description: "Phase 9: submission docs (architecture, ISA reference, verification write-up, AI-use disclosure, TT datasheet)"
 ---
 Write/refresh, sourcing facts only from docs/spec/, DECISIONS.md, PROGRESS.md, test and formal results:
 - README.md: what it is, block diagram, quick start (assemble → load → run), protocol table with measured limits.

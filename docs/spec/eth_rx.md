@@ -1,4 +1,4 @@
-# 10BASE-T RX block — spec (rtl-v2, 2026-12-08)
+# 10BASE-T RX block: spec (rtl-v2, 2026-12-08)
 
 Supersedes the RX parts of eth_rtl_design.md sections 3 and 5 (TX stays on the feeder, section 10 there). Every new bit resets to 0; with ERXCFG `en` = 0 the chip is equivalent to tag rtl-freeze (D421).
 
