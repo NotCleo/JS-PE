@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 reg = json.load(open(f"{OUT}/_registry.json"))
 parts = json.load(open(f"{OUT}/_parts.json"))
-names = {"01_concepts": "Concepts", "02_applications": "Applications", "03_protocols": "Protocols", "04_verification": "Verification"}
+names = {"01_concepts": "Concepts", "02_applications": "Applications", "03_protocols": "Protocols", "04_verification": "Verification", "05_software": "Software"}
 md = ["# Cleo diagrams", "",
       "Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows, and numbered messages on the arrows). "
       "Every diagram comes in a light and a dark SVG; the `<picture>` snippets below pick the one that matches the reader's GitHub theme. "

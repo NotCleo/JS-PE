@@ -1,4 +1,4 @@
-import sys, build, protocols, concepts, apps, verif, arch, ethernet, pinout, external, dg
+import sys, build, protocols, concepts, apps, verif, software, arch, ethernet, pinout, external, dg
 arch.architecture()
 concepts.build_all()
 apps.build_all()
@@ -11,6 +11,7 @@ protocols.build_bridges()
 protocols.build_monitor()
 protocols.build_d2()
 verif.build_all()
+software.build_all()
 build.finish()
 pinout.pmod_pins(sys.argv[1])
 external.build(sys.argv[1])

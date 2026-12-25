@@ -2647,6 +2647,146 @@ Sources: docs/PROTOCOLS.md; sw/trial/draw.py, new_protocol.py; test run 51518109
 
 Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–22
 
+## Software
+
+### Toolchain: from a .s program to a checked image and its three users
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="05_software/s01_toolchain.dark.svg">
+  <img alt="Toolchain: from a .s program to a checked image and its three users" src="05_software/s01_toolchain.light.svg">
+</picture>
+
+- Command: python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+- The lint is part of the simulator, not a step before the assembler: it needs a running program.
+
+<details><summary>Steps as a table</summary>
+
+**Assemble**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | .s → assembler | One or several programs become one image; labels are separate per file |
+| 2 | -D → constants | NAME=value replaces an .equ in every file, file.s:NAME=value in one file. CLK_HZ is the clock the chip will get |
+| 3 | Constants → encode | Labels are placed and each instruction is encoded with the tables generated from isa.yaml |
+| 4 | Encode → bound check | For each .deadline, the slowest path from one guard to the next, with the slowest memory timing of the slot map |
+| 5 | Check → .bin and .lst | All paths are in time: "8 words, 1 engines, 1 deadlines ok" for uart_tx.s. The .hex file holds the same words as text |
+| 6 | Check → error | One path can be late: the line, the deadline and the bound are printed, and nothing is written |
+
+**Use the image**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | Image → simulator | The tests in sw/tests/ pass the assembled image to the simulator directly and check the pads against a partner model |
+| 8 | Inside the simulator | The lint watches the run: a register, shifter or LFSR that is read before anything wrote it is a warning, with JSPE_LINT=error a failure |
+| 9 | Image → RTL test | The records of the .bin go over the simulated host link and are read back; every pad is then compared with the simulator in every clock |
+| 10 | Image → loader | load() on the RP2350 replays the same records over the real link |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Limits | The bound check covers only paths that have a .deadline. The loader has run against models of the chip, not on hardware. |
+
+</details>
+
+Sources: docs/SOFTWARE.md sections 2 and 3; docs/ISA.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py
+
+### Host stack: from the PC through the RP2350 to a device
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="05_software/s02_host_stack.dark.svg">
+  <img alt="Host stack: from the PC through the RP2350 to a device" src="05_software/s02_host_stack.light.svg">
+</picture>
+
+- Host link pins on the board: H_RX = GPIO20, H_TX = GPIO37, H_RDY = GPIO38, UART1 of the RP2350.
+- scenario_board.py runs a plan written on the PC by host/scenario.py; it has not run on hardware.
+
+<details><summary>Steps as a table</summary>
+
+**On the PC**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Assembler → simulator | The image runs in the simulator first |
+| 2 | Simulator → tests | Pads, streams and events are checked against models of the device |
+| 3 | Assembler → jspe.py | The .bin file is copied to the board, for example with mpremote |
+
+**Start**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | jspe.py → host link | sync() finds the link, load() stops the old program, writes registers, pads and program words, and starts the engines |
+| 5 | Host link → jspe.py | The ID 0x4A10 as the answer to sync(), and every program word read back before the start |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 6 | Script → layer → jspe.py | The layer module turns a request, for example a Modbus frame, into the bytes its program expects |
+| 7 | jspe.py → host link | send(engine, data): the stream is selected, then the bytes follow |
+| 8 | Host link → RP2350 | H_RDY high = wait: the RX FIFO of the selected stream is nearly full. The UART stops by itself, on its CTS input |
+| 9 | Host link → engine → pins | The program takes a byte from its FIFO and drives the pins at the times of the protocol |
+| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (WIRING.md) |
+| 11 | Device → pins → engine | The program reads the answer and puts bytes and events into its TX FIFO |
+| 12 | Host link → jspe.py | Bytes and events of all engines share H_TX, marked with the engine number |
+| 13 | jspe.py → layer → script | recv(engine) returns the bytes; the layer module turns them into fields or messages |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Status | Not run on hardware: the chip is not made yet. host/jspe.py runs against the simulator in the tests. |
+| i | Without a layer | UART, for example, needs none: the script sends the text itself. |
+
+</details>
+
+Sources: docs/SOFTWARE.md sections 5 and 6; docs/ARCHITECTURE.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py
+
+### New protocol: from the template to the board, without a change to the chip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: from the template to the board, without a change to the chip" src="05_software/s03_new_protocol.light.svg">
+</picture>
+
+- The RTL and the layout stay as they are: a protocol is a program.
+
+<details><summary>Steps as a table</summary>
+
+**Write**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Template → your files | python3 sw/trial/new_protocol.py --dry <name> copies a working 8N1 transmitter, a design note and two tests into place |
+| 2 | Edit your files | Note the signals, bit times and frames; change the program; write a model of the partner and the checks into both tests |
+| 3 | Files → assembler | python3 sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name> stops when a path can miss its .deadline |
+
+**Simulate**
+
+| Step | Where | What happens |
+|---|---|---|
+| 4 | Image → simulator test | JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py, under 1 s for the template |
+| 5 | Simulator test → RTL test | make test-par M=test_trial_<name> J=1: the RTL and the simulator have equal pads in every clock, 13 s for the template |
+| 6 | Failure → your files | A late path, a wrong bit or a difference: edit and run the same command again |
+
+**Before the board**
+
+| Step | Where | What happens |
+|---|---|---|
+| 7 | RTL test → make check | The quick checks of the whole repository; your protocol is left out of the test counts in the docs |
+| 8 | make check → gate level | The gds workflow, started by hand, runs the RTL tests on the netlist of the layout. Locally: make gl-local T=<test name>, with the IHP PDK |
+| 9 | Gate level → board | Copy the .bin to the RP2350; load() replaces the running program without a reset |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | Status | The flexibility trial used this template and the same simulator, RTL and gate-level tests, with the chip design frozen. Step 9 waits for the chip. |
+
+</details>
+
+Sources: docs/SOFTWARE.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml
+
 ## External parts and wiring
 
 One schematic and one wiring guide per protocol that needs parts, from [gen/parts.py](gen/parts.py), and three SPICE plots (`NGSPICE=ngspice python3 diagrams/gen/spice.py diagrams`; extra, not required by the competition). Nothing here has been built. The guides show the Tiny Tapeout demo board from its [published layout](https://github.com/TinyTapeout/tt-demo-pcb); they are our own drawings. All pictures at full size: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
