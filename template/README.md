@@ -62,9 +62,9 @@ Pick one route. All of them use the same tool versions. The routes with a contai
 
 "Tested" means that the job runs the commands of that part, copied from this page, and that all checks pass. "Expected" means that nobody has recorded a run yet. If you try such a route, please report it with [TESTER.md](TESTER.md).
 
-What you need: 4 processors, 8 GB of memory, 15 GB of free disk and a network connection. The image is a download of about 1.5 GB.
+What you need: 4 processors, 8 GB of memory, 10 GB of free disk and a network connection. The image is a download of about 1 GB.
 
-Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes about two hours on 4 processors. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute.
+Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes about 1 h 45 min on 4 processors. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute.
 
 ### 1.1 GitHub Codespaces
 
