@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), the author's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), our team's decision count equals DECISIONS.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in LOG_INDEX.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -12,7 +12,7 @@ REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
+       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md"] + \
        sorted(glob.glob("diagrams/*.md")) + ["docs/history/README.md", "docs/ai/PROMPT-LIST/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 PROMPTS = "docs/ai/PROMPT-LIST/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
@@ -115,12 +115,9 @@ def facts():
 # (file, regex, fact keys per group); a pattern that no longer matches is a finding too, so wording changes are seen
 COUNTS = [
     ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
-    ("README.md", r"([\d ]+) assembler/simulator tests", ["all_sw"]),
-    ("README.md", r"([\d ]+) formal properties proven", ["props"]),
-    ("README.md", r"\| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["all_fast", "all_slow"]),
-    ("README.md", r"\[RTL block tests\].*\| ([\d ]+) pass", ["unit"]),
-    ("README.md", r"RTL ([\d ]+)/([\d ]+); gate level [^|]*; ([\d ]+) block tests", ["all_cocotb", "all_cocotb", "unit"]),
-    ("README.md", r"Formal proofs\].*SymbiYosys, (\d+) blocks\).*\| ([\d ]+) formal properties proven, ([\d ]+) covers", ["blocks", "props", "covers"]),
+    ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
+    ("README.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
+    ("README.md", r"System tests on the RTL \| ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
     ("README.md", r"Formal \| ([\d ]+) properties proven, ([\d ]+) covers", ["props", "covers"]),
     ("README.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
@@ -386,6 +383,8 @@ def check_paths(path, text, out):
             out.append(f"{path}: missing {m.group(1)}")
     for m in re.finditer(r"`([\w.-]+/[\w./-]+)`", text):
         t = m.group(1)
+        if path.startswith("template/") and re.search(r"(/|_)demo[_.]", t):
+            continue  # files the reader makes with new_protocol.py --dry demo (D586)
         if t.split("/")[0] in TOP and t not in EXTERNAL and not re.search(r"[*<>]", t) and not os.path.exists(t.rstrip("/").split(":")[0]):
             out.append(f"{path}: missing `{t}`")
 
@@ -426,6 +425,13 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
         if p.startswith(NO_DASH_CHECK) or b"\0" in data:
             continue
         out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
+
+
+def check_mermaid(out):  # D584: drawings come from diagrams/, a components table stands beside them
+    for p in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split():
+        for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            if re.match(r"\s*(```+|~~~+)\s*\{?\.?mermaid", line, re.I):
+                out.append(f"{p}:{n}: Mermaid block, use a drawing of diagrams/ or a table")
 
 
 def check_runs(texts, out):
@@ -478,16 +484,18 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
     ls = subprocess.run(["git", "ls-files", "*README.md"], capture_output=True, text=True).stdout.split()
     for p in ls:
         for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            if p == "README.md" and "[submission-v" in line:  # the submission table states the commit of a tag (D581)
+                continue
             for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
 
-def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every tracked file has a line (D562)
+def check_tree(out):  # the table in README.md = scripts/repo_tree.py, every top-level folder and file has a line (D562, D585)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
     elif r.stdout.strip() not in open("README.md", encoding="utf-8").read():
-        out.append("README.md: file tree differs from scripts/repo_tree.py, run it with --write")
+        out.append("README.md: repository structure differs from scripts/repo_tree.py, run it with --write")
 
 
 def check_quoted(out):
@@ -499,7 +507,7 @@ def check_quoted(out):
         out.append("docs/VERIFICATION.md 10.1: Total row or 'N system tests and the M block tests' missing")
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
-    for path in ("README.md", "docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
+    for path in ("docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
         ms = list(re.finditer(COVQ, open(path).read()))
         if not ms:
             out.append(f"{path}: quoted coverage totals not found")
@@ -532,14 +540,11 @@ def check_info(out):
         out.append(f"docs/spec/HOSTIF.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
-# docs/AI_USAGE.md section 2: rows of the author's decisions = lines with these phrases, minus false matches
+# docs/AI_USAGE.md section 4: rows of our team's decisions = lines with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as the author's"),
-            ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of mine"),
-            ("docs/AI_USAGE.md", r"are not in the (\d+)\."),
-            ("docs/AI_USAGE.md", r"(\d+) DECISIONS rows \(section 2\)"),
-            ("docs/AI_USAGE.md", r"the (\d+) decisions logged as mine"),
+DEC_SAYS = [("README.md", r"made the (\d+) decisions logged as our team's"),
+            ("docs/AI_USAGE.md", r"(\d+) rows in DECISIONS\.md record a decision of our team"),
             ("docs/WRITEUP.md", r"(\d+) logged decisions")]
 
 
@@ -551,7 +556,7 @@ def check_decisions(out):
         if len(found) != 1:
             out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
         elif found[0] != n:
-            out.append(f"{p}: says {found[0]} logged decisions, docs/DECISIONS.md has {n} (AI_USAGE section 2 rule)")
+            out.append(f"{p}: says {found[0]} logged decisions, docs/DECISIONS.md has {n} (AI_USAGE section 4 rule)")
 
 
 def check_stamps(out):
@@ -591,6 +596,7 @@ def main():
     check_private(out)
     check_prompts(out)
     check_em_dash(out)
+    check_mermaid(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

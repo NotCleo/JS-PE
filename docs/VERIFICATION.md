@@ -335,6 +335,8 @@ Limits: the mutants were chosen by hand for these properties, so the score shows
 
 ## 12. Netlist equivalence
 
+Decision: D455 in [DECISIONS](DECISIONS.md).
+
 as of `50c9b86` (final), on the Gate 2 netlist: `tt_um_notcleo_jspe.v` of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), RTL `src/` = tag rtl-freeze (2387fee). Source: [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) on `50c9b86` (final): 2 691 + 18 functions proven, 20 of 20 mutants caught, as in the first run, [49625708540](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) (history). The final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers as the Gate 2 run.
 
 **Result: the full proof closes; no part had to be left to simulation.** The netlist after synthesis, placement, clock tree, hold repair and routing computes the same function as the RTL in every output and every register, with the SRAM macro as a black box.
@@ -362,6 +364,8 @@ as of `50c9b86` (final), on the Gate 2 netlist: `tt_um_notcleo_jspe.v` of GDS ru
 - Undriven nets and `x` in the RTL read as 0.
 
 ## 13. Gate level with real delays (SDF)
+
+Decision: D454 in [DECISIONS](DECISIONS.md).
 
 as of `50c9b86` (final): netlist and `nom_slow_1p08V_125C` SDF of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, `src/` = tag rtl-freeze; the final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers), 50 MHz. Source: [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) on 50c9b86: 10 of 10 pass, 0 violations, least margins 8.492 ns setup and 0.810 ns hold, the same as the first green run [49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) (2026-12-15, history).
 

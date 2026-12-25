@@ -14,18 +14,24 @@ The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It load
 
 ## What it is for
 
+**The brief**, from the Jane Street post and the [Tiny Tapeout competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/):
+
+- Build an open-source, reprogrammable protocol-emulator ASIC on IHP 130 nm through Tiny Tapeout, in at most 8x4 tiles. UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. AI tools are allowed if the write-up describes how they were used.
+- Deliver a public repository with RTL, tests, a passing GDS and precheck, architecture and ISA documents, an assembler with example programs for each protocol, and a verification write-up. Gate-level simulation is strongly recommended.
+- The judging has no fixed weights, but flexibility comes first: "can the chip be reprogrammed to support protocols it wasn't designed for?" Then come the protocols shown, unique capabilities, and the design and verification approach. The write-up is "weighed heavily", including how easy it is to read.
+
 The competition describes two uses.
 
 - **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
 - **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
 
-Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](APPLICATIONS.md). A protocol of your own can be simulated from a clean clone: [README section 3](../README.md#writing-your-own-protocol).
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](APPLICATIONS.md). A protocol of your own can be simulated from a clean clone: [README 1.3](../README.md#writing-your-own-protocol).
 
 ## Why
 
-Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. My reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
+Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication". UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. Our reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
 
-That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols I anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
+That ruled out the obvious designs. Fixed hardware per protocol family only serves the protocols we anticipated. A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
 
 Cleo makes the wait itself the instruction: `guard : operation`. Four things set it apart:
 
@@ -85,7 +91,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
-Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](ISA.md). From source to running hardware in four steps: [README, section 3](../README.md#3-try-it-add-a-protocol).
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](ISA.md). From source to running hardware in four steps: [README 1.3](../README.md#3-try-it-add-a-protocol).
 
 ## RTL
 
@@ -273,11 +279,11 @@ Two checks passed for the wrong reason and were replaced.
 
 ## AI usage
 
-Claude wrote the RTL, code, tests, proofs and documents. I set the goals and rules, made the judgement calls and checked the evidence. Details: [AI_USAGE.md](AI_USAGE.md).
+Claude wrote the RTL, code, tests, proofs and documents. Our team set the goals and rules, made the judgement calls and checked the evidence. Details: [AI_USAGE.md](AI_USAGE.md).
 
 | Who | Did | Model |
 |---|---|---|
-| Me | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
+| Our team | requirements, the architecture choice, process rules, 65 logged decisions, pushes and pull-request merges, reading CI | - |
 | Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for the terminals | Opus |
 | Claude Code, terminal A6 | spec, simulator, RTL, formal, layout flow, Ethernet, sign-off, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
 | Claude Code, terminal A237 | from 30 Nov: protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
@@ -290,9 +296,9 @@ From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges includ
 | CI | RTL against the simulator in every clock; gate level; layout checks; a guard on the frozen RTL |
 | Formal proofs and planted errors | bugs the tests miss, and properties that prove nothing |
 | Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
-| Me | summaries and CI results; I did not read every RTL line |
+| Our team | summaries and CI results; we did not read every RTL line |
 
-Where the models failed is listed in [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
+Where the models failed is listed in [AI_USAGE 5](AI_USAGE.md#5-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
 
 ## Limits
 
