@@ -123,8 +123,8 @@ def cell(v):
 def ids(t):
     # run and commit ids become links: the text of a README has none (doc_lint check_readme_ids)
     t = re.sub(r"\b([\w-]+ run) (\d{11})\b", rf"[\1]({REPO}/actions/runs/\2)", t)
-    t = re.sub(r"\bPDK e73adb4\b", "PDK [commit](https://github.com/IHP-GmbH/IHP-Open-PDK/commit/e73adb4)", t)
-    return re.sub(r"\b(main |at |on )?(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)([0-9a-f]{7})\b", rf"\1[this commit]({REPO}/commit/\2)", t)
+    t = re.sub(r"\bPDK ([0-9a-f]{7})\b", r"PDK [commit](https://github.com/IHP-GmbH/IHP-Open-PDK/commit/\1)", t)
+    return re.sub(r"(?<!/)\b(main |at |on )?(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)([0-9a-f]{7})\b", rf"\1[this commit]({REPO}/commit/\2)", t)
 
 
 def slug(title):

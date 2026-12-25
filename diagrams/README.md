@@ -2501,7 +2501,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK [commit](https://github.com/IHP-GmbH/IHP-Open-PDK/commit/[this commit](https://github.com/NotCleo/JS-PE/commit/e73adb4)) |
+| 1 | RTL → LibreLane | The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK [commit](https://github.com/IHP-GmbH/IHP-Open-PDK/commit/e73adb4) |
 
 **Checks**
 
