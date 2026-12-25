@@ -25,7 +25,7 @@ The competition describes two uses.
 - **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
 - **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
 
-Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](APPLICATIONS.md). A protocol of your own can be simulated from a clean clone: [README section 3](../README.md#writing-your-own-protocol).
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](APPLICATIONS.md). A protocol of your own can be simulated from a clean clone: [README 1.3](../README.md#writing-your-own-protocol).
 
 ## Why
 
@@ -91,7 +91,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
-Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](ISA.md). From source to running hardware in four steps: [README, section 3](../README.md#3-try-it-add-a-protocol).
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](ISA.md). From source to running hardware in four steps: [README 1.3](../README.md#3-try-it-add-a-protocol).
 
 ## RTL
 
