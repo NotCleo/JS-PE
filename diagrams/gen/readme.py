@@ -92,7 +92,7 @@ SHOWS = {
     "s03_new_protocol": "The steps of a new protocol, from the template to the board",
 }
 
-OTHER = [("08_isa", "formats", "Bit fields of the 8 instruction formats"),
+OTHER = [("08_isa", "formats", "The 6 instruction formats, field by field"),
          ("09_layout", "layout_map", "The area of each block on the picture of the placed chip"),
          ("09_layout", "pmod_pins", "Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers")]
 

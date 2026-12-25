@@ -603,7 +603,7 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board | [view](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
 | [v22_trial](../diagrams/04_verification/v22_trial.light.svg) | 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip | [view](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | [v24_overview](../diagrams/04_verification/v24_overview.light.svg) | 24 · Every method, by the layer it checks | [view](https://notcleo.github.io/cleo-gallery/#v24_overview) |
-| [formats](../diagrams/08_isa/formats.light.svg) | The 8 instruction formats, field by field | [view](https://notcleo.github.io/cleo-gallery/#isa_formats) |
+| [formats](../diagrams/08_isa/formats.light.svg) | The 6 instruction formats, field by field | [view](https://notcleo.github.io/cleo-gallery/#isa_formats) |
 | [pmod_pins](../diagrams/09_layout/pmod_pins.light.svg) | Pin numbers of the three Pmod headers on the demo board | [view](https://notcleo.github.io/cleo-gallery/#pmod_pins) |
 | [buf5_schematic](../diagrams/06_schematics/buf5_schematic.light.svg) | Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo-gallery/#buf5_schematic) |
 | [can_bench_schematic](../diagrams/06_schematics/can_bench_schematic.light.svg) | Schematic: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo-gallery/#can_bench_schematic) |

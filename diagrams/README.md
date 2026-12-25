@@ -218,7 +218,7 @@ The instruction formats, drawn by [scripts/isa_card.py](../scripts/isa_card.py) 
 
 | Diagram | What it shows | Files | Gallery |
 |---|---|---|---|
-| formats | Bit fields of the 8 instruction formats | [light](08_isa/formats.light.svg), [dark](08_isa/formats.dark.svg) | [isa_formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
+| formats | The 6 instruction formats, field by field | [light](08_isa/formats.light.svg), [dark](08_isa/formats.dark.svg) | [isa_formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
 
 ## 09_layout
 
