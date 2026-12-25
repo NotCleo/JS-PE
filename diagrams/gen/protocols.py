@@ -5,7 +5,7 @@ from build import save
 FOLDER = "03_protocols"
 
 
-COMMON = "; docs/PROGRAMS.md; docs/spec/PINS.md section 5; setup steps: docs/HOST_INTERFACE.md"
+COMMON = "; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md"
 SRC = {
     "jtag_ctrl": "docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py",
     "uart": "docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py",
@@ -19,9 +19,9 @@ SRC = {
     "ws2812": "docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py",
     "manchester": "docs/spec/programs/manchester.s header; host/examples/manchester.py",
     "usb_ls": "docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py",
-    "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/ETHERNET_PMOD.md; host/eth.py",
-    "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/ETHERNET_PMOD.md; host/eth.py",
-    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROGRAMS_BY_PROTOCOL.md",
+    "eth_tx": "docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/WIRING.md; host/eth.py",
+    "eth_rx": "docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/WIRING.md; host/eth.py",
+    "how_a_protocol_runs": "docs/ARCHITECTURE.md; host/jspe.py; docs/PROTOCOLS.md",
     "bridge_uart_spi": "docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
     "bridge_i2c_uart": "docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py",
     "monitor": "docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py",
@@ -433,7 +433,7 @@ def build_general():
           legend=[("ctl", "Control"), ("out", "Outgoing data"), ("ret", "Returning data"), ("line", "Bus line"),
                   ("mem", "Memory"), ("role:ext", "External parts")],
           note=[("i", "Per protocol", "Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5)."),
-                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/PROGRAMS_BY_PROTOCOL.md)."),
+                ("i", "Which program", "Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/PROTOCOLS.md)."),
                 ("i", "Status", "All programs run in simulation (ISS, RTL); nothing has run on silicon.")])
 
 

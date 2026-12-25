@@ -1,4 +1,4 @@
-# PROTOCOL_MATRIX 3.6 probe (eth_design.md (f)): RMII-10 / MII TX from one engine, measured in the ISS.
+# PROTOCOLS row 3.6 probe (eth_design.md (f)): RMII-10 / MII TX from one engine, measured in the ISS.
 # RMII at 10 Mb/s: TXD[1:0] dibit held 10 REF_CLK (50 MHz = clk) cycles, both bits valid in every cycle. MII at
 # 10 Mb/s: TXD[3:0] nibble per TX_CLK (2.5 MHz = 20 clk) + TX_EN + TX_CLK input; 100 Mb/s: 25 MHz (2 clk).
 from harness import boot, simulate, assemble_text, record

@@ -1,4 +1,4 @@
-# sw/trial/new_protocol.py and sw/trial/template keep working (docs/FLEXIBILITY_TRIAL.md run checklist): both kinds of
+# sw/trial/new_protocol.py and sw/trial/template keep working (docs/PROTOCOLS.md run checklist): both kinds of
 # row render, nothing is written for a pool id before the draw, and the stub program assembles and passes its ISS test.
 import datetime
 import importlib.util
@@ -22,7 +22,7 @@ AFTER = npr.DRAW + datetime.timedelta(seconds=1)
 def tree(tmp):
     for d in ("docs/spec/programs", "sw/tests", "test"):
         os.makedirs(tmp / d)
-    for f in ("docs/FLEXIBILITY_TRIAL.md", "test/Makefile"):
+    for f in ("docs/PROTOCOLS.md", "test/Makefile"):
         shutil.copy(os.path.join(ROOT, f), tmp / f)
     return str(tmp)
 

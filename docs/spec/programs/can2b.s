@@ -61,7 +61,7 @@
 ;      4 bits). Clock offset passed (ISS, BIT 100, SJW 12, steps of 0.125 %), plain SJW node: all-00 / FF / AA 8-byte
 ;      frames -2.0..+2.0 %, two mixed frames -2.125..+2.75 %; other variants +-1.75 % on all-00 / FF / AA (mixed frames
 ;      fail earlier there); the most-stuffed 8-byte frame (3C bytes, an edge only every 10 bits) only -1.25..+1.5 %.
-;      Receive margin by sample point: docs/MARGIN.md.
+;      Receive margin by sample point: docs/VERIFICATION.md.
 ;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
 ;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
 ;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.

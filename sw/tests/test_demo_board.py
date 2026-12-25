@@ -1,5 +1,5 @@
 # host/examples/tt_demoboard/cleo_uart_echo.py in CPython: fake RP2350 (fake_rp2.py: clk_peri, PL011 divider, UART0 partner
-# on ui_in[1] / uo_out[0]), the chip in the ISS. docs/DEMO_BOARD.md. Not a hardware test.
+# on ui_in[1] / uo_out[0]), the chip in the ISS. docs/GETTING_STARTED.md. Not a hardware test.
 import sys
 import pytest
 from test_host_examples import run_example, fake_rp2

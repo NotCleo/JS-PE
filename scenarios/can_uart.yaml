@@ -1,7 +1,7 @@
 # CAN + UART at once, all four engines from one image (D131): can.s TX E0 / RX E1 on uio[4] (od, wired-AND bus),
 # uart_tx E2 on uo_out[0], uart_rx E3 on ui_in[7]. 500 kbit/s CAN (BIT 100) against a CAN node model, 1 Mbaud UART
 # both ways (sender 2 % slow). The chip's frame, the node's frame and 16 bytes each way overlap in time.
-# Board: CAN bench bus (one pull-up, INTERFACING) with a second node on the Pmod; UART source on ui_in[7].
+# Board: CAN bench bus (one pull-up, WIRING) with a second node on the Pmod; UART source on ui_in[7].
 name: can_uart
 clk_hz: 50000000
 backends: [iss, rtl, board]

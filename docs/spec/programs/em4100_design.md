@@ -1,6 +1,6 @@
 # em4100 design note (pool row 5: EM4100 RFID)
 
-Required (FLEXIBILITY_TRIAL.md, fixed): tag and reader (digital data line): 64-bit ID frame, Manchester, RF/64 at 125 kHz
+Required (PROTOCOLS.md, fixed): tag and reader (digital data line): 64-bit ID frame, Manchester, RF/64 at 125 kHz
 
 Checked by: sigrok `em4100`
 

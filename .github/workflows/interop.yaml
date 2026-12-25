@@ -1,5 +1,5 @@
 name: interop
-# Off-the-shelf software against the design (docs/INTEROP.md): OpenOCD over JTAG and SWD on the RTL simulation,
+# Off-the-shelf software against the design (docs/VERIFICATION.md 15): OpenOCD over JTAG and SWD on the RTL simulation,
 # the Linux USB/IP stack on the USB device program in the ISS, and Linux ARP over a TAP device on the 10BASE-T RTL.
 on:
   pull_request:

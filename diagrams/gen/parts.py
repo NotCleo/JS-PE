@@ -1,8 +1,8 @@
-# External parts per protocol: one source for the table in docs/INTERFACING.md 5, the schematics and the wiring guides.
+# External parts per protocol: one source for the table in docs/WIRING.md 5, the schematics and the wiring guides.
 # line = (Cleo pin or None, signal, [items], partner pin or None); items from Cleo towards the partner:
 #   PU(value) pull-up to 3.3 V, PD(value) pull-down, R(value) series, X(value) between this line and the next one,
 #   M(left pin, right pin) through the middle block (None: no pin on that side)
-# mid / far = [(title, [subtitle], supply, first line, last line)]; nognd: partners without a ground wire; oe: enable pin of the middle block, tied to GND; values only where PINS.md, INTERFACING.md or a program
+# mid / far = [(title, [subtitle], supply, first line, last line)]; nognd: partners without a ground wire; oe: enable pin of the middle block, tied to GND; values only where PINS.md, WIRING.md or a program
 # header states them, or the maintainer gave them (CAN termination).
 
 
@@ -130,7 +130,7 @@ ROWS = [
         far=[("10BASE-T Pmod", ["driver, comparator,", "RJ45 with magnetics"], V3, 0, 2)]),
 ]
 
-# row of docs/INTERFACING.md 6 (pins by header) that every pin of the drawing must be in, and the program the pins come from
+# row of docs/WIRING.md 6 (pins by header) that every pin of the drawing must be in, and the program the pins come from
 REF = {
     "i2c": ("I2C, SMBus", "i2c_ctrl.s"), "spi_cs": ("SPI", "spi_ctrl.s"), "qspi": ("Quad SPI flash", "qspi_smp.s"), "sd": ("SPI", "sd_spi.s"),
     "rs485": ("RS-485, Modbus RTU, DMX512", "uart_tx.s"), "rs232": ("UART (+ RTS/CTS)", "uart_tx.s"), "lin": ("LIN, MIDI, IrDA SIR", "lin_resp.s"),

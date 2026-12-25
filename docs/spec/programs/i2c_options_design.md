@@ -1,4 +1,4 @@
-# I2C options (PROTOCOL_MATRIX 10, items 7.1-7.9)
+# I2C options (PROTOCOLS 3, items 7.1-7.9)
 
 Program/host only. 50 MHz, default slot map. i2c_ctrl.s / i2c_tgt.s get `.if` options (default builds keep the same words); everything else is a new program. Rules used: UM10204 (3.1.5 ACK, 3.1.7 clock synchronisation, 3.1.8 arbitration, 3.1.9 stretching, 3.1.11 10-bit addressing, 3.1.13 general call, 3.1.15 START byte, 3.1.16 bus clear), SMBus (tTIMEOUT 25-35 ms, PEC = CRC-8 x^8+x^2+x+1, init 0, MSB first, over every byte of the message including the address bytes).
 

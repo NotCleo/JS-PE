@@ -1,5 +1,5 @@
 # @ID@ (pool row @ROW@: @PROTO@): docs/spec/programs/@ID@.s against a partner model written from the specification, not
-# from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md). TEMPLATE: replace Partner and the checks.
+# from the program (criteria 1 and 2 of docs/PROTOCOLS.md). TEMPLATE: replace Partner and the checks.
 import bisect
 from harness import prog, boot, simulate
 

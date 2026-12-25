@@ -1,4 +1,4 @@
-# File tree of docs/REPO_MAP.md from git ls-files. usage: repo_tree.py [--write]; exit 1 if a tracked file has no line here
+# File tree in README.md from git ls-files. usage: repo_tree.py [--write]; exit 1 if a tracked file has no line here
 import fnmatch, re, subprocess, sys
 
 MAP = """
@@ -40,11 +40,11 @@ host/scenario*.py | runs the benches in scenarios/, on the PC or the board
 host/*.py | protocol layers on top of the programs
 host/examples/ | demos, with the demo-board echo script
 scenarios/ | one YAML per bench: programs, pins, stimulus, expected traffic
-docs/ | reader documents, one topic per file
+docs/ | reader documents: a few complete pages
 docs/spec/ | the spec; programs/ = every protocol program and its design note
-docs/*.md, docs/*.pdf | datasheet, write-up, verification, interfaces, decisions, limits
+docs/*.md, docs/*.pdf | protocols, wiring, architecture, ISA, software, verification, timing, area, power, decisions, limits
 docs/images/ | pictures for the README and the datasheet
-docs/ai/, docs/history/ | process records
+docs/ai/, docs/history/ | prompt list; process records
 docs/scenarios/ | every program and mode as a list, with the measured cycle counts
 docs/trial_logs/ | logs of the flexibility trial
 diagrams/ | 63 numbered flow diagrams, schematics and wiring guides (SVG), indexed in DIAGRAMS.md
@@ -67,7 +67,7 @@ info.yaml | Tiny Tapeout project file: pins, sources, tiles
 CLAUDE.md, PROGRESS.md | rules and progress log of the AI-assisted work
 README.md, LICENSE, .gitignore |
 """
-DOC = "docs/REPO_MAP.md"
+DOC = "README.md"
 BLOCK = re.compile(r"(?<=no line here\.\n\n```\n).*?(?=\n```\n)", re.S)
 
 

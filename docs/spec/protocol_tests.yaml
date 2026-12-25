@@ -1,7 +1,7 @@
-# PROTOCOL_MATRIX sections 1-9: every row whose Cleo cell has a DONE item -> the tests that exercise it (D284).
+# docs/PROTOCOLS.md 3, tables "Checked against the standard" (<!-- matrix:N -->, key = "N|row"): every row whose Cleo cell has a DONE item -> the tests that exercise it (D284).
 # key "section|parameter"; iss: sw/tests ids, rtl: test/ ids (file or file::function); rtl_scope: full = every DONE
 # item of the row runs in an RTL lockstep test, part = some, absent with no rtl. scripts/doc_lint.py checks that the
-# keys equal the matrix's DONE rows, that every id exists, and the docs/COVERAGE.md section 2 counts.
+# keys equal the tables' DONE rows, that every id exists, and the docs/VERIFICATION.md section 10.2 counts.
 "1|Baud rate": {iss: [sw/tests/test_uart.py::test_tx_rates, sw/tests/test_uart.py::test_u9_300_baud_rx], rtl: [test/test_uart.py::test_u1_u4_rates], rtl_scope: full}
 "1|Data bits": {iss: [sw/tests/test_uart.py::test_tx_formats, sw/tests/test_rnd.py::test_rnd], rtl: [test/test_uart.py::test_u2_u5_formats], rtl_scope: full}
 "1|Parity": {iss: [sw/tests/test_uart.py::test_rx_parity, sw/tests/test_uart_family.py::test_mark_space_tx, sw/tests/test_uart_family.py::test_mark_space_rx], rtl: [test/test_uart.py::test_u2_u5_formats, test/test_uart.py::test_u6_rx_errors, test/test_uart_family.py::test_uart_uf7_gap_idle_majority, test/test_uart_family.py::test_uart_uf8_mark_space], rtl_scope: full}

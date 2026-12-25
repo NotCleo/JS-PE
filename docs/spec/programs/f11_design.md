@@ -1,4 +1,4 @@
-# Family 11 (PROTOCOL_MATRIX section 10, items 11.1 – 11.12)
+# Family 11 (PROTOCOLS section 3, items 11.1 – 11.12)
 
 Program / host only; 50 MHz, default slot map unless a program says otherwise. Host helpers: `host/f11_layers.py`. Reference models: `sw/tests/f11_models.py`. Lockstep: `test/test_f11.py`. Traffic for the T5 / T6 sweeps: `sw/tests/f11_sweep.py`.
 

@@ -1,0 +1,246 @@
+# Software
+
+The tools around the chip: an assembler that checks timing, a simulator that is exact to the clock, a host library for the RP2350, and scripts for everything else.
+All of it is plain Python (MicroPython on the board) without a framework, so a protocol can be written and tested on a PC without the chip.
+Setup and a first run are in [GETTING_STARTED](GETTING_STARTED.md).
+
+- [1. Overview](#1-overview)
+- [2. Assembler](#2-assembler)
+- [3. Simulator and lint](#3-simulator-and-lint)
+- [4. ISA generator](#4-isa-generator)
+- [5. Host library (`host/jspe.py`)](#5-host-library-hostjspepy)
+- [6. Cold start and scenario runner](#6-cold-start-and-scenario-runner)
+- [7. PIO model](#7-pio-model)
+- [8. Trial kit](#8-trial-kit)
+- [9. Hardcaml generator](#9-hardcaml-generator)
+- [10. Every script](#10-every-script)
+
+## 1. Overview
+
+| Tool | Input | Output | Command |
+|---|---|---|---|
+| [Assembler](../sw/jspe_asm.py) | `.s` programs, `-D` options | `.bin` image, `.hex`, `.lst` with timing bounds | `python3 sw/jspe_asm.py <program>.s -o build/<name>` |
+| [Simulator (ISS)](../sw/jspe_iss.py) | an image and pad levels | pads, streams and events, clock by clock | used by `make swtest` and the scenarios |
+| [Read-before-write lint](../sw/jspe_lint.py) | a running simulation | a warning or an error | `JSPE_LINT=error python3 -m pytest ...` |
+| [ISA generator](../sw/gen_isa.py) | [isa.yaml](spec/isa.yaml) | encodings for assembler, simulator, RTL and proofs | `python3 sw/gen_isa.py --check` |
+| [Host library](../host/jspe.py) | a `.bin` image, bytes to send | received bytes, events, errors | `Link.load()`, `send()`, `recv()` |
+| [Scenario runner](../host/scenario.py) | one YAML file | PASS or FAIL per expectation | `make scenario S=scenarios/uart_echo.yaml` |
+| [PIO model](../sw/pio_emu.py) | RP2350 PIO programs | pins, clock by clock | used by the PIO link tests |
+| [Trial kit](../sw/trial/new_protocol.py) | a protocol name | program, design note and two tests to fill in | `python3 sw/trial/new_protocol.py --dry <name>` |
+| [Hardcaml generator](../src_hardcaml/README.md) | the OCaml port | Verilog, one file per module | `dune exec bin/generate.exe -- -o build all` |
+
+Three drawings of this page are being added to the repository under `diagrams/05_software/` (s01_toolchain, s02_host_stack, s03_new_protocol).
+
+## 2. Assembler
+
+- Purpose: turns programs into a load image and proves that each `.deadline` is met. It walks every path from one guard to the next with the slowest memory timing of the chosen slot map; a path that can be late is an error, not a warning.
+- Input: one or more `.s` files. `-D NAME=value` changes an `.equ` in every file, `-D file.s:NAME=value` in one file; `--mem 128` checks against the flip-flop memory.
+- Output: `<name>.bin` for the loader, `<name>.hex` for simulation, `<name>.lst` with the bound of each guarded instruction.
+- Language: [ISA](ISA.md#7-assembler). Building an image from several programs: [PROTOCOLS](PROTOCOLS.md#5-building-an-image).
+
+```sh
+python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+# 8 words, 1 engines, 1 deadlines ok
+```
+
+## 3. Simulator and lint
+
+- The ISS models the whole chip: four engines, memory slots, FIFOs, pins, host link and the Ethernet receiver. One `step()` is one clock.
+- It was written from the specification before the RTL; every RTL test compares all 24 output pad bits with it in every clock.
+- The lint reports a program that reads a register, the shifter or the LFSR before anything wrote it: the chip does not reset those, so such a program could work in simulation only. `JSPE_LINT=error` turns the report into a failure.
+
+```sh
+make swtest        # assembler and simulator tests, without the slow ones
+make swtest-all    # all of them
+```
+
+## 4. ISA generator
+
+`isa.yaml` is the only place where an encoding is written down. `gen_isa.py` makes [sw/isa_def.py](../sw/isa_def.py) (assembler and ISS), [src/jspe_isa.vh](../src/jspe_isa.vh) (RTL) and the header of the proofs. `--check` fails in CI when one of them is stale, or when two instructions overlap. [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](ISA.md#12-every-encoding) and the PDF card from the same file.
+
+## 5. Host library (`host/jspe.py`)
+
+| Call | Does |
+|---|---|
+| `Link(uart_id, clk_hz, B=16, **uart_kw)` | open the link UART; the caller sets the UART clock first when clk is not 48 MHz ([ARCHITECTURE 10.1](ARCHITECTURE.md#101-physical-layer)) (pass `flow=UART.CTS`, `cts=Pin(38)`, a large `rxbuf`) |
+| `Link(None, clk_hz, 16, pio=dict(sm=0))` | PIO link instead (state machines sm, sm + 1, one DMA channel; GPIO base 16); per-byte H_RDY: command bytes never wait, data bytes do |
+| `set_rate(B)` | `LINK` register, host baud change, `SYNC` (3 tries) |
+| `connect(clk_hz, uart_kw, pio, reset)` | PIO link at B = 4, else `reset()` and the hardware UART at B = 16 |
+| `forward(out, ms)` | pass-through: raw chip → host bytes to `out` (USB CDC), no decoding on the board; the PC decodes with `jspe.Parser` + host/monitor.py |
+| `sync()` | `SYNC`, check ID 0x4A10 |
+| `rdreg(r)`, `wrreg(r, v)` | host registers |
+| `rdmem(a, n)`, `wrmem(a, words)` | memory, 1 to 256 words from address 0 to 511; anything else is a `ValueError` |
+| `load(path, keep=False)` | check the whole `.bin` and its CLK, stop all engines and take the program before it off the pins (its `uio` pads released, its `uo_out` pads held at their idle level), then replay the file (RST, REG, MEM + read-back, EXEC, RUN) with the UART's CTS off, so a reload works while a stream is full (H_RDY = 1); data queued before it must drain within 200 ms, else an error. `keep=True`: engines the image does not name run on, with their pads |
+| `send(e, data)` | `SEL e` twice (H_RDY then shows stream e), then data with 0x1B escaped. On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: `op_noflow(e)` first |
+| `recv(e)` | stream bytes received from engine e so far |
+| `poll()` | parse incoming bytes into per-engine streams, `events` (engine, code, position) and `notes` (0x100 = PIO ring overrun: resync) |
+
+**PIO link status.** Validated without hardware only: `host/jspe.py` itself runs on a PIO model (`sw/pio_emu.py`) clocked with the ISS (sw/tests/test_pio_link.py) and one RTL case (test/test.py `test_pio_link_b4`). The model is checked against two independent references (scripts, not CI): the pico-examples `uart_tx`/`uart_rx` programs reproduce their documented timing on it, and our TX (forced bytes) equals the pico TX waveform cycle for cycle (`scripts/pio_check_pico.py`); our programs give the same waveform, instruction trace and RX FIFO on rp2040-pio-emulator, cycle for cycle (`scripts/pio_check_xemu.py`). Bench checks still open: link pins above GPIO31 (`gpio_base`) in MicroPython, USB CDC rate, on-board parse rate.
+
+Each example in [host/examples/](../host/examples) enables the project with the TT SDK (`tt.shuttle.tt_um_notcleo_jspe.enable()`), drives `clk` with `tt.clock_project_PWM()` (48 MHz; 40 MHz for Ethernet; 50 MHz in `tt_demoboard/cleo_uart_echo.py`), holds reset while the link UART comes up, then `sync()`, `load()` and streams data. The RP2350 itself is the bus partner (PIO UART/SPI, `SoftI2C`, GPIO capture), so no external device is needed (D008).
+
+Each protocol family has a module next to `host/jspe.py` with its command streams and reply parsers:
+
+| Script | Does |
+|---|---|
+| [canfd.py](../host/canfd.py) | decodes CAN FD frames received by the listen-only CAN program |
+| [coldstart.py](../host/coldstart.py) | board cold start in a safe pin order |
+| [debug.py](../host/debug.py) | JTAG and SWD command streams, TAP walks, memory access |
+| [eth.py](../host/eth.py) | Ethernet: link codes, autonegotiation words, frames, MDIO, receive ring |
+| [bridge.py](../host/examples/bridge.py) | UART to SPI and I2C to UART bridge demo |
+| [can.py](../host/examples/can.py) | CAN demo, one frame each way |
+| [eth_arp.py](../host/examples/eth_arp.py) | 10BASE-T demo: sends an ARP request, reads a frame back |
+| [i2c.py](../host/examples/i2c.py) | I2C target demo with the RP2350 as controller |
+| [manchester.py](../host/examples/manchester.py) | Manchester demo, TX to RX |
+| [spi.py](../host/examples/spi.py) | SPI demo, controller to target |
+| [cleo_uart_echo.py](../host/examples/tt_demoboard/cleo_uart_echo.py) | UART echo on the demo board, the first script to try |
+| [uart.py](../host/examples/uart.py) | UART demo at 1 Mbaud with a PIO partner |
+| [usb_hid.py](../host/examples/usb_hid.py) | USB low-speed HID keyboard demo |
+| [ws2812.py](../host/examples/ws2812.py) | WS2812 LED demo |
+| [extras_layers.py](../host/extras_layers.py) | 1-Wire, DHT22, LEDs, IR, servo, DALI, CEC, SENT, Wiegand, I2S command streams and parsers |
+| [f11_layers.py](../host/f11_layers.py) | HX711, TM1637, S/PDIF, SSI, BiSS-C, PROFIBUS, SWIM, SD card, J1850 and more |
+| [f12_layers.py](../host/f12_layers.py) | IRIG-B, PSI5, S.BUS, SpaceWire, quad SPI, ARP and UDP, Differential Manchester, LTC |
+| [fault.py](../host/fault.py) | arms faults and runs seeded fault campaigns |
+| [i2c_layers.py](../host/i2c_layers.py) | I2C step streams, PEC, EEPROM and register-map helpers |
+| [jspe.py](../host/jspe.py) | the host library: link, loader with read-back, streams, events |
+| [measure.py](../host/measure.py) | decoders for the pulse meter and the frequency counter |
+| [monitor.py](../host/monitor.py) | decoders for the bus monitor programs |
+| [ps2.py](../host/ps2.py) | PS/2 keyboard and mouse personalities |
+| [scenario.py](../host/scenario.py) | scenario runner: YAML to conflict check to backend to PASS / FAIL |
+| [scenario_board.py](../host/scenario_board.py) | scenario runner on the board, MicroPython; not run on hardware |
+| [spi_layers.py](../host/spi_layers.py) | SPI transfer streams, flash, Microwire, daisy chain |
+| [trial_layers.py](../host/trial_layers.py) | the five trial protocols |
+| [uart_layers.py](../host/uart_layers.py) | RS-485, LIN, DMX512, Modbus, SDI-12, MIDI, ISO 7816 streams |
+
+## 6. Cold start and scenario runner
+
+**Cold start** (board power-up to RUN; [scenario_design.md](spec/scenario_design.md), D226; calls from tt-micropython-firmware @15ba5ce, [host/coldstart.py](../host/coldstart.py), not run on hardware):
+
+1. config.ini `[DEFAULT] mode = ASIC_MANUAL_INPUTS` and a `[tt_um_notcleo_jspe]` section with the same mode and `start_in_reset = yes`. The firmware's default `ASIC_RP_CONTROL` turns every `ui_in` into an RP2350 output at boot (`begin_asiconboard`), which fights any Pmod that drives `ui_in`. All `ui_in` DIP switches off.
+2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk ([ARCHITECTURE 10.1](ARCHITECTURE.md#101-physical-layer)).
+3. Every chip-facing pin: `.pull = None` (the firmware default is `PULL_DOWN`), `tt.uio_oe_pico.value = 0`.
+4. Still in reset: only `ui_in3` (H_RX, driven high) and the scenario's `gpio.rp` pins become push-pull outputs, each after a read that must be low (high = DIP switch or Pmod contention, abort; on an RP2350 A2 a floating input can read high (erratum E9) and the internal pull-down does not help: each of these pins needs an external pull-down of at most 8.2 kΩ, or an A4 chip, or this check aborts with nothing connected; not tried on a board); `gpio.pmod` pins and everything else stay inputs without pulls. Then `tt.reset_project(False)`: `uio` high-Z, `uo_out` 0, engines stopped, and no break on H_RX.
+5. `SYNC`, check the ID, `load()` the `.bin` ([ARCHITECTURE 10.6](ARCHITECTURE.md#106-load-image-and-procedure)), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
+
+While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088), one reply operation at a time (a new one replaces the old, D085), and none at all while a bus with a turnaround deadline is active (USB, usb_ls_design.md §4).
+
+**Scenario runner** ([host/scenario.py](../host/scenario.py), [scenarios/](../scenarios)): one YAML file names the programs and `-D` options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, fault arming or a seeded campaign, partner devices) and expected streams, events, pad waveforms and partner verdicts with tolerances. Before anything is loaded it rejects conflicts: an engine, pad or memory region claimed twice, a chip-driven pad also driven from outside (`:od` / `:shared` excepted), link pads, slot maps that disagree, more than one LFSR user without `lfsr_share`, `CLK_HZ` mismatch. `make scenario S=scenarios/uart_echo.yaml` runs it on the ISS, `BACKEND=rtl` on the RTL (cocotb, lockstep with the ISS over the real link), `BACKEND=board` writes a JSON plan and the `.bin` for [host/scenario_board.py](../host/scenario_board.py) (MicroPython, not run on hardware: host writes, faults, PWM partners and stream checks; pad and partner-model checks are reported SKIP, other partners become operator steps on pins the RP2350 leaves as inputs, and any SKIP or operator step ends the run INCOMPLETE). Output: one PASS/FAIL line per expectation, then the verdict; exit code 0 / 1, 2 = rejected.
+
+## 7. PIO model
+
+`sw/pio_emu.py` steps one RP2350 PIO state machine clock by clock. It runs the fast host link (4 clocks per bit) against the simulator, because the board's hardware UART cannot reach that rate. It was checked against the pico-examples UART programs and against an independent emulator. The link itself has not run on hardware ([design](spec/pio_link_design.md)).
+
+## 8. Trial kit
+
+`new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test. The flexibility trial started every drawn protocol this way ([PROTOCOLS](PROTOCOLS.md#8-flexibility-trial)). [GETTING_STARTED](GETTING_STARTED.md#5-write-a-new-protocol) goes through it step by step.
+
+## 9. Hardcaml generator
+
+[src_hardcaml/](../src_hardcaml/README.md) prints the Verilog of the port, for the SRAM or the flip-flop memory. It is a second description of the same chip, proven equal to `src/`.
+
+```sh
+cd src_hardcaml && dune build
+dune exec bin/generate.exe -- -o build all
+```
+
+## 10. Every script
+
+| Script | Does |
+|---|---|
+| [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per terminal and model from the local session logs, totals only; writes the token table in AI_USAGE.md |
+| [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs; writes the stage table in AI_USAGE.md |
+| [area.py](../scripts/area.py) | cell count and area per module with yosys (`make area`) |
+| [cov_summary.py](../scripts/cov_summary.py) | merges Verilator coverage files into points hit per RTL module (`make cov`) |
+| [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of TIMING.md from the CSV files in docs/scenarios (`cycles.py doc`) |
+| [cyc_measures.py](../scripts/cyc_measures.py) | what is measured in each scenario: functions over a recording |
+| [cycles.py](../scripts/cycles.py) | cycle counts per scenario on the ISS: record, measure, doc |
+| [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
+| [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
+| [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md |
+| [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
+| [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository into a temporary folder and runs the quick checks; `--remote [branch]` also reads the CI status |
+| [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |
+| [gds_file.py](../scripts/gds_file.py) | reads single files out of a GDS run artifact by HTTP range request |
+| [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
+| [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
+| [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
+| [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of ISA.md, docs/ISA_CARD.pdf and the formats figure from isa.yaml |
+| [layout_map.py](../scripts/layout_map.py) | draws the labelled layout from the final DEF |
+| [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of VERIFICATION.md and its plots (`make margin`) |
+| [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document |
+| [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
+| [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
+| [pio_check_pico.py](../scripts/pio_check_pico.py) | checks the PIO model against the pico-examples UART programs; needs network once, not in CI |
+| [pio_check_xemu.py](../scripts/pio_check_xemu.py) | checks the PIO model against rp2040-pio-emulator; not in CI |
+| [power.tcl](../scripts/power.tcl) | OpenSTA power report of one corner |
+| [power_scn.py](../scripts/power_scn.py) | power per scenario: records the stimulus, groups the scenarios, replays them, makes the table |
+| [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
+| [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
+| [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
+| [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of POWER.md |
+| [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
+| [repo_tree.py](../scripts/repo_tree.py) | writes the file tree and checks that every tracked file has a line in it |
+| [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
+| [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks |
+| [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |
+| [scn_wave.py](../scripts/scn_wave.py) | measures times between edges in one recording |
+| [sdf_log.py](../scripts/sdf_log.py) | shortens the log of an SDF run and fails on timing violations (`make sdf`) |
+| [sdf_prep.py](../scripts/sdf_prep.py) | splits the SDF file for Icarus and generates the setup, hold and width checks |
+| [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of VERIFICATION.md (`make sigrok`) |
+| [test_summary.py](../scripts/test_summary.py) | short pass / fail summary of a cocotb run |
+| [usbip_cleo.py](../scripts/usbip_cleo.py) | USB/IP server that exports the USB device program running in the simulator |
+| [vcd_window.py](../scripts/vcd_window.py) | cuts a time window out of a VCD file |
+
+### Simulator, assembler and trial kit
+
+| Script | Does |
+|---|---|
+| [gen_isa.py](../sw/gen_isa.py) | turns isa.yaml into the assembler tables, the RTL header and the formal header; `--check` fails if one is stale |
+| [isa_def.py](../sw/isa_def.py) | generated encoding tables for the assembler and the ISS |
+| [jspe_asm.py](../sw/jspe_asm.py) | assembler with the static arming bound |
+| [jspe_iss.py](../sw/jspe_iss.py) | cycle-accurate instruction-set simulator, one step per clock |
+| [jspe_lint.py](../sw/jspe_lint.py) | read-before-write lint, run inside the ISS |
+| [pio_emu.py](../sw/pio_emu.py) | cycle-stepped model of one RP2350 PIO state machine |
+| [draw.py](../sw/trial/draw.py) | turns the public beacon value into the five drawn trial protocols |
+| [new_protocol.py](../sw/trial/new_protocol.py) | makes the work folder of a new protocol from the template |
+
+### Test helpers
+
+The test files themselves are listed in [test/README.md](../test/README.md).
+
+| Script | Does |
+|---|---|
+| [cycles_rtl.py](../test/cycles_rtl.py) | cycle counts of five scenarios on the RTL, compared with the ISS (`make cycles-rtl`) |
+| [interop_arp_rtl.py](../test/interop_arp_rtl.py) | Linux ARP over a TAP device against the 10BASE-T RTL |
+| [interop_openocd.py](../test/interop_openocd.py) | OpenOCD against the JTAG and SWD RTL |
+| [interop_usbip.py](../test/interop_usbip.py) | Linux USB/IP against the USB device program on the ISS |
+| [interop_usbip_rtl.py](../test/interop_usbip_rtl.py) | the same against the RTL |
+| [power_gl.py](../test/power_gl.py) | gate-level workloads of the power run |
+| [power_replay.py](../test/power_replay.py) | replays recorded stimulus on the netlist for the power table |
+| [sigrok_hook.py](../test/sigrok_hook.py) | records pads during RTL tests for sigrok |
+
+### Drawing the diagrams
+
+`python3 diagrams/gen/run.py diagrams && python3 diagrams/gen/package.py diagrams` rebuilds all of them.
+
+| Script | Does |
+|---|---|
+| [apps.py](../diagrams/gen/apps.py) | application diagrams |
+| [arch.py](../diagrams/gen/arch.py) | architecture diagram |
+| [build.py](../diagrams/gen/build.py) | saves one drawing in both themes and records its steps for DIAGRAMS.md |
+| [check.py](../diagrams/gen/check.py) | checks the committed diagrams: badges, steps, cited runs; `--regen` compares a fresh build |
+| [concepts.py](../diagrams/gen/concepts.py) | concept diagrams |
+| [dg.py](../diagrams/gen/dg.py) | drawing library: blocks, arrows, badges, themes |
+| [ethernet.py](../diagrams/gen/ethernet.py) | 10BASE-T diagram |
+| [external.py](../diagrams/gen/external.py) | writes the schematics, wiring guides and their list; checks pins against WIRING.md |
+| [frame.py](../diagrams/gen/frame.py) | page frame, legend and step list |
+| [package.py](../diagrams/gen/package.py) | writes DIAGRAMS.md, the registry and PNG copies |
+| [parts.py](../diagrams/gen/parts.py) | external parts per protocol, the one source of the parts table, schematics and wiring guides |
+| [pinout.py](../diagrams/gen/pinout.py) | Pmod header pin picture |
+| [protocols.py](../diagrams/gen/protocols.py) | protocol diagrams |
+| [run.py](../diagrams/gen/run.py) | builds every diagram |
+| [runs.py](../diagrams/gen/runs.py) | CI run ids the diagrams cite |
+| [schematics.py](../diagrams/gen/schematics.py) | external circuits |
+| [spice.py](../diagrams/gen/spice.py) | three SPICE plots with ngspice |
+| [verif.py](../diagrams/gen/verif.py) | verification diagrams |
+| [wiring.py](../diagrams/gen/wiring.py) | wiring guides on the demo board |

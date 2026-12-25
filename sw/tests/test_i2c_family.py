@@ -1,4 +1,4 @@
-# I2C options (PROTOCOL_MATRIX 10, items 7.1-7.9; docs/spec/programs/i2c_options_design.md) against reference models.
+# I2C options (PROTOCOLS 3, items 7.1-7.9; docs/spec/programs/i2c_options_design.md) against reference models.
 import os
 import random
 import re

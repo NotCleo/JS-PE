@@ -1,4 +1,4 @@
-# P12 mode coverage: rows of PROTOCOL_MATRIX with no test of their own before (docs/COVERAGE.md section 4).
+# P12 mode coverage: rows of PROTOCOLS with no test of their own before (docs/VERIFICATION.md section 10.4).
 import os
 
 import pytest

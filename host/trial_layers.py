@@ -1,4 +1,4 @@
-# Host side of the flexibility-trial programs (docs/FLEXIBILITY_TRIAL.md). Plain functions, MicroPython compatible.
+# Host side of the flexibility-trial programs (docs/PROTOCOLS.md). Plain functions, MicroPython compatible.
 
 
 # ---------------- tdm.s: 8 slots of 16 bits

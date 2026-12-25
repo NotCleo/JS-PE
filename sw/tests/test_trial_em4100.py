@@ -1,5 +1,5 @@
 # em4100 (pool row 5: EM4100 RFID): docs/spec/programs/em4100.s against partner models written from the frame format, not
-# from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md). BIT = 400 is the scaled build (25600 / 64).
+# from the program (criteria 1 and 2 of docs/PROTOCOLS.md). BIT = 400 is the scaled build (25600 / 64).
 import os
 import random
 import sys

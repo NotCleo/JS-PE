@@ -1,5 +1,5 @@
 # lpc (pool row 13: Low Pin Count bus): docs/spec/programs/lpc.s against a peripheral model written from the LPC
-# specification, not from the program (criteria 1 and 2 of docs/FLEXIBILITY_TRIAL.md); the bus is also read by the
+# specification, not from the program (criteria 1 and 2 of docs/PROTOCOLS.md); the bus is also read by the
 # reference decoder trial_lpc_ref.py.
 import os
 import random

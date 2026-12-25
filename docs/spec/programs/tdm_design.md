@@ -1,6 +1,6 @@
 # tdm design note (pool row 15: TDM audio)
 
-Required (FLEXIBILITY_TRIAL.md, fixed): transmitter and receiver: 8 slots of 16 bits with frame sync, bit clock ≥ 1 MHz
+Required (PROTOCOLS.md, fixed): transmitter and receiver: 8 slots of 16 bits with frame sync, bit clock ≥ 1 MHz
 
 Checked by: sigrok `tdm_audio`
 

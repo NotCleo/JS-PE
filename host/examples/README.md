@@ -1,6 +1,6 @@
 # Host examples
 
-[Root README](../../README.md) · [DEMO_BOARD](../../docs/DEMO_BOARD.md) · [HOST_INTERFACE](../../docs/HOST_INTERFACE.md) · [INTERFACING](../../docs/INTERFACING.md)
+[Root README](../../README.md) · [GETTING_STARTED 7](../../docs/GETTING_STARTED.md#7-load-it-on-the-demo-board) · [ARCHITECTURE 10](../../docs/ARCHITECTURE.md#10-host-link-chip-side) · [WIRING](../../docs/WIRING.md)
 
 MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring
 and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then
@@ -17,7 +17,7 @@ and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ether
 | `usb_hid.py` | `usb_ls.s` | USB low-speed HID device | see the file header |
 | `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | `eth_arp.py` | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
-| `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../docs/DEMO_BOARD.md)) | none |
+| `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../docs/GETTING_STARTED.md#7-load-it-on-the-demo-board)) | none |
 
 ## Clock and PIO pins
 

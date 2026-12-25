@@ -1,5 +1,5 @@
 # @ID@ (pool row @ROW@: @PROTO@): reference decoder written from the specification, in its own file, for criterion 5
-# of docs/FLEXIBILITY_TRIAL.md. Input: the RTL pad levels as (cycle, level) changes. TEMPLATE: replace decode.
+# of docs/PROTOCOLS.md. Input: the RTL pad levels as (cycle, level) changes. TEMPLATE: replace decode.
 import bisect
 
 BIT = 50

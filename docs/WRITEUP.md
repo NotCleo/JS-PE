@@ -19,7 +19,7 @@ The competition describes two uses.
 - **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.
 - **Talking to real devices.** Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset. The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
 
-Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [CAPABILITY section 5](CAPABILITY.md#5-applications). A protocol of your own can be simulated from a clean clone: [README section 3](../README.md#writing-your-own-protocol).
+Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models. The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL. How to do each: [APPLICATIONS](APPLICATIONS.md). A protocol of your own can be simulated from a clean clone: [README section 3](../README.md#writing-your-own-protocol).
 
 ## Why
 
@@ -59,7 +59,7 @@ An event that arrives while an engine is busy is stored and answered late. A sec
 
 Only the host can enable an output pad. A monitor program loaded with every enable at 0 cannot drive the bus.
 
-More: [ARCHITECTURE.md](ARCHITECTURE.md), reasons in [DESIGN_RATIONALE.md](DESIGN_RATIONALE.md).
+More: [ARCHITECTURE.md](ARCHITECTURE.md), reasons in [ARCHITECTURE](ARCHITECTURE.md).
 
 ## ISA
 
@@ -85,7 +85,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
-Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA_REFERENCE.md](ISA_REFERENCE.md). From source to running hardware in four steps: [README, section 3](../README.md#3-try-it-add-a-protocol).
+Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP. Reference: [ISA](ISA.md). From source to running hardware in four steps: [README, section 3](../README.md#3-try-it-add-a-protocol).
 
 ## RTL
 
@@ -158,7 +158,7 @@ What these do not show:
 - The equivalence proof treats the SRAM macro as a black box.
 - Power leaves out glitches, pads and the board. It hardly changes with the load because the clock is never gated.
 
-Details: [SDF_SIM.md](SDF_SIM.md), [NETLIST_EQUIV.md](NETLIST_EQUIV.md), [POWER.md](POWER.md).
+Details: [VERIFICATION 13](VERIFICATION.md#13-gate-level-with-real-delays-sdf), [VERIFICATION 12](VERIFICATION.md#12-netlist-equivalence), [POWER.md](POWER.md).
 
 ## Verification evidence
 
@@ -179,12 +179,12 @@ The instruction-set simulator was written from the spec before the RTL. Programs
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
 
 - The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8).
-- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([MUTATION.md](MUTATION.md), [50354262902]).
-- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([INTEROP.md](INTEROP.md)) are the counterweight.
+- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([VERIFICATION 11](VERIFICATION.md#11-mutation), [50354262902]).
+- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([VERIFICATION 15](VERIFICATION.md#15-interoperability-with-outside-software)) are the counterweight.
 
 ## Interop
 
-Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([INTEROP.md](INTEROP.md)).
+Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([VERIFICATION 15](VERIFICATION.md#15-interoperability-with-outside-software)).
 
 | Partner | Link | Simulation | Result | Run |
 |---|---|---|---|---|
@@ -202,7 +202,7 @@ Where it stops:
 
 ## Flexibility trial
 
-Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([FLEXIBILITY_TRIAL.md](FLEXIBILITY_TRIAL.md)).
+Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([PROTOCOLS 8](PROTOCOLS.md#8-flexibility-trial)).
 
 | Protocol | Words / engines | Verdict | Cause |
 |---|---|---|---|
@@ -292,7 +292,7 @@ From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges includ
 | Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
 | Me | summaries and CI results; I did not read every RTL line |
 
-Where the models failed is listed in [LLM_FAILURES.md](ai/LLM_FAILURES.md): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
+Where the models failed is listed in [AI_USAGE 6](AI_USAGE.md#6-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
 
 ## Limits
 

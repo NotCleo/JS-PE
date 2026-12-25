@@ -1,4 +1,4 @@
-# SPI options (docs/spec/programs/spi_options_design.md, PROTOCOL_MATRIX 10 family 8) against the reference models
+# SPI options (docs/spec/programs/spi_options_design.md, PROTOCOLS 10 family 8) against the reference models
 # in spi_models.py: several configurations and slot phases per program, error and negative cases, rates by data.
 import os
 import random

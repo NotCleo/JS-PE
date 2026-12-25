@@ -1,4 +1,4 @@
-# UART options and layers (PROTOCOL_MATRIX 10, items 6.1-6.15)
+# UART options and layers (PROTOCOLS 3, items 6.1-6.15)
 
 Program/host only. 50 MHz, default slot map. Existing uart_tx.s / uart_rx.s get small `.if` options; default builds keep the same words. Everything longer is a small new program.
 
