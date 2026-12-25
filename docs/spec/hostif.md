@@ -8,7 +8,7 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 |---|---|
 | Pins | H_RX = `ui_in[3]` (host → chip), H_TX = `uo_out[4]` (chip → host), H_RDY = `uo_out[5]` (chip → host, **0 = ready**) |
 | Byte | asynchronous 8N1, LSB first, idle high, one stop bit, no parity |
-| Bit time | B = 16 clk after reset; 8 or 4 clk selectable (register LINK). At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
+| Bit time | B = 16 clk after reset; 8 or 4 clk selectable (register LINK). At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
 | Clocking | the host derives `clk` and its baud rate from one clock, so the ratio is exact; the chip re-phases on every start bit |
 
 - Receive: H_RX passes the 2-FF synchronizer. The first clock in which it is low while idle is the start of a byte; bit i (0 = start, 1…8 = data, 9 = stop) is sampled B/2 + i·B clk later. The byte is accepted at the stop sample if stop = 1; the receiver can take a new start bit from the next clock. If stop = 0 the byte is dropped and the receiver waits until H_RX reads high before it looks for a start bit, so the rest of a break is never received as data (D044).
@@ -35,7 +35,7 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 | 0x40 \| m | `STEP m` | - | each engine in m executes one instruction, then stops | - |
 | 0x50 \| m | `RST m` | - | engine reset (arch.md 9.1) and flush of both FIFOs of each engine in m; engines stay stopped | - |
 | 0x60 \| e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e (arch.md 9.2) | - |
-| 0x70 | `WRMEM` | addr lo, addr hi, n − 1, then n words (lo, hi) | write n = 1…256 words from `addr` (wraps at 512) | - |
+| 0x70 | `WRMEM` | addr lo, addr hi, n − 1, then n words (lo, hi) | write n = 1…256 words from `addr` (wraps at 512) | - |
 | 0x71 | `RDMEM` | addr lo, addr hi, n − 1 | read n words | `ESC 0xC1` + 2n bytes |
 | 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
 | 0x73 | `RDREG` | reg | read a host register | `ESC 0xC3`, lo, hi |
@@ -69,7 +69,7 @@ Transmit scheduling, highest first: a reply in progress; pending notices (0x80�
 | Addr | Name | Access | Reset | Contents |
 |---|---|---|---|---|
 | 0x00 | ID | R | 0x4A10 | chip identification and version |
-| 0x01 | LINK | RW | 0 | [1:0] bit time: 0 = 16, 1 = 8, 2 = 4 clk (3 = 16). Applies from the first start bit after the write in both directions; the host waits for H_TX idle, changes its baud rate, then sends `SYNC` |
+| 0x01 | LINK | RW | 0 | [1:0] bit time: 0 = 16, 1 = 8, 2 = 4 clk (3 = 16). Applies from the first start bit after the write in both directions; the host waits for H_TX idle, changes its baud rate, then sends `SYNC` |
 | 0x02 | SLOTMAP | RW | 0xE4 | [2s+1:2s] = engine owning memory slot s. Accepted only while all engines are stopped and none has an injected instruction pending |
 | 0x03 | SIG | RW | 0 | [7:0] signal flags G7…G0; a write replaces all eight |
 | 0x04 | FILT | W | 0 | input filter enable, [7:0] `ui_in`, [15:8] `uio_in` |
@@ -125,7 +125,7 @@ Little-endian. Header: `"JSPE"`, version (1 byte = 1), 0x00, record count (u16).
 
 | Type | Payload | Host action |
 |---|---|---|
-| 0x01 MEM | addr u16, n u16, n words | `WRMEM` in chunks of ≤ 256 words, `RDMEM` verify |
+| 0x01 MEM | addr u16, n u16, n words | `WRMEM` in chunks of ≤ 256 words, `RDMEM` verify |
 | 0x02 REG | reg u8, value u16 | `WRREG` |
 | 0x03 EXEC | engine u8, word u16 | `EXEC` |
 | 0x04 RUN | mask u8 | `RUN` |
@@ -138,12 +138,12 @@ The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree
 
 | Item | Value |
 |---|---|
-| FIFOs | per engine: RX 4 x 8 bit (host → engine), TX 4 x 9 bit (engine → host, bit 8 = event) |
+| FIFOs | per engine: RX 4 x 8 bit (host → engine), TX 4 x 9 bit (engine → host, bit 8 = event) |
 | Engine side | `@hrx : pull`, `@htx : push` block; unguarded forms never block and set OVR instead (isa.md 8.4); auto-transfer (isa.md 7) |
-| Raw link rate, each direction, 50 MHz | 312.5 KB/s (B = 16), 625 KB/s (B = 8), 1250 KB/s (B = 4) |
-| Efficiency | one stream: 1 link byte per data byte, 2 for a data byte equal to 0x1B. Stream change: +2 bytes. Event: 2 bytes. Several active streams, worst case: 6 link bytes per 4 data bytes |
-| Host → chip latency | byte in the FIFO 9.5 B + 3 clk after its start bit (155 / 79 / 41 clk at B = 16 / 8 / 4, D086) |
-| Program load | 1 KB in ≈ 3.3 ms at B = 16 (plus read-back) |
+| Raw link rate, each direction, 50 MHz | 312.5 KB/s (B = 16), 625 KB/s (B = 8), 1250 KB/s (B = 4) |
+| Efficiency | one stream: 1 link byte per data byte, 2 for a data byte equal to 0x1B. Stream change: +2 bytes. Event: 2 bytes. Several active streams, worst case: 6 link bytes per 4 data bytes |
+| Host → chip latency | byte in the FIFO 9.5 B + 3 clk after its start bit (155 / 79 / 41 clk at B = 16 / 8 / 4, D086) |
+| Program load | 1 KB in ≈ 3.3 ms at B = 16 (plus read-back) |
 
 UART at 1 Mbaud full duplex moves 100 KB/s in each direction: 32 % of the slowest link setting. H_RDY stops the host with 2 FIFO entries in reserve, so no host byte is lost at any setting.
 

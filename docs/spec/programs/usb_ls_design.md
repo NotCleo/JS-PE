@@ -47,7 +47,7 @@ Right form, POLY 0xA001, LFSR_HI 0, set in `.init`; both engines set `lfen`. Hal
 | Buffer + keys | 11 | 10 |
 | Total | 109 | **127 / 128**; `-D OWNCHK=0`: **120** |
 | Step 6: inline byte loop, `ecrc` before `hunt` | | −2 → 125 (`EOPCHK` 0, `TXJK` 0) |
-| Builds (§12) | | 128 words: **128** (`EOPCHK` 1 +3); 512 words: **147** (`PIDCHK` +8, `EOPCHK` 3 +7 (+2 IN decided first, D228), `TXJK` +2, buffer at `USB_BUF` ≥ 256 +3) |
+| Builds (§12) | | 128 words: **128** (`EOPCHK` 1 +3); 512 words: **147** (`PIDCHK` +8, `EOPCHK` 3 +7 (+2 IN decided first, D228), `TXJK` +2, buffer at `USB_BUF` ≥ 256 +3) |
 
 Over the estimate: per-bit TX loop (21, the J/K branch + CRC splice), EOP dispatch (keys, disarm). Cuts left: OWNCHK 0 (−7; it also NAKs INs for other LS devices behind the same hub, which collides there). Options in 128 words: `-D OWNCHK=0 -D PIDCHK=1 -D EOPCHK=0` = 126 (PID checks, no SE0 confirm); `-D TXJK=1 -D EOPCHK=0` = 127. The 512-word build is chosen with `-D MEMWORDS=512 --mem 512` (§12).
 
@@ -80,12 +80,12 @@ All within 2–6.5 (detachable cable), ≥ 3.3 bits of margin. Assembler bound v
 ## 12. Builds and slow edges (step 6)
 `MEMWORDS` sets the defaults; each is overridable with `-D`. Default sets: 512 words (default since D204, the shipped SRAM build) = `-D OWNCHK=1 -D PIDCHK=1 -D EOPCHK=3 -D TXJK=1` (142 words, all checks on); 128 words (flop fallback, `-D MEMWORDS=128 --mem 128`) = `-D OWNCHK=1 -D PIDCHK=0 -D EOPCHK=1 -D TXJK=0` (128 words). BUF = `USB_BUF_FLOP` 118 (128 words, one-word `li`) or `USB_BUF` 465 (512 words, memmap.md, D209: `li` is two words, +3; also makes a 512 build fail at `--mem 128`).
 
-| Option | 128 words (128) | 512 words (147) | Words |
+| Option | 128 words (128) | 512 words (147) | Words |
 |---|---|---|---|
 | `OWNCHK` NAK only our address | 1 | 1 | +7 |
 | `PIDCHK` exact PIDs | 0: corrupted PID → RP2350 STALLs (§11 d) | 1 | +8 |
-| `EOPCHK` SE0 checks before EOP | 1: SE0 < 9–10 clk ignored | 3: SE0 < 21–22 clk (≥ 440 ns) ignored | +1 + 2n |
-| `TXJK` J/K state | 0: D+ read 6 clk before the drive | 1: register | +2 |
+| `EOPCHK` SE0 checks before EOP | 1: SE0 < 9–10 clk ignored | 3: SE0 < 21–22 clk (≥ 440 ns) ignored | +1 + 2n |
+| `TXJK` J/K state | 0: D+ read 6 clk before the drive | 1: register | +2 |
 
 - **EOP confirm.** Watcher 0 in call mode: `eop` delays with `ld R0, [R0]` and tests SE0 with `jnc0` (neither changes flags); SE0 gone → `ret` re-executes the preempted wait (events kept), so a crossover costs nothing. The handler must not change Z/CY: a crossover between `cmp` and its jump would take the wrong branch (seen: LFSR re-preset by the PID path, EV_CRC). Assembler fix: mnemonics may contain digits (`jc0`, `jnc0` were rejected).
 - **Early EOP.** Real crossover SE0 means rises cross the threshold later than falls by the skew, so the D+ edge E_RX syncs on can be late by the skew while the EOP's SE0 (a fall) is not: SE0 arrives BIT − SAMPLE − skew after the last sample. The last byte's `push` therefore follows its `shin` with no taken jump, and the ACK test reads S. With late falls (SE1) the next edge can come up to the skew after the sample point: SAMPLE 13 balances both.
@@ -122,9 +122,9 @@ All three are `-D` options of usb_ls.s and need `OWNCHK`, `PIDCHK`, `TXJK` 1 and
 | Build | words | turnaround ACK / NAK / DATA, bits | notes |
 |---|---|---|---|
 | default | 147 | 2.7 / 2.7 / 3.2 | byte-identical to the build before family 4 |
-| `CRC5=1` | 206 | 2.75 / 3.4 / 3.4 | IN guard up to 4 times late per 5 transactions; <= 4.6 bits at a 26-clk SE0 |
-| `RSTDET=1` (+`CRC5`) | 172 (229) | 2.75 / 2.8 (3.4) / 3.3 (3.4) | reset at SE0 >= 231-233 clk |
-| `RSTDET=1 PWR=1` (+`CRC5`) | 221 (278) | 2.75 / 2.8 (3.4) / 3.45 (3.5) | suspend 144 000-144 300 clk after the last packet; wake-up K 480 000 clk |
+| `CRC5=1` | 206 | 2.75 / 3.4 / 3.4 | IN guard up to 4 times late per 5 transactions; <= 4.6 bits at a 26-clk SE0 |
+| `RSTDET=1` (+`CRC5`) | 172 (229) | 2.75 / 2.8 (3.4) / 3.3 (3.4) | reset at SE0 >= 231-233 clk |
+| `RSTDET=1 PWR=1` (+`CRC5`) | 221 (278) | 2.75 / 2.8 (3.4) / 3.45 (3.5) | suspend 144 000-144 300 clk after the last packet; wake-up K 480 000 clk |
 Crossover SE0 skew 10 clk, SE1, delayed edges, back-to-back packets 1 bit after an EOP's J and the assembler bound vs the ISS pass for the five option sets of the tests (`CRC5`; `RSTDET`; `CRC5 RSTDET`; `RSTDET PWR`; all). Enumeration: `CRC5`, `RSTDET`, `CRC5 RSTDET`, `RSTDET PWR`, all.
 Host rules: on evt 4 write the address-0 keys and BUFKEY 0 again after queued writes. Limits: an SE0 that starts before the J of a token to us is not counted as a reset; a keep-alive while suspended ends the suspend without evt 6.
 

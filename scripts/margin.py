@@ -313,11 +313,11 @@ def can_section(res):
     sup = [s for s in ys if all(grid[(e, s)] for e in xs if -1.75 <= e <= 2.0)]
     dead = [s for s in ys if s > max(sup, default=0) and not grid[(0, s)]]
     text = ["", "### CAN receiver (can2b.s, SJW resynchronisation)", "", "![can2b margin](images/margin_can_rx.svg)", "",
-            "Listen-only build, BIT %d clk, SJW %d clk. A point passes only if three frames (%d bits with long runs "
-            "and stuff bits) are received with good events for 2 slot phases and both edge extremes. The sender is "
+            "- Listen-only build, BIT %d clk, SJW %d clk.\n- A point passes only if three frames (%d bits with long runs "
+            "and stuff bits) are received with good events for 2 slot phases and both edge extremes.\n- The sender is "
             "open loop with its own bit period; ISS pad levels, no transceiver or wire delay." %
             (CAN_BIT, CAN_SJW, sum(len(can_wire(*f)[0]) for f in CAN_FRAMES)), "",
-            "**Unlike UART and SPI, there is no proven pass region here.** %s" % (
+            "Unlike UART and SPI, there is no proven pass region here. %s" % (
                 "At the default sample point the chip fails even with a nominal sender." if gap is None else
                 "At the default sample point the chip reaches the theoretical window to within %.2f %% on both sides; "
                 "away from it the gap is wider." % gap), "",
@@ -326,9 +326,9 @@ def can_section(res):
     text += ["", "| grid (%d points) | count |" % len(grid), "|---|---|",
              "| inside the theoretical boundary | %d |" % len(ideal), "| of them passing | %d |" % sum(grid[p] for p in ideal),
              "| passing outside it | %d |" % len(beyond), "",
-             "- **Supported sample point: %s %%** (default 70 %%; every 3 %% grid step passes -1.75..+2.0 %% sender error "
-             "on the swept frames; SJW resynchronisation as of [D524](decisions.md)). Higher is not supported (%s %% fails even with a nominal "
-             "sender, so not 87.5 %%); below 30 %% is out of scope." % (span_step(sup, 3), span_step(dead, 3)),
+             "- Supported sample point: %s %%, default 70 %%. Every 3 %% grid step passes -1.75..+2.0 %% sender error "
+             "on the swept frames.\n- Higher is not supported: %s %% fails even with a nominal "
+             "sender, so not 87.5 %%. Below 30 %% is out of scope." % (span_step(sup, 3), span_step(dead, 3)),
              "- The swept frames are not the worst case: an 8-byte frame with the most stuff bits (one resynchronising "
              "edge in 10 bits) passes at 70 % only from -1.25 to +1.5 % (`test_sjw_max_stuff_clock_offset`; "
              "SJW / 10 bits = 1.2 %).",
@@ -404,10 +404,9 @@ def main(argv=None):
         tables += ["", "### BIT = %d" % bit, "", "![uart_rx margin, BIT %d](images/margin_uart_rx_bit%d.svg)" % (bit, bit),
                    "", "Assembler: first sample guard armed <= %d clk after the start edge; start guard armed %d clk after "
                    "the stop sample." % (b0, arm), "",
-                   "The sampling inequality alone (without the assembler's s >= %d) equals the measured passing set in "
-                   "%d of %d error columns. Points also pass below s = %d: the assembler credits instruction prefetch "
-                   "only where `.assume armed` states a minimum wait (isa.md 10), and the start-edge guard states "
-                   "none, so its bound is conservative." %
+                   "- The sampling inequality alone (without the assembler's s >= %d) equals the measured passing set in "
+                   "%d of %d error columns.\n- Points also pass below s = %d, so the bound is conservative: the assembler credits "
+                   "prefetch only where `.assume armed` states a minimum wait (isa.md 10), and the start edge states none." %
                    (b0, exact, len(OFFSETS), b0), "",
                    "| error % | predicted s | measured passing s |", "|---|---|---|"]
         for e in OFFSETS[::2]:

@@ -80,13 +80,13 @@ Highest rates in simulation, at 50 MHz unless noted:
 
 | Protocol | Rate |
 |---|---|
-| UART | transmit 4.5 Mbaud, receive 3.3 Mbaud |
-| SPI | controller 6.25 MHz, target 4 MHz, monitor 12.5 MHz |
-| I2C | controller 0.83 MHz, target 400 kHz |
-| CAN 2.0A/B | 1 Mbit/s |
-| USB low speed | 1.5 Mbit/s at 48 MHz |
-| 10BASE-T | 10 Mbit/s at 40 MHz |
-| JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
+| UART | transmit 4.5 Mbaud, receive 3.3 Mbaud |
+| SPI | controller 6.25 MHz, target 4 MHz, monitor 12.5 MHz |
+| I2C | controller 0.83 MHz, target 400 kHz |
+| CAN 2.0A/B | 1 Mbit/s |
+| USB low speed | 1.5 Mbit/s at 48 MHz |
+| 10BASE-T | 10 Mbit/s at 40 MHz |
+| JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
 
 Who does what:
 
@@ -114,12 +114,12 @@ Who does what:
 
 | Check | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 085 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) |
+| Assembler and simulator tests | 4 085 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) |
 | RTL block tests | 65 pass | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
 | System tests on the RTL | 193/193 | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
 | System tests on the post-layout netlist | 191/191 (the 2 use-case tests are newer) | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
 | Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) |
+| Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) |
 | Timing simulation, slow corner | 10 of 10, no violation | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) |
 
 Every method, its result and what it cannot show: [verification](docs/verification.md).
@@ -254,7 +254,8 @@ Written by [scripts/repo_tree.py](scripts/repo_tree.py). The doc check fails if 
 ├── PROGRESS.md        # progress log of the AI-assisted work
 ├── README.md          # this page
 ├── info.yaml          # Tiny Tapeout project file: pins, sources, tiles
-└── requirements.lock  # Python packages with exact versions and hashes
+├── requirements.lock  # the same packages with hashes
+└── requirements.txt   # every Python package with its version
 ```
 
 ## 6. Power, timing and area
@@ -263,11 +264,11 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 ### 6.1 Power
 
-| Workload | Clock | Typical corner, 1.20 V, 25 °C |
+| Workload | Clock | Typical corner, 1.20 V, 25 °C |
 |---|---|---|
-| Idle, no program running | 50 MHz | 10.78 mW |
-| UART both ways at 1 Mbaud and SPI at 6.25 MHz | 50 MHz | 11.32 mW |
-| 10BASE-T reception | 40 MHz | 8.76 mW |
+| Idle, no program running | 50 MHz | 10.78 mW |
+| UART both ways at 1 Mbaud and SPI at 6.25 MHz | 50 MHz | 11.32 mW |
+| 10BASE-T reception | 40 MHz | 8.76 mW |
 
 - The clock is never gated, so the idle chip uses 95 % of the power of the UART and SPI workload.
 - Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
@@ -275,11 +276,11 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 ### 6.2 Timing
 
-| Corner | Setup slack at 50 MHz | Hold slack | Violations |
+| Corner | Setup slack at 50 MHz | Hold slack | Violations |
 |---|---|---|---|
-| Slow, 1.08 V, 125 °C | 2.059 ns | 0.601 ns | 0 |
-| Typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns | 0 |
-| Fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns | 0 |
+| Slow, 1.08 V, 125 °C | 2.059 ns | 0.601 ns | 0 |
+| Typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns | 0 |
+| Fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns | 0 |
 
 - USB low speed runs at 48 MHz and 10BASE-T at 40 MHz.
 - Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
@@ -289,10 +290,10 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 | Item | Value |
 |---|---|
-| Core area used, SRAM included | 41.1 % (our own limit: 60 %) |
-| Standard cells | 33 473 cells, 451 751 µm² |
-| Flip-flops among them | 2 573 |
-| Program memory, 512 x 16 SRAM macro | 45 309 µm² |
+| Core area used, SRAM included | 41.1 % (our own limit: 60 %) |
+| Standard cells | 33 473 cells, 451 751 µm² |
+| Flip-flops among them | 2 573 |
+| Program memory, 512 x 16 SRAM macro | 45 309 µm² |
 | DRC, LVS, antenna, Tiny Tapeout precheck | clean |
 
 - Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).

@@ -55,7 +55,7 @@ The sequencer is the largest block, so its properties are split over four files:
 
 | File | What it is | Why it exists |
 |---|---|---|
-| [equiv.sby](equiv.sby) | job | compares both versions from reset for 40 clocks |
+| [equiv.sby](equiv.sby) | job | compares both versions from reset for 40 clocks |
 | [fv_equiv.v](fv_equiv.v) | comparison bench | gives both versions the same inputs and compares every output |
 | [equiv_ties.txt](equiv_ties.txt) | list of signals | registers that keep their reset value until the host uses a new function |
 

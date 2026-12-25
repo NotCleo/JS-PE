@@ -1,8 +1,9 @@
 # The template files, line by line
 
 `python3 sw/trial/new_protocol.py --dry <name>` copies the files of [sw/trial/template](../../sw/trial/template) into place and puts your name into them.
-They work as they are: an 8N1 transmitter at 1 Mbit/s with a test on the simulator and one on the RTL.
-Change one file at a time, in the order below, and run its test after each change. The commands are in [section 6 of the guide](../README.md#6-write-your-own-protocol).
+
+- They work as they are: an 8N1 transmitter at 1 Mbit/s with a test on the simulator and one on the RTL.
+- Change one file at a time, in the order below, and run its test after each change. The commands are in [section 6 of the guide](../README.md#6-write-your-own-protocol).
 
 | Template | Becomes | Change |
 |---|---|---|
@@ -20,7 +21,7 @@ Answer these before writing code; each answer becomes a line of the program or o
 |---|---|
 | Wire format | levels, idle state, bit order, bit time and its tolerance, with the section of the specification |
 | Pins and engines | which pad is p0, p1, ...; push-pull or open drain; one engine or two |
-| Program | clocks per bit at 50 MHz; what must happen between two edges, and how long it may take |
+| Program | clocks per bit at 50 MHz; what must happen between two edges, and how long it may take |
 | Tests | what the partner sends and must receive, including one error case |
 
 ## 2. Program
@@ -66,9 +67,9 @@ tx:     pull  S                 ; byte into the shifter
 
 | Part | Does | Change |
 |---|---|---|
-| `class Partner` | reads the pad and decodes it from the specification. It never looks into the program | replace it with your partner; one that answers returns its pin levels too |
-| `run(data, n)` | assembles and starts the program, queues host bytes, runs n clocks | the queue `c.host_in[engine]`, the clock count |
-| `inputs(t, ch)` | gives the levels of `ui_in` and `uio` for the next clock | your partner's outputs. Keep bit 3 of `ui_in` high: it is the host link |
+| `class Partner` | reads the pad and decodes it, without a look into the program | your partner; one that answers returns its pin levels |
+| `run(data, n)` | starts the program, queues host bytes, runs n clocks | the queue `c.host_in[engine]`, the clock count |
+| `inputs(t, ch)` | gives `ui_in` and `uio` for the next clock | your partner's outputs; keep bit 3 of `ui_in` high (host link) |
 | `test_...` | compares what arrived | one test per rule of the protocol, and one wrong input |
 | last two lines | no event to the host, no FIFO overrun | keep them |
 

@@ -1,8 +1,8 @@
 # Applications
 
 How to use Cleo as a sensor, as a bus controller, as a monitor, as a bridge and as a fault injector, and how to run each case in CI.
-The two uses the competition describes come first.
-Every result is a simulation; nothing has been run on hardware.
+
+The two uses the competition describes come first. Every result is a simulation; nothing has been run on hardware.
 
 - [1. Overview](#1-overview)
 - [2. Sensor emulation: Cleo as an I2C sensor](#2-sensor-emulation-cleo-as-an-i2c-sensor)
@@ -41,7 +41,8 @@ The first use the competition describes: Cleo stands in for a sensor and stretch
 - Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.
 - Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.
 - Read back what the driver sent and compare with what it should have done; repeat with other reads, times and faults (NACK, ignored address, SDA held low).
-- Shown by: scenarios/i2c_sensor_stretch.yaml, test_sensor_stretches_only_read_k and four more in sw/tests/test_usecases.py (ISS), test_a1_sensor_stretches_one_read in test/test_usecases.py (RTL). Example setup: the real driver under test.
+- Shown by: scenarios/i2c_sensor_stretch.yaml, test_sensor_stretches_only_read_k and four more in sw/tests/test_usecases.py (ISS), test_a1_sensor_stretches_one_read in test/test_usecases.py (RTL).
+- Example setup: the real driver under test.
 
 ## 3. Controller in a system: UART, SPI or I2C, reloaded as needed
 
@@ -59,7 +60,8 @@ The second use the competition describes: Cleo is the controller for real device
 - Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.
 - Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.
 - To keep one protocol running while another engine changes its program, call load(path, keep=True).
-- Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL). Example setup: the real devices.
+- Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL).
+- Example setup: the real devices.
 
 ## 4. Driver and firmware test for other devices
 

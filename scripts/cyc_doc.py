@@ -1,5 +1,5 @@
 # docs/scenarios/cycles.csv + loading.csv -> docs/timing.md section 5 (cycles.py doc)
-import collections, csv, os, re, subprocess
+import collections, csv, os, re
 import mdblock, scn_load
 
 ROOT = scn_load.ROOT
@@ -13,7 +13,7 @@ STAGE = [("sync", "SYNC and ID reply, 16 clocks per bit"), ("rate", "Link speed 
 # short tables for readers, written by hand from the tables below, the program headers and docs/architecture.md 6
 SUMMARY = """### Summary
 
-**Per instruction class and path** ([ARCHITECTURE section 6](architecture.md#6-cycle-timing), [ISA section 10](isa.md#10-worked-timing-example))
+Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle-timing), [ISA section 10](isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -26,7 +26,7 @@ SUMMARY = """### Summary
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](protocols.md)).
+Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
@@ -45,7 +45,7 @@ SUMMARY = """### Summary
 | SPI monitor ([spi_mon.s](spec/programs/spi_mon.s)) | - | 12.5 MHz SCK | simulation only |
 | Bridge UART → SPI ([bridge_uart_spi.s](spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
 
-**Start-up and loading**, link model without gaps between commands:
+Start-up and loading, link model without gaps between commands:
 
 | Stage | Clocks | Time at 50 MHz |
 |---|---|---|
@@ -56,7 +56,7 @@ SUMMARY = """### Summary
 | Total for that image | 9 808 | 196.2 µs |
 | Total for the longest load (USB low speed, 278 words, 48 MHz) | 60 728 | 1.265 ms |
 
-**One line per core protocol**, in clocks, 50 MHz unless noted ("to" = least and most in the run; SPI target and I2C target rates are the partner's):
+One line per core protocol, in clocks, 50 MHz unless noted ("to" = least and most in the run; SPI target and I2C target rates are the partner's):
 
 | Protocol, mode | Unit on the wire | Latency in the chip |
 |---|---|---|
@@ -114,18 +114,15 @@ def write():
     for r in rows("loading.csv"):
         load[r["id"]][r["clk_per_bit"]] = r
     fams = list(dict.fromkeys(r["family"] for r in scn))
-    head = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     o = []
     a = o.append
-    a("Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every "
-      "clock. One row per measure of every scenario in [scenarios/scenarios.csv](scenarios/scenarios.csv) "
-      "(%d scenarios, %d measures). No number is estimated and none comes from hardware." % (
-          len(scn), sum(len(v) for v in cyc.values())))
+    a("Exact clock counts of the instruction-set simulator (ISS), which the RTL tests compare with the RTL at every clock.")
     a("")
-    a("- Measured at commit `%s`: `python3 scripts/cycles.py record -j 8 && python3 scripts/cycles.py measure -j 8 && "
-      "python3 scripts/cycles.py doc`. Raw values: [scenarios/cycles.csv](scenarios/cycles.csv), "
-      "[scenarios/loading.csv](scenarios/loading.csv); the test behind each scenario: "
-      "[scenarios/runs.yaml](scenarios/runs.yaml). Method: [spec/cycles_design.md](spec/cycles_design.md)." % head)
+    a("- One row per measure of every scenario in [scenarios.csv](scenarios/scenarios.csv): %d scenarios, %d measures." % (
+        len(scn), sum(len(v) for v in cyc.values())))
+    a("- No number is estimated and none comes from hardware.")
+    a("- To measure again: `python3 scripts/cycles.py record -j 8`, then `measure -j 8`, then `doc` ([method](spec/cycles_design.md)).")
+    a("- Raw values: [cycles.csv](scenarios/cycles.csv), [loading.csv](scenarios/loading.csv). The test behind each scenario: [runs.yaml](scenarios/runs.yaml).")
     a("- Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).")
     a('- "310 to 312" = least and most in the run. The FIFO is the chip\'s 4-byte host FIFO: latencies to or from it do '
       "not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).")
@@ -134,7 +131,7 @@ def write():
     a('- One value = every sample of the run equal; the number of samples is in cycles.csv. A range is what this run '
       "showed, not a proven limit; proven limits are in the header of each program.")
     a("")
-    a("**Contents:** [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · " + " · ".join("[%s](#%s)" % (f, slug(f)) for f in fams[2:])
+    a("Contents: [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · " + " · ".join("[%s](#%s)" % (f, slug(f)) for f in fams[2:])
       + " · [Load time of every program](#load-time-of-every-program)")
     a("")
     o += SUMMARY.split("\n")
@@ -169,7 +166,7 @@ def write():
                     ("chip-load-i2c", ""), ("chip-load-largest", "most bytes")):
         d, r = load[i], next(x for x in scn if x["id"] == i)
         a("")
-        a("**%s** %s: %s words, %s bytes on the wire%s" % (
+        a("%s %s: %s words, %s bytes on the wire%s" % (
             r["program"].replace(" ", " + "), "(%s)" % name if name else "", d["16"]["words"], num(d["16"]["bytes"]),
             ", 48 MHz" if r["clock"].startswith("48") else ""))
         a("")

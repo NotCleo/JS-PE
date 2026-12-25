@@ -463,7 +463,7 @@ def check_folder_lists(out):  # D597: the guide of a folder links every tracked 
             out.append(f"test/README.md: {f}: {n or 0} tests, the file has {have}")
 
 
-def check_io(out):  # D596: the IO table of the datasheet has the pin names of info.yaml
+def check_io(out):  # D599: the IO table of the datasheet has the pin names of info.yaml
     import yaml
     pins = yaml.safe_load(open("info.yaml"))["pinout"]
     want = [[str(i)] + [pins[f"{k}[{i}]"] for k in ("ui", "uo", "uio")] for i in range(8)]
@@ -511,7 +511,7 @@ def check_mutation(f, out):
     for b in sorted(set(got) | set(want)):
         if got.get(b) != want.get(b):
             out.append(f"{path}: {b} (mutants, caught, survivors) {got.get(b)}, RESULTS.md has {want.get(b)}")
-    m = re.search(r"\*\*(\d+) mutants: (\d+) caught, (\d+) survive, all (\d+) equivalent", text)
+    m = re.search(r"(?m)^(\d+) mutants: (\d+) caught, (\d+) survive, all (\d+) equivalent", text)
     head = (f["mut_tried"], f["mut_caught"], f["mut_tried"] - f["mut_caught"], f["mut_eq"])
     if not m or tuple(map(int, m.groups())) != head:
         out.append(f"{path}: headline {m and m.groups()}, RESULTS.md has {head}")

@@ -21,7 +21,7 @@
 | [test_concurrent.py](../../../test/test_concurrent.py) | CAN and UART at the same time | repository | 3.5 kB |
 | [test_debug.py](../../../test/test_debug.py) | debug-interface family | repository | 6.8 kB |
 | [test_eth.py](../../../test/test_eth.py) | Ethernet transmit family | repository | 12.7 kB |
-| [test_eth_rx.py](../../../test/test_eth_rx.py) | 10BASE-T receive block at 40 MHz | repository | 10.5 kB |
+| [test_eth_rx.py](../../../test/test_eth_rx.py) | 10BASE-T receive block at 40 MHz | repository | 10.5 kB |
 | [test_extras.py](../../../test/test_extras.py) | extras protocol family | repository | 19.6 kB |
 | [test_f11.py](../../../test/test_f11.py) | protocol family 11 | repository | 20.6 kB |
 | [test_f12.py](../../../test/test_f12.py) | protocol family 12 | repository | 12.2 kB |

@@ -18,7 +18,7 @@ From the root of the repository:
 
 ```sh
 python3 -m venv build/diagram_venv
-build/diagram_venv/bin/pip install -r diagrams/gen/requirements.txt
+build/diagram_venv/bin/pip install -r requirements.txt
 build/diagram_venv/bin/python diagrams/template/concept.py
 ```
 
@@ -35,7 +35,8 @@ cp diagrams/template/concept.py diagrams/template/my_drawing.py
 - `D(760, "Title")` is the page: its width and its title. The height follows from the content.
 - `d.box(x, y, width, height, title, lines, role)` is a block. Give the blocks of one row the same y and height, and the blocks of one column the same x and width.
 - `d.container(x, y, width, height, label, role)` is a frame around blocks, for example a board.
-- `d.arrow(points, kind, badges=[(step, segment, side)])` is a path. Use horizontal and vertical segments, and end two pixels before the block. Segment 0 is the first one.
+- `d.arrow(points, kind, badges=[(step, segment, side)])` is a path.
+- Use horizontal and vertical segments, and end two pixels before the block. Segment 0 is the first one.
 - `d.legend(y, items)` explains each colour that you use. `d.steps(y, groups)` writes the list of steps.
 - Change the last line to `example(d, "my_drawing")`, so that your copy has its own files.
 

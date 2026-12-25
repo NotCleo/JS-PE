@@ -11,8 +11,8 @@
 
 | File | Bench it describes | Programs | RTL |
 |---|---|---|---|
-| [uart_echo.yaml](uart_echo.yaml) | a UART that sends and receives at 1 Mbaud | `uart_tx.s`, `uart_rx.s` | yes |
-| [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same time | `can.s`, `uart_tx.s`, `uart_rx.s` | yes |
+| [uart_echo.yaml](uart_echo.yaml) | a UART that sends and receives at 1 Mbaud | `uart_tx.s`, `uart_rx.s` | yes |
+| [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same time | `can.s`, `uart_tx.s`, `uart_rx.s` | yes |
 | [i2c_sensor_stretch.yaml](i2c_sensor_stretch.yaml) | an I2C sensor that holds the clock low on the third read | `i2c_tgt.s` | yes |
 | [bridge_uart_spi.yaml](bridge_uart_spi.yaml) | a bridge from UART to SPI, without the host | `bridge_uart_spi.s` | no |
 | [fault_campaign_uart.yaml](fault_campaign_uart.yaml) | a UART sender that puts errors in 6 of 24 characters | `uart_tx.s`, `uart_rx.s` | no |

@@ -90,7 +90,8 @@ def label(rows):
     by = {}
     for proto, role in rows:
         by.setdefault(proto, []).append(role)
-    return "; ".join("%s: %s" % (p, ", ".join(dict.fromkeys(r))) for p, r in by.items())
+    s = ["%s: %s" % (re.sub(r" \([^)]*\)", "", p), ", ".join(dict.fromkeys(re.sub(r" \([^)]*\)", "", x) for x in r))) for p, r in by.items()]
+    return s[0] + (" and %d more" % (len(s) - 1) if s[1:] else "")
 
 
 def page():

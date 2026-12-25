@@ -30,9 +30,9 @@ Slot k = words RXB + k·SW … RXB + k·SW + SW − 1 (mod 512), k = 0 … NS �
 | Step | Access |
 |---|---|
 | SFD seen | read the status word of the next slot. Bit 15 = 1 (full): frame dropped, RXDROP + 1, no write |
-| every 2 bytes | write one data word (one per 64 clk at line rate); data beyond 2(SW − 1) bytes are not written (TRUNC) |
-| end of frame, ≥ 8 bits after the SFD | write the last odd byte (high byte 0), then the status word; set signal flag `rxg`; next slot (wraps after NS) |
-| end, < 8 bits | nothing written, slot unchanged |
+| every 2 bytes | write one data word (one per 64 clk at line rate); data beyond 2(SW − 1) bytes are not written (TRUNC) |
+| end of frame, ≥ 8 bits after the SFD | write the last odd byte (high byte 0), then the status word; set signal flag `rxg`; next slot (wraps after NS) |
+| end, < 8 bits | nothing written, slot unchanged |
 Status word: [10:0] L = bytes after the SFD incl. FCS (saturates at 2047), [11] CRCOK, [12] ALIGN (bit count not a multiple of 8 and CRC bad), [13] TRUNC, [14] RUNT (L < 64), [15] = 1.
 Buffer and errors: completed data words, including the final odd-byte word, wait in a 2-word buffer; a word within the slot's 2(SW − 1) bytes completing while the buffer held 2 at the start of the clock sets RXUND (sticky) and ends the frame's data (TRUNC; L keeps counting), also for a frame whose status read later returns full. The status word is not buffered: it is formed from the frame registers when it is written. RXDROP counts every frame whose status read returns full (whatever its length). An SFD while the previous frame's writes are still pending is dropped (RXDROP + 1). At most one request in flight; it is held until granted or until `en` = 0. All requests, addresses and data are functions of registered state (no grant-to-request path).
 Host leg: link > RX > feeder (2 grant masks in front of jspe_arb's host client, arbiter unchanged). An RX request waits for engine slots it does not own, so under a busy map frames can end TRUNC + RXUND; never a write outside the ring.

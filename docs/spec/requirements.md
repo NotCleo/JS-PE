@@ -7,14 +7,14 @@ Sources: Jane Street brief (2026-11-09), TT IHP template, checklist. MUST = v1 b
 | Item | Constraint |
 |---|---|
 | Process | IHP SG13 CMOS5L, TT IHP Verilog template (main), LibreLane via `TinyTapeout/tt-gds-action@ttihp27a`. |
-| Area | 8x4 tiles ≈ 1.0 mm² (tile ≈ 202×155 µm). Limit (D051): placed standard-cell area + SRAM macro with halo ≤ 60 % of the core area (1 208 173 µm² from the GDS flow → ≈ 725k µm², D063); cell area from `make area LIB=…`, x 1.2 for clock-tree and timing buffers until Phase 5 measures it; cell counts are recorded, not judged. Program memory: one 1 KB IHP SRAM macro is the primary build (D003); the ≤ 256 B flop fallback must work and meet the same limit, and is built only if the macro fails the flow or precheck (it did: D062, the flop build is current). |
-| Program memory (D131; flop fallback D062) | 512 x 16 words (SRAM macro, shipped build), shared by all four engines (code + `.word` tables); CAN + UART TX + RX = 144 words fit together. Flop fallback (`-DJSPE_MEM_FLOP`): 128 x 16 words, 9-bit addresses alias modulo 128, as follows. Sizes: uart_tx 8, uart_rx 8, spi_ctrl 18, spi_tgt 20, i2c_ctrl 42, i2c_tgt 32, ws2812 9, manchester 23 (TX + RX, 2 engines; 20 with `CVCHK = 0`, D099), can 128 (TX + RX, 2 engines, D102–D104). CAN uses 128/128 words and runs alone on the flop build (relocate with `-D ORG_TX=0 -D ORG_RX=62`). Every combination of these programs that fits on the four engines fits in memory: largest is i2c_ctrl + i2c_tgt + spi_tgt + spi_ctrl = 112 words (16 spare); manchester + any two others ≤ 97; the largest pad-compatible four-program image assembled with `--mem 128` is spi_ctrl + spi_tgt + i2c_ctrl + ws2812 = 89. Default `ORG`s above 127 (i2c_tgt 144, ws2812 176, manchester 192/208) must be relocated with `-D file.s:ORG=…` (D047). A new program must fit next to the others it runs with (512 words on the SRAM build). |
+| Area | 8x4 tiles ≈ 1.0 mm² (tile ≈ 202×155 µm). Limit (D051): placed standard-cell area + SRAM macro with halo ≤ 60 % of the core area (1 208 173 µm² from the GDS flow → ≈ 725k µm², D063); cell area from `make area LIB=…`, x 1.2 for clock-tree and timing buffers until Phase 5 measures it; cell counts are recorded, not judged. Program memory: one 1 KB IHP SRAM macro is the primary build (D003); the ≤ 256 B flop fallback must work and meet the same limit, and is built only if the macro fails the flow or precheck (it did: D062, the flop build is current). |
+| Program memory (D131; flop fallback D062) | 512 x 16 words (SRAM macro, shipped build), shared by all four engines (code + `.word` tables); CAN + UART TX + RX = 144 words fit together. Flop fallback (`-DJSPE_MEM_FLOP`): 128 x 16 words, 9-bit addresses alias modulo 128, as follows. Sizes: uart_tx 8, uart_rx 8, spi_ctrl 18, spi_tgt 20, i2c_ctrl 42, i2c_tgt 32, ws2812 9, manchester 23 (TX + RX, 2 engines; 20 with `CVCHK = 0`, D099), can 128 (TX + RX, 2 engines, D102–D104). CAN uses 128/128 words and runs alone on the flop build (relocate with `-D ORG_TX=0 -D ORG_RX=62`). Every combination of these programs that fits on the four engines fits in memory: largest is i2c_ctrl + i2c_tgt + spi_tgt + spi_ctrl = 112 words (16 spare); manchester + any two others ≤ 97; the largest pad-compatible four-program image assembled with `--mem 128` is spi_ctrl + spi_tgt + i2c_ctrl + ws2812 = 89. Default `ORG`s above 127 (i2c_tgt 144, ws2812 176, manchester 192/208) must be relocated with `-D file.s:ORG=…` (D047). A new program must fit next to the others it runs with (512 words on the SRAM build). |
 | Top / names | `tt_um_notcleo_jspe`; every other module `jspe_*`. |
-| Clock | Single `clk` from RP2350. Timing MUST close post-PnR at 50 MHz (`CLOCK_PERIOD=20`); 60 MHz only if slack allows (D007). |
-| Pad timing | ≈ 10 ns pad+mux round trip; max output toggle ≈ 66 MHz (estimates, no silicon yet). |
+| Clock | Single `clk` from RP2350. Timing MUST close post-PnR at 50 MHz (`CLOCK_PERIOD=20`); 60 MHz only if slack allows (D007). |
+| Pad timing | ≈ 10 ns pad+mux round trip; max output toggle ≈ 66 MHz (estimates, no silicon yet). |
 | Reset | `rst_n` from button/RP2350; flops power up random → every control flop reset. `ena` always 1 when powered (ignore). |
 | Deselect | Deselected design is powered down and loses all state, including program memory. Host must be able to reload the full program after any reset/select. |
-| Flow | Must pass GDS build, precheck, `RUN_LINTER=1`, GL test (`test/` cocotb, `GATES=yes`) within GitHub's 6 h limit. `info.yaml`: tiles, top_module, all sources, pinout, `clock_hz`. `docs/info.md` = datasheet. Top-level tests use top ports only (no hierarchical probes) so they run at GL. |
+| Flow | Must pass GDS build, precheck, `RUN_LINTER=1`, GL test (`test/` cocotb, `GATES=yes`) within GitHub's 6 h limit. `info.yaml`: tiles, top_module, all sources, pinout, `clock_hz`. `docs/info.md` = datasheet. Top-level tests use top ports only (no hierarchical probes) so they run at GL. |
 
 ### Pins (24 digital, 3.3 V I/O on demo board; no analog pads, no on-chip pull-ups)
 
@@ -116,8 +116,8 @@ Showcase: CAN 2.0A (11-bit ID, bit stuffing, CRC-15, arbitration), RP2350 as the
 
 | Primitive | Protocols / features |
 |---|---|
-| GPIO + cycle timer + shift only | JTAG controller/TAP, SWD host (runtime OE turnaround), MDIO Cl.22/45 (≤ 2.5 MHz), PS/2 host/device (dual open-drain), Microwire, APA102, custom one-wire, PWM/PPM, NEC/SIRC IR TX |
-| Cycle-exact output (≤ ±150 ns jitter) | WS2812/SK6812, IR carrier generation |
+| GPIO + cycle timer + shift only | JTAG controller/TAP, SWD host (runtime OE turnaround), MDIO Cl.22/45 (≤ 2.5 MHz), PS/2 host/device (dual open-drain), Microwire, APA102, custom one-wire, PWM/PPM, NEC/SIRC IR TX |
+| Cycle-exact output (≤ ±150 ns jitter) | WS2812/SK6812, IR carrier generation |
 | Multi-bit parallel shift | Dual/Quad SPI (Octal exceeds pin budget) |
 | Edge timestamp capture | IR RX (NEC/RC5/SIRC), autobaud, PWM/PPM capture, logic-analyser monitor |
 | CRC/LFSR engine | Modbus RTU CRC-16, SMBus PEC CRC-8, CAN CRC-15, USB CRC-5/16, Ethernet CRC-32 |

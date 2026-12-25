@@ -1,7 +1,7 @@
 # Waveforms
 
-The [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) shows a waveform of every protocol, drawn from simulator recordings of the real programs.
-This page explains how to read the panels, how to check a protocol from one, and what each signal means.
+The [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) shows a waveform of every protocol, drawn from simulator recordings of the real programs. This page explains how to read the panels, how to check a protocol from one, and what each signal means.
+
 The recordings are simulations; no waveform comes from hardware.
 
 - [1. How to read a panel](#1-how-to-read-a-panel)
@@ -78,8 +78,8 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | | RXD | `ui_in[7]`, input | Serial data from the bus transceiver (only in: lin_resp.s, uart_brk.s, uart_gap.s) | |
 | Half duplex, SDI-12, UPDI, ISO 7816: `uart_hd.s`, `iso7816.s` | WIRE | `uio[4]`, open drain (uart-hd-1m, updi-225k), input and output (sdi12-1200) | The one wire for both directions; Cleo releases it when it is not sending (only in: uart_hd.s) | [wave-uart-hd](https://notcleo.github.io/cleo-gallery/#wave-uart-hd) |
 | | IO | `uio[4]`, open drain | Card I/O line for both directions, with a pull-up; pulled low after a character to report a parity error (only in: iso7816.s) | |
-| IrDA: `irda_tx.s`, `irda_rx.s` | IR_TXD | `uo_out[0]`, output | To the LED driver of the transceiver: a short high pulse for each 0 bit, nothing for a 1 (only in: irda_tx.s) | [wave-irda](https://notcleo.github.io/cleo-gallery/#wave-irda) |
-| | IR_RXD | `ui_in[7]`, input | From the transceiver: a short low pulse for each 0 bit (only in: irda_rx.s) | |
+| IrDA: `irda_tx.s`, `irda_rx.s` | IR_TXD | `uo_out[0]`, output | To the LED driver of the transceiver: a short high pulse for each 0 bit, nothing for a 1 (only in: irda_tx.s) | [wave-irda](https://notcleo.github.io/cleo-gallery/#wave-irda) |
+| | IR_RXD | `ui_in[7]`, input | From the transceiver: a short low pulse for each 0 bit (only in: irda_rx.s) | |
 
 ### SPI variants
 
@@ -169,7 +169,7 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | Protocol (mode) | Signal | Pad, direction | Meaning | Gallery |
 |---|---|---|---|---|
 | PS/2: `ps2_dev.s`, `ps2_host.s` | CLK | `uio[6]`, open drain | Clock, made by the device; the host holds it low to stop the device or to ask for a transfer | [wave-ps2](https://notcleo.github.io/cleo-gallery/#wave-ps2) |
-| | DATA | `uio[5]`, open drain | Data: start bit, 8 bits LSB first, odd parity, stop bit | |
+| | DATA | `uio[5]`, open drain | Data: start bit, 8 bits LSB first, odd parity, stop bit | |
 | Manchester and differential Manchester: `manchester.s`, `dman_tx.s`, `dman_rx.s` | TX | `uo_out[3]`, output | Manchester output: an edge in the middle of every bit, its direction is the value (only in: manchester.s) | [wave-manchester](https://notcleo.github.io/cleo-gallery/#wave-manchester) |
 | | RX | `ui_in[4]`, input | Manchester input, timed from the mid-bit edges (only in: manchester.s) | |
 | | LINE | `uo_out[6]`, output | Differential Manchester output: an edge in the middle of every bit, a further edge at its start gives the value (only in: dman_tx.s) | |
@@ -190,11 +190,11 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | | SPDIF | `ui_in[6]`, input | Digital audio input, biphase mark; polarity does not matter (only in: spdif_rx.s) | |
 | TM1637: `tm1637.s` | CLK | `uo_out[6]`, output | Clock to the display driver | [wave-tm1637](https://notcleo.github.io/cleo-gallery/#wave-tm1637) |
 | | DIO | `uio[4]`, open drain | Data to the display driver with a pull-up; the driver pulls it low for the ACK | |
-| IRIG-B: `irig_tx.s`, `irig_rx.s` | IRIG | `uo_out[6]`, output | Time code output: 10 ms elements, the length of the high pulse gives 0, 1 or a marker (only in: irig_tx.s) | [wave-irig-b](https://notcleo.github.io/cleo-gallery/#wave-irig-b) |
+| IRIG-B: `irig_tx.s`, `irig_rx.s` | IRIG | `uo_out[6]`, output | Time code output: 10 ms elements, the length of the high pulse gives 0, 1 or a marker (only in: irig_tx.s) | [wave-irig-b](https://notcleo.github.io/cleo-gallery/#wave-irig-b) |
 | | PPS | `ui_in[7]`, input | One pulse per second from a reference, can start the frame; not used in this mode (only in: irig_tx.s) | |
 | | IRIG | `ui_in[6]`, input | Time code input (only in: irig_rx.s) | |
 | | PPS | `uo_out[7]`, output | One pulse per second made by Cleo from the received code (only in: irig_rx.s) | |
-| SMPTE LTC: `ltc_tx.s`, `ltc_rx.s` | LTC | `uo_out[6]`, output | Time code output, biphase mark, 80 bits per video frame (only in: ltc_tx.s) | [wave-ltc](https://notcleo.github.io/cleo-gallery/#wave-ltc) |
+| SMPTE LTC: `ltc_tx.s`, `ltc_rx.s` | LTC | `uo_out[6]`, output | Time code output, biphase mark, 80 bits per video frame (only in: ltc_tx.s) | [wave-ltc](https://notcleo.github.io/cleo-gallery/#wave-ltc) |
 | | LTC | `ui_in[6]`, input | Time code input; polarity does not matter (only in: ltc_rx.s) | |
 | SpaceWire: `spw_tx.s`, `spw_rx.s` | D | `uo_out[6]`, output | Data to the line driver (only in: spw_tx.s) | [wave-spacewire](https://notcleo.github.io/cleo-gallery/#wave-spacewire) |
 | | S | `uo_out[7]`, output | Strobe to the line driver: changes in every bit where the data does not (only in: spw_tx.s) | |
@@ -208,7 +208,7 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | WS2812 and SK6812: `ws2812.s` | DOUT | `uo_out[2]`, output | LED data: every bit starts high, the length of the high part gives 0 or 1; a long low latches the colours | [wave-ws2812](https://notcleo.github.io/cleo-gallery/#wave-ws2812) |
 | APA102: `apa102.s` | CKI | `uo_out[6]`, output | Clock to the LED string, idle low | [wave-apa102](https://notcleo.github.io/cleo-gallery/#wave-apa102) |
 | | DI | `uo_out[7]`, output | Data to the LED string: changes when the clock falls, read when it rises | |
-| DShot: `dshot.s` | ESC | `uo_out[6]`, output | Throttle frame to the motor controller: 16 bits, high for 3/8 of a bit = 0, for 3/4 = 1 | [wave-dshot](https://notcleo.github.io/cleo-gallery/#wave-dshot) |
+| DShot: `dshot.s` | ESC | `uo_out[6]`, output | Throttle frame to the motor controller: 16 bits, high for 3/8 of a bit = 0, for 3/4 = 1 | [wave-dshot](https://notcleo.github.io/cleo-gallery/#wave-dshot) |
 | PWM, servo and PPM: `pwm.s`, `ppm.s` | PWM | `uo_out[6]`, output | Pulse output: the width of the high part is the value (only in: pwm.s) | [wave-pwm](https://notcleo.github.io/cleo-gallery/#wave-pwm) |
 | | PPM | `uo_out[6]`, output | Several servo channels in one line: the distance from pulse to pulse is the value (only in: ppm.s) | |
 | Quadrature: `quad.s`, `quad_gen.s` | A | `uo_out[6]`, output | First encoder phase, made by Cleo (only in: quad_gen.s) | [wave-quadrature](https://notcleo.github.io/cleo-gallery/#wave-quadrature) |
@@ -218,7 +218,7 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | Step and direction: `stepdir.s` | STEP | `uo_out[6]`, output | One high pulse per motor step | [wave-stepdir](https://notcleo.github.io/cleo-gallery/#wave-stepdir) |
 | | DIR | `uo_out[7]`, output | Direction, set before the first step of a move | |
 | | ESTOP | `ui_in[6]`, input | Emergency stop, high = stop at once | |
-| Infrared remote control: `nec.s`, `ir_tx.s`, `ir_rx.s` | IR_LED | `uo_out[6]`, output | To the LED driver: bursts of the carrier (36, 38 or 40 kHz), high = LED on (only in: ir_tx.s) | [wave-ir](https://notcleo.github.io/cleo-gallery/#wave-ir) |
+| Infrared remote control: `nec.s`, `ir_tx.s`, `ir_rx.s` | IR_LED | `uo_out[6]`, output | To the LED driver: bursts of the carrier (36, 38 or 40 kHz), high = LED on (only in: ir_tx.s) | [wave-ir](https://notcleo.github.io/cleo-gallery/#wave-ir) |
 | | IR_LOOP | `ui_in[6]`, input | Not used by the program: the LED line looped back by the test bench (only in: ir_tx.s) | |
 | | IR_IN | `ui_in[0]`, input | Output of an infrared receiver module, low while it sees the carrier (only in: nec.s) | |
 | | IR_IN | `ui_in[6]`, input | Output of an infrared receiver module, low while it sees the carrier (only in: ir_rx.s) | |
@@ -233,12 +233,12 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 |---|---|---|---|---|
 | 1-Wire: `onewire.s`, `onewire_dev.s` | DQ | `uio[4]`, open drain | The one data wire with a pull-up; Cleo as controller starts every bit with a low pulse (only in: onewire.s) | [wave-1-wire](https://notcleo.github.io/cleo-gallery/#wave-1-wire) |
 | | DQ | `uio[7]`, open drain | The one data wire with a pull-up; Cleo as device answers in the slots of the controller (only in: onewire_dev.s) | |
-| DHT22: `dht.s`, `dht_dev.s` | DATA | `uio[4]`, open drain | The one data wire with a pull-up: start pulse from Cleo, then 40 bits from the sensor (only in: dht.s) | [wave-dht](https://notcleo.github.io/cleo-gallery/#wave-dht) |
-| | DATA | `uio[7]`, open drain | The one data wire with a pull-up; Cleo plays the sensor and sends the 40 bits (only in: dht_dev.s) | |
+| DHT22: `dht.s`, `dht_dev.s` | DATA | `uio[4]`, open drain | The one data wire with a pull-up: start pulse from Cleo, then 40 bits from the sensor (only in: dht.s) | [wave-dht](https://notcleo.github.io/cleo-gallery/#wave-dht) |
+| | DATA | `uio[7]`, open drain | The one data wire with a pull-up; Cleo plays the sensor and sends the 40 bits (only in: dht_dev.s) | |
 | HX711: `hx711.s`, `hx711_dev.s` | PD_SCK | `uo_out[6]`, output | Clock to the converter; held high it powers the part down (only in: hx711.s) | [wave-hx711](https://notcleo.github.io/cleo-gallery/#wave-hx711) |
-| | DOUT | `ui_in[6]`, input | Data from the converter: low = ready, then 24 bits, MSB first (only in: hx711.s) | |
+| | DOUT | `ui_in[6]`, input | Data from the converter: low = ready, then 24 bits, MSB first (only in: hx711.s) | |
 | | PD_SCK | `ui_in[5]`, input | Clock from the controller; Cleo plays the converter (only in: hx711_dev.s) | |
-| | DOUT | `uo_out[7]`, output | Data from Cleo as the converter: high = not ready, then 24 bits (only in: hx711_dev.s) | |
+| | DOUT | `uo_out[7]`, output | Data from Cleo as the converter: high = not ready, then 24 bits (only in: hx711_dev.s) | |
 | SSI and BiSS-C: `ssi.s`, `ssi_enc.s` | MA | `uo_out[6]`, output | Clock to the encoder, idle high (only in: ssi.s) | [wave-ssi](https://notcleo.github.io/cleo-gallery/#wave-ssi) |
 | | SLO | `ui_in[6]`, input | Position data from the encoder (only in: ssi.s) | |
 | | MA | `ui_in[5]`, input | Clock from the controller; Cleo plays the encoder (only in: ssi_enc.s) | |
@@ -260,7 +260,7 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 |---|---|---|---|---|
 | TDM: `tdm.s` | TX_BCLK | `uo_out[6]`, output | Bit clock of the transmitter, made by Cleo | [wave-tdm](https://notcleo.github.io/cleo-gallery/#wave-tdm) |
 | | TX_FS | `uo_out[7]`, output | Frame sync of the transmitter: high for one bit before slot 1 | |
-| | TX_SD | `uo_out[3]`, output | Data of the transmitter: 8 slots of 16 bits, MSB first | |
+| | TX_SD | `uo_out[3]`, output | Data of the transmitter: 8 slots of 16 bits, MSB first | |
 | | RX_BCLK | `ui_in[4]`, input | Bit clock into the receiver | |
 | | RX_FS | `ui_in[5]`, input | Frame sync into the receiver | |
 | | RX_SD | `ui_in[6]`, input | Data into the receiver, read when the clock rises | |
@@ -272,7 +272,7 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | | LAD3 | `uio[3]`, input and output | Bit 3 of the shared command, address and data nibble; released for the answer of the peripheral | |
 | EM4100: `em4100.s` | TAG_OUT | `uo_out[6]`, output | Tag side, to the load modulator: Manchester bits, the 64-bit frame repeats | [wave-em4100](https://notcleo.github.io/cleo-gallery/#wave-em4100) |
 | | READER_IN | `ui_in[5]`, input | Reader side, from the demodulator: the same code | |
-| Qi: `qi.s` | TX_MOD | `uo_out[6]`, output | Power receiver side, to the load switch: biphase bits at 2 kbit/s | [wave-qi](https://notcleo.github.io/cleo-gallery/#wave-qi) |
+| Qi: `qi.s` | TX_MOD | `uo_out[6]`, output | Power receiver side, to the load switch: biphase bits at 2 kbit/s | [wave-qi](https://notcleo.github.io/cleo-gallery/#wave-qi) |
 | | RX | `ui_in[5]`, input | Power transmitter side: the demodulated line, either polarity | |
 | Maple: `maple.s` | SDCKA | `uio[6]`, input and output | One of two lines that take turns as clock and data; released while the device answers | [wave-maple](https://notcleo.github.io/cleo-gallery/#wave-maple) |
 | | SDCKB | `uio[7]`, input and output | The other line; when it falls, SDCKA holds the data bit | |
@@ -304,9 +304,9 @@ surfer test/tb.fst                            # or: gtkwave test/tb.fst
 | | TDO | `uio[2]`, output or high-Z | JTAG data from the device engine back to the controller engine (only in: multi-jtag-pair) | |
 | | SWCLK | `uio[3]`, output | SWD clock from the host engine (only in: multi-swd-pair) | |
 | | SWDIO | `uio[4]`, input and output | SWD data, shared by the host engine and the device engine (only in: multi-swd-pair) | |
-| | HOST_CLK | `uio[6]`, open drain | PS/2 clock at the host engine (only in: multi-ps2-pair) | |
+| | HOST_CLK | `uio[6]`, open drain | PS/2 clock at the host engine (only in: multi-ps2-pair) | |
 | | HOST_DATA | `uio[5]`, open drain | PS/2 data at the host engine (only in: multi-ps2-pair) | |
-| | DEV_CLK | `uio[4]`, open drain | PS/2 clock at the device engine, wired to uio[6] outside the chip (only in: multi-ps2-pair) | |
+| | DEV_CLK | `uio[4]`, open drain | PS/2 clock at the device engine, wired to uio[6] outside the chip (only in: multi-ps2-pair) | |
 | | DEV_DATA | `uio[7]`, open drain | PS/2 data at the device engine, wired to uio[5] outside the chip (only in: multi-ps2-pair) | |
 | | MDC | `uio[4]`, output | Management clock from the station engine (only in: multi-mdio-pair) | |
 | | MDIO | `uio[5]`, input and output | Management data at the station engine (only in: multi-mdio-pair) | |

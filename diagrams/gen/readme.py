@@ -108,7 +108,7 @@ This folder holds the drawings of the project. {n} numbered diagrams show how so
 python3 diagrams/gen/run.py
 ```
 
-- It needs the two packages in [gen/requirements.txt](gen/requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
+- It needs the packages in [requirements.txt](../requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
 - `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [wiring.md](../docs/wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
 - `NGSPICE=ngspice python3 diagrams/gen/spice.py` runs the three SPICE simulations and draws their plots.
 - [template/](template/README.md) has a small script for each kind of drawing, to start your own.

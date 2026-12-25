@@ -54,13 +54,13 @@ The two tests of `test_usecases.py` are newer than the netlist run.
 | [test_eth.py](test_eth.py) | 6 | Ethernet transmit, MDIO, MII, link pulses, CRC-32 |
 | [test_eth_rx.py](test_eth_rx.py) | 5 | 10BASE-T receive |
 | [test_can.py](test_can.py) | 4 | CAN transmit, receive, arbitration, errors |
-| [test_can_family.py](test_can_family.py) | 11 | several CAN nodes, resynchronisation, CAN FD listener, 1 Mbit/s |
+| [test_can_family.py](test_can_family.py) | 11 | several CAN nodes, resynchronisation, CAN FD listener, 1 Mbit/s |
 | [test_debug.py](test_debug.py) | 2 | JTAG controller, SWD host |
 | [test_ps2.py](test_ps2.py) | 1 | PS/2 from host to device |
 | [test_manchester.py](test_manchester.py) | 4 | Manchester transmit, receive, errors, loopback |
 | [test_ws2812.py](test_ws2812.py) | 2 | WS2812 stream and pauses |
 | [test_bridge.py](test_bridge.py) | 2 | bridges from UART to SPI and from I2C to UART |
-| [test_monitor.py](test_monitor.py) | 2 | SPI monitor at 12.5 MHz |
+| [test_monitor.py](test_monitor.py) | 2 | SPI monitor at 12.5 MHz |
 | [test_measure.py](test_measure.py) | 1 | frequency meter |
 | [test_fault.py](test_fault.py) | 1 | errors put into a UART stream |
 | [test_concurrent.py](test_concurrent.py) | 1 | CAN and UART at the same time |

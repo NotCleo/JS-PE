@@ -38,6 +38,7 @@ Dates of checks by hand:
 
 - The protocol tables were checked against commit `50e3746` (16 December 2026), and the trial rows against `37c9c72` (20 December 2026).
 - Line anchors in links to programs are from those commits and drift when a file changes.
+- The cycle counts were measured at commit `9c58c32`, on 24 December 2026.
 - The index of runs was built on 8 December 2026, and rows were added until 22 December.
 
 ## Layout runs before the final one
