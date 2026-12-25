@@ -64,7 +64,7 @@ Pick one route. All of them use the same tool versions. The routes with a contai
 
 What you need: 4 processors, 8 GB of memory, 10 GB of free disk and a network connection. The image is a download of about 1 GB.
 
-Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes about 1 h 45 min on 4 processors. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute.
+Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes one to two and a half hours on 4 processors, depending on their speed. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute; more than a hundred such lines for `make swtest` are normal.
 
 ### 1.1 GitHub Codespaces
 

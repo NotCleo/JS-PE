@@ -1,7 +1,7 @@
 # Tester checklist
 
 You check that the workspace of this repository works on your computer, by following the guide exactly as written.
-You need no knowledge of the chip. Plan about ten minutes of typing and about 1 h 45 min of waiting on 4 processors.
+You need no knowledge of the chip. Plan about ten minutes of typing and one to two and a half hours of waiting on 4 processors.
 
 If a step does not work as written, stop and report it; do not repair it. The place where the guide is wrong is the result we need.
 

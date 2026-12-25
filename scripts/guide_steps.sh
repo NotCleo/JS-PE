@@ -13,4 +13,9 @@ steps=$(awk -v part="### $1 " -v from="${2:-}" '
 git config --global url."file://$root".insteadOf https://github.com/NotCleo/JS-PE
 mkdir -p ~/guide && cd ~/guide
 echo "$steps" | sed 's/^/+ /'
-bash -eo pipefail -c "$steps"
+case "$steps" in
+  *"docker run --rm -it "*)  # a shell for a person needs a terminal: give it one, and leave the shell with "exit"
+    echo "$steps" > steps.sh
+    printf 'exit\n' | SHELL=/bin/bash script -qefc "bash -eo pipefail steps.sh" /dev/null ;;
+  *) bash -eo pipefail -c "$steps" ;;
+esac
