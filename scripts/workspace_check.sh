@@ -36,10 +36,11 @@ packages() {  # every package of requirements.lock that belongs on this platform
   python3 - <<'P'
 import re, sys
 from importlib.metadata import version, PackageNotFoundError
+from packaging.markers import Marker
 bad, n = [], 0
 for line in open("requirements.lock"):
-    m = re.match(r"([\w.-]+)==([\w.]+)(.*)", line)
-    if not m or "win32" in m.group(3):
+    m = re.match(r"([\w.-]+)==([\w.]+)(?: ; (.*?))? *\\?$", line)
+    if not m or m.group(3) and not Marker(m.group(3)).evaluate():
         continue
     n += 1
     try:

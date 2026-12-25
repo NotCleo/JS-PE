@@ -2,11 +2,12 @@
 # Index of every tracked file under files/, written into files/README.md between its markers: one table per step folder (File | Contents | Size).
 # usage: files_index.py [--write | --check]; exit 1 if a file has no description below, or with --check if the README differs
 import fnmatch, os, re, subprocess, sys
+from mdblock import nb
 
 DOC = "files/README.md"
 BEGIN, END = "<!-- files_index:begin -->", "<!-- files_index:end -->"
-CORNER = {"nom_slow_1p08V_125C": "slow corner (1.08 V, 125 °C)", "nom_typ_1p20V_25C": "typical corner (1.20 V, 25 °C)",
-          "nom_fast_1p32V_m40C": "fast corner (1.32 V, -40 °C)"}
+CORNER = {"nom_slow_1p08V_125C": "slow corner", "nom_typ_1p20V_25C": "typical corner",
+          "nom_fast_1p32V_m40C": "fast corner"}
 STEP = {"01-verilator-lint": "Verilator lint", "06-yosys-synthesis": "synthesis", "11-openroad-checkmacroinstances": "the macro instance check",
         "13-openroad-floorplan": "floorplanning", "17-odb-manualmacroplacement": "SRAM placement", "18-openroad-cutrows": "cutting the cell rows around the SRAM",
         "19-openroad-tapendcapinsertion": "tap and endcap insertion", "21-openroad-generatepdn": "power grid generation",
@@ -15,8 +16,8 @@ STEP = {"01-verilator-lint": "Verilator lint", "06-yosys-synthesis": "synthesis"
         "34-openroad-detailedplacement": "detailed placement", "35-openroad-cts": "clock tree synthesis", "36-openroad-stamidpnr-1": "right after clock tree synthesis",
         "37-openroad-resizertimingpostcts": "timing repair after the clock tree", "38-openroad-stamidpnr-2": "after post-CTS timing repair",
         "39-openroad-globalrouting": "global routing", "40-openroad-checkantennas": "after global routing", "41-openroad-repairdesignpostgrt": "design repair after global routing",
-        "43-openroad-repairantennas": "antenna repair", "43-openroad-repairantennas.1-openroad-diodeinsertion": "antenna diode insertion",
-        "43-openroad-repairantennas.2-openroad-checkantennas": "the antenna check after diode insertion", "45-openroad-detailedrouting": "detailed routing",
+        "43-openroad-repairantennas": "antenna repair", "43-openroad-repairantennas.1-openroad-diodeinsertion": "antenna diodes",
+        "43-openroad-repairantennas.2-openroad-checkantennas": "antenna check after the diodes", "45-openroad-detailedrouting": "detailed routing",
         "47-openroad-checkantennas-1": "after detailed routing", "53-openroad-fillinsertion": "filler and decap insertion", "55-openroad-rcx": "parasitic extraction",
         "56-openroad-stapostpnr": "sign-off timing and power", "57-openroad-irdropreport": "IR drop analysis", "58-magic-streamout": "GDS output with Magic",
         "59-klayout-streamout": "GDS output with KLayout", "61-magic-writelef": "writing the LEF view", "63-klayout-drc": "KLayout DRC",
@@ -39,9 +40,9 @@ README = {"00_PDK": "the PDK, pinned to one version", "00_PDK/01_TECH_LEF": "the
           "27_PHYSICAL_VERIFICATION_DRC": "design rule checks", "28_LVS_AND_FINAL_LEC": "LVS and netlist-to-RTL equivalence", "29_TT_PRECHECK": "the Tiny Tapeout precheck"}
 # first match wins: (pattern on the path below files/, sentence); {step} and {corner} come from the file name
 TEXT = [
-    ("*/README.md", "What this folder holds: {readme}, with a link for every file that is too large to copy."),
-    ("00_PDK/*/RM_IHPSG13_*.lef", "Abstract view of the 512x16 SRAM macro: outline, pins and blockages."),
-    ("*13-openroad-floorplan.config.tracks", "Routing track pitch and offset per layer as this run used them."),
+    ("*/README.md", "Guide to this folder: {readme}."),
+    ("00_PDK/*/RM_IHPSG13_*.lef", "Outline, pins and blockages of the 512x16 SRAM macro."),
+    ("*13-openroad-floorplan.config.tracks", "Routing track pitch and offset per layer in this run."),
     ("*/sg13cmos5l_tech.lef", "Technology LEF of IHP SG13 CMOS5L: routing layers, vias and their rules."),
     ("*/tracks.info", "Default routing track pitch and offset per layer from the PDK."),
     ("*/RM_IHPSG13_*.cdl", "Transistor netlist of the SRAM macro, the reference for LVS."),
@@ -54,32 +55,32 @@ TEXT = [
     ("*/pdk.json", "PDK name, PDK commit and flow version recorded by the run."),
     ("*/commit_id.json", "Commit, repository and CI run the build came from."),
     ("*verilator-lint.verilator-lint.log", "Verilator lint log of the RTL."),
-    ("*.latch.rpt", "Yosys latch report: which signals were checked, and that none became a latch."),
-    ("*.pre_synth_chk.rpt", "Yosys check before synthesis: combinational loops and undriven or multiply driven nets."),
-    ("*synthesis.chk.rpt", "Yosys check after synthesis: loops and undriven or multiply driven nets."),
+    ("*.latch.rpt", "Yosys latch report: no signal became a latch."),
+    ("*.pre_synth_chk.rpt", "Yosys check before synthesis: loops, nets with no or several drivers."),
+    ("*synthesis.chk.rpt", "Yosys check after synthesis: loops, nets with no or several drivers."),
     ("*synthesis.stat.rpt", "Cell counts and area per cell type after synthesis."),
     ("*/synthesis-stats.txt", "Cell statistics after synthesis, as the Tiny Tapeout action extracts them."),
     ("*yosys-synthesis.log", "Full Yosys log of synthesis and technology mapping."),
     ("*.placement.cfg", "Position and orientation of the SRAM macro as the run applied it."),
     ("*/resolved.json", "Every flow setting after resolution: defaults, PDK and src/config.json merged."),
     ("*/tt_um_notcleo_jspe.sdc", "Timing constraints the flow used: clock, input and output delays, derate."),
-    ("*.commands.txt", "Exact tool command of the flow step for {step}."),
+    ("*.commands.txt", "Tool command: {step}."),
     ("*/flow.log", "Log of the whole LibreLane run, step by step."),
     ("*/warning.log", "All warnings of the LibreLane run."),
     ("*/metrics.csv", "Final flow metrics as one table, as submitted to Tiny Tapeout."),
     ("*/metrics.json", "Final flow metrics: area, timing, power, DRC and LVS counts."),
-    ("*full_disconnected_pins_table.txt", "Power and signal pins of the chip and the SRAM, and which of them are not connected."),
+    ("*full_disconnected_pins_table.txt", "Pins of the chip and the SRAM that are not connected."),
     ("*VGND-grid-errors.rpt", "Ground grid shapes that are not connected (empty: none)."),
     ("*VPWR-grid-errors.rpt", "Supply grid shapes that are not connected (empty: none)."),
-    ("23_*.checks.rpt", "Constraint checks in the {corner}: unconstrained paths, slew, fanout and capacitance violations, nets without wire data."),
-    ("23_*.clock.rpt", "Clock definition and clock tree properties in the {corner}."),
-    ("23_*.skew.max.rpt", "Clock skew for setup checks in the {corner}."),
-    ("23_*.skew.min.rpt", "Clock skew for hold checks in the {corner}."),
-    ("23_*.tns.max.rpt", "Total negative setup slack in the {corner}; 0 means every path meets setup."),
-    ("23_*.tns.min.rpt", "Total negative hold slack in the {corner}; 0 means every path meets hold."),
-    ("23_*.violator_list.rpt", "List of the paths that fail timing in the {corner} (empty: none)."),
-    ("23_*.ws.max.rpt", "Worst setup slack in the {corner}."),
-    ("23_*.ws.min.rpt", "Worst hold slack in the {corner}."),
+    ("23_*.checks.rpt", "Constraint checks, {corner}: slew, fanout, load."),
+    ("23_*.clock.rpt", "Clock definition and clock tree properties, {corner}."),
+    ("23_*.skew.max.rpt", "Clock skew for setup checks, {corner}."),
+    ("23_*.skew.min.rpt", "Clock skew for hold checks, {corner}."),
+    ("23_*.tns.max.rpt", "Total negative setup slack, {corner} (0: none)."),
+    ("23_*.tns.min.rpt", "Total negative hold slack, {corner} (0: none)."),
+    ("23_*.violator_list.rpt", "Paths that fail timing, {corner} (empty: none)."),
+    ("23_*.ws.max.rpt", "Worst setup slack, {corner}."),
+    ("23_*.ws.min.rpt", "Worst hold slack, {corner}."),
     ("23_*.summary.rpt", "Sign-off timing summary of all corners: slack, violations, slew and capacitance."),
     ("*.skew.max.rpt", "Clock skew for setup checks {step}, estimated wires."),
     ("*.tns.max.rpt", "Total negative setup slack {step}, estimated wires."),
@@ -95,7 +96,7 @@ TEXT = [
     ("*.cell_function.rpt", "Cell count and area by function: logic, buffers, flops, filler, decap."),
     ("*.cell.rpt", "Cell count and area of every library cell in the final layout."),
     ("*/gls_func_pass_fail.rpt", "Result of every gate-level test of the GDS run, one line per test."),
-    ("25_*.power.rpt", "Power by group (sequential, combinational, clock, macro) in the {corner}, default activity."),
+    ("25_*.power.rpt", "Power by group of cells, {corner}, default activity."),
     ("*.irdrop.rpt", "Worst and average IR drop on the supply and ground nets."),
     ("*.magic-writelef.*.lef", "Abstract view of the finished chip: outline, pins and blockages."),
     ("*61-magic-writelef.tt_um_notcleo_jspe.lef", "Abstract view of the finished chip: outline, pins and blockages."),
@@ -114,7 +115,7 @@ TEXT = [
 
 
 def size(n):
-    return f"{n} B" if n < 1000 else f"{n / 1e3:.1f} kB" if n < 1e6 else f"{n / 1e6:.1f} MB"
+    return nb(f"{n} B" if n < 1000 else f"{n / 1e3:.1f} kB" if n < 1e6 else f"{n / 1e6:.1f} MB")
 
 
 def text(path):  # sentence for the path below files/, or None
@@ -144,7 +145,7 @@ def index():
     out = []
     for d, rows in sorted(folders.items()):
         out += [f"### {d}", "", "| File | Contents | Size |", "|---|---|---|"]
-        out += [f"| [{n}]({d}/{n}) | {t} | {s} |" for n, t, s in rows] + [""]
+        out += [f"| [{n.removeprefix('reports/')}]({d}/{n}) | {t} | {s} |" for n, t, s in rows] + [""]
     return "\n".join(out).rstrip("\n"), sum(map(len, folders.values()))
 
 

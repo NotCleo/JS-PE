@@ -2,19 +2,19 @@
 
 [Root README](../../README.md) · [files/](../README.md) · next: [01_SOURCE_FILES](../01_SOURCE_FILES/README.md)
 
-The IHP SG13 CMOS5L files every later step reads, at one pinned PDK version (the links below point to it).
+- The process files that every later step reads: technology, timing, layout and rules.
+- All of them come from one version of the IHP PDK, and the links point to that version.
+- Tool: ciel, which installs the PDK.
 
-**Tool:** ciel (PDK manager)
-
-| file | what it is | in repo or link | size |
+| File | What it is | Where | Size |
 |---|---|---|---|
-| `01_TECH_LEF/` | technology and abstract LEF, routing tracks | in repo: [01_TECH_LEF/README.md](01_TECH_LEF/README.md) | – |
-| `02_LIBERTY/` | timing libraries | in repo: [02_LIBERTY/README.md](02_LIBERTY/README.md) | – |
-| `03_SPICE_GDS/` | cell and SRAM layout and netlists | in repo: [03_SPICE_GDS/README.md](03_SPICE_GDS/README.md) | – |
-| `04_RCX_PARASITICS/` | extraction rules | in repo: [04_RCX_PARASITICS/README.md](04_RCX_PARASITICS/README.md) | – |
-| `05_SIGNOFF_DECKS/` | DRC, extraction and LVS setup | in repo: [05_SIGNOFF_DECKS/README.md](05_SIGNOFF_DECKS/README.md) | – |
-| `pdk.json` | PDK and flow version recorded by the run | in repo: [reports/pdk.json](reports/pdk.json), copy of artifact [tt_submission](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16812628613) `tt_submission/pdk.json` | 180 B |
-| `config.json` | `MACROS` names the SRAM views the flow loads | in repo: [src/config.json](../../src/config.json) | 6.3 kB |
-| `RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v` | SRAM black box for lint and synthesis | in repo: [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) | 919 B |
-| `RM_IHPSG13_1P_512x16_c2_bm_bist.v` | SRAM simulation wrapper model | in repo: [test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v](../../test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v) | 7.5 kB |
-| `RM_IHPSG13_1P_core_behavioral_bm_bist.v` | SRAM simulation core model | in repo: [test/ihp_sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v](../../test/ihp_sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v) | 4.3 kB |
+| [01_TECH_LEF/](01_TECH_LEF/README.md) | technology and abstract LEF, routing tracks | here |  |
+| [02_LIBERTY/](02_LIBERTY/README.md) | timing libraries | here |  |
+| [03_SPICE_GDS/](03_SPICE_GDS/README.md) | cell and SRAM layout and netlists | here |  |
+| [04_RCX_PARASITICS/](04_RCX_PARASITICS/README.md) | extraction rules | here |  |
+| [05_SIGNOFF_DECKS/](05_SIGNOFF_DECKS/README.md) | DRC, extraction and LVS setup | here |  |
+| [pdk.json](reports/pdk.json) | PDK and flow version recorded by the run | here | 180 B |
+| [config.json](../../src/config.json) | `MACROS` names the SRAM views the flow loads | repository | 6.3 kB |
+| [RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) | SRAM black box for lint and synthesis | repository | 919 B |
+| [RM_IHPSG13_1P_512x16_c2_bm_bist.v](../../test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v) | SRAM simulation wrapper model | repository | 7.5 kB |
+| [RM_IHPSG13_1P_core_behavioral_bm_bist.v](../../test/ihp_sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v) | SRAM simulation core model | repository | 4.3 kB |

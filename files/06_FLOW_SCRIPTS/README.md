@@ -2,52 +2,51 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [05_CONSTRAINTS](../05_CONSTRAINTS/README.md) · next: [07_SYNTHESIS](../07_SYNTHESIS/README.md)
 
-The exact command of every step, and the settings and logs of the whole run.
+- The exact command of every step, and the settings and logs of the whole run.
+- Tool: LibreLane 3.1.0rc1, started by the Tiny Tapeout `ttihp27a` GitHub action.
 
-**Tool:** LibreLane 3.1.0rc1, run by the Tiny Tapeout `ttihp27a` GitHub action
-
-| file | what it is | in repo or link | size |
+| File | What it is | Where | Size |
 |---|---|---|---|
-| `run_librelane.py` | CI workflow whose Tiny Tapeout action runs LibreLane: gds, precheck, viewer, gate-level shards | in repo: [.github/workflows/gds.yaml](../../.github/workflows/gds.yaml) | 3.5 kB |
-| `config.json` | project flow settings | in repo: [src/config.json](../../src/config.json) | 6.3 kB |
-| `Makefile` | local targets (no local layout run) | in repo: [Makefile](../../Makefile) | 15.1 kB |
-| `resolved.json` | every flow setting after resolution | in repo: [reports/resolved.json](reports/resolved.json), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/resolved.json` | 24.5 kB |
-| `flow.log` | log of the whole flow | in repo: [reports/flow.log](reports/flow.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/flow.log` | 79.1 kB |
-| `warning.log` | all warnings | in repo: [reports/warning.log](reports/warning.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/warning.log` | 61.5 kB |
-| `metrics.json` | final metrics | in repo: [reports/metrics.json](reports/metrics.json), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/final/metrics.json` | 12.8 kB |
-| `metrics.csv` | final metrics as submitted | in repo: [reports/metrics.csv](reports/metrics.csv), copy of artifact [tt_submission](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16812628613) `tt_submission/stats/metrics.csv` | 11.3 kB |
-| `02_verilator_lint.sh` | lint command; locally `make lint` | in repo: [reports/01-verilator-lint.commands.txt](reports/01-verilator-lint.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/01-verilator-lint/COMMANDS` | 1.6 kB |
-| `03_run_sim_cov.sh` | simulation and coverage: `make test`, `make cov` | in repo: [Makefile](../../Makefile) | 15.1 kB |
-| `04_symbiyosys_formal.sh` | formal: `make formal B=<block>` | in repo: [Makefile](../../Makefile) | 15.1 kB |
-| `07_yosys_synth.tcl` | synthesis command | in repo: [reports/06-yosys-synthesis.commands.txt](reports/06-yosys-synthesis.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/06-yosys-synthesis/COMMANDS` | 403 B |
-| `08_eqy_rtl_vs_synth.sh` | equivalence after synthesis | no file: not run after synthesis; the final netlist is compared in step 28 | – |
-| `09_fault_dft_scan.sh` | scan insertion | no file: this flow does not run the step | – |
-| `10_atalanta_atpg.sh` | ATPG | no file: this flow does not run the step | – |
-| `11_sta_post_dft.tcl` | STA after DFT | no file: this flow does not run the step | – |
-| `12_openroad_floorplan.tcl` | floorplan command | in repo: [reports/13-openroad-floorplan.commands.txt](reports/13-openroad-floorplan.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/13-openroad-floorplan/COMMANDS` | 263 B |
-| `13_openroad_tap_endcap.tcl` | tap / endcap command | in repo: [reports/19-openroad-tapendcapinsertion.commands.txt](reports/19-openroad-tapendcapinsertion.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/19-openroad-tapendcapinsertion/COMMANDS` | 270 B |
-| `14_openroad_io_place.tcl` | IO placement command | in repo: [reports/27-odb-applydeftemplate.commands.txt](reports/27-odb-applydeftemplate.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/27-odb-applydeftemplate/COMMANDS` | 1.0 kB |
-| `15_openroad_macro_place.tcl` | macro placement command | in repo: [reports/17-odb-manualmacroplacement.commands.txt](reports/17-odb-manualmacroplacement.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/17-odb-manualmacroplacement/COMMANDS` | 1.1 kB |
-| `16_openroad_pdn.tcl` | power grid command | in repo: [reports/21-openroad-generatepdn.commands.txt](reports/21-openroad-generatepdn.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/21-openroad-generatepdn/COMMANDS` | 259 B |
-| `17_openroad_global_place.tcl` | global placement command | in repo: [reports/28-openroad-globalplacement.commands.txt](reports/28-openroad-globalplacement.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/28-openroad-globalplacement/COMMANDS` | 263 B |
-| `18_openroad_resizer_pre_cts.tcl` | pre-CTS repair command | in repo: [reports/32-openroad-repairdesignpostgpl.commands.txt](reports/32-openroad-repairdesignpostgpl.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/32-openroad-repairdesignpostgpl/COMMANDS` | 277 B |
-| `19_openroad_detailed_place.tcl` | detailed placement command | in repo: [reports/34-openroad-detailedplacement.commands.txt](reports/34-openroad-detailedplacement.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/34-openroad-detailedplacement/COMMANDS` | 265 B |
-| `20_openroad_cts.tcl` | clock tree command | in repo: [reports/35-openroad-cts.commands.txt](reports/35-openroad-cts.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/35-openroad-cts/COMMANDS` | 251 B |
-| `21_eqy_synth_vs_cts.sh` | equivalence after CTS | no file: this flow does not run the step | – |
-| `22_openroad_resizer_post_cts.tcl` | post-CTS repair command | in repo: [reports/37-openroad-resizertimingpostcts.commands.txt](reports/37-openroad-resizertimingpostcts.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/37-openroad-resizertimingpostcts/COMMANDS` | 283 B |
-| `23_openroad_global_route.tcl` | global routing command | in repo: [reports/39-openroad-globalrouting.commands.txt](reports/39-openroad-globalrouting.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/39-openroad-globalrouting/COMMANDS` | 261 B |
-| `24_openroad_detailed_route.tcl` | detailed routing command | in repo: [reports/45-openroad-detailedrouting.commands.txt](reports/45-openroad-detailedrouting.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/45-openroad-detailedrouting/COMMANDS` | 263 B |
-| `25_openroad_antenna_repair.tcl` | antenna diode insertion command | in repo: [reports/43-openroad-repairantennas.1-openroad-diodeinsertion.commands.txt](reports/43-openroad-repairantennas.1-openroad-diodeinsertion.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/43-openroad-repairantennas/1-openroad-diodeinsertion/COMMANDS` | 299 B |
-| `25_openroad_antenna_repair.tcl` | antenna re-check command | in repo: [reports/43-openroad-repairantennas.2-openroad-checkantennas.commands.txt](reports/43-openroad-repairantennas.2-openroad-checkantennas.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/43-openroad-repairantennas/2-openroad-checkantennas/COMMANDS` | 297 B |
-| `26_openroad_fill_decap.tcl` | fill and decap command | in repo: [reports/53-openroad-fillinsertion.commands.txt](reports/53-openroad-fillinsertion.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/53-openroad-fillinsertion/COMMANDS` | 262 B |
-| `27_openrcx_extract.tcl` | extraction command | in repo: [reports/55-openroad-rcx.commands.txt](reports/55-openroad-rcx.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/55-openroad-rcx/COMMANDS` | 251 B |
-| `28_sta_post_pnr.tcl` | post-route STA command | in repo: [reports/56-openroad-stapostpnr.commands.txt](reports/56-openroad-stapostpnr.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/56-openroad-stapostpnr/COMMANDS` | 3.1 kB |
-| `29_iverilog_gls_scan.sh` | gate-level simulation runner (no scan) | in repo: [scripts/gl_all.py](../../scripts/gl_all.py) | 6.2 kB |
-| `30_opensta_pdnsim_power.tcl` | IR drop command | in repo: [reports/57-openroad-irdropreport.commands.txt](reports/57-openroad-irdropreport.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/57-openroad-irdropreport/COMMANDS` | 263 B |
-| `30_opensta_pdnsim_power.tcl` | activity-based power script | in repo: [scripts/power.tcl](../../scripts/power.tcl) | 947 B |
-| `31_magic_klayout_gds.tcl` | Magic streamout command | in repo: [reports/58-magic-streamout.commands.txt](reports/58-magic-streamout.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/58-magic-streamout/COMMANDS` | 596 B |
-| `31_magic_klayout_gds.tcl` | KLayout streamout command | in repo: [reports/59-klayout-streamout.commands.txt](reports/59-klayout-streamout.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/59-klayout-streamout/COMMANDS` | 2.0 kB |
-| `32_magic_klayout_drc.tcl` | KLayout DRC command (Magic DRC is off) | in repo: [reports/63-klayout-drc.commands.txt](reports/63-klayout-drc.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/63-klayout-drc/COMMANDS` | 879 B |
-| `33_netgen_eqy_signoff.tcl` | SPICE extraction command | in repo: [reports/65-magic-spiceextraction.commands.txt](reports/65-magic-spiceextraction.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/65-magic-spiceextraction/COMMANDS` | 298 B |
-| `33_netgen_eqy_signoff.tcl` | LVS command | in repo: [reports/67-netgen-lvs.commands.txt](reports/67-netgen-lvs.commands.txt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/67-netgen-lvs/COMMANDS` | 102 B |
-| `33_netgen_eqy_signoff.tcl` | netlist-to-RTL equivalence script | in repo: [scripts/neteq.py](../../scripts/neteq.py) | 16.5 kB |
+| [run_librelane.py](../../.github/workflows/gds.yaml) | the CI workflow that starts LibreLane and the precheck | repository | 3.5 kB |
+| [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |
+| [Makefile](../../Makefile) | local targets (no local layout run) | repository | 15.1 kB |
+| [resolved.json](reports/resolved.json) | every flow setting after resolution | here | 24.5 kB |
+| [flow.log](reports/flow.log) | log of the whole flow | here | 79.1 kB |
+| [warning.log](reports/warning.log) | all warnings | here | 61.5 kB |
+| [metrics.json](reports/metrics.json) | final metrics | here | 12.8 kB |
+| [metrics.csv](reports/metrics.csv) | final metrics as submitted | here | 11.3 kB |
+| [02_verilator_lint.sh](reports/01-verilator-lint.commands.txt) | lint command; locally `make lint` | here | 1.6 kB |
+| [03_run_sim_cov.sh](../../Makefile) | simulation and coverage: `make test`, `make cov` | repository | 15.1 kB |
+| [04_symbiyosys_formal.sh](../../Makefile) | formal: `make formal B=<block>` | repository | 15.1 kB |
+| [07_yosys_synth.tcl](reports/06-yosys-synthesis.commands.txt) | synthesis command | here | 403 B |
+| `08_eqy_rtl_vs_synth.sh` | equivalence after synthesis: step 28 compares the final netlist instead | no file |  |
+| `09_fault_dft_scan.sh` | scan insertion: this flow does not run the step | no file |  |
+| `10_atalanta_atpg.sh` | ATPG: this flow does not run the step | no file |  |
+| `11_sta_post_dft.tcl` | STA after DFT: this flow does not run the step | no file |  |
+| [12_openroad_floorplan.tcl](reports/13-openroad-floorplan.commands.txt) | floorplan command | here | 263 B |
+| [13_openroad_tap_endcap.tcl](reports/19-openroad-tapendcapinsertion.commands.txt) | tap / endcap command | here | 270 B |
+| [14_openroad_io_place.tcl](reports/27-odb-applydeftemplate.commands.txt) | IO placement command | here | 1.0 kB |
+| [15_openroad_macro_place.tcl](reports/17-odb-manualmacroplacement.commands.txt) | macro placement command | here | 1.1 kB |
+| [16_openroad_pdn.tcl](reports/21-openroad-generatepdn.commands.txt) | power grid command | here | 259 B |
+| [17_openroad_global_place.tcl](reports/28-openroad-globalplacement.commands.txt) | global placement command | here | 263 B |
+| [18_openroad_resizer_pre_cts.tcl](reports/32-openroad-repairdesignpostgpl.commands.txt) | pre-CTS repair command | here | 277 B |
+| [19_openroad_detailed_place.tcl](reports/34-openroad-detailedplacement.commands.txt) | detailed placement command | here | 265 B |
+| [20_openroad_cts.tcl](reports/35-openroad-cts.commands.txt) | clock tree command | here | 251 B |
+| `21_eqy_synth_vs_cts.sh` | equivalence after CTS: this flow does not run the step | no file |  |
+| [22_openroad_resizer_post_cts.tcl](reports/37-openroad-resizertimingpostcts.commands.txt) | post-CTS repair command | here | 283 B |
+| [23_openroad_global_route.tcl](reports/39-openroad-globalrouting.commands.txt) | global routing command | here | 261 B |
+| [24_openroad_detailed_route.tcl](reports/45-openroad-detailedrouting.commands.txt) | detailed routing command | here | 263 B |
+| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennas.1-openroad-diodeinsertion.commands.txt) | antenna diode insertion command | here | 299 B |
+| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennas.2-openroad-checkantennas.commands.txt) | antenna re-check command | here | 297 B |
+| [26_openroad_fill_decap.tcl](reports/53-openroad-fillinsertion.commands.txt) | fill and decap command | here | 262 B |
+| [27_openrcx_extract.tcl](reports/55-openroad-rcx.commands.txt) | extraction command | here | 251 B |
+| [28_sta_post_pnr.tcl](reports/56-openroad-stapostpnr.commands.txt) | post-route STA command | here | 3.1 kB |
+| [29_iverilog_gls_scan.sh](../../scripts/gl_all.py) | gate-level simulation runner (no scan) | repository | 6.2 kB |
+| [30_opensta_pdnsim_power.tcl](reports/57-openroad-irdropreport.commands.txt) | IR drop command | here | 263 B |
+| [30_opensta_pdnsim_power.tcl](../../scripts/power.tcl) | activity-based power script | repository | 947 B |
+| [31_magic_klayout_gds.tcl](reports/58-magic-streamout.commands.txt) | Magic streamout command | here | 596 B |
+| [31_magic_klayout_gds.tcl](reports/59-klayout-streamout.commands.txt) | KLayout streamout command | here | 2.0 kB |
+| [32_magic_klayout_drc.tcl](reports/63-klayout-drc.commands.txt) | KLayout DRC command (Magic DRC is off) | here | 879 B |
+| [33_netgen_eqy_signoff.tcl](reports/65-magic-spiceextraction.commands.txt) | SPICE extraction command | here | 298 B |
+| [33_netgen_eqy_signoff.tcl](reports/67-netgen-lvs.commands.txt) | LVS command | here | 102 B |
+| [33_netgen_eqy_signoff.tcl](../../scripts/neteq.py) | netlist-to-RTL equivalence script | repository | 16.5 kB |

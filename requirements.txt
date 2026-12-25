@@ -1,0 +1,15 @@
+# Every Python package this repository uses, exact versions. Hashes and the packages they need: requirements.lock.
+# simulation and tests
+cocotb==2.0.1
+pytest==8.4.2
+pytest-xdist==3.8.0
+pyyaml==6.0.3
+adafruit-circuitpython-pioasm==1.3.8
+# drawings: diagrams/gen, scripts/layout_map.py
+pillow==13.0.0
+schemdraw==0.23
+matplotlib==3.11.2
+# docs/isa_card.pdf: scripts/isa_card.py
+reportlab==5.1.3
+# fetches the IHP PDK: power, sdf, neteq and gds workflows
+ciel==3.3.0
