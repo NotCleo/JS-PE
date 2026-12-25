@@ -4,7 +4,7 @@
 ;        external | max: 400 kHz (UM10204 Fm table, ISS) | engines: 1
 ; pins: p0 = SCL (uio[6], open-drain), p1 = SDA (uio[5], open-drain, shift input)
 ; mem: register i at MBASE + i (one byte per word, low byte), MBASE = TOP - NREG, TOP = MEM_DATA (default 358..421;
-;      MEMMAP.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
+;      memmap.md, per-image regions: -D TOP / ORG for a second owner). 512-word build only
 ; host: writes values with WRMEM at any time (host/i2c_layers.py regs_words) and reads them with RDMEM. NOTIFY = 1:
 ;       every accepted bus write is reported as two bytes, register then value (SCL stretched while the host FIFO is
 ;       full)
@@ -28,7 +28,7 @@
 .equ THD,    13
 .equ TSU,    20
 .include "cleo_mem.inc"
-.equ TOP,    MEM_DATA           ; end of the data region (MEMMAP.md: lower it for a second owner)
+.equ TOP,    MEM_DATA           ; end of the data region (memmap.md: lower it for a second owner)
 .assert TOP <= MEM_DATA, "TOP"
 .equ MBASE,  TOP - NREG
 .assert (NREG == 16) | (NREG == 32) | (NREG == 64) | (NREG == 128) | (NREG == 256), "NREG"

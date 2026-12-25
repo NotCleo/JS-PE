@@ -1,6 +1,6 @@
 # PINS: pads, host pins, demo pin maps, Pmod parts (Phase 2b, 2026-11-15)
 
-Only three pads have a fixed function (the host link). Every other pad is assigned at load time: inputs by the engine's BIND registers, outputs by the host-only pad configuration (ARCH.md 2.1, ISA.md 5). The maps below are the defaults used by the paper programs, tests and demos.
+Only three pads have a fixed function (the host link). Every other pad is assigned at load time: inputs by the engine's BIND registers, outputs by the host-only pad configuration (arch.md 2.1, isa.md 5). The maps below are the defaults used by the paper programs, tests and demos.
 
 GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firmware: `GPIOMapTTDBv3`, tt-micropython-firmware `src/ttboard/pins/gpio_map_dbv3.py` (branch main, checked 2026-11-18: clk 16, rst_n 14, `ui_in` 17–24, `uio` 25–32, `uo_out` 33–40). UART function names are the RP2350 FUNCSEL values of pico-sdk `src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h` (master, checked 2026-11-18; F2 = UART, F11 = UART TX/RX on CTS/RTS pins). I2C and SPI function names are not checked yet. A PIO-based partner works on any GPIO (D090).
 
@@ -26,7 +26,7 @@ GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firm
 | H_TX | `uo_out[4]` | GPIO37, UART1 RX | chip → host | 8N1, idle high |
 | H_RDY | `uo_out[5]` | GPIO38, UART1 CTS | chip → host | **active low**: 0 = the chip can take a byte. Wire-compatible with a UART CTS input |
 
-- `ui_in[3]`/`uo_out[4]` are the first UART pair on the Tiny Tapeout recommended-pinouts page. REQUIREMENTS.md mentions `ui_in[7]`/`uo_out[0]`; that pair (RP2350 UART0) is used for the UART demo instead.
+- `ui_in[3]`/`uo_out[4]` are the first UART pair on the Tiny Tapeout recommended-pinouts page. requirements.md mentions `ui_in[7]`/`uo_out[0]`; that pair (RP2350 UART0) is used for the UART demo instead.
 - `ui_in[3]` stays readable by engines (bind source 3), e.g. to monitor the link.
 - Clocking: `clk` and the host UART baud rate must have an exact ratio (bit = 16, 8 or 4 clk). MicroPython `machine.freq(f)` leaves clk_peri, the UART clock, at 48 MHz (micropython `ports/rp2/modmachine.c`), so a hardware UART reaches at most 3 Mbaud. Demo setting (D090): `tt.clock_project_PWM(48_000_000)` (the firmware sets the system clock to 96 MHz, `clk` = sys/2; `demoboard.py`), link 3 Mbaud = B 16, programs assembled with `-D CLK_HZ=48000000` (the `.bin` CLK record is checked by the loader, HOSTIF 7). For `clk` = 50 MHz: `machine.freq(100_000_000, 100_000_000)` moves clk_peri to the system PLL, then link 3.125 Mbaud (divisor 2) or 6.25 Mbaud (divisor 1). 12.5 Mbaud (4 clk per bit) needs a PIO UART.
 
@@ -92,7 +92,7 @@ Open-drain pads never drive high: `uio_oe` is set only while the pin value is 0.
 ### 3.4a I2C options ([i2c_options_design.md](programs/i2c_options_design.md))
 | Programs | Pads | Signal flags | Notes |
 |---|---|---|---|
-| i2c_tgt.s `TEN` / `GC` / `PEC`, i2c_ctrl.s `RECOV=1`, i2c_pec.s, i2c_eeprom.s, i2c_regs.s | as above | `GSEL` = 3 − `ENG` (`TEN=1`: selected; one flag per instance, never shared); G5 (i2c_pec.s `SMBT=1`) | PEC builds own the shared LFSR; eeprom + regs in one image: MEMMAP.md |
+| i2c_tgt.s `TEN` / `GC` / `PEC`, i2c_ctrl.s `RECOV=1`, i2c_pec.s, i2c_eeprom.s, i2c_regs.s | as above | `GSEL` = 3 − `ENG` (`TEN=1`: selected; one flag per instance, never shared); G5 (i2c_pec.s `SMBT=1`) | PEC builds own the shared LFSR; eeprom + regs in one image: memmap.md |
 | i2c_mc.s (controller) + i2c_busw.s (bus state, second engine) | same two lines; i2c_busw.s only reads them | G4 bus busy, G5 bus stuck | a second controller on the same chip uses two other `uio` pads wired to the bus (`.pad` and BIND01 lines changed; lockstep IF2 uses `uio[2]`, `uio[1]`) |
 
 ### 3.5 WS2812 (ws2812.s on E0)
@@ -146,7 +146,7 @@ Each program is a build of its own; headers list the `-D` pad options.
 | DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
 | SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
 | I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
-| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/WIRING.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
+| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/wiring.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
 | Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
 
 v1 hardware demos need no external device: the RP2350 is the bus partner on every map above (D008). The Pmod is one 2x6 header on `uio[7:0]` carrying the two pull-ups.

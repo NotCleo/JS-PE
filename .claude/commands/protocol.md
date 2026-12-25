@@ -3,7 +3,7 @@ description: "Phase 7: system-level bring-up of one protocol (RTL vs ISS lockste
 argument-hint: uart | spi | i2c | <other>
 ---
 Protocol bring-up: $ARGUMENTS
-Read: VERIF_PLAN.md (this protocol), PINS.md, HOSTIF.md, docs/spec/programs/ for this protocol, test/test.py.
+Read: verif_plan.md (this protocol), pins.md, hostif.md, docs/spec/programs/ for this protocol, test/test.py.
 
 1. System tests in test/test_$ARGUMENTS.py (add to COCOTB_TEST_MODULES in test/Makefile): host loads the assembled program via the host-link model, then the DUT talks to a cocotb bus model (reuse sw/tests checkers where possible). Cover every role/config in VERIF_PLAN incl. error injection and timeouts.
 2. Lockstep: run the same program on jspe_iss.py and compare per-cycle pin values; report the first divergence (cycle, pin, expected, got).

@@ -1934,7 +1934,7 @@ def pair_img(eeprom, regs):
 
 
 def test_eeprom_and_register_map_in_one_image():
-    # the -D set of MEMMAP.md; with the defaults the two data regions collide
+    # the -D set of memmap.md; with the defaults the two data regions collide
     with pytest.raises(Exception, match="reserved"):
         pair_img({}, {"ENG": 1, "ORG": 104})
     img = pair_img({"SIZE": 128, "TWR_US": 100}, {"ENG": 1, "ORG": 104, "TOP": 286})

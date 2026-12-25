@@ -2,7 +2,7 @@
 
 Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and made the decisions.
 This page shows who did what, how the results were checked, the tokens used, and where the models failed.
-The prompts, phase by phase, are in [prompts.md](ai/PROMPT-LIST/prompts.md); the rules the models worked under are in [CLAUDE.md](../CLAUDE.md).
+The prompts, phase by phase, are in [prompts.md](ai/prompt-list/prompts.md); the rules the models worked under are in [CLAUDE.md](../CLAUDE.md).
 
 - [1. Who did what](#1-who-did-what)
 - [2. How the results were checked](#2-how-the-results-were-checked)
@@ -22,7 +22,7 @@ The prompts, phase by phase, are in [prompts.md](ai/PROMPT-LIST/prompts.md); the
 | Claude Haiku 5.5 | subagent for test runs and reading web pages |
 
 - Each phase was a slash command with a written procedure in [.claude/commands/](../.claude/commands). Fresh-eyes reviews ran as [subagents](../.claude/agents).
-- State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](DECISIONS.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
+- State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](decisions.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
 
 ## 2. How the results were checked
 
@@ -36,7 +36,7 @@ The prompts, phase by phase, are in [prompts.md](ai/PROMPT-LIST/prompts.md); the
 | Outside software: sigrok, OpenOCD, Linux | our reading of a protocol being wrong |
 | CI on every change, and a guard on the frozen RTL | results that hold on one machine only |
 
-Methods, results and blind spots: [VERIFICATION](VERIFICATION.md).
+Methods, results and blind spots: [VERIFICATION](verification.md).
 
 ## 3. Tokens
 
@@ -62,11 +62,11 @@ Covers 14 Nov to 25 Dec 2026; Claude Code deletes logs older than 30 days, so th
 
 ## 4. Decisions by our team
 
-65 rows in DECISIONS.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
+65 rows in decisions.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
 D273, D294 and D438 use these words without being one and do not count. Every other row was proposed by Claude and accepted with its step.
 
 ```
-grep -iE "user decision|user request|approved" docs/DECISIONS.md | grep -vE "^\|? ?D(273|294|438) " | wc -l
+grep -iE "user decision|user request|approved" docs/decisions.md | grep -vE "^\|? ?D(273|294|438) " | wc -l
 ```
 
 [doc_lint.py](../scripts/doc_lint.py) counts them again in CI. The answers that fixed the requirements (D001 to D008) are not among them.

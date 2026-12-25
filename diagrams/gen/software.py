@@ -54,7 +54,7 @@ def toolchain():
            "s01_toolchain",
            ["Command: python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx",
             "The lint is part of the simulator, not a step before the assembler: it needs a running program."],
-           "docs/SOFTWARE.md sections 2 and 3; docs/ISA.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py")
+           "docs/software.md sections 2 and 3; docs/isa.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py")
 
 
 def host_stack():
@@ -97,7 +97,7 @@ def host_stack():
                      (7, "jspe.py → host link", "send(engine, data): the stream is selected, then the bytes follow"),
                      (8, "Host link → RP2350", "H_RDY high = wait: the RX FIFO of the selected stream is nearly full. The UART stops by itself, on its CTS input"),
                      (9, "Host link → engine → pins", "The program takes a byte from its FIFO and drives the pins at the times of the protocol"),
-                     (10, "Pins → device", "The protocol itself, at 3.3 V; some protocols need parts in between (WIRING.md)"),
+                     (10, "Pins → device", "The protocol itself, at 3.3 V; some protocols need parts in between (wiring.md)"),
                      (11, "Device → pins → engine", "The program reads the answer and puts bytes and events into its TX FIFO"),
                      (12, "Host link → jspe.py", "Bytes and events of all engines share H_TX, marked with the engine number"),
                      (13, "jspe.py → layer → script", "recv(engine) returns the bytes; the layer module turns them into fields or messages")]),
@@ -106,7 +106,7 @@ def host_stack():
            "s02_host_stack",
            ["Host link pins on the board: H_RX = GPIO20, H_TX = GPIO37, H_RDY = GPIO38, UART1 of the RP2350.",
             "scenario_board.py runs a plan written on the PC by host/scenario.py; it has not run on hardware."],
-           "docs/SOFTWARE.md sections 5 and 6; docs/ARCHITECTURE.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py")
+           "docs/software.md sections 5 and 6; docs/architecture.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py")
 
 
 def new_protocol():
@@ -148,7 +148,7 @@ def new_protocol():
             ("Note", [("i", "Status", "The flexibility trial used this template and the same simulator, RTL and gate-level tests, with the chip design frozen. Step 9 waits for the chip.")])],
            "s03_new_protocol",
            ["The RTL and the layout stay as they are: a protocol is a program."],
-           "docs/SOFTWARE.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml")
+           "docs/software.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml")
 
 
 def build_all():

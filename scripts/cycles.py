@@ -1,7 +1,7 @@
 # Cycle counts per scenario, ISS (docs/spec/cycles_design.md). Steps, in this order:
-#   cycles.py record [-j N] [id-prefix ...]   run the tests of docs/scenarios/RUNS.yaml, keep the pads and host bytes
-#   cycles.py measure [-j N]                  recordings -> docs/scenarios/CYCLES.csv, loading -> docs/scenarios/LOADING.csv
-#   cycles.py doc                             both CSV files -> docs/TIMING.md
+#   cycles.py record [-j N] [id-prefix ...]   run the tests of docs/scenarios/runs.yaml, keep the pads and host bytes
+#   cycles.py measure [-j N]                  recordings -> docs/scenarios/cycles.csv, loading -> docs/scenarios/loading.csv
+#   cycles.py doc                             both CSV files -> docs/timing.md
 import csv, glob, hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 
@@ -14,7 +14,7 @@ from scn_wave import Rec                             # noqa: E402
 
 SCN = os.path.join(ROOT, "docs", "scenarios")
 REC = os.path.join(ROOT, "build", "scn", "rec")
-RUNS = os.path.join(SCN, "RUNS.yaml")
+RUNS = os.path.join(SCN, "runs.yaml")
 STAGES = ["sync", "rate", "stop", "write", "read", "config", "init", "pads_on", "run"]
 
 
@@ -160,7 +160,7 @@ def reload_rows():
     t0, wire, reads = c.cycle, 0, []
     for x in scn_load.play_bin(new.bin_bytes()):
         cmds = [(x, 0)]
-        if x[1] == 0x70:                             # read-back of at most 4 words (HOSTIF.md 8, D088)
+        if x[1] == 0x70:                             # read-back of at most 4 words (hostif.md 8, D088)
             a, w = x[2] | x[3] << 8, x[4] + 1
             for k in range(0, w, 4):
                 m = min(4, w - k)
@@ -191,7 +191,7 @@ def reload_rows():
 
 
 def streams(raw, reads):
-    # H_TX bytes -> [(engine, value)] and the number of finished RDMEM replies (their data lengths: reads); HOSTIF.md 4
+    # H_TX bytes -> [(engine, value)] and the number of finished RDMEM replies (their data lengths: reads); hostif.md 4
     from jspe_iss import ESC
     out, e, k, done = [], 0, 0, 0
     while k + 1 < len(raw):
@@ -257,7 +257,7 @@ def write_csv(path, head, rows):
 def measures(jobs):
     r, rows = runs(), scn_load.rows()
     todo = [(x, r[x["id"]]) for x in rows if x["id"] in r]
-    rtl = csv.reader(open(os.path.join(SCN, "RTL_CYCLES.csv")))       # reset: from the RTL (make cycles-rtl)
+    rtl = csv.reader(open(os.path.join(SCN, "rtl_cycles.csv")))       # reset: from the RTL (make cycles-rtl)
     out = [tuple(x[:5]) for x in rtl if x[0] == "chip-reset"]
     out += chip_rows() + reload_rows() + eth_rx_rows()
     with ProcessPoolExecutor(jobs) as ex:
@@ -265,7 +265,7 @@ def measures(jobs):
             out += v
     order = {x["id"]: k for k, x in enumerate(rows)}
     out.sort(key=lambda x: order[x[0]])
-    write_csv(os.path.join(SCN, "CYCLES.csv"), ["id", "measure", "least", "most", "samples"], out)
+    write_csv(os.path.join(SCN, "cycles.csv"), ["id", "measure", "least", "most", "samples"], out)
     print(len(out), "measures of", len({x[0] for x in out}), "scenarios")
 
 
@@ -278,7 +278,7 @@ def loading(jobs, path):
             x = d[row["id"]][B]
             out.append([row["id"], x["words"], x["bytes"], B] + [x["t"].get(s, 0) for s in STAGES]
                        + [x["total"], x["running"], x.get("first_edge", "")])
-    write_csv(os.path.join(SCN, "LOADING.csv"), ["id", "words", "bytes", "clk_per_bit"] + STAGES
+    write_csv(os.path.join(SCN, "loading.csv"), ["id", "words", "bytes", "clk_per_bit"] + STAGES
               + ["total", "running", "first_edge"], out)
     print(len(out), "load rows")
 

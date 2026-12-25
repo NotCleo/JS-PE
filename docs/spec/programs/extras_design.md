@@ -26,7 +26,7 @@ Program / host only. At 50 MHz, default slot map. Every program keeps its state 
 
 ## Shared-resource rules
 - onewire.s, dshot.s, sent_rx.s and sent_tx.s own the shared LFSR (one of them at a time, and no CAN / USB / CRC-32 / PEC user).
-- Open-drain wires need an external pull-up; DALI and CEC need level interfaces (WIRING.md); IR needs an LED driver and a receiver module.
+- Open-drain wires need an external pull-up; DALI and CEC need level interfaces (wiring.md); IR needs an LED driver and a receiver module.
 
 ## Timer idiom
 A slot with three or four time points uses one-shot starts: `tset V` gives a tock after V − C + 1 steps and a tick after V + 1 steps, with C fixed per program, so one start covers two points.

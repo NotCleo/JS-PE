@@ -2,7 +2,7 @@
 
 Program/host only. The chip does the wire (framing, clock generation, request-to-send, ACK, inhibit, error flags); keyboard and mouse command models live on the host (host/ps2.py, MicroPython and CPython). At 50 MHz, default slot map. CLK and DATA are open drain on uio pads (a pull-up per line, Pmod as for I2C).
 
-## Pins (PINS.md 3.4 row; `PINS2 = 1` for a second instance on one bus in the tests)
+## Pins (pins.md 3.4 row; `PINS2 = 1` for a second instance on one bus in the tests)
 | Program | p0 | p1 |
 |---|---|---|
 | ps2_dev | CLK `uio[6]` (od; `PINS2`: `uio[4]`) | DATA `uio[5]` (od, shift input; `PINS2`: `uio[7]`) |

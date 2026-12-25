@@ -1,7 +1,7 @@
-# SPI demo (PINS.md 3.2, 3.3): spi_ctrl.s on E0 drives SCK uio[3], CS uio[0], MOSI uio[1]; spi_tgt.s on E1 answers
+# SPI demo (pins.md 3.2, 3.3): spi_ctrl.s on E0 drives SCK uio[3], CS uio[0], MOSI uio[1]; spi_tgt.s on E1 answers
 # on MISO uio[2] through the same pads, so no wiring is needed. The host reads E1's register table through E0.
 # Chip against itself only: the independent SPI models are in test/test_spi.py.
-# clk = 48 MHz (PINS.md 2), BIT 12 = 4 MHz SCK, mode 0. On the PC (CLK_HZ must match CLK; the loader checks it):
+# clk = 48 MHz (pins.md 2), BIT 12 = 4 MHz SCK, mode 0. On the PC (CLK_HZ must match CLK; the loader checks it):
 #   python sw/jspe_asm.py -D CLK_HZ=48000000 -D spi_ctrl.s:BIT=12 -D spi_tgt.s:ENG=1 \
 #       docs/spec/programs/spi_ctrl.s docs/spec/programs/spi_tgt.s -o spi
 # Modes 1-3: add -D spi_ctrl.s:CPHA=1 / -D spi_ctrl.s:CPOL=1, and -D spi_tgt.s:MODE12=1 for modes 1 and 2.

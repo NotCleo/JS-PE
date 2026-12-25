@@ -3,7 +3,7 @@ description: "Phase 6: implement one RTL block test-first against the spec"
 argument-hint: <module name, e.g. jspe_shifter>
 ---
 Implement block: $ARGUMENTS
-Read: the ARCH.md section for this block, the relevant ISA.md parts, src/jspe_isa.vh, VERIF_PLAN.md entries for it, PROGRESS.md area ledger. Read existing neighbour modules' port lists only.
+Read: the arch.md section for this block, the relevant isa.md parts, src/jspe_isa.vh, verif_plan.md entries for it, PROGRESS.md area ledger. Read existing neighbour modules' port lists only.
 
 1. Plan (≤15 lines): ports, internal state, corner cases from VERIF_PLAN, est. cells. Wait for my OK if I'm in plan mode.
 2. Tests first: test/unit/$ARGUMENTS/test_$ARGUMENTS.py (cocotb 2.x). Cover normal ops, every corner case listed, reset mid-operation, back-to-back. Use a reference model from sw/ where one exists.

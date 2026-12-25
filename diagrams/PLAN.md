@@ -2,10 +2,10 @@
 
 Rules: .claude/skills/numbered-flow-diagram/SKILL.md, D548. Wording: controller / target, never master / slave. Order: A audit, B general protocol + applications, C verification, D dedicated protocols. The branch is pushed after each batch.
 
-Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG text, steps and DIAGRAMS.md sources), never typed into a diagram. They are the ids the docs on main cite (gds 50574104214 as in VERIFICATION.md 8; Gate 2 sign-off 49389605957; sdf 49666909540; neteq 49625708540); the final README / stamp pass moves the docs and runs.py to the final-set runs together.
+Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG text, steps and DIAGRAMS.md sources), never typed into a diagram. They are the ids the docs on main cite (gds 50574104214 as in verification.md 8; Gate 2 sign-off 49389605957; sdf 49666909540; neteq 49625708540); the final README / stamp pass moves the docs and runs.py to the final-set runs together.
 
 ## A. Audit of the 26 zip diagrams (texts and numbers only, no restyling)
-- A1 03_protocols (14): ws2812 (1.26 µs bit, high 0.42 / 0.84 µs, 9 words; SK6812 needs QUAD=1: 10 words, 1.2 µs, 0.30 / 0.60 µs), spi_ctrl word count, usb_ls reply "about 3 bit times (USB allows 6.5)", manchester RX "locks on the mid-bit edge, samples 3/4 bit later"; every other number against its program header, PINS.md, PROTOCOLS.md.
+- A1 03_protocols (14): ws2812 (1.26 µs bit, high 0.42 / 0.84 µs, 9 words; SK6812 needs QUAD=1: 10 words, 1.2 µs, 0.30 / 0.60 µs), spi_ctrl word count, usb_ls reply "about 3 bit times (USB allows 6.5)", manchester RX "locks on the mid-bit edge, samples 3/4 bit later"; every other number against its program header, pins.md, protocols.md.
 - A2 01_concepts (9): cleo_case_b box "eth_tx.s sends frames from memory; the jspe_eth_rx hardware block decodes and checks CRC-32", hard_ip_setup step 2 "controller or target", all other texts.
 - 02_use_cases (3) is removed in batch B, not audited.
 
@@ -40,9 +40,9 @@ Totals: 23 audited, 3 removed, 6 + 26 + 5 + 3 = 40 new diagrams, 16 batches.
 
 Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 59 diagrams at that date, 63 on 2026-12-24, 68 since 2026-12-25 (plus 37 schematics, 39 wiring guides and 3 SPICE plots), run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.
 
-## Index: every row of docs/PROTOCOLS.md and its diagram
+## Index: every row of docs/protocols.md and its diagram
 
-Pads from docs/PROTOCOLS.md section 3 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
+Pads from docs/protocols.md section 3 and the program headers (default build); external parts from docs/spec/pins.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
 
 | # | Protocol | Program | Role | Pads | External parts | Diagram |
 |---|---|---|---|---|---|---|
@@ -181,28 +181,28 @@ Pads from docs/PROTOCOLS.md section 3 and the program headers (default build); e
 
 | Diagram | Method | Tools | Sources |
 |---|---|---|---|
-| v01_lint | Lint and structure | verilator --lint-only -Wall, yosys check -assert | VERIFICATION.md 2 |
-| v02_isa_source | ISA single source | isa.yaml, gen_isa.py, jspe_asm.py, jspe_iss.py, src/jspe_isa.vh, --check | VERIFICATION.md 2, ISA.md |
-| v03_iss_tests | ISS and toolchain tests | pytest, jspe_asm.py → .bin → jspe_iss.py → bus models | VERIFICATION.md 2, sw/tests/models.py |
-| v04_bounds | Static arming bound vs ISS sweep | test_bounds.py T5, test_sweep.py | VERIFICATION.md 2, ISA.md 8 |
+| v01_lint | Lint and structure | verilator --lint-only -Wall, yosys check -assert | verification.md 2 |
+| v02_isa_source | ISA single source | isa.yaml, gen_isa.py, jspe_asm.py, jspe_iss.py, src/jspe_isa.vh, --check | verification.md 2, isa.md |
+| v03_iss_tests | ISS and toolchain tests | pytest, jspe_asm.py → .bin → jspe_iss.py → bus models | verification.md 2, sw/tests/models.py |
+| v04_bounds | Static arming bound vs ISS sweep | test_bounds.py T5, test_sweep.py | verification.md 2, isa.md 8 |
 | v05_block_tests | RTL block tests | cocotb, Icarus | test/unit |
 | v06_engine_lockstep | One engine RTL vs ISS, clock by clock | cocotb, Icarus, jspe_iss.py | test/unit/jspe_engine/test_jspe_engine.py |
-| v07_system_lockstep | Whole chip through the pads | cocotb, host link model, bus models, ISS | test/, VERIFICATION.md 2 |
-| v08_random | Random full chip and RND2 traffic | test.py test_random_system_vs_iss, test_rnd.py | VERIFICATION.md 2, full.yaml |
-| v09_coverage | Coverage | make cov, Verilator line / branch / expression / toggle, formal covers | VERIFICATION.md |
-| v10_formal | Formal per block | SymbiYosys, k-induction, covers | formal/RESULTS.md, VERIFICATION.md 3 |
-| v11_mutation | Mutation | make mutate | VERIFICATION.md |
-| v12_gate_level | Gate-level simulation | cocotb on the signed-off netlist | VERIFICATION.md 8, gls_func_pass_fail.rpt |
-| v13_sdf | SDF timing simulation, slow corner | VERIFICATION.md tools | VERIFICATION.md |
-| v14_neteq | Netlist equivalence, macro black-boxed | VERIFICATION.md tools | VERIFICATION.md |
-| v15_signoff | STA, DRC, LVS, antenna, TT precheck | LibreLane (version from VERIFICATION.md 4), OpenROAD, KLayout, Magic, Netgen | VERIFICATION.md 4 |
-| v16_power | Power from GL workloads, IR drop | POWER.md, POWER.md tools | POWER.md, POWER.md |
-| v17_margin | Timing margin sweep | make margin | VERIFICATION.md |
-| v18_sigrok | Sigrok cross-check | libsigrokdecode | VERIFICATION.md |
-| v19a_openocd | Interop: OpenOCD over JTAG and SWD | OpenOCD, bridge script | VERIFICATION.md |
-| v19b_usbip | Interop: USB/IP enumeration | vhci-hcd, usbip, lsusb | VERIFICATION.md |
-| v19c_arp_tap | Interop: ARP over a TAP device | TAP, arping | VERIFICATION.md |
-| v20_pio_model | PIO host link model | pico-examples, rp2040-pio-emulator, scripts/pio_check_*.py | SOFTWARE.md 5 |
-| v21_scenario | Scenario runner | host/scenario.py: YAML → conflict check → ISS / RTL / board plan | SOFTWARE.md 6 |
-| v22_trial | Flexibility trial | drand draw, new_protocol.py, ISS, RTL, sigrok, GL | PROTOCOLS.md |
-| v24_overview | Methods 1–22 on spec → ISA → ISS → RTL → netlist → layout | all | VERIFICATION.md 1, 7, 9 |
+| v07_system_lockstep | Whole chip through the pads | cocotb, host link model, bus models, ISS | test/, verification.md 2 |
+| v08_random | Random full chip and RND2 traffic | test.py test_random_system_vs_iss, test_rnd.py | verification.md 2, full.yaml |
+| v09_coverage | Coverage | make cov, Verilator line / branch / expression / toggle, formal covers | verification.md |
+| v10_formal | Formal per block | SymbiYosys, k-induction, covers | formal/RESULTS.md, verification.md 3 |
+| v11_mutation | Mutation | make mutate | verification.md |
+| v12_gate_level | Gate-level simulation | cocotb on the signed-off netlist | verification.md 8, gls_func_pass_fail.rpt |
+| v13_sdf | SDF timing simulation, slow corner | verification.md tools | verification.md |
+| v14_neteq | Netlist equivalence, macro black-boxed | verification.md tools | verification.md |
+| v15_signoff | STA, DRC, LVS, antenna, TT precheck | LibreLane (version from verification.md 4), OpenROAD, KLayout, Magic, Netgen | verification.md 4 |
+| v16_power | Power from GL workloads, IR drop | power.md, power.md tools | power.md, power.md |
+| v17_margin | Timing margin sweep | make margin | verification.md |
+| v18_sigrok | Sigrok cross-check | libsigrokdecode | verification.md |
+| v19a_openocd | Interop: OpenOCD over JTAG and SWD | OpenOCD, bridge script | verification.md |
+| v19b_usbip | Interop: USB/IP enumeration | vhci-hcd, usbip, lsusb | verification.md |
+| v19c_arp_tap | Interop: ARP over a TAP device | TAP, arping | verification.md |
+| v20_pio_model | PIO host link model | pico-examples, rp2040-pio-emulator, scripts/pio_check_*.py | software.md 5 |
+| v21_scenario | Scenario runner | host/scenario.py: YAML → conflict check → ISS / RTL / board plan | software.md 6 |
+| v22_trial | Flexibility trial | drand draw, new_protocol.py, ISS, RTL, sigrok, GL | protocols.md |
+| v24_overview | Methods 1–22 on spec → ISA → ISS → RTL → netlist → layout | all | verification.md 1, 7, 9 |

@@ -100,4 +100,4 @@ def ethernet():
             ("i", "Not drawn", "The arbiter between the memory and its users (host link first, then receiver, then feeder), the output flip-flops of the pads, "
              "and the loopback from TXP to the receiver for tests")])], col1=226)
     save(d, "03_protocols", "ethernet_10baset", sources="src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; "
-         "src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/WIRING.md")
+         "src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/wiring.md")

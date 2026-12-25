@@ -2,7 +2,7 @@
 
 Four identical engines run short programs of `guard : operation` instructions; a protocol is one of these programs, not a hardware block.
 This page describes the blocks, the timing and the memory of the chip, the host link that loads it, why it is built this way, and lists every diagram.
-The normative text is [docs/spec/ARCH.md](spec/ARCH.md); where this page and the spec differ, the spec wins. Section numbers in brackets (ARCH 4.2) point into it.
+The normative text is [docs/spec/arch.md](spec/arch.md); where this page and the spec differ, the spec wins. Section numbers in brackets (ARCH 4.2) point into it.
 
 - [1. The idea in one paragraph](#1-the-idea-in-one-paragraph)
 - [2. Data paths](#2-data-paths)
@@ -156,7 +156,7 @@ Cells: synthesized, from `make area` on 2026-12-16; "4 x 1 262" means four insta
 
 Generated file: [src/jspe_isa.vh](../src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](../sw/gen_isa.py) from [docs/spec/isa.yaml](spec/isa.yaml). [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
-Area per module, cells per block after layout and the totals: [AREA](AREA.md).
+Area per module, cells per block after layout and the totals: [AREA](area.md).
 
 ## 4. Shared blocks
 
@@ -201,7 +201,7 @@ What makes it fast enough for bit-level protocols without a high clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA](ISA.md) section 8). At run time OVR is the witness when an event was missed.
+Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA](isa.md) section 8). At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
 
@@ -213,7 +213,7 @@ Every program states its timing assumptions; the assembler proves, per path, tha
 | Shared configuration | index 16–21 | LFSR_LO/HI, POLY_LO/HI, LFCFG; SIG read-only |
 | Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, FEED, FADDR, FLEN, PAD[0–15], ERXCFG, ERXB, ERXS, ERXST, ERXCMD |
 
-Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/MEMMAP.md)):
+Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/memmap.md)):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/memory_data.dark.svg">
@@ -245,11 +245,11 @@ Initialisation code does not use memory: the assembler emits it as host-injected
 
 ## 9. Timing closure
 
-The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [TIMING](TIMING.md).
+The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [TIMING](timing.md).
 
 ## 10. Host link, chip side
 
-How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](../host/jspe.py) and [host/examples/](../host/examples). Step by step on the demo board: [start-here guide](../template/README.md#9-the-board). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](../sw/tests/test_uart_link.py)), and [test/test_uart.py](../test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
+How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/hostif.md](spec/hostif.md) (framing, commands, registers, errors) and [docs/spec/pins.md](spec/pins.md) section 2 (pins, clocking). Host code: [host/jspe.py](../host/jspe.py) and [host/examples/](../host/examples). Step by step on the demo board: [start-here guide](../template/README.md#9-the-board). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](../sw/tests/test_uart_link.py)), and [test/test_uart.py](../test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
 
 ### 10.1 Physical layer
 
@@ -258,7 +258,7 @@ How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text:
 | Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
 | Byte | 8N1, LSB first, idle high |
 | Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
-| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([WIRING 7.4](WIRING.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
+| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (pins.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([WIRING 7.4](wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
 | Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
 
 Who uses the memory slot that no engine takes, in this order:
@@ -358,7 +358,7 @@ Pads are enabled only after initialisation, so no pad drives a wrong level while
 
 Every error is reported, nothing hangs the link: framing errors, breaks, unknown ops, data with no stream selected and refused commands give `ESC 0x8C`; a byte for a full RX FIFO sets that engine's OVR (`ESC 0x80|e`). Recovery from any host-side confusion: a break (H_RX low ≥ 11 bit times), then `SYNC`. After reset or deselect all state is lost and the host reloads (HOSTIF 6, 9).
 
-The host library, the cold start of the board and the scenario runner: [SOFTWARE](SOFTWARE.md#5-host-library-hostjspepy).
+The host library, the cold start of the board and the scenario runner: [SOFTWARE](software.md#5-host-library-hostjspepy).
 
 ## 11. Why this design
 
@@ -366,13 +366,13 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 
 | Alternative | What speaks for it | Why Cleo is not that | Where |
 |---|---|---|---|
-| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | every bit goes through the one CPU, so the reaction time is gone as soon as two protocols run together | D009, [ARCH_CANDIDATES](history/ARCH_CANDIDATES.md) |
+| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | every bit goes through the one CPU, so the reaction time is gone as soon as two protocols run together | D009, [ARCH_CANDIDATES](history/arch_candidates.md) |
 | An eFPGA fabric | runs any logic | does not fit the area of 32 tiles next to a program memory | D009 |
 | Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for the protocols that were planned | useless for every other protocol, which is the main judging axis | D013, D029 |
 | Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
 | A PIO-style state machine | proven for pin timing | a PIO instruction runs and then waits or delays; Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, so a late program answers late instead of losing the edge. The memory slots are fixed, so the assembler can prove the worst-case reaction (`.deadline`) before anything runs | D018, D019, D054 |
 
-The decisions that shaped the chip, what was rejected, and why. Every decision has a line in [docs/DECISIONS.md](DECISIONS.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there. The candidate architectures and their scoring are in [docs/history/ARCH_CANDIDATES.md](history/ARCH_CANDIDATES.md).
+The decisions that shaped the chip, what was rejected, and why. Every decision has a line in [docs/decisions.md](decisions.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there. The candidate architectures and their scoring are in [docs/history/arch_candidates.md](history/arch_candidates.md).
 
 ### 11.2 Every main decision and what it replaced
 
@@ -461,7 +461,7 @@ GDS run 44184771880 failed setup in the slow corner by 1.17 ns, all on one path:
 
 ## 12. Hardcaml port
 
-[src_hardcaml/](../src_hardcaml/README.md) is a hand translation of the frozen RTL into Hardcaml: one OCaml module per Verilog module, with the same ports, hierarchy and instance names. All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. The silicon is built from the Verilog, not from the port. How the proof works: [VERIFICATION](VERIFICATION.md#17-hardcaml-equivalence).
+[src_hardcaml/](../src_hardcaml/README.md) is a hand translation of the frozen RTL into Hardcaml: one OCaml module per Verilog module, with the same ports, hierarchy and instance names. All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. The silicon is built from the Verilog, not from the port. How the proof works: [VERIFICATION](verification.md#17-hardcaml-equivalence).
 
 ## 13. Concept diagrams
 

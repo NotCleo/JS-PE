@@ -3,7 +3,7 @@
 ; words: 104 (DW = 8: 102) + NW data words | clk/bit: external | max SK: 1.92 MHz (T 26 clk, ISS data test) | engines: 1
 ; pins: p0 = SK (uio[3]), p1 = CS (uio[0], active high; CSHI = 0: active low), p2 = DO (uio[2]), p3 = DI (uio[1])
 ; mem: word i at MBASE + i, MBASE = the highest multiple of NW = 1 << ABITS with MBASE + NW <= TOP (with TOP =
-;      MEM_DATA: ABITS 6: 320..383, 7: 256..383, 8: 0..255 and the code at ORG 256; MEMMAP.md per-image regions).
+;      MEM_DATA: ABITS 6: 320..383, 7: 256..383, 8: 0..255 and the code at ORG 256; memmap.md per-image regions).
 ;      512-word build only
 ; host: loads the contents with WRMEM at MBASE (host/spi_layers.py mw_base) and reads them with RDMEM; no host bytes.
 ;       Contents power up write-disabled (EWEN first). Signal flag G[WENG] = write enabled

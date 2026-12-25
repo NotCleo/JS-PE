@@ -261,7 +261,7 @@ class World:
         self.hist = [(1, 0)] * (pad + 3)
         self.on_clk = None
         self.ext = {}                                       # GPIO -> level seen by the state machines
-        self.uart0 = None                                    # UART0 = partner on ui_in / uo_out (PINS.md 3.1)
+        self.uart0 = None                                    # UART0 = partner on ui_in / uo_out (pins.md 3.1)
         self.uart, self.pins, self.hold = None, None, False   # fake UART; pins(c, ui, uio) -> (ui, uio); chip in reset
         self.time = types.SimpleNamespace(ticks_ms=lambda: self.cycle * 1000 // self.sys_hz,
                                           ticks_diff=lambda a, b: a - b, sleep_us=self.sleep_us,

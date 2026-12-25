@@ -11,7 +11,7 @@
 ; options: BIT; SPP sample point % (70; 60 with TRIPLE: first of three reads); SJW clk (0 = hard re-time on every
 ; falling edge, as can.s); TRIPLE; LISTEN; FD (LISTEN only, not with TRIPLE); SLOTS (1: .slots 0,1,0,1, the other
 ; engines get no memory; LISTEN: .slots 1,0,1,0 with ENG_RX = 1, engine 0 holds two slots it does not need);
-; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 322; no data words claimed, MEMMAP.md unchanged).
+; NOMAP (1: no .slots line, for tests that bring their own map); ENG_TX, ENG_RX, ORG_TX, ORG_RX (code below word 322; no data words claimed, memmap.md unchanged).
 ; Uses the shared LFSR and signal flags G0..G4; with SJW and SLOTS=1 and neither TRIPLE nor FD (node and LISTEN=1
 ; monitor, D521) also G5. Not in one image with a program that writes those flags
 ; or with another LFSR user (the assembler does not check this): can.s, crc32.s, dshot.s, i2c_pec.s, i2c_tgt.s (PEC),
@@ -61,7 +61,7 @@
 ;      4 bits). Clock offset passed (ISS, BIT 100, SJW 12, steps of 0.125 %), plain SJW node: all-00 / FF / AA 8-byte
 ;      frames -2.0..+2.0 %, two mixed frames -2.125..+2.75 %; other variants +-1.75 % on all-00 / FF / AA (mixed frames
 ;      fail earlier there); the most-stuffed 8-byte frame (3C bytes, an edge only every 10 bits) only -1.25..+1.5 %.
-;      Receive margin by sample point: docs/VERIFICATION.md.
+;      Receive margin by sample point: docs/verification.md.
 ;   3. TRIPLE votes only data and stuff bits (SOF, delimiters, ACK, EOF are single reads); reads are 5..7 clk apart
 ;      (BIT 100): inverted pulses up to 5 clk at any tested offset are voted out with SJW. Without SJW a falling edge
 ;      still re-times the receiver, so TRIPLE alone does not remove dominant pulses.

@@ -1,4 +1,4 @@
-# T1, T3, T4, T6: fetch timing of ARCH.md 4.2 in every slot phase and slot map, against a slot model.
+# T1, T3, T4, T6: fetch timing of arch.md 4.2 in every slot phase and slot map, against a slot model.
 import pytest
 from harness import assemble_text, boot, simulate, record
 

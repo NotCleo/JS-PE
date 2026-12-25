@@ -18,7 +18,7 @@
   <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
 </picture>
 
-*Every block and connection is an instance or a port in [src/](src/tt_um_notcleo_jspe.v). Blocks, timing and the reasons behind them: [ARCHITECTURE](docs/ARCHITECTURE.md).*
+*Every block and connection is an instance or a port in [src/](src/tt_um_notcleo_jspe.v). Blocks, timing and the reasons behind them: [ARCHITECTURE](docs/architecture.md).*
 
 ## 1. Cleo: a programmable protocol emulator ASIC
 
@@ -37,14 +37,14 @@ The [challenge](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 ### 1.2 The three things it does best
 
 - **Reacting on time, with a check to show it.** The assembler's bound was compared with the simulator over 4 slot maps and 4 phases and was never too short ([test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py), [diagram](diagrams/04_verification/v04_bounds.light.svg)). *Conditions:* it covers the paths a program marks; 44 of 112 programs carry 118 `.deadline` checks. *Untested:* the other 68 rely on the sweep and their own tests, and pad and board delays are not measured.
-- **Running protocols nobody picked.** After the freeze, a public random beacon drew five protocols from a list of 25, with 72 hours each and the pass rules published first. Four passed: TDM audio, EM4100, Qi backchannel and SEGA Maple. LPC works at RTL and gate level but failed the sigrok decoder criterion ([rules and results](docs/PROTOCOLS.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)). *Conditions:* unchanged RTL; EM4100 and Qi ran on the RTL with scaled bit times. *Untested:* real devices.
-- **The two uses the organisers describe.** Cleo stands in for an I2C sensor and stretches the clock on one chosen read, and no other; and one chip is reloaded from UART to SPI to I2C without a reset or a power cycle. Tests: [ISS](sw/tests/test_usecases.py) (five reads, five orders) and [RTL](test/test_usecases.py) ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739), [how to set it up](docs/APPLICATIONS.md)). *Conditions:* the partner devices are models. *Untested:* a real driver, and the RP2350 script on a board.
+- **Running protocols nobody picked.** After the freeze, a public random beacon drew five protocols from a list of 25, with 72 hours each and the pass rules published first. Four passed: TDM audio, EM4100, Qi backchannel and SEGA Maple. LPC works at RTL and gate level but failed the sigrok decoder criterion ([rules and results](docs/protocols.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)). *Conditions:* unchanged RTL; EM4100 and Qi ran on the RTL with scaled bit times. *Untested:* real devices.
+- **The two uses the organisers describe.** Cleo stands in for an I2C sensor and stretches the clock on one chosen read, and no other; and one chip is reloaded from UART to SPI to I2C without a reset or a power cycle. Tests: [ISS](sw/tests/test_usecases.py) (five reads, five orders) and [RTL](test/test_usecases.py) ([system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739), [how to set it up](docs/applications.md)). *Conditions:* the partner devices are models. *Untested:* a real driver, and the RP2350 script on a board.
 
 <a id="3-try-it-add-a-protocol"></a><a id="writing-your-own-protocol"></a><a id="75-writing-your-own-protocol"></a><a id="adding-or-modifying-a-protocol-post-silicon-4-steps"></a><a id="adding-or-changing-a-protocol-after-tape-out"></a>
 
 ### 1.3 Protocols, and how to add one
 
-- **What runs:** [UART](docs/PROTOCOLS.md#fam-uart) and its buses, [SPI](docs/PROTOCOLS.md#fam-spi), [I2C](docs/PROTOCOLS.md#fam-i2c) and SMBus, [bridges](docs/PROTOCOLS.md#fam-bridges), [USB low speed](docs/PROTOCOLS.md#fam-usb), [10BASE-T and MDIO](docs/PROTOCOLS.md#fam-eth), [CAN](docs/PROTOCOLS.md#fam-can), [JTAG, SWD and SWO](docs/PROTOCOLS.md#fam-debug), [PS/2](docs/PROTOCOLS.md#fam-ps2), [Manchester](docs/PROTOCOLS.md#fam-manchester), [LEDs and motors](docs/PROTOCOLS.md#fam-pulse), [sensors](docs/PROTOCOLS.md#fam-sensors), [audio, time codes and more](docs/PROTOCOLS.md#fam-other). That is 130 rows of program and role in 16 families, all in [PROTOCOLS](docs/PROTOCOLS.md).
+- **What runs:** [UART](docs/protocols.md#fam-uart) and its buses, [SPI](docs/protocols.md#fam-spi), [I2C](docs/protocols.md#fam-i2c) and SMBus, [bridges](docs/protocols.md#fam-bridges), [USB low speed](docs/protocols.md#fam-usb), [10BASE-T and MDIO](docs/protocols.md#fam-eth), [CAN](docs/protocols.md#fam-can), [JTAG, SWD and SWO](docs/protocols.md#fam-debug), [PS/2](docs/protocols.md#fam-ps2), [Manchester](docs/protocols.md#fam-manchester), [LEDs and motors](docs/protocols.md#fam-pulse), [sensors](docs/protocols.md#fam-sensors), [audio, time codes and more](docs/protocols.md#fam-other). That is 130 rows of program and role in 16 families, all in [PROTOCOLS](docs/protocols.md).
 - **Who does what:** bits, timing, sampling and acknowledges run on the chip. The RP2350 on the demo board loads programs and handles bytes and higher layers, such as USB descriptors. The PC only assembles programs and runs the tests.
 - **A new protocol needs no RTL.** `python3 sw/trial/new_protocol.py --dry <name>` sets up a program, a design note and two tests around a working transmitter. Write the program, assemble it, test it on the simulator, then on the RTL. All steps, with expected output and times: [template/](template/README.md).
 - **Good files to edit first:** [uart_tx.s](docs/spec/programs/uart_tx.s) (8 words), [new_protocol.py](sw/trial/new_protocol.py) and [uart_echo.yaml](scenarios/uart_echo.yaml), a test bench of two programs in one file.
@@ -98,14 +98,14 @@ Fastest rates in simulation, at 50 MHz unless noted:
 | Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) |
 | Timing simulation, slow corner | 10 of 10, no violation | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) |
 
-**Run it again:** `make check` (seconds), `make test-par J=8` (all system tests), `make formal B=arb T="prove cover"` (one block's proofs). Every method, its result and its blind spot: [VERIFICATION](docs/VERIFICATION.md).
+**Run it again:** `make check` (seconds), `make test-par J=8` (all system tests), `make formal B=arb T="prove cover"` (one block's proofs). Every method, its result and its blind spot: [VERIFICATION](docs/verification.md).
 
 ### 1.5 How we used LLMs
 
-- **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and made the 65 decisions logged as our team's in [DECISIONS](docs/DECISIONS.md).
+- **Who wrote what.** Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and made the 65 decisions logged as our team's in [DECISIONS](docs/decisions.md).
 - **We did not trust the model's word.** The spec came first, the bus models were written apart from the programs, the RTL is compared with the simulator in every clock, the proofs are tested with planted errors, and CI repeats tests and proofs on every change to the code. Our team checked results and review reports, not every line of RTL.
 - **It went wrong 25 times, and we wrote each one down.** The worst: a layout error blamed on the wrong cause cost nine days on a quarter of the memory. Six of the 25 were false claims by the model.
-- Method, tokens per model, and every failure with its fix: [AI_USAGE](docs/AI_USAGE.md).
+- Method, tokens per model, and every failure with its fix: [AI_USAGE](docs/ai_usage.md).
 
 ## 2. Team
 
@@ -124,23 +124,23 @@ Fastest rates in simulation, at 50 MHz unless noted:
 |---|---|---|
 | Links | layout viewers, website, challenge | [section 4](#4-links) |
 | Repository structure | top-level folders and files | [section 5](#5-repository-structure) |
-| Power | power from simulated activity, per scenario; IR drop | [6.1](#61-power), [POWER](docs/POWER.md) |
-| Timing | slack, clocks, reaction times, cycle counts | [6.2](#62-timing), [TIMING](docs/TIMING.md) |
-| Area | cells by kind, by module and by block | [6.3](#63-area), [AREA](docs/AREA.md) |
-| Protocols | every program: modes, options, rates, tests | [1.3](#13-protocols-and-how-to-add-one), [PROTOCOLS](docs/PROTOCOLS.md) |
-| Waveforms | how to read them, and the signals of each protocol | [WAVEFORMS](docs/WAVEFORMS.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| Wiring and schematics | <a id="44-external-parts-per-protocol"></a><a id="74-io-usage-per-protocol"></a>external parts, pins, a drawing per protocol | [WIRING](docs/WIRING.md), [parts](docs/WIRING.md#5-external-parts-per-protocol), [pins](docs/WIRING.md#6-io-usage-per-protocol), [gallery](https://notcleo.github.io/cleo-gallery/#wiring) |
-| Architecture | blocks, memory, host link, design reasons, glossary | [1.1](#11-what-the-chip-does), [ARCHITECTURE](docs/ARCHITECTURE.md), [gallery](https://notcleo.github.io/cleo-gallery/#architecture) |
-| ISA | 67 instructions, guards, registers, directives | [ISA](docs/ISA.md), [card (PDF)](docs/ISA_CARD.pdf), [gallery](https://notcleo.github.io/cleo-gallery/#isa) |
-| Software | assembler, simulator, host library, scripts | [SOFTWARE](docs/SOFTWARE.md), [gallery](https://notcleo.github.io/cleo-gallery/#software) |
+| Power | power from simulated activity, per scenario; IR drop | [6.1](#61-power), [POWER](docs/power.md) |
+| Timing | slack, clocks, reaction times, cycle counts | [6.2](#62-timing), [TIMING](docs/timing.md) |
+| Area | cells by kind, by module and by block | [6.3](#63-area), [AREA](docs/area.md) |
+| Protocols | every program: modes, options, rates, tests | [1.3](#13-protocols-and-how-to-add-one), [PROTOCOLS](docs/protocols.md) |
+| Waveforms | how to read them, and the signals of each protocol | [WAVEFORMS](docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| Wiring and schematics | <a id="44-external-parts-per-protocol"></a><a id="74-io-usage-per-protocol"></a>external parts, pins, a drawing per protocol | [WIRING](docs/wiring.md), [parts](docs/wiring.md#5-external-parts-per-protocol), [pins](docs/wiring.md#6-io-usage-per-protocol), [gallery](https://notcleo.github.io/cleo-gallery/#wiring) |
+| Architecture | blocks, memory, host link, design reasons, glossary | [1.1](#11-what-the-chip-does), [ARCHITECTURE](docs/architecture.md), [gallery](https://notcleo.github.io/cleo-gallery/#architecture) |
+| ISA | 67 instructions, guards, registers, directives | [ISA](docs/isa.md), [card (PDF)](docs/isa_card.pdf), [gallery](https://notcleo.github.io/cleo-gallery/#isa) |
+| Software | assembler, simulator, host library, scripts | [SOFTWARE](docs/software.md), [gallery](https://notcleo.github.io/cleo-gallery/#software) |
 | Deliverables | everything we hand over, with its path | [section 7](#7-deliverables) |
-| Verification and sign-off | methods, results, how to rerun, blind spots | [1.4](#14-how-we-verified-it), [VERIFICATION](docs/VERIFICATION.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
-| Implementation | layout flow, settings, tools, CI workflows | [IMPLEMENTATION](docs/IMPLEMENTATION.md), [gallery](https://notcleo.github.io/cleo-gallery/#implementation) |
-| AI usage | who wrote what, checks, tokens, failures | [1.5](#15-how-we-used-llms), [AI_USAGE](docs/AI_USAGE.md) |
-| Applications | sensor emulation, driver tests, monitors, fault injection | [APPLICATIONS](docs/APPLICATIONS.md), [gallery](https://notcleo.github.io/cleo-gallery/#applications) |
+| Verification and sign-off | methods, results, how to rerun, blind spots | [1.4](#14-how-we-verified-it), [VERIFICATION](docs/verification.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
+| Implementation | layout flow, settings, tools, CI workflows | [IMPLEMENTATION](docs/implementation.md), [gallery](https://notcleo.github.io/cleo-gallery/#implementation) |
+| AI usage | who wrote what, checks, tokens, failures | [1.5](#15-how-we-used-llms), [AI_USAGE](docs/ai_usage.md) |
+| Applications | sensor emulation, driver tests, monitors, fault injection | [APPLICATIONS](docs/applications.md), [gallery](https://notcleo.github.io/cleo-gallery/#applications) |
 | Getting started | from clone to your own protocol to the demo board | [template/](template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/#getting-started) |
-| Limits | what Cleo cannot do and what is not shown | [LIMITS](docs/LIMITS.md) |
-| Decisions | every choice with its reason and the rejected option | [DECISIONS](docs/DECISIONS.md) |
+| Limits | what Cleo cannot do and what is not shown | [LIMITS](docs/limits.md) |
+| Decisions | every choice with its reason and the rejected option | [DECISIONS](docs/decisions.md) |
 
 ## 4. Links
 
@@ -162,7 +162,7 @@ Fastest rates in simulation, at 50 MHz unless noted:
 - It is far slower than a chip: good for a reset or a few clocks, not for a whole protocol.
 
 **Website**
-- Each protocol has a waveform drawn from a recording of the real program; [WAVEFORMS](docs/WAVEFORMS.md) says how to read one.
+- Each protocol has a waveform drawn from a recording of the real program; [WAVEFORMS](docs/waveforms.md) says how to read one.
 - The numbered diagrams go from the chip down to one protocol; the steps of each are also [tables](diagrams/DIAGRAMS.md).
 - The wiring part shows the schematic and the demo board connection of every protocol that needs parts.
 
@@ -207,7 +207,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 | UART both ways at 1 Mbaud and SPI at 6.25 MHz | 50 MHz | 11.32 mW |
 | 10BASE-T reception | 40 MHz | 8.76 mW |
 
-Power hardly depends on the program, because the clock is never gated: idle costs 95 % of busy. Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Other corners, 54 workloads for 286 scenarios, and IR drop: [POWER](docs/POWER.md).
+Power hardly depends on the program, because the clock is never gated: idle costs 95 % of busy. Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642). Other corners, 54 workloads for 286 scenarios, and IR drop: [POWER](docs/power.md).
 
 ### 6.2 Timing
 
@@ -217,7 +217,7 @@ Power hardly depends on the program, because the clock is never gated: idle cost
 | Typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns | 0 |
 | Fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns | 0 |
 
-USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). Reaction times, clock rules and the cycle counts of every scenario: [TIMING](docs/TIMING.md).
+USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). Reaction times, clock rules and the cycle counts of every scenario: [TIMING](docs/timing.md).
 
 ### 6.3 Area
 
@@ -229,7 +229,7 @@ USB low speed runs at 48 MHz and 10BASE-T at 40 MHz. Source: [final sign-off run
 | Program memory, 512 x 16 SRAM macro | 45 309 µm² |
 | DRC, LVS, antenna, Tiny Tapeout precheck | clean |
 
-Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). By module and by block: [AREA](docs/AREA.md).
+Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). By module and by block: [AREA](docs/area.md).
 
 The [labelled layout](#cleo) at the top of this page shows where each block sits.
 
@@ -245,17 +245,17 @@ The [labelled layout](#cleo) at the top of this page shows where each block sits
 | Hardcaml port | [src_hardcaml/](src_hardcaml/README.md) | the same 19 modules in OCaml, proven equivalent |
 | Start-here guide | [template/](template/README.md) | from clone to your own protocol to the board, with test skeletons |
 | Spec | [docs/spec/](docs/spec) | requirements, architecture, pins, host interface, verification plan |
-| ISA spec | [spec/ISA.md](docs/spec/ISA.md), [isa.yaml](docs/spec/isa.yaml) | the normative text, and the one source of every encoding |
+| ISA spec | [spec/isa.md](docs/spec/isa.md), [isa.yaml](docs/spec/isa.yaml) | the normative text, and the one source of every encoding |
 | Assembler | [sw/jspe_asm.py](sw/jspe_asm.py) | program to load image, with the deadline check |
 | Simulator (ISS) | [sw/jspe_iss.py](sw/jspe_iss.py) | the whole chip in Python, exact to the clock |
 | Lint | [sw/jspe_lint.py](sw/jspe_lint.py) | finds registers a program reads before writing them |
 | Host library | [host/jspe.py](host/jspe.py), [examples](host/examples/README.md) | MicroPython loader and streams for the RP2350, with demos |
 | Programs | [docs/spec/programs/](docs/spec/programs) | 112 protocol programs and their design notes |
-| Scenarios | [scenarios/](scenarios), [list](docs/scenarios/SCENARIOS.csv) | benches in YAML, and 303 measured program and option cases |
+| Scenarios | [scenarios/](scenarios), [list](docs/scenarios/scenarios.csv) | benches in YAML, and 303 measured program and option cases |
 | Tests | [test/](test/README.md), [sw/tests/](sw/tests) | system and block tests on the RTL; simulator and assembler tests |
 | Formal proofs | [formal/](formal/RESULTS.md) | properties, planted errors and the result of each |
 | Sign-off dossier | [files/](files/README.md) | one folder per flow step, from PDK to precheck, every file described |
-| Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/WRITEUP.md) | the pages of section 3; [LOG_INDEX](docs/LOG_INDEX.md) names the CI run behind each number |
+| Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/writeup.md) | the pages of section 3; [LOG_INDEX](docs/log_index.md) names the CI run behind each number |
 | Diagrams and wiring guides | [diagrams/](diagrams/DIAGRAMS.md) | 68 numbered diagrams, schematics and wiring guides, light and dark |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 

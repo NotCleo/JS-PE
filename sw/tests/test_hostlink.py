@@ -212,7 +212,7 @@ def encode_text(text, org=None):
     return img.words[min(img.words)]
 
 
-# ---------------------------------------------------------------- H4: each row of HOSTIF.md 9
+# ---------------------------------------------------------------- H4: each row of hostif.md 9
 def raw_frame(c, hl, byte, stop=1, B=16):
     bits = [0] + [(byte >> k) & 1 for k in range(8)] + [stop]
     for b in bits:

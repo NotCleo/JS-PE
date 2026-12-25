@@ -56,7 +56,7 @@ tx:     pull  S                 ; byte into the shifter
 | To get | Change |
 |---|---|
 | another bit rate | `BIT`, or compute it from `CLK_HZ` and `BAUD` as [uart_tx.s](../../docs/spec/programs/uart_tx.s) does |
-| MSB first, another word length | the SHCFG value ([fields](../../docs/ISA.md#6-configuration-registers)) |
+| MSB first, another word length | the SHCFG value ([fields](../../docs/isa.md#6-configuration-registers)) |
 | a receiver | wait for `@fall p0`, then sample with `@tock : shin` in the middle of each bit; see [uart_rx.s](../../docs/spec/programs/uart_rx.s) |
 | a clocked protocol | two pins in one instruction, `p0 <- 1, p1 <- out`; see [spi_ctrl.s](../../docs/spec/programs/spi_ctrl.s) |
 | a bus that several devices pull low | `od` pads: `pK <- 0` pulls low, `pK <- 1` lets go; see [i2c_ctrl.s](../../docs/spec/programs/i2c_ctrl.s) |

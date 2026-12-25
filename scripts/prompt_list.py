@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# The prompts typed for this project, from the local Claude Code logs, in one list by time: docs/ai/PROMPT-LIST/prompts.md.
+# The prompts typed for this project, from the local Claude Code logs, in one list by time: docs/ai/prompt-list/prompts.md.
 # usage: prompt_list.py [--write] [--full FILE]   (--write: the public list; --full: a private copy, not redacted, with sources)
 # Names that must not be public are not in this file: they come from a private rules file (RULES, never committed).
 import datetime, glob, json, os, re, subprocess, sys, textwrap
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "docs", "ai", "PROMPT-LIST")
+OUT = os.path.join(ROOT, "docs", "ai", "prompt-list")
 HOME = os.path.expanduser("~")
 OURS = re.compile(re.escape(HOME) + r"/PE/JS-PE(-\w+)?(/|$)")
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
@@ -301,7 +301,7 @@ def pages(es, ui, n, left_out=()):
     head = ["# Cleo: the prompts, in order\n",
             f"The prompts typed into Claude Code for this project from {a} to {b}: **{len(es)} prompts**, by day, with the time in IST (UTC+5:30). "
             "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
-            "How the prompts were used: [AI_USAGE](../../AI_USAGE.md).\n",
+            "How the prompts were used: [AI_USAGE](../../ai_usage.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
             "**What is not here**\n",
             (f"- Prompts that deal with other competition entries or with which days the token count covers: {len(left_out)} left out whole"

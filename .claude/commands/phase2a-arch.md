@@ -3,10 +3,10 @@ description: "Phase 2a (Fable): independent architecture candidates"
 ---
 Phase 2a. This is the most important thinking in the project. Think deeply; write files as you go so nothing is lost if the session ends.
 
-Read: CLAUDE.md, docs/spec/REQUIREMENTS.md, the exploration list (path in CLAUDE.local.md; skim for the range of protocols).
+Read: CLAUDE.md, docs/spec/requirements.md, the exploration list (path in CLAUDE.local.md; skim for the range of protocols).
 Do not model the design on RP2040 PIO or TI PRU/Sitara.
 
-1. Write docs/history/ARCH_CANDIDATES.md with 2–3 genuinely different architectures. For each:
+1. Write docs/history/arch_candidates.md with 2–3 genuinely different architectures. For each:
    - Execution model: number of engines/threads, instruction granularity (per-bit vs per-word/field), how timing is expressed (delays, wait-on-edge, timers).
    - Bit-plane facilities, if any: configurable shifters, line coding (NRZ/NRZI/Manchester), bit stuffing, CRC/LFSR, parity, configured by instructions, not hardwired per protocol.
    - Pin model: logical→physical mapping, OE/open-drain control, sharing/conflict rules between engines, sync + edge detect.
@@ -18,5 +18,5 @@ Do not model the design on RP2040 PIO or TI PRU/Sitara.
    - Which operating roles (controller/target/TX/RX/monitor/pattern-gen) are pure software.
    - Top 3 risks.
 2. Scoring table: generality (protocols not designed in), area, timing risk, verification effort, originality, write-up story.
-3. Recommend one with reasons. Add DECISIONS.md lines. Commit.
+3. Recommend one with reasons. Add decisions.md lines. Commit.
 4. Update PROGRESS.md (Next: user approves candidate, then /phase2b-isa). Stop and give me a ≤10-line summary of the recommendation and the decisions I must confirm.

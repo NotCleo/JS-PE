@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(ROOT, "sw"))
 from jspe_asm import Assembler, AsmError, decode     # noqa: E402
 from jspe_iss import Chip, HostLink, play_bin, ESC   # noqa: E402
 
-CSV = os.path.join(ROOT, "docs", "scenarios", "SCENARIOS.csv")
+CSV = os.path.join(ROOT, "docs", "scenarios", "scenarios.csv")
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
 LFSR_RULE = "one CRC/LFSR user per chip at a time; the assembler does not check this yet"
 

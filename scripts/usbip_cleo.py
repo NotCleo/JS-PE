@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # USB/IP server exporting the Cleo USB low-speed device (usb_ls.s) as it runs in the simulator: every URB becomes
 # packets on D+/D- (the host model of sw/tests/usb_host.py), the RP2350's part is that file's Rp2350. On Linux:
-#   usbip list -r 127.0.0.1 ; sudo modprobe vhci-hcd ; sudo usbip attach -r 127.0.0.1 -b 1-1      (docs/VERIFICATION.md)
+#   usbip list -r 127.0.0.1 ; sudo modprobe vhci-hcd ; sudo usbip attach -r 127.0.0.1 -b 1-1      (docs/verification.md)
 import argparse
 import os
 import select

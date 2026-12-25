@@ -1,11 +1,11 @@
 # ISA: Cleo instruction set (Phase 2b, 2026-11-15)
 
 Machine-readable twin: `isa.yaml` (assembler, ISS and `src/jspe_isa.vh` are generated from it; if the two disagree, `isa.yaml` wins and this file is fixed).
-Timing, slots, prefetch and the per-clock rule list: ARCH.md 4–6. Notation: `<-` is an update at the end of the clock in which the instruction fires; `sext`/`zext` extend to 16 bits; addresses are 9 bits and wrap.
+Timing, slots, prefetch and the per-clock rule list: arch.md 4–6. Notation: `<-` is an update at the end of the clock in which the instruction fires; `sext`/`zext` extend to 16 bits; addresses are 9 bits and wrap.
 
 ## 1. Execution model in one paragraph
 
-Each engine holds one armed instruction. An instruction is `guard : operation`: it waits until its guard is true, performs the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk). Formats without a guard field act as `always`. Two watchers per engine can preempt any wait. Pin edges and timer events that occur while the engine is busy are latched and answered late (ARCH.md 6).
+Each engine holds one armed instruction. An instruction is `guard : operation`: it waits until its guard is true, performs the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk). Formats without a guard field act as `always`. Two watchers per engine can preempt any wait. Pin edges and timer events that occur while the engine is busy are latched and answered late (arch.md 6).
 
 ## 2. Formats
 
@@ -49,7 +49,7 @@ IM and memory-base fields are 2 bits: 0–3 = R0, R1, R2, S.
 | PAR | shifts, `smp` | parity of the current word plus any `smp` bits, starts at `podd` |
 | RUN | every tapped bit | run-length condition |
 | N | shifts | bits left in the current word; condition `w` = N ≠ 0 |
-| OVR | ARCH.md 6 | sticky overrun |
+| OVR | arch.md 6 | sticky overrun |
 | MIS | live | input-pin level ≠ last data bit driven by this engine |
 
 ## 4. Guards
@@ -66,7 +66,7 @@ IM and memory-base fields are 2 bits: 0–3 = R0, R1, R2, S.
 | 8–11 | `@rise p0` … `@rise p3` | rising edge of the logical pin (latched event) |
 | 12–15 | `@fall p0` … `@fall p3` | falling edge (latched event) |
 
-**Stale events (D055).** Edge and timer events are latched while the engine is busy and cleared only by a waiting clock (ARCH.md 6). A guard that is true in its first armed clock therefore fires on an event that happened before it was armed, including one the program did not mean to answer (an SCK edge while CS was high, a tick of a timer left running). Rule: when a program starts a new wait whose earlier events are meaningless, it first gives the engine one waiting clock after the moment from which events count. Idiom (+2 words, R = a register holding V):
+**Stale events (D055).** Edge and timer events are latched while the engine is busy and cleared only by a waiting clock (arch.md 6). A guard that is true in its first armed clock therefore fires on an event that happened before it was armed, including one the program did not mean to answer (an SCK edge while CS was high, a tick of a timer left running). Rule: when a program starts a new wait whose earlier events are meaningless, it first gives the engine one waiting clock after the moment from which events count. Idiom (+2 words, R = a register holding V):
 ```
         @fall p1 : p2 <- f      ; the moment from which events count
         tset  R                 ; one-shot: tick V + 1 clk later
@@ -84,7 +84,7 @@ Written with `wcfg creg, rs` (16 bits from a register), unused bits ignored. Res
 |---|---|---|
 | 0 | SHCFG | [3:0] `wl` = word length − 1; [4] `lsb` (1 = LSB first); [6:5] `inpin` (logical pin sampled by `shin`/`smp`); [7] `inv` (invert received and transmitted data bits); [8] `diff`; [9] `apush`; [10] `apull`. Reset 0x0007. A write also performs `wrst`. |
 | 1 | TAPCFG | [1:0] `alt` (source of the `q` action: 0 PAR, 1 inverted data bit, 2 stuff bit, 3 B); [2] `podd` (parity start value); [3] `lfen` (shifted bits step the shared LFSR); [6:4] `rl` (run limit, 0 = off); [7] `r1` (count ones only) |
-| 2 | TCFG | [7:0] `frac`; [9:8] `pre` (0: /1, 1: /16, 2: /256, 3: as 0); [11:10] `sedge` (0 none, 1 rise, 2 fall, 3 both); [13:12] `spin`; [14] `swin`. Timer: ARCH.md 7 |
+| 2 | TCFG | [7:0] `frac`; [9:8] `pre` (0: /1, 1: /16, 2: /256, 3: as 0); [11:10] `sedge` (0 none, 1 rise, 2 fall, 3 both); [13:12] `spin`; [14] `swin`. Timer: arch.md 7 |
 | 3 | BIND01 | [4:0] p0 source, [5] p0 invert, [12:8] p1 source, [13] p1 invert |
 | 4 | BIND23 | same for p2, p3 |
 | 5, 6 | CC0, CC1 | [3:0] `selA`, [7:4] `selB`, [11:8] `lut`, [13:12] `mode` (0 off, 1 abort, 2 call, 3 as 0) |
@@ -129,11 +129,11 @@ Let `w = wl`, `WL = w + 1`, `mask = 2^WL − 1`.
 - `MIS = level(inpin) ^ LD`, LD = last value driven by a `d`, `out`, `q` or `f` action. A following pin does not update LD after the `f` action itself, so MIS is not meaningful while a pin follows.
 - Auto-transfer at `wend`, with Sx = S after the shift: `ok = (~apush | htx) & (~apull | hrx)`. If `(apush | apull) & ok`: push `Sx[7:0]` if `apush`; `S <- zext(host byte)` if `apull`. Otherwise nothing is transferred. `loop_end = wend & ~((apush | apull) & ok)`.
 
-Logical pin state `oe`, `val`, `fol` (reset 0). In every clock a pin with `fol = 1` and no action on it gets `val <- D` (D from the current S). Pad function and modes: ARCH.md 2.1.
+Logical pin state `oe`, `val`, `fol` (reset 0). In every clock a pin with `fol = 1` and no action on it gets `val <- D` (D from the current S). Pad function and modes: arch.md 2.1.
 
 ## 8. Instructions
 
-Clocks = from fire to completion (ARCH.md 4.3). "Next" = time until the successor is armed: +1 if prefetched, else per ARCH.md 4.2.
+Clocks = from fire to completion (arch.md 4.3). "Next" = time until the successor is armed: +1 if prefetched, else per arch.md 4.2.
 
 ### 8.1 E: pin/shift instant
 Syntax: `[@guard :] action {, action}` with actions `pK <- 0|1|z|d|out|q|f`, `pK <- t` (p0, p1 only), `shin`, or `nop`. Loops: `loop { one or two E instructions }`.
@@ -143,7 +143,7 @@ Syntax: `[@guard :] action {, action}` with actions `pK <- 0|1|z|d|out|q|f`, `pK
 | `pa`, `aa` | pin 0–3 and action A: 0 none, 1 `0`, 2 `1`, 3 `z`, 4 `d`, 5 `out`, 6 `q`, 7 `f` |
 | `pb`, `ab` | pin 0–1 and action B: 0 none, 1 `0`, 2 `1`, 3 `t` |
 | `s` | 1 = `shin` |
-| `rr` | 0 none, 1 `rep`, 2 `head`, 3 `tail` (ARCH.md 4.4) |
+| `rr` | 0 none, 1 `rep`, 2 `head`, 3 `tail` (arch.md 4.4) |
 
 Operation, in this order within the fire clock:
 ```
@@ -184,7 +184,7 @@ Syntax: `jmp label`, `jz`, `jnz`, `jc`, `jnc`, `jb`, `jnb`, `jpar`, `jnpar`, `jr
 ```
 if cond:  PC <- PC + 1 + sext(rel7)   else advance
 ```
-Clocks 1, never waits. `jmp` (cond 0) is unconditional and is folded by the prefetcher (ARCH.md 4.2). Sources 13–15 and cond = 1 ("never") are undefined → trap.
+Clocks 1, never waits. `jmp` (cond 0) is unconditional and is folded by the prefetcher (arch.md 4.2). Sources 13–15 and cond = 1 ("never") are undefined → trap.
 
 ### 8.4 GM: guarded move, stream, timer, control, event
 Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
@@ -197,14 +197,14 @@ Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
 | 1 | 2 | `pull rd` | `rd <- zext(byte)`, pop RX FIFO | empty FIFO: rd unchanged, `OVR <- 1`; use `@hrx` to block |
 | 1 | 3 | `pullh rd` | `rd[15:8] <- byte`, pop | as `pull`; rd[7:0] unchanged |
 | 2 | 0 | `tsync` (n = 0) | timer start, periodic, `T <- P` | clears tick/tock flags |
-| 2 | 0 | `tstop` (n = 1) | timer stops, T holds | an automatic sync in the same clock restarts it (ARCH.md 7) |
+| 2 | 0 | `tstop` (n = 1) | timer stops, T holds | an automatic sync in the same clock restarts it (arch.md 7) |
 | 2 | 0 | `smp` (n = 2) | `t = bin` (section 7); tap update; `PAR <- PAR ^ t` | B, RUN, PAR, LV; not S, N, LFSR. Samples a bit that must not enter the word (parity bit, stuff bit, ACK) |
 | 2 | 0 | `wrst` (n = 3) | `N <- 0; PAR <- podd; RUN <- 0` | next shift starts a word |
-| 2 | 0 | `ovclr` (n = 4) | `OVR <- 0` | stays 1 if its own guard consumes a doubled flag (ARCH.md 6) |
+| 2 | 0 | `ovclr` (n = 4) | `OVR <- 0` | stays 1 if its own guard consumes a doubled flag (arch.md 6) |
 | 2 | 0 | `ret` (n = 5) | `PC <- L` (redirect) | |
 | 2 | 0 | `halt` (n = 6) | engine stops, `halted <- 1`, notice to host | `RUN` continues with the next instruction |
 | 2 | 1 | `tset rs` (n = rs) | timer start, one-shot, `T <- rs` | tick after rs + 1 clk; clears tick/tock flags |
-| 2 | 2, 3 | `sset #n`, `sclr #n` | signal flag G n set / cleared | several engines in one clock: clear wins (ARCH.md 2.6) |
+| 2 | 2, 3 | `sset #n`, `sclr #n` | signal flag G n set / cleared | several engines in one clock: clear wins (arch.md 2.6) |
 | 2 | 5 | `watch #m` (n = m, 0–3) | `wen <- m[1:0]` (bit k enables watcher k) | n[2] must be 0 |
 | 3 | - | `evt #c` (x6 = c, 0–63) | TX FIFO `<- {1, c}` | reported to the host in stream order; full FIFO as `push` |
 
@@ -263,7 +263,7 @@ Syntax: `ld rd, [rb]`, `ld rd, [rb+1]!`, `ld rd, [rb+S]`, `ld rd, [rb+S]!`, and 
 ld:  at completion:  rd <- mem[addr[8:0]];  write-back      (rd == rb: the loaded value wins)
 st:  at completion:  mem[addr[8:0]] <- rs;  write-back
 ```
-- Clocks: `ld` 2–5, `st` 1–4 (one memory slot; ARCH.md 4.2). The engine is busy meanwhile; events are latched.
+- Clocks: `ld` 2–5, `st` 1–4 (one memory slot; arch.md 4.2). The engine is busy meanwhile; events are latched.
 - No flags. rd = T: value dropped. Bit 0 of the encoding must be 0, else trap.
 - `st` reads rs in its completion clock (the clock of the write), not when it fires: `st T` stores the count of that clock (D066). The address and the write-back value cannot change in between.
 - Memory is shared and unprotected; a store into code that is already prefetched or armed does not change the copy in the engine.
@@ -274,10 +274,10 @@ st:  at completion:  mem[addr[8:0]] <- rs;  write-back
 | `wcfg creg, rs` | configuration register `creg` `<- rs` (section 5) |
 | `rcfg rd, creg` | `rd <- creg` (LFSR_LO, LFSR_HI, SIG; others 0) |
 
-1 clock; Z, CY unchanged. Side effects of writes: SHCFG → `wrst`; BIND → edges of both pins suppressed for one clock. LFSR/POLY/LFCFG are shared: of several writes in one clock the lowest engine wins, and any write blocks the LFSR steps of that clock (ARCH.md 2.7). `wcfg SIG` is undefined (trap): engines change the signal flags with `sset`/`sclr` only and read all eight with `rcfg`.
+1 clock; Z, CY unchanged. Side effects of writes: SHCFG → `wrst`; BIND → edges of both pins suppressed for one clock. LFSR/POLY/LFCFG are shared: of several writes in one clock the lowest engine wins, and any write blocks the LFSR steps of that clock (arch.md 2.7). `wcfg SIG` is undefined (trap): engines change the signal flags with `sset`/`sclr` only and read all eight with `rcfg`.
 
 ### 8.10 Undefined encodings
-Every encoding not listed above is undefined. One undefined group lies inside a listed instruction (`wcfg` with index 21); `isa.yaml` carries it in its `undefined:` list so that the decoder predicate is generated completely. When it is armed the engine stops with `trap = 1`, PC stays on it and the host is notified; an undefined word injected by `EXEC` also ends the injection (ARCH.md 9.2). Nothing else changes.
+Every encoding not listed above is undefined. One undefined group lies inside a listed instruction (`wcfg` with index 21); `isa.yaml` carries it in its `undefined:` list so that the decoder predicate is generated completely. When it is armed the engine stops with `trap = 1`, PC stays on it and the host is notified; an undefined word injected by `EXEC` also ends the injection (arch.md 9.2). Nothing else changes.
 
 ## 9. Assembler
 
@@ -291,7 +291,7 @@ Numbers: decimal, `0x`, `0b`, `'c'`. Expressions: `+ - * / % << >> & | ^ ~ ( )`,
 | `.org expr` | location counter, 0–511 |
 | `.word expr {, expr}` | literal words |
 | `.space n` | n zero words |
-| `.reserve addr, n` | words addr…addr+n−1 belong to this file: a store or `.reserve` of another file there is an error (data regions, MEMMAP.md); this file may store into them |
+| `.reserve addr, n` | words addr…addr+n−1 belong to this file: a store or `.reserve` of another file there is an error (data regions, memmap.md); this file may store into them |
 | `.include "file"` | inserts the file's lines (path relative to the including file, else to docs/spec/programs; nesting ≤ 8; expanded textually, so a surrounding `.if` applies to its lines; a missing file is an error even there); symbols stay per file |
 | `.engine expr` | following `.init`, `.entry`, `.pad` and code belong to engine n (0–3) |
 | `.init` … `.code` | instructions between them are not stored: they are emitted as injected (EXEC) instructions for the current engine, in order. Allowed: anything except relative jumps, `call`, `loop` |
@@ -308,7 +308,7 @@ Numbers: decimal, `0x`, `0b`, `'c'`. Expressions: `+ - * / % << >> & | ^ ~ ( )`,
 
 Command line (D047): `jspe_asm.py [options] file.s {file.s}`. Several source files are assembled into one image; labels and `.equ` names are local to their file. `-D NAME=expr` replaces the value of `.equ NAME` in every file that defines it, `-D file.s:NAME=expr` in one file: this selects a variant, an engine (`ENG`) or a load address (`ORG`) without editing the source. `--mem n` (512 by default, 128 for the fallback build) makes a word at an address ≥ n an error. Two words at one address, two owners for one pad and two `.slots` lines are errors in every build.
 
-Outputs: `.hex` (512 lines for `$readmemh`), `.bin` (load image, HOSTIF.md 7), `.lst` (address, word, source, arming bound).
+Outputs: `.hex` (512 lines for `$readmemh`), `.bin` (load image, hostif.md 7), `.lst` (address, word, source, arming bound).
 
 ## 10. Static arming bound
 

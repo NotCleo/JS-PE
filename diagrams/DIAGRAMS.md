@@ -69,7 +69,7 @@ Numbered flow diagrams (UML calls this a *communication diagram*: blocks, arrows
 
 </details>
 
-Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/ARCHITECTURE.md
+Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/architecture.md
 
 ### When Cleo helps: hard IP and physical interface present or missing
 
@@ -89,7 +89,7 @@ Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_
 
 </details>
 
-Sources: general background (hard IP and line parts on a typical board); case 4 example: docs/WIRING.md, docs/spec/eth_rx.md
+Sources: general background (hard IP and line parts on a typical board); case 4 example: docs/wiring.md, docs/spec/eth_rx.md
 
 ### Hard IP: mode setup
 
@@ -198,7 +198,7 @@ Sources: general background on a microcontroller's built-in peripheral; no Cleo 
 
 </details>
 
-Sources: docs/ARCHITECTURE.md; docs/spec/PINS.md section 5
+Sources: docs/architecture.md; docs/spec/pins.md section 5
 
 ### Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod
 
@@ -243,7 +243,7 @@ Sources: docs/ARCHITECTURE.md; docs/spec/PINS.md section 5
 
 </details>
 
-Sources: docs/WIRING.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/ARCHITECTURE.md
+Sources: docs/wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/architecture.md
 
 ### Cleo: how a protocol program is loaded and started
 
@@ -272,7 +272,7 @@ Sources: docs/WIRING.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header
 
 </details>
 
-Sources: docs/ARCHITECTURE.md; docs/spec/HOSTIF.md; host/jspe.py (load)
+Sources: docs/architecture.md; docs/spec/hostif.md; host/jspe.py (load)
 
 ### Cleo: transmit path inside the chip
 
@@ -297,7 +297,7 @@ Sources: docs/ARCHITECTURE.md; docs/spec/HOSTIF.md; host/jspe.py (load)
 
 </details>
 
-Sources: docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.md
+Sources: docs/architecture.md (host link, FIFOs, engines, pads); docs/spec/arch.md
 
 ### Cleo: receive path inside the chip
 
@@ -321,7 +321,7 @@ Sources: docs/ARCHITECTURE.md (host link, FIFOs, engines, pads); docs/spec/ARCH.
 
 </details>
 
-Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); docs/spec/ARCH.md
+Sources: docs/architecture.md (pin synchronizer, engines, FIFOs, host link); docs/spec/arch.md
 
 ### UART echo on the demo board: which RP2350 pin meets which Cleo pin
 
@@ -347,7 +347,7 @@ Sources: docs/ARCHITECTURE.md (pin synchronizer, engines, FIFOs, host link); doc
 
 </details>
 
-Sources: docs/spec/PINS.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/WIRING.md section 7.
+Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/wiring.md section 7.
 
 ## Applications
 
@@ -438,7 +438,7 @@ Sources: docs/spec/programs/i2c_tgt.s, docs/spec/programs/fault_design.md, scena
 
 </details>
 
-Sources: host/jspe.py, docs/spec/HOSTIF.md section 6, sw/tests/test_usecases.py, test/test_usecases.py
+Sources: host/jspe.py, docs/spec/hostif.md section 6, sw/tests/test_usecases.py, test/test_usecases.py
 
 ### Testing a driver or firmware with Cleo as the device
 
@@ -480,7 +480,7 @@ Sources: host/jspe.py, docs/spec/HOSTIF.md section 6, sw/tests/test_usecases.py,
 
 </details>
 
-Sources: docs/PROTOCOLS.md
+Sources: docs/protocols.md
 
 ### Bus monitor: Cleo listens and never drives
 
@@ -491,7 +491,7 @@ Sources: docs/PROTOCOLS.md
 
 - Pick the program for the bus: i2c_mon.s, spi_mon.s (MOSI and MISO on two engines), uart_mon.s (both directions on two engines), usb_sniff.s, or can2b.s with LISTEN=1 (FD=1 for a CAN FD monitor).
 - Wire the bus lines to the input pads named in the program header.
-- The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/PINS.md 3.8).
+- The image sets no pad enable, so Cleo cannot drive any pad: it is safe on a live bus (docs/spec/pins.md 3.8).
 - Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.
 - uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).
 - Shown by: sw/tests/test_i2c_mon.py, test_spi_mon.py, test_uart_mon.py, test_usb_sniff.py (ISS), test_f4_listen_fd (RTL), scenarios/uart_monitor.yaml. Example setup: a real bus.
@@ -521,7 +521,7 @@ Sources: docs/PROTOCOLS.md
 
 </details>
 
-Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/PROTOCOLS.md; docs/spec/PINS.md 3.8
+Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/protocols.md; docs/spec/pins.md 3.8
 
 ### Protocol bridge: two engines, the data never passes through the host
 
@@ -565,7 +565,7 @@ Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b
 
 </details>
 
-Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/MEMMAP.md; docs/PROTOCOLS.md rows 11, 12
+Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/memmap.md; docs/protocols.md rows 11, 12
 
 ### Fault and robustness testing with -D FAULTS=1
 
@@ -609,7 +609,7 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/M
 
 </details>
 
-Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROTOCOLS.md (fault injection row)
+Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/protocols.md (fault injection row)
 
 ### Scenario files: one YAML, run on ISS and RTL in CI, board plan ready
 
@@ -652,7 +652,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 </details>
 
-Sources: docs/SOFTWARE.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/
+Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/
 
 ## Protocols
 
@@ -692,7 +692,7 @@ Sources: docs/SOFTWARE.md section 6; docs/spec/scenario_design.md; host/scenario
 
 </details>
 
-Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### UART TX and RX (uart_tx.s on E0, uart_rx.s on E1)
 
@@ -736,7 +736,7 @@ Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.
 
 </details>
 
-Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### SPI controller (spi_ctrl.s on E0)
 
@@ -780,7 +780,7 @@ Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.
 
 </details>
 
-Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### SPI target with a register table (spi_tgt.s on E0)
 
@@ -821,7 +821,7 @@ Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/PROTOC
 
 </details>
 
-Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### I2C controller (i2c_ctrl.s on E0)
 
@@ -864,7 +864,7 @@ Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/PROTOCO
 
 </details>
 
-Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### I2C target: Cleo plays the sensor (i2c_tgt.s on E0)
 
@@ -909,7 +909,7 @@ Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/PROTOC
 
 </details>
 
-Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### SWD host (swd_host.s on E0)
 
@@ -946,7 +946,7 @@ Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_des
 
 </details>
 
-Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### MDIO station, clause 22 and 45 (mdio_ctrl.s on E0)
 
@@ -983,7 +983,7 @@ Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.m
 
 </details>
 
-Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1)
 
@@ -1028,7 +1028,7 @@ Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md
 
 </details>
 
-Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### WS2812 / SK6812 LEDs (ws2812.s on E0)
 
@@ -1069,7 +1069,7 @@ Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; ho
 
 </details>
 
-Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Manchester TX and RX (manchester.s: TX on E0, RX on E1)
 
@@ -1107,7 +1107,7 @@ Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md
 
 </details>
 
-Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)
 
@@ -1151,7 +1151,7 @@ Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; do
 
 </details>
 
-Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed)
 
@@ -1193,7 +1193,7 @@ Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md
 
 </details>
 
-Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/WIRING.md; host/eth.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/wiring.md; host/eth.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring)
 
@@ -1236,7 +1236,7 @@ Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; d
 
 </details>
 
-Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.md; docs/WIRING.md; host/eth.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.md; docs/wiring.md; host/eth.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL
 
@@ -1291,7 +1291,7 @@ Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/MEMMAP.m
 
 </details>
 
-Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/WIRING.md
+Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/wiring.md
 
 ### Ethernet Pmod: the analog parts between Cleo and the RJ45 jack
 
@@ -1300,7 +1300,7 @@ Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_et
   <img alt="Ethernet Pmod: the analog parts between Cleo and the RJ45 jack" src="03_protocols/eth_pmod.light.svg">
 </picture>
 
-- Nothing here has been built; amplitudes are calculated in docs/WIRING.md 8.3 and 8.4.
+- Nothing here has been built; amplitudes are calculated in docs/wiring.md 8.3 and 8.4.
 
 <details><summary>Steps as a table</summary>
 
@@ -1327,7 +1327,7 @@ Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_et
 
 </details>
 
-Sources: docs/WIRING.md section 8.
+Sources: docs/wiring.md section 8.
 
 ### How a protocol runs on Cleo (any program, any engine)
 
@@ -1368,13 +1368,13 @@ Sources: docs/WIRING.md section 8.
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/PINS.md section 5). |
-| i | Which program | Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/PROTOCOLS.md). |
+| i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/pins.md section 5). |
+| i | Which program | Every program and its pads: the index under Protocols in DIAGRAMS.md (130 rows of docs/protocols.md). |
 | i | Status | All programs run in simulation (ISS, RTL); nothing has run on silicon. |
 
 </details>
 
-Sources: docs/ARCHITECTURE.md; host/jspe.py; docs/PROTOCOLS.md; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/architecture.md; host/jspe.py; docs/protocols.md; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)
 
@@ -1401,7 +1401,7 @@ Sources: docs/ARCHITECTURE.md; host/jspe.py; docs/PROTOCOLS.md; docs/PROTOCOLS.m
 | 5 | UART sender → Pads | 8N1 at UBIT clk per bit: up to 3.57 Mbaud (UBIT 14) with senders at −2 %, 0, +2 % |
 | 6 | Pads → Engine E1 | Start edge, then mid-bit samples; RXD is an input (RXPIN), no pad is driven |
 | 7 | Engine E1 → Arbiter | st the byte into ring slot WP; bit 15 = 0 marks the slot full. Slot still full: the byte is dropped (overrun) |
-| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/MEMMAP.md) |
+| 8 | Arbiter → Memory | Ring of 32 words at 480–511 (BR_RING, docs/spec/memmap.md) |
 | 9 | Engine E1 → Engine E0 | sset #0 sets flag G0; E0 waits on G0 as a pin (BIND source 16, @c0) |
 | 10 | Engine E0 → Arbiter | ld slot RP, then st the wrap mask to free it; ring empty: sclr #0 and wait for G0 again |
 | 11 | Memory → Engine E0 | The byte comes back one clock after the grant |
@@ -1420,7 +1420,7 @@ Sources: docs/ARCHITECTURE.md; host/jspe.py; docs/PROTOCOLS.md; docs/PROTOCOLS.m
 
 </details>
 
-Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)
 
@@ -1447,7 +1447,7 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 | 5 | I2C controller → Pull-ups | START, then the 7-bit address ADDR with R/W = 0 and the data bytes |
 | 6 | Pads → Engine E0 | Own address with a write: every byte is ACKed; a read or another address gets no ACK |
 | 7 | Engine E0 → Arbiter | st the byte into the mailbox |
-| 8 | Arbiter → Memory | One word at 479 (BR_MBOX, docs/spec/MEMMAP.md) |
+| 8 | Arbiter → Memory | One word at 479 (BR_MBOX, docs/spec/memmap.md) |
 | 9 | Engine E0 ↔ Engine E1 | sset #0: G0 = mailbox full. E1 waits on it; only E0 sets it, only E1 clears it |
 | 10 | Engine E1 → Arbiter | ld the mailbox, then sclr #0 empties it |
 | 11 | Memory → Engine E1 | The byte comes back one clock after the grant |
@@ -1464,7 +1464,7 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 
 </details>
 
-Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/MEMMAP.md; host/examples/bridge.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)
 
@@ -1506,7 +1506,7 @@ Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_
 
 </details>
 
-Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)
 
@@ -1533,7 +1533,7 @@ Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.
 | 5 | PC → RP2350 | host/fault.py campaign(seed 2026): 6 of 24 characters get a parity, stop-bit-0 or break fault; the same seed gives the same list |
 | 6 | RP2350 → Host link | Between characters: WRMEM one word ARMED[15] TYPE[14:12] POS[11:8] ARG[7:0]; fault.py refuses undefined TYPEs |
 | 7 | Host link → Arbiter | The write uses a free memory slot |
-| 8 | Arbiter → Memory | FAULT_W + engine: words 475–478, one per engine (docs/spec/MEMMAP.md) |
+| 8 | Arbiter → Memory | FAULT_W + engine: words 475–478, one per engine (docs/spec/memmap.md) |
 | 9 | Host link → RX FIFO E0 | The next character on engine 0's stream, 8E1 at 1 Mbaud |
 | 10 | Engine E0 → Arbiter | In every start bit: ld the fault word |
 | 11 | Memory → Engine E0 | ARMED: TYPE 1 inverts the parity bit, 2 sends stop bit 0, 3 holds the line low ARG bits; then st 0: it fires once |
@@ -1554,7 +1554,7 @@ Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.
 
 </details>
 
-Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Data in program memory: tables, buffers, rings and the feeder
 
@@ -1600,11 +1600,11 @@ Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header
 
 </details>
 
-Sources: docs/spec/MEMMAP.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; docs/PROTOCOLS.md; docs/spec/PINS.md section 5; setup steps: docs/ARCHITECTURE.md
+Sources: docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; docs/protocols.md; docs/spec/pins.md section 5; setup steps: docs/architecture.md
 
 ### Program index
 
-Pads from docs/PROTOCOLS.md section 3 and the program headers (default build); external parts from docs/spec/PINS.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
+Pads from docs/protocols.md section 3 and the program headers (default build); external parts from docs/spec/pins.md section 5 and the headers; "od" = open drain. Presets and options point at the diagram of the base program.
 
 | # | Protocol | Program | Role | Pads | External parts | Diagram |
 |---|---|---|---|---|---|---|
@@ -1776,7 +1776,7 @@ Pads from docs/PROTOCOLS.md section 3 and the program headers (default build); e
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
+Sources: docs/verification.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
 
 ### 2 · One ISA source: isa.yaml generates every encoding
 
@@ -1810,7 +1810,7 @@ Sources: docs/VERIFICATION.md section 2 (lint, structure row); Makefile targets 
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
+Sources: docs/verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
 
 ### 3 · ISS and toolchain tests: all 112 programs against independent bus models
 
@@ -1842,12 +1842,12 @@ Sources: docs/VERIFICATION.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it. |
-| i | Slow tests | The other 8 slow tests pass locally, outside CI (VERIFICATION.md 2). |
+| i | Slow tests | The other 8 slow tests pass locally, outside CI (verification.md 2). |
 | i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
+Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; full run 48608906344
 
 ### 4 · Static arming bound against the ISS sweep
 
@@ -1889,7 +1889,7 @@ Sources: docs/VERIFICATION.md section 2 (ISS + toolchain, bus models); sw/tests/
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
+Sources: docs/verification.md section 2 (static bound row); docs/isa.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
 
 ### 5 · RTL block tests: one cocotb test file per block
 
@@ -1904,7 +1904,7 @@ Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA.md section 
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | ARCH.md → test | Each block's test is written from its ARCH.md section |
+| 1 | arch.md → test | Each block's test is written from its arch.md section |
 | 2 | ISS → engine test | The engine test replays traces recorded from the ISS (diagram 6) |
 
 **Run**
@@ -1918,12 +1918,12 @@ Sources: docs/VERIFICATION.md section 2 (static bound row); docs/ISA.md section 
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | Each of the 9 blocks behaves as ARCH.md says at its ports, in the cases the tests drive. |
-| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (VERIFICATION.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
+| i | Proves | Each of the 9 blocks behaves as arch.md says at its ports, in the cases the tests drive. |
+| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (verification.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
+Sources: docs/verification.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
 
 ### 6 · Engine lockstep: one RTL engine against the ISS, clock by clock
 
@@ -1960,7 +1960,7 @@ Sources: docs/VERIFICATION.md sections 2 and 7 (RTL block tests); test/unit/; .g
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344
+Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; full run 48608906344
 
 ### 7 · System lockstep: the whole chip against the ISS at the pads
 
@@ -1996,7 +1996,7 @@ Sources: docs/VERIFICATION.md section 2 (engine lockstep); test/unit/jspe_engine
 
 </details>
 
-Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.py
+Sources: docs/verification.md section 2 (system lockstep); test/test.py; test/*.py
 
 ### 8 · Random regression: random programs (RND1) and random protocol traffic (RND2)
 
@@ -2033,7 +2033,7 @@ Sources: docs/VERIFICATION.md section 2 (system lockstep); test/test.py; test/*.
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
+Sources: docs/verification.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
 
 ### 9 · Coverage: what the tests and proofs reach
 
@@ -2069,19 +2069,19 @@ Sources: docs/VERIFICATION.md sections 2, 7 and 10.3; D283; test/test.py, test/t
 
 | Step | Where | What happens |
 |---|---|---|
-| 7 | All → VERIFICATION.md | One table per kind, numbers only, with the commit they were measured on |
+| 7 | All → verification.md | One table per kind, numbers only, with the commit they were measured on |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (VERIFICATION.md 7). |
+| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (verification.md 7). |
 | i | Proves | Which lines, branches, covers and protocol rows the tests reach. |
 | i | Does not prove | That what is reached is checked correctly; ISS functional coverage bins are planned, not collected. |
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml
+Sources: docs/verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml
 
 ### 10 · Formal: every block proven against properties from the spec
 
@@ -2096,7 +2096,7 @@ Sources: docs/VERIFICATION.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_t
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Spec → properties | Assertions transcribed from ARCH.md and ISA.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free) |
+| 1 | Spec → properties | Assertions transcribed from arch.md and isa.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free) |
 | 2 | Properties → SymbiYosys | make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml |
 
 **Prove**
@@ -2117,7 +2117,7 @@ Sources: docs/VERIFICATION.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_t
 
 </details>
 
-Sources: docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
+Sources: docs/verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
 
 ### 11 · Mutation: do the formal properties catch real faults?
 
@@ -2152,7 +2152,7 @@ Sources: docs/VERIFICATION.md section 3; formal/RESULTS.md; formal/PLAN.md; form
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 2 and 11; scripts/mutate.py; formal/mutants/
+Sources: docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutants/
 
 ### 12 · Gate level: the system tests on the post-layout netlist
 
@@ -2188,7 +2188,7 @@ Sources: docs/VERIFICATION.md sections 2 and 11; scripts/mutate.py; formal/mutan
 
 </details>
 
-Sources: docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/verification.md section 8; gds run 50610213595 (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -2223,7 +2223,7 @@ Sources: docs/VERIFICATION.md section 8; gds run 50610213595 (gl_summary); test/
 
 </details>
 
-Sources: docs/VERIFICATION.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 50610217136
+Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run 50610217136
 
 ### 14 · Netlist equivalence: the post-route netlist computes the RTL
 
@@ -2263,7 +2263,7 @@ Sources: docs/VERIFICATION.md section 13; .github/workflows/sdf.yaml; test/sdf_c
 
 </details>
 
-Sources: docs/VERIFICATION.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 50610219945
+Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; neteq run 50610219945
 
 ### 15 · Physical sign-off: timing, layout checks, power
 
@@ -2305,7 +2305,7 @@ Sources: docs/VERIFICATION.md section 12; scripts/neteq.py; .github/workflows/ne
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370
+Sources: docs/verification.md sections 2 and 4; gds run 49389605957 (final/metrics.json); D051, D370
 
 ### 16 · Power from real workloads, and IR drop
 
@@ -2343,7 +2343,7 @@ Sources: docs/VERIFICATION.md sections 2 and 4; gds run 49389605957 (final/metri
 
 </details>
 
-Sources: docs/POWER.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 50610223642; gds run 49389605957; D370, D453
+Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run 50610223642; gds run 49389605957; D370, D453
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2366,7 +2366,7 @@ Sources: docs/POWER.md; .github/workflows/power.yaml; test/power_gl.py; scripts/
 
 | Step | Where | What happens |
 |---|---|---|
-| 4 | .s → boundary | Derived from when each bit is sampled; the assembler's static arming bounds (ISA.md 10) narrow it to the predicted region |
+| 4 | .s → boundary | Derived from when each bit is sampled; the assembler's static arming bounds (isa.md 10) narrow it to the predicted region |
 | 5 | Boundary → map | make margin fails if a predicted point fails, or if a CAN point passes outside the theoretical boundary |
 
 **Note**
@@ -2381,7 +2381,7 @@ Sources: docs/POWER.md; .github/workflows/power.yaml; test/power_gl.py; scripts/
 
 </details>
 
-Sources: docs/VERIFICATION.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
+Sources: docs/verification.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
 
 ### 18 · sigrok cross-check: third-party decoders read the RTL pads
 
@@ -2419,7 +2419,7 @@ Sources: docs/VERIFICATION.md section 16; docs/spec/margin_design.md; scripts/ma
 
 </details>
 
-Sources: docs/VERIFICATION.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
+Sources: docs/verification.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
 
 ### 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD
 
@@ -2455,7 +2455,7 @@ Sources: docs/VERIFICATION.md section 14; docs/spec/sigrok_check.md; scripts/sig
 
 </details>
 
-Sources: docs/VERIFICATION.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
+Sources: docs/verification.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
 
 ### 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP
 
@@ -2493,7 +2493,7 @@ Sources: docs/VERIFICATION.md section 15 (OpenOCD); test/interop_openocd.py; .gi
 
 </details>
 
-Sources: docs/VERIFICATION.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run 48482964318
+Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; interop run 48482964318
 
 ### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
 
@@ -2536,7 +2536,7 @@ Sources: docs/VERIFICATION.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tes
 
 </details>
 
-Sources: docs/VERIFICATION.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451
+Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; interop run 49995903953; D451
 
 ### 20 · PIO host link: checked on a PIO model that two references agree with
 
@@ -2571,7 +2571,7 @@ Sources: docs/VERIFICATION.md section 15 (ARP over a TAP device); docs/spec/arp_
 
 </details>
 
-Sources: docs/ARCHITECTURE.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
+Sources: docs/architecture.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
 
 ### 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board
 
@@ -2607,7 +2607,7 @@ Sources: docs/ARCHITECTURE.md sections 10.1 and 8; docs/spec/pio_link_design.md;
 
 </details>
 
-Sources: docs/SOFTWARE.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
+Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
 
 ### 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip
 
@@ -2650,7 +2650,7 @@ Sources: docs/SOFTWARE.md section 6; docs/spec/scenario_design.md; host/scenario
 
 </details>
 
-Sources: docs/PROTOCOLS.md; sw/trial/draw.py, new_protocol.py; test run 51518109739; gds run 49389605957; D421, D538
+Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run 51518109739; gds run 49389605957; D421, D538
 
 ### 24 · Every method, by the layer it checks
 
@@ -2677,7 +2677,7 @@ Sources: docs/PROTOCOLS.md; sw/trial/draw.py, new_protocol.py; test run 51518109
 | Step | Where | What happens |
 |---|---|---|
 | 1 | Lint, structure | Verilator and yosys: no warnings, loops or latches |
-| 5 | Block tests | Each block against ARCH.md |
+| 5 | Block tests | Each block against arch.md |
 | 6 | Engine lockstep | One engine = ISS, internal state every clock |
 | 7 | System lockstep | Whole chip = ISS on all output pads every clock, bus models on the pads |
 | 8 | Random | Random programs and protocol traffic, chip vs ISS |
@@ -2707,7 +2707,7 @@ Sources: docs/PROTOCOLS.md; sw/trial/draw.py, new_protocol.py; test run 51518109
 
 </details>
 
-Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–22
+Sources: docs/verification.md sections 1, 2, 7 and 9; diagrams 1–22
 
 ## Software
 
@@ -2751,7 +2751,7 @@ Sources: docs/VERIFICATION.md sections 1, 2, 7 and 9; diagrams 1–22
 
 </details>
 
-Sources: docs/SOFTWARE.md sections 2 and 3; docs/ISA.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py
+Sources: docs/software.md sections 2 and 3; docs/isa.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py
 
 ### Host stack: from the PC through the RP2350 to a device
 
@@ -2788,7 +2788,7 @@ Sources: docs/SOFTWARE.md sections 2 and 3; docs/ISA.md section 7; sw/jspe_asm.p
 | 7 | jspe.py → host link | send(engine, data): the stream is selected, then the bytes follow |
 | 8 | Host link → RP2350 | H_RDY high = wait: the RX FIFO of the selected stream is nearly full. The UART stops by itself, on its CTS input |
 | 9 | Host link → engine → pins | The program takes a byte from its FIFO and drives the pins at the times of the protocol |
-| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (WIRING.md) |
+| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (wiring.md) |
 | 11 | Device → pins → engine | The program reads the answer and puts bytes and events into its TX FIFO |
 | 12 | Host link → jspe.py | Bytes and events of all engines share H_TX, marked with the engine number |
 | 13 | jspe.py → layer → script | recv(engine) returns the bytes; the layer module turns them into fields or messages |
@@ -2802,7 +2802,7 @@ Sources: docs/SOFTWARE.md sections 2 and 3; docs/ISA.md section 7; sw/jspe_asm.p
 
 </details>
 
-Sources: docs/SOFTWARE.md sections 5 and 6; docs/ARCHITECTURE.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py
+Sources: docs/software.md sections 5 and 6; docs/architecture.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py
 
 ### New protocol: from the template to the board, without a change to the chip
 
@@ -2847,7 +2847,7 @@ Sources: docs/SOFTWARE.md sections 5 and 6; docs/ARCHITECTURE.md section 10; hos
 
 </details>
 
-Sources: docs/SOFTWARE.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml
+Sources: docs/software.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml
 
 ## External parts and wiring
 

@@ -9,14 +9,14 @@ import parts
 SPICE = [
     ("i2c_rise", "SPICE: I2C rise time for two pull-up values",
      ["Question: up to which bus capacitance do 4.7 kΩ and 2.2 kΩ meet the I2C rise-time limits?",
-      "400 kHz (300 ns): about 75 pF with 4.7 kΩ, about 160 pF with 2.2 kΩ.", "100 kHz (1000 ns): about 250 pF with 4.7 kΩ; 2.2 kΩ stays below the limit up to 400 pF."], "docs/spec/PINS.md"),
+      "400 kHz (300 ns): about 75 pF with 4.7 kΩ, about 160 pF with 2.2 kΩ.", "100 kHz (1000 ns): about 250 pF with 4.7 kΩ; 2.2 kΩ stays below the limit up to 400 pF."], "docs/spec/pins.md"),
     ("eth_tx", "SPICE: 10BASE-T transmit level on 100 Ω",
      ["Question: does the Pmod's line driver reach the 2.2 to 2.8 V peak of the standard?",
       "Typical values give 2.45 V, inside the range.", "The worst corners do not: 1.88 V low and 2.86 V high. The 15 Ω resistors are therefore to be trimmed on the bench.",
-      "Same result as the hand calculation in WIRING section 8.3."], "docs/WIRING.md"),
+      "Same result as the hand calculation in WIRING section 8.3."], "docs/wiring.md"),
     ("ws2812_level", "SPICE: WS2812 data level at a 5 V strip",
      ["Question: why the 74AHCT1G125?", "A 5 V strip needs 3.5 V for a 1. A 3.3 V pad stays below that; the buffer reaches 5 V.",
-      "Assumed: 25 Ω outputs and 100 pF of wire and input capacitance."], "docs/spec/PINS.md"),
+      "Assumed: 25 Ω outputs and 100 pF of wire and input capacitance."], "docs/spec/pins.md"),
 ]
 USE_TEXT = {
     "use_sensor": ["The controller under test runs the driver. Cleo answers at the sensor's address and holds SCL low on the read you choose.",
@@ -29,8 +29,8 @@ USE_TEXT = {
 
 
 def check(repo):
-    # every pin of a drawing must be in the row of the pin table (docs/WIRING.md 6) it belongs to
-    t = open(os.path.join(repo, "docs", "WIRING.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
+    # every pin of a drawing must be in the row of the pin table (docs/wiring.md 6) it belongs to
+    t = open(os.path.join(repo, "docs", "wiring.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
     table = {}
     for l in t.splitlines()[2:]:
         c = [v.strip() for v in l.strip("|").split("|")]
@@ -59,7 +59,7 @@ def build(out):
         need = "Parts: " + r["parts"].replace("`", "") + "."
         note = [r["note"] + "."] if r["note"] else []
         if r["key"] == "eth":
-            src = "docs/WIRING.md"
+            src = "docs/wiring.md"
         reg.append(dict(folder="schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
         reg.append(dict(folder="wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
     for n, t, b, s in SPICE:
@@ -71,6 +71,6 @@ def build(out):
 if __name__ == "__main__":
     out = sys.argv[1]
     bad = check(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-    print("\n".join(bad) or "every drawn pin is in the pin table of docs/WIRING.md")
+    print("\n".join(bad) or "every drawn pin is in the pin table of docs/wiring.md")
     print(len(build(out)), "schematics, wiring guides and SPICE plots")
     sys.exit(1 if bad else 0)

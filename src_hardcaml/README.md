@@ -1,6 +1,6 @@
 # Cleo RTL in Hardcaml
 
-[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/ARCHITECTURE.md)
+[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/architecture.md)
 
 A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.

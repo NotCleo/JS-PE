@@ -1,7 +1,7 @@
 # ARCH: Cleo architecture (Phase 2b, 2026-11-15)
 
-Candidate B of docs/history/ARCH_CANDIDATES.md with D017–D021 and the 2b decisions D022–D034. Where this file and docs/history/ARCH_CANDIDATES.md differ, this file wins.
-Instruction semantics and programmer-visible registers: ISA.md. Host protocol: HOSTIF.md. Pads: PINS.md.
+Candidate B of docs/history/arch_candidates.md with D017–D021 and the 2b decisions D022–D034. Where this file and docs/history/arch_candidates.md differ, this file wins.
+Instruction semantics and programmer-visible registers: isa.md. Host protocol: hostif.md. Pads: pins.md.
 
 Conventions
 - Clock *k* is the interval between rising edges *k* and *k+1*. Conditions are evaluated on register outputs during a clock; every update happens at the edge that ends it.
@@ -63,7 +63,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 - Pad configuration `PAD[j]` (7 bits, reset 0): `en` (drive enable), `od` (open-drain), `inv`, `eng[1:0]`, `lp[1:0]`. Exactly one (engine, logical pin) owns a pad, so two engines can never drive one pad. Any number of pads may share an owner.
 - Output function, registered: `v = e_val[4·eng+lp] ^ inv`, `o = e_oe[4·eng+lp]`.
   - uio pad: `en=0` → out 0, oe 0. `od=0` → out `v`, oe `o`. `od=1` → out 0, oe `o & ~v` (drives low or releases, never drives high).
-  - uo pad (no output enable): `en=0` → 0, else `v` (`od`, and a released pin, cannot be expressed; see PINS.md).
+  - uo pad (no output enable): `en=0` → 0, else `v` (`od`, and a released pin, cannot be expressed; see pins.md).
   - uo_out[4] = `h_tx`, uo_out[5] = `h_rdy` regardless of configuration; writes to PAD[4], PAD[5] are ignored.
 - `en` is host-only: no instruction can write a pad configuration. A program loaded with all `en` = 0 cannot drive anything; this is the monitor guarantee.
 
@@ -121,7 +121,7 @@ All ports are synchronous to `clk` (rising edge; the one exception is jspe_eth_s
 | `lvl` | in | 16 | for the PINS read-back register |
 | `h_req`, `h_we`, `h_addr`, `h_wdata`, `h_gnt`, `mem_rdata` | | | memory client, same handshake as an engine |
 
-Framing, commands and registers are in HOSTIF.md. Cap 24.0k µm² without the FIFOs (D079; was 1.0K cells, D016).
+Framing, commands and registers are in hostif.md. Cap 24.0k µm² without the FIFOs (D079; was 1.0K cells, D016).
 
 ### 2.6 jspe_sig: inter-engine signal flags
 Eight flags G0–G7. Inputs: `set`, `clr` (8 bits each) from every engine, `sig_we`/`sig_wdata` from the host. Per flag and clock: `G' = (G | S) & ~C` with S, C = OR over engines (clear wins over set); a host write replaces the result. Engines read the flags through pin binding (sources 16–23), so a flag has level, rise and fall like a pin, and all eight at once with `rcfg SIG`. There is no toggle request and no engine write of all eight (D048).
@@ -266,13 +266,13 @@ While a pair is loaded (`hrv = 1`) FP = address after the tail, so PF holds the 
 Evaluated in this order; "this clock" = c.
 
 1. **Reset.** `rst` → state of section 9.1; nothing else applies.
-2. **Events of the clock.** Pin `lvl/rise/fall` (3.1), `tick/tock` (section 7), `hrx/htx`, condition cells `cc0/cc1` (ISA.md 6).
+2. **Events of the clock.** Pin `lvl/rise/fall` (3.1), `tick/tock` (section 7), `hrx/htx`, condition cells `cc0/cc1` (isa.md 6).
 3. **Activity.** `active = run | xm`. If not active: nothing fires, no request is raised, `F, D ← 0`; continue at 9.
 4. **Watchers** (only if `run & ~xm`): watcher k fires if `wen[k]`, its mode is abort or call, and `cc_k & ~wprev[k]`. If both fire, watcher 0 wins and watcher 1 is lost for this occurrence.
 5. **Fire.** `fire = irv & guard(IR) & ~watcher & ~(memory instruction in progress)`.
 6. **Effects.**
    - Watcher: redirect to its vector. Call mode: `L ← PC` first (PC = the preempted or next instruction, which is executed again after `ret`). Abort mode: `F, D ← 0`. An `ld`/`st` in progress is cancelled (a store granted in this clock is not written).
-   - Fire: the operation of ISA.md. One instruction fires per clock.
+   - Fire: the operation of isa.md. One instruction fires per clock.
    - `ld`/`st` in progress: completes per 4.3.
    - Undefined instruction armed: `trap ← 1`, `run ← 0`; injected by `EXEC` it also ends the injection (`xm ← 0`, `irv ← 0`, PC unchanged, D086); nothing else changes.
 7. **Next instruction.** Redirect, loop rule (4.4), or advance: `IR ← PF` (or the word arriving this clock), `PC ← FP`, `FP ← FP + 1`; if neither is available `irv ← 0` and IR refill is requested. `PC ← FP`, `FP ← FP + 1` happen on every advance, also when no word is available: PC is the address of the instruction in IR or, while IR is empty, of the word being fetched for it (a prefetch of that address that is pending or in flight becomes the IR refill). The watcher call (`L ← PC`) and `EST` use this PC; under `EXEC` PC keeps the address of the stopped program (D046). In step or exec mode `run`/`xm` are cleared when an instruction completes; after exec `irv ← 0` and PC is unchanged unless the instruction was a jump.
@@ -293,13 +293,13 @@ Ten events per engine: rise and fall of p0–p3, tick, tock. Each has a flag `F`
 - `ovr` is sticky. It is also set by: a host byte arriving at a full RX FIFO; `push`/`evt` on a full TX FIFO; `pull` on an empty RX FIFO. It is cleared by `ovclr`, engine reset, or the host; an `ovclr` whose own guard consumes a doubled flag leaves it set, and a host clear wins over the engine setting it in the same clock (D065, D084). Its rising edge queues a notice to the host.
 - Sampling instructions read the live level in the clock they fire, also when they fire late from a flag.
 
-Consequence: an instruction fires at the later of "event happened" and "armed". The static bound of ISA.md 9 proves the guard is armed first; `ovr` is the run-time witness when a whole event was missed.
+Consequence: an instruction fires at the later of "event happened" and "armed". The static bound of isa.md 9 proves the guard is armed first; `ovr` is the run-time witness when a whole event was missed.
 
 Rule for programs: a guard that fires in its first armed clock has had no waiting clock, so it also sees flags latched while the engine was busy, including events the program did not mean to answer (an SCK edge while CS was high, a tick of a free-running timer). Where that matters the guard needs one waiting clock, or the timer is restarted first.
 
 ## 7. Timer (D012, D028)
 
-State: `T`, `P`, `C` (16 bit), fraction accumulator `FA` (8), prescale counter `PSC` (8), `trun`, `tone` (one-shot), `skip`. Configuration TCFG: `frac`, `pre`, `sedge`, `spin`, `swin` (ISA.md 5).
+State: `T`, `P`, `C` (16 bit), fraction accumulator `FA` (8), prescale counter `PSC` (8), `trun`, `tone` (one-shot), `skip`. Configuration TCFG: `frac`, `pre`, `sedge`, `spin`, `swin` (isa.md 5).
 - Step enable `st`: every clock (`pre` = 0), every 16th (1) or every 256th (2), counted by `PSC` from the last start.
 - Per clock with `trun & st`: if `skip` → `skip ← 0`; else if `T = 0` → **tick**; one-shot: `trun ← 0`; periodic: `T ← P`, `{carry, FA} ← FA + frac`, `skip ← carry`; else `T ← T − 1`.
 - **tock** = `trun & st & ~skip & (T = C)`.
@@ -317,7 +317,7 @@ State: `T`, `P`, `C` (16 bit), fraction accumulator `FA` (8), prescale counter `
 - Taps on the shifted bit: `B` (last bit), parity `PAR` (restarts at each word), run length `RUN` with limit, optional differential decode/encode, optional step of the shared LFSR. A sample without a shift (`smp`) updates B, RUN and the differential state and adds its bit to PAR; it leaves S, N and the LFSR alone. `mis` = input-pin level ≠ last data bit this engine drove.
 - Auto-transfer at `wend` (configuration bits `apush`, `apull`): if every enabled transfer is possible (TX FIFO not full / RX FIFO not empty) the completed word's low byte is pushed and/or S is loaded with the next host byte in that same clock and a micro-loop continues; otherwise nothing is transferred and the loop ends as usual.
 - Logical pin output state: `oe`, `val`, `fol`. With `fol` = 1 the pin value is the current out tap of S, sampled every clock. Pad function: 2.1.
-- Exact definitions: ISA.md 4–7.
+- Exact definitions: isa.md 4–7.
 
 ## 9. Reset, start, stop, reload
 
@@ -344,17 +344,17 @@ State: `T`, `P`, `C` (16 bit), fraction accumulator `FA` (8), prescale counter `
 - `halt` instruction: `run ← 0`, `halted ← 1`, notice to the host. Undefined instruction: `trap`.
 
 ### 9.3 Reload and deselect
-The design keeps no state across deselect or reset. Reload is always the full sequence of HOSTIF.md 6 (reset or `RST`, write memory, read back, pad configuration with `en` = 0, injected initialisation, `en` = 1, `RUN`). A reload of one engine while others run is allowed: host memory writes use free slots and do not disturb running engines; the host must not overwrite words a running engine uses.
+The design keeps no state across deselect or reset. Reload is always the full sequence of hostif.md 6 (reset or `RST`, write memory, read back, pad configuration with `en` = 0, injected initialisation, `en` = 1, `RUN`). A reload of one engine while others run is allowed: host memory writes use free slots and do not disturb running engines; the host must not overwrite words a running engine uses.
 
 ## 10. Memory map
 
 | Space | Size | Contents |
 |---|---|---|
 | Program/table memory | 512 x 16 (SRAM build, D131; 128 x 16 aliased modulo 128 on the flop fallback) | instructions, `.word` tables and buffers of all engines, no fixed regions and no protection. Any engine can `ld`/`st` any word. Addresses 9 bit, wrap modulo 512 (128 on the flop fallback). |
-| Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L (ISA.md 3) |
+| Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L (isa.md 3) |
 | Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0, CC1, WV0, WV1 (`wcfg`) |
 | Shared configuration | index 16–21 | LFSR_LO, LFSR_HI, POLY_LO, POLY_HI, LFCFG (`wcfg`/`rcfg`), SIG (`rcfg` only) |
-| Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, PAD[0–15] (HOSTIF.md 5) |
+| Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, PAD[0–15] (hostif.md 5) |
 
 Initialisation code does not occupy memory: the assembler emits it as injected instructions (D030). The assembler places code and tables; convention for multi-engine images: one contiguous block per engine, tables after code.
 
@@ -387,11 +387,11 @@ The SRAM build is the shipped build (D131): run 45553919240 placed 457.9k µm² 
 | Fallback memory instead of the macro (synth 162.1k), placed | 5 003 | 252.9k | 252.9k | measured |
 | **Total, flop build (fallback, D062)** | 23.7K (synth 445.5k) | **695.0k (57.5 %)** | **722.5k (59.8 %) ≤ 725k** | `make area` full top; flow final 697.1k (57.7 %, run 44246474825) |
 
-- Proxy = scratch RTL written in Phase 3 from sections 7–8 and ISA.md 7–8, mapped with the `make area` flow (yosys `synth`, `abc`, typical liberty, default script). Real RTL is expected at or below it. Scaled = the 2b estimate times the ratio measured on the four engine proxies (2.09); it is replaced by the first measurement of the real block. All figures are ±25 % until then.
+- Proxy = scratch RTL written in Phase 3 from sections 7–8 and isa.md 7–8, mapped with the `make area` flow (yosys `synth`, `abc`, typical liberty, default script). Real RTL is expected at or below it. Scaled = the 2b estimate times the ratio measured on the four engine proxies (2.09); it is replaced by the first measurement of the real block. All figures are ±25 % until then.
 - Flops per engine: 378 measured (sequencer 160, timer 82, shifter 46, R0–R2 48, pins 42).
 - Engine caps re-split as measured on 2026-11-17 (D070); the engine cap of 53.5k and x 4 ≤ 214.0k are unchanged. The earlier split (seq 22.0k, alu 11.5k, shift 5.5k, glue 0.5k) came from proxies that placed the operand muxes and the decode differently. Phase 8 area lever, not used now: the 8:1 muxes on both ALU operands, the write-back port on R0–R2 and S and the second tap mux of the shifter (≈ 2.6k µm² per engine above the proxies); options are D051 (a) (ALU destination limited to R0–R2 and S) and decoded strobes from `jspe_seq` instead of a local decode per block (`synth -flatten` measures ≈ −0.9k per engine).
 - The ISA trim of D048 measured on the ALU proxy: 938 → 935 cells, 11 113 → 10 852 µm². It simplifies the ISA more than it saves area.
-- If the Phase 5 hardening exceeds the limit, in this order (D051): (a) further ISA trims (docs/history/REVIEW.md 5: ALU destination limited to R0–R2 and S, then `adc`, `halt`); (b) the memory is not an area measure: the flop fallback replaces the macro only if the macro fails precheck, and it costs 191.7k µm² placed more than the macro; (c) three engines as the last resort (−81.1k µm² placed).
+- If the Phase 5 hardening exceeds the limit, in this order (D051): (a) further ISA trims (docs/history/review.md 5: ALU destination limited to R0–R2 and S, then `adc`, `halt`); (b) the memory is not an area measure: the flop fallback replaces the macro only if the macro fails precheck, and it costs 191.7k µm² placed more than the macro; (c) three engines as the last resort (−81.1k µm² placed).
 
 ## 12. Timing paths (slow corner estimates, budget 20 ns)
 
@@ -414,5 +414,5 @@ The SRAM output feeds only IR, PF and register inputs, never the pads or the add
 
 - **Data path width (D022): 16 bit.** An 8-bit path saves ≈ 290 synth cells per engine (S 45, R0–R2 50, ALU and muxes 195) = 1.45K placed, 7 % of the total. It costs: two registers and extra words for every timer constant and table pointer (9-bit addresses), no 9-bit UART or 9-bit I2C word in one shift, no 16-bit SPI word, CRC-16 compare in two halves; the I2C controller grows from 39 (41 since D042/D043) to ≈ 50 words. Fmax is no argument since D018 (execute path ≈ 8 ns either way). The total fits with the 16-bit path (64 % at the caps of the 2b budget; current figures in section 11).
 - **Shift-on-edge assist (D020 → D026).** The micro-loop already shifts on an edge with no fetch; the limits were the pad round trip and the word boundary. Adopted: (a) the *follow* pin state and the sample-then-drive order, so a target can launch from the sampling edge with a full-period budget; (c) *auto-transfer* at the word boundary, so a streaming micro-loop never leaves the engine. Cost ≈ 35 cells per engine, 140 in total, nothing SPI-specific: both serve any shifted stream (controller, target, timer-paced line codes). Rejected: (b) a separate autonomous shifter armed by one instruction (≈ 60–75 cells per engine, a second mechanism for what the micro-loop does, and S would change under a running instruction). Resulting SPI target rates: 4 MHz with command-dependent lookup in the default slot map, ≈ 6 MHz in solo; streaming 6.25 MHz with follow, 8 MHz class with the fused form.
-- **Solo mode (D021 → D027).** Adopted as the 8-bit SLOTMAP register rather than a single bit: ≈ 30 cells, one 4:1 mux on the grant path (+0.5 ns on P4), load-time only. Solo gives request → armed in 2 clk and unguarded code at 2 clk per instruction; two-engine maps give 3 clk. The fetch bound stays static per configuration: one access 2 + (largest slot gap − 1); chained accesses as ISA.md 10 (D054).
+- **Solo mode (D021 → D027).** Adopted as the 8-bit SLOTMAP register rather than a single bit: ≈ 30 cells, one 4:1 mux on the grant path (+0.5 ns on P4), load-time only. Solo gives request → armed in 2 clk and unguarded code at 2 clk per instruction; two-engine maps give 3 clk. The fetch bound stays static per configuration: one access 2 + (largest slot gap − 1); chained accesses as isa.md 10 (D054).
 - **Prefetch depth (D025): stays 1.** With jump folding, loop bits inside the instruction and the follow state, every MUST path has its guard armed in time (4.5). A second buffer entry (≈ 45 cells per engine) would only improve SPI target multi-byte reads at 4 MHz in the default map, which solo already covers.

@@ -27,7 +27,7 @@
 .equ DBITS,  8                  ; 5..9
 .equ PARITY, 0                  ; 0 none, 1 even, 2 odd, 3 mark, 4 space
 .equ RTS,    0                  ; 1 = drive RTS
-.equ RXPIN,  7                  ; ui_in pad of RXD (1 for the RP2350's UART0 TX on GPIO18, PINS.md 3.1)
+.equ RXPIN,  7                  ; ui_in pad of RXD (1 for the RP2350's UART0 TX on GPIO18, pins.md 3.1)
 
 .assert PARITY <= 4, "PARITY 0..4"
 .assert (RTS == 0) | ((PARITY == 0) & (DBITS <= 8)), "RTS: no parity, at most 8 data bits"

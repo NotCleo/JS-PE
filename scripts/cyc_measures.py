@@ -1,4 +1,4 @@
-# What is measured per scenario (docs/TIMING.md): functions over a recording, chosen by the scenario id.
+# What is measured per scenario (docs/timing.md): functions over a recording, chosen by the scenario id.
 # Each yields (label, (least, most, samples) or None). Signals: docs/spec/programs/*.s pin lines.
 import re
 from scn_wave import (span, steps, period, lat, bursts, lens, gaps, since, pulses, frames, fresh, chunks, windows)

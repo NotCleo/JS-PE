@@ -2,7 +2,7 @@
 
 Every instruction is `guard : operation`: the engine holds it until the guard is true, then does the whole operation in that clock.
 This page explains the execution model, every opcode, guard, register and assembler directive, and why the instruction set looks this way.
-The normative text is [spec/ISA.md](spec/ISA.md), the encodings come from [isa.yaml](spec/isa.yaml), and the tables of section 12 as a printable card are [ISA_CARD.pdf](ISA_CARD.pdf).
+The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.yaml](spec/isa.yaml), and the tables of section 12 as a printable card are [isa_card.pdf](isa_card.pdf).
 
 - [1. Execution model](#1-execution-model)
 - [2. Formats](#2-formats)
@@ -18,7 +18,7 @@ The normative text is [spec/ISA.md](spec/ISA.md), the encodings come from [isa.y
 - [12. Every encoding](#12-every-encoding)
 - [13. Idioms, reasons and rejected alternatives](#13-idioms-reasons-and-rejected-alternatives)
 
-The reader's version of the instruction set. Normative text: [docs/spec/ISA.md](spec/ISA.md). Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers). [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
+The reader's version of the instruction set. Normative text: [docs/spec/isa.md](spec/isa.md). Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers). [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
 
 ## 1. Execution model
 
@@ -74,7 +74,7 @@ Flags: Z, CY (ALU); B (last bit), PAR (word parity), RUN (run-length condition),
 | 8–11 | `@rise p0`…`p3` | rising edge of a logical pin (latched) |
 | 12–15 | `@fall p0`…`p3` | falling edge (latched) |
 
-A latched event that arrived before the guard was armed fires it at once ("stale event", D055); ISA.md 4 gives the idiom that forces one waiting clock where that matters.
+A latched event that arrived before the guard was armed fires it at once ("stale event", D055); isa.md 4 gives the idiom that forces one waiting clock where that matters.
 
 ## 5. Instructions by group
 
@@ -121,7 +121,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | Directive | Meaning |
 |---|---|
 | `.equ`, `.org`, `.word`, `.space` | constants, location, data |
-| `.reserve addr, n`, `.include "file"` | claim a data region (no other file may use it, [MEMMAP](spec/MEMMAP.md)); insert a shared file such as `cleo_mem.inc` |
+| `.reserve addr, n`, `.include "file"` | claim a data region (no other file may use it, [MEMMAP](spec/memmap.md)); insert a shared file such as `cleo_mem.inc` |
 | `.engine n` | following `.init`, `.entry`, `.pad` and code belong to engine n |
 | `.init` … `.code` | initialisation emitted as host-injected instructions (no memory used) |
 | `.entry label` | injected `jmp label` after `.init` |
@@ -132,11 +132,11 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.deadline n [, label]` | after a guarded instruction G: the next guard on that path must be armed ≤ n clk after G fires, else assembly fails |
 | `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment precondition that credits the prefetch; checked by ISS test T6 |
 
-Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses). Outputs: `.hex`, `.bin` (load image for the host, [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound). The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
+Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses). Outputs: `.hex`, `.bin` (load image for the host, [ARCHITECTURE 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound). The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
 
 ## 8. Static arming bound
 
-For every guarded instruction G and every path from it, the assembler computes the clocks from G firing to the next guard being armed (ISA.md 10, D054, D100). With G = largest gap between the engine's slots (4 default, 1 solo), K = chained-access step, j = memory accesses on the path and x = accesses still missing when G fires:
+For every guarded instruction G and every path from it, the assembler computes the clocks from G firing to the next guard being armed (isa.md 10, D054, D100). With G = largest gap between the engine's slots (4 default, 1 solo), K = chained-access step, j = memory accesses on the path and x = accesses still missing when G fires:
 
 - x = 0: 1 + (G + 1) + (j − 1)·K (1 for j = 0); x ≥ 1: F + (x − 1 + j)·K with F = G + 1, or max(G, K₁) + 1 when G's successor is a `jmp` and G waited exactly G clk: the `jmp` then arrives in the firing clock and executes instead of being folded (K₁ = chained step from a slot that ends a largest gap; 1 clk more on maps 0x00, 0x24, 0x90). Default map: 4j + 2 and 4(x + j) + 1.
 - Prefetch of G's successor is credited only if the program states `.assume armed m`; without it the wait is 0.
@@ -146,7 +146,7 @@ The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every st
 
 ## 9. Encoding summary
 
-The bit-level table is ISA.md 11; the decode masks and values are the `instructions:` list of isa.yaml. One-page card generated from isa.yaml (every instruction by opcode, guards, registers, modes): [section 12](#12-every-encoding), [PDF](ISA_CARD.pdf). Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
+The bit-level table is isa.md 11; the decode masks and values are the `instructions:` list of isa.yaml. One-page card generated from isa.yaml (every instruction by opcode, guards, registers, modes): [section 12](#12-every-encoding), [PDF](isa_card.pdf). Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
 
 ## 10. Worked timing example
 
@@ -203,7 +203,7 @@ The settings that change how a program runs, and who sets them (moved here from 
 
 <!-- isa_card:begin -->
 
-Generated by [scripts/isa_card.py](../scripts/isa_card.py) from [docs/spec/isa.yaml](spec/isa.yaml); `python3 scripts/isa_card.py --check` (in `make check` and the docs workflow) fails if this section, the figure or [ISA_CARD.pdf](ISA_CARD.pdf) differ from isa.yaml. 67 instructions, 6 formats, 16 guards, 15 configuration registers, 16-bit words, 9-bit addresses. Normative text: [spec/ISA.md](spec/ISA.md).
+Generated by [scripts/isa_card.py](../scripts/isa_card.py) from [docs/spec/isa.yaml](spec/isa.yaml); `python3 scripts/isa_card.py --check` (in `make check` and the docs workflow) fails if this section, the figure or [isa_card.pdf](isa_card.pdf) differ from isa.yaml. 67 instructions, 6 formats, 16 guards, 15 configuration registers, 16-bit words, 9-bit addresses. Normative text: [spec/isa.md](spec/isa.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/isa/formats.dark.svg">
@@ -497,7 +497,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | `tsync` on an edge | restarts the bit timer, so the receiver follows the sender's phase | [uart_rx.s](spec/programs/uart_rx.s) |
 | `.assume` and `.deadline` | states how long the partner waits; the assembler then proves the next guard is armed in time | [uart_tx.s](spec/programs/uart_tx.s) |
 | `.init` | sets timers and pins over the host link, so it takes no program memory | every program |
-| `.equ` with `-D` | makes one program cover many modes | [PROTOCOLS](PROTOCOLS.md) |
+| `.equ` with `-D` | makes one program cover many modes | [PROTOCOLS](protocols.md) |
 
 | Choice | Reason | Rejected |
 |---|---|---|
@@ -509,4 +509,4 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | 16-bit data path | 9-bit characters, 16-bit words and timer constants in one register (D022) | 8 bits, about 290 cells less per engine |
 | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | no program needed them; 67 instructions remain (D048) | keeping them |
 
-The full reasoning is in [ARCHITECTURE 11](ARCHITECTURE.md#11-why-this-design).
+The full reasoning is in [ARCHITECTURE 11](architecture.md#11-why-this-design).

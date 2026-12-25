@@ -1,8 +1,8 @@
 # Logs of the flexibility trial from the development machine
 
-[Root README](../../README.md) · [FLEXIBILITY_TRIAL](../PROTOCOLS.md#8-flexibility-trial) · [SIGROK](../VERIFICATION.md#14-sigrok-cross-check) · [LOG_INDEX](../LOG_INDEX.md)
+[Root README](../../README.md) · [FLEXIBILITY_TRIAL](../protocols.md#8-flexibility-trial) · [SIGROK](../verification.md#14-sigrok-cross-check) · [LOG_INDEX](../log_index.md)
 
-Output of the runs behind [FLEXIBILITY_TRIAL.md](../PROTOCOLS.md#8-flexibility-trial) that are not CI runs. Only the local folder name was replaced (`<repo>`).
+Output of the runs behind [FLEXIBILITY_TRIAL.md](../protocols.md#8-flexibility-trial) that are not CI runs. Only the local folder name was replaced (`<repo>`).
 
 | File | Run |
 |---|---|

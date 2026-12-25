@@ -1,4 +1,4 @@
-# docs/history/REVIEW.md 6 "test first": deadline paths in all slot phases, auto-transfer with apull, watcher during ld/st,
+# docs/history/review.md 6 "test first": deadline paths in all slot phases, auto-transfer with apull, watcher during ld/st,
 # pad-referred timing numbers. Each case appends "name pass/FAIL measured" to build/test_first_results.txt.
 import pytest
 import os

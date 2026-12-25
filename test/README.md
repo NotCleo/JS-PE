@@ -1,6 +1,6 @@
 # Tests (run from repo root; `make test`, `test-par`, `swtest`, `swtest-all` and `formal` need `.venv` active: `. .venv/bin/activate`)
 
-[Root README](../README.md) · [VERIFICATION](../docs/VERIFICATION.md) · [VERIFICATION 10](../docs/VERIFICATION.md#10-coverage) · [VERIFICATION 15](../docs/VERIFICATION.md#15-interoperability-with-outside-software) · [VERIFICATION 13](../docs/VERIFICATION.md#13-gate-level-with-real-delays-sdf) · [POWER](../docs/POWER.md)
+[Root README](../README.md) · [VERIFICATION](../docs/verification.md) · [VERIFICATION 10](../docs/verification.md#10-coverage) · [VERIFICATION 15](../docs/verification.md#15-interoperability-with-outside-software) · [VERIFICATION 13](../docs/verification.md#13-gate-level-with-real-delays-sdf) · [POWER](../docs/power.md)
 
 - `make test`: top-level cocotb suite (tb.v + test_*.py); `make unit B=<jspe_block>`: per-block test in test/unit/<block>/
 - `make swtest`: pytest for sw/ (assembler, ISS, checkers; skips slow); `make swtest-all` includes slow tests
@@ -20,10 +20,10 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [Makefile](Makefile) | cocotb build: `GATES=yes`, `JSPE_MEM=flop`, `GL_RAND`/`JSPE_SEED`, `JSPE_SDF` |
 | [gl_rand.v](gl_rand.v) | seeded random 0/1 power-up state for gate level (`GL_RAND=1`, the default) |
 | [sdf_check.v](sdf_check.v), [sdf_cases.v](sdf_cases.v), [sdf_cases.sdf](sdf_cases.sdf) | setup, hold and width checks (Icarus ignores SDF timing checks) and their self-test |
-| [power_gl.py](power_gl.py) | gate-level workloads for the power run ([POWER](../docs/POWER.md)) |
-| [sigrok_hook.py](sigrok_hook.py) | pad capture for sigrok decoding ([VERIFICATION 14](../docs/VERIFICATION.md#14-sigrok-cross-check)) |
+| [power_gl.py](power_gl.py) | gate-level workloads for the power run ([POWER](../docs/power.md)) |
+| [sigrok_hook.py](sigrok_hook.py) | pad capture for sigrok decoding ([VERIFICATION 14](../docs/verification.md#14-sigrok-cross-check)) |
 | [ihp_sram/](ihp_sram) | simulation model of the `RM_IHPSG13_1P_512x16` SRAM |
-| [interop_openocd.py](interop_openocd.py) | OpenOCD `remote_bitbang` against the RTL, JTAG and SWD ([VERIFICATION 15](../docs/VERIFICATION.md#15-interoperability-with-outside-software)) |
+| [interop_openocd.py](interop_openocd.py) | OpenOCD `remote_bitbang` against the RTL, JTAG and SWD ([VERIFICATION 15](../docs/verification.md#15-interoperability-with-outside-software)) |
 | [interop_usbip.py](interop_usbip.py), [interop_usbip_rtl.py](interop_usbip_rtl.py) | USB/IP enumeration of `usb_ls.s` on the ISS and the RTL |
 | [interop_arp_rtl.py](interop_arp_rtl.py) | ARP over 10BASE-T on the RTL; `CLEO_TAP=tap0` uses Linux (CI) |
 | [requirements.txt](requirements.txt) | pinned Python packages (cocotb, pytest, pytest-xdist, pyyaml, pioasm) |
@@ -51,7 +51,7 @@ Every system test drives the chip through its pads and compares all 24 output an
 | [test_extras.py](test_extras.py) | 22 | 1-Wire, DShot, LEDs, IR, meters, DALI, CEC, SENT, Wiegand, I2S, servo |
 | [test_f11.py](test_f11.py) | 13 | family 11: HX711, MAX7219, TM1637, S/PDIF, SSI/BiSS, PROFIBUS, UPDI, SWIM, SD, J1850 |
 | [test_f12.py](test_f12.py) | 12 | family 12: IRIG-B, PSI5, S.BUS, SpaceWire, QSPI flash, ARP/UDP over MII, diff. Manchester, LTC, S/PDIF RX |
-| `test_trial_*.py` ([tdm](test_trial_tdm.py), [lpc](test_trial_lpc.py), [em4100](test_trial_em4100.py), [qi](test_trial_qi.py), [maple](test_trial_maple.py)) | 5 x 3 | the five drawn trial protocols ([PROTOCOLS 8](../docs/PROTOCOLS.md#8-flexibility-trial)) |
+| `test_trial_*.py` ([tdm](test_trial_tdm.py), [lpc](test_trial_lpc.py), [em4100](test_trial_em4100.py), [qi](test_trial_qi.py), [maple](test_trial_maple.py)) | 5 x 3 | the five drawn trial protocols ([PROTOCOLS 8](../docs/protocols.md#8-flexibility-trial)) |
 
 ## Block tests (65 in test/unit/)
 

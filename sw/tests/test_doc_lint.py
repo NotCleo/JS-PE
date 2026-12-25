@@ -64,21 +64,21 @@ def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
 
 
 def private_names_and_run_index(tmp_path, monkeypatch):
-    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in LOG_INDEX.md (D575)
+    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in log_index.md (D575)
     monkeypatch.chdir(tmp_path)
     raw, notes, form = doc_lint.PRIVATE
     a, b, c = "51000000001", "51000000002", "51000000003"
-    put(tmp_path / "docs/LOG_INDEX.md", "| [%s](x) |\n" % a)
+    put(tmp_path / "docs/log_index.md", "| [%s](x) |\n" % a)
     put(tmp_path / "docs/a.md", "run %s, run %s. Job 151000000009, 51000000004.5\n" % (a, b))
     put(tmp_path / "docs/spec/b.yaml", "run: %s\n" % c)
-    put(tmp_path / "docs/DECISIONS.md", "see %s\n" % notes)
+    put(tmp_path / "docs/decisions.md", "see %s\n" % notes)
     put(tmp_path / "README.md", "%s/x\n%s\n%s.md\n" % (raw, notes, form))
     put(tmp_path / "docs/untracked.md", "51000000005 %s\n" % form)
     subprocess.run(["git", "init", "-q"], check=True)
-    subprocess.run(["git", "add", "docs/LOG_INDEX.md", "docs/a.md", "docs/spec", "docs/DECISIONS.md", "README.md"], check=True)
+    subprocess.run(["git", "add", "docs/log_index.md", "docs/a.md", "docs/spec", "docs/decisions.md", "README.md"], check=True)
     out = []
     doc_lint.check_run_index(out)
-    assert out == ["docs/LOG_INDEX.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
+    assert out == ["docs/log_index.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
     out = []
     doc_lint.check_private(out)
     assert out == ["README.md:%d: private name %s" % x for x in ((1, raw), (2, notes), (3, form))]
@@ -107,7 +107,7 @@ def diagram_counts_are_compared(tmp_path, monkeypatch):
     put(tmp_path / "PROGRESS.md", "3 diagrams in diagrams/\n")
     put(tmp_path / "scripts/repo_tree.py", "diagrams/ | 2 numbered diagrams\n")
     put(tmp_path / "docs/a.md", "1 numbered diagrams\n")
-    put(tmp_path / "docs/DECISIONS.md", "1 numbered diagrams\n")
+    put(tmp_path / "docs/decisions.md", "1 numbered diagrams\n")
     out = []
     doc_lint.check_diagram_count(out)
     assert [m.split(",")[0] for m in out] == ["PROGRESS.md: 3 numbered diagrams", "docs/a.md: 1 numbered diagrams"]

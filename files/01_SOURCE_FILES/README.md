@@ -15,9 +15,9 @@ What the chip is built from: the RTL, its source list and the specifications.
 | `filelist.f` | source list of the GDS build (`source_files`) | in repo: [info.yaml](../../info.yaml) | 2.5 kB |
 | `Makefile` | same source list for simulation (`PROJECT_SOURCES`) | in repo: [test/Makefile](../../test/Makefile) | 4.7 kB |
 | `top.sv` | top module (Verilog-2005) | in repo: [src/tt_um_notcleo_jspe.v](../../src/tt_um_notcleo_jspe.v) | 8.9 kB |
-| `REQUIREMENTS.md` | requirements | in repo: [docs/spec/REQUIREMENTS.md](../../docs/spec/REQUIREMENTS.md) | 12.8 kB |
-| `ARCH.md` | architecture specification | in repo: [docs/spec/ARCH.md](../../docs/spec/ARCH.md) | 46.7 kB |
-| `ISA.md` | instruction set specification | in repo: [docs/spec/ISA.md](../../docs/spec/ISA.md) | 26.7 kB |
+| `requirements.md` | requirements | in repo: [docs/spec/requirements.md](../../docs/spec/requirements.md) | 12.8 kB |
+| `arch.md` | architecture specification | in repo: [docs/spec/arch.md](../../docs/spec/arch.md) | 46.7 kB |
+| `isa.md` | instruction set specification | in repo: [docs/spec/isa.md](../../docs/spec/isa.md) | 26.7 kB |
 | `isa.yaml` | machine-readable instruction set | in repo: [docs/spec/isa.yaml](../../docs/spec/isa.yaml) | 20.2 kB |
-| `PINS.md` | pin assignment | in repo: [docs/spec/PINS.md](../../docs/spec/PINS.md) | 13.5 kB |
-| `HOSTIF.md` | host interface specification | in repo: [docs/spec/HOSTIF.md](../../docs/spec/HOSTIF.md) | 16.1 kB |
+| `pins.md` | pin assignment | in repo: [docs/spec/pins.md](../../docs/spec/pins.md) | 13.5 kB |
+| `hostif.md` | host interface specification | in repo: [docs/spec/hostif.md](../../docs/spec/hostif.md) | 16.1 kB |

@@ -37,7 +37,7 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 | RTL, Hardcaml | [src_hardcaml/](../src_hardcaml/README.md) | sections 1, 8 |
 | Tests and proofs | [sw/tests/](../sw/tests), [test/](../test/README.md), [formal/](../formal) | sections 3, 7 |
 | Host library and demos | [host/jspe.py](../host/jspe.py), [host/examples/](../host/examples/README.md) | sections 9, 10 |
-| Wiring, schematics, SPICE | [docs/WIRING.md](../docs/WIRING.md), [diagrams/](../diagrams/DIAGRAMS.md) | sections 4, 9 |
+| Wiring, schematics, SPICE | [docs/wiring.md](../docs/wiring.md), [diagrams/](../diagrams/DIAGRAMS.md) | sections 4, 9 |
 | Layout and sign-off files | [files/](../files/README.md) | section 8 |
 
 ## 1. Install
@@ -109,7 +109,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 ```
 
 - **Expected:** on the simulator one PASS line per expectation and `PASS uart_echo`; on the RTL `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. **Time:** under 1 s, then 6 s.
-- **If it fails:** `rejected` means that the file contradicts itself, for example two engines on one pad. The format: [SOFTWARE 6](../docs/SOFTWARE.md#6-cold-start-and-scenario-runner).
+- **If it fails:** `rejected` means that the file contradicts itself, for example two engines on one pad. The format: [SOFTWARE 6](../docs/software.md#6-cold-start-and-scenario-runner).
 
 **Step 5. Open the waveform** the RTL run left behind.
 
@@ -117,7 +117,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 surfer test/tb.fst    # or: gtkwave test/tb.fst
 ```
 
-- **Expected:** the chip's pads and every register below `tb`. How to read one: [WAVEFORMS](../docs/WAVEFORMS.md).
+- **Expected:** the chip's pads and every register below `tb`. How to read one: [WAVEFORMS](../docs/waveforms.md).
 - **If it fails:** no file: `make test-par` writes none; use `make scenario ... BACKEND=rtl` or `make test`.
 
 Every way to run a program:
@@ -150,7 +150,7 @@ Every way to run a program:
 - **DIP switches of the demo board:** all off. A switch that is on fights the RP2350, which drives `ui_in[3]`.
 - After reset every `uio` pad is released and every output is 0, except H_TX, which is 1.
 
-Pads and external parts of every protocol: [WIRING](../docs/WIRING.md#6-io-usage-per-protocol).
+Pads and external parts of every protocol: [WIRING](../docs/wiring.md#6-io-usage-per-protocol).
 
 ## 5. The instruction set in short
 
@@ -176,7 +176,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another. Programs written in clocks have no such option |
 
-Everything else, with a program explained clock by clock: [ISA](../docs/ISA.md).
+Everything else, with a program explained clock by clock: [ISA](../docs/isa.md).
 
 ## 6. Write your own protocol
 
@@ -198,7 +198,7 @@ python3 sw/trial/new_protocol.py --dry demo
 | `sw/tests/test_trial_demo.py` | a partner model written from the specification, and the checks |
 | `test/test_trial_demo.py` | the same traffic on the RTL |
 
-What each line of these files does: [protocol/README.md](protocol/README.md). The nearest program to copy from: [PROTOCOLS](../docs/PROTOCOLS.md).
+What each line of these files does: [protocol/README.md](protocol/README.md). The nearest program to copy from: [PROTOCOLS](../docs/protocols.md).
 
 **Step 2. Assemble.**
 
@@ -280,7 +280,7 @@ rm docs/spec/programs/demo.s docs/spec/programs/demo_design.md sw/tests/test_tri
 A new protocol does not need this. What stops being true when a file in `src/` changes:
 
 - `make check` and the [freeze workflow](../.github/workflows/freeze.yaml) fail: they compare `src/` with the tag `rtl-freeze`.
-- The [flexibility trial](../docs/PROTOCOLS.md#8-flexibility-trial) ran on the frozen chip; its result does not carry over to another one.
+- The [flexibility trial](../docs/protocols.md#8-flexibility-trial) ran on the frozen chip; its result does not carry over to another one.
 - Every layout, timing and power number belongs to the old netlist.
 
 Run again, cheapest first:
@@ -316,11 +316,11 @@ make struct
 | Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
 | PC | Python 3.11 or newer, `mpremote` (`pip install mpremote`) | USB |
 | Your device | 3.3 V levels, common ground | the Pmod header of its pads |
-| External parts | per protocol: [WIRING 5](../docs/WIRING.md#5-external-parts-per-protocol) | between the header and the device |
+| External parts | per protocol: [WIRING 5](../docs/wiring.md#5-external-parts-per-protocol) | between the header and the device |
 
 1. **Firmware.** Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board. If it fails: use a USB cable that carries data.
 2. **Switches.** All DIP switches off, no Pmod for the echo.
-3. **Wiring.** None for the echo. For a device, follow its [schematic and wiring guide](../docs/WIRING.md#9-schematics-and-wiring-guides). Three [SPICE plots](../docs/WIRING.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
+3. **Wiring.** None for the echo. For a device, follow its [schematic and wiring guide](../docs/wiring.md#9-schematics-and-wiring-guides). Three [SPICE plots](../docs/wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
 4. **Image.** Assemble for the clock you will drive.
 
    ```sh
@@ -367,7 +367,7 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 | 48 MHz | most scripts in `host/examples`, USB low speed |
 | 40 MHz | Ethernet |
 
-Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/WIRING.md#7-the-demo-board).
+Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/wiring.md#7-the-demo-board).
 
 **Without a board:** the [GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) simulates the drawn transistors in the browser.
 
@@ -400,7 +400,7 @@ mpremote exec "import scenario_board; scenario_board.run('i2c_sensor_stretch.jso
 ```
 
 - **Expected:** `PASS i2c controller: 4 reads, SCL held low [0, 0, 3897, 0] clk longer`, then `PASS: PASS 1, ...`, then `board files build/i2c_sensor_stretch.json, ...`. **Time:** 6 s, 30 s, under 1 s.
-- **On the board:** connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/WIRING.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
+- **On the board:** connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/wiring.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
 - **Another read or length:** the fault word in the file. Bits 11 to 8 are 3k - 1 for read k (up to 5), bits 7 to 0 the time in steps of 16 clocks ([fault_design.md](../docs/spec/programs/fault_design.md)).
 
 **(c) One chip, reloaded from UART to SPI to I2C** without a reset or a power cycle, by the same `load()` the board uses.
@@ -414,9 +414,9 @@ mpremote cp build/uart.bin build/spi.bin build/i2c.bin host/jspe.py :
 ```
 
 - **Expected:** `1 passed`, `PASS: PASS 2, ...` (the RTL file also holds demo b), `18 words, ...`, `42 words, ...`. **Time:** 5 s, 31 s, under 1 s.
-- **On the board:** open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/WIRING.md#controller-in-a-system-uart-spi-and-i2c-devices)).
+- **On the board:** open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/wiring.md#controller-in-a-system-uart-spi-and-i2c-devices)).
 
-What these two show, and more uses: [APPLICATIONS](../docs/APPLICATIONS.md).
+What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 
 ## 11. Troubleshooting
 
@@ -442,14 +442,14 @@ What these two show, and more uses: [APPLICATIONS](../docs/APPLICATIONS.md).
 
 | Looking for | Page |
 |---|---|
-| Every protocol: modes, rates, tests | [PROTOCOLS](../docs/PROTOCOLS.md) |
-| Pins, parts, schematics, the board | [WIRING](../docs/WIRING.md) |
-| How to read a waveform | [WAVEFORMS](../docs/WAVEFORMS.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| How the chip works | [ARCHITECTURE](../docs/ARCHITECTURE.md), [ISA](../docs/ISA.md) |
-| Tools and host library | [SOFTWARE](../docs/SOFTWARE.md) |
-| How it was checked | [VERIFICATION](../docs/VERIFICATION.md) |
-| Uses | [APPLICATIONS](../docs/APPLICATIONS.md) |
-| Layout flow, area, timing, power | [IMPLEMENTATION](../docs/IMPLEMENTATION.md), [AREA](../docs/AREA.md), [TIMING](../docs/TIMING.md), [POWER](../docs/POWER.md) |
-| What it cannot do | [LIMITS](../docs/LIMITS.md) |
-| Why it is built this way | [DECISIONS](../docs/DECISIONS.md) |
+| Every protocol: modes, rates, tests | [PROTOCOLS](../docs/protocols.md) |
+| Pins, parts, schematics, the board | [WIRING](../docs/wiring.md) |
+| How to read a waveform | [WAVEFORMS](../docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| How the chip works | [ARCHITECTURE](../docs/architecture.md), [ISA](../docs/isa.md) |
+| Tools and host library | [SOFTWARE](../docs/software.md) |
+| How it was checked | [VERIFICATION](../docs/verification.md) |
+| Uses | [APPLICATIONS](../docs/applications.md) |
+| Layout flow, area, timing, power | [IMPLEMENTATION](../docs/implementation.md), [AREA](../docs/area.md), [TIMING](../docs/timing.md), [POWER](../docs/power.md) |
+| What it cannot do | [LIMITS](../docs/limits.md) |
+| Why it is built this way | [DECISIONS](../docs/decisions.md) |
 | All drawings | [DIAGRAMS](../diagrams/DIAGRAMS.md), [gallery](https://notcleo.github.io/cleo-gallery/) |

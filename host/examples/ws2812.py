@@ -1,5 +1,5 @@
-# WS2812 demo (PINS.md 3.5): ws2812.s on E0 drives uo_out[2] (GPIO35) -> 74AHCT1G125 -> strip DIN (Pmod, PINS.md 4).
-# clk = 48 MHz (PINS.md 2): THIRD = 20 clk = 417 ns, so T0H 417, T1H 833, T0L 833, T1L 417 ns (each within 150 ns).
+# WS2812 demo (pins.md 3.5): ws2812.s on E0 drives uo_out[2] (GPIO35) -> 74AHCT1G125 -> strip DIN (Pmod, pins.md 4).
+# clk = 48 MHz (pins.md 2): THIRD = 20 clk = 417 ns, so T0H 417, T1H 833, T0L 833, T1L 417 ns (each within 150 ns).
 # On the PC (ws2812.s has no CLK_HZ record: its timing is set by THIRD):
 #   python sw/jspe_asm.py -D THIRD=20 docs/spec/programs/ws2812.s -o ws2812
 # Copy ws2812.bin and host/jspe.py to the board, then run this file. Untested on hardware.

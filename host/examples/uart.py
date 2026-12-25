@@ -1,10 +1,10 @@
-# UART demo (PINS.md 3.1): uart_tx.s on E0 drives uo_out[0], uart_rx.s on E1 reads ui_in[7]; 1 Mbaud 8N1.
-# clk = 48 MHz: the TT firmware sets sys = 96 MHz; clk_peri stays 48 MHz, so link 3 Mbaud = B 16 exactly (PINS.md 2)
+# UART demo (pins.md 3.1): uart_tx.s on E0 drives uo_out[0], uart_rx.s on E1 reads ui_in[7]; 1 Mbaud 8N1.
+# clk = 48 MHz: the TT firmware sets sys = 96 MHz; clk_peri stays 48 MHz, so link 3 Mbaud = B 16 exactly (pins.md 2)
 # On the PC (CLK_HZ must match CLK; the loader checks the image's CLK record):
 #   python sw/jspe_asm.py -D CLK_HZ=48000000 docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
 # Copy uart.bin and host/jspe.py to the board, then run this file.
 # Partner: GPIO24 (-> ui_in[7]) is UART1 TX, taken by the host link, so the partner is a PIO UART on GPIO24 and
-# GPIO33 (<- uo_out[0]) (pico-sdk io_bank0.h; PINS.md 3.1).
+# GPIO33 (<- uo_out[0]) (pico-sdk io_bank0.h; pins.md 3.1).
 import time
 import machine
 import rp2

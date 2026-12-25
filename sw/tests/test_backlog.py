@@ -1,4 +1,4 @@
-# docs/spec/BACKLOG.md §3.1, 3.3, 3.4 measurements on the ISS: software DMA, timer capture, on-chip bridges.
+# docs/spec/backlog.md §3.1, 3.3, 3.4 measurements on the ISS: software DMA, timer capture, on-chip bridges.
 import os
 import random
 import pytest
