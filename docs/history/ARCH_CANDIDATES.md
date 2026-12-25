@@ -1,7 +1,7 @@
 # ARCH_CANDIDATES: Phase 2a (2026-11-14)
 
-Three candidate architectures, drafted before reviewing prior art; §9 holds the adjustments after comparing against it.
-None is modelled on RP2040 PIO or TI PRU. All numbers are pre-synthesis estimates (cells ±30 %) unless marked *measured*.
+Three candidate architectures; §9 holds the adjustments made before approval.
+All numbers are pre-synthesis estimates (cells ±30 %) unless marked *measured*.
 Two figures in §§0–8 are superseded by §9: the flop fallback is ≈ 7.7K cells (not 4.8K) and the host link is capped at 1.0K cells (not 0.6K).
 **Approved 2026-11-15: Candidate B (Cleo) with the changes in §10** (time-division fetch with prefetch, latched events). §2, §5, §7 and §8 were edited to match; where an older section and §10 differ, §10 wins.
 
@@ -319,7 +319,7 @@ Deliberately left out of v1: parallel 2/4-bit shift (Dual/Quad SPI), 10 Mbit Man
 
 ---
 
-## 9. Adjustments before approval (2026-11-14, compared against prior art; they describe B before the changes of §10)
+## 9. Adjustments before approval (2026-11-14; they describe B before the changes of §10)
 
 The choice stands: **Candidate B (Cleo)**. Adjustments:
 

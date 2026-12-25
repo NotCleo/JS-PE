@@ -98,7 +98,25 @@ def em_dashes_are_found(tmp_path, monkeypatch):
     assert out == ["a.md:2: em dash (U+2014)", "x/b.py:2: em dash (U+2014)"]
 
 
+def mermaid_blocks_are_found(tmp_path, monkeypatch):
+    # a fenced Mermaid block fails in every tracked .md file; the word in text, other fences and untracked files pass (D584)
+    monkeypatch.chdir(tmp_path)
+    block = "%s\ngraph LR\n  A --> B\n```\n"
+    put(tmp_path / "a.md", "text\n\n" + block % "```mermaid")
+    put(tmp_path / "docs/b.md", "- item\n\n  " + block % "```Mermaid")
+    put(tmp_path / "docs/ok.md", "a mermaid diagram, `mermaid`\n\n" + block % "```text")
+    put(tmp_path / "x.py", block % "```mermaid")
+    put(tmp_path / "new.md", block % "```mermaid")
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "a.md", "docs", "x.py"], check=True)
+    out = []
+    doc_lint.check_mermaid(out)
+    assert [m.split(": ")[0] for m in out] == ["a.md:3", "docs/b.md:3"]
+
+
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
+    (tmp_path / "mermaid").mkdir()
+    mermaid_blocks_are_found(tmp_path / "mermaid", monkeypatch)
     (tmp_path / "names").mkdir()
     private_names_and_run_index(tmp_path / "names", monkeypatch)
     (tmp_path / "dash").mkdir()

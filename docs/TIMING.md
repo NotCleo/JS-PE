@@ -33,7 +33,7 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 | 40 MHz | 10BASE-T Ethernet | the receiver takes 8 samples per bit, on both edges, so the clock also needs 50 % duty |
 | other, up to 50 MHz | allowed | assemble with `-D CLK_HZ=` equal to the clock you drive: the loader refuses a mismatch |
 
-The chip has one clock domain and no clock gating. The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock. Setting the clock on the board: [GETTING_STARTED](GETTING_STARTED.md).
+The chip has one clock domain and no clock gating. The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock. Setting the clock on the board: [WIRING 7.4](WIRING.md#74-clock).
 
 ## 3. Reaction times
 

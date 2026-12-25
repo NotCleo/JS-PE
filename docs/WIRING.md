@@ -15,7 +15,7 @@ No circuit on this page has been built; the programs behind them are verified in
 - [9. Schematics and wiring guides](#9-schematics-and-wiring-guides)
 - [10. SPICE plots](#10-spice-plots)
 
-What can be wired to the chip and what it needs. Pin maps and parts come from [docs/spec/PINS.md](spec/PINS.md) (sections 3–5) and the program headers in [docs/spec/programs/](spec/programs). No external device has been connected yet: every "supported" row is verified in simulation only (ISS, RTL, gate level; see [VERIFICATION.md](VERIFICATION.md)). "Feasible" rows are my reading of the timing limits, with no program or test behind them.
+What can be wired to the chip and what it needs. Pin maps and parts come from [docs/spec/PINS.md](spec/PINS.md) (sections 3–5) and the program headers in [docs/spec/programs/](spec/programs). No external device has been connected yet: every "supported" row is verified in simulation only (ISS, RTL, gate level; see [VERIFICATION.md](VERIFICATION.md)). "Feasible" rows are our reading of the timing limits, with no program or test behind them.
 
 ## 1. Electrical rules
 
@@ -72,35 +72,32 @@ The RP2350 on the demo board can stand in for every supported partner (PIO UART/
 
 ### UART
 
-```mermaid
-flowchart LR
-  subgraph JSPE[Cleo]
-    E0[E0 uart_tx.s] --> TXD[uo_out 0]
-    RXD[ui_in 7] --> E1[E1 uart_rx.s]
-    E1 --> RTS[uo_out 1]
-    CTS[ui_in 2] --> E0
-  end
-  TXD --> DEV[UART device RX]
-  DEVTX[UART device TX] --> RXD
-  RTS -.optional.-> DEVCTS[device CTS]
-  DEVRTS[device RTS] -.optional.-> CTS
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/uart.dark.svg">
+  <img alt="UART on Cleo: host, two engines and the pads TXD, RXD, RTS and CTS, with numbered steps" src="../diagrams/03_protocols/uart.light.svg">
+</picture>
+
+*uart_tx.s on E0 and uart_rx.s on E1. The numbered steps are also [tables](../diagrams/DIAGRAMS.md).*
+
+| Part | Value | Connects to |
+|---|---|---|
+| UART device | 3.3 V levels, 8N1 by default | its RX to TXD `uo_out[0]`, its TX to RXD `ui_in[7]` |
+| Flow control, optional | `CTS=1`, `RTS=1` | its RTS to CTS `ui_in[2]`, its CTS to RTS `uo_out[1]` |
+| Ground | - | common to both |
 
 ### SPI
 
-```mermaid
-flowchart LR
-  subgraph JSPE[Cleo, spi_ctrl.s or spi_tgt.s on E0]
-    SCK[uio 3 SCK]
-    CS[uio 0 CS]
-    MOSI[uio 1 MOSI]
-    MISO[uio 2 MISO]
-  end
-  SCK --- P[SPI partner]
-  CS --- P
-  MOSI --- P
-  MISO --- P
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/spi_ctrl.dark.svg">
+  <img alt="SPI controller on Cleo: host, one engine and the pads SCK, CS, MOSI and MISO, with numbered steps" src="../diagrams/03_protocols/spi_ctrl.light.svg">
+</picture>
+
+*Cleo as the controller; as the target: [spi_tgt](../diagrams/03_protocols/spi_tgt.light.svg).*
+
+| Part | Value | Connects to |
+|---|---|---|
+| SPI partner | 3.3 V levels, modes 0 to 3 | SCK `uio[3]`, CS `uio[0]`, MOSI `uio[1]`, MISO `uio[2]` |
+| Pull-up on CS, optional | 4.7 kΩ | CS to 3.3 V: keeps the partner idle while no program runs |
 
 As controller the chip drives SCK, CS, MOSI; as target it drives MISO only while CS is low (released otherwise).
 
@@ -122,45 +119,59 @@ All 3.3 V; parts of 5 V families (older 93C46) need level shifting. None of this
 
 ### I2C
 
-```mermaid
-flowchart LR
-  V[3.3 V] --- R1[4.7 kΩ] --- SCL
-  V --- R2[4.7 kΩ] --- SDA
-  subgraph JSPE[Cleo, one I2C program on E0]
-    SCL[uio 6 SCL od]
-    SDA[uio 5 SDA od]
-  end
-  SCL --- D[I2C device]
-  SDA --- D
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/i2c_ctrl.dark.svg">
+  <img alt="I2C controller on Cleo: host, one engine and the open-drain pads SCL and SDA, with numbered steps" src="../diagrams/03_protocols/i2c_ctrl.light.svg">
+</picture>
+
+*Cleo as the controller; as the target: [i2c_tgt](../diagrams/03_protocols/i2c_tgt.light.svg). Schematic: [section 9](#i2c-smbus).*
+
+| Part | Value | Connects to |
+|---|---|---|
+| I2C device | 3.3 V levels | SCL `uio[6]`, SDA `uio[5]`, both open drain |
+| Two pull-ups | 4.7 kΩ; 2.2 kΩ for long wires or 1 MHz | SCL to 3.3 V and SDA to 3.3 V |
 
 ### WS2812
 
-```mermaid
-flowchart LR
-  E0[E0 ws2812.s] --> P[uo_out 2] --> B[74AHCT1G125 3.3 V to 5 V] --> R[330 Ω] --> LED[LED strip DIN]
-  PSU[5 V supply + 470 µF] --- LED
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/ws2812.dark.svg">
+  <img alt="WS2812 on Cleo: host, one engine and the pad DOUT to the LED strip, with numbered steps" src="../diagrams/03_protocols/ws2812.light.svg">
+</picture>
+
+*ws2812.s on E0. Schematic: [section 9](#ws2812-sk6812-strip-at-5-v).*
+
+| Part | Value | Connects to |
+|---|---|---|
+| Level shifter | 74AHCT1G125, supply 5 V, OE to GND | input from DOUT `uo_out[2]` |
+| Series resistor | 330 Ω | buffer output to DIN of the strip |
+| Supply | 5 V with ≥ 470 µF | strip and buffer; ground common with the board |
 
 ### Manchester
 
-```mermaid
-flowchart LR
-  E0[E0 manchester TX] --> TX[uo_out 3] --> LINE((line or jumper)) --> RX[ui_in 4] --> E1[E1 manchester RX]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/manchester.dark.svg">
+  <img alt="Manchester on Cleo: a transmit engine, a receive engine and the pads TX and RX, with numbered steps" src="../diagrams/03_protocols/manchester.light.svg">
+</picture>
+
+*manchester.s, transmit on E0 and receive on E1.*
+
+| Part | Value | Connects to |
+|---|---|---|
+| Line, or a jumper for the loop-back | - | TX `uo_out[3]` to RX `ui_in[4]` |
 
 ### CAN (bench)
 
-```mermaid
-flowchart LR
-  V[3.3 V] --- R[pull-up] --- BUS((wired-AND bus))
-  subgraph JSPE[Cleo, can.s]
-    ETX[E_TX owns pad] --> PAD[uio 4 od]
-    PAD --> ERX[E_RX reads pad]
-  end
-  PAD --- BUS
-  BUS --- NODE[RP2350 PIO node, open-drain]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/can.dark.svg">
+  <img alt="CAN on Cleo: transmit and receive engines on one open-drain pad, with numbered steps" src="../diagrams/03_protocols/can.light.svg">
+</picture>
+
+*can.s on one open-drain pad, without a transceiver. Schematic: [section 9](#can-bench-bus-no-transceiver).*
+
+| Part | Value | Connects to |
+|---|---|---|
+| Pull-up | 2.2 kΩ | bus `uio[4]` to 3.3 V |
+| Other nodes | open-drain outputs, for example an RP2350 PIO node | the same wire: any node can pull it low |
 
 ### USB LS (Pmod)
 Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/programs/usb_ls_design.md), host [usb_hid.py](../host/examples/usb_hid.py) (not run on hardware).
@@ -237,7 +248,7 @@ A protocol that is not in the table needs no part: UART, SPI with one chip selec
 
 Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
 
-The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](https://tinytapeout.com/specs/pcb-etr/), [quick start](https://tinytapeout.com/guides/get-started-demoboard-etr/)). That the `ttihp27a` chips ship on this board is an assumption: Tiny Tapeout has not published a board for this shuttle yet. Its three Pmod headers are INPUT (`ui_in`), BIDIR (`uio`) and OUTPUT (`uo_out`): pins 1 to 4 are bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 3.3 V ([board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb)). Keep all DIP switches off: a switch and a wire must not drive the same `ui_in` pin.
+The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](https://tinytapeout.com/specs/pcb-etr/), [quick start](https://tinytapeout.com/guides/get-started-demoboard-etr/)). Its three Pmod headers are INPUT (`ui_in`), BIDIR (`uio`) and OUTPUT (`uo_out`): pins 1 to 4 are bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 3.3 V ([board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb)). Keep all DIP switches off: a switch and a wire must not drive the same `ui_in` pin.
 
 ## 6. IO usage per protocol
 
@@ -295,47 +306,18 @@ Default pins; a program can bind its logical pins to other pads (only the host l
 
 ### 7.1 Block diagram
 
-```mermaid
-flowchart LR
-  subgraph RP["RP2350 on the demo board"]
-    direction TB
-    PWM["PWM on GPIO16<br/>(project clk)"]
-    RSTP["GPIO14<br/>(rst_n)"]
-    U1["UART1 = host link<br/>TX GPIO20 · RX GPIO37 · CTS GPIO38"]
-    U0["UART0 = echo partner<br/>TX GPIO18 · RX GPIO33"]
-  end
-  subgraph CLEO["Cleo · tt_um_notcleo_jspe"]
-    direction TB
-    LINK["Host link parser"]
-    E0["Engine 0<br/>uart_tx.s"]
-    E1["Engine 1<br/>uart_rx.s"]
-  end
-  PWM -. "① clk 50 MHz" .-> CLEO
-  RSTP -. "① rst_n" .-> CLEO
-  U1 -- "② H_RX ui_in[3]: SYNC, load" --> LINK
-  LINK -- "③ H_TX uo_out[4]: replies, streams" --> U1
-  LINK -. "H_RDY uo_out[5], 0 = ready" .-> U1
-  LINK -- "④ SEL 0 + data" --> E0
-  E0 -- "④ TXD uo_out[0]" --> U0
-  U0 -- "⑤ RXD ui_in[1]" --> E1
-  E1 -- "⑥ stream 1" --> LINK
-  linkStyle 0,1,4 stroke:#E07B00,stroke-width:2px,stroke-dasharray:5 4
-  linkStyle 2,3,5,8 stroke:#1F6FEB,stroke-width:2px
-  linkStyle 6,7 stroke:#2DA44E,stroke-width:2px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/demo_board_echo.dark.svg">
+  <img alt="UART echo on the demo board: clock and reset, the host link on UART1 and the echo partner on UART0, with 8 numbered steps" src="../diagrams/01_concepts/demo_board_echo.light.svg">
+</picture>
 
-| Colour | Path |
-|---|---|
-| Orange, dashed | Control: clock, reset, H_RDY flow control |
-| Blue | Host link data (commands, replies, engine streams) |
-| Green | The UART line under test (Cleo pads to the RP2350's UART0) |
+*Which RP2350 pin meets which Cleo pin in the UART echo, the first demo to try. Not run on a board.*
 
-1. The RP2350 drives `clk` (PWM) and holds `rst_n` low while the link UART comes up.
-2. The host sends `SYNC`, then loads the image over H_RX.
-3. Cleo answers on H_TX (ID, memory read-back) and later sends engine streams there. H_RDY low means Cleo can take a data byte.
-4. The host selects engine 0 and sends bytes; `uart_tx.s` puts them on `uo_out[0]`, which the RP2350's UART0 receives.
-5. UART0 sends bytes into `ui_in[1]`; `uart_rx.s` on engine 1 receives them.
-6. Engine 1 streams them to the host, which sends them back through step 4: that is the echo.
+| Part | Value | Connects to |
+|---|---|---|
+| Clock and reset | 50 MHz; reset is active low | GPIO16 to `clk`, GPIO14 to `rst_n` |
+| UART1, the host link | `clk` / 16 = 3.125 Mbaud | GPIO20 to H_RX `ui_in[3]`, H_TX `uo_out[4]` to GPIO37, H_RDY `uo_out[5]` to GPIO38 (0 = ready) |
+| UART0, the echo partner | 500 kbaud | GPIO18 to RXD `ui_in[1]`, TXD `uo_out[0]` to GPIO33 |
 
 ### 7.2 Pin map
 
@@ -356,6 +338,149 @@ Host link pins are fixed in Cleo ([PINS.md section 2](spec/PINS.md#2-fixed-pins-
 
 **PIO and GPIO32 or higher.** A PIO block reaches GPIO0-31 or GPIO16-47, and starts at 0. All `uo_out` pins are GPIO33-40, so a script that gives them to a state machine must first call `rp2.PIO(0).gpio_base(Pin(16))`, before any program is loaded into that PIO. If it is missing, an `out_base`, `set_base` or `sideset_base` of 32 or more raises `ValueError` ([rp2_pio.c, `asm_pio_get_pins`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/rp2_pio.c#L261-L271)). An `in_base` or `jmp_pin` raises nothing: the SDK refuses the pin settings ([pio.h, `pio_sm_set_config`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_pio/include/hardware/pio.h#L838-L884)), MicroPython ignores the return value, and the state machine runs without its pins.
 
+The rest of this section is the reference behind [template/README.md section 9](../template/README.md#9-the-board), which gives the steps in order. **Nothing here has run on hardware: the chip has not been made.** The board facts come from reading source code on 2026-12-17: tt-micropython-firmware `f2e54eb`, tt-demo-pcb `bbf3dd1`, MicroPython `483a622`, pico-sdk `079c6f3`. Items marked **[unconfirmed]** or **[inferred]** are listed again in section 7.8.
+
+### 7.3 Firmware settings and selecting the project
+
+| Item | Setting | Source |
+|---|---|---|
+| Firmware | TT MicroPython SDK UF2 from the releases page (hold BOOT, copy the UF2). Updating erases the board's files, `config.ini` included | [firmware README, Installation](https://github.com/TinyTapeout/tt-micropython-firmware#installation), [ETR demo board guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
+| Project index | The firmware only knows the projects in the index files it ships; Cleo is in none yet, so `tt.shuttle.tt_um_notcleo_jspe` raises `AttributeError` today | [release.yml](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/.github/workflows/release.yml#L11) |
+| DIP switches | All `ui_in` switches **off**: the RP2350 drives `ui_in[1]` and `ui_in[3]` | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (inputs are driven by the RP2350 or by switches and Pmods, not both), [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side) |
+| Pmods | None for this demo. With a Pmod that drives `ui_in` (for example the Ethernet Pmod), use `mode = ASIC_MANUAL_INPUTS` (section 7.7) | [firmware config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md), [host/coldstart.py](../host/coldstart.py) |
+| Files on the board | `uart.bin` (section 7.6) and `host/jspe.py`: `mpremote cp uart.bin host/jspe.py :`, then `mpremote run host/examples/tt_demoboard/cleo_uart_echo.py` | [host/examples/README.md](../host/examples/README.md) |
+| TT Commander | Holds the board's serial port while connected; disconnect it before using `mpremote` **[inferred]** | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) (Commander uses Web Serial) |
+
+| Way | How | Source |
+|---|---|---|
+| TT Commander | [commander.tinytapeout.com](https://commander.tinytapeout.com/) in Chrome, Edge, Opera or Brave: CONNECT TO BOARD, pick the project in the drop-down, SELECT | [ETR guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) |
+| REPL | `tt = DemoBoard.get()` then `tt.shuttle.tt_um_notcleo_jspe.enable()`; search with `tt.shuttle.find('notcleo')` | [demoboard.py `get`](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L59), [project_mux.py `enable`](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/project_mux.py#L525), [`find`](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/project_mux.py#L624) |
+| By address | `tt.shuttle[N].enable()` (N = project address) **[unconfirmed: Cleo has no address yet]** | [firmware README, Selecting and loading projects](https://github.com/TinyTapeout/tt-micropython-firmware#selecting-and-loading-projects) |
+| Boot default | `config.ini` `[DEFAULT] project = tt_um_notcleo_jspe` | [firmware config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md) |
+
+What `enable()` does that matters here ([project_mux.py L525](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/project_mux.py#L525), [demoboard.py `apply_user_config` L507](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L507)):
+
+| Effect | Consequence for Cleo |
+|---|---|
+| Refuses a design whose `danger_level` is not safe unless `force=True` | If the project index marks Cleo otherwise, call `enable(force=True)` **[unconfirmed]** |
+| Pulses the mux, then applies `config.ini`. With no `[tt_um_notcleo_jspe]` section it resets the system clock to `rp_clock_frequency` (125 MHz by default), toggles reset once, and starts the PWM clock at the project index's `clock_hz` | Call `reset_project(True)`, `clock_project_PWM()` and `machine.freq()` **after** `enable()`, never before |
+
+### 7.4 Clock
+
+`tt.clock_project_PWM(hz)` ([demoboard.py L340](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L340)) turns on RP clock drive, picks a system clock with `_get_best_rp2040_freq` ([L449](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L449)), sets it with `machine.freq(f)` ([platform/rp2.py L80](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/util/platform/rp2.py#L80)) and runs PWM on GPIO16 ([gpio_map_dbv3.py L90](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/pins/gpio_map_dbv3.py#L90)).
+
+The catch is the link UART. Cleo's link bit is exactly 16 `clk` after reset, so the host baud must be exactly `clk / 16` ([ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side), [PINS.md section 2](spec/PINS.md)). The RP2350 UART runs from `clk_peri`, which `machine.freq(f)` sets to 48 MHz ([pico-sdk clocks.c, `set_sys_clock_pll`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_clocks/clocks.c#L391-L426)). `machine.freq(f, f)` then moves `clk_peri` onto the system PLL ([MicroPython modmachine.c, `mp_machine_set_freq`](https://github.com/micropython/micropython/blob/483a622c44df09ef52c32381fddf0a32d605b9fd/ports/rp2/modmachine.c#L105-L149)).
+
+| `clk` | Sys clock the firmware picks (computed by running its function) | Link baud (`clk/16`) | UART baud with `clk_peri` 48 MHz | With `machine.freq(f, f)` | Use for |
+|---|---|---|---|---|---|
+| **50 MHz** | 100 MHz (PWM ÷2) | 3.125 Mbaud | 3.000 Mbaud, **−4 %: do not use** | 3.125 Mbaud, exact | Default (`info.yaml` `clock_hz: 50000000`) |
+| 48 MHz | 96 MHz | 3.000 Mbaud | 3.000 Mbaud, exact | exact | Most scripts in `host/examples` |
+| **40 MHz** | 80 MHz | 2.500 Mbaud | 2.494 Mbaud, −0.26 % (works, not exact) | 2.500 Mbaud, exact | Ethernet images (`CLK_HZ=40000000`) |
+
+Baud errors are computed with the pico-sdk divider formula ([uart.c, `uart_set_baudrate`](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2_common/hardware_uart/uart.c#L155-L180)); nothing was measured on a board.
+
+**How bad is −4 %?** Over the 9.5 bits from the start edge to the middle of the stop bit it adds up to 0.4 bit, and 0.5 bit is the limit. With the ideal edges of the simulator the echo script still passes; on a board, pad delays and the UART's 1/16-bit sampling use up part of the last 0.1 bit (32 ns). Treat it as broken, even if it seems to work.
+
+| Rule | Why |
+|---|---|
+| Assemble with `-D CLK_HZ=` equal to the clock you drive | The `.bin` CLK record is checked by the loader; program bit timings are built from `CLK_HZ` ([HOSTIF.md section 7](spec/HOSTIF.md#7-load-image-bin)) |
+| Call `machine.freq(f, f)`, with `f = machine.freq()`, **after** every firmware call that may change the system clock (`enable()`, `clock_project_PWM()`, `reset_system_clock()`), and before creating the UARTs | Those calls use `machine.freq(f)`, which puts `clk_peri` back on 48 MHz |
+| Read `f` back; do not assume `2 * clk` | The firmware picks `f = k * clk` with an even `k`: 2 at 40, 48 and 50 MHz, but 4 at 25 MHz (100 MHz) and 12 at 10 MHz (120 MHz). Its PWM divider is set for that `f`, so another system clock would give the chip a wrong `clk`. The link is exact for every whole `k` |
+| Do it with the project in reset | Re-setting the PLL can glitch the PWM clock for a moment **[inferred]** |
+| Optional `config.ini` `[tt_um_notcleo_jspe] clock_frequency = 50e6` | Firmware then starts the clock on `enable()`; you still need `machine.freq(f, f)` ([config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md)) |
+
+`machine.freq(f, f)` is in MicroPython `master`; the firmware's release workflow builds MicroPython from its default branch, so a recent UF2 should have it **[unconfirmed on the UF2 you flash: if it raises `TypeError`, the build is older]** ([release.yml](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/.github/workflows/release.yml)). 100 MHz and 80 MHz as RP2350 system clocks were not tried on hardware.
+
+### 7.5 Reset
+
+| Call | Effect | Source |
+|---|---|---|
+| `tt.reset_project(True)` | `rst_n` (GPIO14) becomes an output, driven low | [demoboard.py L267](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/src/ttboard/demoboard.py#L267) |
+| `tt.reset_project(False)` | Drives high, then makes the pin an input (board pull-up and button hold it high) | same |
+| `config.ini` `start_in_reset = yes` | Project held in reset when enabled | [config.md](https://github.com/TinyTapeout/tt-micropython-firmware/blob/f2e54ebe45083b6f8ddb3192c042a450c2b8809e/config.md) |
+
+Cleo-specific order ([ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side), [host/examples/uart.py](../host/examples/uart.py)): hold reset, open the link UART so H_RX idles high, then release. H_RX low after reset reads as a break and gives `ESC 0x8C` ([HOSTIF.md section 9](spec/HOSTIF.md#9-errors)). After reset all engines are stopped, `LINK` = 16 clk per bit, no stream is selected, and every pad is off; anything loaded before is gone.
+
+### 7.6 Host link operations and the image
+
+Normative spec: [docs/spec/HOSTIF.md](spec/HOSTIF.md); summary: [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side); reference host code: [host/jspe.py](../host/jspe.py) (`Link.load`, `Link.send`).
+
+| Item | Value |
+|---|---|
+| Line | 8N1, LSB first, idle high; 16 clk per bit after reset |
+| Framing | `ESC` = 0x1B. Any other byte is stream data. `ESC` + op + fixed raw argument bytes. Data 0x1B is sent as `1B 1B` both ways |
+| Flow | H_RDY high = the selected stream's RX FIFO is nearly full; hardware CTS stops within one byte. Nothing flows the other way, so the host buffers H_TX (`rxbuf=4096`) |
+
+| Op used | Bytes after ESC | Reply |
+|---|---|---|
+| `SYNC` | `74` | `1B C4 10 4A` (ID 0x4A10) |
+| `STOP m`, `RST m` | `20\|m`, `50\|m` | none |
+| `WRREG` | `72 reg lo hi` | none |
+| `WRMEM` | `70 addr_lo addr_hi n-1` + n words, little-endian | none |
+| `RDMEM` | `71 addr_lo addr_hi n-1` | `1B C1` + 2n bytes |
+| `EXEC e` | `60\|e lo hi` | none |
+| `RUN m` | `30\|m` | none |
+| `SEL e` | `0e` (sent twice before data) | none |
+| Chip → host | `1B 0e` = stream switch to engine e; `1B 40\|c` = event; `1B 80\|e` OVR, `84\|e` halted, `88\|e` trapped, `8C` link error | |
+
+**The assembler's output.** `sw/jspe_asm.py` writes three files ([jspe_asm.py](../sw/jspe_asm.py)):
+
+| File | Contents | Loadable on its own? |
+|---|---|---|
+| `uart.hex` | The word list: 512 lines, one 16-bit word per memory address | No: it has no pad, engine-init or run information |
+| `uart.bin` | Header `JSPE`, version 1, record count, then records: CLK, RST, REG, MEM (the same word list in contiguous runs), EXEC, RUN ([`Image.records`](../sw/jspe_asm.py)) | Yes. This is what the script replays |
+| `uart.lst` | Listing for reading | No |
+
+Build (on the PC, in a checkout of this repository):
+
+```sh
+python sw/jspe_asm.py -D CLK_HZ=50000000 -D BAUD=500000 -D uart_rx.s:RXPIN=1 \
+    docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart
+# prints: 16 words, 2 engines, 2 deadlines ok
+```
+
+The `.bin` is 155 bytes with 29 records. At 50 MHz:
+
+| Record | Content |
+|---|---|
+| CLK | 50 000 000 |
+| RST | mask 0x3 (engines 0, 1) |
+| REG | FEED (0x0C) = 0, ERXCFG (0x20) = 0 |
+| MEM | 8 words at 0x000 (`uart_tx.s`), 8 words at 0x010 (`uart_rx.s`) |
+| REG | FILT = 0, PAD `uo_out[0]` (0x10) = 0x00 (off) |
+| EXEC | 8 init words to engine 0 (ends `jmp idle`), 11 to engine 1 (ends `jmp rx`) |
+| REG | PAD 0x10 = 0x40 (enable) |
+| RUN | mask 0x3 |
+
+Why BAUD = 500 000: it divides 40, 48 and 50 MHz to whole `clk` counts (80 / 96 / 100 per bit) and the RP2350's UART0 makes it exactly at each of those system clocks (divider 10, 12 and 12.5). The program default is 1 Mbaud ([uart_tx.s](spec/programs/uart_tx.s), [uart_rx.s](spec/programs/uart_rx.s)), which also works at 50 MHz.
+
+### 7.7 Ethernet at 40 MHz
+
+| Change | Value | Source |
+|---|---|---|
+| Project clock | `CLK = 40_000_000` in the script; `tt.clock_project_PWM(40_000_000)`, firmware picks 80 MHz sys | section 7.4 |
+| Link | 2.5 Mbaud (`CLK // 16`); exact only after `machine.freq(f, f)`, which `eth_arp.py` calls; −0.26 % without it. `eth_arp.py` also checks that `f` is an even multiple of 40 MHz: the receiver samples on both edges, so `clk` needs 50 % duty | [host/examples/eth_arp.py](../host/examples/eth_arp.py) |
+| Image | Assemble with `-D CLK_HZ=40000000`; Ethernet RX samples on both edges of 40 MHz and only works at 40 MHz | [WIRING 8](#8-ethernet-pmod-parts-and-calculations) |
+| Clock source | Crystal-derived (RP2350 PLL is fine) for the ±100 ppm Ethernet bit-rate limit | same |
+| Board mode | Pmod drives `ui_in`, so `config.ini` `[DEFAULT] mode = ASIC_MANUAL_INPUTS` plus `[tt_um_notcleo_jspe] start_in_reset = yes`, then the cold start in `host/coldstart.py` (pulls off, only `ui_in[3]` driven) | [host/coldstart.py](../host/coldstart.py), [ARCHITECTURE 10](ARCHITECTURE.md#10-host-link-chip-side) |
+
+The UART echo script itself runs at 40 MHz unchanged apart from `CLK` (checked in simulation).
+
+### 7.8 Not confirmed
+
+| Point | Status |
+|---|---|
+| Project name and address | `tt_um_notcleo_jspe` is the repo's `top_module` ([info.yaml](../info.yaml)); the firmware takes names and addresses from its project index, which does not list Cleo |
+| `danger_level` of the entry | If not safe, `enable(force=True)` is needed |
+| 50 MHz from the RP2350 | Firmware math gives sys 100 MHz, PWM ÷2 (computed by running its function). Not run on a board |
+| `machine.freq(f, f)` | In MicroPython `master` source; not confirmed in a specific TT UF2 |
+| PLL change glitching the PWM clock | Inferred; the script does it in reset, so harmless either way |
+| UART0 TX on GPIO18 (aux function) | MicroPython and pico-sdk sources say yes; not run on hardware |
+| Cleo's link at 3.125 Mbaud on the chip | Simulation only (ISS here; RTL tests in the repo) |
+| `PIO.gpio_base` in `uart.py`, `bridge.py`, `manchester.py` | Added after reading the MicroPython and pico-sdk sources (section 7.2); passes on the simulator with the same pin rules, not run on a board |
+| `mpremote` while TT Commander is connected | Inferred from Commander's use of Web Serial |
+| What the 7-segment display shows | Not covered |
+
 ## 8. Ethernet Pmod: parts and calculations
 
 Design note, 2026-12-16. **Not built and not tested**: no board exists, and every Cleo result quoted here is simulation ([LIMITS](LIMITS.md)). Chip: Cleo, Tiny Tapeout, IHP 130 nm, 3.3 V digital I/O.
@@ -374,85 +499,25 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 
 #### 8.1.1 Block diagram
 
-```mermaid
-flowchart LR
-  subgraph CLEO["Cleo on TT demo board (uio Pmod)"]
-    TXP["uio[0] TXP"]
-    TXN["uio[1] TXN"]
-    RXD["uio[2] RXD"]
-  end
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/eth_pmod.dark.svg">
+  <img alt="The Ethernet Pmod between Cleo and the RJ45 jack: transmit driver and resistors, receive termination, bias and comparator, with 11 numbered steps" src="../diagrams/03_protocols/eth_pmod.light.svg">
+</picture>
 
-  subgraph PMOD["Ethernet Pmod"]
-    PD["R10, R11 1 kΩ<br/>pull-downs"]
-    BUF["U1 line driver<br/>SN74LVC125A<br/>2 gates per leg"]
-    RG["R1-R4 15 Ω<br/>(one per gate)"]
-    CBLK["C1, C2 1 µF<br/>DC block"]
-    ESD["U3 ESD array<br/>TPD4E05U06"]
-    TERM["R5, R6 2 x 49.9 Ω<br/>RX termination"]
-    BIAS["VBIAS 1.65 V<br/>R7, R8 1 kΩ + 1 µF"]
-    NET["Rin, Rf, Ra, Rb<br/>hysteresis network"]
-    CMP["U2 comparator<br/>TLV3501"]
-    RS["R9 33 Ω"]
-  end
+*The analog path in 11 steps. Designed, not built. Schematic with every pin: [section 9](#10base-t-ethernet).*
 
-  subgraph JACK["J1 RJ45 MagJack LPJ0011FBNL"]
-    XTX["TX transformer 1CT:1CT<br/>+ CMC"]
-    XRX["RX transformer 1CT:1CT<br/>+ CMC"]
-    RJ["RJ45 pins 1,2 (TX)<br/>3,6 (RX)"]
-  end
-
-  TXP -->|"① CMOS 0/3.3 V"| BUF
-  TXN -->|"① CMOS 0/3.3 V"| BUF
-  PD -.- BUF
-  BUF -->|"② ±3.3 V diff"| RG
-  RG -->|"③"| CBLK
-  CBLK -->|"④ TD+/TD-"| XTX
-  XTX -->|"⑤ 2.2-2.8 V pk on 100 Ω"| RJ
-  RJ -->|"⑥ 0.585-2.8 V pk"| XRX
-  XRX -->|"⑦ RD+/RD-"| TERM
-  BIAS -.->|"⑧ 1.65 V via CT"| TERM
-  TERM -->|"⑨"| NET
-  NET -->|"⑩"| CMP
-  CMP -->|"⑪ 3.3 V CMOS"| RS
-  RS -->|"⑪"| RXD
-  ESD -.- RG
-  ESD -.- TERM
-
-  classDef tx fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a;
-  classDef rx fill:#dcfce7,stroke:#15803d,color:#14532d;
-  classDef bias fill:#fef3c7,stroke:#b45309,color:#78350f;
-  classDef prot fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d;
-  classDef mag fill:#ede9fe,stroke:#6d28d9,color:#4c1d95;
-  class TXP,TXN,PD,BUF,RG,CBLK tx;
-  class RXD,TERM,NET,CMP,RS rx;
-  class BIAS bias;
-  class ESD prot;
-  class XTX,XRX,RJ mag;
-```
-
-Legend
-
-| Colour | Path |
-|---|---|
-| Blue | TX data path (Cleo to line) |
-| Green | RX data path (line to Cleo) |
-| Amber, dashed | Bias (DC level, no data) |
-| Red, dotted | ESD protection (shunt to GND) |
-| Purple | Magnetics and connector (inside the MagJack) |
-
-Steps
-
-1. Cleo drives TXP and TXN as complementary 3.3 V CMOS. Between frames and link pulses it releases both pins, and R10 and R11 pull them low.
-2. U1 buffers each pin into two paralleled gates, so the chip pads carry no line current.
-3. One 15 Ω resistor per gate sets the source resistance and therefore the line amplitude (section 8.3).
-4. 1 µF in each leg blocks DC so a stuck TXP ≠ TXN can never short the buffer through the winding.
-5. The MagJack's 1:1 TX transformer puts 2.2–2.8 V peak differential on RJ45 pins 1/2.
-6. The link partner's signal arrives on RJ45 pins 3/6 (0.585 V peak minimum at 100 m, about 2.5 V on a short cable).
-7. The RX transformer passes it to RD+/RD−.
-8. The RX centre tap and the termination midpoint sit at VBIAS = 1.65 V, so the comparator sees a signal centred mid-rail.
-9. 2 × 49.9 Ω terminate the line in 100 Ω.
-10. The resistor network sets the comparator window: RXD goes high above +400 mV, low below +130 mV (section 8.4).
-11. U2 drives RXD (uio[2]) through 33 Ω. Cleo samples it on both edges of 40 MHz.
+| Part | Value | Connects to |
+|---|---|---|
+| R10, R11 | 1 kΩ pull-downs | TXP `uio[0]` and TXN `uio[1]` to GND |
+| U1 line driver | SN74LVC125A, 2 gates per leg | TXP, TXN to R1 to R4 |
+| R1 to R4 | 15 Ω, one per gate | U1 to C1, C2 |
+| C1, C2 | 1 µF, DC block | R1 to R4 to TD+ / TD− of the jack |
+| J1 MagJack | LPJ0011FBNL, two 1CT:1CT transformers with chokes | RJ45 pins 1, 2 (TX) and 3, 6 (RX) |
+| R5, R6 | 2 x 49.9 Ω | RD+ and RD− to the bias point: 100 Ω termination |
+| R7, R8 | 1 kΩ each, 1 µF | 3.3 V divider: 1.65 V for the RX centre tap and the midpoint of R5, R6 |
+| Rin, Rf, Ra, Rb | values in section 8.4 | hysteresis network between R5, R6 and U2 |
+| U2 comparator | TLV3501 | output through R9 (33 Ω) to RXD `uio[2]` |
+| U3 ESD array | TPD4E05U06 | line side of both pairs to GND |
 
 #### 8.1.2 Pin table
 

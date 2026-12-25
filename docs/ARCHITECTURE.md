@@ -215,18 +215,23 @@ Every program states its timing assumptions; the assembler proves, per path, tha
 
 Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/MEMMAP.md)):
 
-```mermaid
-flowchart TB
-  A["0 ... 293: code and tables of the loaded programs"]
-  B["294 ... 421: 10BASE-T RX ring, when used; else code"]
-  C["422 ... 454: MDIO register box"]
-  D["455 ... 464: SWD boxes"]
-  E["465 ... 474: USB buffers"]
-  F["475 ... 478: fault word per engine"]
-  G["479: bridge mailbox"]
-  K["480 ... 511: UART to SPI bridge ring"]
-  A --- B --- C --- D --- E --- F --- G --- K
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/memory_data.dark.svg">
+  <img alt="Program memory of Cleo: code and tables, the data regions of each program, and the three paths that read and write it: engines, host link and feeder" src="../diagrams/03_protocols/memory_data.light.svg">
+</picture>
+
+*Who reads and writes the memory, and the region of each program.*
+
+| Words | Region | Used by |
+|---|---|---|
+| 0 to 293 | code and tables of the loaded programs | every program |
+| 294 to 421 | 10BASE-T receive ring, when used; else code | Ethernet receiver |
+| 422 to 454 | MDIO register box | mdio_phy.s |
+| 455 to 464 | SWD boxes | swd_dp.s |
+| 465 to 474 | USB buffers | usb_ls.s, usb_hc.s |
+| 475 to 478 | fault word per engine | programs built with `FAULTS=1` |
+| 479 | bridge mailbox | bridge_i2c_uart.s |
+| 480 to 511 | UART to SPI bridge ring | bridge_uart_spi.s |
 
 Code and tables stay below 422 (`MEM_DATA`); a program claims a data region only when it uses it.
 
@@ -244,7 +249,7 @@ The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slac
 
 ## 10. Host link, chip side
 
-How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](../host/jspe.py) and [host/examples/](../host/examples). Step by step on the demo board: [GETTING_STARTED 7](GETTING_STARTED.md#7-load-it-on-the-demo-board). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](../sw/tests/test_uart_link.py)), and [test/test_uart.py](../test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
+How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text: [docs/spec/HOSTIF.md](spec/HOSTIF.md) (framing, commands, registers, errors) and [docs/spec/PINS.md](spec/PINS.md) section 2 (pins, clocking). Host code: [host/jspe.py](../host/jspe.py) and [host/examples/](../host/examples). Step by step on the demo board: [start-here guide](../template/README.md#9-the-board). `host/jspe.py` has not run on a board; the test suite runs it on a fake RP2350 with the simulator ([sw/tests/test_uart_link.py](../sw/tests/test_uart_link.py)), and [test/test_uart.py](../test/test_uart.py) replays the same load sequence (CLK check, read-back in short `RDMEM`s) against the RTL, and the ISS's `play_bin` replays `.bin` images through the link model.
 
 ### 10.1 Physical layer
 
@@ -253,20 +258,20 @@ How the RP2350 on the Tiny Tapeout demo board talks to the chip. Normative text:
 | Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
 | Byte | 8N1, LSB first, idle high |
 | Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
-| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([GETTING_STARTED 7.4](GETTING_STARTED.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
+| Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact. The RP2350 UART clock (`clk_peri`) stays at 48 MHz under the TT firmware, so at clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit; most host examples use that (PINS.md 2). **At any other clk, call `machine.freq(f, f)` with `f = machine.freq()` after `tt.clock_project_PWM(clk)` and before opening the UART** (`f` is the system clock the firmware picked: 2 x clk at 40 to 50 MHz, a higher multiple at lower clocks): without it the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([WIRING 7.4](WIRING.md#74-clock)). `host/coldstart.py` and every script in `host/examples` do this. `set_rate(8)` on the hardware UART also needs it, at 48 MHz too; `set_rate(4)` is out of the hardware UART's reach. Option: a PIO link at 4 clk per bit, 12 Mbaud (system clock 96 MHz, `clk` = sys/2; [design](spec/pio_link_design.md)); **emulated, not run on hardware** |
 | Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
 
-```mermaid
-flowchart LR
-  H[RP2350] -- "H_RX" --> L[jspe_link]
-  L -- "H_TX, H_RDY" --> H
-  L --> P{{"host port: link > RX block > feeder"}}
-  X[10BASE-T RX block] --> P
-  F[memory feeder] --> P
-  P --> A[jspe_arb: a slot no engine uses]
-  E[engines 0-3: own slots] --> A
-  A --> M[(SRAM 512 x 16)]
-```
+Who uses the memory slot that no engine takes, in this order:
+
+| Part | Value | Connects to |
+|---|---|---|
+| RP2350 | UART, 8N1 | H_RX to `jspe_link`; H_TX and H_RDY back |
+| `jspe_link` | first at the host port | the memory port shared with the two blocks below |
+| 10BASE-T receive block | second | the same port, writes received frames |
+| Memory feeder, `jspe_feed` | third | the same port, reads bytes for an engine's FIFO |
+| `jspe_arb` | one engine or the host port per clock | engines 0 to 3 in their own slots, the host port in the others; output to the SRAM, 512 x 16 |
+
+Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](https://notcleo.github.io/cleo-gallery/#architecture).
 
 ### 10.2 Framing
 
@@ -367,9 +372,7 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 | Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
 | A PIO-style state machine | proven for pin timing | a PIO instruction runs and then waits or delays; Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, so a late program answers late instead of losing the edge. The memory slots are fixed, so the assembler can prove the worst-case reaction (`.deadline`) before anything runs | D018, D019, D054 |
 
-The decisions that shaped the chip, what I rejected, and why. Every decision has a line in [docs/DECISIONS.md](DECISIONS.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there. The candidate architectures and their scoring are in [docs/history/ARCH_CANDIDATES.md](history/ARCH_CANDIDATES.md).
-
-Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 PIO, TI PRU) and an earlier public entry in this competition. The architecture candidates were drafted first, without that review, and compared against it afterwards. Cleo differs deliberately: `guard : operation` instructions, latched events, time-division fetch with proven latency bounds, four engines sharing one program memory, and formal sign-off.
+The decisions that shaped the chip, what was rejected, and why. Every decision has a line in [docs/DECISIONS.md](DECISIONS.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there. The candidate architectures and their scoring are in [docs/history/ARCH_CANDIDATES.md](history/ARCH_CANDIDATES.md).
 
 ### 11.2 Every main decision and what it replaced
 
@@ -393,7 +396,7 @@ Before writing the spec I reviewed existing programmable-I/O approaches (RP2040 
 
 #### 11.3.1 Reactive engines (D009, D017)
 
-The judging axis is protocols that were not designed in. LANES would have been fast for the protocols whose bit lanes I built and useless for the rest; CONDUCTOR puts every bit through one CPU and runs out of reaction time once two protocols run. An eFPGA fabric did not fit the area. Cleo makes the *wait* the instruction: an engine sits on one armed instruction and acts in the clock its event arrives, so the reaction is 3–4 clk + pad (ARCH 4.1) no matter what the protocol is. Everything protocol-specific is a program, which is what let WS2812, Manchester and CAN run later with no RTL change.
+The judging axis is protocols that were not designed in. LANES would have been fast for the protocols whose bit lanes were built and useless for the rest; CONDUCTOR puts every bit through one CPU and runs out of reaction time once two protocols run. An eFPGA fabric did not fit the area. Cleo makes the *wait* the instruction: an engine sits on one armed instruction and acts in the clock its event arrives, so the reaction is 3–4 clk + pad (ARCH 4.1) no matter what the protocol is. Everything protocol-specific is a program, which is what let WS2812, Manchester and CAN run later with no RTL change.
 
 #### 11.3.2 Time-division memory (D018, D025, D027)
 
@@ -437,7 +440,7 @@ An 8-bit path saves ≈ 290 synthesized cells per engine (7 % of the total) but 
 
 #### 11.3.12 Flop memory (D003, D010, D062, D063)
 
-The plan was one 512 x 16 IHP SRAM macro (45.3k µm²) with a 128 x 16 flop fallback. GDS run 3 with the macro was clean on DRC and timing but failed LVS on supply names inside the macro (`VDD!` vs `VDD`, D062). I had set that run as the last macro attempt, so the flop build became the product: 162k µm² synthesized, 36 % of the logic, and the reason CAN fills the whole memory. The cause was misread: pdngen had cut every supply strap at the macro edge, so its supply pins were never connected (D128). A macro power grid on all 40 supply columns fixed it, and the second retry run (45553919240) was green on every check; the SRAM build now ships (D131) with 512 words at 37.9 % placed, and the flop build stays as a fallback (`-DJSPE_MEM_FLOP`).
+The plan was one 512 x 16 IHP SRAM macro (45.3k µm²) with a 128 x 16 flop fallback. GDS run 3 with the macro was clean on DRC and timing but failed LVS on supply names inside the macro (`VDD!` vs `VDD`, D062). our team had set that run as the last macro attempt, so the flop build became the product: 162k µm² synthesized, 36 % of the logic, and the reason CAN fills the whole memory. The cause was misread: pdngen had cut every supply strap at the macro edge, so its supply pins were never connected (D128). A macro power grid on all 40 supply columns fixed it, and the second retry run (45553919240) was green on every check; the SRAM build now ships (D131) with 512 words at 37.9 % placed, and the flop build stays as a fallback (`-DJSPE_MEM_FLOP`).
 
 #### 11.3.13 Registered pin state to the pads (D081)
 

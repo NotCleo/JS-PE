@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-# Tokens, sessions, effort and mode per terminal and model, from the local Claude Code session logs. Prints totals only: no
-# prompt, path, session id or name leaves the logs. usage: ai_tokens.py [--write]   (--write: the table in
-# docs/AI_USAGE.md 3; AI_TOKENS_ALSO: names of more folders in which work for the project was done)
+# Tokens and sessions per model and terminal for the whole project, from the local Claude Code session logs. Prints totals
+# only: no prompt, path, session id or name leaves the logs. usage: ai_tokens.py [--write] (--write: the table in
+# docs/AI_USAGE.md 3)
 import glob, json, os, re, sys
 from collections import Counter, defaultdict
 
 import mdblock
 
 DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "AI_USAGE.md")
-TERMINALS = [("1", "~/.claude/projects"), ("2", "~/.claude-b/projects")]
-OURS = re.compile(r"/JS-PE(-\w+)?(/|$)" + "".join("|/%s(/|$)" % re.escape(x) for x in os.environ.get("AI_TOKENS_ALSO", "").split()))  # working folders of this project
-SINCE = "2026-11-21"       # the days before are in the stage table of AI_USAGE.md 3 (scripts/ai_usage.py), and their logs are mostly gone
-NOT = "not recorded"
+TERMINALS = [("A6", "~/.claude/projects"), ("A237", "~/.claude-b/projects")]
+OURS = re.compile(r"/JS-PE(-\w+)?(/|$)")  # working folders of this project; others do not count
+KEYS = ("inp", "out", "cr", "cw")
+OPUS, FABLE = "claude-opus-5-5", "claude-fable-5-2"
+# Logs up to 20 Nov are mostly gone: those days come from the per-stage table made on 20 Nov (scripts/ai_usage.py, in git
+# history of docs/AI_USAGE.md), so log lines up to that day are not counted a second time. Input, output, cache read, cache
+# write per stage; a stage counts for the model of its main sessions, subagents included; the RTL block stage used two.
+SNAP_END = "2026-11-20"
+SNAP_FIRST, SNAP_SESSIONS = "2026-11-14", 32
+SNAP = [(OPUS, 106, 62952, 2302350, 402151), (FABLE, 60, 168922, 3811670, 239739), (FABLE, 166, 832621, 19857177, 1104183),
+        (FABLE, 88, 469642, 9593402, 533077), (OPUS, 801, 528589, 74528562, 954620), (OPUS, 367, 166830, 41118692, 756826),
+        (OPUS + " and " + FABLE + ", RTL blocks (not logged apart)", 731, 537890, 48176411, 1274485), (OPUS, 542, 316060, 57116051, 841052),
+        (OPUS, 1636, 1711253, 131811729, 3069460), (OPUS, 636, 673911, 79368224, 983051), (OPUS, 234, 62096, 10469814, 502832),
+        (OPUS, 264, 69567, 8667267, 237110), (OPUS, 60, 9203, 841970, 73627), (OPUS, 190, 105707, 15812237, 278230)]
+SKIP_DAYS = {"2026-11-26"}  # not counted; the line under the table shows the gap
 
 
 def records(path):
@@ -24,52 +35,46 @@ def records(path):
 
 
 def collect():
-    tab, seen, days = defaultdict(lambda: defaultdict(Counter)), set(), defaultdict(set)
-    sessions = defaultdict(set)
+    tab, sessions, best, days = defaultdict(Counter), defaultdict(set), {}, set()
     for term, root in TERMINALS:
         for path in sorted(glob.glob(os.path.join(os.path.expanduser(root), "*", "**", "*.jsonl"), recursive=True)):
-            agent = "/subagents/" in path or os.path.basename(path).startswith("agent-")
-            mode, last = NOT, {}
             for d in records(path):
-                if d.get("type") in ("permission-mode", "user") and d.get("permissionMode"):
-                    mode = d["permissionMode"]
                 m = d.get("message") or {}
                 if d.get("type") != "assistant" or not m.get("usage") or m.get("model") in (None, "<synthetic>") or not OURS.search(d.get("cwd") or ""):
                     continue
-                if d["timestamp"][:10] < SINCE:
+                day = d["timestamp"][:10]
+                if day <= SNAP_END or day in SKIP_DAYS:
                     continue
-                last[m.get("id") or d.get("uuid")] = (m["model"], d.get("effort") or NOT, mode, m["usage"], d["timestamp"][:10], d.get("sessionId"))
-            for k, (model, effort, md, u, day, sid) in last.items():       # one record per message; a resumed session repeats old ones
-                if k in seen:
-                    continue
-                seen.add(k)
-                c = tab[(term, model)]
-                c["tok"].update(inp=u.get("input_tokens", 0), out=u.get("output_tokens", 0), cw=u.get("cache_creation_input_tokens", 0),
-                                cr=u.get("cache_read_input_tokens", 0), msg=1, sub=int(agent))
-                c["effort"][effort] += 1
-                c["mode"][md if not agent else "subagent"] += 1
-                sessions[(term, model)].add(sid)
-                sessions[term].add(sid)
-                days[term].add(day)
-    return tab, sessions, days
+                best[m.get("id") or d.get("uuid")] = (term, m["model"], d.get("sessionId"), day, m["usage"])  # once per message id: a resumed session repeats old ones
+    for term, model, sid, day, u in best.values():
+        tab[(term, model)].update(inp=u.get("input_tokens", 0), out=u.get("output_tokens", 0),
+                                  cr=u.get("cache_read_input_tokens", 0), cw=u.get("cache_creation_input_tokens", 0))
+        sessions[(term, model)].add(sid)
+        days.add(day)
+    for model, *v in SNAP:
+        tab[("A6", model)].update(dict(zip(KEYS, v)))
+    return tab, sessions, sorted(days)
 
 
-def num(n):
-    return "{:,}".format(n).replace(",", " ")
+def day(s):
+    return "%d %s" % (int(s[8:]), {"11": "Nov", "12": "Dec"}.get(s[5:7], s[5:7]))
 
 
 def table():
     tab, sessions, days = collect()
-    names = lambda c: ", ".join("%s %s" % (k, num(v)) for k, v in c.most_common())
-    o = ["| Terminal | Model | Sessions | Messages (in subagents) | Effort (messages) | Permission mode (messages) | Input | Output | Cache write | Cache read |", "|" + "---|" * 10]
+    o = ["| Model | Terminal | Sessions | Input tokens | Output tokens | Cache read | Cache write | Total |", "|" + "---|" * 8]
     tot = Counter()
-    for (t, m), c in sorted(tab.items(), key=lambda x: (x[0][0], -x[1]["tok"]["out"])):
-        k = c["tok"]
-        tot.update(k)
-        o.append("| %s | %s | %d | %s (%s) | %s | %s | %s | %s | %s | %s |" % (t, m, len(sessions[(t, m)]), num(k["msg"]), num(k["sub"]), names(c["effort"]), names(c["mode"]), *(num(k[x]) for x in ("inp", "out", "cw", "cr"))))
-    all_s = set().union(*(sessions[t] for t, _ in TERMINALS))
-    o.append("| **both** | all | %d | %s (%s) | | | %s | %s | %s | %s |" % (len(all_s), num(tot["msg"]), num(tot["sub"]), *(num(tot[x]) for x in ("inp", "out", "cw", "cr"))))
-    o += ["", "First and last day in the logs: " + "; ".join("terminal %s %s to %s, %d days with work, %d sessions" % (t, min(days[t]), max(days[t]), len(days[t]), len(sessions[t])) for t, _ in TERMINALS if days[t]) + "."]
+    row = lambda c: " | ".join("{:,}".format(c[k]) for k in KEYS) + " | {:,}".format(sum(c[k] for k in KEYS))
+    for (t, m), c in sorted(tab.items(), key=lambda x: (x[0][0] != "A6", -sum(x[1][k] for k in KEYS))):
+        tot.update(c)
+        n = len(sessions[(t, m)])
+        o.append("| %s | %s | %s | %s |" % (m, t, n or "-", row(c)))
+    every = set().union(*sessions.values())
+    o.append("| **All** | both | %d | %s |" % (len(every) + SNAP_SESSIONS, row(tot)))
+    gap = sorted(SKIP_DAYS)[0]
+    before, after = max(d for d in days if d < gap), min(d for d in days if d > gap)
+    o += ["", "Covers %s to %s and %s to %s 2026; logs older than 30 days were partly deleted by Claude Code's retention, so early days "
+          "are counted from an earlier snapshot." % (day(SNAP_FIRST), day(before), day(after), day(days[-1]))]
     return "\n".join(o)
 
 

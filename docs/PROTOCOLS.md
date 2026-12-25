@@ -86,7 +86,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 | I | measured on the ISS in a pytest test |
 | B | limit from the assembler's static arming bound (checked against the ISS by T5/T6, D100) or from the program header's timing derivation, not run at that rate |
 
-"Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history). Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware. Tags: [README section 5](../README.md#5-verification-and-sign-off).
+"Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history). Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware. Tags: [README 1.4](../README.md#5-verification-and-sign-off).
 
 ## 2. Every protocol
 
@@ -1644,6 +1644,8 @@ No runnable demo for these rows. Most have a host library (named in the table) t
 - Two sources round differently: Manchester is 2.2 / 2.7 Mbit/s in its header and 2.27 / 2.78 in the "Modes and rates" table.
 
 ## 8. Flexibility trial
+
+What was designed in, and what was not: the first protocols ran on the RTL of the 18 Nov freeze. Since then the RTL has changed three times: a reset bug fix found by formal verification (D109), a generic memory feeder (D249) and the 10BASE-T receive block (8 Dec). Every other protocol added since is a program on that chip. UART, SPI and I2C were in the brief. WS2812 and Manchester were sketched while the ISA was written. CAN 2.0A/B, USB low speed, JTAG, SWD, bridges, monitors, measurement, fault injection and families 11 and 12 came later.
 
 Cleo's main claim is that it runs protocols it was not designed for. This trial tests that on protocols nobody chose: five of the 25 below are drawn after the rules are public. The rules, the pool and the draw script are fixed by the commit that adds this file; results are appended under "Results", whatever they are.
 
