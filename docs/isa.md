@@ -47,7 +47,7 @@ RX        1  1  1  1 [               x12                 ]   ALU, memory, config
 | E | yes | `pin` actions on up to two logical pins, optional `shin`, loop field | 1 |
 | JP | yes | `jhi`, `jlo` (jump on a pin level, ±64 words) | 1 |
 | JF | no | `jmp` and 24 conditional jumps on flags | 1 |
-| GM | yes | `mov`, stream (`push`, `pushh`, `pull`, `pullh`), timer (`tsync`, `tset`, `tstop`), `smp`, `wrst`, `ovclr`, `ret`, `halt`, `sset`, `sclr`, `watch`, `evt` | 1 |
+| GM | yes | moves, stream, timer, `smp`, `wrst`, `ovclr`, `ret`, `halt`, flags, `watch`, `evt` | 1 |
 | IM | no | `li`, `lih`, `add #`, `cmp #` (isa.yaml: `addi`, `cmpi`) | 1 |
 | RX | no | 12 ALU ops, `jmp` absolute (isa.yaml: `jmpa`), `call`, `ld`, `st`, `wcfg`, `rcfg` | 1; `ld` 2–5, `st` 1–4 |
 
@@ -86,7 +86,7 @@ A latched event that arrived before the guard was armed fires it at once ("stale
 
 | Group | Instructions | What they do |
 |---|---|---|
-| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f`, `pK <- t` (p0, p1), `shin`, `nop`, `loop { … }` | drive 0/1, release (`z`), drive the data bit (`d`), drive and shift (`out`), drive an alternate tap (`q`: parity, inverted bit, stuff bit), follow the shifter (`f`), toggle (`t`); sample a bit into S (`shin`); repeat or pair-loop until a word completes |
+| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f`, `pK <- t` (p0, p1), `shin`, `nop`, `loop { … }` | drive, release, shift or sample a pin; repeat until a word completes |
 | Pin level jump (JP) | `jhi pK, l`, `jlo pK, l` | branch on a live pin level, optionally after a guard |
 | Flag jump (JF) | `jmp`, `jz/jnz`, `jc/jnc`, `jb/jnb`, `jpar/jnpar`, `jrun/jnrun`, `jw/jnw`, `jrx/jnrx`, `jtx/jntx`, `jc0/jnc0`, `jc1/jnc1`, `jovr/jnovr`, `jmis/jnmis` | relative branch on a flag; unconditional `jmp` is folded by the prefetcher (no execute clock) |
 | Move | `mov rd, rs` | register copy; `mov rd, T` captures the timer |
@@ -98,8 +98,12 @@ A latched event that arrived before the guard was armed fires it at once ("stale
 | Immediate | `li`, `lih`, `add rd, #s8`, `cmp rd, #u8` | load low byte (zero-extend) / high byte, add, compare |
 | ALU | `add`, `adc`, `sub`, `cmp`, `and`, `or`, `xor`, `tst`, `shl`, `shr`, `rlc`, `rrc` | 16-bit register–register; shifts by one through CY |
 | Far jump | `jmp` (absolute, or `ljmp`), `call` | 9-bit absolute target |
-| Memory | `ld rd, [rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!`; `st` the same | base, pre-increment with write-back, indexed by S, indexed with write-back (`rb` ∈ R0–R2, S) |
+| Memory | `ld rd, [rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!`; `st` the same | base, pre-increment, indexed by S; `!` writes the address back |
 | Configuration | `wcfg creg, rs`, `rcfg rd, creg` | write a configuration register; read LFSR_LO/HI or SIG |
+
+- `0`, `1` drive the level, `z` releases the pin, `d` drives the data bit, `out` drives it and shifts.
+- `q` drives an alternate tap (parity, inverted bit, stuff bit), `f` follows the shifter, `t` toggles. `shin` samples a bit into S.
+- `rb` is one of R0–R2 or S. An unconditional `jmp` is folded by the prefetcher and takes no execute clock.
 
 Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`.
 

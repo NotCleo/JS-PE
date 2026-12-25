@@ -172,25 +172,31 @@ Area per module, cells per block after layout and the totals: [AREA](area.md).
 | Block | What it does | Numbers that matter |
 |---|---|---|
 | Pins (ARCH 2.1) | Input: pad → 2 FF → optional filter → `lvl[15:0]`. Output: one owner per pad, set by the host. | filter +2 clk, removes pulses < 40 ns |
-| Arbiter (ARCH 2.2) | One memory port, four slots. A 2-bit counter picks the slot owner from the 8-bit SLOTMAP; an unused slot serves the host. | default `0xE4` = one slot per engine every 4 clk (max wait 3 clk); `0x00` = solo, E0 every clock |
-| Memory (ARCH 2.3) | 512 x 16 single-port SRAM macro, read data one clock after the grant. Holds code, `.word` tables and buffers of every engine; no protection. | 9-bit addresses, 512 words (flop fallback: 128 words, alias modulo 128); contents undefined after reset or deselect |
-| FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine, 8 bit) and a TX FIFO (engine → host, 9 bit; bit 8 marks an event code). | depth 4; write to full / read of empty is ignored and sets the engine's sticky OVR |
-| Host link (ARCH 2.5) | UART-style link to the RP2350: framing, commands, registers, memory access, stream multiplexing. See [section 10](#10-host-link-chip-side). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
-| Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set/clear and read as if they were pins (level, rise, fall). | clear wins over set; the host can write all eight |
-| LFSR (ARCH 2.7) | One shared 32-bit LFSR with programmable polynomial, left or right form, stepped by any engine's shifter. Used for CRC. | lowest-numbered engine wins on a collision (D074, D084) |
+| Arbiter (ARCH 2.2) | One memory port, four slots; the 8-bit SLOTMAP names the owner of each slot. | `0xE4` = every 4 clk per engine; `0x00` = E0 alone |
+| Memory (ARCH 2.3) | 512 x 16 single-port SRAM, read data one clock after the grant. | 9-bit addresses; undefined after reset or deselect |
+| FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine) and a TX FIFO (engine → host). | depth 4; write to full or read of empty sets OVR |
+| Host link (ARCH 2.5) | UART-style link to the RP2350 ([section 10](#10-host-link-chip-side)). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
+| Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set, clear and read like pins. | clear wins over set; the host can write all eight |
+| LFSR (ARCH 2.7) | One shared 32-bit LFSR, polynomial programmable, for CRCs. | on a collision the lowest engine wins (D074, D084) |
 
 - Each output pad has a 7-bit configuration `PAD[j]` that only the host writes: enable, open drain, invert, owning engine, logical pin.
 - Two engines can never drive one pad, and a program loaded with all `en` = 0 cannot drive anything.
+- A slot that its engine does not use serves the host. With the default slot map an engine waits at most 3 clk.
+- The memory holds code, `.word` tables and buffers of every engine, without protection. The flop fallback has 128 words, alias modulo 128.
+- The RX FIFO is 8 bits wide, the TX FIFO 9; bit 8 marks an event code.
+- The LFSR has a left and a right form, and any engine's shifter can step it.
 
 ## 5. The engine
 
 | Sub-block | Holds |
 |---|---|
-| `jspe_seq` | armed instruction IR, prefetch PF, loop partner HR, PC, FP, link L; memory request FSM; decode; guard mux; two condition cells and two watchers; event flags; Z, C; run/stop/step/exec control |
-| `jspe_timer` | T (count), P (period), C (compare), 8-bit fraction accumulator, prescaler (÷1/16/256), sync on a pin edge; events `tick` (T reached 0) and `tock` (T = C) |
-| `jspe_shift` | S (1–16-bit word), bit counter N, taps: last bit B, parity, run length, differential decode/encode, LFSR step; auto-push/pull at the word boundary |
+| `jspe_seq` | armed instruction, prefetch, loop partner, PC, fetch, decode, guards, conditions, watchers, events, run control |
+| `jspe_timer` | T (count), P (period), C (compare), 8-bit fraction, prescaler; events `tick` (T = 0) and `tock` (T = C) |
+| `jspe_shift` | S (1–16-bit word), bit counter N, taps for parity, run length, differential code and LFSR; auto-push/pull |
 | `jspe_alu` | R0–R2, 16-bit add/sub/logic/shift-by-one, address adder for `ld`/`st` |
-| `jspe_epins` | four logical pins p0–p3, each bound to any of 32 sources (16 pads, 8 signal flags, constants) with invert, rise/fall detect, and an output state (`val`, `oe`, `follow`) |
+| `jspe_epins` | four logical pins p0–p3, each bound to one of 32 sources, with edge detect and an output state |
+
+The 32 sources of a logical pin are 16 pads, 8 signal flags and constants; each can be inverted.
 
 How an engine keeps up with single bits at a 50 MHz clock:
 
@@ -225,7 +231,7 @@ How an engine keeps up with single bits at a 50 MHz clock:
 | Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L |
 | Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0, CC1, WV0, WV1 |
 | Shared configuration | index 16–21 | LFSR_LO/HI, POLY_LO/HI, LFCFG; SIG read-only |
-| Host registers | 8-bit address | ID, LINK, SLOTMAP, SIG, FILT, PINS, ECLR, EST0–3, FEED, FADDR, FLEN, PAD[0–15], ERXCFG, ERXB, ERXS, ERXST, ERXCMD |
+| Host registers | 8-bit address | table in [section 10.5](#105-host-registers) |
 
 Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/memmap.md)):
 
@@ -274,17 +280,19 @@ The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slac
 
 | Item | Value |
 |---|---|
-| Pins | H_RX = `ui_in[3]` (RP2350 GPIO20, UART1 TX), H_TX = `uo_out[4]` (GPIO37, UART1 RX), H_RDY = `uo_out[5]` (GPIO38, UART1 CTS, **0 = ready**) |
+| Pins | H_RX = `ui_in[3]`, H_TX = `uo_out[4]`, H_RDY = `uo_out[5]` (0 = ready) |
 | Byte | 8N1, LSB first, idle high |
 | Bit time | 16 clk after reset; 8 or 4 clk via register LINK. At 50 MHz: 3.125 / 6.25 / 12.5 Mbaud |
 | Clocking | `clk` and the host baud rate come from one clock, so the ratio is exact |
-| Flow control | H_RDY toward the host (a hardware CTS input stops within one byte); none toward the chip's transmitter, so the host buffers H_TX (≥ 4 KB ring recommended) |
+| Flow control | H_RDY toward the host; none toward the chip's transmitter, so the host buffers H_TX |
 
 - At clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit, because the RP2350 UART clock stays at 48 MHz. Most host examples use that.
 - At any other clk, call `machine.freq(f, f)` with `f = machine.freq()`, after `tt.clock_project_PWM(clk)` and before opening the UART.
 - Without that call the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([wiring 7.4](wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` make it.
 - `set_rate(8)` on the hardware UART also needs it, at 48 MHz too. `set_rate(4)` is out of the hardware UART's reach.
 - A PIO link reaches 4 clk per bit, 12 Mbaud ([design](spec/pio_link_design.md)). It was emulated, not run on hardware.
+- On the RP2350, H_RX is GPIO20 (UART1 TX), H_TX is GPIO37 (UART1 RX) and H_RDY is GPIO38 (UART1 CTS).
+- A hardware CTS input stops within one byte. For H_TX a ring buffer of 4 KB or more is recommended.
 
 Who uses the memory slot that no engine takes, in this order:
 
@@ -404,9 +412,9 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 
 | Alternative | What speaks for it | Why Cleo is not that | Where |
 |---|---|---|---|
-| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | every bit goes through the one CPU, so the reaction time is gone as soon as two protocols run together | D009, [ARCH_CANDIDATES](history/arch_candidates.md) |
+| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | slow to react as soon as two protocols run | D009, [ARCH_CANDIDATES](history/arch_candidates.md) |
 | An eFPGA fabric | runs any logic | does not fit the area of 32 tiles next to a program memory | D009 |
-| Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for the protocols that were planned | useless for every other protocol, which is the main judging axis | D013, D029 |
+| Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for planned protocols | useless for every other protocol | D013, D029 |
 | Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
 | A PIO-style state machine | proven for pin timing | runs an instruction, then waits; a late program loses the edge | D018, D019, D054 |
 
