@@ -27,7 +27,12 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 - D1 bridge_uart_spi (ring in memory), bridge_i2c_uart (mailbox in memory), monitor (no pad driven).
 - D2 fault_injection (fault word per engine, written by the host, read by the engine), memory_data (tables, buffers, rings, feeder).
 
-Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
+## E. Software (05_software/, gen/software.py)
+- E1 s01_toolchain: .s and -D → assembler (constants, encode, bound check) → image → simulator with the lint, RTL test, loader. The lint runs inside the simulator, so it is drawn there.
+- E2 s02_host_stack: PC → RP2350 (script, layer module, jspe.py) → host link → engines → pins → device.
+- E3 s03_new_protocol: template → edit → assemble → simulator → RTL → make check → gate level → board.
+
+Totals: 23 audited, 3 removed, 6 + 26 + 5 + 3 = 40 new diagrams, 16 batches.
 
 ## E. External parts and wiring
 - gen/parts.py: one row per protocol that needs parts; source of the WIRING 5 table, the schematics (schematics/, schemdraw) and the wiring guides (wiring/, isometric, our own drawing). gen/external.py writes them and checks every pin against WIRING 6.
