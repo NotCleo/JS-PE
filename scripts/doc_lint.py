@@ -112,12 +112,9 @@ def facts():
 # (file, regex, fact keys per group); a pattern that no longer matches is a finding too, so wording changes are seen
 COUNTS = [
     ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
-    ("README.md", r"([\d ]+) assembler/simulator tests", ["all_sw"]),
-    ("README.md", r"([\d ]+) formal properties proven", ["props"]),
-    ("README.md", r"\| ([\d ]+) in `make swtest` and CI[^;|]*; ([\d ]+) slow ones", ["all_fast", "all_slow"]),
-    ("README.md", r"\[RTL block tests\].*\| ([\d ]+) pass", ["unit"]),
-    ("README.md", r"RTL ([\d ]+)/([\d ]+); gate level [^|]*; ([\d ]+) block tests", ["all_cocotb", "all_cocotb", "unit"]),
-    ("README.md", r"Formal proofs\].*SymbiYosys, (\d+) blocks\).*\| ([\d ]+) formal properties proven, ([\d ]+) covers", ["blocks", "props", "covers"]),
+    ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
+    ("README.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
+    ("README.md", r"System tests on the RTL \| ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
     ("README.md", r"Formal \| ([\d ]+) properties proven, ([\d ]+) covers", ["props", "covers"]),
     ("README.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
@@ -470,6 +467,8 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
     ls = subprocess.run(["git", "ls-files", "*README.md"], capture_output=True, text=True).stdout.split()
     for p in ls:
         for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            if p == "README.md" and "[submission-v" in line:  # the submission table states the commit of a tag (D581)
+                continue
             for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
                 out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
 
@@ -491,7 +490,7 @@ def check_quoted(out):
         out.append("docs/VERIFICATION.md 10.1: Total row or 'N system tests and the M block tests' missing")
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
-    for path in ("README.md", "docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
+    for path in ("docs/VERIFICATION.md", "docs/LIMITS.md", "docs/LOG_INDEX.md"):
         ms = list(re.finditer(COVQ, open(path).read()))
         if not ms:
             out.append(f"{path}: quoted coverage totals not found")

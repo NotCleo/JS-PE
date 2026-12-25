@@ -14,6 +14,12 @@ The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It load
 
 ## What it is for
 
+**The brief**, from the Jane Street post and the [Tiny Tapeout competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/):
+
+- Build an open-source, reprogrammable protocol-emulator ASIC on IHP 130 nm through Tiny Tapeout, in at most 8x4 tiles. UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals. AI tools are allowed if the write-up describes how they were used.
+- Deliver a public repository with RTL, tests, a passing GDS and precheck, architecture and ISA documents, an assembler with example programs for each protocol, and a verification write-up. Gate-level simulation is strongly recommended.
+- The judging has no fixed weights, but flexibility comes first: "can the chip be reprogrammed to support protocols it wasn't designed for?" Then come the protocols shown, unique capabilities, and the design and verification approach. The write-up is "weighed heavily", including how easy it is to read.
+
 The competition describes two uses.
 
 - **Sensor emulation.** Cleo stands in for an I2C sensor and stretches the clock on one particular read, so you can see how the driver copes. The target program answers at the sensor's address; one host write picks the read and the stretch time. In simulation only that read is stretched, the others keep their timing.

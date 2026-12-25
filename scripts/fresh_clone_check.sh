@@ -20,8 +20,8 @@ check() {  # name, command...: one PASS / FAIL line, the output only on failure
   if "$@" > "$T/log" 2>&1; then echo "PASS  $name"; else echo "FAIL  $name"; tail -15 "$T/log" | sed 's/^/      /'; bad=1; return 1; fi
 }
 
-readme_commands() {  # the sh blocks of README's "Try it" and "Reproduce" sections, one command per line, comments and line continuations removed
-  awk '/^## /{s = /Try it|[Rr]eproduce/} s && /^```/{b = /^```sh/; next} s && b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
+readme_commands() {  # the sh blocks of the README (sections 1.3 and "Reproduce"), one command per line, comments and line continuations removed
+  awk '/^```/{b = /^```sh/; next} b' README.md | sed -e ':a;/\\$/{N;s/\\\n */ /;ba}' -e 's/ *#.*//' -e '/^$/d'
 }
 
 workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD (freeze, gds) or
@@ -68,7 +68,7 @@ while IFS= read -r cmd; do
   n=$((n + 1))
   check "README: $cmd" timeout 60 bash -o pipefail -c "$cmd" < /dev/null
 done < <(readme_commands)
-[ $n -ge 4 ] || { echo "FAIL  README Try it and Reproduce sections: only $n commands found"; bad=1; }
+[ $n -ge 4 ] || { echo "FAIL  README sh blocks: only $n commands found"; bad=1; }
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
 if [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && sed 's/^/      /' "$T/log"
 [ $bad = 0 ] && echo "all checks passed, $((SECONDS - t0)) s" || echo "NOT READY, $((SECONDS - t0)) s"
