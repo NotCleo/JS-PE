@@ -140,6 +140,34 @@ Totals: one engine 52 484 µm² (x 4 = 209 936); shipped SRAM build 20 698 cells
 
 Generated file: [src/jspe_isa.vh](https://github.com/NotCleo/JS-PE/blob/main/src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](https://github.com/NotCleo/JS-PE/blob/main/sw/gen_isa.py) from [docs/spec/isa.yaml](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/isa.yaml). [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](https://github.com/NotCleo/JS-PE/blob/main/src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
+### Cells per block after layout
+
+Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/layout/layout_map.png). Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
+
+| Engine | Cells | FFs | Share of logic cells |
+|---|---|---|---|
+| E0 | 5 671 | 378 | 16.9 % |
+| E1 | 5 644 | 378 | 16.9 % |
+| E2 | 5 809 | 378 | 17.4 % |
+| E3 | 5 627 | 378 | 16.8 % |
+
+each: sequencer, timer, shifter, ALU, four logical pins
+
+| Block | What it does | Cells (FFs) | Share |
+|---|---|---|---|
+| Host link | serial framing, commands, registers, byte streams | 2 452 (242) | 7.3 % |
+| FIFOs x8 | 4-entry byte FIFO, one in and one out per engine | 2 413 (304) | 7.2 % |
+| Pins | input synchronizers and filter, pad ownership, output flip-flops | 1 450 (196) | 4.3 % |
+| Ethernet RX | 10BASE-T receiver: finds the frame, stores it in the memory ring | 2 155 (196) | 6.4 % |
+| LFSR | shared 32-bit shift register for CRCs | 830 (65) | 2.5 % |
+| Feeder | copies bytes from memory into one engine's FIFO | 423 (46) | 1.3 % |
+| Arbiter | four time slots for the memory port | 266 (2) | 0.8 % |
+| Flags | eight flags shared by engines and host | 142 (8) | 0.4 % |
+| SRAM macro + pin cells | program and table memory, 512 x 16 | 1 macro + 126 (0) | 0.4 % |
+| Clock tree and reset | clock buffers and reset flip-flops, spread over the whole chip | 455 (2) | 1.4 % |
+
+100 % = 33 463 assigned logic cells with 2 573 flip-flops, without the SRAM macro; 10 antenna diodes make up the 33 473 standard cells of the design. Flip-flops are assigned to a block by register name, the other cells by the flip-flops they connect to, so counts at the borders between blocks are close, not exact.
+
 ## 4. Shared blocks
 
 | Block | What it does | Numbers that matter |

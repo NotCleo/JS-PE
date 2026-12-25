@@ -8,7 +8,67 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 - "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); it shows what the chip was fed, not a limit.
 - One value = every sample of the run equal; the number of samples is in CYCLES.csv. A range is what this run showed, not a proven limit; proven limits are in the header of each program.
 
-**Contents:** [Start-up and loading](#start-up-and-loading) · [Brief: UART](#brief-uart) · [Brief: SPI](#brief-spi) · [Brief: I2C](#brief-i2c) · [Brief: Bridges (UART / SPI / I2C)](#brief-bridges-uart--spi--i2c) · [Stretch: USB low speed](#stretch-usb-low-speed) · [Stretch: 10BASE-T Ethernet (and its management bits)](#stretch-10base-t-ethernet-and-its-management-bits) · [Others: CAN](#others-can) · [Others: Debug and programming](#others-debug-and-programming) · [Others: PS/2](#others-ps2) · [Others: Manchester](#others-manchester) · [Others: Measurement](#others-measurement) · [Others: Pulse, LED and motor](#others-pulse-led-and-motor) · [Others: Sensors and encoders](#others-sensors-and-encoders) · [Others: Other buses and links](#others-other-buses-and-links) · [Others: Fault injection](#others-fault-injection) · [Others: Flexibility trial (drawn 17 Dec 2026)](#others-flexibility-trial-drawn-17-dec-2026) · [Several engines at once](#several-engines-at-once) · [Load time of every program](#load-time-of-every-program)
+**Contents:** [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · [Brief: UART](#brief-uart) · [Brief: SPI](#brief-spi) · [Brief: I2C](#brief-i2c) · [Brief: Bridges (UART / SPI / I2C)](#brief-bridges-uart--spi--i2c) · [Stretch: USB low speed](#stretch-usb-low-speed) · [Stretch: 10BASE-T Ethernet (and its management bits)](#stretch-10base-t-ethernet-and-its-management-bits) · [Others: CAN](#others-can) · [Others: Debug and programming](#others-debug-and-programming) · [Others: PS/2](#others-ps2) · [Others: Manchester](#others-manchester) · [Others: Measurement](#others-measurement) · [Others: Pulse, LED and motor](#others-pulse-led-and-motor) · [Others: Sensors and encoders](#others-sensors-and-encoders) · [Others: Other buses and links](#others-other-buses-and-links) · [Others: Fault injection](#others-fault-injection) · [Others: Flexibility trial (drawn 17 Dec 2026)](#others-flexibility-trial-drawn-17-dec-2026) · [Several engines at once](#several-engines-at-once) · [Load time of every program](#load-time-of-every-program)
+
+## Summary
+
+**Per instruction class and path** ([ARCHITECTURE section 6](ARCHITECTURE.md#6-cycle-timing), [ISA_REFERENCE section 10](ISA_REFERENCE.md#10-worked-timing-example))
+
+| Path | Clocks |
+|---|---|
+| pad edge → pin action on a pad | 3–4 clk + pad (70–90 ns at 50 MHz) |
+| the same with the input filter | 5–6 clk + pad |
+| pad edge → shift → pin in follow mode | 4–5 clk + pad |
+| timer event → pad | cycle-exact, no jitter |
+| any instruction, fire to done | 1 clk (`ld` 2–5, `st` 1–4) |
+| next instruction after a fire: prefetched / fetch needed (default map) / solo map | 1 / 2–5 / 2 clk |
+| unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
+| unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
+
+**Fastest rate per protocol**, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROGRAMS_BY_PROTOCOL](PROGRAMS_BY_PROTOCOL.md), [CAPABILITY](CAPABILITY.md)).
+
+| Protocol (program) | Clocks per bit | Fastest rate | Note |
+|---|---|---|---|
+| UART TX ([uart_tx.s](spec/programs/uart_tx.s)) | ≥ 11 | 4.5 Mbaud | 1 Mbaud tested at RTL and gate level |
+| UART RX ([uart_rx.s](spec/programs/uart_rx.s)) | — | 3.3 Mbaud 8N1 | 2.6 with parity or 9 bits |
+| SPI controller ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | — | 6.25 MHz SCK | 8.3 MHz write-only |
+| SPI target ([spi_tgt.s](spec/programs/spi_tgt.s)) | — | 4 MHz | 4.44 MHz passes on the RTL |
+| I2C controller ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | 60 (D096) | 0.83 MHz | Fm+ timing table met; 100 and 400 kHz to the standard |
+| I2C target ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | — | 400 kHz | 1 MHz marginal |
+| CAN 2.0A/B ([can2b.s](spec/programs/can2b.s)) | — | 1 Mbit/s | 500 kbit/s with a transceiver's loop delay |
+| USB 2.0 low speed ([usb_ls.s](spec/programs/usb_ls.s)) | 32 at 48 MHz (D126) | 1.5 Mbit/s | rate fixed by USB LS |
+| 10BASE-T ([eth_tx.s](spec/programs/eth_tx.s), RX block) | 4 at 40 MHz | 10 Mbit/s | RX samples on both edges |
+| Manchester ([manchester.s](spec/programs/manchester.s)) | — | 2.27 TX / 2.78 RX Mbit/s | |
+| SWO, Manchester ([swo_man.s](spec/programs/swo_man.s)) | ≥ 12 | 4.17 Mbit/s | |
+| JTAG probe / SWD probe | — | 6.25 / 8.3 MHz | targets 1.39 MHz / 781 kHz |
+| SPI monitor ([spi_mon.s](spec/programs/spi_mon.s)) | — | 12.5 MHz SCK | simulation only |
+| Bridge UART → SPI ([bridge_uart_spi.s](spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
+
+**Start-up and loading**, link model without gaps between commands:
+
+| Stage | Clocks | Time at 50 MHz |
+|---|---|---|
+| Reset release to a link that accepts the first start bit (RTL) | 0 | 0 |
+| `SYNC` and ID reply, 16 clocks per bit | 948 | 18.96 µs |
+| Change to 4 clocks per bit, `SYNC` again | 1 060 | 21.2 µs |
+| UART TX + RX image: write, read back, set up, run at 4 clocks per bit | 7 800 | 156 µs |
+| Total for that image | 9 808 | 196.2 µs |
+| Total for the longest load (USB low speed, 278 words, 48 MHz) | 60 728 | 1.265 ms |
+
+**One line per core protocol**, in clocks, 50 MHz unless noted ("to" = least and most in the run; SPI target and I2C target rates are the partner's):
+
+| Protocol, mode | Unit on the wire | Latency in the chip |
+|---|---|---|
+| UART TX, 8N1, 1 Mbaud ([uart_tx.s](spec/programs/uart_tx.s)) | bit 50, frame 500 | host byte to start bit 50 |
+| UART RX, 8N1, 1 Mbaud ([uart_rx.s](spec/programs/uart_rx.s)) | bit 50, frame 500 | start bit to host byte 429 |
+| SPI controller, mode 0, 6.25 MHz ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | SCK 8, word to word 94 to 96 | host byte to CS 20, CS to first SCK edge 32 |
+| SPI target, mode 0, 1 MHz ([spi_tgt.s](spec/programs/spi_tgt.s)) | SCK 50 | SCK edge to MISO 4 to 7, CS to MISO driven 3 |
+| I2C controller, 400 kHz ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | byte with ACK 1 168 to 1 212 | last SCL edge to host byte 8 to 12 |
+| I2C target, 400 kHz ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | SCL 93 to 126 | SCL fall to SDA 16 to 21, stretch 37 to 42 |
+| CAN 2.0A, 500 kbit/s ([can2b.s](spec/programs/can2b.s)) | bit 99 to 101 | host byte to start of frame 14 |
+| USB low-speed device, 48 MHz ([usb_ls.s](spec/programs/usb_ls.s)) | bit 32 | end of the host's packet to the reply 87 to 105 |
+| 10BASE-T transmit, 40 MHz ([eth_tx.s](spec/programs/eth_tx.s)) | bit 4 (half bit 2) | end pulse (TP_IDL) 32 to 36 |
+| 10BASE-T receive, 40 MHz (hardwired block) | bit 4 | start delimiter to 2 bytes in memory 64 to 65, last bit to status 5 to 6 |
 
 ## Start-up and loading
 

@@ -70,3 +70,50 @@ What is **not** claimed for Cleo, and why. Run ids are in [LOG_INDEX.md](LOG_IND
 | A clean gate-level run from X start-up | At the Gate 2 sign-off 3 of 167 tests fail there because the cell models keep unknown values. All 167 pass from random 0/1 states ([VERIFICATION.md](VERIFICATION.md), section 8). |
 | Full code coverage | Two lines and some expressions are never hit ([COVERAGE.md](COVERAGE.md)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver; only the SRAM build was signed off at Gate 2. |
+
+## Strengths and limitations by area
+
+Per program: [CAPABILITY section 3](CAPABILITY.md#3-limits-per-protocol-stated-plainly).
+
+**ISA**
+
+| Strength | Limitation |
+|---|---|
+| waiting is the instruction: no polling loop, no jitter from polling | 512 words shared by all four engines; CAN (128 words) fits next to UART TX + RX, but every image must fit |
+| micro-loop and follow pin: a whole SPI byte is one held instruction pair, no fetch between bits | one shared CRC/LFSR unit: one CRC/LFSR user per chip at a time; the assembler does not check this yet |
+| 16-bit data path: 9-bit UART, 16-bit SPI words and timer constants in one register | FIFOs are 4 entries deep, so a stream tolerates only a short host delay |
+| one source file (isa.yaml) for assembler, ISS, RTL and formal decoder | no 32-bit shifts for long fields |
+
+**Firmware and toolchain**
+
+| Strength | Limitation |
+|---|---|
+| the assembler proves each `.deadline` path from the slot map: 44 of 112 programs carry 118 `.deadline` checks; the ISS sweep never measured a path above the bound | the other 68, the 5 trial programs included, have no `.deadline`: 60 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and lockstep tests, 8 on their own ISS and lockstep tests only |
+| cycle-accurate ISS, written before the RTL; scenario files run on ISS, RTL and board | no assembler check yet for two CRC users in one image, or for code above the data map's limit |
+| each image carries its clock; the loader refuses a mismatch | the RP2350 host code has run only against simulations; the 4-clk-per-bit PIO host link only on a PIO model |
+
+**Verification**
+
+| Strength | Limitation |
+|---|---|
+| RTL compared with the ISS on all 24 output pad bits in every clock, with bus models written from the standards | ISS and RTL follow one reading of the spec; independent models, formal properties and outside software are the counterweight |
+| formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the protocols |
+| outside software as partner: OpenOCD, the Linux USB stack, Linux ARP | code coverage below 100 % (line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470; local `make cov`, 167 system + 65 block tests, [COVERAGE](COVERAGE.md)) |
+
+**Architecture**
+
+| Strength | Limitation |
+|---|---|
+| 3–4 clk from pad edge to pad change, with no fetch in that path | rated 50 MHz: links that need a new bit every clock (RMII) or 4 clk per bit (USB full speed) are out of reach |
+| events are latched; a missed event sets OVR | 10BASE-T receive needs exactly 40 MHz |
+| one owner per pad and a host-only enable: no contention, safe monitors | the chip keeps no state when deselected; the host reloads the image |
+| one engine can be reloaded while the others run | I2C Hs-mode and Ultra-fast mode not supported; Fm+ only in part (controller 0.83 MHz) |
+
+**ASIC implementation**
+
+| Strength | Limitation |
+|---|---|
+| setup and hold met in all corners, 2.059 ns slow-corner setup slack at 50 MHz | no silicon: every result is simulation, formal proof or layout sign-off |
+| 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
+| netlist proven equivalent to the RTL; SDF simulation and activity power added to the TT flow | IR drop is a hand estimate; the equivalence proof treats the SRAM macro as a black box |
+| gate level passes from random power-up | from X start-up, 3 of 167 Gate 2 tests fail: the cell models keep X values that silicon does not have ([VERIFICATION section 8](VERIFICATION.md#8-gate-level-run)) |

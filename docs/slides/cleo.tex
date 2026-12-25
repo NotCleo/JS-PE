@@ -73,11 +73,11 @@ Hardware & no silicon yet; no hardware result claimed & LIMITS \\
 \toprule
 Requirement (brief) & Status & Where \\
 \midrule
-UART, SPI, I2C & done, in simulation & README 7.2 \\
+UART, SPI, I2C & done, in simulation & README section 4 \\
 USB low speed, 10 Mbit Ethernet & done in simulation only & INTEROP, LIMITS \\
 IHP 130 nm, at most 8x4 tiles & 8x4, GDS and precheck pass & gds run 50610213595 \\
 New protocols after fabrication & trial: 4 of 5 drawn pass & trial report \\
-RTL, tests, docs, assembler & delivered & README section 4.2 \\
+RTL, tests, docs, assembler & delivered & REPO\_MAP \\
 Gate level (recommended) & 191 of 191 & gds run 50610213595 \\
 Write-up of AI use & delivered & AI\_USAGE \\
 \bottomrule
@@ -612,7 +612,7 @@ Slow corner setup failed by 1.17 ns & layout run & pads load register, D081 \\
 \end{frame}
 
 \begin{frame}{PPA}
-\src{README.md}
+\src{docs/VERIFICATION.md}
 \centering
 \small\begin{tabularx}{\textwidth}{lLL}
 \toprule
@@ -631,7 +631,7 @@ SRAM macro & 45 309 µm² & IHP 512 x 16 \\
 
 \begin{frame}{Sign-off}
 \renewcommand{\arraystretch}{1.3}
-\src{README.md}
+\src{docs/VERIFICATION.md}
 \centering
 \small\begin{tabular}{llll}
 \toprule
@@ -658,7 +658,7 @@ IR drop, PSM & 0.38 mV; rails and vias only, optimistic \\
 \section{How it was built}
 
 \begin{frame}{Repo map}
-\src{README.md}
+\src{docs/REPO\_MAP.md}
 \centering
 \small\begin{tabularx}{\textwidth}{lL}
 \toprule
@@ -688,14 +688,14 @@ gds & push to src, or by hand & layout, precheck, gate level \\
 sdf, neteq, power & own scripts, or by hand & Gate 2 netlist checks \\
 interop & push, pull request & OpenOCD, USB/IP, ARP \\
 docs, freeze & push & doc lint; \texttt{src/} equals tag \\
-hardcaml, full & push; full by schedule & Hardcaml build; slow tests \\
+hardcaml, full & push; full by schedule & Hardcaml copy equals \texttt{src/}; slow tests \\
 \bottomrule
 \end{tabularx}
 \end{frame}
 
 \begin{frame}{LLM usage}
 \renewcommand{\arraystretch}{1.5}
-\src{README.md}
+\src{docs/AI\_USAGE.md}
 \centering
 \small\begin{tabularx}{\textwidth}{lLL}
 \toprule
@@ -748,7 +748,7 @@ False equivalence tie check & review & D440, D447 \\
 \renewcommand{\arraystretch}{1.3}
 
 \begin{frame}{A1 All instructions (1 of 2)}
-\src{README.md}
+\src{docs/ISA\_CARD.md}
 \small
 \begin{tabularx}{\textwidth}{lL}
 \toprule
@@ -765,7 +765,7 @@ Shift, rotate & \texttt{shl}, \texttt{shr}, \texttt{rlc}, \texttt{rrc} \\
 \end{frame}
 
 \begin{frame}{A1 All instructions (2 of 2)}
-\src{README.md}
+\src{docs/ISA\_CARD.md}
 \small
 \begin{tabularx}{\textwidth}{lL}
 \toprule
@@ -832,7 +832,7 @@ Trial (drawn) & TDM audio, LPC I/O cycles, EM4100, Qi backchannel, SEGA Maple \\
 \end{frame}
 
 \begin{frame}{A3 Pinout and external parts}
-\src{README.md}
+\src{docs/INTERFACING.md}
 \small
 \small\begin{tabularx}{\textwidth}{lLL}
 \toprule
@@ -902,7 +902,7 @@ Link: 8N1, 16 clk per bit after reset; 8 or 4 by register.
 Setting & Value & Source \\
 \midrule
 Clock period & 20 ns (50 MHz) & \texttt{CLOCK\_PERIOD} \\
-SDC & LibreLane default, none hand written & README section 4.2 \\
+SDC & LibreLane default, none hand written & REPO\_MAP \\
 Target density & 60 \% & \texttt{*\_DENSITY\_PCT} \\
 Hold margins & 0.1 ns placement, 0.05 ns routing & \texttt{*\_HOLD\_SLACK\_MARGIN} \\
 Repair slew and cap & 50 \% & \texttt{*\_MAX\_*\_PCT} \\

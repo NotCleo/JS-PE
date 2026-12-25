@@ -18,6 +18,24 @@ Working rules distilled from this (do / don't table and lessons learned): [docs/
 
 ## 2. Stages
 
+### All stages at a glance
+
+| Stage | Dates (2026) | Model | Outcome |
+|---|---|---|---|
+| 0 kit and plan | before 14 Nov | Claude in a claude.ai chat | CLAUDE.md, agents, phase commands, phase plan |
+| 1–3 requirements, architecture, spec, review | 14–20 Nov | Opus 5.5 (1); Fable 5.2, max effort (2a, 2b, 3) | REQUIREMENTS; three candidates, Cleo chosen with changes; ARCH, ISA, isa.yaml, PINS, HOSTIF; ISA trimmed |
+| 4–6 assembler, ISS, RTL | 14–20 Nov | Opus 5.5; Fable 5.2 for some RTL blocks | assembler with static bound, cycle-accurate ISS, bus models; all RTL blocks in lockstep with the ISS; first green layout |
+| 7 protocols | 14–20 Nov | Opus 5.5 | UART, SPI, I2C, WS2812, Manchester, CAN in lockstep; 18 Nov RTL freeze |
+| 8–10 sign-off, write-up, v1 | 14–20 Nov | Opus 5.5 | formal proofs (found reset bug D109), timing closure, gate level; v1 on 20 Nov |
+| 11 v2, one terminal | 24–29 Nov | Opus 5.5 | SRAM retry (shipped), fault variants, JTAG, SWD, SWO, PS/2, MDIO, MII |
+| 12 second terminal joins | 30 Nov – 5 Dec | Opus 5.5, Sonnet 5.5 | Ethernet design, formal and CI hardening, UART / SPI / I2C / USB families |
+| 13 rtl-v2 and interop | 6–10 Dec | Opus 5.5, Sonnet 5.5 | Ethernet receive RTL, prefetch mode pfm (later removed); the 1-word prefetch stays (D018/D025), families 11 and 12, OpenOCD and USB/IP |
+| 14 Gate 2 | 11–15 Dec | Opus 5.5, Sonnet 5.5 | sharded gate-level CI, tag `rtl-freeze`, ARP over TAP |
+| 15 sign-off checks | 16 Dec | Opus 5.5, Sonnet 5.5 | netlist equivalence, SDF simulation, activity power |
+| 16 trial and final review | 16–20 Dec | Opus 5.5, Sonnet 5.5 | flexibility trial, biphase-mark protocols, review fixes |
+
+Subagents: Haiku 5.5 ran tests and fetched web pages; reviewers used the calling model.
+
 ### Stages 0 to 9 (14 to 20 Nov)
 
 Token figures come from the author's local Claude Code session logs, which are not in the repository: they are self-reported and cannot be re-derived from it. They are approximate (section 3). "Out" = output tokens including thinking; "read" = cache-read input tokens. Prompts: the phase section of [docs/ai/PROMPT-LIST/prompts.md](https://github.com/NotCleo/JS-PE/blob/main/docs/ai/PROMPT-LIST/prompts.md), compiled from the planning chat, with model, effort and mode per prompt.

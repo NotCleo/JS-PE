@@ -2,7 +2,7 @@
 
 # PROGRESS (handoff file — keep ≤15 lines above the ledger; overwrite, don't append history)
 
-Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); a polish round of docs and scripts follows (D575). Older status notes: `git log -p PROGRESS.md`.
+Status 2026-12-25: design, verification, trial, write-up, diagrams and ISA card done and merged; tag `submission-v1` = 6fdf0da (D574); after it a polish round (D575), the Hardcaml equivalence proof (D576) and the README trim (D577). Older status notes: `git log -p PROGRESS.md`.
 
 - 2026-12-24 (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573).
 - 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/CYCLES.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/POWER.md, D566, D567); waveforms of every scenario in the gallery.

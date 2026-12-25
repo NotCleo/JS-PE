@@ -381,7 +381,7 @@ def draw(die, comps, width, pins, stripes, out, stat):
     return im.resize((W, H), Image.LANCZOS)
 
 
-def tables(stat):  # the two README tables; shares of the assigned logic cells, rounded so that they add up to 100.0
+def tables(stat):  # the two tables of docs/ARCHITECTURE.md 3; shares of the assigned logic cells, rounded so that they add up to 100.0
     tot = sum(c for c, _ in stat.values())
     raw = {b: 1000 * c / tot for b, (c, _) in stat.items()}
     share = {b: int(v) for b, v in raw.items()}

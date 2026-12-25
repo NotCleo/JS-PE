@@ -32,6 +32,34 @@ The weak point is shared: ISS and RTL come from the same reading of the spec. Th
 | Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 49389605957) |
 | IR drop | hand estimate, [docs/IR_DROP.md](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md); PSM | power grid of run 49389605957 (D370 grid), macro grid included | drop within budget | at the Gate 2 power of 10.86 mW: worst case 25.3 mV per net = 2.1 %, 50.6 mV VDD+VSS = 4.2 %; distributed load 2× 9.7 mV per net = 0.8 %; PSM 0.38 mV |
 
+Timing, layout and outside partners, with their diagrams:
+
+| Method | Tool | What it proves | Result, run |
+|---|---|---|---|
+| Timing margin ([v17](../diagrams/04_verification/v17_margin.light.svg)) | `make margin` on the ISS | receivers pass inside the predicted clock-error and timing boundary | UART RX and SPI target: no predicted point fails; CAN: within 0.30 % of theory at the default sample point ([MARGIN](MARGIN.md)) |
+| Scenario runner ([v21](../diagrams/04_verification/v21_scenario.light.svg)) | [host/scenario.py](../host/scenario.py) | one YAML bench runs unchanged on ISS and RTL, after a conflict check | 8 scenarios in [scenarios/](../scenarios) |
+| sigrok cross-check ([v18](../diagrams/04_verification/v18_sigrok.light.svg)) | sigrok-cli 0.7.2 decoders on the RTL pads | third-party decoders read what the tests assert | 361 of 373 cases pass; 12 failures root-caused ([SIGROK](SIGROK.md)) |
+| PIO host link ([v20](../diagrams/04_verification/v20_pio_model.light.svg)) | PIO model + ISS and RTL | host/jspe.py's 4-clk-per-bit link, on a model two references agree with | pass; not on hardware |
+| SDF timing simulation ([v13](../diagrams/04_verification/v13_sdf.light.svg)) | Icarus + slow-corner SDF, own timing checker | no setup, hold or width violation on toggled paths | 10/10 ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)) |
+| Netlist equivalence ([v14](../diagrams/04_verification/v14_neteq.light.svg)) | yosys | routed netlist = RTL in every output and register | 2 691 + 18 functions ([netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)) |
+| Power and IR drop ([v16](../diagrams/04_verification/v16_power.light.svg)) | OpenSTA with workload VCDs; hand estimate | power from real activity; grid drop | section 4 ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)) |
+| OpenOCD over JTAG and SWD ([v19a](../diagrams/04_verification/v19a_openocd.light.svg)) | OpenOCD 0.12.0+dev on the RTL | a real debugger drives Cleo's targets | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49590575074)) |
+| Linux USB over USB/IP ([v19b](../diagrams/04_verification/v19b_usbip.light.svg)) | Linux kernel, `lsusb`, on the ISS | the kernel enumerates the USB LS device | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)) |
+| Linux ARP over a TAP device ([v19c](../diagrams/04_verification/v19c_arp_tap.light.svg)) | Linux neighbour resolution, `arping`, on the RTL | 10BASE-T receive and transmit against Linux | REACHABLE, `arping` reply ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953)) |
+| Flexibility trial ([v22](../diagrams/04_verification/v22_trial.light.svg)) | ISS, RTL, gate level, sigrok | drawn protocols run on the frozen chip | 4 of 5 PASS ([FLEXIBILITY_TRIAL](FLEXIBILITY_TRIAL.md)) |
+
+### What each method catches that the others don't
+
+| Method | Catches what the others miss | Blind spot |
+|---|---|---|
+| ISS + independent bus models | protocol timing against the standard, before any RTL exists | a misreading shared by the ISS and the RTL |
+| RTL lockstep | any RTL difference from the ISS, on every pad in every clock | the same shared misreading; only the states the tests reach |
+| Formal + mutation | bugs in states no test reaches (the reset bug D109); properties that prove nothing | protocols; whole-chip behaviour beyond the top-level properties |
+| Gate level | synthesis, X and reset problems in the real netlist | timing (zero-delay); only the paths the tests toggle |
+| Netlist equivalence | any logic difference between netlist and RTL, for all inputs | the SRAM macro (black box); timing |
+| SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; one corner (STA covers all paths) |
+| Interop (OpenOCD, Linux) | a misread spec: the partner is software nobody here wrote | only the features that partner uses; simulation speed limits |
+
 ## 3. Formal results per block
 
 From [formal/RESULTS.md](https://github.com/NotCleo/JS-PE/blob/main/formal/RESULTS.md) (blocks last run 2026-11-19 to 2026-12-18). Properties = assertions + helper invariants, all PASS; method per block in [formal/PLAN.md](https://github.com/NotCleo/JS-PE/blob/main/formal/PLAN.md) and [DECISIONS](https://github.com/NotCleo/JS-PE/blob/main/docs/DECISIONS.md) D106 onward.
@@ -65,7 +93,7 @@ As of `50c9b86` (final, `src/` = tag rtl-freeze, SRAM build, PDK e73adb4): [gds 
 |---|---|---|---|---|
 | [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (50c9b86) vs [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (451bfdc) | 2.059 / 6.194 / 6.045 ns in both | 0.601 / 0.283 / 0.104 ns in both | 497 059 µm² = 41.1 % in both | 191/191 vs 167/167 (24 system tests added since Gate 2) |
 
-Gate 2 run 49389605957 is kept below as history where a row names it.
+The flow is the TT action `ttihp27a` (LibreLane 3.1.0rc1), with the IHP SG13 PDK. Gate 2 run 49389605957 is kept below as history where a row names it.
 
 | Check | Result | Source |
 |---|---|---|
@@ -75,6 +103,8 @@ Gate 2 run 49389605957 is kept below as history where a row names it.
 | DRC (route, KLayout), LVS, antenna | 0, 0, 0 | same |
 | TT precheck | pass | same |
 | Placed area | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %); standard cells alone 38.8 % | same; D051 |
+| Tiles, core | 8x4 tiles, core 1 208 170 µm² | [info.yaml](../info.yaml) |
+| Standard cells | 33 473, of them 2 573 flip-flops, 8 096 timing-repair and 3 206 hold buffers | same |
 | Power (typ) | 10.86 mW (internal 8.95, switching 1.86, leakage 0.05) | same |
 | IR drop | hand estimate 4.2 % VDD + VSS worst (2.1 % per net, limit 5 %); PSM worst 0.38 mV, rails and vias only, optimistic | [IR_DROP](https://github.com/NotCleo/JS-PE/blob/main/docs/IR_DROP.md); PSM: same |
 | Fmax estimate | ≈ 55.7 MHz, an estimate from the slack (slow corner, 17.94 ns = 20 − 2.059); an earlier layout run with a 55.6 MHz target failed setup | derived; [flow_sweep](https://github.com/NotCleo/JS-PE/blob/main/docs/spec/flow_sweep.md) |

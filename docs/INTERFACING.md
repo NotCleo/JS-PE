@@ -178,7 +178,7 @@ Not supported: RMII (a PHY chip with a MAC on the chip side). It needs a new 2-b
 
 ## 5. External parts per protocol
 
-A protocol that is not in the table needs no part. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open drain. The table comes from [diagrams/gen/parts.py](../diagrams/gen/parts.py), which also draws the schematics and the wiring guides. The programs are verified in simulation; none of these circuits has been built.
+A protocol that is not in the table needs no part: UART, SPI with one chip select, Manchester, JTAG and quadrature connect directly at 3.3 V. All I/O is 3.3 V, with no on-chip pull-ups, and only `uio` pads can be open drain. None of these circuits has been built. The table comes from [diagrams/gen/parts.py](../diagrams/gen/parts.py), which also draws the schematics and the wiring guides. The programs are verified in simulation; none of these circuits has been built.
 
 | Protocol | External parts needed |
 |---|---|
@@ -223,3 +223,55 @@ A protocol that is not in the table needs no part. All I/O is 3.3 V, with no on-
 Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
 
 The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](https://tinytapeout.com/specs/pcb-etr/), [quick start](https://tinytapeout.com/guides/get-started-demoboard-etr/)). That the `ttihp27a` chips ship on this board is an assumption: Tiny Tapeout has not published a board for this shuttle yet. Its three Pmod headers are INPUT (`ui_in`), BIDIR (`uio`) and OUTPUT (`uo_out`): pins 1 to 4 are bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 3.3 V ([board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb)). Keep all DIP switches off: a switch and a wire must not drive the same `ui_in` pin.
+
+## 6. IO usage per protocol
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/layout/pmod_pins.dark.svg">
+  <img alt="The INPUT, BIDIR and OUTPUT Pmod headers of the Tiny Tapeout demo board: pins 1 to 4 carry bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 VCC" src="../diagrams/layout/pmod_pins.light.svg">
+</picture>
+
+*Pin numbers from Tiny Tapeout's [demo-board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb), headers J14, J15 and J16.*
+
+A cell lists bit numbers and signals: ✓ (7: RXD) in the first column is `ui_in[7]`.
+
+| Protocol | INPUT `ui_in` | BIDIR `uio` | OUTPUT `uo_out` |
+|---|---|---|---|
+| Host link (fixed) | ✓ (3: H_RX) | — | ✓ (4: H_TX, 5: H_RDY) |
+| UART (+ RTS/CTS) | ✓ (7: RXD, 2: CTS) | — | ✓ (0: TXD, 1: RTS) |
+| RS-485, Modbus RTU, DMX512 | ✓ (7: RXD) | — | ✓ (0: TXD, 1: DE) |
+| LIN, MIDI, IrDA SIR | ✓ (7: RXD) | — | ✓ (0: TXD) |
+| Single-wire UART, ISO 7816 | — | ✓ (4: line, open drain) | — |
+| SPI | — | ✓ (0: CS, 1: MOSI, 2: MISO, 3: SCK; with four CS also 4: CS1, 5: CS2, 6: CS3) | — |
+| Quad SPI flash | — | ✓ (0: CS, 1: IO0, 2: IO1, 3: SCK, 4: IO2, 5: IO3) | — |
+| I2C, SMBus | — | ✓ (5: SDA, 6: SCL, open drain) | — |
+| PS/2 | — | ✓ (5: DATA, 6: CLK, open drain) | — |
+| CAN, no transceiver | — | ✓ (4: bus, open drain) | — |
+| CAN with a transceiver (`XCVR=1`) | ✓ (6: RXD) | ✓ (4: TXD) | — |
+| SAE J1850 | ✓ (6: RXD) | — | ✓ (6: TXD) |
+| WS2812 | — | — | ✓ (2: DOUT) |
+| Manchester | ✓ (4: RX) | — | ✓ (3: TX) |
+| 10BASE-T (Pmod, not built) | — | ✓ (0: TXP, 1: TXN, 2: RXD) | — |
+| MII transmit | — | ✓ (0: TXD0, 1: TXD1, 2: TXD2, 3: TXD3, 6: TX_EN, 7: TX_CLK) | — |
+| MDIO | — | ✓ (4: MDC, 5: MDIO) | — |
+| USB low speed | — | ✓ (4: D+, 5: D−, 6: pull-up on D−, device only) | — |
+| JTAG | — | ✓ (0: TMS, 1: TDI, 2: TDO, 3: TCK; TAP emulator also 4: TRST) | — |
+| SWD | — | ✓ (1: SWDIO, 3: SWCLK) | — |
+| LPC | — | ✓ (0: LAD0, 1: LAD1, 2: LAD2, 3: LAD3, 4: LCLK, 5: LFRAME#) | — |
+| 1-Wire, DHT22, HDMI-CEC | — | ✓ (4: controller side, 7: device side, open drain) | — |
+| TM1637, SWIM | — | ✓ (4: DIO or SWIM, open drain) | ✓ (6: CLK, TM1637 only) |
+| Infrared, SENT | ✓ (6: RX) | — | ✓ (6: TX) |
+| PWM, PPM, DShot | — | — | ✓ (6: output) |
+| APA102 | — | — | ✓ (6: CKI, 7: DI) |
+| Quadrature | ✓ (5: A, 6: B) | — | ✓ (6: A, 7: B) |
+| Wiegand | ✓ (5: D0, 6: D1) | — | ✓ (6: D0, 7: D1) |
+| HC-SR04 | ✓ (6: ECHO; emulator 5: TRIG) | — | ✓ (6: TRIG; emulator 7: ECHO) |
+| DALI | ✓ (6: RX; gear 5: RX) | — | ✓ (6: TX; gear 7: TX) |
+| PSI5 | ✓ (6: sync or data) | — | ✓ (6: data) |
+| S/PDIF, SMPTE LTC, Differential Manchester | ✓ (6: RX) | — | ✓ (6: TX) |
+| SSI, BiSS-C | ✓ (6: SLO; encoder 5: MA) | — | ✓ (6: MA; encoder 7: SLO) |
+| SpaceWire | ✓ (6: D, 5: S) | — | ✓ (6: D, 7: S) |
+| EM4100, Qi | ✓ (5: RX) | — | ✓ (6: TX) |
+| I2S | ✓ (6: SDIN) | — | ✓ (6: BCLK, 7: WS, 3: SD) |
+
+Default pins; a program can bind its logical pins to other pads (only the host link is fixed). Only `uio` pads can be open drain. All I/O is 3.3 V, with no on-chip pull-ups. Every program's pads are in [PROGRAMS](PROGRAMS.md) section 2, the [program index](../diagrams/DIAGRAMS.md#program-index) and [PINS](spec/PINS.md).

@@ -30,7 +30,7 @@ Run ids: every CI run id a diagram cites comes from diagrams/gen/runs.py (SVG te
 Totals: 23 audited, 3 removed, 6 + 26 + 5 = 37 new diagrams, 15 batches.
 
 ## E. External parts and wiring
-- gen/parts.py: one row per protocol that needs parts; source of the README 4.4 / INTERFACING 5 table, the schematics (schematics/, schemdraw) and the wiring guides (wiring/, isometric, our own drawing). gen/external.py writes them and checks every pin against README 7.4.
+- gen/parts.py: one row per protocol that needs parts; source of the INTERFACING 5 table, the schematics (schematics/, schemdraw) and the wiring guides (wiring/, isometric, our own drawing). gen/external.py writes them and checks every pin against INTERFACING 6.
 - schematics/spice/: three extra ngspice questions (I2C rise time, 10BASE-T level, WS2812 level); gen/spice.py runs and plots them.
 
 Status 2026-12-21: A1–A2, B1–B2, C1–C10 (C10 = Duet review of v04–v15 and fault_testing), D1–D2 done; 59 diagrams at that date, 63 since 2026-12-24 (plus 37 schematics, 39 wiring guides and 3 SPICE plots), run.py 0 warnings, check.py 0 mismatches. Left for the README / stamp pass: move the docs and gen/runs.py to the final-set runs together.

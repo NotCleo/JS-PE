@@ -57,7 +57,7 @@ jobs:
       - name: Install Python packages
         run: pip install -r test/requirements.txt
 
-      # D550: ISA card, figure and README 5.2 equal what isa.yaml gives
+      # D550: ISA card and figure equal what isa.yaml gives
       - name: ISA card
         run: python scripts/isa_card.py --check
 
@@ -65,7 +65,7 @@ jobs:
       - name: scenario images
         run: python scripts/scn_load.py check
 
-      # steps against badges, drawings in both themes, pins against README 7.4 (no fonts or drawing packages needed)
+      # steps against badges, drawings in both themes, pins against docs/INTERFACING.md 6 (no fonts or drawing packages needed)
       - name: diagrams
         run: python diagrams/gen/check.py
 

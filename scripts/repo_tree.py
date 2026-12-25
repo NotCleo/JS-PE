@@ -1,4 +1,4 @@
-# README 4.6 repository map from git ls-files. usage: repo_tree.py [--write]; exit 1 if a tracked file has no line here
+# File tree of docs/REPO_MAP.md from git ls-files. usage: repo_tree.py [--write]; exit 1 if a tracked file has no line here
 import fnmatch, re, subprocess, sys
 
 MAP = """
@@ -56,7 +56,7 @@ diagrams/wiring/ | wiring guides with the demo board, not built
 diagrams/gen/ | the scripts that draw them
 diagrams/*.md | index and plan
 files/ | one folder per ASIC flow step, from PDK to precheck, naming its files
-src_hardcaml/ | the same RTL in Hardcaml: builds, not simulated, not equivalence-checked
+src_hardcaml/ | the same RTL in Hardcaml, every module proven equivalent to src/; the chip is built from src/
 scripts/ | doc lint, cycle counts, sigrok check, gate-level, power, layout and flow helpers
 .github/ | CI
 .github/workflows/ | test, verify, gds, sdf, neteq, power, docs, interop, hardcaml, freeze, full
@@ -68,7 +68,8 @@ info.yaml | Tiny Tapeout project file: pins, sources, tiles
 CLAUDE.md, PROGRESS.md | rules and progress log of the AI-assisted work
 README.md, LICENSE, .gitignore |
 """
-BLOCK = re.compile(r"(?<=### 4\.6 Repository map\n\n```\n).*?(?=\n```\n)", re.S)
+DOC = "docs/REPO_MAP.md"
+BLOCK = re.compile(r"(?<=no line here\.\n\n```\n).*?(?=\n```\n)", re.S)
 
 
 def tree():
@@ -100,7 +101,7 @@ def tree():
 if __name__ == "__main__":
     t = tree()
     if "--write" in sys.argv:
-        s = open("README.md", encoding="utf-8").read()
-        open("README.md", "w", encoding="utf-8").write(BLOCK.sub(lambda m: t, s))
+        s = open(DOC, encoding="utf-8").read()
+        open(DOC, "w", encoding="utf-8").write(BLOCK.sub(lambda m: t, s))
     else:
         print(t)
