@@ -7,10 +7,10 @@ Program/host only. 50 MHz, default slot map. spi_ctrl.s / spi_tgt.s get `.if` op
 |---|---|---|---|
 | 8.1 3-wire | spi_hd.s (controller: write words, release, read words); spi_3wt.s (register target) | 1 | SDIO is driven and sampled on one pad |
 | 8.2 Microwire | spi_mw.s (93C46-class controller; `NSM=1` National frame); spi_mwt.s (93C46 emulation x16 / x8, 93C66 x16); spi_3wt.s `NSM=1` (National device) | 1 | DO sampled at the falling edge, so one loop serves both DO launch conventions |
-| 8.3 TI SSI | spi_ssi.s (controller); spi_ssit.s (slave; `TX=0` receiver only) | 1 | the controller loops WL-1 bits and sends the LSB (with the next frame sync) by hand |
+| 8.3 TI SSI | spi_ssi.s (controller); spi_ssit.s (slave; `TX=0` receiver only) | 1 | the controller loops WL-1 bits and sends the LSB (with the next frame sync) by hand |
 | 8.4 multi-CS | spi_ctrl.s `NCS=2` (push-pull) or `NCS=4` (open-drain pairs, pull-ups) | 1 | CS number in front of each transfer |
 | 8.5 daisy chain | controller: spi_ctrl.s unchanged + host/spi_layers.py; device: spi_chain.s | 1 | the shift register is the chain delay |
-| 8.6 24/32 bits | controller: spi_ctrl.s unchanged (2 x 12 / 2 x 16 or 3 x 8 with CS held); target: spi_wtgt.s | 1 | two shifter halves |
+| 8.6 24/32 bits | controller: spi_ctrl.s unchanged (2 x 12 / 2 x 16 or 3 x 8 with CS held); target: spi_wtgt.s | 1 | two shifter halves |
 | 8.7 active-high CS | spi_ctrl.s / spi_tgt.s / spi_hd.s `CSHI=1` | - | pad invert / binding invert |
 | 8.8 dual | spi_hd.s `DUAL=1` (dual write, dual read) + spi_dsmp.s (second line on a second engine); target side: 3B in 8.9, dual input received by spi_mon.s | 1 (write) / 2 (read) | one shifter samples one line, so a dual read needs two engines; the host interleaves |
 | 8.9 SPI flash | spi_flash.s (bus engine + writer engine), `DUAL=1` for 3B | 2 | contents in chip memory; the writer engine programs / erases and holds WIP while the bus engine keeps answering 05 |
@@ -33,13 +33,13 @@ Program/host only. 50 MHz, default slot map. spi_ctrl.s / spi_tgt.s get `.if` op
 ## As built
 | Program | Words | Max rate (ISS data tests) |
 |---|---|---|
-| spi_ctrl.s `NCS=2` / `NCS=4` / `CSHI=1` | 25 / 33 / default | 6.25 MHz |
-| spi_hd.s, `DUAL=1`; spi_dsmp.s | 30, 62; 5 | 6.25 MHz; dual read 8.7 Mbit/s streamed, dual write 4.8 Mbit/s |
-| spi_3wt.s, `NSM=1` | 28, 17 (DW != 8: 21) + NREG | 1.85 MHz, 1.92 MHz |
-| spi_mw.s, `NSM=1`; spi_mwt.s | 58, 42; 104 (x8: 102) + NW | 6.25 MHz (93C46: 1 MHz); 1.92 MHz |
-| spi_ssi.s; spi_ssit.s, `TX=0` | 34 (38); 18 (34), 9 (16) for WL > 8 | 6.25 MHz; 1.85 (1.06) MHz, 5 (2.77) MHz |
-| spi_chain.s; spi_wtgt.s | 22 (24); 29 | 5 MHz; 4.16 MHz |
-| spi_flash.s, `DUAL=1` | 192, 208 + SIZE + PAGE + 1 | 2.08 MHz (read wrapping past the end: 1.61 MHz); 3B 1.72 MHz |
+| spi_ctrl.s `NCS=2` / `NCS=4` / `CSHI=1` | 25 / 33 / default | 6.25 MHz |
+| spi_hd.s, `DUAL=1`; spi_dsmp.s | 30, 62; 5 | 6.25 MHz; dual read 8.7 Mbit/s streamed, dual write 4.8 Mbit/s |
+| spi_3wt.s, `NSM=1` | 28, 17 (DW != 8: 21) + NREG | 1.85 MHz, 1.92 MHz |
+| spi_mw.s, `NSM=1`; spi_mwt.s | 58, 42; 104 (x8: 102) + NW | 6.25 MHz (93C46: 1 MHz); 1.92 MHz |
+| spi_ssi.s; spi_ssit.s, `TX=0` | 34 (38); 18 (34), 9 (16) for WL > 8 | 6.25 MHz; 1.85 (1.06) MHz, 5 (2.77) MHz |
+| spi_chain.s; spi_wtgt.s | 22 (24); 29 | 5 MHz; 4.16 MHz |
+| spi_flash.s, `DUAL=1` | 192, 208 + SIZE + PAGE + 1 | 2.08 MHz (read wrapping past the end: 1.61 MHz); 3B 1.72 MHz |
 
 spi_mwt.s counts its programming time in a polling loop that also follows CS. Loops that wait for a device or the host carry a guard in every pass, so the T6 sweep measures them as single passes.
 

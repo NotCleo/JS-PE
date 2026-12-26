@@ -2,20 +2,19 @@
 
 [Root README](../../README.md) · [Start-here guide](../../template/README.md#9-the-board) · [ARCHITECTURE 10](../../docs/architecture.md#10-host-link-chip-side) · [WIRING](../../docs/wiring.md)
 
-MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring
-and what it prints. Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then
-`mpremote run host/examples/<file>`.
+- MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring and what it prints.
+- Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then `mpremote run host/examples/<file>`.
 
 | File | Programs | What it does | Outside hardware |
 |---|---|---|---|
 | `uart.py` | `uart_tx.s`, `uart_rx.s` | bytes both ways with a PIO UART partner | none |
 | `spi.py` | `spi_ctrl.s`, `spi_tgt.s` | the chip's controller reads the chip's own target | none |
-| `i2c.py` | `i2c_tgt.s` | the RP2350 scans, writes and reads the target | pull-ups (internal ones work at 100 kHz) |
+| `i2c.py` | `i2c_tgt.s` | the RP2350 scans, writes and reads the target | pull-ups (internal ones work at 100 kHz) |
 | `ws2812.py` | `ws2812.s` | drives an LED strip | LED strip, level shifter |
 | `manchester.py` | `manchester.s` | Manchester TX to RX | one jumper |
 | `bridge.py` | `bridge_i2c_uart.s` or `bridge_uart_spi.s` | on-chip bridge, no host in the data path | pull-ups; logic analyzer for SPI |
 | `usb_hid.py` | `usb_ls.s` | USB low-speed HID device | see the file header |
-| `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
+| `can.py` | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | `eth_arp.py` | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
 | `tt_demoboard/cleo_uart_echo.py` | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../template/README.md#9-the-board)) | none |
 
@@ -26,15 +25,17 @@ The RP2350's UART clock stays at 48 MHz unless a script moves it, so every scrip
 
 | Script | clk | Link UART |
 |---|---|---|
-| `uart.py`, `spi.py`, `i2c.py`, `ws2812.py`, `manchester.py`, `bridge.py`, `usb_hid.py`, `can.py` | 48 MHz | exact, also if you change `CLK` (assemble the program for the same clock) |
-| `eth_arp.py` | 40 MHz | 0.26 % off without the call; stops if `f` is not an even multiple of clk (the Ethernet receiver samples on both clock edges and needs 50 % duty) |
-| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | 4 % off without the call |
+| all others in this folder | 48 MHz | exact, also if you change `CLK` and assemble for the same clock |
+| `eth_arp.py` | 40 MHz | 0.26 % off without the call; stops if `f` is not an even multiple of clk |
+| `tt_demoboard/cleo_uart_echo.py` | 50 MHz | 4 % off without the call |
+
+The Ethernet receiver samples on both clock edges, so its clock needs a duty cycle of 50 %.
 
 `uart.py`, `bridge.py` and `manchester.py` use a PIO state machine on a `uo_out` pin (GPIO33-40), so they call
 `rp2.PIO(0).gpio_base(Pin(16))` first.
 
 ## Tests
 
-`sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges),
-`can.py` and `eth_arp.py` against the simulator, and checks the two rules above in every script.
-`sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48, 40 and 25 MHz. No script has run on a board. The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).
+- `sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges), `can.py` and `eth_arp.py` against the simulator, and checks the two rules above in every script.
+- `sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48, 40 and 25 MHz. No script has run on a board.
+- The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).

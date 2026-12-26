@@ -2,17 +2,16 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [03_FUNCTIONAL_VERIFICATION](../03_FUNCTIONAL_VERIFICATION/README.md) · next: [05_CONSTRAINTS](../05_CONSTRAINTS/README.md)
 
-Proves properties of each block for all inputs (verify workflow, `make formal B=<block>`; not part of the GDS run).
+- Proofs that hold for every input of a block. A simulation tries only some.
+- The guide to these files is [formal/README.md](../../formal/README.md).
+- Tool: SymbiYosys with Yosys.
+- Run: `make formal B=arb T="prove cover"`, about 2 seconds.
 
-**Tool:** SymbiYosys (yosys)
-
-**Run:** `make formal B=arb T="prove cover"` (about 2 s; without `T` the command also rewrites `formal/RESULTS.md`) proves the arbiter's properties and reaches its covers; the 15 block names are in [VERIFICATION 6](../../docs/verification.md#6-how-to-rerun).
-
-| file | what it is | in repo or link | size |
+| File | What it is | Where | Size |
 |---|---|---|---|
-| `BMC_PROOFS/` | proof scripts and results | in repo: [BMC_PROOFS/README.md](BMC_PROOFS/README.md) | – |
-| `PROPERTIES/` | assertions and mutants | in repo: [PROPERTIES/README.md](PROPERTIES/README.md) | – |
-| `PLAN.md` | formal plan | in repo: [formal/PLAN.md](../../formal/PLAN.md) | 9.5 kB |
-| `equiv_ties.txt` | nets tied for the equivalence check | in repo: [formal/equiv_ties.txt](../../formal/equiv_ties.txt) | 811 B |
-| `formal_summary.py` | writes `formal/RESULTS.md` | in repo: [scripts/formal_summary.py](../../scripts/formal_summary.py) | 6.3 kB |
-| `verify.yaml` | CI workflow of the proofs | in repo: [.github/workflows/verify.yaml](../../.github/workflows/verify.yaml) | 5.4 kB |
+| [BMC_PROOFS/](BMC_PROOFS/README.md) | proof scripts and results | here |  |
+| [PROPERTIES/](PROPERTIES/README.md) | assertions and mutants | here |  |
+| [PLAN.md](../../formal/PLAN.md) | formal plan | repository | 9.5 kB |
+| [equiv_ties.txt](../../formal/equiv_ties.txt) | nets tied for the equivalence check | repository | 811 B |
+| [formal_summary.py](../../scripts/formal_summary.py) | writes `formal/RESULTS.md` | repository | 6.3 kB |
+| [verify.yaml](../../.github/workflows/verify.yaml) | CI workflow of the proofs | repository | 5.4 kB |

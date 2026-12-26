@@ -1,8 +1,9 @@
 # Instruction set
 
 Every instruction is `guard : operation`: the engine holds it until the guard is true, then does the whole operation in that clock.
-This page explains the execution model, every opcode, guard, register and assembler directive, and why the instruction set looks this way.
-The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.yaml](spec/isa.yaml), and the tables of section 12 as a printable card are [isa_card.pdf](isa_card.pdf).
+
+- This page explains the execution model, every opcode, guard, register and assembler directive, and why the instruction set looks this way.
+- The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.yaml](spec/isa.yaml), and the tables of section 12 as a printable card are [isa_card.pdf](isa_card.pdf).
 
 - [1. Execution model](#1-execution-model)
 - [2. Formats](#2-formats)
@@ -18,11 +19,16 @@ The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.y
 - [12. Every encoding](#12-every-encoding)
 - [13. Idioms, reasons and rejected alternatives](#13-idioms-reasons-and-rejected-alternatives)
 
-The reader's version of the instruction set. Normative text: [docs/spec/isa.md](spec/isa.md). Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers). [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
+- Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers).
+- [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
 
 ## 1. Execution model
 
-Each engine holds one armed instruction `guard : operation`. It waits until the guard is true, does the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk with the default slot map). Formats without a guard field act as `always`. Two watchers can preempt any wait. Pin edges and timer events that occur while the engine is busy are latched and answered late; a second one while the first is pending sets the sticky OVR flag. Section 10 follows one edge through the chip clock by clock.
+- Each engine holds one armed instruction `guard : operation`.
+- It waits until the guard is true, does the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk with the default slot map).
+- Formats without a guard field act as `always`. Two watchers can preempt any wait.
+- Pin edges and timer events that occur while the engine is busy are latched and answered late; a second one while the first is pending sets the sticky OVR flag.
+- Section 10 follows one edge through the chip clock by clock.
 
 ## 2. Formats
 
@@ -39,9 +45,9 @@ RX        1  1  1  1 [               x12                 ]   ALU, memory, config
 | Format | Waits on a guard | Instructions | Clocks fire → done |
 |---|---|---|---|
 | E | yes | `pin` actions on up to two logical pins, optional `shin`, loop field | 1 |
-| JP | yes | `jhi`, `jlo` (jump on a pin level, ±64 words) | 1 |
+| JP | yes | `jhi`, `jlo` (jump on a pin level, ±64 words) | 1 |
 | JF | no | `jmp` and 24 conditional jumps on flags | 1 |
-| GM | yes | `mov`, stream (`push`, `pushh`, `pull`, `pullh`), timer (`tsync`, `tset`, `tstop`), `smp`, `wrst`, `ovclr`, `ret`, `halt`, `sset`, `sclr`, `watch`, `evt` | 1 |
+| GM | yes | moves, stream, timer, `smp`, `wrst`, `ovclr`, `ret`, `halt`, flags, `watch`, `evt` | 1 |
 | IM | no | `li`, `lih`, `add #`, `cmp #` (isa.yaml: `addi`, `cmpi`) | 1 |
 | RX | no | 12 ALU ops, `jmp` absolute (isa.yaml: `jmpa`), `call`, `ld`, `st`, `wcfg`, `rcfg` | 1; `ld` 2–5, `st` 1–4 |
 
@@ -80,7 +86,7 @@ A latched event that arrived before the guard was armed fires it at once ("stale
 
 | Group | Instructions | What they do |
 |---|---|---|
-| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f`, `pK <- t` (p0, p1), `shin`, `nop`, `loop { … }` | drive 0/1, release (`z`), drive the data bit (`d`), drive and shift (`out`), drive an alternate tap (`q`: parity, inverted bit, stuff bit), follow the shifter (`f`), toggle (`t`); sample a bit into S (`shin`); repeat or pair-loop until a word completes |
+| Pin and shift (E) | `pK <- 0 \| 1 \| z \| d \| out \| q \| f`, `pK <- t` (p0, p1), `shin`, `nop`, `loop { … }` | drive, release, shift or sample a pin; repeat until a word completes |
 | Pin level jump (JP) | `jhi pK, l`, `jlo pK, l` | branch on a live pin level, optionally after a guard |
 | Flag jump (JF) | `jmp`, `jz/jnz`, `jc/jnc`, `jb/jnb`, `jpar/jnpar`, `jrun/jnrun`, `jw/jnw`, `jrx/jnrx`, `jtx/jntx`, `jc0/jnc0`, `jc1/jnc1`, `jovr/jnovr`, `jmis/jnmis` | relative branch on a flag; unconditional `jmp` is folded by the prefetcher (no execute clock) |
 | Move | `mov rd, rs` | register copy; `mov rd, T` captures the timer |
@@ -92,8 +98,12 @@ A latched event that arrived before the guard was armed fires it at once ("stale
 | Immediate | `li`, `lih`, `add rd, #s8`, `cmp rd, #u8` | load low byte (zero-extend) / high byte, add, compare |
 | ALU | `add`, `adc`, `sub`, `cmp`, `and`, `or`, `xor`, `tst`, `shl`, `shr`, `rlc`, `rrc` | 16-bit register–register; shifts by one through CY |
 | Far jump | `jmp` (absolute, or `ljmp`), `call` | 9-bit absolute target |
-| Memory | `ld rd, [rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!`; `st` the same | base, pre-increment with write-back, indexed by S, indexed with write-back (`rb` ∈ R0–R2, S) |
+| Memory | `ld rd, [rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!`; `st` the same | base, pre-increment, indexed by S; `!` writes the address back |
 | Configuration | `wcfg creg, rs`, `rcfg rd, creg` | write a configuration register; read LFSR_LO/HI or SIG |
+
+- `0`, `1` drive the level, `z` releases the pin, `d` drives the data bit, `out` drives it and shifts.
+- `q` drives an alternate tap (parity, inverted bit, stuff bit), `f` follows the shifter, `t` toggles. `shin` samples a bit into S.
+- `rb` is one of R0–R2 or S. An unconditional `jmp` is folded by the prefetcher and takes no execute clock.
 
 Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`.
 
@@ -101,7 +111,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 
 | Index | Register | Fields (isa.yaml) | Scope |
 |---|---|---|---|
-| 0 | SHCFG | word length − 1 [3:0] (1–16 bits), LSB first [4], input pin [6:5], invert [7], differential [8], auto-push [9], auto-pull [10] (reset 0x0007: 8 bit, MSB first, p0) | engine |
+| 0 | SHCFG | word length − 1 [3:0] (1–16 bits), LSB first [4], input pin [6:5], invert [7], differential [8], auto-push [9], auto-pull [10] (reset 0x0007: 8 bit, MSB first, p0) | engine |
 | 1 | TAPCFG | alternate tap select [1:0], odd parity [2], LFSR enable [3], run-length limit [6:4] and mode [7] | engine |
 | 2 | TCFG | fraction [7:0] (1/256), prescaler [9:8] ÷1/16/256, sync edge [11:10], sync pin [13:12], window mode [14] | engine |
 | 3, 4 | BIND01, BIND23 | per logical pin: source [4:0] / [12:8] (0–31: pads 0–15, signal flags 16–23, constant 0/1) and invert [5] / [13] | engine |
@@ -116,7 +126,8 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 
 ## 7. Assembler
 
-[sw/jspe_asm.py](../sw/jspe_asm.py). One statement per line: `[label:] [@guard :] operation [; comment]`. Expressions with the usual integer operators, `$`, `lo()`, `hi()`.
+- [sw/jspe_asm.py](../sw/jspe_asm.py). One statement per line: `[label:] [@guard :] operation [; comment]`.
+- Expressions with the usual integer operators, `$`, `lo()`, `hi()`.
 
 | Directive | Meaning |
 |---|---|
@@ -132,21 +143,30 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.deadline n [, label]` | after a guarded instruction G: the next guard on that path must be armed ≤ n clk after G fires, else assembly fails |
 | `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment precondition that credits the prefetch; checked by ISS test T6 |
 
-Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses). Outputs: `.hex`, `.bin` (load image for the host, [ARCHITECTURE 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound). The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
+- Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses).
+- Outputs: `.hex`, `.bin` (load image for the host, [ARCHITECTURE 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound).
+- The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
 
 ## 8. Static arming bound
 
-For every guarded instruction G and every path from it, the assembler computes the clocks from G firing to the next guard being armed (isa.md 10, D054, D100). With G = largest gap between the engine's slots (4 default, 1 solo), K = chained-access step, j = memory accesses on the path and x = accesses still missing when G fires:
+- For every guarded instruction G and every path from it, the assembler computes the clocks from G firing to the next guard being armed (isa.md 10, D054, D100).
+- With G = largest gap between the engine's slots (4 default, 1 solo), K = chained-access step, j = memory accesses on the path and x = accesses still missing when G fires:
 
-- x = 0: 1 + (G + 1) + (j − 1)·K (1 for j = 0); x ≥ 1: F + (x − 1 + j)·K with F = G + 1, or max(G, K₁) + 1 when G's successor is a `jmp` and G waited exactly G clk: the `jmp` then arrives in the firing clock and executes instead of being folded (K₁ = chained step from a slot that ends a largest gap; 1 clk more on maps 0x00, 0x24, 0x90). Default map: 4j + 2 and 4(x + j) + 1.
+- x = 0: 1 + (G + 1) + (j − 1)·K (1 for j = 0).
+- x ≥ 1: F + (x − 1 + j)·K with F = G + 1, or max(G, K₁) + 1 when G's successor is a `jmp` and G waited exactly G clk: the `jmp` then arrives in the firing clock and executes instead of being folded (K₁ = chained step from a slot that ends a largest gap; 1 clk more on maps 0x00, 0x24, 0x90).
+- Default map: 4j + 2 and 4(x + j) + 1.
 - Prefetch of G's successor is credited only if the program states `.assume armed m`; without it the wait is 0.
 - `.deadline n` turns a path's bound into an error when it exceeds n. The paper programs give the bound itself as n, so an event spaced ≥ n + 1 clk after the previous one finds its guard armed.
 
-The ISS checks the model: T5 measures every `.deadline` path; T6 sweeps every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases with event spacing down to 0, with 0 violations; the first step is swept on all 256 slot maps and checked in RTL lockstep on 0x00, 0x24, 0x90 (D297) ([sw/tests/test_timing.py](../sw/tests/test_timing.py), [sw/tests/test_bounds.py](../sw/tests/test_bounds.py), PROGRESS "Write-up findings").
+- The ISS checks the model: T5 measures every `.deadline` path.
+- T6 sweeps every step of every program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 phases with event spacing down to 0, with 0 violations.
+- The first step is swept on all 256 slot maps and checked in RTL lockstep on 0x00, 0x24, 0x90 (D297) ([sw/tests/test_timing.py](../sw/tests/test_timing.py), [sw/tests/test_bounds.py](../sw/tests/test_bounds.py), PROGRESS "Write-up findings").
 
 ## 9. Encoding summary
 
-The bit-level table is isa.md 11; the decode masks and values are the `instructions:` list of isa.yaml. One-page card generated from isa.yaml (every instruction by opcode, guards, registers, modes): [section 12](#12-every-encoding), [PDF](isa_card.pdf). Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
+- The bit-level table is isa.md 11; the decode masks and values are the `instructions:` list of isa.yaml.
+- One-page card generated from isa.yaml (every instruction by opcode, guards, registers, modes): [section 12](#12-every-encoding), [PDF](isa_card.pdf).
+- Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
 
 ## 10. Worked timing example
 
@@ -159,7 +179,9 @@ again:  @rise p0 : p1 <- 1      ; address 0x040, word 0x2808
         jmp   again             ; address 0x042, word 0xC07D
 ```
 
-At the start the first instruction is waiting and the second is already prefetched. The input filter is off (it would add 2 clocks). The slot map is the default: slot 0 belongs to engine 0, slot 1 to engine 1 and so on. "Clock 0" is the clock in which the input pad changes.
+- At the start the first instruction is waiting and the second is already prefetched.
+- The input filter is off (it would add 2 clocks). The slot map is the default: slot 0 belongs to engine 0, slot 1 to engine 1 and so on.
+- "Clock 0" is the clock in which the input pad changes.
 
 | Clock | Slot | Pin path | Engine 0 | Fetch |
 |---|---|---|---|---|
@@ -178,12 +200,15 @@ At the start the first instruction is waiting and the second is already prefetch
 
 What to read from it:
 
-- The reaction takes 3 to 4 clocks. The output pad changes at the start of clock 4. The input may have changed at the end of clock 0 (3 clocks earlier) or at its start (4 clocks). That is 60 to 80 ns at 50 MHz, plus the pads.
+- The reaction takes 3 to 4 clocks. The output pad changes at the start of clock 4.
+- The input may have changed at the end of clock 0 (3 clocks earlier) or at its start (4 clocks). That is 60 to 80 ns at 50 MHz, plus the pads.
 - There is no fetch in the reaction path. The next instruction was armed in clock 3, one clock after the guard, because it was already prefetched.
-- The fetch waits only for the slot of its own engine. Here the guard fired in slot 1 and the grant came in clock 5. Fired in slot 3, the grant comes in clock 3 (best case); fired in slot 0, in clock 6 (worst case).
+- The fetch waits only for the slot of its own engine. Here the guard fired in slot 1 and the grant came in clock 5.
+- Fired in slot 3, the grant comes in clock 3 (best case); fired in slot 0, in clock 6 (worst case).
 - An early edge is kept. If the pin falls before clock 11, `@fall` fires on time, and only the instruction after it arrives later. Section 8 gives the bound for that.
 
-The clock numbers were read from an RTL simulation of the whole chip (`src/` at tag `rtl-freeze`, a local run on 2026-12-16). The signals are `s1`, `lvl` and `uo_out` in `jspe_pins`, `val` in `jspe_epins`, `fire`, `req`, `gnt`, `ir` and `pf` in `jspe_seq`, and `slot` in `jspe_arb`.
+- The clock numbers were read from an RTL simulation of the whole chip (`src/` at tag `rtl-freeze`, a local run on 2026-12-16).
+- The signals are `s1`, `lvl` and `uo_out` in `jspe_pins`, `val` in `jspe_epins`, `fire`, `req`, `gnt`, `ir` and `pf` in `jspe_seq`, and `slot` in `jspe_arb`.
 
 ## 11. Modes at a glance
 
@@ -191,19 +216,21 @@ The settings that change how a program runs, and who sets them (moved here from 
 
 | Mode | Settings | Set by |
 |---|---|---|
-| Slot map | default `0xE4`: one slot per engine every 4 clk; `0x00`: solo, E0 every clock | `.slots`, host SLOTMAP |
+| Slot map | default `0xE4`: one slot per engine every 4 clk; `0x00`: solo, E0 every clock | `.slots`, host SLOTMAP |
 | Memory addressing | `ld`/`st` `[rb]`, `[rb+1]!`, `[rb+S]`, `[rb+S]!` | instruction |
 | Micro-loop | `rep` (repeat one instruction), `head`/`tail` (alternate two) until the shifter completes a word | E format loop field |
 | Pads | push-pull, open-drain (`uio` only), invert; enable writable by the host only | `.pad`, host PAD registers |
-| Input filter | 3-sample filter on any input (+2 clk, removes pulses < 40 ns) | `.filter`, host FILT |
-| Host link | 8N1 at 16, 8 or 4 clk per bit, H_RDY flow control | host LINK register |
+| Input filter | 3-sample filter on any input (+2 clk, removes pulses < 40 ns) | `.filter`, host FILT |
+| Host link | 8N1 at 16, 8 or 4 clk per bit, H_RDY flow control | host LINK register |
 | Memory build | 512 x 16 SRAM (shipped) or 128 x 16 flip-flops (`-DJSPE_MEM_FLOP`, `--mem 128`) | build option |
 
 ## 12. Every encoding
 
 <!-- isa_card:begin -->
 
-Generated by [scripts/isa_card.py](../scripts/isa_card.py) from [docs/spec/isa.yaml](spec/isa.yaml); `python3 scripts/isa_card.py --check` (in `make check` and the docs workflow) fails if this section, the figure or [isa_card.pdf](isa_card.pdf) differ from isa.yaml. 67 instructions, 6 formats, 16 guards, 15 configuration registers, 16-bit words, 9-bit addresses. Normative text: [spec/isa.md](spec/isa.md).
+- 67 instructions, 6 formats, 16 guards, 15 configuration registers, 16-bit words, 9-bit addresses. Normative text: [spec/isa.md](spec/isa.md).
+- Written by [scripts/isa_card.py](../scripts/isa_card.py) from [isa.yaml](spec/isa.yaml), also as [PDF card](isa_card.pdf).
+- `make check` fails if this section, the figure or the PDF differ from isa.yaml.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/08_isa/formats.dark.svg">
@@ -357,7 +384,7 @@ Field encodings that select a mode. The run-time modes (slot map, pads, input fi
 | timer auto-sync edge | TCFG sedge [11:10] | 0 none, 1 rise, 2 fall, 3 both |
 | condition cell input | CCk sel_a [3:0], sel_b [7:4] | 0-3 lvl_p0..lvl_p3, 4-7 rise_p0..rise_p3, 8-11 fall_p0..fall_p3, 12 tick, 13 tock, 14 mis, 15 hrx |
 | watcher mode | CCk mode [13:12] | 0 off, 1 abort, 2 call |
-| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero, 25 one |
+| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero, 25 one |
 
 ### Table 5. Instructions by unit, full encoding
 
@@ -492,7 +519,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | Idiom | What it does | Example |
 |---|---|---|
 | `@tick : p0 <- out` in a `loop` | one bit per timer period; the loop ends at the shifter's word boundary, with no counter to keep | [uart_tx.s](spec/programs/uart_tx.s) |
-| `@rise` or `@fall` guard with a shift | samples on a partner's clock edge, 3 to 4 clocks after the pad | [spi_tgt.s](spec/programs/spi_tgt.s) |
+| `@rise` or `@fall` guard with a shift | samples on a partner's clock edge, 3 to 4 clocks after the pad | [spi_tgt.s](spec/programs/spi_tgt.s) |
 | Clear a latched event before waiting for the next one | a guard armed after its event fires at once; clearing first avoids answering an old edge (D055) | section 4 |
 | `tsync` on an edge | restarts the bit timer, so the receiver follows the sender's phase | [uart_rx.s](spec/programs/uart_rx.s) |
 | `.assume` and `.deadline` | states how long the partner waits; the assembler then proves the next guard is armed in time | [uart_tx.s](spec/programs/uart_tx.s) |
@@ -506,7 +533,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | Latched events with an overrun flag | a late program answers late, and a missed event is visible (D019) | events that exist for one clock |
 | Taps on the shifted bit (parity, run length, differential, CRC step) | one branch per bit instead of a hardware mode (D013, D029) | NRZI, Manchester, stuffing and CRC engines |
 | Configuration by instructions the host injects | no second access path into the engines, no init code in memory (D030) | a host configuration bus |
-| 16-bit data path | 9-bit characters, 16-bit words and timer constants in one register (D022) | 8 bits, about 290 cells less per engine |
+| 16-bit data path | 9-bit characters, 16-bit words and timer constants in one register (D022) | 8 bits, about 290 cells less per engine |
 | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | no program needed them; 67 instructions remain (D048) | keeping them |
 
 The full reasoning is in [ARCHITECTURE 11](architecture.md#11-why-this-design).

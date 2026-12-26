@@ -11,7 +11,7 @@ on:
       - 'scenarios/**'
       - 'docs/spec/**'
       - 'scripts/**'
-      - 'test/requirements.txt'
+      - 'requirements.txt'
       - 'info.yaml'
       - 'Makefile'
       - '.github/workflows/verify.yaml'
@@ -48,10 +48,10 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-          cache-dependency-path: test/requirements.txt
+          cache-dependency-path: requirements.txt
 
       - name: Install Python packages
-        run: pip install -r test/requirements.txt
+        run: pip install -r requirements.txt
 
       - name: pytest (not slow), shard ${{ matrix.shard }}/4
         shell: bash    # pipefail: a failed collection or test fails the step
@@ -112,13 +112,13 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-          cache-dependency-path: test/requirements.txt
+          cache-dependency-path: requirements.txt
 
       # make formal requires the repo's .venv to be active (Makefile venv-check)
       - name: Install Python packages in .venv
         run: |
           python -m venv .venv
-          .venv/bin/pip install pyyaml
+          .venv/bin/pip install -r requirements.txt
           echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 

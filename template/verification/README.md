@@ -1,8 +1,9 @@
 # Skeletons for your own checks
 
 Copy a block, put it where the line above it says, and replace the marked parts.
-All of them run as they are with the program `demo` of [section 6 of the guide](../README.md#6-write-your-own-protocol): an 8N1 transmitter on `uo_out[0]`, 50 clocks per bit.
-Tests in files named `test_trial_<name>.py` do not disturb the test counts that `make check` compares with the documents.
+
+- All of them run as they are with the program `demo` of [section 6 of the guide](../README.md#6-write-your-own-protocol): an 8N1 transmitter on `uo_out[0]`, 50 clocks per bit.
+- Tests in files named `test_trial_<name>.py` do not disturb the test counts that `make check` compares with the documents.
 
 - [1. Bus model](#1-bus-model)
 - [2. RTL test](#2-rtl-test)
@@ -59,7 +60,7 @@ def test_demo_own_partner():
 | | |
 |---|---|
 | Run | `JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py` |
-| Expected | `2 passed`, 1 s |
+| Expected | `2 passed`, 1 s |
 | If it fails | print `p.edges`: the clocks of all changes. Two edges 50 apart are one bit |
 | Ready-made models | UART, SPI, I2C, CAN, USB, JTAG, SWD, PS/2 and more in [models.py](../../sw/tests/models.py) |
 
@@ -93,8 +94,8 @@ async def test_demo_two_bytes(dut):
 | | |
 |---|---|
 | Run | `make test-par M=test_trial_demo J=2` |
-| Expected | `PASS: PASS 2, FAIL 0, SKIP 0 of 2`, 15 s |
-| If it fails | a message with a clock and two pad values means that RTL and simulator differ: usually the bench gave them different inputs |
+| Expected | `PASS: PASS 2, FAIL 0, SKIP 0 of 2`, 15 s |
+| If it fails | a clock and two pad values: RTL and simulator differ, usually from different inputs |
 | Partner that answers | keep its state in the bench and return its levels from `pads()`; example: `SystemBench` in [test_usecases.py](../../test/test_usecases.py) |
 
 ## 3. sigrok check
@@ -112,7 +113,7 @@ The last line of the test above. sigrok decodes the pads recorded during the RTL
 | | |
 |---|---|
 | Run | `make sigrok M=test_trial_demo` |
-| Expected | every case PASS, 20 s; needs sigrok-cli |
+| Expected | every case PASS, 20 s; needs sigrok-cli |
 | Find a decoder | `sigrok-cli -L`; its options: `sigrok-cli -P uart --show` |
 | If it fails | an unknown annotation name is a wrong third argument; other data is a wrong option or a real difference |
 | Short forms | `sg.uart`, `sg.spi`, `sg.i2c`, `sg.can`, `sg.usb` in [sigrok_hook.py](../../test/sigrok_hook.py) |
@@ -131,7 +132,7 @@ In [formal/fv_fifo.v](../../formal/fv_fifo.v), next to the other `assert` and `c
 | | |
 |---|---|
 | Run | `make formal B=fifo T="w8 w8_cover"` |
-| Expected | `a_mine  PASS` and `c_mine@` with the clock it was reached, 1 s; needs the OSS CAD Suite |
+| Expected | `a_mine  PASS` and `c_mine@` with the clock it was reached, 1 s; needs the OSS CAD Suite |
 | If it fails | the solver writes the shortest counterexample as a waveform below `build/formal` |
 | New block | copy `fv_fifo.v` and [fifo.sby](../../formal/fifo.sby), rename the module and the files in both |
 | Undo | `git checkout formal/fv_fifo.v`: a new property changes the count the documents state |

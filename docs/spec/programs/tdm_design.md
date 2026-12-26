@@ -28,8 +28,8 @@ All outputs push-pull. The two engines are independent programs.
 ## Measured limits (ISS, default slot map, 4 slot phases)
 | | exact half periods | still decoded |
 |---|---|---|
-| TX | HALF ≥ 15 clk (1.67 MHz) | HALF 11 (2.27 MHz), half periods 4 to 16 clk, average rate kept |
-| RX | - | half period 10 clk (2.5 MHz), the fastest tried |
+| TX | HALF ≥ 15 clk (1.67 MHz) | HALF 11 (2.27 MHz), half periods 4 to 16 clk, average rate kept |
+| RX | - | half period 10 clk (2.5 MHz), the fastest tried |
 
 All rows are tests (`test_tx_other_rates`, `test_rx_frames`).
 

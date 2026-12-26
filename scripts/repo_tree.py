@@ -28,7 +28,8 @@ Makefile | every command, listed by make help
 PROGRESS.md | progress log of the AI-assisted work
 README.md | this page
 info.yaml | Tiny Tapeout project file: pins, sources, tiles
-requirements.lock | Python packages with exact versions and hashes
+requirements.lock | the same packages with hashes
+requirements.txt | every Python package with its version
 """
 DOC = "README.md"
 BLOCK = re.compile(r"(?<=folder or file is missing here\.\n\n)(?:TREE|```text\n.*?\n```)(?=\n\n)", re.S)

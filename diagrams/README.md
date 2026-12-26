@@ -10,7 +10,7 @@ This folder holds the drawings of the project. 68 numbered diagrams show how som
 python3 diagrams/gen/run.py
 ```
 
-- It needs the two packages in [gen/requirements.txt](gen/requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
+- It needs the packages in [requirements.txt](../requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
 - `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [wiring.md](../docs/wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
 - `NGSPICE=ngspice python3 diagrams/gen/spice.py` runs the three SPICE simulations and draws their plots.
 - [template/](template/README.md) has a small script for each kind of drawing, to start your own.
@@ -745,14 +745,14 @@ Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.
 |---|---|---|
 | 4 | Under test → Engine | The driver reads the register: address, register number, repeated START, address |
 | 5 | Engine → Under test | Cleo acknowledges and sends the value the host queued; reads 1, 2 and 4 are not stretched |
-| 6 | Fault word → SCL | On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word |
+| 6 | Fault word → SCL | On read 3 the engine finds the word armed, holds SCL low 3 897 clk longer (78 µs at 50 MHz) and clears the word |
 | 7 | Engine → RP2350 | Every byte the driver sent; the script checks how the driver coped: waited, timed out or read a wrong value |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Limits | One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes. |
+| i | Limits | One fault word stretches by up to 4 080 clk (81.6 µs) in reads 1 to 5; for a later read the host writes the word while the program runs. For a longer stretch the host sends the data byte late: SCL stays low until it comes. |
 | i | Example setup | Simulation only (ISS and RTL) with a controller model that waits for SCL. No real driver has been tested against Cleo. |
 
 </details>
@@ -1815,7 +1815,7 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 | 11 | Memory → Engine E1 | The byte comes back one clock after the grant |
 | 12 | Engine E1 → Pads | Start bit as soon as the mailbox fills, 8 data bits, stop bit ≥ UBIT |
 | 13 | Pads → UART receiver | Idle-high 3.3 V line |
-| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
+| 14 | Engine E0 → Pads | Back-pressure: after the ACK, SCL is held low until the mailbox is empty (3 275 clk at UBIT 434) |
 
 **Note**
 
@@ -2177,7 +2177,7 @@ Sources: docs/verification.md sections 2 and 7 (RTL block tests); test/unit/; .g
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
 | i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
 | i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
 
@@ -2243,7 +2243,7 @@ Sources: docs/verification.md section 2 (system lockstep); test/test.py; test/*.
 | Step | Where | What happens |
 |---|---|---|
 | 4 | Seed → generators | 87 generators for 84 of the 112 programs: payload, rate, slot phase and line errors drawn per seed |
-| 5 | Generators → ISS | Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87) |
+| 5 | Generators → ISS | Checked by the directed tests' models: 17 400 / 17 400 (200 seeds x 87) |
 | 6 | Generators → RTL | UART (TX INV/MSB too), SPI and I2C controller and target, in lockstep: 60 / 60 (20 seeds x 3); one seed each on a push |
 
 **Note**
@@ -2272,7 +2272,7 @@ Sources: docs/verification.md sections 2, 7 and 10.3; D283; test/test.py, test/t
 | Step | Where | What happens |
 |---|---|---|
 | 1 | Tests → make cov | 167 system tests, measured at [this commit](https://github.com/NotCleo/JS-PE/commit/b3cea74) (the counts in diagrams 7 and 12 include later tests), and 65 block tests under Verilator with coverage on; the 3 RND2 tests skipped |
-| 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
+| 2 | make cov → counts | Line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 |
 
 **Formal**
 
@@ -2433,7 +2433,7 @@ Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | Checkers ↔ netlist | Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths |
+| 3 | Checkers ↔ netlist | Icarus ignores TIMINGCHECK, so separate checkers use the same limits: 2 617 setup / hold pairs, 2 574 pulse widths |
 | 4 | Tests ↔ netlist | Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns |
 | 5 | Netlist → verdict | All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge |
 
@@ -2468,14 +2468,14 @@ Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_c
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | yosys → pairs | Registers pair one to one: 2 557 by name, 16 that hold the 4 re-encoded state machines through the synthesis code table |
+| 3 | yosys → pairs | Registers pair one to one: 2 557 by name, 16 that hold the 4 re-encoded state machines through the synthesis code table |
 | 4 | Pairs → ABC cec | Inputs = pins, SRAM read data, register state; outputs = pins, SRAM inputs, next state: equal state now gives equal outputs and equal next state |
 
 **Verdict**
 
 | Step | Where | What happens |
 |---|---|---|
-| 5 | cec → verdict | Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail |
+| 5 | cec → verdict | Proof 1: 2 691 functions equivalent; proof 2: one reset clock brings the re-encoded machines into step (18); 20 random netlist mutants all fail |
 
 **Note**
 
@@ -2510,7 +2510,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 | 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
 | 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
 | 4 | Tiny Tapeout | The TT precheck passes |
-| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
+| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
 
 **Result**
 
@@ -2545,8 +2545,8 @@ Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/Not
 |---|---|---|
 | 1 | gds → netlist | The Gate 2 netlist, its nominal SPEF, the flow's SDC and power reports, read by range request |
 | 2 | Workloads ↔ netlist | Idle; busy = UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz on three engines; 10BASE-T RX at 40 MHz; program load outside the window |
-| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
-| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
+| 3 | Netlist → OpenSTA | Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins |
+| 4 | SPEF, SDC → OpenSTA | Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %) |
 | 5 | OpenSTA → verdict | Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating) |
 
 **IR drop**
@@ -2672,7 +2672,7 @@ Sources: docs/verification.md section 14; docs/spec/sigrok_check.md; scripts/sig
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
+| i | Slow host | The host answers each AP request 40 000 clk (0.8 ms) late: OpenOCD gets WAIT, clears the overrun flag through ABORT and retries. |
 | i | Proves | OpenOCD's own JTAG and ADIv5 state machines accept Cleo's TAP and DP programs, including WAIT and overrun recovery. |
 | i | Does not prove | Adapter speeds (OpenOCD's speed setting does nothing here); a chip or an RP2350. Two multidrop DPs need ORUN=0, and then a WAIT breaks a session. |
 
@@ -2747,13 +2747,13 @@ Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tes
 
 | Step | Where | What happens |
 |---|---|---|
-| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
+| 7 | Linux → verdict | 2 replies, 15 387 and 14 758 clk (385 / 369 µs at 40 MHz), 6.0 and 5.7 s of wall time; the queued UDP datagram received and ignored |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
+| i | Kernel setting | ARP gives up after 3 probes 1 s apart and the RTL needs 3.6–6.0 s per exchange, so CI sets retrans_time_ms = 120 000 on tap0; kernel code unchanged. |
 | i | Proves | An unmodified Linux network stack accepts the reply that the RX block, the host and eth_tx.s produce, byte for byte with a good FCS. |
 | i | Does not prove | Link pulses or a PHY's link check (the clock runs only per frame), the host's own reply time, frames over 126 bytes, silicon. |
 

@@ -1,8 +1,9 @@
 # Power
 
 Power figures from simulated activity on the post-layout netlist, for whole workloads and per scenario, and the IR drop of the supply grid.
-The flow gives 10.86 mW at 50 MHz in the typical corner; nothing was measured on silicon.
-The first part is measured by the [power workflow](../.github/workflows/power.yaml); the last section is a hand estimate of the IR drop, next to the flow's own result.
+
+- The flow gives 10.86 mW at 50 MHz in the typical corner; nothing was measured on silicon.
+- The first part is measured by the [power workflow](../.github/workflows/power.yaml); the last section is a hand estimate of the IR drop, next to the flow's own result.
 
 - [Three workloads (D453, D566)](#three-workloads-d453-d566)
 - [Per scenario](#per-scenario)
@@ -13,17 +14,19 @@ The first part is measured by the [power workflow](../.github/workflows/power.ya
 
 ## Three workloads (D453, D566)
 
-as of `50c9b86` (final), on the Gate 2 netlist: GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (`src/` = tag rtl-freeze 2387fee), nominal SPEF, PDK e73adb4, OpenSTA of LibreLane 3.1.0rc1 (the sign-off version). Source of every number: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) on `50c9b86` (final), which repeats the numbers of the first run, [49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415) (commit 20eaf2e, history). The fast corner, the program load and the [scenarios](#per-scenario) are from power run [51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902), which gives the same slow and typical numbers for the first three workloads. The final GDS run [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) has the same `src/` and sign-off numbers as the Gate 2 run.
+- Slow and typical corner: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
+- Fast corner, program load and [scenarios](#per-scenario): [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902), which gives the same numbers for the first three workloads.
+- Netlist, PDK and tool versions: [notes](misc.md#counts-and-runs).
 
 The flow's 10.86 mW uses OpenSTA's default switching activity, not a workload. Here the activity comes from gate-level simulation of three workloads.
 
-| Workload (clock) | Slow, 1.08 V 125 °C | Typical, 1.20 V 25 °C | Fast, 1.32 V −40 °C |
+| Workload (clock) | Slow, 1.08 V 125 °C | Typical, 1.20 V 25 °C | Fast, 1.32 V −40 °C |
 |---|---|---|---|
-| flow figure, default activity (50 MHz) | 8.63 mW | 10.86 mW | 13.50 mW |
-| idle: out of reset, link synchronised, no program running (50 MHz) | 8.72 mW | 10.78 mW | 13.39 mW |
-| program load: UART TX and RX programs over the host link at 4 clocks per bit (50 MHz) | 8.74 mW | 10.83 mW | 13.45 mW |
-| busy: UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz, three engines (50 MHz) | 9.11 mW | 11.32 mW | 14.07 mW |
-| Ethernet: 10BASE-T reception into the RX ring (40 MHz) | 7.08 mW | 8.76 mW | 10.90 mW |
+| flow figure, default activity (50 MHz) | 8.63 mW | 10.86 mW | 13.50 mW |
+| idle: out of reset, link synchronised, no program running (50 MHz) | 8.72 mW | 10.78 mW | 13.39 mW |
+| program load: UART TX and RX programs over the host link at 4 clocks per bit (50 MHz) | 8.74 mW | 10.83 mW | 13.45 mW |
+| busy: UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz, three engines (50 MHz) | 9.11 mW | 11.32 mW | 14.07 mW |
+| Ethernet: 10BASE-T reception into the RX ring (40 MHz) | 7.08 mW | 8.76 mW | 10.90 mW |
 
 Against the flow's 10.86 mW, idle is 0.7 % lower and busy 4.2 % higher; the Ethernet row has another clock.
 
@@ -34,17 +37,19 @@ Typical corner, by group (mW):
 | flow figure | 6.960 | 0.278 | 3.575 | 0.048 | 0.047 |
 | idle | 7.166 | 0.026 | 3.575 | 0.015 | 0.047 |
 | busy | 7.213 | 0.408 | 3.575 | 0.124 | 0.047 |
-| Ethernet, 40 MHz | 5.765 | 0.104 | 2.868 | 0.023 | 0.047 |
+| Ethernet, 40 MHz | 5.765 | 0.104 | 2.868 | 0.023 | 0.047 |
 
 - The flow figure is representative but not an upper bound: the busy case is 0.46 mW higher.
 - Power hardly depends on the workload. Clock tree and register clock pins are over 95 % of it, because there is no clock gating (a project rule); idle costs 95 % of busy.
-- SRAM: the busy case reads it in 11.1 % of the clocks. A program mix that reads it in every clock would add about 0.85 mW (19.57 pJ per read from the liberty file × 50 MHz = 0.98 mW instead of 0.12); this is a calculation, not a run.
+- SRAM: the busy case reads it in 11.1 % of the clocks.
+- A program mix that reads it in every clock would add about 0.85 mW (19.57 pJ per read from the liberty file × 50 MHz = 0.98 mW instead of 0.12); this is a calculation, not a run.
 
 <!-- per scenario: written by scripts/pwr_doc.py -->
 
 ## Per scenario
 
-Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [TIMING 5](timing.md#5-cycle-counts-per-scenario) that have a recorded run. At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
+- Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [TIMING 5](timing.md#5-cycle-counts-per-scenario) that have a recorded run.
+- At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
 
 ### Brief: UART
 
@@ -52,11 +57,11 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `uart-tx-8n1-1m` | 8.71 mW | 10.80 mW | 13.41 mW |
-| `uart-rx-8n1-1m` | 8.73 mW | 10.82 mW | 13.43 mW |
-| `uart-tx-8n1-115200` | 8.71 mW | 10.79 mW | 13.40 mW |
-| `modbus-rtu` | 8.76 mW | 10.86 mW | 13.49 mW |
-| `uart-maj-even` | 8.94 mW | 11.07 mW | 13.75 mW |
+| `uart-tx-8n1-1m` | 8.71 mW | 10.80 mW | 13.41 mW |
+| `uart-rx-8n1-1m` | 8.73 mW | 10.82 mW | 13.43 mW |
+| `uart-tx-8n1-115200` | 8.71 mW | 10.79 mW | 13.40 mW |
+| `modbus-rtu` | 8.76 mW | 10.86 mW | 13.49 mW |
+| `uart-maj-even` | 8.94 mW | 11.07 mW | 13.75 mW |
 
 ### Brief: SPI
 
@@ -64,22 +69,22 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `spi-ctrl-mode0` | 9.00 mW | 11.17 mW | 13.88 mW |
-| `spi-tgt-mode0` | 8.71 mW | 10.80 mW | 13.40 mW |
-| `spi-tgt-cshi` | 8.74 mW | 10.83 mW | 13.45 mW |
-| `spi-mon-mode0` | 8.74 mW | 10.82 mW | 13.44 mW |
-| `microwire-93c46` | 8.88 mW | 11.01 mW | 13.68 mW |
-| `microwire-tgt` | 9.10 mW | 11.27 mW | 14.00 mW |
-| `spi-word-24` | 8.73 mW | 10.81 mW | 13.42 mW |
-| `spi-dual-read` | 8.96 mW | 11.12 mW | 13.81 mW |
-| `qspi-read` | 9.03 mW | 11.19 mW | 13.90 mW |
-| `spi-hd-mode2` | 8.91 mW | 11.06 mW | 13.74 mW |
-| `spi-chain` | 8.82 mW | 10.92 mW | 13.57 mW |
-| `ti-ssi-tgt` | 8.81 mW | 10.92 mW | 13.56 mW |
-| `spi-word-32` | 8.80 mW | 10.90 mW | 13.54 mW |
-| `ti-ssi-ctrl-wl16` | 8.99 mW | 11.15 mW | 13.86 mW |
-| `spi-ctrl-ncs2` | 8.92 mW | 11.07 mW | 13.75 mW |
-| `spi-ctrl-wl16` | 8.92 mW | 11.06 mW | 13.74 mW |
+| `spi-ctrl-mode0` | 9.00 mW | 11.17 mW | 13.88 mW |
+| `spi-tgt-mode0` | 8.71 mW | 10.80 mW | 13.40 mW |
+| `spi-tgt-cshi` | 8.74 mW | 10.83 mW | 13.45 mW |
+| `spi-mon-mode0` | 8.74 mW | 10.82 mW | 13.44 mW |
+| `microwire-93c46` | 8.88 mW | 11.01 mW | 13.68 mW |
+| `microwire-tgt` | 9.10 mW | 11.27 mW | 14.00 mW |
+| `spi-word-24` | 8.73 mW | 10.81 mW | 13.42 mW |
+| `spi-dual-read` | 8.96 mW | 11.12 mW | 13.81 mW |
+| `qspi-read` | 9.03 mW | 11.19 mW | 13.90 mW |
+| `spi-hd-mode2` | 8.91 mW | 11.06 mW | 13.74 mW |
+| `spi-chain` | 8.82 mW | 10.92 mW | 13.57 mW |
+| `ti-ssi-tgt` | 8.81 mW | 10.92 mW | 13.56 mW |
+| `spi-word-32` | 8.80 mW | 10.90 mW | 13.54 mW |
+| `ti-ssi-ctrl-wl16` | 8.99 mW | 11.15 mW | 13.86 mW |
+| `spi-ctrl-ncs2` | 8.92 mW | 11.07 mW | 13.75 mW |
+| `spi-ctrl-wl16` | 8.92 mW | 11.06 mW | 13.74 mW |
 
 ### Brief: I2C
 
@@ -87,9 +92,9 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `i2c-ctrl-400k` | 8.86 mW | 10.98 mW | 13.64 mW |
-| `i2c-tgt-400k` | 8.71 mW | 10.79 mW | 13.40 mW |
-| `i2c-mc-400k` | 8.83 mW | 10.94 mW | 13.59 mW |
+| `i2c-ctrl-400k` | 8.86 mW | 10.98 mW | 13.64 mW |
+| `i2c-tgt-400k` | 8.71 mW | 10.79 mW | 13.40 mW |
+| `i2c-mc-400k` | 8.83 mW | 10.94 mW | 13.59 mW |
 
 ### Others: CAN
 
@@ -97,8 +102,8 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `can-2a-500k` | 8.88 mW | 11.02 mW | 13.69 mW |
-| `can-xcvr` | 8.96 mW | 11.10 mW | 13.80 mW |
+| `can-2a-500k` | 8.88 mW | 11.02 mW | 13.69 mW |
+| `can-xcvr` | 8.96 mW | 11.10 mW | 13.80 mW |
 
 ### Stretch: USB low speed
 
@@ -106,10 +111,10 @@ Clock 48 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `usb-dev-in` | 8.66 mW | 10.74 mW | 13.35 mW |
-| `usb-host-out` | 8.89 mW | 11.03 mW | 13.72 mW |
-| `usb-sniff` | 8.42 mW | 10.44 mW | 12.96 mW |
-| `usb-dev-setup` | 8.56 mW | 10.62 mW | 13.20 mW |
+| `usb-dev-in` | 8.66 mW | 10.74 mW | 13.35 mW |
+| `usb-host-out` | 8.89 mW | 11.03 mW | 13.72 mW |
+| `usb-sniff` | 8.42 mW | 10.44 mW | 12.96 mW |
+| `usb-dev-setup` | 8.56 mW | 10.62 mW | 13.20 mW |
 
 ### Stretch: 10BASE-T Ethernet (and its management bits)
 
@@ -117,13 +122,13 @@ Clock 50 MHz unless the row says otherwise.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `eth-tx-40m` (40 MHz) | 7.14 mW | 8.86 mW | 11.03 mW |
-| `eth-tx-20m` (20 MHz) | 3.58 mW | 4.44 mW | 5.58 mW |
-| `mii-tx` | 8.85 mW | 10.97 mW | 13.62 mW |
-| `mdio-phy-c45` | 8.86 mW | 10.99 mW | 13.65 mW |
-| `crc32` | 8.97 mW | 11.12 mW | 13.82 mW |
-| `mdio-phy-c22` | 8.94 mW | 11.09 mW | 13.78 mW |
-| `mdio-ctrl-c45` | 8.82 mW | 10.94 mW | 13.58 mW |
+| `eth-tx-40m` (40 MHz) | 7.14 mW | 8.86 mW | 11.03 mW |
+| `eth-tx-20m` (20 MHz) | 3.58 mW | 4.44 mW | 5.58 mW |
+| `mii-tx` | 8.85 mW | 10.97 mW | 13.62 mW |
+| `mdio-phy-c45` | 8.86 mW | 10.99 mW | 13.65 mW |
+| `crc32` | 8.97 mW | 11.12 mW | 13.82 mW |
+| `mdio-phy-c22` | 8.94 mW | 11.09 mW | 13.78 mW |
+| `mdio-ctrl-c45` | 8.82 mW | 10.94 mW | 13.58 mW |
 
 ### Others: Debug and programming
 
@@ -131,11 +136,11 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `swo-nrz` | 8.77 mW | 10.87 mW | 13.50 mW |
-| `swim-high` | 8.91 mW | 11.04 mW | 13.72 mW |
-| `jtag-tap` | 8.77 mW | 10.86 mW | 13.48 mW |
-| `swd-host` | 8.95 mW | 11.10 mW | 13.80 mW |
-| `jtag-ctrl-4m17` | 8.87 mW | 11.01 mW | 13.67 mW |
+| `swo-nrz` | 8.77 mW | 10.87 mW | 13.50 mW |
+| `swim-high` | 8.91 mW | 11.04 mW | 13.72 mW |
+| `jtag-tap` | 8.77 mW | 10.86 mW | 13.48 mW |
+| `swd-host` | 8.95 mW | 11.10 mW | 13.80 mW |
+| `jtag-ctrl-4m17` | 8.87 mW | 11.01 mW | 13.67 mW |
 
 ### Others: Pulse, LED and motor
 
@@ -143,7 +148,7 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `apa102` | 8.90 mW | 11.03 mW | 13.70 mW |
+| `apa102` | 8.90 mW | 11.03 mW | 13.70 mW |
 
 ### Others: Other buses and links
 
@@ -151,10 +156,10 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `spdif-tx-32000` | 8.82 mW | 10.92 mW | 13.56 mW |
-| `spdif-tx-44100` | 8.86 mW | 10.97 mW | 13.62 mW |
-| `spw-rx` | 8.82 mW | 10.92 mW | 13.56 mW |
-| `spw-tx-25m` | 8.88 mW | 11.02 mW | 13.69 mW |
+| `spdif-tx-32000` | 8.82 mW | 10.92 mW | 13.56 mW |
+| `spdif-tx-44100` | 8.86 mW | 10.97 mW | 13.62 mW |
+| `spw-rx` | 8.82 mW | 10.92 mW | 13.56 mW |
+| `spw-tx-25m` | 8.88 mW | 11.02 mW | 13.69 mW |
 
 ### Others: Flexibility trial (drawn 17 Dec 2026)
 
@@ -162,8 +167,8 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `tdm` | 8.81 mW | 10.90 mW | 13.54 mW |
-| `lpc` | 9.09 mW | 11.27 mW | 14.01 mW |
+| `tdm` | 8.81 mW | 10.90 mW | 13.54 mW |
+| `lpc` | 9.09 mW | 11.27 mW | 14.01 mW |
 
 ### Several engines at once
 
@@ -171,10 +176,10 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `multi-can-uart` | 8.97 mW | 11.14 mW | 13.85 mW |
-| `multi-meter-freq` | 8.90 mW | 11.01 mW | 13.67 mW |
-| `multi-mdio-pair` | 8.91 mW | 11.07 mW | 13.75 mW |
-| `multi-swd-pair` | 8.84 mW | 10.96 mW | 13.62 mW |
+| `multi-can-uart` | 8.97 mW | 11.14 mW | 13.85 mW |
+| `multi-meter-freq` | 8.90 mW | 11.01 mW | 13.67 mW |
+| `multi-mdio-pair` | 8.91 mW | 11.07 mW | 13.75 mW |
+| `multi-swd-pair` | 8.84 mW | 10.96 mW | 13.62 mW |
 
 ### Brief: Bridges (UART / SPI / I2C)
 
@@ -182,7 +187,7 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `bridge-uart-spi-14` | 9.04 mW | 11.21 mW | 13.93 mW |
+| `bridge-uart-spi-14` | 9.04 mW | 11.21 mW | 13.93 mW |
 
 ### Others: Manchester
 
@@ -190,7 +195,7 @@ Clock 50 MHz.
 
 | Workload | Slow | Typical | Fast |
 |---|---|---|---|
-| `manch-802.3` | 8.80 mW | 10.91 mW | 13.55 mW |
+| `manch-802.3` | 8.80 mW | 10.91 mW | 13.55 mW |
 
 ### What each workload stands for
 
@@ -258,23 +263,27 @@ What the sharing costs: the eight scenarios farthest from their workload were ru
 
 | Scenario | Own run, typical | Its workload, typical | Difference |
 |---|---|---|---|
-| `spi-ctrl-wl4` | 10.85 mW | 10.91 mW (`manch-802.3`) | +0.6 % |
-| `spi-ctrl-mode2` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
-| `spi-ctrl-lsb` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
-| `multi-uart-spi` | 10.98 mW | 10.97 mW (`spdif-tx-44100`) | -0.1 % |
-| `ti-ssi-ctrl-wl8` | 11.15 mW | 11.12 mW (`spi-dual-read`) | -0.3 % |
-| `multi-jtag-pair` | 10.90 mW | 10.94 mW (`i2c-mc-400k`) | +0.3 % |
-| `i2s-tx` | 10.91 mW | 10.83 mW (`spi-tgt-cshi`) | -0.7 % |
-| `bridge-uart-spi-50` | 11.04 mW | 11.01 mW (`microwire-93c46`) | -0.2 % |
+| `spi-ctrl-wl4` | 10.85 mW | 10.91 mW (`manch-802.3`) | +0.6 % |
+| `spi-ctrl-mode2` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
+| `spi-ctrl-lsb` | 10.86 mW | 10.87 mW (`swo-nrz`) | +0.1 % |
+| `multi-uart-spi` | 10.98 mW | 10.97 mW (`spdif-tx-44100`) | -0.1 % |
+| `ti-ssi-ctrl-wl8` | 11.15 mW | 11.12 mW (`spi-dual-read`) | -0.3 % |
+| `multi-jtag-pair` | 10.90 mW | 10.94 mW (`i2c-mc-400k`) | +0.3 % |
+| `i2s-tx` | 10.91 mW | 10.83 mW (`spi-tgt-cshi`) | -0.7 % |
+| `bridge-uart-spi-50` | 11.04 mW | 11.01 mW (`microwire-93c46`) | -0.2 % |
 
 Largest difference: 0.7 %.
 
 <!-- end of per scenario -->
 
 ## Method
-1. [test/power_gl.py](../test/power_gl.py) runs each workload on the netlist with the instruction-set simulator in lockstep, so the activity belongs to correct operation. Program load is outside the window. Windows: 10 000 clocks (idle, busy), 9 529 clocks = two 126-byte frames (Ethernet). In the busy window the SPI moves 99 words and the UART 20 characters each way.
+1. [test/power_gl.py](../test/power_gl.py) runs each workload on the netlist with the instruction-set simulator in lockstep, so the activity belongs to correct operation.
+   - Program load is outside the window. Windows: 10 000 clocks (idle, busy), 9 529 clocks = two 126-byte frames (Ethernet).
+   - In the busy window the SPI moves 99 words and the UART 20 characters each way.
 2. tb.v writes a VCD of every cell pin; OpenSTA reads netlist, SPEF, the flow's SDC, liberty files and the VCD ([scripts/power.tcl](../scripts/power.tcl)).
-3. Scenarios ([design note](spec/power_matrix_design.md)): the ISS runs the scenario's test with the program and every host byte sent over the host link; [test/power_replay.py](../test/power_replay.py) puts the same inputs on the netlist and compares all 24 outputs with the ISS on every clock. The window is 10 000 clocks from the first traffic, or the whole run if it is shorter ([activity.csv](scenarios/activity.csv) has the lengths).
+3. Scenarios ([design note](spec/power_matrix_design.md)): the ISS runs the scenario's test with the program and every host byte sent over the host link.
+   - [test/power_replay.py](../test/power_replay.py) puts the same inputs on the netlist and compares all 24 outputs with the ISS on every clock.
+   - The window is 10 000 clocks from the first traffic, or the whole run if it is shorter ([activity.csv](scenarios/activity.csv) has the lengths).
 4. CI: [power.yaml](../.github/workflows/power.yaml).
 
 ## Checks
@@ -292,13 +301,17 @@ Largest difference: 0.7 %.
 
 ## IR drop: hand estimate (VERIF_PLAN 9)
 
-This is a hand estimate, not a signed-off analysis. It covers the shipped SRAM build (D131; power grid as of D370; PSM of Gate 2 run 49389605957). PSM runs on that build again (D129, D370): it reports a worst IR drop of 0.38 mV (0.39 mV VPWR / 0.35 mV VGND in run 47765044466, before Gate 2), but without `VSRC_LOC_FILES` it treats the stripes as ideal sources and sees only rails and vias.
+- This is a hand estimate, not a signed-off analysis.
+- The flow's own analysis (PSM) reports a worst drop of 0.38 mV. It treats the stripes as ideal sources and sees only rails and vias.
 
 ### Inputs
-- Power: 10.86 mW (Gate 2 run, typ corner, 50 MHz, vectorless activity), so I = 9.05 mA. The slow corner draws less (P ∝ V²). A 2× margin covers the fast corner and the worst protocol mix.
+- Power: 10.86 mW from the flow (typical corner, 50 MHz, default activity), so I = 9.05 mA.
+- The slow corner draws less (P ∝ V²). A 2× margin covers the fast corner and the worst protocol mix.
 - Core: 1718.4 × 703.1 µm.
 - PDN (TT template, `FP_PDN_MULTILAYER` 0): Metal4 stripes only, 2.1 µm wide at a 67.66 µm pitch (D058), 25 per net. Metal1 rails are 0.44 µm wide.
-- Macro grid (D128–D130, D370): the 512x16 SRAM sits at the left edge, 4 rows up (y = 18.90 µm). pdngen stops the core stripes at the macro edges + halo, so src/pdn_cfg.tcl adds one Metal4 strap per macro supply pin box: VSS! and the 4 full-height VDD! columns join the stripes above and below (one die-height pin box each); the 16 split columns join VDD! (top 39 µm) to the stripe above and VDDARRAY! (the rest) to the rows below, never across the Metal4 OBS bar between them. Stripes cut by the macro are not pins. D060's 32 column straps feed the logic over the macro.
+- Macro grid (D128–D130, D370): the 512x16 SRAM sits at the left edge, 4 rows up (y = 18.90 µm). pdngen stops the core stripes at the macro edges + halo, so src/pdn_cfg.tcl adds one Metal4 strap per macro supply pin box: VSS! and the 4 full-height VDD! columns join the stripes above and below (one die-height pin box each).
+- The 16 split columns join VDD! (top 39 µm) to the stripe above and VDDARRAY! (the rest) to the rows below, never across the Metal4 OBS bar between them.
+- Stripes cut by the macro are not pins. D060's 32 column straps feed the logic over the macro.
 - Resistance (sg13cmos5l tech LEF): Metal4 0.103 Ω/□, Metal1 0.135 Ω/□, 20 Ω per via cut.
 
 ### Assumptions
@@ -309,21 +322,21 @@ This is a hand estimate, not a signed-off analysis. It covers the shipped SRAM b
 ### Segments (per net, 1×)
 | Segment | R | I | Drop |
 |---|---|---|---|
-| Metal4 stripe, distributed load, die centre (3/8·IR) | 34.5 Ω | 0.362 mA | 4.7 mV |
-| same, far end (½·IR) | | | 6.2 mV |
-| Via stack M1→M4 (3 × 20 Ω) | 60 Ω | 2.7 µA | 0.16 mV |
-| Metal1 rail, halfway between stripes | 10.4 Ω | 1.4 µA | < 0.02 mV |
+| Metal4 stripe, distributed load, die centre (3/8·IR) | 34.5 Ω | 0.362 mA | 4.7 mV |
+| same, far end (½·IR) | | | 6.2 mV |
+| Via stack M1→M4 (3 × 20 Ω) | 60 Ω | 2.7 µA | 0.16 mV |
+| Metal1 rail, halfway between stripes | 10.4 Ω | 1.4 µA | < 0.02 mV |
 
 ### Result (die centre)
 | Case | Per net | VDD+VSS | % (per net) |
 |---|---|---|---|
-| Distributed, 1× | 4.9 mV | 9.7 mV | 0.4 % |
-| Distributed, 2× | 9.7 mV | 19.4 mV | 0.8 % |
-| Lumped I·R (VERIF_PLAN literal), 2× | 25.3 mV | 50.6 mV | 2.1 % |
+| Distributed, 1× | 4.9 mV | 9.7 mV | 0.4 % |
+| Distributed, 2× | 9.7 mV | 19.4 mV | 0.8 % |
+| Lumped I·R (VERIF_PLAN literal), 2× | 25.3 mV | 50.6 mV | 2.1 % |
 
-The power grid is unchanged since dc6012e (`src/pdn_cfg.tcl` is the same). Before Gate 2 (10.0 mW) the lumped 2× case was 23.3 mV per net.
-
-**Pass:** VERIF_PLAN §9 allows ≤ 5 % per net (60 mV). Every case passes, and the worst combined VDD+VSS case (50.6 mV = 4.2 %) is also under 5 %. The rail and via terms together are under 0.2 mV, the same order as PSM's 0.38 mV, which sees only rails and vias.
+- VERIF_PLAN §9 allows 5 % per net (60 mV), and every case passes.
+- The worst VDD and VSS case together, 50.6 mV = 4.2 %, is also under 5 %.
+- The rail and via terms are under 0.2 mV together, the same order as the 0.38 mV of PSM.
 
 ### Flop fallback (`-DJSPE_MEM_FLOP`, run 44625407065)
 - 19.5 mW, 35 stripes per net at a 50 µm pitch: 0.464 mA per stripe.

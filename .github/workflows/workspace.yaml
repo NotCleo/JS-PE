@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['Dockerfile', '.dockerignore', '.gitattributes', '.devcontainer/**', 'requirements.lock', 'test/requirements.txt', 'tools/**', 'template/**', 'scripts/**', 'Makefile', '.github/workflows/workspace.yaml']
+    paths: ['Dockerfile', '.dockerignore', '.gitattributes', '.devcontainer/**', 'requirements.lock', 'requirements.txt', 'tools/**', 'template/**', 'scripts/**', 'Makefile', '.github/workflows/workspace.yaml']
   workflow_dispatch:
 
 concurrency:

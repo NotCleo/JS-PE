@@ -2,16 +2,16 @@
 
 [Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/architecture.md)
 
-A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
-It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
+- A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
+- It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
 
 ## Status
 
-**All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build.** Checked by [`scripts/hardcaml_equiv.sh`](../scripts/hardcaml_equiv.sh) with Yosys and ABC, in CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml), [CI run](https://github.com/NotCleo/JS-PE/actions/runs/51654060393)).
+All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. Checked by [`scripts/hardcaml_equiv.sh`](../scripts/hardcaml_equiv.sh) with Yosys and ABC, in CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml), [CI run](https://github.com/NotCleo/JS-PE/actions/runs/51654060393)).
 
 | Module | Register bits, paired one to one | Induction | Miter from zero | Result |
 |---|---|---|---|---|
-| `tt_um_notcleo_jspe` | 2 566 (SRAM), 4 619 (flop) | proven | proven | **equivalent** |
+| `tt_um_notcleo_jspe` | 2 566 (SRAM), 4 619 (flop) | proven | proven | **equivalent** |
 | `jspe_alu` | 48 | proven | proven | **equivalent** |
 | `jspe_arb` | 2 | proven | proven | **equivalent** |
 | `jspe_engine` | 378 | proven | proven | **equivalent** |
@@ -21,10 +21,10 @@ It is a complementary deliverable: **the silicon is built from the Verilog in `s
 | `jspe_eth_rx` | 193 | proven | proven | **equivalent** |
 | `jspe_eth_smp` | 3 | proven | proven | **equivalent** |
 | `jspe_feed` | 46 | proven | proven | **equivalent** |
-| `jspe_fifo` | 36 (8 bits wide), 40 (9 bits wide) | proven | proven | **equivalent** |
+| `jspe_fifo` | 36 (8 bits wide), 40 (9 bits wide) | proven | proven | **equivalent** |
 | `jspe_lfsr` | 65 | proven | proven | **equivalent** |
 | `jspe_link` | 235 | proven | proven | **equivalent** |
-| `jspe_mem` | 0 (SRAM), 2 055 (flop) | proven | proven | **equivalent** |
+| `jspe_mem` | 0 (SRAM), 2 055 (flop) | proven | proven | **equivalent** |
 | `jspe_pins` | 196 | proven | proven | **equivalent** |
 | `jspe_seq` | 160 | proven | proven | **equivalent** |
 | `jspe_shift` | 46 | proven | proven | **equivalent** |
@@ -32,8 +32,11 @@ It is a complementary deliverable: **the silicon is built from the Verilog in `s
 | `jspe_timer` | 82 | proven | proven | **equivalent** |
 
 - Register bits: every register bit in `src/` has one partner here, with the same name, clock and clock edge. `bnd`, `poly` and the pad configuration registers have other names here and are matched by a list in the script.
-- Induction: Yosys `equiv_make`, `equiv_simple`, `equiv_induct`. From any state that is equal on both sides, all outputs and registers stay equal, with no limit in time. This covers the registers without a reset, as long as both sides power up alike. For the top, this step cuts out the blocks below it (compared at their ports, each proven in its own row).
-- Miter from zero: both sides flat, the top with everything in it, all registers starting at 0, inputs and resets free. ABC `scorr` proves the outputs equal with no limit in time, so a bounded check (BMC) is only run for a counterexample when this proof fails.
+- Induction: Yosys `equiv_make`, `equiv_simple`, `equiv_induct`.
+- From any state that is equal on both sides, all outputs and registers stay equal, with no limit in time. This covers the registers without a reset, as long as both sides power up alike.
+- For the top, this step cuts out the blocks below it (compared at their ports, each proven in its own row).
+- Miter from zero: both sides flat, the top with everything in it, all registers starting at 0, inputs and resets free.
+- ABC `scorr` proves the outputs equal with no limit in time, so a bounded check (BMC) is only run for a counterexample when this proof fails.
 - SRAM macro: a black box. All its inputs are compared; its read data is a free input shared by both sides.
 - Constants: the 370 constants of [`jspe_isa.ml`](src/jspe_isa.ml) equal those of [`src/jspe_isa.vh`](../src/jspe_isa.vh), value and width.
 - To test the check itself, CI plants one error in each block below the top, with three seeds, SRAM build: all 57 are found.
@@ -64,7 +67,8 @@ scripts/hardcaml_equiv.sh jspe_timer jspe_seq         # only these
 scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, which must be found
 ```
 
-`--list` prints the module names. Every module is printed once. The SRAM macro is a black box: it is instantiated but has no definition in the output.
+- `--list` prints the module names. Every module is printed once.
+- The SRAM macro is a black box: it is instantiated but has no definition in the output.
 
 ## Modules
 
@@ -80,7 +84,7 @@ scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, 
 | `jspe_eth_rx.v` | `jspe_eth_rx.ml` | |
 | `jspe_eth_smp.v` | `jspe_eth_smp.ml` | two flops on the falling clock edge |
 | `jspe_feed.v` | `jspe_feed.ml` | |
-| `jspe_fifo.v` | `jspe_fifo.ml` | functor over `W`; printed as `jspe_fifo` (8 bits) and `jspe_fifo_w9` |
+| `jspe_fifo.v` | `jspe_fifo.ml` | functor over `W`; printed as `jspe_fifo` (8 bits) and `jspe_fifo_w9` |
 | `jspe_lfsr.v` | `jspe_lfsr.ml` | `poly` is two 16-bit registers, one per write enable |
 | `jspe_link.v` | `jspe_link.ml` | |
 | `jspe_mem.v` | `jspe_mem.ml` | `Sram` (default) or `Flop`, in place of `JSPE_MEM_FLOP` |

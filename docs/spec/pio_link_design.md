@@ -8,9 +8,9 @@ Validation (emulated): sw/tests/test_pio_link.py, test/test.py `test_pio_link_b4
 
 | sys | `clk` (PWM) | PIO div, 8 cyc/bit | Link |
 |---|---|---|---|
-| 96 MHz (TT default) | ÷2 = 48 MHz | 1 | 12 Mbaud (default) |
-| 100 MHz | ÷2 = 50 MHz | 1 | 12.5 Mbaud |
-| 192 MHz (above rating) | ÷4 = 48 MHz | 2 | 12 Mbaud |
+| 96 MHz (TT default) | ÷2 = 48 MHz | 1 | 12 Mbaud (default) |
+| 100 MHz | ÷2 = 50 MHz | 1 | 12.5 Mbaud |
+| 192 MHz (above rating) | ÷4 = 48 MHz | 2 | 12 Mbaud |
 
 B = 16: div 4. Rejected: 144 MHz (`clk` ÷3 has a 33/67 % duty cycle).
 

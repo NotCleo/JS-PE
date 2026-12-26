@@ -2,10 +2,9 @@
 
 [Root README](../../../README.md) · [files/](../../README.md) · [03_FUNCTIONAL_VERIFICATION](../README.md)
 
-Signal traces for debug.
+- Signal traces for debugging.
+- Tool: Icarus Verilog.
 
-**Tool:** Icarus Verilog
-
-| file | what it is | in repo or link | size |
+| File | What it is | Where | Size |
 |---|---|---|---|
-| `tb.fst` | waveform of a local run, written by `make -C test` | no file: waveforms are kept neither in the repository nor in CI | – |
+| `tb.fst` | waveform of a local run; it is not kept in the repository or in CI | no file |  |

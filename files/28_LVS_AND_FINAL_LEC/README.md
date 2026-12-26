@@ -2,22 +2,24 @@
 
 [Root README](../../README.md) · [files/](../README.md) · previous: [27_PHYSICAL_VERIFICATION_DRC](../27_PHYSICAL_VERIFICATION_DRC/README.md) · next: [29_TT_PRECHECK](../29_TT_PRECHECK/README.md)
 
-Layout equals netlist (netgen: circuits match uniquely) and netlist equals RTL on all outputs and next-state functions: 2 691 output and next-state functions and 18 reset functions proven, 20 of 20 planted netlist errors caught. Final run: [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945), on the Gate 2 netlist; LVS also clean in [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
+- Shows that the layout equals the netlist, and that the netlist equals the RTL.
+- Layout against netlist: the circuits match.
+- Netlist against RTL: 2 691 output and next-state functions and 18 reset functions proven equal.
+- The proof was tested with 20 planted netlist errors and found all 20.
+- Tool: Magic and netgen; Yosys and ABC `cec`.
 
-**Tool:** Magic extraction + netgen; yosys + ABC `cec`
-
-| file | what it is | in repo or link | size |
+| File | What it is | Where | Size |
 |---|---|---|---|
-| `netgen_lvs.rpt` | LVS report | in repo: [reports/67-netgen-lvs.lvs.netgen.rpt](reports/67-netgen-lvs.lvs.netgen.rpt), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/67-netgen-lvs/reports/lvs.netgen.rpt` | 77.9 kB |
-| `lvs.netgen.json` | LVS result as JSON | in repo: [reports/67-netgen-lvs.lvs.netgen.json](reports/67-netgen-lvs.lvs.netgen.json), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/67-netgen-lvs/reports/lvs.netgen.json` | 21.5 kB |
-| `lvs_script.lvs` | netgen input script | in repo: [reports/67-netgen-lvs.lvs_script.lvs](reports/67-netgen-lvs.lvs_script.lvs), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/67-netgen-lvs/lvs_script.lvs` | 1.4 kB |
-| `netgen-lvs.log` | netgen log | in repo: [reports/67-netgen-lvs.netgen-lvs.log](reports/67-netgen-lvs.netgen-lvs.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/67-netgen-lvs/netgen-lvs.log` | 20.4 kB |
-| `top.extracted.spice` | SPICE netlist extracted from the layout | Not copied: 5.7 MB, too large for the repo: artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/65-magic-spiceextraction/tt_um_notcleo_jspe.spice` | 5.7 MB |
-| `spiceextraction.log` | extraction log | in repo: [reports/65-magic-spiceextraction.magic-spiceextraction.log](reports/65-magic-spiceextraction.magic-spiceextraction.log), copy of artifact [GDS_logs](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) `runs/wokwi/65-magic-spiceextraction/magic-spiceextraction.log` | 16.6 kB |
-| `eqy_rtl_vs_final_pnl.rpt` | equivalence result (yosys + ABC, not eqy), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) | in repo: [VERIFICATION 12](../../docs/verification.md#12-netlist-equivalence) | 3.6 kB |
-| `neteq.py` | netlist-to-RTL proof script | in repo: [scripts/neteq.py](../../scripts/neteq.py) | 16.5 kB |
-| `neteq.yaml` | CI workflow of the proof | in repo: [.github/workflows/neteq.yaml](../../.github/workflows/neteq.yaml) | 2.4 kB |
-| `equiv.sby` | RTL against a tagged RTL, `make equiv REF=<tag>` | in repo: [formal/equiv.sby](../../formal/equiv.sby) | 210 B |
-| `fv_equiv.v` | equivalence miter | in repo: [formal/fv_equiv.v](../../formal/fv_equiv.v) | 709 B |
-| `equiv_ties.txt` | nets tied for that check | in repo: [formal/equiv_ties.txt](../../formal/equiv_ties.txt) | 811 B |
-| `equiv.py` | runner of that check | in repo: [scripts/equiv.py](../../scripts/equiv.py) | 5.0 kB |
+| [netgen_lvs.rpt](reports/67-netgen-lvs.lvs.netgen.rpt) | LVS report | here | 77.9 kB |
+| [lvs.netgen.json](reports/67-netgen-lvs.lvs.netgen.json) | LVS result as JSON | here | 21.5 kB |
+| [lvs_script.lvs](reports/67-netgen-lvs.lvs_script.lvs) | netgen input script | here | 1.4 kB |
+| [netgen-lvs.log](reports/67-netgen-lvs.netgen-lvs.log) | netgen log | here | 20.4 kB |
+| `top.extracted.spice` | SPICE netlist extracted from the layout | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.7 MB |
+| [spiceextraction.log](reports/65-magic-spiceextraction.magic-spiceextraction.log) | extraction log | here | 16.6 kB |
+| [eqy_rtl_vs_final_pnl.rpt](../../docs/verification.md#12-netlist-equivalence) | equivalence result (yosys + ABC, not eqy), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) | repository | 3.6 kB |
+| [neteq.py](../../scripts/neteq.py) | netlist-to-RTL proof script | repository | 16.5 kB |
+| [neteq.yaml](../../.github/workflows/neteq.yaml) | CI workflow of the proof | repository | 2.4 kB |
+| [equiv.sby](../../formal/equiv.sby) | RTL against a tagged RTL, `make equiv REF=<tag>` | repository | 210 B |
+| [fv_equiv.v](../../formal/fv_equiv.v) | equivalence miter | repository | 709 B |
+| [equiv_ties.txt](../../formal/equiv_ties.txt) | nets tied for that check | repository | 811 B |
+| [equiv.py](../../scripts/equiv.py) | runner of that check | repository | 5.0 kB |

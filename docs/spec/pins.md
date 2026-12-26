@@ -11,8 +11,8 @@ GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firm
 | `ui_in[7:0]` | 8 | input only; any engine may read any input | 17–24 |
 | `uo_out[7:0]` | 8 | push-pull, always driven; cannot be released or open-drain | 33–40 |
 | `uio[7:0]` | 8 | bidirectional; push-pull, tri-state (`z`), open-drain (`od`) | 25–32 |
-| `clk` | 1 | 50 MHz from the RP2350 | 16 |
-| `rst_n` | 1 | active low, ≥ 2 clk | 14 |
+| `clk` | 1 | 50 MHz from the RP2350 | 16 |
+| `rst_n` | 1 | active low, ≥ 2 clk | 14 |
 
 - All I/O is 3.3 V. No pull-ups and no analog pads on chip.
 - After reset: `uio` high-Z, `uo_out` = 0 except H_TX = 1. An idle-high output (UART TX, CS) is therefore low until its pad is enabled; the loader sets the pin value first and enables the pad afterwards, and a UART partner should flush its receiver after load.
@@ -47,13 +47,13 @@ Inverted lines: TX by pad `inv`, RX by the bind invert bit. RTS and CTS are low 
 ### 3.1a UART layers ([uart_options_design.md](programs/uart_options_design.md))
 | Programs | Pads | External part on a real bus (untested on hardware) |
 |---|---|---|
-| uart_frm.s (+ uart_gap.s, uart_brk.s): RS-485, Modbus RTU, DMX512 | TXD `uo_out[0]`, DE `uo_out[1]` (high = drive), RXD `ui_in[7]` | 3.3 V RS-485 transceiver, DE and /RE on `uo_out[1]` |
-| uart_frm.s (controller), lin_resp.s (responder), uart_brk.s (listener): LIN | TXD `uo_out[0]`, RXD `ui_in[7]` | LIN transceiver with 3.3 V logic (12 V bus supply) |
+| uart_frm.s (+ uart_gap.s, uart_brk.s): RS-485, Modbus RTU, DMX512 | TXD `uo_out[0]`, DE `uo_out[1]` (high = drive), RXD `ui_in[7]` | 3.3 V RS-485 transceiver, DE and /RE on `uo_out[1]` |
+| uart_frm.s (controller), lin_resp.s (responder), uart_brk.s (listener): LIN | TXD `uo_out[0]`, RXD `ui_in[7]` | LIN transceiver with 3.3 V logic (12 V bus supply) |
 | uart_md.s, uart_maj.s | RXD `ui_in[7]`; uart_maj.s uses signal flag G6 | - |
-| uart_hd.s: single wire | `uio[4]` (`PIN2=1`: `uio[7]`) | open drain: pull-up; SDI-12: translator to the 0-5 V bus that follows the pad direction |
+| uart_hd.s: single wire | `uio[4]` (`PIN2=1`: `uio[7]`) | open drain: pull-up; SDI-12: translator to the 0-5 V bus that follows the pad direction |
 | irda_tx.s, irda_rx.s | TXD `uo_out[0]` (pulse high), RXD `ui_in[7]` (pulse low; `INV=1` for a wire from irda_tx.s); flag G7 | IrDA SIR transceiver (LED driver + receiver) |
 | uart_tx.s / uart_rx.s `BAUD=31250`: MIDI | `uo_out[0]`, `ui_in[7]` | MIDI OUT current loop driver; opto-isolator on MIDI IN |
-| iso7816.s | I/O `uio[4]` open drain | card socket, I/O pull-up, 3 V card supply; CLK and RST from RP2350 GPIOs |
+| iso7816.s | I/O `uio[4]` open drain | card socket, I/O pull-up, 3 V card supply; CLK and RST from RP2350 GPIOs |
 
 ### 3.2 SPI controller (spi_ctrl.s on E0): TT Pmod row uio[3:0]
 | Signal | Pad | Engine pin | Pad mode |
@@ -135,19 +135,19 @@ Each program is a build of its own; headers list the `-D` pad options.
 
 | Use | Parts | Why |
 |---|---|---|
-| I2C 400 kHz | 2 x 4.7 kΩ to 3.3 V on SDA (`uio[5]`) and SCL (`uio[6]`) | tr ≤ 300 ns needs R·C ≤ 350 ns: bus ≤ 70 pF with 4.7 kΩ; use 2.2 kΩ for longer wires or 1 MHz |
-| I2C 100 kHz demo without Pmod | RP2350 internal pull-ups (≈ 50–80 kΩ) | functional only; tr exceeds 1 µs, not compliance evidence (D005) |
-| UART, SPI, Manchester | none | push-pull 3.3 V, RP2350 or a jumper is the partner |
-| WS2812 strip at 5 V | 74AHCT1G125 (3.3 V → 5 V data), 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812B VIH = 0.7·VDD; a few LEDs also run directly from 3.3 V without the buffer |
-| CAN bench (stretch) | 1 x 2.2 kΩ pull-up on one `uio` pad | open-drain wired-AND bus between chip and RP2350, no transceiver |
-| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V on the data pad | open-drain wire |
-| IR transmit / receive | IR LED with a transistor driver on `uo_out[6]`; 3.3 V demodulating receiver module (36..40 kHz) on `ui_in[6]` | the pad cannot drive an IR LED; ir_rx.s needs a demodulated signal |
-| HDMI-CEC | 27 kΩ pull-up to 3.3 V; series protection to the connector | CEC is a 3.3 V open-drain line |
-| DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
-| SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
-| I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
-| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/wiring.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
-| Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
+| I2C 400 kHz | 2 x 4.7 kΩ to 3.3 V on SDA (`uio[5]`) and SCL (`uio[6]`) | tr ≤ 300 ns needs R·C ≤ 350 ns: bus ≤ 70 pF with 4.7 kΩ; use 2.2 kΩ for longer wires or 1 MHz |
+| I2C 100 kHz demo without Pmod | RP2350 internal pull-ups (≈ 50–80 kΩ) | functional only; tr exceeds 1 µs, not compliance evidence (D005) |
+| UART, SPI, Manchester | none | push-pull 3.3 V, RP2350 or a jumper is the partner |
+| WS2812 strip at 5 V | 74AHCT1G125 (3.3 V → 5 V data), 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812B VIH = 0.7·VDD; a few LEDs also run directly from 3.3 V without the buffer |
+| CAN bench (stretch) | 1 x 2.2 kΩ pull-up on one `uio` pad | open-drain wired-AND bus between chip and RP2350, no transceiver |
+| 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V on the data pad | open-drain wire |
+| IR transmit / receive | IR LED with a transistor driver on `uo_out[6]`; 3.3 V demodulating receiver module (36..40 kHz) on `ui_in[6]` | the pad cannot drive an IR LED; ir_rx.s needs a demodulated signal |
+| HDMI-CEC | 27 kΩ pull-up to 3.3 V; series protection to the connector | CEC is a 3.3 V open-drain line |
+| DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
+| SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
+| I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
+| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/wiring.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
+| Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
 
 v1 hardware demos need no external device: the RP2350 is the bus partner on every map above (D008). The Pmod is one 2x6 header on `uio[7:0]` carrying the two pull-ups.
 

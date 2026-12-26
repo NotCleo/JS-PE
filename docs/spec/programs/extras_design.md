@@ -4,8 +4,8 @@ Program / host only. At 50 MHz, default slot map. Every program keeps its state 
 
 | Item | Program(s) | Pins (defaults) | Split chip / host |
 |---|---|---|---|
-| 9.1 1-Wire | onewire.s (master), onewire_dev.s (slot-level device) | `uio[4]` od | chip: reset / presence / stuck, 1–8 bit slots, CRC-8 on the shared LFSR; host: timing set (standard / overdrive), ROM search |
-| 9.2 DHT22 | dht.s (reader), dht_dev.s (sensor) | `uio[4]` od | chip: start pulse, 40 bits, timeouts; host: checksum, scaling |
+| 9.1 1-Wire | onewire.s (master), onewire_dev.s (slot-level device) | `uio[4]` od | chip: reset / presence / stuck, 1–8 bit slots, CRC-8 on the shared LFSR; host: timing set (standard / overdrive), ROM search |
+| 9.2 DHT22 | dht.s (reader), dht_dev.s (sensor) | `uio[4]` od | chip: start pulse, 40 bits, timeouts; host: checksum, scaling |
 | 9.3 DShot | dshot.s | `uo_out[6]` | chip: bit timing and CRC-4 (LFSR); host: throttle word |
 | 9.4 SK6812 | ws2812.s `QUAD=1` (four 15-clk ticks per bit) | `uo_out[2]` | host: GRBW bytes. Default build unchanged |
 | 9.5 APA102 | apa102.s | CKI `uo_out[6]`, DI `uo_out[7]` | chip: start frame, LED words, end clocks for any count; host: LED words |
@@ -17,7 +17,7 @@ Program / host only. At 50 MHz, default slot map. Every program keeps its state 
 | 9.10 DALI | dali.s (master), dali_gear.s (control gear) | master TX `uo_out[6]`, RX `ui_in[6]`; gear TX `uo_out[7]`, RX `ui_in[5]` | chip: Manchester at TE, stop / code violation, answer window; host: addresses, send-twice, 22 TE spacing |
 | 9.11 HDMI-CEC | cec_init.s (initiator), cec_fol.s (follower) | `uio[4]` od, follower `uio[7]` od (one wire) | chip: start bit, blocks, EOM, ACK, arbitration / bit error, free time; host: messages |
 | 9.12 SENT | sent_rx.s, sent_tx.s | RX `ui_in[6]`, TX `uo_out[6]` | chip: sync calibration, nibble values, CRC-4 (LFSR) |
-| 9.13 Wiegand | wiegand_tx.s, wiegand_rx.s | D0 / D1 out `uo_out[6:7]`, in `ui_in[5:6]` | host: parity, 26 / 34 bit |
+| 9.13 Wiegand | wiegand_tx.s, wiegand_rx.s | D0 / D1 out `uo_out[6:7]`, in `ui_in[5:6]` | host: parity, 26 / 34 bit |
 | 9.14 I2S | i2s.s | BCLK `uo_out[6]`, WS `uo_out[7]`, SD `uo_out[3]`, SDIN `ui_in[6]` | host: one-bit I2S delay by packing |
 
 ## Plan

@@ -83,7 +83,7 @@ Written with `wcfg creg, rs` (16 bits from a register), unused bits ignored. Res
 | Idx | Name | Fields |
 |---|---|---|
 | 0 | SHCFG | [3:0] `wl` = word length − 1; [4] `lsb` (1 = LSB first); [6:5] `inpin` (logical pin sampled by `shin`/`smp`); [7] `inv` (invert received and transmitted data bits); [8] `diff`; [9] `apush`; [10] `apull`. Reset 0x0007. A write also performs `wrst`. |
-| 1 | TAPCFG | [1:0] `alt` (source of the `q` action: 0 PAR, 1 inverted data bit, 2 stuff bit, 3 B); [2] `podd` (parity start value); [3] `lfen` (shifted bits step the shared LFSR); [6:4] `rl` (run limit, 0 = off); [7] `r1` (count ones only) |
+| 1 | TAPCFG | [1:0] `alt` (source of the `q` action: 0 PAR, 1 inverted data bit, 2 stuff bit, 3 B); [2] `podd` (parity start value); [3] `lfen` (shifted bits step the shared LFSR); [6:4] `rl` (run limit, 0 = off); [7] `r1` (count ones only) |
 | 2 | TCFG | [7:0] `frac`; [9:8] `pre` (0: /1, 1: /16, 2: /256, 3: as 0); [11:10] `sedge` (0 none, 1 rise, 2 fall, 3 both); [13:12] `spin`; [14] `swin`. Timer: arch.md 7 |
 | 3 | BIND01 | [4:0] p0 source, [5] p0 invert, [12:8] p1 source, [13] p1 invert |
 | 4 | BIND23 | same for p2, p3 |
@@ -191,7 +191,7 @@ Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
 
 | sub | k | Syntax | Operation | Affects / notes |
 |---|---|---|---|---|
-| 0 | rd | `mov rd, rs` (n = rs) | `rd <- rs` | no flags. `mov rd, T` is the timer capture. rd = T: no write. L is 9 bits |
+| 0 | rd | `mov rd, rs` (n = rs) | `rd <- rs` | no flags. `mov rd, T` is the timer capture. rd = T: no write. L is 9 bits |
 | 1 | 0 | `push rs` | TX FIFO `<- {0, rs[7:0]}` | full FIFO: byte dropped, `OVR <- 1`; use `@htx` to block |
 | 1 | 1 | `pushh rs` | TX FIFO `<- {0, rs[15:8]}` | as `push` |
 | 1 | 2 | `pull rd` | `rd <- zext(byte)`, pop RX FIFO | empty FIFO: rd unchanged, `OVR <- 1`; use `@hrx` to block |
@@ -203,7 +203,7 @@ Syntax: `[@guard :] op`. All take 1 clock. `sub` and `x6 = {k[2:0], n[2:0]}`:
 | 2 | 0 | `ovclr` (n = 4) | `OVR <- 0` | stays 1 if its own guard consumes a doubled flag (arch.md 6) |
 | 2 | 0 | `ret` (n = 5) | `PC <- L` (redirect) | |
 | 2 | 0 | `halt` (n = 6) | engine stops, `halted <- 1`, notice to host | `RUN` continues with the next instruction |
-| 2 | 1 | `tset rs` (n = rs) | timer start, one-shot, `T <- rs` | tick after rs + 1 clk; clears tick/tock flags |
+| 2 | 1 | `tset rs` (n = rs) | timer start, one-shot, `T <- rs` | tick after rs + 1 clk; clears tick/tock flags |
 | 2 | 2, 3 | `sset #n`, `sclr #n` | signal flag G n set / cleared | several engines in one clock: clear wins (arch.md 2.6) |
 | 2 | 5 | `watch #m` (n = m, 0–3) | `wen <- m[1:0]` (bit k enables watcher k) | n[2] must be 0 |
 | 3 | - | `evt #c` (x6 = c, 0–63) | TX FIFO `<- {1, c}` | reported to the host in stream order; full FIFO as `push` |

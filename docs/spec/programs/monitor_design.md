@@ -34,11 +34,11 @@ Sustained rates are set by the host link, not the engines (several streams ≤ 1
 
 | | B = 16 (312 KB/s) | B = 8 (625 KB/s) | B = 4, PIO (1250 KB/s) |
 |---|---|---|---|
-| UART both lines | 1 Mbaud continuous, at the limit | ok | ok |
-| UART + TS=1 | ≤ 340 kbaud | ≤ 690 kbaud | engine-bound (156 kbaud back to back) |
-| UART + TS=2 | as both lines + 3 link bytes per burst | | engine-bound (1 Mbaud) |
-| SPI both lines | SCK ≤ 830 kHz | ≤ 1.66 MHz | ≤ 3.3 MHz |
-| I2C | 1 MHz | 1 MHz | 1 MHz |
+| UART both lines | 1 Mbaud continuous, at the limit | ok | ok |
+| UART + TS=1 | ≤ 340 kbaud | ≤ 690 kbaud | engine-bound (156 kbaud back to back) |
+| UART + TS=2 | as both lines + 3 link bytes per burst | | engine-bound (1 Mbaud) |
+| SPI both lines | SCK ≤ 830 kHz | ≤ 1.66 MHz | ≤ 3.3 MHz |
+| I2C | 1 MHz | 1 MHz | 1 MHz |
 
 Faster traffic: lossless in bursts (4 FIFO entries per engine + link drain), then LOST.
 

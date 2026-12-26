@@ -1,0 +1,96 @@
+# scripts: checks, reports and flow helpers
+
+[Root README](../README.md) · [Software](../docs/software.md) · [Verification](../docs/verification.md)
+
+- These scripts run the checks, turn long tool output into short reports, and write the tables of the documents.
+- They are not part of the chip. The design is in [src/](../src), the assembler and the simulator are in [sw/](../sw).
+- Most run through a `make` target; `make help` lists them all.
+- The comment at the top of each file gives its arguments.
+- "By hand" in the last column means that no target or CI workflow calls the script.
+
+## Checks of the documents and the clone
+
+| Script | What it does | Called by |
+|---|---|---|
+| [doc_lint.py](doc_lint.py) | compares links, counts and tables in the documents with their sources | `make check`, docs workflow |
+| [files_index.py](files_index.py) | writes the file list of [files/](../files/README.md) | `make check`, docs workflow |
+| [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository and runs the quick commands of the guide | by hand |
+| [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
+| [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table | by hand, workspace workflow |
+| [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
+| [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
+
+## Tests on the RTL and the netlist
+
+| Script | What it does | Called by |
+|---|---|---|
+| [gl_all.py](gl_all.py) | runs each system test as its own process, several at a time | `make test-par`, `make gl-all`, `make cov` |
+| [test_summary.py](test_summary.py) | shortens a test run to one line | every `make` target with cocotb |
+| [full_summary.py](full_summary.py) | adds up the counts of the long regression | full workflow |
+| [cov_summary.py](cov_summary.py) | code coverage per RTL module | `make cov` |
+| [gl_netlist.py](gl_netlist.py) | downloads the netlist of a layout run | `make gl-fetch`, sdf, neteq, power, full workflows |
+| [gds_file.py](gds_file.py) | downloads single files of a layout run | sdf and power workflows |
+| [sdf_prep.py](sdf_prep.py) | prepares the delay file for Icarus Verilog | `make sdf`, sdf workflow |
+| [sdf_log.py](sdf_log.py) | finds timing violations in the log of a delay simulation | `make sdf`, sdf workflow |
+
+## Proofs
+
+| Script | What it does | Called by |
+|---|---|---|
+| [formal_summary.py](formal_summary.py) | writes the result of each property to [RESULTS.md](../formal/RESULTS.md) | `make formal`, `make formal-all` |
+| [mutate.py](mutate.py) | plants errors in the RTL and checks that a proof fails | `make mutate` |
+| [equiv.py](equiv.py) | proves that two versions of the RTL behave alike | `make equiv`, verify workflow |
+| [neteq.py](neteq.py) | proves that the finished netlist equals the RTL | neteq workflow |
+| [hardcaml_equiv.sh](hardcaml_equiv.sh) | proves that each Hardcaml module equals its Verilog module | hardcaml workflow |
+
+## Comparisons with outside software
+
+| Script | What it does | Called by |
+|---|---|---|
+| [sigrok_run.py](sigrok_run.py) | lets sigrok decode the pads of the simulated chip | `make sigrok` |
+| [usbip_cleo.py](usbip_cleo.py) | offers the simulated USB device to Linux | `make interop-usbip`, interop workflow |
+| [pio_check_pico.py](pio_check_pico.py) | compares our model of the RP2350's PIO with Raspberry Pi's examples | by hand |
+| [pio_check_xemu.py](pio_check_xemu.py) | compares the same model with a second PIO emulator | by hand |
+
+## Cycle counts and timing margins
+
+| Script | What it does | Called by |
+|---|---|---|
+| [cycles.py](cycles.py) | records and measures the cycle counts of every scenario | by hand |
+| [cyc_measures.py](cyc_measures.py) | what is measured for each scenario | cycles.py |
+| [cyc_doc.py](cyc_doc.py) | writes the cycle tables of [timing](../docs/timing.md) | cycles.py |
+| [scn_rec.py](scn_rec.py) | records the pads while a test runs | cycles.py |
+| [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
+| [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
+| [scn_load.py](scn_load.py) | measures how long each program takes to load | cycles.py, docs workflow |
+| [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
+
+## Power
+
+| Script | What it does | Called by |
+|---|---|---|
+| [power_scn.py](power_scn.py) | records each workload and groups scenarios with like activity | `make power-replay`, power workflow |
+| [pwr_rec.py](pwr_rec.py) | records the host bytes and pads of a workload | power_scn.py |
+| [pwr_calls.py](pwr_calls.py) | long traffic for the workloads | power_scn.py |
+| [vcd_window.py](vcd_window.py) | cuts the measured window out of a waveform | `make power-vcd`, power workflow |
+| [power_sta.sh](power_sta.sh) | computes power at three corners from one waveform | power workflow |
+| [power.tcl](power.tcl) | the OpenSTA commands for one corner | power_sta.sh |
+| [power_table.py](power_table.py) | turns the power reports into a table and checks them | power workflow |
+| [pwr_doc.py](pwr_doc.py) | writes the table per scenario in [power](../docs/power.md) | by hand |
+
+## Area, layout and program sizes
+
+| Script | What it does | Called by |
+|---|---|---|
+| [area.py](area.py) | cell count per module, before layout | `make area` |
+| [layout_map.py](layout_map.py) | draws the layout picture with the outline of each block | by hand |
+| [isa_card.py](isa_card.py) | draws the printable instruction card | `make check`, docs workflow |
+| [program_sizes.py](program_sizes.py) | size and load time of every program | `make check`, docs workflow |
+
+## Records of the AI-assisted work
+
+| Script | What it does | Called by |
+|---|---|---|
+| [ai_tokens.py](ai_tokens.py) | counts the tokens per model for [AI usage](../docs/ai_usage.md) | by hand |
+| [ai_usage.py](ai_usage.py) | counts the tokens per project stage | by hand |
+| [prompt_list.py](prompt_list.py) | writes the list of prompts | by hand |

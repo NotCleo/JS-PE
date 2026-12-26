@@ -1,8 +1,10 @@
 # Start here
 
 A guide from a fresh clone to your own protocol on Cleo, in the simulator, on the RTL and on the demo board.
-Each step gives the command, what you should see, how long it takes, and what to do if it fails.
-Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser. Section 9 needs the chip, which has not been made: nothing here has run on hardware.
+
+- Each step gives the command, what you should see, how long it takes, and what to do if it fails.
+- Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser.
+- Section 9 needs the chip, which has not been made: nothing here has run on hardware.
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 
@@ -45,7 +47,8 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 
 ## 1. Install
 
-Pick one route. All of them use the same tool versions. The routes with a container need no other installation: the image has the tools, and the repository stays in a folder that you mount into it.
+- Pick one route. All of them use the same tool versions.
+- The routes with a container need no other installation: the image has the tools, and the repository stays in a folder that you mount into it.
 
 | Route | Platforms | Status |
 |---|---|---|
@@ -60,11 +63,14 @@ Pick one route. All of them use the same tool versions. The routes with a contai
 | [1.6 Native Ubuntu 24.04](#16-native-ubuntu-2404) | x86-64 | tested, job `native` of the same workflow |
 | [1.6 Native Ubuntu 24.04](#16-native-ubuntu-2404) | ARM64 | expected, no run recorded |
 
-"Tested" means that the job runs the commands of that part, copied from this page, and that all checks pass. "Expected" means that nobody has recorded a run yet. If you try such a route, please report it with [TESTER.md](TESTER.md).
+- "Tested" means that the job runs the commands of that part, copied from this page, and that all checks pass.
+- "Expected" means that nobody has recorded a run yet. If you try such a route, please report it with [TESTER.md](TESTER.md).
 
 What you need: 4 processors, 8 GB of memory, 10 GB of free disk and a network connection. The image is a download of about 1 GB.
 
-Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes one to two and a half hours on 4 processors, depending on their speed. Most of that is one row, `make swtest`, the tests on the simulator. While a row runs, the script prints a line every minute; more than a hundred such lines for `make swtest` are normal.
+- Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes one to two and a half hours on 4 processors, depending on their speed.
+- Most of that is one row, `make swtest`, the tests on the simulator.
+- While a row runs, the script prints a line every minute; more than a hundred such lines for `make swtest` are normal.
 
 ### 1.1 GitHub Codespaces
 
@@ -91,8 +97,8 @@ You need a GitHub account and a browser. Personal accounts have free hours every
 | Symptom | Fix |
 |---|---|
 | no machine with 4 cores in the list | your account or organisation limits the size; use another route |
-| the editor opens with a "recovery container" | the image could not be fetched: run "Codespaces: Rebuild Container" from the command palette (F1) |
-| the check stops because the codespace went to sleep | open it again and start the script again; set a longer idle timeout in your [Codespaces settings](https://github.com/settings/codespaces) |
+| the editor opens with a "recovery container" | the image was not fetched: press F1, "Codespaces: Rebuild Container" |
+| the check stops because the codespace went to sleep | start the script again; set a longer idle timeout in the [settings](https://github.com/settings/codespaces) |
 
 ### 1.2 Docker on Linux
 
@@ -133,7 +139,7 @@ For x86-64 and ARM64, including a Raspberry Pi 4 or 5 with 4 GB of memory or mor
 |---|---|
 | `permission denied` for `docker.sock` | log out and in after step 1, or restart the computer |
 | `git: command not found` | `sudo apt-get install -y git` |
-| `cannot write to /work/build` | keep `--user "$(id -u):$(id -g)"` in the command; if `build/` belongs to root from an earlier run, `sudo rm -rf build` |
+| `cannot write to /work/build` | keep `--user "$(id -u):$(id -g)"`; if `build/` belongs to root, `sudo rm -rf build` |
 | `Permission denied` on every file, on Fedora or RHEL | write `-v "$PWD:/work:z"` (SELinux) |
 | `no matching manifest` | the system is 32-bit: `uname -m` must print `x86_64` or `aarch64` |
 | rows "Python packages" or versions FAIL | the image is older than your clone: `docker pull ghcr.io/notcleo/cleo:latest` |
@@ -229,8 +235,13 @@ In the Windows Explorer the files are under `\\wsl$\Ubuntu-24.04\home\`.
 |---|---|
 | `wsl --install` prints a help text only | WSL is there already: `wsl --update`, then `wsl --install -d Ubuntu-24.04` |
 | `docker: command not found` in Ubuntu | the WSL integration of step 2 is off, or Docker Desktop is not running |
-| a row fails with `Killed` | WSL gets half of the memory by default: write `[wsl2]` and `memory=8GB` into `.wslconfig` in your Windows user folder, then run `wsl --shutdown` in PowerShell |
+| a row fails with `Killed` | WSL has too little memory: see the lines below this table |
 | `bad interpreter` or `$'\r': command not found` | the clone was made by Git for Windows: clone again inside Ubuntu |
+
+More memory for WSL:
+
+- Write `[wsl2]` and, on the next line, `memory=8GB` into the file `.wslconfig` in your Windows user folder.
+- Run `wsl --shutdown` in PowerShell, then open Ubuntu again.
 
 ### 1.5 VS Code Dev Container
 
@@ -256,13 +267,15 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 
 | Symptom | Fix |
 |---|---|
-| the image cannot be fetched | in [devcontainer.json](../.devcontainer/devcontainer.json) use the `build` line in place of the `image` line, then "Dev Containers: Rebuild Container" |
+| the image cannot be fetched | in [devcontainer.json](../.devcontainer/devcontainer.json) use the `build` line, then "Dev Containers: Rebuild Container" |
 | "Reopen in Container" is missing | the extension of step 1 is missing, or the folder you opened is not `JS-PE` itself |
 | slow on macOS | F1, "Dev Containers: Clone Repository in Container Volume...", then `NotCleo/JS-PE` |
 
 ### 1.6 Native Ubuntu 24.04
 
-Without Docker. The four tools with a version behind them are the ones that decide results; Ubuntu keeps these versions for the life of the release. The others get security updates, so take what your system offers. CI ran with git 2.43.0, Python 3.12.3 and build-essential 12.10ubuntu1.
+- Without Docker. The four tools with a version behind them are the ones that decide results; Ubuntu keeps these versions for the life of the release.
+- The others get security updates, so take what your system offers.
+- CI ran with git 2.43.0, Python 3.12.3 and build-essential 12.10ubuntu1.
 
 1. Install the packages.
 
@@ -311,8 +324,12 @@ Without Docker. The four tools with a version behind them are the ones that deci
 
 ### 1.7 What stays on your own machine
 
-- Waveforms: the image has no window system. Open the files on your computer with [Surfer](https://surfer-project.org/) or [GTKWave](https://gtkwave.sourceforge.net/), or drop them on the [Surfer web app](https://app.surfer-project.org/). `scripts/workspace_check.sh` leaves one in `build/uart_echo.vcd`; the RTL runs of section 3 write `tb.fst` in the folder `test`, which Surfer and GTKWave also read. In a codespace, right-click the file and choose "Download".
-- The demo board: install Python 3 and `mpremote` (`pip install mpremote`) on the computer with the USB cable, and run the `mpremote` commands of section 9 there, in the folder `JS-PE`. Docker Desktop on macOS and Windows does not pass USB into a container. Assemble in the image; the result is in `build/` on both sides.
+- Waveforms: the image has no window system. Open the files on your computer with [Surfer](https://surfer-project.org/) or [GTKWave](https://gtkwave.sourceforge.net/), or drop them on the [Surfer web app](https://app.surfer-project.org/).
+- `scripts/workspace_check.sh` leaves one in `build/uart_echo.vcd`; the RTL runs of section 3 write `tb.fst` in the folder `test`, which Surfer and GTKWave also read.
+- In a codespace, right-click the file and choose "Download".
+- The demo board: install Python 3 and `mpremote` (`pip install mpremote`) on the computer with the USB cable, and run the `mpremote` commands of section 9 there, in the folder `JS-PE`.
+- Docker Desktop on macOS and Windows does not pass USB into a container.
+- Assemble in the image; the result is in `build/` on both sides.
 - OCaml with Hardcaml is not in the image. Its installation is in [src_hardcaml](../src_hardcaml/README.md#install-build-generate).
 
 ### 1.8 Gate-level tests
@@ -329,7 +346,8 @@ make check
 ```
 
 - Expected: `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. Time: 10 s.
-- If it fails: the message names the missing tool or the file that differs. `.venv is not active`: activate the environment of this clone (only on the native route). An unknown `rtl-freeze`: run `git fetch --tags`.
+- If it fails: the message names the missing tool or the file that differs.
+- `.venv is not active`: activate the environment of this clone (only on the native route). An unknown `rtl-freeze`: run `git fetch --tags`.
 
 ## 3. Run an existing protocol
 
@@ -357,7 +375,8 @@ mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/u
 
 Expected: `8 words, 1 engines, 1 deadlines ok`, in under 1 s.
 
-`CLK_HZ` is the clock the chip will get. It must be right, because the program computes its bit time from it and the loader refuses an image made for another clock. See if a program has the option, and which clock it assumes:
+- `CLK_HZ` is the clock the chip will get. It must be right, because the program computes its bit time from it and the loader refuses an image made for another clock.
+- See if a program has the option, and which clock it assumes:
 
 ```sh
 grep -n "^.equ" docs/spec/programs/uart_tx.s
@@ -427,7 +446,7 @@ Expected: the pads of the chip and every register, below `tb`. With a container,
 | RTL, Icarus | `make test-par M=test_<name> J=4` | the same traffic on the Verilog, in lockstep with the simulator | minutes |
 | Scenario, simulator | `make scenario S=<file>` | one bench from a YAML file | seconds |
 | Scenario, RTL | `make scenario S=<file> BACKEND=rtl` | the same, in lockstep | seconds |
-| Gate level | the [gds workflow](../.github/workflows/gds.yaml) on a fork | the finished layout's netlist | about 2 h |
+| Gate level | the [gds workflow](../.github/workflows/gds.yaml) on a fork | the finished layout's netlist | about 2 h |
 | Board | section 9 | the chip | not run yet |
 
 ## 4. Pins and wiring
@@ -463,7 +482,8 @@ None of these circuits has been built. The drawings follow the pins that the pro
 2. Look up the parts in [external parts per protocol](../docs/wiring.md#5-external-parts-per-protocol). A protocol that is not in that table connects directly.
 3. Open its schematic and its wiring guide in [wiring 9](../docs/wiring.md#9-schematics-and-wiring-guides), for example [I2C](../docs/wiring.md#wire-i2c), [RS-485](../docs/wiring.md#wire-rs485) or [WS2812](../docs/wiring.md#wire-ws2812). The Wiring column of the protocol table has the same links.
 4. Add the pull-up resistors. The chip has none, so every open-drain line needs one to 3.3 V. For I2C use 4.7 kΩ on SDA and on SCL at 400 kHz.
-5. Check the levels. The pads take 3.3 V and are not 5 V tolerant. A 5 V part needs the buffer or divider shown in its schematic.
+5. Check the levels. The pads take 3.3 V and are not 5 V tolerant.
+   - A 5 V part needs the buffer or divider shown in its schematic.
 6. Set all DIP switches of the demo board to off. A switch that is on drives an `ui_in` pin against the RP2350, and `ui_in[3]` is the host link.
 7. Connect the ground of your device to a GND pin of the header before the signals.
 
@@ -482,13 +502,15 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | Topic | What to know |
 |---|---|
 | Engines | four, E0 to E3, each with its own program counter, timer, shifter, pins and FIFOs to the host |
-| Guards | `@tick`, `@tock` (timer), `@rise pK`, `@fall pK` (edges), `@hrx` (host byte waiting), `@htx` (room to send), `@c0`, `@c1` (condition cells). None: at once |
+| Guards | timer `@tick`, `@tock`; edges `@rise pK`, `@fall pK`; host `@hrx`, `@htx`; conditions `@c0`, `@c1` |
 | Late events | timer events and edges are latched: a guard that is armed late still fires |
 | Registers | R0, R1, R2 general; S shifter; P timer period; C compare value; T timer count, read only; L return address |
 | Timer | `tsync` starts it from P; `@tick` each time it reaches 0, `@tock` when it equals C (often the middle of a bit) |
 | Shifter | `out` drives the next bit, `shin` samples one. `q` drives a tap instead of the bit: inverted, parity, stuffing or the LFSR |
 | LFSR | one for the whole chip, for CRCs and scramblers: only one program at a time may use it |
-| Memory | 512 words of 16 bits, shared. The slot map gives each engine every 4th clock by default; `.slots 0, 0, 0, 0` gives all to E0 |
+| Memory | 512 words of 16 bits, shared: every 4th clock per engine; `.slots 0, 0, 0, 0` gives all to E0 |
+
+- `@hrx`: a host byte is waiting. `@htx`: there is room to send. Without a guard, the operation runs at once.
 
 | Directive | Meaning |
 |---|---|
@@ -497,7 +519,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.init` ... `.code` | set-up that the host sends; it takes no program memory |
 | `.deadline n, label` | the instruction at `label` must be armed at most n clocks after the event before; else assembly fails |
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
-| `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another. Programs written in clocks have no such option |
+| `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another |
 
 Everything else, with a program explained clock by clock: [ISA](../docs/isa.md).
 
@@ -631,17 +653,18 @@ Run again, cheapest first:
 | Lint, structure | `make lint`, `make struct` | seconds |
 | Block tests, one or all | `make unit B=jspe_fifo`, `make unit-all` | seconds, minutes |
 | Proofs, one block or all | `make formal B=arb T="prove cover"`, `make formal-all` | seconds, longer for all |
-| System tests | `make test-par J=8` | 14 min in CI |
-| Hardcaml port | change it the same way, then the [hardcaml workflow](../.github/workflows/hardcaml.yaml) | 9 min |
-| Layout and gate level | the [gds workflow](../.github/workflows/gds.yaml) on a fork | about 2 h |
-| Netlist against RTL, real delays | the [neteq](../.github/workflows/neteq.yaml) and [sdf](../.github/workflows/sdf.yaml) workflows, with your gds run as `GDS_RUN` in the file | 5 min, 3.5 h |
+| System tests | `make test-par J=8` | 14 min in CI |
+| Hardcaml port | change it the same way, then the [hardcaml workflow](../.github/workflows/hardcaml.yaml) | 9 min |
+| Layout and gate level | the [gds workflow](../.github/workflows/gds.yaml) on a fork | about 2 h |
+| Netlist against RTL, real delays | the [neteq](../.github/workflows/neteq.yaml) and [sdf](../.github/workflows/sdf.yaml) workflows, with your gds run as `GDS_RUN` in the file | 5 min, 3.5 h |
 
 ```sh
 make lint
 make struct
 ```
 
-- Expected: `lint done` and `struct done`. Time: 5 s. If it fails: the first message names the file and line. Encodings change only in [isa.yaml](../docs/spec/isa.yaml), followed by `python3 sw/gen_isa.py`.
+- Expected: `lint done` and `struct done`. Time: 5 s. If it fails: the first message names the file and line.
+- Encodings change only in [isa.yaml](../docs/spec/isa.yaml), followed by `python3 sw/gen_isa.py`.
 
 ## 9. The board
 
@@ -654,14 +677,16 @@ The chip has not been made, so nothing in this section has run on hardware. The 
 
 | Part | Value | Connects to |
 |---|---|---|
-| Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
+| Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
 | PC | Python 3.11 or newer, `mpremote` (`pip install mpremote`) | USB |
-| Your device | 3.3 V levels, common ground | the Pmod header of its pads |
+| Your device | 3.3 V levels, common ground | the Pmod header of its pads |
 | External parts | per protocol: [WIRING 5](../docs/wiring.md#5-external-parts-per-protocol) | between the header and the device |
 
-1. Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board. If it fails: use a USB cable that carries data.
+1. Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board.
+   - If it fails: use a USB cable that carries data.
 2. Set all DIP switches to off. The echo needs no Pmod.
-3. The echo needs no wires. For a device, follow [4.2](#42-wire-a-protocol) and its [schematic and wiring guide](../docs/wiring.md#9-schematics-and-wiring-guides). Three [SPICE plots](../docs/wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
+3. The echo needs no wires. For a device, follow [4.2](#42-wire-a-protocol) and its [schematic and wiring guide](../docs/wiring.md#9-schematics-and-wiring-guides).
+   - Three [SPICE plots](../docs/wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
 4. Assemble for the clock you will drive.
 
    ```sh
@@ -696,7 +721,7 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 | Select Cleo | `tt.shuttle.tt_um_notcleo_jspe.enable()` |
 | Hold reset | `tt.reset_project(True)` |
 | Clock | `tt.clock_project_PWM(50_000_000)` |
-| Exact link rate | `f = machine.freq()`, then `machine.freq(f, f)`: without it the UART is 4 % off at 50 MHz |
+| Exact link rate | `f = machine.freq()`, then `machine.freq(f, f)`: without it the UART is 4 % off at 50 MHz |
 | Open the link | `link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)` |
 | Release reset | `tt.reset_project(False)` |
 | Load and start | `link.sync()`, `link.load("uart.bin")`: every word is read back |
@@ -704,9 +729,9 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 
 | Clock | Use for |
 |---|---|
-| 50 MHz | default |
-| 48 MHz | most scripts in `host/examples`, USB low speed |
-| 40 MHz | Ethernet |
+| 50 MHz | default |
+| 48 MHz | most scripts in `host/examples`, USB low speed |
+| 40 MHz | Ethernet |
 
 Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/wiring.md#7-the-demo-board).
 
@@ -773,7 +798,7 @@ What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 | pytest stops at start-up on a foreign module | `PYTHONPATH` set by another toolchain | `unset PYTHONPATH` |
 | `make check`: unknown revision `rtl-freeze` | tags not fetched | `git fetch --tags` |
 | `matches no .equ` | the program has no such option | read the `.equ` lines at its top |
-| deadline error from the assembler | the path is too long for the time you allow | fewer instructions, lower rate, or more memory slots |
+| deadline error from the assembler | the path is too long | fewer instructions, a lower rate, or more memory slots |
 | `rejected` from a scenario | two owners for a pad, engine or memory word | the message names both |
 | simulator passes, RTL test fails | the RTL test sets something up differently | compare the two test files |
 | `no reply c4` | wrong project, no clock, UART rate off, or switch 3 on | section 9, in order; `machine.freq(f, f)` |
@@ -783,7 +808,7 @@ What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 | `notices [128]` or `[129]` | input FIFO of engine 0 or 1 ran over | send more slowly, use CTS |
 | `partner got: b''` | switch or Pmod on `ui_in[1]`, or the load stopped early | all switches off; look at the line before |
 | `AttributeError` at `tt.shuttle` | the firmware's project index does not list Cleo | newer firmware, once it does |
-| an open-drain bus stays low | no pull-up | 4.7 kΩ to 3.3 V on each line |
+| an open-drain bus stays low | no pull-up | 4.7 kΩ to 3.3 V on each line |
 
 ## 12. Where everything is
 

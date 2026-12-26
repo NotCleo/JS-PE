@@ -18,7 +18,7 @@ because the job log truncates the STA table). Slack = worst slack; a negative va
 | shortest slow-corner period ns (target − slack) | 19.40 | 19.40 | 19.40 | 20.15 | 29.98 |
 | max slew violations | 15 / 0 / 0 | 15 / 0 / 0 | 15 / 0 / 0 | 54 / 16 / 7 | 148 / 24 / 8 |
 | max cap violations | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 0 | 10 / 10 / 11 |
-| area µm² (std cells + SRAM) | 465 319 | 465 319 | 465 319 | 464 532 | 440 075 |
+| area µm² (std cells + SRAM) | 465 319 | 465 319 | 465 319 | 464 532 | 440 075 |
 | utilisation % of core | 38.5 | 38.5 | 38.5 | 38.4 | 36.4 |
 | power mW (typ, at target clock) | 9.58 | 10.64 | 11.49 | 11.48 | 11.11 |
 | route DRC / KLayout DRC | 0 / 0 | 0 / 0 | 0 / 0 | **41 / 64** | 0 / 0 |

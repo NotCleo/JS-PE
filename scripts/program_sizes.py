@@ -7,6 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path[:0] = ["sw", "host"]
 from jspe_asm import assemble  # noqa: E402
+from mdblock import nb_tables  # noqa: E402
 
 DOC = "docs/spec/programs/README.md"
 CLK, RATES = 50_000_000, (16, 4)
@@ -89,7 +90,8 @@ def label(rows):
     by = {}
     for proto, role in rows:
         by.setdefault(proto, []).append(role)
-    return "; ".join("%s: %s" % (p, ", ".join(dict.fromkeys(r))) for p, r in by.items())
+    s = ["%s: %s" % (re.sub(r" \([^)]*\)", "", p), ", ".join(dict.fromkeys(re.sub(r" \([^)]*\)", "", x) for x in r))) for p, r in by.items()]
+    return s[0] + (" and %d more" % (len(s) - 1) if s[1:] else "")
 
 
 def page():
@@ -121,7 +123,7 @@ Written by [scripts/program_sizes.py](../../../scripts/program_sizes.py); `make 
 
 
 if __name__ == "__main__":
-    t = page()
+    t = nb_tables(page())
     if "--check" in sys.argv:
         if not os.path.exists(DOC) or open(DOC, encoding="utf-8").read() != t:
             sys.exit("program_sizes: %s is out of date, run scripts/program_sizes.py" % DOC)

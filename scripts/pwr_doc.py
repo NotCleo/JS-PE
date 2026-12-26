@@ -3,6 +3,7 @@
 import csv, os, sys
 
 import cycles, power_scn, scn_load
+from mdblock import nb_tables
 
 ROOT, RUN = power_scn.ROOT, sys.argv[1]
 DOC = os.path.join(ROOT, "docs", "power.md")
@@ -45,5 +46,5 @@ for k, v in loads.items():
         o.append("| `%s` | %.2f mW | %.2f mW (`%s`) | %+.1f %% |" % (v["scenario"], a, b, v["stands_in"], (b - a) / a * 100))
 o += ["", "Largest difference: %.1f %%." % max(diff), ""]
 s = open(DOC).read()
-open(DOC, "w").write(s[:s.index(A) + len(A)] + "\n" + "\n".join(o) + "\n" + s[s.index(B):])
+open(DOC, "w").write(s[:s.index(A) + len(A)] + "\n" + nb_tables("\n".join(o)) + "\n" + s[s.index(B):])
 print(len(main), "workloads,", n, "scenarios, largest difference %.1f %%" % max(diff))

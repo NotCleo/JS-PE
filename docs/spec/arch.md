@@ -186,9 +186,9 @@ A pad level that changes during clock −1 is in FF1 during clock 0 and on `lvl`
 
 | Path | Latency |
 |---|---|
-| pad in → fused pin action on pad out | 3–4 clk + pad (70–90 ns): the reaction floor |
-| same with input filter on | 5–6 clk + pad |
-| pad in → shift → pin in follow mode | 4–5 clk + pad (the pin state follows S one clock after it changes, the pad one clock later) |
+| pad in → fused pin action on pad out | 3–4 clk + pad (70–90 ns): the reaction floor |
+| same with input filter on | 5–6 clk + pad |
+| pad in → shift → pin in follow mode | 4–5 clk + pad (the pin state follows S one clock after it changes, the pad one clock later) |
 | timer event → pad out | pad register changes one clock after the end of the tick/tock clock: cycle-exact, no jitter |
 
 ### 4.2 Memory slots and fetch (D018, D025, D027)
@@ -208,9 +208,9 @@ Fire of instruction X in clock f → next instruction armed:
 | taken jump, `call`, `ret`, watcher vector | g + 2, i.e. f + 2 … f + 5 |
 | micro-loop continues (same instruction or pair partner) | f + 1 |
 | `ld`: completes in g + 1, data usable in g + 2 (g = grant of the data access, f ≤ g ≤ f + 3) | f + 2 … f + 5 |
-| successor of `ld`: requested in g + 2, armed 2 clk after its own grant | g + 6 = f + 6 … f + 9 (solo: g + 4) |
+| successor of `ld`: requested in g + 2, armed 2 clk after its own grant | g + 6 = f + 6 … f + 9 (solo: g + 4) |
 | `st`: written in g (f ≤ g ≤ f + 3) | f … f + 3 |
-| successor of `st`: requested in g + 1, armed 2 clk after its own grant | g + 6 = f + 6 … f + 9 (solo: g + 3) |
+| successor of `st`: requested in g + 1, armed 2 clk after its own grant | g + 6 = f + 6 … f + 9 (solo: g + 3) |
 | j words in a row that could not be prefetched | ≤ f + 4j + 1 |
 
 Worked example, engine 1 (slots in clocks ≡ 1 mod 4), X = taken jump firing in clock 2:
@@ -226,8 +226,8 @@ Unguarded straight-line code runs at one instruction per slot period (4 clk defa
 | Class | Clocks from fire to completion |
 |---|---|
 | E (pin/shift instant), JP, JF, GM, IM, RX register ops, `wcfg`/`rcfg`, `jmp`, `call` | 1 (effects at the end of the fire clock) |
-| `ld` | completes one clock after its grant (2–5 clk) |
-| `st` | completes in its grant clock (1–4 clk) |
+| `ld` | completes one clock after its grant (2–5 clk) |
+| `st` | completes in its grant clock (1–4 clk) |
 
 All architectural effects of `ld`/`st` (destination write, base write-back, memory write) happen in the completion clock. A watcher that fires in any clock up to and including the completion clock cancels the instruction with no effect: no destination write, no write-back, no memory write (D046).
 
@@ -240,26 +240,26 @@ E-format instructions carry a 2-bit loop field: `rep` (repeat self), `head`, `ta
 | `head`, no end, `hrv = 0` (first pass) | `HR ← IR`, `hrv ← 1`, IR ← tail from PF (ordinary advance) |
 | `head`, no end, `hrv = 1` | IR ↔ HR |
 | `tail`, no end, `hrv = 1` | IR ↔ HR |
-| `tail`, no end, `hrv = 0` (entered at the tail) | redirect to PC − 1 (the head); 2–5 clk |
+| `tail`, no end, `hrv = 0` (entered at the tail) | redirect to PC − 1 (the head); 2–5 clk |
 | `rep` or `tail` with loop end | ordinary advance to PC + 1 (PF) |
 | `head` with loop end, `hrv = 1` | ordinary advance: PF holds the word after the tail |
-| `head` with loop end, `hrv = 0` | redirect to PC + 2 (skips the tail); 2–5 clk |
+| `head` with loop end, `hrv = 0` | redirect to PC + 2 (skips the tail); 2–5 clk |
 
 While a pair is loaded (`hrv = 1`) FP = address after the tail, so PF holds the loop successor. `hrv` is cleared by every loop end and every redirect. Under host exec the loop field is ignored.
 
 ### 4.5 Timelines used by the paper programs (default slot map)
 | Path | Bound |
 |---|---|
-| UART RX: stop-bit sample → start-edge guard armed | 1 clk when the bit time ≥ 13 clk (`push` placed before the stop wait, `jmp` folded during it) |
-| UART TX: stop tick → start-bit instruction armed | ≤ 10 clk (`jrx`, `pull`, guard): exact and back to back for bit time ≥ 11 clk |
-| SPI controller: bit loop; first launch after `tsync` | held pair, 1 clk; ≤ 5 clk (SCK period ≥ 6 clk in the default map, 4 clk solo) |
-| SPI target: last command bit sampled (clock t) → S holds table word | ≤ t + 6 (clock in which the follow pin's state loads it), pad changes at edge t + 8: 9–10 clk + pad after the sampling edge at the pad |
+| UART RX: stop-bit sample → start-edge guard armed | 1 clk when the bit time ≥ 13 clk (`push` placed before the stop wait, `jmp` folded during it) |
+| UART TX: stop tick → start-bit instruction armed | ≤ 10 clk (`jrx`, `pull`, guard): exact and back to back for bit time ≥ 11 clk |
+| SPI controller: bit loop; first launch after `tsync` | held pair, 1 clk; ≤ 5 clk (SCK period ≥ 6 clk in the default map, 4 clk solo) |
+| SPI target: last command bit sampled (clock t) → S holds table word | ≤ t + 6 (clock in which the follow pin's state loads it), pad changes at edge t + 8: 9–10 clk + pad after the sampling edge at the pad |
 | SPI target: same → sampler armed for the next byte | ≤ t + 10 |
-| I2C target: SCL fall → SCL hold on the pad; → ACK or data on SDA | 3–4 clk + pad (fused to the armed guard); THD + 3…4 clk + pad (timer one-shot started by the same fall, D049) |
-| I2C controller: SCL read high → next guard armed | ≤ 14 clk (`ret`, `shin`, guard); phases ≥ 16 clk |
-| WS2812: third tick of a bit → first tick instruction of the next byte armed | ≤ 14 clk (tick spacing 21) |
-| Manchester TX: last mid-bit edge → first instruction of the next byte armed | ≤ 10 clk (half bit ≥ 11 clk) |
-| Manchester RX: sample → next sample armed | ≤ 10 clk while hunting, ≤ 14 clk at the delimiter (bit time ≥ 15 clk) |
+| I2C target: SCL fall → SCL hold on the pad; → ACK or data on SDA | 3–4 clk + pad (fused to the armed guard); THD + 3…4 clk + pad (timer one-shot started by the same fall, D049) |
+| I2C controller: SCL read high → next guard armed | ≤ 14 clk (`ret`, `shin`, guard); phases ≥ 16 clk |
+| WS2812: third tick of a bit → first tick instruction of the next byte armed | ≤ 14 clk (tick spacing 21) |
+| Manchester TX: last mid-bit edge → first instruction of the next byte armed | ≤ 10 clk (half bit ≥ 11 clk) |
+| Manchester RX: sample → next sample armed | ≤ 10 clk while hunting, ≤ 14 clk at the delimiter (bit time ≥ 15 clk) |
 
 ## 5. Per-clock rule list (one engine)
 
@@ -332,7 +332,7 @@ State: `T`, `P`, `C` (16 bit), fraction accumulator `FA` (8), prescale counter `
 | Timer | stopped; `FA, PSC, skip` = 0 |
 | Data registers R0–R2, S, P, C, T; memory; LFSR and POLY | **not reset**, undefined until written |
 | Pads | PAD[j] = 0 → `uo_out` = 0 except H_TX = 1 and H_RDY = 0 (ready); `uio_oe` = 0 |
-| Link | bit time 16 clk, parser idle, no stream selected, SLOTMAP = 0xE4, FILT = 0, signals = 0 |
+| Link | bit time 16 clk, parser idle, no stream selected, SLOTMAP = 0xE4, FILT = 0, signals = 0 |
 | FIFOs | empty |
 
 ### 9.2 Host control of an engine
@@ -350,7 +350,7 @@ The design keeps no state across deselect or reset. Reload is always the full se
 
 | Space | Size | Contents |
 |---|---|---|
-| Program/table memory | 512 x 16 (SRAM build, D131; 128 x 16 aliased modulo 128 on the flop fallback) | instructions, `.word` tables and buffers of all engines, no fixed regions and no protection. Any engine can `ld`/`st` any word. Addresses 9 bit, wrap modulo 512 (128 on the flop fallback). |
+| Program/table memory | 512 x 16 (SRAM build, D131; 128 x 16 aliased modulo 128 on the flop fallback) | instructions, `.word` tables and buffers of all engines, no fixed regions and no protection. Any engine can `ld`/`st` any word. Addresses 9 bit, wrap modulo 512 (128 on the flop fallback). |
 | Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L (isa.md 3) |
 | Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0, CC1, WV0, WV1 (`wcfg`) |
 | Shared configuration | index 16–21 | LFSR_LO, LFSR_HI, POLY_LO, POLY_HI, LFCFG (`wcfg`/`rcfg`), SIG (`rcfg` only) |
@@ -366,26 +366,26 @@ The SRAM build is the shipped build (D131): run 45553919240 placed 457.9k µm² 
 
 | Block | Cells | Cell area µm² | Cap µm² | Source |
 |---|---|---|---|---|
-| `jspe_seq` | 1 243 | 18 889 | 19 500 | measured (D070) |
-| `jspe_timer` | 504 | 8 192 | 8 400 | measured |
-| `jspe_shift` | 453 | 6 621 | 6 800 | measured |
-| `jspe_alu` (R0–R2, 12 operations, operand and result muxes, shared adder) | 1 099 | 12 374 | 12 700 | measured |
-| `jspe_epins` | 294 | 5 089 | 5 250 | measured (after D081) |
+| `jspe_seq` | 1 243 | 18 889 | 19 500 | measured (D070) |
+| `jspe_timer` | 504 | 8 192 | 8 400 | measured |
+| `jspe_shift` | 453 | 6 621 | 6 800 | measured |
+| `jspe_alu` (R0–R2, 12 operations, operand and result muxes, shared adder) | 1 099 | 12 374 | 12 700 | measured |
+| `jspe_epins` | 294 | 5 089 | 5 250 | measured (after D081) |
 | engine glue (stream data mux, signal and LFSR requests, status) | 98 | 815 | 850 | measured |
 | **`jspe_engine`** | **3.69K** | **52.0k** | **53.5k** | measured 2026-11-17; cap unchanged |
 | x 4 | 14.8K | 208.0k | 214.0k | |
-| `jspe_link` | 1 513 | 23 814 | 24 000 | measured in the top (D079; 23 770 alone) |
-| `jspe_fifo` x 8 | 1 156 | 24 929 | 28 500 | measured (4x8: 138 cells / 2 959, 4x9: 151 / 3 273) |
-| `jspe_pins` | 728 | 17 625 | 22 000 | measured in the top (17 545 alone) |
-| `jspe_arb` | 150 | 1 612 | 2 800 | measured |
-| `jspe_lfsr` | 366 | 6 310 | 7 500 | measured |
-| `jspe_sig`, top, reset | 81 | 992 | 2 200 | measured (sig 862, top 131) |
+| `jspe_link` | 1 513 | 23 814 | 24 000 | measured in the top (D079; 23 770 alone) |
+| `jspe_fifo` x 8 | 1 156 | 24 929 | 28 500 | measured (4x8: 138 cells / 2 959, 4x9: 151 / 3 273) |
+| `jspe_pins` | 728 | 17 625 | 22 000 | measured in the top (17 545 alone) |
+| `jspe_arb` | 150 | 1 612 | 2 800 | measured |
+| `jspe_lfsr` | 366 | 6 310 | 7 500 | measured |
+| `jspe_sig`, top, reset | 81 | 992 | 2 200 | measured (sig 862, top 131) |
 | **Logic, synthesized** | **18.7K** | **283.4k** | **301.0k** | measured, full top 2026-11-18 (after D081) |
 | Logic, placed (x 1.56, D083) | | 442.1k | 469.6k | |
-| SRAM macro 45.3k µm² + 35 % halo | 0 | 61.2k | 61.2k | D010 |
-| **Total, SRAM build** | | **503.3k (41.7 %)** | **530.8k (43.9 %) ≤ 725k** | |
-| Fallback memory instead of the macro (synth 162.1k), placed | 5 003 | 252.9k | 252.9k | measured |
-| **Total, flop build (fallback, D062)** | 23.7K (synth 445.5k) | **695.0k (57.5 %)** | **722.5k (59.8 %) ≤ 725k** | `make area` full top; flow final 697.1k (57.7 %, run 44246474825) |
+| SRAM macro 45.3k µm² + 35 % halo | 0 | 61.2k | 61.2k | D010 |
+| **Total, SRAM build** | | **503.3k (41.7 %)** | **530.8k (43.9 %) ≤ 725k** | |
+| Fallback memory instead of the macro (synth 162.1k), placed | 5 003 | 252.9k | 252.9k | measured |
+| **Total, flop build (fallback, D062)** | 23.7K (synth 445.5k) | **695.0k (57.5 %)** | **722.5k (59.8 %) ≤ 725k** | `make area` full top; flow final 697.1k (57.7 %, run 44246474825) |
 
 - Proxy = scratch RTL written in Phase 3 from sections 7–8 and isa.md 7–8, mapped with the `make area` flow (yosys `synth`, `abc`, typical liberty, default script). Real RTL is expected at or below it. Scaled = the 2b estimate times the ratio measured on the four engine proxies (2.09); it is replaced by the first measurement of the real block. All figures are ±25 % until then.
 - Flops per engine: 378 measured (sequencer 160, timer 82, shifter 46, R0–R2 48, pins 42).
