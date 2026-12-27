@@ -1,6 +1,6 @@
 name: spice
 
-# D614: every external circuit of docs/wiring.md runs in ngspice; each value is compared with its calculation and its limit
+# D615: every external circuit of docs/wiring.md runs in ngspice; each value is compared with its calculation and its limit
 on:
   push:
     branches: ['**']
