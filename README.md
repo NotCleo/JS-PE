@@ -210,6 +210,7 @@ The whole way, with dates and reasons: [story](docs/story.md). Every bug and mis
 | Bugs | every bug and mistake, by cause, with its fix | [bugs](docs/bugs.md) |
 | CI runs | how we used CI, a log of every run, charts | [log_index](docs/log_index.md#how-we-used-ci) |
 | AI usage | who did what, tokens, failures of the models | [1.5](#15-use-of-llms), [ai_usage](docs/ai_usage.md) |
+| Folder guides | what each file is for, and why it exists | [docs](docs/README.md), [spec](docs/spec/README.md), [host](host/README.md), [sw](sw/README.md), [scenarios](scenarios/README.md), [scenario data](docs/scenarios/README.md), [tools](tools/README.md) |
 | Notes on runs and history | which run a number or file came from, older results | [misc](docs/misc.md) |
 
 ### 3.1 Tiny Tapeout datasheet

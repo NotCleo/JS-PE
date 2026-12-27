@@ -1,10 +1,10 @@
 # Bugs, errors and mistakes
 
-Every bug, error and mistake we have a record of, grouped by who or what caused it.
+The bugs, errors and mistakes in our records, grouped by who or what caused them.
 
 - 108 rows. Sources: the [decision log](decisions.md), the review notes, the [CI runs](log_index.md) and the failure log in [AI usage 5](ai_usage.md#5-where-the-models-failed).
 - F and P numbers are the rows of that failure log; all 25 are in here. D numbers are rows of the decision log.
-- A typing error found by the next test run is not in the list. Rows that say "reviewer" may stand for several findings of one review.
+- Not in the list: a typing error found by the next test run, and work that is no longer part of the project. Rows that say "reviewer" may stand for several findings of one review.
 - "Reviewer" is a Claude session that had not written the code. "We" is our team.
 - Where each one sits in time: [How the project went](story.md).
 
@@ -20,11 +20,11 @@ Every bug, error and mistake we have a record of, grouped by who or what caused 
 
 The most costly ones:
 
-- B16: nine days with a quarter of the memory.
-- B46: 20 commits written and removed.
-- B94: over 14 hours of CI runs, a day before the planned merge.
-- B14: the main guarantee of the assembler was wrong three times.
-- B44: a sign-off that was not one.
+- [B16](#b16): nine days with a quarter of the memory.
+- [B46](#b46): 20 commits written and removed.
+- [B94](#b94): over 14 hours of CI runs, a day before the planned merge.
+- [B14](#b14): the main guarantee of the assembler was wrong three times.
+- [B44](#b44): a sign-off that was not one.
 
 How they were found:
 
