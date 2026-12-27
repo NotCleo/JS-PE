@@ -4699,3 +4699,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader can open, change and run each circuit, and no value stands without its calculation
 - Cost: 0, no chip change
 - Affects: replaces the three plots of D573
+
+### D622
+
+2026-12-27
+
+- The SPICE model of a Cleo pad comes from the pad cell of the shuttle: 53 Ω typical, 82 Ω slow, 37 Ω fast. All 40 circuits run again, those with a pad at the typical and the slow corner. The value of D615 (100 Ω) was a guess.
+- The shuttle uses the 30 mA cells for uo_out and uio (tt-multiplexer 7c96bba, ol2/tt_top/tt_ihp_wrapper.v; the netlist of the shuttle build of 2026-12-27 agrees). The resistance is the slope of the output transition over the load in the Liberty files, divided by 2.2.
+- 10BASE-T: one SN74LVC1G17 per leg in front of the line driver, whose inputs allow 8 ns/V while the pull-down gives 23 ns/V. A second output stage with six gates per leg, 56 Ω 1 % and a 1 % regulator stays inside 2.2 to 2.8 V at every corner.
+- USB low speed: a transceiver for a compliant device, with a program change. 47 Ω and 270 pF per line meet 75 to 300 ns by calculation with the 30 mA pad only; with 220 pF the falling edge of a fast pad would take 74 ns.
+- PS/2: one BSS138 level shifter per line, always. LPC: 15 kΩ on LAD.
+- I2C: 1 MHz with 1 kΩ up to 142 pF; 2.2 kΩ is for 400 kHz.
+- Rejected: the 4 mA cell as a safe assumption (the source shows another cell, and the parts would be chosen for a pad that the chip does not have)
+- Reason: limits and parts have to follow from the real pad
+- Cost: 0, no chip change; two small parts on the Ethernet Pmod
+- Affects: I2C, USB, PS/2, LPC, 10BASE-T; replaces the pad model of D615

@@ -37,16 +37,18 @@ def thin(x, y, w, h, tol=0.12):
     return x[i], y[i]
 
 
-def curves(c, got):
-    # [(label, x, y)], in the units of the axes
+def curves(c, got, pad=None):
+    # [(label, x, y)], in the units of the axes; pad: the corner of the pad, typical if not given
     yt, unit, (x0, x1), (y0, y1), lines, _ = c["plot"]
     out, (vals, data) = [], got
+    pad = pad or (c["pads"] or [None])[0]
+    key = lambda s: "+".join(v for v in (pad, s) if v) or None
     for vec, label, step in lines:
         if unit == "sweep":
             x = np.array([float(s[:-1]) for s in c["step"][1]])
-            out.append((label, x, np.array([vals[vec, s] for s in c["step"][1]]) * 1e9))
+            out.append((label, x, np.array([vals[vec, key(s)] for s in c["step"][1]]) * 1e9))
             continue
-        d = np.array(data[step])
+        d = np.array(data[key(step)])
         x, y = d[:, 0], d[:, 1 + c["vec"].index(vec)]
         m = (x >= x0) & (x <= x1)
         x, y = thin(x[m] - (x0 if x0 >= 1e-6 and x1 - x0 < x0 else 0), y[m], x1 - x0, y1 - y0)
@@ -70,6 +72,13 @@ def one(c, got, folder, th):
     for i, (label, x, y) in enumerate(curves(c, got)):
         ax.plot(x, y, color=SER[th][i], lw=2, label=label, marker="o" if unit == "sweep" else None, ms=5, mec=t["bg"], mew=1, solid_joinstyle="round",
                 ls=(0, (4, 3)) if i and c["name"] == "psi5" else "-")  # the two curves of psi5 lie on each other
+    if c["pads"] and unit != "sweep":
+        slow = [(i, x, y) for i, ((_, xt, yt_), (_, x, y)) in enumerate(zip(curves(c, got), curves(c, got, c["pads"][1])))
+                if np.max(np.abs(np.interp(x, xt, yt_) - y)) > 0.02 * (y1 - y0)]
+        for i, x, y in slow:
+            ax.plot(x, y, color=SER[th][i], lw=1.4, ls=(0, (3, 2)), solid_joinstyle="round")
+        if slow:
+            ax.plot([], [], color=t["sub"], lw=1.4, ls=(0, (3, 2)), label="dashed: slow pad")
     if unit == "sweep":
         ax.set_xlim(x0, x1)
         ax.set_xlabel("Bus capacitance (pF)", color=t["sub"])

@@ -1,12 +1,14 @@
 # External parts per protocol: one source for the table in docs/wiring.md 5, the schematics and the wiring guides.
 # line = (Cleo pin or None, signal, [items], partner pin or None); items from Cleo towards the partner:
-#   PU(value) pull-up to 3.3 V, PD(value) pull-down, R(value) series, X(value) between this line and the next one,
+#   PU(value) pull-up to 3.3 V, PU5(value) pull-up to 5 V behind the middle block, PD(value) pull-down, CG(value) capacitor to GND, R(value) series, X(value) between this line and the next one,
 #   M(left pin, right pin) through the middle block (None: no pin on that side)
 # mid / far = [(title, [subtitle], supply, first line, last line)]; nognd: partners without a ground wire; oe: enable pin of the middle block, tied to GND; values only where pins.md, wiring.md or a program
 # header states them, or the maintainer gave them (CAN termination).
 
 
 def PU(v="pull-up"): return ("pu", v)
+def PU5(v): return ("pu5", v)
+def CG(v): return ("cg", v)
 def PD(v="pull-down"): return ("pd", v)
 def R(v): return ("r", v)
 def X(v): return ("x", v)
@@ -21,9 +23,9 @@ def row(key, proto, parts, lines, mid=(), far=(), note="", cap=None, nognd=(), o
 
 
 ROWS = [
-    row("i2c", "I2C, SMBus", "2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz",
+    row("i2c", "I2C, SMBus", "2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz up to 75 pF), 2.2 kΩ (400 kHz up to 161 pF) or 1 kΩ (1 MHz up to 142 pF)",
         [("uio[6]", "SCL", [PU("4.7 kΩ")], "SCL"), ("uio[5]", "SDA", [PU("4.7 kΩ")], "SDA")],
-        far=[("I2C device", ["or controller"], V3, 0, 1)], note="2.2 kΩ for long wires or 1 MHz"),
+        far=[("I2C device", ["or controller"], V3, 0, 1)], note="2.2 kΩ for long wires, 1 kΩ for 1 MHz"),
     row("spi_cs", "SPI with four chip selects (`NCS=4`)", "4.7 kΩ pull-up on each CS line",
         [("uio[3]", "SCK", [], "SCK"), ("uio[1]", "MOSI", [], "MOSI"), ("uio[2]", "MISO", [], "MISO"),
          ("uio[0]", "CS0", [PU("4.7 kΩ")], "CS0"), ("uio[4]", "CS1", [PU("4.7 kΩ")], "CS1"),
@@ -74,9 +76,10 @@ ROWS = [
         [("uio[4]", "DQ", [PU("4.7 kΩ")], "DQ")], far=[("1-Wire sensor", ["or DHT22"], V3, 0, 0)]),
     row("cec", "HDMI-CEC", "27 kΩ pull-up to 3.3 V, series protection, HDMI connector",
         [("uio[4]", "CEC", [PU("27 kΩ"), R("protection")], "CEC")], far=[("HDMI connector", ["breakout"], None, 0, 0)]),
-    row("ps2", "PS/2", "A pull-up on CLK and on DATA",
-        [("uio[6]", "CLK", [PU()], "CLK"), ("uio[5]", "DATA", [PU()], "DATA")], far=[("Keyboard or mouse", ["PS/2 socket"], None, 0, 1)],
-        note="Pads are not 5 V tolerant: pull up to 3.3 V"),
+    row("ps2", "PS/2", "One BSS138 level shifter per line (CLK, DATA): gate to 3.3 V, 10 kΩ to 3.3 V on the pad side, 10 kΩ to 5 V on the device side if the device has none",
+        [("uio[6]", "CLK", [PU("10 kΩ"), M("S1", "D1"), PU5("10 kΩ")], "CLK"), ("uio[5]", "DATA", [PU("10 kΩ"), M("S2", "D2"), PU5("10 kΩ")], "DATA")],
+        mid=[("2 x BSS138", ["gates to 3.3 V"], V3, 0, 1)], far=[("Keyboard or mouse", ["PS/2 socket"], V5, 0, 1)],
+        note="Leave out the 10 kΩ to 5 V if the device has its own pull-ups"),
     row("od_one", "TM1637 display, SWIM", "Pull-up to 3.3 V on the data wire (DIO, SWIM)",
         [("uo_out[6]", "CLK", [], "CLK"), ("uio[4]", "DIO", [PU()], "DIO")], far=[("TM1637 module", [], V3, 0, 1)], note="SWIM: the one wire on uio[4], no CLK"),
     row("swd", "SWD", "Pull-up on SWDIO",
@@ -86,8 +89,8 @@ ROWS = [
     row("mii", "MII transmit, 10 Mbit/s", "MII PHY chip, pull-down on TX_EN",
         [("uio[0]", "TXD0", [], "TXD0"), ("uio[1]", "TXD1", [], "TXD1"), ("uio[2]", "TXD2", [], "TXD2"), ("uio[3]", "TXD3", [], "TXD3"),
          ("uio[6]", "TX_EN", [PD()], "TX_EN"), ("uio[7]", "TX_CLK", [], "TX_CLK")], far=[("MII PHY chip", [], V3, 0, 5)]),
-    row("lpc", "LPC bus, SEGA Maple", "Pull-ups on LAD[3:0]; Maple: on both lines",
-        [("uio[0]", "LAD0", [PU()], "LAD0"), ("uio[1]", "LAD1", [PU()], "LAD1"), ("uio[2]", "LAD2", [PU()], "LAD2"), ("uio[3]", "LAD3", [PU()], "LAD3"),
+    row("lpc", "LPC bus, SEGA Maple", "15 kΩ pull-ups on LAD[3:0]; Maple: on both lines",
+        [("uio[0]", "LAD0", [PU("15 kΩ")], "LAD0"), ("uio[1]", "LAD1", [PU("15 kΩ")], "LAD1"), ("uio[2]", "LAD2", [PU("15 kΩ")], "LAD2"), ("uio[3]", "LAD3", [PU("15 kΩ")], "LAD3"),
          ("uio[4]", "LCLK", [], "LCLK"), ("uio[5]", "LFRAME#", [], "LFRAME#")], far=[("LPC device", ["3.3 V"], V3, 0, 5)], note="Maple: uio[6] and uio[7], a pull-up on each"),
     row("ir", "Infrared remote control", "Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz)",
         [("uo_out[6]", "TX", [M("IN", "LED")], "LED"), ("ui_in[6]", "RX", [], "OUT")],
@@ -120,12 +123,12 @@ ROWS = [
     row("rfid", "EM4100 RFID, Qi backchannel", "Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator",
         [("uo_out[6]", "TX", [M("gate", "coil")], "coil"), ("ui_in[5]", "RX", [M("OUT", "coil")], "coil")],
         mid=[("Load modulator", ["switch"], None, 0, 0), ("Envelope detector", ["and comparator"], V3, 1, 1)], far=[("Tag side coil", [], None, 0, 0), ("Reader side coil", [], None, 1, 1)], nognd=(0, 1)),
-    row("usb_dev", "USB low speed, device", "2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector",
-        [("uio[4]", "D+", [R("27 Ω")], "D+"), ("uio[5]", "D−", [X("1.5 kΩ"), R("27 Ω")], "D−"), ("uio[6]", "attach", [], None)],
+    row("usb_dev", "USB low speed, device", "Per line 47 Ω in series and 270 pF to GND, 1.5 kΩ from `uio[6]` to D−, micro-USB connector; for a compliant device a low-speed transceiver (TUSB1106, USB1T11A) and a changed program",
+        [("uio[4]", "D+", [R("47 Ω"), CG("270 pF")], "D+"), ("uio[5]", "D−", [X("1.5 kΩ"), R("47 Ω"), CG("270 pF")], "D−"), ("uio[6]", "attach", [], None)],
         far=[("micro-USB", ["VBUS not connected"], None, 0, 1)], note="uio[6] = 1: attached; released: detached"),
     row("usb_host", "USB low speed, host", "2 pull-downs 15 kΩ, 5 V on VBUS, USB connector",
         [("uio[4]", "D+", [PD("15 kΩ")], "D+"), ("uio[5]", "D−", [PD("15 kΩ")], "D−")], far=[("USB socket", ["low-speed device"], V5, 0, 1)]),
-    row("eth", "10BASE-T Ethernet", "Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built",
+    row("eth", "10BASE-T Ethernet", "Pmod with 1 kΩ pull-downs, a Schmitt buffer per leg, line driver, comparator with hysteresis, RJ45 with magnetics; designed, not built",
         [("uio[0]", "TXP", [], "TXP"), ("uio[1]", "TXN", [], "TXN"), ("uio[2]", "RXD", [], "RXD")],
         far=[("10BASE-T Pmod", ["driver, comparator,", "RJ45 with magnetics"], V3, 0, 2)]),
 ]

@@ -26,16 +26,16 @@ B1 diff 0 V=V(fh)-V(fl)
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 120 100k
-  alterparam Rt=$val
+foreach v0 120 100k
+  alterparam Rt=$v0
   reset
-  echo step $val
+  echo step $v0
   tran 2n 8u 0 2n
   meas tran vdom FIND v(diff) AT=2.8u
   meas tran vrec FIND v(diff) AT=4.8u
   meas tran trec TRIG v(d) VAL=1.65 FALL=1 TARG v(diff) VAL=0.5 FALL=1
   meas tran vtxd FIND v(txd) AT=7.9u
-  wrdata can_$val v(diff)
+  wrdata can+$v0 v(diff)
 end
 if $?batchmode
   quit

@@ -1,14 +1,16 @@
 * WS2812: data level and supply of a 5 V strip
 * Does the strip see a 1, and does its supply hold?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b ws2812_level.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 Vpad pad 0 PULSE(0 3.3 100n 2n 2n 420n 1260n)
-Rpad pad q 100
+Rpad pad q {Rpad}
 C1 q 0 15p
 B1 y 0 V=2.5*(1+tanh((V(q)-1.4)*8))
 Ro y yo 25
 Rs yo din 330
 C2 din 0 65p
-Rp2 pad direct 100
+Rp2 pad direct {Rpad}
 C3 direct 0 65p
 V5 v5 0 5
 Rw v5 w 0.1
@@ -16,21 +18,31 @@ Lw w strip 1u
 Cs strip n1 470u
 Resr n1 0 50m
 Iled strip 0 PULSE(0 1.8 200n 100n 100n 1 2)
-*check vdin expect=5 tol=2 min=3.5
-*check vdirect expect=3.3 tol=2
-*check trise expect=2.535e-08 tol=6 max=1e-07
-*check thigh expect=4.2e-07 tol=4 min=2.2e-07
-*check vstrip expect=4.91 tol=1 min=4.5
+*check vdin pad=53 expect=5 tol=2 min=3.5
+*check vdin pad=82 expect=5 tol=2 min=3.5
+*check vdirect pad=53 expect=3.3 tol=2
+*check vdirect pad=82 expect=3.3 tol=2
+*check trise pad=53 expect=2.535e-08 tol=6 max=1e-07
+*check trise pad=82 expect=2.535e-08 tol=6 max=1e-07
+*check thigh pad=53 expect=4.2e-07 tol=4 min=2.2e-07
+*check thigh pad=82 expect=4.2e-07 tol=4 min=2.2e-07
+*check vstrip pad=53 expect=4.91 tol=1 min=4.5
+*check vstrip pad=82 expect=4.91 tol=1 min=4.5
 .control
 set wr_singlescale
 set filetype=ascii
-tran 500p 1.2u 0 500p
-meas tran vdin MAX v(din) FROM=0 TO=1u
-meas tran vdirect MAX v(direct) FROM=0 TO=1u
-meas tran trise TRIG v(din) VAL=0.5 RISE=1 TARG v(din) VAL=3.5 RISE=1
-meas tran thigh TRIG v(din) VAL=2.5 RISE=1 TARG v(din) VAL=2.5 FALL=1
-meas tran vstrip MIN v(strip) FROM=0 TO=1.2u
-wrdata ws2812_level v(din) v(direct) v(strip)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 500p 1.2u 0 500p
+  meas tran vdin MAX v(din) FROM=0 TO=1u
+  meas tran vdirect MAX v(direct) FROM=0 TO=1u
+  meas tran trise TRIG v(din) VAL=0.5 RISE=1 TARG v(din) VAL=3.5 RISE=1
+  meas tran thigh TRIG v(din) VAL=2.5 RISE=1 TARG v(din) VAL=2.5 FALL=1
+  meas tran vstrip MIN v(strip) FROM=0 TO=1.2u
+  wrdata ws2812_level+$v0 v(din) v(direct) v(strip)
+end
 if $?batchmode
   quit
 end

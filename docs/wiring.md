@@ -33,6 +33,23 @@ What can be connected to the chip, on which pins, with which parts, and a drawin
 | Fixed pads: `ui_in[3]`, `uo_out[4]`, `uo_out[5]` (host link). Every other pad is assigned at load time | PINS 2 |
 | Pads free in every default map: `ui_in[0,1,5,6]`, `uo_out[6,7]`, `uio[4,7]` | PINS 4 |
 
+### 1.1 The pads of the shuttle
+
+- `uo_out` and `uio` use the 30 mA pad cell of the IHP library: `sg13cmos5l_IOPadOut30mA` and `sg13cmos5l_IOPadInOut30mA`. `ui_in`, `clk` and `rst_n` use `sg13cmos5l_IOPadIn`.
+- Source: `TT_PAD_OUT` and `TT_PAD_INOUT` in [tt_ihp_wrapper.v](https://github.com/TinyTapeout/tt-multiplexer/blob/7c96bba11fcc9f0926e276c397cb2293961ed35d/ol2/tt_top/tt_ihp_wrapper.v#L49), the version that [tinytapeout-ihp-27a](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/8c67b9a76b70c51c13aa3ff4a0323bc1e01559a4) uses.
+- The netlist of the shuttle build of this version ([build list](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions), 27 December 2026) has 8 output, 8 bidirectional and 16 input cells of these types, and no 4 mA or 16 mA cell. The chip is not made yet, so check again after the final build.
+- The resistance of a pad comes from the [Liberty files](https://github.com/TinyTapeout/IHP-Open-PDK/tree/04d45a1494e8f6d3337971e7105ee6b456ad9d38/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib) of the same PDK: the output transition from 10 % to 90 % grows by 2.2 x R per pF of load.
+
+| Pad cell | Typical<br>(3.3 V, 25 °C) | Slow corner<br>(3.0 V, 125 °C) | Fast corner<br>(3.6 V, -40 °C) | Used by the shuttle |
+|---|---|---|---|---|
+| 4 mA | 410 Ω | 632 Ω | 287 Ω | no |
+| 16 mA | 101 Ω | 156 Ω | 70 Ω | no |
+| 30 mA | 53 Ω | 82 Ω | 37 Ω | `uo_out`, `uio` |
+
+- These are the values of the rising edge. The falling edge is up to 10 % faster, so the low levels here are on the safe side.
+- With 0.4 V across it the pad gives 7.5 mA, and 4.9 mA at the slow corner. A transistor has less resistance near 0 V than over the whole swing, so the real low level is lower.
+- "30 mA" is the current into a short circuit: 30 mA typical, 17 mA at the slow corner ([drive strength simulation](https://github.com/TinyTapeout/IHP-Open-PDK/blob/04d45a1494e8f6d3337971e7105ee6b456ad9d38/ihp-sg13g2/libs.ref/sg13g2_io/doc/DriveStrengthSim.html) of the sister library sg13g2_io). It is not a current at which the pad still has a logic level.
+
 ## 2. Device table
 
 | Device class | Protocol / modes | Pins (default map) | Extra parts | Status |
@@ -47,7 +64,7 @@ What can be connected to the chip, on which pins, with which parts, and a drawin
 | ISO 7816 smart card | T=0, either side (card side: ISS only) | iso7816.s: I/O `uio[4]`; CLK, RST on the RP2350 | card socket, pull-up, card supply | program verified in simulation; external part untested |
 | SPI peripheral (flash, ADC, display) | SPI controller, modes 0–3, 1–16-bit words, MSB/LSB first | SCK `uio[3]`, CS `uio[0]`, MOSI `uio[1]`, MISO `uio[2]` | none | supported (simulation) |
 | SPI controller (an MCU reading the chip) | SPI target, register-table device, modes 0–3 | same pads | none | supported (simulation) |
-| I2C / SMBus target device (EEPROM, sensor) | I2C controller, START / repeated START / STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, START byte; bus clear (`RECOV=1`); SMBus PEC (i2c_pec.s); several controllers (i2c_mc.s + i2c_busw.s) | SCL `uio[6]`, SDA `uio[5]`, both `od` | 2 x 4.7 kΩ to 3.3 V for 400 kHz (2.2 kΩ for long wires or 1 MHz); RP2350 internal pull-ups at 100 kHz, functional only | supported (simulation); i2c_ctrl.s alone assumes a single controller (D041) |
+| I2C / SMBus target device (EEPROM, sensor) | I2C controller, START / repeated START / STOP, ACK/NACK, clock stretching with timeout; 10-bit, general call, START byte; bus clear (`RECOV=1`); SMBus PEC (i2c_pec.s); several controllers (i2c_mc.s + i2c_busw.s) | SCL `uio[6]`, SDA `uio[5]`, both `od` | 2 x 4.7 kΩ to 3.3 V for 400 kHz (2.2 kΩ for long wires, 1 kΩ for 1 MHz); RP2350 internal pull-ups at 100 kHz, functional only | supported (simulation); i2c_ctrl.s alone assumes a single controller (D041) |
 | I2C controller (an MCU addressing the chip) | I2C target, 7- or 10-bit address, general call, SMBus PEC, clock stretching; EEPROM (24C01 / 24C02 class, i2c_eeprom.s) and register-map sensor (i2c_regs.s) personalities | same pads | as above | supported (simulation) |
 | WS2812 / SK6812 LED strip | single-wire NRZ, 3 timer ticks per bit | DOUT `uo_out[2]` | 5 V strip: 74AHCT1G125 level shifter, 330 Ω series resistor, 5 V supply with ≥ 470 µF | supported (simulation) |
 | Manchester link (IEEE 802.3 convention or inverted) | TX and RX, clock recovery by windowed timer sync | TX `uo_out[3]`, RX `ui_in[4]` | none (jumper for loop-back) | supported (simulation) |
@@ -69,7 +86,7 @@ What can be connected to the chip, on which pins, with which parts, and a drawin
 | 5 V logic device | any | any | level shifter | needs external parts |
 | Ethernet 10BASE-T Pmod (RJ45 + magnetics, TX resistors, RX comparator) | 10 Mbit/s Manchester, ARP over a TAP device in simulation (section 4) | TXP `uio[0]`, TXN `uio[1]`, RXD `uio[2]` | the Pmod of section 4 | simulation only; the Pmod is not built |
 | Ethernet PHY (RMII) | 2 bits every clock at 50 MHz | - | - | not supported: beyond the 3–4 clk reaction floor |
-| USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | 2 x 27 Ω series, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after 18 Nov; ISS + RTL lockstep; not on hardware |
+| USB 2.0 low-speed host port (PC, hub) | USB LS device, 1.5 Mbit/s: control endpoint + interrupt IN (HID keyboard demo); NRZI, stuffing, CRC5 via token keys, CRC16, ACK/NAK/STALL | D+ `uio[4]`, D− `uio[5]` (pad inv), pull-up switch `uio[6]` | per line 47 Ω in series and 270 pF to GND, 1.5 kΩ D− pull-up from `uio[6]`, micro-USB breakout (section 3, USB LS) | added after 18 Nov; ISS + RTL lockstep; not on hardware |
 
 The RP2350 on the demo board can stand in for every supported partner (PIO UART/SPI, `SoftI2C`, GPIO capture), which is how the host examples are written (D008).
 
@@ -134,7 +151,16 @@ All 3.3 V; parts of 5 V families (older 93C46) need level shifting. None of this
 | Part | Value | Connects to |
 |---|---|---|
 | I2C device | 3.3 V levels | SCL `uio[6]`, SDA `uio[5]`, both open drain |
-| Two pull-ups | 4.7 kΩ; 2.2 kΩ for long wires or 1 MHz | SCL to 3.3 V and SDA to 3.3 V |
+| Two pull-ups | 4.7 kΩ; 2.2 kΩ for long wires; 1 kΩ for 1 MHz | SCL to 3.3 V and SDA to 3.3 V |
+
+| Bus speed | 4.7 kΩ | 2.2 kΩ | 1 kΩ | 680 Ω |
+|---|---|---|---|---|
+| 100 kHz | up to 251 pF | up to 400 pF | up to 400 pF | up to 400 pF |
+| 400 kHz | up to 75 pF | up to 161 pF | up to 354 pF | up to 400 pF |
+| 1 MHz | up to 30 pF | up to 64 pF | up to 142 pF | up to 208 pF |
+
+- 1 kΩ is the lowest value for partners that sink 3 mA. 680 Ω needs partners made for Fast-mode Plus; the pad itself allows 595 Ω and more ([calculation](#spice-i2c_rise)).
+- The controller program reaches 0.83 MHz.
 
 ### WS2812
 
@@ -183,19 +209,19 @@ Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/
 
 | Pmod net | Chip pad | Part | To the connector |
 |---|---|---|---|
-| D+ | `uio[4]` (E0.p0 drive, E1.p0 receive) | 27 Ω series | micro-USB breakout D+ |
-| D− | `uio[5]` (E0.p1, pad inv; E1.p1) | 27 Ω series | micro-USB breakout D− |
-| attach | `uio[6]` (E0.p2: 1 = attached, z = detached) | 1.5 kΩ from `uio[6]` to D− (device side of the 27 Ω) | - |
+| D+ | `uio[4]` (E0.p0 drive, E1.p0 receive) | 47 Ω in series, then 270 pF to GND | micro-USB breakout D+ |
+| D− | `uio[5]` (E0.p1, pad inv; E1.p1) | 47 Ω in series, then 270 pF to GND | micro-USB breakout D− |
+| attach | `uio[6]` (E0.p2: 1 = attached, z = detached) | 1.5 kΩ from `uio[6]` to D− (chip side of the 47 Ω) | - |
 | GND | GND | - | breakout GND |
 | VBUS, ID | - | unconnected (the board is powered by its own USB; never join the two VBUS rails) | - |
 
 - Levels: the pads drive 0 / 3.3 V; LS needs VOH ≥ 2.8 V into the host's 15 kΩ pull-downs and VOL ≤ 0.3 V: met by CMOS pads at LS currents.
-- Edges: the pads are fast; the 27 Ω resistors and the cable slow them (LS asks 75–300 ns). Untested on hardware.
+- Edges: low speed asks for 75 to 300 ns. The 30 mA pad with 47 Ω and 270 pF gives 103 to 190 ns, and stays inside at the slow and the fast corner ([calculation](#spice-usb_dev)). 27 Ω alone is too fast (35 ns). Untested on hardware.
 - The demo board also wires the RP2350 to `uio[4]`, `uio[5]`, `uio[6]` (GPIO29–31): keep them inputs without pulls during USB operation; their pin capacitance adds to D+/D− (fine at LS).
 - The RP2350 detects bus reset from GPIO29/30 (SE0 ≥ 2.5 µs), not over the link.
 - Builds: 128 words ignores crossover SE0 up to 167 ns and reads D+ back for the J/K state; 512 words covers the 210 ns USB limit, keeps J/K in a register and checks PIDs (usb_ls_design.md 12).
-- Fallback if the raw pads misbehave (edges, crossover, EMI): a USB 1.1 full/low-speed transceiver of the USB1T11A class on the Pmod.
-- Its single-ended receive outputs then feed `uio[4]`/`uio[5]` (program pin binds unchanged except the drive path, which needs the transceiver's VP/VM/OE inputs on spare pads: a program change).
+- For a compliant device use a low-speed transceiver such as TUSB1106 or USB1T11A with SPEED = 0. It makes the edges itself and does not depend on the pad.
+- That needs a program change: its VP and VM outputs feed `uio[4]` and `uio[5]`, and the engine drives VPO, VMO and /OE on spare pads instead of the two lines.
 
 ## 4. Ethernet 10BASE-T (Pmod, simulation only)
 
@@ -228,7 +254,7 @@ Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/
 
 | Protocol | External parts needed |
 |---|---|
-| I2C, SMBus | 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz |
+| I2C, SMBus | 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz up to 75 pF), 2.2 kΩ<br>(400 kHz up to 161 pF) or 1 kΩ (1 MHz up to 142 pF) |
 | SPI with four chip selects (`NCS=4`) | 4.7 kΩ pull-up on each CS line |
 | Quad SPI flash | Pull-ups on IO2 and IO3 |
 | SD card (SPI mode) | 3.3 V card socket, pull-up on MISO |
@@ -237,34 +263,34 @@ Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/
 | LIN | LIN transceiver with 3.3 V logic, 12 V bus supply |
 | MIDI | Current-loop driver (OUT), opto-isolator (IN) |
 | IrDA SIR | SIR transceiver (LED driver and receiver) |
-| Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction |
+| Single-wire UART, UPDI, SDI-12 | Pull-up on the wire; SDI-12: 5 V translator that follows the<br>pad direction |
 | ISO 7816 smart card | Card socket, pull-up on I/O, 3 V card supply |
-| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus |
+| CAN with a transceiver (`XCVR=1`) | 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up<br>on TXD, 120 Ω termination at each end of the bus |
 | CAN bench bus, no transceiver | 1 pull-up, 2.2 kΩ to 3.3 V |
 | SAE J1850 (VPW, PWM) | J1850 bus transceiver |
-| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF |
+| WS2812, SK6812 strip at 5 V | 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V<br>supply with ≥ 470 µF |
 | APA102, servo, PPM, DShot, SENT output at 5 V | 74AHCT buffer, 5 V supply |
 | 1-Wire, DHT22 | 4.7 kΩ pull-up to 3.3 V |
 | HDMI-CEC | 27 kΩ pull-up to 3.3 V, series protection, HDMI connector |
-| PS/2 | A pull-up on CLK and on DATA |
+| PS/2 | One BSS138 level shifter per line (CLK, DATA): gate to<br>3.3 V, 10 kΩ to 3.3 V on the pad side, 10 kΩ to 5 V on the<br>device side if the device has none |
 | TM1637 display, SWIM | Pull-up to 3.3 V on the data wire (DIO, SWIM) |
 | SWD | Pull-up on SWDIO |
 | MDIO | 1.5 kΩ pull-up on MDIO |
 | MII transmit, 10 Mbit/s | MII PHY chip, pull-down on TX_EN |
-| LPC bus, SEGA Maple | Pull-ups on LAD[3:0]; Maple: on both lines |
-| Infrared remote control | Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz) |
+| LPC bus, SEGA Maple | 15 kΩ pull-ups on LAD[3:0]; Maple: on both lines |
+| Infrared remote control | Transmit: IR LED with a transistor driver; receive: 3.3 V<br>demodulating receiver module (36 to 40 kHz) |
 | HC-SR04, HX711, SENT, Wiegand input from 5 V parts | Divider or level shifter on every 5 V input |
 | Wiegand output to a 5 V panel | Open-collector buffer on D0 and D1 |
-| DALI | Opto-isolated DALI interface, bus power supply (16 V: never on a pad) |
-| PSI5 | Sensor side: current-loop transmitter and sync-pulse comparator; ECU side: current comparator |
+| DALI | Opto-isolated DALI interface, bus power supply (16 V: never<br>on a pad) |
+| PSI5 | Sensor side: current-loop transmitter and sync-pulse<br>comparator; ECU side: current comparator |
 | I2S | 3.3 V I2S DAC or ADC module |
-| S/PDIF, SMPTE LTC, Differential Manchester | Line driver and line receiver (coax, optical or transformer; LTC: level shifter and comparator) |
+| S/PDIF, SMPTE LTC, Differential Manchester | Line driver and line receiver (coax, optical or transformer;<br>LTC: level shifter and comparator) |
 | SSI and BiSS-C encoders, IRIG-B | RS-422 driver and receiver |
 | SpaceWire | LVDS drivers and receivers |
-| EM4100 RFID, Qi backchannel | Sender: load-modulation switch and coil; receiver: coil, envelope detector and comparator |
-| USB low speed, device | 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector |
+| EM4100 RFID, Qi backchannel | Sender: load-modulation switch and coil; receiver: coil,<br>envelope detector and comparator |
+| USB low speed, device | Per line 47 Ω in series and 270 pF to GND, 1.5 kΩ from<br>`uio[6]` to D−, micro-USB connector; for a compliant device a<br>low-speed transceiver (TUSB1106, USB1T11A) and a changed<br>program |
 | USB low speed, host | 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector |
-| 10BASE-T Ethernet | Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built |
+| 10BASE-T Ethernet | Pmod with 1 kΩ pull-downs, a Schmitt buffer per leg, line<br>driver, comparator with hysteresis, RJ45 with magnetics;<br>designed, not built |
 
 Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo-gallery/#parts).
 
@@ -553,7 +579,8 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 | Part | Value | Connects to |
 |---|---|---|
 | R10, R11 | 1 kΩ pull-downs | TXP `uio[0]` and TXN `uio[1]` to GND |
-| U1 line driver | SN74LVC125A, 2 gates per leg | TXP, TXN to R1 to R4 |
+| U4, U5 Schmitt buffers | SN74LVC1G17, one per leg | TXP and TXN to the inputs of U1 |
+| U1 line driver | SN74LVC125A, 2 gates per leg | U4, U5 to R1 to R4 |
 | R1 to R4 | 15 Ω, one per gate | U1 to C1, C2 |
 | C1, C2 | 1 µF, DC block | R1 to R4 to TD+ / TD− of the jack |
 | J1 MagJack | LPJ0011FBNL, two 1CT:1CT transformers with chokes | RJ45 pins 1, 2 (TX) and 3, 6 (RX) |
@@ -572,8 +599,8 @@ What Cleo itself does, checked against the RTL and the programs, is in section 8
 
 | Pmod pin | Cleo pin | uio_oe | Pmod net | Function |
 |---|---|---|---|---|
-| 1 | uio[0] | 1 while sending, else 0 | TXP | TX positive, to U1 gates A1, A2 |
-| 2 | uio[1] | 1 while sending, else 0 | TXN | TX negative, to U1 gates A3, A4 |
+| 1 | uio[0] | 1 while sending, else 0 | TXP | TX positive, through U4 to U1 gates A1, A2 |
+| 2 | uio[1] | 1 while sending, else 0 | TXN | TX negative, through U5 to U1 gates A3, A4 |
 | 3 | uio[2] | 0 (in) | RXD | Comparator output via 33 Ω |
 | 4 | uio[3] | n/a | NC | Spare. Can carry TX_OE_N to U1 /OE in a later revision (not needed for this design) |
 | 5 | n/a | n/a | GND | Ground |
@@ -603,6 +630,7 @@ Board-level notes:
 | T1 (B) | 10/100 transformer | Pulse **H1102NLT** | Pulse **HX1188NLT** | 1CT:1CT, 350 µH, 1.5 kV | Only for variant B |
 | J1 (B) | RJ45, no magnetics | Amphenol **RJHSE-5380** | Amphenol **RJHSE-5381** | Shielded, THT | Only for variant B |
 | U1 | TX line driver | TI **SN74LVC125APWR** | Nexperia **74LVC125APW,118** | Quad buffer, ±24 mA, tpd 2.5 ns typ at 3.3 V, abs max ±50 mA per output | Keeps line current off Cleo's pads. Two gates per leg halve the driver resistance and the current per gate |
+| U4, U5 | Schmitt buffer | TI **SN74LVC1G17DBVR** | Nexperia **74LVC1G17GW** | Thresholds at 3 V: rising 1.48 to 1.92 V, falling 0.89 to 1.2 V | The pull-down makes a slow edge of 23 ns/V, and the inputs of U1 allow 8 ns/V. One per leg gives U1 a clean edge |
 | U2 | RX comparator | TI **TLV3501AIDBVR** | TI **LMV7219M5X/NOPB** | TLV3501: 4.5 ns, 2.7–5.5 V, push-pull, rail-to-rail in, 6 mV internal hysteresis, offset ±6.5 mV max. LMV7219: 7 ns typ, 2.7–5 V, push-pull, 7 mV hysteresis, input common mode only up to VCC − 1 V typ | Fast enough that its delay spread (a few ns) is well under one 12.5 ns sample of Cleo. Push-pull output drives RXD directly. TLV3501 has a shutdown pin (DBV pin 6, active high): tie SHDN to GND to enable. Enabled below (V+) − 1.7 V, shut down above (V+) − 0.9 V |
 | U3 | ESD array | TI **TPD4E05U06DQAR** | Littelfuse **SP3012-04UTG** | 4 ch, 0.5 pF, 5.5 V standoff | Low capacitance, so it doesn't load the 10 MHz signal. Place it only on nodes that stay within 0–3.3 V (see 2.3) |
 
@@ -611,7 +639,7 @@ Board-level notes:
 | Ref | Value | Qty | Where | Why |
 |---|---|---|---|---|
 | R1–R4 | 15 Ω 1 % | 4 | One per U1 gate output | Sets TX amplitude (section 8.3). Trim 10–22 Ω **[bench]** |
-| R10, R11 | 1.0 kΩ 1 % | 2 | TXP to GND, TXN to GND, at the U1 inputs | Cleo releases both pins when idle and in reset. Without pull-downs U1's inputs float (section 8.3.5) **[bench]** |
+| R10, R11 | 1.0 kΩ 1 % | 2 | TXP to GND, TXN to GND, at the inputs of U4 and U5 | Cleo releases both pins when idle and in reset. Without pull-downs these inputs float (section 8.3.5) **[bench]** |
 | C1, C2 | 1 µF X7R 16 V | 2 | In series with TD+ and TD− | DC block (section 8.3.4) |
 | C3 | 220–470 pF C0G, **DNP** | 1 | Across TD+/TD− at the transformer | Optional edge softening for EMI. Leave unfitted at first |
 | C4 | 100 nF | 1 | TX centre tap to GND | AC reference for the TX winding |
@@ -623,6 +651,7 @@ Board-level notes:
 | Ra | 5.11 kΩ 1 % | 1 | 3V3 to IN− | Window offset (upward) |
 | Rb | 41.2 kΩ 1 % | 1 | IN− to GND | Trims the offset |
 | R9 | 33 Ω | 1 | U2 OUT to Pmod pin 3 | Damps the fast (1.5 ns) comparator edge on the trace |
+| C10, C11 | 100 nF | 2 | U4 VCC, U5 VCC | Decoupling |
 | C7–C9 | 100 nF, 100 nF, 1 µF | 3 | U1 VCC, U2 VCC, Pmod 3V3 entry | Decoupling. Put U2's 100 nF right at the pin |
 | P1 | 2×6 right-angle male header, 2.54 mm | 1 | Pmod plug | Standard Pmod |
 | (B only) | 75 Ω × 2 + 1 nF 2 kV | 3 | Line-side centre taps to chassis | Bob Smith termination (inside the MagJack in variant A) |
@@ -643,7 +672,7 @@ Rule of thumb: the magnetics' 1500 Vrms isolation handles cable-side ESD. U3 pro
 
 ### 8.3 TX: driving 10BASE-T from 3.3 V CMOS
 
-Simulated: [level at the RJ45](#spice-eth_tx), [pull-downs](#spice-eth_pulldown).
+Simulated: [level at the RJ45](#spice-eth_tx), [level with six gates per leg](#spice-eth_tx_corners), [pull-downs and Schmitt buffers](#spice-eth_pulldown).
 
 ### 8.3.1 Target (IEEE 802.3 clause 14)
 
@@ -693,7 +722,15 @@ Step 2, the driver's own R_o (SN74LVC125A datasheet, −40 to 85 °C):
 
 Pick: R_g = 15 Ω (4 resistors). Typical 2.45 V sits in the middle of 2.2–2.8 V. Each gate carries about 13 mA peak, about half its 24 mA rating.
 
-- The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. Real parts sit near the typical column.
+- The corners fall outside 2.2–2.8 V because the datasheet R_o limits are wide. There are two ways to deal with that:
+
+| Way | Parts | Level: low corner, typical, high corner | Use |
+|---|---|---|---|
+| Trim on the bench | R_g 15 Ω, trimmed within 10 to 22 Ω; one SN74LVC125A; the 3.3 V of the board | 1.89 V, 2.45 V, 2.86 V | One board. The level is right for the part that was measured |
+| Right at every corner | 6 gates per leg (three SN74LVC125A), 56 Ω 1 % at each gate, own 3.3 V ±1 % regulator | 2.24 V, 2.54 V, 2.77 V | Several boards, no trimming |
+
+- The second way has R_src = (56 + R_o) / 3, so the spread of the driver counts a third. Its margins are 40 mV and 30 mV ([circuit](#spice-eth_tx_corners)).
+- Its regulator needs an input above 3.3 V. The Pmod header has only 3.3 V, so feed the regulator from 5 V.
 - [bench] Put a 100 Ω resistor across RJ45 pins 1/2 (through a breakout), send all-ones, and measure peak differential with a differential probe.
 - Move R_g within 10–22 Ω to land 2.4–2.6 V.
 
@@ -701,7 +738,7 @@ Pick: R_g = 15 Ω (4 resistors). Typical 2.45 V sits in the middle of 2.2–2.8 
 
 | Option | Problem |
 |---|---|
-| Cleo pins straight into resistors and transformer | Needs about 25 mA per pin at 3.3 V. TT's GPIO page rates the SKY130 pad at 4 mA. The IHP SG13G2 IO library has 4, 16 and 30 mA pad variants; which one ttihp uses for uio is **[verify]**. Even a 30 mA pad would run at its limit, so the buffer stays. The pad would sag and the amplitude would be unpredictable |
+| Cleo pins straight into resistors and transformer | Needs about 25 mA per pin at 3.3 V. The shuttle uses the 30 mA pad ([section 1.1](#11-the-pads-of-the-shuttle)), and that is its current into a short circuit: 17 mA at the slow corner. The pad would sag and the amplitude would be unpredictable, so the buffer stays |
 | 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no common 10/100 MagJack is 1:√2. A possible later improvement for return loss |
 | **Buffer + 1:1 MagJack (chosen)** | Cleo's pads see only CMOS inputs. The amplitude is set by parts on the Pmod |
 
@@ -720,17 +757,17 @@ Pick: R_g = 15 Ω (4 resistors). Typical 2.45 V sits in the middle of 2.2–2.8 
 - `eth_tx.s` drives the pair only during a frame or a link pulse.
 - One engine pin drives TXP and its inverse drives TXN, so the program cannot drive both low. It releases them instead, and the Pmod has to pull them down.
 
-The pull-down also sets how fast a pulse ends. Estimate for about 30 pF on the net (two U1 inputs, the Cleo and RP2350 pads, connector and trace) **[verify]** and a U1 switching point near 1.4 V:
+The pull-down also sets how fast a pulse ends. Estimate for about 30 pF on the net (the input of U4 or U5, the Cleo and RP2350 pads, connector and trace) **[verify]** and the lowest switching point of the Schmitt buffer, 0.89 V:
 
 | R10, R11 | Pulse end delayed by | Current while driven high | Verdict |
 |---|---|---|---|
-| 10 kΩ | about 260 ns | 0.3 mA | No: a 100 ns link pulse would last about 360 ns |
-| **1.0 kΩ** | **about 26 ns** | **3.3 mA** | **Start here.** Below the 4 mA of the weakest pad variant |
-| 470 Ω | about 12 ns | 7 mA | Only if the pad strength is confirmed |
+| 10 kΩ | about 390 ns | 0.3 mA | No: a 100 ns link pulse would last about 490 ns |
+| **1.0 kΩ** | **about 38 ns** | **3.1 mA** | **Start here.** The slow pad gives 4.9 mA at 0.4 V |
+| 470 Ω | about 17 ns | 6.3 mA | Works with the 30 mA pad: the high level stays above 2.8 V, and U4 needs 1.92 V |
 
-- The falling edge is slow for an LVC input (about 20 ns/V at 1 kΩ).
-- Check U1's input edge-rate limit **[verify]** and look for double edges at the end of a link pulse **[bench]**.
-- A buffer with Schmitt-trigger inputs would remove the question.
+- The falling edge is slow: 23 ns/V at 1 kΩ. The inputs of the SN74LVC125A allow 8 ns/V (data sheet, recommended operating conditions), and a slower edge can make extra pulses.
+- So each leg has a Schmitt buffer, U4 and U5 (SN74LVC1G17), between the pull-down and U1. It may see any edge, and its own output changes in about 1 ns.
+- Look at the end of a link pulse on the first board **[bench]**.
 
 ### 8.3.6 Harmonics and return loss (not met, by design)
 
@@ -881,11 +918,11 @@ Checked on 2026-12-16 against the RTL, the programs and their tests. Nothing her
 |---|---|---|---|
 | 1 | **Compliance not claimed** | Harmonics (≥27 dB), TX return loss (≥15 dB) and the TX template are not met by design. 100 m reach not guaranteed | State "10BASE-T compatible, not compliant" in the docs. Demo on short cables |
 | 2 | Cable length | Timing distortion grows as the signal shrinks (4.5) | Target ≤ 30 m Cat5e. Demo with 1–3 m |
-| 3 | U1 inputs float when Cleo is idle or in reset | Random line drive, no clean silence | R10 and R11 (3.5). Cleo's link pulses are done in `eth_tx.s` |
+| 3 | The inputs of U4 and U5 float when Cleo is idle or in reset | Random line drive, no clean silence | R10 and R11 (3.5). Cleo's link pulses are done in `eth_tx.s` |
 | 4 | Clock accuracy | Over ±100 ppm, partner rejects frames; an uneven duty cycle eats the receiver's edge budget | Crystal-derived 40 MHz from an even divider (50 % duty) |
 | 5 | Half duplex and collisions | Frames lost on a busy shared segment | Point-to-point to a switch port or PC. Cleo has no collision detection |
 | 6 | No auto-MDIX | Link fails with the wrong cable to a non-MDIX peer | Straight cable to a switch. Most PC NICs auto-MDIX |
-| 7 | Buffer R_o spread | Amplitude 1.9–2.9 V over datasheet corners | Trim R_g on the bench (3.2) |
+| 7 | Buffer R_o spread | Amplitude 1.9–2.9 V over datasheet corners | Trim R_g on the bench, or six gates per leg with a 1 % regulator (section 8.3.2) |
 | 8 | Demo-board sharing of uio pins | RP2350 fighting TXP/TXN, or series resistors slowing RXD | No series resistors on uio (checked). Keep RP2350 GPIO25–27 high-Z and J6 unconnected |
 | 9 | Part supply | The MagJack may not be available when the board is made | Footprint-check HR911105A / J0011D01BNL as drop-in fallbacks |
 | 10 | MagJack pin details | TX/RX centre-tap pins (P4/P5) not named TX/RX in the datasheet | Continuity-check a sample or ask LINK-PP before layout |
@@ -907,13 +944,14 @@ Standard and test references
 Parts
 - LINK-PP LPJ0011FBNL datasheet: https://m.rj45-modularjack.com/photo/rj45-modularjack/document/71925/LPJ0011FBNL.pdf
 - TI SN74LVC125A datasheet: https://www.ti.com/lit/gpn/SN74LVC125A
+- TI SN74LVC1G17 datasheet: https://www.ti.com/lit/gpn/SN74LVC1G17
 - TI TLV3501 datasheet: https://www.ti.com/lit/gpn/TLV3501 (specs incl. SHDN levels: https://www.ti.com/document-viewer/TLV3501/datasheet/specifications ; pins: https://www.ti.com/document-viewer/TLV3501/datasheet/pin_configuration_and_functions)
 - TI LMV7219 datasheet: https://www.ti.com/document-viewer/LMV7219/datasheet/specifications
 - TI TPD4E05U06: https://www.ti.com/product/TPD4E05U06
 
 Board
 - Tiny Tapeout pinouts (uio rows): https://www.tinytapeout.com/specs/pinouts
-- Tiny Tapeout GPIO (SKY130 pad 4 mA; no IHP figure): https://tinytapeout.com/specs/gpio
+- Pad cells of the shuttle: [section 1.1](#11-the-pads-of-the-shuttle)
 - Tiny Tapeout demo PCB files (layout and RP2350 sheet read at commit bbf3dd1): https://github.com/TinyTapeout/tt-demo-pcb
 - IHP SG13G2 IO drive strengths: https://ihp-open-pdk-docs.readthedocs.io/en/latest/contents/io_library/02_drive_strength.html
 
@@ -925,7 +963,7 @@ One schematic and one wiring guide per protocol that needs parts, drawn from [di
 
 ### I2C, SMBus
 
-Parts: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz.
+Parts: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz up to 75 pF), 2.2 kΩ (400 kHz up to 161 pF) or 1 kΩ (1 MHz up to 142 pF).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/i2c_schematic.dark.svg">
@@ -944,14 +982,17 @@ Parts: 2 pull-ups to 3.3 V: 4.7 kΩ (400 kHz), 2.2 kΩ for long wires or 1 MHz.
 <a id="spice-i2c_rise"></a>
 
 <!-- spice-i2c_rise:begin -->
-Circuit: I2C pull-ups: rise time against bus capacitance. Which pull-up meets the rise-time limit at 100 kHz, 400 kHz and 1 MHz?
+Circuit: I2C pull-ups: rise time against bus capacitance. Which pull-up meets the rise time at 100 kHz, 400 kHz and 1 MHz, and still lets the pad pull the bus low?
 
 - Files: [i2c_rise.asc](../diagrams/06_schematics/spice/i2c_rise.asc) for LTspice, [i2c_rise.cir](../diagrams/06_schematics/spice/i2c_rise.cir) for ngspice.
 - The bus is pulled up by a resistor only, so the rise from 30 % to 70 % takes 0.8473 x R x C.
-- 4.7 kΩ meets 300 ns (400 kHz) up to 300 ns / (0.8473 x 4.7 kΩ) = 75 pF, and 1000 ns (100 kHz) up to 251 pF.
-- 2.2 kΩ goes up to 161 pF at 400 kHz. For 120 ns at 1 MHz it allows only 64 pF; 1 kΩ allows 142 pF.
-- The lower limit comes from the sink current: (3.3 V - 0.4 V) / 3 mA = 967 Ω. 1 kΩ is just above it.
-- Basis: NXP UM10204, table of the bus lines: rise time, 0.4 V at 3 mA, bus capacitance.
+- 400 kHz allows 300 ns: 4.7 kΩ up to 75 pF, 2.2 kΩ up to 161 pF, 1 kΩ up to 354 pF. 100 kHz allows 1000 ns: 4.7 kΩ up to 251 pF.
+- 1 MHz allows 120 ns: 1 kΩ up to 142 pF, 680 Ω up to 208 pF. 2.2 kΩ is enough only up to 64 pF.
+- Smallest pull-up for the pad: 82 Ω x (3.3 V - 0.4 V) / 0.4 V = 595 Ω with the slow pad. It then sinks 4.9 mA.
+- Smallest pull-up for a usual partner that sinks 3 mA: (3.3 V - 0.4 V) / 3 mA = 967 Ω. Take 680 Ω only when every device on the bus is made for Fast-mode Plus.
+- Fast-mode Plus asks for 20 mA at 0.4 V, and the pad gives 7.5 mA (slow: 4.9 mA). So 1 MHz works on a short bus, not on the 550 pF of the standard.
+- The I2C controller program reaches 0.83 MHz, so the program and not the pad sets the highest speed.
+- Basis: NXP UM10204, table of the bus lines: 1000, 300 and 120 ns, 0.4 V at 3 mA (20 mA for Fast-mode Plus) **[verify, the NXP page did not open; the values are from an NXP training deck]**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/i2c_rise.dark.svg">
@@ -960,20 +1001,23 @@ Circuit: I2C pull-ups: rise time against bus capacitance. Which pull-up meets th
 
 *I2C pull-ups: rise time against bus capacitance, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| 4.7 kΩ, 200 pF | 796 ns | 797 ns | at most 1 µs (100 kHz) | 203 ns |
-| 4.7 kΩ, 50 pF | 199 ns | 199 ns | at most 300 ns (400 kHz) | 101 ns |
-| 2.2 kΩ, 150 pF | 280 ns | 280 ns | at most 300 ns (400 kHz) | 20 ns |
-| 1 kΩ, 100 pF | 84.7 ns | 84.7 ns | at most 120 ns (1 MHz) | 35.3 ns |
-| Low level with 1 kΩ | 0.3 V | 0.3 V | at most 0.4 V (VOL at 3 mA) | 0.1 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| 4.7 kΩ, 200 pF | 796 ns | 797 ns | 797 ns | at most 1 µs (100 kHz) | 203 ns |
+| 4.7 kΩ, 50 pF | 199 ns | 199 ns | 199 ns | at most 300 ns (400 kHz) | 101 ns |
+| 2.2 kΩ, 150 pF | 280 ns | 280 ns | 280 ns | at most 300 ns (400 kHz) | 20 ns |
+| 1 kΩ, 300 pF | 254 ns | 254 ns | 254 ns | at most 300 ns (400 kHz) | 46 ns |
+| 1 kΩ, 100 pF | 84.7 ns | 84.7 ns | 84.7 ns | at most 120 ns (1 MHz) | 35.3 ns |
+| 680 Ω, 200 pF | 115 ns | 115 ns | 115 ns | at most 120 ns (1 MHz) | 5 ns |
+| Low level with 1 kΩ | 0.166 V | 0.166 V | 0.25 V | at most 0.4 V (VOL) | 0.15 V |
+| Low level with 680 Ω | 0.239 V | 0.239 V | 0.355 V | at most 0.4 V (VOL) | 45 mV |
 <!-- spice-i2c_rise:end -->
 
 <a id="wire-spi_cs"></a>
 
 ### SPI with four chip selects (NCS=4)
 
-Parts: 4.7 kΩ pull-up on each CS line.
+Parts: 4.7 kΩ pull-up on each CS line.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spi_cs_schematic.dark.svg">
@@ -997,7 +1041,7 @@ Circuit: SPI chip select pull-up. Does CS return to high when the pads are relea
 - Files: [spi_cs.asc](../diagrams/06_schematics/spice/spi_cs.asc) for LTspice, [spi_cs.cir](../diagrams/06_schematics/spice/spi_cs.cir) for ngspice.
 - While a program is loaded the pads are released. The pull-up keeps every device deselected.
 - 4.7 kΩ and 50 pF: 1.2 x R x C = 0.28 µs until the line counts as high.
-- The pad has to sink 3.3 V / 4.7 kΩ = 0.7 mA, far below its 4 mA. A leakage of 10 µA costs 47 mV.
+- The pad has to sink 3.3 V / 4.7 kΩ = 0.7 mA. Even the slow pad gives 4.9 mA at 0.4 V. A leakage of 10 µA costs 47 mV.
 - Basis: No standard for SPI. Levels: 0.3 and 0.7 x 3.3 V, usual for 3.3 V CMOS parts.
 
 <picture>
@@ -1007,11 +1051,11 @@ Circuit: SPI chip select pull-up. Does CS return to high when the pads are relea
 
 *SPI chip select pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 67.8 mV | 67.8 mV | at most 0.4 V (VOL of the line) | 0.332 V |
-| Rise to 0.7 x 3.3 V | 286 ns | 286 ns | no time limit | none |
-| High level with 10 µA leakage | 3.25 V | 3.25 V | at least 2.31 V (0.7 x 3.3 V) | 0.94 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 36.3 mV | 36.3 mV | 55.8 mV | at most 0.4 V (VOL of the line) | 0.344 V |
+| Rise to 0.7 x 3.3 V | 288 ns | 288 ns | 287 ns | no time limit | none |
+| High level with 10 µA leakage | 3.25 V | 3.25 V | 3.25 V | at least 2.31 V (0.7 x 3.3 V) | 0.94 V |
 <!-- spice-spi_cs:end -->
 
 <a id="wire-qspi"></a>
@@ -1052,18 +1096,18 @@ Circuit: Quad SPI flash: pull-ups on IO2 and IO3. Are /WP and /HOLD high while t
 
 *Quad SPI flash: pull-ups on IO2 and IO3, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 31.7 mV | 31.7 mV | at most 0.4 V (VOL of the line) | 0.368 V |
-| Rise to 0.7 x 3.3 V | 381 ns | 381 ns | no time limit | none |
-| High level with 10 µA leakage | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 16.9 mV | 16.9 mV | 26 mV | at most 0.4 V (VOL of the line) | 0.374 V |
+| Rise to 0.7 x 3.3 V | 382 ns | 382 ns | 382 ns | no time limit | none |
+| High level with 10 µA leakage | 3.2 V | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
 <!-- spice-qspi:end -->
 
 <a id="wire-sd"></a>
 
 ### SD card (SPI mode)
 
-Parts: 3.3 V card socket, pull-up on MISO.
+Parts: 3.3 V card socket, pull-up on MISO.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/sd_schematic.dark.svg">
@@ -1097,18 +1141,18 @@ Circuit: SD card: pull-up on MISO. Does the free data line read as 1?
 
 *SD card: pull-up on MISO, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 31.7 mV | 31.7 mV | at most 0.4 V (VOL of the line) | 0.368 V |
-| Rise to 0.7 x 3.3 V | 508 ns | 508 ns | no time limit | none |
-| High level with 10 µA leakage | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 16.9 mV | 16.9 mV | 26 mV | at most 0.4 V (VOL of the line) | 0.374 V |
+| Rise to 0.7 x 3.3 V | 510 ns | 510 ns | 509 ns | no time limit | none |
+| High level with 10 µA leakage | 3.2 V | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
 <!-- spice-sd:end -->
 
 <a id="wire-rs485"></a>
 
 ### RS-485, Modbus RTU, DMX512, PROFIBUS
 
-Parts: 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]`.
+Parts: 3.3 V RS-485 transceiver, DE and /RE both on `uo_out[1]`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/rs485_schematic.dark.svg">
@@ -1203,7 +1247,7 @@ Circuit: RS-232: driver level and slope at the worst load. Does the line reach 5
 
 ### LIN
 
-Parts: LIN transceiver with 3.3 V logic, 12 V bus supply.
+Parts: LIN transceiver with 3.3 V logic, 12 V bus supply.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/lin_schematic.dark.svg">
@@ -1274,7 +1318,7 @@ Circuit: MIDI: current loop at 3.3 V. Do 5 mA flow, and is the opto-isolator o
 - A MIDI input is an LED behind 220 Ω, and 5 mA must light it.
 - The two 220 Ω resistors of a 5 V output would leave (3.3 V - 1.2 V) / 660 Ω = 3.2 mA. The update for 3.3 V uses 33 Ω and 10 Ω.
 - Loop: (3.3 V - 1.18 V) / (33 + 220 + 10 + 12 + 1) Ω = 7.7 mA, 50 % more than needed.
-- The driver is a buffer or a transistor (12 Ω here). The weakest pad would lose 0.4 V at 4 mA, so do not use a pad.
+- The driver is a buffer or a transistor (12 Ω here). A pad alone would give 6.7 mA, and 6.1 mA at the slow corner. The driver keeps the cable off the chip.
 - 1 kΩ on the output of the opto-isolator: 50 pF rise in 0.11 µs, a bit lasts 32 µs. The part must pull 3.3 mA low.
 - Basis: MIDI 1.0 Electrical Specification Update CA-033: 33 Ω and 10 Ω at 3.3 V, 220 Ω, 5 mA **[verify the 2 µs]**.
 
@@ -1341,7 +1385,7 @@ Circuit: IrDA transceiver: supply filter for the LED pulses. Does the supply of 
 
 ### Single-wire UART, UPDI, SDI-12
 
-Parts: Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction.
+Parts: Pull-up on the wire; SDI-12: 5 V translator that follows the pad direction.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/hd_schematic.dark.svg">
@@ -1376,18 +1420,18 @@ Circuit: Single-wire UART and UPDI: pull-up. Does the line rise within half a bi
 
 *Single-wire UART and UPDI: pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 67.8 mV | 67.8 mV | at most 0.4 V (VOL of the line) | 0.332 V |
-| Rise to 0.7 x 3.3 V | 1.14 µs | 1.14 µs | at most 2.22 µs (half a bit at 225 kbaud) | 1.08 µs |
-| High level with 10 µA leakage | 3.25 V | 3.25 V | at least 2.31 V (0.7 x 3.3 V) | 0.94 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 36.3 mV | 36.3 mV | 55.8 mV | at most 0.4 V (VOL of the line) | 0.344 V |
+| Rise to 0.7 x 3.3 V | 1.15 µs | 1.15 µs | 1.15 µs | at most 2.22 µs (half a bit at<br>225 kbaud) | 1.07 µs |
+| High level with 10 µA leakage | 3.25 V | 3.25 V | 3.25 V | at least 2.31 V (0.7 x 3.3 V) | 0.94 V |
 <!-- spice-hd:end -->
 
 <a id="wire-iso7816"></a>
 
 ### ISO 7816 smart card
 
-Parts: Card socket, pull-up on I/O, 3 V card supply.
+Parts: Card socket, pull-up on I/O, 3 V card supply.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/iso7816_schematic.dark.svg">
@@ -1421,18 +1465,18 @@ Circuit: Smart card I/O: pull-up to 3 V. Is the edge of the I/O contact fast en
 
 *Smart card I/O: pull-up to 3 V, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 28.7 mV | 28.7 mV | at most 0.4 V (VOL of the line) | 0.371 V |
-| Rise to 0.7 x 3 V | 383 ns | 383 ns | at most 1 µs (edge time) | 617 ns |
-| High level with 10 µA leakage | 2.9 V | 2.9 V | at least 2.1 V (0.7 x 3 V) | 0.8 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 15.3 mV | 15.3 mV | 23.6 mV | at most 0.4 V (VOL of the line) | 0.376 V |
+| Rise to 0.7 x 3 V | 385 ns | 385 ns | 384 ns | at most 1 µs (edge time) | 615 ns |
+| High level with 10 µA leakage | 2.9 V | 2.9 V | 2.9 V | at least 2.1 V (0.7 x 3 V) | 0.8 V |
 <!-- spice-iso7816:end -->
 
 <a id="wire-can"></a>
 
 ### CAN with a transceiver (XCVR=1)
 
-Parts: 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus.
+Parts: 3.3 V CAN transceiver (not a 5 V-only part), 10 kΩ pull-up on TXD, 120 Ω termination at each end of the bus.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/can_schematic.dark.svg">
@@ -1479,7 +1523,7 @@ Circuit: CAN with a transceiver: termination and TXD pull-up, 20 m of cable. Ar
 
 ### CAN bench bus, no transceiver
 
-Parts: 1 pull-up, 2.2 kΩ to 3.3 V.
+Parts: 1 pull-up, 2.2 kΩ to 3.3 V.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/can_bench_schematic.dark.svg">
@@ -1504,7 +1548,7 @@ Circuit: CAN bench bus: one pull-up. Is the recessive edge fast enough at 500 k
 - The pads replace the transceivers: a pad pulls low for dominant, the resistor makes recessive.
 - 2.2 kΩ and 100 pF (two pads, 30 cm of wire): 0.26 µs to 0.7 x 3.3 V, 13 % of a bit of 2 µs.
 - At 1 Mbit/s the same edge takes a quarter of the bit. Then use 1 kΩ and short wires.
-- The pad sinks 1.4 mA. This is a bench bus, not ISO 11898.
+- The pad sinks 1.5 mA. This is a bench bus, not ISO 11898.
 - Basis: Bit time at 500 kbit/s; half a bit as our own limit.
 
 <picture>
@@ -1514,11 +1558,11 @@ Circuit: CAN bench bus: one pull-up. Is the recessive edge fast enough at 500 k
 
 *CAN bench bus: one pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 0.143 V | 0.143 V | at most 0.4 V (VOL of the line) | 0.257 V |
-| Rise to 0.7 x 3.3 V | 259 ns | 259 ns | at most 1 µs (half a bit at 500 kbit/s) | 741 ns |
-| High level with 10 µA leakage | 3.28 V | 3.28 V | at least 2.31 V (0.7 x 3.3 V) | 0.97 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 77.1 mV | 77.1 mV | 0.118 V | at most 0.4 V (VOL of the line) | 0.282 V |
+| Rise to 0.7 x 3.3 V | 263 ns | 263 ns | 260 ns | at most 1 µs (half a bit at<br>500 kbit/s) | 737 ns |
+| High level with 10 µA leakage | 3.28 V | 3.28 V | 3.28 V | at least 2.31 V (0.7 x 3.3 V) | 0.97 V |
 <!-- spice-can_bench:end -->
 
 <a id="wire-j1850"></a>
@@ -1572,7 +1616,7 @@ Circuit: SAE J1850 VPW: bus driver and receive divider. Are the bus level and th
 
 ### WS2812, SK6812 strip at 5 V
 
-Parts: 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF.
+Parts: 74AHCT1G125 buffer (OE to GND), 330 Ω series resistor, 5 V supply with ≥ 470 µF.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ws2812_schematic.dark.svg">
@@ -1607,20 +1651,20 @@ Circuit: WS2812: data level and supply of a 5 V strip. Does the strip see a 1, 
 
 *WS2812: data level and supply of a 5 V strip, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Level with the buffer | 5 V | 5 V | at least 3.5 V (0.7 x 5 V) | 1.5 V |
-| Level straight from the pad | 3.3 V | 3.3 V | too low: 3.5 V needed | none |
-| Rise, 0.5 V to 3.5 V | 25.4 ns | 25.3 ns | at most 100 ns (our limit: a quarter of a 1) | 74.7 ns |
-| Pulse of 420 ns at the strip | 420 ns | 423 ns | at least 220 ns (0 or 1 told apart) | 203 ns |
-| Supply when 30 LEDs switch on | 4.91 V | 4.91 V | at least 4.5 V (our limit: 5 V - 10 %) | 0.41 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Level with the buffer | 5 V | 5 V | 5 V | at least 3.5 V (0.7 x 5 V) | 1.5 V |
+| Level straight from the pad | 3.3 V | 3.3 V | 3.3 V | too low: 3.5 V needed | none |
+| Rise, 0.5 V to 3.5 V | 25.4 ns | 25.3 ns | 25.3 ns | at most 100 ns (our limit: a<br>quarter of a 1) | 74.7 ns |
+| Pulse of 420 ns at the strip | 420 ns | 422 ns | 423 ns | at least 220 ns (0 or 1 told<br>apart) | 202 ns |
+| Supply when 30 LEDs switch on | 4.91 V | 4.91 V | 4.91 V | at least 4.5 V (our limit: 5 V -<br>10 %) | 0.41 V |
 <!-- spice-ws2812_level:end -->
 
 <a id="wire-buf5"></a>
 
 ### APA102, servo, PPM, DShot, SENT output at 5 V
 
-Parts: 74AHCT buffer, 5 V supply.
+Parts: 74AHCT buffer, 5 V supply.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/buf5_schematic.dark.svg">
@@ -1655,18 +1699,18 @@ Circuit: 5 V output with a 74AHCT buffer. Does the buffer give a clean 5 V edg
 
 *5 V output with a 74AHCT buffer, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Output high | 4.99 V | 4.99 V | at least 3.5 V (0.7 x 5 V) | 1.49 V |
-| Rise, 10 % to 90 % | 5.49 ns | 5.53 ns | at most 50 ns (our limit: 20 % of a 2 MHz half clock) | 44.5 ns |
-| Input of the buffer | 3.3 V | 3.3 V | at least 2 V (VIH of the buffer) | 1.3 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Output high | 4.99 V | 4.99 V | 4.99 V | at least 3.5 V (0.7 x 5 V) | 1.49 V |
+| Rise, 10 % to 90 % | 5.49 ns | 5.53 ns | 5.53 ns | at most 50 ns (our limit: 20 % of a 2 MHz<br>half clock) | 44.5 ns |
+| Input of the buffer | 3.3 V | 3.3 V | 3.3 V | at least 2 V (VIH of the buffer) | 1.3 V |
 <!-- spice-buf5:end -->
 
 <a id="wire-onewire"></a>
 
 ### 1-Wire, DHT22
 
-Parts: 4.7 kΩ pull-up to 3.3 V.
+Parts: 4.7 kΩ pull-up to 3.3 V.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/onewire_schematic.dark.svg">
@@ -1700,18 +1744,18 @@ Circuit: 1-Wire and DHT22: pull-up. Is the line high before the bit is read?
 
 *1-Wire and DHT22: pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 67.8 mV | 67.8 mV | at most 0.4 V (VOL of the line) | 0.332 V |
-| Rise to 2.2 V | 2.6 µs | 2.6 µs | at most 14 µs (read slot, 1 µs start pulse) | 11.4 µs |
-| High level with 10 µA leakage | 3.25 V | 3.25 V | at least 2.2 V | 1.05 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 36.3 mV | 36.3 mV | 55.8 mV | at most 0.4 V (VOL of the line) | 0.344 V |
+| Rise to 2.2 V | 2.62 µs | 2.62 µs | 2.61 µs | at most 14 µs (read slot, 1 µs<br>start pulse) | 11.4 µs |
+| High level with 10 µA leakage | 3.25 V | 3.25 V | 3.25 V | at least 2.2 V | 1.05 V |
 <!-- spice-onewire:end -->
 
 <a id="wire-cec"></a>
 
 ### HDMI-CEC
 
-Parts: 27 kΩ pull-up to 3.3 V, series protection, HDMI connector.
+Parts: 27 kΩ pull-up to 3.3 V, series protection, HDMI connector.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/cec_schematic.dark.svg">
@@ -1736,7 +1780,7 @@ Circuit: HDMI-CEC: pull-up and series resistor. Are the edge and the low level i
 - Every device on the bus has its own 27 kΩ to 3.3 V, so the value is given.
 - 1.5 nF (cables and three devices): 2.2 x R x C = 89 µs, with the leakage 94 µs. The limit of 250 µs allows about 4 nF.
 - The series resistor protects the pad against a cable that is plugged in live. 100 Ω limits a 5 V fault to about 10 mA.
-- It costs little: the low level is 24 mV, and 0.24 V with ten devices on the bus.
+- It costs little: the low level is 19 mV, and 0.21 V with ten devices on the bus and the slow pad.
 - Basis: HDMI specification, CEC supplement: 27 kΩ, 250 µs, 0.6 V **[verify, limits from memory]**.
 
 <picture>
@@ -1746,18 +1790,18 @@ Circuit: HDMI-CEC: pull-up and series resistor. Are the edge and the low level i
 
 *HDMI-CEC: pull-up and series resistor, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 24.3 mV | 23.9 mV | at most 0.6 V (VOL) | 0.576 V |
-| Rise, 10 % to 90 % | 94.8 µs | 94.9 µs | at most 250 µs (rise time) | 155 µs |
-| High level | 3.25 V | 3.25 V | at least 2.5 V (VOH) | 0.75 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 18.6 mV | 18.3 mV | 21.8 mV | at most 0.6 V (VOL) | 0.578 V |
+| Rise, 10 % to 90 % | 94.8 µs | 94.9 µs | 94.9 µs | at most 250 µs (rise time) | 155 µs |
+| High level | 3.25 V | 3.25 V | 3.25 V | at least 2.5 V (VOH) | 0.75 V |
 <!-- spice-cec:end -->
 
 <a id="wire-ps2"></a>
 
 ### PS/2
 
-Parts: A pull-up on CLK and on DATA.
+Parts: One BSS138 level shifter per line (CLK, DATA): gate to 3.3 V, 10 kΩ to 3.3 V on the pad side, 10 kΩ to 5 V on the device side if the device has none.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ps2_schematic.dark.svg">
@@ -1776,35 +1820,38 @@ Parts: A pull-up on CLK and on DATA.
 <a id="spice-ps2"></a>
 
 <!-- spice-ps2:begin -->
-Circuit: PS/2: pull-up, and a device with its own pull-up to 5 V. Is the pad safe when the keyboard pulls up to 5 V?
+Circuit: PS/2: MOSFET level shifter per line. Does the shifter keep 5 V away from the pad and pass a low in both directions?
 
 - Files: [ps2.asc](../diagrams/06_schematics/spice/ps2.asc) for LTspice, [ps2.cir](../diagrams/06_schematics/spice/ps2.cir) for ngspice.
-- 4.7 kΩ and 200 pF of cable: 1.1 µs. The clock runs at 10 to 16.7 kHz, and the data is stable 5 µs before its edge.
-- Many keyboards have their own pull-up to 5 V. With 10 kΩ inside, the pad sees (3.3 V / 4.7 kΩ + 5 V / 10 kΩ) x 3.2 kΩ = 3.84 V, too much.
-- Measure the line with the keyboard alone. If it shows 5 V, put a MOSFET into each line: gate at 3.3 V, source at the pad, drain at the keyboard. A BSS138 is the usual part.
-- The MOSFET passes a low in both directions and blocks the 5 V.
-- Basis: IBM PS/2 interface: 10 to 16.7 kHz, open collector, 5 V **[verify]**; NXP AN10441 for the MOSFET.
+- A keyboard works at 5 V, and many have their own pull-ups to 5 V. With 10 kΩ inside and 4.7 kΩ to 3.3 V outside, the pad would see (3.3 V / 4.7 kΩ + 5 V / 10 kΩ) x 3.2 kΩ = 3.84 V, too much.
+- One BSS138 per line: gate to 3.3 V, source to the pad with 10 kΩ to 3.3 V, drain to the keyboard with 10 kΩ to 5 V. Leave the 5 V resistor out when the keyboard has its own.
+- When Cleo pulls the source low the MOSFET opens and the keyboard sees the low. When the keyboard pulls low, the diode in the MOSFET starts and then the channel opens.
+- With both sides released the gate and the source are at 3.3 V, so the MOSFET is off and 5 V stays on its side.
+- The clock runs at 10 to 16.7 kHz, and the data is stable 5 µs before its edge. The pad reads a 1 again 0.75 µs after a release, with 200 pF of cable.
+- Basis: IBM PS/2 interface: 10 to 16.7 kHz, open collector, 5 V **[verify]**; onsemi BSS138 data sheet: threshold 0.8 to 1.5 V, 27 pF.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/ps2.dark.svg">
-  <img alt="PS/2: pull-up, and a device with its own pull-up to 5 V: simulated curves" src="../diagrams/06_schematics/spice/ps2.light.svg">
+  <img alt="PS/2: MOSFET level shifter per line: simulated curves" src="../diagrams/06_schematics/spice/ps2.light.svg">
 </picture>
 
-*PS/2: pull-up, and a device with its own pull-up to 5 V, simulated with ngspice.*
+*PS/2: MOSFET level shifter per line, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Rise with 4.7 kΩ and 200 pF | 1.11 µs | 1.11 µs | at most 5 µs (data set-up time) | 3.89 µs |
-| Pad, device with 10 kΩ to 5 V | 3.84 V | 3.84 V | not allowed: above 3.6 V | none |
-| Pad behind the MOSFET | 3.3 V | 3.3 V | at most 3.6 V (3.3 V + 0.3 V) | 0.3 V |
-| Low level behind the MOSFET | limit only | 0.124 V | at most 0.8 V (VIL) | 0.676 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Highest level at the pad | 3.3 V | 3.3 V | 3.3 V | at most 3.6 V (3.3 V + 0.3 V) | 0.3 V |
+| Device side, Cleo pulls low | limit only | 48.6 mV | 72 mV | at most 0.8 V (VIL) | 0.728 V |
+| Pad side, device pulls low | limit only | 44.4 mV | 44.4 mV | at most 0.8 V (VIL) | 0.756 V |
+| Rise at the pad after a release | limit only | 749 ns | 742 ns | at most 5 µs (data set-up time) | 4.25 µs |
+| Device side, released | limit only | 4.97 V | 4.97 V | at least 3.5 V (0.7 x 5 V) | 1.47 V |
+| Without the shifter: pad with<br>4.7 kΩ to 3.3 V, device with<br>10 kΩ to 5 V | 3.84 V | 3.84 V | 3.84 V | not allowed: above 3.6 V | none |
 <!-- spice-ps2:end -->
 
 <a id="wire-od_one"></a>
 
 ### TM1637 display, SWIM
 
-Parts: Pull-up to 3.3 V on the data wire (DIO, SWIM).
+Parts: Pull-up to 3.3 V on the data wire (DIO, SWIM).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/od_one_schematic.dark.svg">
@@ -1828,7 +1875,7 @@ Circuit: SWIM and TM1637: pull-up. Does SWIM rise within one sampling period?
 - Files: [od_one.asc](../diagrams/06_schematics/spice/od_one.asc) for LTspice, [od_one.cir](../diagrams/06_schematics/spice/od_one.cir) for ngspice.
 - SWIM samples every 100 ns, and its manual asks for a rise time below that.
 - 1 kΩ and 50 pF: 56 ns to 0.7 x 3.3 V. 4.7 kΩ would take 0.28 µs.
-- 680 Ω, often used, needs 4.2 mA with the weakest pad. 1 kΩ needs 3 mA.
+- The pad sinks 3.1 mA. 680 Ω, often used, works too: the low level is 0.36 V with the slow pad.
 - The TM1637 display is slow; 1 kΩ works there too, and most modules have their own 10 kΩ.
 - Basis: ST UM0470: rise time of SWIM below one sampling period of 100 ns.
 
@@ -1839,11 +1886,11 @@ Circuit: SWIM and TM1637: pull-up. Does SWIM rise within one sampling period?
 
 *SWIM and TM1637: pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 0.299 V | 0.299 V | at most 0.4 V (VOL of the line) | 0.101 V |
-| Rise to 0.7 x 3.3 V | 55.8 ns | 55.8 ns | at most 100 ns (sampling period) | 44.2 ns |
-| High level with 10 µA leakage | 3.29 V | 3.29 V | at least 2.31 V (0.7 x 3.3 V) | 0.98 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 0.166 V | 0.166 V | 0.249 V | at most 0.4 V (VOL of the line) | 0.151 V |
+| Rise to 0.7 x 3.3 V | 58 ns | 58 ns | 56.6 ns | at most 100 ns (sampling period) | 42 ns |
+| High level with 10 µA leakage | 3.29 V | 3.29 V | 3.29 V | at least 2.31 V (0.7 x 3.3 V) | 0.98 V |
 <!-- spice-od_one:end -->
 
 <a id="wire-swd"></a>
@@ -1884,18 +1931,18 @@ Circuit: SWD: pull-up on SWDIO. Does the line stay high while nobody drives it?
 
 *SWD: pull-up on SWDIO, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 31.7 mV | 31.7 mV | at most 0.4 V (VOL of the line) | 0.368 V |
-| Rise to 0.7 x 3.3 V | 381 ns | 381 ns | no time limit | none |
-| High level with 10 µA leakage | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 16.9 mV | 16.9 mV | 26 mV | at most 0.4 V (VOL of the line) | 0.374 V |
+| Rise to 0.7 x 3.3 V | 382 ns | 382 ns | 382 ns | no time limit | none |
+| High level with 10 µA leakage | 3.2 V | 3.2 V | 3.2 V | at least 2.31 V (0.7 x 3.3 V) | 0.89 V |
 <!-- spice-swd:end -->
 
 <a id="wire-mdio"></a>
 
 ### MDIO
 
-Parts: 1.5 kΩ pull-up on MDIO.
+Parts: 1.5 kΩ pull-up on MDIO.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/mdio_schematic.dark.svg">
@@ -1920,7 +1967,7 @@ Circuit: MDIO: pull-up. Does the line rise within one clock of MDC?
 - 1.5 kΩ to 3.3 V is the value of the standard.
 - With 100 pF the line reaches 2.0 V after 0.9 x R x C = 0.13 µs, inside one MDC period of 400 ns.
 - With the 470 pF that the standard allows it takes 0.66 µs. Then use a slower MDC.
-- The pad sinks 2.1 mA at 0.2 V.
+- The pad sinks 2.1 mA and holds 0.11 V, the slow pad 0.17 V.
 - Basis: IEEE 802.3 clause 22: 1.5 kΩ, 2.5 MHz, 2.0 V, 0.4 V.
 
 <picture>
@@ -1930,11 +1977,11 @@ Circuit: MDIO: pull-up. Does the line rise within one clock of MDC?
 
 *MDIO: pull-up, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 0.205 V | 0.205 V | at most 0.4 V (VOL of the line) | 0.195 V |
-| Rise to 2.0 V | 131 ns | 131 ns | at most 400 ns (one MDC period) | 269 ns |
-| High level with 10 µA leakage | 3.28 V | 3.28 V | at least 2 V | 1.28 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 0.112 V | 0.112 V | 0.17 V | at most 0.4 V (VOL of the line) | 0.23 V |
+| Rise to 2.0 V | 136 ns | 136 ns | 133 ns | at most 400 ns (one MDC period) | 264 ns |
+| High level with 10 µA leakage | 3.28 V | 3.28 V | 3.28 V | at least 2 V | 1.28 V |
 <!-- spice-mdio:end -->
 
 <a id="wire-mii"></a>
@@ -1975,17 +2022,17 @@ Circuit: MII: pull-down on TX_EN. Does the PHY see no frame while the pads are r
 
 *MII: pull-down on TX_EN, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Fall to 0.8 V after the release | 453 ns | 453 ns | no time limit | none |
-| Level with 10 µA leakage | 0.1 V | 0.101 V | at most 0.8 V (VIL) | 0.699 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Fall to 0.8 V after the release | 454 ns | 454 ns | 454 ns | no time limit | none |
+| Level with 10 µA leakage | 0.1 V | 0.101 V | 0.101 V | at most 0.8 V (VIL) | 0.699 V |
 <!-- spice-mii:end -->
 
 <a id="wire-lpc"></a>
 
 ### LPC bus, SEGA Maple
 
-Parts: Pull-ups on LAD[3:0]; Maple: on both lines.
+Parts: 15 kΩ pull-ups on LAD[3:0]; Maple: on both lines.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/lpc_schematic.dark.svg">
@@ -2008,10 +2055,11 @@ Circuit: LPC and Maple: pull-ups. What does a released line do?
 
 - Files: [lpc.asc](../diagrams/06_schematics/spice/lpc.asc) for LTspice, [lpc.cir](../diagrams/06_schematics/spice/lpc.cir) for ngspice.
 - On LPC the driver sets LAD high for one clock before it lets go. The pull-up only has to hold that level.
-- 10 kΩ holds 3.2 V with 10 µA of leakage and costs a driver 0.33 mA.
-- A line that was left low would need 0.6 µs. That is why the bus rule asks for the high clock first.
+- The bus allows 15 to 100 kΩ. 15 kΩ is the strongest value: it holds 3.15 V with 10 µA of leakage, 100 kΩ would leave 2.3 V.
+- It costs a driver 0.22 mA.
+- A line that was left low would need 1 µs. That is why the bus rule asks for the high clock first.
 - On Maple both sides drive the lines during a frame, and the pull-ups hold the idle level.
-- Basis: Intel LPC specification: turn-around with a high clock, weak pull-ups on LAD **[verify]**.
+- Basis: Intel LPC specification 1.1: pull-ups of 15 to 100 kΩ on LAD, turn-around with a high clock **[verify, the Intel page did not open]**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/lpc.dark.svg">
@@ -2020,18 +2068,18 @@ Circuit: LPC and Maple: pull-ups. What does a released line do?
 
 *LPC and Maple: pull-ups, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Low level, pad on | 31.7 mV | 31.7 mV | at most 0.4 V (VOL of the line) | 0.368 V |
-| Rise to 0.7 x 3.3 V | 635 ns | 635 ns | no time limit | none |
-| High level with 10 µA leakage | 3.2 V | 3.19 V | at least 2.31 V (0.7 x 3.3 V) | 0.88 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Low level, pad on | 11.1 mV | 11.1 mV | 17.1 mV | at most 0.4 V (VOL of the line) | 0.383 V |
+| Rise to 0.7 x 3.3 V | 989 ns | 989 ns | 987 ns | no time limit | none |
+| High level with 10 µA leakage | 3.15 V | 3.15 V | 3.15 V | at least 2.31 V (0.7 x 3.3 V) | 0.84 V |
 <!-- spice-lpc:end -->
 
 <a id="wire-ir"></a>
 
 ### Infrared remote control
 
-Parts: Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz).
+Parts: Transmit: IR LED with a transistor driver; receive: 3.3 V demodulating receiver module (36 to 40 kHz).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/ir_schematic.dark.svg">
@@ -2054,7 +2102,7 @@ Circuit: Infrared: LED driver and receiver module. Does the LED get its 100 mA,
 
 - Files: [ir.asc](../diagrams/06_schematics/spice/ir.asc) for LTspice, [ir.cir](../diagrams/06_schematics/spice/ir.cir) for ngspice.
 - LED: (3.3 V - 1.35 V - 0.1 V) / 100 mA = 18 Ω. The LED is on for a third of the carrier period, so its average is 33 mA during a mark.
-- Base: (3.3 V - 0.8 V) / (680 + 100) Ω = 3.2 mA. That is 1/30 of the LED current, enough to switch the transistor fully on, and below the 4 mA of the pad.
+- Base: (3.3 V - 0.8 V) / (680 + 53) Ω = 3.4 mA. That is 1/30 of the LED current, enough to switch the transistor fully on, and below the 4.9 mA that the slow pad gives at 0.4 V.
 - 10 kΩ from base to ground keep the LED off while the pads are released.
 - The receiver module has its own pull-up of about 30 kΩ and connects directly. Filter its supply with 100 Ω and 4.7 µF.
 - Basis: Usual 940 nm LEDs (1.35 V at 100 mA) and 38 kHz receiver modules **[verify for your part]**.
@@ -2066,18 +2114,18 @@ Circuit: Infrared: LED driver and receiver module. Does the LED get its 100 mA,
 
 *Infrared: LED driver and receiver module, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Current of the 3.3 V supply, LED on | 98.6 mA | 99.7 mA | 80 mA to 120 mA (LED rated 100 mA) | 19.7 mA |
-| Current of the pad | 3.21 mA | 3.24 mA | at most 4 mA (weakest pad) | 0.76 mA |
-| Transistor fully on | limit only | 97.2 mV | at most 0.3 V (saturation) | 0.203 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Current of the 3.3 V<br>supply, LED on | 98.6 mA | 99.8 mA | 99.8 mA | 80 mA to 120 mA (LED rated 100 mA) | 19.8 mA |
+| Current of the pad | 3.41 mA | 3.44 mA | 3.31 mA | at most 4.9 mA (slow pad at 0.4 V) | 1.46 mA |
+| Transistor fully on | limit only | 95.3 mV | 96.5 mV | at most 0.3 V (saturation) | 0.203 V |
 <!-- spice-ir:end -->
 
 <a id="wire-div5"></a>
 
 ### HC-SR04, HX711, SENT, Wiegand input from 5 V parts
 
-Parts: Divider or level shifter on every 5 V input.
+Parts: Divider or level shifter on every 5 V input.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/div5_schematic.dark.svg">
@@ -2147,7 +2195,7 @@ Circuit: Wiegand output: open collector with NPN. Are the pulses at the panel cl
 
 - Files: [wiegand.asc](../diagrams/06_schematics/spice/wiegand.asc) for LTspice, [wiegand.cir](../diagrams/06_schematics/spice/wiegand.cir) for ngspice.
 - The panel pulls the lines up to 5 V, here with 1 kΩ. The reader only pulls them low, so an open collector is right and the pad never sees 5 V.
-- Base: (3.3 V - 0.7 V) / 4.8 kΩ = 0.54 mA. The panel needs 5 mA: a gain of 9 is enough, and the transistor has over 100.
+- Base: (3.3 V - 0.7 V) / 4.75 kΩ = 0.55 mA. The panel needs 5 mA: a gain of 9 is enough, and the transistor has over 100.
 - 47 kΩ from base to ground keep the lines idle while the pads are released.
 - 100 m of cable have about 10 nF. The line is back at 4 V after 16 µs; the gap between pulses is at least 200 µs.
 - Basis: SIA AC-01 Wiegand interface: 1.0 V, 4.0 V, pulse of 20 to 100 µs **[verify]**.
@@ -2159,18 +2207,18 @@ Circuit: Wiegand output: open collector with NPN. Are the pulses at the panel cl
 
 *Wiegand output: open collector with NPN, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Pulse level | limit only | 64.8 mV | at most 1 V | 0.935 V |
-| Idle level | 5 V | 5 V | at least 4 V | 1 V |
-| Back to 4 V | 15.9 µs | 16 µs | at most 200 µs (shortest gap) | 184 µs |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Pulse level | limit only | 64.5 mV | 64.7 mV | at most 1 V | 0.935 V |
+| Idle level | 5 V | 5 V | 5 V | at least 4 V | 1 V |
+| Back to 4 V | 15.9 µs | 16 µs | 16 µs | at most 200 µs (shortest gap) | 184 µs |
 <!-- spice-wiegand:end -->
 
 <a id="wire-dali"></a>
 
 ### DALI
 
-Parts: Opto-isolated DALI interface, bus power supply (16 V: never on a pad).
+Parts: Opto-isolated DALI interface, bus power supply (16 V: never on a pad).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/dali_schematic.dark.svg">
@@ -2254,20 +2302,20 @@ Circuit: PSI5: current sender and comparator. Does the sender add 26 mA, whatev
 
 *PSI5: current sender and comparator, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Quiescent current | 8 mA | 8 mA | 4 mA to 19 mA | 4 mA |
-| Current of a 1, 8 V | 33.5 mA | 33.3 mA | 30 mA to 38 mA (22 to 30 mA more) | 3.3 mA |
-| Current of a 1, 11 V | 33.5 mA | 33.3 mA | 30 mA to 38 mA (22 to 30 mA more) | 3.3 mA |
-| Comparator, 1 | 3.3 V | 3.3 V | at least 2.31 V (0.7 x 3.3 V) | 0.99 V |
-| Comparator, 0 | limit only | 0 V | at most 0.99 V (0.3 x 3.3 V) | 0.99 V |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Quiescent current | 8 mA | 8 mA | 8 mA | 4 mA to 19 mA | 4 mA |
+| Current of a 1, 8 V | 33.6 mA | 33.4 mA | 33.3 mA | 30 mA to 38 mA (22 to 30 mA more) | 3.3 mA |
+| Current of a 1, 11 V | 33.6 mA | 33.4 mA | 33.4 mA | 30 mA to 38 mA (22 to 30 mA more) | 3.4 mA |
+| Comparator, 1 | 3.3 V | 3.3 V | 3.3 V | at least 2.31 V (0.7 x 3.3 V) | 0.99 V |
+| Comparator, 0 | limit only | 0 V | 0 V | at most 0.99 V (0.3 x 3.3 V) | 0.99 V |
 <!-- spice-psi5:end -->
 
 <a id="wire-i2s"></a>
 
 ### I2S
 
-Parts: 3.3 V I2S DAC or ADC module.
+Parts: 3.3 V I2S DAC or ADC module.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/i2s_schematic.dark.svg">
@@ -2290,8 +2338,8 @@ Circuit: I2S: direct connection at 3.3 V. Is the bit clock clean at the module?
 
 - Files: [i2s.asc](../diagrams/06_schematics/spice/i2s.asc) for LTspice, [i2s.cir](../diagrams/06_schematics/spice/i2s.cir) for ngspice.
 - A 3.3 V module connects directly. The simulation shows that no resistor or buffer is needed.
-- Weakest pad and 50 pF (module and 30 cm of wire): 2.2 x 100 Ω x 50 pF = 11 ns, 3 % of the 326 ns period of a 3.07 MHz bit clock.
-- With wires over 30 cm and a stronger pad put 33 to 100 Ω at the pad against ringing.
+- Pad and 50 pF (module and 30 cm of wire): 2.2 x 53 Ω x 50 pF = 5.8 ns, 9 ns with the slow pad. That is 3 % of the 326 ns period of a 3.07 MHz bit clock.
+- With wires over 30 cm put 47 Ω at the pad against ringing: 53 + 47 Ω is about the impedance of a loose wire pair.
 - Basis: Philips I2S bus specification: rise time up to 15 % of the period **[verify]**.
 
 <picture>
@@ -2301,10 +2349,10 @@ Circuit: I2S: direct connection at 3.3 V. Is the bit clock clean at the module?
 
 *I2S: direct connection at 3.3 V, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| Clock high | 3.3 V | 3.3 V | at least 2.31 V (0.7 x 3.3 V) | 0.99 V |
-| Rise, 10 % to 90 % | 11 ns | 11.1 ns | at most 48 ns (15 % of the period) | 36.9 ns |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| Clock high | 3.3 V | 3.3 V | 3.3 V | at least 2.31 V (0.7 x 3.3 V) | 0.99 V |
+| Rise, 10 % to 90 % | 5.82 ns | 6.08 ns | 9.14 ns | at most 48 ns (15 % of the period) | 38.9 ns |
 <!-- spice-i2s:end -->
 
 <a id="wire-spdif"></a>
@@ -2496,7 +2544,7 @@ Circuit: EM4100: envelope detector and comparator. Does the detector follow the 
 
 ### USB low speed, device
 
-Parts: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector.
+Parts: Per line 47 Ω in series and 270 pF to GND, 1.5 kΩ from `uio[6]` to D−, micro-USB connector; for a compliant device a low-speed transceiver (TUSB1106, USB1T11A) and a changed program.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/usb_dev_schematic.dark.svg">
@@ -2515,35 +2563,41 @@ Parts: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connec
 <a id="spice-usb_dev"></a>
 
 <!-- spice-usb_dev:begin -->
-Circuit: USB low-speed device: pull-up and series resistors. Is the device detected, and are the edges inside 75 to 300 ns?
+Circuit: USB low-speed device: pull-up, series resistors and edge capacitors. Is the device detected, and are the edges inside 75 to 300 ns?
 
 - Files: [usb_dev.asc](../diagrams/06_schematics/spice/usb_dev.asc) for LTspice, [usb_dev.cir](../diagrams/06_schematics/spice/usb_dev.cir) for ngspice.
-- 1.5 kΩ on D− says: low-speed device. Against the 15 kΩ of the host it gives 3.3 V x 15 / 16.6 = 2.98 V; the host needs 2.7 V.
-- It is fed from a pad, so the program can attach and detach. The weakest pad adds 100 Ω, 7 % of the value; the standard allows 5 %, a stronger pad meets it.
-- 27 Ω in each data line limit the current of a short circuit and damp the cable.
-- The edges are too fast. The standard asks for 75 to 300 ns, and 200 pF give 23 to 57 ns. It works in simulation, but it is not compliant; more capacitance at the pads would slow the edges.
-- Basis: USB 2.0 chapter 7: 1.5 kΩ ±5 %, 2.7 V, 2.8 V, 75 to 300 ns.
+- 1.5 kΩ on D− says: low-speed device. Against the 15 kΩ of the host it gives 3.3 V x 15 / 16.55 = 2.99 V; the host needs 2.7 V.
+- It is fed from a pad, so the program can attach and detach. The pad adds 53 Ω, 3.5 % of the value, inside the 5 % of the standard. The slow pad adds 5.5 %: 1.47 kΩ 1 % stays inside at every corner.
+- The standard asks for edges of 75 to 300 ns into 200 to 600 pF. The pad and 47 Ω with 270 pF on the line give 103 ns to 190 ns, and stay inside with the slow and the fast pad. The falling edge is up to 10 % faster than the model: 84 ns at the fast corner.
+- 27 Ω without a capacitor is too fast: 35 ns.
+- The low level at the slow pad has 1 mV of margin. The model is on the safe side there, because a transistor has less resistance near 0 V than over the whole swing.
+- 270 pF count as part of the 450 pF that a device with a fixed cable may have, so use a cable of at most 1.5 m.
+- This is a calculation for our pad, not a compliance test. The safe way is a transceiver such as TUSB1106 or USB1T11A with SPEED = 0, which makes the edges itself. It needs a program change: the engine then drives VPO, VMO and /OE and reads VP and VM.
+- With a 16 mA pad (156 Ω slow) the same parts miss the low level: 0.45 V instead of 0.3 V. With a 4 mA pad only a transceiver works.
+- Basis: USB 2.0 chapter 7: 1.5 kΩ ±5 %, 2.7 V, 2.8 V, 0.3 V, 75 to 300 ns into 200 to 600 pF **[verify the 450 pF]**; TI TUSB1106 data sheet for the transceiver.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/usb_dev.dark.svg">
-  <img alt="USB low-speed device: pull-up and series resistors: simulated curves" src="../diagrams/06_schematics/spice/usb_dev.light.svg">
+  <img alt="USB low-speed device: pull-up, series resistors and edge capacitors: simulated curves" src="../diagrams/06_schematics/spice/usb_dev.light.svg">
 </picture>
 
-*USB low-speed device: pull-up and series resistors, simulated with ngspice.*
+*USB low-speed device: pull-up, series resistors and edge capacitors, simulated with ngspice.*
 
-| Quantity | Calculated | Simulated | Limit | Margin |
-|---|---|---|---|---|
-| D−, device attached | 2.98 V | 2.98 V | 2.7 V to 3.6 V | 0.28 V |
-| Data high | 3.27 V | 3.27 V | 2.8 V to 3.6 V | 0.33 V |
-| Edge, weakest pad | 55.8 ns | 57.3 ns | not met: 75 to 300 ns | none |
-| Edge, pad of 25 Ω | 22.8 ns | 23.4 ns | not met: 75 to 300 ns | none |
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Simulated,<br>fast pad | Limit | Margin |
+|---|---|---|---|---|---|---|
+| D−, device attached | 2.99 V | 2.99 V | 2.98 V | 2.99 V | 2.7 V to 3.6 V | 0.28 V |
+| Data high into 15 kΩ | 3.28 V | 3.28 V | 3.27 V | 3.28 V | 2.8 V to 3.6 V | 0.32 V |
+| Data low, 1.425 kΩ to 3.6 V | 0.236 V | 0.236 V | 0.299 V | 0.2 V | at most 0.3 V (VOL) | 1 mV |
+| Edge, 200 pF on the line | 103 ns | 105 ns | 137 ns | 88.3 ns | 75 ns to 300 ns (75<br>to 300 ns) | 13.3 ns |
+| Edge, 600 pF on the line | 190 ns | 195 ns | 253 ns | 163 ns | 75 ns to 300 ns (75<br>to 300 ns) | 47 ns |
+| Edge with 27 Ω and no<br>capacitor, 200 pF | 35.2 ns | 35.7 ns | 49 ns | 28.5 ns | not met: 75 to<br>300 ns | none |
 <!-- spice-usb_dev:end -->
 
 <a id="wire-usb_host"></a>
 
 ### USB low speed, host
 
-Parts: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector.
+Parts: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/usb_host_schematic.dark.svg">
@@ -2569,6 +2623,7 @@ Circuit: USB low-speed host: pull-downs. Can the host tell an empty socket from 
 - 10 µA of pad leakage lift a line to 0.15 V, below the 0.8 V of a 0.
 - A low-speed device pulls D− up with 1.5 kΩ: 3.3 V x 15 / 16.5 = 3.0 V, plus 14 mV of leakage. D+ stays low, so the host knows the speed.
 - The device takes its supply from the 5 V of the socket. No pad touches 5 V.
+- The edges need the same 47 Ω and 270 pF per line as the device. That is above the 150 pF that a host port may have **[verify]**, so a compliant host needs a transceiver.
 - Basis: USB 2.0 chapter 7: 15 kΩ ±5 %, 0.8 V, 2.0 V, 2.5 µs.
 
 <picture>
@@ -2590,7 +2645,7 @@ Circuit: USB low-speed host: pull-downs. Can the host tell an empty socket from 
 
 ### 10BASE-T Ethernet
 
-Parts: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built.
+Parts: Pmod with 1 kΩ pull-downs, a Schmitt buffer per leg, line driver, comparator with hysteresis, RJ45 with magnetics; designed, not built.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/eth_schematic.dark.svg">
@@ -2613,7 +2668,8 @@ Circuit: 10BASE-T transmit: level at the RJ45. Does the line driver reach 2.2 to
 
 - Files: [eth_tx.asc](../diagrams/06_schematics/spice/eth_tx.asc) for LTspice, [eth_tx.cir](../diagrams/06_schematics/spice/eth_tx.cir) for ngspice.
 - The two outputs of the driver and the 100 Ω of the cable form a divider: 3.3 V x 100 / (100 + 27) = 2.60 V, and 2.45 V after the loss of the transformer.
-- 15 Ω per gate put the typical level in the middle of 2.2 to 2.8 V. The corners of the driver are wider, so trim the resistors on the bench between 10 and 22 Ω.
+- 15 Ω per gate put the typical level in the middle of 2.2 to 2.8 V. The corners of the driver are wider, so trim the resistors on the bench between 10 and 22 Ω. That holds for the typical part only.
+- The next circuit has the values that stay inside at every corner.
 - The transformer has 1:1 turns and 350 µH. At 5 MHz that is 11 kΩ, which does not load the 100 Ω.
 - 1 µF in each leg keep DC out of the transformer: with a stuck output it would draw 120 mA. The corner is 2.5 kHz.
 - Calculation of every part: [section 8.3](#83-tx-driving-10base-t-from-33-v-cmos).
@@ -2633,30 +2689,60 @@ Circuit: 10BASE-T transmit: level at the RJ45. Does the line driver reach 2.2 to
 | High corner | 2.86 V | 2.86 V | not met: 2.8 V | none |
 <!-- spice-eth_tx:end -->
 
-<a id="spice-eth_pulldown"></a>
+<a id="spice-eth_tx_corners"></a>
 
-<!-- spice-eth_pulldown:begin -->
-Circuit: 10BASE-T transmit: pull-downs at the driver inputs. How fast does a pulse end when Cleo releases the pins?
+<!-- spice-eth_tx_corners:begin -->
+Circuit: 10BASE-T transmit: six gates per leg and a 1 % supply. Does the level stay inside 2.2 to 2.8 V at every corner?
 
-- Files: [eth_pulldown.asc](../diagrams/06_schematics/spice/eth_pulldown.asc) for LTspice, [eth_pulldown.cir](../diagrams/06_schematics/spice/eth_pulldown.cir) for ngspice.
-- The program releases both pins at the end of a pulse, and the pull-down has to finish it.
-- A link pulse lasts 100 ns. 1 kΩ and 30 pF end it 23 ns late, 10 kΩ 254 ns late.
-- The pad gives 3 mA into 1 kΩ, below its 4 mA, and the level stays at 3.0 V.
-- More: [section 8.3.5](#835-pull-downs-on-txp-and-txn).
-- Basis: IEEE 802.3 clause 14: link pulse of about 100 ns.
+- Files: [eth_tx_corners.asc](../diagrams/06_schematics/spice/eth_tx_corners.asc) for LTspice, [eth_tx_corners.cir](../diagrams/06_schematics/spice/eth_tx_corners.cir) for ngspice.
+- The spread comes from the driver (6 to 33 Ω per gate) and from the supply. Six gates per leg divide the driver by six, and a regulator of ±1 % takes the supply out.
+- Source: 2 x (12 + 56) Ω / 6 = 23 Ω. The level is 3.3 V x 100 / 123 = 2.69 V, and 2.54 V after the loss of the transformer.
+- At the corners it is 2.24 V and 2.77 V. The margins are 40 mV and 30 mV, so use 1 % resistors.
+- Twelve gates are three SN74LVC125A. Each gate carries about 4.5 mA.
+- The regulator needs more than 3.3 V at its input, and the Pmod header has only 3.3 V. Feed it from 5 V.
+- Basis: IEEE 802.3 clause 14: 2.2 to 2.8 V into 100 Ω; TI SN74LVC125A data sheet: at 24 mA and 3.0 V a low of 0.55 V and a high of 2.2 V.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/eth_pulldown.dark.svg">
-  <img alt="10BASE-T transmit: pull-downs at the driver inputs: simulated curves" src="../diagrams/06_schematics/spice/eth_pulldown.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/eth_tx_corners.dark.svg">
+  <img alt="10BASE-T transmit: six gates per leg and a 1 % supply: simulated curves" src="../diagrams/06_schematics/spice/eth_tx_corners.light.svg">
 </picture>
 
-*10BASE-T transmit: pull-downs at the driver inputs, simulated with ngspice.*
+*10BASE-T transmit: six gates per leg and a 1 % supply, simulated with ngspice.*
 
 | Quantity | Calculated | Simulated | Limit | Margin |
 |---|---|---|---|---|
-| End of the pulse late by, 1 kΩ | 22.9 ns | 22.9 ns | at most 50 ns (our limit: half a link pulse) | 27.1 ns |
-| The same with 10 kΩ | 254 ns | 254 ns | too slow | none |
-| High level, weakest pad | 3 V | 3 V | at least 2 V (VIH of the driver) | 1 V |
+| Typical parts | 2.54 V | 2.53 V | 2.2 V to 2.8 V | 0.27 V |
+| Low corner | 2.24 V | 2.24 V | 2.2 V to 2.8 V | 40 mV |
+| High corner | 2.77 V | 2.76 V | 2.2 V to 2.8 V | 40 mV |
+<!-- spice-eth_tx_corners:end -->
+
+<a id="spice-eth_pulldown"></a>
+
+<!-- spice-eth_pulldown:begin -->
+Circuit: 10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs. How fast does a pulse end when Cleo releases the pins, and is the edge at U1 fast enough?
+
+- Files: [eth_pulldown.asc](../diagrams/06_schematics/spice/eth_pulldown.asc) for LTspice, [eth_pulldown.cir](../diagrams/06_schematics/spice/eth_pulldown.cir) for ngspice.
+- The program releases both pins at the end of a pulse, and the pull-down has to finish it.
+- 1 kΩ and 30 pF fall slowly: 23 ns per volt. The inputs of U1 allow 8 ns per volt, a slower edge can make extra pulses.
+- One SN74LVC1G17 per leg (U4, U5) sits between the pull-down and U1. Its input has hysteresis, and its output makes a clean edge.
+- A link pulse lasts 100 ns. The buffer switches between 1.2 and 0.89 V, so the pulse ends at most 38 ns late.
+- The pad gives 3.1 mA into 1 kΩ, and the level stays above 3.0 V. 470 Ω works too with this pad: 6.3 mA, and the pulse ends 17 ns late.
+- More: [section 8.3.5](#835-pull-downs-on-txp-and-txn).
+- Basis: IEEE 802.3 clause 14: link pulse of about 100 ns; TI data sheets: SN74LVC125A 8 ns/V, SN74LVC1G17 thresholds 0.89 to 1.92 V at 3 V.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/06_schematics/spice/eth_pulldown.dark.svg">
+  <img alt="10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs: simulated curves" src="../diagrams/06_schematics/spice/eth_pulldown.light.svg">
+</picture>
+
+*10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs, simulated with ngspice.*
+
+| Quantity | Calculated,<br>typical pad | Simulated,<br>typical pad | Simulated,<br>slow pad | Limit | Margin |
+|---|---|---|---|---|---|
+| End of the pulse late by | 37.8 ns | 38.1 ns | 37.3 ns | at most 50 ns (our limit:<br>half a link pulse) | 11.9 ns |
+| Edge at U1 behind the Schmitt<br>buffer, 2 V to 0.8 V | 0.344 ns | 0.34 ns | 0.34 ns | at most 9.6 ns (8 ns/V) | 9.26 ns |
+| The same edge without the buffer | 27.5 ns | 27.5 ns | 27.5 ns | not met: 9.6 ns | none |
+| High level at the buffer | 3.13 V | 3.13 V | 3.05 V | at least 1.92 V (highest<br>rising threshold) | 1.13 V |
 <!-- spice-eth_pulldown:end -->
 
 <a id="spice-eth_rx"></a>
@@ -2722,10 +2808,13 @@ Every circuit with external parts has an LTspice schematic (`.asc`) and an ngspi
 - Open the `.asc` in LTspice and press Run. For the netlist install ngspice (`sudo apt install ngspice`) and type `ngspice i2c_rise.cir`. Both contain the same circuit and the same measurements.
 - "Calculated" in the tables of section 9 is the hand formula, "Simulated" is ngspice, and "Margin" is the distance from the simulated value to the nearest limit.
 - The parts are generic models: ideal sources, resistors, capacitors, cables without loss, simple diodes and transistors. No model file of a manufacturer is used.
-- A Cleo pad is modelled as 3.3 V behind 100 Ω: that loses 0.4 V at 4 mA, the weakest output of the pad library. A released pad may leak 10 µA. Both are our assumptions **[verify]**.
-- A pad reads a 1 from 2.31 V (0.7 x 3.3 V) and a 0 up to 0.99 V (0.3 x 3.3 V), as usual for CMOS inputs **[verify]**.
+- A Cleo pad is modelled as 3.3 V behind 53 Ω, and 82 Ω at the slow corner: the 30 mA pad cell of the shuttle ([section 1.1](#11-the-pads-of-the-shuttle)). Each circuit with a pad runs at both, and the margin is the smaller one. USB low speed also runs with the fast corner, 37 Ω.
+- The supply stays at 3.3 V at every corner. The dashed curves in the plots show the slow pad.
+- A released pad may leak 10 µA. The Liberty files have no leakage of the pad pin, so this is our assumption **[verify]**.
+- A pad reads a 1 from 2.31 V (0.7 x 3.3 V) and a 0 up to 0.99 V (0.3 x 3.3 V), as usual for CMOS inputs **[verify]**. The Liberty files give only 0 V and 3.3 V, and the notes of the library say the thresholds are "in spec" without a number.
 - Values marked **[verify]** come from memory or from a secondary source. Check them in the named document before you build.
-- Not met, by calculation: the corners of the 10BASE-T level, the slow edges that USB low speed asks for, and a PS/2 keyboard with its own pull-up to 5 V without the MOSFET.
+- Not met, by calculation: the corners of the 10BASE-T level with four gates (met with twelve gates and a 1 % supply).
+- Shown only as a comparison, not for building: USB low speed with 27 Ω and no capacitor, a PS/2 line without the MOSFET, a WS2812 strip at the pad, and the driver of the Ethernet Pmod without the Schmitt buffers.
 - Nothing here was built or measured.
 - [spice_circuits.py](../diagrams/gen/spice_circuits.py) holds all circuits and formulas, and [spice.py](../diagrams/gen/spice.py) writes the files, runs them and compares every value with its tolerance. The [spice workflow](../.github/workflows/spice.yaml) repeats that on every change.
 
@@ -2743,11 +2832,11 @@ Every circuit with external parts has an LTspice schematic (`.asc`) and an ngspi
 | [SWIM and TM1637](#spice-od_one) | TM1637 display, SWIM | [.asc](../diagrams/06_schematics/spice/od_one.asc)<br>[.cir](../diagrams/06_schematics/spice/od_one.cir)<br>[plot](../diagrams/06_schematics/spice/od_one.light.svg) | 1 kΩ to 3.3 V, 50 pF | Rise time below 100 ns |
 | [SWD](#spice-swd) | SWD | [.asc](../diagrams/06_schematics/spice/swd.asc)<br>[.cir](../diagrams/06_schematics/spice/swd.cir)<br>[plot](../diagrams/06_schematics/spice/swd.light.svg) | 10 kΩ to 3.3 V, 30 pF | No floating at a change<br>of direction |
 | [MDIO](#spice-mdio) | MDIO | [.asc](../diagrams/06_schematics/spice/mdio.asc)<br>[.cir](../diagrams/06_schematics/spice/mdio.cir)<br>[plot](../diagrams/06_schematics/spice/mdio.light.svg) | 1.5 kΩ to 3.3 V, 100 pF | Value of the standard |
-| [LPC and Maple](#spice-lpc) | LPC bus, SEGA Maple | [.asc](../diagrams/06_schematics/spice/lpc.asc)<br>[.cir](../diagrams/06_schematics/spice/lpc.cir)<br>[plot](../diagrams/06_schematics/spice/lpc.light.svg) | 10 kΩ to 3.3 V, 50 pF | Holds the level after the<br>driver lets go |
+| [LPC and Maple](#spice-lpc) | LPC bus, SEGA Maple | [.asc](../diagrams/06_schematics/spice/lpc.asc)<br>[.cir](../diagrams/06_schematics/spice/lpc.cir)<br>[plot](../diagrams/06_schematics/spice/lpc.light.svg) | 15 kΩ to 3.3 V, 50 pF | Holds the level after the<br>driver lets go |
 | [HDMI-CEC](#spice-cec) | HDMI-CEC | [.asc](../diagrams/06_schematics/spice/cec.asc)<br>[.cir](../diagrams/06_schematics/spice/cec.cir)<br>[plot](../diagrams/06_schematics/spice/cec.light.svg) | 27 kΩ, 100 Ω, 1.5 nF | Value of the bus |
-| [PS/2](#spice-ps2) | PS/2 | [.asc](../diagrams/06_schematics/spice/ps2.asc)<br>[.cir](../diagrams/06_schematics/spice/ps2.cir)<br>[plot](../diagrams/06_schematics/spice/ps2.light.svg) | 4.7 kΩ to 3.3 V | Level of a 5 V device |
+| [PS/2](#spice-ps2) | PS/2 | [.asc](../diagrams/06_schematics/spice/ps2.asc)<br>[.cir](../diagrams/06_schematics/spice/ps2.cir)<br>[plot](../diagrams/06_schematics/spice/ps2.light.svg) | BSS138, 10 kΩ twice per<br>line | Keeps 5 V away from the<br>pad |
 | [MII](#spice-mii) | MII transmit, 10 Mbit/s | [.asc](../diagrams/06_schematics/spice/mii.asc)<br>[.cir](../diagrams/06_schematics/spice/mii.cir)<br>[plot](../diagrams/06_schematics/spice/mii.light.svg) | 10 kΩ to GND | No frame during a load |
-| [RS-485](#spice-rs485) | RS-485, Modbus RTU,<br>DMX512, PROFIBUS | [.asc](../diagrams/06_schematics/spice/rs485.asc)<br>[.cir](../diagrams/06_schematics/spice/rs485.cir)<br>[plot](../diagrams/06_schematics/spice/rs485.light.svg) | 120 Ω twice, 390 Ω<br>twice | Reflections and idle<br>level |
+| [RS-485](#spice-rs485) | RS-485, Modbus RTU,<br>DMX512, PROFIBUS | [.asc](../diagrams/06_schematics/spice/rs485.asc)<br>[.cir](../diagrams/06_schematics/spice/rs485.cir)<br>[plot](../diagrams/06_schematics/spice/rs485.light.svg) | 120 Ω twice, 390 Ω twice | Reflections and idle<br>level |
 | [RS-422](#spice-rs422) | SSI and BiSS-C encoders,<br>IRIG-B | [.asc](../diagrams/06_schematics/spice/rs422.asc)<br>[.cir](../diagrams/06_schematics/spice/rs422.cir)<br>[plot](../diagrams/06_schematics/spice/rs422.light.svg) | 100 Ω at each receiver | Reflections, delay of the<br>cable |
 | [CAN with a transceiver](#spice-can) | CAN with a transceiver<br>(`XCVR=1`) | [.asc](../diagrams/06_schematics/spice/can.asc)<br>[.cir](../diagrams/06_schematics/spice/can.cir)<br>[plot](../diagrams/06_schematics/spice/can.light.svg) | 120 Ω twice, 10 kΩ | Matches the cable, makes<br>the recessive level |
 | [LVDS pair of a SpaceWire link, 10 m of cable](#spice-spw) | SpaceWire | [.asc](../diagrams/06_schematics/spice/spw.asc)<br>[.cir](../diagrams/06_schematics/spice/spw.cir)<br>[plot](../diagrams/06_schematics/spice/spw.light.svg) | 100 Ω per pair | Level and reflections |
@@ -2766,9 +2855,10 @@ Every circuit with external parts has an LTspice schematic (`.asc`) and an ngspi
 | [Wiegand output](#spice-wiegand) | Wiegand output to a 5 V<br>panel | [.asc](../diagrams/06_schematics/spice/wiegand.asc)<br>[.cir](../diagrams/06_schematics/spice/wiegand.cir)<br>[plot](../diagrams/06_schematics/spice/wiegand.light.svg) | 4.7 kΩ, 47 kΩ | Pulse on a long cable |
 | [I2S](#spice-i2s) | I2S | [.asc](../diagrams/06_schematics/spice/i2s.asc)<br>[.cir](../diagrams/06_schematics/spice/i2s.cir)<br>[plot](../diagrams/06_schematics/spice/i2s.light.svg) | none | No part needed |
 | [S/PDIF on coax](#spice-spdif) | S/PDIF, SMPTE LTC,<br>Differential Manchester | [.asc](../diagrams/06_schematics/spice/spdif.asc)<br>[.cir](../diagrams/06_schematics/spice/spdif.cir)<br>[plot](../diagrams/06_schematics/spice/spdif.light.svg) | 240 Ω, 110 Ω, 100 nF,<br>75 Ω | 0.5 V into 75 Ω |
-| [USB low-speed device](#spice-usb_dev) | USB low speed, device | [.asc](../diagrams/06_schematics/spice/usb_dev.asc)<br>[.cir](../diagrams/06_schematics/spice/usb_dev.cir)<br>[plot](../diagrams/06_schematics/spice/usb_dev.light.svg) | 1.5 kΩ, 27 Ω twice | Detection by the host |
+| [USB low-speed device](#spice-usb_dev) | USB low speed, device | [.asc](../diagrams/06_schematics/spice/usb_dev.asc)<br>[.cir](../diagrams/06_schematics/spice/usb_dev.cir)<br>[plot](../diagrams/06_schematics/spice/usb_dev.light.svg) | 47 Ω and 270 pF per<br>line, 1.5 kΩ | Edges and detection |
 | [USB low-speed host](#spice-usb_host) | USB low speed, host | [.asc](../diagrams/06_schematics/spice/usb_host.asc)<br>[.cir](../diagrams/06_schematics/spice/usb_host.cir)<br>[plot](../diagrams/06_schematics/spice/usb_host.light.svg) | 15 kΩ twice | Detection of a device |
 | [10BASE-T transmit](#spice-eth_tx) | 10BASE-T Ethernet | [.asc](../diagrams/06_schematics/spice/eth_tx.asc)<br>[.cir](../diagrams/06_schematics/spice/eth_tx.cir)<br>[plot](../diagrams/06_schematics/spice/eth_tx.light.svg) | 15 Ω four times, 1 µF<br>twice | 2.5 V into 100 Ω |
-| [10BASE-T transmit](#spice-eth_pulldown) | 10BASE-T Ethernet | [.asc](../diagrams/06_schematics/spice/eth_pulldown.asc)<br>[.cir](../diagrams/06_schematics/spice/eth_pulldown.cir)<br>[plot](../diagrams/06_schematics/spice/eth_pulldown.light.svg) | 1 kΩ twice | End of a link pulse |
+| [10BASE-T transmit](#spice-eth_tx_corners) | 10BASE-T Ethernet | [.asc](../diagrams/06_schematics/spice/eth_tx_corners.asc)<br>[.cir](../diagrams/06_schematics/spice/eth_tx_corners.cir)<br>[plot](../diagrams/06_schematics/spice/eth_tx_corners.light.svg) | 56 Ω 1 % twelve times,<br>3.3 V ±1 % | Inside the limits at<br>every corner |
+| [10BASE-T transmit](#spice-eth_pulldown) | 10BASE-T Ethernet | [.asc](../diagrams/06_schematics/spice/eth_pulldown.asc)<br>[.cir](../diagrams/06_schematics/spice/eth_pulldown.cir)<br>[plot](../diagrams/06_schematics/spice/eth_pulldown.light.svg) | 1 kΩ twice, SN74LVC1G17<br>twice | End of a link pulse |
 | [10BASE-T receive](#spice-eth_rx) | 10BASE-T Ethernet | [.asc](../diagrams/06_schematics/spice/eth_rx.asc)<br>[.cir](../diagrams/06_schematics/spice/eth_rx.cir)<br>[plot](../diagrams/06_schematics/spice/eth_rx.light.svg) | 1 kΩ, 13 kΩ, 5.11 kΩ,<br>41.2 kΩ | Noise out, weak signals<br>in |
 <!-- spice-table:end -->

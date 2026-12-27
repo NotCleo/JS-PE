@@ -5,6 +5,7 @@ import sys
 
 import schemdraw
 import schemdraw.elements as elm
+import schemdraw.logic as logic
 
 import dg
 from parts import ROWS
@@ -106,7 +107,7 @@ def layout(r):
         gap = 0.95
         if i:
             prev = {k[0] for k in r["lines"][i - 1][2]}
-            gap = max(gap, 2.4 if "pu" in kinds else 0, 2.35 if "pd" in prev else 0, 1.75 if "x" in prev else 0)
+            gap = max(gap, 2.4 if "pu" in kinds else 0, 2.35 if "pd" in prev else 2.75 if "cg" in prev else 0, 1.75 if "x" in prev else 0)
             for title, subs, sup, a, b in blocks:
                 if a == i:
                     gap = max(gap, 1.35 + 0.42 * len(subs) + 0.6 + 1.9)
@@ -143,6 +144,13 @@ def draw(r, theme):
                 nxt = cx + SLOT - 0.8
                 s.wire(cx, y, nxt)
                 cx = nxt
+            elif it[0] == "cg":
+                s.wire(cx, y, a)
+                s.dot(a, y)
+                s.res(a, y, a, y - 1.25, it[1], kind=elm.Capacitor)
+                s.d += elm.Ground().theta(0).at((a, y - 1.25))
+                s.wire(a, y, cx + SLOT)
+                cx += SLOT
             elif it[0] == "r":
                 s.wire(cx, y, cx + 0.3)
                 s.res(cx + 0.3, y, cx + 1.8, y, it[1])
@@ -227,6 +235,32 @@ def infrared(r, theme):
     return s.svg(0, "uo_out[6] = 1 lights the LED; the pad cannot drive it directly")
 
 
+def ps2(r, theme):
+    # one MOSFET per line, the gate at 3.3 V: source on the pad side, drain on the 5 V side
+    s = S(theme)
+    s.title = r["proto"]
+    cl, dev = s.t["roles"]["cleo"][3], s.t["roles"]["dev"][2]
+    ys, xf = (0, -4.0), 14.2
+    s.box(0, 2.0, -4.9, CW, "Cleo", ["Tiny Tapeout board"], "cleo", "3.3 V")
+    s.box(xf, 2.0, -4.9, FW, "Keyboard or mouse", ["PS/2 socket"], "dev", "5 V")
+    for (pin, sig, _, end), y, n in zip(r["lines"], ys, "12"):
+        s.text(CW - 0.15, y, pin + "  " + sig, 10.5, cl, "right")
+        s.text(xf + 0.15, y, end, 10.5, dev, "left")
+        q = elm.NFet().theta(90).flip().at((8.2, y)).anchor("source")   # the channel lies on the wire, the gate points up
+        s.d += q
+        a, b = q.source.x, q.drain.x
+        s.wire(CW, y, a)
+        s.wire(b, y, xf)
+        s.pull(6.0, y, "10 kΩ", True)
+        s.pull(12.0, y, "10 kΩ", True, "5 V")
+        s.wire(q.gate.x, q.gate.y, q.gate.x, y + 1.6)
+        s.d += elm.Vdd().theta(0).at((q.gate.x, y + 1.6)).label("3.3 V", fontsize=10)
+        s.text((a + b) / 2, y - 0.5, "Q%s BSS138" % n, 10)
+        s.text(a - 0.12, y - 0.3, "S", 9, s.t["sub"])
+        s.text(b + 0.12, y - 0.3, "D", 9, s.t["sub"])
+    return s.svg(0, r["note"])
+
+
 def ethernet(r, theme):
     # docs/wiring.md sections 8.1 and 2: same nets and values
     s = S(theme)
@@ -238,8 +272,12 @@ def ethernet(r, theme):
     s.box(XJ, 2.0, -12.2, 4.2, "J1 RJ45", ["with magnetics, 1CT:1CT"], "dev", None, False)
     for k, (y, pin, sig, td, rj) in enumerate([(-0.6, "uio[0]", "TXP", "TD +", "1"), (-3.6, "uio[1]", "TXN", "TD −", "2")]):
         s.text(CW - 0.15, y, pin + "  " + sig, 10.5, cl, "right")
-        s.wire(CW, y, XB)
-        s.pull(CW + 1.2, y, "1 kΩ", False)
+        s.pull(CW + 0.8, y, "1 kΩ", False)
+        b = logic.Schmitt().right().scale(0.8).at((CW + 2.0, y)).anchor("in1")
+        s.d += b
+        s.wire(CW, y, CW + 2.0)
+        s.wire(b.out.x, y, XB)
+        s.text((CW + 2.0 + b.out.x) / 2, y + 0.75, "U%d 1G17" % (4 + k), 10)
         s.text(XB + 0.15, y, "1A, 2A" if k == 0 else "3A, 4A", 10.5, ex, "left")
         s.text(XB + 3.25, y + 0.6, "1Y" if k == 0 else "3Y", 10.5, ex, "right")
         s.text(XB + 3.25, y - 0.6, "2Y" if k == 0 else "4Y", 10.5, ex, "right")
@@ -306,10 +344,10 @@ def ethernet(r, theme):
     s.res(xs - 1.0, yn - 0.6, xs - 3.0, yn - 0.6, "5.11 kΩ")
     s.wire(xs - 3.0, yn - 0.6, xs - 3.4)
     s.d += elm.Vdd().theta(0).at((xs - 3.4, yn - 0.6)).label("3.3 V", fontsize=10)
-    return s.svg(0, "Not drawn: U3 (ESD), the 1.65 V divider (2 x 1 kΩ, 1 µF), decoupling and the TX centre-tap capacitor (100 nF). Idle: the program releases uio[0] and uio[1], both pulled low.")
+    return s.svg(0, "U4 and U5 are SN74LVC1G17 Schmitt buffers. Not drawn: U3 (ESD), the 1.65 V divider (2 x 1 kΩ, 1 µF), decoupling and the TX centre-tap capacitor (100 nF). Idle: the program releases uio[0] and uio[1], both pulled low.")
 
 
-SPECIAL = {"ir": infrared, "eth": ethernet}
+SPECIAL = {"ir": infrared, "ps2": ps2, "eth": ethernet}
 
 
 def build(out):

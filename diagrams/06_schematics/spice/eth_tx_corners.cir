@@ -1,0 +1,42 @@
+* 10BASE-T transmit: six gates per leg and a 1 % supply
+* Does the level stay inside 2.2 to 2.8 V at every corner?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b eth_tx_corners.cir
+.param k=-1
+Vp p 0 PULSE(0 {vcc} 100n 3n 3n 47n 100n)
+Rp1 p pa {ro/6}
+Rp2 pa a {rg/6}
+C1 a c 1u
+Lp c d 350u
+Vn n 0 PULSE(0 {vcc} 150n 3n 3n 47n 100n)
+Rn1 n nb {ro/6}
+Rn2 nb b {rg/6}
+C2 b d 1u
+Rc d 0 100Meg
+Ls e 0 350u
+RL e 0 100
+B1 line 0 V=V(e)*exp(-0.1151293*il)
+K1 Lp Ls 0.9999
+.param vcc=3.3+0.033*k
+.param ro=12-13.5*k+7.5*k*k
+.param rg=56-0.56*k
+.param il=0.5-0.5*k
+*check vline step=0 expect=2.54 tol=2 min=2.2 max=2.8
+*check vline step=-1 expect=2.242 tol=2 min=2.2 max=2.8
+*check vline step=1 expect=2.766 tol=2 min=2.2 max=2.8
+.control
+set wr_singlescale
+set filetype=ascii
+foreach v0 -1 0 1
+  alterparam k=$v0
+  reset
+  echo step $v0
+  tran 200p 4u 0 200p
+  meas tran vline FIND v(line) AT=3.83u
+  wrdata eth_tx_corners+$v0 v(line)
+end
+if $?batchmode
+  quit
+end
+plot v(line)
+.endc
+.end

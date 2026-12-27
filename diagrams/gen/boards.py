@@ -59,7 +59,7 @@ def eth_pmod():
     d.container(810, 34, 274, 390, "J1 MagJack", role="board", sub="LPJ0011FBNL")
     d.box(24, 86, 110, 60, "TXP, TXN", ["uio[0], uio[1]"], role="cleo")
     d.box(24, 296, 110, 60, "RXD", ["uio[2]"], role="cleo")
-    d.box(256, 78, 140, 76, "U1 line driver", ["SN74LVC125A", "2 gates per leg"], role="test")
+    d.box(256, 78, 140, 76, "U4, U5 and U1", ["2 x SN74LVC1G17", "SN74LVC125A"], role="test")
     d.box(452, 86, 120, 60, "R1 to R4", ["15 Ω, 1 per gate"], role="test", ssize=11)
     d.box(636, 86, 130, 60, "C1, C2", ["1 µF per leg"], role="test")
     d.box(176, 196, 120, 60, "R10, R11", ["1 kΩ to GND"], role="test")
@@ -92,11 +92,11 @@ def eth_pmod():
     d.legend(452, [("out", "Transmit"), ("ret", "Receive"), ("ctl", "Bias, no data"), ("line", "Protection, pull-down"), ("badge", "Step")])
     d.steps(498, [
         ("Transmit", [
-            (1, "TXP, TXN → U1", "Two complementary 3.3 V levels. Between frames and link pulses Cleo releases both pins, and R10 and R11 pull them low"),
+            (1, "TXP, TXN → U4, U5 → U1", "Two complementary 3.3 V levels. Between frames and link pulses Cleo releases both pins, and R10 and R11 pull them low. The Schmitt buffers U4 and U5 make that slow edge fast enough for the line driver U1"),
             (2, "U1 → R1 to R4", "Two gates in parallel per leg, so the chip's pads carry no line current"),
-            (3, "R1 to R4 → C1, C2", "The resistors set the source resistance and with it the amplitude on the line"),
+            (3, "R1 to R4 → C1, C2", "15 Ω each. The resistors set the source resistance and with it the amplitude on the line"),
             (4, "C1, C2 → TX transformer", "No DC: a pin that is stuck cannot short the driver through the winding"),
-            (5, "TX transformer → RJ45", "2.2 to 2.8 V peak on the pair at pins 1 and 2")]),
+            (5, "TX transformer → RJ45", "2.45 V peak on the pair at pins 1 and 2 with typical parts; the standard asks for 2.2 to 2.8 V")]),
         ("Receive", [
             (6, "RJ45 → RX transformer", "The partner's signal at pins 3 and 6: 0.585 V peak at least after 100 m, about 2.5 V on a short cable"),
             (7, "RX transformer → R5, R6", "RD+ and RD−, terminated with 100 Ω"),
