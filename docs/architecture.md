@@ -603,7 +603,7 @@ What it would have cost:
 | Prefetching the target of a jump, built and measured | 11 450 µm² for four engines | D438 |
 | The same, timing | setup slack of -1.215 ns in the slow corner at<br>50 MHz, so it was removed | D438 |
 
-- The longest path runs from a flip-flop to the inputs of the SRAM, not through the ALU. Cutting the execute step in two would not raise the clock.
+- The longest path ends at the inputs of the SRAM: a guard becomes true, and that decides which word is fetched next. A register in this path would add a clock to every fetch (D425).
 
 With more area we would do this first, in this order:
 

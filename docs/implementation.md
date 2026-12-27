@@ -151,10 +151,11 @@ What sets the limit:
 |---|---|---|---|
 | UART transmitter | 11 | 4.5 Mbaud | the start bit after a stop bit is ready after 10 clocks |
 | UART receiver | 15 | 3.3 Mbaud | it must wait for the next start bit after the stop sample |
-| SPI controller | 8 | 6.25 MHz | the answer of the target needs 50 ns and passes the input<br>synchronizer |
+| SPI controller,<br>reading | 8 | 6.25 MHz | the answer of the target needs 50 ns and passes the input<br>synchronizer |
+| SPI controller,<br>write only | 6 | 8.3 MHz | nothing to sample; 4 clocks and 12.5 MHz if one engine<br>has the memory alone |
 | SPI target | 12.5 | 4 MHz | half a period is 125 ns, the answer takes 4 to 5 clocks<br>and the pads |
 | I2C controller | 60 | 0.83 MHz | the low and high times of the standard, plus the fetches<br>between them |
-| I2C target | 125 | 400 kHz | each phase must last longer than the 14 clocks to the next<br>guard |
+| I2C target | 125 | 400 kHz | each phase must last longer than the 14 clocks to the<br>next guard; at 1 MHz a phase can be 13 |
 
 How exact a UART has to be:
 
@@ -181,7 +182,7 @@ How exact a UART has to be:
 
 - A frame has 64 bits and every bit two halves: 48 000 x 128 = 6.144 million halves per second.
 - 50 / 6.144 = 8.14 clocks. The timer uses 8 and 35/256, which is 0.016 % too fast.
-- Edges move by 1 clock, 0.12 of a half bit. A clock of 43 MHz gives exactly 7 clocks and no such movement.
+- Edges move by 1 clock, 0.12 of a half bit. A clock of 43.008 MHz gives exactly 7 clocks and no such movement.
 - The receiver needs at least 8 clocks per half, so 48 kHz is the fastest rate at 50 MHz.
 
 ### Very slow rates
