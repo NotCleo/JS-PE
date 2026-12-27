@@ -59,8 +59,8 @@ def test_other_prompts_are_not_left_out(text):
     assert not pl.LEFT_OUT.search(text)
 
 
-def test_page_says_how_many_are_left_out(tmp_path, monkeypatch):
-    # through main(): the prompt is gone, the numbers have no gap, the page gives the number
+def test_left_out_prompts_leave_no_gap(tmp_path, monkeypatch):
+    # through main(): the prompt is gone, the numbers have no gap, the page does not call itself complete
     es = [dict(t=T0 + 86400 * i, text=t, sid="s", cwd=CWD, src=[]) for i, t in enumerate(["one", "drop 26 Nov from the table", "two"])]
     (tmp_path / "prompt_list_rules.txt").write_text("")
     monkeypatch.setattr(pl, "collect", lambda: (es, []))
@@ -68,15 +68,15 @@ def test_page_says_how_many_are_left_out(tmp_path, monkeypatch):
     monkeypatch.setattr(pl, "OUT", str(tmp_path))
     pl.main(["--write"])
     page = (tmp_path / "prompts.md").read_text()
-    assert "26 Nov" not in page and "**2 prompts**" in page and ": 1 left out whole (all of 2026-11-19)" in page and "Days without a prompt: none" in page
+    assert "26 Nov" not in page and "**2 prompts**" in page and "Days without a prompt in this list: 2026-11-19" in page and "every prompt" not in page.lower()
     assert re.findall(r"^\*\*(\d+)\.\*\*", page, re.M) == ["1", "2"]
 
 
 def test_long_dumps_are_cut_but_not_tasks():
     tree = "\n".join("│   ├── f%d.v" % i for i in range(60))
-    assert pl.redact("before\n" + tree + "\nafter") == "before\n[pasted 60 lines of directory tree]\nafter"
+    assert pl.redact("before\n" + tree + "\nafter") == "before\n[pasted 60 lines of directory tree: %s]\nafter" % pl.ABOUT["directory tree"]
     log = "\n".join("2026-12-01 10:00:%02d ok" % i for i in range(41))
-    assert pl.redact(log) == "[pasted 41 lines of log output]"
+    assert pl.redact(log) == "[pasted 41 lines of log output: %s]" % pl.ABOUT["log output"]
     for t in ("\n".join("├── f%d" % i for i in range(40)), "\n".join("%d. do this" % i for i in range(80))):
         assert pl.redact(t) == t
 
@@ -102,12 +102,20 @@ def test_only_typed_prompts_and_each_once(tmp_path):
             row(T0 + 5, [{"type": "tool_result", "content": "x"}]), row(T0 + 200, "p\nq\nr", **human), row(T0 + 260, "p\nq\nr", **human),
             row(T0 + 400, "u\nv\nw", **human), row(T0 + 900, "first", **human),
             row(T0 + 950, "<command-name>/protocol</command-name>\n<command-args>uart</command-args>")]
-    hist = [(T0, "first", {}), (T0 + 100, "/clear", {}), (T0 + 200, "[Pasted text #1 +2 lines]", {}), (T0 + 260, "[Pasted text #2 +2 lines]", {}),
+    (tmp_path / "paste-cache").mkdir()
+    (tmp_path / "paste-cache" / "ab12.txt").write_text("k\nl\nm")
+    hist = [(T0, "first", {}), (T0 + 100, "/clear", {}), (T0 + 4000, "[Pasted text #6 +2 lines]", {"6": {"contentHash": "ab12"}}), (T0 + 200, "[Pasted text #1 +2 lines]", {}), (T0 + 260, "[Pasted text #2 +2 lines]", {}),
             (T0 + 400, "[Pasted text #3 +2 lines]", {}), (T0 + 2000, "[Pasted text #4 +9 lines]", {}), (T0 + 3000, "[Pasted text #5 +1 lines]", {"5": {"content": "x\ny"}})]
     es, ui = logs(tmp_path, rows, hist)
     assert [(round(e["t"] - T0), e["text"]) for e in es] == [(0, "first"), (200, "p\nq\nr"), (400, "u\nv\nw"), (900, "first"), (950, "/protocol uart"),
-                                                            (2000, "[Pasted text #4 +9 lines]"), (3000, "x\ny")]
+                                                            (2000, "[Pasted text #4 +9 lines]"), (3000, "x\ny"), (4000, "k\nl\nm")]
     assert [e["text"] for e in ui] == ["/clear"]
+
+
+    # a mark without text: the planned prompt at that place, only if its number of lines is the same
+    es = [dict(text=t) for t in ("one", "[Pasted text #1 +1 lines]", "three", "[Pasted text #1 +5 lines]")]
+    pl.fill(es, ["one", "a", "b\nc", "three", "d"])
+    assert [(e["text"], e.get("planned")) for e in es] == [("one", None), ("b\nc", True), ("three", None), ("[Pasted text #1 +5 lines]", None)]
 
 
 def test_other_projects_are_left_out(tmp_path):
@@ -120,6 +128,9 @@ def test_page_has_no_source_and_wraps_only_at_spaces():
     page = pl.pages(es, [], pl.Counter())["prompts.md"]
     assert "secret-id" not in page and "log.jsonl" not in page and "JS-PE-B" not in page
     assert "**2 prompts**" in page and "````text\n" in page
+    # a project command shows the text of its file
+    path, body = pl.command_file("/phase1-distill", pl.when(es[0]).date())
+    assert path == ".claude/commands/phase1-distill.md" and "requirements" in body.lower() and pl.command_file("/goal x", pl.when(es[0]).date()) is None
     assert re.sub(r"\s+", " ", text).strip() in re.sub(r"\s+", " ", page)
 
 

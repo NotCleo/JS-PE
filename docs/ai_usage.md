@@ -22,8 +22,6 @@ Claude wrote the RTL, the tools, the tests, the proofs and the documents.
 | Claude Sonnet 5.5 | protocol families, CI, timing margins, OpenOCD and USB/IP bridges |
 | Claude Haiku 5.5 | subagent for test runs and reading web pages |
 
-We did not read every line of RTL.
-
 - Each phase was a slash command with a written procedure in [.claude/commands/](../.claude/commands). Fresh-eyes reviews ran as [subagents](../.claude/agents).
 - State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](decisions.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
 
