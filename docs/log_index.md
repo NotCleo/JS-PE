@@ -14,6 +14,114 @@ Where each verification and sign-off number in [README.md](../README.md) and the
 
 GitHub deletes job logs and artifacts after about 90 days (those below: from February to March 2027).
 
+- [How we used CI](#how-we-used-ci)
+- [All CI runs](#all-ci-runs)
+- [Proven by CI](#proven-by-ci)
+- [Branch and commit of each branch run](#branch-and-commit-of-each-branch-run)
+- [Other runs on main](#other-runs-on-main)
+- [Dropped experiments](#dropped-experiments)
+
+## How we used CI
+
+- Every push starts only the workflows whose files it touched. A tag starts nothing.
+- A newer push on the same branch cancels the run that is still going.
+- Long jobs are split into shards: each runs a part of the tests on its own machine, and a summary job adds up the counts and fails if a test is missing.
+
+| Workflow | What runs | Started by | Shards | What it keeps |
+|---|---|---|---|---|
+| [docs](../.github/workflows/docs.yaml) | document checks, Tiny Tapeout datasheet build | push on documents and tests | none | nothing |
+| [freeze](../.github/workflows/freeze.yaml) | `src/` and `info.yaml` equal the tag rtl-freeze | push to main, pull requests that touch them | none | nothing |
+| [test](../.github/workflows/test.yaml) | system tests on the RTL, block tests | push on RTL, tests, programs | 4, with 4 tests at a time | results, logs of failed runs |
+| [verify](../.github/workflows/verify.yaml) | assembler and simulator tests, formal proofs, equivalence with the RTL before | push on RTL, tools, spec; planted errors only by hand | 4 for the tests | results, proof tables |
+| [gds](../.github/workflows/gds.yaml) | layout, Tiny Tapeout precheck, gate-level tests, layout viewer | push on `src/` or `info.yaml`, by hand for a sign-off | 8 for gate level | layout, netlist, reports |
+| [full](../.github/workflows/full.yaml) | slow tests, random programs, gate level with three seeds | every Sunday, by hand | 4 to 18 per job | counts per shard |
+| [sdf](../.github/workflows/sdf.yaml) | gate level with the delays of the layout | push on its scripts, by hand | one job per test, 10 | logs |
+| [power](../.github/workflows/power.yaml) | power from simulated activity | push on its scripts, by hand | 6 for the scenarios | power tables |
+| [neteq](../.github/workflows/neteq.yaml) | proof that the netlist equals the RTL | push on its script, by hand | none | proof report |
+| [interop](../.github/workflows/interop.yaml) | OpenOCD, Linux USB/IP and Linux ARP against the simulated chip | pull requests, push to main | one job per partner, 3 | nothing |
+| [hardcaml](../.github/workflows/hardcaml.yaml) | builds the Hardcaml copy and proves it equal | pull requests and main, when it changes | 6 proofs, 3 tests | logs |
+| [workspace](../.github/workflows/workspace.yaml) | builds the container and follows the installation guide | pull requests on tools and template, main | 2 processors | container image |
+
+- Started by hand: gds, sdf, neteq and power on the commit to sign off, full between its weekly runs, and the planted errors of verify.
+- sdf, neteq, power and full read the netlist of a finished gds run, so they need no new layout.
+- Tools come at fixed versions with a checksum: the OSS CAD Suite, the IHP PDK and the Python packages. Both large downloads are cached.
+- Artifacts are the result files of a run. GitHub keeps them for about 90 days; the numbers we cite are in this page and in [files/](../files/README.md).
+
+What CI taught us:
+
+- The docs check failed 42 times in a row in the first week before anyone fixed it.
+- One job with all gate-level tests reached the 6 hour limit of GitHub. Shards brought the longest one to 46 minutes.
+- Free downloads fail at times. A pinned version, a cache and a few tries cured it.
+- A green summary once hid tests that never ran. The summaries of test, verify and gds now compare with the list of tests.
+
+## All CI runs
+
+- The full list, one line per run: [ci/runs.csv](ci/runs.csv). Columns: run id, workflow, branch, commit, event, result, attempts, start in UTC, minutes.
+- Written by [scripts/ci_stats.py](../scripts/ci_stats.py) from the GitHub API; the docs workflow checks that the tables and charts equal the list.
+- Minutes are the time from start to end of a run, not the sum over its parallel jobs. Of a run started again only the last attempt counts.
+- Success rate = passed / (passed + failed); cancelled runs are left out.
+- "Removed workflows" are two that are no longer in the repository. A few branch names are shown as "other".
+
+<!-- ci_stats:begin -->
+
+- **1 720 runs** from 2026-11-14 to 2026-12-26: 1 427 passed, 115 failed, 177 were cancelled, 1 never started.
+- Started by: push 1 445, pull request 234, by hand 39, by the weekly timer 2.
+- Busiest day: 2026-12-16 with 219 runs.
+
+**Per workflow**
+
+| Workflow | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
+|---|---:|---:|---:|---:|---:|---:|
+| [verify](../.github/workflows/verify.yaml) | 277 | 200 | 9 | 68 | 96 % | 14 285 |
+| [gds](../.github/workflows/gds.yaml) | 99 | 47 | 36 | 16 | 57 % | 10 761 |
+| [test](../.github/workflows/test.yaml) | 275 | 235 | 4 | 36 | 98 % | 8 728 |
+| [interop](../.github/workflows/interop.yaml) | 254 | 245 | 2 | 7 | 99 % | 3 113 |
+| [sdf](../.github/workflows/sdf.yaml) | 24 | 16 | 3 | 5 | 84 % | 2 814 |
+| [docs](../.github/workflows/docs.yaml) | 505 | 416 | 55 | 33 | 88 % | 1 032 |
+| [workspace](../.github/workflows/workspace.yaml) | 10 | 6 | 0 | 4 | 100 % | 856 |
+| [full](../.github/workflows/full.yaml) | 8 | 6 | 1 | 1 | 86 % | 627 |
+| [power](../.github/workflows/power.yaml) | 28 | 22 | 2 | 4 | 92 % | 313 |
+| [hardcaml](../.github/workflows/hardcaml.yaml) | 16 | 15 | 1 | 0 | 94 % | 165 |
+| [freeze](../.github/workflows/freeze.yaml) | 124 | 124 | 0 | 0 | 100 % | 101 |
+| [neteq](../.github/workflows/neteq.yaml) | 19 | 15 | 1 | 3 | 94 % | 85 |
+| removed workflows | 81 | 80 | 1 | 0 | 99 % | 485 |
+| **All** | **1 720** | **1 427** | **115** | **177** | **93 %** | **43 365** |
+
+**Length of a passed run**
+
+| Workflow | Median run | Longest run |
+|---|---:|---:|
+| verify | 57.8 min | 159 min |
+| gds | 120.1 min | 425 min |
+| test | 22.1 min | 96 min |
+| interop | 8.8 min | 60 min |
+| sdf | 157.0 min | 273 min |
+| docs | 0.9 min | 48 min |
+| workspace | 128.8 min | 150 min |
+| full | 97.2 min | 130 min |
+| power | 10.4 min | 34 min |
+| hardcaml | 8.2 min | 34 min |
+| freeze | 0.2 min | 16 min |
+| neteq | 4.3 min | 10 min |
+| removed workflows | 4.6 min | 36 min |
+
+**Per month**
+
+| Month | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
+|---|---:|---:|---:|---:|---:|---:|
+| 2026-11 | 183 | 117 | 58 | 8 | 67 % | 4 727 |
+| 2026-12 | 1 537 | 1 310 | 57 | 169 | 96 % | 38 638 |
+
+<!-- ci_stats:end -->
+
+![Minutes per workflow](ci/minutes.svg)
+
+![CI runs started per day](ci/runs_per_day.svg)
+
+![Success rate per workflow](ci/success.svg)
+
+Many failed gds runs are layout trials, not faults: see [Dropped experiments](#dropped-experiments).
+
 ## Proven by CI
 
 | Claim | Run and job |
@@ -101,7 +209,7 @@ Every run cited in the docs that did not run on main, the dated log decisions.md
 | [48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905) | gds | `rtl-v2` | e5fdadb | 2026-12-10 | success | yes |
 | [48608903943](https://github.com/NotCleo/JS-PE/actions/runs/48608903943) | test | `rtl-v2` | 652e2c2 | 2026-12-10 | success | yes |
 | [48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344) | full (full run on the Gate 2 RTL) | `rtl-v2` | 652e2c2 | 2026-12-10 | success | yes |
-| [48616493672](https://github.com/NotCleo/JS-PE/actions/runs/48616493672) | gds | `ci-no-tags` | 66fbef4 | 2026-12-10 | success | yes |
+| [48616493672](https://github.com/NotCleo/JS-PE/actions/runs/48616493672) | gds (second attempt; the first was cancelled after 7 h 19 min) | `ci-no-tags` | 66fbef4 | 2026-12-10 | success | yes |
 | [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) | gds (Gate 2 sign-off GDS) | `rtl-v2` | 451bfdc | 2026-12-14 | success | yes |
 | [49502835796](https://github.com/NotCleo/JS-PE/actions/runs/49502835796) | verify | `arp-tap` | f69ee31 | 2026-12-15 | success | yes |
 | [49502866094](https://github.com/NotCleo/JS-PE/actions/runs/49502866094) | interop | `arp-tap` | f69ee31 | 2026-12-15 | failure | yes |

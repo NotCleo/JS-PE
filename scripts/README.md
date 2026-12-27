@@ -17,6 +17,7 @@
 | [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository and runs the quick commands of the guide | by hand |
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
 | [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table | by hand, workspace workflow |
+| [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
 

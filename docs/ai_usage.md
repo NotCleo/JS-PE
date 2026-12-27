@@ -22,8 +22,6 @@ Claude wrote the RTL, the tools, the tests, the proofs and the documents.
 | Claude Sonnet 5.5 | protocol families, CI, timing margins, OpenOCD and USB/IP bridges |
 | Claude Haiku 5.5 | subagent for test runs and reading web pages |
 
-We did not read every line of RTL.
-
 - Each phase was a slash command with a written procedure in [.claude/commands/](../.claude/commands). Fresh-eyes reviews ran as [subagents](../.claude/agents).
 - State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](decisions.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
 
@@ -78,33 +76,34 @@ grep -iE "user decision|user request|approved" docs/decisions.md | grep -vE "^\|
 
 ## 5. Where the models failed
 
-- The 25 most significant failures, 14 November to 16 December; a selection, not a full list. F = Claude Code, P = planner.
+- The 25 most significant failures, 14 November to 16 December; a selection. F = Claude Code, P = planner.
+- The full list, with the mistakes of our team, the tools and CI: [bugs](bugs.md). Each ID links to its row there.
 - Six were false claims by the model: F10, F12, P01, P02, P03 and P05.
 
 | ID | What went wrong | How it was found | Fix |
 |---|---|---|---|
-| F01 | A layout error of the memory macro ([run](https://github.com/NotCleo/JS-PE/actions/runs/43845628155)) was blamed on pin names for nine days | we asked for a second try | supply pins connected, macro back (D128) |
-| F02 | A prefetcher grew from a planned 6k to 10.7k µm² and broke 50 MHz | [GDS run](https://github.com/NotCleo/JS-PE/actions/runs/48153335233) | removed, 20 commits reverted (D438) |
-| F03 | All gate-level tests in one CI job; cancelled after 7 h | [CI](https://github.com/NotCleo/JS-PE/actions/runs/48616493672) | six shards (D446) |
-| F04 | A green sign-off run hid 15 slew and 2 capacitance violations | review of the [run](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) | wire length limits; counts read in every run (D436) |
-| F05 | The assembler's timing bound was too short in three cases | own exhaustive tests | bound corrected and swept (D294, D297) |
-| F06 | Whole programs designed in one reply hit the output limit | we saw no file written | design note first, then small steps |
-| F07 | Wait loops that matched themselves hung for over an hour, twice | we stopped them | a hook blocks the pattern |
-| F08 | The docs check was red in 41 runs in a row ([first](https://github.com/NotCleo/JS-PE/actions/runs/43566330232), [last](https://github.com/NotCleo/JS-PE/actions/runs/44528280411)) | the model itself, five days later | [fixed](https://github.com/NotCleo/JS-PE/actions/runs/44563418209) |
-| F09 | A workflow lost the exit status of failing tests | the model itself, after 3 h | `pipefail` wherever output is piped |
-| F10 | Skipped tests were printed as passed: 45/45 reported, 19 had run | we checked CI | pass, fail and skip counted apart |
-| F11 | Docs named features that were not in the programs | review | every claim names its test or run |
-| F12 | An equivalence check compared a constant with itself | review | removed; the ties are proven (D447) |
-| F13 | A CAN fix made the receiver ignore later edges | we asked for a test | fixed with a test (D521, D524) |
-| F14 | The SWD target lacked the overrun mode real debuggers use | OpenOCD | mode added (D527) |
-| F15 | A full RTL review missed a reset bug: word 0 ran twice | formal proof | RTL fix (D109) |
-| F16 | A public file named private paths | [CI](https://github.com/NotCleo/JS-PE/actions/runs/46502173117) | clean-up; a check on every push |
-| F17 | A requested test was left out without a word | we compared the list | test added |
-| F18 | Block tests had been failing unnoticed; CI did not run them | coverage run | fixed, and in CI (D285) |
-| P01 | An old status line was read as a current usage limit | we checked | no wait needed |
-| P02 | Told us to use a command that no longer exists | we tried it | another command |
-| P03 | Told us to start a review before its set-up was done | it failed twice | set up first |
-| P04 | Approved the prefetcher plan of F02 | GDS run | default path must stay intact first |
-| P05 | Gave a merge instruction for pull requests already merged | we saw the state | state read before instructing |
-| P06 | Missed that a helper downloaded a whole artifact | we saw it run | helper reads only the netlist (D122) |
-| P07 | Two names for one tag went unnoticed | we compared them | one name, fixed in one place (D444) |
+| [F01](bugs.md#b16) | A layout error of the memory macro ([run](https://github.com/NotCleo/JS-PE/actions/runs/43845628155)) was blamed on pin names for nine days | we asked for a second try | supply pins connected, macro back (D128) |
+| [F02](bugs.md#b46) | A prefetcher grew from a planned 6k to 10.7k µm² and broke 50 MHz | [GDS run](https://github.com/NotCleo/JS-PE/actions/runs/48153335233) | removed, 20 commits reverted (D438) |
+| [F03](bugs.md#b94) | All gate-level tests in one CI job; cancelled after 7 h | [CI](https://github.com/NotCleo/JS-PE/actions/runs/48616493672) | six shards (D446) |
+| [F04](bugs.md#b44) | A green sign-off run hid 15 slew and 2 capacitance violations | review of the [run](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) | wire length limits; counts read in every run (D436) |
+| [F05](bugs.md#b14) | The assembler's timing bound was too short in three cases | own exhaustive tests | bound corrected and swept (D294, D297) |
+| [F06](bugs.md#b20) | Whole programs designed in one reply hit the output limit | we saw no file written | design note first, then small steps |
+| [F07](bugs.md#b24) | Wait loops that matched themselves hung for over an hour, twice | we stopped them | a hook blocks the pattern |
+| [F08](bugs.md#b06) | The docs check was red in 42 runs in a row ([first](https://github.com/NotCleo/JS-PE/actions/runs/43566330232), [last](https://github.com/NotCleo/JS-PE/actions/runs/44528280411)) | the model itself, five days later | [fixed](https://github.com/NotCleo/JS-PE/actions/runs/44563418209) |
+| [F09](bugs.md#b48) | A workflow lost the exit status of failing tests | the model itself, after 3 h | `pipefail` wherever output is piped |
+| [F10](bugs.md#b22) | Skipped tests were printed as passed: 45/45 reported, 19 had run | we checked CI | pass, fail and skip counted apart |
+| [F11](bugs.md#b31) | Docs named features that were not in the programs | review | every claim names its test or run |
+| [F12](bugs.md#b49) | An equivalence check compared a constant with itself | review | removed; the ties are proven (D447) |
+| [F13](bugs.md#b47) | A CAN fix made the receiver ignore later edges | we asked for a test | fixed with a test (D521, D524) |
+| [F14](bugs.md#b32) | The SWD target lacked the overrun mode real debuggers use | OpenOCD | mode added (D527) |
+| [F15](bugs.md#b19) | A full RTL review missed a reset bug: word 0 ran twice | formal proof | RTL fix (D109) |
+| [F16](bugs.md#b36) | A public file named private paths | [CI](https://github.com/NotCleo/JS-PE/actions/runs/46502173117) | clean-up; a check on every push |
+| [F17](bugs.md#b25) | A requested test was left out without a word | we compared the list | test added |
+| [F18](bugs.md#b39) | Block tests had been failing unnoticed; CI did not run them | coverage run | fixed, and in CI (D285) |
+| [P01](bugs.md#b66) | An old status line was read as a current usage limit | we checked | no wait needed |
+| [P02](bugs.md#b67) | Told us to use a command that no longer exists | we tried it | another command |
+| [P03](bugs.md#b68) | Told us to start a review before its set-up was done | it failed twice | set up first |
+| [P04](bugs.md#b69) | Approved the prefetcher plan of F02 | GDS run | default path must stay intact first |
+| [P05](bugs.md#b70) | Gave a merge instruction for pull requests already merged | we saw the state | state read before instructing |
+| [P06](bugs.md#b71) | Missed that a helper downloaded a whole artifact | we saw it run | helper reads only the netlist (D122) |
+| [P07](bugs.md#b72) | Two names for one tag went unnoticed | we compared them | one name, fixed in one place (D444) |

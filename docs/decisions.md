@@ -4626,3 +4626,48 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: readable on GitHub, and every entry has a link
 - Cost: 0 cells
 - Affects: docs
+
+### D610
+
+2026-12-27
+
+- docs/story.md (51 steps in time order, with every step back) and docs/bugs.md (108 rows by cause: our team, Claude as coding agent, Claude in chat planning, tools, CI, public references).
+- The failure log of ai_usage.md stays and each of its IDs links to its row.
+- README 1.6 has the short form
+- Rejected: moving the failure log into bugs.md (AI usage must stand alone), one long text without a table
+- Reason: a reader sees the path and what each fault cost
+- Cost: 0
+- Affects: none
+
+### D611
+
+2026-12-27
+
+- docs/ci/runs.csv holds every CI run (workflow, branch, commit, event, result, minutes, date); scripts/ci_stats.py writes the tables of log_index.md and three SVG charts from it.
+- `--fetch` is run by hand, `--check` is offline and in `make check`.
+- Branches and workflows of removed work appear as "other" and "removed"
+- Rejected: asking GitHub in CI (slow, and the log would change with each push), a chart library
+- Reason: results of CI can be counted, not only cited
+- Cost: 0
+- Affects: none
+
+### D612
+
+2026-12-27
+
+- Prompt list: a paste mark of the first days is filled with the planned prompt of the same place and the same number of lines, from the list in the git history, and says so under the prompt; a project command is followed by the text of its file on that day; a table shows the set-up of Claude Code
+- Rejected: leaving the marks, filling them without a note
+- Reason: the first prompts can be read
+- Cost: 0
+- Affects: none
+
+### D613
+
+2026-12-27
+
+- verification.md 19 and 20: the methods in the order they were added with the gap each closed, one table of all methods with coverage, the blind spots.
+- README.md in docs, docs/scenarios, docs/spec, host, sw and tools, a longer one in scenarios; doc_lint refuses a tracked file there that its folder guide does not link
+- Rejected: a second page for verification
+- Reason: one place per question
+- Cost: 0
+- Affects: none

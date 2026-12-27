@@ -149,6 +149,32 @@ Correctness was checked without relying on the model:
 
 *Blocks and connections of the chip, taken from [src/](src/tt_um_notcleo_jspe.v). Each block is described in [architecture](docs/architecture.md).*
 
+### 1.6 How we got here
+
+```text
+ 1  read the brief and the Tiny Tapeout template, study processors and protocols
+ 2  -> requirements: pins, rates, 50 MHz, area
+ 3  -> three architectures, we choose guarded engines
+ 4  -> specification, instruction set, eight programs on paper
+ 5  -> assembler and simulator            <- back to 4: old events, short timing bound
+ 6  -> first layout with the memory macro <- back to a flip-flop memory
+ 7  -> RTL block by block, compared with the simulator in every clock
+ 8  -> first full layout                  <- back to 4: pads one clock later
+ 9  -> UART, SPI, I2C, first freeze; then WS2812, Manchester, CAN as programs
+10  -> formal proofs, planted errors      <- back to 7: a reset fault
+11  -> gate-level simulation of the layout
+12  -> second try of the memory macro     <- back to 6: its supply was never connected
+13  -> USB, debug, bridges, monitors; tests and proofs run in CI
+14  -> random traffic, coverage, reviews  <- back to 5: timing bound corrected
+15  -> Ethernet receiver and a prefetcher <- back to 50 MHz: prefetcher removed
+16  -> sigrok, OpenOCD, Linux as partners <- back to 13: SWD program fixed
+17  -> final freeze: power, layout delays, netlist equal to RTL
+18  -> five protocols drawn by a public beacon: four pass, one fails
+19  -> Hardcaml copy, use-case tests, scenarios, documents, release
+```
+
+The whole way, with dates and reasons: [story](docs/story.md). Every bug and mistake, sorted by cause: [bugs](docs/bugs.md).
+
 ## 2. Team
 
 - Team name: Iris
@@ -180,7 +206,11 @@ Correctness was checked without relying on the model:
 | Area | cell area by kind, module and region | [6.3](#63-area), [area](docs/area.md) |
 | Limits | what the chip cannot do, and what is not tested | [limits](docs/limits.md) |
 | Decisions | each design choice, its reason, the rejected option | [decisions](docs/decisions.md) |
+| Story | what we did, in time order, and where we went back | [1.6](#16-how-we-got-here), [story](docs/story.md) |
+| Bugs | every bug and mistake, by cause, with its fix | [bugs](docs/bugs.md) |
+| CI runs | how we used CI, a log of every run, charts | [log_index](docs/log_index.md#how-we-used-ci) |
 | AI usage | who did what, tokens, failures of the models | [1.5](#15-use-of-llms), [ai_usage](docs/ai_usage.md) |
+| Folder guides | what each file is for, and why it exists | [docs](docs/README.md), [spec](docs/spec/README.md), [host](host/README.md), [sw](sw/README.md), [scenarios](scenarios/README.md), [scenario data](docs/scenarios/README.md), [tools](tools/README.md) |
 | Notes on runs and history | which run a number or file came from, older results | [misc](docs/misc.md) |
 
 ### 3.1 Tiny Tapeout datasheet
