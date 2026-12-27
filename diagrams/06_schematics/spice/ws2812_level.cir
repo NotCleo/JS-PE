@@ -1,24 +1,39 @@
-* WS2812 data level at a 5 V strip (extra, not required by the competition)
-* Question: why the 74AHCT1G125? The WS2812B needs VIH = 0.7 x 5 V = 3.5 V; a Cleo pad drives 3.3 V.
-* Assumed, not from the repo: pad and buffer output 25 ohm, 100 pF for wire and input, buffer threshold 1.5 V, 5 ns delay.
-Vpad pad 0 PULSE(0 3.3 100n 4n 4n 396n 1250n)
-* direct
-R1 pad d1 25
-C1 d1 0 100p
-* 74AHCT1G125 at 5 V, then 330 ohm
-B1 y0 0 V = v(pad) > 1.5 ? 5 : 0
-R2 y0 y1 100
-C2 y1 0 50p
-E1 y2 0 y1 0 1
-R3 y2 y 25
-R4 y d2 330
-C3 d2 0 100p
+* WS2812: data level and supply of a 5 V strip
+* Does the strip see a 1, and does its supply hold?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b ws2812_level.cir
+Vpad pad 0 PULSE(0 3.3 100n 2n 2n 420n 1260n)
+Rpad pad q 100
+C1 q 0 15p
+B1 y 0 V=2.5*(1+tanh((V(q)-1.4)*8))
+Ro y yo 25
+Rs yo din 330
+C2 din 0 65p
+Rp2 pad direct 100
+C3 direct 0 65p
+V5 v5 0 5
+Rw v5 w 0.1
+Lw w strip 1u
+Cs strip n1 470u
+Resr n1 0 50m
+Iled strip 0 PULSE(0 1.8 200n 100n 100n 1 2)
+*check vdin expect=5 tol=2 min=3.5
+*check vdirect expect=3.3 tol=2
+*check trise expect=2.535e-08 tol=6 max=1e-07
+*check thigh expect=4.2e-07 tol=4 min=2.2e-07
+*check vstrip expect=4.91 tol=1 min=4.5
 .control
-tran 0.5n 1.3u
-meas tran vdirect MAX v(d1)
-meas tran vbuf MAX v(d2)
 set wr_singlescale
-wrdata ws2812_level.txt v(d1) v(d2)
-quit
+set filetype=ascii
+tran 500p 1.2u 0 500p
+meas tran vdin MAX v(din) FROM=0 TO=1u
+meas tran vdirect MAX v(direct) FROM=0 TO=1u
+meas tran trise TRIG v(din) VAL=0.5 RISE=1 TARG v(din) VAL=3.5 RISE=1
+meas tran thigh TRIG v(din) VAL=2.5 RISE=1 TARG v(din) VAL=2.5 FALL=1
+meas tran vstrip MIN v(strip) FROM=0 TO=1.2u
+wrdata ws2812_level v(din) v(direct) v(strip)
+if $?batchmode
+  quit
+end
+plot v(din) v(direct) v(strip)
 .endc
 .end

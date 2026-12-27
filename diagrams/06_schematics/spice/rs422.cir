@@ -1,0 +1,38 @@
+* RS-422: termination at the receiver, 50 m of cable
+* Does the encoder pair arrive with enough level?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b rs422.cir
+.param Rt=100
+Vp dp 0 PULSE(0 3.3 1u 5n 5n 1u 2u)
+Rop dp a 17
+T1 a b fa fb Td=250n Z0=100
+Rt fa fb {Rt}
+Vn dn 0 PULSE(3.3 0 1u 5n 5n 1u 2u)
+Ron dn b 17
+Rref b 0 1Meg
+Rcm fb 0 1Meg
+B1 diff 0 V=V(fa)-V(fb)
+.options method=gear
+*check vfar step=100 expect=2.463 tol=3 min=2
+*check vlow step=100 expect=-2.463 tol=3 max=-2
+*check vpk step=100 expect=2.463 tol=5
+*check tpd step=100 expect=2.5e-07 tol=3
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 100 100k
+  alterparam Rt=$val
+  reset
+  echo step $val
+  tran 1n 6u 0 1n
+  meas tran vfar FIND v(diff) AT=1.9u
+  meas tran vlow FIND v(diff) AT=2.9u
+  meas tran vpk MAX v(diff) FROM=1u TO=2u
+  meas tran tpd TRIG v(dp) VAL=1.65 RISE=1 TARG v(diff) VAL=0.2 RISE=1
+  wrdata rs422_$val v(diff)
+end
+if $?batchmode
+  quit
+end
+plot v(diff)
+.endc
+.end

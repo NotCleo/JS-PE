@@ -1,0 +1,29 @@
+* Wiegand output: open collector with NPN
+* Are the pulses at the panel clean after 100 m of cable?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b wiegand.cir
+V5 v5 0 5
+Vpad pad 0 PULSE(0 3.3 50u 10n 10n 50u 1m)
+Rpad pad tx 100
+Rb tx base 4.7k
+Rbe base 0 47k
+Rpu v5 d0 1k
+Q1 d0 base 0 0 NPN1
+Cc d0 0 10n
+.model NPN1 NPN(Is=1e-14 Bf=150 Vaf=80 Cje=8p Cjc=4p Tf=0.4n)
+*check vlow max=1
+*check vidle expect=5 tol=1 min=4
+*check trise expect=1.589e-05 tol=8 max=0.0002
+.control
+set wr_singlescale
+set filetype=ascii
+tran 50n 300u 0 50n
+meas tran vlow FIND v(d0) AT=95u
+meas tran vidle FIND v(d0) AT=45u
+meas tran trise TRIG v(pad) VAL=1.65 FALL=1 TARG v(d0) VAL=4 RISE=1
+wrdata wiegand v(d0)
+if $?batchmode
+  quit
+end
+plot v(d0)
+.endc
+.end

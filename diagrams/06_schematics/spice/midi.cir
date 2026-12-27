@@ -1,0 +1,33 @@
+* MIDI: current loop at 3.3 V
+* Do 5 mA flow, and is the opto-isolator output fast enough?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b midi.cir
+V1 vdd 0 3.3
+Vtx tx 0 PULSE(3.3 0 10u 20n 20n 32u 64u)
+Ra vdd p4 33
+Rrx p4 la 220
+D1 la p5 IRLED
+Rc p5 drv 10
+Rdrv drv tx 12
+Rpu vdd rx 1k
+Sopto rx 0 p4 la OPTO
+Crx rx 0 50p
+B1 ma 0 V=(V(p4)-V(la))/0.22
+.model IRLED D(Is=1e-12 N=2 Rs=1)
+.model OPTO SW(Ron=50 Roff=100Meg Vt=0.55 Vh=0.05)
+*check iloop expect=7.69 tol=3 min=5
+*check trise expect=1.099e-07 tol=5 max=2e-06
+*check vlow expect=0.1571 tol=3 max=0.99
+.control
+set wr_singlescale
+set filetype=ascii
+tran 20n 90u 0 20n
+meas tran iloop FIND v(ma) AT=30u
+meas tran trise TRIG v(rx) VAL=0.33 RISE=1 TARG v(rx) VAL=2.97 RISE=1
+meas tran vlow FIND v(rx) AT=30u
+wrdata midi v(ma) v(rx)
+if $?batchmode
+  quit
+end
+plot v(ma) v(rx)
+.endc
+.end

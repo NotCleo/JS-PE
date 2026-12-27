@@ -1,0 +1,22 @@
+* IrDA transceiver: supply filter for the LED pulses
+* Does the supply of the transceiver stay high enough?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b irda.cir
+V1 vdd 0 3.3
+Rs vdd vled 4.7
+Cs vled 0 4.7u
+Iled vled 0 PULSE(0 0.3 10u 50n 50n 1.58u 8.68u)
+*check vmin expect=2.993 tol=1 min=2.4
+*check vmax expect=3.077 tol=1 max=3.6
+.control
+set wr_singlescale
+set filetype=ascii
+tran 50n 250u 0 50n
+meas tran vmin MIN v(vled) FROM=200u TO=250u
+meas tran vmax MAX v(vled) FROM=200u TO=250u
+wrdata irda v(vled)
+if $?batchmode
+  quit
+end
+plot v(vled)
+.endc
+.end

@@ -229,6 +229,7 @@ The drawings are listed in [diagrams/README.md](../diagrams/README.md). This is 
 - 25 December: three software drawings were added: the toolchain, the host library and the steps of a new protocol.
 - 25 December: the UART echo on the demo board and the Ethernet Pmod brought the numbered set to 68.
 - 26 December: the folders got the numbers 01 to 09, one README lists every drawing, and `diagrams/template/` has a script for each kind.
+- 27 December: the plots became 39, one per external circuit, each with an LTspice and an ngspice file.
 - The wording is controller and target in every drawing.
 - CI run ids come from one file, `diagrams/gen/runs.py`, and are never typed into a drawing.
 - A drawing that shows something not run on hardware says so.

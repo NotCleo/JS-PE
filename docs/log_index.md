@@ -41,6 +41,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | [interop](../.github/workflows/interop.yaml) | OpenOCD, Linux USB/IP and Linux ARP against the simulated chip | pull requests, push to main | one job per partner, 3 | nothing |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | builds the Hardcaml copy and proves it equal | pull requests and main, when it changes | 6 proofs, 3 tests | logs |
 | [workspace](../.github/workflows/workspace.yaml) | builds the container and follows the installation guide | pull requests on tools and template, main | 2 processors | container image |
+| [spice](../.github/workflows/spice.yaml) | every external circuit in ngspice | push on circuits, wiring page | none | plots |
 
 - Started by hand: gds, sdf, neteq and power on the commit to sign off, full between its weekly runs, and the planted errors of verify.
 - sdf, neteq, power and full read the netlist of a finished gds run, so they need no new layout.

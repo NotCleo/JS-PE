@@ -5,19 +5,8 @@ import re
 import sys
 
 import parts
+import spice_circuits
 
-SPICE = [
-    ("i2c_rise", "SPICE: I2C rise time for two pull-up values",
-     ["Question: up to which bus capacitance do 4.7 kΩ and 2.2 kΩ meet the I2C rise-time limits?",
-      "400 kHz (300 ns): about 75 pF with 4.7 kΩ, about 160 pF with 2.2 kΩ.", "100 kHz (1000 ns): about 250 pF with 4.7 kΩ; 2.2 kΩ stays below the limit up to 400 pF."], "docs/spec/pins.md"),
-    ("eth_tx", "SPICE: 10BASE-T transmit level on 100 Ω",
-     ["Question: does the Pmod's line driver reach the 2.2 to 2.8 V peak of the standard?",
-      "Typical values give 2.45 V, inside the range.", "The worst corners do not: 1.88 V low and 2.86 V high. The 15 Ω resistors are therefore to be trimmed on the bench.",
-      "Same result as the hand calculation in WIRING section 8.3."], "docs/wiring.md"),
-    ("ws2812_level", "SPICE: WS2812 data level at a 5 V strip",
-     ["Question: why the 74AHCT1G125?", "A 5 V strip needs 3.5 V for a 1. A 3.3 V pad stays below that; the buffer reaches 5 V.",
-      "Assumed: 25 Ω outputs and 100 pF of wire and input capacitance."], "docs/spec/pins.md"),
-]
 USE_TEXT = {
     "use_sensor": ["The controller under test runs the driver. Cleo answers at the sensor's address and holds SCL low on the read you choose.",
                    "Program: i2c_tgt.s; test: test/test_usecases.py (RTL) and sw/tests/test_usecases.py (ISS).",
@@ -62,8 +51,9 @@ def build(out):
             src = "docs/wiring.md"
         reg.append(dict(folder="06_schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
         reg.append(dict(folder="07_wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
-    for n, t, b, s in SPICE:
-        reg.append(dict(folder="06_schematics/spice", name=n, title=t, steps=None, bullets=b + ["Extra, not required by the competition. Netlist: diagrams/06_schematics/spice/%s.cir" % n], sources=s))
+    for c in spice_circuits.CIRCUITS:
+        reg.append(dict(folder="06_schematics/spice", name=c["name"], title="SPICE: " + c["title"], steps=None, sources="docs/wiring.md",
+                        bullets=[c["question"], "Schematic and netlist: diagrams/06_schematics/spice/%s.asc and .cir" % c["name"]]))
     json.dump(reg, open(os.path.join(out, "_parts.json"), "w"), indent=1)
     return reg
 

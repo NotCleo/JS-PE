@@ -1,0 +1,45 @@
+* CAN with a transceiver: termination and TXD pull-up, 20 m of cable
+* Are dominant and recessive inside the levels of the bus?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b can.cir
+.param Rt=120
+V1 vdd 0 3.3
+Vd d 0 PULSE(0 3.3 1u 10n 10n 2u 4u)
+Rtx vdd txd 10k
+Ileak txd 0 10u
+Ctx txd 0 20p
+Sh vdd canh d 0 DRV
+Rt1 canh canl 120
+Rch vcm canh 15k
+T1 canh canl fh fl Td=100n Z0=120
+Rt2 fh fl {Rt}
+Ch fh fl 100p
+Sl canl 0 d 0 DRV
+Rcl vcm canl 15k
+Vc vcm 0 2.3
+Rcm fl 0 1Meg
+B1 diff 0 V=V(fh)-V(fl)
+.model DRV SW(Ron=20 Roff=10Meg Vt=1.65 Vh=0.1)
+*check vdom step=120 expect=1.98 tol=3 min=1.5 max=3
+*check vrec step=120 max=0.05
+*check trec step=120 max=2e-07
+*check vtxd step=120 expect=3.2 tol=2 min=2.31
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 120 100k
+  alterparam Rt=$val
+  reset
+  echo step $val
+  tran 2n 8u 0 2n
+  meas tran vdom FIND v(diff) AT=2.8u
+  meas tran vrec FIND v(diff) AT=4.8u
+  meas tran trec TRIG v(d) VAL=1.65 FALL=1 TARG v(diff) VAL=0.5 FALL=1
+  meas tran vtxd FIND v(txd) AT=7.9u
+  wrdata can_$val v(diff)
+end
+if $?batchmode
+  quit
+end
+plot v(diff)
+.endc
+.end

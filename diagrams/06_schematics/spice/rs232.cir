@@ -1,0 +1,24 @@
+* RS-232: driver level and slope at the worst load
+* Does the line reach 5 V, and is it slow enough?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b rs232.cir
+Vt t 0 PULSE(-6 6 2u 600n 600n 8.08u 17.36u)
+Ro t line 300
+Rl line 0 3k
+Cl line 0 1n
+*check vhi expect=5.455 tol=2 min=5
+*check vlo expect=-5.455 tol=2 max=-5
+*check tslope min=2e-07 max=5e-07
+.control
+set wr_singlescale
+set filetype=ascii
+tran 10n 40u 0 10n
+meas tran vhi FIND v(line) AT=10u
+meas tran vlo FIND v(line) AT=18u
+meas tran tslope TRIG v(line) VAL=-3 RISE=1 TARG v(line) VAL=3 RISE=1
+wrdata rs232 v(line)
+if $?batchmode
+  quit
+end
+plot v(line)
+.endc
+.end

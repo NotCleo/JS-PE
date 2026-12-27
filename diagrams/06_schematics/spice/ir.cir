@@ -1,0 +1,36 @@
+* Infrared: LED driver and receiver module
+* Does the LED get its 100 mA, and how much does the pad give?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b ir.cir
+V1 vdd 0 3.3
+Vpad pad 0 PULSE(0 3.3 5u 10n 10n 8.77u 26.3u)
+Rpad pad tx 100
+Rb tx base 680
+Rbe base 0 10k
+D1 vdd n1 IRLED
+Rled n1 k 18
+Q1 k base 0 0 NPN1
+Rrx vdd rx 30k
+Smod rx 0 pad 0 MODU
+Crx rx 0 30p
+B1 ma 0 V=(V(pad)-V(tx))*10
+B2 led 0 V=I(V1)*(-1000)
+.model IRLED D(Is=1e-12 N=2 Rs=1)
+.model NPN1 NPN(Is=1e-14 Bf=150 Vaf=80 Cje=8p Cjc=4p Tf=0.4n)
+.model MODU SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
+*check iled expect=98.56 tol=6 min=80 max=120
+*check ipad expect=3.205 tol=4 max=4
+*check vce max=0.3
+.control
+set wr_singlescale
+set filetype=ascii
+tran 10n 70u 0 10n
+meas tran iled FIND v(led) AT=12u
+meas tran ipad FIND v(ma) AT=12u
+meas tran vce FIND v(k) AT=12u
+wrdata ir v(led)
+if $?batchmode
+  quit
+end
+plot v(led)
+.endc
+.end
