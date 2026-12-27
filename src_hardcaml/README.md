@@ -1,6 +1,6 @@
 # Cleo RTL in Hardcaml
 
-[Root README](../README.md) · [src/](../src) · [ARCHITECTURE](../docs/architecture.md)
+[Root README](../README.md) · [src/](../src) · [architecture](../docs/architecture.md)
 
 - A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 - It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
@@ -74,28 +74,37 @@ scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, 
 
 | Verilog (`src/`) | Hardcaml (`src_hardcaml/src/`) | Notes |
 |---|---|---|
-| `tt_um_notcleo_jspe.v` | `tt_um_notcleo_jspe.ml` | chip top, Tiny Tapeout pins; argument `mem` selects the memory |
-| `jspe_alu.v` | `jspe_alu.ml` | |
-| `jspe_arb.v` | `jspe_arb.ml` | |
-| `jspe_engine.v` | `jspe_engine.ml` | |
-| `jspe_epins.v` | `jspe_epins.ml` | `bnd` is two 12-bit registers, one per write enable |
-| `jspe_eth_crc.v` | `jspe_eth_crc.ml` | |
-| `jspe_eth_dpll.v` | `jspe_eth_dpll.ml` | combinational, signed arithmetic |
-| `jspe_eth_rx.v` | `jspe_eth_rx.ml` | |
-| `jspe_eth_smp.v` | `jspe_eth_smp.ml` | two flops on the falling clock edge |
-| `jspe_feed.v` | `jspe_feed.ml` | |
-| `jspe_fifo.v` | `jspe_fifo.ml` | functor over `W`; printed as `jspe_fifo` (8 bits) and `jspe_fifo_w9` |
-| `jspe_lfsr.v` | `jspe_lfsr.ml` | `poly` is two 16-bit registers, one per write enable |
-| `jspe_link.v` | `jspe_link.ml` | |
-| `jspe_mem.v` | `jspe_mem.ml` | `Sram` (default) or `Flop`, in place of `JSPE_MEM_FLOP` |
-| `jspe_pins.v` | `jspe_pins.ml` | |
-| `jspe_seq.v` | `jspe_seq.ml` | |
-| `jspe_shift.v` | `jspe_shift.ml` | |
-| `jspe_sig.v` | `jspe_sig.ml` | |
-| `jspe_timer.v` | `jspe_timer.ml` | |
-| `RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v` | `RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml` | SRAM macro, an `Instantiation` with the same ports |
-| `jspe_isa.vh` | `jspe_isa.ml` | encodings |
-| | `jspe_util.ml` | helpers shared by the modules |
+| `tt_um_notcleo_jspe.v` | [tt_um_notcleo_jspe.ml](src/tt_um_notcleo_jspe.ml) | chip top, Tiny Tapeout pins; argument `mem` selects the memory |
+| `jspe_alu.v` | [jspe_alu.ml](src/jspe_alu.ml) | |
+| `jspe_arb.v` | [jspe_arb.ml](src/jspe_arb.ml) | |
+| `jspe_engine.v` | [jspe_engine.ml](src/jspe_engine.ml) | |
+| `jspe_epins.v` | [jspe_epins.ml](src/jspe_epins.ml) | `bnd` is two 12-bit registers, one per write enable |
+| `jspe_eth_crc.v` | [jspe_eth_crc.ml](src/jspe_eth_crc.ml) | |
+| `jspe_eth_dpll.v` | [jspe_eth_dpll.ml](src/jspe_eth_dpll.ml) | combinational, signed arithmetic |
+| `jspe_eth_rx.v` | [jspe_eth_rx.ml](src/jspe_eth_rx.ml) | |
+| `jspe_eth_smp.v` | [jspe_eth_smp.ml](src/jspe_eth_smp.ml) | two flops on the falling clock edge |
+| `jspe_feed.v` | [jspe_feed.ml](src/jspe_feed.ml) | |
+| `jspe_fifo.v` | [jspe_fifo.ml](src/jspe_fifo.ml) | functor over `W`; printed as `jspe_fifo` (8 bits) and `jspe_fifo_w9` |
+| `jspe_lfsr.v` | [jspe_lfsr.ml](src/jspe_lfsr.ml) | `poly` is two 16-bit registers, one per write enable |
+| `jspe_link.v` | [jspe_link.ml](src/jspe_link.ml) | |
+| `jspe_mem.v` | [jspe_mem.ml](src/jspe_mem.ml) | `Sram` (default) or `Flop`, in place of `JSPE_MEM_FLOP` |
+| `jspe_pins.v` | [jspe_pins.ml](src/jspe_pins.ml) | |
+| `jspe_seq.v` | [jspe_seq.ml](src/jspe_seq.ml) | |
+| `jspe_shift.v` | [jspe_shift.ml](src/jspe_shift.ml) | |
+| `jspe_sig.v` | [jspe_sig.ml](src/jspe_sig.ml) | |
+| `jspe_timer.v` | [jspe_timer.ml](src/jspe_timer.ml) | |
+| `RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v` | [RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml](src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml) | SRAM macro, an `Instantiation` with the same ports |
+| `jspe_isa.vh` | [jspe_isa.ml](src/jspe_isa.ml) | encodings |
+| | [jspe_util.ml](src/jspe_util.ml) | helpers shared by the modules |
+
+Other files:
+
+| File | What it is |
+|---|---|
+| [bin/generate.ml](bin/generate.ml) | prints the Verilog of one module or of all; options `--mem` and `-o` |
+| [dune-project](dune-project), [bin/dune](bin/dune), [src/dune](src/dune) | build files of dune |
+| [opam](opam) | the packages with their versions |
+| [.gitignore](.gitignore) | keeps the build output out of git |
 
 ## What is expressed differently
 

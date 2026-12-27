@@ -4685,3 +4685,69 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader can open, change and run each circuit, and no value stands without its calculation
 - Cost: 0, no chip change
 - Affects: replaces the three plots of D573
+
+### D616
+
+2026-12-27
+
+- workspace_check.sh has --quick (every part, but a small set of simulator and system tests) and --full (all of `make swtest`, the default and what CI runs). The guide names --quick first.
+- Outside the image a tool passes with a minimum version: Python 3.11, Icarus 12, Verilator 5, Yosys 0. Inside the image the versions must be exact.
+- Rejected: exact versions everywhere (a working own installation failed), only one mode
+- Reason: a reader knows in about a minute if the installation works
+- Cost: 0
+- Affects: D593
+
+### D617
+
+2026-12-27
+
+- doc_lint reads every tracked .md file; the dated pages in docs/history/ and .claude/ are read for links, em dashes and private names only.
+- New checks: scenario workload counts against workloads.yaml, the number after a link to a test file against that file, link labels in the capitals of old file names, and the folder guides of docs/history, docs/trial_logs, host/examples and src_hardcaml.
+- files_index.py writes and checks the size column of the 44 guides in files/.
+- Found by them: four wrong test counts in verification.md and two in architecture.md.
+- Rejected: a list of pages kept by hand
+- Reason: a new page or a changed count cannot be missed
+- Cost: 0
+- Affects: D597, D598
+
+### D618
+
+2026-12-27
+
+- scn_load.py check also refuses code at or above word 422 (MEM_DATA) when another program is loaded with it, for all scenario images. Programs that reach these words alone are named in limits.md and memmap.md.
+- Rejected: a check in the assembler (frozen)
+- Reason: the fixed data words of other programs start there; an overlap gives wrong data and no error
+- Cost: 0
+- Affects: D209, D567
+
+### D619
+
+2026-12-27
+
+- fresh_clone_check.sh runs `make check` and each index check by itself, and reads the newest run of every workflow, not of six.
+- Rejected: a second list of checks beside `make check`
+- Reason: a red workflow or an old table is seen before a release
+- Cost: 0
+- Affects: none
+
+### D620
+
+2026-12-27
+
+- verification.md: one table of all methods, in section 2. implementation.md: the changes for Tiny Tapeout are section 5, their details sit in sections 3, 4 and 6. architecture.md: one module table.
+- Every page numbers all its H2 headings or none; the old anchors stay.
+- README: a quick start under the tip box and eight milestones instead of a table. docs/README.md: three reading tracks.
+- Rejected: a new page for the overview
+- Reason: one place per fact; a reader with ten minutes has a path
+- Cost: 0
+- Affects: D581, D613
+
+### D621
+
+2026-12-27
+
+- src_hardcaml/opam accepts dune from 3.11 to below 4.0 instead of one version.
+- Rejected: no upper limit
+- Reason: dune-project asks for 3.11, and an exact version clashes with other packages of a reader's switch
+- Cost: 0
+- Affects: none

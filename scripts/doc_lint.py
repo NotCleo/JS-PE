@@ -10,14 +10,9 @@ from prompt_list import leaks
 from mdblock import nb_tables
 
 REPO = "NotCleo/JS-PE"
-DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
-       sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
-       sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/README.md", "host/examples/README.md", "sw/README.md", "tools/README.md", "docs/scenarios/README.md", "test/README.md", "scenarios/README.md", "scripts/README.md"] + \
-       sorted(glob.glob("diagrams/**/*.md", recursive=True)) + ["docs/history/README.md", "docs/ai/prompt-list/prompts.md",
-                                              "src_hardcaml/README.md", "CLAUDE.md"]
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
-SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"}  # dated logs: old paths and counts are history
+DOCS = subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split()  # every tracked page
+SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.startswith(("docs/history/", ".claude/")) and not p.endswith("README.md")}  # dated logs and session files: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
@@ -108,6 +103,12 @@ def facts():
     if n:
         f["all_fast"], f["all_sw"], f["all_slow"] = n[0], n[1], n[1] - n[0]
     f["all_cocotb"] = cocotb_count(bench)
+    if os.path.exists("docs/scenarios/workloads.yaml"):
+        import yaml
+        wl = {k: v for k, v in yaml.safe_load(open("docs/scenarios/workloads.yaml")).items() if not k.startswith("check-")}
+        f["wl_load"] = sum(v.get("window") == "load" for v in wl.values())
+        f["wl"] = len(wl) - f["wl_load"]
+        f["wl_scn"] = len({s for v in wl.values() if v.get("window") != "load" for s in [v["scenario"]] + v["members"]})
     for name, files in (("trial", trial), ("post", post)):
         sw = [p for p in files if p.startswith("sw/")]
         f[name + "_cocotb"] = cocotb_count(p for p in files if p.startswith("test/"))
@@ -128,7 +129,7 @@ COUNTS = [
     ("docs/verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
     ("docs/verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
     ("docs/verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
-    ("docs/verification.md", r"engine against the ISS \| ([\d ]+) tests pass", ["unit"]),
+    ("docs/verification.md", r"\| ([\d ]+) block tests pass", ["unit"]),
     ("docs/verification.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
     ("docs/verification.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
     ("docs/info.md", r"at RTL, ([\d ]+) system and ([\d ]+) block tests pass", ["all_cocotb", "unit"]),
@@ -139,6 +140,10 @@ COUNTS = [
     ("docs/writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
     ("docs/writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
     ("docs/writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
+    ("README.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/verification.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/log_index.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/power.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) stand for the ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
     ("docs/misc.md", r"- ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers: ", ["all_fast", "props", "covers"]),
     ("docs/misc.md", r"- ([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests: ", ["all_cocotb", "trial_cocotb", "unit"]),
 ]
@@ -147,7 +152,7 @@ COUNTS = [
 def check_counts(f, out):
     f = {k: v - NEW_TESTS if k in ("all_fast", "all_sw") else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
-        ms = list(re.finditer(rx, read(path)))
+        ms = list(re.finditer(rx, read(path).replace("<br>", " ")))
         if not ms:
             out.append(f"{path}: count pattern not found: {rx}")
         for m in ms:
@@ -347,7 +352,7 @@ def check_coverage(f, out):
     got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "### 10.2 ")}
     if got != want:
         out.append(f"{path} 10.2: {got}, protocol_tests.yaml gives {want}")
-    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", read("docs/verification.md"))
+    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", read("docs/verification.md").replace("<br>", " "))
     if not v or [int(x) for x in v.groups()] != want["Total"]:
         out.append(f"docs/verification.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
     gens = collect(["sw/tests/test_rnd.py"], JSPE_RND_SEEDS="1")
@@ -404,7 +409,7 @@ def check_links(out):  # every relative link and picture in every tracked .md fi
         body = re.sub(r"`[^`\n]*`|\(\"[^\"\n]*\"\)", "", "\n".join(line for _, line in unfenced(text)))
         for t in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", body) + re.findall(r"(?:src|srcset|href)=\"([^\"#\s]+)", body):
             n += 1
-            if re.match(r"\w+:", t) or t.startswith("/") or t.startswith("../../workflows/"):  # GitHub badge routes
+            if re.match(r"\w+:", t) or t.startswith("/"):
                 continue
             if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(p), t))):
                 out.append(f"{p}: missing link target {t}")
@@ -449,7 +454,7 @@ def check_diagram_count(out):  # D589: every page that names the number of numbe
 
 
 def check_units(out):  # D598: no table cell can break between a number and its unit, or inside a number
-    for p in sorted(set(DOCS) - {PROMPTS + "prompts.md"}):
+    for p in sorted(set(DOCS) - SKIP | {"docs/decisions.md"}):
         text = open(p, encoding="utf-8").read()
         out += [f"{p}:{n}: normal space between a number and its unit in a table, use U+00A0 (python3 scripts/mdblock.py --write)"
                 for n, (a, b) in enumerate(zip(text.split("\n"), nb_tables(text).split("\n")), 1) if a != b]
@@ -460,7 +465,7 @@ def check_folder_lists(out):  # D597: the guide of a folder links every tracked 
         text = read(f"{d}/README.md")
         ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
         out += [f"{d}/README.md: no entry for {p}" for p in ls if p != f"{d}/README.md" and f"]({p[len(d) + 1:]})" not in text]
-    for d in ("docs", "docs/scenarios", "docs/spec", "host", "sw", "tools"):  # a link to a folder covers what is in it
+    for d in ("docs", "docs/history", "docs/scenarios", "docs/spec", "docs/trial_logs", "host", "host/examples", "src_hardcaml", "sw", "tools"):  # a link to a folder covers what is in it
         text = read(f"{d}/README.md")
         ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
         for p in ls:
@@ -472,6 +477,31 @@ def check_folder_lists(out):  # D597: the guide of a folder links every tracked 
         have = cocotb_count(["test/" + f])
         if int(n or 0) != have:
             out.append(f"test/README.md: {f}: {n or 0} tests, the file has {have}")
+
+
+TEST_SAYS = re.compile(r"\]\((?:\.\./)*((?:test|sw/tests)/[\w/]+\.py)\) \((\d+)(?=[,)])")
+
+
+def check_test_counts(texts, out):  # "(N)" after a link to a test file: its cocotb tests, or its test functions under sw/tests
+    for p, t in texts.items():
+        for m in TEST_SAYS.finditer(t):
+            if not os.path.exists(m[1]):
+                continue  # check_links
+            have = cocotb_count([m[1]]) if m[1].startswith("test/") else len(re.findall(r"(?m)^def test_", read(m[1])))
+            if have != int(m[2]):
+                out.append(f"{p}: {m[1]} ({m[2]}), the file has {have}")
+
+
+# old file names in capitals: a link says what it opens in words. Real names (README.md, PLAN.md) and acronyms are fine
+CAPS = re.compile(r"\[(?:AI_USAGE|APPLICATIONS|ARCH_CANDIDATES|ARCHITECTURE|AREA|DECISIONS|FLEXIBILITY_TRIAL|IMPLEMENTATION|ISA|ISA_REFERENCE|LIMITS|LOG_INDEX|MEMMAP|"
+                  r"PINS|POWER|PROTOCOLS|SIGROK|SOFTWARE|TIMING|VERIFICATION|VERIF_PLAN|WAVEFORMS|WIRING|WRITEUP)(?:\.md)?(?: (?:section )?[F\d][\d.]*)?\]\(")
+CAPS_OK = ("docs/decisions.md", "docs/history/", PROMPTS, "docs/wiring.md", "diagrams/06_schematics/")  # history; the last two are being edited elsewhere
+
+
+def check_labels(out):  # D616
+    for p in DOCS:
+        if not p.startswith(CAPS_OK):
+            out += [f"{p}:{n}: link label {m[0][:-1]} in capitals, use words" for n, line in enumerate(read(p).split("\n"), 1) for m in CAPS.finditer(line)]
 
 
 def check_io(out):  # D599: the IO table of the datasheet has the pin names of info.yaml
@@ -627,6 +657,8 @@ def main():
         check_paths(p, t, out)
         check_tables(p, t, out)
     check_links(out)
+    check_labels(out)
+    check_test_counts(texts, out)
     check_images(out)
     f = facts()
     if "sw_all" not in f:

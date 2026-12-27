@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# Index of every tracked file under files/, written into files/README.md between its markers: one table per step folder (File | Contents | Size).
-# usage: files_index.py [--write | --check]; exit 1 if a file has no description below, or with --check if the README differs
+# Index of every tracked file under files/, written into files/README.md between its markers: one table per step folder (File | Contents | Size),
+# and the Size column of every README below files/: rows whose place is "here" or "repository", from the file that the row links.
+# usage: files_index.py [--write | --check]; exit 1 if a file has no description below, or with --check if a README differs
 import fnmatch, os, re, subprocess, sys
 from mdblock import nb
 
@@ -118,6 +119,20 @@ def size(n):
     return nb(f"{n} B" if n < 1000 else f"{n / 1e3:.1f} kB" if n < 1e6 else f"{n / 1e6:.1f} MB")
 
 
+def sizes(doc, new):  # the text of a folder README with the size of every linked file of this repository; new: texts not yet written
+    out = []
+    for line in open(doc, encoding="utf-8").read().split("\n"):
+        c = line.split("|")
+        link = re.match(r" \[[^\]]*\]\((?!\w+:)([^)#]+)(?:#[^)]*)?\) $", c[1]) if len(c) == 6 else None
+        if link and re.match(r" (here|repository)\b", c[3]):
+            f = os.path.normpath(os.path.join(os.path.dirname(doc), link[1]))
+            if os.path.isfile(f) and not f.endswith("/README.md"):  # a guide has no size, its folder is the link
+                n = len(new[f].encode()) if f in new else os.path.getsize(f)
+                c[4] = " " + "; ".join([size(n)] + c[4].strip().split("; ")[1:]) + " "  # "here, PDK": the second size is the PDK's file
+        out.append("|".join(c))
+    return "\n".join(out)
+
+
 def text(path):  # sentence for the path below files/, or None
     base = os.path.basename(path)
     for pat, t in TEXT:
@@ -129,7 +144,7 @@ def text(path):  # sentence for the path below files/, or None
     return None
 
 
-def index():
+def index(new):
     ls = subprocess.run(["git", "ls-files", "files"], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
     folders, miss = {}, []
     for f in sorted(ls):
@@ -139,7 +154,7 @@ def index():
         t = text(p)
         if not t:
             miss.append(p)
-        folders.setdefault(p.split("/")[0], []).append((p.split("/", 1)[1], t, size(os.path.getsize(f))))
+        folders.setdefault(p.split("/")[0], []).append((p.split("/", 1)[1], t, size(len(new[f].encode()) if f in new else os.path.getsize(f))))
     if miss:
         sys.exit("files_index: no description for " + ", ".join(miss))
     out = []
@@ -150,16 +165,22 @@ def index():
 
 
 def main():
-    body, n = index()
-    old = open(DOC, encoding="utf-8").read()
-    if BEGIN not in old or END not in old:
+    ls = subprocess.run(["git", "ls-files", "files/*/README.md"], capture_output=True, text=True, check=True).stdout.split()
+    old = {p: open(p, encoding="utf-8").read() for p in ls + [DOC]}
+    new = {}
+    for p in ls:
+        new[p] = sizes(p, new)
+    body, n = index(new)
+    if BEGIN not in old[DOC] or END not in old[DOC]:
         sys.exit(f"files_index: {DOC} has no markers")
-    new = old[:old.index(BEGIN) + len(BEGIN)] + "\n" + body + "\n" + old[old.index(END):]
+    new[DOC] = old[DOC][:old[DOC].index(BEGIN) + len(BEGIN)] + "\n" + body + "\n" + old[DOC][old[DOC].index(END):]
+    diff = [p for p in new if new[p] != old[p]]
     if "--write" in sys.argv:
-        open(DOC, "w", encoding="utf-8").write(new)
-    elif "--check" in sys.argv and new != old:
-        sys.exit(f"{DOC}: file index differs from files/, run python3 scripts/files_index.py --write")
-    print(f"files_index: {n} files described")
+        for p in diff:
+            open(p, "w", encoding="utf-8").write(new[p])
+    elif "--check" in sys.argv and diff:
+        sys.exit(f"{', '.join(diff)}: file index or sizes out of date, run python3 scripts/files_index.py --write")
+    print(f"files_index: {n} files described, sizes in {len(new)} guides")
 
 
 if __name__ == "__main__":

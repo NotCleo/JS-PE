@@ -106,36 +106,10 @@ Not drawn: `clk` and reset, the host link's read of all pin levels, the feeder's
 
 </details>
 
-### Module map
-
-Lines of each file in `src/` at tag `rtl-freeze`, comments included; 19 modules, 2 445 lines. Area, proofs and tests per module are in section 3.
-
-| Module | Lines | Purpose |
-|---|---|---|
-| `tt_um_notcleo_jspe` | [332](../src/tt_um_notcleo_jspe.v) | top level: reset synchronizer, wiring, host leg of the arbiter |
-| `jspe_pins` | [92](../src/jspe_pins.v) | input synchronizers and filter, pad ownership, output flip-flops |
-| `jspe_engine` | [121](../src/jspe_engine.v) | one engine: connects the five blocks below |
-| `jspe_seq` | [344](../src/jspe_seq.v) | fetch, decode, guards, watchers, jumps, run control |
-| `jspe_alu` | [134](../src/jspe_alu.v) | registers R0 to R2, 16-bit arithmetic, memory addresses |
-| `jspe_timer` | [88](../src/jspe_timer.v) | bit timer with fraction, prescaler and sync to a pin edge |
-| `jspe_shift` | [149](../src/jspe_shift.v) | shift register, bit counter, parity and run-length taps |
-| `jspe_epins` | [98](../src/jspe_epins.v) | four logical pins: source select, edge detect, pin state |
-| `jspe_arb` | [47](../src/jspe_arb.v) | four-slot time-division arbiter for the memory port |
-| `jspe_mem` | [41](../src/jspe_mem.v) | 512 x 16 SRAM macro (or a flip-flop memory as a build option) |
-| `jspe_link` | [488](../src/jspe_link.v) | host link: serial framing, commands, registers, byte streams |
-| `jspe_fifo` | [45](../src/jspe_fifo.v) | 4-entry byte FIFO, one in and one out per engine |
-| `jspe_sig` | [23](../src/jspe_sig.v) | eight flags shared by engines and host |
-| `jspe_lfsr` | [55](../src/jspe_lfsr.v) | shared 32-bit shift register for CRCs |
-| `jspe_feed` | [84](../src/jspe_feed.v) | memory feeder: copies bytes from memory into one engine's FIFO |
-| `jspe_eth_smp` | [17](../src/jspe_eth_smp.v) | samples the Ethernet input on the falling clock edge |
-| `jspe_eth_rx` | [192](../src/jspe_eth_rx.v) | 10BASE-T receiver: finds the frame, stores it in the memory ring |
-| `jspe_eth_dpll` | [76](../src/jspe_eth_dpll.v) | recovers the bit clock, decodes Manchester |
-| `jspe_eth_crc` | [19](../src/jspe_eth_crc.v) | CRC-32 check of the received frame |
-
-The top module [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks. There is one clock, `clk`; no gated or generated clocks.
-
 ## 3. Modules
 
+- The 19 files in `src/` have 2 445 lines at the tag `rtl-freeze`, comments included.
+- There is one clock, `clk`, and no gated or generated clocks. The top module synchronizes `rst_n` once (2 FF) into the internal synchronous active-low reset and wires the blocks.
 - Cells: synthesized, from `make area` on 2026-12-16; "4 x 1 262" means four instances of that size.
 - Formal: [formal/RESULTS.md](../formal/RESULTS.md); "properties" counts assertions plus helper invariants, all proven. Unit tests: cocotb files under [test/unit/](../test/unit).
 
@@ -165,7 +139,7 @@ How each module is checked:
 
 | Module | Tests | Formal |
 |---|---|---|
-| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [test/test.py](../test/test.py) (7) | top: 7 properties, k-induction k=4 from an<br>arbitrary state + whole-chip idle bmc 40; 11/11<br>mutants |
+| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [test/test.py](../test/test.py) (9) | top: 7 properties, k-induction k=4 from an<br>arbitrary state + whole-chip idle bmc 40; 11/11<br>mutants |
 | [jspe_engine](../src/jspe_engine.v) | [test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) (12, lockstep vs ISS) | via sub-blocks |
 | [jspe_seq](../src/jspe_seq.v) | engine lockstep | 56 properties, k=1…7; 47/49 mutants (2 equivalent) |
 | [jspe_alu](../src/jspe_alu.v) | engine lockstep | 11 properties, k=2; 18/18 mutants |
@@ -178,7 +152,7 @@ How each module is checked:
 | [jspe_fifo](../src/jspe_fifo.v) | [test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) (8) | 8 properties, k=2, both widths; 14/14 mutants |
 | [jspe_arb](../src/jspe_arb.v) | [test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) (9) | 15 properties, k=4; 6/6 mutants |
 | [jspe_lfsr](../src/jspe_lfsr.v) | [test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) | 5 properties, k=2; 11/11 mutants |
-| [jspe_sig](../src/jspe_sig.v) | [test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) (7) | 6 properties, k=2; 10/10 mutants |
+| [jspe_sig](../src/jspe_sig.v) | [test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) (8) | 6 properties, k=2; 10/10 mutants |
 | [jspe_feed](../src/jspe_feed.v) | [test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) (2) | 19 properties, k=3; 27/28 mutants (1 equivalent) |
 | [jspe_eth_rx](../src/jspe_eth_rx.v) | [test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) | 43 properties, k=4; 43/44 mutants (1 equivalent) |
 | [jspe_eth_dpll](../src/jspe_eth_dpll.v) | with `jspe_eth_rx` | inside the `eth_rx` proof |
@@ -190,7 +164,7 @@ The SRAM macro takes 45 309 µm² and is not in the cell count. The memory in fl
 - Generated file: [src/jspe_isa.vh](../src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](../sw/gen_isa.py) from [docs/spec/isa.yaml](spec/isa.yaml).
 - [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
-Area per module, cells per block after layout and the totals: [AREA](area.md).
+Area per module, cells per block after layout and the totals: [area](area.md).
 
 ## 4. Shared blocks
 
@@ -245,7 +219,7 @@ How an engine keeps up with single bits at a 50 MHz clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-- Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [ISA](isa.md) section 8).
+- Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [instruction set](isa.md) section 8).
 - At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
@@ -258,7 +232,7 @@ How an engine keeps up with single bits at a 50 MHz clock:
 | Shared configuration | index 16–21 | LFSR_LO/HI, POLY_LO/HI, LFCFG; SIG read-only |
 | Host registers | 8-bit address | table in [section 10.5](#105-host-registers) |
 
-Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [MEMMAP](spec/memmap.md)):
+Data map of the 512-word build ([cleo_mem.inc](spec/programs/cleo_mem.inc), [memory map](spec/memmap.md)):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/memory_data.dark.svg">
@@ -291,7 +265,7 @@ Initialisation code does not use memory: the assembler emits it as host-injected
 
 ## 9. Timing closure
 
-The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [TIMING](timing.md).
+The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [timing](timing.md).
 
 ## 10. Host link, chip side
 
@@ -429,7 +403,7 @@ The PIO rate holds only as fast as the consumer reads. On-board parsing was not 
 - Recovery from any host-side confusion: a break (H_RX low ≥ 11 bit times), then `SYNC`.
 - After reset or deselect all state is lost and the host reloads (HOSTIF 6, 9).
 
-The host library, the cold start of the board and the scenario runner: [SOFTWARE](software.md#5-host-library-hostjspepy).
+The host library, the cold start of the board and the scenario runner: [software](software.md#5-host-library-hostjspepy).
 
 ## 11. Why this design
 
@@ -437,7 +411,7 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 
 | Alternative | What speaks for it | Why Cleo is not that | Where |
 |---|---|---|---|
-| One event-driven CPU with timed<br>pin channels (candidate C,<br>"CONDUCTOR") | familiar to program,<br>compact | slow to react as soon as two<br>protocols run | D009,<br>[ARCH_CANDIDATES](history/arch_candidates.md) |
+| One event-driven CPU with timed<br>pin channels (candidate C,<br>"CONDUCTOR") | familiar to program,<br>compact | slow to react as soon as two<br>protocols run | D009,<br>[architecture candidates](history/arch_candidates.md) |
 | An eFPGA fabric | runs any logic | does not fit the area of<br>32 tiles next to a program<br>memory | D009 |
 | Fixed blocks (a UART, an SPI, an<br>I2C block, line-code engines) | small and fast for<br>planned protocols | useless for every other protocol | D013, D029 |
 | Hardware bit lanes with a field<br>sequencer (candidate A, "LANES") | fast for the protocols<br>whose lanes were built | the same limit as fixed blocks,<br>one level lower | D009, D017 |
@@ -592,13 +566,13 @@ What a deeper pipeline would run into:
 - A guard may depend on the instruction before it: a timer that was just started, a flag, a pin that was just driven. It could only be tested after that instruction is complete, or with extra forwarding logic.
 - Many instructions are followed by a jump on a sampled bit. Every wrong guess would throw away fetched words, and the slots they used.
 - The reaction would get slower: each register between the pin and the pad adds a clock to the 3 to 4 there are now.
-- `.deadline` is a proof because an engine has few states. With a deeper pipeline the bound would depend on what is in every stage ([ISA section 8](isa.md#8-static-arming-bound)).
+- `.deadline` is a proof because an engine has few states. With a deeper pipeline the bound would depend on what is in every stage ([instruction set section 8](isa.md#8-static-arming-bound)).
 
 What it would have cost:
 
 | Item | Number | Source |
 |---|---|---|
-| One engine | 52 484 µm² synthesized, and there are four | [AREA](area.md) |
+| One engine | 52 484 µm² synthesized, and there are four | [area](area.md) |
 | Second prefetch word | about 45 cells per engine, helps one SPI case that<br>the solo slot map covers already | D025 |
 | Prefetching the target of a jump, built and measured | 11 450 µm² for four engines | D438 |
 | The same, timing | setup slack of -1.215 ns in the slow corner at<br>50 MHz, so it was removed | D438 |
@@ -618,7 +592,7 @@ These are ideas. None of them has been built or measured, except the prefetcher 
 
 - [src_hardcaml/](../src_hardcaml/README.md) is a hand translation of the frozen RTL into Hardcaml: one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 - All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build.
-- The silicon is built from the Verilog, not from the port. How the proof works: [VERIFICATION](verification.md#17-hardcaml-equivalence).
+- The silicon is built from the Verilog, not from the port. How the proof works: [verification](verification.md#17-hardcaml-equivalence).
 
 ## 13. Concept diagrams
 

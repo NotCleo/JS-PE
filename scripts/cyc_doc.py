@@ -13,7 +13,7 @@ STAGE = [("sync", "SYNC and ID reply, 16 clocks per bit"), ("rate", "Link speed 
 # short tables for readers, written by hand from the tables below, the program headers and docs/architecture.md 6
 SUMMARY = """### Summary
 
-Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle-timing), [ISA section 10](isa.md#10-worked-timing-example))
+Per instruction class and path ([architecture section 6](architecture.md#6-cycle-timing), [instruction set section 10](isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -26,7 +26,7 @@ Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](protocols.md)).
+Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|

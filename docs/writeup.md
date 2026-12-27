@@ -39,7 +39,7 @@ The competition describes two uses.
 
 - Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models.
 - The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL.
-- How to do each: [APPLICATIONS](applications.md). A protocol of your own can be simulated from a clean clone: [template/README.md](../template/README.md#6-write-your-own-protocol).
+- How to do each: [applications](applications.md). A protocol of your own can be simulated from a clean clone: [template/README.md](../template/README.md#6-write-your-own-protocol).
 
 ## Why
 
@@ -87,7 +87,7 @@ An event that arrives while an engine is busy is stored and answered late. A sec
 
 Only the host can enable an output pad. A monitor program loaded with every enable at 0 cannot drive the bus.
 
-More: [architecture.md](architecture.md), reasons in [ARCHITECTURE](architecture.md).
+More: [architecture](architecture.md); the reasons are in its [section 11](architecture.md#11-why-this-design).
 
 ## ISA
 
@@ -114,7 +114,7 @@ stop:   @tick : p0 <- 1             ; stop bit
 | Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
 
 - Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP.
-- Reference: [ISA](isa.md). The steps from a source file to the board: [template/README.md](../template/README.md#6-write-your-own-protocol).
+- Reference: [instruction set](isa.md). The steps from a source file to the board: [template/README.md](../template/README.md#6-write-your-own-protocol).
 
 ## RTL
 
@@ -189,7 +189,7 @@ What these do not show:
 - The equivalence proof treats the SRAM macro as a black box.
 - Power leaves out glitches, pads and the board. It hardly changes with the load because the clock is never gated.
 
-Details: [VERIFICATION 13](verification.md#13-gate-level-with-real-delays-sdf), [VERIFICATION 12](verification.md#12-netlist-equivalence), [power.md](power.md).
+Details: [verification 13](verification.md#13-gate-level-with-real-delays-sdf), [verification 12](verification.md#12-netlist-equivalence), [power.md](power.md).
 
 ## Verification evidence
 
@@ -212,12 +212,12 @@ Details: [VERIFICATION 13](verification.md#13-gate-level-with-real-delays-sdf), 
 | The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
 
 - The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([verification.md](verification.md), section 8).
-- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([VERIFICATION 11](verification.md#11-mutation), [50354262902]).
-- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([VERIFICATION 15](verification.md#15-interoperability-with-outside-software)) are the counterweight.
+- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([verification 11](verification.md#11-mutation), [50354262902]).
+- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([verification 15](verification.md#15-interoperability-with-outside-software)) are the counterweight.
 
 ## Interop
 
-Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([VERIFICATION 15](verification.md#15-interoperability-with-outside-software)).
+Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([verification 15](verification.md#15-interoperability-with-outside-software)).
 
 | Partner | Link | Simulation | Result | Run |
 |---|---|---|---|---|
@@ -235,7 +235,7 @@ Where it stops:
 
 ## Flexibility trial
 
-Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([PROTOCOLS 8](protocols.md#8-flexibility-trial)).
+Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([protocols 8](protocols.md#8-flexibility-trial)).
 
 | Protocol | Words / engines | Verdict | Cause |
 |---|---|---|---|
@@ -318,11 +318,12 @@ Claude wrote the RTL, code, tests, proofs and documents. Our team set the goals 
 |---|---|---|
 | Our team | requirements, architecture choice, process rules, 65 logged decisions, merges | - |
 | Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for Claude Code | Opus |
-| Claude Code | spec, simulator, RTL, proofs, layout, write-up | Fable 5.2 (architecture and spec), Opus 5.5 |
+| Claude Code | spec, simulator, RTL, proofs, layout, write-up | Fable 5.2 (architecture and spec), Opus 5.5, Opus 5.6 (from 23 Dec) |
 | Claude Code | protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
 | Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
 
-From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges included) carry an Opus 5.5 co-author line and 283 a Sonnet 5.5 line.
+- Who did what, tokens per model, and where the models failed: [AI usage](ai_usage.md).
+- Main has 954 commits from 20 Nov to 27 Dec (`fc6c394`), merges included; the days before were joined into the first one. 431 carry an Opus 5.5 co-author line, 283 a Sonnet 5.5 line and 91 an Opus 5.6 line.
 
 | Check | What it catches |
 |---|---|
@@ -331,7 +332,7 @@ From 20 Nov to 20 Dec (`37c9c72`), 372 of the 751 commits on main (merges includ
 | Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
 | Our team | summaries and CI results; we did not read every RTL line |
 
-Where the models failed is listed in [AI_USAGE 5](ai_usage.md#5-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
+Where the models failed is listed in [AI usage 5](ai_usage.md#5-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
 
 ## Limits
 

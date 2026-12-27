@@ -371,7 +371,7 @@ def pages(es, ui, n):
     head = ["# Cleo: the prompts, in order\n",
             f"**{len(es)} prompts** typed into Claude Code for this project from {a} to {b}, by day, with the time in IST (UTC+5:30). "
             "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
-            "How the prompts were used: [AI_USAGE](../../ai_usage.md).\n",
+            "How the prompts were used: [AI usage](../../ai_usage.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
             "## How Claude Code was set up for this project\n",
             SETUP,

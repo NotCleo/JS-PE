@@ -16,7 +16,7 @@
 | [netgen-lvs.log](reports/67-netgen-lvs.netgen-lvs.log) | netgen log | here | 20.4 kB |
 | `top.extracted.spice` | SPICE netlist extracted from the layout | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.7 MB |
 | [spiceextraction.log](reports/65-magic-spiceextraction.magic-spiceextraction.log) | extraction log | here | 16.6 kB |
-| [eqy_rtl_vs_final_pnl.rpt](../../docs/verification.md#12-netlist-equivalence) | equivalence result (yosys + ABC, not eqy), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) | repository | 3.6 kB |
+| [eqy_rtl_vs_final_pnl.rpt](../../docs/verification.md#12-netlist-equivalence) | equivalence result (yosys + ABC, not eqy), [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/49625708540) | repository | 83.1 kB |
 | [neteq.py](../../scripts/neteq.py) | netlist-to-RTL proof script | repository | 16.5 kB |
 | [neteq.yaml](../../.github/workflows/neteq.yaml) | CI workflow of the proof | repository | 2.4 kB |
 | [equiv.sby](../../formal/equiv.sby) | RTL against a tagged RTL, `make equiv REF=<tag>` | repository | 210 B |

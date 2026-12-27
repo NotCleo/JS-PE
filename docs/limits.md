@@ -57,7 +57,7 @@ What is not claimed for Cleo, and why.
 | I2C High-speed and Ultra-fast modes | They need a faster reaction, High-speed mode also a current-source<br>pull-up. |
 | RMII | It needs a new bit in every clock at 50 MHz. |
 | Any mix of programs at once | 512 words of memory and one CRC unit are shared by all four engines. |
-| An assembler check for two CRC<br>users, or for code above the data<br>limit | The rules are only in the program headers and in [memmap.md](spec/memmap.md). |
+| An assembler check for two CRC<br>users, or for code above the data<br>limit | The assembler is frozen. A script checks both instead: [scn_load.py](../scripts/scn_load.py) `check`<br>builds all 112 programs and 293 scenario images. An image of your own is<br>not checked; the rules are in [memmap.md](spec/memmap.md). |
 | A compiler | Programs are written by hand in assembly, see below. |
 | Conformance to every standard | Some programs were written from secondary sources or memory; [protocols](protocols.md)<br>says which. |
 
@@ -100,7 +100,7 @@ What is not claimed for Cleo, and why.
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
 | A clean gate-level run from X start-up | 3 of 167 tests fail there, because the cell models keep unknown values. |
-| Full code coverage | Two lines and some expressions are never hit ([VERIFICATION 10](verification.md#10-coverage)). |
+| Full code coverage | Two lines and some expressions are never hit ([verification 10](verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
 - Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
@@ -128,14 +128,14 @@ What is not claimed for Cleo, and why.
 
 ## Strengths and limitations by area
 
-Per program: [PROTOCOLS 3](protocols.md#3-families).
+Per program: [protocols 3](protocols.md#3-families).
 
 ### ISA
 
 | Strength | Limitation |
 |---|---|
 | waiting is the instruction: no polling loop, no polling<br>jitter | 512 words, shared by all four engines |
-| a whole SPI byte is one held instruction pair | one CRC unit: one user per chip at a time, not checked |
+| a whole SPI byte is one held instruction pair | one CRC unit: one user per chip at a time, checked by<br>a script, not by the assembler |
 | 16-bit data path: 9-bit UART and 16-bit SPI words in one<br>register | FIFOs are 4 entries deep: only a short host delay |
 | one source file (isa.yaml) for assembler, ISS, RTL and<br>formal decoder | no 32-bit shifts for long fields |
 
@@ -144,11 +144,11 @@ Per program: [PROTOCOLS 3](protocols.md#3-families).
 | Strength | Limitation |
 |---|---|
 | the assembler proves each `.deadline` path: 118 checks in<br>44 programs | 68 programs have no `.deadline` |
-| ISS exact to the clock, written before the RTL | no assembler check for two CRC users in one image |
+| ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not by<br>the assembler |
 | each image carries its clock; the loader refuses a<br>mismatch | the RP2350 host code has run only against simulations |
 
 - Of the 68 programs without a `.deadline`, 60 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and lockstep tests.
-- The other 8 rely on their own ISS and lockstep tests only.
+- The other 8 (2 bridges, `i2c_mon` and the 5 trial programs) rely on their own ISS and lockstep tests only.
 
 ### Verification of the chip
 
@@ -180,12 +180,12 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 
 ## What can still be fixed
 
-An estimate for the time before 18 January 2027. Frozen files are the RTL, the pin list, the assembler and the instruction-set simulator. None of these is fixed yet. Effort: small is one script or one test, medium is several tests, large is a new tool.
+An estimate for the time before 18 January 2027. Frozen files are the RTL, the pin list, the assembler and the instruction-set simulator. One is fixed: the check for two CRC users and for code above the data limit. Effort: small is one script or one test, medium is several tests, large is a new tool.
 
 | Limit | Can it be fixed<br>before 18 Jan? | Effort | Touches frozen<br>files? |
 |---|---|---|---|
 | 68 programs without a `.deadline` | in part, one program<br>at a time | small for each program | no, but program<br>files change |
-| No check for two CRC users or for code<br>above the data limit | yes, as a script next<br>to the assembler | small | no |
+| No check for two CRC users or for code<br>above the data limit | done, as a script next<br>to the assembler | small | no |
 | No slow-host case on the RTL for the trial<br>protocols | yes | small | no |
 | `em4100` and `qi` on the RTL only at a scaled<br>rate | yes, one long run<br>each | small | no |
 | `ltc_rx.s` reads up to 1.33 x play speed | perhaps, needs a new<br>timing analysis | medium | no |
@@ -201,4 +201,4 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | 3 of 167 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 
-Quick ones that touch no frozen file: the script for two CRC users, the slow-host case, and the two full-rate runs.
+Quick ones that touch no frozen file: the slow-host case and the two full-rate runs.

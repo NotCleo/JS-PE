@@ -23,7 +23,7 @@ Claude wrote the RTL, the tools, the tests, the proofs and the documents.
 | Claude Haiku 5.5 | subagent for test runs and reading web pages |
 
 - Each phase was a slash command with a written procedure in [.claude/commands/](../.claude/commands). Fresh-eyes reviews ran as [subagents](../.claude/agents).
-- State lived in files, not in a chat: the [spec](spec), one line per choice in [DECISIONS](decisions.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
+- State lived in files, not in a chat: the [spec](spec), one line per choice in [decisions](decisions.md), the hand-off in [PROGRESS.md](../PROGRESS.md), and a commit after every subtask.
 
 ## 2. How the results were checked
 
@@ -37,7 +37,7 @@ Claude wrote the RTL, the tools, the tests, the proofs and the documents.
 | Outside software: sigrok, OpenOCD, Linux | our reading of a protocol being wrong |
 | CI on every change, and a guard on the frozen RTL | results that hold on one machine only |
 
-Methods, results and blind spots: [VERIFICATION](verification.md).
+Methods, results and blind spots: [verification](verification.md).
 
 ## 3. Tokens
 
@@ -68,11 +68,12 @@ Covers 14 Nov to 25 Dec 2026; Claude Code deletes logs older than 30 days, so th
 - D273, D294 and D438 use these words without being one and do not count.
 - Every other row was proposed by Claude and accepted with its step.
 
-```
-grep -iE "user decision|user request|approved" docs/decisions.md | grep -vE "^\|? ?D(273|294|438) " | wc -l
+```sh
+awk '/^### D[0-9]+$/ {id = $2; next} /^## / {id = ""} id && tolower($0) ~ /user decision|user request|approved/ {hit[id]}
+     END {delete hit["D273"]; delete hit["D294"]; delete hit["D438"]; print length(hit)}' docs/decisions.md
 ```
 
-[doc_lint.py](../scripts/doc_lint.py) counts them again in CI. The answers that fixed the requirements (D001 to D008) are not among them.
+The command prints 65. [doc_lint.py](../scripts/doc_lint.py) counts the sections in the same way in CI. The answers that fixed the requirements (D001 to D008) are not among them.
 
 ## 5. Where the models failed
 

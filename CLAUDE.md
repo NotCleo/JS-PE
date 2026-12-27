@@ -1,4 +1,4 @@
-> Historical handoff file: the standing instructions the AI worked from. How it was used: [docs/ai_usage.md](docs/ai_usage.md).
+> Historical standing instructions written at project start (Nov 2026); see [docs/ai_usage.md](docs/ai_usage.md).
 
 # Cleo: Programmable Protocol Emulator ASIC (Jane Street competition, Tiny Tapeout IHP)
 

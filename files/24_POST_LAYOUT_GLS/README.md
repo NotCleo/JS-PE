@@ -10,7 +10,7 @@
 | File | What it is | Where | Size |
 |---|---|---|---|
 | [gls_func_pass_fail.rpt](reports/gls_func_pass_fail.rpt) | result of every test of an earlier run, with 167 tests | here | 10.0 kB |
-| [verification.md](../../docs/verification.md#13-gate-level-with-real-delays-sdf) | results of the timed (SDF) runs, [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) | repository | 5.6 kB |
+| [verification.md](../../docs/verification.md#13-gate-level-with-real-delays-sdf) | results of the timed (SDF) runs, [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/49666909540) | repository | 83.1 kB |
 | [tb_gls.sv](../../test/tb.v) | testbench top, gate level with `GATES=yes` | repository | 4.9 kB |
 | `top.gls.v` | netlist that was simulated | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16812628613) | 6.4 MB |
 | [gl_netlist.py](../../scripts/gl_netlist.py) | fetches that netlist by range reads | repository | 3.5 kB |

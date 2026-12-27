@@ -29,7 +29,7 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
              # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
   [ "$(gh api repos/NotCleo/JS-PE/commits/main -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
-  for w in freeze docs test verify interop gds; do
+  for w in freeze docs test verify interop gds hardcaml spice workspace neteq power sdf full; do
     read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
@@ -56,10 +56,13 @@ ln -s "$VIRTUAL_ENV" .venv                       # the Makefile wants the active
 export VIRTUAL_ENV=$C/.venv
 
 check "src/ and info.yaml equal the tag rtl-freeze" git diff --exit-code --stat refs/tags/rtl-freeze HEAD -- src info.yaml
-check "lint, SRAM and flop memory" bash -c 'make -s lint && make -s lint MEM=flop'
-check "generated ISA files" python3 sw/gen_isa.py --check
-check "doc_lint" python3 scripts/doc_lint.py
-declare -A seen
+check "make check" make -s check
+check "ISA card" python3 scripts/isa_card.py --check
+check "files/ index" python3 scripts/files_index.py --check
+check "program sizes" python3 scripts/program_sizes.py --check
+check "CI tables" python3 scripts/ci_stats.py --check
+check "diagrams" python3 diagrams/gen/check.py
+declare -A seen=(["make check"]=1)               # the pages name it too
 for page in README.md template/README.md; do
   n=0
   while IFS= read -r cmd; do

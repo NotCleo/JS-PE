@@ -1,6 +1,7 @@
 # Loading of every scenario image through the host-link model of the ISS (docs/spec/cycles_design.md 4), exact clocks.
-# usage: scn_load.py <out.json> [-j N]    or: scn_load.py check   (build every scenario, one CRC/LFSR user per chip)
-import csv, json, os, re, sys, time
+# usage: scn_load.py <out.json> [-j N]    or: scn_load.py check   (build every program and every scenario: one CRC/LFSR user per
+# chip, and no code in the data region of docs/spec/memmap.md next to another program)
+import csv, glob, json, os, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +11,9 @@ from jspe_iss import Chip, HostLink, play_bin, ESC   # noqa: E402
 
 CSV = os.path.join(ROOT, "docs", "scenarios", "scenarios.csv")
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
-LFSR_RULE = "one CRC/LFSR user per chip at a time; the assembler does not check this yet"
+LFSR_RULE = "one CRC/LFSR user per chip at a time; the assembler does not check this"
+# builds that reach the data region, allowed only alone in an image (docs/spec/memmap.md, "Exception")
+ALONE = {"lpc.s", "maple.s", "uart_mon.s", "spi_tgt.s"}
 
 
 def rows():
@@ -32,6 +35,44 @@ def lfsr_users(img):
             elif m in ("wcfg", "rcfg") and (16 <= q["creg"] <= 20 or m == "wcfg" and q["creg"] == 1 and low.get((f, q["rs"]), 0) & 8):
                 out.add(os.path.basename(f))
     return sorted(out)
+
+
+def mem_data():
+    return int(re.search(r"(?m)^\.equ MEM_DATA, *(\d+)", open(os.path.join(PROG, "cleo_mem.inc")).read())[1])
+
+
+def above(img, limit):
+    # findings: words at or above the data limit that their program did not .reserve
+    hit = {}
+    for a in sorted(img.words):
+        if a >= limit and a not in img.reserved:          # the assembler refuses a word that another program reserved
+            hit.setdefault(os.path.basename(img.file[a]), []).append(a)
+    alone = len(set(img.file.values())) == 1
+    return ["%s has code at %d to %d, the data region starts at %d%s" % (f, v[0], v[-1], limit, "" if alone else ", with another program in the image")
+            for f, v in hit.items() if not (alone and f in ALONE)]
+
+
+def check():
+    # every program and every scenario builds and keeps both rules; an image that breaks a rule is found
+    limit, bad = mem_data(), []
+    progs = sorted(glob.glob(os.path.join(PROG, "*.s")))
+    for p in progs:
+        bad += ["program: " + x for x in above(Assembler([(p, open(p).read())], {}).run(), limit)]
+    imgs = {r["id"]: image(r) for r in rows()}
+    bad += ["scenario %s: %s" % (i, x) for i, g in imgs.items() if g for x in above(g, limit)]
+    try:
+        image({"id": "self-test", "program": "uart_frm.s uart_gap.s", "options": "uart_frm.s:CRC=1 uart_gap.s:MODBUS=1"})
+        bad.append("self-test: two LFSR users were not refused")
+    except AsmError as e:
+        if LFSR_RULE not in str(e):
+            raise
+    for prog, opts in (("uart_tx.s", "uart_tx.s:ORG=%d" % limit), ("maple.s uart_tx.s", "uart_tx.s:ENG=1")):
+        if not above(image({"id": "self-test", "program": prog, "options": opts}), limit):
+            bad.append("self-test: code above the data limit was not found: " + prog)
+    n = sum(g is not None for g in imgs.values())
+    print("\n".join(bad) or "%d programs and %d scenario images built: one LFSR user each, no code at or above word %d next to another program"
+          % (len(progs), n, limit))
+    return bool(bad)
 
 
 def image(row):
@@ -169,16 +210,7 @@ def job(a):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
-        # every scenario builds, and an image with two LFSR users does not
-        n = sum(image(r) is not None for r in rows())
-        try:
-            image({"id": "self-test", "program": "uart_frm.s uart_gap.s", "options": "uart_frm.s:CRC=1 uart_gap.s:MODBUS=1"})
-        except AsmError as e:
-            assert LFSR_RULE in str(e), e
-        else:
-            sys.exit("two LFSR users were not refused")
-        print("%d images built, two LFSR users are refused" % n)
-        sys.exit()
+        sys.exit(check())
     n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 8
     first, same = {}, {}
     for r in rows():

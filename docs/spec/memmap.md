@@ -16,12 +16,16 @@ The hardware has no fixed regions (ARCH 10). Programs that keep data the host or
 
 Rules: ETH and other feeder buffers (eth_tx.s `FBUF`, ARCH 2.8): per image, `.reserve`d below `MEM_DATA`, never a fixed region (eth_rtl_design 4). A new data region is added here and in `cleo_mem.inc` (directly below the lowest one, `MEM_DATA` moved down), never as a literal address in a program. Code must end below `MEM_DATA`; the `.reserve` check enforces it for every image that loads the region's owner.
 
-Exception: two programs have default load addresses above `MEM_DATA`. Alone in an image they are fine; next to an owner of the data region, move them with `-D`. The assembler rejects the overlap if the owner is in the image, but cannot see a host program that writes these words.
+Exception: two programs have default load addresses above `MEM_DATA`, and two more reach past it with an option. Alone in an image they are fine; next to an owner of the data region, move them with `-D`. The assembler rejects the overlap if the owner is in the image, but cannot see a host program that writes these words.
 
 | Program | Default | Words used | Runs into | Move with |
 |---|---|---|---|---|
 | lpc.s | `ORG` 352, `ORG_CK` 496 | 352 … 487, 496 … 503 | `MDIO_BOX` to `BR_RING` | `-D lpc.s:ORG=278 -D lpc.s:ORG_CK=414`, or lower |
 | maple.s | `ORG` 320 | 320 … 457 | `MDIO_BOX`, `SWD_BOX` | `-D maple.s:ORG=284`, or lower |
+| uart_mon.s with `TS=1` or `TS=2` | `ORG` 400 | 400 … 430, or 400 … 449 | `MDIO_BOX` | `-D uart_mon.s:ORG=372`, or lower |
+| spi_tgt.s with `FAULTS=1` | response table right behind its fault word | 476 … 483 | `FAULT_W` of engines 1 to 3, `BR_MBOX`, `BR_RING` | no option: the `table:` line must move in the source |
+
+[scripts/scn_load.py](../../scripts/scn_load.py) `check` builds all 112 programs and 293 scenario images and accepts words above `MEM_DATA` only from these four programs, each alone in its image. It runs in `make check` and in CI.
 
 ## Per-image data regions
 

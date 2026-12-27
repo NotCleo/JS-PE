@@ -59,7 +59,7 @@ The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-num
 - It walks every path from one guard to the next with the slowest memory timing of the chosen slot map; a path that can be late is an error, not a warning.
 - Input: one or more `.s` files. `-D NAME=value` changes an `.equ` in every file, `-D file.s:NAME=value` in one file; `--mem 128` checks against the flip-flop memory.
 - Output: `<name>.bin` for the loader, `<name>.hex` for simulation, `<name>.lst` with the bound of each guarded instruction.
-- Language: [ISA](isa.md#7-assembler). Building an image from several programs: [PROTOCOLS](protocols.md#5-building-an-image).
+- Language: [instruction set](isa.md#7-assembler). Building an image from several programs: [protocols](protocols.md#5-building-an-image).
 
 ```sh
 python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
@@ -82,7 +82,7 @@ make swtest-all    # all of them
 - `isa.yaml` is the only place where an encoding is written down.
 - `gen_isa.py` makes [sw/isa_def.py](../sw/isa_def.py) (assembler and ISS), [src/jspe_isa.vh](../src/jspe_isa.vh) (RTL) and the header of the proofs.
 - `--check` fails in CI when one of them is stale, or when two instructions overlap.
-- [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](isa.md#12-every-encoding) and the [reference card](isa_card.pdf) from the same file.
+- [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [instruction set section 12](isa.md#12-every-encoding) and the [reference card](isa_card.pdf) from the same file.
 
 ## 5. Host library (`host/jspe.py`)
 
@@ -161,14 +161,14 @@ Cold start (board power-up to RUN; [scenario_design.md](spec/scenario_design.md)
 1. config.ini `[DEFAULT] mode = ASIC_MANUAL_INPUTS` and a `[tt_um_notcleo_jspe]` section with the same mode and `start_in_reset = yes`.
    - The firmware's default `ASIC_RP_CONTROL` turns every `ui_in` into an RP2350 output at boot (`begin_asiconboard`), which fights any Pmod that drives `ui_in`.
    - All `ui_in` DIP switches off.
-2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk ([ARCHITECTURE 10.1](architecture.md#101-physical-layer)).
+2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, `tt.reset_project(True)`, `tt.pins.project_clk_driven_by_RP2(True)`, `tt.clock_project_PWM(clk_hz)`, then `machine.freq(f, f)` with `f = machine.freq()`, so that the link UART is exact at every clk ([architecture 10.1](architecture.md#101-physical-layer)).
 3. Every chip-facing pin: `.pull = None` (the firmware default is `PULL_DOWN`), `tt.uio_oe_pico.value = 0`.
 4. Still in reset, only `ui_in3` (H_RX, driven high) and the scenario's `gpio.rp` pins become push-pull outputs.
    - Each is read first and must be low. High means that a DIP switch or a Pmod drives it, and the runner aborts.
    - On an RP2350 A2 a floating input can read high (erratum E9), and the internal pull-down does not help.
    - With such a chip each of these pins needs an external pull-down of at most 8.2 kΩ. This has not been tried on a board.
    - `gpio.pmod` pins and everything else stay inputs without pulls. Then `tt.reset_project(False)`: `uio` high-Z, `uo_out` 0, engines stopped, and no break on H_RX.
-5. `SYNC`, check the ID, `load()` the `.bin` ([ARCHITECTURE 10.6](architecture.md#106-load-image-and-procedure)), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
+5. `SYNC`, check the ID, `load()` the `.bin` ([architecture 10.6](architecture.md#106-load-image-and-procedure)), stimulus; at the end `STOP`, `RST`, `tt.reset_project(True)`, and the `gpio.rp` pins back to inputs.
 
 While engines run: `RDMEM` of at most 4 / 11 / 23 words at B = 16 / 8 / 4 (D088), one reply operation at a time (a new one replaces the old, D085), and none at all while a bus with a turnaround deadline is active (USB, usb_ls_design.md §4).
 
@@ -193,7 +193,7 @@ Scenario runner ([host/scenario.py](../host/scenario.py), [scenarios/](../scenar
 ## 8. Trial kit
 
 - `new_protocol.py --dry <name>` copies [sw/trial/template](../sw/trial/template) into place: a working 8N1 transmitter as the program, a design note, an ISS test and an RTL test.
-- The flexibility trial started every drawn protocol this way ([PROTOCOLS](protocols.md#8-flexibility-trial)). [The guide](../template/README.md#6-write-your-own-protocol) goes through it step by step.
+- The flexibility trial started every drawn protocol this way ([protocols](protocols.md#8-flexibility-trial)). [The guide](../template/README.md#6-write-your-own-protocol) goes through it step by step.
 
 ## 9. Hardcaml generator
 
@@ -217,9 +217,9 @@ dune exec bin/generate.exe -- -o build all
 | [cycles.py](../scripts/cycles.py) | cycle counts per scenario on the ISS: record, measure, doc |
 | [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
-| [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md |
+| [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md and the sizes in the folder guides |
 | [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
-| [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository and runs the quick checks; `--remote [branch]` reads the CI status |
+| [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow |
 | [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |
 | [gds_file.py](../scripts/gds_file.py) | reads single files out of a GDS run artifact by HTTP range request |
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
@@ -243,7 +243,7 @@ dune exec bin/generate.exe -- -o build all
 | [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
 | [repo_tree.py](../scripts/repo_tree.py) | writes the top-level tree of README.md and checks that every top-level folder and file is in it |
 | [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
-| [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks |
+| [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks; `check` finds two CRC users or code in the data region |
 | [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |
 | [scn_wave.py](../scripts/scn_wave.py) | measures times between edges in one recording |
 | [sdf_log.py](../scripts/sdf_log.py) | shortens the log of an SDF run and fails on timing violations (`make sdf`) |
