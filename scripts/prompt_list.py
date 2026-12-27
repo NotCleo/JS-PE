@@ -78,6 +78,13 @@ def from_transcripts(paths):
     return out
 
 
+def pasted(p, got, m):
+    # history keeps a short paste itself, and of a long one only the name of a file in paste-cache/
+    d = got.get(m[1]) or {}
+    f = os.path.join(os.path.dirname(p), "paste-cache", str(d.get("contentHash")) + ".txt")
+    return d.get("content") or (open(f, encoding="utf-8", errors="replace").read() if os.path.exists(f) else m[0])
+
+
 def from_history(paths):
     out = []
     for p in paths:
@@ -85,7 +92,7 @@ def from_history(paths):
             if not OURS.match(d.get("project") or ""):
                 continue
             got = d.get("pastedContents") or {}
-            t = PLACE.sub(lambda m: (got.get(m[1]) or {}).get("content") or m[0], d.get("display") or "")
+            t = PLACE.sub(lambda m: pasted(p, got, m), d.get("display") or "")
             t = clean(t)
             if t:
                 out.append(dict(t=d["timestamp"] / 1000, text=t, sid=d.get("sessionId"), cwd=d["project"], src=[p]))
@@ -157,6 +164,39 @@ def collect(roots=None):
     return [e for e in es if not is_ui(e["text"])], [e for e in es if is_ui(e["text"])]
 
 
+PLANNED = "9fcfd0b:docs/ai/PROMPT-LIST/prompts.md"   # the first prompt list: the prompts as they were planned, in order
+
+
+def planned():
+    g = subprocess.run(["git", "show", PLANNED], cwd=ROOT, capture_output=True, text=True)
+    return re.findall(r"^\*\*Prompt \d+[^*]*\*\*[^\n]*\n```\n(.*?)\n```", g.stdout, re.S | re.M)
+
+
+def fill(es, plan):
+    # a prompt that is only a mark: the planned prompt at the same place in the order, if it has the same number of lines
+    start = lambda t: key(t)[:60]
+    at = -1
+    for e in es:
+        m = re.fullmatch(r"\[Pasted text #\d+ \+(\d+) lines\]", e["text"].strip())
+        if m:
+            k = next((k for k in range(at + 1, min(at + 4, len(plan))) if plan[k].count("\n") == int(m[1])), None)
+            if k is not None:
+                e["text"], e["planned"], at = clean(plan[k]), True, k
+        else:
+            at = next((k for k in range(at + 1, min(at + 12, len(plan))) if start(plan[k]) == start(e["text"])), at)
+
+
+def command_file(t, day):
+    # (path, text) of the project command a prompt starts with, as it was in git on that day, or in its first version
+    m = re.match(r"/([\w-]+)", t)
+    path = f".claude/commands/{m[1]}.md" if m else ""
+    log = subprocess.run(["git", "log", "--format=%h %cI", "--", path], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")[:-1] if m else []
+    if not log:
+        return None
+    rev = next((x.split()[0] for x in log if x.split()[1][:10] <= f"{day:%Y-%m-%d}"), log[-1].split()[0])
+    return path, clean(subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, text=True).stdout)
+
+
 # ---- redaction -------------------------------------------------------------------------------------------------------
 INPUTS = "docs/" + "inputs"                        # split, so that a search for the private names does not end here
 NOTES = "CLAUDE.local" + ".md"
@@ -175,12 +215,13 @@ RULES_GENERIC = [
     ("private file name", r"(?:[\w~.-]*/)*" + re.escape(INPUTS) + r"(?:/[\w./*-]*\w)?/?|" + re.escape(NOTES) + r"|\bsubmission_" + r"answers(?:\.md)?", "[private file]"),
     ("terminal or account name", r"(?:\b(?:the other|another) (?:terminal|session) \()?\b%s\b(?:(?:/| and | or |, )%s\b)*" % (NAME, NAME), CUT),
 ]
-# whole prompts that stay off the public page, by content; the page says how many
+# whole prompts that stay off the public page, by content; the run prints how many
 LEFT_OUT = re.compile("|".join([
     r"prior art and the other repo", r"an earlier public entry", r"prior-art inventory", r"the analysed repo",
     r"any mention of [^.\n]*\b(?:prior art|other entries|competitors)\b", r"competitor notes|prior-art notes",
     r"\b(?:review|study|compar|analys)ing\b[^.\n]{0,40}\b(?:other (?:competition )?entries|competitors?|prior-art repos?)\b",
     r"\b(?:drop|exclud|omit|skip|leav)\w*\b[^.\n]{0,40}\b26 Nov\b"]), re.I)
+ABOUT = {"directory tree": "the files and folders of the repository", "log output": "messages of a tool run"}
 KINDS = [("directory tree", re.compile(r"[\s│]*[├└│]")),
          ("log output", re.compile(r"\s*(\[?\d{4}-\d\d-\d\d[T ]\d\d:|\[?(INFO|WARN(ING)?|ERROR|DEBUG|OK|FAIL(ED)?|PASS(ED)?)\b|\S+\.\w+:\d+:|[-dl][rwx-]{9}\s)"))]
 
@@ -211,7 +252,7 @@ def cut_dumps(t, n):
             while j < len(lines) and (rx.match(lines[j]) or (not lines[j].strip() and j + 1 < len(lines) and rx.match(lines[j + 1]))):
                 last = j = j + 1
             if last - i > 40:
-                out.append(f"[pasted {last - i} lines of {kind}]")
+                out.append(f"[pasted {last - i} lines of {kind}: {ABOUT[kind]}]")
                 n["long paste"] += 1
                 i = last
                 break
@@ -257,6 +298,31 @@ PHASES = [("phase-1-requirements", "Phase 1: requirements", r"/phase1-distill"),
           ("cleanup-and-write-up", "Cleanup and write-up", r"Cleanup for submission")]
 
 
+SETUP = """| File | What it does |
+| :--- | :--- |
+| [CLAUDE.md](../../../CLAUDE.md) | Standing rules, read at the start of every session: limits of the chip, RTL rules, commands, reply length, commit steps |
+| [PROGRESS.md](../../../PROGRESS.md) | Handoff ledger: what is done, what comes next, area numbers; updated after every subtask, so a new session can go on |
+| A local handoff file, not in git | Notes for this computer: load rules, open runs, what is left |
+| [.claude/settings.json](../../../.claude/settings.json) | Runs the hook below before every shell command |
+| [.claude/hooks/no_pgrep_wait.sh](../../../.claude/hooks/no_pgrep_wait.sh) | Blocks wait loops that match their own process and never end |
+| [.claude/agents/test-runner.md](../../../.claude/agents/test-runner.md) | Subagent on Claude Haiku: runs the make targets, returns pass and fail counts, keeps logs out of the main session |
+| [.claude/agents/reviewer.md](../../../.claude/agents/reviewer.md) | Subagent with a fresh context, read only: looks for faults in RTL, programs and spec before a block counts as done |
+| [.claude/commands/phase1-distill.md](../../../.claude/commands/phase1-distill.md) | Reads the task and the template, writes the requirements |
+| [.claude/commands/phase2a-arch.md](../../../.claude/commands/phase2a-arch.md) | Draws up separate architecture candidates to choose from |
+| [.claude/commands/phase2b-isa.md](../../../.claude/commands/phase2b-isa.md) | Writes the full spec, instruction set, first programs on paper and test plan of the chosen one |
+| [.claude/commands/phase3-review.md](../../../.claude/commands/phase3-review.md) | Attacks the finished spec in a new session |
+| [.claude/commands/phase4-iss.md](../../../.claude/commands/phase4-iss.md) | Builds the assembler and the simulator, runs the paper programs |
+| [.claude/commands/phase5-skeleton.md](../../../.claude/commands/phase5-skeleton.md) | Takes a small design through the whole layout flow early |
+| [.claude/commands/rtl-block.md](../../../.claude/commands/rtl-block.md) | Phase 6: one RTL block, tests first |
+| [.claude/commands/protocol.md](../../../.claude/commands/protocol.md) | Phase 7: one protocol on the full chip, in lockstep with the simulator |
+| [.claude/commands/phase8-signoff.md](../../../.claude/commands/phase8-signoff.md) | Formal proofs, gate-level simulation, timing |
+| [.claude/commands/writeup.md](../../../.claude/commands/writeup.md) | Phase 9: the submission documents |
+| [.claude/commands/checkpoint.md](../../../.claude/commands/checkpoint.md) | Saves the state in PROGRESS.md before a session ends |
+| [.claude/commands/resume.md](../../../.claude/commands/resume.md) | Picks the work up from PROGRESS.md and git |
+| [.claude/skills/numbered-flow-diagram](../../../.claude/skills/numbered-flow-diagram/SKILL.md) | How to draw the numbered diagrams of this repository with its own generator |
+"""
+
+
 def when(e):
     return datetime.datetime.fromtimestamp(e["t"], IST)
 
@@ -272,7 +338,7 @@ def fenced(t):
     return f"{f}text\n" + "\n".join(out) + f"\n{f}\n"
 
 
-def pages(es, ui, n, left_out=()):
+def pages(es, ui, n):
     # {file name: text}
     first = {}
     for i, e in enumerate(es, 1):
@@ -289,36 +355,42 @@ def pages(es, ui, n, left_out=()):
             out.append(f"## {day:%Y-%m-%d} ({k} prompt{'s' * (k > 1)})\n")
         out += [f'<a id="{a}"></a>\n' for a, _, _ in PHASES if first.get(a) == i]
         out.append(f"**{i}.** {w:%H:%M}\n\n{fenced(e['text'])}")
+        if e.get("planned"):
+            out.append("Text from the planned prompt list in git: the typing history kept only its number of lines, which is the same.\n")
+        if e.get("command"):
+            out.append(f"The command it runs, `{e['command'][0]}`:\n\n{fenced(e['command'][1])}")
     split = sum(len(x.encode()) for v in body.values() for x in v) > SPLIT
     a, b = when(es[0]).date(), when(es[-1]).date()
     have = {when(e).date() for e in es}
-    cut = {when(e).date() for e in left_out} - have  # days that had only prompts left out: not days without a prompt
-    empty = [d for d in (a + datetime.timedelta(k) for k in range((b - a).days + 1)) if d not in have | cut]
+    empty = [d for d in (a + datetime.timedelta(k) for k in range((b - a).days + 1)) if d not in have]
+    plan = sum(bool(e.get("planned")) for e in es)
     marks = sum(bool(PLACE.search(e["text"])) for e in es)
     per = Counter(when(e).strftime("%Y-%m") for e in es)
     gone = sum(bool(e.get("only_history")) for e in es)
     logs = next((d for d in sorted(have) if 2 * sum(when(e).date() == d and not e.get("only_history") for e in es) > sum(when(e).date() == d for e in es)), a)
     head = ["# Cleo: the prompts, in order\n",
-            f"The prompts typed into Claude Code for this project from {a} to {b}: **{len(es)} prompts**, by day, with the time in IST (UTC+5:30). "
+            f"**{len(es)} prompts** typed into Claude Code for this project from {a} to {b}, by day, with the time in IST (UTC+5:30). "
             "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
             "How the prompts were used: [AI_USAGE](../../ai_usage.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
-            "**What is not here**\n",
-            (f"- Prompts that deal with other competition entries or with which days the token count covers: {len(left_out)} left out whole"
-             + (" (all of " + ", ".join(f"{d:%Y-%m-%d}" for d in sorted(cut)) + ")" if cut else "") + ".\n" if left_out else "") +
-            f"- Commands of the program itself, which send nothing to the model ({len(ui)}: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).\n"
-            f"- Text of some early pastes. Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone, "
-            f"which keeps some pastes only as a mark such as `[Pasted text #1 +15 lines]`: {marks} prompts still have such a mark.\n"
-            "- Days without a prompt: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
+            "## How Claude Code was set up for this project\n",
+            SETUP,
+            "## About this list\n",
+            "**Notes on this list**\n",
+            f"- Commands of the program itself, which send nothing to the model, are not listed ({len(ui)}: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).\n"
+            f"- Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone. "
+            + (f"It kept {plan} long pastes only as a number of lines; their text here is from the planned prompt list in git, and each one says so.\n" if plan else "\n")
+            + (f"- The text of {marks} pastes, shown as `[Pasted text #1 +15 lines]`.\n" if marks else "") +
+            "- Days without a prompt in this list: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
             "**What was taken out before publishing, and why**\n",
             "| Shown as | What it was | Times |\n| :--- | :--- | ---: |\n"
             f"| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | {sum(n[k] for k in ('email', 'LinkedIn', 'key or token', 'phone', 'personal data'))} |\n"
-            f"| `[removed]` | Names and links of other competition entries, and notes about them | {n['other entry']} |\n"
+            f"| `[removed]` | Names, links and notes we chose not to publish | {n['other entry']} |\n"
             f"| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | {n['private file name'] + n['private note']} |\n"
             f"| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | {n['terminal or account name']} |\n"
-            f"| `[pasted N lines of ...]` | Listings and tool output over 40 lines | {n['long paste']} |\n"
+            f"| `[pasted N lines of ...]` | Listings and tool output over 40 lines, with what they were | {n['long paste']} |\n"
             f"| `~` | Home folder in a path | {n['home path']} |\n",
-            "Everything else is as typed, spelling included; only long lines are wrapped. The same text sent twice within 2 minutes is one entry.\n"]
+            "The rest of each prompt is as typed, spelling included; only long lines are wrapped. After a project command stands the text of its file, as it was in git that day or in its first version. The same text sent twice within 2 minutes is one entry.\n"]
     if first:
         home = lambda i: when(es[i - 1]).strftime("%Y-%m") + ".md" if split else ""
         head.append("**Where each phase starts**\n")
@@ -346,13 +418,17 @@ def main(argv):
         if subprocess.run(["git", "check-ignore", "-q", path], cwd=os.path.dirname(priv)).returncode:
             sys.exit(f"{path} is not ignored by git: the private copy is not written there")
         open(path, "w", encoding="utf-8").write(full(es, ui))
+    fill(es, planned())
     gone = [e for e in es if LEFT_OUT.search(e["text"])]
     es = [e for e in es if not LEFT_OUT.search(e["text"])]
     n = Counter()
     for e in es:
         e["only_history"] = all(s.endswith("history.jsonl") for s in e["src"])
+        e["command"] = command_file(e["text"], when(e).date())
         e["text"] = redact(e["text"], rules, n)
-    out = pages(es, ui, n, gone)
+        if e["command"]:
+            e["command"] = (e["command"][0], redact(e["command"][1], rules, n))
+    out = pages(es, ui, n)
     bad = [(f, *x) for f, t in out.items() for x in leaks(t)]
     if bad:
         sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))

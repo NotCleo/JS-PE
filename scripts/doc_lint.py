@@ -13,7 +13,7 @@ REPO = "NotCleo/JS-PE"
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
-       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/examples/README.md", "test/README.md", "scenarios/README.md", "scripts/README.md"] + \
+       sorted(glob.glob("template/**/*.md", recursive=True)) + ["PROGRESS.md", "host/README.md", "host/examples/README.md", "sw/README.md", "tools/README.md", "docs/scenarios/README.md", "test/README.md", "scenarios/README.md", "scripts/README.md"] + \
        sorted(glob.glob("diagrams/**/*.md", recursive=True)) + ["docs/history/README.md", "docs/ai/prompt-list/prompts.md",
                                               "src_hardcaml/README.md", "CLAUDE.md"]
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
@@ -457,6 +457,14 @@ def check_folder_lists(out):  # D597: the guide of a folder links every tracked 
         text = read(f"{d}/README.md")
         ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
         out += [f"{d}/README.md: no entry for {p}" for p in ls if p != f"{d}/README.md" and f"]({p[len(d) + 1:]})" not in text]
+    for d in ("docs", "docs/scenarios", "docs/spec", "host", "sw", "tools"):  # a link to a folder covers what is in it
+        text = read(f"{d}/README.md")
+        ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
+        for p in ls:
+            parts = p[len(d) + 1:].split("/")
+            ways = {"/".join(parts[:k]) + s for k in range(1, len(parts) + 1) for s in ("", "/", "/README.md")}
+            if p != f"{d}/README.md" and not any(f"]({x})" in text for x in ways):
+                out.append(f"{d}/README.md: no entry for {p}")
     for f, n in re.findall(r"(?m)^\| \[[^\]]*\]\(([\w/]+\.py)\) \| (\d*) \|", read("test/README.md")):
         have = cocotb_count(["test/" + f])
         if int(n or 0) != have:
@@ -490,11 +498,11 @@ def check_runs(texts, out):
 
 
 def check_run_index(out):
-    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so)
+    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
     ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
-        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith(PROMPTS):
+        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith((PROMPTS, "docs/ci/")):
             for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
                 where.setdefault(i, set()).add(p)
     known = set(re.findall(RUN_ID, read("docs/log_index.md")))

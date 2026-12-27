@@ -4,6 +4,7 @@ What was checked, how, how to run it again, and what is still open.
 
 - Nothing has been tested on silicon or on a demo board: every protocol figure is from simulation. The simulator was written before the RTL.
 - The RTL must match it on all 24 output pad bits in every clock, and proofs, planted errors, gate-level runs and outside software check both.
+- For a quick view, read [section 20](#20-all-methods-in-one-table): every method, what it covers and what nobody has checked.
 - The plan is [docs/spec/verif_plan.md](spec/verif_plan.md); every CI run behind a number is in [LOG_INDEX](log_index.md).
 
 - [1. Strategy in one paragraph](#1-strategy-in-one-paragraph)
@@ -24,6 +25,8 @@ What was checked, how, how to run it again, and what is still open.
 - [16. Timing margin](#16-timing-margin)
 - [17. Hardcaml equivalence](#17-hardcaml-equivalence)
 - [18. Verification diagrams](#18-verification-diagrams)
+- [19. How verification grew](#19-how-verification-grew)
+- [20. All methods in one table](#20-all-methods-in-one-table)
 
 - Results: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`, and [PROGRESS.md](../PROGRESS.md).
 - The CI runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
@@ -968,3 +971,93 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 </picture>
 
 *24 · Every method, by the layer it checks.*
+
+## 19. How verification grew
+
+We started with a simulator and tests of single programs. Each later method was added because the ones before it left a gap. The whole project in the same order: [story](story.md).
+
+| # | From | Method | The gap it closes | What it found first |
+|---|---|---|---|---|
+| 1 | 16 Nov | Simulator (ISS) and bus models | A spec on paper cannot be run. | Old events and a short timing bound, on day one. |
+| 2 | 16 Nov | Block tests, engine compared with the ISS | The ISS says what should happen, not what the RTL does. | An access that swallowed an instruction (D067). |
+| 3 | 18 Nov | Full chip compared with the ISS, 24 pad bits in every clock | Good blocks can be joined wrongly. A protocol test forgives a shift of one clock. | A byte could get lost in the host link (D080). |
+| 4 | 18 Nov | Review by a session that did not write the RTL | Tests check only what somebody thought of. | 12 gaps in the spec, no fault in the RTL. |
+| 5 | 18 Nov | Random programs on the full chip | Planned programs are tidy. | No difference. It runs on as a guard. |
+| 6 | 19 Nov | Sweep of the timing bound | The assembler's promise was only a formula. | The formula was unsound (D100). |
+| 7 | 19 Nov | Formal proofs per block | Random tests reach some states. A proof covers all. | Word 0 ran twice after reset (D109). |
+| 8 | 19 Nov | Planted errors (mutants) | A proof can pass because it says nothing. | The proofs do fail when they should. |
+| 9 | 20 Nov | Gate-level simulation | Everything so far looked at the RTL, not at what is made. | No difference; but skips had been printed as passes. |
+| 10 | 25 Nov | Lint for reads before writes | State without reset can be right by luck. | One program (D203). |
+| 11 | 26 Nov | Scenario runner on ISS and RTL | Tests used one protocol at a time. | A late USB answer (D228). |
+| 12 | 26 Nov | Our model of the RP2350 against two others | Program and model were both ours. | No difference (D220). |
+| 13 | 30 Nov | Equivalence of two RTL versions | A new block may change the old ones. | The feeder changes nothing while it is off (D248). |
+| 14 | 30 Nov | Everything in CI | A result on one laptop is not a result. | Missing covers in one proof (D275). |
+| 15 | 2 Dec | Random traffic per protocol, code coverage | Which lines and options did nobody test? | Two broken block tests (D284). |
+| 16 | 7 Dec | sigrok decoders | Our bus models share our reading of the standards. | 12 differences, all limits of the decoders. |
+| 17 | 8 Dec | Timing margins | Tests use a perfect partner clock. | A gap in the CAN receiver (D521). |
+| 18 | 10 Dec | OpenOCD and Linux as partners | A decoder only listens. A partner answers and gives up. | A missing SWD mode (D527). |
+| 19 | 10 Dec | Random start values at gate level | "Unknown" start values gave false errors. | The false errors went away (D441). |
+| 20 | 16 Dec | Power from real activity | The layout flow guesses the activity. | 8.76 to 11.32 mW against the guess of 10.86 mW. |
+| 21 | 16 Dec | Simulation with layout delays | Gate level has no delays; timing analysis trusts our constraints. | Two faults of the test bench, none of the chip. |
+| 22 | 16 Dec | Netlist proven equal to the RTL | Gate-level tests cover only the paths they use. | No difference. |
+| 23 | 17 Dec | Trial with protocols drawn at random | We chose every protocol before. | Four pass, one fails. |
+| 24 | 17 to 21 Dec | Checks of the checks | A check that cannot fail looks like a pass. | `make lint` could not fail (D469); three tests never ran (D542). |
+| 25 | 24 Dec | The two uses in the brief, end to end | Protocols were tested, not the way a user works. | A reload left old pads driven (D571). |
+| 26 | 25 Dec | Hardcaml copy proven equal | The copy had never been compared. | All 19 modules equal. |
+
+## 20. All methods in one table
+
+Coverage counts are from [misc](misc.md#counts-and-runs), the runs from the [log index](log_index.md).
+
+| Method | What it verifies | What it does not | Coverage |
+|---|---|---|---|
+| Lint and structure | clean Verilog; no latches, loops or double drivers | behaviour | all RTL files, both memory builds |
+| Simulator tests | every program meets its protocol on separate bus models | the RTL | 4 085 tests, 704 slow ones more; 112 programs |
+| Bound sweep | the assembler's timing bound is never too short | paths that reach no `.deadline` and no sweep | 118 `.deadline` checks in 44 programs; every program in the sweep or its own tests |
+| Lint for reads before writes | no program uses state that nobody set | wrong values that were set | every simulator test |
+| Block tests | one block against its spec | the joins between blocks | 65 tests, 9 blocks |
+| Engine lockstep | RTL engine equals the simulated engine inside | the rest of the chip | 6.24 million clocks, 312 seeds |
+| System tests | the chip equals the simulator on 24 pad bits in every clock; the protocol is right | a wrong reading of the spec that both share | 193 tests; 101 finished protocol modes: 70 full, 26 in part, 5 on the simulator only |
+| Random full chip | the same with random programs, host commands and resets | meaningful traffic | 200 seeds, 27.9 million clocks |
+| Random traffic | programs hold their limits with random data, rate and line errors | partners outside their own limits | 17 400 runs on the simulator, 60 on the RTL |
+| Code coverage | which RTL the tests use | whether the result was checked | line 98.9 %, branch 99.6 %, expression 98.9 %, toggle 95.3 % |
+| Formal proofs | properties of each block for all inputs and all times | protocols, and what no property says | 232 properties, 329 covers, 15 blocks |
+| Mutation | the proofs can fail | faults of a kind nobody planted | 327 of 332 caught, 5 change nothing |
+| RTL equivalence | the last RTL equals the one before it while new blocks are off | the new blocks | 11 630 points |
+| Gate level | the netlist of the layout passes the system tests from random start values | delays | 193 tests at the tag submission-v1, 191 before |
+| Netlist equivalence | the netlist equals the RTL for all inputs | the memory macro, delays | 2 691 + 18 functions, 20 of 20 planted errors |
+| Timing analysis | setup and hold on every path at three corners | wrong constraints | all paths; least setup 2.059 ns, hold 0.104 ns |
+| Simulation with delays | the same timing by simulation | paths these tests do not use, two of three corners | 10 of 10 runs, no violation |
+| Layout checks | the layout can be made and matches the netlist | function | DRC, LVS, antenna, Tiny Tapeout precheck: 0 errors |
+| Power | power with real activity | glitches, the board | 55 workloads for 286 scenarios, three corners |
+| Timing margin | how far a partner's clock may be off | all other programs | UART, SPI target and CAN receivers |
+| sigrok | outside decoders read the same data | timing limits | 361 of 373 captures |
+| OpenOCD, Linux | a real partner program works with the chip | features it does not use; real cables | JTAG, SWD, USB low speed, 10BASE-T ARP |
+| Scenario runner | the same bench passes on simulator and RTL | - | 8 scenarios, 3 of them on the RTL |
+| Flexibility trial | protocols nobody chose can be added in 72 hours | protocols outside the list of 25 | 4 of 5 pass |
+| Hardcaml equivalence | the Hardcaml copy equals the RTL | the memory macro | 19 modules, 57 of 57 planted errors |
+
+### Overall coverage
+
+| Level | Result |
+|---|---|
+| Programs | all 112 run in tests; 130 rows of protocol and role |
+| Cycle counts | 303 scenarios measured, 23 values repeated on the RTL |
+| RTL blocks | all 15 with proofs; every system test in step with the simulator |
+| RTL code | 186 of 188 lines; the other two cannot be reached |
+| Netlist | all outputs and registers proven equal to the RTL |
+| Random clocks | 34.1 million on the RTL (full chip and engine together) |
+| Silicon and board | none |
+
+### Known blind spots
+
+- No silicon and no board: nothing here was measured on hardware.
+- The simulator and the RTL follow one reading of the spec. Outside software checks that reading for a few protocols only.
+- No protocol is proven. Proofs cover the hardware blocks, tests cover the programs.
+- The memory macro is a black box in every proof; its model comes from the PDK.
+- Analog effects are not simulated: pads, supply noise, crosstalk, cables, metastability.
+- Ethernet ran without a transformer, a cable or auto-negotiation. Linux attached to the USB device on the simulator, not on the RTL.
+- Five finished protocol modes have a simulator test only.
+- Supply drop is a hand estimate.
+
+More detail: [known gaps](#7-known-gaps), [what this does not prove](#9-what-this-does-not-prove) and [limits](limits.md).
