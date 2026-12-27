@@ -347,75 +347,147 @@ The settings that change how a program runs, and who sets them (moved here from 
 
 op = the format's fixed top bits; function bits = the other fixed bits; every other bit is a field.
 
-| op | function bits | format | assembly | description | operation | flags |
-|---|---|---|---|---|---|---|
-| `0` | - | E | `pK <- a, pJ <-`<br>`b, shin` | pin actions, shift-in,<br>micro-loop (rr) | `pK <- a; pJ <- b; s:`<br>`S <- shift(S, bin)` | B PAR RUN N |
-| `10` | `[13]=0` | JP | `jlo pK, label` | jump if logical pin pK<br>is 0 | `if pK == 0: PC <- PC`<br>`+ 1 + sext(rel7)` | - |
-| `10` | `[13]=1` | JP | `jhi pK, label` | jump if logical pin pK<br>is 1 | `if pK == 1: PC <- PC`<br>`+ 1 + sext(rel7)` | - |
-| `1100` | `[11:7]=00000` | JF | `jmp label` | jump (relative, folded<br>by the prefetcher) | `PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=00010` | JF | `jz label` | jump if Z | `if Z: PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=00011` | JF | `jnz label` | jump if not Z | `if !Z: PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=00100` | JF | `jc label` | jump if CY | `if CY: PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=00101` | JF | `jnc label` | jump if not CY | `if !CY: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=00110` | JF | `jb label` | jump if the last bit B<br>is 1 | `if B: PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=00111` | JF | `jnb label` | jump if not the last<br>bit B is 1 | `if !B: PC <- PC + 1 +`<br>`sext(rel7)` | - |
-| `1100` | `[11:7]=01000` | JF | `jpar label` | jump if parity PAR is<br>1 | `if PAR: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=01001` | JF | `jnpar label` | jump if not parity PAR<br>is 1 | `if !PAR: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=01010` | JF | `jrun label` | jump if the run limit<br>is reached | `if RUN: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=01011` | JF | `jnrun label` | jump if not the run<br>limit is reached | `if !RUN: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=01100` | JF | `jw label` | jump if inside a word<br>(N != 0) | `if N != 0: PC <- PC +`<br>`1 + sext(rel7)` | - |
-| `1100` | `[11:7]=01101` | JF | `jnw label` | jump if not inside a<br>word (N != 0) | `if N == 0: PC <- PC +`<br>`1 + sext(rel7)` | - |
-| `1100` | `[11:7]=01110` | JF | `jrx label` | jump if a host byte is<br>waiting | `if hrx: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=01111` | JF | `jnrx label` | jump if not a host<br>byte is waiting | `if !hrx: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10000` | JF | `jtx label` | jump if the TX FIFO<br>has room | `if htx: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10001` | JF | `jntx label` | jump if not the TX<br>FIFO has room | `if !htx: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10010` | JF | `jc0 label` | jump if condition cell<br>0 | `if cc0: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10011` | JF | `jnc0 label` | jump if not condition<br>cell 0 | `if !cc0: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10100` | JF | `jc1 label` | jump if condition cell<br>1 | `if cc1: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10101` | JF | `jnc1 label` | jump if not condition<br>cell 1 | `if !cc1: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10110` | JF | `jovr label` | jump if OVR | `if OVR: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=10111` | JF | `jnovr label` | jump if not OVR | `if !OVR: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=11000` | JF | `jmis label` | jump if MIS (input !=<br>driven bit) | `if MIS: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1100` | `[11:7]=11001` | JF | `jnmis label` | jump if not MIS (input<br>!= driven bit) | `if !MIS: PC <- PC + 1`<br>`+ sext(rel7)` | - |
-| `1101` | `[11:10]=00` | GM | `mov rd, rs` | copy a register; mov<br>rd, T captures the<br>timer | `rd <- rs` | - |
-| `1101` | `[11:7]=01000` | GM | `push rs` | send the low byte to<br>the host | `TXF <- rs[7:0]` | OVR |
-| `1101` | `[11:7]=01001` | GM | `pushh rs` | send the high byte to<br>the host | `TXF <- rs[15:8]` | OVR |
-| `1101` | `[11:7]=01010` | GM | `pull rd` | take a host byte,<br>zero-extended | `rd <- zext(RXF)` | OVR |
-| `1101` | `[11:7]=01011` | GM | `pullh rd` | take a host byte into<br>the high half | `rd[15:8] <- RXF` | OVR |
-| `1101` | `[11:4]=10000000` | GM | `tsync` | start the timer,<br>periodic | `T <- P; periodic` | - |
-| `1101` | `[11:4]=10000001` | GM | `tstop` | stop the timer | `T holds` | - |
-| `1101` | `[11:4]=10000010` | GM | `smp` | sample the input pin,<br>no shift | `B, PAR, RUN <-`<br>`tap(bin)` | B RUN PAR |
-| `1101` | `[11:4]=10000011` | GM | `wrst` | restart the shifter<br>word | `N <- 0; PAR <- podd;`<br>`RUN <- 0` | PAR RUN N |
-| `1101` | `[11:4]=10000100` | GM | `ovclr` | clear the sticky<br>overrun flag | `OVR <- 0` | OVR |
-| `1101` | `[11:4]=10000101` | GM | `ret` | return from call or<br>call watcher | `PC <- L` | - |
-| `1101` | `[11:4]=10000110` | GM | `halt` | stop the engine,<br>notify the host | `halted <- 1` | - |
-| `1101` | `[11:7]=10001` | GM | `tset rs` | start the timer,<br>one-shot | `T <- rs; one-shot` | - |
-| `1101` | `[11:7]=10010` | GM | `sset #n` | set signal flag G n | `G[n] <- 1` | - |
-| `1101` | `[11:7]=10011` | GM | `sclr #n` | clear signal flag G n | `G[n] <- 0` | - |
-| `1101` | `[11:6]=101010` | GM | `watch #m` | enable watchers (bit k<br>= watcher k) | `wen <- m` | - |
-| `1101` | `[11:10]=11` | GM | `evt #c` | send event code c in<br>stream order | `TXF <- {1, c}` | OVR |
-| `1110` | `[11:10]=00` | IM | `li rd, #imm8` | load low byte | `rd <- zext(imm8)` | - |
-| `1110` | `[11:10]=01` | IM | `lih rd, #imm8` | load high byte | `rd[15:8] <- imm8` | - |
-| `1110` | `[11:10]=10` | IM | `add rd, #simm8` | add signed immediate<br>(isa.yaml: addi) | `rd <- rd + sext(imm8)` | Z CY |
-| `1110` | `[11:10]=11` | IM | `cmp rd, #imm8` | compare with immediate<br>(isa.yaml: cmpi) | `flags(rd -`<br>`zext(imm8))` | Z CY |
-| `1111` | `[11:6]=000000` | RX | `add rd, rs` | add | `rd <- rd + rs` | Z CY |
-| `1111` | `[11:6]=000001` | RX | `adc rd, rs` | add with carry | `rd <- rd + rs + CY` | Z CY |
-| `1111` | `[11:6]=000010` | RX | `sub rd, rs` | subtract (CY = no<br>borrow) | `rd <- rd - rs` | Z CY |
-| `1111` | `[11:6]=000100` | RX | `cmp rd, rs` | compare (CY = rd >=<br>rs) | `flags(rd - rs)` | Z CY |
-| `1111` | `[11:6]=000101` | RX | `and rd, rs` | bitwise and | `rd <- rd & rs` | Z |
-| `1111` | `[11:6]=000110` | RX | `or rd, rs` | bitwise or | `rd <- rd \| rs` | Z |
-| `1111` | `[11:6]=000111` | RX | `xor rd, rs` | bitwise exclusive or | `rd <- rd ^ rs` | Z |
-| `1111` | `[11:6]=001000` | RX | `tst rd, rs` | test bits | `flags(rd & rs)` | Z |
-| `1111` | `[11:6]=001001` | RX | `shl rd, rs` | shift left by one | `rd <- rs << 1; CY <-`<br>`rs[15]` | Z CY |
-| `1111` | `[11:6]=001010` | RX | `shr rd, rs` | shift right by one<br>(logical) | `rd <- rs >> 1; CY <- rs[0]` | Z CY |
-| `1111` | `[11:6]=001011` | RX | `rlc rd, rs` | rotate left through CY | `rd <- {rs[14:0], CY};`<br>`CY <- rs[15]` | Z CY |
-| `1111` | `[11:6]=001100` | RX | `rrc rd, rs` | rotate right through<br>CY | `rd <- {CY, rs[15:1]};`<br>`CY <- rs[0]` | Z CY |
-| `1111` | `[11:9]=010` | RX | `jmp label` | absolute jump, folded<br>(isa.yaml: jmpa) | `PC <- addr9` | - |
-| `1111` | `[11:9]=011` | RX | `call label` | call a subroutine | `L <- PC + 1; PC <-`<br>`addr9` | - |
-| `1111` | `[11:8]=1000, [0]=0` | RX | `ld rd, [rb]` | load a word | `rd <- mem[ea]; wb: rb`<br>`<- ea` | - |
-| `1111` | `[11:8]=1001, [0]=0` | RX | `st rs, [rb]` | store a word | `mem[ea] <- rs; wb: rb`<br>`<- ea` | - |
-| `1111` | `[11:8]=1010` | RX | `wcfg creg, rs` | write a configuration<br>register | `creg <- rs` | PAR RUN N |
-| `1111` | `[11:8]=1011` | RX | `rcfg rd, creg` | read a configuration<br>register | `rd <- creg` | - |
+| assembly | op | function bits | format | description |
+|---|---|---|---|---|
+| `pK <- a, pJ <- b, shin` | `0` | - | E | pin actions, shift-in, micro-loop (rr) |
+| `jlo pK, label` | `10` | `[13]=0` | JP | jump if logical pin pK is 0 |
+| `jhi pK, label` | `10` | `[13]=1` | JP | jump if logical pin pK is 1 |
+| `jmp label` | `1100` | `[11:7]=00000` | JF | jump (relative, folded by the prefetcher) |
+| `jz label` | `1100` | `[11:7]=00010` | JF | jump if Z |
+| `jnz label` | `1100` | `[11:7]=00011` | JF | jump if not Z |
+| `jc label` | `1100` | `[11:7]=00100` | JF | jump if CY |
+| `jnc label` | `1100` | `[11:7]=00101` | JF | jump if not CY |
+| `jb label` | `1100` | `[11:7]=00110` | JF | jump if the last bit B is 1 |
+| `jnb label` | `1100` | `[11:7]=00111` | JF | jump if not the last bit B is 1 |
+| `jpar label` | `1100` | `[11:7]=01000` | JF | jump if parity PAR is 1 |
+| `jnpar label` | `1100` | `[11:7]=01001` | JF | jump if not parity PAR is 1 |
+| `jrun label` | `1100` | `[11:7]=01010` | JF | jump if the run limit is reached |
+| `jnrun label` | `1100` | `[11:7]=01011` | JF | jump if not the run limit is reached |
+| `jw label` | `1100` | `[11:7]=01100` | JF | jump if inside a word (N != 0) |
+| `jnw label` | `1100` | `[11:7]=01101` | JF | jump if not inside a word (N != 0) |
+| `jrx label` | `1100` | `[11:7]=01110` | JF | jump if a host byte is waiting |
+| `jnrx label` | `1100` | `[11:7]=01111` | JF | jump if not a host byte is waiting |
+| `jtx label` | `1100` | `[11:7]=10000` | JF | jump if the TX FIFO has room |
+| `jntx label` | `1100` | `[11:7]=10001` | JF | jump if not the TX FIFO has room |
+| `jc0 label` | `1100` | `[11:7]=10010` | JF | jump if condition cell 0 |
+| `jnc0 label` | `1100` | `[11:7]=10011` | JF | jump if not condition cell 0 |
+| `jc1 label` | `1100` | `[11:7]=10100` | JF | jump if condition cell 1 |
+| `jnc1 label` | `1100` | `[11:7]=10101` | JF | jump if not condition cell 1 |
+| `jovr label` | `1100` | `[11:7]=10110` | JF | jump if OVR |
+| `jnovr label` | `1100` | `[11:7]=10111` | JF | jump if not OVR |
+| `jmis label` | `1100` | `[11:7]=11000` | JF | jump if MIS (input != driven bit) |
+| `jnmis label` | `1100` | `[11:7]=11001` | JF | jump if not MIS (input != driven bit) |
+| `mov rd, rs` | `1101` | `[11:10]=00` | GM | copy a register; mov rd, T captures the timer |
+| `push rs` | `1101` | `[11:7]=01000` | GM | send the low byte to the host |
+| `pushh rs` | `1101` | `[11:7]=01001` | GM | send the high byte to the host |
+| `pull rd` | `1101` | `[11:7]=01010` | GM | take a host byte, zero-extended |
+| `pullh rd` | `1101` | `[11:7]=01011` | GM | take a host byte into the high half |
+| `tsync` | `1101` | `[11:4]=10000000` | GM | start the timer, periodic |
+| `tstop` | `1101` | `[11:4]=10000001` | GM | stop the timer |
+| `smp` | `1101` | `[11:4]=10000010` | GM | sample the input pin, no shift |
+| `wrst` | `1101` | `[11:4]=10000011` | GM | restart the shifter word |
+| `ovclr` | `1101` | `[11:4]=10000100` | GM | clear the sticky overrun flag |
+| `ret` | `1101` | `[11:4]=10000101` | GM | return from call or call watcher |
+| `halt` | `1101` | `[11:4]=10000110` | GM | stop the engine, notify the host |
+| `tset rs` | `1101` | `[11:7]=10001` | GM | start the timer, one-shot |
+| `sset #n` | `1101` | `[11:7]=10010` | GM | set signal flag G n |
+| `sclr #n` | `1101` | `[11:7]=10011` | GM | clear signal flag G n |
+| `watch #m` | `1101` | `[11:6]=101010` | GM | enable watchers (bit k = watcher k) |
+| `evt #c` | `1101` | `[11:10]=11` | GM | send event code c in stream order |
+| `li rd, #imm8` | `1110` | `[11:10]=00` | IM | load low byte |
+| `lih rd, #imm8` | `1110` | `[11:10]=01` | IM | load high byte |
+| `add rd, #simm8` | `1110` | `[11:10]=10` | IM | add signed immediate (isa.yaml: addi) |
+| `cmp rd, #imm8` | `1110` | `[11:10]=11` | IM | compare with immediate (isa.yaml: cmpi) |
+| `add rd, rs` | `1111` | `[11:6]=000000` | RX | add |
+| `adc rd, rs` | `1111` | `[11:6]=000001` | RX | add with carry |
+| `sub rd, rs` | `1111` | `[11:6]=000010` | RX | subtract (CY = no borrow) |
+| `cmp rd, rs` | `1111` | `[11:6]=000100` | RX | compare (CY = rd >= rs) |
+| `and rd, rs` | `1111` | `[11:6]=000101` | RX | bitwise and |
+| `or rd, rs` | `1111` | `[11:6]=000110` | RX | bitwise or |
+| `xor rd, rs` | `1111` | `[11:6]=000111` | RX | bitwise exclusive or |
+| `tst rd, rs` | `1111` | `[11:6]=001000` | RX | test bits |
+| `shl rd, rs` | `1111` | `[11:6]=001001` | RX | shift left by one |
+| `shr rd, rs` | `1111` | `[11:6]=001010` | RX | shift right by one (logical) |
+| `rlc rd, rs` | `1111` | `[11:6]=001011` | RX | rotate left through CY |
+| `rrc rd, rs` | `1111` | `[11:6]=001100` | RX | rotate right through CY |
+| `jmp label` | `1111` | `[11:9]=010` | RX | absolute jump, folded (isa.yaml: jmpa) |
+| `call label` | `1111` | `[11:9]=011` | RX | call a subroutine |
+| `ld rd, [rb]` | `1111` | `[11:8]=1000, [0]=0` | RX | load a word |
+| `st rs, [rb]` | `1111` | `[11:8]=1001, [0]=0` | RX | store a word |
+| `wcfg creg, rs` | `1111` | `[11:8]=1010` | RX | write a configuration register |
+| `rcfg rd, creg` | `1111` | `[11:8]=1011` | RX | read a configuration register |
+
+What each one does, in the same order, and the flags it changes:
+
+| assembly | operation | flags |
+|---|---|---|
+| `pK <- a, pJ <- b, shin` | `pK <- a; pJ <- b; s: S <- shift(S, bin)` | B PAR RUN N |
+| `jlo pK, label` | `if pK == 0: PC <- PC + 1 + rel7` | - |
+| `jhi pK, label` | `if pK == 1: PC <- PC + 1 + rel7` | - |
+| `jmp label` | `PC <- PC + 1 + rel7` | - |
+| `jz label` | `if Z: PC <- PC + 1 + rel7` | - |
+| `jnz label` | `if !Z: PC <- PC + 1 + rel7` | - |
+| `jc label` | `if CY: PC <- PC + 1 + rel7` | - |
+| `jnc label` | `if !CY: PC <- PC + 1 + rel7` | - |
+| `jb label` | `if B: PC <- PC + 1 + rel7` | - |
+| `jnb label` | `if !B: PC <- PC + 1 + rel7` | - |
+| `jpar label` | `if PAR: PC <- PC + 1 + rel7` | - |
+| `jnpar label` | `if !PAR: PC <- PC + 1 + rel7` | - |
+| `jrun label` | `if RUN: PC <- PC + 1 + rel7` | - |
+| `jnrun label` | `if !RUN: PC <- PC + 1 + rel7` | - |
+| `jw label` | `if N != 0: PC <- PC + 1 + rel7` | - |
+| `jnw label` | `if N == 0: PC <- PC + 1 + rel7` | - |
+| `jrx label` | `if hrx: PC <- PC + 1 + rel7` | - |
+| `jnrx label` | `if !hrx: PC <- PC + 1 + rel7` | - |
+| `jtx label` | `if htx: PC <- PC + 1 + rel7` | - |
+| `jntx label` | `if !htx: PC <- PC + 1 + rel7` | - |
+| `jc0 label` | `if cc0: PC <- PC + 1 + rel7` | - |
+| `jnc0 label` | `if !cc0: PC <- PC + 1 + rel7` | - |
+| `jc1 label` | `if cc1: PC <- PC + 1 + rel7` | - |
+| `jnc1 label` | `if !cc1: PC <- PC + 1 + rel7` | - |
+| `jovr label` | `if OVR: PC <- PC + 1 + rel7` | - |
+| `jnovr label` | `if !OVR: PC <- PC + 1 + rel7` | - |
+| `jmis label` | `if MIS: PC <- PC + 1 + rel7` | - |
+| `jnmis label` | `if !MIS: PC <- PC + 1 + rel7` | - |
+| `mov rd, rs` | `rd <- rs` | - |
+| `push rs` | `TXF <- rs[7:0]` | OVR |
+| `pushh rs` | `TXF <- rs[15:8]` | OVR |
+| `pull rd` | `rd <- zext(RXF)` | OVR |
+| `pullh rd` | `rd[15:8] <- RXF` | OVR |
+| `tsync` | `T <- P; periodic` | - |
+| `tstop` | `T holds` | - |
+| `smp` | `B, PAR, RUN <- tap(bin)` | B RUN PAR |
+| `wrst` | `N <- 0; PAR <- podd; RUN <- 0` | PAR RUN N |
+| `ovclr` | `OVR <- 0` | OVR |
+| `ret` | `PC <- L` | - |
+| `halt` | `halted <- 1` | - |
+| `tset rs` | `T <- rs; one-shot` | - |
+| `sset #n` | `G[n] <- 1` | - |
+| `sclr #n` | `G[n] <- 0` | - |
+| `watch #m` | `wen <- m` | - |
+| `evt #c` | `TXF <- {1, c}` | OVR |
+| `li rd, #imm8` | `rd <- zext(imm8)` | - |
+| `lih rd, #imm8` | `rd[15:8] <- imm8` | - |
+| `add rd, #simm8` | `rd <- rd + sext(imm8)` | Z CY |
+| `cmp rd, #imm8` | `flags(rd - zext(imm8))` | Z CY |
+| `add rd, rs` | `rd <- rd + rs` | Z CY |
+| `adc rd, rs` | `rd <- rd + rs + CY` | Z CY |
+| `sub rd, rs` | `rd <- rd - rs` | Z CY |
+| `cmp rd, rs` | `flags(rd - rs)` | Z CY |
+| `and rd, rs` | `rd <- rd & rs` | Z |
+| `or rd, rs` | `rd <- rd \| rs` | Z |
+| `xor rd, rs` | `rd <- rd ^ rs` | Z |
+| `tst rd, rs` | `flags(rd & rs)` | Z |
+| `shl rd, rs` | `rd <- rs << 1; CY <- rs[15]` | Z CY |
+| `shr rd, rs` | `rd <- rs >> 1; CY <- rs[0]` | Z CY |
+| `rlc rd, rs` | `rd <- {rs[14:0], CY}; CY <- rs[15]` | Z CY |
+| `rrc rd, rs` | `rd <- {CY, rs[15:1]}; CY <- rs[0]` | Z CY |
+| `jmp label` | `PC <- addr9` | - |
+| `call label` | `L <- PC + 1; PC <- addr9` | - |
+| `ld rd, [rb]` | `rd <- mem[ea]; wb: rb <- ea` | - |
+| `st rs, [rb]` | `mem[ea] <- rs; wb: rb <- ea` | - |
+| `wcfg creg, rs` | `creg <- rs` | PAR RUN N |
+| `rcfg rd, creg` | `rd <- creg` | - |
 
 Every word that matches no row traps the engine (halts it with the trap flag and notifies the host), and so do these words inside a row: `0xfaa8` under mask `0xfff8` (wcfg SIG: the signal flags are read-only for the engines (D048)).
 
@@ -481,16 +553,16 @@ Field encodings that select a mode. The run-time modes (slot map, pads, input fi
 | pin action A | E aa [12:10] | 0 none, 1 drive0, 2 drive1, 3 z, 4 d, 5 out, 6 q, 7 f |
 | pin action B (p0, p1) | E ab [8:7] | 0 none, 1 drive0, 2 drive1, 3 t |
 | micro-loop | E rr [5:4] | 0 none, 1 rep, 2 head, 3 tail |
-| memory addressing | ld/st mode [2:1] | 0 `[rb]` (base), 1 `[rb+1]!` (pre1_wb), 2<br>`[rb+S]` (idx_s), 3 `[rb+S]!` (idx_s_wb) |
-| jump condition | JF cond[4:1] = [11:8]; [7] inverts | 0 true, 1 z, 2 cy, 3 b, 4 par, 5 run, 6 w, 7 hrx, 8<br>htx, 9 c0, 10 c1, 11 ovr, 12 mis |
-| ALU operation | RX [9:6] | 0 add, 1 adc, 2 sub, 4 cmp, 5 and, 6 or, 7 xor, 8 tst,<br>9 shl, 10 shr, 11 rlc, 12 rrc |
+| memory addressing | ld/st mode [2:1] | 0 `[rb]` (base), 1 `[rb+1]!` (pre1_wb), 2 `[rb+S]` (idx_s), 3 `[rb+S]!`<br>(idx_s_wb) |
+| jump condition | JF cond[4:1] = [11:8];<br>[7] inverts | 0 true, 1 z, 2 cy, 3 b, 4 par, 5 run, 6 w, 7 hrx, 8 htx, 9 c0,<br>10 c1, 11 ovr, 12 mis |
+| ALU operation | RX [9:6] | 0 add, 1 adc, 2 sub, 4 cmp, 5 and, 6 or, 7 xor, 8 tst, 9 shl, 10<br>shr, 11 rlc, 12 rrc |
 | immediate operation | IM [11:10] | 0 li, 1 lih, 2 add, 3 cmp |
 | alternate tap (q) | TAPCFG alt [1:0] | 0 par, 1 ndata, 2 stuff, 3 b |
 | timer prescaler | TCFG pre [9:8] | 0 div1, 1 div16, 2 div256 |
 | timer auto-sync edge | TCFG sedge [11:10] | 0 none, 1 rise, 2 fall, 3 both |
-| condition cell input | CCk sel_a [3:0], sel_b [7:4] | 0-3 lvl_p0..lvl_p3, 4-7 rise_p0..rise_p3, 8-11<br>fall_p0..fall_p3, 12 tick, 13 tock, 14 mis, 15 hrx |
+| condition cell input | CCk sel_a [3:0], sel_b<br>[7:4] | 0-3 lvl_p0..lvl_p3, 4-7 rise_p0..rise_p3, 8-11 fall_p0..fall_p3,<br>12 tick, 13 tock, 14 mis, 15 hrx |
 | watcher mode | CCk mode [13:12] | 0 off, 1 abort, 2 call |
-| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero,<br>25 one |
+| logical pin source | BINDxx pK_src (5 bits) | 0-7 ui0..ui7, 8-15 uio0..uio7, 16-23 g0..g7, 24 zero, 25 one |
 
 ### Table 5. Instructions by unit, full encoding
 
@@ -508,21 +580,21 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 
 | instruction | encoding | operation | description |
 |---|---|---|---|
-| `jlo pK, label` | `100p prrr rrrr gggg` | `if pK == 0: PC <- PC + 1 +`<br>`sext(rel7)` | jump if logical pin pK is 0 |
-| `jhi pK, label` | `101p prrr rrrr gggg` | `if pK == 1: PC <- PC + 1 +`<br>`sext(rel7)` | jump if logical pin pK is 1 |
-| `jmp label` | `1100 0000 0rrr rrrr` | `PC <- PC + 1 + sext(rel7)` | jump (relative, folded by the<br>prefetcher) |
-| `jz / jnz label` | `1100 0001 nrrr rrrr` | `if Z: PC <- PC + 1 + sext(rel7)`; n =<br>1 tests `!Z` | jump if Z (n = 1: if not) |
-| `jc / jnc label` | `1100 0010 nrrr rrrr` | `if CY: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!CY` | jump if CY (n = 1: if not) |
-| `jb / jnb label` | `1100 0011 nrrr rrrr` | `if B: PC <- PC + 1 + sext(rel7)`; n =<br>1 tests `!B` | jump if the last bit B is 1 (n =<br>1: if not) |
-| `jpar / jnpar label` | `1100 0100 nrrr rrrr` | `if PAR: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!PAR` | jump if parity PAR is 1 (n = 1:<br>if not) |
-| `jrun / jnrun label` | `1100 0101 nrrr rrrr` | `if RUN: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!RUN` | jump if the run limit is reached<br>(n = 1: if not) |
-| `jw / jnw label` | `1100 0110 nrrr rrrr` | `if N != 0: PC <- PC + 1 + sext(rel7)`;<br>n = 1 tests `N == 0` | jump if inside a word (N != 0) (n<br>= 1: if not) |
-| `jrx / jnrx label` | `1100 0111 nrrr rrrr` | `if hrx: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!hrx` | jump if a host byte is waiting (n<br>= 1: if not) |
-| `jtx / jntx label` | `1100 1000 nrrr rrrr` | `if htx: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!htx` | jump if the TX FIFO has room (n =<br>1: if not) |
-| `jc0 / jnc0 label` | `1100 1001 nrrr rrrr` | `if cc0: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!cc0` | jump if condition cell 0 (n = 1:<br>if not) |
-| `jc1 / jnc1 label` | `1100 1010 nrrr rrrr` | `if cc1: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!cc1` | jump if condition cell 1 (n = 1:<br>if not) |
-| `jovr / jnovr label` | `1100 1011 nrrr rrrr` | `if OVR: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!OVR` | jump if OVR (n = 1: if not) |
-| `jmis / jnmis label` | `1100 1100 nrrr rrrr` | `if MIS: PC <- PC + 1 + sext(rel7)`; n<br>= 1 tests `!MIS` | jump if MIS (input != driven bit)<br>(n = 1: if not) |
+| `jlo pK, label` | `100p prrr rrrr gggg` | `if pK == 0: PC <- PC + 1 + rel7` | jump if logical pin pK is 0 |
+| `jhi pK, label` | `101p prrr rrrr gggg` | `if pK == 1: PC <- PC + 1 + rel7` | jump if logical pin pK is 1 |
+| `jmp label` | `1100 0000 0rrr rrrr` | `PC <- PC + 1 + rel7` | jump (relative, folded by the<br>prefetcher) |
+| `jz / jnz label` | `1100 0001 nrrr rrrr` | `if Z: PC <- PC + 1 + rel7`; n = 1<br>tests `!Z` | jump if Z (n = 1: if not) |
+| `jc / jnc label` | `1100 0010 nrrr rrrr` | `if CY: PC <- PC + 1 + rel7`; n = 1<br>tests `!CY` | jump if CY (n = 1: if not) |
+| `jb / jnb label` | `1100 0011 nrrr rrrr` | `if B: PC <- PC + 1 + rel7`; n = 1<br>tests `!B` | jump if the last bit B is 1 (n =<br>1: if not) |
+| `jpar / jnpar label` | `1100 0100 nrrr rrrr` | `if PAR: PC <- PC + 1 + rel7`; n = 1<br>tests `!PAR` | jump if parity PAR is 1 (n = 1: if<br>not) |
+| `jrun / jnrun label` | `1100 0101 nrrr rrrr` | `if RUN: PC <- PC + 1 + rel7`; n = 1<br>tests `!RUN` | jump if the run limit is reached<br>(n = 1: if not) |
+| `jw / jnw label` | `1100 0110 nrrr rrrr` | `if N != 0: PC <- PC + 1 + rel7`; n =<br>1 tests `N == 0` | jump if inside a word (N != 0) (n<br>= 1: if not) |
+| `jrx / jnrx label` | `1100 0111 nrrr rrrr` | `if hrx: PC <- PC + 1 + rel7`; n = 1<br>tests `!hrx` | jump if a host byte is waiting (n<br>= 1: if not) |
+| `jtx / jntx label` | `1100 1000 nrrr rrrr` | `if htx: PC <- PC + 1 + rel7`; n = 1<br>tests `!htx` | jump if the TX FIFO has room (n =<br>1: if not) |
+| `jc0 / jnc0 label` | `1100 1001 nrrr rrrr` | `if cc0: PC <- PC + 1 + rel7`; n = 1<br>tests `!cc0` | jump if condition cell 0 (n = 1:<br>if not) |
+| `jc1 / jnc1 label` | `1100 1010 nrrr rrrr` | `if cc1: PC <- PC + 1 + rel7`; n = 1<br>tests `!cc1` | jump if condition cell 1 (n = 1:<br>if not) |
+| `jovr / jnovr label` | `1100 1011 nrrr rrrr` | `if OVR: PC <- PC + 1 + rel7`; n = 1<br>tests `!OVR` | jump if OVR (n = 1: if not) |
+| `jmis / jnmis label` | `1100 1100 nrrr rrrr` | `if MIS: PC <- PC + 1 + rel7`; n = 1<br>tests `!MIS` | jump if MIS (input != driven bit)<br>(n = 1: if not) |
 | `jmp label` | `1111 010a aaaa aaaa` | `PC <- addr9` | absolute jump, folded (isa.yaml:<br>jmpa) |
 | `call label` | `1111 011a aaaa aaaa` | `L <- PC + 1; PC <- addr9` | call a subroutine |
 | `ret` | `1101 1000 0101 gggg` | `PC <- L` | return from call or call watcher |
@@ -600,7 +672,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 
 - `<-` = update at the end of the clock in which the instruction fires; `sext`/`zext` = sign/zero extension to 16 bits; `{a, b}` = concatenation; `flags(x)` = Z and CY from x, result dropped.
 - `rd`, `rs` = registers R0..L (3 bits; 2 bits = R0, R1, R2, S in IM and `rb`); a write to T is dropped, L keeps 9 bits. Encoding letters, by isa.yaml field: a aa, addr; b ab, rb; c c, creg; d rd; g g; i imm; m m, mode; n n; p pa, pin; q pb; r rr, rel; s s, rs.
-- `imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), -64..+63; `addr9` = absolute word address 0..511; `#n`, `#m`, `#c` = small immediates from their field width.
+- `imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), signed, -64..+63; `addr9` = absolute word address 0..511; `#n`, `#m`, `#c` = small immediates from their field width.
 - `T` = timer count, `P` = period, `C` = compare; `@tick` when T reaches 0, `@tock` when T equals C.
 - `Z` = 16-bit result is 0; `CY` = carry out, or for `sub`/`cmp` 1 if there is no borrow (rd >= rs, unsigned). Flags column: stored flags the instruction can change (N = bit counter of the word, `w` = N != 0).
 - Guard = bits [3:0] of E, JP, GM: `@guard : op` waits until it is true, then the whole operation runs in one clock; JF, IM and RX never wait. Guards: `@always`, `@tick`, `@tock`, `@hrx`, `@htx`, `@c0`, `@c1`, `@never`, `@rise pK`, `@fall pK`.

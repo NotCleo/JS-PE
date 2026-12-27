@@ -42,7 +42,7 @@ DESC = {
 }
 OPER = {
     "pin": "pK <- a; pJ <- b; s: S <- shift(S, bin)",
-    "jlo": "if pK == 0: PC <- PC + 1 + sext(rel7)", "jhi": "if pK == 1: PC <- PC + 1 + sext(rel7)",
+    "jlo": "if pK == 0: PC <- PC + 1 + rel7", "jhi": "if pK == 1: PC <- PC + 1 + rel7",
     "mov": "rd <- rs", "push": "TXF <- rs[7:0]", "pushh": "TXF <- rs[15:8]", "pull": "rd <- zext(RXF)",
     "pullh": "rd[15:8] <- RXF", "tsync": "T <- P; periodic", "tstop": "T holds", "tset": "T <- rs; one-shot",
     "smp": "B, PAR, RUN <- tap(bin)", "wrst": "N <- 0; PAR <- podd; RUN <- 0", "ovclr": "OVR <- 0",
@@ -245,7 +245,7 @@ def oper(y, i):
             t = "N == 0"
         elif inv:
             t = "!" + t
-        return ("if " + t + ": " if t else "") + "PC <- PC + 1 + sext(rel7)"
+        return ("if " + t + ": " if t else "") + "PC <- PC + 1 + rel7"
     return OPER[i["name"]]
 
 
@@ -372,10 +372,11 @@ def card_md(y):
          '</picture>', "",
          "### Table 1. Instructions by opcode", "",
          "op = the format's fixed top bits; function bits = the other fixed bits; every other bit is a field.", "",
-         "| op | function bits | format | assembly | description | operation | flags |", "|---|---|---|---|---|---|---|"]
-    for i in ins:
-        L.append(f"| `{op_bits(y, i)}` | {code(funct(y, i))} | {i['format']} | {code(asm(i))} | {cell(desc(y, i))} | "
-                 f"{code(oper(y, i))} | {flags(i)} |")
+         "| assembly | op | function bits | format | description |", "|---|---|---|---|---|"]
+    L += [f"| {code(asm(i))} | `{op_bits(y, i)}` | {code(funct(y, i))} | {i['format']} | {cell(desc(y, i))} |" for i in ins]
+    L += ["", "What each one does, in the same order, and the flags it changes:", "",
+          "| assembly | operation | flags |", "|---|---|---|"]
+    L += [f"| {code(asm(i))} | {code(oper(y, i))} | {flags(i)} |" for i in ins]
     und = "; ".join(f"`{u['value']:#06x}` under mask `{u['mask']:#06x}` ({cell(u['doc'])})" for u in y["undefined"])
     L += ["", f"Every word that matches no row traps the engine (halts it with the trap flag and notifies the host), "
               f"and so do these words inside a row: {und}.", "",
@@ -446,7 +447,7 @@ def notation(y):
         f"to {y['word_bits']} bits; `{{a, b}}` = concatenation; `flags(x)` = Z and CY from x, result dropped.",
         "`rd`, `rs` = registers R0..L (3 bits; 2 bits = R0, R1, R2, S in IM and `rb`); a write to T is dropped, L keeps "
         f"{y['addr_bits']} bits. Encoding letters, by isa.yaml field: " + letters(y) + ".",
-        "`imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), -64..+63; `addr9` = "
+        "`imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), signed, -64..+63; `addr9` = "
         f"absolute word address 0..{y['mem_words'] - 1}; `#n`, `#m`, `#c` = small immediates from their field width.",
         "`T` = timer count, `P` = period, `C` = compare; `@tick` when T reaches 0, `@tock` when T equals C.",
         "`Z` = 16-bit result is 0; `CY` = carry out, or for `sub`/`cmp` 1 if there is no borrow (rd >= rs, unsigned). "
@@ -577,7 +578,7 @@ def merged(y, fmt):
             if neg:
                 a, p = i["name"] + " / " + neg["name"], p[:10] + "n" + p[11:]
                 o = "if " + COND[src][0] + " (n = 1: not)"
-        out.append((a, d, p, o.replace("sext(rel7)", "rel7"), flags(i)))
+        out.append((a, d, p, o, flags(i)))
     return out
 
 

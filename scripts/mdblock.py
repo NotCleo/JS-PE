@@ -74,9 +74,10 @@ def fit(rows, limit=110):  # rows of one table as text lines, the second one is 
     if sum(need) <= limit:
         return rows
     word = [max(len(shown(x)) for r in body for t in r[k].split("<br>") for x in (re.findall(r"\[[^\]]*\]\([^)]*\)\S*|[^\s`]+", t) or [""])) for k in range(n)]
+    word = [a if a <= 19 else b for a, b in zip(need, word)]  # short columns (numbers, ranges) stay on one line
     left, room, w = set(range(n)), limit, [0] * n
     while left:  # columns narrower than their share keep their width
-        small = [k for k in left if need[k] <= room / len(left)]
+        small = [k for k in left if need[k] <= max(19, room / len(left))]
         if not small:
             total = sum(need[k] ** 0.6 for k in left)
             for k in left:
@@ -86,6 +87,17 @@ def fit(rows, limit=110):  # rows of one table as text lines, the second one is 
             w[k] = need[k]
             room -= need[k]
             left.remove(k)
+    size = [[width(c) for c in r] for r in body]
+    cost = lambda v: sum(max(-(-r[k] // v[k]) for k in range(n) if v[k]) for r in size)
+    moved = True
+    while moved:  # move room between columns as long as that saves lines
+        moved = False
+        for a in range(n):
+            for b in range(n):
+                for d in (3, 9, 21):
+                    v = [x + d * (k == b) - d * (k == a) for k, x in enumerate(w)]
+                    if a != b and v[a] >= max(1, word[a]) and cost(v) < cost(w):
+                        w, moved = v, True
     return [rows[1] if i == 1 else "| " + " | ".join(wrap(c, w[k]) if width(c) > w[k] else c for k, c in enumerate(r)) + " |"
             for i, r in enumerate(cells)]
 

@@ -7,6 +7,7 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no c
 
 - [1. Slack per corner](#1-slack-per-corner)
 - [2. Which clock to use](#2-which-clock-to-use)
+  - [2.1 The host link: 16, 8 or 4 clocks per bit](#21-the-host-link-16-8-or-4-clocks-per-bit)
 - [3. Reaction times](#3-reaction-times)
 - [4. How timing was closed](#4-how-timing-was-closed)
 - [5. Cycle counts per scenario](#5-cycle-counts-per-scenario)
@@ -15,10 +16,10 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no c
 
 Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers ([VERIFICATION](verification.md#4-timing-physical-and-power-sign-off)).
 
-| Corner | Setup, worst slack | Setup, register to register | Hold, worst slack | Clock skew, setup / hold | Violations |
+| Corner | Setup, worst slack | Setup, register<br>to register | Hold, worst slack | Clock skew, setup<br>/ hold | Violations |
 |---|---|---|---|---|---|
 | Slow, 1.08 V, 125 °C | 2.059 ns | 2.059 ns | 0.601 ns | 0.504 / −0.605 ns | 0 |
-| Typical, 1.20 V, 25 °C | 6.194 ns | 8.614 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
+| Typical, 1.20 V,<br>25 °C | 6.194 ns | 8.614 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
 | Fast, 1.32 V, −40 °C | 6.045 ns | 9.574 ns | 0.104 ns | 0.425 / −0.430 ns | 0 |
 
 - Constraints: 0.25 ns clock uncertainty, 0.15 ns clock transition, 4 ns input and output delay. Total negative slack, max slew and max capacitance violations are 0 at every corner.
@@ -30,13 +31,71 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 | Clock | Use | Why |
 |---|---|---|
 | 50 MHz | default, the rated clock | `CLOCK_PERIOD` 20 ns with slack in every corner |
-| 48 MHz | most scripts in [host/examples](../host/examples/README.md) | the RP2350's UART reaches the 3 Mbaud host link exactly (16 clocks per bit) |
-| 40 MHz | 10BASE-T Ethernet | the receiver takes 8 samples per bit, on both edges, so the clock also needs 50 % duty |
-| other, up to 50 MHz | allowed | assemble with `-D CLK_HZ=` equal to the clock you drive: the loader refuses a mismatch |
+| 48 MHz | most scripts in [host/examples](../host/examples/README.md) | the RP2350's UART reaches the 3 Mbaud host link exactly<br>(16 clocks per bit) |
+| 40 MHz | 10BASE-T Ethernet | the receiver takes 8 samples per bit, on both edges, so the<br>clock also needs 50 % duty |
+| other, up to 50 MHz | allowed | assemble with `-D CLK_HZ=` equal to the clock you drive: the<br>loader refuses a mismatch |
 
 - The chip has one clock domain and no clock gating.
 - The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock.
 - Setting the clock on the board: [WIRING 7.4](wiring.md#74-clock).
+
+### 2.1 The host link: 16, 8 or 4 clocks per bit
+
+The host link is a UART whose bit time is a whole number of chip clocks: 16 after reset, 8 or 4 when the host asks for it.
+
+What the clocks per bit are for:
+
+- A UART line has no clock wire. The receiver finds the start of each byte from the falling edge of the start bit.
+- It looks at the line in every clock. With 16 clocks per bit it sees that edge to within 1/16 of a bit. This is oversampling.
+- From the edge it counts half a bit, checks that the line is still 0, then takes one sample every bit time, in the middle of each bit.
+- It takes one sample per bit, not a vote over several. The extra clocks buy a well-placed sample, not a filter.
+- The count starts again at every start bit, so an error cannot add up over more than one byte.
+
+| Clocks per bit | At 50 MHz | At 48 MHz | Data rate at 50 MHz, each way | Host byte to engine |
+|---|---|---|---|---|
+| 16 (after reset) | 3.125 Mbaud | 3 Mbaud | 312.5 KB/s | 155 clocks |
+| 8 | 6.25 Mbaud | 6 Mbaud | 625 KB/s | 79 clocks |
+| 4 | 12.5 Mbaud | 12 Mbaud | 1 250 KB/s | 41 clocks |
+
+Why 16 after reset:
+
+- The host has not measured anything yet, so the first contact should work with the widest margin.
+- A bit lasts 320 ns at 50 MHz, so slow edges and ringing on the wires are over long before the sample.
+- The hardware UART of the RP2350 reaches 3 Mbaud exactly at a chip clock of 48 MHz.
+
+The error budget, with B clocks per bit:
+
+- The edge is seen up to 1 clock late, because the line is sampled by the chip clock.
+- The last sample, in the stop bit, comes 9.5 bits after the edge.
+- A sender that is too fast ends its stop bit early: the limit is (B / 2 - 1) / 10 B.
+- A sender that is too slow is still in its last data bit: the limit is 0.5 / 9.
+
+| Clocks per bit | Sender too fast, limit | Sender too slow, limit | Edge uncertainty |
+|---|---|---|---|
+| 16 | 4.4 % | 5.6 % | 1/16 bit |
+| 8 | 3.8 % | 5.6 % | 1/8 bit |
+| 4 | 2.5 % | 5.6 % | 1/4 bit |
+
+- The limits were checked on the simulator with a sender 0.1 % inside and 0.1 % outside each limit: every run inside passed, every run outside failed.
+- In normal use the error is 0: the RP2350 makes both the chip clock and its own baud rate from one clock.
+- The table therefore is the reserve for edges that arrive late, not for two free-running clocks.
+
+How and when the host changes the speed:
+
+1. It resets the chip and sends `SYNC` at 16 clocks per bit. The answer proves that the link works.
+2. It writes 1 (8 clocks) or 2 (4 clocks) to the register LINK, and waits until the chip's line is quiet.
+3. It changes its own baud rate and sends `SYNC` again, up to three times. The chip uses the new speed from the next start bit on, in both directions.
+4. It loads the program at the new speed. `set_rate()` in [host/jspe.py](../host/jspe.py) does steps 2 and 3.
+
+- Changing the speed pays off for large programs and for protocols that stream data. Loading the UART pair takes 642.5 µs at 16 clocks per bit and 196.2 µs at 4 ([load times](#loading-stage-by-stage)).
+- The hardware UART of the RP2350 can do 16 and 8. For 4 the host needs its programmable I/O, and that side ran only in an emulation.
+- The link always starts at 16 again after a reset.
+
+Why not fewer than 4:
+
+- At 2 clocks per bit the uncertainty of 1 clock is half a bit, so the formula above leaves no margin at all.
+- 3 clocks have no middle clock with equal room on both sides, and would leave 1.7 %.
+- 4 clocks already carry 1 250 KB/s, more than the 1 MB/s the project set as its target (D002).
 
 ## 3. Reaction times
 
@@ -47,7 +106,7 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 | Pad edge, shift, then pin in follow mode | 4 to 5 clocks + pad | 90 to 110 ns |
 | Timer event to pad | exact to the clock, no jitter | - |
 | Next instruction after a fire, already prefetched | 1 clock | 20 ns |
-| Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks for one engine alone | 40 to 100 ns |
+| Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks<br>for one engine alone | 40 to 100 ns |
 
 "Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([ISA section 8](isa.md#8-static-arming-bound)).
 
@@ -97,7 +156,7 @@ Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle
 | pad edge → shift → pin in follow mode | 4–5 clk + pad |
 | timer event → pad | cycle-exact, no jitter |
 | any instruction, fire to done | 1 clk (`ld` 2–5, `st` 1–4) |
-| next instruction after a fire: prefetched / fetch needed (default map) / solo map | 1 / 2–5 / 2 clk |
+| next instruction after a fire: prefetched / fetch<br>needed (default map) / solo map | 1 / 2–5 / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
@@ -105,17 +164,17 @@ Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
-| UART TX ([uart_tx.s](spec/programs/uart_tx.s)) | ≥ 11 | 4.5 Mbaud | 1 Mbaud tested at RTL and gate level |
+| UART TX ([uart_tx.s](spec/programs/uart_tx.s)) | ≥ 11 | 4.5 Mbaud | 1 Mbaud tested at RTL and gate<br>level |
 | UART RX ([uart_rx.s](spec/programs/uart_rx.s)) | - | 3.3 Mbaud 8N1 | 2.6 with parity or 9 bits |
 | SPI controller ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | - | 6.25 MHz SCK | 8.3 MHz write-only |
 | SPI target ([spi_tgt.s](spec/programs/spi_tgt.s)) | - | 4 MHz | 4.44 MHz passes on the RTL |
-| I2C controller ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | 60 (D096) | 0.83 MHz | Fm+ timing table met; 100 and 400 kHz to the standard |
+| I2C controller ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | 60 (D096) | 0.83 MHz | Fm+ timing table met; 100 and<br>400 kHz to the standard |
 | I2C target ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | - | 400 kHz | 1 MHz marginal |
-| CAN 2.0A/B ([can2b.s](spec/programs/can2b.s)) | - | 1 Mbit/s | 500 kbit/s with a transceiver's loop delay |
+| CAN 2.0A/B ([can2b.s](spec/programs/can2b.s)) | - | 1 Mbit/s | 500 kbit/s with a transceiver's<br>loop delay |
 | USB 2.0 low speed ([usb_ls.s](spec/programs/usb_ls.s)) | 32 at 48 MHz (D126) | 1.5 Mbit/s | rate fixed by USB LS |
 | 10BASE-T ([eth_tx.s](spec/programs/eth_tx.s), RX block) | 4 at 40 MHz | 10 Mbit/s | RX samples on both edges |
-| Manchester ([manchester.s](spec/programs/manchester.s)) | - | 2.27 TX / 2.78 RX Mbit/s | |
-| SWO, Manchester ([swo_man.s](spec/programs/swo_man.s)) | ≥ 12 | 4.17 Mbit/s | |
+| Manchester ([manchester.s](spec/programs/manchester.s)) | - | 2.27 TX / 2.78<br>RX Mbit/s |  |
+| SWO, Manchester ([swo_man.s](spec/programs/swo_man.s)) | ≥ 12 | 4.17 Mbit/s |  |
 | JTAG probe / SWD probe | - | 6.25 / 8.3 MHz | targets 1.39 MHz / 781 kHz |
 | SPI monitor ([spi_mon.s](spec/programs/spi_mon.s)) | - | 12.5 MHz SCK | simulation only |
 | Bridge UART → SPI ([bridge_uart_spi.s](spec/programs/bridge_uart_spi.s)) | 14 (UBIT) | 3.57 Mbaud in | no host in the data path |
@@ -137,20 +196,20 @@ One line per core protocol, in clocks, 50 MHz unless noted ("to" = least and mos
 |---|---|---|
 | UART TX, 8N1, 1 Mbaud ([uart_tx.s](spec/programs/uart_tx.s)) | bit 50, frame 500 | host byte to start bit 50 |
 | UART RX, 8N1, 1 Mbaud ([uart_rx.s](spec/programs/uart_rx.s)) | bit 50, frame 500 | start bit to host byte 429 |
-| SPI controller, mode 0, 6.25 MHz ([spi_ctrl.s](spec/programs/spi_ctrl.s)) | SCK 8, word to word 94 to 96 | host byte to CS 20, CS to first SCK edge 32 |
+| SPI controller, mode 0, 6.25 MHz<br>([spi_ctrl.s](spec/programs/spi_ctrl.s)) | SCK 8, word to word 94 to<br>96 | host byte to CS 20, CS to first SCK edge 32 |
 | SPI target, mode 0, 1 MHz ([spi_tgt.s](spec/programs/spi_tgt.s)) | SCK 50 | SCK edge to MISO 4 to 7, CS to MISO driven 3 |
-| I2C controller, 400 kHz ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | byte with ACK 1 168 to 1 212 | last SCL edge to host byte 8 to 12 |
+| I2C controller, 400 kHz ([i2c_ctrl.s](spec/programs/i2c_ctrl.s)) | byte with ACK 1 168 to<br>1 212 | last SCL edge to host byte 8 to 12 |
 | I2C target, 400 kHz ([i2c_tgt.s](spec/programs/i2c_tgt.s)) | SCL 93 to 126 | SCL fall to SDA 16 to 21, stretch 37 to 42 |
 | CAN 2.0A, 500 kbit/s ([can2b.s](spec/programs/can2b.s)) | bit 99 to 101 | host byte to start of frame 14 |
-| USB low-speed device, 48 MHz ([usb_ls.s](spec/programs/usb_ls.s)) | bit 32 | end of the host's packet to the reply 87 to 105 |
+| USB low-speed device, 48 MHz<br>([usb_ls.s](spec/programs/usb_ls.s)) | bit 32 | end of the host's packet to the reply 87 to<br>105 |
 | 10BASE-T transmit, 40 MHz ([eth_tx.s](spec/programs/eth_tx.s)) | bit 4 (half bit 2) | end pulse (TP_IDL) 32 to 36 |
-| 10BASE-T receive, 40 MHz (hardwired block) | bit 4 | start delimiter to 2 bytes in memory 64 to 65, last bit to status 5 to 6 |
+| 10BASE-T receive, 40 MHz (hardwired<br>block) | bit 4 | start delimiter to 2 bytes in memory 64 to 65,<br>last bit to status 5 to 6 |
 
 ### Start-up and loading
 
 | Stage | Counted | Where |
 |---|---|---|
-| RP2350 boot, MicroPython start, Tiny Tapeout design select, clock and reset set-up by the demo board | outside the chip, not counted | host |
+| RP2350 boot, MicroPython start, Tiny Tapeout design select,<br>clock and reset set-up by the demo board | outside the chip, not counted | host |
 | rst_n release to idle link, SYNC, link speed, load, RUN | yes, below | chip and host link |
 | Gaps between commands that a real host adds | no: the model sends without gaps | host |
 
@@ -177,9 +236,9 @@ One line per core protocol, in clocks, 50 MHz unless noted ("to" = least and mos
 | `chip-config` | Register write, slot map, 5 bytes at 16 clocks per bit | 800 | 16 µs |
 |  | Register write, filter, 5 bytes at 16 clocks per bit | 800 | 16 µs |
 |  | Register write, pad, 5 bytes at 16 clocks per bit | 800 | 16 µs |
-| `chip-reload-running` ENG=3 | Reload of engine 3 with read-back, 93 bytes for it and 20 UART bytes on the same link | 27 644 | 552.9 µs |
+| `chip-reload-running` ENG=3 | Reload of engine 3 with read-back, 93 bytes for it and 20 UART<br>bytes on the same link | 27 644 | 552.9 µs |
 |  | UART bit of engine 1 during the reload | 50 | 1 µs |
-|  | UART bytes sent by engine 1 and received by engine 2 without an error | 20 |  |
+|  | UART bytes sent by engine 1 and received by engine 2 without an<br>error | 20 |  |
 
 ### Chip: idle
 
@@ -317,58 +376,58 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |---|---|---|---|
 | `uart-tx-8n1-1m` | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-8n1-115200` BAUD=115200 | Bit | 434 | 8.68 µs |
 |  | Frame, start bit to next start bit | 4 340 | 86.8 µs |
-|  | Host byte in the FIFO to start bit, line idle | 434 | 8.68 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 434 | 8.68 µs |
 | `uart-tx-8n1-921600` BAUD=921600 | Bit | 54 to 55 | 1.08 to 1.1 µs |
 |  | Frame, start bit to next start bit | 542 to 543 | 10.84 to 10.86 µs |
-|  | Host byte in the FIFO to start bit, line idle | 54 | 1.08 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 54 | 1.08 µs |
 | `uart-tx-8n1-300` BAUD=300 | Bit | 166 656 to 166 672 | 3.333 to 3.333 ms |
 |  | Frame, start bit to next start bit | 1 666 656 | 33.33 ms |
-|  | Host byte in the FIFO to start bit, line idle | 166 658 | 3.333 ms |
+|  | Host byte in the FIFO to start bit, line<br>idle | 166 658 | 3.333 ms |
 | `uart-tx-8n1-4m5` BAUD=4500000 | Bit | 11 to 12 | 220 to 240 ns |
 |  | Frame, start bit to next start bit | 111 | 2.22 µs |
-|  | Host byte in the FIFO to start bit, line idle | 11 | 220 ns |
+|  | Host byte in the FIFO to start bit, line<br>idle | 11 | 220 ns |
 | `uart-tx-5bit` DBITS=5 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 350 | 7 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-6bit` DBITS=6 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 400 | 8 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-7bit` DBITS=7 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 450 | 9 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-9bit` DBITS=9 | Bit | 50 to 64 | 1 to 1.28 µs |
 |  | Frame, start bit to next start bit | 564 | 11.28 µs |
-|  | Host byte in the FIFO to start bit, line idle | 54 | 1.08 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 54 | 1.08 µs |
 | `uart-tx-even` PARITY=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 550 | 11 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-odd` PARITY=2 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 550 | 11 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-mark` PARITY=3 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 550 | 11 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-space` PARITY=4 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 550 | 11 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-stop1.5` STOP15=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 525 | 10.5 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-stop2` STOP2=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 550 | 11 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-inv` INV=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-msb` MSB=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `uart-tx-cts` CTS=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 45 to 48 | 900 to 960 ns |
+|  | Host byte in the FIFO to start bit, line<br>idle | 45 to 48 | 900 to 960 ns |
 |  | CTS low to start bit | 54 | 1.08 µs |
 | `uart-rx-8n1-1m` | Bit | 50 | 1 µs |
 |  | Frame spacing in the run | 500 | 10 µs |
@@ -443,15 +502,15 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Start bit to first host byte, line A | 689 to 692 | 13.78 to 13.84 µs |
 |  | Bit, line B | 434 | 8.68 µs |
 |  | Start bit to first host byte, line B | 690 to 692 | 13.8 to 13.84 µs |
-| `rs485-tx` BAUD=1000000 LEAD=2 TAIL=1 | Bit | 50 | 1 µs |
+| `rs485-tx` BAUD=1000000 LEAD=2<br>TAIL=1 | Bit | 50 | 1 µs |
 |  | Driver enable to first start bit | 96 | 1.92 µs |
 |  | Last start bit to driver off | 560 | 11.2 µs |
 |  | Start bit to next start bit | 500 | 10 µs |
-| `uart-gap-idle` BAUD=1000000 IDLEB=20 | Bit | 50 | 1 µs |
+| `uart-gap-idle` BAUD=1000000<br>IDLEB=20 | Bit | 50 | 1 µs |
 |  | Frame spacing in the run | 500 to 525 | 10 to 10.5 µs |
 |  | Start bit to byte in the host FIFO | 429 | 8.58 µs |
 |  | Last start bit to event | 1 489 to 1 492 | 29.78 to 29.84 µs |
-| `uart-gap-modbus` BAUD=1000000 MODBUS=1 | Bit | 50 | 1 µs |
+| `uart-gap-modbus` BAUD=1000000<br>MODBUS=1 | Bit | 50 | 1 µs |
 |  | Frame spacing in the run | 500 | 10 µs |
 |  | Start bit to byte in the host FIFO | 429 | 8.58 µs |
 |  | Last start bit to event | 88 028 | 1.761 ms |
@@ -459,7 +518,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Frame spacing in the run | 2 000 to 2 400 | 40 to 48 µs |
 |  | Start bit to byte in the host FIFO | 1 904 | 38.08 µs |
 |  | Last start bit to event | 4 316 | 86.32 µs |
-| `uart-brk-even` BAUD=250000 PARITY=1 | Bit | 200 | 4 µs |
+| `uart-brk-even` BAUD=250000<br>PARITY=1 | Bit | 200 | 4 µs |
 |  | Frame spacing in the run | 2 200 to 2 600 | 44 to 52 µs |
 |  | Start bit to byte in the host FIFO | 2 104 | 42.08 µs |
 |  | Last start bit to event | 4 316 | 86.32 µs |
@@ -470,10 +529,10 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 | `uart-maj-500k` BAUD=500000 | Bit | 100 | 2 µs |
 |  | Frame spacing in the run | 1 000 | 20 µs |
 |  | Start bit to byte in the host FIFO | 904 to 908 | 18.08 to 18.16 µs |
-| `uart-maj-even` BAUD=500000 PARITY=1 | Bit | 100 | 2 µs |
+| `uart-maj-even` BAUD=500000<br>PARITY=1 | Bit | 100 | 2 µs |
 |  | Frame spacing in the run | 1 100 | 22 µs |
 |  | Start bit to byte in the host FIFO | 1 008 | 20.16 µs |
-| `uart-hd-1m` BAUD=1000000 PARITY=1 | Bit | 49 to 51 | 980 ns to 1.02 µs |
+| `uart-hd-1m` BAUD=1000000<br>PARITY=1 | Bit | 49 to 51 | 980 ns to 1.02 µs |
 |  | Start bit to next start bit | 550 to 558 | 11 to 11.16 µs |
 |  | Start bit to byte in the host FIFO | 479 | 9.58 µs |
 |  | Start bit to event | 551 | 11.02 µs |
@@ -488,27 +547,27 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 | `irda-rx-115200` BAUD=115200 | Bit, pulse to next pulse | 397 to 476 | 7.94 to 9.52 µs |
 |  | Start pulse to byte in the host FIFO | 4 127 to 4 160 | 82.54 to 83.2 µs |
 | `lin-resp-19200` BAUD=19200 | Bit | 2 604 to 2 605 | 52.08 to 52.1 µs |
-|  | Identifier start bit to response start bit | 29 984 to 30 024 | 599.7 to 600.5 µs |
-|  | Response, first to last start bit | 26 041 to 208 333 | 520.8 µs to 4.167 ms |
+|  | Identifier start bit to response start<br>bit | 29 984 to 30 024 | 599.7 to 600.5 µs |
+|  | Response, first to last start bit | 26 041 to 208 333 | 520.8 µs to<br>4.167 ms |
 | `lin-resp-125000` BAUD=125000 | Bit | 400 | 8 µs |
-|  | Identifier start bit to response start bit | 4 636 to 4 656 | 92.72 to 93.12 µs |
+|  | Identifier start bit to response start<br>bit | 4 636 to 4 656 | 92.72 to 93.12 µs |
 |  | Response, first to last start bit | 4 000 to 20 000 | 80 to 400 µs |
 | `iso7816-direct` BAUD=500000 | Bit | 100 | 2 µs |
 |  | Character spacing in the run | 1 200 to 1 400 | 24 to 28 µs |
 |  | Start bit to byte at the host | 956 to 957 | 19.12 to 19.14 µs |
 |  | Start bit to the chip's error signal | 1 053 | 21.06 µs |
 |  | Error signal | 150 | 3 µs |
-| `iso7816-inverse` BAUD=500000 INVC=1 | Bit | 100 | 2 µs |
+| `iso7816-inverse` BAUD=500000<br>INVC=1 | Bit | 100 | 2 µs |
 |  | Character spacing in the run | 1 200 to 1 400 | 24 to 28 µs |
 |  | Start bit to byte at the host | 956 to 957 | 19.12 to 19.14 µs |
 |  | Start bit to the chip's error signal | 1 053 | 21.06 µs |
 |  | Error signal | 150 | 3 µs |
-| `dmx512` uart_frm.s:BAUD=250000 uart_frm.s:STOP2=1 uart_frm.s:MAB=3 uart_brk.s:BAUD=250000 uart_brk.s:ENG=1 | Bit | 200 | 4 µs |
+| `dmx512` uart_frm.s:BAUD=250000<br>uart_frm.s:STOP2=1<br>uart_frm.s:MAB=3<br>uart_brk.s:BAUD=250000<br>uart_brk.s:ENG=1 | Bit | 200 | 4 µs |
 |  | Break | 5 000 | 100 µs |
 |  | Mark after break | 600 | 12 µs |
 |  | Slot, start bit to next start bit | 2 200 to 2 424 | 44 to 48.48 µs |
 |  | Slot start bit to byte in the host FIFO | 1 905 | 38.1 µs |
-| `modbus-rtu` BAUD=1000000 CRC=1 PARITY=1 GAP=1751 | Bit | 50 | 1 µs |
+| `modbus-rtu` BAUD=1000000 CRC=1<br>PARITY=1 GAP=1751 | Bit | 50 | 1 µs |
 |  | Driver on to first start bit | 46 | 920 ns |
 |  | Character, start bit to next start bit | 550 | 11 µs |
 |  | Last start bit to driver off | 551 | 11.02 µs |
@@ -518,28 +577,28 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Break | 33 854 | 677.1 µs |
 |  | Break end to sync start bit | 2 604 | 52.08 µs |
 |  | Header and data, break to last start bit | 140 624 | 2.812 ms |
-| `sdi12-1200` BAUD=1200 DBITS=7 PARITY=1 INV=1 OD=0 MARKB=10 | Bit | 41 666 to 41 667 | 833.3 to 833.3 µs |
+| `sdi12-1200` BAUD=1200 DBITS=7<br>PARITY=1 INV=1 OD=0 MARKB=10 | Bit | 41 666 to 41 667 | 833.3 to 833.3 µs |
 |  | Break | 624 999 | 12.5 ms |
 |  | Host byte in the FIFO to line change | 41 674 | 833.5 µs |
-| `midi` uart_tx.s:BAUD=31250 uart_rx.s:BAUD=31250 | Bit | 1 600 | 32 µs |
+| `midi` uart_tx.s:BAUD=31250<br>uart_rx.s:BAUD=31250 | Bit | 1 600 | 32 µs |
 |  | Frame, start bit to next start bit | 16 000 | 320 µs |
-|  | Host byte in the FIFO to start bit, line idle | 1 601 | 32.02 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 1 601 | 32.02 µs |
 |  | Start bit to byte in the host FIFO | 13 605 | 272.1 µs |
-| `profibus` uart_frm.s:BAUD=1500000 uart_frm.s:PARITY=1 uart_frm.s:LEAD=34 uart_gap.s:BAUD=1500000 uart_gap.s:PARITY=1 uart_gap.s:MODBUS=1 uart_gap.s:C15=99 uart_gap.s:C35=990 uart_gap.s:ENG=1 | Bit | 33 to 34 | 660 to 680 ns |
+| `profibus`<br>uart_frm.s:BAUD=1500000<br>uart_frm.s:PARITY=1<br>uart_frm.s:LEAD=34<br>uart_gap.s:BAUD=1500000<br>uart_gap.s:PARITY=1<br>uart_gap.s:MODBUS=1<br>uart_gap.s:C15=99<br>uart_gap.s:C35=990<br>uart_gap.s:ENG=1 | Bit | 33 to 34 | 660 to 680 ns |
 |  | Driver on to first start bit | 1 128 | 22.56 µs |
 |  | Character, start bit to next start bit | 366 to 367 | 7.32 to 7.34 µs |
 |  | Last start bit to driver off | 368 | 7.36 µs |
 |  | Silence, last start bit to next frame | 11 600 | 232 µs |
 |  | Last start bit to frame-sent event | 372 | 7.44 µs |
-|  | Start bit received to byte in the host FIFO | 319 | 6.38 µs |
-|  | Last start bit received to end-of-telegram event | 1 388 | 27.76 µs |
-| `updi-225k` BAUD=225000 PARITY=1 STOP2=1 BRKU=22 | Bit | 221 to 224 | 4.42 to 4.48 µs |
+|  | Start bit received to byte in the host<br>FIFO | 319 | 6.38 µs |
+|  | Last start bit received to<br>end-of-telegram event | 1 388 | 27.76 µs |
+| `updi-225k` BAUD=225000 PARITY=1<br>STOP2=1 BRKU=22 | Bit | 221 to 224 | 4.42 to 4.48 µs |
 |  | Start bit to next start bit | 2 666 to 2 667 | 53.32 to 53.34 µs |
 |  | Start bit to byte in the host FIFO | 2 114 | 42.28 µs |
 |  | Start bit to event | 2 667 to 5 112 | 53.34 to 102.2 µs |
-| `sbus` uart_tx.s:BAUD=100000 uart_tx.s:PARITY=1 uart_tx.s:STOP2=1 uart_tx.s:INV=1 uart_gap.s:BAUD=100000 uart_gap.s:PARITY=1 uart_gap.s:STOP2=1 uart_gap.s:INV=1 uart_gap.s:IDLEB=20 uart_gap.s:ENG=1 | Bit | 500 | 10 µs |
+| `sbus` uart_tx.s:BAUD=100000<br>uart_tx.s:PARITY=1<br>uart_tx.s:STOP2=1<br>uart_tx.s:INV=1<br>uart_gap.s:BAUD=100000<br>uart_gap.s:PARITY=1<br>uart_gap.s:STOP2=1<br>uart_gap.s:INV=1<br>uart_gap.s:IDLEB=20<br>uart_gap.s:ENG=1 | Bit | 500 | 10 µs |
 |  | Frame, start bit to next start bit | 6 000 | 120 µs |
-|  | Host byte in the FIFO to start bit, line idle | 496 | 9.92 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 496 | 9.92 µs |
 |  | Start bit to byte in the host FIFO | 4 755 | 95.1 µs |
 |  | Last start bit to end-of-frame event | 15 265 | 305.3 µs |
 
@@ -702,7 +761,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Host byte in the FIFO to CS on, idle | 20 | 400 ns |
 |  | Last SCK edge of a word to host byte | 4 | 80 ns |
 |  | Data line released to next SCK edge | 12 | 240 ns |
-| `spi-dual-read` spi_hd.s:DUAL=1 spi_dsmp.s:ENG=1 | SCK period | 8 | 160 ns |
+| `spi-dual-read`<br>spi_hd.s:DUAL=1<br>spi_dsmp.s:ENG=1 | SCK period | 8 | 160 ns |
 |  | CS on to first SCK edge | 34 | 680 ns |
 |  | Word to next word | 92 to 205 | 1.84 to 4.1 µs |
 |  | Last SCK edge to CS off | 28 to 40 | 560 to 800 ns |
@@ -794,7 +853,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
 | `i2c-ctrl-400k` | SCL low, inside a byte | 93 to 109 | 1.86 to 2.18 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
+|  | SCL low, longer ones (after a byte,<br>or stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
@@ -809,7 +868,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 704 | 14.08 µs |
 |  | Last SCL edge to host byte | 8 to 12 | 160 to 240 ns |
 | `i2c-ctrl-10bit` | SCL low, inside a byte | 109 to 145 | 2.18 to 2.9 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 169 | 3.38 µs |
+|  | SCL low, longer ones (after a byte,<br>or stretched) | 169 | 3.38 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 51 | 1.02 µs |
@@ -817,7 +876,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 190 | 3.8 µs |
 |  | Last SCL edge to host byte | 9 to 13 | 180 to 260 ns |
 | `i2c-ctrl-stretch` | SCL low, inside a byte | 92 to 109 | 1.84 to 2.18 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 152 to 402 | 3.04 to 8.04 µs |
+|  | SCL low, longer ones (after a byte,<br>or stretched) | 152 to 402 | 3.04 to 8.04 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
@@ -862,7 +921,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | Ninth SCL rise to host byte | 4 | 80 ns |
 |  | STOP to host record | 9 to 10 | 180 to 200 ns |
 | `i2c-mc-400k` i2c_busw.s:ENG=3 | SCL low, inside a byte | 80 to 109 | 1.6 to 2.18 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 128 to 202 | 2.56 to 4.04 µs |
+|  | SCL low, longer ones (after a byte,<br>or stretched) | 128 to 202 | 2.56 to 4.04 µs |
 |  | SCL high | 39 to 51 | 780 ns to 1.02 µs |
 |  | START to SCL low | 36 to 45 | 720 to 900 ns |
 |  | SCL high to STOP | 51 to 61 | 1.02 to 1.22 µs |
@@ -870,7 +929,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 65 | 1.3 µs |
 |  | Host byte in the FIFO to START, idle | 114 | 2.28 µs |
 |  | Last SCL edge to host byte | 12 to 60 | 240 ns to 1.2 µs |
-| `i2c-mc-100k` i2c_mc.s:TLOW=242 i2c_mc.s:THIGH=240 i2c_busw.s:ENG=3 | SCL low, inside a byte | 290 to 417 | 5.8 to 8.34 µs |
+| `i2c-mc-100k` i2c_mc.s:TLOW=242<br>i2c_mc.s:THIGH=240 i2c_busw.s:ENG=3 | SCL low, inside a byte | 290 to 417 | 5.8 to 8.34 µs |
 |  | SCL high | 231 to 258 | 4.62 to 5.16 µs |
 |  | START to SCL low | 230 to 237 | 4.6 to 4.74 µs |
 |  | SCL high to STOP | 281 to 294 | 5.62 to 5.88 µs |
@@ -886,7 +945,7 @@ Engines run 1 to 2 clocks after the end of the RUN frame. Most programs then wai
 |  | STOP to START | 716 | 14.32 µs |
 |  | Last SCL edge to host byte | 4 to 48 | 80 to 960 ns |
 | `smbus-pec-400k` TLOW=72 THIGH=32 | SCL low, inside a byte | 97 to 123 | 1.94 to 2.46 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 177 to 213 | 3.54 to 4.26 µs |
+|  | SCL low, longer ones (after a byte,<br>or stretched) | 177 to 213 | 3.54 to 4.26 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
@@ -942,7 +1001,7 @@ Clock 48 MHz:
 |  | Packet sent by the chip, pads driven | 576 | 12 µs |
 |  | End of the partner's packet (SE0 end) to the chip's packet | 87 | 1.812 µs |
 |  | End of the partner's packet to host byte or event | 666 | 13.88 µs |
-| `usb-dev-opts` CRC5=1 RSTDET=1 PWR=1 | Bit | 32 | 666.7 ns |
+| `usb-dev-opts`<br>CRC5=1 RSTDET=1<br>PWR=1 | Bit | 32 | 666.7 ns |
 |  | Packet sent by the chip, pads driven | 576 to 3 200 | 12 to 66.67 µs |
 |  | End of the partner's packet (SE0 end) to the chip's packet | 87 to 111 | 1.812 to 2.312 µs |
 |  | End of the partner's packet to host byte or event | 664 | 13.83 µs |
@@ -971,9 +1030,9 @@ Clock 40 MHz:
 |  | Frame with preamble and end pulse | 2 336 to 2 432 | 58.4 to 60.8 µs |
 |  | End pulse (TP_IDL) | 32 to 36 | 800 to 900 ns |
 |  | Frame end to next frame | 2 544 | 63.6 µs |
-| `eth-rx` (host: Ethernet RX block on) | Last edge of the start delimiter to the frame start in the chip | 1 | 25 ns |
-|  | End of the start delimiter to the first 2 bytes in memory | 64 to 65 | 1.6 to 1.625 µs |
-|  | End of the last data bit to the status word in memory | 5 to 6 | 125 to 150 ns |
+| `eth-rx` (host: Ethernet RX block on) | Last edge of the start delimiter to the<br>frame start in the chip | 1 | 25 ns |
+|  | End of the start delimiter to the first<br>2 bytes in memory | 64 to 65 | 1.6 to 1.625 µs |
+|  | End of the last data bit to the status word<br>in memory | 5 to 6 | 125 to 150 ns |
 | `arp-udp-tx` CLK_HZ=40000000 | Half bit | 2 | 50 ns |
 |  | Frame with preamble and end pulse | 2 336 | 58.4 µs |
 |  | End pulse (TP_IDL) | 32 | 800 ns |
@@ -1061,7 +1120,7 @@ Clock 20 MHz:
 |  | Frame, start of frame to last edge | 3 700 to 7 700 | 74 to 154 µs |
 |  | Start of frame to next start of frame | 8 498 to 12 901 | 170 to 258 µs |
 |  | Last edge to event | 678 to 679 | 13.56 to 13.58 µs |
-| `can-fd-listen` LISTEN=1 FD=1 | Bit | 100 | 2 µs |
+| `can-fd-listen` LISTEN=1<br>FD=1 | Bit | 100 | 2 µs |
 |  | Frame, start of frame to last edge | 8 700 to 14 200 | 174 to 284 µs |
 |  | Start of frame to next start of frame | 13 320 | 266.4 µs |
 |  | Last edge to event | 89 to 679 | 1.78 to 13.58 µs |
@@ -1135,7 +1194,7 @@ Clock 20 MHz:
 |  | Host byte in the FIFO to first edge, idle | 47 | 940 ns |
 |  | Byte to next byte at the host | 400 | 8 µs |
 |  | Last line edge to event | 70 | 1.4 µs |
-| `manch-inv` (host: inv on the TX pad and the RX bind) | Bit | 50 | 1 µs |
+| `manch-inv` (host: inv on the TX<br>pad and the RX bind) | Bit | 50 | 1 µs |
 |  | Frame, first to last edge | 1 975 | 39.5 µs |
 |  | Byte to next byte at the host | 400 | 8 µs |
 |  | Last line edge to event | 70 | 1.4 µs |
@@ -1228,7 +1287,7 @@ Clock 20 MHz:
 |  | Host query to count, 2 bytes | 35 | 700 ns |
 | `quad-gen` | Edge to next edge | 100 | 2 µs |
 |  | Host command in the FIFO to first edge | 136 | 2.72 µs |
-| `stepdir-pre0` PRE=0 PULSE_NS=1000 | STEP pulse | 50 | 1 µs |
+| `stepdir-pre0` PRE=0<br>PULSE_NS=1000 | STEP pulse | 50 | 1 µs |
 |  | STEP period | 64 to 1 392 | 1.28 to 27.84 µs |
 |  | DIR change to STEP | 326 to 910 | 6.52 to 18.2 µs |
 |  | Host command in the FIFO to first STEP | 616 | 12.32 µs |
@@ -1236,7 +1295,7 @@ Clock 20 MHz:
 |  | STEP period | 128 to 1 760 | 2.56 to 35.2 µs |
 |  | DIR change to STEP | 409 to 1 065 | 8.18 to 21.3 µs |
 |  | Host command in the FIFO to first STEP | 718 | 14.36 µs |
-| `stepdir-pre2` PRE=2 PULSE_NS=20000 | STEP pulse | 1 023 | 20.46 µs |
+| `stepdir-pre2` PRE=2<br>PULSE_NS=20000 | STEP pulse | 1 023 | 20.46 µs |
 |  | STEP period | 1 280 to 7 776 | 25.6 to 155.5 µs |
 |  | DIR change to STEP | 1 801 to 4 361 | 36.02 to 87.22 µs |
 |  | Host command in the FIFO to first STEP | 2 352 | 47.04 µs |
@@ -1512,14 +1571,14 @@ Clock 20 MHz:
 
 | Scenario | Measure | Cycles | Time |
 |---|---|---|---|
-| `multi-uart-echo` uart_rx.s:RXPIN=1 | Bit | 50 | 1 µs |
+| `multi-uart-echo`<br>uart_rx.s:RXPIN=1 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 53 | 1.06 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 53 | 1.06 µs |
 |  | Start bit received to byte in the host FIFO | 429 | 8.58 µs |
 |  | Start bit received to start bit sent | 483 | 9.66 µs |
-| `multi-uart-spi` spi_ctrl.s:ENG=2 | UART: Bit | 50 | 1 µs |
+| `multi-uart-spi`<br>spi_ctrl.s:ENG=2 | UART: Bit | 50 | 1 µs |
 |  | UART: Frame, start bit to next start bit | 500 | 10 µs |
-|  | UART: Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | UART: Host byte in the FIFO to start bit,<br>line idle | 50 | 1 µs |
 |  | SPI: SCK period | 8 | 160 ns |
 |  | SPI: CS on to first SCK edge | 32 | 640 ns |
 |  | SPI: Word to next word | 94 to 96 | 1.88 to 1.92 µs |
@@ -1527,35 +1586,35 @@ Clock 20 MHz:
 |  | SPI: CS off to CS on | 24 | 480 ns |
 |  | SPI: Host byte in the FIFO to CS on, idle | 16 | 320 ns |
 |  | SPI: Last SCK edge of a word to host byte | 2 to 4 | 40 to 80 ns |
-| `multi-c2-full` i2c_tgt.s:ENG=0 uart_tx.s:ENG=1 uart_rx.s:ENG=2 spi_tgt.s:ENG=3 | UART: Bit | 50 | 1 µs |
+| `multi-c2-full` i2c_tgt.s:ENG=0<br>uart_tx.s:ENG=1<br>uart_rx.s:ENG=2<br>spi_tgt.s:ENG=3 | UART: Bit | 50 | 1 µs |
 |  | UART: Frame, start bit to next start bit | 500 | 10 µs |
-|  | UART: Host byte in the FIFO to start bit, line idle | 46 | 920 ns |
+|  | UART: Host byte in the FIFO to start bit,<br>line idle | 46 | 920 ns |
 |  | SPI: SCK edge to MISO change | 4 to 9 | 80 to 180 ns |
 |  | I2C: SCL fall to SDA driven or released | 16 | 320 ns |
-| `multi-can-uart` uart_tx.s:ENG=2 uart_rx.s:ENG=3 | UART: Bit | 50 | 1 µs |
+| `multi-can-uart` uart_tx.s:ENG=2<br>uart_rx.s:ENG=3 | UART: Bit | 50 | 1 µs |
 |  | UART: Frame, start bit to next start bit | 500 | 10 µs |
-|  | UART: Host byte in the FIFO to start bit, line idle | 48 | 960 ns |
+|  | UART: Host byte in the FIFO to start bit,<br>line idle | 48 | 960 ns |
 |  | CAN: Bit | 99 to 113 | 1.98 to 2.26 µs |
 |  | CAN: Frame, start of frame to last edge | 10 805 to 11 523 | 216.1 to 230.5 µs |
 |  | CAN: Start of frame to next start of frame | 15 014 | 300.3 µs |
-|  | CAN: Host byte in the FIFO to start of frame, bus idle | 18 to 28 | 360 to 560 ns |
+|  | CAN: Host byte in the FIFO to start of<br>frame, bus idle | 18 to 28 | 360 to 560 ns |
 |  | CAN: Last edge to event | 82 to 188 | 1.64 to 3.76 µs |
-| `multi-can2b-uart` can2b.s:SLOTS=0 uart_tx.s:ENG=2 uart_tx.s:ORG=384 uart_rx.s:ENG=3 uart_rx.s:ORG=400 | UART: Bit | 50 | 1 µs |
+| `multi-can2b-uart`<br>can2b.s:SLOTS=0<br>uart_tx.s:ENG=2<br>uart_tx.s:ORG=384<br>uart_rx.s:ENG=3<br>uart_rx.s:ORG=400 | UART: Bit | 50 | 1 µs |
 |  | UART: Frame, start bit to next start bit | 500 | 10 µs |
-|  | UART: Host byte in the FIFO to start bit, line idle | 48 | 960 ns |
+|  | UART: Host byte in the FIFO to start bit,<br>line idle | 48 | 960 ns |
 |  | CAN: Bit | 99 to 110 | 1.98 to 2.2 µs |
 |  | CAN: Frame, start of frame to last edge | 7 611 to 9 405 | 152.2 to 188.1 µs |
 |  | CAN: Start of frame to next start of frame | 12 654 | 253.1 µs |
-|  | CAN: Host byte in the FIFO to start of frame, bus idle | 40 | 800 ns |
+|  | CAN: Host byte in the FIFO to start of<br>frame, bus idle | 40 | 800 ns |
 |  | CAN: Last edge to event | 672 to 783 | 13.44 to 15.66 µs |
-| `multi-listen-uart` can2b.s:LISTEN=1 can2b.s:SLOTS=0 uart_tx.s:ENG=2 uart_tx.s:ORG=384 uart_rx.s:ENG=3 uart_rx.s:ORG=400 | UART: Bit | 50 | 1 µs |
+| `multi-listen-uart`<br>can2b.s:LISTEN=1<br>can2b.s:SLOTS=0<br>uart_tx.s:ENG=2<br>uart_tx.s:ORG=384<br>uart_rx.s:ENG=3<br>uart_rx.s:ORG=400 | UART: Bit | 50 | 1 µs |
 |  | UART: Frame, start bit to next start bit | 500 | 10 µs |
-|  | UART: Host byte in the FIFO to start bit, line idle | 48 | 960 ns |
+|  | UART: Host byte in the FIFO to start bit,<br>line idle | 48 | 960 ns |
 |  | CAN: Bit | 100 | 2 µs |
 |  | CAN: Frame, start of frame to last edge | 11 500 to 12 300 | 230 to 246 µs |
 |  | CAN: Start of frame to next start of frame | 18 500 | 370 µs |
 |  | CAN: Last edge to event | 683 | 13.66 µs |
-| `multi-spi-pair-mon` spi_ctrl.s:BIT=16 spi_tgt.s:ENG=1 spi_mon.s:ENG_MOSI=2 spi_mon.s:ENG_MISO=3 | SCK period | 16 | 320 ns |
+| `multi-spi-pair-mon`<br>spi_ctrl.s:BIT=16<br>spi_tgt.s:ENG=1<br>spi_mon.s:ENG_MOSI=2<br>spi_mon.s:ENG_MISO=3 | SCK period | 16 | 320 ns |
 |  | CS on to first SCK edge | 40 | 800 ns |
 |  | Word to next word | 164 to 166 | 3.28 to 3.32 µs |
 |  | Last SCK edge to CS off | 28 | 560 ns |
@@ -1564,42 +1623,42 @@ Clock 20 MHz:
 |  | Last SCK edge of a word to host byte | 1 | 20 ns |
 |  | Target: SCK edge to MISO change | 5 to 9 | 100 to 180 ns |
 |  | Monitor: last SCK edge to host byte | 4 | 80 ns |
-| `multi-uart-mon` uart_rx.s:RXPIN=0 uart_mon.s:ENG_A=2 uart_mon.s:ENG_B=3 | Bit | 50 | 1 µs |
+| `multi-uart-mon`<br>uart_rx.s:RXPIN=0<br>uart_mon.s:ENG_A=2<br>uart_mon.s:ENG_B=3 | Bit | 50 | 1 µs |
 |  | Frame, start bit to next start bit | 500 | 10 µs |
-|  | Host byte in the FIFO to start bit, line idle | 50 | 1 µs |
+|  | Host byte in the FIFO to start bit, line<br>idle | 50 | 1 µs |
 | `multi-i2c-mon` i2c_mon.s:ENG=1 | SCL low, inside a byte | 93 to 129 | 1.86 to 2.58 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
+|  | SCL low, longer ones (after a byte, or<br>stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
 |  | Byte with ACK | 1 168 to 1 212 | 23.36 to 24.24 µs |
 |  | STOP to START | 204 | 4.08 µs |
 |  | Monitor: ninth SCL rise to host byte | 4 | 80 ns |
-| `multi-i2c-pair` i2c_tgt.s:ENG=1 (pads: i2c_tgt.s uio6=uio2 uio5=uio1) | SCL low, inside a byte | 93 to 109 | 1.86 to 2.18 µs |
-|  | SCL low, longer ones (after a byte, or stretched) | 153 | 3.06 µs |
+| `multi-i2c-pair` i2c_tgt.s:ENG=1<br>(pads: i2c_tgt.s uio6=uio2<br>uio5=uio1) | SCL low, inside a byte | 93 to 109 | 1.86 to 2.18 µs |
+|  | SCL low, longer ones (after a byte, or<br>stretched) | 153 | 3.06 µs |
 |  | SCL high | 35 | 700 ns |
 |  | START to SCL low | 33 | 660 ns |
 |  | SCL high to STOP | 36 | 720 ns |
 |  | Byte with ACK | 1 168 to 1 212 | 23.36 to 24.24 µs |
 |  | STOP to START | 204 | 4.08 µs |
 |  | Target: SCL fall to SDA driven | 17 to 21 | 340 to 420 ns |
-| `multi-meter-freq` freq.s:ENG=1 freq.s:ORG=40 | Meter: record of 2 bytes | 3 to 4 | 60 to 80 ns |
+| `multi-meter-freq` freq.s:ENG=1<br>freq.s:ORG=40 | Meter: record of 2 bytes | 3 to 4 | 60 to 80 ns |
 |  | Counter: window to next window | 50 048 | 1.001 ms |
-| `multi-jtag-pair` jtag_ctrl.s:BIT=50 jtag_ctrl.s:SMP=25 jtag_tap.s:ENG=1 | TCK period | 50 | 1 µs |
+| `multi-jtag-pair`<br>jtag_ctrl.s:BIT=50<br>jtag_ctrl.s:SMP=25<br>jtag_tap.s:ENG=1 | TCK period | 50 | 1 µs |
 |  | TCK edge to TMS or TDI change | 24 to 25 | 480 to 500 ns |
 |  | TCK burst of 32 clocks | 2 044 | 40.88 µs |
 |  | Last TCK edge to host byte | 1 | 20 ns |
 |  | TAP: TCK rise to TDO change | 5 to 15 | 100 to 300 ns |
-| `multi-swd-pair` swd_host.s:BIT=64 swd_dp.s:ENG=1 swd_dp.s:DIO=4 | SWCLK period | 64 to 92 | 1.28 to 1.84 µs |
+| `multi-swd-pair`<br>swd_host.s:BIT=64<br>swd_dp.s:ENG=1 swd_dp.s:DIO=4 | SWCLK period | 64 to 92 | 1.28 to 1.84 µs |
 |  | Target: SWCLK edge to SWDIO driven (ACK) | 4 | 80 ns |
 |  | Last SWCLK edge to host byte | 3 to 7 | 60 to 140 ns |
-| `multi-ps2-pair` ps2_dev.s:ENG=1 ps2_dev.s:PINS2=1 | Clock period | 4 000 to 4 001 | 80 to 80.02 µs |
+| `multi-ps2-pair` ps2_dev.s:ENG=1<br>ps2_dev.s:PINS2=1 | Clock period | 4 000 to 4 001 | 80 to 80.02 µs |
 |  | Last clock edge to host byte | 29 | 580 ns |
-| `multi-mdio-pair` mdio_phy.s:ENG=1 mdio_phy.s:C45=1 mdio_phy.s:PINS2=1 | MDC period | 20 | 400 ns |
+| `multi-mdio-pair`<br>mdio_phy.s:ENG=1<br>mdio_phy.s:C45=1<br>mdio_phy.s:PINS2=1 | MDC period | 20 | 400 ns |
 |  | MDC rise to MDIO change | 10 to 58 | 200 ns to 1.16 µs |
 |  | Last MDC edge to host byte | 6 to 19 | 120 to 380 ns |
 |  | PHY: MDC edge to MDIO driven | 3 | 60 ns |
-| `multi-lp-crc` lp_rx.s:ENG=1 crc32.s:ENG=2 | Link pulse | 5 | 100 ns |
+| `multi-lp-crc` lp_rx.s:ENG=1<br>crc32.s:ENG=2 | Link pulse | 5 | 100 ns |
 |  | Pulse spacing | 3 125 to 6 250 | 62.5 to 125 µs |
 |  | Pulse to host entry of the receiver | 10 527 to 10 535 | 210.5 to 210.7 µs |
 |  | CRC: byte to next byte | 1 to 20 | 20 to 400 ns |
@@ -1620,7 +1679,7 @@ SYNC to the end of RUN with read-back of every memory word, in clocks. Scenarios
 | `uart-tx-even`, `uart-tx-odd`, `uart-tx-mark`, `uart-tx-space`, `uart-tx-stop2` (91) | 18 696 | 11 120 | 6 448 |
 | `uart-tx-stop1.5` (99) | 19 976 | 11 760 | 6 768 |
 | `uart-tx-cts` (125) | 24 456 | 14 000 | 7 888 |
-| `uart-rx-8n1-1m`, `uart-rx-5bit`, `uart-rx-6bit`, `uart-rx-7bit`, `uart-rx-inv`, `uart-rx-msb`, `uart-rx-stop2` (91) | 18 376 | 10 960 | 6 368 |
+| `uart-rx-8n1-1m`, `uart-rx-5bit`, `uart-rx-6bit`, `uart-rx-7bit`, `uart-rx-inv`, `uart-rx-msb`,<br>`uart-rx-stop2` (91) | 18 376 | 10 960 | 6 368 |
 | `uart-rx-8n1-115200` (103) | 20 296 | 11 920 | 6 848 |
 | `uart-rx-8n1-921600`, `uart-rx-8n1-3m` (99) | 19 656 | 11 600 | 6 688 |
 | `uart-rx-9bit` (93) | 19 016 | 11 280 | 6 528 |
@@ -1659,7 +1718,7 @@ SYNC to the end of RUN with read-back of every memory word, in clocks. Scenarios
 
 | Scenario (bytes on the wire) | 16 | 8 | 4 |
 |---|---|---|---|
-| `spi-ctrl-mode0`, `spi-ctrl-mode2`, `spi-ctrl-5m`, `spi-ctrl-1m`, `spi-ctrl-lsb`, `spi-ctrl-wl4`, `spi-ctrl-cshi` (149) | 30 856 | 17 200 | 9 488 |
+| `spi-ctrl-mode0`, `spi-ctrl-mode2`, `spi-ctrl-5m`, `spi-ctrl-1m`, `spi-ctrl-lsb`, `spi-ctrl-wl4`,<br>`spi-ctrl-cshi` (149) | 30 856 | 17 200 | 9 488 |
 | `spi-ctrl-mode1`, `spi-ctrl-mode3` (147) | 30 216 | 16 880 | 9 328 |
 | `spi-ctrl-wl16`, `max7219` (155) | 32 776 | 18 160 | 9 968 |
 | `spi-ctrl-ncs2` (177) | 37 576 | 20 560 | 11 168 |
