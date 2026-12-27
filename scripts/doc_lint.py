@@ -154,11 +154,14 @@ def check_counts(f, out):
             for i, k in enumerate(keys, 1):
                 if k in f and num(m.group(i)) != f[k]:
                     out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
-    # ARCHITECTURE block table: '[jspe_x](..)' or top row: 'N properties' and 'C/T mutants (E equivalent)'
-    for line in read("docs/architecture.md").splitlines():
+    # ARCHITECTURE module tables, the rows of one module joined: 'N properties' and 'C/T mutants (E equivalent)'
+    mods = {}
+    for line in read("docs/architecture.md").replace("<br>", " ").splitlines():
         m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
-        if not m:
-            continue
+        if m:
+            mods[m.group(0)] = mods.get(m.group(0), "") + line
+    for line in mods.values():
+        m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
         b = "top" if m.group(1).startswith("tt_um") else m.group(1)[5:]
         p = re.search(r"(\d+) properties", line)
         if p and int(p.group(1)) != f["per"].get(b):
