@@ -1,6 +1,8 @@
 * I2C pull-ups: rise time against bus capacitance
-* Which pull-up meets the rise-time limit at 100 kHz, 400 kHz and 1 MHz?
+* Which pull-up meets the rise time at 100 kHz, 400 kHz and 1 MHz, and still lets the pad pull the bus low?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b i2c_rise.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 .param Cb=25p
 V1 vdd 0 3.3
 Vg g 0 PULSE(3.3 0 1u 1n 1n 1 2)
@@ -13,30 +15,49 @@ Cb b 0 {Cb}
 Rc vdd c 1k
 Sc c 0 g 0 OD
 Cc c 0 {Cb}
-.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
-*check tra step=200p expect=7.965e-07 tol=2 max=1e-06
-*check tra step=50p expect=1.991e-07 tol=2 max=3e-07
-*check trb step=150p expect=2.796e-07 tol=2 max=3e-07
-*check trc step=100p expect=8.473e-08 tol=2 max=1.2e-07
-*check volc step=100p expect=0.3 tol=2 max=0.4
+Rd vdd d 680
+Sd d 0 g 0 OD
+Cd d 0 {Cb}
+.model OD SW(Ron={Rpad} Roff=100Meg Vt=1.65 Vh=0.1)
+*check tra pad=53 step=200p expect=7.965e-07 tol=2 max=1e-06
+*check tra pad=82 step=200p expect=7.965e-07 tol=2 max=1e-06
+*check tra pad=53 step=50p expect=1.991e-07 tol=2 max=3e-07
+*check tra pad=82 step=50p expect=1.991e-07 tol=2 max=3e-07
+*check trb pad=53 step=150p expect=2.796e-07 tol=2 max=3e-07
+*check trb pad=82 step=150p expect=2.796e-07 tol=2 max=3e-07
+*check trc pad=53 step=300p expect=2.542e-07 tol=2 max=3e-07
+*check trc pad=82 step=300p expect=2.542e-07 tol=2 max=3e-07
+*check trc pad=53 step=100p expect=8.473e-08 tol=2 max=1.2e-07
+*check trc pad=82 step=100p expect=8.473e-08 tol=2 max=1.2e-07
+*check trd pad=53 step=200p expect=1.152e-07 tol=2 max=1.2e-07
+*check trd pad=82 step=200p expect=1.152e-07 tol=2 max=1.2e-07
+*check volc pad=53 step=100p expect=0.1661 tol=2 max=0.4
+*check volc pad=82 step=100p expect=0.2501 tol=2 max=0.4
+*check vold pad=53 step=100p expect=0.2386 tol=2 max=0.4
+*check vold pad=82 step=100p expect=0.3551 tol=2 max=0.4
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 25p 50p 75p 100p 150p 200p 300p 400p
-  alterparam Cb=$val
+foreach v0 53 82
+  alterparam Rpad=$v0
+  foreach v1 25p 50p 75p 100p 150p 200p 300p 400p
+    alterparam Cb=$v1
   reset
-  echo step $val
+  echo step $v0 $v1
   tran 2n 12u 0 2n
   meas tran tra TRIG v(a) VAL=0.99 RISE=1 TARG v(a) VAL=2.31 RISE=1
   meas tran trb TRIG v(b) VAL=0.99 RISE=1 TARG v(b) VAL=2.31 RISE=1
   meas tran trc TRIG v(c) VAL=0.99 RISE=1 TARG v(c) VAL=2.31 RISE=1
+  meas tran trd TRIG v(d) VAL=0.99 RISE=1 TARG v(d) VAL=2.31 RISE=1
   meas tran vola FIND v(a) AT=0.9u
   meas tran volc FIND v(c) AT=0.9u
-  wrdata i2c_rise_$val v(a) v(b) v(c)
+  meas tran vold FIND v(d) AT=0.9u
+  wrdata i2c_rise+$v0+$v1 v(a) v(b) v(c) v(d)
+end
 end
 if $?batchmode
   quit
 end
-plot v(a) v(b) v(c)
+plot v(a) v(b) v(c) v(d)
 .endc
 .end

@@ -552,6 +552,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 
 - In the brief: yes. Diagram: [i2c_ctrl](../diagrams/03_protocols/i2c_ctrl.light.svg) · [i2c_tgt](../diagrams/03_protocols/i2c_tgt.light.svg). Wiring: [i2c](wiring.md#wire-i2c).
 - Signals and waveforms: [waveforms](waveforms.md#3-signals-per-protocol).
+- On the wire: the controller program reaches 0.83 MHz. The 30 mA pad allows 1 MHz with 1 kΩ pull-ups up to 142 pF, and 400 kHz with 2.2 kΩ up to 161 pF ([calculation](wiring.md#spice-i2c_rise)). The 550 pF of Fast-mode Plus are out of reach.
 
 **Programs, demos and tests**
 
@@ -681,6 +682,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 
 - In the brief: as a stretch goal. Diagram: [usb_ls](../diagrams/03_protocols/usb_ls.light.svg). Wiring: [usb_dev](wiring.md#wire-usb_dev), [usb_host](wiring.md#wire-usb_host).
 - Signals and waveforms: [waveforms](waveforms.md#3-signals-per-protocol).
+- On the wire: a compliant device needs a low-speed transceiver and a program change. 47 Ω and 270 pF per line meet the edge times by calculation only ([calculation](wiring.md#spice-usb_dev)).
 
 **Programs, demos and tests**
 

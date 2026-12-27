@@ -1,38 +1,68 @@
-* USB low-speed device: pull-up and series resistors
+* USB low-speed device: pull-up, series resistors and edge capacitors
 * Is the device detected, and are the edges inside 75 to 300 ns?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b usb_dev.cir
-.param Rp=100
+* Cleo pad: typical 53, slow 82, fast 37 ohm
+.param Rpad=53
+.param Cl=200p
 V1 vdd 0 3.3
 Vatt att 0 PULSE(0 3.3 1u 10n 10n 1 2)
-Rpad6 att p6 100
+Rp6 att p6 {Rpad}
 Rpu p6 dm 1.5k
 Rpd dm 0 15k
-Ca dm 0 200p
-Vtx tx 0 PULSE(0 3.3 1u 5n 5n 662n 1.333u)
-Rpad5 tx p5 {Rp}
-Rs p5 line 27
-Cl line 0 200p
+Ca dm 0 420p
+Vtx tx 0 PULSE(0 3.3 1u 1n 1n 666n 1.333u)
+Rp5 tx p5 {Rpad}
+Rs p5 line 47
+Cs line 0 270p
+Cl line 0 {Cl}
 Rl line 0 15k
-*check vatt step=100 expect=2.982 tol=2 min=2.7 max=3.6
-*check voh step=100 expect=3.272 tol=2 min=2.8 max=3.6
-*check tedge step=100 expect=5.58e-08 tol=8
-*check tedge step=25 expect=2.285e-08 tol=12
+Rp4 tx p4 {Rpad}
+Rs2 p4 bare 27
+Cl2 bare 0 {Cl}
+Rl2 bare 0 15k
+V36 v36 0 3.6
+Rol v36 low 1.425k
+Rs3 low n1 47
+Rp3 n1 0 {Rpad}
+*check vatt pad=53 step=200p expect=2.99 tol=2 min=2.7 max=3.6
+*check vatt pad=82 step=200p expect=2.985 tol=2 min=2.7 max=3.6
+*check vatt pad=37 step=200p expect=2.993 tol=2 min=2.7 max=3.6
+*check voh pad=53 step=200p expect=3.278 tol=2 min=2.8 max=3.6
+*check voh pad=82 step=200p expect=3.272 tol=2 min=2.8 max=3.6
+*check voh pad=37 step=200p expect=3.282 tol=2 min=2.8 max=3.6
+*check vol pad=53 step=200p expect=0.2361 tol=2 max=0.3
+*check vol pad=82 step=200p expect=0.2988 tol=2 max=0.3
+*check vol pad=37 step=200p expect=0.2004 tol=2 max=0.3
+*check tedge pad=53 step=200p expect=1.026e-07 tol=5 min=7.5e-08 max=3e-07
+*check tedge pad=82 step=200p expect=1.321e-07 tol=5 min=7.5e-08 max=3e-07
+*check tedge pad=37 step=200p expect=8.625e-08 tol=5 min=7.5e-08 max=3e-07
+*check tedge pad=53 step=600p expect=1.899e-07 tol=5 min=7.5e-08 max=3e-07
+*check tedge pad=82 step=600p expect=2.445e-07 tol=5 min=7.5e-08 max=3e-07
+*check tedge pad=37 step=600p expect=1.597e-07 tol=5 min=7.5e-08 max=3e-07
+*check tbare pad=53 step=200p expect=3.515e-08 tol=5
+*check tbare pad=82 step=200p expect=4.789e-08 tol=5
+*check tbare pad=37 step=200p expect=2.812e-08 tol=5
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 100 25
-  alterparam Rp=$val
+foreach v0 53 82 37
+  alterparam Rpad=$v0
+  foreach v1 200p 600p
+    alterparam Cl=$v1
   reset
-  echo step $val
+  echo step $v0 $v1
   tran 1n 6u 0 1n
   meas tran vatt FIND v(dm) AT=5.9u
-  meas tran voh FIND v(line) AT=1.6u
+  meas tran voh FIND v(line) AT=1.65u
+  meas tran vol FIND v(low) AT=5u
   meas tran tedge TRIG v(line) VAL=0.33 RISE=1 TARG v(line) VAL=2.97 RISE=1
-  wrdata usb_dev_$val v(line)
+  meas tran tbare TRIG v(bare) VAL=0.33 RISE=1 TARG v(bare) VAL=2.97 RISE=1
+  wrdata usb_dev+$v0+$v1 v(line) v(bare)
+end
 end
 if $?batchmode
   quit
 end
-plot v(line)
+plot v(line) v(bare)
 .endc
 .end

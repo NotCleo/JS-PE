@@ -266,6 +266,10 @@ def draw(r, theme):
                 vals.append(p.part(hole(at, 3), (X(at) + P, RAIL_P, 5), it[1]))
             elif it[0] == "pd":
                 vals.append(p.part(hole(at, 3), (X(at) + P, RAIL_N, 5), it[1]))
+            elif it[0] == "pu5":
+                vals.append(p.part(hole(at, 3), (X(at) + P, AUX_P, 5), it[1]))
+            elif it[0] == "cg":
+                vals.append(p.part(hole(at, 3), (X(at) + P, RAIL_N, 5), it[1], "c"))
             elif it[0] == "r":
                 seg += 1
                 vals.append(p.part(hole(at, 4), hole(col[i, seg], 4), it[1]))
@@ -354,10 +358,10 @@ def finish(p, r, color, aux, pw, plug=False):
 
     def words(i, its):
         o = []
-        for k, v in ((it[0], it[1]) for it in its if it[0] in ("pu", "pd", "r", "x")):
+        for k, v in ((it[0], it[1]) for it in its if it[0] in ("pu", "pu5", "pd", "cg", "r", "x")):
             v = v if v[0].isdigit() or v[0] == "R" else (v if k == "r" else "a " + v)
             nxt = L[i + 1][3] or L[i + 1][0] if k == "x" else ""
-            o.append({"pu": v + " to 3.3 V", "pd": v + " to GND", "r": v + " in series", "x": v + " to " + nxt}[k])
+            o.append({"pu": v + " to 3.3 V", "pu5": v + " to 5 V", "cg": v + " to GND", "pd": v + " to GND", "r": v + " in series", "x": v + " to " + nxt}[k])
         return "".join(", " + t for t in o)
 
     rows, bus = [], []

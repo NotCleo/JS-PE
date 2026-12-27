@@ -1,18 +1,27 @@
 * I2S: direct connection at 3.3 V
 * Is the bit clock clean at the module?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b i2s.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 Vpad pad 0 PULSE(0 3.3 100n 2n 2n 161n 326n)
-Rpad pad bclk 100
+Rpad pad bclk {Rpad}
 Cw bclk 0 50p
-*check vhigh expect=3.3 tol=1 min=2.31
-*check trise expect=1.099e-08 tol=5 max=4.8e-08
+*check vhigh pad=53 expect=3.3 tol=1 min=2.31
+*check vhigh pad=82 expect=3.3 tol=1 min=2.31
+*check trise pad=53 expect=5.822e-09 tol=6 max=4.8e-08
+*check trise pad=82 expect=9.008e-09 tol=6 max=4.8e-08
 .control
 set wr_singlescale
 set filetype=ascii
-tran 500p 1.2u 0 500p
-meas tran vhigh FIND v(bclk) AT=250n
-meas tran trise TRIG v(bclk) VAL=0.33 RISE=1 TARG v(bclk) VAL=2.97 RISE=1
-wrdata i2s v(bclk)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 500p 1.2u 0 500p
+  meas tran vhigh FIND v(bclk) AT=250n
+  meas tran trise TRIG v(bclk) VAL=0.33 RISE=1 TARG v(bclk) VAL=2.97 RISE=1
+  wrdata i2s+$v0 v(bclk)
+end
 if $?batchmode
   quit
 end

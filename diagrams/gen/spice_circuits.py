@@ -1,11 +1,13 @@
 # The external circuits of docs/wiring.md as data for spice.py: parts, stimulus, measurements, expected values and reasons.
-# The expected values are computed here by hand formulas, not by a simulator. Model of a Cleo pad: 3.3 V behind RPAD = 100 ohm,
-# that is 0.4 V lost at 4 mA, the weakest output of the IHP pad library.
+# The expected values are computed here by hand formulas, not by a simulator. Model of a Cleo pad: 3.3 V behind {Rpad}, the
+# resistance of the 30 mA pad cell of the IHP library: 53 ohm typical, 82 ohm slow, 37 ohm fast (docs/wiring.md 1.1).
 from math import exp, log, sqrt
 
-RPAD, ILEAK, VDD = 100, 10e-6, 3.3
+RTYP, RSLOW, RFAST = 53, 82, 37
+PADS = [str(RTYP), str(RSLOW)]        # every circuit with a pad runs at these corners
+ILEAK, VDD = 10e-6, 3.3
 VIH, VIL = 0.7 * VDD, 0.3 * VDD
-OD = ".model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)"            # pad with open drain
+OD = ".model OD SW(Ron={Rpad} Roff=100Meg Vt=1.65 Vh=0.1)"            # pad with open drain
 LEDM = ".model IRLED D(Is=1e-12 N=2 Rs=1)"
 NPN = ".model NPN1 NPN(Is=1e-14 Bf=150 Vaf=80 Cje=8p Cjc=4p Tf=0.4n)"
 GEAR = ".options method=gear"                                       # no numerical ringing after steep edges
@@ -42,24 +44,25 @@ def diode(v, r, Is=1e-12, n=2.0, vt=0.025865, drop=0.0):
 CIRCUITS = []
 
 
-def add(name, keys, title, question, rows, tran, meas, checks, plot, key, short, why, basis, cards=(), step=None, params=(), vec=None):
+def add(name, keys, title, question, rows, tran, meas, checks, plot, key, short, why, basis, cards=(), step=None, params=(), vec=None, pads=PADS):
     # keys: rows of parts.py; plot = (axis title, time unit, (from, to), y range, [(vector, label, step)], [(level, label)]) or a sweep
     vec = vec or sorted({v for v, _, _ in plot[4]})
+    pads = list(pads) if "{Rpad}" in str((rows, cards)) else None
     CIRCUITS.append(dict(name=name, keys=keys, title=title, question=question, rows=rows, tran=tran, meas=meas, checks=checks, plot=plot, key=key,
-                         short=short, why=why, basis=basis, cards=list(cards), step=step, params=list(params), vec=vec))
+                         short=short, why=why, basis=basis, cards=list(cards), step=step, params=list(params), vec=vec, pads=pads))
 
 
 def gate(t): return [N("g"), DN(P("V", "Vg", "PULSE(3.3 0 %s 1n 1n 1 2)" % t))]
 
 
-def line_up(r, c, vth, vdd=VDD, ron=RPAD):
+def line_up(r, c, vth, vdd=VDD, ron=RTYP):
     # low level, level when released, time from the release to vth
     lo, hi = vdd * ron / (r + ron) - ILEAK * par(r, ron), vdd - ILEAK * r
     return lo, hi, r * c * log((hi - lo) / (hi - vth))
 
 
 def pullup(name, keys, title, question, r, rs, c, cs, t0, t1, why, basis, vth=VIH, vths="0.7 x 3.3 V", tmax=None, tsrc="", vol=0.4, volsrc="", key=None, short="", vdd=VDD, vdds="3.3"):
-    lo, hi, tr = line_up(r, c, vth, vdd)
+    f = lambda k: lambda ron: line_up(r, c, vth, vdd, ron)[k]
     u, k = ("us", 1e6) if t1 > 1.5e-6 else ("ns", 1e9)
     s = lambda t: "%gn" % float("%.4g" % (t * 1e9))
     add(name, keys, title, question,
@@ -67,39 +70,46 @@ def pullup(name, keys, title, question, r, rs, c, cs, t0, t1, why, basis, vth=VI
          [N("line"), UP(P("R", "Rpu", rs)), DN(P("S", "Spad", "OD", "g", "0")), DN(P("C", "Cb", cs)), DN(P("I", "Ileak", "10u"))]],
         (s(t1), s(t1 / 4000)),
         [("vlow", "FIND v(line) AT=%s" % s(t0 * 0.9)), ("trise", "TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=%.3g RISE=1" % vth), ("vhigh", "FIND v(line) AT=%s" % s(t1 * 0.99))],
-        [K("vlow", lo, 3, "V", "Low level, pad on", hi=vol, src=volsrc or "VOL of the line"),
-         K("trise", tr, 3, "s", "Rise to %s" % vths, hi=tmax, src=tsrc),
-         K("vhigh", hi, 2, "V", "High level with 10 µA leakage", lo=vth, src=vths)],
+        [K("vlow", f(0), 3, "V", "Low level, pad on", hi=vol, src=volsrc or "VOL of the line"),
+         K("trise", f(2), 3, "s", "Rise to %s" % vths, hi=tmax, src=tsrc),
+         K("vhigh", f(1), 2, "V", "High level with 10 µA leakage", lo=vth, src=vths)],
         ("Voltage on the line (V)", u, (0, t1), (0, 3.6), [("line", "line", None)], [(vth, "read as 1 from here")]),
         key or "%s to %s V, %sF" % (rs.replace("k", " kΩ"), vdds, cs.replace("p", " p").replace("n", " n")), short, why, basis, cards=[OD])
 
 
-# ---- I2C: three pull-ups, bus capacitance swept
+# ---- I2C: three pull-ups, bus capacitance swept; a fourth line for the lowest pull-up of a Fast-mode Plus partner
 _c = [25, 50, 75, 100, 150, 200, 300, 400]
-add("i2c_rise", ["i2c"], "I2C pull-ups: rise time against bus capacitance", "Which pull-up meets the rise-time limit at 100 kHz, 400 kHz and 1 MHz?",
+add("i2c_rise", ["i2c"], "I2C pull-ups: rise time against bus capacitance", "Which pull-up meets the rise time at 100 kHz, 400 kHz and 1 MHz, and still lets the pad pull the bus low?",
     [SUPPLY + [GAP] + gate("1u")] +
-    [[N(n), UP(P("R", "R" + n, v)), DN(P("S", "S" + n, "OD", "g", "0")), DN(P("C", "C" + n, "{Cb}"))] for n, v in (("a", "4.7k"), ("b", "2.2k"), ("c", "1k"))],
-    ("12u", "2n"), [("tr" + n, "TRIG v(%s) VAL=0.99 RISE=1 TARG v(%s) VAL=2.31 RISE=1" % (n, n)) for n in "abc"] + [("vol" + n, "FIND v(%s) AT=0.9u" % n) for n in "ac"],
+    [[N(n), UP(P("R", "R" + n, v)), DN(P("S", "S" + n, "OD", "g", "0")), DN(P("C", "C" + n, "{Cb}"))] for n, v in (("a", "4.7k"), ("b", "2.2k"), ("c", "1k"), ("d", "680"))],
+    ("12u", "2n"), [("tr" + n, "TRIG v(%s) VAL=0.99 RISE=1 TARG v(%s) VAL=2.31 RISE=1" % (n, n)) for n in "abcd"] + [("vol" + n, "FIND v(%s) AT=0.9u" % n) for n in "acd"],
     [K("tra", 0.8473 * 4700 * 200e-12, 2, "s", "4.7 kΩ, 200 pF", hi=1000e-9, src="100 kHz", step="200p"),
      K("tra", 0.8473 * 4700 * 50e-12, 2, "s", "4.7 kΩ, 50 pF", hi=300e-9, src="400 kHz", step="50p"),
      K("trb", 0.8473 * 2200 * 150e-12, 2, "s", "2.2 kΩ, 150 pF", hi=300e-9, src="400 kHz", step="150p"),
+     K("trc", 0.8473 * 1000 * 300e-12, 2, "s", "1 kΩ, 300 pF", hi=300e-9, src="400 kHz", step="300p"),
      K("trc", 0.8473 * 1000 * 100e-12, 2, "s", "1 kΩ, 100 pF", hi=120e-9, src="1 MHz", step="100p"),
-     K("volc", VDD * RPAD / (1000 + RPAD), 2, "V", "Low level with 1 kΩ", hi=0.4, src="VOL at 3 mA", step="100p")],
+     K("trd", 0.8473 * 680 * 200e-12, 2, "s", "680 Ω, 200 pF", hi=120e-9, src="1 MHz", step="200p"),
+     K("volc", lambda r: VDD * r / (1000 + r), 2, "V", "Low level with 1 kΩ", hi=0.4, src="VOL", step="100p"),
+     K("vold", lambda r: VDD * r / (680 + r), 2, "V", "Low level with 680 Ω", hi=0.4, src="VOL", step="100p")],
     ("Rise time, 30 % to 70 % (ns)", "sweep", (0, 450), (0, 1700), [("tra", "4.7 kΩ", None), ("trb", "2.2 kΩ", None), ("trc", "1 kΩ", None)],
      [(1000, "limit at 100 kHz"), (300, "limit at 400 kHz"), (120, "limit at 1 MHz")]),
     "4.7 kΩ, 2.2 kΩ, 1 kΩ", "Rise time against sink current",
     ["The bus is pulled up by a resistor only, so the rise from 30 % to 70 % takes 0.8473 x R x C.",
-     "4.7 kΩ meets 300 ns (400 kHz) up to 300 ns / (0.8473 x 4.7 kΩ) = 75 pF, and 1000 ns (100 kHz) up to 251 pF.",
-     "2.2 kΩ goes up to 161 pF at 400 kHz. For 120 ns at 1 MHz it allows only 64 pF; 1 kΩ allows 142 pF.",
-     "The lower limit comes from the sink current: (3.3 V - 0.4 V) / 3 mA = 967 Ω. 1 kΩ is just above it."],
-    "NXP UM10204, table of the bus lines: rise time, 0.4 V at 3 mA, bus capacitance", cards=[OD], step=("Cb", ["%dp" % c for c in _c]), vec=["a", "b", "c"])
+     "400 kHz allows 300 ns: 4.7 kΩ up to 75 pF, 2.2 kΩ up to 161 pF, 1 kΩ up to 354 pF. 100 kHz allows 1000 ns: 4.7 kΩ up to 251 pF.",
+     "1 MHz allows 120 ns: 1 kΩ up to 142 pF, 680 Ω up to 208 pF. 2.2 kΩ is enough only up to 64 pF.",
+     "Smallest pull-up for the pad: 82 Ω x (3.3 V - 0.4 V) / 0.4 V = 595 Ω with the slow pad. It then sinks 4.9 mA.",
+     "Smallest pull-up for a usual partner that sinks 3 mA: (3.3 V - 0.4 V) / 3 mA = 967 Ω. Take 680 Ω only when every device on the bus is made for Fast-mode Plus.",
+     "Fast-mode Plus asks for 20 mA at 0.4 V, and the pad gives 7.5 mA (slow: 4.9 mA). So 1 MHz works on a short bus, not on the 550 pF of the standard.",
+     "The I2C controller program reaches 0.83 MHz, so the program and not the pad sets the highest speed."],
+    "NXP UM10204, table of the bus lines: 1000, 300 and 120 ns, 0.4 V at 3 mA (20 mA for Fast-mode Plus) [verify, the NXP page did not open; the values are from an NXP training deck]",
+    cards=[OD], step=("Cb", ["%dp" % c for c in _c]), vec=["a", "b", "c", "d"])
 
 # ---- one line with a pull-up
 _no = "no time limit"
 pullup("spi_cs", ["spi_cs"], "SPI chip select pull-up", "Does CS return to high when the pads are released?", 4700, "4.7k", 50e-12, "50p", 300e-9, 2e-6,
        ["While a program is loaded the pads are released. The pull-up keeps every device deselected.",
         "4.7 kΩ and 50 pF: 1.2 x R x C = 0.28 µs until the line counts as high.",
-        "The pad has to sink 3.3 V / 4.7 kΩ = 0.7 mA, far below its 4 mA. A leakage of 10 µA costs 47 mV."],
+        "The pad has to sink 3.3 V / 4.7 kΩ = 0.7 mA. Even the slow pad gives 4.9 mA at 0.4 V. A leakage of 10 µA costs 47 mV."],
        "No standard for SPI. Levels: 0.3 and 0.7 x 3.3 V, usual for 3.3 V CMOS parts", tsrc=_no, short="Devices stay deselected during a load")
 pullup("qspi", ["qspi"], "Quad SPI flash: pull-ups on IO2 and IO3", "Are /WP and /HOLD high while the flash works with one data line?", 10000, "10k", 30e-12, "30p", 300e-9, 2.5e-6,
        ["In one-bit commands IO2 and IO3 are the inputs /WP and /HOLD of many flash parts. They must be high.",
@@ -127,7 +137,7 @@ pullup("can_bench", ["can_bench"], "CAN bench bus: one pull-up", "Is the recessi
        ["The pads replace the transceivers: a pad pulls low for dominant, the resistor makes recessive.",
         "2.2 kΩ and 100 pF (two pads, 30 cm of wire): 0.26 µs to 0.7 x 3.3 V, 13 % of a bit of 2 µs.",
         "At 1 Mbit/s the same edge takes a quarter of the bit. Then use 1 kΩ and short wires.",
-        "The pad sinks 1.4 mA. This is a bench bus, not ISO 11898."],
+        "The pad sinks 1.5 mA. This is a bench bus, not ISO 11898."],
        "Bit time at 500 kbit/s; half a bit as our own limit", tmax=1e-6, tsrc="half a bit at 500 kbit/s", short="Recessive edge against the bit time")
 pullup("onewire", ["onewire"], "1-Wire and DHT22: pull-up", "Is the line high before the bit is read?", 4700, "4.7k", 500e-12, "500p", 2e-6, 20e-6,
        ["For a 1 the sensor lets go and the resistor lifts the line. The controller reads it within 15 µs of the start of the slot.",
@@ -137,7 +147,7 @@ pullup("onewire", ["onewire"], "1-Wire and DHT22: pull-up", "Is the line high be
 pullup("od_one", ["od_one"], "SWIM and TM1637: pull-up", "Does SWIM rise within one sampling period?", 1000, "1k", 50e-12, "50p", 200e-9, 1e-6,
        ["SWIM samples every 100 ns, and its manual asks for a rise time below that.",
         "1 kΩ and 50 pF: 56 ns to 0.7 x 3.3 V. 4.7 kΩ would take 0.28 µs.",
-        "680 Ω, often used, needs 4.2 mA with the weakest pad. 1 kΩ needs 3 mA.",
+        "The pad sinks 3.1 mA. 680 Ω, often used, works too: the low level is 0.36 V with the slow pad.",
         "The TM1637 display is slow; 1 kΩ works there too, and most modules have their own 10 kΩ."],
        "ST UM0470: rise time of SWIM below one sampling period of 100 ns", tmax=100e-9, tsrc="sampling period", short="Rise time below 100 ns")
 pullup("swd", ["swd"], "SWD: pull-up on SWDIO", "Does the line stay high while nobody drives it?", 10000, "10k", 30e-12, "30p", 300e-9, 2.5e-6,
@@ -150,57 +160,59 @@ pullup("mdio", ["mdio"], "MDIO: pull-up", "Does the line rise within one clock o
        ["1.5 kΩ to 3.3 V is the value of the standard.",
         "With 100 pF the line reaches 2.0 V after 0.9 x R x C = 0.13 µs, inside one MDC period of 400 ns.",
         "With the 470 pF that the standard allows it takes 0.66 µs. Then use a slower MDC.",
-        "The pad sinks 2.1 mA at 0.2 V."],
+        "The pad sinks 2.1 mA and holds 0.11 V, the slow pad 0.17 V."],
        "IEEE 802.3 clause 22: 1.5 kΩ, 2.5 MHz, 2.0 V, 0.4 V", vth=2.0, vths="2.0 V", tmax=400e-9, tsrc="one MDC period", short="Value of the standard")
-pullup("lpc", ["lpc"], "LPC and Maple: pull-ups", "What does a released line do?", 10000, "10k", 50e-12, "50p", 300e-9, 3.5e-6,
+pullup("lpc", ["lpc"], "LPC and Maple: pull-ups", "What does a released line do?", 15000, "15k", 50e-12, "50p", 300e-9, 6e-6,
        ["On LPC the driver sets LAD high for one clock before it lets go. The pull-up only has to hold that level.",
-        "10 kΩ holds 3.2 V with 10 µA of leakage and costs a driver 0.33 mA.",
-        "A line that was left low would need 0.6 µs. That is why the bus rule asks for the high clock first.",
+        "The bus allows 15 to 100 kΩ. 15 kΩ is the strongest value: it holds 3.15 V with 10 µA of leakage, 100 kΩ would leave 2.3 V.",
+        "It costs a driver 0.22 mA.",
+        "A line that was left low would need 1 µs. That is why the bus rule asks for the high clock first.",
         "On Maple both sides drive the lines during a frame, and the pull-ups hold the idle level."],
-       "Intel LPC specification: turn-around with a high clock, weak pull-ups on LAD [verify]", tsrc=_no, short="Holds the level after the driver lets go")
+       "Intel LPC specification 1.1: pull-ups of 15 to 100 kΩ on LAD, turn-around with a high clock [verify, the Intel page did not open]", tsrc=_no, short="Holds the level after the driver lets go")
 
 # ---- HDMI-CEC with its series resistor
 _r, _cc = 27000, 1.5e-9
-_lo = VDD * 200 / 27200
 add("cec", ["cec"], "HDMI-CEC: pull-up and series resistor", "Are the edge and the low level inside the limits of the bus?",
     [SUPPLY + [GAP] + gate("50u"), [N("pad"), DN(P("S", "Spad", "OD", "g", "0")), H("R", "Rs", "100"), N("cec"), UP(P("R", "Rpu", "27k")), DN(P("C", "Cb", "1.5n")), DN(P("I", "Ileak", "1.8u"))]],
     ("400u", "50n"), [("vlow", "FIND v(cec) AT=45u"), ("trise", "TRIG v(cec) VAL=0.33 RISE=1 TARG v(cec) VAL=2.97 RISE=1"), ("vhigh", "FIND v(cec) AT=395u")],
-    [K("vlow", _lo, 5, "V", "Low level, pad on", hi=0.6, src="VOL"), K("trise", _r * _cc * log((3.2514 - 0.33) / (3.2514 - 2.97)), 3, "s", "Rise, 10 % to 90 %", hi=250e-6, src="rise time"),
+    [K("vlow", lambda r: VDD * (100 + r) / (27100 + r), 5, "V", "Low level, pad on", hi=0.6, src="VOL"), K("trise", _r * _cc * log((3.2514 - 0.33) / (3.2514 - 2.97)), 3, "s", "Rise, 10 % to 90 %", hi=250e-6, src="rise time"),
      K("vhigh", VDD - 1.8e-6 * _r, 2, "V", "High level", lo=2.5, src="VOH")],
     ("Voltage on CEC (V)", "us", (0, 300e-6), (0, 3.6), [("cec", "CEC", None)], [(2.0, "read as 1 from here")]), "27 kΩ, 100 Ω, 1.5 nF", "Value of the bus",
     ["Every device on the bus has its own 27 kΩ to 3.3 V, so the value is given.",
      "1.5 nF (cables and three devices): 2.2 x R x C = 89 µs, with the leakage 94 µs. The limit of 250 µs allows about 4 nF.",
      "The series resistor protects the pad against a cable that is plugged in live. 100 Ω limits a 5 V fault to about 10 mA.",
-     "It costs little: the low level is 24 mV, and 0.24 V with ten devices on the bus."],
+     "It costs little: the low level is 19 mV, and 0.21 V with ten devices on the bus and the slow pad."],
     "HDMI specification, CEC supplement: 27 kΩ, 250 µs, 0.6 V [verify, limits from memory]", cards=[OD])
 
-# ---- PS/2: 3.3 V pull-up, a device with its own pull-up to 5 V, and the MOSFET shifter
+# ---- PS/2: a MOSFET level shifter in each line; without it a device with its own pull-up lifts the pad above 3.6 V
 _mix = (3.3 / 4700 + 5 / 10000) / (1 / 4700 + 1 / 10000)
-add("ps2", ["ps2"], "PS/2: pull-up, and a device with its own pull-up to 5 V", "Is the pad safe when the keyboard pulls up to 5 V?",
-    [SUPPLY + [GAP, N("v5"), DN(P("V", "V2", "5")), GAP] + gate("5u"),
-     [N("a"), UP(P("R", "R1", "4.7k")), DN(P("S", "S1", "OD", "g", "0")), DN(P("C", "C1", "200p"))],
-     [N("b"), UP(P("R", "R2", "4.7k")), UP(P("R", "R3", "10k"), net="v5"), DN(P("S", "S2", "OD", "g", "0")), DN(P("C", "C2", "200p"))],
-     [N("d"), UP(P("R", "R5", "10k"), net="v5"), DN(P("S", "S3", "OD", "g", "0")), DN(P("C", "C4", "200p")), GAP,
-      N("d"), DN(P("M", "M1", "NMOS1", "vdd"), net="p")],
-     [N("p"), UP(P("R", "R4", "4.7k")), DN(P("C", "C3", "20p"))]],
-    ("20u", "5n"), [("trise", "TRIG v(g) VAL=1.65 FALL=1 TARG v(a) VAL=2.31 RISE=1"), ("vmix", "FIND v(b) AT=19.9u"), ("vpad", "FIND v(p) AT=19.9u"), ("vplow", "FIND v(p) AT=4.9u")],
-    [K("trise", 4700 * 200e-12 * log((3.3 - 0.0688) / (3.3 - 2.31)), 3, "s", "Rise with 4.7 kΩ and 200 pF", hi=5e-6, src="data set-up time"),
-     K("vmix", _mix, 2, "V", "Pad, device with 10 kΩ to 5 V", src="not allowed: above 3.6 V"),
-     K("vpad", 3.3, 2, "V", "Pad behind the MOSFET", hi=3.6, src="3.3 V + 0.3 V"), K("vplow", None, None, "V", "Low level behind the MOSFET", hi=0.8, src="VIL")],
-    ("Voltage at the pad (V)", "us", (0, 20e-6), (0, 5.2), [("a", "pull-up to 3.3 V only", None), ("b", "device pulls up to 5 V", None), ("p", "behind the MOSFET", None)], [(3.6, "most the pad may see")]),
-    "4.7 kΩ to 3.3 V", "Level of a 5 V device",
-    ["4.7 kΩ and 200 pF of cable: 1.1 µs. The clock runs at 10 to 16.7 kHz, and the data is stable 5 µs before its edge.",
-     "Many keyboards have their own pull-up to 5 V. With 10 kΩ inside, the pad sees (3.3 V / 4.7 kΩ + 5 V / 10 kΩ) x 3.2 kΩ = 3.84 V, too much.",
-     "Measure the line with the keyboard alone. If it shows 5 V, put a MOSFET into each line: gate at 3.3 V, source at the pad, drain at the keyboard. A BSS138 is the usual part.",
-     "The MOSFET passes a low in both directions and blocks the 5 V."],
-    "IBM PS/2 interface: 10 to 16.7 kHz, open collector, 5 V [verify]; NXP AN10441 for the MOSFET", cards=[OD, ".model NMOS1 NMOS(Level=1 Vto=1.3 Kp=0.05)"])
+add("ps2", ["ps2"], "PS/2: MOSFET level shifter per line", "Does the shifter keep 5 V away from the pad and pass a low in both directions?",
+    [SUPPLY + [GAP, N("v5"), DN(P("V", "V2", "5")), GAP] + gate("5u") + [GAP, N("k"), DN(P("V", "Vk", "PULSE(0 3.3 15u 1n 1n 20u 1)"))],
+     [N("p"), UP(P("R", "R1", "10k")), DN(P("S", "S1", "OD", "g", "0")), DN(P("C", "C1", "20p")), GAP,
+      N("d"), UP(P("R", "R2", "10k"), net="v5"), DN(P("M", "M1", "BSS138", "vdd"), net="p"), DN(P("S", "S2", "DEV", "k", "0")), DN(P("C", "C2", "200p"))],
+     [N("b"), UP(P("R", "R3", "4.7k")), UP(P("R", "R4", "10k"), net="v5"), DN(P("S", "S3", "OD", "g", "0")), DN(P("C", "C3", "200p"))]],
+    ("50u", "5n"), [("vpad", "MAX v(p) FROM=0 TO=50u"), ("vdlow", "FIND v(d) AT=4.9u"), ("vplow", "FIND v(p) AT=34u"), ("trise", "TRIG v(g) VAL=1.65 FALL=1 TARG v(p) VAL=2.31 RISE=1"),
+                     ("vdhigh", "FIND v(d) AT=14.9u"), ("vmix", "FIND v(b) AT=14.9u")],
+    [K("vpad", 3.3, 2, "V", "Highest level at the pad", hi=3.6, src="3.3 V + 0.3 V"),
+     K("vdlow", None, None, "V", "Device side, Cleo pulls low", hi=0.8, src="VIL"), K("vplow", None, None, "V", "Pad side, device pulls low", hi=0.8, src="VIL"),
+     K("trise", None, None, "s", "Rise at the pad after a release", hi=5e-6, src="data set-up time"), K("vdhigh", None, None, "V", "Device side, released", lo=3.5, src="0.7 x 5 V"),
+     K("vmix", _mix, 2, "V", "Without the shifter: pad with 4.7 kΩ to 3.3 V, device with 10 kΩ to 5 V", src="not allowed: above 3.6 V")],
+    ("Voltage (V)", "us", (0, 50e-6), (0, 5.4), [("p", "pad", None), ("d", "device side", None), ("b", "pad without the shifter", None)], [(3.6, "most the pad may see")]),
+    "BSS138, 10 kΩ twice per line", "Keeps 5 V away from the pad",
+    ["A keyboard works at 5 V, and many have their own pull-ups to 5 V. With 10 kΩ inside and 4.7 kΩ to 3.3 V outside, the pad would see (3.3 V / 4.7 kΩ + 5 V / 10 kΩ) x 3.2 kΩ = 3.84 V, too much.",
+     "One BSS138 per line: gate to 3.3 V, source to the pad with 10 kΩ to 3.3 V, drain to the keyboard with 10 kΩ to 5 V. Leave the 5 V resistor out when the keyboard has its own.",
+     "When Cleo pulls the source low the MOSFET opens and the keyboard sees the low. When the keyboard pulls low, the diode in the MOSFET starts and then the channel opens.",
+     "With both sides released the gate and the source are at 3.3 V, so the MOSFET is off and 5 V stays on its side.",
+     "The clock runs at 10 to 16.7 kHz, and the data is stable 5 µs before its edge. The pad reads a 1 again 0.75 µs after a release, with 200 pF of cable."],
+    "IBM PS/2 interface: 10 to 16.7 kHz, open collector, 5 V [verify]; onsemi BSS138 data sheet: threshold 0.8 to 1.5 V, 27 pF",
+    cards=[OD, ".model DEV SW(Ron=50 Roff=100Meg Vt=1.65 Vh=0.1)", ".model BSS138 NMOS(Level=1 Vto=1.3 Kp=0.05)"])
 
 # ---- MII: pull-down
 add("mii", ["mii"], "MII: pull-down on TX_EN", "Does the PHY see no frame while the pads are released?",
     [[N("g"), DN(P("V", "Vg", "PULSE(3.3 0 300n 1n 1n 1 2)")), GAP] + SUPPLY,
      [N("line"), UP(P("S", "Spad", "OD", "g", "0")), DN(P("R", "Rpd", "10k")), DN(P("C", "Cb", "30p")), UP(P("I", "Ileak", "10u"))]],
     ("3u", "1n"), [("tfall", "TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=0.8 FALL=1"), ("vlow", "FIND v(line) AT=2.95u")],
-    [K("tfall", 10000 * 30e-12 * log((3.3 * 100 / 101 - 0.1) / (0.8 - 0.1)), 3, "s", "Fall to 0.8 V after the release", hi=400e-9, src="one TX_CLK period"),
+    [K("tfall", lambda r: 10000 * 30e-12 * log((3.3 * 10000 / (10000 + r) - 0.1) / (0.8 - 0.1)), 3, "s", "Fall to 0.8 V after the release", hi=400e-9, src="one TX_CLK period"),
      K("vlow", 0.1, 3, "V", "Level with 10 µA leakage", hi=0.8, src="VIL")],
     ("Voltage on TX_EN (V)", "us", (0, 2.5e-6), (0, 3.6), [("line", "TX_EN", None)], [(0.8, "read as 0 below")]), "10 kΩ to GND", "No frame during a load",
     ["TX_EN = 1 starts a frame. The pull-down keeps it at 0 while the pads are released.",
@@ -330,7 +342,7 @@ add("midi", ["midi"], "MIDI: current loop at 3.3 V", "Do 5 mA flow, and is the o
     ["A MIDI input is an LED behind 220 Ω, and 5 mA must light it.",
      "The two 220 Ω resistors of a 5 V output would leave (3.3 V - 1.2 V) / 660 Ω = 3.2 mA. The update for 3.3 V uses 33 Ω and 10 Ω.",
      "Loop: (3.3 V - 1.18 V) / (33 + 220 + 10 + 12 + 1) Ω = 7.7 mA, 50 % more than needed.",
-     "The driver is a buffer or a transistor (12 Ω here). The weakest pad would lose 0.4 V at 4 mA, so do not use a pad.",
+     "The driver is a buffer or a transistor (12 Ω here). A pad alone would give 6.7 mA, and 6.1 mA at the slow corner. The driver keeps the cable off the chip.",
      "1 kΩ on the output of the opto-isolator: 50 pF rise in 0.11 µs, a bit lasts 32 µs. The part must pull 3.3 mA low."],
     "MIDI 1.0 Electrical Specification Update CA-033: 33 Ω and 10 Ω at 3.3 V, 220 Ω, 5 mA [verify the 2 µs]", cards=[LEDM, ".model OPTO SW(Ron=50 Roff=100Meg Vt=0.55 Vh=0.05)"])
 _t, _T = 1.63e-6, 8.68e-6
@@ -346,16 +358,16 @@ add("irda", ["irda"], "IrDA transceiver: supply filter for the LED pulses", "Doe
      "The pad drives the TXD input of the transceiver only."], "IrDA SIR physical layer: pulse of 3/16 bit; data sheet class of 3.3 V SIR transceivers: 0.3 A, 2.4 V [verify for your part]")
 _i = diode(3.3 - 0.12, 18 + 1)
 add("ir", ["ir"], "Infrared: LED driver and receiver module", "Does the LED get its 100 mA, and how much does the pad give?",
-    [SUPPLY + [GAP, N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 5u 10n 10n 8.77u 26.3u)")), H("R", "Rpad", "100"), N("tx"), H("R", "Rb", "680"), N("base"), DN(P("R", "Rbe", "10k"))],
+    [SUPPLY + [GAP, N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 5u 10n 10n 8.77u 26.3u)")), H("R", "Rpad", "{Rpad}"), N("tx"), H("R", "Rb", "680"), N("base"), DN(P("R", "Rbe", "10k"))],
      [N("k"), UP(P("R", "Rled", "18"), P("LED", "D1", "IRLED")), DN(P("Q", "Q1", "NPN1", "base"))],
      [N("rx"), UP(P("R", "Rrx", "30k")), DN(P("S", "Smod", "MODU", "pad", "0")), DN(P("C", "Crx", "30p"))],
-     [N("ma"), DN(P("BV", "B1", "V=(V(pad)-V(tx))*10"))], [N("led"), DN(P("BV", "B2", "V=I(V1)*(-1000)"))]],
+     [N("ma"), DN(P("BV", "B1", "V=(V(pad)-V(tx))/{Rpad}*1000"))], [N("led"), DN(P("BV", "B2", "V=I(V1)*(-1000)"))]],
     ("70u", "10n"), [("iled", "FIND v(led) AT=12u"), ("ipad", "FIND v(ma) AT=12u"), ("vce", "FIND v(k) AT=12u")],
-    [K("iled", _i * 1e3, 6, "mA", "Current of the 3.3 V supply, LED on", lo=80, hi=120, src="LED rated 100 mA"), K("ipad", (3.3 - 0.8) / 780 * 1e3, 4, "mA", "Current of the pad", hi=4, src="weakest pad"),
+    [K("iled", _i * 1e3, 6, "mA", "Current of the 3.3 V supply, LED on", lo=80, hi=120, src="LED rated 100 mA"), K("ipad", lambda r: (3.3 - 0.8) / (680 + r) * 1e3, 4, "mA", "Current of the pad", hi=4.9, src="slow pad at 0.4 V"),
      K("vce", None, None, "V", "Transistor fully on", hi=0.3, src="saturation")],
     ("Current (mA)", "us", (0, 68e-6), (0, 125), [("led", "LED", None)], [(100, "100 mA")]), "680 Ω, 18 Ω", "LED current and pad current",
     ["LED: (3.3 V - 1.35 V - 0.1 V) / 100 mA = 18 Ω. The LED is on for a third of the carrier period, so its average is 33 mA during a mark.",
-     "Base: (3.3 V - 0.8 V) / (680 + 100) Ω = 3.2 mA. That is 1/30 of the LED current, enough to switch the transistor fully on, and below the 4 mA of the pad.",
+     "Base: (3.3 V - 0.8 V) / (680 + 53) Ω = 3.4 mA. That is 1/30 of the LED current, enough to switch the transistor fully on, and below the 4.9 mA that the slow pad gives at 0.4 V.",
      "10 kΩ from base to ground keep the LED off while the pads are released.",
      "The receiver module has its own pull-up of about 30 kΩ and connects directly. Filter its supply with 100 Ω and 4.7 µF."],
     "Usual 940 nm LEDs (1.35 V at 100 mA) and 38 kHz receiver modules [verify for your part]", cards=[LEDM, NPN, ".model MODU SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)"])
@@ -376,14 +388,14 @@ add("dali", ["dali"], "DALI: isolated transmitter and receiver", "Are the bus le
      "The bus has 16 V and never touches a pad. The Zener diode is a 5.6 V source in the model."],
     "IEC 62386-101: 9.5 to 22.5 V, 6.5 V, 250 mA; 2 mA per device and 4.5 V from memory [verify]",
     cards=[LEDM, ".model BR D(Is=1e-9 N=1.8 Rs=0.5)", ".model OPTO SW(Ron=5 Roff=100Meg Vt=1.65 Vh=0.1)"])
-_ip = (3.3 - 0.735) / (100 + 100 / 151)
+_ip = lambda r: 8 + (3.3 - 0.735) / (100 + r / 151) * 1e3
 add("psi5", ["psi5"], "PSI5: current sender and comparator", "Does the sender add 26 mA, whatever the bus voltage is?",
     [[N("ecu"), DN(P("V", "Vecu", "{Vecu}")), H("R", "Rsense", "10"), N("bus"), DN(P("C", "Cbus", "10n")), DN(P("I", "Iq", "8m")), DN(P("Q", "Q1", "NPN1", "tx"), P("R", "Re", "100"))],
-     [N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 20u 300n 300n 3.7u 8u)")), H("R", "Rpad", "100"), N("tx")],
+     [N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 20u 300n 300n 3.7u 8u)")), H("R", "Rpad", "{Rpad}"), N("tx")],
      [N("ma"), DN(P("BV", "B1", "V=(V(ecu)-V(bus))*100")), GAP, N("rx"), DN(P("BV", "B2", "V=1.65*(1+tanh((V(ecu)-V(bus)-0.21)*200))"))]],
     ("60u", "20n"), [("iq", "FIND v(ma) AT=19u"), ("ihigh", "FIND v(ma) AT=23.5u"), ("rx1", "FIND v(rx) AT=23.5u"), ("rx0", "FIND v(rx) AT=27.5u")],
-    [K("iq", 8, 2, "mA", "Quiescent current", lo=4, hi=19, src="4 to 19 mA", step="8"), K("ihigh", 8 + _ip * 1e3, 4, "mA", "Current of a 1, 8 V", lo=30, hi=38, src="22 to 30 mA more", step="8"),
-     K("ihigh", 8 + _ip * 1e3, 4, "mA", "Current of a 1, 11 V", lo=30, hi=38, src="22 to 30 mA more", step="11"), K("rx1", 3.3, 2, "V", "Comparator, 1", lo=2.31, src="0.7 x 3.3 V", step="8"),
+    [K("iq", 8, 2, "mA", "Quiescent current", lo=4, hi=19, src="4 to 19 mA", step="8"), K("ihigh", _ip, 4, "mA", "Current of a 1, 8 V", lo=30, hi=38, src="22 to 30 mA more", step="8"),
+     K("ihigh", _ip, 4, "mA", "Current of a 1, 11 V", lo=30, hi=38, src="22 to 30 mA more", step="11"), K("rx1", 3.3, 2, "V", "Comparator, 1", lo=2.31, src="0.7 x 3.3 V", step="8"),
      K("rx0", None, None, "V", "Comparator, 0", hi=0.99, src="0.3 x 3.3 V", step="8")],
     ("Current in the loop (mA)", "us", (15e-6, 58e-6), (0, 42), [("ma", "8 V", "8"), ("ma", "11 V", "11")], [(21, "threshold")]), "100 Ω, 10 Ω", "Current step of 26 mA",
     ["The sender adds 26 mA to its quiescent current. A transistor with a resistor in the emitter is a constant current: (3.3 V - 0.74 V) / 100 Ω = 25.5 mA.",
@@ -407,9 +419,9 @@ add("rfid", ["rfid"], "EM4100: envelope detector and comparator", "Does the dete
 # ---- 5 V levels
 _AHCT = "V=2.5*(1+tanh((V(%s)-1.4)*8))"
 add("ws2812_level", ["ws2812"], "WS2812: data level and supply of a 5 V strip", "Does the strip see a 1, and does its supply hold?",
-    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 100n 2n 2n 420n 1260n)")), H("R", "Rpad", "100"), N("q"), DN(P("C", "C1", "15p")), GAP,
+    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 100n 2n 2n 420n 1260n)")), H("R", "Rpad", "{Rpad}"), N("q"), DN(P("C", "C1", "15p")), GAP,
       N("y"), DN(P("BV", "B1", _AHCT % "q")), H("R", "Ro", "25"), N("yo"), H("R", "Rs", "330"), N("din"), DN(P("C", "C2", "65p"))],
-     [N("pad"), H("R", "Rp2", "100"), N("direct"), DN(P("C", "C3", "65p"))],
+     [N("pad"), H("R", "Rp2", "{Rpad}"), N("direct"), DN(P("C", "C3", "65p"))],
      [N("v5"), DN(P("V", "V5", "5")), H("R", "Rw", "0.1"), N("w"), H("L", "Lw", "1u"), N("strip"), DN(P("C", "Cs", "470u"), P("R", "Resr", "50m")), DN(P("I", "Iled", "PULSE(0 1.8 200n 100n 100n 1 2)"))]],
     ("1.2u", "500p"), [("vdin", "MAX v(din) FROM=0 TO=1u"), ("vdirect", "MAX v(direct) FROM=0 TO=1u"), ("trise", "TRIG v(din) VAL=0.5 RISE=1 TARG v(din) VAL=3.5 RISE=1"), ("thigh", "TRIG v(din) VAL=2.5 RISE=1 TARG v(din) VAL=2.5 FALL=1"), ("vstrip", "MIN v(strip) FROM=0 TO=1.2u")],
     [K("vdin", 5.0, 2, "V", "Level with the buffer", lo=3.5, src="0.7 x 5 V"), K("vdirect", 3.3, 2, "V", "Level straight from the pad", src="too low: 3.5 V needed"),
@@ -422,7 +434,7 @@ add("ws2812_level", ["ws2812"], "WS2812: data level and supply of a 5 V strip", 
      "470 µF: 30 LEDs switch on 1.8 A at once, and the wires need microseconds to deliver it. The supply drops by 1.8 A x 50 mΩ = 0.09 V, from the capacitor's own resistance."],
     "Data sheets of the WS2812B (0.7 x supply, 60 mA per LED) and of the 74AHCT1G125 (2 V)", vec=["din", "direct", "strip"])
 add("buf5", ["buf5"], "5 V output with a 74AHCT buffer", "Does the buffer give a clean 5 V edge?",
-    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 50n 2n 2n 248n 500n)")), H("R", "Rpad", "100"), N("a"), DN(P("C", "C1", "15p")), GAP, N("y"), DN(P("BV", "B1", _AHCT % "a")), H("R", "Ro", "25"), N("out"), DN(P("C", "Cl", "100p")), DN(P("R", "Rl", "10k"))]],
+    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 50n 2n 2n 248n 500n)")), H("R", "Rpad", "{Rpad}"), N("a"), DN(P("C", "C1", "15p")), GAP, N("y"), DN(P("BV", "B1", _AHCT % "a")), H("R", "Ro", "25"), N("out"), DN(P("C", "Cl", "100p")), DN(P("R", "Rl", "10k"))]],
     ("1u", "200p"), [("vout", "FIND v(out) AT=280n"), ("trise", "TRIG v(out) VAL=0.5 RISE=1 TARG v(out) VAL=4.5 RISE=1"), ("va", "FIND v(a) AT=280n")],
     [K("vout", 5 * 10000 / 10025, 1, "V", "Output high", lo=3.5, src="0.7 x 5 V"), K("trise", 2.197 * 25 * 100e-12, 12, "s", "Rise, 10 % to 90 %", hi=50e-9, src="our limit: 20 % of a 2 MHz half clock"),
      K("va", 3.3, 1, "V", "Input of the buffer", lo=2.0, src="VIH of the buffer")],
@@ -444,25 +456,25 @@ add("div5", ["div5"], "Divider from 5 V to a pad", "Is the pad safe at 5.5 V and
      "The divider takes 0.8 mA from the device. Seen from the pad it is 1.4 kΩ, and with 20 pF the delay is 36 ns.",
      "1 kΩ and 2 kΩ, often used, give 3.33 V at 5 V and 3.67 V at 5.5 V: too much."], "Limit of the pad: 3.3 V + 0.3 V as for usual CMOS inputs [verify for the pads]", step=("Vin", ["4.5", "5", "5.5"]))
 add("wiegand", ["wiegand"], "Wiegand output: open collector with NPN", "Are the pulses at the panel clean after 100 m of cable?",
-    [[N("v5"), DN(P("V", "V5", "5")), GAP, N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 50u 10n 10n 50u 1m)")), H("R", "Rpad", "100"), N("tx"), H("R", "Rb", "4.7k"), N("base"), DN(P("R", "Rbe", "47k"))],
+    [[N("v5"), DN(P("V", "V5", "5")), GAP, N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 50u 10n 10n 50u 1m)")), H("R", "Rpad", "{Rpad}"), N("tx"), H("R", "Rb", "4.7k"), N("base"), DN(P("R", "Rbe", "47k"))],
      [N("d0"), UP(P("R", "Rpu", "1k"), net="v5"), DN(P("Q", "Q1", "NPN1", "base")), DN(P("C", "Cc", "10n"))]],
     ("300u", "50n"), [("vlow", "FIND v(d0) AT=95u"), ("vidle", "FIND v(d0) AT=45u"), ("trise", "TRIG v(pad) VAL=1.65 FALL=1 TARG v(d0) VAL=4 RISE=1")],
     [K("vlow", None, None, "V", "Pulse level", hi=1.0, src="1.0 V"), K("vidle", 5.0, 1, "V", "Idle level", lo=4.0, src="4.0 V"), K("trise", 1000 * 10e-9 * log(4.9 / 1.0), 8, "s", "Back to 4 V", hi=200e-6, src="shortest gap")],
     ("Voltage at the panel (V)", "us", (0, 250e-6), (0, 5.5), [("d0", "D0 at the panel", None)], [(4.0, "idle above 4 V"), (1.0, "pulse below 1 V")]), "4.7 kΩ, 47 kΩ", "Pulse on a long cable",
     ["The panel pulls the lines up to 5 V, here with 1 kΩ. The reader only pulls them low, so an open collector is right and the pad never sees 5 V.",
-     "Base: (3.3 V - 0.7 V) / 4.8 kΩ = 0.54 mA. The panel needs 5 mA: a gain of 9 is enough, and the transistor has over 100.",
+     "Base: (3.3 V - 0.7 V) / 4.75 kΩ = 0.55 mA. The panel needs 5 mA: a gain of 9 is enough, and the transistor has over 100.",
      "47 kΩ from base to ground keep the lines idle while the pads are released.",
      "100 m of cable have about 10 nF. The line is back at 4 V after 16 µs; the gap between pulses is at least 200 µs."], "SIA AC-01 Wiegand interface: 1.0 V, 4.0 V, pulse of 20 to 100 µs [verify]", cards=[NPN])
 
 # ---- audio
 add("i2s", ["i2s"], "I2S: direct connection at 3.3 V", "Is the bit clock clean at the module?",
-    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 100n 2n 2n 161n 326n)")), H("R", "Rpad", "100"), N("bclk"), DN(P("C", "Cw", "50p"))]],
+    [[N("pad"), DN(P("V", "Vpad", "PULSE(0 3.3 100n 2n 2n 161n 326n)")), H("R", "Rpad", "{Rpad}"), N("bclk"), DN(P("C", "Cw", "50p"))]],
     ("1.2u", "500p"), [("vhigh", "FIND v(bclk) AT=250n"), ("trise", "TRIG v(bclk) VAL=0.33 RISE=1 TARG v(bclk) VAL=2.97 RISE=1")],
-    [K("vhigh", 3.3, 1, "V", "Clock high", lo=2.31, src="0.7 x 3.3 V"), K("trise", 2.197 * 100 * 50e-12, 5, "s", "Rise, 10 % to 90 %", hi=48e-9, src="15 % of the period")],
+    [K("vhigh", 3.3, 1, "V", "Clock high", lo=2.31, src="0.7 x 3.3 V"), K("trise", lambda r: 2.197 * r * 50e-12, 6, "s", "Rise, 10 % to 90 %", hi=48e-9, src="15 % of the period")],
     ("Voltage at the module (V)", "ns", (0, 1.1e-6), (0, 3.6), [("bclk", "BCLK", None)], [(2.31, "read as 1 from here")]), "none", "No part needed",
     ["A 3.3 V module connects directly. The simulation shows that no resistor or buffer is needed.",
-     "Weakest pad and 50 pF (module and 30 cm of wire): 2.2 x 100 Ω x 50 pF = 11 ns, 3 % of the 326 ns period of a 3.07 MHz bit clock.",
-     "With wires over 30 cm and a stronger pad put 33 to 100 Ω at the pad against ringing."], "Philips I2S bus specification: rise time up to 15 % of the period [verify]")
+     "Pad and 50 pF (module and 30 cm of wire): 2.2 x 53 Ω x 50 pF = 5.8 ns, 9 ns with the slow pad. That is 3 % of the 326 ns period of a 3.07 MHz bit clock.",
+     "With wires over 30 cm put 47 Ω at the pad against ringing: 53 + 47 Ω is about the impedance of a loose wire pair."], "Philips I2S bus specification: rise time up to 15 % of the period [verify]")
 _rs = 12 + 240
 _voc, _rth = 3.3 * 110 / (_rs + 110), par(_rs, 110)
 add("spdif", ["spdif"], "S/PDIF on coax: level, impedance and receiver", "Is the level 0.5 V into 75 Ω, and does the receiver give a clean edge?",
@@ -478,19 +490,31 @@ add("spdif", ["spdif"], "S/PDIF on coax: level, impedance and receiver", "Is the
      "The same comparator reads SMPTE LTC, a slow signal of 0.5 to 4 V, and Differential Manchester."], "IEC 60958-3: 0.5 V ±20 %, 75 Ω, 0.2 V [verify, read in ST AN5073]", vec=["coax", "rx"])
 
 # ---- USB low speed
-_vh = lambda rp: 3.3 * 15000 / (15000 + rp + RPAD)
-add("usb_dev", ["usb_dev"], "USB low-speed device: pull-up and series resistors", "Is the device detected, and are the edges inside 75 to 300 ns?",
-    [SUPPLY + [GAP, N("att"), DN(P("V", "Vatt", "PULSE(0 3.3 1u 10n 10n 1 2)")), H("R", "Rpad6", "100"), N("p6"), H("R", "Rpu", "1.5k"), N("dm"), DN(P("R", "Rpd", "15k")), DN(P("C", "Ca", "200p"))],
-     [N("tx"), DN(P("V", "Vtx", "PULSE(0 3.3 1u 5n 5n 662n 1.333u)")), H("R", "Rpad5", "{Rp}"), N("p5"), H("R", "Rs", "27"), N("line"), DN(P("C", "Cl", "200p")), DN(P("R", "Rl", "15k"))]],
-    ("6u", "1n"), [("vatt", "FIND v(dm) AT=5.9u"), ("voh", "FIND v(line) AT=1.6u"), ("tedge", "TRIG v(line) VAL=0.33 RISE=1 TARG v(line) VAL=2.97 RISE=1")],
-    [K("vatt", _vh(1500), 2, "V", "D−, device attached", lo=2.7, hi=3.6, src="2.7 to 3.6 V", step="100"), K("voh", 3.3 * 15000 / 15127, 2, "V", "Data high", lo=2.8, hi=3.6, src="2.8 to 3.6 V", step="100"),
-     K("tedge", 2.197 * 127 * 200e-12, 8, "s", "Edge, weakest pad", src="not met: 75 to 300 ns", step="100"), K("tedge", 2.197 * 52 * 200e-12, 12, "s", "Edge, pad of 25 Ω", src="not met: 75 to 300 ns", step="25")],
-    ("Voltage on the line (V)", "us", (0.9e-6, 3.2e-6), (0, 3.6), [("line", "weakest pad", "100"), ("line", "pad of 25 Ω", "25")], [(2.0, "read as 1 from 2 V")]), "1.5 kΩ, 27 Ω twice", "Detection by the host",
-    ["1.5 kΩ on D− says: low-speed device. Against the 15 kΩ of the host it gives 3.3 V x 15 / 16.6 = 2.98 V; the host needs 2.7 V.",
-     "It is fed from a pad, so the program can attach and detach. The weakest pad adds 100 Ω, 7 % of the value; the standard allows 5 %, a stronger pad meets it.",
-     "27 Ω in each data line limit the current of a short circuit and damp the cable.",
-     "The edges are too fast. The standard asks for 75 to 300 ns, and 200 pF give 23 to 57 ns. It works in simulation, but it is not compliant; more capacitance at the pads would slow the edges."],
-    "USB 2.0 chapter 7: 1.5 kΩ ±5 %, 2.7 V, 2.8 V, 75 to 300 ns", step=("Rp", ["100", "25"]))
+_ued = lambda c: lambda r: 2.197 * par(r + 47, 15000) * (270e-12 + c)
+add("usb_dev", ["usb_dev"], "USB low-speed device: pull-up, series resistors and edge capacitors", "Is the device detected, and are the edges inside 75 to 300 ns?",
+    [SUPPLY + [GAP, N("att"), DN(P("V", "Vatt", "PULSE(0 3.3 1u 10n 10n 1 2)")), H("R", "Rp6", "{Rpad}"), N("p6"), H("R", "Rpu", "1.5k"), N("dm"), DN(P("R", "Rpd", "15k")), DN(P("C", "Ca", "420p"))],
+     [N("tx"), DN(P("V", "Vtx", "PULSE(0 3.3 1u 1n 1n 666n 1.333u)")), H("R", "Rp5", "{Rpad}"), N("p5"), H("R", "Rs", "47"), N("line"), DN(P("C", "Cs", "270p")), DN(P("C", "Cl", "{Cl}")), DN(P("R", "Rl", "15k"))],
+     [N("tx"), H("R", "Rp4", "{Rpad}"), N("p4"), H("R", "Rs2", "27"), N("bare"), DN(P("C", "Cl2", "{Cl}")), DN(P("R", "Rl2", "15k")), GAP,
+      N("v36"), DN(P("V", "V36", "3.6")), H("R", "Rol", "1.425k"), N("low"), DN(P("R", "Rs3", "47"), P("R", "Rp3", "{Rpad}"))]],
+    ("6u", "1n"), [("vatt", "FIND v(dm) AT=5.9u"), ("voh", "FIND v(line) AT=1.65u"), ("vol", "FIND v(low) AT=5u"), ("tedge", "TRIG v(line) VAL=0.33 RISE=1 TARG v(line) VAL=2.97 RISE=1"),
+                   ("tbare", "TRIG v(bare) VAL=0.33 RISE=1 TARG v(bare) VAL=2.97 RISE=1")],
+    [K("vatt", lambda r: 3.3 * 15000 / (16500 + r), 2, "V", "D−, device attached", lo=2.7, hi=3.6, src="2.7 to 3.6 V", step="200p"),
+     K("voh", lambda r: 3.3 * 15000 / (15047 + r), 2, "V", "Data high into 15 kΩ", lo=2.8, hi=3.6, src="2.8 to 3.6 V", step="200p"),
+     K("vol", lambda r: 3.6 * (47 + r) / (1472 + r), 2, "V", "Data low, 1.425 kΩ to 3.6 V", hi=0.3, src="VOL", step="200p"),
+     K("tedge", _ued(200e-12), 5, "s", "Edge, 200 pF on the line", lo=75e-9, hi=300e-9, src="75 to 300 ns", step="200p"),
+     K("tedge", _ued(600e-12), 5, "s", "Edge, 600 pF on the line", lo=75e-9, hi=300e-9, src="75 to 300 ns", step="600p"),
+     K("tbare", lambda r: 2.197 * (27 + r) * 200e-12, 5, "s", "Edge with 27 Ω and no capacitor, 200 pF", src="not met: 75 to 300 ns", step="200p")],
+    ("Voltage on the line (V)", "us", (0.9e-6, 2.4e-6), (0, 3.6), [("line", "47 Ω, 270 pF", "200p"), ("bare", "27 Ω only", "200p")], [(2.0, "read as 1 from 2 V")]), "47 Ω and 270 pF per line, 1.5 kΩ", "Edges and detection",
+    ["1.5 kΩ on D− says: low-speed device. Against the 15 kΩ of the host it gives 3.3 V x 15 / 16.55 = 2.99 V; the host needs 2.7 V.",
+     "It is fed from a pad, so the program can attach and detach. The pad adds 53 Ω, 3.5 % of the value, inside the 5 % of the standard. The slow pad adds 5.5 %: 1.47 kΩ 1 % stays inside at every corner.",
+     "The standard asks for edges of 75 to 300 ns into 200 to 600 pF. The pad and 47 Ω with 270 pF on the line give 103 ns to 190 ns, and stay inside with the slow and the fast pad. The falling edge is up to 10 % faster than the model: 84 ns at the fast corner.",
+     "27 Ω without a capacitor is too fast: 35 ns.",
+     "The low level at the slow pad has 1 mV of margin. The model is on the safe side there, because a transistor has less resistance near 0 V than over the whole swing.",
+     "270 pF count as part of the 450 pF that a device with a fixed cable may have, so use a cable of at most 1.5 m.",
+     "This is a calculation for our pad, not a compliance test. The safe way is a transceiver such as TUSB1106 or USB1T11A with SPEED = 0, which makes the edges itself. It needs a program change: the engine then drives VPO, VMO and /OE and reads VP and VM.",
+     "With a 16 mA pad (156 Ω slow) the same parts miss the low level: 0.45 V instead of 0.3 V. With a 4 mA pad only a transceiver works."],
+    "USB 2.0 chapter 7: 1.5 kΩ ±5 %, 2.7 V, 2.8 V, 0.3 V, 75 to 300 ns into 200 to 600 pF [verify the 450 pF]; TI TUSB1106 data sheet for the transceiver",
+    step=("Cl", ["200p", "600p"]), vec=["line", "bare"], pads=[str(RTYP), str(RSLOW), str(RFAST)])
 add("usb_host", ["usb_host"], "USB low-speed host: pull-downs", "Can the host tell an empty socket from a low-speed device?",
     [SUPPLY + [GAP] + [N("g"), DN(P("V", "Vg", "PULSE(0 3.3 20u 100n 100n 1 2)"))],
      [N("dm"), DN(P("R", "Rdm", "15k")), DN(P("C", "Cm", "100p")), DN(P("I", "Ileak1", "-10u")), H("S", "Splug", "PLUG", "g", "0"), N("dev"), UP(P("R", "Rdev", "1.5k"))],
@@ -502,7 +526,8 @@ add("usb_host", ["usb_host"], "USB low-speed host: pull-downs", "Can the host te
     ["The host has 15 kΩ to ground on both lines. With an empty socket both read 0, which also means bus reset.",
      "10 µA of pad leakage lift a line to 0.15 V, below the 0.8 V of a 0.",
      "A low-speed device pulls D− up with 1.5 kΩ: 3.3 V x 15 / 16.5 = 3.0 V, plus 14 mV of leakage. D+ stays low, so the host knows the speed.",
-     "The device takes its supply from the 5 V of the socket. No pad touches 5 V."], "USB 2.0 chapter 7: 15 kΩ ±5 %, 0.8 V, 2.0 V, 2.5 µs", cards=[".model PLUG SW(Ron=1 Roff=1000Meg Vt=1.65 Vh=0.1)"])
+     "The device takes its supply from the 5 V of the socket. No pad touches 5 V.",
+     "The edges need the same 47 Ω and 270 pF per line as the device. That is above the 150 pF that a host port may have **[verify]**, so a compliant host needs a transceiver."], "USB 2.0 chapter 7: 15 kΩ ±5 %, 0.8 V, 2.0 V, 2.5 µs", cards=[".model PLUG SW(Ron=1 Roff=1000Meg Vt=1.65 Vh=0.1)"])
 
 # ---- 10BASE-T
 _eth = lambda v, ro, il: v * 100 / (100 + ro + 15) * 10 ** (-il / 20)
@@ -516,22 +541,47 @@ add("eth_tx", ["eth"], "10BASE-T transmit: level at the RJ45", "Does the line dr
     ("Differential voltage at the RJ45 (V)", "ns", (3.7e-6, 4e-6), (-3.4, 3.4), [("line", "high corner", "1"), ("line", "typical", "0"), ("line", "low corner", "-1")], [(2.2, "2.2 V"), (2.8, "2.8 V")]),
     "15 Ω four times, 1 µF twice", "2.5 V into 100 Ω",
     ["The two outputs of the driver and the 100 Ω of the cable form a divider: 3.3 V x 100 / (100 + 27) = 2.60 V, and 2.45 V after the loss of the transformer.",
-     "15 Ω per gate put the typical level in the middle of 2.2 to 2.8 V. The corners of the driver are wider, so trim the resistors on the bench between 10 and 22 Ω.",
+     "15 Ω per gate put the typical level in the middle of 2.2 to 2.8 V. The corners of the driver are wider, so trim the resistors on the bench between 10 and 22 Ω. That holds for the typical part only.",
+     "The next circuit has the values that stay inside at every corner.",
      "The transformer has 1:1 turns and 350 µH. At 5 MHz that is 11 kΩ, which does not load the 100 Ω.",
      "1 µF in each leg keep DC out of the transformer: with a stuck output it would draw 120 mA. The corner is 2.5 kHz.",
      "Calculation of every part: [section 8.3](#83-tx-driving-10base-t-from-33-v-cmos)."], "IEEE 802.3 clause 14: 2.2 to 2.8 V into 100 Ω",
     cards=["K1 Lp Ls 0.9999", ".param vcc=3.3+0.165*k", ".param ro=12-13.5*k+7.5*k*k", ".param il=0.5-0.5*k"], step=("k", ["-1", "0", "1"]))
-add("eth_pulldown", ["eth"], "10BASE-T transmit: pull-downs at the driver inputs", "How fast does a pulse end when Cleo releases the pins?",
-    [[N("g"), DN(P("V", "Vg", "PULSE(3.3 0 200n 1n 1n 1 2)")), GAP] + SUPPLY] +
-    [[N(n), UP(P("S", "S" + n, "OD", "g", "0")), DN(P("R", "R" + n, v)), DN(P("C", "C" + n, "30p"))] for n, v in (("x1k", "1k"), ("x10k", "10k"))],
-    ("1u", "500p"), [("t1k", "TRIG v(g) VAL=1.65 FALL=1 TARG v(x1k) VAL=1.4 FALL=1"), ("t10k", "TRIG v(g) VAL=1.65 FALL=1 TARG v(x10k) VAL=1.4 FALL=1"), ("vhigh", "FIND v(x1k) AT=190n")],
-    [K("t1k", 1000 * 30e-12 * log(3.0 / 1.4), 5, "s", "End of the pulse late by, 1 kΩ", hi=50e-9, src="our limit: half a link pulse"), K("t10k", 10000 * 30e-12 * log(3.267 / 1.4), 5, "s", "The same with 10 kΩ", src="too slow"),
-     K("vhigh", 3.3 * 1000 / 1100, 2, "V", "High level, weakest pad", lo=2.0, src="VIH of the driver")],
-    ("Voltage at the driver input (V)", "ns", (100e-9, 900e-9), (0, 3.6), [("x1k", "1 kΩ", None), ("x10k", "10 kΩ", None)], [(1.4, "the driver switches here")]), "1 kΩ twice", "End of a link pulse",
+_eth6 = lambda v, ro, rg, il: v * 100 / (100 + (ro + rg) / 3) * 10 ** (-il / 20)
+add("eth_tx_corners", ["eth"], "10BASE-T transmit: six gates per leg and a 1 % supply", "Does the level stay inside 2.2 to 2.8 V at every corner?",
+    [[N("p"), DN(P("V", "Vp", "PULSE(0 {vcc} 100n 3n 3n 47n 100n)")), H("R", "Rp1", "{ro/6}"), N("pa"), H("R", "Rp2", "{rg/6}"), N("a"), H("C", "C1", "1u"), N("c"), DN(P("L", "Lp", "350u"), net="d")],
+     [N("n"), DN(P("V", "Vn", "PULSE(0 {vcc} 150n 3n 3n 47n 100n)")), H("R", "Rn1", "{ro/6}"), N("nb"), H("R", "Rn2", "{rg/6}"), N("b"), H("C", "C2", "1u"), N("d"), DN(P("R", "Rc", "100Meg"))],
+     [N("e"), DN(P("L", "Ls", "350u")), DN(P("R", "RL", "100")), GAP, N("line"), DN(P("BV", "B1", "V=V(e)*exp(-0.1151293*il)"))]],
+    ("4u", "200p"), [("vline", "FIND v(line) AT=3.83u")],
+    [K("vline", _eth6(3.3, 12, 56, 0.5), 2, "V", "Typical parts", lo=2.2, hi=2.8, src="2.2 to 2.8 V", step="0"),
+     K("vline", _eth6(3.267, 33, 56.56, 1), 2, "V", "Low corner", lo=2.2, hi=2.8, src="2.2 to 2.8 V", step="-1"),
+     K("vline", _eth6(3.333, 6, 55.44, 0), 2, "V", "High corner", lo=2.2, hi=2.8, src="2.2 to 2.8 V", step="1")],
+    ("Differential voltage at the RJ45 (V)", "ns", (3.7e-6, 4e-6), (-3.4, 3.4), [("line", "high corner", "1"), ("line", "typical", "0"), ("line", "low corner", "-1")], [(2.2, "2.2 V"), (2.8, "2.8 V")]),
+    "56 Ω 1 % twelve times, 3.3 V ±1 %", "Inside the limits at every corner",
+    ["The spread comes from the driver (6 to 33 Ω per gate) and from the supply. Six gates per leg divide the driver by six, and a regulator of ±1 % takes the supply out.",
+     "Source: 2 x (12 + 56) Ω / 6 = 23 Ω. The level is 3.3 V x 100 / 123 = 2.69 V, and 2.54 V after the loss of the transformer.",
+     "At the corners it is 2.24 V and 2.77 V. The margins are 40 mV and 30 mV, so use 1 % resistors.",
+     "Twelve gates are three SN74LVC125A. Each gate carries about 4.5 mA.",
+     "The regulator needs more than 3.3 V at its input, and the Pmod header has only 3.3 V. Feed it from 5 V."],
+    "IEEE 802.3 clause 14: 2.2 to 2.8 V into 100 Ω; TI SN74LVC125A data sheet: at 24 mA and 3.0 V a low of 0.55 V and a high of 2.2 V",
+    cards=["K1 Lp Ls 0.9999", ".param vcc=3.3+0.033*k", ".param ro=12-13.5*k+7.5*k*k", ".param rg=56-0.56*k", ".param il=0.5-0.5*k"], step=("k", ["-1", "0", "1"]))
+add("eth_pulldown", ["eth"], "10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs", "How fast does a pulse end when Cleo releases the pins, and is the edge at U1 fast enough?",
+    [[N("g"), DN(P("V", "Vg", "PULSE(3.3 0 200n 1n 1n 1 2)")), GAP] + SUPPLY + [GAP, N("ref"), DN(P("V", "Vref", "2.8"))],
+     [N("x"), UP(P("S", "Sx", "OD", "g", "0")), DN(P("R", "R10", "1k")), DN(P("C", "Cx", "30p")), GAP,
+      N("y"), UP(P("S", "Su", "SCHMITT", "x", "0")), DN(P("S", "Sd", "SCHMITT", "ref", "x")), DN(P("C", "Cy", "15p"))]],
+    ("1u", "100p"), [("tend", "TRIG v(g) VAL=1.65 FALL=1 TARG v(y) VAL=1.4 FALL=1"), ("tin", "TRIG v(x) VAL=2 FALL=1 TARG v(x) VAL=0.8 FALL=1"), ("tout", "TRIG v(y) VAL=2 FALL=1 TARG v(y) VAL=0.8 FALL=1"), ("vhigh", "FIND v(x) AT=190n")],
+    [K("tend", lambda r: 1000 * 30e-12 * log(3300 / (1000 + r) / 0.89), 5, "s", "End of the pulse late by", hi=50e-9, src="our limit: half a link pulse"),
+     K("tout", 25 * 15e-12 * log(2.5), 15, "s", "Edge at U1 behind the Schmitt buffer, 2 V to 0.8 V", hi=9.6e-9, src="8 ns/V"),
+     K("tin", 1000 * 30e-12 * log(2.5), 5, "s", "The same edge without the buffer", src="not met: 9.6 ns"),
+     K("vhigh", lambda r: 3300 / (1000 + r), 2, "V", "High level at the buffer", lo=1.92, src="highest rising threshold")],
+    ("Voltage (V)", "ns", (100e-9, 400e-9), (0, 3.6), [("x", "pin with 1 kΩ", None), ("y", "input of U1", None)], [(0.89, "the buffer switches at 0.89 V at the latest")]), "1 kΩ twice, SN74LVC1G17 twice", "End of a link pulse",
     ["The program releases both pins at the end of a pulse, and the pull-down has to finish it.",
-     "A link pulse lasts 100 ns. 1 kΩ and 30 pF end it 23 ns late, 10 kΩ 254 ns late.",
-     "The pad gives 3 mA into 1 kΩ, below its 4 mA, and the level stays at 3.0 V.", "More: [section 8.3.5](#835-pull-downs-on-txp-and-txn)."],
-    "IEEE 802.3 clause 14: link pulse of about 100 ns", cards=[OD])
+     "1 kΩ and 30 pF fall slowly: 23 ns per volt. The inputs of U1 allow 8 ns per volt, a slower edge can make extra pulses.",
+     "One SN74LVC1G17 per leg (U4, U5) sits between the pull-down and U1. Its input has hysteresis, and its output makes a clean edge.",
+     "A link pulse lasts 100 ns. The buffer switches between 1.2 and 0.89 V, so the pulse ends at most 38 ns late.",
+     "The pad gives 3.1 mA into 1 kΩ, and the level stays above 3.0 V. 470 Ω works too with this pad: 6.3 mA, and the pulse ends 17 ns late.", "More: [section 8.3.5](#835-pull-downs-on-txp-and-txn)."],
+    "IEEE 802.3 clause 14: link pulse of about 100 ns; TI data sheets: SN74LVC125A 8 ns/V, SN74LVC1G17 thresholds 0.89 to 1.92 V at 3 V",
+    cards=[OD, ".model SCHMITT SW(Ron=25 Roff=10Meg Vt=1.4 Vh=0.51)"])
 _a = 1 / 1000 + 1 / 13000
 _b = 1 / 1000 + 1 / 5110 + 1 / 41200
 

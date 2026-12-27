@@ -7,6 +7,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 PAGE = os.path.join(ROOT, "docs", "wiring.md")
 sys.path.insert(1, os.path.join(ROOT, "scripts"))
 import mdblock
+import spice
 from parts import ROWS
 
 DIR = "../diagrams/06_schematics/spice/"
@@ -39,8 +40,8 @@ def limit(k):
     return r if not k["src"] or re.fullmatch(r"[-\d. to]+(V|mA)", k["src"]) else "%s (%s)" % (r, k["src"])
 
 
-def margin(k, v):
-    d = [x for x in (v - k["min"] if k["min"] is not None else None, k["max"] - v if k["max"] is not None else None) if x is not None]
+def margin(k, vs):
+    d = [x for v in vs for x in (v - k["min"] if k["min"] is not None else None, k["max"] - v if k["max"] is not None else None) if x is not None]
     return num(min(d), k["unit"]) if d else "none"
 
 
@@ -51,10 +52,13 @@ def block(c, res):
     o += ["- " + w for w in c["why"]] + ["- Basis: %s." % c["basis"].replace("[verify", "**[verify").replace("]", "]**") if "[verify" in c["basis"] else "- Basis: %s." % c["basis"], ""]
     o += ["<picture>", '  <source media="(prefers-color-scheme: dark)" srcset="%s%s.dark.svg">' % (DIR, n), '  <img alt="%s: simulated curves" src="%s%s.light.svg">' % (c["title"], DIR, n), "</picture>", "",
           "*%s, simulated with ngspice.*" % c["title"], ""]
-    t = ["| Quantity | Calculated | Simulated | Limit | Margin |", "|---|---|---|---|---|"]
+    pads = c["pads"] or [None]
+    heads = ["Simulated,<br>%s pad" % p for p in spice.PADS[:len(pads)]] if c["pads"] else ["Simulated"]
+    t = ["| Quantity | Calculated%s | %s | Limit | Margin |" % (",<br>typical pad" if c["pads"] else "", " | ".join(heads)), "|---" * (4 + len(pads)) + "|"]
     for k in c["checks"]:
-        v = res[n, k["meas"], k["step"] or ""]
-        t.append("| %s | %s | %s | %s | %s |" % (k["label"], num(k["expect"], k["unit"]) or "limit only", num(v, k["unit"]), limit(k), margin(k, v)))
+        vs = [res[n, k["meas"], p or "", k["step"] or ""] for p in pads]
+        e = k["expect"](float(pads[0])) if callable(k["expect"]) else k["expect"]
+        t.append("| %s | %s | %s | %s | %s |" % (k["label"], num(e, k["unit"]) or "limit only", " | ".join(num(v, k["unit"]) for v in vs), limit(k), margin(k, vs)))
     return mdblock.fit_tables(nb("\n".join(o + t))) + "\n"
 
 
@@ -69,7 +73,7 @@ def table(cs):
 
 
 def wiring(cs, rows, write):
-    res = {(a, b, s): float(v) for a, b, s, _, v in rows}
+    res = {(a, b, p, s): float(v) for a, b, p, s, _, v in rows}
     keys = {r["key"] for r in ROWS}
     bad = ["parts.py: %s has no circuit" % k for k in sorted(keys - {k for c in cs for k in c["keys"]})]
     text = old = open(PAGE, encoding="utf-8").read()

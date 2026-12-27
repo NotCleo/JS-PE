@@ -1,6 +1,8 @@
 * HDMI-CEC: pull-up and series resistor
 * Are the edge and the low level inside the limits of the bus?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b cec.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 V1 vdd 0 3.3
 Vg g 0 PULSE(3.3 0 50u 1n 1n 1 2)
 Spad pad 0 g 0 OD
@@ -8,18 +10,26 @@ Rs pad cec 100
 Rpu vdd cec 27k
 Cb cec 0 1.5n
 Ileak cec 0 1.8u
-.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
-*check vlow expect=0.02426 tol=5 max=0.6
-*check trise expect=9.477e-05 tol=3 max=0.00025
-*check vhigh expect=3.251 tol=2 min=2.5
+.model OD SW(Ron={Rpad} Roff=100Meg Vt=1.65 Vh=0.1)
+*check vlow pad=53 expect=0.01859 tol=5 max=0.6
+*check vlow pad=82 expect=0.0221 tol=5 max=0.6
+*check trise pad=53 expect=9.477e-05 tol=3 max=0.00025
+*check trise pad=82 expect=9.477e-05 tol=3 max=0.00025
+*check vhigh pad=53 expect=3.251 tol=2 min=2.5
+*check vhigh pad=82 expect=3.251 tol=2 min=2.5
 .control
 set wr_singlescale
 set filetype=ascii
-tran 50n 400u 0 50n
-meas tran vlow FIND v(cec) AT=45u
-meas tran trise TRIG v(cec) VAL=0.33 RISE=1 TARG v(cec) VAL=2.97 RISE=1
-meas tran vhigh FIND v(cec) AT=395u
-wrdata cec v(cec)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 50n 400u 0 50n
+  meas tran vlow FIND v(cec) AT=45u
+  meas tran trise TRIG v(cec) VAL=0.33 RISE=1 TARG v(cec) VAL=2.97 RISE=1
+  meas tran vhigh FIND v(cec) AT=395u
+  wrdata cec+$v0 v(cec)
+end
 if $?batchmode
   quit
 end

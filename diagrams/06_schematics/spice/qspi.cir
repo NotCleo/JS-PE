@@ -1,24 +1,34 @@
 * Quad SPI flash: pull-ups on IO2 and IO3
 * Are /WP and /HOLD high while the flash works with one data line?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b qspi.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 V1 vdd 0 3.3
 Vg g 0 PULSE(3.3 0 300n 1n 1n 1 2)
 Rpu vdd line 10k
 Spad line 0 g 0 OD
 Cb line 0 30p
 Ileak line 0 10u
-.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
-*check vlow expect=0.03168 tol=3 max=0.4
-*check trise expect=3.809e-07 tol=3
-*check vhigh expect=3.2 tol=2 min=2.31
+.model OD SW(Ron={Rpad} Roff=100Meg Vt=1.65 Vh=0.1)
+*check vlow pad=53 expect=0.01687 tol=3 max=0.4
+*check vlow pad=82 expect=0.02603 tol=3 max=0.4
+*check trise pad=53 expect=3.823e-07 tol=3
+*check trise pad=82 expect=3.815e-07 tol=3
+*check vhigh pad=53 expect=3.2 tol=2 min=2.31
+*check vhigh pad=82 expect=3.2 tol=2 min=2.31
 .control
 set wr_singlescale
 set filetype=ascii
-tran 0.625n 2500n 0 0.625n
-meas tran vlow FIND v(line) AT=270n
-meas tran trise TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=2.31 RISE=1
-meas tran vhigh FIND v(line) AT=2475n
-wrdata qspi v(line)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 0.625n 2500n 0 0.625n
+  meas tran vlow FIND v(line) AT=270n
+  meas tran trise TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=2.31 RISE=1
+  meas tran vhigh FIND v(line) AT=2475n
+  wrdata qspi+$v0 v(line)
+end
 if $?batchmode
   quit
 end

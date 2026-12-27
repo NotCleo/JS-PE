@@ -6,7 +6,9 @@ from check import nb
 
 SITE = "https://notcleo.github.io/cleo-gallery/#"
 REPO = "https://github.com/NotCleo/JS-PE"
-ANCHOR = {"01_concepts/architecture": "architecture_diagram", "06_schematics/spice/eth_tx": "eth_tx_level", "08_isa/formats": "isa_formats"}  # other gallery anchors are the file name
+ANCHOR = {"01_concepts/architecture": "architecture_diagram", "08_isa/formats": "isa_formats",
+          "06_schematics/spice/eth_tx": "eth_tx_level", "06_schematics/spice/i2c_rise": "i2c_rise", "06_schematics/spice/ws2812_level": "ws2812_level"}
+# other gallery anchors: the file name; a circuit has "spice_" in front, because a protocol drawing may have the same name
 
 FOLDERS = [
     ("01_concepts", "When the chip helps, what is inside it, and how a program gets in and runs."),
@@ -92,8 +94,6 @@ SHOWS = {
     "s03_new_protocol": "The steps of a new protocol, from the template to the board",
 }
 
-IN_GALLERY = {"i2c_rise", "eth_tx", "ws2812_level"}  # the plots of 06_schematics/spice that the gallery shows; add all of them with its next refresh
-
 OTHER = [("08_isa", "formats", "The 6 instruction formats, field by field"),
          ("09_layout", "layout_map", "The area of each block on the picture of the placed chip"),
          ("09_layout", "pmod_pins", "Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers")]
@@ -141,11 +141,9 @@ def pins(r):
 def line(folder, name, shows, link=None):
     base = f"{folder}/{name}"
     files = "[light]({0}.light.svg), [dark]({0}.dark.svg)".format(base) if name != "layout_map" else f"[one picture]({base}.png)"
-    a = ANCHOR.get(base, name.split("/")[-1])
+    a = ANCHOR.get(base, name.replace("/", "_"))
     if name.startswith("spice/"):
         link = f"[{name}](../docs/wiring.md#spice-{name[6:]})"
-        if name[6:] not in IN_GALLERY:
-            return f"| {link} | {cell(shows)} | {files} | not yet |"
     return f"| {link or name} | {cell(shows)} | {files} | [{a}]({SITE}{a}) |"
 
 

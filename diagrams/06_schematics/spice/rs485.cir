@@ -24,16 +24,16 @@ B1 diff 0 V=V(fa)-V(fb)
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 120 100k
-  alterparam Rt=$val
+foreach v0 120 100k
+  alterparam Rt=$v0
   reset
-  echo step $val
+  echo step $v0
   tran 5n 20u 0 5n
   meas tran vpos FIND v(diff) AT=5.8u
   meas tran vneg FIND v(diff) AT=9.8u
   meas tran vidle FIND v(diff) AT=19.5u
   meas tran vpk MAX v(diff) FROM=2u TO=6u
-  wrdata rs485_$val v(diff)
+  wrdata rs485+$v0 v(diff)
 end
 if $?batchmode
   quit

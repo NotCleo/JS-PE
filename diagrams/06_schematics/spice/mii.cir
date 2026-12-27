@@ -1,22 +1,31 @@
 * MII: pull-down on TX_EN
 * Does the PHY see no frame while the pads are released?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b mii.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 Vg g 0 PULSE(3.3 0 300n 1n 1n 1 2)
 V1 vdd 0 3.3
 Spad vdd line g 0 OD
 Rpd line 0 10k
 Cb line 0 30p
 Ileak vdd line 10u
-.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
-*check tfall expect=4.529e-07 tol=3
-*check vlow expect=0.1 tol=3 max=0.8
+.model OD SW(Ron={Rpad} Roff=100Meg Vt=1.65 Vh=0.1)
+*check tfall pad=53 expect=4.543e-07 tol=3
+*check tfall pad=82 expect=4.534e-07 tol=3
+*check vlow pad=53 expect=0.1 tol=3 max=0.8
+*check vlow pad=82 expect=0.1 tol=3 max=0.8
 .control
 set wr_singlescale
 set filetype=ascii
-tran 1n 3u 0 1n
-meas tran tfall TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=0.8 FALL=1
-meas tran vlow FIND v(line) AT=2.95u
-wrdata mii v(line)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 1n 3u 0 1n
+  meas tran tfall TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=0.8 FALL=1
+  meas tran vlow FIND v(line) AT=2.95u
+  wrdata mii+$v0 v(line)
+end
 if $?batchmode
   quit
 end
