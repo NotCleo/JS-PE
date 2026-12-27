@@ -121,7 +121,7 @@ def write():
     a("- One row per measure of every scenario in [scenarios.csv](scenarios/scenarios.csv): %d scenarios, %d measures." % (
         len(scn), sum(len(v) for v in cyc.values())))
     a("- No number is estimated and none comes from hardware.")
-    a("- To measure again: `python3 scripts/cycles.py record -j 8`, then `measure -j 8`, then `doc` ([method](spec/cycles_design.md)).")
+    a("- To measure again: `python3 scripts/cycles.py record -j $(nproc)`, then `measure -j $(nproc)`, then `doc` ([method](spec/cycles_design.md)).")
     a("- Raw values: [cycles.csv](scenarios/cycles.csv), [loading.csv](scenarios/loading.csv). The test behind each scenario: [runs.yaml](scenarios/runs.yaml).")
     a("- Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).")
     a('- "310 to 312" = least and most in the run. The FIFO is the chip\'s 4-byte host FIFO: latencies to or from it do '

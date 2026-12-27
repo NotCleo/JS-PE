@@ -93,6 +93,7 @@
 
 | Script | What it does | Called by |
 |---|---|---|
+| [claude_logs.py](claude_logs.py) | finds the session logs of this project on the computer it runs on | prompt_list.py, ai_tokens.py |
 | [ai_tokens.py](ai_tokens.py) | counts the tokens per model for [AI usage](../docs/ai_usage.md) | by hand |
 | [ai_usage.py](ai_usage.py) | counts the tokens per project stage | by hand |
 | [prompt_list.py](prompt_list.py) | writes the list of prompts | by hand |

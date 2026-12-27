@@ -19,7 +19,7 @@
 | `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.5 MB |
 | `dynamic_ir_drop.rpt` | dynamic IR drop: not run; only static IR drop | no file |  |
 | [power.md](../../docs/power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)), and the [hand estimate of IR drop](../../docs/power.md#ir-drop-hand-estimate-verif_plan-9) | repository | 23.1 kB |
-| [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 947 B |
+| [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 984 B |
 | [power_table.py](../../scripts/power_table.py) | table of the power reports | repository | 1.9 kB |
 | [vcd_window.py](../../scripts/vcd_window.py) | cuts the power window out of a VCD | repository | 699 B |
 | [gds_file.py](../../scripts/gds_file.py) | fetches single files of a run artifact | repository | 873 B |

@@ -1,11 +1,11 @@
 # Cleo: the prompts, in order
 
-**363 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-27, by day, with the time in IST (UTC+5:30). Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. How the prompts were used: [AI_USAGE](../../ai_usage.md).
+**365 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-27, by day, with the time in IST (UTC+5:30). Source: the local session logs and the typing history. How the prompts were used: [AI_USAGE](../../ai_usage.md).
 
 | Month | Prompts |
 | :--- | ---: |
 | 2026-11 | 150 |
-| 2026-12 | 213 |
+| 2026-12 | 215 |
 
 ## How Claude Code was set up for this project
 
@@ -46,10 +46,11 @@
 | :--- | :--- | ---: |
 | `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | 9 |
 | `[removed]` | Names, links and notes we chose not to publish | 2 |
-| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | 126 |
-| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | 139 |
+| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | 128 |
+| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | 141 |
 | `[pasted N lines of ...]` | Listings and tool output over 40 lines, with what they were | 1 |
 | `~` | Home folder in a path | 2 |
+| `<workdir>`, `<worktree>` | The folder of the project on our computer, and names of extra working copies in it | 90 |
 
 The rest of each prompt is as typed, spelling included; only long lines are wrapped. After a project command stands the text of its file, as it was in git that day or in its first version. The same text sent twice within 2 minutes is one entry.
 
@@ -1528,8 +1529,8 @@ If attempt 1 fails, one more fix max (attempt 2), then stop and report. Don't me
 ```text
 Naming: the chip/architecture is "Cleo" in all prose (code identifiers keep jspe_). Mention prior art only
 generically, never a specific source.
-You are in a git worktree on branch usb-ls; another session is working on branch sram-retry in ~/PE/JS-PE. Stay on
-usb-ls; commit locally, never push, never switch branches.
+You are in a git worktree on branch usb-ls; another session is working on branch sram-retry in <workdir>/JS-PE. Stay
+on usb-ls; commit locally, never push, never switch branches.
 USB Low-Speed device as a program — not designed in; no RTL/ISS changes (rtl-freeze-v1). CLAUDE.md small-step rule
 applies.
 Read: docs/spec/ROADMAP_V2.md §1–2, ISA.md, docs/spec/programs/can.s (stuffing, LFSR, padless-pin idioms),
@@ -1683,10 +1684,10 @@ test, make swtest via test-runner (foreground, timeout). Push main once; main's 
 **104.** 15:53
 
 ```text
-Merge branch usb-ls into main (worktree ~/PE/JS-PE-usb). Keep both DECISIONS ranges (main's D124–D131, usb-ls D200+).
-Resolve PROGRESS/README/CAPABILITY/PROGRAMS/jspe_asm.py conflicts by keeping both sides. With the 512-word build now
-default, usb_ls.s defaults to OWNCHK=1 PIDCHK=1 EOPCHK=3 TXJK=1. Run make swtest (lint on) + make test via
-test-runner. Push once (no src/ change → no new gds). Then git worktree remove ../JS-PE-usb and delete the merged
+Merge branch usb-ls into main (worktree <workdir>/<worktree>). Keep both DECISIONS ranges (main's D124–D131, usb-ls
+D200+). Resolve PROGRESS/README/CAPABILITY/PROGRAMS/jspe_asm.py conflicts by keeping both sides. With the 512-word
+build now default, usb_ls.s defaults to OWNCHK=1 PIDCHK=1 EOPCHK=3 TXJK=1. Run make swtest (lint on) + make test via
+test-runner. Push once (no src/ change → no new gds). Then git worktree remove ../<worktree> and delete the merged
 branches locally. Reply ≤5 lines.
 ```
 
@@ -2571,18 +2572,18 @@ Resume
 **178.** 14:06
 
 ```text
-/goal Track B (branch track-b, this worktree ~/PE/JS-PE-B): follow [private file] rules (reading budget, per-program
-checks, commit per program; locations in [private file]) for Family 11 (UPDI, SWIM, BiSS-C/SSI encoder, HX711, SAE
-J1850 VPW/PWM, Profibus-DP UART layer, S/PDIF TX, SD card SPI mode, MAX7219/TM1637, step/dir) plus can2b.s separate
-TXD/RXD pins for a CAN transceiver; add matrix rows first; done when every item is DONE with tests or reclassified
-with a measured reason in PROTOCOL_MATRIX.md
+/goal Track B (branch track-b, this worktree <workdir>/<worktree>): follow [private file] rules (reading budget,
+per-program checks, commit per program; locations in [private file]) for Family 11 (UPDI, SWIM, BiSS-C/SSI encoder,
+HX711, SAE J1850 VPW/PWM, Profibus-DP UART layer, S/PDIF TX, SD card SPI mode, MAX7219/TM1637, step/dir) plus can2b.s
+separate TXD/RXD pins for a CAN transceiver; add matrix rows first; done when every item is DONE with tests or
+reclassified with a measured reason in PROTOCOL_MATRIX.md
 ```
 
 **179.** 14:07
 
 ```text
-New rules in [private file]: [private note removed]; another session (track-b) runs in parallel in ~/PE/JS-PE-B —
-never touch that worktree; D-numbers below D500 are yours.
+New rules in [private file]: [private note removed]; another session (track-b) runs in parallel in
+<workdir>/<worktree> — never touch that worktree; D-numbers below D500 are yours.
 ```
 
 **180.** 16:15
@@ -4024,9 +4025,9 @@ Reply ≤2 lines per step.
 **275.** 00:39
 
 ```text
-Art preview: go now (ignore the 00:30 drop). Layout = the one in ~/PE/JS-PE/art_src.png: in the empty right-hand area
-of the die, top to bottom: text "[redacted]", the moai head, text "[redacted]". If art_src.png has a die background,
-extract only the light-coloured art pixels.
+Art preview: go now (ignore the 00:30 drop). Layout = the one in <workdir>/JS-PE/art_src.png: in the empty right-hand
+area of the die, top to bottom: text "[redacted]", the moai head, text "[redacted]". If art_src.png has a die
+background, extract only the light-coloured art pixels.
 On a new branch art-preview from main (must NOT change the deliverable GDS, src/ or info.yaml):
 1. art/: the 1-bit source bitmap.
 2. art/merge_art.py (KLayout Python): take the GDS from the latest green gds run (download in CI, never on the
@@ -4212,8 +4213,8 @@ Context: final pre-submission round. main = 4897a8f (#87 docs, #88 your code/CI,
 3. That stamp merge commit is FINAL: dispatch gds, sdf, neteq and power on it; wait until every workflow is green on
    that exact commit; report each run id. No commits after it, from anyone.
 4. Then cleanup: 0 open PRs; delete every remote branch except main (stop and list any not merged into main); keep
-   tags rtl-freeze, rtl-freeze-g1, signoff-v1; remove the worktrees ~/PE/JS-PE-B and ~/PE/JS-PE-C (after [...]'s
-   fresh-clone check) and their local branches. Report the final branch and tag list.
+   tags rtl-freeze, rtl-freeze-g1, signoff-v1; remove the worktrees <workdir>/<worktree> and <workdir>/<worktree>
+   (after [...]'s fresh-clone check) and their local branches. Report the final branch and tag list.
 Reply ≤3 lines per step.
 ```
 
@@ -4242,8 +4243,8 @@ Report after PLAN.md (before drawing anything), then after each batch in ≤3 li
 **286.** 10:35
 
 ```text
-1. Cleanup: yes, your fresh-clone check on 50c9b86 counts. Remove worktree ~/PE/JS-PE-C and local branch hardcaml.
-   KEEP ~/PE/JS-PE-B ([...] works there on branch "diagrams").
+1. Cleanup: yes, your fresh-clone check on 50c9b86 counts. Remove worktree <workdir>/<worktree> and local branch
+   hardcaml. KEEP <workdir>/<worktree> ([...] works there on branch "diagrams").
    For each unmerged gds-* branch: create a tag archive/<branch> on its tip, push the tag, then delete the remote
    branch (show me the list before deleting). Keep archive/sram-retry. Result: remote branches = main (+ [...]'s
    diagrams branch later).
@@ -4521,12 +4522,12 @@ check is green. Reply in 2 lines.
 **293.** 12:42
 
 ```text
-Context: gallery repo ~/PE/cleo-gallery (live at https://notcleo.github.io/cleo-gallery/), built by build.sh from
+Context: gallery repo <workdir>/cleo-gallery (live at https://notcleo.github.io/cleo-gallery/), built by build.sh from
 JS-PE's "diagrams" branch ([...] pushes batches there; it is NOT merged to main).
-Task: refresh the gallery from the diagrams branch: git -C ~/PE/JS-PE fetch origin diagrams, then run build.sh against
-a checkout of origin/diagrams (use a temporary worktree, don't touch [...]'s ~/PE/JS-PE-B). Show the new Applications
-(protocol_bridge, fault_testing, hil_ci + any others) and Verification (v01–v03) sections; use each diagram's
-bullets/notes as its description. Check that the zip-diagram fixes from [...]'s audit batch (Case 4, WS2812,
+Task: refresh the gallery from the diagrams branch: git -C <workdir>/JS-PE fetch origin diagrams, then run build.sh
+against a checkout of origin/diagrams (use a temporary worktree, don't touch [...]'s <workdir>/<worktree>). Show the
+new Applications (protocol_bridge, fault_testing, hil_ci + any others) and Verification (v01–v03) sections; use each
+diagram's bullets/notes as its description. Check that the zip-diagram fixes from [...]'s audit batch (Case 4, WS2812,
 controller/target) now appear in the PNGs. Push, check the live page, remove the temporary worktree. No commits to
 JS-PE.
 From now on refresh only when I ask (about every 3 batches), not after every push. Reply in 3 lines.
@@ -4851,7 +4852,8 @@ Report: PR number, instruction count in the card, any isa.yaml vs doc disagreeme
 Branch cleanup, no commits:
 1. List every remote branch except main. For each, confirm it is fully merged into main (git branch -r --merged
    origin/main); delete the merged ones from GitHub. Stop and show me any branch that is NOT merged.
-2. Remove the worktree ~/PE/JS-PE-B (check it's clean first) and every local branch except main, in ~/PE/JS-PE.
+2. Remove the worktree <workdir>/<worktree> (check it's clean first) and every local branch except main, in
+   <workdir>/JS-PE.
 3. Keep all tags (rtl-freeze, rtl-freeze-g1, signoff-v1, archive/*).
 4. Don't touch the running final set on ea90da6.
 Report the final remote branch list and tag list in 3 lines.
@@ -4874,18 +4876,18 @@ Reply in 3 lines.
 **312.** 13:47
 
 ```text
-Context: an external tool (Gemini) edited 52 README.md files in ~/PE/JS-PE (uncommitted: 1878+/1448−, no untracked
-files). Its audit is at ~/review-external.md. origin/main is ea90da6.
+Context: an external tool (Gemini) edited 52 README.md files in <workdir>/JS-PE (uncommitted: 1878+/1448−, no
+untracked files). Its audit is at ~/review-external.md. origin/main is ea90da6.
 
 Step 0 – move Gemini's edits out of the main folder:
-a) In ~/PE/JS-PE: confirm git status shows only modified *README.md files (stop and tell me if anything else is
+a) In <workdir>/JS-PE: confirm git status shows only modified *README.md files (stop and tell me if anything else is
 modified or untracked). Save them: git diff > ~/gemini-readmes-2026-12-22.patch (and check the patch is non-empty).
-b) Restore ~/PE/JS-PE to a clean main: git restore '*README.md'; git status must be clean; git pull --ff-only.
-c) Create the review copy: git worktree add ~/PE/JS-PE-B -b readme-review origin/main; cd ~/PE/JS-PE-B; git apply
-~/gemini-readmes-2026-12-22.patch; git status shows the 52 READMEs modified. Don't commit them as they are. Work only
-in ~/PE/JS-PE-B from now on.
+b) Restore <workdir>/JS-PE to a clean main: git restore '*README.md'; git status must be clean; git pull --ff-only.
+c) Create the review copy: git worktree add <workdir>/<worktree> -b readme-review origin/main; cd
+<workdir>/<worktree>; git apply ~/gemini-readmes-2026-12-22.patch; git status shows the 52 READMEs modified. Don't
+commit them as they are. Work only in <workdir>/<worktree> from now on.
 
-Step 1 – review in JS-PE-B and keep only what passes ALL of these rules (edit or revert each file; git diff
+Step 1 – review in <worktree> and keep only what passes ALL of these rules (edit or revert each file; git diff
 origin/main shows what Gemini changed):
 - Every number, run id, path, make target and command must exist/match the repo. Run every fast command (<15 s); check
   every `make <target>` exists in the Makefile; drop what doesn't exist. Slow commands may stay if marked "(slow: ~N
@@ -4910,7 +4912,7 @@ origin/main shows what Gemini changed):
 Commit in groups (root README, test/fpga/host/src_hardcaml/docs READMEs, files/ READMEs), push readme-review, open PR
 A, wait for green, merge.
 
-Step 2 – PR B (non-README fixes) on a new branch from main, in JS-PE-B: AUD-03 in docs/WRITEUP.md (ARP run
+Step 2 – PR B (non-README fixes) on a new branch from main, in <worktree>: AUD-03 in docs/WRITEUP.md (ARP run
 49995903953), AUD-04 (escape the pipe in diagrams/DIAGRAMS.md AND its generator string), AUD-05 (font fallback in
 diagrams/gen/dg.py: INTER_DIR, ~/.local/share/fonts, then DejaVu with a warning; output byte-identical when Inter is
 present), AUD-06 (diagrams/gen/runs.py -> 50c9b86 final ids; regenerate; check.py 0 mismatches), AUD-07, AUD-08 (add
@@ -4919,8 +4921,8 @@ the missing .md files to doc_lint DOCS; fix the new findings that reveals), AUD-
 Then refresh the gallery from origin/main.
 
 Rules: don't touch src/, info.yaml, the 4 Criterion 6 files, test/, formal/, host/ code or fpga/ code. No final set
-(revision mode). When both PRs are merged: git -C ~/PE/JS-PE pull --ff-only, remove the JS-PE-B worktree and its local
-branches, keep ~/gemini-readmes-2026-12-22.patch.
+(revision mode). When both PRs are merged: git -C <workdir>/JS-PE pull --ff-only, remove the <worktree> worktree and
+its local branches, keep ~/gemini-readmes-2026-12-22.patch.
 Report: for PR A, which Gemini changes you kept, changed or dropped (one line per group, plus every factual error
 found); for PR B, one line per AUD item. ≤15 lines.
 ```
@@ -4965,7 +4967,8 @@ Merge when green. No final set. Reply ≤5 lines.
 Make a Gource video of the whole JS-PE history (no commits to JS-PE until the last step).
 1. Check: gource --version; ffmpeg (use the imageio-ffmpeg one from the gallery work via FFMPEG=<path> if there's no
    system ffmpeg). Run everything under nice -n 10.
-2. Render from ~/PE/JS-PE (main, full history), 1920x1080 at 60 fps, piped straight to ffmpeg (no huge .ppm on disk):
+2. Render from <workdir>/JS-PE (main, full history), 1920x1080 at 60 fps, piped straight to ffmpeg (no huge .ppm on
+   disk):
    gource -1920x1080 --seconds-per-day 1 --auto-skip-seconds 0.3 --max-file-lag 0.2 --title "Cleo (JS-PE): commit
    history" --hide mouse,progress,usernames --key --date-format "%d %b %Y" --background-colour 0d1117 --font-size 18
    -o - | $FFMPEG -y -r 60 -f image2pipe -vcodec ppm -i - -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p
@@ -5173,7 +5176,7 @@ doc_lint 0, merge when green. No final set.
 
 TASK 2 – Gource video (gallery repo; JS-PE gets one README line), exactly as in this spec:
 1. Check gource and ffmpeg (use the imageio-ffmpeg one via FFMPEG=<path> if needed). Everything under nice -n 10.
-2. From ~/PE/JS-PE (full history), 1920x1080, 60 fps, piped to ffmpeg:
+2. From <workdir>/JS-PE (full history), 1920x1080, 60 fps, piped to ffmpeg:
    gource -1920x1080 --seconds-per-day 1 --auto-skip-seconds 0.3 --max-file-lag 0.2 --title "Cleo (JS-PE): commit
    history" --hide mouse,progress,usernames --key --date-format "%d %b %Y" --background-colour 0d1117 --font-size 18
    -o - | $FFMPEG -y -r 60 -f image2pipe -vcodec ppm -i - -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p
@@ -5204,15 +5207,15 @@ README, AI_USAGE, WRITEUP, facts.md or the slides disagree. Docs-only PR, merge 
 
 ```text
 TASK: remove all FPGA testing, ports and usage from the JS-PE main branch, archive it safely, and touch nothing else.
-Main is e4cff27; next decision D556. Work in a worktree: git worktree add ~/PE/JS-PE-B -b remove-fpga origin/main. One
-PR.
+Main is e4cff27; next decision D556. Work in a worktree: git worktree add <workdir>/<worktree> -b remove-fpga
+origin/main. One PR.
 
 STEP 0 – archive first (before deleting anything)
 a) Tag the current main: git tag -a archive/fpga-v1 origin/main -m "FPGA port, bitstreams, board results and docs
 before removal (D556)"; push the tag.
-b) Make ~/PE/cleo-fpga-archive/ (outside the repo): copy every file you will delete (keep paths), and at the end add
-fpga-removal.patch (git diff origin/main..remove-fpga) and CHANGES.md (every file deleted, every file edited with a
-one-line summary, every kept mention and why). Check the folder and patch are complete before opening the PR.
+b) Make <workdir>/cleo-fpga-archive/ (outside the repo): copy every file you will delete (keep paths), and at the end
+add fpga-removal.patch (git diff origin/main..remove-fpga) and CHANGES.md (every file deleted, every file edited with
+a one-line summary, every kept mention and why). Check the folder and patch are complete before opening the PR.
 
 STEP 1 – inventory (show me before editing)
 grep -rniE "fpga|arty|vivado|bitstream|xdc|cleo_pc|nexys|xc7|digilent|openFPGALoader|handover" across the repo
@@ -5268,10 +5271,11 @@ withdrawn, diagrams/slides changed, count changes, PR number, gallery commit. Up
 **322.** 11:41
 
 ```text
-FINAL FPGA SWEEP, scope: ~/PE/JS-PE only. Do NOT touch ~/PE/cleo-fpga-archive/ or the tag archive/fpga-v1, and nothing
-outside ~/PE/JS-PE.
+FINAL FPGA SWEEP, scope: <workdir>/JS-PE only. Do NOT touch <workdir>/cleo-fpga-archive/ or the tag archive/fpga-v1,
+and nothing outside <workdir>/JS-PE.
 
-0. cd ~/PE/JS-PE; git switch main; git pull --ff-only. Confirm the "remove FPGA" PR (D556) is on main. If not, stop.
+0. cd <workdir>/JS-PE; git switch main; git pull --ff-only. Confirm the "remove FPGA" PR (D556) is on main. If not,
+   stop.
 
 1. Tracked files: grep -rniE
    "fpga|arty|vivado|bitstream|\.xdc|cleo_pc|nexys|xc7|digilent|openfpgaloader|handover|\.bit\b|\.xpr" over all
@@ -5286,16 +5290,16 @@ outside ~/PE/JS-PE.
      and rebuild the slides PDF if touched; doc_lint 0, make check, fresh_clone_check local checks pass; merge when
      green.
 
-2. Local copies (untracked and ignored files inside ~/PE/JS-PE): list first, then delete only FPGA-related ones:
+2. Local copies (untracked and ignored files inside <workdir>/JS-PE): list first, then delete only FPGA-related ones:
    git status --porcelain --ignored, plus find . -path ./.git -prune -o \( -iname '*fpga*' -o -iname '*vivado*' -o
    -name '.Xil' -o -iname '*.jou' -o -name '*.xpr' -o -name '*.bit' -o -name '*.xdc' -o -iname '*arty*' -o -name
    '*.dcp' \) -print
    Show me the list with sizes, then delete those paths (FPGA-related only; leave .venv, build/ outputs of non-FPGA
    work, [private file], [private file] untouched, except FPGA files inside them).
 
-3. Git-local leftovers in ~/PE/JS-PE: delete any local branch or worktree whose name or content is FPGA-only (git
-   branch -a, git worktree list); leave all tags (including archive/*) alone. Remove the ~/PE/JS-PE-B worktree if
-   [...]'s PR is merged and it's clean.
+3. Git-local leftovers in <workdir>/JS-PE: delete any local branch or worktree whose name or content is FPGA-only (git
+   branch -a, git worktree list); leave all tags (including archive/*) alone. Remove the <workdir>/<worktree> worktree
+   if [...]'s PR is merged and it's clean.
 
 4. Report (≤10 lines): tracked hits left and why (design comparisons / withdrawn rows), any PR made, local files
    deleted (count, total size), branches/worktrees removed, final git status (must be clean).
@@ -5578,9 +5582,9 @@ no final set. Report per phase in ≤8 lines; update your handoff at 70 % contex
 
 ```text
 TASK: show what Cleo is for, the way the competition organisers described it, and document the external parts and
-wiring. Branch "applications" in this worktree (~/PE/JS-PE-C). Another session ([...]) is working on main in
-~/PE/JS-PE on cycle counts, power and waveforms: don't touch docs/CYCLES.md, docs/POWER.md, docs/scenarios/, the power
-workflow or the gallery's Waveforms section; rebase on origin/main before each push.
+wiring. Branch "applications" in this worktree (<workdir>/<worktree>). Another session ([...]) is working on main in
+<workdir>/JS-PE on cycle counts, power and waveforms: don't touch docs/CYCLES.md, docs/POWER.md, docs/scenarios/, the
+power workflow or the gallery's Waveforms section; rebase on origin/main before each push.
 Do NOT touch src/, info.yaml, src_hardcaml/, the 4 Criterion 6 files. Chip name Cleo. No FPGA anything (removed,
 D556). Every claim must be backed by a test, program or doc in the repo; label results "ISS", "RTL", "gate level" or
 "simulation"; nothing is built in hardware.
@@ -5734,7 +5738,7 @@ At the very top of README.md, directly under the title line, add one short note:
 design is at that tag.
 Check the tag exists (git ls-remote --tags origin submission-v1); if it doesn't, stop and tell me.
 Run python3 scripts/doc_lint.py (0 findings), push, open a PR "README: first submission note", wait for the checks,
-merge when green. Then remove this worktree: git -C ~/PE/JS-PE worktree remove ~/PE/JS-PE-D.
+merge when green. Then remove this worktree: git -C <workdir>/JS-PE worktree remove <workdir>/<worktree>.
 Reply in 2 lines.
 ```
 
@@ -5762,7 +5766,7 @@ must keep this notice and the [LICENSE](https://github.com/NotCleo/JS-PE/blob/ma
 Add an HTML comment right above it: <!-- update the date and add "judged version: tag submission-v1" when the form is
 actually submitted -->
 doc_lint 0 findings, push, open a PR "README: submission notice", merge when green, then remove this worktree (git -C
-~/PE/JS-PE worktree remove ~/PE/JS-PE-D). Reply in 2 lines.
+<workdir>/JS-PE worktree remove <workdir>/<worktree>). Reply in 2 lines.
 ```
 
 **338.** 09:58
@@ -5887,11 +5891,11 @@ afterwards. Stop now.
 
 ```text
 Branch cleanup, only after submission-v1 is pushed and the README notice PR is merged:
-1. Back up first: git bundle create ~/PE/js-pe-branches-$(date +%F).bundle --all
+1. Back up first: git bundle create <workdir>/js-pe-branches-$(date +%F).bundle --all
 2. List remote branches fully merged into origin/main (git branch -r --merged origin/main); also count unmerged ones
    and show them to me, do not delete those.
-3. For each merged worktree (~/PE/JS-PE-C, ~/PE/JS-PE-D, any other): check it has no uncommitted changes, then git
-   worktree remove it.
+3. For each merged worktree (<workdir>/<worktree>, <workdir>/<worktree>, any other): check it has no uncommitted
+   changes, then git worktree remove it.
 4. Delete the merged branches locally and on GitHub, except main. Do not touch any tag.
 5. git fetch --prune, then report: branches deleted, branches kept (with reason), worktrees removed, bundle path.
 ```
@@ -5899,12 +5903,12 @@ Branch cleanup, only after submission-v1 is pushed and the README notice PR is m
 **345.** 19:13
 
 ```text
-Local cleanup of ~/PE/JS-PE so it matches GitHub main exactly. Do not push anything to main. Steps:
+Local cleanup of <workdir>/JS-PE so it matches GitHub main exactly. Do not push anything to main. Steps:
 
 1. Safety backup first:
-   - git bundle create ~/PE/js-pe-local-$(date +%F).bundle --all
+   - git bundle create <workdir>/js-pe-local-$(date +%F).bundle --all
    - tar the private files: [private file], [private file], and any other gitignored file that is not a build output,
-     into ~/PE/js-pe-private-$(date +%F).tar.gz
+     into <workdir>/js-pe-private-$(date +%F).tar.gz
 2. Inventory and show me before deleting:
    - uncommitted changes (git status), stashes (git stash list), local branches not on GitHub, commits not on
      origin/main, worktrees (git worktree list)
@@ -5954,7 +5958,7 @@ Report: items fixed, items skipped and why, PR number.
 
 ```text
 Hardcaml equivalence (AUD-10). Work only in src_hardcaml/ and .github/workflows/hardcaml.yaml, branch hardcaml-equiv,
-worktree ~/PE/JS-PE-H. Do not touch src/ or README.md.
+worktree <workdir>/<worktree>. Do not touch src/ or README.md.
 1. Fix generate.ml so "-o build all" writes one module per file with no duplicate child modules (MODDUP).
 2. Add scripts/hardcaml_equiv.sh: for each of the 19 modules, Yosys equivalence of the Hardcaml-generated Verilog
    against src/ (equiv_make/equiv_simple/equiv_induct, then a miter BMC where needed for unreset state); SRAM macro as
@@ -5972,7 +5976,7 @@ Merge when green, after [...]'s polish PR. Report per-module results.
 Status update, no action yet:
 - hardcaml-equiv merged as PR #118 (main bbc58a8): all 19 Hardcaml modules proven equivalent to src/ in both memory
   builds. [...] is now merging a small docs PR fixing the Hardcaml claims (README, repo_tree.py, LOG_INDEX, slides,
-  D-line). [...] will clean up ~/PE/JS-PE-H and the branch.
+  D-line). [...] will clean up <workdir>/<worktree> and the branch.
 - Plan: after [...]'s docs PR merges -> README trim PR (prompt coming, open but don't merge) -> I review -> final set,
   restamp, tag submission-v2, release with sign-off assets.
 - Do not start the final set yet. Pull main and wait for my next prompt.
@@ -5983,7 +5987,7 @@ Status update, no action yet:
 ```text
 Change of plan: [...] will fix the Hardcaml claims (README, repo_tree.py, LOG_INDEX, slides) and add the decision line
 in its README PR. Do not open a docs PR.
-Only do cleanup: confirm hardcaml-equiv is merged (#118), remove the worktree ~/PE/JS-PE-H, delete the branch
+Only do cleanup: confirm hardcaml-equiv is merged (#118), remove the worktree <workdir>/<worktree>, delete the branch
 hardcaml-equiv locally and on GitHub. Report in 2 lines and stop.
 ```
 
@@ -6042,9 +6046,9 @@ merge, and do NOT start the final set.
 **351.** 10:26
 
 ```text
-Context: Cleo, repo NotCleo/JS-PE (~/PE/JS-PE), Jane Street Protocol Emulator ASIC competition, deadline 18 Jan 2027
-AoE. Tag submission-v1 exists; we will tag submission-v2 later. Decisions are logged in docs/DECISIONS.md (next free
-number after #119's D576/D577 is D578).
+Context: Cleo, repo NotCleo/JS-PE (<workdir>/JS-PE), Jane Street Protocol Emulator ASIC competition, deadline 18 Jan
+2027 AoE. Tag submission-v1 exists; we will tag submission-v2 later. Decisions are logged in docs/DECISIONS.md (next
+free number after #119's D576/D577 is D578).
 
 HARD RULES (all PRs):
 - Never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml, LICENSE,
@@ -6192,7 +6196,7 @@ Report PR-3: link, line count, section list with line counts, anything you were 
 **352.** 10:26
 
 ```text
-Context: Cleo, Jane Street competition entry. Main repo NotCleo/JS-PE (~/PE/JS-PE); website repo cleo-gallery
+Context: Cleo, Jane Street competition entry. Main repo NotCleo/JS-PE (<workdir>/JS-PE); website repo cleo-gallery
 (published at https://notcleo.github.io/cleo-gallery/). [...] is restructuring README and docs/ in the main repo right
 now; do not edit README.md or docs/ in the main repo.
 Rules: no competitor names, no personal data, never copy or trace vendor images, one heavy job at a time under flock
@@ -6217,10 +6221,10 @@ PART A: cleo-gallery (start now)
 Publish, check every anchor and image loads, report.
 
 PART B: main repo, software diagrams (start only after [...] reports PR-1 "punctuation, slides, files index" merged)
-Branch software-diagrams, worktree ~/PE/JS-PE-S. Add three generated numbered-flow diagrams in diagrams/05_software/
-(light + dark), using the repo's numbered-flow-diagram skill and diagrams/gen/ generators, in our style: clean aligned
-blocks, colour-coded paths (control / data / pin lines), arrow directions, numbered step badges on arrows, a legend,
-and a step list below:
+Branch software-diagrams, worktree <workdir>/<worktree>. Add three generated numbered-flow diagrams in
+diagrams/05_software/ (light + dark), using the repo's numbered-flow-diagram skill and diagrams/gen/ generators, in
+our style: clean aligned blocks, colour-coded paths (control / data / pin lines), arrow directions, numbered step
+badges on arrows, a legend, and a step list below:
 - s01_toolchain: .s source -> jspe_lint -> jspe_asm (.equ, -D CLK_HZ, .deadline bound check) -> .bin image + listing
   -> ISS / RTL test / loader.
 - s02_host_stack: PC (assembler, ISS, tests) -> RP2350 (host/jspe.py: sync, load, send, recv; layer modules;
@@ -6235,7 +6239,7 @@ green. Report the file paths.
 
 ```text
 PR-2 (#121) is merged, so #120 should be merged too: check with gh. If #120 is merged, start PART B (software
-diagrams) now, exactly as specified before: branch software-diagrams, worktree ~/PE/JS-PE-S,
+diagrams) now, exactly as specified before: branch software-diagrams, worktree <workdir>/<worktree>,
 diagrams/05_software/s01_toolchain, s02_host_stack, s03_new_protocol (light + dark, numbered-flow style with
 colour-coded paths, arrows, numbered step badges, legend, step list below), register them in DIAGRAMS.md and the
 gallery #software section, embed them in docs/SOFTWARE.md in place of the named paths (only that file in docs/), no em
@@ -6248,7 +6252,7 @@ Report: #120 status, diagram paths, SOFTWARE.md diff, gallery fixes.
 **354.** 13:31
 
 ```text
-Context: Cleo, repo NotCleo/JS-PE (~/PE/JS-PE), Jane Street competition entry.
+Context: Cleo, repo NotCleo/JS-PE (<workdir>/JS-PE), Jane Street competition entry.
 Rules: never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml; [private file]
 and [private file] private; no personal data; no em dashes; no Mermaid; D558 rule for README link text; one heavy job
 at a time under flock /tmp/cleo-heavy.lock nice -n 10. [...] is editing docs/ai/PROMPT-LIST/ and
@@ -6366,8 +6370,8 @@ firmware table, tips dropped as unverifiable, links outside the repo that will b
 **357.** 18:49
 
 ```text
-Context: repo NotCleo/JS-PE (~/PE/JS-PE). PR #126 "README review" (head 7245d03) has all 35 checks green and I have
-read it.
+Context: repo NotCleo/JS-PE (<workdir>/JS-PE). PR #126 "README review" (head 7245d03) has all 35 checks green and I
+have read it.
 1. Merge PR #126 now (merge commit, not squash). Pull main.
 2. Branch cleanup, safely:
    - List all branches on GitHub and locally.
@@ -6476,7 +6480,7 @@ then the route/status table.
 **360.** 00:15
 
 ```text
-Context: repo NotCleo/JS-PE (~/PE/JS-PE) and website repo cleo-gallery (https://notcleo.github.io/cleo-gallery/).
+Context: repo NotCleo/JS-PE (<workdir>/JS-PE) and website repo cleo-gallery (https://notcleo.github.io/cleo-gallery/).
 [...] is merging PR #127 and then working on README/docs in PR-7; [...] waits for your PR before editing README.md and
 docs/, so merge yours as soon as it is green.
 Rules: never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml; no personal
@@ -6484,7 +6488,7 @@ data, no competitor or outside-entry mentions, no shuttle claims, no terminal or
 Mermaid; plain writing, one line per bullet, no bold lead-in words. Heavy local jobs under flock /tmp/cleo-heavy.lock
 nice -n 10.
 
-Branch diagrams-layout, worktree ~/PE/JS-PE-G. Pull main first (PR #127 may have merged).
+Branch diagrams-layout, worktree <workdir>/<worktree>. Pull main first (PR #127 may have merged).
 1. Uniform numbered folders in diagrams/: keep 01_concepts, 02_applications, 03_protocols, 04_verification,
    05_software; rename schematics -> 06_schematics (with its spice/ subfolder), wiring -> 07_wiring, isa -> 08_isa,
    layout -> 09_layout. Use git mv. Update every generator in diagrams/gen/, every link and embed in README.md, docs/,
@@ -6514,7 +6518,7 @@ Reply in exactly this form:
 **361.** 00:16
 
 ```text
-Context: repo NotCleo/JS-PE (~/PE/JS-PE). PR #127 (workspace) is green and I accept it.
+Context: repo NotCleo/JS-PE (<workdir>/JS-PE). PR #127 (workspace) is green and I accept it.
 Rules: never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml; [private file]
 and [private file] private; no personal data; no terminal or account names; no competitor or outside-entry mentions;
 no shuttle or selection claims; no em dashes; no Mermaid; D558 rule for README link text; heavy jobs under flock
@@ -6602,12 +6606,12 @@ Do NOT merge PR-7 and do NOT start the final set.
 merge PR #129 and pull main
 ```
 
-## 2026-12-27 (1 prompt)
+## 2026-12-27 (3 prompts)
 
 **363.** 10:26
 
 ```text
-Context: repo NotCleo/JS-PE (~/PE/JS-PE), main at afcf835, all CI green. Do NOT start the final release; it comes
+Context: repo NotCleo/JS-PE (<workdir>/JS-PE), main at afcf835, all CI green. Do NOT start the final release; it comes
 after this. [...] is working in parallel on README (story section), docs/story.md, docs/bugs.md, docs/verification.md,
 docs/log_index.md, docs/ai_usage.md, docs/ai/, docs/README.md, docs/scenarios/, docs/spec/README.md, scenarios/,
 host/, tools/, sw/ READMEs: do not edit those files. template/ is being read by the owner: do not edit it except
@@ -6673,7 +6677,7 @@ Branch isa-timing, PR-8, open it, merge when every check is green.
 8. docs/decisions.md: it renders as a wall of text. Make it render cleanly: one short section or one table row per
    decision (id, date, decision, reason, rejected option), keeping every entry and the doc_lint counts working.
 9. Create the private checklist [private file] (gitignored, never committed): remove local __pycache__/ and *.pyc
-   copies into ~/PE/js-pe-pycache-backup before the final release; confirm none are tracked; fill <SUBMIT-DATE>;
+   copies into <workdir>/js-pe-pycache-backup before the final release; confirm none are tracked; fill <SUBMIT-DATE>;
    Software Heritage save; form fields.
 10. D-lines for each change.
 Reply in exactly this form:
@@ -6681,4 +6685,77 @@ Reply in exactly this form:
 "endianness: <one-line summary of what the code does>"
 "limits quick fixes: <list>"
 "isa tutorial: <lines>; mistakes table rows: <n>"
+```
+
+**364.** 17:10
+
+```text
+PR-10 "spice": PR-8 and PR-9 are merged; pull main. For every external circuit in docs/wiring.md (pull-ups, series
+resistors, level shifters, CAN transceiver and termination, RS-485/RS-232/RS-422 interfaces, 10BASE-T Pmod, IR, WS2812
+buffer, any other part), provide circuit files a user can open: an LTspice schematic (.asc) and an ngspice netlist
+(.cir), in diagrams/06_schematics/spice/. Use generic models (ideal sources, R, C, simple diode/transistor models,
+behavioural drivers with the Cleo pad's drive and 3.3 V levels); no vendor model files that cannot be redistributed.
+Rules: never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml; no personal
+data; no terminal/account names; no competitor mentions; no shuttle claims; no FPGA mentions; no em dashes; no
+Mermaid; no bold lead-in words; plain one-line bullets; table rule (no horizontal scroll, keep every column, <br> or
+split tables, non-breaking space between number and unit). template/ is being read by the owner: do not edit it. [...]
+is working in parallel on scripts/, Makefile, test/interop_usbip.py, docs/timing.md, docs/verification.md,
+formal/PLAN.md, files/06_FLOW_SCRIPTS/README.md, src_hardcaml/README.md, docs/ai/ and README.md: do not edit those.
+Branch spice, merge when every check is green.
+1. For each circuit: why each component value was chosen, with the calculation (e.g. I2C pull-up from the rise-time
+   limit t_r = 0.8473 R C with bus capacitance at 100 kHz / 400 kHz / 1 MHz and the 3 mA sink limit; WS2812 series
+   resistor; CAN 120 ohm termination; RS-485 bias and termination; Ethernet transformer coupling), the standard or
+   datasheet figure it rests on (name the document, no copied text), and the margin.
+2. Run every .cir in ngspice in CI (docs workflow or a new spice job), save plots as light/dark SVG next to them (rise
+   times, edges, levels), and check numeric results against expected values with tolerances.
+3. In docs/wiring.md, near the top: one line pointing to a new section "Circuit files and component choices", with a
+   table: Circuit | Protocols | Files (.asc, .cir, plot) | Key values | Why. Embed the plots in their sections.
+4. Check every .asc is valid LTspice format (header, wires, standard-library symbols only).
+5. D-line (next free number). Merge when every check is green.
+Reply in exactly this form:
+"PR-10 merged, merge commit <sha>"
+"circuits: <n>; files: <n> .asc, <n> .cir, <n> plots; CI spice check: pass/fail"
+```
+
+**365.** 17:10
+
+```text
+PR-11 "portable": PR-8 and PR-9 are merged; pull main. Fix the machine-specific settings found in a read-only audit of
+main afcf835 (check each against current main first; some lines may have moved). Branch portable, merge when every
+check is green.
+Rules: never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py, docs/spec/isa.yaml; [private file]
+and [private file] private; no personal data; no terminal/account names; no em dashes; no Mermaid; plain one-line
+bullets. [...] is working in parallel on diagrams/06_schematics/spice/ and docs/wiring.md: do not edit those.
+template/ is being read by the owner: do not edit it.
+Breaks on another machine (fix):
+1. scripts/prompt_list.py (project folder match, log folders): find the project from the repo's own root and `git
+   worktree list`, not from <workdir>/JS-PE(-X); log roots from a --logs flag or CLEO_CLAUDE_LOGS env var, default
+   ~/.claude; refuse --write when no session matched or when the prompt count would drop.
+2. scripts/ai_tokens.py (log folders, folder name): same --logs flag; refuse --write when no log matched.
+3. scripts/ai_usage.py (log dir): --logdir flag; same refusal.
+4. sw/tests/test_prompt_list.py: build the fixture path in a temp dir, not from a worktree name.
+Breaks in some setups (fix):
+5. test/interop_usbip.py (port 3240 in attach): port from an env var, or a free port like the fixture already does.
+6. scripts/power_sta.sh: use ${PDK_ROOT:-$HOME/.ciel}.
+Defaults (fix):
+7. Makefile J ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu); scripts/cycles.py, scripts/scn_load.py,
+   scripts/margin.py default -j to os.cpu_count() (margin: print the cap instead of silently capping at 12);
+   scripts/hardcaml_equiv.sh J=$(nproc).
+8. scripts/power.tcl: write power.sdc into the report folder or $TMPDIR, not /tmp.
+9. scripts/fresh_clone_check.sh and scripts/doc_lint.py: take the repo owner/name from GITHUB_REPOSITORY or the git
+   remote, default NotCleo/JS-PE, so a fork works.
+Docs only (fix):
+10. files/06_FLOW_SCRIPTS/README.md: one line: the paths in these files are the CI runner's; rerun the flow through
+    the gds workflow.
+11. formal/PLAN.md: add "(or $OSS)" after ~/tools/oss-cad-suite. docs/timing.md, docs/verification.md,
+    src_hardcaml/README.md, scripts/cyc_doc.py: write -j $(nproc) instead of -j 8 in commands.
+12. docs/ai/prompt-list/: replace <workdir>/ paths and worktree names (<worktree>) with <workdir>/ and <worktree> in
+    the public text (add it as a redaction rule in prompt_list.py, with a test).
+Also:
+13. Remove the remaining visible "generated by ..." / "Generated from ..." sentences in README.md, docs/ai_usage.md,
+    docs/verification.md and the prompt list (keep invisible HTML comment markers the generators need).
+14. D-line (next free number).
+Reply in exactly this form:
+"PR-11 merged, merge commit <sha>"
+"fixed: <n> of 13 items; left: <list with reason>"
 ```

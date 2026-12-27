@@ -7,8 +7,11 @@
 # (on a branch: every check run on its head).
 # exit 0 = every check passed, 1 = a check failed or could not run
 set -uo pipefail
-URL=https://github.com/NotCleo/JS-PE
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# owner/name: GITHUB_REPOSITORY, or the remote "origin", so that a fork checks itself
+REPO=${GITHUB_REPOSITORY:-$(git -C "$ROOT" config --get remote.origin.url | sed -nE 's#/$##; s#\.git$##; s#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p')}
+export GITHUB_REPOSITORY=${REPO:-NotCleo/JS-PE}
+REPO=$GITHUB_REPOSITORY URL=https://github.com/$GITHUB_REPOSITORY
 [ -n "${VIRTUAL_ENV:-}" ] || { echo "activate .venv first: . .venv/bin/activate"; exit 1; }
 case "${1:-}" in --remote) SRC=$URL ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--remote [branch]]"; exit 1 ;; esac
 BRANCH=${2:-main}
@@ -28,9 +31,9 @@ sh_commands() {  # the sh blocks of a page, also indented ones, one command per 
 workflows() {  # newest run on main of each workflow, pushed or started by hand: green, and on HEAD (freeze, gds) or
              # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
-  [ "$(gh api repos/NotCleo/JS-PE/commits/main -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
+  [ "$(gh api "repos/$REPO/commits/main" -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
   for w in freeze docs test verify interop gds hardcaml spice workspace neteq power sdf full; do
-    read -r sha st con < <(gh run list -R NotCleo/JS-PE --workflow $w.yaml --branch main --limit 1 \
+    read -r sha st con < <(gh run list -R "$REPO" --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
       echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD' || echo ', older than HEAD')"
@@ -42,7 +45,7 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
 
 branch_checks() {  # every check run on the branch head has finished and none failed
   local r bad
-  r=$(gh api --paginate "repos/NotCleo/JS-PE/commits/$HEAD/check-runs?per_page=100" -q '.check_runs[]|"\(.name): \(.status) \(.conclusion)"') || return 1
+  r=$(gh api --paginate "repos/$REPO/commits/$HEAD/check-runs?per_page=100" -q '.check_runs[]|"\(.name): \(.status) \(.conclusion)"') || return 1
   [ -n "$r" ] || { echo "no check runs on ${HEAD:0:7}"; return 1; }
   bad=$(grep -vE ': completed (success|skipped|neutral)$' <<< "$r")
   [ -z "$bad" ] && echo "$(wc -l <<< "$r") check runs green on ${HEAD:0:7}" || { echo "$bad"; return 1; }

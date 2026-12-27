@@ -60,7 +60,7 @@ $(IVL)/vvp:
 	 printf '#!/bin/sh\nLD_LIBRARY_PATH=$(IVL)/lib exec $(OSS_TOP)/libexec/vvp "$$@"\n' > $@ && chmod +x $(IVL)/iverilog $@
 GL_ARGS = GATES=yes JSPE_MEM=$(MEM) PDK_ROOT=$(PDK_ROOT) ICARUS_BIN_DIR=$(IVL) SIM_BUILD=sim_build/gl_local FST=-none
 GLD = test/sim_build/gl_local
-J ?= 8
+J ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu)
 GL_TMO ?= 3000
 # every test (or module M) as its own sim, J in parallel; results $(GLD)/res, logs $(GLD)/log
 gl-all: $(IVL)/vvp ## gate level, every test as its own sim, J in parallel (M=module)

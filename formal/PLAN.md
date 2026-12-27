@@ -1,7 +1,7 @@
 # formal/ PLAN (Phase 8, VERIF_PLAN 6)
 
 ## Method
-- Tools: `~/tools/oss-cad-suite` (sby/yosys 0.70). `make formal B=<block>` runs `formal/<block>.sby` → property, result, depth; results in `RESULTS.md`.
+- Tools: `~/tools/oss-cad-suite` (or `$OSS`) (sby/yosys 0.70). `make formal B=<block>` runs `formal/<block>.sby` → property, result, depth; results in `RESULTS.md`.
 - `formal/fv_<block>.v` wraps the unmodified RTL (src/ frozen). Internals via yosys `expose` in the .sby script (open yosys has no `bind`), abstractions via `cutpoint`.
 - Tasks: `prove` (abc pdr, else k-induction), `bmc` (yices, depth recorded), `cover`. Inputs free, reset in step 0; assumptions only where another block proves them.
 - Failures: RTL bug → bug-fix commit with area delta; spec issue → stop and ask.

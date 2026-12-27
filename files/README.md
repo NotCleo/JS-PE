@@ -121,7 +121,7 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.3 kB |
+| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.4 kB |
 | [01-verilator-lint.commands.txt](06_FLOW_SCRIPTS/reports/01-verilator-lint.commands.txt) | Tool command: Verilator lint. | 1.6 kB |
 | [06-yosys-synthesis.commands.txt](06_FLOW_SCRIPTS/reports/06-yosys-synthesis.commands.txt) | Tool command: synthesis. | 403 B |
 | [13-openroad-floorplan.commands.txt](06_FLOW_SCRIPTS/reports/13-openroad-floorplan.commands.txt) | Tool command: floorplanning. | 263 B |
@@ -339,6 +339,8 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
+| [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
+| [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
 | [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
 | [56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | Power by group of cells, fast corner, default activity. | 1.1 kB |
 | [56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt) | Power by group of cells, slow corner, default activity. | 1.1 kB |

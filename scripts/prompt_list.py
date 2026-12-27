@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # The prompts typed for this project, from the local Claude Code logs, in one list by time: docs/ai/prompt-list/prompts.md.
-# usage: prompt_list.py [--write] [--full FILE]   (--write: the public list; --full: a private copy, not redacted, with sources)
+# usage: prompt_list.py [--write] [--full FILE] [--logs DIR ...]   (--write: the public list; --full: a private copy, not redacted,
+# with sources; --logs, or CLEO_CLAUDE_LOGS: the log folders, claude_logs.py). --write refuses a list with fewer prompts than the page has.
 # Names that must not be public are not in this file: they come from a private rules file (RULES, never committed).
-import datetime, glob, json, os, re, subprocess, sys, textwrap
+import datetime, json, os, re, subprocess, sys, textwrap
 from collections import Counter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import claude_logs
+from claude_logs import ROOT
+
 OUT = os.path.join(ROOT, "docs", "ai", "prompt-list")
-HOME = os.path.expanduser("~")
-OURS = re.compile(re.escape(HOME) + r"/PE/JS-PE(-\w+)?(/|$)")
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 SAME = 120                                         # s: the same text again within this time is one entry
 SPLIT = 1_000_000                                  # bytes: above this, one file per month
@@ -50,13 +52,13 @@ def is_ui(t):
     return bool(m and m[1] in UI and len(m[2]) < 200) or t.startswith("!")
 
 
-def from_transcripts(paths):
+def from_transcripts(paths, ours):
     out = []
     for p in paths:
         home = None                                # folder the session was started in
         for d in lines_of(p):
             home = home or d.get("cwd")
-            if d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary") or not OURS.match(home or ""):
+            if d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary") or not ours(home):
                 continue
             a = d.get("attachment") or {}
             if d.get("type") == "user":
@@ -85,11 +87,11 @@ def pasted(p, got, m):
     return d.get("content") or (open(f, encoding="utf-8", errors="replace").read() if os.path.exists(f) else m[0])
 
 
-def from_history(paths):
+def from_history(paths, ours):
     out = []
     for p in paths:
         for d in lines_of(p):
-            if not OURS.match(d.get("project") or ""):
+            if not ours(d.get("project")):
                 continue
             got = d.get("pastedContents") or {}
             t = PLACE.sub(lambda m: pasted(p, got, m), d.get("display") or "")
@@ -154,12 +156,12 @@ def same(es, within=SAME):
     return out
 
 
-def collect(roots=None):
-    roots = roots or sorted(glob.glob(HOME + "/PE/claude-logs-backup/*")) + sorted(glob.glob(HOME + "/.claude")) + sorted(glob.glob(HOME + "/.claude-?"))
+def collect(roots, project=None):
+    project = project or claude_logs.Project()
     tr, hi = [], []
     for r in roots:
-        tr += from_transcripts(sorted(glob.glob(r + "/projects/*JS-PE*/**/*.jsonl", recursive=True)))
-        hi += from_history([r + "/history.jsonl"] if os.path.exists(r + "/history.jsonl") else [])
+        tr += from_transcripts(project.sessions(r), project.has)
+        hi += from_history([r + "/history.jsonl"] if os.path.exists(r + "/history.jsonl") else [], project.has)
     es = merge(tr, hi)
     return [e for e in es if not is_ui(e["text"])], [e for e in es if is_ui(e["text"])]
 
@@ -213,6 +215,8 @@ RULES_GENERIC = [
     ("home path", r"/home/[a-z_][\w-]*(?=/|\b)", "~"),
     ("terminal or account name", r"~?/?[\w~/.-]*claude-b\b[\w/.*-]*|\bacct-[ab]\b|\baccounts? \d(?:/\d)?\b", CUT),
     ("private file name", r"(?:[\w~.-]*/)*" + re.escape(INPUTS) + r"(?:/[\w./*-]*\w)?/?|" + re.escape(NOTES) + r"|\bsubmission_" + r"answers(?:\.md)?", "[private file]"),
+    ("work folder", r"~/PE(?![\w-])", "<workdir>"),
+    ("work copy", r"\bJS-PE-(?:[A-Z]\b(?:/[A-Z]\b)*|usb\b)", "<worktree>"),
     ("terminal or account name", r"(?:\b(?:the other|another) (?:terminal|session) \()?\b%s\b(?:(?:/| and | or |, )%s\b)*" % (NAME, NAME), CUT),
 ]
 # whole prompts that stay off the public page, by content; the run prints how many
@@ -273,7 +277,8 @@ def redact(t, rules=(), n=None):
 
 
 LEAKS = [("email", re.compile(RULES_GENERIC[0][1])), ("private folder", re.compile(re.escape(INPUTS))), ("private file", re.compile(re.escape(NOTES))),
-         ("terminal name", re.compile(r"\b%s\b" % NAME)), ("account name", re.compile("claude" + "-b")), ("home path", re.compile(r"/home/\w"))]
+         ("terminal name", re.compile(r"\b%s\b" % NAME)), ("account name", re.compile("claude" + "-b")), ("home path", re.compile(r"/home/\w")),
+         ("work folder", re.compile(r"~/PE(?![\w-])|\bJS-PE-(?:[A-Z]|usb)\b"))]
 
 
 def leaks(text):
@@ -370,7 +375,7 @@ def pages(es, ui, n):
     logs = next((d for d in sorted(have) if 2 * sum(when(e).date() == d and not e.get("only_history") for e in es) > sum(when(e).date() == d for e in es)), a)
     head = ["# Cleo: the prompts, in order\n",
             f"**{len(es)} prompts** typed into Claude Code for this project from {a} to {b}, by day, with the time in IST (UTC+5:30). "
-            "Written by [scripts/prompt_list.py](../../../scripts/prompt_list.py) from the local session logs and the typing history. "
+            "Source: the local session logs and the typing history. "
             "How the prompts were used: [AI usage](../../ai_usage.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
             "## How Claude Code was set up for this project\n",
@@ -389,7 +394,8 @@ def pages(es, ui, n):
             f"| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | {n['private file name'] + n['private note']} |\n"
             f"| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | {n['terminal or account name']} |\n"
             f"| `[pasted N lines of ...]` | Listings and tool output over 40 lines, with what they were | {n['long paste']} |\n"
-            f"| `~` | Home folder in a path | {n['home path']} |\n",
+            f"| `~` | Home folder in a path | {n['home path']} |\n"
+            f"| `<workdir>`, `<worktree>` | The folder of the project on our computer, and names of extra working copies in it | {n['work folder'] + n['work copy']} |\n",
             "The rest of each prompt is as typed, spelling included; only long lines are wrapped. After a project command stands the text of its file, as it was in git that day or in its first version. The same text sent twice within 2 minutes is one entry.\n"]
     if first:
         home = lambda i: when(es[i - 1]).strftime("%Y-%m") + ".md" if split else ""
@@ -409,10 +415,23 @@ def full(es, ui):
     return "\n".join(out)
 
 
+def published():
+    # number of prompts on the page as it is now
+    path = os.path.join(OUT, "prompts.md")
+    m = re.search(r"^\*\*(\d+) prompts\*\*", open(path, encoding="utf-8").read(), re.M) if os.path.exists(path) else None
+    return int(m[1]) if m else 0
+
+
 def main(argv):
-    es, ui = collect()
+    roots = claude_logs.roots(argv)
+    es, ui = collect(roots)
+    if not es:
+        sys.exit("nothing written: no session of this project in " + ", ".join(roots) + "; name the log folders with --logs or CLEO_CLAUDE_LOGS")
     priv = private_dir()
-    rules = load_rules(os.path.join(priv, "prompt_list_rules.txt"))
+    path = os.path.join(priv, "prompt_list_rules.txt")
+    if not os.path.exists(path):
+        sys.exit("nothing written: the private redaction rules are missing: " + path)
+    rules = load_rules(path)
     if "--full" in argv:
         path = argv[argv.index("--full") + 1] if len(argv) > argv.index("--full") + 1 and argv[argv.index("--full") + 1][0] != "-" else os.path.join(priv, "prompt_list_full.md")
         if subprocess.run(["git", "check-ignore", "-q", path], cwd=os.path.dirname(priv)).returncode:
@@ -432,6 +451,8 @@ def main(argv):
     bad = [(f, *x) for f, t in out.items() for x in leaks(t)]
     if bad:
         sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))
+    if "--write" in argv and len(es) < published():
+        sys.exit(f"not written: {len(es)} prompts found, the page has {published()}; a log folder is missing (--logs), or delete the page first")
     if "--write" in argv:
         for f, t in out.items():
             open(os.path.join(OUT, f), "w", encoding="utf-8").write(t)

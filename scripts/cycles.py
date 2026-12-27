@@ -1,4 +1,4 @@
-# Cycle counts per scenario, ISS (docs/spec/cycles_design.md). Steps, in this order:
+# Cycle counts per scenario, ISS (docs/spec/cycles_design.md). -j: default every CPU. Steps, in this order:
 #   cycles.py record [-j N] [id-prefix ...]   run the tests of docs/scenarios/runs.yaml, keep the pads and host bytes
 #   cycles.py measure [-j N]                  recordings -> docs/scenarios/cycles.csv, loading -> docs/scenarios/loading.csv
 #   cycles.py doc                             both CSV files -> docs/timing.md
@@ -285,7 +285,7 @@ def loading(jobs, path):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    j = int(a.pop(a.index("-j") + 1)) if "-j" in a else 8
+    j = int(a.pop(a.index("-j") + 1)) if "-j" in a else os.cpu_count()
     a = [x for x in a if x != "-j"]
     if a[0] == "record":
         sys.exit(record(j, a[1:]))

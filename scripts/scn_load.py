@@ -211,7 +211,7 @@ def job(a):
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         sys.exit(check())
-    n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 8
+    n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else os.cpu_count()
     first, same = {}, {}
     for r in rows():
         i = image(r)

@@ -105,8 +105,8 @@ def test_key_reports(server):
     c.s.close()
 
 
-def attach(port=3240, wait=180):
-    # the Linux kernel attaches the device, enumerates it, and lsusb lists what it read
+def attach(port=int(os.environ.get("CLEO_USBIP_PORT", 0)), wait=180):
+    # the Linux kernel attaches the device, enumerates it, and lsusb lists what it read; port 0: a free one
     dev = U.Device(U.IssBus())
     configured = threading.Event()
 
@@ -115,6 +115,7 @@ def attach(port=3240, wait=180):
         if m.startswith("control 00090100") and "status 0," in m:
             configured.set()
     srv = U.listen(port)
+    port = srv.getsockname()[1]
     threading.Thread(target=U.run, args=(srv, dev, log), daemon=True).start()
     usbip = shutil.which("usbip")
 

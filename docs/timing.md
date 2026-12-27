@@ -136,7 +136,7 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 
 - One row per measure of every scenario in [scenarios.csv](scenarios/scenarios.csv): 303 scenarios, 1221 measures.
 - No number is estimated and none comes from hardware.
-- To measure again: `python3 scripts/cycles.py record -j 8`, then `measure -j 8`, then `doc` ([method](spec/cycles_design.md)).
+- To measure again: `python3 scripts/cycles.py record -j $(nproc)`, then `measure -j $(nproc)`, then `doc` ([method](spec/cycles_design.md)).
 - Raw values: [cycles.csv](scenarios/cycles.csv), [loading.csv](scenarios/loading.csv). The test behind each scenario: [runs.yaml](scenarios/runs.yaml).
 - Time = cycles / clock of the scenario (50 MHz unless the table says otherwise).
 - "310 to 312" = least and most in the run. The FIFO is the chip's 4-byte host FIFO: latencies to or from it do not include the byte on the host link (160, 80 or 40 clocks at 16, 8 or 4 clocks per bit).
