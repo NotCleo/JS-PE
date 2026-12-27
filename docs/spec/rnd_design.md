@@ -23,7 +23,7 @@ the same independent models as its directed tests. 200 seeds per program in the 
   then target (writes, reads, other addresses). `JSPE_RND_SEEDS` (default 1), `JSPE_RND_SEED0`.
 
 ## Commands
-`make rnd N=200` (ISS), `make rnd-rtl N=20 J=16` (one process per seed, results in build/rnd_rtl).
+`make rnd N=200` (ISS), `make rnd-rtl N=20` (one process per seed, one per CPU at a time, results in build/rnd_rtl).
 
 ## Failures
 Root cause each; fixes only in programs or tests (src/ soft freeze, D280). A program fix re-runs its directed

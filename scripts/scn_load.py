@@ -179,7 +179,7 @@ if __name__ == "__main__":
             sys.exit("two LFSR users were not refused")
         print("%d images built, two LFSR users are refused" % n)
         sys.exit()
-    n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 8
+    n = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else os.cpu_count()
     first, same = {}, {}
     for r in rows():
         i = image(r)

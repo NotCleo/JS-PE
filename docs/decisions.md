@@ -4671,3 +4671,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: one place per question
 - Cost: 0
 - Affects: none
+
+### D614
+
+2026-12-27
+
+- Scripts take folders, CPU count, PDK place, port and repository name from the machine they run on, not from ours.
+- claude_logs.py finds our session logs from `git worktree list`; the log folders come from `--logs` or CLEO_CLAUDE_LOGS. prompt_list.py and ai_tokens.py refuse to write a list or a total that would shrink.
+- `J` and every `-j` start from the number of CPUs; margin.py says when it stays at its cap of 12.
+- power_sta.sh reads PDK_ROOT, the USB/IP attach test takes a free port, doc_lint and fresh_clone_check.sh work in a fork.
+- The prompt list shows our working folder as `<workdir>` and extra working copies as `<worktree>`; pages no longer say which script wrote them.
+- Rejected: one settings file for all scripts
+- Reason: a fresh clone on another computer works without edits
+- Cost: 0
+- Affects: none

@@ -121,7 +121,7 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.3 kB |
+| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.4 kB |
 | [01-verilator-lint.commands.txt](06_FLOW_SCRIPTS/reports/01-verilator-lint.commands.txt) | Tool command: Verilator lint. | 1.6 kB |
 | [06-yosys-synthesis.commands.txt](06_FLOW_SCRIPTS/reports/06-yosys-synthesis.commands.txt) | Tool command: synthesis. | 403 B |
 | [13-openroad-floorplan.commands.txt](06_FLOW_SCRIPTS/reports/13-openroad-floorplan.commands.txt) | Tool command: floorplanning. | 263 B |

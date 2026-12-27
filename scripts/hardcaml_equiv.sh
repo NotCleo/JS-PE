@@ -6,14 +6,14 @@
 #  miter   both sides flat, all registers 0 (unreset ones too), inputs and resets free: abc scorr + iprove, unbounded;
 #          bmc3 for the counterexample if anything is left
 # The SRAM macro is a black box: its inputs are compared, its read data is a shared free input. Also: jspe_isa.ml = jspe_isa.vh.
-# usage: hardcaml_equiv.sh [-j N] [-m sram|flop] [-x SEED] [-g DIR] [MODULE ...]; -x plants one error per module, each must be found;
+# usage: hardcaml_equiv.sh [-j N, default every CPU] [-m sram|flop] [-x SEED] [-g DIR] [MODULE ...]; -x plants one error per module, each must be found;
 #        -g takes the generated Verilog from DIR/sram and DIR/flop instead of running the generator
 # needs dune (the opam switch; not with -g) and the OSS CAD Suite's yosys and yosys-abc on PATH; exit 1 on any miss; logs build/hardcaml_equiv/
 set -u -o pipefail
 cd "$(dirname "$0")/.."
 export B=$PWD/build/hardcaml_equiv MUT=""
 export TOP=tt_um_notcleo_jspe SRAM=RM_IHPSG13_1P_512x16_c2_bm_bist
-J=4 MEMS="sram flop" GEN=""
+J=$(nproc 2>/dev/null || sysctl -n hw.ncpu) MEMS="sram flop" GEN=""
 while getopts j:m:x:g: o; do case $o in j) J=$OPTARG ;; m) MEMS=$OPTARG ;; x) MUT=$OPTARG B=$B.mut$OPTARG ;; g) GEN=$(cd "$OPTARG" && pwd) || exit 2 ;; *) exit 2 ;; esac; done
 shift $((OPTIND - 1))
 case $GEN in "$B"*) echo "-g: not inside $B, it is cleared"; exit 2 ;; esac

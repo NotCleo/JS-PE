@@ -254,7 +254,7 @@ Tips for the website:
 
 ## 5. Repository structure
 
-Written by [scripts/repo_tree.py](scripts/repo_tree.py). The doc check fails if a top-level folder or file is missing here.
+The doc check fails if a top-level folder or file is missing here.
 
 ```text
 .

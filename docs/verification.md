@@ -59,7 +59,7 @@ What was checked, how, how to run it again, and what is still open.
 | Bus models | [sw/tests/models.py](../sw/tests/models.py) and cocotb wrappers | UART, SPI, I2C (UM10204 timing table), WS2812, Manchester, CAN node | protocol timing on the pads, written from the standards | used in every protocol test at ISS and RTL level |
 | Formal | SymbiYosys, [formal/](../formal) | every block | spec properties for all reachable states (k-induction), every cover reached | 232 properties proven, 329 covers reached (section 3) |
 | Mutation | `make mutate`, [scripts/mutate.py](../scripts/mutate.py), [formal/mutants/](../formal/mutants) | hand-written RTL mutants per block | the proofs detect real faults | 332 mutants: 327 caught, 5 equivalent (explained in `formal/mutants/eth_rx.yaml`, `feed.yaml`, `mem.yaml`, `seq.yaml`) |
-| Gate-level simulation | `GL_ALL=1 make gl-all J=16` ([scripts/gl_all.py](../scripts/gl_all.py)), in CI the gl jobs of full.yaml, on the netlist of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, PDK e73adb4); CI `gl_test` of that run: 6 shards, every test, the D274 skips included (D446) | the system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | CI `gl_test` on main (7d1918a): 191/191, random power-up; every test, skips enabled, random power-up, at the Gate 2 sign-off: 167/167 on each of 3 seeds; X start-up: 164 pass, 3 X-pessimism cases (section 8, [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)); CI `gl_test` (49389605957): 167 pass, 0 fail, 0 skipped; before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466)) 165/165 x 3 seeds, CI 104 pass / 41 skipped; signoff-v1 45/45 ([run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240)); flop fallback 19 pass / 26 skipped ([run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)) |
+| Gate-level simulation | `GL_ALL=1 make gl-all` ([scripts/gl_all.py](../scripts/gl_all.py)), in CI the gl jobs of full.yaml, on the netlist of GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (Gate 2, PDK e73adb4); CI `gl_test` of that run: 6 shards, every test, the D274 skips included (D446) | the system tests on the post-layout netlist with IHP cell models | no RTL-vs-netlist difference | CI `gl_test` on main (7d1918a): 191/191, random power-up; every test, skips enabled, random power-up, at the Gate 2 sign-off: 167/167 on each of 3 seeds; X start-up: 164 pass, 3 X-pessimism cases (section 8, [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)); CI `gl_test` (49389605957): 167 pass, 0 fail, 0 skipped; before Gate 2 (dc6012e, run [47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466)) 165/165 x 3 seeds, CI 104 pass / 41 skipped; signoff-v1 45/45 ([run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240)); flop fallback 19 pass / 26 skipped ([run 44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065)) |
 | STA | LibreLane 3.1.0rc1 / OpenROAD, PDK e73adb4, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) | 3 corners, 20 ns | setup and hold met | section 4 |
 | Physical | LibreLane, TT precheck | DRC, LVS, antenna, precheck | manufacturable | all pass (run 49389605957) |
 | IR drop | hand estimate, [POWER](power.md#ir-drop-hand-estimate-verif_plan-9); PSM | power grid of run 49389605957 (D370 grid), macro grid included | drop within budget | at the Gate 2 power of 10.86 mW: worst case 25.3 mV per net = 2.1 %, 50.6 mV VDD+VSS = 4.2 %; distributed load 2× 9.7 mV per net = 0.8 %; PSM 0.38 mV |
@@ -189,9 +189,9 @@ Run from the repository root with `.venv` active (README.md); `make help` lists 
 | 193 system tests | `make test` (the 3 RND2 ones with one seed each; more seeds: `make rnd-rtl`) |
 | formal | `make formal B=<block>` (alu, arb, epins, eth_rx, feed, fifo, lfsr, link, mem, pins, seq, shift, sig, timer, top) |
 | mutation | `make mutate B=<block>` |
-| gate level | `make gl-fetch RUN=49389605957`, then `GL_ALL=1 make gl-all J=16` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
-| random regression | `make rnd N=200` (ISS), `make rnd-rtl N=20 J=16` (RTL) |
-| coverage | `make cov J=16` (Verilator; per-module points in build/cov/summary.txt) |
+| gate level | `make gl-fetch RUN=49389605957`, then `GL_ALL=1 make gl-all` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
+| random regression | `make rnd N=200` (ISS), `make rnd-rtl N=20` (RTL) |
+| coverage | `make cov` (Verilator; per-module points in build/cov/summary.txt) |
 | area | `make area LIB=<sg13g2 typ liberty>` |
 | PIO model vs references (not CI) | `.venv/bin/python scripts/pio_check_pico.py`; `python3 -m venv build/pioemu-venv && build/pioemu-venv/bin/pip install rp2040-pio-emulator==0.88.0 && build/pioemu-venv/bin/python scripts/pio_check_xemu.py` |
 
@@ -455,7 +455,7 @@ Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v
 
 <!-- sigrok:begin -->
 
-Generated by `make sigrok` (sigrok-cli 0.7.2); method: [sigrok_check.md](spec/sigrok_check.md). A case is one decode of one line of one test, compared item by item with the data that test asserts.
+Decoder: sigrok-cli 0.7.2; method: [sigrok_check.md](spec/sigrok_check.md); to decode again: `make sigrok`. A case is one decode of one line of one test, compared item by item with the data that test asserts.
 
 373 cases, 361 pass, 12 fail.
 
@@ -658,7 +658,7 @@ CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arp
 
 <!-- margin:begin -->
 
-Generated by `make margin` on the ISS; method and derivation: [margin_design.md](spec/margin_design.md). A point passes only if all of 55 AA 00 FF 55 arrive for all 4 slot phases and both start-edge extremes.
+Swept on the ISS; method and derivation: [margin_design.md](spec/margin_design.md). To sweep again: `make margin`. A point passes only if all of 55 AA 00 FF 55 arrive for all 4 slot phases and both start-edge extremes.
 
 ### UART receiver (uart_rx.s, 8N1)
 
@@ -789,7 +789,7 @@ The port in [src_hardcaml/](../src_hardcaml/README.md) is compared with `src/` m
 The SRAM macro is a black box: its inputs are compared, its read data is a free input shared by both sides. The other system tests have not been run on the port, and it has not been synthesized or laid out.
 
 ```sh
-scripts/hardcaml_equiv.sh -j 8                  # every module, both memories, about 5 minutes
+scripts/hardcaml_equiv.sh -j $(nproc)           # every module, both memories, about 5 minutes
 scripts/hardcaml_equiv.sh -x 1 jspe_timer       # with one planted error, which must be found
 ```
 
