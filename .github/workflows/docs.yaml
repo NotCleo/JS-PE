@@ -12,6 +12,8 @@ on:
       - 'test/**'
       - 'scripts/doc_lint.py'
       - 'scripts/isa_card.py'
+      - 'scripts/tutorial_check.py'
+      - 'scripts/mdblock.py'
       - 'scripts/files_index.py'
       - 'scripts/program_sizes.py'
       - 'scripts/ci_stats.py'
@@ -66,6 +68,10 @@ jobs:
       # D550: ISA card and figure equal what isa.yaml gives
       - name: ISA card
         run: python scripts/isa_card.py --check
+
+      # D602: the programs of the tutorial give the output that the page shows
+      - name: ISA tutorial
+        run: python scripts/tutorial_check.py
 
       # D579: every file under files/ is described in files/README.md
       - name: files index

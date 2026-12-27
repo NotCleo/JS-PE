@@ -218,7 +218,7 @@ def write():
             for ids, d in body:
                 a("| %s (%s) | %s | %s | %s |" % ((", ".join("`%s`" % i for i in ids), num(d["16"]["bytes"]))
                                                  + tuple(num(d[B]["total"]) for B in ("16", "8", "4"))))
-    mdblock.put(os.path.join(ROOT, "docs", "timing.md"), "cycles", "\n".join(o))
+    mdblock.put(os.path.join(ROOT, "docs", "timing.md"), "cycles", mdblock.fit_tables("\n".join(o)))
     print("docs/timing.md 5:", len(o), "lines")
 
 

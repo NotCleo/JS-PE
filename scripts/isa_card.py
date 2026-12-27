@@ -42,7 +42,7 @@ DESC = {
 }
 OPER = {
     "pin": "pK <- a; pJ <- b; s: S <- shift(S, bin)",
-    "jlo": "if pK == 0: PC <- PC + 1 + sext(rel7)", "jhi": "if pK == 1: PC <- PC + 1 + sext(rel7)",
+    "jlo": "if pK == 0: PC <- PC + 1 + rel7", "jhi": "if pK == 1: PC <- PC + 1 + rel7",
     "mov": "rd <- rs", "push": "TXF <- rs[7:0]", "pushh": "TXF <- rs[15:8]", "pull": "rd <- zext(RXF)",
     "pullh": "rd[15:8] <- RXF", "tsync": "T <- P; periodic", "tstop": "T holds", "tset": "T <- rs; one-shot",
     "smp": "B, PAR, RUN <- tap(bin)", "wrst": "N <- 0; PAR <- podd; RUN <- 0", "ovclr": "OVR <- 0",
@@ -245,7 +245,7 @@ def oper(y, i):
             t = "N == 0"
         elif inv:
             t = "!" + t
-        return ("if " + t + ": " if t else "") + "PC <- PC + 1 + sext(rel7)"
+        return ("if " + t + ": " if t else "") + "PC <- PC + 1 + rel7"
     return OPER[i["name"]]
 
 
@@ -364,18 +364,19 @@ def card_md(y):
     n, nf, nc = len(ins), len(y["formats"]), len(y["cregs"])
     L = [f"- {n} instructions, {nf} formats, {len(y['enums']['guard'])} guards, {nc} configuration registers, "
          f"{y['word_bits']}-bit words, {y['addr_bits']}-bit addresses. Normative text: [spec/isa.md](spec/isa.md).",
-         "- Written by [scripts/isa_card.py](../scripts/isa_card.py) from [isa.yaml](spec/isa.yaml), also as [PDF card](isa_card.pdf).",
-         "- `make check` fails if this section, the figure or the PDF differ from isa.yaml.", "",
+         "- The same content for printing: [reference card](isa_card.pdf), two pages.",
+         "- `make check` fails if this section, the figure or the card differ from [isa.yaml](spec/isa.yaml).", "",
          '<picture>',
          '  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/08_isa/formats.dark.svg">',
          '  <img alt="Cleo instruction formats: bit fields of every encoding" src="../diagrams/08_isa/formats.light.svg">',
          '</picture>', "",
          "### Table 1. Instructions by opcode", "",
          "op = the format's fixed top bits; function bits = the other fixed bits; every other bit is a field.", "",
-         "| op | function bits | format | assembly | description | operation | flags |", "|---|---|---|---|---|---|---|"]
-    for i in ins:
-        L.append(f"| `{op_bits(y, i)}` | {code(funct(y, i))} | {i['format']} | {code(asm(i))} | {cell(desc(y, i))} | "
-                 f"{code(oper(y, i))} | {flags(i)} |")
+         "| assembly | op | function bits | format | description |", "|---|---|---|---|---|"]
+    L += [f"| {code(asm(i))} | `{op_bits(y, i)}` | {code(funct(y, i))} | {i['format']} | {cell(desc(y, i))} |" for i in ins]
+    L += ["", "What each one does, in the same order, and the flags it changes:", "",
+          "| assembly | operation | flags |", "|---|---|---|"]
+    L += [f"| {code(asm(i))} | {code(oper(y, i))} | {flags(i)} |" for i in ins]
     und = "; ".join(f"`{u['value']:#06x}` under mask `{u['mask']:#06x}` ({cell(u['doc'])})" for u in y["undefined"])
     L += ["", f"Every word that matches no row traps the engine (halts it with the trap flag and notifies the host), "
               f"and so do these words inside a row: {und}.", "",
@@ -446,7 +447,7 @@ def notation(y):
         f"to {y['word_bits']} bits; `{{a, b}}` = concatenation; `flags(x)` = Z and CY from x, result dropped.",
         "`rd`, `rs` = registers R0..L (3 bits; 2 bits = R0, R1, R2, S in IM and `rb`); a write to T is dropped, L keeps "
         f"{y['addr_bits']} bits. Encoding letters, by isa.yaml field: " + letters(y) + ".",
-        "`imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), -64..+63; `addr9` = "
+        "`imm8` = 8-bit immediate (zero-extended); `simm8` = signed; `rel7` = label - (PC + 1), signed, -64..+63; `addr9` = "
         f"absolute word address 0..{y['mem_words'] - 1}; `#n`, `#m`, `#c` = small immediates from their field width.",
         "`T` = timer count, `P` = period, `C` = compare; `@tick` when T reaches 0, `@tock` when T equals C.",
         "`Z` = 16-bit result is 0; `CY` = carry out, or for `sub`/`cmp` 1 if there is no borrow (rd >= rs, unsigned). "
@@ -517,123 +518,285 @@ def by_unit(y):
 
 # ---------- PDF ----------
 
+DIRECTIVES = [
+    (".equ NAME, expr", "constant; -D NAME=expr overrides it"), (".org addr", "address of the next word"),
+    (".word v, ...", "data words"), (".space n", "n zero words"), (".reserve addr, n", "claim a data region"),
+    ('.include "file"', "insert a shared file"), (".engine n", "what follows belongs to engine n"),
+    (".init / .code", "injected setup / program memory"), (".entry label", "start here after .init"),
+    (".pad PIN, pK [, od] [, inv]", "pK drives this pad (uo0..7, uio0..7)"), (".slots a, b, c, d", "slot map: engine of each slot"),
+    (".filter PIN ...", "3-sample filter on these inputs"), (".if / .else / .endif", "conditional assembly"),
+    ('.assert expr, "text"', "stop with this text if expr is 0"),
+    (".assume armed m", "the guard above waits m clocks or more"), (".deadline n [, label]", "next guard armed within n clocks"),
+]
+PSEUDO = [
+    ("nop", "0x0000, E with no action"), ("sub rd, #n", "add rd, #-n"), ("li rd, #v", "li, and lih if v > 255"),
+    ("jmp label", "JF if within 64 words, else RX"), ("ljmp label", "always RX"),
+    ("loop { a }", "a with rr = rep"), ("loop { a; b }", "a with rr = head, b with rr = tail"),
+]
+CLOCKS = [
+    ("pad edge to pad change", "3 to 4 clk"), ("the same, input filter on", "5 to 6 clk"),
+    ("fire to done", "1 clk"), ("ld / st", "2 to 5 / 1 to 4 clk"), ("next guard armed, prefetched", "1 clk"),
+    ("next guard armed, not prefetched", "2 to 5 clk"), ("unguarded code, default map", "4 clk per word"),
+    ("unguarded code, solo map", "2 clk per word"), ("jmp in the prefetch buffer", "0 clk"),
+]
+NOTES = [
+    "<-  takes effect at the end of the clock in which the instruction fires. {a, b} joins bits; sext / zext extend to 16 bits.",
+    "@guard : op  waits until the guard is true, then does the whole operation in that clock. JF, IM and RX never wait.",
+    "Latched guards keep an event that came while the engine was busy; a second one sets OVR.",
+    "rel7 = label - (PC + 1), -64..+63 words. addr9 = word address 0..511.",
+    "Z: result is 0. CY: carry out; for sub and cmp 1 if rd >= rs (unsigned). B: last bit. PAR: parity of the word.",
+    "RUN: run limit reached. N: bits so far, w = N != 0. MIS: input differs from the last bit driven.",
+    "ea = address from rb and the mode; modes with ! write it back. TXF / RXF: FIFO to / from the host. G: signal flags.",
+    "tap(bin) updates B, PAR and RUN with the input bit. T is read-only, L keeps 9 bits.",
+    "Any word not listed halts the engine with the trap flag. PC + 1 is the default next address.",
+]
+FORMAT_NAME = {"E": "pin and shift", "JP": "jump on a pin", "JF": "jump on a flag", "GM": "move, stream, timer, control",
+               "IM": "immediate", "RX": "ALU, memory, configuration, far jump"}
+
+
 def digest(outs):
     h = hashlib.sha256()
     for p in sorted(outs):
         h.update(p.encode() + b"\0" + outs[p].encode() + b"\0")
+    h.update(repr((DIRECTIVES, PSEUDO, CLOCKS, NOTES, FORMAT_NAME)).encode())
     return h.hexdigest()
+
+
+def merged(y, fmt):
+    # (assembly, name, pattern, operation, flags) of one format; a flag jump and its opposite share a row
+    out = []
+    ins = sorted((i for i in y["instructions"] if i["format"] == fmt), key=lambda i: i["value"])
+    for i in ins:
+        a, d, p, o = asm(i), desc(y, i).split(" (isa.yaml")[0].split(";")[0], pattern(i), oper(y, i)
+        if fmt == "JF":
+            src, inv = cond(y, i)
+            neg = next((j for j in ins if j["value"] == i["value"] | 0x80 and j is not i), None)
+            if inv:
+                continue
+            o = "PC <- PC + 1 + rel7"
+            d = {"true": "always (folded)", "cy": "carry", "z": "zero"}.get(src, COND[src][1].split(" (")[0])
+            if neg:
+                a, p = i["name"] + " / " + neg["name"], p[:10] + "n" + p[11:]
+                o = "if " + COND[src][0] + " (n = 1: not)"
+        out.append((a, d, p, o, flags(i)))
+    return out
 
 
 def pdf(y, path, tag):
     from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.utils import simpleSplit
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.pdfgen import canvas
     fd = os.environ.get("DEJAVU_DIR", "/usr/share/fonts/truetype/dejavu/")
-    for n, f in (("S", "DejaVuSans.ttf"), ("SB", "DejaVuSans-Bold.ttf"), ("M", "DejaVuSansMono.ttf")):
+    for n, f in (("S", "DejaVuSans.ttf"), ("SB", "DejaVuSans-Bold.ttf"), ("M", "DejaVuSansMono.ttf"), ("MB", "DejaVuSansMono-Bold.ttf")):
         pdfmetrics.registerFont(TTFont(n, fd + f))
     PW, PH = landscape(A4)
     c = canvas.Canvas(path, pagesize=(PW, PH), invariant=1)
     c.setTitle("Cleo ISA reference card")
     c.setAuthor("NotCleo/JS-PE")
-    c.setSubject("Generated by scripts/isa_card.py from docs/spec/isa.yaml")
+    c.setSubject("Instruction set of the Cleo protocol emulator")
     c.setKeywords("isa_card-sha256:" + tag)
     th = THEMES["light"]
-    M = 18
+    M, FS, RH = 20, 6.5, 9.5
+    sw = pdfmetrics.stringWidth
 
-    def rgb(h):
-        return tuple(int(h[k:k + 2], 16) / 255 for k in (1, 3, 5))
+    def ink(h, stroke=False):
+        rgb = [int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)]
+        (c.setStrokeColorRGB if stroke else c.setFillColorRGB)(*rgb)
 
-    def fit(t, font, size, w):
-        while size > 3.6 and pdfmetrics.stringWidth(t, font, size) > w:
+    def text(x, y0, t, font="S", size=FS, w=None, col="#1F1E1D", mid=False):
+        while w and size > 4.6 and sw(t, font, size) > w:
             size -= 0.1
-        return size
+        if w and sw(t, font, size) > w + 0.5:
+            sys.exit(f"isa_card: PDF text does not fit: {t}")
+        c.setFont(font, size)
+        ink(col)
+        (c.drawCentredString if mid else c.drawString)(x, y0, t)
 
-    c.setFont("SB", 13)
-    c.setFillColorRGB(*rgb(th["text"]))
-    c.drawString(M, PH - M - 10, "Cleo ISA reference card")
-    c.setFont("S", 6.5)
-    c.setFillColorRGB(*rgb(th["sub"]))
-    c.drawString(M + pdfmetrics.stringWidth("Cleo ISA reference card", "SB", 13) + 12, PH - M - 10, f"{len(y['instructions'])} instructions, {len(y['formats'])} formats, "
-                 f"{y['word_bits']}-bit words; generated from docs/spec/isa.yaml by scripts/isa_card.py "
-                 "(github.com/NotCleo/JS-PE, docs/isa.md)")
-    # figure, top left
-    W, H, prim = figure(y)
-    fw = 340
-    s = fw / W
-    ox, oy = M, PH - M - 20
-    for p in prim:
-        if p[0] == "rect":
-            fill, stroke, _ = th["roles"][p[5]]
-            c.setFillColorRGB(*rgb(fill))
-            c.setStrokeColorRGB(*rgb(stroke))
-            c.setLineWidth(0.5)
-            c.roundRect(ox + p[1] * s, oy - (p[2] + p[4]) * s, p[3] * s, p[4] * s, 1, stroke=1, fill=1)
-        elif p[0] == "line":
-            c.setStrokeColorRGB(*rgb(th["roles"][p[5]][1]))
-            c.setLineWidth(0.3)
-            c.line(ox + p[1] * s, oy - p[2] * s, ox + p[3] * s, oy - p[4] * s)
-        else:
-            _, x, yy, t, size, wt, anc, col = p
-            c.setFillColorRGB(*rgb(th["roles"][col][2] if col in th["roles"] else th[col]))
-            c.setFont("SB" if wt >= 500 else "S", size * s)
-            X, Y = ox + x * s, oy - yy * s - size * s * 0.35
-            (c.drawCentredString if anc == "middle" else c.drawString)(X, Y, t)
-    # notation, under the figure
-    from reportlab.lib.utils import simpleSplit
-    ny = oy - H * s - 10
-    c.setFont("SB", 7)
-    c.setFillColorRGB(*rgb(th["text"]))
-    c.drawString(M, ny, "Notation")
-    ny -= 8
-    c.setFillColorRGB(*rgb(th["sub"]))
-    for b in notation(y) + aliases(y):
-        b = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", b).replace("`", "")
-        lines = simpleSplit(b, "S", 5.6, fw - 8)
-        for k, ln in enumerate(lines):
-            c.setFont("S", 5.6)
+    def rule(x, y0, w, lw=0.4):
+        c.setLineWidth(lw)
+        ink("#1F1E1D", True)
+        c.line(x, y0, x + w, y0)
+
+    def head(x, y0, w, t, sub=""):
+        ink("#1F1E1D")
+        c.rect(x, y0 - 10, w, 10, stroke=0, fill=1)
+        text(x + 4, y0 - 7.6, t, "SB", 7, col="#FFFFFF")
+        text(x + 8 + sw(t, "SB", 7), y0 - 7.6, sub, "S", 6, col="#FFFFFF")
+        return y0 - 10
+
+    def table(x, y0, w, title, cols, rows, sub=""):
+        # cols: (heading, share of the width, font)
+        y0 = head(x, y0, w, title, sub) if title else y0
+        tot = sum(k[1] for k in cols)
+        if any(k[0] for k in cols):
+            xx = x
+            for h, s, _ in cols:
+                text(xx + 2, y0 - RH + 2.2, h, "SB", 5.6)
+                xx += w * s / tot
+            y0 -= RH
+            rule(x, y0, w)
+        for k, r in enumerate(rows):
+            if k % 2:
+                ink("#F3F2EE")
+                c.rect(x, y0 - RH, w, RH, stroke=0, fill=1)
+            xx = x
+            for (h, s, f), t in zip(cols, r):
+                text(xx + 2, y0 - RH + 2.2, t, f, FS if f[0] == "S" else 6.1, w * s / tot - 3)
+                xx += w * s / tot
+            y0 -= RH
+        rule(x, y0, w)
+        return y0 - 6
+
+    def boxes(x, y0, cw, segs, h=10.5):
+        # one encoding as boxes; segs = (kind, hi, lo, label)
+        for kind, hi, lo, lab in segs:
+            fill, stroke, tc = th["roles"][kind]
+            bx, bw = x + (15 - hi) * cw, (hi - lo + 1) * cw
+            ink(fill)
+            ink(stroke, True)
+            c.setLineWidth(0.4)
+            c.rect(bx, y0 - h, bw, h, stroke=1, fill=1)
+            if lab and set(lab) <= {"0", "1"}:
+                for k, ch in enumerate(lab):
+                    text(bx + (k + 0.5) * cw, y0 - h + 3.2, ch, "MB", 6, col=tc, mid=True)
+            else:
+                text(bx + bw / 2, y0 - h + 3.2, lab or "op", "SB", 5.8, bw - 1, tc, True)
+        return y0 - h
+
+    def bits(x, y0, cw):
+        for b in range(16):
+            text(x + (15.5 - b) * cw, y0 - 6, str(b), "S", 4.8, col="#5F5E5A", mid=True)
+        return y0 - 8
+
+    def title(page):
+        text(M, PH - M - 9, "Cleo", "SB", 15)
+        text(M + 46, PH - M - 9, "Instruction set reference card", "S", 10)
+        t = f"{len(y['instructions'])} instructions, {len(y['formats'])} formats, {y['word_bits']}-bit words, {y['mem_words']} words of memory, 4 engines     page {page} of 2"
+        text(PW - M - sw(t, "S", 6.5), PH - M - 9, t, "S", 6.5, col="#5F5E5A")
+        rule(M, PH - M - 14, PW - 2 * M, 1)
+        return PH - M - 21
+
+    # page 1: every format with its bit fields and its instructions
+    G = 14
+    CW = (PW - 2 * M - G) / 2
+    top = title(1)
+    cols = [("Instruction", 76, "M"), ("Name", 104, "S"), ("Encoding", 76, "M"), ("Operation", 121, "M"), ("Flags", 38, "S")]
+    pos = {0: top, 1: top}
+
+    def section(col, fmt):
+        x, yy = M + col * (CW + G), pos[col]
+        d = y["formats"][fmt]
+        yy = head(x, yy, CW, fmt, FORMAT_NAME[fmt] + (": waits on the guard in bits 3 to 0" if d["guarded"] else ": never waits"))
+        cw = CW * 0.72 / 16
+        yy = bits(x, yy, cw)
+        for (f, _), ins in groups(y):
+            if f != fmt:
+                continue
+            names = [i.get("syntax", i["name"]) for i in ins]
+            lst = " ".join(names) if len(names) < 5 else " ".join(names[:2]) + " ... " + names[-1]
+            boxes(x, yy, cw, segments(y, fmt, ins))
+            text(x + 16 * cw + 5, yy - 7.3, lst, "M", 5.7, CW * 0.28 - 6)
+            yy -= 12
+        pos[col] = table(x, yy - 1, CW, "", cols, merged(y, fmt)) - 2
+
+    for col, fmts in ((0, ("E", "JP", "JF", "IM")), (1, ("GM", "RX"))):
+        for f in fmts:
+            section(col, f)
+    x = M
+    pos[0] = table(x, pos[0], CW, "Clocks", [("", 1.5, "S"), ("", 1, "S"), ("", 1.5, "S"), ("", 1, "S")],
+                   [CLOCKS[k] + (CLOCKS[k + 1] if k + 1 < len(CLOCKS) else ("", "")) for k in range(0, len(CLOCKS), 2)],
+                   "at 50 MHz one clock is 20 ns")
+    if min(pos.values()) < M:
+        sys.exit(f"isa_card: PDF page 1 does not fit: {pos}")
+    c.showPage()
+
+    # page 2: guards, registers, options, assembler
+    top = title(2)
+    W3 = (PW - 2 * M - 2 * G) / 3
+    enum = lambda e: {({False: "off", True: "on"}[k] if isinstance(k, bool) else k): v for k, v in y["enums"][e].items()}
+    x, yy = M, top
+    gr = []
+    for g, v in y["enums"]["guard"].items():
+        m = re.fullmatch(r"(rise|fall)_p(\d)", g)
+        if m and m[2] != "0":
+            continue
+        syn = f"@{m[1]} p0..p3" if m else ("(none), @always" if g == "always" else "@" + g)
+        gr.append((f"{v}" + (f"..{v + 3}" if m else ""), syn, {"rise": "rising edge of the pin (latched)", "fall": "falling edge of the pin (latched)"}[m[1]] if m else GUARD[g].split(": only")[0]))
+    yy = table(x, yy, W3, "Guards", [("gggg", 12, "M"), ("Syntax", 32, "M"), ("True when", 56, "S")], gr, "bits 3 to 0 of E, JP and GM")
+    yy = table(x, yy, W3, "Registers", [("No.", 10, "M"), ("Name", 12, "M"), ("Bits", 12, "S"), ("Use", 66, "S")],
+               [(str(v), r, str(y["addr_bits"] if r == "L" else y["word_bits"]), REG[r]) for r, v in y["enums"]["reg"].items()], "rd, rs; IM and rb reach R0, R1, R2, S")
+    A, B, LP = enum("act_a"), enum("act_b"), enum("loop")
+    act = {"none": "no action", "drive0": "drive 0", "drive1": "drive 1", "z": "release the pin", "d": "drive the data bit",
+           "out": "drive it and shift", "q": "drive the tap (TAPCFG alt)", "f": "follow the shifter", "t": "toggle"}
+    lp = {"none": "run once", "rep": "repeat until the word ends", "head": "first of two", "tail": "second of two"}
+    yy = table(x, yy, W3, "Pin actions", [("aa", 8, "M"), ("pK <-", 14, "M"), ("any pin", 78, "S")],
+               [(str(v), {"drive0": "0", "drive1": "1", "none": "-"}.get(k, k), act[k]) for k, v in A.items()], "field aa of E; pin number in pa")
+    yy = table(x, yy, W3, "", [("ab", 8, "M"), ("pJ <-", 14, "M"), ("p0, p1", 28, "S"), ("rr", 8, "M"), ("loop", 12, "M"), ("", 40, "S")],
+               [(str(v), {"drive0": "0", "drive1": "1", "none": "-"}.get(k, k), act[k], str(LP[l]), "-" if l == "none" else l, lp[l])
+                for (k, v), l in zip(B.items(), LP)])
+    yy = table(x, yy, W3, "Memory addressing", [("mm", 8, "M"), ("Syntax", 20, "M"), ("Address", 72, "S")],
+               [(str(v), MEMSYN[k], {"base": "rb", "pre1_wb": "rb + 1, written back to rb", "idx_s": "rb + S", "idx_s_wb": "rb + S, written back to rb"}[k])
+                for k, v in enum("mem_mode").items()], "mode of ld and st; rb = R0, R1, R2 or S")
+    ends = [yy]
+
+    x, yy = M + W3 + G, top
+    yy = head(x, yy, W3, "Configuration registers", "wcfg creg, rs; rcfg reads 16, 17 and 21")
+    lw = 47
+    cw = (W3 - lw) / 16
+    yy = bits(x + lw, yy, cw)
+    short = {"apush": "push", "apull": "pull", "sedge": "edge", "inpin": "pin", "podd": "odd", "lfen": "crc", "p0_inv": "inv", "p1_inv": "inv",
+             "p2_inv": "inv", "p3_inv": "inv", "right": "R"}
+    for r in y["cregs"]:
+        text(x + 1, yy - 7.3, f"{r['index']}", "M", 5.7)
+        text(x + 11, yy - 7.3, r["name"], "MB", 5.7)
+        used, segs = set(), []
+        for n, (h, l) in r["fields"].items():
+            segs.append(("reg" if h - l > 7 else "pin" if h == l else "imm", h, l, short.get(n, n)))
+            used |= set(range(l, h + 1))
+        ink("#B4B2A9", True)
+        c.setLineWidth(0.3)
+        c.rect(x + lw, yy - 10.5, 16 * cw, 10.5, stroke=1, fill=0)
+        boxes(x + lw, yy, cw, segs)
+        yy -= 13
+    yy -= 3
+    field = [("SHCFG", "wl = length - 1; lsb = lowest bit first; pin = input; inv; diff; auto push, pull"),
+             ("TAPCFG", "alt = source of q; odd parity; crc = step the LFSR; rl = run limit; r1 = ones only"),
+             ("TCFG", "frac in 1/256 clock; pre = divide by 1, 16, 256; edge + spin = sync; swin = window"),
+             ("BINDxx", "source of each logical pin, below; inv = inverted"),
+             ("CCk", "lut picks the output for inputs a, b; mode = watcher; WVk = its target"),
+             ("POLY", "LFSR polynomial; LFCFG R = right-shifting (reflected) form")]
+    yy = table(x, yy, W3, "", [("", 15, "M"), ("", 85, "S")], field)
+    rows = []
+    for e, name in (("bind_src", "pin source"), ("cc_sel", "sel_a, sel_b"), ("cc_mode", "watcher mode"), ("alt", "alt (q)"),
+                    ("timer_pre", "pre"), ("sync_edge", "edge")):
+        t = compress(enum(e)).replace("lvl_p0..lvl_p3", "level p0..p3").replace("rise_p0..rise_p3", "rise p0..p3").replace("fall_p0..fall_p3", "fall p0..p3")
+        t = t.replace("8-15 uio0..uio7", "8-15 uio0..7").replace("0-7 ui0..ui7", "0-7 ui0..7").replace("16-23 g0..g7", "16-23 flags g0..7")
+        rows += [(name if not k else "", ln) for k, ln in enumerate(simpleSplit(t, "S", FS, W3 * 0.78 - 5))]
+    yy = table(x, yy, W3, "Field values", [("", 22, "S"), ("", 78, "S")], rows)
+    slot = [(".slots 0, 1, 2, 3", "default: every engine once in 4 clocks"), (".slots 0, 0, 0, 0", "solo: engine 0 in every clock")]
+    yy = table(x, yy, W3, "Memory slots", [("", 40, "M"), ("", 60, "S")], slot, "one read or write per slot")
+    ends.append(yy)
+
+    x, yy = M + 2 * (W3 + G), top
+    yy = table(x, yy, W3, "Assembler directives", [("", 43, "M"), ("", 57, "S")], DIRECTIVES, "[label:] [@guard :] operation [; comment]")
+    yy = table(x, yy, W3, "Short forms", [("", 30, "M"), ("", 70, "S")], PSEUDO)
+    yy = table(x, yy, W3, "Example", [("", 1, "M")], [(t,) for t in (
+        "; send one byte: start bit, 8 data bits, stop bit", "idle:   @hrx  : nop            ; wait for the host",
+        "        tsync                  ; start the bit timer", "        pull  S                ; byte to the shifter",
+        "        @tick : p0 <- 0        ; start bit", "        loop { @tick : p0 <- out }", "        @tick : p0 <- 1        ; stop bit", "        jmp   idle")])
+    yy = head(x, yy, W3, "Notes") - 8
+    for b in NOTES:
+        for k, ln in enumerate(simpleSplit(b, "S", 6.3, W3 - 10)):
             if not k:
-                c.drawString(M, ny, "•")
-            c.drawString(M + 7, ny, ln)
-            ny -= 6.6
-        ny -= 0.8
-    if ny < M:
-        sys.exit("isa_card: PDF notation does not fit")
-    # Table 1, right
-    tx = M + fw + 14
-    cols = [("op", 24, "M"), ("function bits", 62, "M"), ("fmt", 17, "S"), ("assembly", 88, "M"),
-            ("description", 108, "S"), ("operation", 124, "M"), ("flags", 38, "S")]
-    tw = PW - M - tx
-    scale = tw / sum(w for _, w, _ in cols)
-    cols = [(n, w * scale, f) for n, w, f in cols]
-    ins = sorted(y["instructions"], key=lambda i: i["value"])
-    rh = (PH - 2 * M - 22) / (len(ins) + 1)
-    ty = PH - M - 20
-    c.setFillColorRGB(*rgb(th["roles"]["op"][0]))
-    c.rect(tx, ty - rh, tw, rh, stroke=0, fill=1)
-    x = tx
-    c.setFillColorRGB(*rgb(th["roles"]["op"][2]))
-    for n, w, _ in cols:
-        c.setFont("SB", 5.8)
-        c.drawString(x + 1.5, ty - rh + rh * 0.3, n)
-        x += w
-    for k, i in enumerate(ins):
-        top = ty - (k + 1) * rh
-        if k % 2:
-            c.setFillColorRGB(0.965, 0.96, 0.945)
-            c.rect(tx, top - rh, tw, rh, stroke=0, fill=1)
-        row = [op_bits(y, i), funct(y, i), i["format"], asm(i), desc(y, i), oper(y, i), flags(i)]
-        x = tx
-        for (n, w, f), t in zip(cols, row):
-            size = fit(t, f, 5.6, w - 3)
-            c.setFont(f, size)
-            c.setFillColorRGB(*rgb(th["text"] if n != "flags" else th["sub"]))
-            c.drawString(x + 1.5, top - rh + rh * 0.3, t)
-            x += w
-    c.setStrokeColorRGB(*rgb(th["frame"]))
-    c.setLineWidth(0.4)
-    c.line(tx, ty - rh, tx + tw, ty - rh)
-    c.line(tx, ty - (len(ins) + 1) * rh, tx + tw, ty - (len(ins) + 1) * rh)
+                text(x + 1, yy, "\u2022", "S", 6.3)
+            text(x + 7, yy, ln, "S", 6.3)
+            yy -= 8.3
+        yy -= 1.6
+    ends.append(yy)
+    if min(ends) < M - 4:
+        sys.exit(f"isa_card: PDF page 2 does not fit: {ends}")
     c.showPage()
     c.save()
 
@@ -641,7 +804,7 @@ def pdf(y, path, tag):
 # ---------- main ----------
 
 def outputs(y):
-    return {SVG.format("light"): svg(y, "light"), SVG.format("dark"): svg(y, "dark"), MD: mdblock.nb_tables(card_md(y))}
+    return {SVG.format("light"): svg(y, "light"), SVG.format("dark"): svg(y, "dark"), MD: mdblock.fit_tables(card_md(y))}
 
 
 def current(p):

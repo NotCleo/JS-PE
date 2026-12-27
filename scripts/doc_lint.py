@@ -154,11 +154,14 @@ def check_counts(f, out):
             for i, k in enumerate(keys, 1):
                 if k in f and num(m.group(i)) != f[k]:
                     out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
-    # ARCHITECTURE block table: '[jspe_x](..)' or top row: 'N properties' and 'C/T mutants (E equivalent)'
-    for line in read("docs/architecture.md").splitlines():
+    # ARCHITECTURE module tables, the rows of one module joined: 'N properties' and 'C/T mutants (E equivalent)'
+    mods = {}
+    for line in read("docs/architecture.md").replace("<br>", " ").splitlines():
         m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
-        if not m:
-            continue
+        if m:
+            mods[m.group(0)] = mods.get(m.group(0), "") + line
+    for line in mods.values():
+        m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
         b = "top" if m.group(1).startswith("tt_um") else m.group(1)[5:]
         p = re.search(r"(\d+) properties", line)
         if p and int(p.group(1)) != f["per"].get(b):
@@ -585,7 +588,7 @@ def check_info(out):
         out.append(f"docs/spec/hostif.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
-# docs/ai_usage.md section 4: rows of our team's decisions = lines with these phrases, minus false matches
+# docs/ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
 DEC_SAYS = [("README.md", r"(\d+) logged decisions in \[decisions\.md\]"),
@@ -594,8 +597,10 @@ DEC_SAYS = [("README.md", r"(\d+) logged decisions in \[decisions\.md\]"),
 
 
 def check_decisions(out):
-    rows = [l for l in open("docs/decisions.md") if DEC_RX.search(l) and not re.match(r"\|? ?(%s) " % "|".join(DEC_FALSE), l)]
-    n = str(len(rows))
+    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/decisions.md")))[1:]
+    ids = [r.split("\n", 1)[0] for r in rows]
+    out += ["docs/decisions.md: %s has two sections" % i for i in sorted({i for i in ids if ids.count(i) > 1})]
+    n = str(sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows)))
     for p, rx in DEC_SAYS:
         found = re.findall(rx, read(p))
         if len(found) != 1:

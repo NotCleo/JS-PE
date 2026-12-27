@@ -17,6 +17,7 @@ Four identical engines run short programs of `guard : operation` instructions; a
 - [9. Timing closure](#9-timing-closure)
 - [10. Host link, chip side](#10-host-link-chip-side)
 - [11. Why this design](#11-why-this-design)
+  - [11.5 Why the engines are not pipelined](#115-why-the-engines-are-not-pipelined)
 - [12. Hardcaml port](#12-hardcaml-port)
 - [13. Concept diagrams](#13-concept-diagrams)
 - [14. All diagrams](#14-all-diagrams)
@@ -138,27 +139,51 @@ The top module [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) synchroni
 - Cells: synthesized, from `make area` on 2026-12-16; "4 x 1 262" means four instances of that size.
 - Formal: [formal/RESULTS.md](../formal/RESULTS.md); "properties" counts assertions plus helper invariants, all proven. Unit tests: cocotb files under [test/unit/](../test/unit).
 
-| Module | File (lines) | Job | Cells | Tests | Formal |
-|---|---|---|---|---|---|
-| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [src/tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v) (332) | top: reset sync, wiring, `_unused` | 99 | [test/test.py](../test/test.py) (7) | top: 7 properties, k-induction k=4 from an arbitrary state + whole-chip idle bmc 40; 11/11 mutants |
-| [jspe_engine](../src/jspe_engine.v) | [src/jspe_engine.v](../src/jspe_engine.v) (121) | one engine; glue only (stream mux, requests, status) | 4 x 98 | [test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) (12, lockstep vs ISS) | via sub-blocks |
-| [jspe_seq](../src/jspe_seq.v) | [src/jspe_seq.v](../src/jspe_seq.v) (344) | IR/PF/HR, fetch FSM, decode, guards, watchers, events | 4 x 1 262 | engine lockstep | 56 properties, k=1…7; 47/49 mutants (2 equivalent) |
-| [jspe_alu](../src/jspe_alu.v) | [src/jspe_alu.v](../src/jspe_alu.v) (134) | R0–R2, 16-bit ALU, address adder | 4 x 1 099 | engine lockstep | 11 properties, k=2; 18/18 mutants |
-| [jspe_timer](../src/jspe_timer.v) | [src/jspe_timer.v](../src/jspe_timer.v) (88) | T/P/C timer, fraction, prescaler, sync | 4 x 495 | engine lockstep | 12 properties, k=2 (ghost: every prescaler and fraction); 20/20 mutants |
-| [jspe_shift](../src/jspe_shift.v) | [src/jspe_shift.v](../src/jspe_shift.v) (149) | S register, bit counter, taps, auto-transfer | 4 x 482 | engine lockstep | 7 properties, k=2; 21/21 mutants |
-| [jspe_epins](../src/jspe_epins.v) | [src/jspe_epins.v](../src/jspe_epins.v) (98) | 4 logical pins: bind, edges, pin state | 4 x 311 | engine lockstep | 9 properties, k=2; 26/26 mutants |
-| [jspe_link](../src/jspe_link.v) | [src/jspe_link.v](../src/jspe_link.v) (488) | host link: UART framing, commands, registers, streams | 1 546 | [test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) (5) | 23 properties, k=2 (+ bmc 16 cut tasks); 44/44 mutants |
-| [jspe_pins](../src/jspe_pins.v) | [src/jspe_pins.v](../src/jspe_pins.v) (92) | sync, filter, pad config, owner mux, pad registers | 728 | [test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) (7) | 10 properties, k=4; 20/20 mutants |
-| [jspe_mem](../src/jspe_mem.v) | [src/jspe_mem.v](../src/jspe_mem.v) (41) | 512 x 16 memory: IHP SRAM macro, or 128 x 16 flip-flops | 2 | top-level tests | read = last write, both builds, PDR; 9/10 mutants (1 equivalent) |
-| [jspe_fifo](../src/jspe_fifo.v) | [src/jspe_fifo.v](../src/jspe_fifo.v) (45) | 4-deep byte FIFO; RX W=8, TX W=9 | 4 + 4 x 138 / 151 | [test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) (8) | 8 properties, k=2, both widths; 14/14 mutants |
-| [jspe_arb](../src/jspe_arb.v) | [src/jspe_arb.v](../src/jspe_arb.v) (47) | memory slot arbiter | 150 | [test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) (9) | 15 properties, k=4; 6/6 mutants |
-| [jspe_lfsr](../src/jspe_lfsr.v) | [src/jspe_lfsr.v](../src/jspe_lfsr.v) (55) | shared 32-bit LFSR / CRC | 366 | [test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) | 5 properties, k=2; 11/11 mutants |
-| [jspe_sig](../src/jspe_sig.v) | [src/jspe_sig.v](../src/jspe_sig.v) (23) | 8 inter-engine signal flags | 65 | [test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) (7) | 6 properties, k=2; 10/10 mutants |
-| [jspe_feed](../src/jspe_feed.v) | [src/jspe_feed.v](../src/jspe_feed.v) (84) | memory feeder: streams bytes from program memory into one engine's RX FIFO (host-to-engine side) | 279 | [test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) (2) | 19 properties, k=3; 27/28 mutants (1 equivalent) |
-| [jspe_eth_rx](../src/jspe_eth_rx.v) | [src/jspe_eth_rx.v](../src/jspe_eth_rx.v) (192) | 10BASE-T receiver: preamble, SFD, frame ring in program memory, status | 828 | [test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) | 43 properties, k=4; 43/44 mutants (1 equivalent) |
-| [jspe_eth_dpll](../src/jspe_eth_dpll.v) | [src/jspe_eth_dpll.v](../src/jspe_eth_dpll.v) (76) | bit-clock recovery and Manchester decode | 209 | with `jspe_eth_rx` | inside the `eth_rx` proof |
-| [jspe_eth_crc](../src/jspe_eth_crc.v) | [src/jspe_eth_crc.v](../src/jspe_eth_crc.v) (19) | CRC-32 check of the received frame | 112 | with `jspe_eth_rx` | inside the `eth_rx` proof |
-| [jspe_eth_smp](../src/jspe_eth_smp.v) | [src/jspe_eth_smp.v](../src/jspe_eth_smp.v) (17) | samples RXD on the falling edge (2 FF), retimed to the rising edge | 5 | with `jspe_eth_rx` | inside the `eth_rx` proof |
+| Module | File | Job | Cells |
+|---|---|---|---|
+| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [tt_um_notcleo_jspe.v](../src/tt_um_notcleo_jspe.v), 332 lines | top: reset sync, wiring, `_unused` | 99 |
+| [jspe_engine](../src/jspe_engine.v) | [jspe_engine.v](../src/jspe_engine.v), 121 lines | one engine; glue only (stream mux,<br>requests, status) | 4 x 98 |
+| [jspe_seq](../src/jspe_seq.v) | [jspe_seq.v](../src/jspe_seq.v), 344 lines | IR/PF/HR, fetch FSM, decode, guards,<br>watchers, events | 4 x 1 262 |
+| [jspe_alu](../src/jspe_alu.v) | [jspe_alu.v](../src/jspe_alu.v), 134 lines | R0–R2, 16-bit ALU, address adder | 4 x 1 099 |
+| [jspe_timer](../src/jspe_timer.v) | [jspe_timer.v](../src/jspe_timer.v), 88 lines | T/P/C timer, fraction, prescaler, sync | 4 x 495 |
+| [jspe_shift](../src/jspe_shift.v) | [jspe_shift.v](../src/jspe_shift.v), 149 lines | S register, bit counter, taps,<br>auto-transfer | 4 x 482 |
+| [jspe_epins](../src/jspe_epins.v) | [jspe_epins.v](../src/jspe_epins.v), 98 lines | 4 logical pins: bind, edges, pin state | 4 x 311 |
+| [jspe_link](../src/jspe_link.v) | [jspe_link.v](../src/jspe_link.v), 488 lines | host link: UART framing, commands,<br>registers, streams | 1 546 |
+| [jspe_pins](../src/jspe_pins.v) | [jspe_pins.v](../src/jspe_pins.v), 92 lines | sync, filter, pad config, owner mux, pad<br>registers | 728 |
+| [jspe_mem](../src/jspe_mem.v) | [jspe_mem.v](../src/jspe_mem.v), 41 lines | 512 x 16 memory: IHP SRAM macro, or 128 x<br>16 flip-flops | 2 |
+| [jspe_fifo](../src/jspe_fifo.v) | [jspe_fifo.v](../src/jspe_fifo.v), 45 lines | 4-deep byte FIFO; RX W=8, TX W=9 | 4 + 4 x 138 / 151 |
+| [jspe_arb](../src/jspe_arb.v) | [jspe_arb.v](../src/jspe_arb.v), 47 lines | memory slot arbiter | 150 |
+| [jspe_lfsr](../src/jspe_lfsr.v) | [jspe_lfsr.v](../src/jspe_lfsr.v), 55 lines | shared 32-bit LFSR / CRC | 366 |
+| [jspe_sig](../src/jspe_sig.v) | [jspe_sig.v](../src/jspe_sig.v), 23 lines | 8 inter-engine signal flags | 65 |
+| [jspe_feed](../src/jspe_feed.v) | [jspe_feed.v](../src/jspe_feed.v), 84 lines | memory feeder: streams bytes from program<br>memory into one engine's RX FIFO<br>(host-to-engine side) | 279 |
+| [jspe_eth_rx](../src/jspe_eth_rx.v) | [jspe_eth_rx.v](../src/jspe_eth_rx.v), 192 lines | 10BASE-T receiver: preamble, SFD, frame<br>ring in program memory, status | 828 |
+| [jspe_eth_dpll](../src/jspe_eth_dpll.v) | [jspe_eth_dpll.v](../src/jspe_eth_dpll.v), 76 lines | bit-clock recovery and Manchester decode | 209 |
+| [jspe_eth_crc](../src/jspe_eth_crc.v) | [jspe_eth_crc.v](../src/jspe_eth_crc.v), 19 lines | CRC-32 check of the received frame | 112 |
+| [jspe_eth_smp](../src/jspe_eth_smp.v) | [jspe_eth_smp.v](../src/jspe_eth_smp.v), 17 lines | samples RXD on the falling edge (2 FF),<br>retimed to the rising edge | 5 |
+
+How each module is checked:
+
+| Module | Tests | Formal |
+|---|---|---|
+| [tt_um_notcleo_jspe](../src/tt_um_notcleo_jspe.v) | [test/test.py](../test/test.py) (7) | top: 7 properties, k-induction k=4 from an<br>arbitrary state + whole-chip idle bmc 40; 11/11<br>mutants |
+| [jspe_engine](../src/jspe_engine.v) | [test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) (12, lockstep vs ISS) | via sub-blocks |
+| [jspe_seq](../src/jspe_seq.v) | engine lockstep | 56 properties, k=1…7; 47/49 mutants (2 equivalent) |
+| [jspe_alu](../src/jspe_alu.v) | engine lockstep | 11 properties, k=2; 18/18 mutants |
+| [jspe_timer](../src/jspe_timer.v) | engine lockstep | 12 properties, k=2 (ghost: every prescaler and<br>fraction); 20/20 mutants |
+| [jspe_shift](../src/jspe_shift.v) | engine lockstep | 7 properties, k=2; 21/21 mutants |
+| [jspe_epins](../src/jspe_epins.v) | engine lockstep | 9 properties, k=2; 26/26 mutants |
+| [jspe_link](../src/jspe_link.v) | [test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) (5) | 23 properties, k=2 (+ bmc 16 cut tasks); 44/44<br>mutants |
+| [jspe_pins](../src/jspe_pins.v) | [test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) (7) | 10 properties, k=4; 20/20 mutants |
+| [jspe_mem](../src/jspe_mem.v) | top-level tests | read = last write, both builds, PDR; 9/10 mutants<br>(1 equivalent) |
+| [jspe_fifo](../src/jspe_fifo.v) | [test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) (8) | 8 properties, k=2, both widths; 14/14 mutants |
+| [jspe_arb](../src/jspe_arb.v) | [test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) (9) | 15 properties, k=4; 6/6 mutants |
+| [jspe_lfsr](../src/jspe_lfsr.v) | [test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) (8) | 5 properties, k=2; 11/11 mutants |
+| [jspe_sig](../src/jspe_sig.v) | [test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) (7) | 6 properties, k=2; 10/10 mutants |
+| [jspe_feed](../src/jspe_feed.v) | [test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) (2) | 19 properties, k=3; 27/28 mutants (1 equivalent) |
+| [jspe_eth_rx](../src/jspe_eth_rx.v) | [test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) (6) | 43 properties, k=4; 43/44 mutants (1 equivalent) |
+| [jspe_eth_dpll](../src/jspe_eth_dpll.v) | with `jspe_eth_rx` | inside the `eth_rx` proof |
+| [jspe_eth_crc](../src/jspe_eth_crc.v) | with `jspe_eth_rx` | inside the `eth_rx` proof |
+| [jspe_eth_smp](../src/jspe_eth_smp.v) | with `jspe_eth_rx` | inside the `eth_rx` proof |
 
 The SRAM macro takes 45 309 µm² and is not in the cell count. The memory in flip-flops takes 5 002 cells and 162 095 µm².
 
@@ -171,13 +196,13 @@ Area per module, cells per block after layout and the totals: [AREA](area.md).
 
 | Block | What it does | Numbers that matter |
 |---|---|---|
-| Pins (ARCH 2.1) | Input: pad → 2 FF → optional filter → `lvl[15:0]`. Output: one owner per pad, set by the host. | filter +2 clk, removes pulses < 40 ns |
-| Arbiter (ARCH 2.2) | One memory port, four slots; the 8-bit SLOTMAP names the owner of each slot. | `0xE4` = every 4 clk per engine; `0x00` = E0 alone |
-| Memory (ARCH 2.3) | 512 x 16 single-port SRAM, read data one clock after the grant. | 9-bit addresses; undefined after reset or deselect |
-| FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine) and a TX FIFO (engine → host). | depth 4; write to full or read of empty sets OVR |
-| Host link (ARCH 2.5) | UART-style link to the RP2350 ([section 10](#10-host-link-chip-side)). | 8N1 at 16, 8 or 4 clk per bit; H_RDY flow control |
-| Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set, clear and read like pins. | clear wins over set; the host can write all eight |
-| LFSR (ARCH 2.7) | One shared 32-bit LFSR, polynomial programmable, for CRCs. | on a collision the lowest engine wins (D074, D084) |
+| Pins (ARCH 2.1) | Input: pad → 2 FF → optional filter → `lvl[15:0]`.<br>Output: one owner per pad, set by the host. | filter +2 clk, removes pulses <<br>40 ns |
+| Arbiter (ARCH 2.2) | One memory port, four slots; the 8-bit SLOTMAP<br>names the owner of each slot. | `0xE4` = every 4 clk per engine; `0x00`<br>= E0 alone |
+| Memory (ARCH 2.3) | 512 x 16 single-port SRAM, read data one clock<br>after the grant. | 9-bit addresses; undefined after<br>reset or deselect |
+| FIFOs (ARCH 2.4) | Per engine an RX FIFO (host → engine) and a TX FIFO<br>(engine → host). | depth 4; write to full or read of<br>empty sets OVR |
+| Host link (ARCH 2.5) | UART-style link to the RP2350 ([section 10](#10-host-link-chip-side)). | 8N1 at 16, 8 or 4 clk per bit;<br>H_RDY flow control |
+| Signal flags (ARCH 2.6) | Eight flags G0–G7 that engines set, clear and read<br>like pins. | clear wins over set; the host can<br>write all eight |
+| LFSR (ARCH 2.7) | One shared 32-bit LFSR, polynomial programmable,<br>for CRCs. | on a collision the lowest engine<br>wins (D074, D084) |
 
 - Each output pad has a 7-bit configuration `PAD[j]` that only the host writes: enable, open drain, invert, owning engine, logical pin.
 - Two engines can never drive one pad, and a program loaded with all `en` = 0 cannot drive anything.
@@ -190,9 +215,9 @@ Area per module, cells per block after layout and the totals: [AREA](area.md).
 
 | Sub-block | Holds |
 |---|---|
-| `jspe_seq` | armed instruction, prefetch, loop partner, PC, fetch, decode, guards, conditions, watchers, events, run control |
+| `jspe_seq` | armed instruction, prefetch, loop partner, PC, fetch, decode, guards, conditions, watchers, events,<br>run control |
 | `jspe_timer` | T (count), P (period), C (compare), 8-bit fraction, prescaler; events `tick` (T = 0) and `tock` (T = C) |
-| `jspe_shift` | S (1–16-bit word), bit counter N, taps for parity, run length, differential code and LFSR; auto-push/pull |
+| `jspe_shift` | S (1–16-bit word), bit counter N, taps for parity, run length, differential code and LFSR;<br>auto-push/pull |
 | `jspe_alu` | R0–R2, 16-bit add/sub/logic/shift-by-one, address adder for `ld`/`st` |
 | `jspe_epins` | four logical pins p0–p3, each bound to one of 32 sources, with edge detect and an output state |
 
@@ -227,9 +252,9 @@ How an engine keeps up with single bits at a 50 MHz clock:
 
 | Space | Size | Contents |
 |---|---|---|
-| Program/table memory | 512 x 16 (9-bit addresses; flop fallback 128 x 16, alias modulo 128) | code, `.word` tables, buffers of all engines |
+| Program/table memory | 512 x 16 (9-bit addresses; flop fallback 128<br>x 16, alias modulo 128) | code, `.word` tables, buffers of all engines |
 | Engine registers | 8 per engine | R0, R1, R2, S, P, C, T, L |
-| Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0, CC1, WV0, WV1 |
+| Engine configuration | index 0–8 | SHCFG, TAPCFG, TCFG, BIND01, BIND23, CC0,<br>CC1, WV0, WV1 |
 | Shared configuration | index 16–21 | LFSR_LO/HI, POLY_LO/HI, LFCFG; SIG read-only |
 | Host registers | 8-bit address | table in [section 10.5](#105-host-registers) |
 
@@ -302,7 +327,7 @@ Who uses the memory slot that no engine takes, in this order:
 | `jspe_link` | first at the host port | the memory port shared with the two blocks below |
 | 10BASE-T receive block | second | the same port, writes received frames |
 | Memory feeder, `jspe_feed` | third | the same port, reads bytes for an engine's FIFO |
-| `jspe_arb` | one engine or the host port per clock | engines 0 to 3 in their own slots, the host port in the others; output to the SRAM, 512 x 16 |
+| `jspe_arb` | one engine or the host port per clock | engines 0 to 3 in their own slots, the host port<br>in the others; output to the SRAM, 512 x 16 |
 
 Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](https://notcleo.github.io/cleo-gallery/#architecture).
 
@@ -322,7 +347,7 @@ Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](ht
 | 0x30\|m | `RUN m` | - | start engines in m in the same clock | - |
 | 0x40\|m | `STEP m` | - | one instruction, then stop | - |
 | 0x50\|m | `RST m` | - | engine reset + flush its FIFOs | - |
-| 0x60\|e | `EXEC e` | word lo, hi | inject one instruction into stopped engine e | - |
+| 0x60\|e | `EXEC e` | word lo, hi | inject one instruction into stopped<br>engine e | - |
 | 0x70 | `WRMEM` | addr lo, hi, n−1, n words | write 1–256 words | - |
 | 0x71 | `RDMEM` | addr lo, hi, n−1 | read n words | `ESC 0xC1` + 2n bytes |
 | 0x72 | `WRREG` | reg, lo, hi | write a host register | - |
@@ -337,7 +362,7 @@ Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](ht
 | 0x00–0x03 | following data and events belong to engine e |
 | 0x40\|c | event c (0–63) from `evt #c`, in stream order |
 | 0x80\|e, 0x84\|e, 0x88\|e | engine e: overrun set / halted / trapped |
-| 0x8C | link error (framing, break, unknown op, data with no stream, refused command, lost memory write) |
+| 0x8C | link error (framing, break, unknown op, data with no stream, refused command, lost<br>memory write) |
 | 0xC1, 0xC3, 0xC4 | replies to `RDMEM`, `RDREG`, `SYNC` |
 
 - Scheduling: reply in progress, then notices, then engine streams (a stream is served until empty, or 4 entries when another engine has data waiting).
@@ -349,17 +374,17 @@ Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](ht
 |---|---|---|---|
 | 0x00 | ID | R | 0x4A10 |
 | 0x01 | LINK | RW | bit time 16 / 8 / 4 clk |
-| 0x02 | SLOTMAP | RW | memory slot owners, reset 0xE4; accepted only with all engines stopped |
+| 0x02 | SLOTMAP | RW | memory slot owners, reset 0xE4; accepted only with all<br>engines stopped |
 | 0x03 | SIG | RW | signal flags G7–G0 |
 | 0x04 | FILT | W | input filter enables (16 inputs) |
 | 0x05 | PINS | R | synchronized input levels |
 | 0x06 | ECLR | W | clear overrun / halt-trap flags |
-| 0x08–0x0B | EST0–3 | R | engine status: PC, running, waiting, overrun, trap, halted, RX/TX FIFO not empty |
+| 0x08–0x0B | EST0–3 | R | engine status: PC, running, waiting, overrun, trap,<br>halted, RX/TX FIFO not empty |
 | 0x0C | FEED | RW | memory feeder: enable, target engine, done flag |
 | 0x0D | FADDR | RW | next memory word the feeder reads |
 | 0x0E | FLEN | RW | bytes still to feed |
-| 0x10–0x1F | PAD_UO0–7, PAD_UIO0–7 | W | pad configuration: logical pin, engine, invert, open-drain, enable |
-| 0x20–0x24 | ERXCFG, ERXB, ERXS, ERXST, ERXCMD | RW / R / W | 10BASE-T receiver: enable, ring base and slot size, drop and underrun counts, flag clear |
+| 0x10–0x1F | PAD_UO0–7, PAD_UIO0–7 | W | pad configuration: logical pin, engine, invert,<br>open-drain, enable |
+| 0x20–0x24 | ERXCFG, ERXB, ERXS, ERXST, ERXCMD | RW / R / W | 10BASE-T receiver: enable, ring base and slot size,<br>drop and underrun counts, flag clear |
 
 Engine registers are not host registers; the host reads them by `EXEC`-ing `push R0` and reading the stream.
 
@@ -387,8 +412,8 @@ The assembler writes a `.bin` image: header `"JSPE"`, version 1, record count, t
 | Raw rate per direction at 50 MHz | 312.5 / 625 / 1250 KB/s at 16 / 8 / 4 clk per bit |
 | Overhead | 1 link byte per data byte (2 for 0x1B); stream change +2; event 2 bytes |
 | Host → FIFO latency | 9.5 B + 3 clk after the start bit (155 / 79 / 41 clk) |
-| FIFOs | 4 bytes each way per engine; H_RDY keeps 2 entries in reserve, so no host byte is lost |
-| With the PIO link (B = 4, 48 MHz) | 1.18 MB/s host → chip, 1.2 MB/s chip → host, into a 16 KB DMA ring; emulated only |
+| FIFOs | 4 bytes each way per engine; H_RDY keeps 2 entries in reserve, so no host<br>byte is lost |
+| With the PIO link (B = 4, 48 MHz) | 1.18 MB/s host → chip, 1.2 MB/s chip → host, into a 16 KB DMA ring; emulated<br>only |
 
 The PIO rate holds only as fast as the consumer reads. On-board parsing was not measured, and 0.8 MB/s over USB CDC is an assumption.
 
@@ -412,11 +437,11 @@ The host library, the cold start of the board and the scenario runner: [SOFTWARE
 
 | Alternative | What speaks for it | Why Cleo is not that | Where |
 |---|---|---|---|
-| One event-driven CPU with timed pin channels (candidate C, "CONDUCTOR") | familiar to program, compact | slow to react as soon as two protocols run | D009, [ARCH_CANDIDATES](history/arch_candidates.md) |
-| An eFPGA fabric | runs any logic | does not fit the area of 32 tiles next to a program memory | D009 |
-| Fixed blocks (a UART, an SPI, an I2C block, line-code engines) | small and fast for planned protocols | useless for every other protocol | D013, D029 |
-| Hardware bit lanes with a field sequencer (candidate A, "LANES") | fast for the protocols whose lanes were built | the same limit as fixed blocks, one level lower | D009, D017 |
-| A PIO-style state machine | proven for pin timing | runs an instruction, then waits; a late program loses the edge | D018, D019, D054 |
+| One event-driven CPU with timed<br>pin channels (candidate C,<br>"CONDUCTOR") | familiar to program,<br>compact | slow to react as soon as two<br>protocols run | D009,<br>[ARCH_CANDIDATES](history/arch_candidates.md) |
+| An eFPGA fabric | runs any logic | does not fit the area of<br>32 tiles next to a program<br>memory | D009 |
+| Fixed blocks (a UART, an SPI, an<br>I2C block, line-code engines) | small and fast for<br>planned protocols | useless for every other protocol | D013, D029 |
+| Hardware bit lanes with a field<br>sequencer (candidate A, "LANES") | fast for the protocols<br>whose lanes were built | the same limit as fixed blocks,<br>one level lower | D009, D017 |
+| A PIO-style state machine | proven for pin timing | runs an instruction, then waits;<br>a late program loses the edge | D018, D019, D054 |
 
 Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, and the fixed memory slots let the assembler prove the worst-case reaction.
 
@@ -428,19 +453,19 @@ Cleo's instruction holds a guard and does its whole operation in the clock the e
 
 | # | Decision | Rejected | D-IDs |
 |---|---|---|---|
-| 1 | Four reactive engines; every instruction is `guard : operation`, held until the guard fires | A "LANES" (hardware bit lanes + field sequencer), C "CONDUCTOR" (one event-driven CPU + timed pin channels), an eFPGA fabric | D009, D017 |
-| 2 | One memory port, strict time division (4 slots), 1-word prefetch with jump folding; slot map set at load time | fixed priority between engines; depth-2 prefetch; run-time slot donation | D018, D025, D027 |
-| 3 | Guard events are latched; a late instruction answers late, a second event sets OVR | instantaneous (unlatched) events | D019 |
-| 4 | Micro-loop as 2 bits inside the pin/shift instruction, ended by the shifter's word boundary | a `loop n` header word; a separate iteration counter | D024 |
-| 5 | Follow pin + word-boundary auto-transfer instead of a shift-on-edge unit | an autonomous shifter armed by one instruction | D020, D026 |
-| 6 | Bit-level helpers are generic taps (parity, run length, differential, shared LFSR), no line-code engines | fixed NRZI / Manchester / stuffing / CRC pipelines | D013, D029 |
-| 7 | One owner per output pad, host-only drive enable | engine-side output binding with OR/priority resolution; fixed pin roles | D014, D033 |
-| 8 | 3-pin UART-style host link, clock-ratio-locked, push model with escape-multiplexed streams | SPI host link (pull model); host on `uio`; more pins | D001, D011, D031 |
-| 9 | Configuration and start go through the ISA (`wcfg`, host-injected `EXEC`); no init code in memory | a host configuration bus with read-back muxes | D030 |
-| 10 | Static arming bound in the assembler; waits credited only by a stated `.assume` | trusting simulation alone; crediting prefetch implicitly | D054, D100 |
+| 1 | Four reactive engines; every instruction is<br>`guard : operation`, held until the guard fires | A "LANES" (hardware bit lanes + field<br>sequencer), C "CONDUCTOR" (one event-driven<br>CPU + timed pin channels), an eFPGA fabric | D009, D017 |
+| 2 | One memory port, strict time division (4 slots),<br>1-word prefetch with jump folding; slot map set<br>at load time | fixed priority between engines; depth-2<br>prefetch; run-time slot donation | D018, D025,<br>D027 |
+| 3 | Guard events are latched; a late instruction<br>answers late, a second event sets OVR | instantaneous (unlatched) events | D019 |
+| 4 | Micro-loop as 2 bits inside the pin/shift<br>instruction, ended by the shifter's word<br>boundary | a `loop n` header word; a separate iteration<br>counter | D024 |
+| 5 | Follow pin + word-boundary auto-transfer instead<br>of a shift-on-edge unit | an autonomous shifter armed by one<br>instruction | D020, D026 |
+| 6 | Bit-level helpers are generic taps (parity, run<br>length, differential, shared LFSR), no line-code<br>engines | fixed NRZI / Manchester / stuffing / CRC<br>pipelines | D013, D029 |
+| 7 | One owner per output pad, host-only drive enable | engine-side output binding with OR/priority<br>resolution; fixed pin roles | D014, D033 |
+| 8 | 3-pin UART-style host link, clock-ratio-locked,<br>push model with escape-multiplexed streams | SPI host link (pull model); host on `uio`;<br>more pins | D001, D011,<br>D031 |
+| 9 | Configuration and start go through the ISA<br>(`wcfg`, host-injected `EXEC`); no init code in<br>memory | a host configuration bus with read-back<br>muxes | D030 |
+| 10 | Static arming bound in the assembler; waits<br>credited only by a stated `.assume` | trusting simulation alone; crediting<br>prefetch implicitly | D054, D100 |
 | 11 | 16-bit data path | 8-bit data path with a 16-bit timer | D022 |
-| 12 | Program memory in flops (128 x 16) after the SRAM macro failed LVS; later the 512 x 16 macro after a fixed power grid (shipped) | further macro attempts before the deadline (taken up in v2 step 1) | D003, D010, D062, D063, D128–D131 |
-| 13 | Pads load the engine's registered pin state (+1 clk latency) to close timing | keeping the combinational pin-value → pad path | D081 |
+| 12 | Program memory in flops (128 x 16) after the<br>SRAM macro failed LVS; later the 512 x 16 macro<br>after a fixed power grid (shipped) | further macro attempts before the deadline<br>(taken up in v2 step 1) | D003, D010,<br>D062, D063,<br>D128–D131 |
+| 13 | Pads load the engine's registered pin state<br>(+1 clk latency) to close timing | keeping the combinational pin-value → pad<br>path | D081 |
 
 ### 11.3 The decisions one by one
 
@@ -532,14 +557,62 @@ Cleo's instruction holds a guard and does its whole operation in the clock the e
 
 | Topic | Decision | D-IDs |
 |---|---|---|
-| ISA trim | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed after the Phase 3 review; 67 instructions | D048 |
-| Area rule | placed cell area ≤ 60 % of the *core* (724.9k µm²), not the nominal die | D051, D063, D083 |
+| ISA trim | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed after the Phase 3 review; 67<br>instructions | D048 |
+| Area rule | placed cell area ≤ 60 % of the *core* (724.9k µm²), not the nominal die | D051, D063,<br>D083 |
 | Area freeze | from Phase 7 RTL changes are bug fixes only; one since the freeze (D109) | D083, D109 |
 | Reload while running | short `RDMEM` read-back chunks so running streams wait < 2 000 clk | D088 |
 | Clock check in the image | `.bin` CLK record; the loader refuses a wrong `clk` | D089 |
-| Formal method | wrappers around unmodified RTL, assume-guarantee: link proven against a free host, so the sequencer's host obligations need no host rule | D106, D107, D114, D116 |
-| Flow tuning | AREA synthesis and fanout limits tried and reverted after failing slow-corner setup | D119, D120, D121 |
+| Formal method | wrappers around unmodified RTL, assume-guarantee: link proven against a<br>free host, so the sequencer's host obligations need no host rule | D106, D107,<br>D114, D116 |
+| Flow tuning | AREA synthesis and fanout limits tried and reverted after failing<br>slow-corner setup | D119, D120,<br>D121 |
 | Gate-level sign-off | all 45 tests on the netlist (CI `gl_test`, run 45553919240) | D122, D123 |
+
+### 11.5 Why the engines are not pipelined
+
+An engine finishes one instruction before the next one starts to wait. A deeper pipeline would not make programs faster, because with the default slot map the memory gives each engine one word every 4 clocks.
+
+What an engine does for one instruction:
+
+| Step | Clocks | Where the time goes |
+|---|---|---|
+| Fetch | 2 to 5, default slot map | waits for the engine's own memory slot, then one clock to read the SRAM |
+| Wait | as long as the event takes | the guard is compared with pins, timer and FIFOs in every clock |
+| Execute | 1 | pin, shifter, timer or ALU, all in the clock in which the guard is true |
+
+What already overlaps:
+
+- One word is prefetched. While an instruction waits, the next one is read, so it is ready 1 clock after the current one fires (D018).
+- An unconditional `jmp` is followed inside the prefetch buffer and never executed, so a loop closes without a lost clock (D025).
+- The loop bits in an instruction repeat it, or a pair, without any fetch (D024).
+- Fetch and execute therefore run at the same time already. What is missing are several instructions in execution at once.
+
+What a deeper pipeline would run into:
+
+- Protocol code mostly waits. The time of a program is set by the bit rate on the wire, not by the instruction rate.
+- The memory is the limit: one port, 512 words, four engines. More stages would wait for the same slot.
+- A guard may depend on the instruction before it: a timer that was just started, a flag, a pin that was just driven. It could only be tested after that instruction is complete, or with extra forwarding logic.
+- Many instructions are followed by a jump on a sampled bit. Every wrong guess would throw away fetched words, and the slots they used.
+- The reaction would get slower: each register between the pin and the pad adds a clock to the 3 to 4 there are now.
+- `.deadline` is a proof because an engine has few states. With a deeper pipeline the bound would depend on what is in every stage ([ISA section 8](isa.md#8-static-arming-bound)).
+
+What it would have cost:
+
+| Item | Number | Source |
+|---|---|---|
+| One engine | 52 484 µm² synthesized, and there are four | [AREA](area.md) |
+| Second prefetch word | about 45 cells per engine, helps one SPI case that<br>the solo slot map covers already | D025 |
+| Prefetching the target of a jump, built and measured | 11 450 µm² for four engines | D438 |
+| The same, timing | setup slack of -1.215 ns in the slow corner at<br>50 MHz, so it was removed | D438 |
+
+- The longest path ends at the inputs of the SRAM: a guard becomes true, and that decides which word is fetched next. A register in this path would add a clock to every fetch (D425).
+
+With more area we would do this first, in this order:
+
+1. A second SRAM macro (45 309 µm²), with two engines on each, so that every engine gets a slot every 2 clocks. That shortens the wait for a fetch, which is the real limit.
+2. A second prefetch word, once the memory can fill it.
+3. A CRC unit per engine, because today one unit is shared.
+4. More engines rather than faster ones: protocols need parallel waiting more than arithmetic.
+
+These are ideas. None of them has been built or measured, except the prefetcher above.
 
 ## 12. Hardcaml port
 
@@ -660,7 +733,7 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | [bridge_uart_spi](../diagrams/03_protocols/bridge_uart_spi.light.svg) | Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0) | [view](https://notcleo.github.io/cleo-gallery/#bridge_uart_spi) |
 | [bridge_i2c_uart](../diagrams/03_protocols/bridge_i2c_uart.light.svg) | Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#bridge_i2c_uart) |
 | [monitor](../diagrams/03_protocols/monitor.light.svg) | SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#monitor) |
-| [fault_injection](../diagrams/03_protocols/fault_injection.light.svg) | Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1) | [view](https://notcleo.github.io/cleo-gallery/#fault_injection) |
+| [fault_injection](../diagrams/03_protocols/fault_injection.light.svg) | Fault injection: a fault word per engine, written by the host, read by the engine<br>(uart_tx.s FAULTS=1) | [view](https://notcleo.github.io/cleo-gallery/#fault_injection) |
 | [memory_data](../diagrams/03_protocols/memory_data.light.svg) | Data in program memory: tables, buffers, rings and the feeder | [view](https://notcleo.github.io/cleo-gallery/#memory_data) |
 | [v01_lint](../diagrams/04_verification/v01_lint.light.svg) | 1 · Lint and structure: Verilator and yosys read every RTL file | [view](https://notcleo.github.io/cleo-gallery/#v01_lint) |
 | [v02_isa_source](../diagrams/04_verification/v02_isa_source.light.svg) | 2 · One ISA source: isa.yaml generates every encoding | [view](https://notcleo.github.io/cleo-gallery/#v02_isa_source) |
@@ -684,7 +757,7 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | [v19b_usbip](../diagrams/04_verification/v19b_usbip.light.svg) | 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP | [view](https://notcleo.github.io/cleo-gallery/#v19b_usbip) |
 | [v19c_arp_tap](../diagrams/04_verification/v19c_arp_tap.light.svg) | 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device | [view](https://notcleo.github.io/cleo-gallery/#v19c_arp_tap) |
 | [v20_pio_model](../diagrams/04_verification/v20_pio_model.light.svg) | 20 · PIO host link: checked on a PIO model that two references agree with | [view](https://notcleo.github.io/cleo-gallery/#v20_pio_model) |
-| [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board | [view](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
+| [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a<br>board | [view](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
 | [v22_trial](../diagrams/04_verification/v22_trial.light.svg) | 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip | [view](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | [v24_overview](../diagrams/04_verification/v24_overview.light.svg) | 24 · Every method, by the layer it checks | [view](https://notcleo.github.io/cleo-gallery/#v24_overview) |
 | [formats](../diagrams/08_isa/formats.light.svg) | The 6 instruction formats, field by field | [view](https://notcleo.github.io/cleo-gallery/#isa_formats) |
@@ -777,10 +850,10 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | engine | one of four identical units that hold and execute one instruction at a time (E0–E3) |
 | guard | the event an instruction waits for: `@tick`, `@rise p0`, `@hrx`, …; written `guard : operation` |
 | slot map | which engine owns each of the four memory slots; it fixes every engine's fetch time |
-| arming bound | the assembler's worst-case clocks from one guard firing to the next being armed; `.deadline` turns it into an error |
+| arming bound | the assembler's worst-case clocks from one guard firing to the next being armed; `.deadline` turns<br>it into an error |
 | host link | the 3-pin UART-style link to the RP2350 that loads programs and carries data |
 | ISS | instruction-set simulator, the cycle-accurate Python model of the chip ([sw/jspe_iss.py](../sw/jspe_iss.py)) |
 | lockstep | RTL and ISS run together, and every output pad is compared in every clock |
 | GL | gate level: simulation of the post-layout netlist with the IHP cell models |
-| X start-up | a gate-level run where every flip-flop starts unknown; the models keep X values that silicon would not have |
+| X start-up | a gate-level run where every flip-flop starts unknown; the models keep X values that silicon would<br>not have |
 | Pmod | a small plug-in board on the demo board's connectors |

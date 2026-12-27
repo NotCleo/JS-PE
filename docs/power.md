@@ -5,12 +5,48 @@ Power figures from simulated activity on the post-layout netlist, for whole work
 - The flow gives 10.86 mW at 50 MHz in the typical corner; nothing was measured on silicon.
 - The first part is measured by the [power workflow](../.github/workflows/power.yaml); the last section is a hand estimate of the IR drop, next to the flow's own result.
 
+- [What a workload is, and how a figure is made](#what-a-workload-is-and-how-a-figure-is-made)
 - [Three workloads (D453, D566)](#three-workloads-d453-d566)
 - [Per scenario](#per-scenario)
 - [Method](#method)
+- [Scripts](#scripts)
 - [Checks](#checks)
 - [Limits](#limits)
 - [IR drop: hand estimate (VERIF_PLAN 9)](#ir-drop-hand-estimate-verif_plan-9)
+
+## What a workload is, and how a figure is made
+
+A chip uses power mostly when its signals change, so a power figure is only as good as the list of changes behind it.
+
+- A workload is a recorded run: a program on the chip and its traffic on the pins, for example a UART that sends and receives while an SPI controller reads.
+- The recording says how often every signal changed. This is the activity, and it goes into the power tool.
+- Without a recording the tool assumes the same default activity everywhere. The flow's 10.86 mW is such a figure.
+
+From a program to milliwatts:
+
+1. The program runs in the simulator with a partner model, and every input of the chip is recorded, clock by clock.
+2. The same inputs go into the final netlist: every standard cell of the layout, with its real connections. The outputs must equal those of the simulator in every clock, or the run fails.
+3. During a window of 10 000 clocks, a change of any cell pin is written to a file with its time (VCD).
+4. OpenSTA reads the netlist, the resistance and capacitance of every wire (SPEF), the clock, the power tables of the cells and the SRAM (liberty files), and the VCD.
+5. It counts the changes of every pin and adds up the power of every cell. This is repeated for three corners: slow, typical and fast.
+
+- The file format is VCD only. The shorter SAIF format, which holds counts without times, is not used.
+
+What the tool adds up for each cell:
+
+| Part | What it is | How it is computed | Typical corner, flow figure |
+|---|---|---|---|
+| Internal power | charge moved inside a cell when its<br>inputs or its output change, the<br>clock pin of a flip-flop included | energy per change from the<br>liberty file, times changes<br>per second | 8.95 mW |
+| Switching power | charging the wire and the input pins<br>that a cell drives | half of capacitance times<br>voltage squared, times<br>changes per second | 1.86 mW |
+| Leakage power | current through transistors that are<br>off | a fixed value per cell and<br>corner | 0.05 mW |
+
+- Most of the internal power is the clock pins of the 2 573 flip-flops. They change twice in every clock, whatever the program does.
+
+What is left out:
+
+- Glitches: the simulation has no gate delays, so the short extra changes inside a clock do not appear.
+- The pads, the Tiny Tapeout multiplexer and the board.
+- Measured silicon: there is none yet.
 
 ## Three workloads (D453, D566)
 
@@ -23,10 +59,10 @@ The flow's 10.86 mW uses OpenSTA's default switching activity, not a workload. H
 | Workload (clock) | Slow, 1.08 V 125 °C | Typical, 1.20 V 25 °C | Fast, 1.32 V −40 °C |
 |---|---|---|---|
 | flow figure, default activity (50 MHz) | 8.63 mW | 10.86 mW | 13.50 mW |
-| idle: out of reset, link synchronised, no program running (50 MHz) | 8.72 mW | 10.78 mW | 13.39 mW |
-| program load: UART TX and RX programs over the host link at 4 clocks per bit (50 MHz) | 8.74 mW | 10.83 mW | 13.45 mW |
-| busy: UART TX + RX at 1 Mbaud and SPI controller at 6.25 MHz, three engines (50 MHz) | 9.11 mW | 11.32 mW | 14.07 mW |
-| Ethernet: 10BASE-T reception into the RX ring (40 MHz) | 7.08 mW | 8.76 mW | 10.90 mW |
+| idle: out of reset, link synchronised, no<br>program running (50 MHz) | 8.72 mW | 10.78 mW | 13.39 mW |
+| program load: UART TX and RX programs over the<br>host link at 4 clocks per bit (50 MHz) | 8.74 mW | 10.83 mW | 13.45 mW |
+| busy: UART TX + RX at 1 Mbaud and SPI controller<br>at 6.25 MHz, three engines (50 MHz) | 9.11 mW | 11.32 mW | 14.07 mW |
+| Ethernet: 10BASE-T reception into the RX ring<br>(40 MHz) | 7.08 mW | 8.76 mW | 10.90 mW |
 
 Against the flow's 10.86 mW, idle is 0.7 % lower and busy 4.2 % higher; the Ethernet row has another clock.
 
@@ -204,15 +240,15 @@ Scenarios with similar activity share a workload: pad edges, instructions and me
 | Workload | Also stands for |
 |---|---|
 | `uart-tx-8n1-1m` | `dman-tx-one0`, `multi-uart-mon`, `multi-uart-echo`, `dman-tx-one1` |
-| `uart-rx-8n1-1m` | `multidrop-rx`, `dmx512`, `updi-225k`, `i2c-ctrl-100k`, `i2c-mc-100k`, `smbus-pec-100k`, `dshot150`, `hx711`, `sent-tx-3us`, `j1850-pwm`, `uart-hd-1m`, `fault-uart-tx`, `stepdir-pre1`, `dman-rx-one0`, `ssi-enc-ctrl`, `i2c-mon-400k`, `uart-tx-9bit`, `uart-tx-even`, `uart-tx-odd`, `uart-tx-mark`, `uart-tx-space`, `uart-tx-stop1.5`, `uart-tx-stop2`, `uart-tx-inv`, `uart-tx-msb`, `uart-rx-9bit`, `uart-rx-even`, `uart-rx-odd`, `uart-rx-mark`, `uart-rx-space`, `uart-rx-stop2`, `uart-rx-8n1-921600`, `uart-rx-inv`, `uart-rx-msb`, `rs485-tx`, `dman-rx-one1`, `uart-rx-7bit`, `uart-rx-6bit`, `uart-rx-5bit`, `quad-gen`, `uart-rx-rts`, `uart-mon-ts1`, `uart-mon-ts2`, `spi-mon-ts` |
+| `uart-rx-8n1-1m` | `multidrop-rx`, `dmx512`, `updi-225k`, `i2c-ctrl-100k`, `i2c-mc-100k`, `smbus-pec-100k`,<br>`dshot150`, `hx711`, `sent-tx-3us`, `j1850-pwm`, `uart-hd-1m`, `fault-uart-tx`,<br>`stepdir-pre1`, `dman-rx-one0`, `ssi-enc-ctrl`, `i2c-mon-400k`, `uart-tx-9bit`, `uart-tx-even`,<br>`uart-tx-odd`, `uart-tx-mark`, `uart-tx-space`, `uart-tx-stop1.5`, `uart-tx-stop2`, `uart-tx-inv`,<br>`uart-tx-msb`, `uart-rx-9bit`, `uart-rx-even`, `uart-rx-odd`, `uart-rx-mark`, `uart-rx-space`,<br>`uart-rx-stop2`, `uart-rx-8n1-921600`, `uart-rx-inv`, `uart-rx-msb`, `rs485-tx`, `dman-rx-one1`,<br>`uart-rx-7bit`, `uart-rx-6bit`, `uart-rx-5bit`, `quad-gen`, `uart-rx-rts`, `uart-mon-ts1`,<br>`uart-mon-ts2`, `spi-mon-ts` |
 | `spi-ctrl-mode0` | `spi-ctrl-ncs4` |
 | `spi-tgt-mode0` | `swd-dp`, `spi-tgt-mode1`, `spi-tgt-mode3`, `spi-tgt-mode2`, `spi-3wt`, `spi-3wt-nsm`, `spi-flash-dual` |
 | `i2c-ctrl-400k` | `i2c-ctrl-10bit`, `ws2812`, `sk6812`, `multi-listen-uart`, `i2c-ctrl-stretch`, `multi-i2c-pair` |
-| `i2c-tgt-400k` | `sd-spi`, `i2c-tgt-gc`, `i2c-tgt-pec`, `i2c-regs`, `swd-dp-mdrop`, `hx711-dev`, `bridge-i2c-uart-50`, `i2c-tgt-ten`, `ti-ssi-tgt-rx`, `fault-i2c-tgt`, `i2c-eeprom`, `spi-ctrl-1m`, `swo-man`, `swo-man-pol` |
+| `i2c-tgt-400k` | `sd-spi`, `i2c-tgt-gc`, `i2c-tgt-pec`, `i2c-regs`, `swd-dp-mdrop`, `hx711-dev`,<br>`bridge-i2c-uart-50`, `i2c-tgt-ten`, `ti-ssi-tgt-rx`, `fault-i2c-tgt`, `i2c-eeprom`, `spi-ctrl-1m`,<br>`swo-man`, `swo-man-pol` |
 | `can-2a-500k` | `can-2b-500k`, `can-1m`, `can-sjw`, `can-triple`, `dshot600`, `fault-can` |
 | `usb-dev-in` | `usb-dev-opts`, `usb-host-in` |
 | `eth-tx-40m` | `arp-udp-tx` |
-| `uart-tx-8n1-115200` | `uart-tx-8n1-300`, `uart-tx-cts`, `uart-rx-8n1-115200`, `autobaud-9600`, `autobaud-115200`, `uart-mon-ts0`, `uart-gap-modbus`, `uart-brk`, `uart-brk-even`, `irda-tx-9600`, `irda-rx-9600`, `irda-tx-115200`, `irda-rx-115200`, `lin-resp-19200`, `lin-resp-125000`, `lin-ctrl`, `sdi12-1200`, `midi`, `sbus`, `i2c-tgt-100k`, `i2c-mon-100k`, `bridge-uart-spi-434`, `eth-nlp`, `eth-lp-rx`, `ps2-dev`, `ps2-host`, `meter-pre0`, `meter-pre1`, `meter-ext`, `freq`, `nec-rx`, `pwm-50k`, `servo`, `ppm`, `stepdir-pre2`, `ir-tx-36k`, `ir-tx-38k`, `ir-tx-40k`, `ir-rx-nec`, `ir-rx-rc5`, `ir-rx-rc6`, `ir-rx-sony`, `hcsr04`, `hcsr04-dev`, `onewire-std`, `onewire-od`, `onewire-dev`, `dht22`, `dht22-dev`, `ssi-enc-dev`, `sent-rx-3us`, `sent-rx-90us`, `sent-tx-90us`, `psi5-tx-125k`, `psi5-rx-125k`, `psi5-tx-189k`, `psi5-rx-189k`, `wiegand-tx`, `wiegand-rx`, `dali`, `dali-gear`, `cec-init`, `cec-fol`, `j1850-vpw`, `tm1637`, `irig-tx`, `irig-rx`, `ltc-tx-24`, `ltc-rx-24`, `ltc-tx-25`, `ltc-rx-25`, `ltc-tx-30`, `ltc-rx-30`, `ltc-tx-30df`, `ltc-rx-30df`, `em4100`, `em4100-inv`, `qi`, `multi-ps2-pair`, `multi-lp-crc`, `iso7816-direct`, `iso7816-inverse`, `uart-tx-8n1-921600`, `uart-tx-5bit`, `uart-tx-6bit`, `uart-tx-7bit`, `eth-flp`, `psi5-tx-sync`, `uart-gap-idle` |
+| `uart-tx-8n1-115200` | `uart-tx-8n1-300`, `uart-tx-cts`, `uart-rx-8n1-115200`, `autobaud-9600`,<br>`autobaud-115200`, `uart-mon-ts0`, `uart-gap-modbus`, `uart-brk`, `uart-brk-even`, `irda-tx-9600`,<br>`irda-rx-9600`, `irda-tx-115200`, `irda-rx-115200`, `lin-resp-19200`, `lin-resp-125000`, `lin-ctrl`,<br>`sdi12-1200`, `midi`, `sbus`, `i2c-tgt-100k`, `i2c-mon-100k`, `bridge-uart-spi-434`, `eth-nlp`, `eth-lp-rx`,<br>`ps2-dev`, `ps2-host`, `meter-pre0`, `meter-pre1`, `meter-ext`, `freq`, `nec-rx`, `pwm-50k`, `servo`, `ppm`,<br>`stepdir-pre2`, `ir-tx-36k`, `ir-tx-38k`, `ir-tx-40k`, `ir-rx-nec`, `ir-rx-rc5`, `ir-rx-rc6`, `ir-rx-sony`,<br>`hcsr04`, `hcsr04-dev`, `onewire-std`, `onewire-od`, `onewire-dev`, `dht22`, `dht22-dev`, `ssi-enc-dev`,<br>`sent-rx-3us`, `sent-rx-90us`, `sent-tx-90us`, `psi5-tx-125k`, `psi5-rx-125k`, `psi5-tx-189k`,<br>`psi5-rx-189k`, `wiegand-tx`, `wiegand-rx`, `dali`, `dali-gear`, `cec-init`, `cec-fol`, `j1850-vpw`,<br>`tm1637`, `irig-tx`, `irig-rx`, `ltc-tx-24`, `ltc-rx-24`, `ltc-tx-25`, `ltc-rx-25`, `ltc-tx-30`,<br>`ltc-rx-30`, `ltc-tx-30df`, `ltc-rx-30df`, `em4100`, `em4100-inv`, `qi`, `multi-ps2-pair`, `multi-lp-crc`,<br>`iso7816-direct`, `iso7816-inverse`, `uart-tx-8n1-921600`, `uart-tx-5bit`,<br>`uart-tx-6bit`, `uart-tx-7bit`, `eth-flp`, `psi5-tx-sync`, `uart-gap-idle` |
 | `modbus-rtu` | `profibus`, `spi-flash`, `can-listen`, `can-fd-listen`, `dshot300`, `autobaud-1000000`, `quad-dec` |
 | `spi-tgt-cshi` | `i2s-tx`, `microwire-nsm` |
 | `spi-mon-mode0` | `spi-mon-mode1`, `spi-mon-mode2`, `spi-mon-mode3` |
@@ -277,6 +313,7 @@ Largest difference: 0.7 %.
 <!-- end of per scenario -->
 
 ## Method
+
 1. [test/power_gl.py](../test/power_gl.py) runs each workload on the netlist with the instruction-set simulator in lockstep, so the activity belongs to correct operation.
    - Program load is outside the window. Windows: 10 000 clocks (idle, busy), 9 529 clocks = two 126-byte frames (Ethernet).
    - In the busy window the SPI moves 99 words and the UART 20 characters each way.
@@ -285,6 +322,25 @@ Largest difference: 0.7 %.
    - [test/power_replay.py](../test/power_replay.py) puts the same inputs on the netlist and compares all 24 outputs with the ISS on every clock.
    - The window is 10 000 clocks from the first traffic, or the whole run if it is shorter ([activity.csv](scenarios/activity.csv) has the lengths).
 4. CI: [power.yaml](../.github/workflows/power.yaml).
+
+## Scripts
+
+| Name | What it does |
+|---|---|
+| [power.yaml](../.github/workflows/power.yaml) | the CI workflow that runs all of the steps below |
+| [power-setup](../.github/actions/power-setup/action.yml) | fetches the netlist, wire data and clock of the sign-off run, and the PDK |
+| [power_gl.py](../test/power_gl.py) | the first three workloads on the netlist, with the simulator in lockstep |
+| [power_scn.py](../scripts/power_scn.py) | the scenario workloads: records them, groups scenarios that act alike, replays them, makes the<br>table |
+| [pwr_rec.py](../scripts/pwr_rec.py) | records the pins of a scenario's test, with all host traffic on the real link |
+| [pwr_calls.py](../scripts/pwr_calls.py) | longer traffic for scenarios whose own test is too short |
+| [power_replay.py](../test/power_replay.py) | puts a recording on the netlist and compares all outputs |
+| [tb.v](../test/tb.v) | the test bench; writes the VCD while the window is open |
+| [vcd_window.py](../scripts/vcd_window.py) | cuts the VCD to the window |
+| [gds_file.py](../scripts/gds_file.py) | downloads single files of a layout run |
+| [power_sta.sh](../scripts/power_sta.sh) | starts OpenSTA once for each corner |
+| [power.tcl](../scripts/power.tcl) | the OpenSTA commands: read everything, check the coverage, report the power |
+| [power_table.py](../scripts/power_table.py) | the table of the first workloads; fails if the flow's own figure does not come back |
+| [pwr_doc.py](../scripts/pwr_doc.py) | puts the results per scenario into this page |
 
 ## Checks
 - Without a VCD the same script returns the flow's 8.627 and 10.861 mW (the job fails above 1 % difference).

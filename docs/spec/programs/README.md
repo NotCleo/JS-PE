@@ -1,7 +1,7 @@
 # Program sizes and load times
 
 One row for each of the 112 protocol programs in this folder, built with its default options.
-Written by [scripts/program_sizes.py](../../../scripts/program_sizes.py); `make check` fails if it is out of date. What each program does: [protocols.md](../../protocols.md).
+What each program does: [protocols.md](../../protocols.md).
 
 - Words: 16-bit words of program memory, out of 512. An option (`-D`) can change them.
 - `.bin`: the image file in bytes, with its header, the register settings and the start-up instructions.
