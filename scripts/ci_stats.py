@@ -9,6 +9,7 @@ import statistics
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from math import fsum  # the same total in every Python version; sum() changed in 3.12
 
 from mdblock import get, nb_tables, put
 
@@ -69,7 +70,7 @@ def by(rows, key):
 
 def tables(rows):
     wf = by(rows, lambda r: r["workflow"])
-    order = sorted((w for w in wf if w != OLD), key=lambda w: -sum(r["minutes"] for r in wf[w])) + ([OLD] if OLD in wf else [])
+    order = sorted((w for w in wf if w != OLD), key=lambda w: -fsum(r["minutes"] for r in wf[w])) + ([OLD] if OLD in wf else [])
     days = sorted({r["start_utc"][:10] for r in rows})
     c = Counter(r["result"] for r in rows)
     ev = Counter(r["event"] for r in rows)
@@ -80,7 +81,7 @@ def tables(rows):
             f"- Busiest day: {max(Counter(r['start_utc'][:10] for r in rows).items(), key=lambda x: x[1])[0]} with "
             f"{max(Counter(r['start_utc'][:10] for r in rows).values())} runs.\n")
     line = lambda name, rs: [name, n(len(rs)), n(sum(r["result"] == "success" for r in rs)), n(sum(r["result"] == "failure" for r in rs)),
-                             n(sum(r["result"] == "cancelled" for r in rs)), rate(rs), n(sum(r["minutes"] for r in rs))]
+                             n(sum(r["result"] == "cancelled" for r in rs)), rate(rs), n(fsum(r["minutes"] for r in rs))]
     row = lambda x: "| " + " | ".join(x) + " |\n"
     t1 = row(["Workflow", "Runs", "Passed", "Failed", "Cancelled", "Success rate", "Minutes"]) + "|---|---:|---:|---:|---:|---:|---:|\n"
     t1 += "".join(row(line("removed workflows" if w == OLD else f"[{w}](../.github/workflows/{w}.yaml)", wf[w])) for w in order) + row([f"**{x}**" for x in line("All", rows)])
@@ -143,7 +144,7 @@ def per_day(rows):
 
 def charts(rows):
     wf = by([r for r in rows if r["workflow"] != OLD], lambda r: r["workflow"])
-    mins = sorted(((w, sum(r["minutes"] for r in rs)) for w, rs in wf.items()), key=lambda x: -x[1])
+    mins = sorted(((w, fsum(r["minutes"] for r in rs)) for w, rs in wf.items()), key=lambda x: -x[1])
     ok = {w: Counter(r["result"] for r in rs) for w, rs in wf.items()}
     good = [(w, 100 * ok[w]["success"] / max(1, ok[w]["success"] + ok[w]["failure"])) for w, _ in mins]
     return {"minutes.svg": bars("Minutes per workflow, all runs together", mins, mins[0][1], n),
