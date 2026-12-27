@@ -9,6 +9,8 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 - [2. The flow, step by step](#2-the-flow-step-by-step)
 - [3. What we changed in config.json, and why](#3-what-we-changed-in-configjson-and-why)
 - [4. SRAM power straps](#4-sram-power-straps)
+- [Did you change anything in the flow that we or Tiny Tapeout should know about? (SRAM power fixes, custom timing constraints, pinned tool versions)](#did-you-change-anything-in-the-flow-that-we-or-tiny-tapeout-should-know-about-sram-power-fixes-custom-timing-constraints-pinned-tool-versions)
+- [Clock and bit-rate calculations](#clock-and-bit-rate-calculations)
 - [5. Tools, languages and libraries](#5-tools-languages-and-libraries)
 - [6. ASIC terms used here](#6-asic-terms-used-here)
 - [7. CI workflows](#7-ci-workflows)
@@ -17,11 +19,11 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 
 | Goal | Target | Result | Details |
 |---|---|---|---|
-| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.059 ns slack; 60 MHz not met | [TIMING](timing.md) |
+| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.059 ns slack; 60 MHz<br>not met | [TIMING](timing.md) |
 | Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [AREA](area.md) |
-| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate 2.1 % per net | [POWER](power.md) |
-| Clean checks | 0 violations: DRC, LVS, antenna, slew, capacitance; Tiny Tapeout precheck passes | met | [VERIFICATION](verification.md#4-timing-physical-and-power-sign-off) |
-| RTL | one clock, no latches, no gated clocks, no combinational loops | met, checked by `make lint` and `make struct` | [ARCHITECTURE](architecture.md) |
+| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate<br>2.1 % per net | [POWER](power.md) |
+| Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [VERIFICATION](verification.md#4-timing-physical-and-power-sign-off) |
+| RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [ARCHITECTURE](architecture.md) |
 
 The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.yaml` differs from it.
 
@@ -32,8 +34,8 @@ The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.
 | [00 PDK](../files/00_PDK/README.md) | IHP SG13 CMOS5L at one pinned version | ciel |
 | [01 Sources](../files/01_SOURCE_FILES/README.md) | 19 Verilog modules, one header generated from isa.yaml | - |
 | [02 Lint](../files/02_RTL_LINT/README.md) | 0 errors, 0 warnings | Verilator |
-| [03 Functional verification](../files/03_FUNCTIONAL_VERIFICATION/README.md) | RTL against the simulator and bus models | Icarus Verilog, cocotb, pytest, sigrok |
-| [04 Formal verification](../files/04_FORMAL_VERIFICATION/README.md) | properties of every block for all inputs (outside the layout run) | SymbiYosys |
+| [03 Functional verification](../files/03_FUNCTIONAL_VERIFICATION/README.md) | RTL against the simulator and bus models | Icarus Verilog, cocotb,<br>pytest, sigrok |
+| [04 Formal verification](../files/04_FORMAL_VERIFICATION/README.md) | properties of every block for all inputs (outside the<br>layout run) | SymbiYosys |
 | [05 Constraints](../files/05_CONSTRAINTS/README.md) | 20 ns clock, 4 ns input and output delay | SDC, config.json |
 | [06 Flow scripts](../files/06_FLOW_SCRIPTS/README.md) | the exact command of every step | LibreLane |
 | [07 Synthesis](../files/07_SYNTHESIS/README.md) | RTL to standard cells, no unmapped cells | Yosys, ABC |
@@ -70,13 +72,13 @@ The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.
 | `PL_TARGET_DENSITY_PCT` | 60 | room for buffers and routing |
 | `PL_TIMING_DRIVEN` | 1 | placement follows the critical paths |
 | `PL_RESIZER_HOLD_SLACK_MARGIN`, `GRT_RESIZER_HOLD_SLACK_MARGIN` | 0.1, 0.05 ns | hold repair keeps a small reserve |
-| `RUN_POST_GRT_DESIGN_REPAIR` | 1 | repairs slew and capacitance again with routed wire lengths |
-| `DESIGN_REPAIR_MAX_SLEW_PCT`, `..._CAP_PCT` and the `GRT_` pair | 50 | repairs well before the limit, so the slow corner has no violations |
-| `DESIGN_REPAIR_MAX_WIRE_LENGTH` and the `GRT_` one | 200 µm | splits long wires (D436) |
-| `EXTRA_EXCLUDED_CELLS` | `sg13cmos5l_IOPad*` | keeps pad cells of the library out of synthesis and repair (D434) |
-| `MACROS` | SRAM at 3.36, 18.9 µm, orientation FS | next to the edge, with its pins towards the logic (D370) |
-| `PDN_CFG`, `PDN_MACRO_CONNECTIONS` | own script; `VDD!`, `VDDARRAY!`, `VSS!` | connects the SRAM's supply pins (section 4) |
-| `FP_PDN_VPITCH`, `VOFFSET`, `VSPACING` | 67.66, 17.39, 3.52 µm | lines the power stripes up with the SRAM's supply columns |
+| `RUN_POST_GRT_DESIGN_REPAIR` | 1 | repairs slew and capacitance again with<br>routed wire lengths |
+| `DESIGN_REPAIR_MAX_SLEW_PCT`, `..._CAP_PCT`<br>and the `GRT_` pair | 50 | repairs well before the limit, so the slow<br>corner has no violations |
+| `DESIGN_REPAIR_MAX_WIRE_LENGTH` and the `GRT_`<br>one | 200 µm | splits long wires (D436) |
+| `EXTRA_EXCLUDED_CELLS` | `sg13cmos5l_IOPad*` | keeps pad cells of the library out of<br>synthesis and repair (D434) |
+| `MACROS` | SRAM at 3.36, 18.9 µm,<br>orientation FS | next to the edge, with its pins towards the<br>logic (D370) |
+| `PDN_CFG`, `PDN_MACRO_CONNECTIONS` | own script; `VDD!`, `VDDARRAY!`,<br>`VSS!` | connects the SRAM's supply pins (section 4) |
+| `FP_PDN_VPITCH`, `VOFFSET`, `VSPACING` | 67.66, 17.39, 3.52 µm | lines the power stripes up with the SRAM's<br>supply columns |
 | `RUN_KLAYOUT_DRC`, `RUN_MAGIC_DRC` | 1, 0 | the KLayout deck is the one for this process |
 
 Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup in the slow corner (D119 to D121). Other experiments are in [flow_sweep](spec/flow_sweep.md).
@@ -87,6 +89,110 @@ Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup
 - [src/pdn_cfg.tcl](../src/pdn_cfg.tcl) reads the macro's supply columns from its abstract and draws a Metal4 strap over each of the 40 (D129, D130).
 - For the current PDK version the macro moved to y = 18.9 µm and the stripes were shifted to match (D370).
 - Until this worked, a 128-word memory in flip-flops was the product. It stays as a build option, `-DJSPE_MEM_FLOP`.
+
+## Did you change anything in the flow that we or Tiny Tapeout should know about? (SRAM power fixes, custom timing constraints, pinned tool versions)
+
+Yes, in three places. All of them are in [src/config.json](../src/config.json) and [src/pdn_cfg.tcl](../src/pdn_cfg.tcl); the layout is made by the unchanged Tiny Tapeout action, and nothing was edited by hand.
+
+SRAM power:
+
+- The stock power grid stops at the edge of a macro, which left the supply pins of the SRAM open. LVS found it (D128).
+- Our own `PDN_CFG` script adds a Metal4 strap over each of the 40 supply columns of the macro (D129, D130, D370).
+- The stripes have another pitch and offset than the template (67.66 and 17.39 µm instead of 50 µm), so that they meet the columns.
+- `VDD!` and `VDDARRAY!` of the macro are both connected to `VPWR`, `VSS!` to `VGND`.
+- Any design with this SRAM macro in the stock flow needs the same fix. Section 4 has the details.
+
+Timing constraints:
+
+- There is no SDC file of our own. The flow uses the generic one of LibreLane ([review](spec/sdc_review.md)).
+- Its values: 20 ns clock period, 4 ns input and output delay, 0.25 ns clock uncertainty, 5 % derating. There are no false paths and no multicycle paths.
+- We set the clock period and the hold margins, and asked for stricter repair: slew and capacitance to half of the limit, wires split at 200 µm.
+- Placement follows the critical paths, and repair runs once more after global routing.
+
+Checks that differ from the template:
+
+- KLayout DRC is on and Magic DRC is off. The KLayout deck is the one that the precheck uses for this process (D129).
+- `ERROR_ON_ILLEGAL_OVERLAPS` is 0, because the abstract of the macro has a blocked area that holds no metal in the real layout (D129).
+- Pad cells of the library are excluded from synthesis. One LibreLane version used them as buffers (D434).
+
+Tool versions:
+
+- We do not pin the layout tools: they come with the Tiny Tapeout action `ttihp27a`, which moved several times during the project.
+- The sign-off run of these pages used LibreLane 3.1.0rc1 and PDK commit e73adb4.
+- The run on the submitted tag used LibreLane 3.1.0 with the same PDK. The slack changed by at most 0.002 ns (D574).
+- Icarus Verilog, Yosys and SymbiYosys are pinned: one release of the OSS CAD Suite, checked by its SHA-256 (D281).
+- The Python packages are pinned in [requirements.txt](../requirements.txt).
+
+## Clock and bit-rate calculations
+
+How the clock and the fastest rate of each protocol follow from a few numbers. The measured counts are in [TIMING 5](timing.md#5-cycle-counts-per-scenario).
+
+### The common case: UART, SPI, I2C and similar
+
+- Clocks per bit = clock frequency / bit rate. At 50 MHz one clock is 20 ns.
+- The timer counts whole clocks, so the result must be a whole number, or the timer adds a fraction in steps of 1/256 clock.
+- With a fraction the average rate is right, and a single edge is at most 1 clock early or late.
+- The next instruction must be ready before the next event. That gives the smallest number of clocks per bit of each program.
+- A partner's edge is answered 3 to 4 clocks later, 70 to 90 ns with the pads. Where the partner makes the clock, this time has to fit into half a clock period.
+
+| Protocol | Calculation at 50 MHz | Clocks per bit |
+|---|---|---|
+| UART, 1 Mbaud | 50 000 000 / 1 000 000 | 50 |
+| UART, 115 200 baud | 434.03: 434 and 7/256 | 434, sometimes 435 |
+| UART, 921 600 baud | 54.25: 54 and 64/256 | 54, every fourth 55 |
+| SPI controller, 6.25 MHz | 50 / 6.25 | 8 |
+| I2C, 400 kHz | 50 000 / 400 | 125 |
+| CAN, 500 kbit/s | 50 000 / 500 | 100 |
+| WS2812, 794 kbit/s | 3 phases of 21 clocks | 63 |
+
+What sets the limit:
+
+| Program | Fewest clocks per bit | Fastest rate | Reason |
+|---|---|---|---|
+| UART transmitter | 11 | 4.5 Mbaud | the start bit after a stop bit is ready after 10 clocks |
+| UART receiver | 15 | 3.3 Mbaud | it must wait for the next start bit after the stop sample |
+| SPI controller | 8 | 6.25 MHz | the answer of the target needs 50 ns and passes the input<br>synchronizer |
+| SPI target | 12.5 | 4 MHz | half a period is 125 ns, the answer takes 4 to 5 clocks<br>and the pads |
+| I2C controller | 60 | 0.83 MHz | the low and high times of the standard, plus the fetches<br>between them |
+| I2C target | 125 | 400 kHz | each phase must last longer than the 14 clocks to the next<br>guard |
+
+How exact a UART has to be:
+
+- The receiver takes its last sample 9.5 bits after the start edge. Half a bit of error there is too much, so both sides together may differ by about 5 %.
+- Our side uses little of that: with the fraction, the error of the average rate is below 1/256 clock per bit.
+
+### 10BASE-T: 10 Mbit/s, clock exactly 40 MHz
+
+- One bit lasts 100 ns and has two halves of 50 ns, because Manchester coding changes the level in the middle of every bit.
+- The receiver samples on both clock edges: 40 MHz x 2 = 80 million samples per second, 8 per bit, 4 per half.
+- 8 is built into the receiver's clock recovery, which counts one bit as 8 samples. Another clock frequency gives another number, so nothing valid is decoded.
+- Sampling on both edges also needs a clock that is high for half of the time.
+- The transmitter needs a whole number of clocks per 50 ns half: 1 at 20 MHz, 2 at 40 MHz.
+- At 50 MHz a half would be 2.5 clocks. Every second edge would be 10 ns off, a fifth of a half bit, and the receiver would see 10 samples per bit instead of 8.
+
+### USB low speed: 1.5 Mbit/s, clock 48 MHz
+
+- 48 / 1.5 = 32 clocks per bit, exactly.
+- 50 / 1.5 = 33.33. The program cuts this to 33, so every bit would be 1 % too short.
+- USB allows 1.5 % for low speed. Two thirds of that would be gone before any other error, and no build was tested, so 50 MHz is not supported.
+- Full speed has 12 Mbit/s: 4 clocks per bit at 48 MHz, and a program needs 14.
+
+### S/PDIF: 48 kHz audio, fraction needed
+
+- A frame has 64 bits and every bit two halves: 48 000 x 128 = 6.144 million halves per second.
+- 50 / 6.144 = 8.14 clocks. The timer uses 8 and 35/256, which is 0.016 % too fast.
+- Edges move by 1 clock, 0.12 of a half bit. A clock of 43 MHz gives exactly 7 clocks and no such movement.
+- The receiver needs at least 8 clocks per half, so 48 kHz is the fastest rate at 50 MHz.
+
+### Very slow rates
+
+- The timer has 16 bits: at most 65 536 clocks per event, 1.3 ms at 50 MHz.
+- Below 763 baud the UART programs divide the clock by 16 first, below 48 baud by 256. Events are then exact to 16 or 256 clocks.
+
+### The host link
+
+- The bit time is 16, 8 or 4 clocks by definition, so the ratio is exact at every clock frequency. The host's baud rate is the clock divided by that number.
+- The error budget: [TIMING 2.1](timing.md#21-the-host-link-16-8-or-4-clocks-per-bit).
 
 ## 5. Tools, languages and libraries
 
@@ -101,18 +207,18 @@ Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup
 |---|---|
 | LibreLane | 3.1.0rc1, in the Tiny Tapeout action `ttihp27a` |
 | PDK | IHP SG13 CMOS5L, open_pdks commit e73adb4 |
-| Python packages | cocotb 2.0.1, pytest 8.4.2, pytest-xdist 3.8.0, pyyaml 6.0.3, pioasm 1.3.8 ([test/requirements.txt](../test/requirements.txt)) |
+| Python packages | cocotb 2.0.1, pytest 8.4.2, pytest-xdist 3.8.0, pyyaml 6.0.3, pioasm 1.3.8 ([requirements.txt](../requirements.txt)) |
 | Hardcaml port | OCaml 5.3.0, Hardcaml v0.17.1 |
 
 ## 6. ASIC terms used here
 
 | Term | Meaning in this project |
 |---|---|
-| CTS | clock tree synthesis: buffers that bring the clock to all 2 573 flip-flops at nearly the same time |
+| CTS | clock tree synthesis: buffers that bring the clock to all 2 573 flip-flops at nearly the same<br>time |
 | PDN | power distribution network: the metal stripes and rails that carry the supply |
 | Antenna rule | a long wire can collect charge during manufacture and damage a gate; diodes carry it away |
 | Fill and decap | cells without logic in the empty sites: they keep the layers even and buffer the supply |
-| STA, corner | static timing analysis adds up all delays; a corner is one set of process, voltage, temperature |
+| STA, corner | static timing analysis adds up all delays; a corner is one set of process, voltage,<br>temperature |
 | Setup, hold slack | the time left before the clock edge, and after it, in which data must be stable |
 | LVS | layout versus schematic: the drawn transistors and wires equal the netlist |
 | LEC | logic equivalence check: the final netlist computes the same functions as the RTL |
@@ -123,14 +229,67 @@ Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup
 
 | Workflow | Runs on | Checks | Typical time |
 |---|---|---|---|
-| [test](../.github/workflows/test.yaml) | push that touches RTL, tests or tools | system tests in lockstep with the simulator, block tests | 12 to 15 min |
-| [verify](../.github/workflows/verify.yaml) | push that touches RTL, tools or proofs | software tests, all proofs, equivalence with the frozen RTL | 25 to 38 min |
-| [gds](../.github/workflows/gds.yaml) | push that touches `src/` or `info.yaml`, or by hand | layout, precheck, gate-level tests, viewer page | 1 h 40 min to 2 h 15 min |
-| [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or by hand | gate level with slow-corner delays | 2 h 20 min to 4 h 35 min |
-| [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or by hand | final netlist equals RTL, 20 planted errors | 4 to 9 min |
-| [power](../.github/workflows/power.yaml) | push that touches its scripts, or by hand | power from simulated activity at three corners | 10 to 23 min |
-| [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level with three seeds | 1 h 30 min to 2 h 10 min |
+| [test](../.github/workflows/test.yaml) | push that touches RTL, tests or<br>tools | system tests in lockstep with the<br>simulator, block tests | 12 to 15 min |
+| [verify](../.github/workflows/verify.yaml) | push that touches RTL, tools or<br>proofs | software tests, all proofs, equivalence<br>with the frozen RTL | 25 to 38 min |
+| [gds](../.github/workflows/gds.yaml) | push that touches<br>`src/` or `info.yaml`, or by hand | layout, precheck, gate-level tests,<br>viewer page | 1 h 40 min to 2 h 15 min |
+| [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner delays | 2 h 20 min to 4 h 35 min |
+| [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or<br>by hand | final netlist equals RTL, 20 planted<br>errors | 4 to 9 min |
+| [power](../.github/workflows/power.yaml) | push that touches its scripts, or<br>by hand | power from simulated activity at three<br>corners | 10 to 23 min |
+| [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level<br>with three seeds | 1 h 30 min to 2 h 10 min |
 | [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
-| [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57 planted errors, three system tests | 4 to 11 min |
-| [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated tables, the datasheet | about 1 min |
-| [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that touch `src/` or `info.yaml` | `src/` and `info.yaml` equal the tag `rtl-freeze` | under 1 min |
+| [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
+| [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet | about 1 min |
+| [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that touch<br>`src/` or `info.yaml` | `src/` and `info.yaml` equal the tag<br>`rtl-freeze` | under 1 min |
+
+### Jobs that are split
+
+Every part is a machine of its own, and one summary job fails when a part fails or a test is missing.
+
+| Workflow | Job | Split into |
+|---|---|---|
+| test | system tests | 4 parts, about equal in time |
+| verify | software tests | 4 parts; the proofs run in one more job |
+| gds | gate-level tests | 8 parts |
+| sdf | gate level with delays | 10 tests, one machine each |
+| power | scenario workloads | 6 parts |
+| full | slow software tests | 8 parts |
+| full | random programs, simulator / RTL /<br>whole chip | 6 / 4 / 8 parts |
+| full | gate level from random states | 3 seeds x 6 parts |
+| full | gate level from unknown states | 6 parts |
+| hardcaml | equivalence | 6 cases: blocks, two memory builds, three with planted errors |
+| hardcaml | simulation | 3 tests |
+| interop | outside software | 3 jobs: OpenOCD and USB/IP client, Linux USB, Linux ARP |
+| workspace | Docker image and guide | amd64 and arm64, plus native Ubuntu and the dev container |
+
+### What is cached
+
+| Item | Key | Used by |
+|---|---|---|
+| OSS CAD Suite, one pinned<br>release | its version; the download is checked by<br>SHA-256 | every job that simulates or proves |
+| IHP PDK | the PDK commit of the layout run | gate level, sdf, neteq, power |
+| Python packages | content of requirements.txt | test, verify, docs, interop, hardcaml |
+| Docker image | tag of the commit in the container registry | workspace |
+
+### Artifacts
+
+GitHub keeps them for 90 days; no workflow sets another time.
+
+| Workflow | Artifacts |
+|---|---|
+| gds | `tt_submission` (GDS, netlist, parasitics), `GDS_logs` (all reports, 345 MB), a picture,<br>precheck reports, gate-level results |
+| test, verify | results and logs per part, formal results |
+| sdf, neteq, power, full | logs, reports and one table per run |
+| hardcaml | the generated Verilog and the proof logs |
+
+- The reports behind the numbers of these pages are also in [files/](../files/README.md), so they stay after the artifacts are gone.
+
+### What starts a run
+
+- A push starts a workflow only if it changes a path that the workflow lists. A change of text alone starts docs.
+- A new push to the same branch cancels the older run of the same workflow. full and freeze are not cancelled.
+- Pushing a tag starts nothing.
+- Every workflow except freeze can be started by hand, for example the layout run on the final commit.
+- verify has a switch for the mutation runs, which are off by default. full takes the number of the layout run whose netlist it tests.
+- full also starts by itself every Sunday at 03:00 UTC.
+- sdf, neteq and power read the netlist of the sign-off run, not the newest one. Its number is written in the workflow file.
+- workspace is not in the table above: it builds the Docker image and follows the [guide](../template/README.md) step by step, on main and on pull requests that change it.
