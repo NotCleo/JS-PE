@@ -63,6 +63,7 @@
 | [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
 | [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
 | [scn_load.py](scn_load.py) | measures how long each program takes to load | cycles.py, docs workflow |
+| [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/isa.md#14-write-your-own-program) as printed | `make check` |
 | [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
 
 ## Power

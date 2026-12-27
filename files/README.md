@@ -46,7 +46,7 @@
 
 ## Every file in this folder
 
-One row per file, by step folder. The list is written by [files_index.py](../scripts/files_index.py) and checked by `make check`.
+One row per file, by step folder.
 
 <!-- files_index:begin -->
 ### 00_PDK

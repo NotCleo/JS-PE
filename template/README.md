@@ -521,7 +521,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another |
 
-Everything else, with a program explained clock by clock: [ISA](../docs/isa.md).
+Everything else, with a program explained clock by clock: [ISA](../docs/isa.md). A step-by-step tutorial for writing programs: [ISA section 14](../docs/isa.md#14-write-your-own-program).
 
 ## 6. Write your own protocol
 

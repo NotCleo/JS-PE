@@ -82,7 +82,7 @@ make swtest-all    # all of them
 - `isa.yaml` is the only place where an encoding is written down.
 - `gen_isa.py` makes [sw/isa_def.py](../sw/isa_def.py) (assembler and ISS), [src/jspe_isa.vh](../src/jspe_isa.vh) (RTL) and the header of the proofs.
 - `--check` fails in CI when one of them is stale, or when two instructions overlap.
-- [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](isa.md#12-every-encoding) and the PDF card from the same file.
+- [scripts/isa_card.py](../scripts/isa_card.py) makes the tables of [ISA section 12](isa.md#12-every-encoding) and the [reference card](isa_card.pdf) from the same file.
 
 ## 5. Host library (`host/jspe.py`)
 
@@ -228,7 +228,7 @@ dune exec bin/generate.exe -- -o build all
 | [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of isa.md, docs/isa_card.pdf and the formats figure from isa.yaml |
 | [layout_map.py](../scripts/layout_map.py) | draws the labelled layout from the final DEF |
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
-| [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document |
+| [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document; breaks long table cells |
 | [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
 | [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
 | [pio_check_pico.py](../scripts/pio_check_pico.py) | checks the PIO model against the pico-examples UART programs; needs network once, not in CI |
@@ -250,6 +250,7 @@ dune exec bin/generate.exe -- -o build all
 | [sdf_prep.py](../scripts/sdf_prep.py) | splits the SDF file for Icarus and generates the setup, hold and width checks |
 | [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of verification.md (`make sigrok`) |
 | [test_summary.py](../scripts/test_summary.py) | short pass / fail summary of a cocotb run |
+| [tutorial_check.py](../scripts/tutorial_check.py) | runs the three programs of the [ISA tutorial](isa.md#14-write-your-own-program) exactly as printed |
 | [usbip_cleo.py](../scripts/usbip_cleo.py) | USB/IP server that exports the USB device program running in the simulator |
 | [vcd_window.py](../scripts/vcd_window.py) | cuts a time window out of a VCD file |
 
