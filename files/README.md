@@ -340,8 +340,6 @@ One row per file, by step folder.
 | File | Contents | Size |
 |---|---|---|
 | [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
-| [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
-| [README.md](25_POWER_AND_IR_DROP/README.md) | Guide to this folder: power and IR drop. | 2.6 kB |
 | [56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | Power by group of cells, fast corner, default activity. | 1.1 kB |
 | [56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt) | Power by group of cells, slow corner, default activity. | 1.1 kB |
 | [56-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt](25_POWER_AND_IR_DROP/reports/56-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt) | Power by group of cells, typical corner, default activity. | 1.1 kB |
