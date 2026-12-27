@@ -307,6 +307,9 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [runs.py](../diagrams/gen/runs.py) | CI run ids the diagrams cite |
 | [schematics.py](../diagrams/gen/schematics.py) | external circuits |
 | [software.py](../diagrams/gen/software.py) | software diagrams |
-| [spice.py](../diagrams/gen/spice.py) | three SPICE plots with ngspice |
+| [spice.py](../diagrams/gen/spice.py) | writes the LTspice and ngspice files of the external circuits, runs and checks them |
+| [spice_circuits.py](../diagrams/gen/spice_circuits.py) | the circuits: parts, calculated values, limits, reasons |
+| [spice_plot.py](../diagrams/gen/spice_plot.py) | their plots |
+| [spice_text.py](../diagrams/gen/spice_text.py) | their tables in docs/wiring.md |
 | [verif.py](../diagrams/gen/verif.py) | verification diagrams |
 | [wiring.py](../diagrams/gen/wiring.py) | wiring guides on the demo board |

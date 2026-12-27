@@ -1,0 +1,35 @@
+* 10BASE-T receive: comparator window
+* At which levels does the output switch?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b eth_rx.cir
+V1 vdd 0 3.3
+Vb vb 0 1.65
+Vs half 0 PWL(0 -0.5 100u 0.5 200u -0.5)
+Ep rdp vb half 0 1
+Rinp rdp inp 1k
+Rf inp out 13k
+Co out 0 10p
+Ro out co 50
+B1 co 0 V=1.65*(1+tanh((V(inp)-V(inn))*500))
+Rd out rxd 33
+Cd rxd 0 15p
+En rdn vb half 0 -1
+Rinn rdn inn 1k
+Ra vdd inn 5.11k
+Rb inn 0 41.2k
+B2 diff 0 V=V(rdp)-V(rdn)
+.options method=gear
+*check vrise expect=0.4001 tol=3 min=0.3 max=0.585
+*check vfall expect=0.1304 tol=6 min=0.05
+.control
+set wr_singlescale
+set filetype=ascii
+tran 20n 200u 0 20n
+meas tran vrise FIND v(diff) WHEN v(rxd)=1.65 RISE=1
+meas tran vfall FIND v(diff) WHEN v(rxd)=1.65 FALL=1
+wrdata eth_rx v(diff) v(rxd)
+if $?batchmode
+  quit
+end
+plot v(diff) v(rxd)
+.endc
+.end

@@ -240,6 +240,7 @@ How exact a UART has to be:
 | [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
 | [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet | about 1 min |
+| [spice](../.github/workflows/spice.yaml) | push that touches the circuits or<br>the wiring page | every external circuit in ngspice<br>against its calculation | about 1 min |
 | [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that touch<br>`src/` or `info.yaml` | `src/` and `info.yaml` equal the tag<br>`rtl-freeze` | under 1 min |
 
 ### Jobs that are split

@@ -1,0 +1,33 @@
+* USB low-speed host: pull-downs
+* Can the host tell an empty socket from a low-speed device?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b usb_host.cir
+V1 vdd 0 3.3
+Vg g 0 PULSE(0 3.3 20u 100n 100n 1 2)
+Rdm dm 0 15k
+Cm dm 0 100p
+Ileak1 dm 0 -10u
+Splug dm dev g 0 PLUG
+Rdev vdd dev 1.5k
+Rdp dp 0 15k
+Cp dp 0 100p
+Ileak2 dp 0 -10u
+.model PLUG SW(Ron=1 Roff=1000Meg Vt=1.65 Vh=0.1)
+*check vempty expect=0.15 tol=3 max=0.8
+*check vdm expect=3.013 tol=2 min=2
+*check vdp expect=0.15 tol=3 max=0.8
+*check trise expect=1.417e-07 tol=5 max=2.5e-06
+.control
+set wr_singlescale
+set filetype=ascii
+tran 20n 60u 0 20n
+meas tran vempty FIND v(dm) AT=19u
+meas tran vdm FIND v(dm) AT=59u
+meas tran vdp FIND v(dp) AT=59u
+meas tran trise TRIG v(g) VAL=1.65 RISE=1 TARG v(dm) VAL=2 RISE=1
+wrdata usb_host v(dm) v(dp)
+if $?batchmode
+  quit
+end
+plot v(dm) v(dp)
+.endc
+.end

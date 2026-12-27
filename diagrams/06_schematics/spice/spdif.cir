@@ -1,0 +1,30 @@
+* S/PDIF on coax: level, impedance and receiver
+* Is the level 0.5 V into 75 ohm, and does the receiver give a clean edge?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b spdif.cir
+Vbuf buf 0 PULSE(0 3.3 100n 3n 3n 159.8n 325.5n)
+Ro buf y 12
+R1 y m 240
+R2 m 0 110
+C1 m a 100n
+T1 a 0 coax 0 Td=50n Z0=75
+Rt coax 0 75
+C2 coax in 100n
+Rin in 0 10k
+B1 rx 0 V=1.65*(1+tanh(V(in)*100))
+*check vpp expect=0.4962 tol=4 min=0.4 max=0.6
+*check rxh expect=3.3 tol=2 min=2.31
+.control
+set wr_singlescale
+set filetype=ascii
+tran 2n 40u 0 2n
+meas tran vmax MAX v(coax) FROM=38u TO=40u
+meas tran vmin MIN v(coax) FROM=38u TO=40u
+meas tran vpp PP v(coax) FROM=38u TO=40u
+meas tran rxh MAX v(rx) FROM=38u TO=40u
+wrdata spdif v(coax) v(rx)
+if $?batchmode
+  quit
+end
+plot v(coax) v(rx)
+.endc
+.end

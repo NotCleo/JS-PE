@@ -1,0 +1,35 @@
+* LVDS pair of a SpaceWire link, 10 m of cable
+* Is the pair inside the LVDS levels at the receiver?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b spw.cir
+.param Rt=100
+Bdrv a b I=-0.0035*tanh((V(d)-1.65)*10)
+T1 a b fa fb Td=50n Z0=100
+Rt fa fb {Rt}
+C1 fa fb 5p
+Rb b vcm 10k
+Ra a vcm 10k
+Rfb fb vcm 10k
+Vcm vcm 0 1.2
+Vd d 0 PULSE(0 3.3 100n 1n 1n 100n 200n)
+B1 diff 0 V=V(fa)-V(fb)
+.options method=gear
+*check vhi step=100 expect=0.35 tol=5 min=0.247 max=0.454
+*check vlo step=100 expect=-0.35 tol=5 min=-0.454 max=-0.247
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 100 300
+  alterparam Rt=$val
+  reset
+  echo step $val
+  tran 200p 800n 0 200p
+  meas tran vhi FIND v(diff) AT=390n
+  meas tran vlo FIND v(diff) AT=290n
+  wrdata spw_$val v(diff)
+end
+if $?batchmode
+  quit
+end
+plot v(diff)
+.endc
+.end

@@ -1,0 +1,58 @@
+name: spice
+
+# D615: every external circuit of docs/wiring.md runs in ngspice; each value is compared with its calculation and its limit
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'diagrams/06_schematics/spice/**'
+      - 'diagrams/gen/spice*.py'
+      - 'diagrams/gen/parts.py'
+      - 'docs/wiring.md'
+      - 'scripts/mdblock.py'
+      - '.github/workflows/spice.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: spice-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  spice:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # not in the OSS CAD Suite; retried because the mirrors fail at times (D456)
+      - name: Install ngspice
+        run: |
+          for i in 1 2 3 4 5; do
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends ngspice fonts-dejavu-core && ngspice --version && exit 0
+            sleep 30
+          done
+          exit 1
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      # the .asc and .cir files are valid and describe the same circuit, every value is inside its tolerance and its limit
+      - name: Run every circuit
+        run: python diagrams/gen/spice.py --check
+
+      - name: Draw the plots
+        run: python diagrams/gen/spice.py --plots plots
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spice-plots
+          path: plots

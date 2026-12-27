@@ -12,7 +12,7 @@ python3 diagrams/gen/run.py
 
 - It needs the packages in [requirements.txt](../requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
 - `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [wiring.md](../docs/wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
-- `NGSPICE=ngspice python3 diagrams/gen/spice.py` runs the three SPICE simulations and draws their plots.
+- `python3 diagrams/gen/spice.py` runs every circuit of [spice/](06_schematics/spice) in ngspice and compares the results with the calculations. With `--write` it writes the files, the plots and the tables of wiring.md again. The variable `NGSPICE` names the program if it is not in the path.
 - [template/](template/README.md) has a small script for each kind of drawing, to start your own.
 - [docs/misc.md](../docs/misc.md#diagrams-how-the-set-grew) lists how the set grew.
 
@@ -121,7 +121,7 @@ The tools on the PC and the library on the demo board.
 
 ## 06_schematics
 
-The external parts of each protocol that needs some. [spice/](06_schematics/spice) has three simulated plots with their netlists. Nothing here has been built.
+The external parts of each protocol that needs some. [spice/](06_schematics/spice) has an LTspice schematic (`.asc`), an ngspice netlist (`.cir`) and a plot of each circuit; [wiring.md](../docs/wiring.md#11-circuit-files-and-component-choices) explains the values. Nothing here has been built.
 
 | Diagram | What it shows | Files | Gallery |
 |---|---|---|---|
@@ -162,9 +162,45 @@ The external parts of each protocol that needs some. [spice/](06_schematics/spic
 | usb_dev_schematic | USB low speed, device: 2 series resistors 27 Ω, 1.5 kΩ from `uio[6]` to D−, micro-USB connector | [light](06_schematics/usb_dev_schematic.light.svg), [dark](06_schematics/usb_dev_schematic.dark.svg) | [usb_dev_schematic](https://notcleo.github.io/cleo-gallery/#usb_dev_schematic) |
 | usb_host_schematic | USB low speed, host: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector | [light](06_schematics/usb_host_schematic.light.svg), [dark](06_schematics/usb_host_schematic.dark.svg) | [usb_host_schematic](https://notcleo.github.io/cleo-gallery/#usb_host_schematic) |
 | eth_schematic | 10BASE-T Ethernet: Pmod with line driver, 1 kΩ pull-downs, comparator with hysteresis, RJ45 with magnetics; designed, not built | [light](06_schematics/eth_schematic.light.svg), [dark](06_schematics/eth_schematic.dark.svg) | [eth_schematic](https://notcleo.github.io/cleo-gallery/#eth_schematic) |
-| spice/i2c_rise | I2C rise time for two pull-up values | [light](06_schematics/spice/i2c_rise.light.svg), [dark](06_schematics/spice/i2c_rise.dark.svg) | [i2c_rise](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
-| spice/eth_tx | 10BASE-T transmit level on 100 Ω | [light](06_schematics/spice/eth_tx.light.svg), [dark](06_schematics/spice/eth_tx.dark.svg) | [eth_tx_level](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
-| spice/ws2812_level | WS2812 data level at a 5 V strip | [light](06_schematics/spice/ws2812_level.light.svg), [dark](06_schematics/spice/ws2812_level.dark.svg) | [ws2812_level](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
+| [spice/i2c_rise](../docs/wiring.md#spice-i2c_rise) | I2C pull-ups: rise time against bus capacitance | [light](06_schematics/spice/i2c_rise.light.svg), [dark](06_schematics/spice/i2c_rise.dark.svg) | [i2c_rise](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
+| [spice/spi_cs](../docs/wiring.md#spice-spi_cs) | SPI chip select pull-up | [light](06_schematics/spice/spi_cs.light.svg), [dark](06_schematics/spice/spi_cs.dark.svg) | not yet |
+| [spice/qspi](../docs/wiring.md#spice-qspi) | Quad SPI flash: pull-ups on IO2 and IO3 | [light](06_schematics/spice/qspi.light.svg), [dark](06_schematics/spice/qspi.dark.svg) | not yet |
+| [spice/sd](../docs/wiring.md#spice-sd) | SD card: pull-up on MISO | [light](06_schematics/spice/sd.light.svg), [dark](06_schematics/spice/sd.dark.svg) | not yet |
+| [spice/hd](../docs/wiring.md#spice-hd) | Single-wire UART and UPDI: pull-up | [light](06_schematics/spice/hd.light.svg), [dark](06_schematics/spice/hd.dark.svg) | not yet |
+| [spice/iso7816](../docs/wiring.md#spice-iso7816) | Smart card I/O: pull-up to 3 V | [light](06_schematics/spice/iso7816.light.svg), [dark](06_schematics/spice/iso7816.dark.svg) | not yet |
+| [spice/can_bench](../docs/wiring.md#spice-can_bench) | CAN bench bus: one pull-up | [light](06_schematics/spice/can_bench.light.svg), [dark](06_schematics/spice/can_bench.dark.svg) | not yet |
+| [spice/onewire](../docs/wiring.md#spice-onewire) | 1-Wire and DHT22: pull-up | [light](06_schematics/spice/onewire.light.svg), [dark](06_schematics/spice/onewire.dark.svg) | not yet |
+| [spice/od_one](../docs/wiring.md#spice-od_one) | SWIM and TM1637: pull-up | [light](06_schematics/spice/od_one.light.svg), [dark](06_schematics/spice/od_one.dark.svg) | not yet |
+| [spice/swd](../docs/wiring.md#spice-swd) | SWD: pull-up on SWDIO | [light](06_schematics/spice/swd.light.svg), [dark](06_schematics/spice/swd.dark.svg) | not yet |
+| [spice/mdio](../docs/wiring.md#spice-mdio) | MDIO: pull-up | [light](06_schematics/spice/mdio.light.svg), [dark](06_schematics/spice/mdio.dark.svg) | not yet |
+| [spice/lpc](../docs/wiring.md#spice-lpc) | LPC and Maple: pull-ups | [light](06_schematics/spice/lpc.light.svg), [dark](06_schematics/spice/lpc.dark.svg) | not yet |
+| [spice/cec](../docs/wiring.md#spice-cec) | HDMI-CEC: pull-up and series resistor | [light](06_schematics/spice/cec.light.svg), [dark](06_schematics/spice/cec.dark.svg) | not yet |
+| [spice/ps2](../docs/wiring.md#spice-ps2) | PS/2: pull-up, and a device with its own pull-up to 5 V | [light](06_schematics/spice/ps2.light.svg), [dark](06_schematics/spice/ps2.dark.svg) | not yet |
+| [spice/mii](../docs/wiring.md#spice-mii) | MII: pull-down on TX_EN | [light](06_schematics/spice/mii.light.svg), [dark](06_schematics/spice/mii.dark.svg) | not yet |
+| [spice/rs485](../docs/wiring.md#spice-rs485) | RS-485: termination and bias, 100 m of cable | [light](06_schematics/spice/rs485.light.svg), [dark](06_schematics/spice/rs485.dark.svg) | not yet |
+| [spice/rs422](../docs/wiring.md#spice-rs422) | RS-422: termination at the receiver, 50 m of cable | [light](06_schematics/spice/rs422.light.svg), [dark](06_schematics/spice/rs422.dark.svg) | not yet |
+| [spice/can](../docs/wiring.md#spice-can) | CAN with a transceiver: termination and TXD pull-up, 20 m of cable | [light](06_schematics/spice/can.light.svg), [dark](06_schematics/spice/can.dark.svg) | not yet |
+| [spice/spw](../docs/wiring.md#spice-spw) | LVDS pair of a SpaceWire link, 10 m of cable | [light](06_schematics/spice/spw.light.svg), [dark](06_schematics/spice/spw.dark.svg) | not yet |
+| [spice/rs232](../docs/wiring.md#spice-rs232) | RS-232: driver level and slope at the worst load | [light](06_schematics/spice/rs232.light.svg), [dark](06_schematics/spice/rs232.dark.svg) | not yet |
+| [spice/lin](../docs/wiring.md#spice-lin) | LIN: controller pull-up of 1 kΩ | [light](06_schematics/spice/lin.light.svg), [dark](06_schematics/spice/lin.dark.svg) | not yet |
+| [spice/j1850](../docs/wiring.md#spice-j1850) | SAE J1850 VPW: bus driver and receive divider | [light](06_schematics/spice/j1850.light.svg), [dark](06_schematics/spice/j1850.dark.svg) | not yet |
+| [spice/midi](../docs/wiring.md#spice-midi) | MIDI: current loop at 3.3 V | [light](06_schematics/spice/midi.light.svg), [dark](06_schematics/spice/midi.dark.svg) | not yet |
+| [spice/irda](../docs/wiring.md#spice-irda) | IrDA transceiver: supply filter for the LED pulses | [light](06_schematics/spice/irda.light.svg), [dark](06_schematics/spice/irda.dark.svg) | not yet |
+| [spice/ir](../docs/wiring.md#spice-ir) | Infrared: LED driver and receiver module | [light](06_schematics/spice/ir.light.svg), [dark](06_schematics/spice/ir.dark.svg) | not yet |
+| [spice/dali](../docs/wiring.md#spice-dali) | DALI: isolated transmitter and receiver | [light](06_schematics/spice/dali.light.svg), [dark](06_schematics/spice/dali.dark.svg) | not yet |
+| [spice/psi5](../docs/wiring.md#spice-psi5) | PSI5: current sender and comparator | [light](06_schematics/spice/psi5.light.svg), [dark](06_schematics/spice/psi5.dark.svg) | not yet |
+| [spice/rfid](../docs/wiring.md#spice-rfid) | EM4100: envelope detector and comparator | [light](06_schematics/spice/rfid.light.svg), [dark](06_schematics/spice/rfid.dark.svg) | not yet |
+| [spice/ws2812_level](../docs/wiring.md#spice-ws2812_level) | WS2812: data level and supply of a 5 V strip | [light](06_schematics/spice/ws2812_level.light.svg), [dark](06_schematics/spice/ws2812_level.dark.svg) | [ws2812_level](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
+| [spice/buf5](../docs/wiring.md#spice-buf5) | 5 V output with a 74AHCT buffer | [light](06_schematics/spice/buf5.light.svg), [dark](06_schematics/spice/buf5.dark.svg) | not yet |
+| [spice/div5](../docs/wiring.md#spice-div5) | Divider from 5 V to a pad | [light](06_schematics/spice/div5.light.svg), [dark](06_schematics/spice/div5.dark.svg) | not yet |
+| [spice/wiegand](../docs/wiring.md#spice-wiegand) | Wiegand output: open collector with NPN | [light](06_schematics/spice/wiegand.light.svg), [dark](06_schematics/spice/wiegand.dark.svg) | not yet |
+| [spice/i2s](../docs/wiring.md#spice-i2s) | I2S: direct connection at 3.3 V | [light](06_schematics/spice/i2s.light.svg), [dark](06_schematics/spice/i2s.dark.svg) | not yet |
+| [spice/spdif](../docs/wiring.md#spice-spdif) | S/PDIF on coax: level, impedance and receiver | [light](06_schematics/spice/spdif.light.svg), [dark](06_schematics/spice/spdif.dark.svg) | not yet |
+| [spice/usb_dev](../docs/wiring.md#spice-usb_dev) | USB low-speed device: pull-up and series resistors | [light](06_schematics/spice/usb_dev.light.svg), [dark](06_schematics/spice/usb_dev.dark.svg) | not yet |
+| [spice/usb_host](../docs/wiring.md#spice-usb_host) | USB low-speed host: pull-downs | [light](06_schematics/spice/usb_host.light.svg), [dark](06_schematics/spice/usb_host.dark.svg) | not yet |
+| [spice/eth_tx](../docs/wiring.md#spice-eth_tx) | 10BASE-T transmit: level at the RJ45 | [light](06_schematics/spice/eth_tx.light.svg), [dark](06_schematics/spice/eth_tx.dark.svg) | [eth_tx_level](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
+| [spice/eth_pulldown](../docs/wiring.md#spice-eth_pulldown) | 10BASE-T transmit: pull-downs at the driver inputs | [light](06_schematics/spice/eth_pulldown.light.svg), [dark](06_schematics/spice/eth_pulldown.dark.svg) | not yet |
+| [spice/eth_rx](../docs/wiring.md#spice-eth_rx) | 10BASE-T receive: comparator window | [light](06_schematics/spice/eth_rx.light.svg), [dark](06_schematics/spice/eth_rx.dark.svg) | not yet |
 
 ## 07_wiring
 

@@ -14,7 +14,7 @@ FOLDERS = [
     ("03_protocols", "One protocol or one feature each: the program, the engines, the pads and the parts outside."),
     ("04_verification", "One verification method each: what goes in, which tool runs, and what decides pass or fail."),
     ("05_software", "The tools on the PC and the library on the demo board."),
-    ("06_schematics", "The external parts of each protocol that needs some. [spice/](06_schematics/spice) has three simulated plots with their netlists. Nothing here has been built."),
+    ("06_schematics", "The external parts of each protocol that needs some. [spice/](06_schematics/spice) has an LTspice schematic (`.asc`), an ngspice netlist (`.cir`) and a plot of each circuit; [wiring.md](../docs/wiring.md#11-circuit-files-and-component-choices) explains the values. Nothing here has been built."),
     ("07_wiring", "The same circuits on the demo board and a breadboard. The board follows its [published layout](https://github.com/TinyTapeout/tt-demo-pcb); the drawings are our own. Nothing here has been built."),
     ("08_isa", "The instruction formats, drawn by [scripts/isa_card.py](../scripts/isa_card.py) from the ISA source."),
     ("09_layout", "The placed chip and the pin headers of the demo board. [scripts/layout_map.py](../scripts/layout_map.py) draws the map."),
@@ -92,6 +92,8 @@ SHOWS = {
     "s03_new_protocol": "The steps of a new protocol, from the template to the board",
 }
 
+IN_GALLERY = {"i2c_rise", "eth_tx", "ws2812_level"}  # the plots of 06_schematics/spice that the gallery shows; add all of them with its next refresh
+
 OTHER = [("08_isa", "formats", "The 6 instruction formats, field by field"),
          ("09_layout", "layout_map", "The area of each block on the picture of the placed chip"),
          ("09_layout", "pmod_pins", "Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers")]
@@ -110,7 +112,7 @@ python3 diagrams/gen/run.py
 
 - It needs the packages in [requirements.txt](../requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
 - `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [wiring.md](../docs/wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
-- `NGSPICE=ngspice python3 diagrams/gen/spice.py` runs the three SPICE simulations and draws their plots.
+- `python3 diagrams/gen/spice.py` runs every circuit of [spice/](06_schematics/spice) in ngspice and compares the results with the calculations. With `--write` it writes the files, the plots and the tables of wiring.md again. The variable `NGSPICE` names the program if it is not in the path.
 - [template/](template/README.md) has a small script for each kind of drawing, to start your own.
 - [docs/misc.md](../docs/misc.md#diagrams-how-the-set-grew) lists how the set grew.
 """
@@ -140,6 +142,10 @@ def line(folder, name, shows, link=None):
     base = f"{folder}/{name}"
     files = "[light]({0}.light.svg), [dark]({0}.dark.svg)".format(base) if name != "layout_map" else f"[one picture]({base}.png)"
     a = ANCHOR.get(base, name.split("/")[-1])
+    if name.startswith("spice/"):
+        link = f"[{name}](../docs/wiring.md#spice-{name[6:]})"
+        if name[6:] not in IN_GALLERY:
+            return f"| {link} | {cell(shows)} | {files} | not yet |"
     return f"| {link or name} | {cell(shows)} | {files} | [{a}]({SITE}{a}) |"
 
 

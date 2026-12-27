@@ -1,0 +1,40 @@
+* PS/2: pull-up, and a device with its own pull-up to 5 V
+* Is the pad safe when the keyboard pulls up to 5 V?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b ps2.cir
+V1 vdd 0 3.3
+V2 v5 0 5
+Vg g 0 PULSE(3.3 0 5u 1n 1n 1 2)
+R1 vdd a 4.7k
+S1 a 0 g 0 OD
+C1 a 0 200p
+R2 vdd b 4.7k
+R3 v5 b 10k
+S2 b 0 g 0 OD
+C2 b 0 200p
+R5 v5 d 10k
+S3 d 0 g 0 OD
+C4 d 0 200p
+M1 d vdd p p NMOS1
+R4 vdd p 4.7k
+C3 p 0 20p
+.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
+.model NMOS1 NMOS(Level=1 Vto=1.3 Kp=0.05)
+*check trise expect=1.112e-06 tol=3 max=5e-06
+*check vmix expect=3.844 tol=2
+*check vpad expect=3.3 tol=2 max=3.6
+*check vplow max=0.8
+.control
+set wr_singlescale
+set filetype=ascii
+tran 5n 20u 0 5n
+meas tran trise TRIG v(g) VAL=1.65 FALL=1 TARG v(a) VAL=2.31 RISE=1
+meas tran vmix FIND v(b) AT=19.9u
+meas tran vpad FIND v(p) AT=19.9u
+meas tran vplow FIND v(p) AT=4.9u
+wrdata ps2 v(a) v(b) v(p)
+if $?batchmode
+  quit
+end
+plot v(a) v(b) v(p)
+.endc
+.end

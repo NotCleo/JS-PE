@@ -1,0 +1,30 @@
+* Divider from 5 V to a pad
+* Is the pad safe at 5.5 V and still a 1 at 4.5 V?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b div5.cir
+.param Vin=4.5
+Vdev dev 0 PULSE(0 {Vin} 1u 10n 10n 5u 10u)
+R1 dev pad 2.2k
+R2 pad 0 3.9k
+Cp pad 0 20p
+*check vpad step=4.5 expect=2.877 tol=1 min=2.31
+*check vpad step=5 expect=3.197 tol=1 max=3.3
+*check vpad step=5.5 expect=3.516 tol=1 max=3.6
+*check trise step=5 expect=3.607e-08 tol=15 max=1e-06
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 4.5 5 5.5
+  alterparam Vin=$val
+  reset
+  echo step $val
+  tran 2n 10u 0 2n
+  meas tran vpad FIND v(pad) AT=5u
+  meas tran trise TRIG v(dev) VAL=1 RISE=1 TARG v(pad) VAL=2.31 RISE=1
+  wrdata div5_$val v(pad)
+end
+if $?batchmode
+  quit
+end
+plot v(pad)
+.endc
+.end

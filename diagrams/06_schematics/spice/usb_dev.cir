@@ -1,0 +1,38 @@
+* USB low-speed device: pull-up and series resistors
+* Is the device detected, and are the edges inside 75 to 300 ns?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b usb_dev.cir
+.param Rp=100
+V1 vdd 0 3.3
+Vatt att 0 PULSE(0 3.3 1u 10n 10n 1 2)
+Rpad6 att p6 100
+Rpu p6 dm 1.5k
+Rpd dm 0 15k
+Ca dm 0 200p
+Vtx tx 0 PULSE(0 3.3 1u 5n 5n 662n 1.333u)
+Rpad5 tx p5 {Rp}
+Rs p5 line 27
+Cl line 0 200p
+Rl line 0 15k
+*check vatt step=100 expect=2.982 tol=2 min=2.7 max=3.6
+*check voh step=100 expect=3.272 tol=2 min=2.8 max=3.6
+*check tedge step=100 expect=5.58e-08 tol=8
+*check tedge step=25 expect=2.285e-08 tol=12
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 100 25
+  alterparam Rp=$val
+  reset
+  echo step $val
+  tran 1n 6u 0 1n
+  meas tran vatt FIND v(dm) AT=5.9u
+  meas tran voh FIND v(line) AT=1.6u
+  meas tran tedge TRIG v(line) VAL=0.33 RISE=1 TARG v(line) VAL=2.97 RISE=1
+  wrdata usb_dev_$val v(line)
+end
+if $?batchmode
+  quit
+end
+plot v(line)
+.endc
+.end
