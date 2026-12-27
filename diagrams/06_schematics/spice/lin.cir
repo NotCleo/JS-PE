@@ -18,14 +18,14 @@ Cbus lin 0 {Cbus}
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 1n 5n 10n
-  alterparam Cbus=$val
+foreach v0 1n 5n 10n
+  alterparam Cbus=$v0
   reset
-  echo step $val
+  echo step $v0
   tran 20n 150u 0 20n
   meas tran vlow FIND v(lin) AT=45u
   meas tran trec TRIG v(g) VAL=1.65 FALL=1 TARG v(lin) VAL=7.2 RISE=1
-  wrdata lin_$val v(lin)
+  wrdata lin+$v0 v(lin)
 end
 if $?batchmode
   quit

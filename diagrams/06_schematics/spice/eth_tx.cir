@@ -25,13 +25,13 @@ K1 Lp Ls 0.9999
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val -1 0 1
-  alterparam k=$val
+foreach v0 -1 0 1
+  alterparam k=$v0
   reset
-  echo step $val
+  echo step $v0
   tran 200p 4u 0 200p
   meas tran vline FIND v(line) AT=3.83u
-  wrdata eth_tx_$val v(line)
+  wrdata eth_tx+$v0 v(line)
 end
 if $?batchmode
   quit

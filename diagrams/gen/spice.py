@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 GEN = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(GEN))
 OUT = os.path.join(REPO, "diagrams", "06_schematics", "spice")
-FOOT = "ngspice, generic models. Not built."
+PADS = ("typical", "slow", "fast")
 
 # LTspice standard symbols: file name, prefix, pins (x, y) in netlist order
 SYMS = {
@@ -90,30 +90,51 @@ def ascii7(t):
     return t.replace("Ω", "ohm").replace("µ", "u")
 
 
+def steps(c):
+    # what is swept: the resistance of the pad (typical, slow, fast), then the parameter of the circuit
+    return ([("Rpad", c["pads"])] if c["pads"] else []) + ([c["step"]] if c["step"] else [])
+
+
 def cir(c):
     parts, _ = nets(c)
     o = ["* " + ascii7(c["title"]), "* " + ascii7(c["question"]), "* Circuit and numbers: docs/wiring.md. Run: ngspice -b %s.cir" % c["name"]]
-    o += [".param %s=%s" % kv for kv in c["params"]] + ([".param %s=%s" % (c["step"][0], c["step"][1][0])] if c["step"] else [])
+    if c["pads"]:
+        o.append("* Cleo pad: %s ohm" % ", ".join("%s %s" % (n, v) for n, v in zip(PADS, c["pads"])))
+    o += [".param %s=%s" % kv for kv in c["params"]] + [".param %s=%s" % (n, v[0]) for n, v in steps(c)]
     for kind, name, t, v in parts:
         o.append(" ".join([name] + t + (["0"] if kind == "Q" else [t[2]] if kind == "M" else []) + [v]))
     o += c["cards"]
-    o += [check_line(k) for k in c["checks"]]
+    o += [check_line(k) for k in checks(c)]
     o += [".control", "set wr_singlescale", "set filetype=ascii"]
     body = ["tran %s %s 0 %s" % (c["tran"][1], c["tran"][0], c["tran"][1])] + ["meas tran %s %s" % m for m in c["meas"]]
     vec = " ".join("v(%s)" % v for v in c["vec"])
-    if c["step"]:
-        o += ["foreach val " + " ".join(c["step"][1]), "  alterparam %s=$val" % c["step"][0], "  reset", "  echo step $val"]
-        o += ["  " + l for l in body] + ["  wrdata %s_$val %s" % (c["name"], vec), "end"]
+    st = steps(c)
+    if st:
+        for i, (n, v) in enumerate(st):
+            o += ["  " * i + "foreach v%d %s" % (i, " ".join(v)), "  " * i + "  alterparam %s=$v%d" % (n, i)]
+        tag = " ".join("$v%d" % i for i in range(len(st)))
+        o += ["  reset", "  echo step " + tag] + ["  " + l for l in body]
+        o += ["  wrdata %s+%s %s" % (c["name"], tag.replace(" ", "+"), vec)] + ["end"] * len(st)
     else:
         o += body + ["wrdata %s %s" % (c["name"], vec)]
     return "\n".join(o + ["if $?batchmode", "  quit", "end", "plot " + vec, ".endc", ".end"]) + "\n"
 
 
+def checks(c):
+    # one check per corner of the pad; expect may be a formula of the pad's resistance
+    out = []
+    for k in c["checks"]:
+        for p in c["pads"] or [None]:
+            e = k["expect"]
+            out.append(dict(k, pad=p, expect=e(float(p)) if callable(e) else e))
+    return out
+
+
 def check_line(k):
     o = "*check " + k["meas"]
-    for f in ("step", "expect", "tol", "min", "max"):
+    for f in ("pad", "step", "expect", "tol", "min", "max"):
         if k[f] is not None:
-            o += " %s=%s" % (f, k[f] if f == "step" else "%.4g" % k[f])
+            o += " %s=%s" % (f, k[f] if f in ("pad", "step") else "%.4g" % k[f])
     return o
 
 
@@ -195,7 +216,7 @@ def asc(c):
         if sym == "tline":  # both texts above the cable, the nets of the return wire stand below
             o += ["WINDOW 0 0 -40 Bottom 2", "WINDOW 3 0 -16 Bottom 2"]
         o += ["SYMATTR InstName " + name, "SYMATTR Value " + value]
-    text = ["!.param %s=%s" % kv for kv in c["params"]] + (["!.step param %s list %s" % (c["step"][0], " ".join(c["step"][1]))] if c["step"] else [])
+    text = ["!.param %s=%s" % kv for kv in c["params"]] + ["!.step param %s list %s" % (n, " ".join(v)) for n, v in steps(c)]
     text += ["!" + l for l in c["cards"]] + ["!.tran 0 %s 0 %s" % c["tran"]] + ["!.meas tran %s %s" % m for m in c["meas"]]
     text += [";" + ascii7(c["title"]), ";" + ascii7(c["question"])]
     for k, t in enumerate(text):
@@ -276,7 +297,7 @@ def read_cir(text):
     for l in text.split(".control")[0].split("\n")[3:]:
         w = l.split()
         if l.startswith("*check "):
-            checks.append(dict([("meas", w[1])] + [(k, v if k == "step" else float(v)) for k, v in (x.split("=") for x in w[2:])]))
+            checks.append(dict([("meas", w[1])] + [(k, v if k in ("pad", "step") else float(v)) for k, v in (x.split("=") for x in w[2:])]))
         elif l[:1] in (".", "K"):
             cards.append(l)
         elif w and l[0] != "*":
@@ -313,15 +334,15 @@ def compare(name, a, c):
 # ---- running
 
 def run(path):
-    # {(measurement, step): value}, {step: rows}
+    # {(measurement, sweep values): value}, {sweep values: rows}
     name = os.path.basename(path)[:-4]
     with tempfile.TemporaryDirectory() as d:
         r = subprocess.run([os.environ.get("NGSPICE", "ngspice"), "-b", os.path.abspath(path)], cwd=d, capture_output=True, text=True, timeout=120)
         got, step = {}, None
         for l in r.stdout.splitlines():
-            m = re.match(r"step (\S+)", l)
+            m = re.match(r"step (\S.*)", l)
             if m:
-                step = m.group(1)
+                step = "+".join(m.group(1).split())
             m = re.match(r"(\w+)\s+=\s+([-+.\deE]+)", l)
             if m:
                 got[m.group(1), step] = float(m.group(2))
@@ -334,11 +355,15 @@ def run(path):
     return got, data
 
 
+def sweep(k):
+    return "+".join(v for v in (k.get("pad"), k.get("step")) if v) or None
+
+
 def judge(name, checks, got):
     bad = []
     for k in checks:
-        v = got.get((k["meas"], k.get("step")))
-        what = "%s %s%s" % (name, k["meas"], " at %s" % k["step"] if k.get("step") else "")
+        v = got.get((k["meas"], sweep(k)))
+        what = "%s %s%s" % (name, k["meas"], " at %s" % sweep(k) if sweep(k) else "")
         if v is None:
             bad.append(what + ": no result")
             continue
@@ -350,8 +375,8 @@ def judge(name, checks, got):
 
 
 def results(cs, got):
-    return [[c["name"], k["meas"], k["step"] or "", "%.4g" % k["expect"] if k["expect"] is not None else "", "%.3g" % got[c["name"]][0][k["meas"], k["step"]]]
-            for c in cs for k in c["checks"]]
+    return [[c["name"], k["meas"], k["pad"] or "", k["step"] or "", "%.4g" % k["expect"] if k["expect"] is not None else "", "%.3g" % got[c["name"]][0][k["meas"], sweep(k)]]
+            for c in cs for k in checks(c)]
 
 
 def write_text(p, t):
@@ -385,20 +410,20 @@ def main():
         got = dict(zip([c["name"] for c in cs], ex.map(lambda c: run(p(c, "cir")), cs)))
     n = 0
     for c in cs:
-        checks = read_cir(open(p(c, "cir")).read())[1]
-        n += len(checks)
-        bad += judge(c["name"], checks, got[c["name"]][0])
+        ks = read_cir(open(p(c, "cir")).read())[1]
+        n += len(ks)
+        bad += judge(c["name"], ks, got[c["name"]][0])
     table = os.path.join(OUT, "results.csv")
     if mode == "--write" and not bad and not a:
-        csv.writer(open(table, "w", newline=""), lineterminator="\n").writerows([["circuit", "measurement", "step", "expected", "simulated"]] + results(cs, got))
+        csv.writer(open(table, "w", newline=""), lineterminator="\n").writerows([["circuit", "measurement", "pad", "step", "expected", "simulated"]] + results(cs, got))
     if mode != "--write" and not a:
         extra = {f.split(".")[0] for f in os.listdir(OUT)} - {c["name"] for c in cs} - {"results"}
         bad += ["%s: file without a circuit" % e for e in sorted(extra)]
         old = list(csv.reader(open(table)))[1:]
         new = results(cs, got) if not bad else old
         for o, w in zip(old, new):
-            if o[:4] != w[:4] or abs(float(o[4]) - float(w[4])) > 0.02 * abs(float(w[4])) + 1e-12:
-                bad.append("results.csv: %s is %s now" % (",".join(o), w[4]))
+            if o[:5] != w[:5] or abs(float(o[5]) - float(w[5])) > 0.02 * abs(float(w[5])) + 1e-12:
+                bad.append("results.csv: %s is %s now" % (",".join(o), w[5]))
         if len(old) != len(new):
             bad.append("results.csv: %d rows, %d checks" % (len(old), len(new)))
     if mode in ("--write", "--plots") and not bad:

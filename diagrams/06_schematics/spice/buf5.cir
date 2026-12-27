@@ -1,24 +1,34 @@
 * 5 V output with a 74AHCT buffer
 * Does the buffer give a clean 5 V edge?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b buf5.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 Vpad pad 0 PULSE(0 3.3 50n 2n 2n 248n 500n)
-Rpad pad a 100
+Rpad pad a {Rpad}
 C1 a 0 15p
 B1 y 0 V=2.5*(1+tanh((V(a)-1.4)*8))
 Ro y out 25
 Cl out 0 100p
 Rl out 0 10k
-*check vout expect=4.988 tol=1 min=3.5
-*check trise expect=5.493e-09 tol=12 max=5e-08
-*check va expect=3.3 tol=1 min=2
+*check vout pad=53 expect=4.988 tol=1 min=3.5
+*check vout pad=82 expect=4.988 tol=1 min=3.5
+*check trise pad=53 expect=5.493e-09 tol=12 max=5e-08
+*check trise pad=82 expect=5.493e-09 tol=12 max=5e-08
+*check va pad=53 expect=3.3 tol=1 min=2
+*check va pad=82 expect=3.3 tol=1 min=2
 .control
 set wr_singlescale
 set filetype=ascii
-tran 200p 1u 0 200p
-meas tran vout FIND v(out) AT=280n
-meas tran trise TRIG v(out) VAL=0.5 RISE=1 TARG v(out) VAL=4.5 RISE=1
-meas tran va FIND v(a) AT=280n
-wrdata buf5 v(a) v(out)
+foreach v0 53 82
+  alterparam Rpad=$v0
+  reset
+  echo step $v0
+  tran 200p 1u 0 200p
+  meas tran vout FIND v(out) AT=280n
+  meas tran trise TRIG v(out) VAL=0.5 RISE=1 TARG v(out) VAL=4.5 RISE=1
+  meas tran va FIND v(a) AT=280n
+  wrdata buf5+$v0 v(a) v(out)
+end
 if $?batchmode
   quit
 end

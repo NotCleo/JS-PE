@@ -1,6 +1,8 @@
 * PSI5: current sender and comparator
 * Does the sender add 26 mA, whatever the bus voltage is?
 * Circuit and numbers: docs/wiring.md. Run: ngspice -b psi5.cir
+* Cleo pad: typical 53, slow 82 ohm
+.param Rpad=53
 .param Vecu=8
 Vecu ecu 0 {Vecu}
 Rsense ecu bus 10
@@ -9,28 +11,36 @@ Iq bus 0 8m
 Q1 bus tx n1 0 NPN1
 Re n1 0 100
 Vpad pad 0 PULSE(0 3.3 20u 300n 300n 3.7u 8u)
-Rpad pad tx 100
+Rpad pad tx {Rpad}
 B1 ma 0 V=(V(ecu)-V(bus))*100
 B2 rx 0 V=1.65*(1+tanh((V(ecu)-V(bus)-0.21)*200))
 .model NPN1 NPN(Is=1e-14 Bf=150 Vaf=80 Cje=8p Cjc=4p Tf=0.4n)
-*check iq step=8 expect=8 tol=2 min=4 max=19
-*check ihigh step=8 expect=33.48 tol=4 min=30 max=38
-*check ihigh step=11 expect=33.48 tol=4 min=30 max=38
-*check rx1 step=8 expect=3.3 tol=2 min=2.31
-*check rx0 step=8 max=0.99
+*check iq pad=53 step=8 expect=8 tol=2 min=4 max=19
+*check iq pad=82 step=8 expect=8 tol=2 min=4 max=19
+*check ihigh pad=53 step=8 expect=33.56 tol=4 min=30 max=38
+*check ihigh pad=82 step=8 expect=33.51 tol=4 min=30 max=38
+*check ihigh pad=53 step=11 expect=33.56 tol=4 min=30 max=38
+*check ihigh pad=82 step=11 expect=33.51 tol=4 min=30 max=38
+*check rx1 pad=53 step=8 expect=3.3 tol=2 min=2.31
+*check rx1 pad=82 step=8 expect=3.3 tol=2 min=2.31
+*check rx0 pad=53 step=8 max=0.99
+*check rx0 pad=82 step=8 max=0.99
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 8 11
-  alterparam Vecu=$val
+foreach v0 53 82
+  alterparam Rpad=$v0
+  foreach v1 8 11
+    alterparam Vecu=$v1
   reset
-  echo step $val
+  echo step $v0 $v1
   tran 20n 60u 0 20n
   meas tran iq FIND v(ma) AT=19u
   meas tran ihigh FIND v(ma) AT=23.5u
   meas tran rx1 FIND v(rx) AT=23.5u
   meas tran rx0 FIND v(rx) AT=27.5u
-  wrdata psi5_$val v(ma)
+  wrdata psi5+$v0+$v1 v(ma)
+end
 end
 if $?batchmode
   quit

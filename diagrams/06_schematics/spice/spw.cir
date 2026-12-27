@@ -18,14 +18,14 @@ B1 diff 0 V=V(fa)-V(fb)
 .control
 set wr_singlescale
 set filetype=ascii
-foreach val 100 300
-  alterparam Rt=$val
+foreach v0 100 300
+  alterparam Rt=$v0
   reset
-  echo step $val
+  echo step $v0
   tran 200p 800n 0 200p
   meas tran vhi FIND v(diff) AT=390n
   meas tran vlo FIND v(diff) AT=290n
-  wrdata spw_$val v(diff)
+  wrdata spw+$v0 v(diff)
 end
 if $?batchmode
   quit
