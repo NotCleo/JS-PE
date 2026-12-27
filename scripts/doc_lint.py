@@ -490,11 +490,11 @@ def check_runs(texts, out):
 
 
 def check_run_index(out):
-    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so)
+    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
     ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
-        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith(PROMPTS):
+        if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith((PROMPTS, "docs/ci/")):
             for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
                 where.setdefault(i, set()).add(p)
     known = set(re.findall(RUN_ID, read("docs/log_index.md")))
