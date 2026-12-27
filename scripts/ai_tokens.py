@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 # Tokens and sessions per model for the whole project, from the local Claude Code session logs. Prints totals
-# only: no prompt, path, session id or name leaves the logs. usage: ai_tokens.py [--write] (--write: the table in
-# docs/ai_usage.md 3)
-import glob, json, os, re, sys
+# only: no prompt, path, session id or name leaves the logs. usage: ai_tokens.py [--write] [--logs DIR ...] (--write: the
+# table in docs/ai_usage.md 3, refused if the total would drop; --logs, or CLEO_CLAUDE_LOGS: the log folders, claude_logs.py)
+import json, os, re, sys
 from collections import Counter, defaultdict
 
+import claude_logs
 import mdblock
 
 DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "ai_usage.md")
-LOGS = "~/.claude*/projects/*/**/*.jsonl"
-OURS = re.compile(r"/JS-PE(-\w+)?(/|$)")  # working folders of this project; others do not count
 KEYS = ("inp", "out", "cr", "cw")
 OPUS, FABLE = "claude-opus-5-5", "claude-fable-5-2"
 # Logs up to 20 Nov are mostly gone: those days come from the per-stage table made on 20 Nov (scripts/ai_usage.py, in git
@@ -33,16 +32,19 @@ def records(path):
                 pass
 
 
-def collect():
+def collect(roots, project=None):
+    project = project or claude_logs.Project()
     tab, sessions, best = defaultdict(Counter), defaultdict(set), {}
-    for path in sorted(glob.glob(os.path.expanduser(LOGS), recursive=True)):
+    for path in [f for r in roots for f in project.sessions(r)]:
         for d in records(path):
             m = d.get("message") or {}
-            if d.get("type") != "assistant" or not m.get("usage") or m.get("model") in (None, "<synthetic>") or not OURS.search(d.get("cwd") or ""):
+            if d.get("type") != "assistant" or not m.get("usage") or m.get("model") in (None, "<synthetic>") or not project.has(d.get("cwd")):
                 continue
             day = d["timestamp"][:10]
             if day > SNAP_END:
                 best[m.get("id") or d.get("uuid")] = (m["model"], d.get("sessionId"), day, m["usage"])  # once per message id: a resumed session repeats old ones
+    if not best:
+        sys.exit("nothing written: no session of this project in " + ", ".join(roots) + "; name the log folders with --logs or CLEO_CLAUDE_LOGS")
     for model, sid, day, u in best.values():
         tab[model].update(inp=u.get("input_tokens", 0), out=u.get("output_tokens", 0),
                           cr=u.get("cache_read_input_tokens", 0), cw=u.get("cache_creation_input_tokens", 0))
@@ -56,8 +58,8 @@ def day(s):
     return "%d %s" % (int(s[8:]), {"11": "Nov", "12": "Dec"}.get(s[5:7], s[5:7]))
 
 
-def table():
-    tab, sessions, last = collect()
+def table(roots):
+    tab, sessions, last = collect(roots)
     o = ["| Model | Sessions | Input tokens | Output tokens | Cache read | Cache write | Total |", "|" + "---|" * 7]
     tot = Counter()
     row = lambda c: " | ".join("{:,}".format(c[k]) for k in KEYS) + " | {:,}".format(sum(c[k] for k in KEYS))
@@ -70,8 +72,20 @@ def table():
     return "\n".join(o)
 
 
-if __name__ == "__main__":
-    t = table()
+def total(text):
+    m = re.search(r"(?m)^\| \*\*All\*\* \|.*\| ([\d,]+) \|$", text)
+    return int(m[1].replace(",", "")) if m else 0
+
+
+def main(argv):
+    t = table(claude_logs.roots(argv))
     print(t)
-    if "--write" in sys.argv:
+    if "--write" in argv:
+        old = total(open(DOC, encoding="utf-8").read())
+        if total(t) < old:
+            sys.exit("not written: the total would drop from {:,} to {:,}; a log folder is missing (--logs)".format(old, total(t)))
         mdblock.put(DOC, "ai_tokens", t)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

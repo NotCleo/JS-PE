@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Token use per Claude Code session and per project stage, from the local session logs.
-# Usage: python scripts/ai_usage.py [--sessions] [--prompts <out dir>]
+# Usage: python scripts/ai_usage.py [--sessions] [--prompts <out dir>] [--logdir <dir>]
+# --logdir: the folder with the .jsonl logs of one project; default: the one Claude Code makes for this checkout
 import getpass
 import glob
 import json
@@ -108,9 +109,8 @@ def redact(s):
 
 def main():
     bounds = [(n, commit_time(h) if h else None) for n, h in STAGES]
-    mains = sorted(glob.glob(os.path.join(LOGDIR, "*.jsonl")))
-    if not mains:
-        sys.exit("no session logs under " + LOGDIR)
+    logdir = os.path.expanduser(sys.argv[sys.argv.index("--logdir") + 1]) if "--logdir" in sys.argv else LOGDIR
+    mains = sorted(glob.glob(os.path.join(glob.escape(logdir), "*.jsonl")))
     tok = defaultdict(Counter)        # stage -> token counters
     models = defaultdict(Counter)     # stage -> model -> messages (main sessions)
     efforts = defaultdict(Counter)
@@ -137,7 +137,7 @@ def main():
             s = stage_of(t, bounds)
             modes[s][mode or "?"] += 1
             prompts[s].append((t, sid, mode, text))
-        for a in glob.glob(os.path.join(LOGDIR, sid, "subagents", "agent-*.jsonl")):
+        for a in glob.glob(os.path.join(glob.escape(logdir), sid, "subagents", "agent-*.jsonl")):
             meta = {}
             mp = a[:-6] + ".meta.json"
             if os.path.exists(mp):
@@ -157,6 +157,8 @@ def main():
             main_stage = max((n for n, _ in bounds), key=lambda n: st[n])
             sess.append((t0, sid, main_stage, st))
 
+    if not sess:
+        sys.exit("nothing written: no session with token counts in %s; name the folder with --logdir" % logdir)
     table(bounds, tok, models, efforts, modes, agents, sess)
     if "--sessions" in sys.argv:
         sessions(sess)

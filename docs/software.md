@@ -211,6 +211,7 @@ dune exec bin/generate.exe -- -o build all
 | [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per model from the local session logs, totals only; writes the token table in ai_usage.md |
 | [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs (source of the early days in ai_tokens.py) |
 | [area.py](../scripts/area.py) | cell count and area per module with yosys (`make area`) |
+| [claude_logs.py](../scripts/claude_logs.py) | finds the session logs of this project from its git worktrees, for ai_tokens.py and prompt_list.py |
 | [cov_summary.py](../scripts/cov_summary.py) | merges Verilator coverage files into points hit per RTL module (`make cov`) |
 | [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of timing.md from the CSV files in docs/scenarios (`cycles.py doc`) |
 | [cyc_measures.py](../scripts/cyc_measures.py) | what is measured in each scenario: functions over a recording |

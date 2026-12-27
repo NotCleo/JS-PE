@@ -9,7 +9,17 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from prompt_list import leaks
 from mdblock import nb_tables
 
-REPO = "NotCleo/JS-PE"
+HOME = "NotCleo/JS-PE"  # the links and run ids in the documents name this repository, in a fork too
+
+
+def repo():  # owner/name of the repository this checkout belongs to
+    url = subprocess.run(["git", "config", "--get", "remote.origin.url"], capture_output=True, text=True).stdout.strip()
+    m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url)
+    return os.environ.get("GITHUB_REPOSITORY") or (m[1] if m else HOME)
+
+
+REPOS = list(dict.fromkeys([HOME, repo()]))
+REPO = "(?:%s)" % "|".join(map(re.escape, REPOS))
 DOCS = ["README.md"] + sorted(glob.glob("docs/*.md")) + sorted(glob.glob("docs/spec/*.md")) + \
        sorted(glob.glob("docs/spec/programs/*.md")) + sorted(glob.glob("docs/trial_logs/*.md")) + \
        sorted(glob.glob("docs/ai/*.md")) + sorted(glob.glob("files/**/*.md", recursive=True)) + sorted(glob.glob("formal/*.md")) + \
@@ -22,7 +32,7 @@ TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 44
+NEW_TESTS = 50
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -494,9 +504,9 @@ def check_mermaid(out):  # D584: drawings come from diagrams/, a components tabl
 def check_runs(texts, out):
     ids = sorted({m for t in texts.values() for m in re.findall(RUN_ID, t)})
     for i in ids:
-        r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/runs/{i}", "--jq", ".id"], capture_output=True, text=True)
-        if r.returncode != 0 or r.stdout.strip() != i:
-            out.append(f"run {i}: not found on {REPO}")
+        got = (subprocess.run(["gh", "api", f"repos/{x}/actions/runs/{i}", "--jq", ".id"], capture_output=True, text=True) for x in REPOS)
+        if not any(r.returncode == 0 and r.stdout.strip() == i for r in got):
+            out.append(f"run {i}: not found on {' or '.join(REPOS)}")
     return len(ids)
 
 

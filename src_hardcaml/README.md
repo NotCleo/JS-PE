@@ -62,7 +62,7 @@ dune exec bin/generate.exe -- --mem flop -o build all # with the flop memory ins
 The equivalence check runs from the repository root, in the same opam switch, with `yosys` and `yosys-abc` of the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) on `PATH`:
 
 ```sh
-scripts/hardcaml_equiv.sh -j 8                        # every module, both memories, about 5 minutes
+scripts/hardcaml_equiv.sh -j $(nproc)                 # every module, both memories, about 5 minutes
 scripts/hardcaml_equiv.sh jspe_timer jspe_seq         # only these
 scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, which must be found
 ```

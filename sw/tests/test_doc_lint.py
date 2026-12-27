@@ -157,3 +157,18 @@ def test_tables_anchors_and_images(tmp_path, monkeypatch):
     put(tmp_path / "docs/img/a.png", "x" * 512_000)
     doc_lint.check_images(out)
     assert len(out) == 2
+
+
+def test_repository_name(tmp_path, monkeypatch):
+    # the environment, then the remote "origin", then ours: a fork checks its own links and ours
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    subprocess.run(["git", "init", "-q"], check=True)
+    assert doc_lint.repo() == "NotCleo/JS-PE"
+    subprocess.run(["git", "remote", "add", "origin", "x"], check=True)
+    for url, want in (("https://github.com/me/my.fork", "me/my.fork"), ("https://github.com/me/fork.git", "me/fork"), ("git@github.com:me/fork.git", "me/fork"),
+                      ("ssh://git@github.com/me/fork/", "me/fork"), ("/home/x/JS-PE", "NotCleo/JS-PE")):
+        subprocess.run(["git", "remote", "set-url", "origin", url], check=True)
+        assert doc_lint.repo() == want
+    monkeypatch.setenv("GITHUB_REPOSITORY", "ci/repo")
+    assert doc_lint.repo() == "ci/repo"

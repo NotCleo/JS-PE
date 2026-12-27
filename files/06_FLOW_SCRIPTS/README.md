@@ -4,6 +4,7 @@
 
 - The exact command of every step, and the settings and logs of the whole run.
 - Tool: LibreLane 3.1.0rc1, started by the Tiny Tapeout `ttihp27a` GitHub action.
+- The paths in these files are those of the CI runner; to run the flow again, start the [gds workflow](../../.github/workflows/gds.yaml).
 
 | File | What it is | Where | Size |
 |---|---|---|---|
@@ -43,7 +44,7 @@
 | [28_sta_post_pnr.tcl](reports/56-openroad-stapostpnr.commands.txt) | post-route STA command | here | 3.1 kB |
 | [29_iverilog_gls_scan.sh](../../scripts/gl_all.py) | gate-level simulation runner (no scan) | repository | 6.2 kB |
 | [30_opensta_pdnsim_power.tcl](reports/57-openroad-irdropreport.commands.txt) | IR drop command | here | 263 B |
-| [30_opensta_pdnsim_power.tcl](../../scripts/power.tcl) | activity-based power script | repository | 947 B |
+| [30_opensta_pdnsim_power.tcl](../../scripts/power.tcl) | activity-based power script | repository | 984 B |
 | [31_magic_klayout_gds.tcl](reports/58-magic-streamout.commands.txt) | Magic streamout command | here | 596 B |
 | [31_magic_klayout_gds.tcl](reports/59-klayout-streamout.commands.txt) | KLayout streamout command | here | 2.0 kB |
 | [32_magic_klayout_drc.tcl](reports/63-klayout-drc.commands.txt) | KLayout DRC command (Magic DRC is off) | here | 879 B |
