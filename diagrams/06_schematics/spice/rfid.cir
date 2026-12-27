@@ -1,0 +1,31 @@
+* EM4100: envelope detector and comparator
+* Does the detector follow the bits and not the carrier?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b rfid.cir
+B1 coil 0 V=(6+0.6*tanh(V(m)*10))*sin(785398.16*time)
+D1 coil env SCH
+R1 env 0 10k
+C1 env 0 4.7n
+R2 env sig 10k
+C2 sig 0 1n
+R3 sig ref 100k
+C3 ref 0 22n
+Vm m 0 PULSE(-1 1 0 1u 1u 255u 512u)
+B2 rx 0 V=1.65*(1+tanh((V(sig)-V(ref))*100))
+.model SCH D(Is=1e-7 N=1.05 Rs=1)
+*check tlate max=6.4e-05
+*check vhigh expect=3.3 tol=3 min=2.31
+*check vlow max=0.99
+.control
+set wr_singlescale
+set filetype=ascii
+tran 500n 12m 0 500n
+meas tran tlate TRIG v(m) VAL=0 TD=10m RISE=1 TARG v(rx) VAL=1.65 TD=10m RISE=1
+meas tran vhigh FIND v(rx) AT=11.48m
+meas tran vlow FIND v(rx) AT=11.74m
+wrdata rfid v(env) v(rx)
+if $?batchmode
+  quit
+end
+plot v(env) v(rx)
+.endc
+.end

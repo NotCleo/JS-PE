@@ -1,0 +1,27 @@
+* MDIO: pull-up
+* Does the line rise within one clock of MDC?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b mdio.cir
+V1 vdd 0 3.3
+Vg g 0 PULSE(3.3 0 300n 1n 1n 1 2)
+Rpu vdd line 1.5k
+Spad line 0 g 0 OD
+Cb line 0 100p
+Ileak line 0 10u
+.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
+*check vlow expect=0.2053 tol=3 max=0.4
+*check trise expect=1.311e-07 tol=3 max=4e-07
+*check vhigh expect=3.285 tol=2 min=2
+.control
+set wr_singlescale
+set filetype=ascii
+tran 0.375n 1500n 0 0.375n
+meas tran vlow FIND v(line) AT=270n
+meas tran trise TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=2 RISE=1
+meas tran vhigh FIND v(line) AT=1485n
+wrdata mdio v(line)
+if $?batchmode
+  quit
+end
+plot v(line)
+.endc
+.end

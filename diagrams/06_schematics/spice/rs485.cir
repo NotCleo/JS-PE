@@ -1,0 +1,43 @@
+* RS-485: termination and bias, 100 m of cable
+* Is the bus level safe while driven and while idle?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b rs485.cir
+.param Rt=120
+V1 vdd 0 3.3
+Ve en 0 PULSE(3.3 0 14u 5n 5n 1 2)
+Vp dp 0 PULSE(0 3.3 2u 10n 10n 4u 8u)
+Vn dn 0 PULSE(3.3 0 2u 10n 10n 4u 8u)
+Sp dp a en 0 DRV
+Rbp vdd a 390
+Rt1 a b 120
+T1 a b fa fb Td=500n Z0=120
+Rt2 fa fb {Rt}
+Sn dn b en 0 DRV
+Rbn b 0 390
+Rcm fb 0 1Meg
+B1 diff 0 V=V(fa)-V(fb)
+.options method=gear
+.model DRV SW(Ron=25 Roff=10Meg Vt=1.65 Vh=0.1)
+*check vpos step=120 expect=1.851 tol=3 min=1.5
+*check vneg step=120 expect=-1.628 tol=3 max=-1.5
+*check vidle step=120 expect=0.2357 tol=3 min=0.2
+*check vpk step=120 expect=1.851 tol=5
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 120 100k
+  alterparam Rt=$val
+  reset
+  echo step $val
+  tran 5n 20u 0 5n
+  meas tran vpos FIND v(diff) AT=5.8u
+  meas tran vneg FIND v(diff) AT=9.8u
+  meas tran vidle FIND v(diff) AT=19.5u
+  meas tran vpk MAX v(diff) FROM=2u TO=6u
+  wrdata rs485_$val v(diff)
+end
+if $?batchmode
+  quit
+end
+plot v(diff)
+.endc
+.end

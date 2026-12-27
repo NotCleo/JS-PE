@@ -1,0 +1,35 @@
+* LIN: controller pull-up of 1 kohm
+* Is the rising edge right for 19.2 kbit/s?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b lin.cir
+.param Cbus=1n
+V1 vbat 0 12
+Vg g 0 PULSE(3.3 0 50u 1n 1n 1 2)
+D1 vbat n1 SCH
+Rm n1 lin 1k
+D2 vbat n2 SCH
+Rsl n2 lin 30k
+Str lin 0 g 0 TRX
+Cbus lin 0 {Cbus}
+.model SCH D(Is=1e-7 N=1.05 Rs=1)
+.model TRX SW(Ron=40 Roff=100Meg Vt=1.65 Vh=0.1)
+*check vlow step=5n max=2.4
+*check trec step=5n expect=4.339e-06 tol=6 max=1.3e-05
+*check trec step=10n expect=8.678e-06 tol=6 max=1.3e-05
+.control
+set wr_singlescale
+set filetype=ascii
+foreach val 1n 5n 10n
+  alterparam Cbus=$val
+  reset
+  echo step $val
+  tran 20n 150u 0 20n
+  meas tran vlow FIND v(lin) AT=45u
+  meas tran trec TRIG v(g) VAL=1.65 FALL=1 TARG v(lin) VAL=7.2 RISE=1
+  wrdata lin_$val v(lin)
+end
+if $?batchmode
+  quit
+end
+plot v(lin)
+.endc
+.end

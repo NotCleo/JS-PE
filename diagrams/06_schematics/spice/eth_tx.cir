@@ -1,34 +1,41 @@
-* 10BASE-T transmit level at the RJ45 (extra, not required by the competition)
-* Question: does the Pmod's line driver reach 2.2 V to 2.8 V peak on 100 ohm? Values: docs/wiring.md section 8.3.
-* Two gates per leg, each Ro + 15 ohm; 1 uF per leg; 350 uH 1:1 transformer; insertion loss applied to the result.
-* Corners: typ 3.3 V, 12 ohm, 0.5 dB; low 3.135 V, 33 ohm, 1 dB; high 3.465 V, 6 ohm, 0 dB.
-.subckt tx line vcc=3.3 ro=12 il=0.5
-* starts from idle (both low), then a 10 MHz Manchester pattern
+* 10BASE-T transmit: level at the RJ45
+* Does the line driver reach 2.2 to 2.8 V on 100 ohm?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b eth_tx.cir
+.param k=-1
 Vp p 0 PULSE(0 {vcc} 100n 3n 3n 47n 100n)
-Vn n 0 PULSE(0 {vcc} 150n 3n 3n 47n 100n)
-R1 p a {ro+15}
-R2 p a {ro+15}
-R3 n b {ro+15}
-R4 n b {ro+15}
+Rp1 p pa {ro/2}
+Rp2 pa a 7.5
 C1 a c 1u
-C2 b d 1u
 Lp c d 350u
-Ls e 0 350u
-K1 Lp Ls 0.9999
-RL e 0 100
+Vn n 0 PULSE(0 {vcc} 150n 3n 3n 47n 100n)
+Rn1 n nb {ro/2}
+Rn2 nb b 7.5
+C2 b d 1u
 Rc d 0 100Meg
-E1 line 0 e 0 {10^(-il/20)}
-.ends
-X1 typ  tx vcc=3.3   ro=12 il=0.5
-X2 low  tx vcc=3.135 ro=33 il=1
-X3 high tx vcc=3.465 ro=6  il=0
+Ls e 0 350u
+RL e 0 100
+B1 line 0 V=V(e)*exp(-0.1151293*il)
+K1 Lp Ls 0.9999
+.param vcc=3.3+0.165*k
+.param ro=12-13.5*k+7.5*k*k
+.param il=0.5-0.5*k
+*check vline step=0 expect=2.453 tol=2 min=2.2 max=2.8
+*check vline step=-1 expect=1.888 tol=2
+*check vline step=1 expect=2.864 tol=2
 .control
-tran 0.2n 4u 3.7u
-meas tran vtyp  FIND v(typ)  AT=3.83u
-meas tran vlow  FIND v(low)  AT=3.83u
-meas tran vhigh FIND v(high) AT=3.83u
 set wr_singlescale
-wrdata eth_tx.txt v(typ) v(low) v(high)
-quit
+set filetype=ascii
+foreach val -1 0 1
+  alterparam k=$val
+  reset
+  echo step $val
+  tran 200p 4u 0 200p
+  meas tran vline FIND v(line) AT=3.83u
+  wrdata eth_tx_$val v(line)
+end
+if $?batchmode
+  quit
+end
+plot v(line)
 .endc
 .end

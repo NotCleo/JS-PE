@@ -793,9 +793,9 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | [sd_schematic](../diagrams/06_schematics/sd_schematic.light.svg) | Schematic: SD card (SPI mode) | [view](https://notcleo.github.io/cleo-gallery/#sd_schematic) |
 | [spdif_schematic](../diagrams/06_schematics/spdif_schematic.light.svg) | Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo-gallery/#spdif_schematic) |
 | [spi_cs_schematic](../diagrams/06_schematics/spi_cs_schematic.light.svg) | Schematic: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo-gallery/#spi_cs_schematic) |
-| [eth_tx](../diagrams/06_schematics/spice/eth_tx.light.svg) | SPICE: 10BASE-T transmit level on 100 Ω | [view](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
-| [i2c_rise](../diagrams/06_schematics/spice/i2c_rise.light.svg) | SPICE: I2C rise time for two pull-up values | [view](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
-| [ws2812_level](../diagrams/06_schematics/spice/ws2812_level.light.svg) | SPICE: WS2812 data level at a 5 V strip | [view](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
+| [eth_tx](../diagrams/06_schematics/spice/eth_tx.light.svg) | SPICE: 10BASE-T transmit, level at the RJ45 | [view](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
+| [i2c_rise](../diagrams/06_schematics/spice/i2c_rise.light.svg) | SPICE: I2C rise time against bus capacitance | [view](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
+| [ws2812_level](../diagrams/06_schematics/spice/ws2812_level.light.svg) | SPICE: WS2812 data level and supply of a 5 V strip | [view](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
 | [spw_schematic](../diagrams/06_schematics/spw_schematic.light.svg) | Schematic: SpaceWire | [view](https://notcleo.github.io/cleo-gallery/#spw_schematic) |
 | [swd_schematic](../diagrams/06_schematics/swd_schematic.light.svg) | Schematic: SWD | [view](https://notcleo.github.io/cleo-gallery/#swd_schematic) |
 | [usb_dev_schematic](../diagrams/06_schematics/usb_dev_schematic.light.svg) | Schematic: USB low speed, device | [view](https://notcleo.github.io/cleo-gallery/#usb_dev_schematic) |

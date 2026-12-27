@@ -4685,3 +4685,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a fresh clone on another computer works without edits
 - Cost: 0
 - Affects: none
+
+### D615
+
+2026-12-27
+
+- Every external circuit of docs/wiring.md has an LTspice schematic (.asc), an ngspice netlist (.cir) and a plot in diagrams/06_schematics/spice: 39 circuits for the 37 rows of the parts table, Ethernet has three.
+- One source, diagrams/gen/spice_circuits.py: parts, hand formulas, limits and reasons. spice.py writes both files from it, reads them back, extracts the nets of the schematic from its wires and compares them with the netlist.
+- Workflow spice.yaml runs every netlist and compares each value with its formula (one tolerance per value) and its limit. ngspice comes from apt with 5 tries, as it is not in the OSS CAD Suite.
+- Generic models only; a Cleo pad is 3.3 V behind 100 Ω (0.4 V at 4 mA).
+- Found by it: 2.2 kΩ meets the 120 ns of 1 MHz I2C only up to 64 pF, 1 kΩ up to 142 pF; RS-485 at 3.3 V needs a bias of 390 Ω; a PS/2 device with its own pull-up to 5 V lifts the pad to 3.84 V; the edges of USB low speed are faster than 75 ns.
+- Rejected: schematics drawn by hand (two files per circuit to keep equal), vendor models (most may not be redistributed), LTspice in CI (no Linux version)
+- Reason: a reader can open, change and run each circuit, and no value stands without its calculation
+- Cost: 0, no chip change
+- Affects: replaces the three plots of D573

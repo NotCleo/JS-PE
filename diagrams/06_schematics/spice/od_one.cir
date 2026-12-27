@@ -1,0 +1,27 @@
+* SWIM and TM1637: pull-up
+* Does SWIM rise within one sampling period?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b od_one.cir
+V1 vdd 0 3.3
+Vg g 0 PULSE(3.3 0 200n 1n 1n 1 2)
+Rpu vdd line 1k
+Spad line 0 g 0 OD
+Cb line 0 50p
+Ileak line 0 10u
+.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
+*check vlow expect=0.2991 tol=3 max=0.4
+*check trise expect=5.579e-08 tol=3 max=1e-07
+*check vhigh expect=3.29 tol=2 min=2.31
+.control
+set wr_singlescale
+set filetype=ascii
+tran 0.25n 1000n 0 0.25n
+meas tran vlow FIND v(line) AT=180n
+meas tran trise TRIG v(g) VAL=1.65 FALL=1 TARG v(line) VAL=2.31 RISE=1
+meas tran vhigh FIND v(line) AT=990n
+wrdata od_one v(line)
+if $?batchmode
+  quit
+end
+plot v(line)
+.endc
+.end

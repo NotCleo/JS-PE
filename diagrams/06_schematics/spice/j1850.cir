@@ -1,0 +1,29 @@
+* SAE J1850 VPW: bus driver and receive divider
+* Are the bus level and the level at the pad right?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b j1850.cir
+Vr ramp 0 PULSE(0 7.8 20u 12u 12u 52u 200u)
+Ro ramp dr 10
+D1 dr bus SCH
+Rl bus 0 500
+Cl bus 0 6n
+R1 bus rx 15k
+R2 rx 0 10k
+Crx rx 0 10p
+.model SCH D(Is=1e-7 N=1.05 Rs=1)
+*check vbus min=6.7 max=8
+*check vrx min=2.31 max=3.3
+*check twidth expect=6.4e-05 tol=6 min=4.9e-05 max=7.9e-05
+.control
+set wr_singlescale
+set filetype=ascii
+tran 50n 150u 0 50n
+meas tran vbus FIND v(bus) AT=80u
+meas tran vrx MAX v(rx) FROM=0 TO=150u
+meas tran twidth TRIG v(rx) VAL=1.65 RISE=1 TARG v(rx) VAL=1.65 FALL=1
+wrdata j1850 v(bus) v(rx)
+if $?batchmode
+  quit
+end
+plot v(bus) v(rx)
+.endc
+.end

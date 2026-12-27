@@ -1,0 +1,42 @@
+* DALI: isolated transmitter and receiver
+* Are the bus levels right, and is the receiver threshold between 6.5 and 9.5 V?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b dali.cir
+V1 vdd 0 3.3
+Vtx tx 0 PULSE(0 3.3 100u 1u 1u 415u 1)
+Vps ps 0 PWL(0 16 600u 16 950u 4)
+Rps ps bus 64
+Cbus bus 0 10n
+Db1 bus r BR
+Sopto r n1 tx 0 OPTO
+Db2 n1 0 BR
+Rled r za 3.9k
+D1 za n2 IRLED
+Db3 n2 n3 BR
+Vz n3 0 5.6
+Rpu vdd rx 22k
+Bopto rx 0 I=(V(r)-V(za))/3900*tanh(V(rx)*10)
+Crx rx 0 30p
+.model IRLED D(Is=1e-12 N=2 Rs=1)
+.model BR D(Is=1e-9 N=1.8 Rs=0.5)
+.model OPTO SW(Ron=5 Roff=100Meg Vt=1.65 Vh=0.1)
+*check vidle expect=15.88 tol=1 min=9.5 max=22.5
+*check vlow max=4.5
+*check vrx0 max=0.99
+*check vrx1 expect=3.3 tol=3 min=2.31
+*check vthr expect=7.876 tol=3 min=6.5 max=9.5
+.control
+set wr_singlescale
+set filetype=ascii
+tran 200n 1m 0 200n
+meas tran vlow FIND v(bus) AT=400u
+meas tran vidle FIND v(bus) AT=95u
+meas tran vrx1 FIND v(rx) AT=400u
+meas tran vrx0 FIND v(rx) AT=95u
+meas tran vthr FIND v(bus) WHEN v(rx)=1.65 RISE=2
+wrdata dali v(bus) v(rx)
+if $?batchmode
+  quit
+end
+plot v(bus) v(rx)
+.endc
+.end

@@ -1,29 +1,42 @@
-* I2C rise time against bus capacitance (extra, not required by the competition)
-* Question: up to which bus capacitance do 4.7k and 2.2k pull-ups meet the I2C rise-time limits?
-* Limits, 30 % to 70 % of 3.3 V: 1000 ns at 100 kHz, 300 ns at 400 kHz. Pad: ideal open-drain switch, 20 ohm on.
-.param cb=100p
-Vdd vdd 0 3.3
-Vg  g 0 PULSE(3.3 0 100n 1n 1n 20u 40u)
-.model od SW(Ron=20 Roff=100Meg Vt=1.65 Vh=0)
-R1 vdd a 4.7k
-C1 a 0 {cb}
-S1 a 0 g 0 od
-R2 vdd b 2.2k
-C2 b 0 {cb}
-S2 b 0 g 0 od
+* I2C pull-ups: rise time against bus capacitance
+* Which pull-up meets the rise-time limit at 100 kHz, 400 kHz and 1 MHz?
+* Circuit and numbers: docs/wiring.md. Run: ngspice -b i2c_rise.cir
+.param Cb=25p
+V1 vdd 0 3.3
+Vg g 0 PULSE(3.3 0 1u 1n 1n 1 2)
+Ra vdd a 4.7k
+Sa a 0 g 0 OD
+Ca a 0 {Cb}
+Rb vdd b 2.2k
+Sb b 0 g 0 OD
+Cb b 0 {Cb}
+Rc vdd c 1k
+Sc c 0 g 0 OD
+Cc c 0 {Cb}
+.model OD SW(Ron=100 Roff=100Meg Vt=1.65 Vh=0.1)
+*check tra step=200p expect=7.965e-07 tol=2 max=1e-06
+*check tra step=50p expect=1.991e-07 tol=2 max=3e-07
+*check trb step=150p expect=2.796e-07 tol=2 max=3e-07
+*check trc step=100p expect=8.473e-08 tol=2 max=1.2e-07
+*check volc step=100p expect=0.3 tol=2 max=0.4
 .control
+set wr_singlescale
 set filetype=ascii
-echo "cb_pF tr_4k7_ns tr_2k2_ns" > i2c_rise.txt
-foreach c 25 50 70 100 150 200 250 300 350 400
-  alterparam cb = {$c}p
+foreach val 25p 50p 75p 100p 150p 200p 300p 400p
+  alterparam Cb=$val
   reset
-  tran 1n 12u
-  meas tran t47 TRIG v(a) VAL=0.99 RISE=1 TARG v(a) VAL=2.31 RISE=1
-  meas tran t22 TRIG v(b) VAL=0.99 RISE=1 TARG v(b) VAL=2.31 RISE=1
-  let x = t47*1e9
-  let y = t22*1e9
-  echo "$c $&x $&y" >> i2c_rise.txt
+  echo step $val
+  tran 2n 12u 0 2n
+  meas tran tra TRIG v(a) VAL=0.99 RISE=1 TARG v(a) VAL=2.31 RISE=1
+  meas tran trb TRIG v(b) VAL=0.99 RISE=1 TARG v(b) VAL=2.31 RISE=1
+  meas tran trc TRIG v(c) VAL=0.99 RISE=1 TARG v(c) VAL=2.31 RISE=1
+  meas tran vola FIND v(a) AT=0.9u
+  meas tran volc FIND v(c) AT=0.9u
+  wrdata i2c_rise_$val v(a) v(b) v(c)
 end
-quit
+if $?batchmode
+  quit
+end
+plot v(a) v(b) v(c)
 .endc
 .end
