@@ -505,7 +505,7 @@ def check_test_counts(texts, out):  # "(N)" after a link to a test file: its coc
 # old file names in capitals: a link says what it opens in words. Real names (README.md, PLAN.md) and acronyms are fine
 CAPS = re.compile(r"\[(?:AI_USAGE|APPLICATIONS|ARCH_CANDIDATES|ARCHITECTURE|AREA|DECISIONS|FLEXIBILITY_TRIAL|IMPLEMENTATION|ISA|ISA_REFERENCE|LIMITS|LOG_INDEX|MEMMAP|"
                   r"PINS|POWER|PROTOCOLS|SIGROK|SOFTWARE|TIMING|VERIFICATION|VERIF_PLAN|WAVEFORMS|WIRING|WRITEUP)(?:\.md)?(?: (?:section )?[F\d][\d.]*)?\]\(")
-CAPS_OK = ("docs/decisions.md", "docs/history/", PROMPTS, "docs/wiring.md", "diagrams/06_schematics/")  # history; the last two are being edited elsewhere
+CAPS_OK = ("docs/decisions.md", "docs/history/", PROMPTS)  # history
 
 
 def check_labels(out):  # D616

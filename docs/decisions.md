@@ -4780,3 +4780,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: limits and parts have to follow from the real pad
 - Cost: 0, no chip change; two small parts on the Ethernet Pmod
 - Affects: I2C, USB, PS/2, LPC, 10BASE-T; replaces the pad model of D615
+
+### D623
+
+2026-12-28
+
+- README and template/README.md link the demo video on the gallery page. README section 8 names an issue form for a ready-made virtual machine: .github/ISSUE_TEMPLATE/vm_image_request.md.
+- docs/wiring.md: the last twelve link labels in capitals are words now, and doc_lint checks this page like the others (D617).
+- Rejected: a virtual machine image in the release (several GB, one per processor type, and the Docker image already holds every tool)
+- Reason: a reader sees the chip at work first, and one without Docker has a way to ask
+- Cost: 0
+- Affects: D593, D617

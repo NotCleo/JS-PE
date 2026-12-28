@@ -4,7 +4,7 @@ import re, subprocess, sys
 MAP = """
 .claude/ | rules, phase commands and subagents for Claude Code
 .devcontainer/ | the container for VS Code and GitHub Codespaces
-.github/ | CI workflows and shared install steps
+.github/ | CI workflows, shared install steps, issue form
 diagrams/ | 68 numbered diagrams, schematics, wiring guides, their generator
 docs/ | design, verification and usage documents, protocol programs
 files/ | every file of the ASIC flow, step by step
