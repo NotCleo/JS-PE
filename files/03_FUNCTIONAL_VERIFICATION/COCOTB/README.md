@@ -23,7 +23,7 @@
 | [test_eth.py](../../../test/test_eth.py) | Ethernet transmit family | repository | 12.7 kB |
 | [test_eth_rx.py](../../../test/test_eth_rx.py) | 10BASE-T receive block at 40 MHz | repository | 10.5 kB |
 | [test_extras.py](../../../test/test_extras.py) | extras protocol family | repository | 19.6 kB |
-| [test_f11.py](../../../test/test_f11.py) | protocol family 11 | repository | 20.6 kB |
+| [test_f11.py](../../../test/test_f11.py) | protocol family 11 | repository | 20.7 kB |
 | [test_f12.py](../../../test/test_f12.py) | protocol family 12 | repository | 12.2 kB |
 | [test_fault.py](../../../test/test_fault.py) | fault injection | repository | 1.6 kB |
 | [test_manchester.py](../../../test/test_manchester.py) | Manchester | repository | 13.3 kB |
@@ -32,7 +32,7 @@
 | [test_ps2.py](../../../test/test_ps2.py) | PS/2 family | repository | 5.1 kB |
 | [test_rnd.py](../../../test/test_rnd.py) | seeded random runs | repository | 9.0 kB |
 | [test_scenario.py](../../../test/test_scenario.py) | scenario runner on the RTL | repository | 1.8 kB |
-| [test_usb_family.py](../../../test/test_usb_family.py) | USB low-speed family | repository | 11.1 kB |
+| [test_usb_family.py](../../../test/test_usb_family.py) | USB low-speed family | repository | 11.4 kB |
 | [test_usb_ls.py](../../../test/test_usb_ls.py) | USB low-speed device | repository | 2.6 kB |
 | [test_ws2812.py](../../../test/test_ws2812.py) | WS2812 | repository | 6.6 kB |
 | [test_trial_tdm.py](../../../test/test_trial_tdm.py) | flexibility trial: TDM audio, 3 tests | repository | 3.6 kB |

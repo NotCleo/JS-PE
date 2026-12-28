@@ -1,13 +1,13 @@
 # CI run ids cited by the diagrams; same ids as the docs on main. The final stamp pass moves docs and these together.
-GDS_SIGNOFF = "49389605957"   # gds, Gate 2 sign-off netlist, src = tag rtl-freeze (verification.md 4 and 8)
-GDS_GL = "50610213595"        # gds on main, gl_test 191/191 (verification.md 8)
-GDS_GL_SHA = "50c9b86"
-SDF = "50610217136"           # sdf, slow corner on the Gate 2 netlist (verification.md)
-NETEQ = "50610219945"         # neteq, Gate 2 netlist = RTL (verification.md)
-FULL = "48608906344"          # full.yaml: slow pytest, RND1/RND2, engine lockstep, GL seeds (verification.md 2)
-MUTATE = "50354262902"        # verify with mutants ticked (verification.md)
-POWER = "50610223642"         # power, activity-based power on the Gate 2 netlist (power.md)
-USBIP = "48482964318"         # interop, Linux kernel attaches usb_ls.s over USB/IP, ISS (verification.md)
-ARP = "49995903953"           # interop, Linux ARP over tap0 against the RTL (verification.md)
-TEST = "51518109739"          # test on branch applications 4ec5fad: 193 system tests at RTL, 15 trial tests (protocols.md)
-VERIFY = "51518109734"        # verify on branch applications 4ec5fad: 4 085 ISS/toolchain tests, 232 formal properties (protocols.md)
+GDS_SIGNOFF = "49389605957"   # gds of 15 December: the layout files the sdf, neteq and power runs read (docs/misc.md); same netlist as GDS_GL
+GDS_GL = "52238805297"        # final gds run: layout, timing, precheck, gl_test 193/193 (verification.md 4 and 8)
+GDS_GL_SHA = "68f2f6f"
+SDF = "52238810741"           # sdf, slow corner (verification.md 13)
+NETEQ = "52238815277"         # neteq, netlist = RTL (verification.md 12)
+FULL = "52247960300"          # full.yaml: slow pytest, RND1/RND2, engine lockstep, GL seeds (verification.md 2)
+MUTATE = "52238849266"        # verify with mutants ticked (verification.md 11)
+POWER = "52238820059"         # power, activity-based power (power.md)
+USBIP = "52238834492"         # interop, Linux kernel attaches usb_ls.s over USB/IP, ISS (verification.md 15)
+ARP = "52238834492"           # interop, Linux ARP over tap0 against the RTL (verification.md 15)
+TEST = "52238829528"          # test: 193 system tests at RTL, 15 trial tests (protocols.md)
+VERIFY = "52238849266"        # verify: 4 135 ISS/toolchain tests, 232 formal properties (protocols.md)

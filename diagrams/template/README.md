@@ -17,11 +17,10 @@ Seven small scripts, one for each kind of drawing. Each draws an example with th
 From the root of the repository:
 
 ```sh
-python3 -m venv build/diagram_venv
-build/diagram_venv/bin/pip install -r requirements.txt
-build/diagram_venv/bin/python diagrams/template/concept.py
+python3 diagrams/template/concept.py
 ```
 
+- The packages are in the [workspace](../../template/README.md#1-install). In a native clone, activate its `.venv` first: `. .venv/bin/activate`. It is installed from [requirements.lock](../../requirements.lock).
 - The script writes `concept.light.svg` and `concept.dark.svg` to `build/diagram_template/`. Open both in a browser.
 - The drawings of this repository use the [Inter](https://rsms.me/inter/) font. Without it the script takes DejaVu Sans and prints a warning; the drawing is still right.
 - `overflow` in the output means that a text is wider than its block. The script then ends with exit code 1.
@@ -69,15 +68,15 @@ Number the steps in the order in which they happen. Each number is once on the d
 - In `diagrams/gen/readme.py`, add a line for it to `SHOWS`: what the drawing shows, in one short line.
 - A circuit for a protocol needs no script. Add a row to `ROWS` and to `REF` in `diagrams/gen/parts.py`, and the generator draws the schematic and the wiring guide.
 
-Then draw everything and check it:
+Then draw everything and check it ([every generator and its commands](../gen/README.md)):
 
 ```sh
-build/diagram_venv/bin/python diagrams/gen/run.py
+python3 diagrams/gen/run.py
 python3 diagrams/gen/check.py
 python3 scripts/doc_lint.py
 ```
 
 - `run.py` writes the drawing in both themes and adds it to [diagrams/README.md](../README.md).
 - `check.py` compares the badges with the list of steps.
-- `doc_lint.py` names the pages that state the number of diagrams, so that you can correct it. It needs the packages of `test/requirements.txt`.
+- `doc_lint.py` names the pages that state the number of diagrams, so that you can correct it. It needs the same packages.
 - Drawings made without Inter have other text widths. Install the font before you draw the whole set again.

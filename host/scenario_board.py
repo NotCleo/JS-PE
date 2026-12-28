@@ -69,8 +69,8 @@ def run(plan_path, bin_path=None):
         elif "fault" in st:
             link.wrmem(st["fault"][0], [st["fault"][1]])
         elif "pwm" in st:
-            n, hz, duty = st["pwm"]
-            w = PWM(getattr(tt.pins, "ui_in%d" % n).raw_pin, freq=int(hz), duty_u16=int(duty * 65535))
+            nm, hz, duty = st["pwm"]                 # nm: "ui_in0", "uio4"
+            w = PWM(coldstart.pin(tt, nm).raw_pin, freq=int(hz), duty_u16=int(duty * 65535))
             pwms.append(w)
         elif "operator" in st:
             print("OPERATOR", st["operator"])

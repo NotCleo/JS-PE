@@ -359,6 +359,13 @@ def test_board_export(tmp_path):
     assert len(faults) == 6 and all(a == S.MAP["FAULT_W"] for a, _ in faults)
     assert len(d["expect"][0]["data"]) == 30 and d["expect"][1] == {"skip": d["expect"][1]["skip"]}
     assert any("operator" in s for s in d["steps"])  # the jumper partner is an operator step on the board
+    # a square partner keeps its bank: uio[4] is not ui_in[4]
+    for p, name in (("ui_in[0]", "ui_in0"), ("uio[4]", "uio4")):
+        t = open(os.path.join(SCN_DIR, "meter.yaml")).read().replace("ui_in[0]", p).replace("MPIN: 0", "MPIN: %d" % (12 if name == "uio4" else 0))
+        scn = S.load(t)
+        d = json.load(open(S.export_board(scn, *S.check(scn), str(tmp_path))[0]))
+        assert [s["pwm"] for s in d["steps"] if "pwm" in s] == [[name, 62500.0, 0.375]] and d["levels"] == {name: 0}
+        assert (d["rp_ui"], d["rp_uio"]) == (([0, 3], []) if name == "ui_in0" else ([3], [4]))
 
 
 def test_backends_honoured(tmp_path):

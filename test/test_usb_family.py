@@ -156,7 +156,8 @@ async def test_f3_sniffer(dut):
         return s if s is not None else USB_J
     b.partner = partner
     r = random.Random(5)
-    pkts = session(r, 12) + [("se0", 100), ("se0", 900), usb_data("DATA1", [0x1B] * 8, bad_crc=True),
+    bad, bad_sent = usb_data("DATA1", [0x1B] * 8, bad_crc=True), 0xBB0E          # wrong on purpose, 0xBB0F is right
+    pkts = session(r, 12) + [("se0", 100), ("se0", 900), bad,
                              usb_token("IN", 0x7F, 15), [USB_PID["ACK"]], "ka"]
     t_sg = sg.now()
     want = traffic(line, pkts, [r.choice((0, 2, 3, 6)) for _ in pkts], b.now + 600)
@@ -174,7 +175,7 @@ async def test_f3_sniffer(dut):
             segs[-1][1] = segs[-1][1] or t_sg
             segs.append([sg.at(b, t) + 100, None, []])
         elif isinstance(p, list):
-            segs[-1][2].append(sg.usb_text(p))
+            segs[-1][2] += sg.usb_lines(p, bad_crc=p is bad, sent=bad_sent)
             segs[-1][1] = sg.at(b, t) + 2000
     for k, (t0, t1, seen) in enumerate(x for x in segs if x[2]):
         sg.usb(seen, t0, t1=t1, label="sniffer bus, random traffic, part %d" % (k + 1))
@@ -221,8 +222,9 @@ async def test_f4_host(dut):
     pay = [0xFF] * 7 + [0x1B]
     r = await txn(usb_token("IN", 0x7F, 1), reply=("data", "DATA1", pay))
     assert r == usb_data("DATA1", pay) + [("ev", 1)] and dev.packets[-1][2] == [USB_PID["ACK"]]
+    bad, bad_sent = usb_data("DATA0", [1], bad_crc=True), 0x7F80     # wrong on purpose, 0x7F81 is right
     r = await txn(usb_token("IN", 5, 1), reply=("data", "DATA0", [1], True))
-    assert r == usb_data("DATA0", [1], True) + [("ev", 2)] and len(dev.acks) == 1
+    assert r == bad + [("ev", 2)] and len(dev.acks) == 1
     assert await txn(usb_token("OUT", 5, 0), ("DATA1", [])) == [("ev", 4)]
     n = len(dev.bursts)
     await b.run(300 * BIT * 2 + 600)                                 # two keep-alives
@@ -233,7 +235,9 @@ async def test_f4_host(dut):
     await b.run(300 * BIT * 2)
     assert len(dev.bursts) == n
     seen = sorted([(p[0], p[2]) for p in dev.packets] + [(p[0], p[2]) for p in dev.replies])
-    sg.usb([sg.usb_text(p) for _, p in seen], t_sg, label="chip as host, 5 transactions")
+    assert [p for _, p in seen].count(bad) == 1
+    sg.usb([x for _, p in seen for x in sg.usb_lines(p, bad_crc=p == bad, sent=bad_sent)], t_sg,
+           label="chip as host, 5 transactions")
     await e0(5, 6)                                                   # resume
     assert max(x[2] for x in dev.bursts[n:]) >= 90 * BIT
     assert not dev.clash and b.notes() == [] and b.chip.eng[0].ovr == 0 and b.chip.eng[1].ovr == 0

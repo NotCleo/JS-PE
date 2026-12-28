@@ -52,13 +52,13 @@ Methods, results and blind spots: [verification](verification.md).
 |---|---|---|---|---|---|---|
 | claude-opus-5-5 | 46 | 58,186 | 12,389,988 | 1,976,728,104 | 39,188,315 | 2,028,364,593 |
 | claude-sonnet-5-5 | 22 | 8,800 | 5,931,032 | 897,481,319 | 20,124,553 | 923,545,704 |
-| claude-opus-5-6 | 7 | 2,010 | 1,656,814 | 206,055,161 | 8,354,146 | 216,068,131 |
+| claude-opus-5-6 | 9 | 3,440 | 2,721,250 | 339,963,260 | 16,353,322 | 359,041,272 |
 | claude-opus-5-5 and claude-fable-5-2, RTL blocks (not logged apart) | - | 731 | 537,890 | 48,176,411 | 1,274,485 | 49,989,517 |
 | claude-fable-5-2 | - | 314 | 1,471,185 | 33,262,249 | 1,876,999 | 36,610,747 |
 | claude-haiku-5-5 | 7 | 270 | 39,470 | 839,905 | 470,766 | 1,350,411 |
-| **All** | 106 | 70,311 | 22,026,379 | 3,162,543,149 | 71,289,264 | 3,255,929,103 |
+| **All** | 108 | 71,741 | 23,090,815 | 3,296,451,248 | 79,288,440 | 3,398,902,244 |
 
-Covers 14 Nov to 25 Dec 2026; Claude Code deletes logs older than 30 days, so the first days come from an earlier copy of the logs.
+Covers 14 Nov to 28 Dec 2026; Claude Code deletes logs older than 30 days, so the first days come from an earlier copy of the logs.
 
 <!-- ai_tokens:end -->
 

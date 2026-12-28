@@ -269,7 +269,7 @@ async def test_sf9_flash_with_controller(dut):
     await b.run(14000)
     assert (await go(sl.flash_read(0x10, 2), 6))[4:] == [0xFF, 0xFF]
     sg.case("SPI flash", "spi:clk=@uio3:cs=@uio0:mosi=@uio1:miso=@uio2,spiflash:chip=macronix_mx25l1605d",
-            "spiflash=rdid:read:wren:pp:rdsr:fast/read:se:field:warning",
+            "spi=warnings,spiflash=rdid:read:wren:pp:rdsr:fast/read:se:field:warning",
             ["Manufacturer ID: 0x42", "Memory type: 0x20", "Device ID: 0x07",
              "Read data (addr 0x00000a, 3 bytes): 0a 0b 0c", "Page program (addr 0x00001e, 3 bytes): 0f f0 33",
              "Fast read data (addr 0x00001e, 2 bytes): 0e 10", "Erase sector 0 (0x000000)",

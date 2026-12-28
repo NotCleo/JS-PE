@@ -1405,7 +1405,7 @@ def test_late_host_byte_every_clock(phase):
 
 
 @pytest.mark.parametrize("arrive", [150, 400])
-def test_late_host_byte_without_a_competitor_gives_up_the_frame(arrive):
+def test_late_host_byte_without_another_sender_gives_up_the_frame(arrive):
     c, node = setup()
     full = can_host_tx2(0x2C3, [0x0F, 0xF0])
     c.host_in[ETX] += full[:3]                                     # B1 only: B2 is due 11 bits after the SOF

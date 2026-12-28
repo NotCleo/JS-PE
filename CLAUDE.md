@@ -5,10 +5,10 @@
 Goal: a reprogrammable protocol-emulator chip. Primary judging axis = running protocols NOT designed in.
 v1 scope: UART, SPI, I2C fully implemented + verified. Everything else is later.
 
-## Hard constraints (edit the <FILL> fields once, then never again)
+## Hard constraints
 - Process IHP SG13 CMOS5L via TT IHP template + LibreLane. Must pass TT precheck.
 - Tiles: 8x4. Area: placed cell area + macro ≤ 60 % of die (D051); measure with make area, track in the PROGRESS.md ledger.
-- Top module: tt_um_notcleo_jspe. Every other module is prefixed `jspe_` (TT shuttle shares one namespace).
+- Top module: tt_um_notcleo_jspe. Every other module is prefixed `jspe_` (all Tiny Tapeout projects share one namespace).
 - Pins: ui_in[7:0] input-only, uo_out[7:0] output-only, uio[7:0] bidir (uio_oe=1 drives). clk, rst_n separate.
   Open-drain = out 0 + toggle uio_oe. Only uio pins can be open-drain/bidir.
 - Clock from RP2350 host, target 50 MHz (config.json CLOCK_PERIOD=20), stretch 60 MHz. ~10 ns pad round trip.

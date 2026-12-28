@@ -130,7 +130,7 @@ The design is 19 Verilog-2005 modules, about 2 400 lines, one module per file.
 
 One exception: two flops sample the Ethernet input on the falling edge, for two samples per clock.
 
-| Layout result ([50610213595]) | |
+| Layout result ([52238805297]) | |
 |---|---|
 | Standard cells | 33 473, of which 2 573 flip-flops |
 | Placed area with the SRAM macro | 497 059 µm², 41.1 % of the core |
@@ -156,32 +156,32 @@ All its registers reset to off. As long as the host never writes its registers, 
 
 | Evidence | Result | Run |
 |---|---|---|
-| Linux resolves a Cleo address by ARP, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [49995903953] |
+| Linux resolves a Cleo address by ARP, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [52238834492] |
 | Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
-| Formal | 43 properties proven; 43 of 44 mutants caught, 1 equivalent | [50610209062] (proofs), [50354262902] (mutants) |
-| Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [50610217136] |
+| Formal | 43 properties proven; 43 of 44 mutants caught, 1 equivalent | [52238849266] (proofs), [52238849266] (mutants) |
+| Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [52238810741] |
 
 The kernel's ARP retry time had to be raised from 1 s to 120 s, because the simulation needs seconds per exchange. The analog front end (magnetics, line receiver) is an external Pmod that has not been built.
 
 ## Timing and sign-off
 
-Everything here is for one layout, GDS run [50610213595] of the frozen RTL ([which netlist each check used](misc.md#counts-and-runs)).
+Everything here is for one layout, GDS run [52238805297] of the frozen RTL ([which netlist each check used](misc.md#counts-and-runs)).
 
 Static timing (STA) at 20 ns, 50 MHz, is the timing sign-off.
 
 | Corner | Setup slack | Hold slack |
 |---|---|---|
-| slow, 1.08 V, 125 °C | 2.059 ns | 0.601 ns |
-| typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns |
-| fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns |
+| slow, 1.08 V, 125 °C | 2.061 ns | 0.601 ns |
+| typical, 1.20 V, 25 °C | 6.195 ns | 0.283 ns |
+| fast, 1.32 V, −40 °C | 6.046 ns | 0.102 ns |
 
 Slew and capacitance violations are 0 at every corner. DRC, LVS and antenna checks are clean, and the Tiny Tapeout precheck passes.
 
 | Cross-check | Question | Result | Run |
 |---|---|---|---|
-| Simulation with layout delays (SDF) | does the netlist work at slow-corner delays? | 10 of 10 runs pass, 0 violations | [50610217136] |
-| Netlist equivalence | is the routed netlist still the RTL? | 2 691 + 18 functions proven; 20 of 20 planted errors found | [50610219945] |
-| Power from simulated activity | is the flow's 10.86 mW realistic? | idle 10.78 mW, UART and SPI 11.32 mW, Ethernet 8.76 mW | [50610223642] |
+| Simulation with layout delays (SDF) | does the netlist work at slow-corner delays? | 10 of 10 runs pass, 0 violations | [52238810741] |
+| Netlist equivalence | is the routed netlist still the RTL? | 2 691 + 18 functions proven; 20 of 20 planted errors found | [52238815277] |
+| Power from simulated activity | is the flow's 10.86 mW realistic? | idle 10.78 mW, UART and SPI 11.32 mW, Ethernet 8.76 mW | [52238820059] |
 
 What these do not show:
 
@@ -199,20 +199,19 @@ Details: [verification 13](verification.md#13-gate-level-with-real-delays-sdf), 
 
 | Layer | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 085 pass | [51518109734] |
-| The 704 slow ones | 696 pass in CI, the other 8 pass locally | [48608906344] |
-| RTL system tests against the simulator | 193 pass | [51518109739] |
-| RTL block tests | 65 pass | [51518109739] |
-| Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [48608906344] |
-| Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [48608906344] |
-| Formal, 15 blocks | 232 properties proven | [50610209062] |
-| Gate level, final run | 191 pass, 0 skipped; the 2 use-case tests run at gate level in the final gds run | [50610213595] |
-| Gate level at sign-off, all system tests of that day | 167 pass, 0 skipped | [49389605957] |
-| The same, random power-up | 167 pass on each of 3 seeds | [48608906344] |
-| The same, power-up with unknown (X) values | 164 pass, 3 fail | [48608906344] |
+| Assembler and simulator tests | 4 135 pass | [52238849266] |
+| The 704 slow ones | all pass in CI | [52247960300] |
+| RTL system tests against the simulator | 193 pass | [52238829528] |
+| RTL block tests | 65 pass | [52238829528] |
+| Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [52247960300] |
+| Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [52247960300] |
+| Formal, 15 blocks | 232 properties proven | [52238849266] |
+| Gate level, all system tests | 193 pass, 0 skipped | [52238805297] |
+| The same, random power-up | 193 pass on each of 3 seeds | [52247960300] |
+| The same, power-up with unknown (X) values | 190 pass, 3 fail | [52247960300] |
 
 - The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([verification.md](verification.md), section 8).
-- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([verification 11](verification.md#11-mutation), [50354262902]).
+- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([verification 11](verification.md#11-mutation), [52238849266]).
 - Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([verification 15](verification.md#15-interoperability-with-outside-software)) are the counterweight.
 
 ## Interop
@@ -221,15 +220,15 @@ Simulator and RTL come from the same reading of the spec. So here the other end 
 
 | Partner | Link | Simulation | Result | Run |
 |---|---|---|---|---|
-| OpenOCD 0.12.0+dev | JTAG | RTL | chain scan finds IDCODE 0x1C1E0001; words written and read back | [49590575074] |
-| OpenOCD 0.12.0+dev | SWD | RTL | memory reads and writes; recovers from WAIT | [49590575074] |
-| Linux kernel, `lsusb` | USB low speed | instruction-set simulator only | attached, keyboard descriptors listed | [48482964318] |
-| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [49995903953] |
+| OpenOCD 0.12.0+dev | JTAG | RTL | chain scan finds IDCODE 0x1C1E0001; words written and read back | [52238834492] |
+| OpenOCD 0.12.0+dev | SWD | RTL | memory reads and writes; recovers from WAIT | [52238834492] |
+| Linux kernel, `lsusb` | USB low speed | instruction-set simulator only | attached, keyboard descriptors listed | [52238834492] |
+| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [52238834492] |
 
 Where it stops:
 
 - Simulation only: no chip, board or cable.
-- The kernel allows 5 s per USB control request, and the RTL simulation is too slow for that. On the RTL, our own client replays the kernel's requests instead, and every descriptor byte matches ([49590575074]).
+- The kernel allows 5 s per USB control request, and the RTL simulation is too slow for that. On the RTL, our own client replays the kernel's requests instead, and every descriptor byte matches ([52238834492]).
 - The kernel's ARP retry time was raised from 1 s to 120 s for the same reason.
 - Ethernet answers ARP only, and there are no link pulses between frames.
 
@@ -246,7 +245,7 @@ Five protocols were drawn by a public random beacon after the chip was frozen. E
 | SEGA Maple bus | 138 / 1 | PASS | |
 
 - 4 of 5 pass on the frozen chip, in about 3 h 50 min including a review that found and fixed bugs in three programs. No frozen file was changed.
-- In CI on main, the 15 trial tests pass at RTL [50610226424] and at gate level [50610213595], the simulator ones in [50610209062].
+- In CI on main, the 15 trial tests pass at RTL [52238829528] and at gate level [52238805297], the simulator ones in [52238849266].
 - The extra gate-level runs (random and X power-up) and the sigrok decodes ran on the development machine; their logs are in [trial_logs/](trial_logs/README.md).
 - Lpc failed criterion 5: the sigrok decode check that was fixed before the draw. The decoder cannot read the two cycles the row asks for.
 - The programs carry no `.deadline` check: their timing is shown by tests only. Partner models were written from memory and checked afterwards; slow-host cases ran in the simulator only ([limits.md](limits.md)).
@@ -353,18 +352,12 @@ No silicon so far, and no hardware result is claimed: every result is simulation
 [48120352923]: https://github.com/NotCleo/JS-PE/actions/runs/48120352923
 [48153335233]: https://github.com/NotCleo/JS-PE/actions/runs/48153335233
 [48230954600]: https://github.com/NotCleo/JS-PE/actions/runs/48230954600
-[48482964318]: https://github.com/NotCleo/JS-PE/actions/runs/48482964318
-[48608906344]: https://github.com/NotCleo/JS-PE/actions/runs/48608906344
-[49389605957]: https://github.com/NotCleo/JS-PE/actions/runs/49389605957
 [49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
-[49590575074]: https://github.com/NotCleo/JS-PE/actions/runs/49590575074
-[49995903953]: https://github.com/NotCleo/JS-PE/actions/runs/49995903953
-[50354262902]: https://github.com/NotCleo/JS-PE/actions/runs/50354262902
-[50610209062]: https://github.com/NotCleo/JS-PE/actions/runs/50610209062
-[50610213595]: https://github.com/NotCleo/JS-PE/actions/runs/50610213595
-[50610217136]: https://github.com/NotCleo/JS-PE/actions/runs/50610217136
-[50610219945]: https://github.com/NotCleo/JS-PE/actions/runs/50610219945
-[50610223642]: https://github.com/NotCleo/JS-PE/actions/runs/50610223642
-[51518109734]: https://github.com/NotCleo/JS-PE/actions/runs/51518109734
-[51518109739]: https://github.com/NotCleo/JS-PE/actions/runs/51518109739
-[50610226424]: https://github.com/NotCleo/JS-PE/actions/runs/50610226424
+[52238849266]: https://github.com/NotCleo/JS-PE/actions/runs/52238849266
+[52238829528]: https://github.com/NotCleo/JS-PE/actions/runs/52238829528
+[52238805297]: https://github.com/NotCleo/JS-PE/actions/runs/52238805297
+[52238810741]: https://github.com/NotCleo/JS-PE/actions/runs/52238810741
+[52238815277]: https://github.com/NotCleo/JS-PE/actions/runs/52238815277
+[52238820059]: https://github.com/NotCleo/JS-PE/actions/runs/52238820059
+[52247960300]: https://github.com/NotCleo/JS-PE/actions/runs/52247960300
+[52238834492]: https://github.com/NotCleo/JS-PE/actions/runs/52238834492

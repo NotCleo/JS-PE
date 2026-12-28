@@ -29,12 +29,10 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 
 | Tests | Result | Run |
 |---|---|---|
-| System tests on the RTL | 193/193 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
-| Block tests | 65/65 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
-| System tests on the netlist | 191/191 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Netlist with the delays of the layout, slow corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) |
-
-The two tests of `test_usecases.py` are newer than the netlist run.
+| System tests on the RTL | 193/193 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| Block tests | 65/65 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| System tests on the netlist | 193/193 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
+| Netlist with the delays of the layout, slow corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
 
 ## Every file
 

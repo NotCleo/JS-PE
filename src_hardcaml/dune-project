@@ -1,1 +1,5 @@
 (lang dune 3.11)
+(name jspe_hardcaml)
+
+(package
+ (name jspe_hardcaml))

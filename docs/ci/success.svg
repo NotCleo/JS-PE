@@ -1,41 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 344" width="660" height="344" role="img" aria-label="Success rate per workflow, cancelled runs not counted" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="660" height="344" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 368" width="660" height="368" role="img" aria-label="Success rate per workflow, cancelled runs not counted" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="660" height="368" fill="#ffffff"/>
 <text x="16.0" y="26.0" text-anchor="start" fill="#191919" font-size="15" font-weight="600">Success rate per workflow, cancelled runs not counted</text>
 <text x="88.0" y="58.0" text-anchor="end" fill="#666666" font-size="12">verify</text>
-<path d="M96.0 46.0h455.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-455.3z" fill="#257de0"><title>verify: 96 %</title></path>
-<text x="561.3" y="58.0" text-anchor="start" fill="#191919" font-size="12">96 %</text>
+<path d="M96.0 46.0h456.5q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-456.5z" fill="#257de0"><title>verify: 96 %</title></path>
+<text x="562.5" y="58.0" text-anchor="start" fill="#191919" font-size="12">96 %</text>
 <text x="88.0" y="82.0" text-anchor="end" fill="#666666" font-size="12">gds</text>
-<path d="M96.0 70.0h267.8q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-267.8z" fill="#257de0"><title>gds: 57 %</title></path>
-<text x="373.8" y="82.0" text-anchor="start" fill="#191919" font-size="12">57 %</text>
+<path d="M96.0 70.0h270.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-270.3z" fill="#257de0"><title>gds: 57 %</title></path>
+<text x="376.3" y="82.0" text-anchor="start" fill="#191919" font-size="12">57 %</text>
 <text x="88.0" y="106.0" text-anchor="end" fill="#666666" font-size="12">test</text>
-<path d="M96.0 94.0h468.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-468.0z" fill="#257de0"><title>test: 98 %</title></path>
-<text x="574.0" y="106.0" text-anchor="start" fill="#191919" font-size="12">98 %</text>
+<path d="M96.0 94.0h468.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-468.3z" fill="#257de0"><title>test: 98 %</title></path>
+<text x="574.3" y="106.0" text-anchor="start" fill="#191919" font-size="12">98 %</text>
 <text x="88.0" y="130.0" text-anchor="end" fill="#666666" font-size="12">interop</text>
-<path d="M96.0 118.0h472.1q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-472.1z" fill="#257de0"><title>interop: 99 %</title></path>
-<text x="578.1" y="130.0" text-anchor="start" fill="#191919" font-size="12">99 %</text>
+<path d="M96.0 118.0h472.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-472.3z" fill="#257de0"><title>interop: 99 %</title></path>
+<text x="578.3" y="130.0" text-anchor="start" fill="#191919" font-size="12">99 %</text>
 <text x="88.0" y="154.0" text-anchor="end" fill="#666666" font-size="12">sdf</text>
 <path d="M96.0 142.0h400.2q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-400.2z" fill="#257de0"><title>sdf: 84 %</title></path>
 <text x="506.2" y="154.0" text-anchor="start" fill="#191919" font-size="12">84 %</text>
-<text x="88.0" y="178.0" text-anchor="end" fill="#666666" font-size="12">docs</text>
-<path d="M96.0 166.0h419.9q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-419.9z" fill="#257de0"><title>docs: 88 %</title></path>
-<text x="525.9" y="178.0" text-anchor="start" fill="#191919" font-size="12">88 %</text>
-<text x="88.0" y="202.0" text-anchor="end" fill="#666666" font-size="12">workspace</text>
-<path d="M96.0 190.0h476.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-476.0z" fill="#257de0"><title>workspace: 100 %</title></path>
-<text x="582.0" y="202.0" text-anchor="start" fill="#191919" font-size="12">100 %</text>
+<text x="88.0" y="178.0" text-anchor="end" fill="#666666" font-size="12">workspace</text>
+<path d="M96.0 166.0h476.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-476.0z" fill="#257de0"><title>workspace: 100 %</title></path>
+<text x="582.0" y="178.0" text-anchor="start" fill="#191919" font-size="12">100 %</text>
+<text x="88.0" y="202.0" text-anchor="end" fill="#666666" font-size="12">docs</text>
+<path d="M96.0 190.0h421.1q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-421.1z" fill="#257de0"><title>docs: 89 %</title></path>
+<text x="527.1" y="202.0" text-anchor="start" fill="#191919" font-size="12">89 %</text>
 <text x="88.0" y="226.0" text-anchor="end" fill="#666666" font-size="12">full</text>
-<path d="M96.0 214.0h407.4q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-407.4z" fill="#257de0"><title>full: 86 %</title></path>
-<text x="513.4" y="226.0" text-anchor="start" fill="#191919" font-size="12">86 %</text>
+<path d="M96.0 214.0h416.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-416.0z" fill="#257de0"><title>full: 88 %</title></path>
+<text x="522.0" y="226.0" text-anchor="start" fill="#191919" font-size="12">88 %</text>
 <text x="88.0" y="250.0" text-anchor="end" fill="#666666" font-size="12">power</text>
-<path d="M96.0 238.0h436.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-436.0z" fill="#257de0"><title>power: 92 %</title></path>
-<text x="542.0" y="250.0" text-anchor="start" fill="#191919" font-size="12">92 %</text>
+<path d="M96.0 238.0h441.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-441.7z" fill="#257de0"><title>power: 93 %</title></path>
+<text x="547.7" y="250.0" text-anchor="start" fill="#191919" font-size="12">93 %</text>
 <text x="88.0" y="274.0" text-anchor="end" fill="#666666" font-size="12">hardcaml</text>
-<path d="M96.0 262.0h446.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-446.0z" fill="#257de0"><title>hardcaml: 94 %</title></path>
-<text x="552.0" y="274.0" text-anchor="start" fill="#191919" font-size="12">94 %</text>
+<path d="M96.0 262.0h456.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-456.0z" fill="#257de0"><title>hardcaml: 96 %</title></path>
+<text x="562.0" y="274.0" text-anchor="start" fill="#191919" font-size="12">96 %</text>
 <text x="88.0" y="298.0" text-anchor="end" fill="#666666" font-size="12">freeze</text>
 <path d="M96.0 286.0h476.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-476.0z" fill="#257de0"><title>freeze: 100 %</title></path>
 <text x="582.0" y="298.0" text-anchor="start" fill="#191919" font-size="12">100 %</text>
 <text x="88.0" y="322.0" text-anchor="end" fill="#666666" font-size="12">neteq</text>
-<path d="M96.0 310.0h446.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-446.0z" fill="#257de0"><title>neteq: 94 %</title></path>
-<text x="552.0" y="322.0" text-anchor="start" fill="#191919" font-size="12">94 %</text>
-<path d="M96 42V330" stroke="#666666" stroke-width="1"/>
+<path d="M96.0 310.0h447.8q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-447.8z" fill="#257de0"><title>neteq: 94 %</title></path>
+<text x="553.8" y="322.0" text-anchor="start" fill="#191919" font-size="12">94 %</text>
+<text x="88.0" y="346.0" text-anchor="end" fill="#666666" font-size="12">spice</text>
+<path d="M96.0 334.0h476.0q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-476.0z" fill="#257de0"><title>spice: 100 %</title></path>
+<text x="582.0" y="346.0" text-anchor="start" fill="#191919" font-size="12">100 %</text>
+<path d="M96 42V354" stroke="#666666" stroke-width="1"/>
 </svg>

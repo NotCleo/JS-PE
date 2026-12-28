@@ -65,45 +65,47 @@ What CI taught us:
 
 <!-- ci_stats:begin -->
 
-- **1 720 runs** from 2026-11-14 to 2026-12-26: 1 427 passed, 115 failed, 177 were cancelled, 1 never started.
-- Started by: push 1 445, pull request 234, by hand 39, by the weekly timer 2.
+- **1 838 runs** from 2026-11-14 to 2026-12-28: 1 529 passed, 116 failed, 192 were cancelled, 1 never started.
+- Started by: push 1 524, pull request 263, by hand 48, by the weekly timer 3.
 - Busiest day: 2026-12-16 with 219 runs.
 
 **Per workflow**
 
 | Workflow | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
 |---|---:|---:|---:|---:|---:|---:|
-| [verify](../.github/workflows/verify.yaml) | 277 | 200 | 9 | 68 | 96 % | 14 285 |
-| [gds](../.github/workflows/gds.yaml) | 99 | 47 | 36 | 16 | 57 % | 10 761 |
-| [test](../.github/workflows/test.yaml) | 275 | 235 | 4 | 36 | 98 % | 8 728 |
-| [interop](../.github/workflows/interop.yaml) | 254 | 245 | 2 | 7 | 99 % | 3 113 |
+| [verify](../.github/workflows/verify.yaml) | 291 | 212 | 9 | 70 | 96 % | 14 788 |
+| [gds](../.github/workflows/gds.yaml) | 100 | 48 | 36 | 16 | 57 % | 10 890 |
+| [test](../.github/workflows/test.yaml) | 286 | 246 | 4 | 36 | 98 % | 8 905 |
+| [interop](../.github/workflows/interop.yaml) | 270 | 258 | 2 | 10 | 99 % | 3 286 |
 | [sdf](../.github/workflows/sdf.yaml) | 24 | 16 | 3 | 5 | 84 % | 2 814 |
-| [docs](../.github/workflows/docs.yaml) | 505 | 416 | 55 | 33 | 88 % | 1 032 |
-| [workspace](../.github/workflows/workspace.yaml) | 10 | 6 | 0 | 4 | 100 % | 856 |
-| [full](../.github/workflows/full.yaml) | 8 | 6 | 1 | 1 | 86 % | 627 |
-| [power](../.github/workflows/power.yaml) | 28 | 22 | 2 | 4 | 92 % | 313 |
-| [hardcaml](../.github/workflows/hardcaml.yaml) | 16 | 15 | 1 | 0 | 94 % | 165 |
-| [freeze](../.github/workflows/freeze.yaml) | 124 | 124 | 0 | 0 | 100 % | 101 |
-| [neteq](../.github/workflows/neteq.yaml) | 19 | 15 | 1 | 3 | 94 % | 85 |
+| [workspace](../.github/workflows/workspace.yaml) | 29 | 21 | 0 | 8 | 100 % | 2 727 |
+| [docs](../.github/workflows/docs.yaml) | 528 | 434 | 56 | 37 | 89 % | 1 088 |
+| [full](../.github/workflows/full.yaml) | 9 | 7 | 1 | 1 | 88 % | 764 |
+| [power](../.github/workflows/power.yaml) | 32 | 26 | 2 | 4 | 93 % | 374 |
+| [hardcaml](../.github/workflows/hardcaml.yaml) | 25 | 23 | 1 | 1 | 96 % | 268 |
+| [freeze](../.github/workflows/freeze.yaml) | 131 | 131 | 0 | 0 | 100 % | 104 |
+| [neteq](../.github/workflows/neteq.yaml) | 20 | 16 | 1 | 3 | 94 % | 89 |
+| [spice](../.github/workflows/spice.yaml) | 12 | 11 | 0 | 1 | 100 % | 8 |
 | removed workflows | 81 | 80 | 1 | 0 | 99 % | 485 |
-| **All** | **1 720** | **1 427** | **115** | **177** | **93 %** | **43 365** |
+| **All** | **1 838** | **1 529** | **116** | **192** | **93 %** | **46 589** |
 
 **Length of a passed run**
 
 | Workflow | Median run | Longest run |
 |---|---:|---:|
-| verify | 57.8 min | 159 min |
-| gds | 120.1 min | 425 min |
-| test | 22.1 min | 96 min |
+| verify | 51.5 min | 159 min |
+| gds | 120.5 min | 425 min |
+| test | 21.4 min | 96 min |
 | interop | 8.8 min | 60 min |
 | sdf | 157.0 min | 273 min |
+| workspace | 125.6 min | 150 min |
 | docs | 0.9 min | 48 min |
-| workspace | 128.8 min | 150 min |
-| full | 97.2 min | 130 min |
-| power | 10.4 min | 34 min |
-| hardcaml | 8.2 min | 34 min |
+| full | 107.1 min | 137 min |
+| power | 10.6 min | 34 min |
+| hardcaml | 8.9 min | 34 min |
 | freeze | 0.2 min | 16 min |
-| neteq | 4.3 min | 10 min |
+| neteq | 4.2 min | 10 min |
+| spice | 0.7 min | 1 min |
 | removed workflows | 4.6 min | 36 min |
 
 **Per month**
@@ -111,7 +113,7 @@ What CI taught us:
 | Month | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
 |---|---:|---:|---:|---:|---:|---:|
 | 2026-11 | 183 | 117 | 58 | 8 | 67 % | 4 727 |
-| 2026-12 | 1 537 | 1 310 | 57 | 169 | 96 % | 38 638 |
+| 2026-12 | 1 655 | 1 412 | 58 | 184 | 96 % | 41 862 |
 
 <!-- ci_stats:end -->
 
@@ -127,36 +129,37 @@ Many failed gds runs are layout trials, not faults: see [Dropped experiments](#d
 
 | Claim | Run and job |
 |---|---|
-| **current counts:** 4 085 assembler / simulator tests (not slow), the use-case and loader ones included; 232 formal properties, 329 covers | [run 51518109734, verify](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) (branch applications 4ec5fad): swtest_summary `4085 passed of 4085 collected` |
-| **current counts:** 193/193 system tests at RTL, the 2 use-case tests included; 65 block tests | [run 51518109739, test](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) (branch applications 4ec5fad): test_summary `PASS 193, FAIL 0, SKIP 0 of 193`; job unit: 65 pass |
-| **final:** 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50610209062, verify](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) (main 50c9b86): swtest_summary `4062 passed of 4062 collected` |
-| **final:** 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached (sum of the 15 block lines) |
-| **final:** 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50610226424, test](https://github.com/NotCleo/JS-PE/actions/runs/50610226424) (main 50c9b86): test_summary `PASS 191, FAIL 0, SKIP 0 of 191`; job unit: 9 blocks, 65 pass |
-| **final:** 191/191 system tests at gate level, random power-up; setup, hold, area, DRC, LVS, antenna and precheck equal to the Gate 2 row below | [run 50610213595, gds](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (main 50c9b86): gl_summary `PASS 191, FAIL 0, SKIP 0 of 191`; `final/metrics.json` |
-| **final:** gate level with the slow-corner SDF: 10 of 10 pass, 0 violations, least margins 8.492 ns setup, 0.810 ns hold | [run 50610217136, sdf](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) (main 50c9b86, Gate 2 netlist): `TCHK summary: 0 violations` in every job |
-| **final:** post-route netlist = RTL: 2 691 output and next-state functions and 18 reset functions proven, 20 of 20 netlist mutants caught | [run 50610219945, neteq](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) (main 50c9b86, Gate 2 netlist) |
-| **final:** power from simulated activity, the numbers of the power row below; 102 866 of 102 866 pins annotated | [run 50610223642, power](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) (main 50c9b86, Gate 2 netlist) |
-| power per scenario at three corners: 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios, netlist outputs equal to the ISS on every clock; the first three workloads repeat the numbers of the row above ([power.md](power.md)) | [run 51510109902, power](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) (branch lfsr-users, Gate 2 netlist) |
+| **final:** 4 135 assembler / simulator tests (not slow), the trial, use-case and loader ones included | [run 52238849266, verify](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) (main `68f2f6f`): swtest_summary `4135 passed of 4135 collected` |
+| **final:** 232 formal properties, 329 covers, 15 blocks; mutation score 327/332, 5 equivalent | same run, job formal, with `mutants` ticked: every block `asserts PASS`, every cover reached; per-mutant files in its `formal-results` artifact ([verification 11](verification.md#11-mutation)) |
+| **final:** 193/193 system tests at RTL, the random, trial and use-case ones included; 65 block tests | [run 52238829528, test](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) (main `68f2f6f`): test_summary `PASS 193, FAIL 0, SKIP 0 of 193`; job unit: 9 blocks, 65 pass |
+| **final:** 193/193 system tests at gate level, random power-up; Tiny Tapeout precheck passes | [run 52238805297, gds](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (main `68f2f6f`): gl_summary `PASS 193, FAIL 0, SKIP 0 of 193`, job precheck |
+| **final:** setup 2.061 / 6.195 / 6.046 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.102 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 33 473 standard cells, 2 573 flip-flops, 10.86 mW, DRC, LVS, antenna 0 | same run: `runs/wokwi/final/metrics.json` of artifact GDS_logs (TT action `ttihp27a`, LibreLane 3.1.0, PDK e73adb4), read by range requests |
+| **final:** all 704 slow assembler / simulator tests | [run 52247960300, full](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) (main `68f2f6f`), jobs slow (8 shards): 704 pass, 0 fail |
+| **final:** random traffic 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3); random full chip: 200 seeds, 27.9 M clk; engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, jobs rnd, rnd-rtl, fullchip and lockstep: 0 fail |
+| **final:** every system test on the netlist of the final gds run: 193/193 on each of seeds 1, 2 and 3 with random power-up; X start-up (`GL_RAND=0`): 190 pass, 3 fail, X pessimism (D439, D441; [verification.md](verification.md) section 8) | same run, jobs gl (3 seeds x 6 shards) and gl-x (set not to fail the run) |
+| **final:** gate level with the slow-corner SDF: 10 of 10 pass, 0 violations, least margins 8.492 ns setup, 0.810 ns hold | [run 52238810741, sdf](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) (main `68f2f6f`): `TCHK summary: 0 violations` in every job; [which layout it reads](misc.md#counts-and-runs) |
+| **final:** post-route netlist = RTL: 2 691 output and next-state functions and 18 reset functions proven, 20 of 20 netlist mutants caught | [run 52238815277, neteq](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) (main `68f2f6f`); its netlist equals that of the final gds run, byte for byte |
+| **final:** power from simulated activity: idle 10.78 mW, UART + SPI 11.32 mW, Ethernet RX 8.76 mW at 40 MHz (typical corner); 102 866 of 102 866 pins annotated | [run 52238820059, power](https://github.com/NotCleo/JS-PE/actions/runs/52238820059) (main `68f2f6f`) |
+| **final:** power per scenario at three corners: 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios, netlist outputs equal to the ISS on every clock ([power.md](power.md)) | same run, jobs scenarios (6 shards) and scenario_table |
+| **final:** Linux ARP over a TAP device against the RTL: REACHABLE, `arping` reply, 15 387 / 14 758 clk per exchange; OpenOCD over JTAG and SWD against the RTL; Linux attaches the USB low-speed device through USB/IP (simulator only) | [run 52238834492, interop](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) (main `68f2f6f`), jobs arp, openocd and usbip ([verification 15](verification.md#15-interoperability-with-outside-software)) |
+| **final:** Hardcaml copy, image and circuits: all green on the same commit | [run 52238839085, hardcaml](https://github.com/NotCleo/JS-PE/actions/runs/52238839085), [run 52238795739, workspace](https://github.com/NotCleo/JS-PE/actions/runs/52238795739), [run 52238824978, spice](https://github.com/NotCleo/JS-PE/actions/runs/52238824978) |
 | Hardcaml copy: all 19 modules proven equivalent to `src/` in both memory builds; 57 of 57 planted errors found; three system tests (UART, SPI, I2C) pass on the generated top, SRAM build | [run 51658051646, hardcaml](https://github.com/NotCleo/JS-PE/actions/runs/51658051646) (main bbc58a8): jobs build, equiv (6) and sim (3) success; the same on the branch in [run 51654060393](https://github.com/NotCleo/JS-PE/actions/runs/51654060393) (17e60cf). Before the check existed, build and Verilog output only: [run 50610249968](https://github.com/NotCleo/JS-PE/actions/runs/50610249968) (main 50c9b86) |
-| earlier, same counts: 4 062 assembler / simulator tests (not slow), the trial ones included | [run 50590445578, verify](https://github.com/NotCleo/JS-PE/actions/runs/50590445578) (main f3e8061): swtest_summary `4062 passed of 4062 collected` |
-| 232 formal properties, 329 covers, 15 blocks | same run, job formal: every block `asserts PASS`, every cover reached |
-| 191/191 system tests at RTL, RND2 and the 15 trial tests included; 65 block tests | [run 50590445576, test](https://github.com/NotCleo/JS-PE/actions/runs/50590445576) (main f3e8061): `PASS 191, FAIL 0, SKIP 0 of 191`; job unit 0 failed |
-| 191/191 system tests at gate level, the 15 trial tests included | [run 50574104214, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) (main 7d1918a): `PASS 191, FAIL 0, SKIP 0 of 191`; before the 4 system tests of #67 and #68, 187/187 in [run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f) |
+| earlier final set, 20 December (main 50c9b86): 4 062 assembler / simulator tests, every one of the 191 system tests at RTL and at gate level, SDF 10 of 10, netlist = RTL, the same power | runs [50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) (verify), [50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424) (test), [50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (gds), [50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) (sdf), [50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) (neteq), [50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642) (power) |
+| earlier counts: 4 085 assembler / simulator tests, 193/193 at RTL (branch applications 4ec5fad) | runs [51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) (verify), [51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) (test) |
+| earlier, same power per scenario | [run 51510109902, power](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) (branch lfsr-users) |
+| Ethernet RX off (no write to its registers) = the design before it (dc6012e): `induct: PROVEN (11630 $equiv cells)` | [run 49467240692, verify](https://github.com/NotCleo/JS-PE/actions/runs/49467240692) (main 0171235), step make equiv; the final verify run repeats it |
+| at the Gate 2 sign-off: 167/167 at gate level on each of 3 seeds, X start-up 164 pass, 3 fail; random programs, traffic and lockstep with the counts above; 696 of the 704 slow tests | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344) (652e2c2) |
+| earlier mutation run, same score | [run 50354262902, verify](https://github.com/NotCleo/JS-PE/actions/runs/50354262902) (branch formal-ref) |
+| the 191 system tests of 20 December at gate level, the 15 trial tests included | [run 50574104214, gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) (main 7d1918a): `PASS 191, FAIL 0, SKIP 0 of 191`; before the 4 system tests of #67 and #68, 187/187 in [run 50439717436](https://github.com/NotCleo/JS-PE/actions/runs/50439717436) (main c0cde5f) |
 | at the Gate 2 sign-off: 167/167 system tests, RTL against the ISS (170 with the 3 RND2 tests of the full run) | [run 48608903943, test](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375505352): `TESTS=167 PASS=167` (commit 652e2c2, src/ = Gate 2) |
 | 65 block tests | [run 48608903943, unit](https://github.com/NotCleo/JS-PE/actions/runs/48608903943/job/149375504704): 0 failed |
 | earlier count: 3 491 assembler / simulator tests (not slow) | [run 49502835796, swtest](https://github.com/NotCleo/JS-PE/actions/runs/49502835796/job/152397404406): `3491 passed` (commit f69ee31, branch arp-tap, merged as e7ed0a9); 3 488 before the ARP tests in [run 49467240692](https://github.com/NotCleo/JS-PE/actions/runs/49467240692/job/152278584300) (main 0171235, Gate 2) |
-| 696 of the 704 slow assembler / simulator tests; the 8 added on 2026-12-17 and 18 ran locally only | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs slow (8 shards): 0 fail (commit 652e2c2) |
-| RND2 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3) | same run, jobs rnd (6 shards) and rnd-rtl (4 shards), 0 fail |
-| random full chip: 200 seeds, 27.9 M clk | same run, jobs fullchip (8 shards), 0 fail |
-| engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, [job lockstep](https://github.com/NotCleo/JS-PE/actions/runs/48608906344/job/149375524449): 12 pass, 0 fail |
-| Ethernet RX off (no write to its registers) = the design before it (dc6012e): `induct: PROVEN (11630 $equiv cells)` | same run and job, step make equiv |
-| 10BASE-T RX edge displacement: 12 ns received, 13 ns lost | swtest of the same run ([test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py)) |
+| 10BASE-T RX edge displacement: 12 ns received, 13 ns lost | swtest of the final verify run ([test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py)) |
 | before Gate 2: 183 properties, 272 covers, 14 blocks; `src/` equivalent to tag signoff-v1 (11 371 cells by induction, BMC depth 40) | [run 48059261956, formal](https://github.com/NotCleo/JS-PE/actions/runs/48059261956/job/147452755958) |
 | counts in README, VERIFICATION, WRITEUP and PROTOCOLS 8 equal their sources | job doc_lint of the [docs workflow](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml), every push: consistency only, not that anything passes |
 | Gate 2 sign-off: setup 2.059 / 6.194 / 6.045 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.104 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 10.86 mW, DRC, LVS, antenna 0 | [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (commit 451bfdc, `src/` = tag rtl-freeze 2387fee; TT action `ttihp27a`, LibreLane 3.1.0rc1, PDK e73adb4), `runs/wokwi/final/metrics.json` of artifact GDS_logs, read by range requests 2026-12-15 |
 | Gate 2 layout: 33 473 standard cells, 2 573 flip-flops, 497 059 µm² placed with the macro | same run, same file (read again 2026-12-16) |
 | Tiny Tapeout precheck pass; gate level 167 pass, 0 fail, 0 skipped (6 shards, skips enabled) | same run, jobs precheck, gl_test (6 shards) and [gl_summary](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/job/152092274129) |
-| every system test passes at gate level on the Gate 2 netlist, random power-up (`GL_RAND=1`): 167/167 on each of seeds 1, 2 and 3; X start-up (`GL_RAND=0`): 164 pass, 3 fail, X pessimism (D439, D441; [verification.md](verification.md) section 8) | [full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), jobs gl (3 seeds x 6 shards) and gl-x (red, set not to fail the run), netlist of run 48488557905 (same `src/` as 49389605957), commit 652e2c2 |
 | before Gate 2 (dc6012e): setup 1.752 / 8.531 / 12.379 ns, hold 0.591 / 0.278 / 0.102 ns, slew 12 / 1 / 1, max cap 0, area 38.7 %, 10.24 mW, PSM 0.39 mV, DRC, LVS, antenna 0 | [GDS run 47765044466](https://github.com/NotCleo/JS-PE/actions/runs/47765044466), artifact `tt_submission/stats/metrics.csv` (checked 2026-12-08); 54.8 MHz is 1 / (20 − 1.752 ns) |
 | before Gate 2: Tiny Tapeout precheck; gate level 104 pass, 0 fail, 41 skipped | same run, jobs precheck and [gl_test](https://github.com/NotCleo/JS-PE/actions/runs/47765044466/job/146472020650) |
 | before Gate 2: every system test passes at gate level, random power-up (`GL_RAND=1`, skips enabled): 165/165 on each of seeds 1, 2 and 3 | [full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), jobs gl (3 seeds x 6 shards), netlist of run 47765044466 (`src/` of dc6012e), commit 1458370 |
@@ -167,7 +170,6 @@ Many failed gds runs are layout trials, not faults: see [Dropped experiments](#d
 | Linux ARP over a TAP device against the RTL (RX block + eth_tx.s): `ip neigh` shows 02:c1:e0:00:00:02 REACHABLE, `arping` reply, 15 387 / 14 758 clk per exchange | [run 49995903953, interop / arp](https://github.com/NotCleo/JS-PE/actions/runs/49995903953/job/154110360056) (branch bug04-link-rate at 8daba8f; [verification 15](verification.md#15-interoperability-with-outside-software)) |
 | OpenOCD over JTAG and SWD against the RTL, WAIT replies from a slow host included: 3 tests pass; USB enumeration on the RTL by a client that replays the kernel's requests: 1 test passes | [run 49590575074, interop / openocd](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706516952) (e7ed0a9; steps make interop and make interop-usbip-rtl; `usbip` itself is not installed in this job) |
 | Linux kernel attaches the USB low-speed device through USB/IP, simulator only: new low-speed device 1209:0001, `lsusb` lists all descriptors including the 63-byte report descriptor | [run 48482964318, interop / usbip](https://github.com/NotCleo/JS-PE/actions/runs/48482964318/job/148934819091) (f317498). On a slower runner the report descriptor missed the kernel's 5 s limit (6.6 s, [run 49590575074](https://github.com/NotCleo/JS-PE/actions/runs/49590575074/job/152706517661)); attach and the other descriptors passed there too |
-| mutation score 327/332, 5 equivalent | [run 50354262902, verify](https://github.com/NotCleo/JS-PE/actions/runs/50354262902/job/155339544460) with `mutants` ticked (branch formal-ref); per-mutant files in its `formal-results` artifact ([verification 11](verification.md#11-mutation)) |
 | previous netlist, gate level in CI: 66 pass, 16 skipped | [run 46595517421, gl_test](https://github.com/NotCleo/JS-PE/actions/runs/46595517421/job/142500378246) |
 | signoff-v1 gate level 45/45 | [run 45553919240](https://github.com/NotCleo/JS-PE/actions/runs/45553919240), job gl_test (the run is red: its viewer job failed) |
 | previous and flop-fallback timing, area, power | artifacts of runs 46595517421 and [44625407065](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) (not re-read for this index); [flow_sweep.md](spec/flow_sweep.md) |

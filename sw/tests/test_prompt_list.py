@@ -14,31 +14,48 @@ import claude_logs  # noqa: E402
 import doc_lint  # noqa: E402
 import prompt_list as pl  # noqa: E402
 
-RULES = [("other entry", r"rival-chip", "[removed]")]
+# made-up rules in the format of the private file, one of each kind and more
+RULES = pl.Rules("""# comment
+sub\tother name\trival-x\t[removed]
+sub\tpersonal data\t(?:https?://)?profile\\.example/\\S+\t[redacted]
+sub\tsession name\t~?/?[\\w~/.-]*tool-y\\b[\\w/.*-]*|\\bacct-x\\b|\\blogin \\d\\b\t[...]
+sub\tsession name\t\\bT[12]\\b(?: and T[12]\\b)*\t[...]
+sub\tprivate file name\tnotes/secret(?:/[\\w./*-]*\\w)?/?|HAND\\.off\\.md\t[private file]
+sub\twork folder\t~/work(?![\\w-])\t<workdir>
+sub\twork copy\t\\bchip-(?:[A-Z]\\b(?:/[A-Z]\\b)*)\t<worktree>
+omit\tleave this out|notes on rival-x
+omit\t\\bskip\\w*\\b[^.\\n]{0,20}\\bday 9\\b
+clause\t\\brivals?\\b|\\bsecret topic\\b
+leak\tsession name\t\\bT[12]\\b
+leak\taccount name\tacct-x|tool-y
+leak\tprivate folder\tnotes/secret
+leak\twork folder\t~/work(?![\\w-])|\\bchip-[A-Z]\\b
+""".splitlines())
 CWD = "/work/cleo-copy"
 T0 = 1_795_000_000
 
 SECRETS = [("mail jo.doe+x@example.org now", "example.org", "mail [redacted] now"),
-           ("see /home/someone/PE/JS-PE/x.md", "someone", "see <workdir>/JS-PE/x.md"),
-           ("worktree ~/PE/JS-PE-Y, then JS-PE-B/C/D and ~/PE.", "PE-", "worktree <workdir>/<worktree>, then <worktree> and <workdir>."),
+           ("see /home/someone/work/chip/x.md", "someone", "see <workdir>/chip/x.md"),
+           ("worktree ~/work/chip-Y, then chip-B/C/D and ~/work.", "chip-", "worktree <workdir>/<worktree>, then <worktree> and <workdir>."),
            ("key ghp" + "_abcdefghijklmnopqrstuvwxyz0123 end", "ghp_", "key [redacted] end"),
            ("key sk-" + "ant-" + "abcDEF123" * 3 + " end", "abcDEF", "key [redacted] end"),
            ("key aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3z end", "aB3d", "key [redacted] end"),
-           ("me: https://www.linkedin.com/in/jo-doe-1", "jo-doe", "me: [redacted]"),
+           ("me: https://profile.example/jo-doe-1", "jo-doe", "me: [redacted]"),
            ("call +91 98765 43210 today", "98765", "call [redacted] today"),
-           ("like https://github.com/x/rival-chip does", "rival", "like https://github.com/x/[removed] does"),
-           ("tell A6 and A237: go", "A6", "tell [...]: go"),
-           ("Duet's review", "Duet", "[...]'s review"),
-           ("logs in ~/.claude-b/projects/x", "-b", "logs in [...]"),
-           ("(account 1)", "1", "([...])"),
-           ("read docs/" + "inputs/plan.md first", "plan", "read [private file] first"),
-           ("in CLAUDE.local" + ".md, then", "local", "in [private file], then")]
+           ("like https://github.com/x/rival-x does", "rival", "like https://github.com/x/[removed] does"),
+           ("tell T1 and T2: go", "T1", "tell [...]: go"),
+           ("Rules: be short; no rivals, no mention of the secret topic; check \"all rivals.\"\nNext line", "rival",
+            "Rules: be short; [publishing rules].\"\nNext line"),
+           ("logs in ~/.tool-y/projects/x", "-y", "logs in [...]"),
+           ("(login 1)", "1", "([...])"),
+           ("read notes/secret/plan.md first", "plan", "read [private file] first"),
+           ("in HAND.off.md, then", "off", "in [private file], then")]
 
 
 @pytest.mark.parametrize("text,secret,want", SECRETS)
 def test_private_text_does_not_leak(text, secret, want):
     got = pl.redact(text, RULES)
-    assert secret not in got and got == want and not pl.leaks(got)
+    assert secret not in got and got == want and not pl.leaks(got, RULES)
 
 
 @pytest.mark.parametrize("text", ["gds 50610213595 and 72 (48488557905)", "commit 6fdf0dab7c1e4f5a6b7c8d9e0f1a2b3c4d5e6f70", "sigrok, OpenOCD, pico-examples",
@@ -49,26 +66,23 @@ def test_other_text_stays(text):
 
 
 @pytest.mark.parametrize("text", [
-    "remove all mentions of Prior Art and the other repo's summary", "keep it anonymous (\"an earlier public entry\")",
-    "5. Prior-art inventory: every mention", "the analysed repo (name, URL)", "remove any mention of prior art, other entries or external repos",
-    "names of entries, competitor notes, prior-art notes", "a prompt that mentions reviewing, studying or comparing other competition entries",
-    "Token table: exclude 26 Nov from all totals", "drop 26 Nov from the token data", "dropping/excluding 26 Nov from token data"])
+    "leave this out", "Leave this out, please", "LEAVE THIS OUT", "notes on rival-x", "read the notes on rival-x first", "the notes on rival-x, all of them",
+    "skip day 9", "skipping day 9 from the totals", "table: skip it on day 9", "Skipped: day 9"])
 def test_prompts_left_out_by_content(text):
-    assert pl.LEFT_OUT.search("Task:\n1. first\n2. " + text)
+    assert RULES.omit_rx.search("Task:\n1. first\n2. " + text)
 
 
-@pytest.mark.parametrize("text", ["Naming: \"Cleo\" in prose; prior art only generically.", "no self-scores, no comparison with other entries",
-                                  "No competitor names, no personal data", "the gds run of 26 Nov is green", "review the RTL and compare it with the ISS"])
+@pytest.mark.parametrize("text", ["leave this in", "no notes on that", "the gds run of day 9 is green", "skip the run. Day 9 is next", "review the RTL and compare it with the ISS"])
 def test_other_prompts_are_not_left_out(text):
-    assert not pl.LEFT_OUT.search(text)
+    assert not RULES.omit_rx.search(text)
 
 
 def test_left_out_prompts_leave_no_gap(tmp_path, monkeypatch):
     # through main(): the prompt is gone, the numbers have no gap, the page does not call itself complete
-    es = [dict(t=T0 + 86400 * i, text=t, sid="s", cwd=CWD, src=[]) for i, t in enumerate(["one", "drop 26 Nov from the table", "two"])]
-    (tmp_path / "prompt_list_rules.txt").write_text("")
+    es = [dict(t=T0 + 86400 * i, text=t, sid="s", cwd=CWD, src=[]) for i, t in enumerate(["one", "leave this out: 26 Nov", "two"])]
+    (tmp_path / "rules.txt").write_text("omit\tleave this out\n")
+    monkeypatch.setenv("CLEO_REDACT", str(tmp_path / "rules.txt"))
     monkeypatch.setattr(pl, "collect", lambda roots: (es, []))
-    monkeypatch.setattr(pl, "private_dir", lambda: str(tmp_path))
     monkeypatch.setattr(pl, "OUT", str(tmp_path))
     pl.main(["--write", "--logs", str(tmp_path)])
     page = (tmp_path / "prompts.md").read_text()
@@ -221,10 +235,18 @@ def test_doc_lint_finds_private_text(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     d = tmp_path / doc_lint.PROMPTS
     d.mkdir(parents=True)
-    (d / "prompts.md").write_text("fine\njo@example.org\ndocs/" + "inputs/x\nask A6\nask A237\n~/.claude-b/x\n~/PE/x\nin JS-PE-" + "B\n")
+    (d / "prompts.md").write_text("fine\njo@example.org\nnotes/secret/x\nask T1\nacct-x\n~/work/x\nin chip-B\n/home/x\n")
+    monkeypatch.setattr(pl, "private_rules", lambda: RULES)
     out = []
     doc_lint.check_prompts(out)
     assert [int(x.split(":")[1]) for x in out] == [2, 3, 4, 5, 6, 7, 8]
+    # without the private file, as in CI: the generic rules alone
+    monkeypatch.undo()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLEO_REDACT", str(tmp_path / "none.txt"))
+    out = []
+    doc_lint.check_prompts(out)
+    assert [int(x.split(":")[1]) for x in out] == [2, 8]
 
 
 def test_committed_list_is_clean():

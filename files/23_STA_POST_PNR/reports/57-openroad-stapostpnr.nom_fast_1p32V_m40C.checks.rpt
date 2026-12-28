@@ -1,0 +1,105 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+Startpoint: uio_in[2] (input port clocked by clk)
+Endpoint: _58294_ (rising edge-triggered flip-flop clocked by clk')
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     1    0.003264    0.013853    0.002016    4.002016 ^ uio_in[2] (in)
+                                                         uio_in[2] (net)
+                      0.013853    0.000000    4.002016 ^ input4988/A (sg13cmos5l_buf_1)
+     2    0.009876    0.031471    0.053323    4.055339 ^ input4988/X (sg13cmos5l_buf_1)
+                                                         net4988 (net)
+                      0.031505    0.000629    4.055968 ^ _58294_/D (sg13cmos5l_dfrbpq_1)
+                                              4.055968   data arrival time
+
+                                 10.000000   10.000000   clock clk' (rise edge)
+                                  0.000000   10.000000   clock source latency
+     2    0.123591    0.067212    0.040798   10.040799 v clk (in)
+                                                         clk (net)
+                      0.067668    0.000000   10.040799 v delaybuf_4_clk/A (sg13cmos5l_buf_8)
+     1    0.019344    0.017564    0.063269   10.104067 v delaybuf_4_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_4_clk (net)
+                      0.017743    0.002604   10.106671 v delaybuf_5_clk/A (sg13cmos5l_buf_8)
+     1    0.027771    0.017112    0.046788   10.153460 v delaybuf_5_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_5_clk (net)
+                      0.018100    0.003572   10.157032 v clkbuf_0_clk/A (sg13cmos5l_buf_16)
+     2    0.041806    0.015913    0.045786   10.202819 v clkbuf_0_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk (net)
+                      0.018454    0.005649   10.208467 v clkbuf_1_1__f_clk/A (sg13cmos5l_buf_16)
+     2    0.020654    0.013546    0.044380   10.252847 v clkbuf_1_1__f_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_1_1__leaf_clk (net)
+                      0.013777    0.002561   10.255407 v _32737_/A (sg13cmos5l_buf_1)
+     1    0.017693    0.042972    0.059146   10.314553 v _32737_/X (sg13cmos5l_buf_1)
+                                                         _09376_ (net)
+                      0.043055    0.001343   10.315896 v clkbuf_0__09376_/A (sg13cmos5l_buf_16)
+     2    0.037146    0.016573    0.054910   10.370806 v clkbuf_0__09376_/X (sg13cmos5l_buf_16)
+                                                         clknet_0__09376_ (net)
+                      0.016622    0.001510   10.372315 v clkbuf_1_0__f__09376_/A (sg13cmos5l_buf_16)
+     1    0.003879    0.011309    0.042046   10.414362 v clkbuf_1_0__f__09376_/X (sg13cmos5l_buf_16)
+                                                         clknet_1_0__leaf__09376_ (net)
+                      0.011309    0.000257   10.414618 v _34671__9755/A (sg13cmos5l_inv_1)
+     1    0.003316    0.013863    0.017146   10.431766 ^ _34671__9755/Y (sg13cmos5l_inv_1)
+                                                         net9754 (net)
+                      0.013863    0.000123   10.431889 ^ _58294_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   10.181889   clock uncertainty
+                                  0.000000   10.181889   clock reconvergence pessimism
+                                 -0.079473   10.102415   library setup time
+                                             10.102415   data required time
+---------------------------------------------------------------------------------------------
+                                             10.102415   data required time
+                                             -4.055968   data arrival time
+---------------------------------------------------------------------------------------------
+                                              6.046447   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_fast_1p32V_m40C Corner ===================================
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 9 unannotated drivers.
+ ena
+ clkload0/Y
+ clkload1/X
+ clkload2/X
+ clkload3/Y
+ clkload4/Y
+ clkload5/Y
+ clkload6/Y
+ clkload7/Y
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 0
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================

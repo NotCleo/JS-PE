@@ -80,7 +80,7 @@ async def test_y10_max7219(dut):
     for t in ("Display test: off", "Scan limit: 8", "Decode: 0b00000000", "Intensity: 3", "Shutdown: off",
               "Digit 1: 3C"):
         seen += [t, "Overlong write"]
-    sg.case("MAX7219", "spi:clk=@uio3:mosi=@uio1:cs=@uio0,max7219", "max7219=register:digit:warnings", seen, t_sg,
+    sg.case("MAX7219", "spi:clk=@uio3:mosi=@uio1:cs=@uio0,max7219", "spi=warnings,max7219=register:digit:warnings", seen, t_sg,
             parse="text", label="init and one digit, far device of a chain of 2")
     sg.spi(sent, None, t_sg, 0, wl=16, family="MAX7219", label="every 16-bit word of the chain")
     clean(b)
@@ -350,7 +350,7 @@ async def test_y17_sd(dut):
     await go(fl.sd_cmd(58, 0, 4), [0, 0xC0, 0xFF, 0x80, 0, ok])
     assert card.min_init_period >= 124.9
     sg.case("SD card (SPI)", "spi:clk=@uio3:miso=@uio2:mosi=@uio1:cs=@uio0,sdcard_spi",
-            "sdcard_spi=" + ":".join("%s" % c for c in ("cmd0", "cmd8", "cmd55", "acmd41", "cmd58", "acmd1")),   # acmd1: where R1 lands
+            "spi=warnings,sdcard_spi=" + ":".join("%s" % c for c in ("cmd0", "cmd8", "cmd55", "acmd41", "cmd58", "acmd1")),   # acmd1: where R1 lands
             [t for cmd, r1 in (("CMD0 (GO_IDLE_STATE): Reset the SD card", 1), ("CMD8: 48 00 00 01 aa 87", 1),
                                ("CMD55 (APP_CMD): Next command is an application-specific command", 1),
                                ("ACMD41 (SD_SEND_OP_COND): Send HCS info and activate the card init process", 1),

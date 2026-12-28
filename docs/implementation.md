@@ -19,7 +19,7 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 
 | Goal | Target | Result | Details |
 |---|---|---|---|
-| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.059 ns slack; 60 MHz<br>not met | [timing](timing.md) |
+| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.061 ns slack; 60 MHz<br>not met | [timing](timing.md) |
 | Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [area](area.md) |
 | Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate<br>2.1 % per net | [power](power.md) |
 | Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](verification.md#4-timing-physical-and-power-sign-off) |
@@ -115,19 +115,19 @@ The layout is made by the unchanged Tiny Tapeout action, and nothing was edited 
 | Area | Used |
 |---|---|
 | Languages | Verilog-2005, Python 3.11, MicroPython, Cleo assembly, OCaml with Hardcaml, Tcl, YAML |
-| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1, OpenROAD, OpenSTA, KLayout, Netgen |
+| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0, OpenROAD, OpenSTA, KLayout, Netgen |
 | Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev |
 | AI | Claude Code with Fable 5.2, Opus 5.5 and 5.6, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
 
 | Item | Version |
 |---|---|
-| LibreLane | 3.1.0rc1, in the Tiny Tapeout action `ttihp27a` |
+| LibreLane | 3.1.0, in the Tiny Tapeout action `ttihp27a` |
 | PDK | IHP SG13 CMOS5L, open_pdks commit e73adb4 |
 | Python packages | cocotb 2.0.1, pytest 8.4.2, pytest-xdist 3.8.0, pyyaml 6.0.3, pioasm 1.3.8 ([requirements.txt](../requirements.txt)) |
 | Hardcaml port | OCaml 5.3.0, Hardcaml v0.17.1 |
 
 - We do not pin the layout tools: they come with the Tiny Tapeout action `ttihp27a`, which moved several times during the project.
-- The run on the submitted tag used LibreLane 3.1.0 with the same PDK. The slack changed by at most 0.002 ns (D574).
+- Layouts before 24 December used LibreLane 3.1.0rc1 with the same PDK. The netlist is the same, byte for byte, and the slack changed by at most 0.002 ns (D574).
 - Icarus Verilog, Yosys and SymbiYosys are pinned: one release of the OSS CAD Suite, checked by its SHA-256 (D281).
 - CI runs docs, gds, test, freeze and spice on Ubuntu 26.04 with Python 3.11, as the Tiny Tapeout template does, and the other jobs on Ubuntu 24.04 (one of them with Python 3.12); the image pins Ubuntu 24.04 with Python 3.12.3, because that release keeps the exact tool versions.
 

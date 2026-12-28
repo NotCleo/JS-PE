@@ -95,7 +95,7 @@ def main(argv):
         sys.exit(__doc__.split("\n")[1])
     now = datetime.datetime.fromisoformat(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
     make(a.root, pid, bool(a.dry), now, a.ref)
-    print("""next, from the repo root (checklist order; heavy ones under `flock /tmp/cleo-heavy.lock nice -n 10`):
+    print("""next, from the repo root (checklist order):
   JSPE_LINT=error python3 -m pytest sw/tests/test_trial_%(i)s.py
   make -C test COCOTB_TEST_MODULES=test_trial_%(i)s && python3 -m cocotb_tools.check_results test/results.xml
   make gl-all M=test_trial_%(i)s        (netlist first: make gl-fetch RUN=<GDS run of this src/>)

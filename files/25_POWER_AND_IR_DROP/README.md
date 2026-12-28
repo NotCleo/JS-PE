@@ -10,15 +10,15 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| [power_breakdown.rpt](reports/56-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt) | power by group, slow corner | here | 1.1 kB |
-| [power_breakdown.rpt](reports/56-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt) | power by group, typical corner | here | 1.1 kB |
-| [power_breakdown.rpt](reports/56-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | power by group, fast corner | here | 1.1 kB |
-| [static_ir_drop.rpt](reports/57-openroad-irdropreport.irdrop.rpt) | static IR drop summary | here | 1.0 kB |
-| [irdropreport.log](reports/57-openroad-irdropreport.openroad-irdropreport.log) | IR drop log | here | 11.8 kB |
-| `ir_drop_heatmap.csv` | VPWR voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.5 MB |
-| `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.5 MB |
+| [power_breakdown.rpt](reports/57-openroad-stapostpnr.nom_slow_1p08V_125C.power.rpt) | power by group, slow corner | here | 1.1 kB |
+| [power_breakdown.rpt](reports/57-openroad-stapostpnr.nom_typ_1p20V_25C.power.rpt) | power by group, typical corner | here | 1.1 kB |
+| [power_breakdown.rpt](reports/57-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | power by group, fast corner | here | 1.1 kB |
+| [static_ir_drop.rpt](reports/58-openroad-irdropreport.irdrop.rpt) | static IR drop summary | here | 1.0 kB |
+| [irdropreport.log](reports/58-openroad-irdropreport.openroad-irdropreport.log) | IR drop log | here | 11.8 kB |
+| `ir_drop_heatmap.csv` | VPWR voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
+| `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
 | `dynamic_ir_drop.rpt` | dynamic IR drop: not run; only static IR drop | no file |  |
-| [power.md](../../docs/power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642)), and the [hand estimate of IR drop](../../docs/power.md#ir-drop-hand-estimate-verif_plan-9) | repository | 23.1 kB |
+| [power.md](../../docs/power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)), and the [hand estimate of IR drop](../../docs/power.md#ir-drop-hand-estimate-verif_plan-9) | repository | 23.0 kB |
 | [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 984 B |
 | [power_table.py](../../scripts/power_table.py) | table of the power reports | repository | 1.9 kB |
 | [vcd_window.py](../../scripts/vcd_window.py) | cuts the power window out of a VCD | repository | 699 B |

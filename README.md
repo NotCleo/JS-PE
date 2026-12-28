@@ -12,7 +12,9 @@ Cleo is our submission to the [Jane Street Protocol Emulator ASIC Competition](h
 
 Cleo is a chip with four programmable engines, 512 words of program memory and a three-pin link over which a host loads the programs.
 
-It is built on the Tiny Tapeout ttihp27a template: 8x4 tiles on IHP SG13 CMOS5L 130 nm, rated 50 MHz, and passes the template's GDS flow and precheck.
+It is built on the Tiny Tapeout ttihp27a template: 8x4 tiles on IHP SG13 CMOS5L 130 nm, rated 50 MHz (one clock; the host sets 48 or 40 MHz for USB and 10BASE-T), and passes the template's GDS flow and precheck.
+
+The whole project on a few pages: [write-up](docs/writeup.md).
 
 ### 1.1 What the chip does
 
@@ -34,6 +36,13 @@ While a guard waits, the engine holds its pins and its timer keeps running; the 
 - 10BASE-T receive has its own hardware block, because 10 Mbit/s at 40 MHz leaves 4 clocks per bit. All other protocols are programs.
 - The chip has not been made. All results on this page come from simulation, proofs and layout tools.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
+  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
+</picture>
+
+*Blocks and connections of the chip, taken from [src/](src/tt_um_notcleo_jspe.v). Each block is described in [architecture](docs/architecture.md).*
+
 ![Cleo's layout in the Tiny Tapeout GDS viewer](docs/images/floorplan.jpeg)
 
 *The layout in the Tiny Tapeout GDS viewer. The program memory is at bottom left, the logic in the middle, and fill cells are on the right.*
@@ -50,14 +59,14 @@ Timing bound of the assembler ([test_bounds.py](sw/tests/test_bounds.py), [test_
 - 44 of the 112 programs carry 118 static `.deadline` checks; 60 of the other 68 are checked by the arming sweep (99 programs swept in total); the last 8 (2 bridges, `i2c_mon` and the 5 trial programs) rely on ISS and RTL lockstep tests.
 - Pad and board delays have not been measured.
 
-Protocols that nobody chose ([rules and results](docs/protocols.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)):
+Protocols that nobody chose ([rules and results](docs/protocols.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)):
 
 - After the RTL was frozen, a public random beacon drew five protocols from a list of 25, with 72 hours for each.
 - TDM audio, EM4100, Qi backchannel and SEGA Maple passed. EM4100 and Qi ran on the RTL with scaled bit times.
 - LPC runs at RTL and gate level but failed the sigrok criterion.
 - The partner devices were models, not real devices.
 
-The two uses that the competition describes ([applications](docs/applications.md), [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)):
+The two uses that the competition describes ([applications](docs/applications.md), [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528)):
 
 - Cleo stands in for an I2C sensor and stretches the clock on one chosen read.
 - One chip is reloaded from UART to SPI to I2C without a reset or a power cycle.
@@ -98,23 +107,24 @@ Who does what:
 - The RP2350 on the demo board loads the programs and handles bytes and higher layers, such as USB descriptors.
 - The PC assembles the programs and runs the tests.
 
-### Run it or add your own
+### 1.4 Run it or add your own
 
 > [!TIP]
 > **Run Cleo or add a protocol:** [template/README.md](template/README.md): install on any machine, run every existing protocol, write your own, wire it to the board.
 
-- Demo video: https://notcleo.github.io/cleo-gallery/#video
-- With Docker, inside a clone: the quick check, then a UART echo on the simulator and on the RTL.
+- [Demo video (2.5 min)](https://notcleo.github.io/cleo-gallery/#video)
+- With Docker: get the submitted version, then run the quick check, then a UART echo on the simulator and on the RTL.
 
   ```sh
-  docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
+  git clone https://github.com/NotCleo/JS-PE && cd JS-PE && git checkout submission-v2
+  docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:submission-v2 \
     bash -c 'make check && make scenario S=scenarios/uart_echo.yaml && make scenario S=scenarios/uart_echo.yaml BACKEND=rtl'
   ```
 
 - In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
 - Full guide: [template/README.md](template/README.md).
 
-### 1.4 Verification
+### 1.5 Verification
 
 - We wrote the instruction-set simulator (ISS) from the specification before the RTL.
 - Every program is tested on it against bus models that were written separately.
@@ -129,17 +139,17 @@ Who does what:
 
 | Check | Result | Run |
 |---|---|---|
-| Assembler and simulator tests | 4 085 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734) |
-| RTL block tests | 65 pass | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
-| System tests on the RTL | 193/193 | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) |
-| System tests on the post-layout netlist | 191/191 (the 2 use-case tests are newer) | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) |
-| Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) |
-| Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945) |
-| Timing simulation, slow corner | 10 of 10, no violation | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136) |
+| Assembler and simulator tests | 4 135 pass | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| RTL block tests | 65 pass | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| System tests on the RTL | 193/193 | [system-test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| System tests on the post-layout netlist | 193/193 | [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
+| Formal | 232 properties proven, 329 covers reached | [verification run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| Netlist against RTL | 2 691 + 18 functions proven equal | [netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) |
+| Timing simulation, slow corner | 10 of 10, no violation | [SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
 
 Every method, its result and what it cannot show: [verification](docs/verification.md).
 
-### 1.5 Use of LLMs
+### 1.6 Use of LLMs
 
 | Done by our team | Done by the LLM (Claude) |
 |---|---|
@@ -157,14 +167,7 @@ Correctness was checked without relying on the model:
 - CI repeats tests and proofs when the code changes.
 - 25 failures of the models are logged with cause and fix in [docs/ai_usage.md](docs/ai_usage.md#5-where-the-models-failed).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
-  <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
-</picture>
-
-*Blocks and connections of the chip, taken from [src/](src/tt_um_notcleo_jspe.v). Each block is described in [architecture](docs/architecture.md).*
-
-### 1.6 How we got here
+### 1.7 How we got here
 
 - 14 to 16 Nov: requirements, three architectures, and our choice of guarded engines; then the specification, the assembler and the simulator ([story 2](docs/story.md#2-start-and-architecture)).
 - 16 to 20 Nov: RTL block by block against the simulator, first full layout, first freeze; a proof found a reset fault ([story 3](docs/story.md#3-first-rtl-first-layouts-first-freeze), [B19](docs/bugs.md#b19)).
@@ -183,13 +186,13 @@ Correctness was checked without relying on the model:
 
 | Date of submission | Commit SHA | Release tag | GitHub Actions run (passed) | Licence | Licence link |
 |---|---|---|---|---|---|
-| Not sent: tagged 24 Dec 2026, superseded by v2 | 6fdf0da | [submission-v1](https://github.com/NotCleo/JS-PE/releases/tag/submission-v1) | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/51531819193) | Apache-2.0 | [LICENSE](LICENSE) |
-| `<SUBMIT-DATE>` | this tag | submission-v2 (judged version) | see release | Apache-2.0 | [LICENSE](LICENSE) |
+| 29 December 2026 | tag submission-v2 | [submission-v2](https://github.com/NotCleo/JS-PE/releases/tag/submission-v2) | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | Apache-2.0 | [LICENSE](LICENSE) |
 
 ## 3. Contents
 
 | Item | What you will find | Links |
 |---|---|---|
+| Write-up | the whole project in short: idea, design, proof, limits | [write-up](docs/writeup.md) |
 | Getting started | install, run a protocol, write one, wire the board | [template/](template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/#getting-started) |
 | Protocols | role, options, highest rate, tests and limits of every program | [1.3](#13-protocols), [protocols](docs/protocols.md) |
 | Program sizes | words, file size and load time of every program | [programs/](docs/spec/programs/README.md) |
@@ -199,18 +202,18 @@ Correctness was checked without relying on the model:
 | Architecture | blocks, memory map, host link, reasons, glossary | [architecture](docs/architecture.md), [gallery](https://notcleo.github.io/cleo-gallery/#architecture) |
 | Instruction set | instructions, guards, registers, a worked example | [isa](docs/isa.md), [card](docs/isa_card.pdf), [gallery](https://notcleo.github.io/cleo-gallery/#isa) |
 | Software | assembler, simulator, host library, scripts | [software](docs/software.md), [gallery](https://notcleo.github.io/cleo-gallery/#software) |
-| Verification | each method, its result, how to repeat it, its limits | [1.4](#14-verification), [verification](docs/verification.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
+| Verification | each method, its result, how to repeat it, its limits | [1.5](#15-verification), [verification](docs/verification.md), [gallery](https://notcleo.github.io/cleo-gallery/#verification) |
 | Implementation | layout flow, settings, tools, CI workflows | [implementation](docs/implementation.md), [gallery](https://notcleo.github.io/cleo-gallery/#implementation) |
 | Power | power of each workload, supply drop | [6.1](#61-power), [power](docs/power.md) |
 | Timing | slack, clock rules, reaction times, cycle counts | [6.2](#62-timing), [timing](docs/timing.md) |
 | Area | cell area by kind, module and region | [6.3](#63-area), [area](docs/area.md) |
 | Limits | what the chip cannot do, and what is not tested | [limits](docs/limits.md) |
 | Decisions | each design choice, its reason, the rejected option | [decisions](docs/decisions.md) |
-| Story | what we did, in time order, and where we went back | [1.6](#16-how-we-got-here), [story](docs/story.md) |
+| Story | what we did, in time order, and where we went back | [1.7](#17-how-we-got-here), [story](docs/story.md) |
 | Bugs | every bug and mistake, by cause, with its fix | [bugs](docs/bugs.md) |
 | CI runs | how we used CI, a log of every run, charts | [log_index](docs/log_index.md#how-we-used-ci) |
-| AI usage | who did what, tokens, failures of the models | [1.5](#15-use-of-llms), [ai_usage](docs/ai_usage.md) |
-| Folder guides | what each file is for, and why it exists | [docs](docs/README.md), [spec](docs/spec/README.md), [host](host/README.md), [sw](sw/README.md), [scenarios](scenarios/README.md), [scenario data](docs/scenarios/README.md), [tools](tools/README.md) |
+| AI usage | who did what, tokens, failures of the models | [1.6](#16-use-of-llms), [ai_usage](docs/ai_usage.md) |
+| Folder guides | what each file is for, and why it exists | [docs](docs/README.md), [spec](docs/spec/README.md), [programs](docs/spec/programs/README.md), [scenario data](docs/scenarios/README.md), [history](docs/history/README.md), [trial logs](docs/trial_logs/README.md), [diagrams](diagrams/README.md), [diagram generators](diagrams/gen/README.md), [diagram template](diagrams/template/README.md), [files](files/README.md), [formal](formal/README.md), [host](host/README.md), [host examples](host/examples/README.md), [scenarios](scenarios/README.md), [scripts](scripts/README.md), [src_hardcaml](src_hardcaml/README.md), [sw](sw/README.md), [template](template/README.md), [protocol template](template/protocol/README.md), [test templates](template/verification/README.md), [test](test/README.md), [tools](tools/README.md) |
 | Notes on runs and history | which run a number or file came from, older results | [misc](docs/misc.md) |
 
 ### 3.1 Tiny Tapeout datasheet
@@ -232,7 +235,7 @@ The sections of a Tiny Tapeout project page, all in [docs/info.md](docs/info.md)
 | GDS viewer | the layout in 3D, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
 | GDS Explorer | the layout simulated in the browser, transistor by transistor | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Website | diagrams, waveforms, wiring guides, project history | [Cleo gallery](https://notcleo.github.io/cleo-gallery/) |
-| Demo video | load a program, run it, write your own, all recorded in simulation | https://notcleo.github.io/cleo-gallery/#video |
+| Demo video | load a program, run it, write your own | [Demo video (2.5 min)](https://notcleo.github.io/cleo-gallery/#video) |
 | Challenge page | the rules and the judging | [Jane Street blog](https://blog.janestreet.com/protocol-emulator-asic-competition/) |
 
 Tips for the GDS viewer:
@@ -302,19 +305,19 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 | 10BASE-T reception | 40 MHz | 8.76 mW |
 
 - The clock is never gated, so the idle chip uses 95 % of the power of the UART and SPI workload.
-- Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
+- Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059).
 - Other corners, 55 scenario workloads (+1 load workload) for 286 scenarios, and IR drop: [power](docs/power.md).
 
 ### 6.2 Timing
 
 | Corner | Setup slack at 50 MHz | Hold slack | Violations |
 |---|---|---|---|
-| Slow, 1.08 V, 125 °C | 2.059 ns | 0.601 ns | 0 |
-| Typical, 1.20 V, 25 °C | 6.194 ns | 0.283 ns | 0 |
-| Fast, 1.32 V, −40 °C | 6.045 ns | 0.104 ns | 0 |
+| Slow, 1.08 V, 125 °C | 2.061 ns | 0.601 ns | 0 |
+| Typical, 1.20 V, 25 °C | 6.195 ns | 0.283 ns | 0 |
+| Fast, 1.32 V, −40 °C | 6.046 ns | 0.102 ns | 0 |
 
 - USB low speed runs at 48 MHz and 10BASE-T at 40 MHz.
-- Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
+- Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297).
 - Reaction times, clock rules and the cycle counts of every scenario: [timing](docs/timing.md).
 
 ### 6.3 Area
@@ -327,7 +330,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 | Program memory, 512 x 16 SRAM macro | 45 309 µm² |
 | DRC, LVS, antenna, Tiny Tapeout precheck | clean |
 
-- Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595).
+- Source: [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297).
 - By module and by block: [area](docs/area.md).
 - The blocks are outlined in the second picture of [section 1.1](#11-what-the-chip-does).
 
@@ -335,8 +338,8 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 | Deliverable | Where | What it is |
 |---|---|---|
-| RTL | [src/](src) | 19 Verilog-2005 modules, frozen |
-| Layout: GDS, OAS, LEF, netlist | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) | artifacts `tt_submission` and `GDS_logs` |
+| RTL | [src/](src), [module guide](docs/architecture.md#3-modules) | 19 Verilog-2005 modules, frozen |
+| Layout: GDS, OAS, LEF, netlist | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | artifacts `tt_submission` and `GDS_logs` |
 | Layout settings and constraints | [config.json](src/config.json), [files/05_CONSTRAINTS](files/05_CONSTRAINTS/README.md) | clock, die, macro placement, margins, SDC |
 | Hardcaml port | [src_hardcaml/](src_hardcaml/README.md) | the same 19 modules in OCaml, proven equivalent |
 | Start-here guide | [template/](template/README.md) | from clone to your own protocol to the board |

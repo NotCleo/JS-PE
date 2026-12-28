@@ -13,33 +13,42 @@ Where numbers and files came from, and how some pages grew. Nothing here is need
 
 ## Counts and runs
 
-Counts as of `4ec5fad` (24 December 2026, `src/` = tag `rtl-freeze`), all passing:
+Counts as of `68f2f6f` (28 December 2026, `src/` = tag `rtl-freeze`). All pass, except the 3 tests named below:
 
-- 4 085 assembler and simulator tests, 232 formal properties and 329 covers: [verify run 51518109734](https://github.com/NotCleo/JS-PE/actions/runs/51518109734).
-- 193 system tests at RTL (15 of them trial tests) and 65 block tests: [test run 51518109739](https://github.com/NotCleo/JS-PE/actions/runs/51518109739).
-- 191/191 system tests at gate level: [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595). The 2 use-case tests are newer than that run.
+- 4 135 assembler and simulator tests, 232 formal properties and 329 covers: [verify run 52238849266](https://github.com/NotCleo/JS-PE/actions/runs/52238849266). It also ran the 332 planted errors.
+- 193 system tests at RTL (15 of them trial tests) and 65 block tests: [test run 52238829528](https://github.com/NotCleo/JS-PE/actions/runs/52238829528).
+- 193/193 system tests at gate level, layout and precheck: [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297), PDK e73adb4, LibreLane 3.1.0.
+- All 704 slow tests, the random runs, and gate level from 3 random seeds (193/193 each) and from X (190 pass, 3 fail because the cell models keep unknown values): [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300), on the netlist of that gds run.
+- Delays: [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741). Netlist against RTL: [neteq run 52238815277](https://github.com/NotCleo/JS-PE/actions/runs/52238815277). Power: [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059).
+- OpenOCD, Linux USB and Linux ARP: [interop run 52238834492](https://github.com/NotCleo/JS-PE/actions/runs/52238834492).
 - Any other count in the documents belongs to the older run named with it.
 
-The final runs, on commit `50c9b86` with the same `src/`:
+The submitted commit adds only documents and copies of reports to `68f2f6f`, and the gds workflow ran again on it. The release page names that run.
 
-- Layout and gate level: [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), PDK e73adb4.
-- Delays: [sdf run 50610217136](https://github.com/NotCleo/JS-PE/actions/runs/50610217136). Netlist against RTL: [neteq run 50610219945](https://github.com/NotCleo/JS-PE/actions/runs/50610219945). Power: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
-- Tests: [verify run 50610209062](https://github.com/NotCleo/JS-PE/actions/runs/50610209062) with 4 062 tests, [test run 50610226424](https://github.com/NotCleo/JS-PE/actions/runs/50610226424) with 191 system and 65 block tests.
-- The sdf, neteq and power runs read the netlist of the sign-off run below, not that of the final layout run.
+Which layout the sdf, neteq and power runs read:
 
-The sign-off run, called "Gate 2" in the logs:
+- They read the files of the sign-off run below, not those of the final gds run.
+- The netlist is the same file in both runs, byte for byte. So the equivalence proof and the gate-level results hold for the final layout as they are.
+- The wire delays differ slightly, because the router is a newer version: the slack of the two layouts differs by at most 0.002 ns, the power by 0.001 mW.
+
+The sign-off run of 15 December, called "Gate 2" in the logs:
 
 - [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), commit `451bfdc`, `src/` = tag `rtl-freeze` (`2387fee`), PDK e73adb4, LibreLane 3.1.0rc1.
-- The final layout run has the same `src/` and the same slack, area and cell counts.
+- Slack: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns (slow / typical / fast). Area and cell counts equal the final run.
 - The first runs of the other checks on it gave the same numbers: [sdf run 49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540), [neteq run 49625708540](https://github.com/NotCleo/JS-PE/actions/runs/49625708540), [power run 49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415).
-- [Power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902) added the fast corner, the program load and the scenarios.
+- A set of final runs on commit `50c9b86` (20 December) also gave them; the [log index](log_index.md#proven-by-ci) has its run ids.
+
+The earlier version of this submission, tag [submission-v1](https://github.com/NotCleo/JS-PE/releases/tag/submission-v1):
+
+- Tagged on 24 December 2026 on commit `6fdf0da`, replaced by `submission-v2` and not sent.
+- Its [gds run 51531819193](https://github.com/NotCleo/JS-PE/actions/runs/51531819193) passed. `src/` and `info.yaml` are the same in both tags.
 
 Dates of checks by hand:
 
 - The protocol tables were checked against commit `50e3746` (16 December 2026), and the trial rows against `37c9c72` (20 December 2026).
 - Line anchors in links to programs are from those commits and drift when a file changes.
 - The cycle counts were measured at commit `9c58c32`, on 24 December 2026.
-- The index of runs was built on 8 December 2026, and rows were added until 22 December.
+- The index of runs was built on 8 December 2026, and rows were added until the final runs.
 
 ## Layout runs before the final one
 
@@ -73,9 +82,10 @@ How the first runs went:
 
 ## Gate-level runs
 
-- 167/167: the job of the [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), 6 shards. The 167 were every system test of that day.
+- 167/167: the job of the sign-off [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), 6 shards. The 167 were every system test of that day.
 - 109 pass and 52 skipped: [GDS run 48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905), one job, same `src/`, before the skips were removed (D446).
-- 191/191: [gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) on `7d1918a` and the final [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), 8 shards. 24 system tests were added after the sign-off run.
+- Every one of the 191 tests of 20 December: [gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) on `7d1918a` and [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), 8 shards.
+- 193/193: the final [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297). 26 system tests were added after the sign-off run of 15 December.
 - [Full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), commit `652e2c2`: 3 random seeds and X start-up on the netlist of the sign-off run.
 - With X start-up the 3 failures are at cycle 64 149 (`uio_out[3]`) and cycle 70 101 (`uio_oe[1]`).
 - [Full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), on the netlist of run 47765044466: random power-up 165/165 on 3 seeds, X start-up 155 pass and 10 fail, all from the X values of the models.
@@ -94,12 +104,12 @@ How the first runs went:
 
 How the copies in [files/](../files/README.md) were made:
 
-- All reports come from the sign-off run 49389605957, except where a folder names another run.
+- All reports come from the final gds run 52238805297, except where a folder names another run.
 - Text reports up to 2 MB are copied into the repository. Larger files stay in the run's artifacts.
-- The artifacts `GDS_logs` and `tt_submission` expire on 14 March 2027, and a download needs a GitHub login.
+- The artifacts `GDS_logs` and `tt_submission` expire on 28 March 2027, and a download needs a GitHub login. The [release](https://github.com/NotCleo/JS-PE/releases/tag/submission-v2) keeps the layout, the netlist and the delays.
 - A copied report is named `<step folder>.<file>`. It is in `runs/wokwi/<step folder>/` of `GDS_logs`, or in the folder `reports/` below it.
 - `<step folder>.commands.txt` is the file `COMMANDS` of that step.
-- The gate-level report was written from the result files of the six shards.
+- The gate-level report was written from the result files of the eight shards.
 - The PDK folder `ihp-sg13cmos5l` links to the SRAM files of `ihp-sg13g2`.
 
 Copies whose name does not show where they came from:
@@ -112,9 +122,9 @@ Copies whose name does not show where they came from:
 | [06_FLOW_SCRIPTS/reports/metrics.json](../files/06_FLOW_SCRIPTS/reports/metrics.json) | `GDS_logs` | `runs/wokwi/final/metrics.json` |
 | [06_FLOW_SCRIPTS/reports/metrics.csv](../files/06_FLOW_SCRIPTS/reports/metrics.csv) | `tt_submission` | `tt_submission/stats/metrics.csv` |
 | [07_SYNTHESIS/reports/synthesis-stats.txt](../files/07_SYNTHESIS/reports/synthesis-stats.txt) | `tt_submission` | `tt_submission/stats/synthesis-stats.txt` |
-| [20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennas.antenna_summary.rpt](../files/20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennas.antenna_summary.rpt) | `GDS_logs` | `runs/wokwi/43-openroad-repairantennas/2-openroad-checkantennas/reports/antenna_summary.rpt` |
-| [20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennas.openroad-diodeinsertion.log](../files/20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennas.openroad-diodeinsertion.log) | `GDS_logs` | `runs/wokwi/43-openroad-repairantennas/1-openroad-diodeinsertion/openroad-diodeinsertion.log` |
-| [22_PARASITIC_EXTRACTION/reports/55-openroad-rcx.rcx.log](../files/22_PARASITIC_EXTRACTION/reports/55-openroad-rcx.rcx.log) | `GDS_logs` | `runs/wokwi/55-openroad-rcx/nom/rcx.log` |
+| [20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennaspostgrt.antenna_summary.rpt](../files/20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennaspostgrt.antenna_summary.rpt) | `GDS_logs` | `runs/wokwi/43-openroad-repairantennaspostgrt/2-openroad-checkantennas/reports/antenna_summary.rpt` |
+| [20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennaspostgrt.openroad-grtantennarepair.log](../files/20_POST_ROUTE_ANTENNA_REPAIR/reports/43-openroad-repairantennaspostgrt.openroad-grtantennarepair.log) | `GDS_logs` | `runs/wokwi/43-openroad-repairantennaspostgrt/1-openroad-grtantennarepair/openroad-grtantennarepair.log` |
+| [22_PARASITIC_EXTRACTION/reports/56-openroad-rcx.rcx.log](../files/22_PARASITIC_EXTRACTION/reports/56-openroad-rcx.rcx.log) | `GDS_logs` | `runs/wokwi/56-openroad-rcx/nom/rcx.log` |
 | [29_TT_PRECHECK/reports/commit_id.json](../files/29_TT_PRECHECK/reports/commit_id.json) | `tt_submission` | `tt_submission/commit_id.json` |
 
 Files that are only in the artifacts:
@@ -160,20 +170,20 @@ Files that are only in the artifacts:
 | 19_DETAILED_ROUTING | `top.drt.odb` | `GDS_logs` | `runs/wokwi/45-openroad-detailedrouting/tt_um_notcleo_jspe.odb` |
 | 19_DETAILED_ROUTING | `top.drt.v` | `GDS_logs` | `runs/wokwi/45-openroad-detailedrouting/tt_um_notcleo_jspe.nl.v` |
 | 19_DETAILED_ROUTING | `top.drt.pnl.v` | `GDS_logs` | `runs/wokwi/45-openroad-detailedrouting/tt_um_notcleo_jspe.pnl.v` |
-| 20_POST_ROUTE_ANTENNA_REPAIR | `top.antenna.def` | `GDS_logs` | `runs/wokwi/43-openroad-repairantennas/1-openroad-diodeinsertion/tt_um_notcleo_jspe.def` |
-| 20_POST_ROUTE_ANTENNA_REPAIR | `top.antenna.odb` | `GDS_logs` | `runs/wokwi/43-openroad-repairantennas/1-openroad-diodeinsertion/tt_um_notcleo_jspe.odb` |
-| 21_FILLER_DECAP_INSERTION | `top.filled.def` | `GDS_logs` | `runs/wokwi/53-openroad-fillinsertion/tt_um_notcleo_jspe.def` |
-| 21_FILLER_DECAP_INSERTION | `top.filled.odb` | `GDS_logs` | `runs/wokwi/53-openroad-fillinsertion/tt_um_notcleo_jspe.odb` |
-| 21_FILLER_DECAP_INSERTION | `top.pnl.v` | `GDS_logs` | `runs/wokwi/53-openroad-fillinsertion/tt_um_notcleo_jspe.pnl.v` |
+| 20_POST_ROUTE_ANTENNA_REPAIR | `top.antenna.def` | `GDS_logs` | `runs/wokwi/43-openroad-repairantennaspostgrt/1-openroad-grtantennarepair/tt_um_notcleo_jspe.def` |
+| 20_POST_ROUTE_ANTENNA_REPAIR | `top.antenna.odb` | `GDS_logs` | `runs/wokwi/43-openroad-repairantennaspostgrt/1-openroad-grtantennarepair/tt_um_notcleo_jspe.odb` |
+| 21_FILLER_DECAP_INSERTION | `top.filled.def` | `GDS_logs` | `runs/wokwi/54-openroad-fillinsertion/tt_um_notcleo_jspe.def` |
+| 21_FILLER_DECAP_INSERTION | `top.filled.odb` | `GDS_logs` | `runs/wokwi/54-openroad-fillinsertion/tt_um_notcleo_jspe.odb` |
+| 21_FILLER_DECAP_INSERTION | `top.pnl.v` | `GDS_logs` | `runs/wokwi/54-openroad-fillinsertion/tt_um_notcleo_jspe.pnl.v` |
 | 21_FILLER_DECAP_INSERTION | `final.nl.v` | `GDS_logs` | `runs/wokwi/final/nl/tt_um_notcleo_jspe.nl.v` |
 | 21_FILLER_DECAP_INSERTION | `final.pnl.v` | `GDS_logs` | `runs/wokwi/final/pnl/tt_um_notcleo_jspe.pnl.v` |
-| 22_PARASITIC_EXTRACTION | `top_nom.spef` | `GDS_logs` | `runs/wokwi/55-openroad-rcx/nom/tt_um_notcleo_jspe.nom.spef` |
-| 23_STA_POST_PNR | `signoff_func_setup_max.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt` |
-| 23_STA_POST_PNR | `min.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_slow_1p08V_125C/min.rpt` |
-| 23_STA_POST_PNR | `max.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_typ_1p20V_25C/max.rpt` |
-| 23_STA_POST_PNR | `min.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_typ_1p20V_25C/min.rpt` |
-| 23_STA_POST_PNR | `max.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_fast_1p32V_m40C/max.rpt` |
-| 23_STA_POST_PNR | `signoff_func_hold_min.rpt` | `GDS_logs` | `runs/wokwi/56-openroad-stapostpnr/nom_fast_1p32V_m40C/min.rpt` |
+| 22_PARASITIC_EXTRACTION | `top_nom.spef` | `GDS_logs` | `runs/wokwi/56-openroad-rcx/nom/tt_um_notcleo_jspe.nom.spef` |
+| 23_STA_POST_PNR | `signoff_func_setup_max.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt` |
+| 23_STA_POST_PNR | `min.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_slow_1p08V_125C/min.rpt` |
+| 23_STA_POST_PNR | `max.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_typ_1p20V_25C/max.rpt` |
+| 23_STA_POST_PNR | `min.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_typ_1p20V_25C/min.rpt` |
+| 23_STA_POST_PNR | `max.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_fast_1p32V_m40C/max.rpt` |
+| 23_STA_POST_PNR | `signoff_func_hold_min.rpt` | `GDS_logs` | `runs/wokwi/57-openroad-stapostpnr/nom_fast_1p32V_m40C/min.rpt` |
 | 23_STA_POST_PNR | `top_slow.sdf` | `GDS_logs` | `runs/wokwi/final/sdf/nom_slow_1p08V_125C/tt_um_notcleo_jspe__nom_slow_1p08V_125C.sdf` |
 | 23_STA_POST_PNR | `tt_um_notcleo_jspe__nom_slow_1p08V_125C.lib` | `GDS_logs` | `runs/wokwi/final/lib/nom_slow_1p08V_125C/tt_um_notcleo_jspe__nom_slow_1p08V_125C.lib` |
 | 23_STA_POST_PNR | `top_typ.sdf` | `GDS_logs` | `runs/wokwi/final/sdf/nom_typ_1p20V_25C/tt_um_notcleo_jspe__nom_typ_1p20V_25C.sdf` |
@@ -181,14 +191,14 @@ Files that are only in the artifacts:
 | 23_STA_POST_PNR | `top_fast.sdf` | `GDS_logs` | `runs/wokwi/final/sdf/nom_fast_1p32V_m40C/tt_um_notcleo_jspe__nom_fast_1p32V_m40C.sdf` |
 | 23_STA_POST_PNR | `tt_um_notcleo_jspe__nom_fast_1p32V_m40C.lib` | `GDS_logs` | `runs/wokwi/final/lib/nom_fast_1p32V_m40C/tt_um_notcleo_jspe__nom_fast_1p32V_m40C.lib` |
 | 24_POST_LAYOUT_GLS | `top.gls.v` | `tt_submission` | `tt_submission/tt_um_notcleo_jspe.v` |
-| 25_POWER_AND_IR_DROP | `ir_drop_heatmap.csv` | `GDS_logs` | `runs/wokwi/57-openroad-irdropreport/net-VPWR.csv` |
-| 25_POWER_AND_IR_DROP | `ir_drop_heatmap.csv` | `GDS_logs` | `runs/wokwi/57-openroad-irdropreport/net-VGND.csv` |
-| 26_GDS_STREAMOUT_AND_FILL | `top.klayout.gds` | `GDS_logs` | `runs/wokwi/59-klayout-streamout/tt_um_notcleo_jspe.klayout.gds` |
+| 25_POWER_AND_IR_DROP | `ir_drop_heatmap.csv` | `GDS_logs` | `runs/wokwi/58-openroad-irdropreport/net-VPWR.csv` |
+| 25_POWER_AND_IR_DROP | `ir_drop_heatmap.csv` | `GDS_logs` | `runs/wokwi/58-openroad-irdropreport/net-VGND.csv` |
+| 26_GDS_STREAMOUT_AND_FILL | `top.klayout.gds` | `GDS_logs` | `runs/wokwi/60-klayout-streamout/tt_um_notcleo_jspe.klayout.gds` |
 | 26_GDS_STREAMOUT_AND_FILL | `tt_um_notcleo_jspe.gds` | `tt_submission` | `tt_submission/tt_um_notcleo_jspe.gds` |
 | 26_GDS_STREAMOUT_AND_FILL | `tt_um_notcleo_jspe.oas` | `tt_submission` | `tt_submission/tt_um_notcleo_jspe.oas` |
-| 26_GDS_STREAMOUT_AND_FILL | `top.magic.gds` | `GDS_logs` | `runs/wokwi/58-magic-streamout/tt_um_notcleo_jspe.magic.gds` |
+| 26_GDS_STREAMOUT_AND_FILL | `top.magic.gds` | `GDS_logs` | `runs/wokwi/59-magic-streamout/tt_um_notcleo_jspe.magic.gds` |
 | 26_GDS_STREAMOUT_AND_FILL | `render.png` | `GDS_logs` | `runs/wokwi/final/render/tt_um_notcleo_jspe.png` |
-| 28_LVS_AND_FINAL_LEC | `top.extracted.spice` | `GDS_logs` | `runs/wokwi/65-magic-spiceextraction/tt_um_notcleo_jspe.spice` |
+| 28_LVS_AND_FINAL_LEC | `top.extracted.spice` | `GDS_logs` | `runs/wokwi/66-magic-spiceextraction/tt_um_notcleo_jspe.spice` |
 
 ## Flexibility trial
 

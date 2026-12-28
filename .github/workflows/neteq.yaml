@@ -1,5 +1,5 @@
 name: neteq
-# A6 (D455): post-route netlist of the Gate 2 GDS run = src/ (tag rtl-freeze), combinational proof per register and output
+# Netlist equivalence (D455): post-route netlist of the Gate 2 GDS run = src/ (tag rtl-freeze), combinational proof per register and output
 on:
   push:
     branches: ['**']

@@ -18,6 +18,15 @@
 | [eth_arp.py](eth_arp.py) | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
 | [tt_demoboard/cleo_uart_echo.py](tt_demoboard/cleo_uart_echo.py) | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../template/README.md#9-the-board)) | none |
 
+## Start-up order
+
+Every script starts the board in the same order, before it opens the link:
+
+1. `tt.mode = RPMode.ASIC_MANUAL_INPUTS`: the firmware's default mode drives all eight `ui_in` pins, which would fight a Pmod or a jumper.
+2. `tt.shuttle.tt_um_notcleo_jspe.enable()`, then `tt.reset_project(True)`.
+3. `tt.uio_oe_pico.value = 0`: the RP2350 drives no `uio` pin.
+4. `tt.clock_project_PWM(CLK)`. The reset is released after the link is open.
+
 ## Clock and PIO pins
 
 The RP2350's UART clock stays at 48 MHz unless a script moves it, so every script calls `f = machine.freq()` and
@@ -36,6 +45,6 @@ The Ethernet receiver samples on both clock edges, so its clock needs a duty cyc
 
 ## Tests
 
-- `sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges), `can.py` and `eth_arp.py` against the simulator, and checks the two rules above in every script.
+- `sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges), `can.py` and `eth_arp.py` against the simulator, and checks the start-up order and the two clock and PIO rules in every script.
 - `sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48, 40 and 25 MHz. No script has run on a board.
 - The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).

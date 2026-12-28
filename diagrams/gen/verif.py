@@ -111,7 +111,7 @@ def v03_iss_tests():
         "bin": (384, 70, 120, 96, ".bin image", ["Words, pads,", "registers"], "mem"),
         "iss": (540, 70, 170, 96, "sw/jspe_iss.py", ["Cycle-accurate ISS,", "written from the spec"], "cleo"),
         "mod": (540, 220, 170, 96, "Bus models", ["sw/tests/models.py,", "from the standards"], "hip"),
-        "ok": (756, 70, 176, 96, "pytest", ["4 085 pass; of 704", "slow, 696 pass in CI"], "test")},
+        "ok": (756, 70, 176, 96, "pytest", ["4 135 pass; 704 slow", "ones pass too"], "test")},
         "GitHub Actions: verify.yaml (make swtest), full.yaml (slow)", (20, 24, 924, 312))
     h(d, B["s"], B["asm"], 48, "mem", 1)
     h(d, B["asm"], B["bin"], 48, "mem", 2)
@@ -379,8 +379,8 @@ def v12_gate_level():
         "net": (250, 60, 180, 96, "Netlist", ["gate_level_netlist.v", "+ cell, SRAM models"], "mem"),
         "rnd": (250, 210, 180, 96, "gl_rand.v", ["Reset flops start at", "random 0/1 (D441)"], "mem"),
         "sim": (470, 130, 180, 96, "Chip netlist", ["Icarus, GATES=yes"], "cleo"),
-        "tst": (470, 290, 180, 80, "191 system tests", ["Lockstep vs ISS"], "hip"),
-        "ok": (700, 130, 230, 96, "191 / 191", ["PASS, 0 fail, 0 skip;", "8 shards, gl_summary"], "test")},
+        "tst": (470, 290, 180, 80, "193 system tests", ["Lockstep vs ISS"], "hip"),
+        "ok": (700, 130, 230, 96, "193 / 193", ["PASS, 0 fail, 0 skip;", "8 shards, gl_summary"], "test")},
         f"GitHub Actions: gds workflow, gl_test and gl_summary jobs (main {GDS_GL_SHA})", (20, 10, 924, 380))
     h(d, B["gds"], B["net"], 48, "mem", 1)
     d.arrow([(430, 108), (450, 108), (450, 160), (468, 160)], "mem", badges=[(2, 1, "on", 0.5)])
@@ -388,12 +388,12 @@ def v12_gate_level():
     v(d, B["tst"], B["sim"], 90, "line", 4, side="right", both=True)
     h(d, B["sim"], B["ok"], 48, "ret", 5)
     finish(d, ["mem", "line", "ret"], ["host", "mem", "cleo", "hip", "test"],
-           [("Build", [(1, "gds → netlist", f"The post-layout netlist of GDS run {GDS_GL} (main {GDS_GL_SHA}); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15"),
+           [("Build", [(1, "gds → netlist", f"The post-layout netlist of GDS run {GDS_GL} (main {GDS_GL_SHA}); src/ = rtl-freeze, the same netlist as in diagrams 13, 14 and 16"),
                        (2, "Netlist → simulator", "With the IHP cell models and the SRAM model, in Icarus (GATES=yes)"),
                        (3, "gl_rand.v → simulator", "Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441)")]),
             ("Run", [(4, "Tests ↔ netlist", "The same system tests as diagram 7, in lockstep with the ISS at the pads"),
-                     (5, "Netlist → verdict", "gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost")]),
-            ("Note", [("i", "X power-up", f"On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on {GDS_GL_SHA} (D439, D441)."),
+                     (5, "Netlist → verdict", "gl_summary over 8 shards: PASS 193, FAIL 0, SKIP 0 of 193, no test lost")]),
+            ("Note", [("i", "X power-up", f"190 of 193 pass with GL_RAND=0 (3 X-pessimism fails, full run {FULL}; D439, D441)."),
                       ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
                       ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
            "v12_gate_level", f"docs/verification.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
@@ -421,7 +421,7 @@ def v13_sdf():
                      (4, "Tests ↔ netlist", "Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns"),
                      (5, "Netlist → verdict", "All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge")]),
             ("Note", [("i", "Proves", "Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle."),
-                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
+                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
            "v13_sdf", f"docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
 
 
@@ -455,13 +455,13 @@ def v15_signoff():
     d = D(W, "15 · Physical sign-off: timing, layout checks, power")
     B = pipeline(d, {
         "src": (36, 122, 160, 96, "src/, config.json", ["tag rtl-freeze,", "CLOCK_PERIOD 20"], "mem"),
-        "ll": (240, 122, 180, 96, "LibreLane 3.1.0rc1", ["OpenROAD; PDK", "e73adb4, SRAM build"], "host"),
-        "sta": (470, 20, 220, 90, "STA, 3 corners", ["Setup slow 2.059 ns,", "hold slow 0.601 ns"], "test", 30),
+        "ll": (240, 122, 180, 96, "LibreLane 3.1.0", ["OpenROAD; PDK", "e73adb4, SRAM build"], "host"),
+        "sta": (470, 20, 220, 90, "STA, 3 corners", ["Setup slow 2.061 ns,", "hold slow 0.601 ns"], "test", 30),
         "phy": (470, 125, 220, 90, "DRC, LVS, antenna", ["0, 0, 0 (DRC by", "KLayout)"], "test", 30),
         "pre": (470, 230, 220, 90, "TT precheck", ["pass"], "test", 30),
         "pw": (470, 335, 220, 90, "Area, power, IR", ["41.1 % of core;", "10.86 mW; 0.38 mV"], "test", 30),
         "out": (740, 122, 190, 96, "GDS", ["final/metrics.json", "for every number"], "test")},
-        f"GitHub Actions: gds workflow, run {GDS_SIGNOFF} (Gate 2)", (20, 0, 924, 440))
+        f"GitHub Actions: gds workflow, run {GDS_GL}", (20, 0, 924, 440))
     d.arrow([(196, 170), (238, 170)], "mem", badges=[(1, 0, "up")])
     d.arrow([(420, 170), (468, 170)], "mem")
     for y in (65, 275, 380):
@@ -473,7 +473,7 @@ def v15_signoff():
         d.badge(490, y + 18, n)
     finish(d, ["mem", "ret"], ["mem", "host", "test"],
            [("Flow", [(1, "RTL → LibreLane", "The frozen RTL and config.json at 20 ns (50 MHz), SRAM build, IHP PDK e73adb4")]),
-            ("Checks", [(2, "Timing", "STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0"),
+            ("Checks", [(2, "Timing", "STA at slow, typ and fast: setup 2.061 / 6.195 / 6.046 ns, hold 0.601 / 0.283 / 0.102 ns, TNS 0; max slew and cap 0"),
                         (3, "Layout", "DRC (route, KLayout), LVS and antenna: 0, 0, 0"),
                         (4, "Tiny Tapeout", "The TT precheck passes"),
                         (5, "Area and power", "497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV")]),
@@ -481,7 +481,7 @@ def v15_signoff():
             ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
                       ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
                       ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled.")])],
-           "v15_signoff", f"docs/verification.md sections 2 and 4; gds run {GDS_SIGNOFF} (final/metrics.json); D051, D370")
+           "v15_signoff", f"docs/verification.md sections 2 and 4; gds run {GDS_GL} (final/metrics.json); D051, D370")
 
 
 def v16_power():
@@ -754,14 +754,14 @@ def v22_trial():
            [("Draw", [(1, "drand → draw.py", "Randomness and signature of round 34901812, published 2026-12-17 12:00:00 UTC; draw.py checks randomness = SHA-256(signature)"),
                       (2, "draw.py → protocols", "1 tdm, 2 lpc, 3 em4100, 4 qi, 5 maple; nothing for a pool protocol was written before the draw")]),
             ("Criteria", [(3, "Program, ISS", "Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37"),
-                          (4, "RTL, gate level", f"3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run {GDS_SIGNOFF}, random and X power-up"),
+                          (4, "RTL, gate level", f"3 / 3 cocotb tests each; the same 3 / 3 on the netlist of gds run {GDS_GL}, random and X power-up"),
                           (5, "Decode, chip", "sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged")]),
             ("Verdict", [(6, "Criteria → verdict", "4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3)")]),
             ("Note", [("i", "Time", "Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min."),
                       ("i", "CI", f"In CI, 15 of the 193 system tests in test run {TEST} are trial tests."),
                       ("i", "Proves", "Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level."),
                       ("i", "Does not prove", "Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL.")])],
-           "v22_trial", f"docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_SIGNOFF}; D421, D538")
+           "v22_trial", f"docs/protocols.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_GL}; D421, D538")
 
 
 def v24_overview():

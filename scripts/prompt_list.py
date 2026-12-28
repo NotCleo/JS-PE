@@ -2,7 +2,7 @@
 # The prompts typed for this project, from the local Claude Code logs, in one list by time: docs/ai/prompt-list/prompts.md.
 # usage: prompt_list.py [--write] [--full FILE] [--logs DIR ...]   (--write: the public list; --full: a private copy, not redacted,
 # with sources; --logs, or CLEO_CLAUDE_LOGS: the log folders, claude_logs.py). --write refuses a list with fewer prompts than the page has.
-# Names that must not be public are not in this file: they come from a private rules file (RULES, never committed).
+# Names that must not be public are not in this file: they come from a private rules file (Rules, never committed; CLEO_REDACT names another).
 import datetime, json, os, re, subprocess, sys, textwrap
 from collections import Counter
 
@@ -200,31 +200,15 @@ def command_file(t, day):
 
 
 # ---- redaction -------------------------------------------------------------------------------------------------------
-INPUTS = "docs/" + "inputs"                        # split, so that a search for the private names does not end here
-NOTES = "CLAUDE.local" + ".md"
-NAME = r"(?:A6|A237|Duet)"                         # names of terminals; sign-off items A5, A7, A8 are not names
-CUT = "[...]"
 KEYS = (r"\b(?:sk|pk|rk)-[\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bAKIA[0-9A-Z]{12,}|\bxox[a-z]-[\w-]{10,}|\bAIza[\w-]{30,}|"
         r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*|-----BEGIN [A-Z ]*KEY-----.*?(?:-----END [A-Z ]*KEY-----|$)|"
         r"\b(?=[A-Za-z0-9+/_]*[a-z])(?=[A-Za-z0-9+/_]*[A-Z])(?=[A-Za-z0-9+/_]*\d)(?=\S*[A-Za-z0-9]{24})[A-Za-z0-9+/_]{32,}={0,2}|\b[0-9a-f]{41,}\b")
-RULES_GENERIC = [
+GENERIC = [
     ("email", r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[redacted]"),
-    ("LinkedIn", r"(?:https?://)?(?:\w+\.)?linkedin\.com/[^\s)>\]\"']+", "[redacted]"),
     ("key or token", KEYS, "[redacted]"),
     ("phone", r"(?<![\w.])\+\d{1,3}[ -]?\(?\d{2,5}\)?(?:[ -]?\d{2,5}){2,3}(?![\w.])|(?<![\w.])(?:\(\d{3}\) ?|\d{3}[ -])\d{3}[ -]\d{4}(?![\w.])", "[redacted]"),
     ("home path", r"/home/[a-z_][\w-]*(?=/|\b)", "~"),
-    ("terminal or account name", r"~?/?[\w~/.-]*claude-b\b[\w/.*-]*|\bacct-[ab]\b|\baccounts? \d(?:/\d)?\b", CUT),
-    ("private file name", r"(?:[\w~.-]*/)*" + re.escape(INPUTS) + r"(?:/[\w./*-]*\w)?/?|" + re.escape(NOTES) + r"|\bsubmission_" + r"answers(?:\.md)?", "[private file]"),
-    ("work folder", r"~/PE(?![\w-])", "<workdir>"),
-    ("work copy", r"\bJS-PE-(?:[A-Z]\b(?:/[A-Z]\b)*|usb\b)", "<worktree>"),
-    ("terminal or account name", r"(?:\b(?:the other|another) (?:terminal|session) \()?\b%s\b(?:(?:/| and | or |, )%s\b)*" % (NAME, NAME), CUT),
 ]
-# whole prompts that stay off the public page, by content; the run prints how many
-LEFT_OUT = re.compile("|".join([
-    r"prior art and the other repo", r"an earlier public entry", r"prior-art inventory", r"the analysed repo",
-    r"any mention of [^.\n]*\b(?:prior art|other entries|competitors)\b", r"competitor notes|prior-art notes",
-    r"\b(?:review|study|compar|analys)ing\b[^.\n]{0,40}\b(?:other (?:competition )?entries|competitors?|prior-art repos?)\b",
-    r"\b(?:drop|exclud|omit|skip|leav)\w*\b[^.\n]{0,40}\b26 Nov\b"]), re.I)
 ABOUT = {"directory tree": "the files and folders of the repository", "log output": "messages of a tool run"}
 KINDS = [("directory tree", re.compile(r"[\s│]*[├└│]")),
          ("log output", re.compile(r"\s*(\[?\d{4}-\d\d-\d\d[T ]\d\d:|\[?(INFO|WARN(ING)?|ERROR|DEBUG|OK|FAIL(ED)?|PASS(ED)?)\b|\S+\.\w+:\d+:|[-dl][rwx-]{9}\s)"))]
@@ -233,18 +217,36 @@ KINDS = [("directory tree", re.compile(r"[\s│]*[├└│]")),
 def private_dir():
     # the private folder of the main checkout, also from a worktree
     g = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True, check=True)
-    return os.path.join(os.path.dirname(g.stdout.strip()), INPUTS)
+    return os.path.join(os.path.dirname(g.stdout.strip()), "docs", "inputs")
 
 
-def load_rules(path):
-    # private rules, one per line: type <tab> regular expression <tab> replacement
-    out = []
-    for line in open(path, encoding="utf-8"):
-        if line.strip() and not line.startswith("#"):
-            kind, rx, new = line.rstrip("\n").split("\t")
-            re.compile(rx)
-            out.append((kind, rx, new))
-    return out
+class Rules:
+    # what must not be public and is particular to this project: a private file, one rule per line, fields split by tabs:
+    # sub, kind, regular expression, replacement | omit, regular expression (the whole prompt stays off the page) |
+    # clause, regular expression (a clause with it becomes CLAUSE) | leak, name, regular expression (must not be on the page)
+    def __init__(self, lines=()):
+        self.sub, self.omit, self.clause, self.leak = [], [], [], []
+        for line in lines:
+            if line.strip() and not line.startswith("#"):
+                what, *f = line.rstrip("\n").split("\t")
+                want = {"sub": 3, "omit": 1, "clause": 1, "leak": 2}[what]
+                assert len(f) == want, line
+                getattr(self, what).append(f if want > 1 else f[0])
+        self.omit_rx, self.clause_rx = (re.compile("|".join(x), re.I) if x else None for x in (self.omit, self.clause))
+        self.leak = [(k, re.compile(rx)) for k, rx in self.leak]
+
+
+def rules_path():
+    return os.environ.get("CLEO_REDACT") or os.path.join(private_dir(), "redact.txt")
+
+
+def private_rules():
+    # without the file (CI, a clone): the generic rules alone, enough for the check of the committed page
+    try:
+        with open(rules_path(), encoding="utf-8") as f:
+            return Rules(f)
+    except (OSError, subprocess.CalledProcessError):
+        return Rules()
 
 
 def cut_dumps(t, n):
@@ -266,24 +268,39 @@ def cut_dumps(t, n):
     return "\n".join(out)
 
 
-def redact(t, rules=(), n=None):
-    n = Counter() if n is None else n
+CUT = "[...]"
+CLAUSE = "[publishing rules]"
+# a clause ends at ; , . : or a bracket before a space, at an empty line and before a list item
+CLAUSES = re.compile(r"""([;,.:]["'”]?(?=\s|$)|[()]|\n\s*\n|\n(?=\s*(?:[-*]|\w{1,2}[.)])\s))""")
+CLAUSE_RUN = re.compile(re.escape(CLAUSE) + r"(?:(?:\s*[;,.])?\s*" + re.escape(CLAUSE) + ")+")
+
+
+def cut_clauses(t, rx, n):
+    part = CLAUSES.split(t)
+    for i in range(0, len(part), 2):
+        if rx.search(part[i]):
+            pre = re.match(r"\s*(?:(?:[-*]|\w{1,2}[.)])\s+)?", part[i])[0]
+            part[i] = pre + CLAUSE + re.search(r"\s*$", part[i][len(pre):])[0]
+            n["publishing rule"] += 1
+    return CLAUSE_RUN.sub(CLAUSE, "".join(part))
+
+
+def redact(t, rules=None, n=None):
+    n, rules = Counter() if n is None else n, rules or Rules()
     t = cut_dumps(t, n)
-    for kind, rx, new in list(rules) + RULES_GENERIC:
+    for kind, rx, new in GENERIC + rules.sub:
         t, k = re.subn(rx, new, t, flags=re.S if kind == "key or token" else 0)
         n[kind] += k
+    if rules.clause_rx:
+        t = cut_clauses(t, rules.clause_rx, n)
     # names in a row become one cut: their number is not told
     return re.sub(r'(?:"?\[\.\.\.\]"?(?:/| / |, | and | or )){1,}"?\[\.\.\.\]"?', CUT, t)
 
 
-LEAKS = [("email", re.compile(RULES_GENERIC[0][1])), ("private folder", re.compile(re.escape(INPUTS))), ("private file", re.compile(re.escape(NOTES))),
-         ("terminal name", re.compile(r"\b%s\b" % NAME)), ("account name", re.compile("claude" + "-b")), ("home path", re.compile(r"/home/\w")),
-         ("work folder", re.compile(r"~/PE(?![\w-])|\bJS-PE-(?:[A-Z]|usb)\b"))]
-
-
-def leaks(text):
+def leaks(text, rules=None):
     # (line number, what) for everything that must not be in a public prompt file; also used by doc_lint.py
-    return [(n, what) for n, line in enumerate(text.splitlines(), 1) for what, rx in LEAKS if rx.search(line)]
+    rx = [("email", re.compile(GENERIC[0][1])), ("home path", re.compile(r"/home/\w"))] + (private_rules() if rules is None else rules).leak
+    return [(n, what) for n, line in enumerate(text.splitlines(), 1) for what, r in rx if r.search(line)]
 
 
 # ---- pages -----------------------------------------------------------------------------------------------------------
@@ -389,10 +406,11 @@ def pages(es, ui, n):
             "- Days without a prompt in this list: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
             "**What was taken out before publishing, and why**\n",
             "| Shown as | What it was | Times |\n| :--- | :--- | ---: |\n"
-            f"| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | {sum(n[k] for k in ('email', 'LinkedIn', 'key or token', 'phone', 'personal data'))} |\n"
-            f"| `[removed]` | Names, links and notes we chose not to publish | {n['other entry']} |\n"
+            f"| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | {sum(n[k] for k in ('email', 'key or token', 'phone', 'personal data'))} |\n"
+            f"| `[removed]` | Names, links and notes we chose not to publish | {n['other name']} |\n"
             f"| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | {n['private file name'] + n['private note']} |\n"
-            f"| `[...]` | Names of terminals, sessions and accounts: the list is one sequence | {n['terminal or account name']} |\n"
+            f"| `[...]` | Names of working sessions | {n['session name']} |\n"
+            f"| `{CLAUSE}` | Clauses about what the public pages may say | {n['publishing rule']} |\n"
             f"| `[pasted N lines of ...]` | Listings and tool output over 40 lines, with what they were | {n['long paste']} |\n"
             f"| `~` | Home folder in a path | {n['home path']} |\n"
             f"| `<workdir>`, `<worktree>` | The folder of the project on our computer, and names of extra working copies in it | {n['work folder'] + n['work copy']} |\n",
@@ -428,18 +446,17 @@ def main(argv):
     if not es:
         sys.exit("nothing written: no session of this project in " + ", ".join(roots) + "; name the log folders with --logs or CLEO_CLAUDE_LOGS")
     priv = private_dir()
-    path = os.path.join(priv, "prompt_list_rules.txt")
-    if not os.path.exists(path):
-        sys.exit("nothing written: the private redaction rules are missing: " + path)
-    rules = load_rules(path)
+    if not os.path.exists(rules_path()):
+        sys.exit("nothing written: the private redaction rules are missing: " + rules_path())
+    rules = private_rules()
     if "--full" in argv:
         path = argv[argv.index("--full") + 1] if len(argv) > argv.index("--full") + 1 and argv[argv.index("--full") + 1][0] != "-" else os.path.join(priv, "prompt_list_full.md")
         if subprocess.run(["git", "check-ignore", "-q", path], cwd=os.path.dirname(priv)).returncode:
             sys.exit(f"{path} is not ignored by git: the private copy is not written there")
         open(path, "w", encoding="utf-8").write(full(es, ui))
     fill(es, planned())
-    gone = [e for e in es if LEFT_OUT.search(e["text"])]
-    es = [e for e in es if not LEFT_OUT.search(e["text"])]
+    gone = [e for e in es if rules.omit_rx and rules.omit_rx.search(e["text"])]
+    es = [e for e in es if e not in gone]
     n = Counter()
     for e in es:
         e["only_history"] = all(s.endswith("history.jsonl") for s in e["src"])
@@ -448,7 +465,7 @@ def main(argv):
         if e["command"]:
             e["command"] = (e["command"][0], redact(e["command"][1], rules, n))
     out = pages(es, ui, n)
-    bad = [(f, *x) for f, t in out.items() for x in leaks(t)]
+    bad = [(f, *x) for f, t in out.items() for x in leaks(t, rules)]
     if bad:
         sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))
     if "--write" in argv and len(es) < published():

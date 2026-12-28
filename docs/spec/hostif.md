@@ -147,7 +147,7 @@ The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree
 
 UART at 1 Mbaud full duplex moves 100 KB/s in each direction: 32 % of the slowest link setting. H_RDY stops the host with 2 FIFO entries in reserve, so no host byte is lost at any setting.
 
-Reload next to running engines (D088): a reply holds H_TX, and the streams of running engines wait behind it in their 4-entry TX FIFOs; a 1 Mbaud UART receiver fills its FIFO in 2 000 clk. While any engine runs, the load read-back therefore uses `RDMEM` of at most ⌊(200/B − 3)/2⌋ words (4, 11, 23 at B = 16, 8, 4), so that one reply plus the byte already on H_TX lasts (2n + 3)·10·B < 2 000 clk; the host waits for each reply before the next `RDMEM`. An engine streaming to the host faster than one byte per 500 clk must be stopped for a reload. The host does not send `RDREG` or `SYNC` during the reload either.
+Reload next to running engines (D088): a reply holds H_TX, and the streams of running engines wait behind it in their 4-entry TX FIFOs; a 1 Mbaud UART receiver fills its FIFO in 2 000 clk. While any engine runs, the load read-back therefore uses `RDMEM` of at most ⌊(200/B − 3)/2⌋ words (4, 11, 23 at B = 16, 8, 4), so that one reply plus the byte already on H_TX lasts (2n + 3)·10·B < 2 000 clk; the host waits for each reply before the next `RDMEM`. An engine streaming to the host faster than one byte per 500 clk must be stopped for a reload. Before the first write the host reads `EST0` to `EST3` with four `RDREG`, one at a time, each reply at most 6 bytes; from then until the reload ends it sends no `RDREG` and no `SYNC`.
 
 ## 9. Errors
 
@@ -178,5 +178,6 @@ def wrmem(addr, words):
     op(0x70, addr & 0xFF, addr >> 8, len(words) - 1)
     link.write(b"".join(w.to_bytes(2, "little") for w in words))
 def run(mask): op(0x30 | mask)
-def send(e, data): op(e); link.write(data.replace(b"\x1b", b"\x1b\x1b"))
+# SEL twice: H_RDY shows stream e before the first data byte (section 1, D044)
+def send(e, data): op(e); op(e); link.write(data.replace(b"\x1b", b"\x1b\x1b"))
 ```

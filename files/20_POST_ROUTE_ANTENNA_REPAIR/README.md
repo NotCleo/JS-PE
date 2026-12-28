@@ -8,10 +8,10 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| [post_drt_antenna.rpt](reports/47-openroad-checkantennas-1.antenna_summary.rpt) | antenna summary after detailed routing | here | 518 B |
-| [post_drt_antenna_detail.rpt](reports/47-openroad-checkantennas-1.antenna.rpt) | antenna detail after detailed routing | here | 80 B |
+| [post_drt_antenna.rpt](reports/48-openroad-checkantennas-1.antenna_summary.rpt) | antenna summary after detailed routing | here | 518 B |
+| [post_drt_antenna_detail.rpt](reports/48-openroad-checkantennas-1.antenna.rpt) | antenna detail after detailed routing | here | 80 B |
 | [pre_repair_antenna.rpt](reports/40-openroad-checkantennas.antenna_summary.rpt) | antenna summary before repair | here | 1.5 kB |
-| [post_repair_antenna.rpt](reports/43-openroad-repairantennas.antenna_summary.rpt) | antenna summary after diode insertion | here | 518 B |
-| [diodeinsertion.log](reports/43-openroad-repairantennas.openroad-diodeinsertion.log) | diode insertion log | here | 12.3 kB |
-| `top.antenna.def` | layout with diodes (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 6.7 MB |
-| `top.antenna.odb` | layout with diodes (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 26.1 MB |
+| [post_repair_antenna.rpt](reports/43-openroad-repairantennaspostgrt.antenna_summary.rpt) | antenna summary after diode insertion | here | 518 B |
+| [diodeinsertion.log](reports/43-openroad-repairantennaspostgrt.openroad-grtantennarepair.log) | diode insertion log | here | 12.3 kB |
+| `top.antenna.def` | layout with diodes (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 6.7 MB |
+| `top.antenna.odb` | layout with diodes (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 26.1 MB |

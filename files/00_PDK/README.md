@@ -13,7 +13,7 @@
 | [03_SPICE_GDS/](03_SPICE_GDS/README.md) | cell and SRAM layout and netlists | here |  |
 | [04_RCX_PARASITICS/](04_RCX_PARASITICS/README.md) | extraction rules | here |  |
 | [05_SIGNOFF_DECKS/](05_SIGNOFF_DECKS/README.md) | DRC, extraction and LVS setup | here |  |
-| [pdk.json](reports/pdk.json) | PDK and flow version recorded by the run | here | 180 B |
+| [pdk.json](reports/pdk.json) | PDK and flow version recorded by the run | here | 177 B |
 | [config.json](../../src/config.json) | `MACROS` names the SRAM views the flow loads | repository | 6.3 kB |
 | [RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) | SRAM black box for lint and synthesis | repository | 919 B |
 | [RM_IHPSG13_1P_512x16_c2_bm_bist.v](../../test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v) | SRAM simulation wrapper model | repository | 7.5 kB |

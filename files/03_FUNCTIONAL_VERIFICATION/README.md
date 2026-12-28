@@ -19,7 +19,7 @@
 | [test/interop_openocd.py](../../test/interop_openocd.py) | OpenOCD as the JTAG / SWD host | repository | 10.5 kB |
 | [test/interop_usbip.py](../../test/interop_usbip.py) | USB/IP export of the USB device on the simulator | repository | 6.2 kB |
 | [test/interop_usbip_rtl.py](../../test/interop_usbip_rtl.py) | the same export with the RTL simulation | repository | 3.0 kB |
-| [test/sigrok_hook.py](../../test/sigrok_hook.py) | records pad traces for sigrok decoding | repository | 5.1 kB |
+| [test/sigrok_hook.py](../../test/sigrok_hook.py) | records pad traces for sigrok decoding | repository | 5.7 kB |
 | [test/requirements.txt](../../test/requirements.txt) | Python packages of the tests | repository | 23 B |
 | [scripts/test_summary.py](../../scripts/test_summary.py) | terse summary of a cocotb run | repository | 1.9 kB |
 | [scripts/full_summary.py](../../scripts/full_summary.py) | test counts of the full workflow | repository | 1.7 kB |
@@ -29,8 +29,8 @@
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 3.6 kB |
 | [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 9.6 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 5.1 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.1 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 36.7 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.0 kB |
+| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 37.9 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |
@@ -94,7 +94,7 @@
 | [sw/tests/test_feed.py](../../sw/tests/test_feed.py) | simulator test: memory feeder | repository | 5.8 kB |
 | [sw/tests/test_first.py](../../sw/tests/test_first.py) | simulator test: deadline paths in all slot phases | repository | 28.2 kB |
 | [sw/tests/test_header_words.py](../../sw/tests/test_header_words.py) | program header word counts equal the assembler's | repository | 3.8 kB |
-| [sw/tests/test_host_examples.py](../../sw/tests/test_host_examples.py) | host/examples scripts on a fake RP2350 | repository | 9.8 kB |
+| [sw/tests/test_host_examples.py](../../sw/tests/test_host_examples.py) | host/examples scripts on a fake RP2350 | repository | 10.2 kB |
 | [sw/tests/test_host_link.py](../../sw/tests/test_host_link.py) | host/jspe.py on a fake RP2350: reload, ring wrap, bad images | repository | 8.3 kB |
 | [sw/tests/test_hostlink.py](../../sw/tests/test_hostlink.py) | simulator test: program load over the host link | repository | 12.8 kB |
 | [sw/tests/test_i2c.py](../../sw/tests/test_i2c.py) | simulator test: I2C controller and target | repository | 10.8 kB |
@@ -116,7 +116,7 @@
 | [sw/tests/test_pio_link.py](../../sw/tests/test_pio_link.py) | simulator test: PIO host link on a PIO model | repository | 8.8 kB |
 | [sw/tests/test_ps2.py](../../sw/tests/test_ps2.py) | simulator test: PS/2 device and host | repository | 22.8 kB |
 | [sw/tests/test_rnd.py](../../sw/tests/test_rnd.py) | simulator test: seeded random regression of every program | repository | 86.3 kB |
-| [sw/tests/test_scenario.py](../../sw/tests/test_scenario.py) | simulator test: scenario conflict checker | repository | 13.2 kB |
+| [sw/tests/test_scenario.py](../../sw/tests/test_scenario.py) | simulator test: scenario conflict checker | repository | 13.8 kB |
 | [sw/tests/test_spi.py](../../sw/tests/test_spi.py) | simulator test: SPI controller and target | repository | 13.9 kB |
 | [sw/tests/test_spi_family.py](../../sw/tests/test_spi_family.py) | simulator test: SPI options | repository | 91.3 kB |
 | [sw/tests/test_spi_mon.py](../../sw/tests/test_spi_mon.py) | simulator test: SPI monitor | repository | 13.9 kB |

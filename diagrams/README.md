@@ -4,7 +4,7 @@ This folder holds the drawings of the project. 68 numbered diagrams show how som
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
 - The [gallery](https://notcleo.github.io/cleo-gallery/) shows them at full size.
-- The scripts in [gen/](gen) make the drawings. This command draws them again and writes this page:
+- The scripts in [gen/](gen/README.md) make the drawings. This command draws them again and writes this page:
 
 ```sh
 python3 diagrams/gen/run.py
@@ -284,13 +284,13 @@ Which diagram shows which protocol, for every row of [protocols.md](../docs/prot
 | 10 | Half-duplex single-wire UART, collision detect (SDI-12, UPDI presets) | uart_hd.s | peer (TX + RX) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 11 | IrDA SIR | irda_tx.s | peer (TX) | uo_out[0] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 12 | IrDA SIR | irda_rx.s | peer (RX) | ui_in[7] | SIR transceiver | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 13 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver | [memory_data](03_protocols/memory_data.light.svg) |
+| 13 | LIN responder (controller: uart_frm preset + host) | lin_resp.s | target | TXD uo_out[0], RXD ui_in[7] | LIN transceiver, 12 V bus supply | [memory_data](03_protocols/memory_data.light.svg) |
 | 14 | ISO 7816-3 T=0 character layer | iso7816.s | controller (terminal) or target (card) | I/O uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 15 | DMX512 (preset: uart_frm DMX + uart_brk) | preset of uart_frm.s + uart_brk.s | controller (TX) and target (RX) | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 16 | Modbus RTU (preset: uart_frm + uart_gap MODBUS=1) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 17 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 17 | LIN controller (preset: uart_frm + host) | preset of uart_frm.s | controller | TXD uo_out[0], DE uo_out[1] | LIN transceiver, 12 V bus supply | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 18 | SDI-12 (preset: uart_hd) | preset of uart_hd.s | controller (data recorder) or target (sensor) | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 19 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
+| 19 | MIDI (uart_tx / uart_rx at 31250 baud) | uses uart_tx.s + uart_rx.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | current-loop driver (OUT), opto-isolator (IN) | [uart](03_protocols/uart.light.svg) |
 | 20 | Profibus-DP UART layer (uart_frm + uart_gap) | preset of uart_frm.s + uart_gap.s | controller or target | TXD uo_out[0], DE uo_out[1]; RXD ui_in[7] | RS-485 transceiver (DE) | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 21 | UPDI programmer and target emulator (uart_hd preset) | preset of uart_hd.s | controller (programmer) / target | uio[4] (PIN2: uio[7]) | pull-up with OD=1 | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 22 | Futaba S.BUS (uart_tx + uart_gap) | uses uart_tx.s + uart_gap.s | peer (TX / RX) | TXD uo_out[0]; RXD ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
@@ -310,20 +310,20 @@ Which diagram shows which protocol, for every row of [protocols.md](../docs/prot
 | 36 | Quad SPI flash read 6Bh (qspi_smp + spi_hd DUAL=1) | qspi_smp.s | controller | SCK uio[3], CS uio[0], IO0..3 uio[1], uio[2], uio[4], uio[5] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 37 | SD card in SPI mode | sd_spi.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | pull-up on MISO | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 38 | MAX7219 LED driver chain (spi_ctrl unchanged) | uses spi_ctrl.s | controller | SCK uio[3], CS uio[0], MOSI uio[1], MISO uio[2] | none | [spi_ctrl](03_protocols/spi_ctrl.light.svg) |
-| 39 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_ctrl](03_protocols/i2c_ctrl.light.svg) |
-| 40 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [i2c_tgt](03_protocols/i2c_tgt.light.svg) |
+| 39 | I2C (START / Sr / STOP, stretching with timeout) | i2c_ctrl.s | controller | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [i2c_ctrl](03_protocols/i2c_ctrl.light.svg) |
+| 40 | I2C (7-bit; GC, 10-bit, PEC options) | i2c_tgt.s | target | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [i2c_tgt](03_protocols/i2c_tgt.light.svg) |
 | 41 | I2C | i2c_mon.s | monitor | SCL uio[6], SDA uio[5] (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 42 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 42 | Multi-controller I2C (with bus watcher i2c_busw) | i2c_mc.s | controller | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 43 | I2C bus watcher (busy / arbitration flags for i2c_mc) | i2c_busw.s | monitor (helper engine) | SCL, SDA (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 44 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 45 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
-| 46 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 × 4.7 kΩ to 3.3 V | [memory_data](03_protocols/memory_data.light.svg) |
+| 44 | SMBus with Packet Error Checking | i2c_pec.s | controller | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 45 | 24C01 / 24C02 EEPROM personality | i2c_eeprom.s | target | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [memory_data](03_protocols/memory_data.light.svg) |
+| 46 | Register-map sensor personality | i2c_regs.s | target | SCL uio[6] od, SDA uio[5] od | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [memory_data](03_protocols/memory_data.light.svg) |
 | 47 | UART RX to SPI controller TX | bridge_uart_spi.s | bridge | RXD ui_in[7], SCK uio[3], CS uio[0], MOSI uio[1] | none | [bridge_uart_spi](03_protocols/bridge_uart_spi.light.svg) |
-| 48 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 × 4.7 kΩ to 3.3 V | [bridge_i2c_uart](03_protocols/bridge_i2c_uart.light.svg) |
-| 49 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | connector, 1.5 kΩ on D− | [usb_ls](03_protocols/usb_ls.light.svg) |
+| 48 | I2C target write to UART TX | bridge_i2c_uart.s | bridge | SCL uio[6] od, SDA uio[5] od, TXD uo_out[0] | 2 pull-ups to 3.3 V: 4.7 kΩ, 1 kΩ at 1 MHz | [bridge_i2c_uart](03_protocols/bridge_i2c_uart.light.svg) |
+| 49 | USB 2.0 low speed (HID keyboard demo) | usb_ls.s | target (device) | D+ uio[4], D− uio[5], pull-up uio[6] | per line 47 Ω and 270 pF to GND, 1.5 kΩ from uio[6] to D−, connector | [usb_ls](03_protocols/usb_ls.light.svg) |
 | 50 | USB low speed, one directly attached device | usb_hc.s | controller (host) | D+ uio[4], D− uio[5] | 15 kΩ pull-downs, 5 V on VBUS | [usb_ls](03_protocols/usb_ls.light.svg) |
 | 51 | USB low speed sniffer (no pad driven) | usb_sniff.s | monitor | D+, D− (inputs) | none | [monitor](03_protocols/monitor.light.svg) |
-| 52 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | RJ45 with magnetics, line driver, 1 kΩ pull-downs | [eth_tx](03_protocols/eth_tx.light.svg) |
+| 52 | 10BASE-T TX (Manchester from the hardware feeder) | eth_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | Schmitt buffer per leg, line driver, RJ45 with magnetics, 1 kΩ pull-downs | [eth_tx](03_protocols/eth_tx.light.svg) |
 | 53 | 10BASE-T RX (hardware block, not a program) | none: RTL block jspe_eth_rx.v | peer (RX) | RXD uio[2] | RJ45 with magnetics, comparator with hysteresis | [eth_rx](03_protocols/eth_rx.light.svg) |
 | 54 | 10BASE-T link pulses NLP / FLP | lp_tx.s | peer (TX) | TXP uio[0], TXN uio[1] | as eth_tx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 55 | 10BASE-T link integrity, FLP decode | lp_rx.s | peer (RX) | RXD uio[2], LED uio[3] | as the RX path of eth_rx | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
@@ -342,8 +342,8 @@ Which diagram shows which protocol, for every row of [protocols.md](../docs/prot
 | 68 | SWO trace, Manchester | swo_man.s | peer (RX) | SWO ui_in[7] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 69 | SWO trace, NRZ (uart_rx unchanged) | uses uart_rx.s | peer (RX) | RXD ui_in[7] | none | [uart](03_protocols/uart.light.svg) |
 | 70 | SWIM (STM8) | swim.s | controller (host) | SWIM uio[4] od | pull-up | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 71 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
-| 72 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | pull-ups | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 71 | PS/2 keyboard / mouse side | ps2_dev.s | target (device) | CLK uio[6] od, DATA uio[5] od | BSS138 level shifter and 10 kΩ pull-ups per line | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
+| 72 | PS/2 | ps2_host.s | controller (host) | CLK uio[6] od, DATA uio[5] od | BSS138 level shifter and 10 kΩ pull-ups per line | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 73 | Manchester (802.3 convention or inverted) | manchester.s | peer (TX + RX) | TX uo_out[3], RX ui_in[4] | none | [manchester](03_protocols/manchester.light.svg) |
 | 74 | Differential Manchester | dman_tx.s | peer (TX) | uo_out[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
 | 75 | Differential Manchester | dman_rx.s | peer (RX) | ui_in[6] | none | [how_a_protocol_runs](03_protocols/how_a_protocol_runs.light.svg) |
@@ -2107,7 +2107,7 @@ Sources: docs/verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tes
 
 </details>
 
-Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)
+Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)
 
 ### 4 · Static arming bound against the ISS sweep
 
@@ -2214,13 +2214,13 @@ Sources: docs/verification.md sections 2 and 7 (RTL block tests); test/unit/; .g
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
 | i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
 | i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
 
 </details>
 
-Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/48608906344)
+Sources: docs/verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)
 
 ### 7 · System lockstep: the whole chip against the ISS at the pads
 
@@ -2427,7 +2427,7 @@ Sources: docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutan
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | gds → netlist | The post-layout netlist of [GDS run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (main [this commit](https://github.com/NotCleo/JS-PE/commit/50c9b86)); src/ = rtl-freeze, the same RTL as the Gate 2 netlist in diagrams 13–15 |
+| 1 | gds → netlist | The post-layout netlist of [GDS run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (main [this commit](https://github.com/NotCleo/JS-PE/commit/68f2f6f)); src/ = rtl-freeze, the same netlist as in diagrams 13, 14 and 16 |
 | 2 | Netlist → simulator | With the IHP cell models and the SRAM model, in Icarus (GATES=yes) |
 | 3 | gl_rand.v → simulator | Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441) |
 
@@ -2436,19 +2436,19 @@ Sources: docs/verification.md sections 2 and 11; scripts/mutate.py; formal/mutan
 | Step | Where | What happens |
 |---|---|---|
 | 4 | Tests ↔ netlist | The same system tests as diagram 7, in lockstep with the ISS at the pads |
-| 5 | Netlist → verdict | gl_summary over 8 shards: PASS 191, FAIL 0, SKIP 0 of 191, no test lost |
+| 5 | Netlist → verdict | gl_summary over 8 shards: PASS 193, FAIL 0, SKIP 0 of 193, no test lost |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | X power-up | On the Gate 2 netlist, 164 of 167 pass with GL_RAND=0 (3 X-pessimism fails); not rerun on [this commit](https://github.com/NotCleo/JS-PE/commit/50c9b86) (D439, D441). |
+| i | X power-up | 190 of 193 pass with GL_RAND=0 (3 X-pessimism fails, [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300); D439, D441). |
 | i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
 | i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
 
 </details>
 
-Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595) (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -2479,11 +2479,11 @@ Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
-| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.059 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
 
 </details>
 
-Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)
+Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)
 
 ### 14 · Netlist equivalence: the post-route netlist computes the RTL
 
@@ -2523,7 +2523,7 @@ Sources: docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_c
 
 </details>
 
-Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)
+Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)
 
 ### 15 · Physical sign-off: timing, layout checks, power
 
@@ -2544,7 +2544,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 
 | Step | Where | What happens |
 |---|---|---|
-| 2 | Timing | STA at slow, typ and fast: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns, TNS 0; max slew and cap 0 |
+| 2 | Timing | STA at slow, typ and fast: setup 2.061 / 6.195 / 6.046 ns, hold 0.601 / 0.283 / 0.102 ns, TNS 0; max slew and cap 0 |
 | 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
 | 4 | Tiny Tapeout | The TT precheck passes |
 | 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
@@ -2565,7 +2565,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 
 </details>
 
-Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957) (final/metrics.json); D051, D370
+Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (final/metrics.json); D051, D370
 
 ### 16 · Power from real workloads, and IR drop
 
@@ -2603,7 +2603,7 @@ Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/Not
 
 </details>
 
-Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D370, D453
+Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D370, D453
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2753,7 +2753,7 @@ Sources: docs/verification.md section 15 (OpenOCD); test/interop_openocd.py; .gi
 
 </details>
 
-Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/48482964318)
+Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)
 
 ### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
 
@@ -2796,7 +2796,7 @@ Sources: docs/verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tes
 
 </details>
 
-Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/49995903953); D451
+Sources: docs/verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492); D451
 
 ### 20 · PIO host link: checked on a PIO model that two references agree with
 
@@ -2890,7 +2890,7 @@ Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario
 | Step | Where | What happens |
 |---|---|---|
 | 3 | Program, ISS | Assembled with lint as errors; ISS tests pass: tdm 56, lpc 36, em4100 54, qi 136, maple 37 |
-| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), random and X power-up |
+| 4 | RTL, gate level | 3 / 3 cocotb tests each; the same 3 / 3 on the netlist of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297), random and X power-up |
 | 5 | Decode, chip | sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged |
 
 **Verdict**
@@ -2904,13 +2904,13 @@ Sources: docs/software.md section 6; docs/spec/scenario_design.md; host/scenario
 | Step | Where | What happens |
 |---|---|---|
 | i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | In CI, 15 of the 193 system tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739) are trial tests. |
+| i | CI | In CI, 15 of the 193 system tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D421, D538
+Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297); D421, D538
 
 ### 24 · Every method, by the layer it checks
 

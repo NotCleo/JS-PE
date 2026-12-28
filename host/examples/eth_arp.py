@@ -9,6 +9,7 @@ import time
 import machine
 from machine import Pin, UART
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 import jspe
 import eth
 
@@ -22,15 +23,18 @@ RXB, SW, NS = 294, 64, 2                           # RX ring: 2 slots of 64 word
 request = (b"\xff" * 6 + MAC + b"\x08\x06" + bytes.fromhex("0001080006040001") + MAC + IP + bytes(6) + TARGET)
 
 tt = DemoBoard.get()
+if tt.mode != RPMode.ASIC_MANUAL_INPUTS:           # the firmware's default mode drives all of ui_in (host/coldstart.py)
+    tt.mode = RPMode.ASIC_MANUAL_INPUTS
 tt.shuttle.tt_um_notcleo_jspe.enable()
+tt.reset_project(True)                             # reset before the clock and the pins change
+tt.uio_oe_pico.value = 0                           # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)
 f = machine.freq()
 assert f % (2 * CLK) == 0, "clk needs an even division: 50 % duty, the RX block samples on both edges"
-tt.reset_project(True)
 machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 (else -0.26 %)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 for g in (25, 26, 27):
-    Pin(g, Pin.IN)                                 # uio[0:2]: TXP, TXN from the chip, RXD from the Pmod
+    Pin(g, Pin.IN, pull=None)                                 # uio[0:2]: TXP, TXN from the chip, RXD from the Pmod
 time.sleep_ms(1)
 tt.reset_project(False)
 time.sleep_ms(1)

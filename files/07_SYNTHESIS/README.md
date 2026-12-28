@@ -15,6 +15,6 @@
 | [latch.rpt](reports/06-yosys-synthesis.latch.rpt) | latch report | here | 6.6 kB |
 | `unmapped_cells.rpt` | unmapped cells: the check passes and writes no report of its own | no file |  |
 | [yosys-synthesis.log](reports/06-yosys-synthesis.yosys-synthesis.log) | full yosys log | here | 1.6 MB |
-| `top.nl.v` | synthesised netlist | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 3.6 MB |
-| `top.json` | synthesised netlist as JSON | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 20.3 MB |
+| `top.nl.v` | synthesised netlist | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 3.6 MB |
+| `top.json` | synthesised netlist as JSON | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 20.3 MB |
 | [area.py](../../scripts/area.py) | local area estimate, `make area` | repository | 1.4 kB |
