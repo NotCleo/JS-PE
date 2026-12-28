@@ -215,6 +215,10 @@ def test_clock_and_pio_rules(path):
     # every script, run above or not: link UART exact at any CLK (clk_peri on the system PLL), PIO can reach its pins
     src = "\n".join(l.split("#")[0] for l in open(path).read().splitlines())
     assert re.search(r"^f = machine\.freq\(\)\nassert f % .*\n(.*\n)*?machine\.freq\(f, f\)", src, re.M)
+    # start-up order (D625): no ui_in or uio pin driven by the firmware, reset held before the clock changes
+    at = [src.index(x) for x in ("tt.mode = RPMode.ASIC_MANUAL_INPUTS", ".enable()", "tt.reset_project(True)", "tt.uio_oe_pico.value = 0",
+                                 "tt.clock_project_PWM(", "jspe.Link(", "tt.reset_project(False)")]
+    assert at == sorted(at) and not re.search(r"Pin\(\w+, Pin\.IN\)", src)
     if "import eth" in src:                                # RX samples on both edges of clk: 50 % duty
         assert "assert f % (2 * CLK) == 0" in src
     if "StateMachine(" in src and re.search(r"(_base|jmp_pin)=Pin\((3[2-9]|4\d)\)", src):

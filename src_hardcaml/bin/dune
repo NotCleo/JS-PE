@@ -1,3 +1,5 @@
 (executable
  (name generate)
+ (public_name jspe_hardcaml_generate)
+ (package jspe_hardcaml)
  (libraries base hardcaml jspe_hardcaml))

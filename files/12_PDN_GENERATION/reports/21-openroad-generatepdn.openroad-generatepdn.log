@@ -9,8 +9,8 @@ Reading timing library for the 'nom_typ_1p20V_25C' corner at '/home/runner/.ciel
 Reading OpenROAD database at '/home/runner/work/JS-PE/JS-PE/runs/wokwi/19-openroad-tapendcapinsertion/tt_um_notcleo_jspe.odb'…
 + read_db /home/runner/work/JS-PE/JS-PE/runs/wokwi/19-openroad-tapendcapinsertion/tt_um_notcleo_jspe.odb
 + read_current_sdc 
-Reading design constraints file at '/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc'…
-+ read_sdc /nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc
+Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc'…
++ read_sdc /nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc
 [INFO] Using clock clk
 [INFO] Setting output delay to: 4.0
 [INFO] Setting input delay to: 4.0
@@ -21,7 +21,7 @@ Reading design constraints file at '/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 14 20:53:30 2026
+# Mon Dec 28 06:25:42 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -164,7 +164,7 @@ u_mem\.u_sram matched with u_mem.u_sram
 [INFO] Cleo: VPWR strap above u_mem.u_sram column at x = 9.025
 + pdngen 
 [INFO PDN-0001] Inserting grid: stdcell_grid
-[INFO PDN-0500] Runtime: 0.06s
+[INFO PDN-0500] Runtime: 0.07s
 [INFO] Cleo: VGND strap over u_mem.u_sram column x = 228.875, y 17.42-211.72, up 1, down 1, pin 3560-707080 (1 pins rebuilt)
 [INFO] Cleo: VGND strap over u_mem.u_sram column x = 217.635, y 17.42-211.72, up 1, down 1, pin 3560-707080 (1 pins rebuilt)
 [INFO] Cleo: VGND strap over u_mem.u_sram column x = 206.395, y 17.42-211.72, up 1, down 1, pin 3560-707080 (1 pins rebuilt)

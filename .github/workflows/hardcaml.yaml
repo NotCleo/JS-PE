@@ -34,6 +34,10 @@ jobs:
         run: opam install ./src_hardcaml --deps-only --yes
       - name: dune build
         run: cd src_hardcaml && opam exec -- dune build
+      - name: build and install it as an opam package
+        run: |
+          opam install ./src_hardcaml --yes
+          opam exec -- jspe_hardcaml_generate --list
       - name: generate every module, SRAM and flop memory, one file per module
         run: |
           cd src_hardcaml

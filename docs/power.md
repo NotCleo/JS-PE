@@ -50,8 +50,7 @@ What is left out:
 
 ## Three workloads (D453, D566)
 
-- Slow and typical corner: [power run 50610223642](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
-- Fast corner, program load and [scenarios](#per-scenario): [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902), which gives the same numbers for the first three workloads.
+- All corners, the program load and the [scenarios](#per-scenario): [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059).
 - Netlist, PDK and tool versions: [notes](misc.md#counts-and-runs).
 
 The flow's 10.86 mW uses OpenSTA's default switching activity, not a workload. Here the activity comes from gate-level simulation of three workloads.
@@ -84,7 +83,7 @@ Typical corner, by group (mW):
 
 ## Per scenario
 
-- Gate level, [power run 51510109902](https://github.com/NotCleo/JS-PE/actions/runs/51510109902): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [timing 5](timing.md#5-cycle-counts-per-scenario) that have a recorded run.
+- Gate level, [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059): 55 scenario workloads (+1 load workload, 8 check runs) stand for the 286 scenarios of [timing 5](timing.md#5-cycle-counts-per-scenario) that have a recorded run.
 - At 50 MHz the typical corner lies between 10.79 mW (`i2c-tgt-400k`) and 11.27 mW (`lpc`).
 
 ### Brief: UART

@@ -29,10 +29,10 @@ Results:
 | DRC, LVS, antenna, precheck | pass |
 | Power at 50 MHz, typical corner | 10.78 mW idle, 11.32 mW with UART and SPI |
 
-- The system tests pass on the netlist of the finished layout, 191 of 191 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)).
-- In simulation at RTL, 193 system and 65 block tests pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/51518109739)).
-- The check of the software ends with 4 085 assembler and simulator tests and 232 formal properties ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/51518109734)).
-- The netlist is proven equal to the RTL ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/50610219945)), and 10 of 10 tests pass with slow-corner delays ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/50610217136)).
+- The system tests pass on the netlist of the finished layout, 193 of 193 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)).
+- In simulation at RTL, 193 system and 65 block tests pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528)).
+- The check of the software ends with 4 135 assembler and simulator tests and 232 formal properties ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266)).
+- The netlist is proven equal to the RTL ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)), and 10 of 10 tests pass with slow-corner delays ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)).
 
 Everything else is in the [repository](https://github.com/NotCleo/JS-PE/).
 
@@ -55,9 +55,10 @@ All pins use 3.3 V. The chip has no pull-ups.
 | Protocol | Parts |
 |---|---|
 | UART, SPI with one chip select, Manchester | none |
-| I2C | 2 pull-ups to 3.3 V on `uio[5]` and `uio[6]`: 4.7 kΩ, or 2.2 kΩ for long wires or 1 MHz |
+| I2C | 2 pull-ups to 3.3 V on `uio[5]` and `uio[6]`: 4.7 kΩ, 2.2 kΩ for long wires, or 1 kΩ for 1 MHz |
 | WS2812 strip at 5 V | 74AHCT1G125 buffer, 330 Ω in series, 5 V supply with ≥ 470 µF |
 | CAN on the bench, no transceiver | 1 pull-up of 2.2 kΩ to 3.3 V on `uio[4]` |
+| USB low speed, device | per line 47 Ω in series and 270 pF to GND, and 1.5 kΩ from `uio[6]` to D− |
 | 10BASE-T | [Ethernet Pmod](https://github.com/NotCleo/JS-PE/blob/main/docs/wiring.md#8-ethernet-pmod-parts-and-calculations), designed but not built |
 | every other protocol | [parts table](https://github.com/NotCleo/JS-PE/blob/main/docs/wiring.md#5-external-parts-per-protocol) |
 

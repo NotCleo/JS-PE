@@ -135,7 +135,7 @@ Each program is a build of its own; headers list the `-D` pad options.
 
 | Use | Parts | Why |
 |---|---|---|
-| I2C 400 kHz | 2 x 4.7 kΩ to 3.3 V on SDA (`uio[5]`) and SCL (`uio[6]`) | tr ≤ 300 ns needs R·C ≤ 350 ns: bus ≤ 70 pF with 4.7 kΩ; use 2.2 kΩ for longer wires or 1 MHz |
+| I2C 400 kHz, 1 MHz | 2 x 4.7 kΩ (1 MHz: 2 x 1 kΩ) to 3.3 V on SDA (`uio[5]`) and SCL (`uio[6]`) | tr ≤ 300 ns needs R·C ≤ 350 ns: bus ≤ 75 pF with 4.7 kΩ, ≤ 161 pF with 2.2 kΩ; 1 MHz needs 1 kΩ (≤ 142 pF) |
 | I2C 100 kHz demo without Pmod | RP2350 internal pull-ups (≈ 50–80 kΩ) | functional only; tr exceeds 1 µs, not compliance evidence (D005) |
 | UART, SPI, Manchester | none | push-pull 3.3 V, RP2350 or a jumper is the partner |
 | WS2812 strip at 5 V | 74AHCT1G125 (3.3 V → 5 V data), 330 Ω series resistor, 5 V supply with ≥ 470 µF | WS2812B VIH = 0.7·VDD; a few LEDs also run directly from 3.3 V without the buffer |
@@ -146,7 +146,10 @@ Each program is a build of its own; headers list the `-D` pad options.
 | DALI | opto-isolated DALI interface (TX drive, RX sense) and a bus power supply | 16 V bus: never on a pad |
 | SENT, Wiegand, HC-SR04, servo / PPM / DShot ESC, APA102 / SK6812 at 5 V | divider or level shifter on 5 V inputs; 74AHCT-class buffer on outputs that need 5 V; open-collector buffer for Wiegand outputs | pads are not 5 V tolerant |
 | I2S | 3.3 V I2S DAC / ADC module | none beyond the module |
-| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/wiring.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
+| 10BASE-T (eth_tx.s TX, RX block, eth_rx.md) | RJ45 with integrated magnetics; TX: a Schmitt buffer per leg, line driver and resistor network from TXP `uio[0]` / TXN `uio[1]` to the transformer, 1 kΩ pull-downs on both (the program releases them: both low = idle; docs/wiring.md); RX: line receiver / comparator with hysteresis from the RX pair, 3.3 V output to RXD `uio[2]`, idle low | pads cannot meet the 10BASE-T levels or isolation; the chip does Manchester, framing and CRC only (D427) |
+| PS/2 | one BSS138 level shifter per line: gate to 3.3 V, 10 kΩ to 3.3 V on the pad side, 10 kΩ to 5 V on the device side if the device has none | a keyboard pulls its lines up to 5 V |
+| USB low speed, device | per line 47 Ω in series and 270 pF to GND; 1.5 kΩ from `uio[6]` to D− | the pad alone switches too fast for low speed (75 to 300 ns) |
+| USB low speed, host | 2 x 15 kΩ pull-down, 5 V on VBUS | the device attaches with its own pull-up |
 | Level shifting (other maps) | none | all partners are 3.3 V; pads are not assumed 5 V tolerant |
 
 v1 hardware demos need no external device: the RP2350 is the bus partner on every map above (D008). The Pmod is one 2x6 header on `uio[7:0]` carrying the two pull-ups.

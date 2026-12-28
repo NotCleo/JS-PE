@@ -25,7 +25,7 @@ IMAGE = "uart.bin"
 tt = DemoBoard.get()
 if tt.mode != RPMode.ASIC_MANUAL_INPUTS:  # the firmware's default mode drives all of ui_in (host/coldstart.py)
     tt.mode = RPMode.ASIC_MANUAL_INPUTS
-tt.shuttle.tt_um_notcleo_jspe.enable()   # name on the shuttle: unconfirmed until the chip exists
+tt.shuttle.tt_um_notcleo_jspe.enable()   # project name: unconfirmed until the chip exists
 tt.reset_project(True)                   # rst_n low
 tt.uio_oe_pico.value = 0                 # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)                # firmware picks sys = k x CLK (100 MHz for 50 and for 25 MHz), PWMs GPIO16

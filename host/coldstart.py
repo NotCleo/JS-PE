@@ -10,6 +10,13 @@ from ttboard.mode import RPMode
 NAMES = ["ui_in%d" % n for n in range(8)] + ["uio%d" % n for n in range(8)] + ["uo_out%d" % n for n in range(8)]
 
 
+def pin(tt, name):
+    # board pin "ui_in3", "uio4" or "uo_out0": the bank is part of the name
+    if name not in NAMES:
+        raise ValueError("no pin " + str(name))
+    return getattr(tt.pins, name)
+
+
 def cold_start(clk_hz, rp_ui=(3,), rp_uio=(), levels=None):
     # rp_ui / rp_uio: bits the RP2350 drives (board_plan() in host/scenario.py); all others stay inputs, no pull
     levels = levels or {}
@@ -33,7 +40,7 @@ def cold_start(clk_hz, rp_ui=(3,), rp_uio=(), levels=None):
     # (DIP switch, Pmod): abort. RP2350 A2 erratum E9: a floating input can read high and the internal pull-down does not
     # help, so the check can abort with nothing connected; needs an external pull-down <= 8.2 kOhm on the pin, or an A4 chip.
     for nm in ["ui_in%d" % n for n in rp_ui] + ["uio%d" % n for n in rp_uio]:
-        p = getattr(tt.pins, nm)
+        p = pin(tt, nm)
         if p():
             raise OSError("%s reads high before the RP2350 drives it: DIP switch or Pmod contention" % nm)
         p.raw_pin.value(levels.get(nm, 1 if nm == "ui_in3" else 0))
@@ -46,4 +53,4 @@ def release(tt, rp_ui=(3,), rp_uio=()):
     # call after STOP + RST: hold the chip in reset first, so a floating H_RX cannot be parsed as commands
     tt.reset_project(True)
     for nm in ["ui_in%d" % n for n in rp_ui] + ["uio%d" % n for n in rp_uio]:
-        getattr(tt.pins, nm).mode = Pin.IN
+        pin(tt, nm).mode = Pin.IN

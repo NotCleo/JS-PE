@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Hardcaml translation (src_hardcaml/) = src/, module by module, SRAM and flop memory builds. Per module:
-#  regs    every register bit has one partner of the same name, clock and clock edge; no latch, no other register type
+#  regs    every register bit has one partner of the same name, clock and clock edge; no latch, no other register type.
+#          This is the only check that compares the clock edge: induct and miter step all registers together, whatever their edge
 #  induct  yosys equiv_make / equiv_simple / equiv_induct -seq 1: from any equal state, every output and register equal, for ever
 #          (engine: flat; top: its glue, the children cut out, their inputs compared and outputs shared, each proven as its own row)
 #  miter   both sides flat, all registers 0 (unreset ones too), inputs and resets free: abc scorr + iprove, unbounded;
 #          bmc3 for the counterexample if anything is left
+# Before that, check -assert on each side: no undriven or multiply driven net, no combinational loop.
 # The SRAM macro is a black box: its inputs are compared, its read data is a shared free input. Also: jspe_isa.ml = jspe_isa.vh.
 # usage: hardcaml_equiv.sh [-j N, default every CPU] [-m sram|flop] [-x SEED] [-g DIR] [MODULE ...]; -x plants one error per module, each must be found;
 #        -g takes the generated Verilog from DIR/sram and DIR/flop instead of running the generator
@@ -90,7 +92,7 @@ alias_ys() {
 prep_ys() {
   local p sp=""
   case $1 in $TOP) sp=u_mem.u_sram. ;; jspe_mem) sp=u_sram. ;; esac
-  echo "hierarchy -check -top $1; proc"
+  echo "hierarchy -check -top $1; proc; check -assert"
   if [ "$1" = $TOP ]; then
     echo "design -save hier; expose -evert $TOP/t:*jspe_*; opt_clean; rename $1 $2; select $2; write_rtlil -selected $2.cut.il; select -clear"
     echo "design -load hier"

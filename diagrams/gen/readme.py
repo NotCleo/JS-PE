@@ -104,7 +104,7 @@ This folder holds the drawings of the project. {n} numbered diagrams show how so
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
 - The [gallery](https://notcleo.github.io/cleo-gallery/) shows them at full size.
-- The scripts in [gen/](gen) make the drawings. This command draws them again and writes this page:
+- The scripts in [gen/](gen/README.md) make the drawings. This command draws them again and writes this page:
 
 ```sh
 python3 diagrams/gen/run.py

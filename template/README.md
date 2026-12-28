@@ -5,7 +5,7 @@ A guide from a fresh clone to your own protocol on Cleo, in the simulator, on th
 - Each step gives the command, what you should see, how long it takes, and what to do if it fails.
 - Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser.
 - Section 9 needs the chip, which has not been made: nothing here has run on hardware.
-- Demo video: https://notcleo.github.io/cleo-gallery/#video
+- [Demo video (2.5 min)](https://notcleo.github.io/cleo-gallery/#video)
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 
@@ -289,7 +289,7 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 
    ```sh
    sudo apt-get update
-   sudo apt-get install -y iverilog=12.0-2build2 verilator=5.020-1 yosys=0.33-5build2 make=4.3-4.1build2 git curl build-essential python3-venv python3-dev libpython3.12t64
+   sudo apt-get install -y iverilog=12.0-2build2 verilator=5.020-1 yosys=0.33-5build2 make=4.3-4.1build2 git curl build-essential python3-venv python3-dev libpython3.12t64 sigrok-cli
    ```
 
 2. Fetch the repository, and the OSS CAD Suite with the proof tools. The script checks its SHA-256 against [tools/oss-cad-suite.lock](../tools/oss-cad-suite.lock) and unpacks 2.5 GB into `~/tools`.
@@ -300,11 +300,12 @@ The same image, with the editor connected to it. Do step 1 of your system's part
    ```
 
    Expected last line: `OSS CAD Suite 20261130 in`, followed by the folder.
-3. Install the Python packages into a virtual environment inside the clone.
+3. Install the Python packages into a virtual environment inside the clone: first the build tools, then the packages, as the image does.
 
    ```sh
    python3 -m venv .venv && . .venv/bin/activate
-   pip install --require-hashes -r requirements.lock
+   pip install --require-hashes -r tools/build.lock
+   pip install --require-hashes --no-build-isolation -r requirements.lock
    ```
 
    Expected: the last line starts with `Successfully installed`.
@@ -542,7 +543,22 @@ The RTL does not change. The example is called `demo`; use the name of your prot
 python3 sw/trial/new_protocol.py --dry demo
 ```
 
-- Expected: four lines `wrote ...` and `added test_trial_demo to COCOTB_TEST_MODULES`. Time: under 1 s.
+Expected output, in under 1 s:
+
+```text
+wrote docs/spec/programs/demo.s
+wrote docs/spec/programs/demo_design.md
+wrote sw/tests/test_trial_demo.py
+wrote test/test_trial_demo.py
+added test_trial_demo to COCOTB_TEST_MODULES
+next, from the repo root (checklist order):
+  JSPE_LINT=error python3 -m pytest sw/tests/test_trial_demo.py
+  make -C test COCOTB_TEST_MODULES=test_trial_demo && python3 -m cocotb_tools.check_results test/results.xml
+  make gl-all M=test_trial_demo        (netlist first: make gl-fetch RUN=<GDS run of this src/>)
+  make sigrok M=test_trial_demo        (rows 1-15)
+```
+
+- Sections 6.3, 7.1 and 7.2 run the first two checks in short steps. The last two are for a trial row: gate level is [section 7.5](#75-at-gate-level-on-a-fork), sigrok is [section 7.4](#74-with-sigrok).
 - If it fails: `exists:` means that the name is taken.
 
 | File | What you put in |
@@ -727,8 +743,10 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 
 | Step | Call |
 |---|---|
+| Leave `ui_in` to the script | `tt.mode = RPMode.ASIC_MANUAL_INPUTS`: the firmware's default mode drives every `ui_in` pin |
 | Select Cleo | `tt.shuttle.tt_um_notcleo_jspe.enable()` |
 | Hold reset | `tt.reset_project(True)` |
+| Drive no `uio` pin | `tt.uio_oe_pico.value = 0` |
 | Clock | `tt.clock_project_PWM(50_000_000)` |
 | Exact link rate | `f = machine.freq()`, then `machine.freq(f, f)`: without it the UART is 4 % off at 50 MHz |
 | Open the link | `link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=4096)` |

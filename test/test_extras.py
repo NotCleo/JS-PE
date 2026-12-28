@@ -158,7 +158,7 @@ async def test_x5_apa102(dut):
     await b.run(4000)
     got, _ = xm.apa102_frames(xm.apa102_decode(b.chip, t0=t0)[0], 3)
     assert got == [(31, 3, 2, 1), (7, 50, 100, 200), (31, 128, 0, 255)], got
-    sg.case("APA102", "spi:clk=@uo6:mosi=@uo7", "spi=mosi-data",
+    sg.case("APA102", "spi:clk=@uo6:mosi=@uo7", "spi=mosi-data:warnings",
             [0, 0, 0, 0] + [v for br, bl, gr, rd in got for v in (0xE0 | br, bl, gr, rd)], b.t_sg, contains=True)
     clean(b)
 

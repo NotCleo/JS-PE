@@ -723,7 +723,8 @@ def export_board(scn, img, plan, out_dir):
         if "partner" in st:
             a = st["partner"]
             if a["model"] == "square":
-                steps.append({"t_us": t_us, "pwm": [pin(a["pin"])[1], hz / (a["high"] + a["low"]),
+                k, n, _ = pin(a["pin"])
+                steps.append({"t_us": t_us, "pwm": ["%s%d" % ("ui_in" if k == "ui" else "uio", n), hz / (a["high"] + a["low"]),
                                                     a["high"] / (a["high"] + a["low"])]})
             else:                                    # no on-board model: the pin stays an RP2350 input
                 keys = [pin(x)[:2] for x in partner_pins(a)]

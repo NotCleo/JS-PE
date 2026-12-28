@@ -1,7 +1,8 @@
 # USB Low-Speed HID keyboard demo (usb_ls.s, added after 18 Nov; docs/spec/programs/usb_ls_design.md).
 # *** NOT RUN ON HARDWARE. *** The same rules run against the chip in the ISS and in RTL lockstep
 # (sw/tests/usb_host.py Rp2350, test/test_usb_ls.py); this file is their MicroPython port.
-# Wiring (docs/wiring.md, USB LS): uio[4] = D+, uio[5] = D- (27 Ohm each), uio[6] = 1.5 kOhm to D- (attach).
+# Wiring (docs/wiring.md, USB LS): uio[4] = D+, uio[5] = D- (each 47 Ohm in series, then 270 pF to GND),
+# uio[6] = 1.5 kOhm to D- (attach).
 # The RP2350 GPIOs on uio[4]/uio[5] (GPIO29/GPIO30) stay inputs without pulls; GPIO31 (uio[6]) too.
 # clk 48 MHz (BIT = 32 clk), host link B = 16 (3 Mbaud). On the PC, for the build on the board:
 #   512 words (default): python sw/jspe_asm.py docs/spec/programs/usb_ls.s -o usb_ls512
@@ -13,6 +14,7 @@ import machine
 import rp2
 from machine import Pin, UART
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 import jspe
 
 CLK = 48_000_000
@@ -202,12 +204,15 @@ class Device:
 
 
 tt = DemoBoard.get()
+if tt.mode != RPMode.ASIC_MANUAL_INPUTS:           # the firmware's default mode drives all of ui_in (host/coldstart.py)
+    tt.mode = RPMode.ASIC_MANUAL_INPUTS
 tt.shuttle.tt_um_notcleo_jspe.enable()
+tt.reset_project(True)                             # reset before the clock and the pins change
+tt.uio_oe_pico.value = 0                           # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)
 f = machine.freq()
 assert f % CLK == 0, "clk is not an exact division of the system clock"
 machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
-tt.reset_project(True)
 for g in (29, 30, 31):
     Pin(g, Pin.IN, pull=None)                            # uio[4..6]: inputs, no pulls, during USB operation
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)

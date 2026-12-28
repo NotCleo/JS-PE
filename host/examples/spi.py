@@ -10,21 +10,25 @@ import time
 import machine
 from machine import Pin, UART
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 import jspe
 
 CLK = 48_000_000
 TABLE = bytes([0xA5, 0x5A, 1, 2, 3, 4, 5, 6])      # spi_tgt.s table
 
 tt = DemoBoard.get()
+if tt.mode != RPMode.ASIC_MANUAL_INPUTS:           # the firmware's default mode drives all of ui_in (host/coldstart.py)
+    tt.mode = RPMode.ASIC_MANUAL_INPUTS
 tt.shuttle.tt_um_notcleo_jspe.enable()
+tt.reset_project(True)                             # reset before the clock and the pins change
+tt.uio_oe_pico.value = 0                           # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)
 f = machine.freq()
 assert f % CLK == 0, "clk is not an exact division of the system clock"
 machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
-tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 for g in range(25, 29):
-    Pin(g, Pin.IN)             # GPIO25-28 = uio[0:3]: the chip drives the bus, the RP2350 only listens
+    Pin(g, Pin.IN, pull=None)             # GPIO25-28 = uio[0:3]: the chip drives the bus, the RP2350 only listens
 time.sleep_ms(1)
 tt.reset_project(False)
 time.sleep_ms(1)

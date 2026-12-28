@@ -27,7 +27,7 @@ TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 50
+NEW_TESTS = 0
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -475,7 +475,7 @@ def check_folder_lists(out):  # D597: the guide of a folder links every tracked 
         text = read(f"{d}/README.md")
         ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
         out += [f"{d}/README.md: no entry for {p}" for p in ls if p != f"{d}/README.md" and f"]({p[len(d) + 1:]})" not in text]
-    for d in ("docs", "docs/history", "docs/scenarios", "docs/spec", "docs/trial_logs", "host", "host/examples", "src_hardcaml", "sw", "tools"):  # a link to a folder covers what is in it
+    for d in ("diagrams/gen", "docs", "docs/history", "docs/scenarios", "docs/spec", "docs/trial_logs", "host", "host/examples", "src_hardcaml", "sw", "tools"):  # a link to a folder covers what is in it
         text = read(f"{d}/README.md")
         ls = subprocess.run(["git", "ls-files", d], capture_output=True, text=True, check=True).stdout.split()
         for p in ls:

@@ -7,7 +7,7 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| `top_nom.spef` | parasitics, nominal corner | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 34.4 MB |
+| `top_nom.spef` | parasitics, nominal corner | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 34.4 MB |
 | `top_min.spef` | parasitics, minimum corner: the flow extracts only the `nom` corner | no file |  |
 | `top_max.spef` | parasitics, maximum corner: the flow extracts only the `nom` corner | no file |  |
-| [rcx.log](reports/55-openroad-rcx.rcx.log) | extraction log | here | 4.6 kB |
+| [rcx.log](reports/56-openroad-rcx.rcx.log) | extraction log | here | 4.6 kB |

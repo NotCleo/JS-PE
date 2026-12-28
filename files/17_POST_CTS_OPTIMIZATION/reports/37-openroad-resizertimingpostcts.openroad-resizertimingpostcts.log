@@ -23,8 +23,8 @@ Reading timing library for the 'nom_typ_1p20V_25C' corner at '/home/runner/.ciel
 Reading OpenROAD database at '/home/runner/work/JS-PE/JS-PE/runs/wokwi/35-openroad-cts/tt_um_notcleo_jspe.odb'…
 + read_db /home/runner/work/JS-PE/JS-PE/runs/wokwi/35-openroad-cts/tt_um_notcleo_jspe.odb
 + read_current_sdc 
-Reading design constraints file at '/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc'…
-+ read_sdc /nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc
+Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc'…
++ read_sdc /nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc
 [INFO] Using clock clk
 [INFO] Setting output delay to: 4.0
 [INFO] Setting input delay to: 4.0
@@ -35,7 +35,7 @@ Reading design constraints file at '/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 14 21:00:07 2026
+# Mon Dec 28 06:32:37 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -143,7 +143,7 @@ set_max_fanout 10.0000 [current_design]
 + repair_timing -verbose -setup -setup_margin 0.05000000000000000277555756156289135105907917022705078125 -max_buffer_percent 50.0
 [INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove BufferMove CloneMove SplitLoadMove 
 [INFO RSZ-0098] No setup violations found
-[INFO RSZ-0505] Runtime: 1.92s
+[INFO RSZ-0505] Runtime: 2.30s
 + repair_timing -verbose -hold -setup_margin 0.05000000000000000277555756156289135105907917022705078125 -hold_margin 0.1 -max_buffer_percent 50.0
 [INFO RSZ-0046] Found 2498 endpoints with hold violations.
 Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | Endpoint
@@ -402,7 +402,7 @@ Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | En
     final |       0 |    3206 |            0 |   +11.9% |   0.100 |   0.000 | _60671_/D
 --------------------------------------------------------------------------------------
 [INFO RSZ-0032] Inserted 3206 hold buffers.
-[INFO RSZ-0506] Runtime: 41.72s
+[INFO RSZ-0506] Runtime: 44.90s
 + detailed_placement -max_displacement  500 100 
 [INFO DPL-0006] Core area: 1208172.67 um^2
 [INFO DPL-0007] Movable instances area: 447053.64 um^2
@@ -427,7 +427,7 @@ Iteration | Violations |    Cells |    Sites
         4 |         22 |         2 |        20
         5 |          0 |         0 |         0
 Negotiation phase 1 converged at iteration 5.
-[INFO DPL-0500] Runtime: 0.53s
+[INFO DPL-0500] Runtime: 0.60s
 Detailed Placement Analysis
 ---------------------------------
 legalizer            negotiation

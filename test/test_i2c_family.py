@@ -254,7 +254,7 @@ async def test_i2c_if7_eeprom(dut):
     assert b.stream(0) == [("ev", il.EV_EE_WRITTEN)], b.stream(0)
     hx = lambda v: " ".join("%02X" % x for x in v)
     sg.case("I2C EEPROM 24xx", "i2c:scl=@uio6:sda=@uio5,eeprom24xx",
-            "eeprom24xx=byte-write:page-write:cur-addr-read:random-read:seq-random-read:seq-cur-addr-read",
+            "i2c=warnings,eeprom24xx=byte-write:page-write:cur-addr-read:random-read:seq-random-read:seq-cur-addr-read",
             ["Page write 1E: " + hx([0x11, 0x22, 0x33]), "Sequential random read 1E: " + hx(rd),
              "Current address read: " + hx([m.results[8][1][0]])], b.t_sg, parse="eeprom", t1=t_end)
     q = i2c_timing(b.bus.hist, FM400["tlow"] + R_FM + 2, R_FM)

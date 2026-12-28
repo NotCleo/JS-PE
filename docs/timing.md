@@ -1,6 +1,6 @@
 # Timing
 
-Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no corner has a setup or hold violation.
+Cleo is rated at 50 MHz: the slow corner keeps 2.061 ns of setup slack, and no corner has a setup or hold violation.
 
 - This page gives the slack per corner, the clock rules (50, 48 and 40 MHz), the reaction times, how timing was closed, and the measured cycle counts of every scenario.
 - All numbers are from static timing analysis of the layout and from simulation; there is no silicon yet.
@@ -14,13 +14,13 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no c
 
 ## 1. Slack per corner
 
-Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers ([verification](verification.md#4-timing-physical-and-power-sign-off)).
+Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) ([all sign-off numbers](verification.md#4-timing-physical-and-power-sign-off)).
 
 | Corner | Setup, worst slack | Setup, register<br>to register | Hold, worst slack | Clock skew, setup<br>/ hold | Violations |
 |---|---|---|---|---|---|
-| Slow, 1.08 V, 125 °C | 2.059 ns | 2.059 ns | 0.601 ns | 0.504 / −0.605 ns | 0 |
-| Typical, 1.20 V,<br>25 °C | 6.194 ns | 8.614 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
-| Fast, 1.32 V, −40 °C | 6.045 ns | 9.574 ns | 0.104 ns | 0.425 / −0.430 ns | 0 |
+| Slow, 1.08 V, 125 °C | 2.061 ns | 2.061 ns | 0.601 ns | 0.504 / −0.605 ns | 0 |
+| Typical, 1.20 V,<br>25 °C | 6.195 ns | 8.615 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
+| Fast, 1.32 V, −40 °C | 6.046 ns | 9.573 ns | 0.102 ns | 0.425 / −0.430 ns | 0 |
 
 - Constraints: 0.25 ns clock uncertainty, 0.15 ns clock transition, 4 ns input and output delay. Total negative slack, max slew and max capacitance violations are 0 at every corner.
 - The critical path in the slow corner starts at a flip-flop and ends at the SRAM macro's inputs.
@@ -112,13 +112,13 @@ Why not fewer than 4:
 
 ## 4. How timing was closed
 
-The clock period in the flow is 20 ns. The sign-off figures are those of [GDS run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595):
+The clock period in the flow is 20 ns. The sign-off figures are those of [the final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297):
 
 | Corner | Setup slack | Hold slack |
 |---|---|---|
-| Slow | 2.059 ns | 0.601 ns |
-| Typical | 6.194 ns | 0.283 ns |
-| Fast | 6.045 ns | 0.104 ns |
+| Slow | 2.061 ns | 0.601 ns |
+| Typical | 6.195 ns | 0.283 ns |
+| Fast | 6.046 ns | 0.102 ns |
 
 - Rated clock: 50 MHz (D370). No path violates setup or hold, and no net exceeds its slew or capacitance limit.
 - The host demos use 48 MHz by default, because 3 Mbaud on the host UART is then exactly 16 clocks per bit.

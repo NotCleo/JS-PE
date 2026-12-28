@@ -1,7 +1,7 @@
 {
   "name": "cleo",
-  // the published image; without access to it, replace this line by the next one to build it here
-  "image": "ghcr.io/notcleo/cleo:latest",
+  // the published image of the submitted version; without access to it, replace this line by the next one to build it here
+  "image": "ghcr.io/notcleo/cleo:submission-v2",
   // "build": { "dockerfile": "../Dockerfile", "context": ".." },
   "remoteUser": "cleo",
   "hostRequirements": { "cpus": 4, "memory": "8gb", "storage": "32gb" },

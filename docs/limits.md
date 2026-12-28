@@ -19,7 +19,7 @@ What is not claimed for Cleo, and why.
 | Not claimed | Why |
 |---|---|
 | Measured timing margins | Static analysis (STA) signs off the timing, with library models. |
-| More than 50 MHz | Slow-corner setup slack is 2.059 ns at 50 MHz. Every layout run with<br>a faster clock target failed. |
+| More than 50 MHz | Slow-corner setup slack is 2.061 ns at 50 MHz. Every layout run with<br>a faster clock target failed. |
 | Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner<br>([power](power.md)). |
 | A signed-off IR drop | It is a [hand estimate](power.md#ir-drop-hand-estimate-verif_plan-9). |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
@@ -99,12 +99,12 @@ What is not claimed for Cleo, and why.
 | Two independent readings of the spec | Simulator and RTL follow the same one. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
-| A clean gate-level run from X start-up | 3 of 167 tests fail there, because the cell models keep unknown values. |
+| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. |
 | Full code coverage | Two lines and some expressions are never hit ([verification 10](verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
 - Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
-- All 167 tests pass from random 0/1 states ([verification 8](verification.md#8-gate-level-run)).
+- All 193 tests pass from random 0/1 states ([verification 8](verification.md#8-gate-level-run)).
 
 ### Why is there no formal proof of the protocol programs?
 
@@ -173,10 +173,10 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 
 | Strength | Limitation |
 |---|---|
-| setup and hold met in all corners,<br>2.059 ns slow-corner setup slack at<br>50 MHz | no silicon |
+| setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL | IR drop is a hand estimate; the SRAM macro is a black box |
-| gate level passes from random power-up | from X start-up, 3 of 167 tests fail |
+| gate level passes from random power-up | from X start-up, 3 of 193 tests fail |
 
 ## What can still be fixed
 
@@ -198,7 +198,7 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | More than 50 MHz | no | new RTL and layout | yes, RTL |
 | `uo_out` pins low until a program is loaded | no | new layout | yes, RTL |
 | No clock gating | no, a project rule | new layout and sign-off | yes, RTL |
-| 3 of 167 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
+| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 
 Quick ones that touch no frozen file: the slow-host case and the two full-rate runs.

@@ -103,6 +103,7 @@ jobs:
       - name: the image of this run
         run: |
           docker pull -q $IMG:$TAG-amd64 && docker tag $IMG:$TAG-amd64 $IMG:latest || docker build -t $IMG:latest .
+          docker tag $IMG:latest "$(sed -n 's/^  "image": "\(.*\)",/\1/p' .devcontainer/devcontainer.json)"  # the name the container starts from
       - uses: actions/setup-node@v6
         with:
           node-version: 22  # the CLI needs 22.12 or newer

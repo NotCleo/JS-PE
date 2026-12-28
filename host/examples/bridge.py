@@ -13,6 +13,7 @@ import machine
 import rp2
 from machine import Pin, UART, SoftI2C
 from ttboard.demoboard import DemoBoard
+from ttboard.mode import RPMode
 import jspe
 
 BRIDGE = "i2c_uart"
@@ -46,12 +47,15 @@ def pio_rx():                      # as host/examples/uart.py
 
 
 tt = DemoBoard.get()
+if tt.mode != RPMode.ASIC_MANUAL_INPUTS:           # the firmware's default mode drives all of ui_in (host/coldstart.py)
+    tt.mode = RPMode.ASIC_MANUAL_INPUTS
 tt.shuttle.tt_um_notcleo_jspe.enable()
+tt.reset_project(True)                             # reset before the clock and the pins change
+tt.uio_oe_pico.value = 0                           # the RP2350 drives no uio pin
 tt.clock_project_PWM(CLK)
 f = machine.freq()
 assert f % CLK == 0, "clk is not an exact division of the system clock"
 machine.freq(f, f)                                 # clk_peri on the system PLL: link UART exactly CLK / 16 at any CLK
-tt.reset_project(True)
 link = jspe.Link(1, CLK, baudrate=CLK // 16, tx=Pin(20), rx=Pin(37), cts=Pin(38), flow=UART.CTS, rxbuf=8192)
 time.sleep_ms(1)
 tt.reset_project(False)

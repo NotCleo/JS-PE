@@ -265,7 +265,7 @@ Initialisation code does not use memory: the assembler emits it as host-injected
 
 ## 9. Timing closure
 
-The rated clock is 50 MHz, with 2.059 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [timing](timing.md).
+The rated clock is 50 MHz, with 2.061 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [timing](timing.md).
 
 ## 10. Host link, chip side
 

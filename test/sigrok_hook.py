@@ -41,18 +41,18 @@ def uart(pad, expected, t0, baud, dbits=8, parity="none", family="UART", label="
 
 def spi(mosi, miso, t0, mode, lsb=0, wl=8, label="", family="SPI", sck="uio3", cs="uio0", si="uio1", so="uio2",
         cs_high=False, **kw):
-    # one case per data line; None skips a line, cs=None decodes without chip select
+    # one case per data line; None skips a line, cs=None decodes without chip select; a decoder warning fails the hex parser
     for line, pad, exp in (("mosi", si, mosi), ("miso", so, miso)):
         if exp is None:
             continue
         pd = "spi:clk=@%s:%s=@%s%s:cpol=%d:cpha=%d:bitorder=%s:wordsize=%d%s" % (
             sck, line, pad, ":cs=@" + cs if cs else "", mode >> 1, mode & 1, "lsb-first" if lsb else "msb-first", wl,
             ":cs_polarity=active-high" if cs_high else "")
-        case(family, pd, "spi=%s-data" % line, list(exp), t0,
+        case(family, pd, "spi=%s-data:warnings" % line, list(exp), t0,
              label=("%s %s mode %d%s WL %d" % (label, line.upper(), mode, " LSB" if lsb else "", wl)).strip(), **kw)
 
 
-I2C_ANN = "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write"
+I2C_ANN = "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write:warnings"
 
 
 def i2c(expected, t0, label="", family="I2C", scl="uio6", sda="uio5", parse="i2c", **kw):
@@ -75,8 +75,9 @@ def can(frames, t0, bit=100, label="", pad="uio4", **kw):
          label=label or "%d kbit/s" % (50e3 // bit), **kw)
 
 
-USB_ANN = "usb_packet=" + ":".join("packet-" + p for p in (
-    "out", "in", "sof", "setup", "data0", "data1", "ack", "nak", "stall", "pre", "invalid", "reserved"))
+# the error classes are lines too: any of them differs from the expected packets
+USB_ANN = "usb_packet=sync-err:crc5-err:crc16-err:" + ":".join("packet-" + p for p in (
+    "out", "in", "sof", "setup", "data0", "data1", "ack", "nak", "stall", "pre", "err", "invalid", "reserved"))
 
 
 USB_PIDS = {0xE1: "OUT", 0x69: "IN", 0xA5: "SOF", 0x2D: "SETUP", 0xC3: "DATA0", 0x4B: "DATA1", 0xD2: "ACK",
@@ -93,6 +94,15 @@ def usb_text(p):
     if name.startswith("DATA"):
         return "%s [ %s]" % (name, "".join("%02X " % v for v in p[1:-2]))
     return name
+
+
+def usb_lines(p, bad_crc=False, sent=None):
+    # expected lines of one packet; only a packet its test marks bad_crc, with the CRC-16 it sent, has the error line.
+    # The CRC of an unmarked packet is not looked at here, so an error on it fails the case
+    if not bad_crc:
+        return [usb_text(p)]
+    assert p[-2] | p[-1] << 8 == sent, "the packet does not carry the CRC 0x%04X" % sent
+    return ["CRC16 ERROR: 0x%04X" % sent, usb_text(p)]
 
 
 def usb_host_log(log, start, bit=32):

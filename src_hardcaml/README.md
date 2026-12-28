@@ -7,7 +7,7 @@
 
 ## Status
 
-All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. Checked by [`scripts/hardcaml_equiv.sh`](../scripts/hardcaml_equiv.sh) with Yosys and ABC, in CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml), [CI run](https://github.com/NotCleo/JS-PE/actions/runs/51654060393)).
+All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build. Checked by [`scripts/hardcaml_equiv.sh`](../scripts/hardcaml_equiv.sh) with Yosys and ABC, in CI ([hardcaml.yaml](../.github/workflows/hardcaml.yaml), [CI run](https://github.com/NotCleo/JS-PE/actions/runs/52238839085)).
 
 | Module | Register bits, paired one to one | Induction | Miter from zero | Result |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flo
 
 ## Install, build, generate
 
-The toolchain is OCaml 5.3.0 with Hardcaml v0.17.1, in its own opam switch; the versions are pinned in [`opam`](opam).
+The toolchain is OCaml 5.3.0 with Hardcaml v0.17.1, in its own opam switch; the versions are pinned in [`jspe_hardcaml.opam`](jspe_hardcaml.opam).
 
 ```sh
 opam switch create jspe-hardcaml ocaml-base-compiler.5.3.0 --no-switch
@@ -67,6 +67,7 @@ scripts/hardcaml_equiv.sh jspe_timer jspe_seq         # only these
 scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, which must be found
 ```
 
+- As an opam package: `opam install ./src_hardcaml` from the repository root installs the library `jspe_hardcaml` and the program `jspe_hardcaml_generate`, which takes the options of `bin/generate.exe`.
 - `--list` prints the module names. Every module is printed once.
 - The SRAM macro is a black box: it is instantiated but has no definition in the output.
 
@@ -103,7 +104,7 @@ Other files:
 |---|---|
 | [bin/generate.ml](bin/generate.ml) | prints the Verilog of one module or of all; options `--mem` and `-o` |
 | [dune-project](dune-project), [bin/dune](bin/dune), [src/dune](src/dune) | build files of dune |
-| [opam](opam) | the packages with their versions |
+| [jspe_hardcaml.opam](jspe_hardcaml.opam) | the opam package: its dependencies with their versions, and how to build it |
 | [.gitignore](.gitignore) | keeps the build output out of git |
 
 ## What is expressed differently

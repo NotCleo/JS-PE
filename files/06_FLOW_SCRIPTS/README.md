@@ -3,7 +3,7 @@
 [Root README](../../README.md) · [files/](../README.md) · previous: [05_CONSTRAINTS](../05_CONSTRAINTS/README.md) · next: [07_SYNTHESIS](../07_SYNTHESIS/README.md)
 
 - The exact command of every step, and the settings and logs of the whole run.
-- Tool: LibreLane 3.1.0rc1, started by the Tiny Tapeout `ttihp27a` GitHub action.
+- Tool: LibreLane 3.1.0, started by the Tiny Tapeout `ttihp27a` GitHub action.
 - The paths in these files are those of the CI runner; to run the flow again, start the [gds workflow](../../.github/workflows/gds.yaml).
 
 | File | What it is | Where | Size |
@@ -12,8 +12,8 @@
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |
 | [Makefile](../../Makefile) | local targets (no local layout run) | repository | 16.4 kB |
 | [resolved.json](reports/resolved.json) | every flow setting after resolution | here | 24.5 kB |
-| [flow.log](reports/flow.log) | log of the whole flow | here | 79.1 kB |
-| [warning.log](reports/warning.log) | all warnings | here | 61.5 kB |
+| [flow.log](reports/flow.log) | log of the whole flow | here | 81.1 kB |
+| [warning.log](reports/warning.log) | all warnings | here | 62.7 kB |
 | [metrics.json](reports/metrics.json) | final metrics | here | 12.8 kB |
 | [metrics.csv](reports/metrics.csv) | final metrics as submitted | here | 11.3 kB |
 | [02_verilator_lint.sh](reports/01-verilator-lint.commands.txt) | lint command; locally `make lint` | here | 1.6 kB |
@@ -37,17 +37,17 @@
 | [22_openroad_resizer_post_cts.tcl](reports/37-openroad-resizertimingpostcts.commands.txt) | post-CTS repair command | here | 283 B |
 | [23_openroad_global_route.tcl](reports/39-openroad-globalrouting.commands.txt) | global routing command | here | 261 B |
 | [24_openroad_detailed_route.tcl](reports/45-openroad-detailedrouting.commands.txt) | detailed routing command | here | 263 B |
-| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennas.1-openroad-diodeinsertion.commands.txt) | antenna diode insertion command | here | 299 B |
-| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennas.2-openroad-checkantennas.commands.txt) | antenna re-check command | here | 297 B |
-| [26_openroad_fill_decap.tcl](reports/53-openroad-fillinsertion.commands.txt) | fill and decap command | here | 262 B |
-| [27_openrcx_extract.tcl](reports/55-openroad-rcx.commands.txt) | extraction command | here | 251 B |
-| [28_sta_post_pnr.tcl](reports/56-openroad-stapostpnr.commands.txt) | post-route STA command | here | 3.1 kB |
+| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennaspostgrt.1-openroad-grtantennarepair.commands.txt) | antenna diode insertion command | here | 312 B |
+| [25_openroad_antenna_repair.tcl](reports/43-openroad-repairantennaspostgrt.2-openroad-checkantennas.commands.txt) | antenna re-check command | here | 304 B |
+| [26_openroad_fill_decap.tcl](reports/54-openroad-fillinsertion.commands.txt) | fill and decap command | here | 262 B |
+| [27_openrcx_extract.tcl](reports/56-openroad-rcx.commands.txt) | extraction command | here | 251 B |
+| [28_sta_post_pnr.tcl](reports/57-openroad-stapostpnr.commands.txt) | post-route STA command | here | 3.1 kB |
 | [29_iverilog_gls_scan.sh](../../scripts/gl_all.py) | gate-level simulation runner (no scan) | repository | 6.2 kB |
-| [30_opensta_pdnsim_power.tcl](reports/57-openroad-irdropreport.commands.txt) | IR drop command | here | 263 B |
+| [30_opensta_pdnsim_power.tcl](reports/58-openroad-irdropreport.commands.txt) | IR drop command | here | 263 B |
 | [30_opensta_pdnsim_power.tcl](../../scripts/power.tcl) | activity-based power script | repository | 984 B |
-| [31_magic_klayout_gds.tcl](reports/58-magic-streamout.commands.txt) | Magic streamout command | here | 596 B |
-| [31_magic_klayout_gds.tcl](reports/59-klayout-streamout.commands.txt) | KLayout streamout command | here | 2.0 kB |
-| [32_magic_klayout_drc.tcl](reports/63-klayout-drc.commands.txt) | KLayout DRC command (Magic DRC is off) | here | 879 B |
-| [33_netgen_eqy_signoff.tcl](reports/65-magic-spiceextraction.commands.txt) | SPICE extraction command | here | 298 B |
-| [33_netgen_eqy_signoff.tcl](reports/67-netgen-lvs.commands.txt) | LVS command | here | 102 B |
+| [31_magic_klayout_gds.tcl](reports/59-magic-streamout.commands.txt) | Magic streamout command | here | 596 B |
+| [31_magic_klayout_gds.tcl](reports/60-klayout-streamout.commands.txt) | KLayout streamout command | here | 2.0 kB |
+| [32_magic_klayout_drc.tcl](reports/64-klayout-drc.commands.txt) | KLayout DRC command (Magic DRC is off) | here | 879 B |
+| [33_netgen_eqy_signoff.tcl](reports/66-magic-spiceextraction.commands.txt) | SPICE extraction command | here | 298 B |
+| [33_netgen_eqy_signoff.tcl](reports/68-netgen-lvs.commands.txt) | LVS command | here | 102 B |
 | [33_netgen_eqy_signoff.tcl](../../scripts/neteq.py) | netlist-to-RTL equivalence script | repository | 16.5 kB |

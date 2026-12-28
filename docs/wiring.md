@@ -33,14 +33,14 @@ What can be connected to the chip, on which pins, with which parts, and a drawin
 | Fixed pads: `ui_in[3]`, `uo_out[4]`, `uo_out[5]` (host link). Every other pad is assigned at load time | PINS 2 |
 | Pads free in every default map: `ui_in[0,1,5,6]`, `uo_out[6,7]`, `uio[4,7]` | PINS 4 |
 
-### 1.1 The pads of the shuttle
+### 1.1 The pads of the chip
 
 - `uo_out` and `uio` use the 30 mA pad cell of the IHP library: `sg13cmos5l_IOPadOut30mA` and `sg13cmos5l_IOPadInOut30mA`. `ui_in`, `clk` and `rst_n` use `sg13cmos5l_IOPadIn`.
 - Source: `TT_PAD_OUT` and `TT_PAD_INOUT` in [tt_ihp_wrapper.v](https://github.com/TinyTapeout/tt-multiplexer/blob/7c96bba11fcc9f0926e276c397cb2293961ed35d/ol2/tt_top/tt_ihp_wrapper.v#L49), the version that [tinytapeout-ihp-27a](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/8c67b9a76b70c51c13aa3ff4a0323bc1e01559a4) uses.
-- The netlist of the shuttle build of this version ([build list](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions), 27 December 2026) has 8 output, 8 bidirectional and 16 input cells of these types, and no 4 mA or 16 mA cell. The chip is not made yet, so check again after the final build.
+- The netlist of the Tiny Tapeout build of this version ([build list](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions), 27 December 2026) has 8 output, 8 bidirectional and 16 input cells of these types, and no 4 mA or 16 mA cell. The chip is not made yet, so check again after the final build.
 - The resistance of a pad comes from the [Liberty files](https://github.com/TinyTapeout/IHP-Open-PDK/tree/04d45a1494e8f6d3337971e7105ee6b456ad9d38/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib) of the same PDK: the output transition from 10 % to 90 % grows by 2.2 x R per pF of load.
 
-| Pad cell | Typical<br>(3.3 V, 25 °C) | Slow corner<br>(3.0 V, 125 °C) | Fast corner<br>(3.6 V, -40 °C) | Used by the shuttle |
+| Pad cell | Typical<br>(3.3 V, 25 °C) | Slow corner<br>(3.0 V, 125 °C) | Fast corner<br>(3.6 V, -40 °C) | Used on the chip |
 |---|---|---|---|---|
 | 4 mA | 410 Ω | 632 Ω | 287 Ω | no |
 | 16 mA | 101 Ω | 156 Ω | 70 Ω | no |
@@ -738,7 +738,7 @@ Pick: R_g = 15 Ω (4 resistors). Typical 2.45 V sits in the middle of 2.2–2.8 
 
 | Option | Problem |
 |---|---|
-| Cleo pins straight into resistors and transformer | Needs about 25 mA per pin at 3.3 V. The shuttle uses the 30 mA pad ([section 1.1](#11-the-pads-of-the-shuttle)), and that is its current into a short circuit: 17 mA at the slow corner. The pad would sag and the amplitude would be unpredictable, so the buffer stays |
+| Cleo pins straight into resistors and transformer | Needs about 25 mA per pin at 3.3 V. The chip uses the 30 mA pad ([section 1.1](#11-the-pads-of-the-chip)), and that is its current into a short circuit: 17 mA at the slow corner. The pad would sag and the amplitude would be unpredictable, so the buffer stays |
 | 1:√2 step-up transformer, matched source | Matched gives 3.3/2 × 1.414 = 2.33 V with a proper 50 Ω reflected match, but no common 10/100 MagJack is 1:√2. A possible later improvement for return loss |
 | **Buffer + 1:1 MagJack (chosen)** | Cleo's pads see only CMOS inputs. The amplitude is set by parts on the Pmod |
 
@@ -951,7 +951,7 @@ Parts
 
 Board
 - Tiny Tapeout pinouts (uio rows): https://www.tinytapeout.com/specs/pinouts
-- Pad cells of the shuttle: [section 1.1](#11-the-pads-of-the-shuttle)
+- Pad cells of the chip: [section 1.1](#11-the-pads-of-the-chip)
 - Tiny Tapeout demo PCB files (layout and RP2350 sheet read at commit bbf3dd1): https://github.com/TinyTapeout/tt-demo-pcb
 - IHP SG13G2 IO drive strengths: https://ihp-open-pdk-docs.readthedocs.io/en/latest/contents/io_library/02_drive_strength.html
 
@@ -2808,7 +2808,7 @@ Every circuit with external parts has an LTspice schematic (`.asc`) and an ngspi
 - Open the `.asc` in LTspice and press Run. For the netlist install ngspice (`sudo apt install ngspice`) and type `ngspice i2c_rise.cir`. Both contain the same circuit and the same measurements.
 - "Calculated" in the tables of section 9 is the hand formula, "Simulated" is ngspice, and "Margin" is the distance from the simulated value to the nearest limit.
 - The parts are generic models: ideal sources, resistors, capacitors, cables without loss, simple diodes and transistors. No model file of a manufacturer is used.
-- A Cleo pad is modelled as 3.3 V behind 53 Ω, and 82 Ω at the slow corner: the 30 mA pad cell of the shuttle ([section 1.1](#11-the-pads-of-the-shuttle)). Each circuit with a pad runs at both, and the margin is the smaller one. USB low speed also runs with the fast corner, 37 Ω.
+- A Cleo pad is modelled as 3.3 V behind 53 Ω, and 82 Ω at the slow corner: the 30 mA pad cell of the chip ([section 1.1](#11-the-pads-of-the-chip)). Each circuit with a pad runs at both, and the margin is the smaller one. USB low speed also runs with the fast corner, 37 Ω.
 - The supply stays at 3.3 V at every corner. The dashed curves in the plots show the slow pad.
 - A released pad may leak 10 µA. The Liberty files have no leakage of the pad pin, so this is our assumption **[verify]**.
 - A pad reads a 1 from 2.31 V (0.7 x 3.3 V) and a 0 up to 0.99 V (0.3 x 3.3 V), as usual for CMOS inputs **[verify]**. The Liberty files give only 0 V and 3.3 V, and the notes of the library say the thresholds are "in spec" without a number.

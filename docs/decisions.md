@@ -3554,7 +3554,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-16
 
-- A6 post-route netlist = RTL (docs/NETLIST_EQUIV.md, scripts/neteq.py, neteq.yaml): one combinational proof per output and register with ABC cec, registers paired by name, SRAM macro black-boxed, clock pins traced; the four state machines yosys re-encoded are paired by the synthesis log's code table, kept as an induction hypothesis and established by reset in a second proof.
+- Post-route netlist = RTL (docs/NETLIST_EQUIV.md, scripts/neteq.py, neteq.yaml): one combinational proof per output and register with ABC cec, registers paired by name, SRAM macro black-boxed, clock pins traced; the four state machines yosys re-encoded are paired by the synthesis log's code table, kept as an induction hypothesis and established by reset in a second proof.
 - Full proof closes (2 691 + 18 functions), so nothing is partitioned to simulation; 20 of 20 netlist mutants fail.
 - No src/ change.
 - Rejected: eqy and yosys equiv_make / equiv_induct (pair by name only, so the re-encoded state machines would need hand-written gold-side recoding; cec closes in seconds).
@@ -4101,7 +4101,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- Duet review of c92ac3c (docs only): README quick start runs `make formal B=arb T="prove cover"` (both tasks, summary printed, formal/RESULTS.md untouched, so the tree stays clean); snapshot table captioned "As of 50c9b86, src/ = tag rtl-freeze", power and netlist-equivalence rows marked Gate 2 netlist, process name sourced to gds.yaml; the Counts line stays as it is (doc_lint needs it equal in the four COUNT_DOCS, and FLEXIBILITY_TRIAL cites the final runs only there); test/README 191 in 32 files, test-par needs .venv, log locations; LOG_INDEX hardcaml run 50610249968 (50c9b86, manual dispatch).
+- Review of c92ac3c (docs only): README quick start runs `make formal B=arb T="prove cover"` (both tasks, summary printed, formal/RESULTS.md untouched, so the tree stays clean); snapshot table captioned "As of 50c9b86, src/ = tag rtl-freeze", power and netlist-equivalence rows marked Gate 2 netlist, process name sourced to gds.yaml; the Counts line stays as it is (doc_lint needs it equal in the four COUNT_DOCS, and FLEXIBILITY_TRIAL cites the final runs only there); test/README 191 in 32 files, test-par needs .venv, log locations; LOG_INDEX hardcaml run 50610249968 (50c9b86, manual dispatch).
 
 ### D553
 
@@ -4143,7 +4143,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-23
 
-- READMEs name no commit id, CI run id or PR number in their text: runs are plain links ("[gds run](URL)"), dates and the tag `rtl-freeze` say which design.
+- READMEs name no commit id, CI run id or PR number in their text: runs are plain links (`[gds run](URL)`), dates and the tag `rtl-freeze` say which design.
 - The ids stay in docs/verification.md, writeup.md, FLEXIBILITY_TRIAL.md and log_index.md. doc_lint: no "as of <commit>" stamp wanted in README.md, its "Counts as of" line must equal the other three with the ids taken out, and an id in any README is a finding.
 
 ### D559
@@ -4407,7 +4407,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-25
 
 - docs/ai/prompt-list/prompts.md is the list of typed prompts, by day and time, written by scripts/prompt_list.py from the local session logs and the typing history; the earlier page was the intended sequence by phase, kept in git.
-- Taken out before writing: personal data, names of other entries, private file names and quotes from them, names of terminals and accounts, dumps over 40 lines; the page counts each kind.
+- Taken out before writing: personal data, names and notes we chose not to publish, private file names and quotes from them, dumps over 40 lines; the page counts each kind.
 - The words are as typed, so doc_lint does not check its paths, run ids or em dashes, but fails on private text there.
 - Rejected: a hand-made list (not complete, not repeatable)
 
@@ -4415,7 +4415,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-25
 
-- Prompts that deal with other competition entries, or with which days the token count covers, are left out of docs/ai/prompt-list/prompts.md whole (LEFT_OUT in scripts/prompt_list.py, by content, so a new run does not bring them back).
+- Prompts that quote notes we chose not to publish, or deal with which days the token count covers, are left out of docs/ai/prompt-list/prompts.md whole (by content, so a new run does not bring them back).
 - The page no longer calls itself every prompt and says how many are left out.
 - Rejected: marks in their place
 
@@ -4633,7 +4633,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - docs/story.md (51 steps in time order, with every step back) and docs/bugs.md (108 rows by cause: our team, Claude as coding agent, Claude in chat planning, tools, CI, public references).
 - The failure log of ai_usage.md stays and each of its IDs links to its row.
-- README 1.6 has the short form
+- README 1.7 has the short form
 - Rejected: moving the failure log into bugs.md (AI usage must stand alone), one long text without a table
 - Reason: a reader sees the path and what each fault cost
 - Cost: 0
@@ -4770,8 +4770,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- The SPICE model of a Cleo pad comes from the pad cell of the shuttle: 53 Ω typical, 82 Ω slow, 37 Ω fast. All 40 circuits run again, those with a pad at the typical and the slow corner. The value of D615 (100 Ω) was a guess.
-- The shuttle uses the 30 mA cells for uo_out and uio (tt-multiplexer 7c96bba, ol2/tt_top/tt_ihp_wrapper.v; the netlist of the shuttle build of 2026-12-27 agrees). The resistance is the slope of the output transition over the load in the Liberty files, divided by 2.2.
+- The SPICE model of a Cleo pad comes from the pad cell of the Tiny Tapeout chip: 53 Ω typical, 82 Ω slow, 37 Ω fast. All 40 circuits run again, those with a pad at the typical and the slow corner. The value of D615 (100 Ω) was a guess.
+- That chip uses the 30 mA cells for uo_out and uio (tt-multiplexer 7c96bba, ol2/tt_top/tt_ihp_wrapper.v; the netlist of its build of 2026-12-27 agrees). The resistance is the slope of the output transition over the load in the Liberty files, divided by 2.2.
 - 10BASE-T: one SN74LVC1G17 per leg in front of the line driver, whose inputs allow 8 ns/V while the pull-down gives 23 ns/V. A second output stage with six gates per leg, 56 Ω 1 % and a 1 % regulator stays inside 2.2 to 2.8 V at every corner.
 - USB low speed: a transceiver for a compliant device, with a program change. 47 Ω and 270 pF per line meet 75 to 300 ns by calculation with the 30 mA pad only; with 220 pF the falling edge of a fast pad would take 74 ns.
 - PS/2: one BSS138 level shifter per line, always. LPC: 15 kΩ on LAD.
@@ -4791,3 +4791,33 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader sees the chip at work first, and one without Docker has a way to ask
 - Cost: 0
 - Affects: D593, D617
+
+### D624
+
+2026-12-28
+
+- Release submission-v2: every count and run link names the final set on one commit, `68f2f6f`. NEW_TESTS in doc_lint is 0.
+- The copied reports in files/ come from the final gds run (LibreLane 3.1.0) instead of the sign-off run of 15 December. File names follow its step numbers.
+- The sdf, neteq and power workflows still read the layout of 15 December. Its netlist equals the final one byte for byte; the slack differs by at most 0.002 ns, stated in misc.md.
+- The gds workflow runs again on the tagged commit. That commit changes documents, report copies, host scripts, tests and the Hardcaml package, not src/ or info.yaml.
+- The team table in the README has one row, for submission-v2. submission-v1 stays as a tag and in misc.md.
+- Rejected: new links with the old report copies (the numbers and the files would not agree); a change of the three workflows (all power and delay figures measured again for a difference in the last digit)
+- Reason: a reader finds one run per claim, and the files of that run beside it
+- Cost: 0, no chip change
+- Affects: D549, D574
+
+### D625
+
+2026-12-28
+
+- Two reviews of the release candidate. Start-up order of the host examples: mode, project, reset, pins, then clock, as in cleo_uart_echo.py. A test checks the order in every script.
+- The board export of a scenario names a square-wave pin with its bank ("uio4"), not with its bit alone: uio[4] used to become ui_in[4].
+- The sigrok check also reads the warnings of spi and i2c and the error classes of usb_packet; any of them fails a case. Two USB packets carry a wrong CRC-16 on purpose: their tests mark them with the value sent, and the check then needs exactly that error line.
+- The parts lists in info.md, pins.md, usb_hid.py and the program index have the values of parts.py (D622). hostif.md: send() selects the stream twice (D044), and the four RDREG at the start of a reload are named.
+- The devcontainer and the README use the image tag submission-v2. The native route installs sigrok-cli and the build tools of tools/build.lock first, like the Dockerfile.
+- src_hardcaml/ is an opam package (jspe_hardcaml.opam, public names), and CI installs it. Its equivalence script runs check -assert on both sides.
+- The rules for names that the published prompt list leaves out are in a private file; the public script has only the generic ones (mail, key, phone, home path).
+- Rejected: the tag latest for the submitted version (it moves with main)
+- Reason: a reader who follows the submitted version gets the same tools and the same values on every page
+- Cost: 0, no chip change
+- Affects: D593, D622

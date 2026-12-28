@@ -147,7 +147,7 @@
     "EXTRA_CDLS": null,
     "EXTRA_LIBS": null,
     "EXTRA_GDS": null,
-    "FALLBACK_SDC": "/nix/store/c71pi327p8z322294z4kv2bj3pcrdaj2-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc",
+    "FALLBACK_SDC": "/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/site-packages/librelane/scripts/base.sdc",
     "PAD_LIBS": {
         "*_typ_1p20V_25C": [
             "/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.lib"
@@ -260,7 +260,8 @@
     ],
     "LINTER_DISABLE_WARNINGS_BLACKBOX": [
         "UNDRIVEN",
-        "UNUSEDSIGNAL"
+        "UNUSEDSIGNAL",
+        "TIMESCALEMOD"
     ],
     "LINTER_VLTS": null,
     "ERROR_ON_LINTER_TIMING_CONSTRUCTS": true,
@@ -291,6 +292,7 @@
     "SYNTH_ABC_BUFFERING": false,
     "SYNTH_ABC_LEGACY_REFACTOR": false,
     "SYNTH_ABC_LEGACY_REWRITE": false,
+    "SYNTH_ABC_USE_MFS": true,
     "SYNTH_ABC_USE_MFS3": false,
     "SYNTH_ABC_AREA_USE_NF": false,
     "SYNTH_DIRECT_WIRE_BUFFERING": true,
@@ -510,15 +512,14 @@
     "GRT_RESIZER_HOLD_MAX_UTIL_PCT": null,
     "GRT_RESIZER_FIX_HOLD_FIRST": false,
     "DRT_OPT_ITERS": 64,
+    "DRT_SEED": -1,
     "DRT_SAVE_SNAPSHOTS": false,
-    "DRT_ANTENNA_REPAIR_ITERS": 3,
-    "DRT_ANTENNA_REPAIR_MARGIN": 10,
-    "DRT_ANTENNA_REPAIR_JUMPER_ONLY": false,
-    "DRT_ANTENNA_REPAIR_DIODE_ONLY": false,
     "DRT_SAVE_DRC_REPORT_ITERS": null,
     "NON_DEFAULT_RULES": null,
     "DRT_ASSIGN_NDR": null,
     "DRT_DISABLE_AUTO_TAPER": null,
+    "DRT_ANTENNA_REPAIR_ITERS": 3,
+    "DRT_ANTENNA_REPAIR_MARGIN": 10,
     "ERROR_ON_TR_DRC": true,
     "IGNORE_DISCONNECTED_MODULES": null,
     "ERROR_ON_DISCONNECTED_PINS": true,
@@ -609,6 +610,6 @@
         "flow": null,
         "substituting_steps": null,
         "step": null,
-        "librelane_version": "3.1.0rc1"
+        "librelane_version": "3.1.0"
     }
 }
