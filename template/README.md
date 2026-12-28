@@ -5,6 +5,7 @@ A guide from a fresh clone to your own protocol on Cleo, in the simulator, on th
 - Each step gives the command, what you should see, how long it takes, and what to do if it fails.
 - Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser.
 - Section 9 needs the chip, which has not been made: nothing here has run on hardware.
+- Demo video: https://notcleo.github.io/cleo-gallery/#video
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 

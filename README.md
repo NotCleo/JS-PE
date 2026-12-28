@@ -103,6 +103,7 @@ Who does what:
 > [!TIP]
 > **Run Cleo or add a protocol:** [template/README.md](template/README.md): install on any machine, run every existing protocol, write your own, wire it to the board.
 
+- Demo video: https://notcleo.github.io/cleo-gallery/#video
 - With Docker, inside a clone: the quick check, then a UART echo on the simulator and on the RTL.
 
   ```sh
@@ -231,6 +232,7 @@ The sections of a Tiny Tapeout project page, all in [docs/info.md](docs/info.md)
 | GDS viewer | the layout in 3D, all layers | [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas) |
 | GDS Explorer | the layout simulated in the browser, transistor by transistor | [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l) |
 | Website | diagrams, waveforms, wiring guides, project history | [Cleo gallery](https://notcleo.github.io/cleo-gallery/) |
+| Demo video | load a program, run it, write your own, all recorded in simulation | https://notcleo.github.io/cleo-gallery/#video |
 | Challenge page | the rules and the judging | [Jane Street blog](https://blog.janestreet.com/protocol-emulator-asic-competition/) |
 
 Tips for the GDS viewer:
@@ -259,7 +261,7 @@ The doc check fails if a top-level folder or file is missing here.
 .
 ├── .claude/           # rules, phase commands and subagents for Claude Code
 ├── .devcontainer/     # the container for VS Code and GitHub Codespaces
-├── .github/           # CI workflows and shared install steps
+├── .github/           # CI workflows, shared install steps, issue form
 ├── diagrams/          # 68 numbered diagrams, schematics, wiring guides, their generator
 ├── docs/              # design, verification and usage documents, protocol programs
 ├── files/             # every file of the ASIC flow, step by step
@@ -358,6 +360,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 - In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
 - On Linux, macOS or Windows: follow [template/README.md](template/README.md).
+- Need a ready-made VM image (VirtualBox or UTM) with everything installed? Open an issue titled '[VM image request](https://github.com/NotCleo/JS-PE/issues/new?template=vm_image_request.md)'.
 
 ## 9. Licence
 
