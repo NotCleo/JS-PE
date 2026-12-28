@@ -31,7 +31,7 @@
 | [test_monitor.py](../../../test/test_monitor.py) | bus monitor | repository | 2.3 kB |
 | [test_ps2.py](../../../test/test_ps2.py) | PS/2 family | repository | 5.1 kB |
 | [test_rnd.py](../../../test/test_rnd.py) | seeded random runs | repository | 9.0 kB |
-| [test_scenario.py](../../../test/test_scenario.py) | scenario runner on the RTL | repository | 1.7 kB |
+| [test_scenario.py](../../../test/test_scenario.py) | scenario runner on the RTL | repository | 1.8 kB |
 | [test_usb_family.py](../../../test/test_usb_family.py) | USB low-speed family | repository | 11.1 kB |
 | [test_usb_ls.py](../../../test/test_usb_ls.py) | USB low-speed device | repository | 2.6 kB |
 | [test_ws2812.py](../../../test/test_ws2812.py) | WS2812 | repository | 6.6 kB |

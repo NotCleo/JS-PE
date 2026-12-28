@@ -1,4 +1,8 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/verify/badge.svg)
+[![gds](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml)
+[![docs](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml)
+[![test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml)
+[![verify](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml)
+[![hardcaml](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml)
 
 # Cleo: Semper Mutans, Semper Idem
 
@@ -43,7 +47,7 @@ While a guard waits, the engine holds its pins and its timer keeps running; the 
 Timing bound of the assembler ([test_bounds.py](sw/tests/test_bounds.py), [test_sweep.py](sw/tests/test_sweep.py)):
 
 - The simulated time never exceeded the computed bound, for 4 slot maps and 4 phases.
-- The bound covers only marked paths: 44 of the 112 programs contain 118 `.deadline` checks. The other 68 rely on the sweep and on their own tests.
+- 44 of the 112 programs carry 118 static `.deadline` checks; 60 of the other 68 are checked by the arming sweep (99 programs swept in total); the last 8 (2 bridges, `i2c_mon` and the 5 trial programs) rely on ISS and RTL lockstep tests.
 - Pad and board delays have not been measured.
 
 Protocols that nobody chose ([rules and results](docs/protocols.md#8-flexibility-trial), [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50610213595)):
@@ -99,6 +103,16 @@ Who does what:
 > [!TIP]
 > **Run Cleo or add a protocol:** [template/README.md](template/README.md): install on any machine, run every existing protocol, write your own, wire it to the board.
 
+- With Docker, inside a clone: the quick check, then a UART echo on the simulator and on the RTL.
+
+  ```sh
+  docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
+    bash -c 'make check && make scenario S=scenarios/uart_echo.yaml && make scenario S=scenarios/uart_echo.yaml BACKEND=rtl'
+  ```
+
+- In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
+- Full guide: [template/README.md](template/README.md).
+
 ### 1.4 Verification
 
 - We wrote the instruction-set simulator (ISS) from the specification before the RTL.
@@ -151,29 +165,14 @@ Correctness was checked without relying on the model:
 
 ### 1.6 How we got here
 
-```text
- 1  read the brief and the Tiny Tapeout template, study processors and protocols
- 2  -> requirements: pins, rates, 50 MHz, area
- 3  -> three architectures, we choose guarded engines
- 4  -> specification, instruction set, eight programs on paper
- 5  -> assembler and simulator            <- back to 4: old events, short timing bound
- 6  -> first layout with the memory macro <- back to a flip-flop memory
- 7  -> RTL block by block, compared with the simulator in every clock
- 8  -> first full layout                  <- back to 4: pads one clock later
- 9  -> UART, SPI, I2C, first freeze; then WS2812, Manchester, CAN as programs
-10  -> formal proofs, planted errors      <- back to 7: a reset fault
-11  -> gate-level simulation of the layout
-12  -> second try of the memory macro     <- back to 6: its supply was never connected
-13  -> USB, debug, bridges, monitors; tests and proofs run in CI
-14  -> random traffic, coverage, reviews  <- back to 5: timing bound corrected
-15  -> Ethernet receiver and a prefetcher <- back to 50 MHz: prefetcher removed
-16  -> sigrok, OpenOCD, Linux as partners <- back to 13: SWD program fixed
-17  -> final freeze: power, layout delays, netlist equal to RTL
-18  -> five protocols drawn by a public beacon: four pass, one fails
-19  -> Hardcaml copy, use-case tests, scenarios, documents, release
-```
-
-The whole way, with dates and reasons: [story](docs/story.md). Every bug and mistake, sorted by cause: [bugs](docs/bugs.md).
+- 14 to 16 Nov: requirements, three architectures, and our choice of guarded engines; then the specification, the assembler and the simulator ([story 2](docs/story.md#2-start-and-architecture)).
+- 16 to 20 Nov: RTL block by block against the simulator, first full layout, first freeze; a proof found a reset fault ([story 3](docs/story.md#3-first-rtl-first-layouts-first-freeze), [B19](docs/bugs.md#b19)).
+- 24 to 25 Nov: the SRAM macro at the second try; its supply pins had never been connected ([B16](docs/bugs.md#b16)).
+- 25 Nov to 7 Dec: USB, debug, bridges, monitors and most protocol families as programs, with tests and proofs in CI ([story 4](docs/story.md#4-memory-macro-ethernet-and-many-protocols)).
+- 8 to 15 Dec: the Ethernet receiver, a prefetcher that broke 50 MHz and was removed, and the last freeze ([story 5](docs/story.md#5-final-rtl-sign-off-and-the-trial), [B46](docs/bugs.md#b46)).
+- 10 to 18 Dec: OpenOCD and Linux as partners, sign-off with real delays, and the trial: four of five drawn protocols pass.
+- 20 to 27 Dec: Hardcaml port, use-case tests, 303 measured scenarios, documents and release ([story 6](docs/story.md#6-documents-and-release)).
+- The whole way, with dates and reasons: [story](docs/story.md). Every bug and mistake, sorted by cause: [bugs](docs/bugs.md).
 
 ## 2. Team
 
@@ -302,7 +301,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 
 - The clock is never gated, so the idle chip uses 95 % of the power of the UART and SPI workload.
 - Source: [power run](https://github.com/NotCleo/JS-PE/actions/runs/50610223642).
-- Other corners, 54 workloads for 286 scenarios, and IR drop: [power](docs/power.md).
+- Other corners, 55 scenario workloads (+1 load workload) for 286 scenarios, and IR drop: [power](docs/power.md).
 
 ### 6.2 Timing
 

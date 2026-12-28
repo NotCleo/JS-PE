@@ -20,21 +20,17 @@
 | [test/interop_usbip.py](../../test/interop_usbip.py) | USB/IP export of the USB device on the simulator | repository | 6.2 kB |
 | [test/interop_usbip_rtl.py](../../test/interop_usbip_rtl.py) | the same export with the RTL simulation | repository | 3.0 kB |
 | [test/sigrok_hook.py](../../test/sigrok_hook.py) | records pad traces for sigrok decoding | repository | 5.1 kB |
-| [test/requirements.txt](../../test/requirements.txt) | Python packages of the tests | repository | 99 B |
+| [test/requirements.txt](../../test/requirements.txt) | Python packages of the tests | repository | 23 B |
 | [scripts/test_summary.py](../../scripts/test_summary.py) | terse summary of a cocotb run | repository | 1.9 kB |
 | [scripts/full_summary.py](../../scripts/full_summary.py) | test counts of the full workflow | repository | 1.7 kB |
 | [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | decodes recorded pads with sigrok, writes `docs/verification.md` | repository | 21.1 kB |
-| [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.6 kB |
-| [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 4.9 kB |
+| [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.7 kB |
+| [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 4.8 kB |
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 3.6 kB |
-| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 9.7 kB |
+| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 9.6 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 5.1 kB |
-| [docs/verification.md](../../docs/verification.md) | verification method and results | repository | 34.4 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 21.6 kB |
-| [docs/verification.md](../../docs/verification.md#14-sigrok-cross-check) | sigrok decode results | repository | 9.0 kB |
-| [docs/verification.md](../../docs/verification.md#15-interoperability-with-outside-software) | interop results with third-party software | repository | 9.1 kB |
-| [docs/verification.md](../../docs/verification.md#16-timing-margin) | margin results | repository | 5.6 kB |
-| [docs/verification.md](../../docs/verification.md#11-mutation) | mutation results | repository | 2.2 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.1 kB |
+| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 36.7 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |
@@ -59,7 +55,7 @@
 | [sw/tests/test_concurrent.py](../../sw/tests/test_concurrent.py) | simulator test: CAN and UART on four engines at once | repository | 4.7 kB |
 | [sw/tests/test_crc32.py](../../sw/tests/test_crc32.py) | simulator test: CRC-32 program against zlib | repository | 4.9 kB |
 | [sw/tests/test_demo_board.py](../../sw/tests/test_demo_board.py) | the demo-board UART echo script on a fake RP2350 | repository | 3.0 kB |
-| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 2.3 kB |
+| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 8.9 kB |
 | [sw/tests/test_ei1.py](../../sw/tests/test_ei1.py) | simulator test: seeded random fault campaigns | repository | 5.4 kB |
 | [sw/tests/test_eth.py](../../sw/tests/test_eth.py) | simulator test: RMII / MII transmit probe | repository | 13.0 kB |
 | [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 3.2 kB |
@@ -99,7 +95,7 @@
 | [sw/tests/test_first.py](../../sw/tests/test_first.py) | simulator test: deadline paths in all slot phases | repository | 28.2 kB |
 | [sw/tests/test_header_words.py](../../sw/tests/test_header_words.py) | program header word counts equal the assembler's | repository | 3.8 kB |
 | [sw/tests/test_host_examples.py](../../sw/tests/test_host_examples.py) | host/examples scripts on a fake RP2350 | repository | 9.8 kB |
-| [sw/tests/test_host_link.py](../../sw/tests/test_host_link.py) | host/jspe.py on a fake RP2350: reload, ring wrap, bad images | repository | 8.2 kB |
+| [sw/tests/test_host_link.py](../../sw/tests/test_host_link.py) | host/jspe.py on a fake RP2350: reload, ring wrap, bad images | repository | 8.3 kB |
 | [sw/tests/test_hostlink.py](../../sw/tests/test_hostlink.py) | simulator test: program load over the host link | repository | 12.8 kB |
 | [sw/tests/test_i2c.py](../../sw/tests/test_i2c.py) | simulator test: I2C controller and target | repository | 10.8 kB |
 | [sw/tests/test_i2c_family.py](../../sw/tests/test_i2c_family.py) | simulator test: I2C options | repository | 86.4 kB |

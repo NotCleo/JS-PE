@@ -14,7 +14,7 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.059 ns of setup slack, and no c
 
 ## 1. Slack per corner
 
-Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers ([VERIFICATION](verification.md#4-timing-physical-and-power-sign-off)).
+Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, GDS run [49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); the final run repeats the numbers ([verification](verification.md#4-timing-physical-and-power-sign-off)).
 
 | Corner | Setup, worst slack | Setup, register<br>to register | Hold, worst slack | Clock skew, setup<br>/ hold | Violations |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 
 - The chip has one clock domain and no clock gating.
 - The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock.
-- Setting the clock on the board: [WIRING 7.4](wiring.md#74-clock).
+- Setting the clock on the board: [wiring 7.4](wiring.md#74-clock).
 
 ### 2.1 The host link: 16, 8 or 4 clocks per bit
 
@@ -108,7 +108,7 @@ Why not fewer than 4:
 | Next instruction after a fire, already prefetched | 1 clock | 20 ns |
 | Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks<br>for one engine alone | 40 to 100 ns |
 
-"Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([ISA section 8](isa.md#8-static-arming-bound)).
+"Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([instruction set section 8](isa.md#8-static-arming-bound)).
 
 ## 4. How timing was closed
 
@@ -147,7 +147,7 @@ Contents: [Summary](#summary) · [Start-up and loading](#start-up-and-loading) �
 
 ### Summary
 
-Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle-timing), [ISA section 10](isa.md#10-worked-timing-example))
+Per instruction class and path ([architecture section 6](architecture.md#6-cycle-timing), [instruction set section 10](isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -160,7 +160,7 @@ Per instruction class and path ([ARCHITECTURE section 6](architecture.md#6-cycle
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([PROTOCOLS](protocols.md)).
+Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|

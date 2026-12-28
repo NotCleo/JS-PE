@@ -1,6 +1,6 @@
 # files: the files of each ASIC flow step
 
-[Root README](../README.md) · [VERIFICATION](../docs/verification.md) · [LOG_INDEX](../docs/log_index.md) · [LIMITS](../docs/limits.md)
+[Root README](../README.md) · [verification](../docs/verification.md) · [log index](../docs/log_index.md) · [limits](../docs/limits.md)
 
 - This folder holds the files of the whole layout flow: inputs, settings, reports and results.
 - There is one folder per step, in the order of a standard ASIC flow. Each has a short guide and a table of its files.
@@ -94,8 +94,8 @@ One row per file, by step folder.
 | File | Contents | Size |
 |---|---|---|
 | [COCOTB/README.md](03_FUNCTIONAL_VERIFICATION/COCOTB/README.md) | Guide to this folder: the cocotb system and block tests. | 5.2 kB |
-| [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | Guide to this folder: the coverage reports. | 522 B |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 19.0 kB |
+| [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | Guide to this folder: the coverage reports. | 523 B |
+| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
 | [SV_TB/README.md](03_FUNCTIONAL_VERIFICATION/SV_TB/README.md) | Guide to this folder: the testbench top. | 380 B |
 | [WAVEFORMS/README.md](03_FUNCTIONAL_VERIFICATION/WAVEFORMS/README.md) | Guide to this folder: the waveform files a run writes. | 358 B |
 

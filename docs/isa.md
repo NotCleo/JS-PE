@@ -3,11 +3,9 @@
 Every instruction is `guard : operation`: the engine holds it until the guard is true, then does the whole operation in that clock.
 
 - This page explains why the instruction set looks this way, every opcode, guard, register and assembler directive, and how to write a program.
-- New here: read Background, then follow [section 14](#14-write-your-own-program) with the two-page [reference card](isa_card.pdf) at hand.
+- New here: read [section 16](#16-background) for the reasons, then follow [section 14](#14-write-your-own-program) with the two-page [reference card](isa_card.pdf) at hand.
 - The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.yaml](spec/isa.yaml).
 
-- [Background](#background)
-- [Endianness and bit order](#endianness-and-bit-order)
 - [1. Execution model](#1-execution-model)
 - [2. Formats](#2-formats)
 - [3. Registers and flags](#3-registers-and-flags)
@@ -23,110 +21,11 @@ Every instruction is `guard : operation`: the engine holds it until the guard is
 - [13. Idioms, reasons and rejected alternatives](#13-idioms-reasons-and-rejected-alternatives)
 - [14. Write your own program](#14-write-your-own-program)
 - [15. Common mistakes](#15-common-mistakes)
+- [16. Background](#16-background)
+- [17. Endianness and bit order](#17-endianness-and-bit-order)
 
 - Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers).
 - [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
-
-## Background
-
-What we wanted from the instruction set, and how each choice was settled. The numbers in brackets are entries of [decisions.md](decisions.md).
-
-### What we wanted
-
-- Protocols nobody planned for must run as programs, so no instruction may belong to one protocol.
-- Protocols are driven by events: a clock edge from a partner, a timer that runs out, a byte from the host.
-- The answer to an event must come after a fixed, short time. A loop that polls a pin cannot promise that.
-- The time of each step must be known before the program runs, so the assembler can check it.
-- Four engines share one memory of 512 words, so programs must be short.
-
-### How the choices were made, in order
-
-- Three architectures were worked out on paper: hardware bit lanes with a small sequencer, guarded engines, and one event-driven processor with timed pins ([comparison](history/arch_candidates.md)).
-- Guarded engines won: unplanned bit behaviour is ordinary instructions there, and the hardware still waits for the edge (D009, D017).
-- The memory port was then divided into fixed time slots, one per engine, with one prefetched instruction each. No engine can slow down another (D018).
-- Events became latched: an edge that arrives while the engine is busy is answered late, not lost (D019).
-- The data path width, the instruction formats and the loop bits followed from paper programs for the first protocols (D022 to D025).
-- Five instructions that no program needed were removed after a review of the whole set; 67 remain (D048).
-- A search for a deeper prefetcher ended without one: it cost more area than planned and missed 50 MHz (D438).
-
-### What was chosen
-
-| Choice | Why | Not taken | Entry |
-|---|---|---|---|
-| 16-bit instruction word | one read of the 16-bit memory is one<br>whole instruction | 8-bit memory with two reads per<br>instruction | D010 |
-| `guard : operation` | waiting and acting are one step, so the<br>reaction takes 3 to 4 clocks in every<br>protocol | a wait instruction, then an<br>action | D009 |
-| Guard field only in E,<br>JP and GM | pin actions, samples and timer starts<br>need an exact clock; arithmetic does not | a guard in every word: no room<br>left for operands | D023 |
-| 6 formats | the top 1 to 4 bits select the format, so<br>pin actions get 15 bits and can move two<br>pins at once | one fixed split of 4 + 4 +<br>8 bits, one pin per instruction | D023 |
-| R0 to R2 and S, 16 bits | 9-bit addresses, timer constants, 9-bit<br>characters and 16-bit SPI words fit one<br>register | 8 bits: about 290 cells less<br>per engine, but longer programs | D022 |
-| P, C, T, L beside them | the timer and the return address stay out<br>of the general registers | timer values in memory | D012, D028 |
-| 8-bit immediates | `li` and `lih` load any 16-bit value in two<br>words; most constants need one | a second word for the constant | D023 |
-| Timer that counts down,<br>with two events | `@tick` at 0 and `@tock` at a chosen phase<br>give bit clocks, mid-bit samples and<br>timeouts | clock dividers with counted<br>delay loops | D012, D028 |
-| Shifter of 1 to 16 bits<br>with taps | parity, run length, differential level<br>and CRC are taken from the shifted bit by<br>any program | fixed NRZI, Manchester,<br>stuffing and CRC units | D013, D029 |
-| One shared 32-bit LFSR | it covers CRC-5 to CRC-32 with a<br>polynomial the program sets | one CRC unit per engine | D013 |
-| Loop bits inside the<br>instruction | a bit loop needs no counter, no loop word<br>and no fetch | a `loop n` word | D024 |
-| Two watchers per engine | a STOP condition or a timeout ends any<br>wait, without a test in every loop | polling the abort condition | D009, D032 |
-| Configuration by<br>injected instructions | setup takes no program memory and no<br>second path into the engine | a configuration bus | D030 |
-
-### Why there are no other branches
-
-- `jhi` and `jlo` test a pin and can wait on a guard. Protocols branch on a sampled bit, and that needs the exact clock.
-- The 24 flag jumps cover every flag of the ALU, the shifter, the FIFOs and the watchers.
-- Conditional jumps reach 64 words in both directions. That covers the loops, and 7 bits leave room for the guard (D023).
-- `jmp` and `call` with a 9-bit address reach the whole memory.
-- There is no compare-and-branch: `cmp` and a flag jump do it in two words. A computed jump is `mov L, rs` and `ret`.
-- There is one return address (L) and no stack: a stack would need memory reads inside timed code. A nested call has to save L in a register first.
-- An unconditional `jmp` costs no clock, because the prefetcher follows it (D025).
-
-## Endianness and bit order
-
-### Words and files
-
-| Where | Order |
-|---|---|
-| Program memory | 512 words of 16 bits. Addresses count words; there are no byte addresses. |
-| `.hex` file | one word per line as 4 hex digits, highest digit first |
-| `.bin` load image | little-endian: the low byte of every 16-bit and 32-bit field comes first |
-| Bytes in a memory word | the low byte is the first of the two, for the memory feeder and for received Ethernet<br>frames |
-| Values above 16 bits | a program keeps them in two registers or words; `adc` adds the carry. No order is built<br>in. |
-
-- An Ethernet frame with an odd length leaves 0 in the high byte of its last word.
-
-The `.bin` image starts with the text `JSPE`, a version byte (1), a zero byte and the number of records. Each record starts with its type:
-
-| Type | Record | Fields after the type byte |
-|---|---|---|
-| 1 | memory | address (2 bytes), number of words (2 bytes), the words |
-| 2 | register | register number (1 byte), value (2 bytes) |
-| 3 | injected instruction | engine (1 byte), instruction (2 bytes) |
-| 4 | run | engine mask |
-| 5 | reset | engine mask |
-| 6 | clock | the clock the program was built for, in Hz (4 bytes) |
-
-### On the host link
-
-- Every byte travels as 8N1 with its lowest bit first, like any UART.
-- Every 16-bit value travels low byte first: addresses, register values, injected instructions and memory words, in both directions.
-- `push` sends bits 7 to 0 of a register, `pushh` bits 15 to 8. `pull` fills the low half and clears the high half, `pullh` fills the high half.
-- A 16-bit value for the host is therefore `push S`, then `pushh S`, if the host expects the low byte first.
-
-### On the wire
-
-- S holds the word right-aligned: a word of n bits is in bits n - 1 to 0.
-- Bit 4 of SHCFG selects the order. 1: bit 0 leaves first and a new bit enters at the top of the word. 0: the top bit leaves first and a new bit enters at bit 0.
-- The value after reset is 0x0007: 8 bits, highest bit first.
-- A received word has its usual value in S in both cases. No program has to reverse bits.
-- The CRC unit has its own order: LFCFG selects the left-shifting or the right-shifting (reflected) form.
-
-| Order | Programs, in their default build |
-|---|---|
-| Lowest bit first | UART and its relatives (autobaud, IrDA, ISO 7816, LIN), PS/2<br>device, 1-Wire device, USB, Ethernet transmit |
-| Lowest bit first | SWD, JTAG target, SWO, TM1637, NEC infrared, PSI5, S/PDIF,<br>SpaceWire, LTC, Qi, differential Manchester |
-| Highest bit first | SPI family, I2C family, CAN, I2S, TDM, APA102, WS2812, MDIO,<br>SD card, HX711, SWIM |
-| Highest bit first | Manchester, J1850, Wiegand, DHT device, DALI, CEC, SENT, SSI,<br>EM4100, LPC, Maple |
-| Bit by bit, order set by the host or the program | JTAG probe, 1-Wire controller, DHT reader, DShot, MII<br>transmit, PS/2 host |
-
-- Many programs have a build option for the other order, for example `-D MSB=1` for UART. [PROTOCOLS](protocols.md) lists the options.
-- Where a protocol sends its bytes in another order than its bits, the host or the program orders the bytes. The Modbus CRC, for example, goes out low byte first.
 
 ## 1. Execution model
 
@@ -238,7 +137,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | Directive | Meaning |
 |---|---|
 | `.equ`, `.org`, `.word`, `.space` | constants, location, data |
-| `.reserve addr, n`, `.include "file"` | claim a data region (no other file may use it, [MEMMAP](spec/memmap.md)); insert a shared<br>file such as `cleo_mem.inc` |
+| `.reserve addr, n`, `.include "file"` | claim a data region (no other file may use it, [memory map](spec/memmap.md)); insert a shared<br>file such as `cleo_mem.inc` |
 | `.engine n` | following `.init`, `.entry`, `.pad` and code belong to engine n |
 | `.init` … `.code` | initialisation emitted as host-injected instructions (no memory used) |
 | `.entry label` | injected `jmp label` after `.init` |
@@ -250,7 +149,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment<br>precondition that credits the prefetch; checked by ISS test T6 |
 
 - Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses).
-- Outputs: `.hex`, `.bin` (load image for the host, [ARCHITECTURE 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound).
+- Outputs: `.hex`, `.bin` (load image for the host, [architecture 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound).
 - The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
 
 ## 8. Static arming bound
@@ -702,7 +601,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | `tsync` on an edge | restarts the bit timer, so the receiver follows the<br>sender's phase | [uart_rx.s](spec/programs/uart_rx.s) |
 | `.assume` and `.deadline` | states how long the partner waits; the assembler then<br>proves the next guard is armed in time | [uart_tx.s](spec/programs/uart_tx.s) |
 | `.init` | sets timers and pins over the host link, so it takes no<br>program memory | every program |
-| `.equ` with `-D` | makes one program cover many modes | [PROTOCOLS](protocols.md) |
+| `.equ` with `-D` | makes one program cover many modes | [protocols](protocols.md) |
 
 | Choice | Reason | Rejected |
 |---|---|---|
@@ -714,7 +613,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | 16-bit data path | 9-bit characters, 16-bit words and timer<br>constants in one register (D022) | 8 bits, about 290 cells less<br>per engine |
 | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | no program needed them; 67 instructions<br>remain (D048) | keeping them |
 
-The full reasoning is in [ARCHITECTURE 11](architecture.md#11-why-this-design).
+The full reasoning is in [architecture 11](architecture.md#11-why-this-design).
 
 ## 14. Write your own program
 
@@ -1160,7 +1059,7 @@ rm -r build/tutorial
 ### 14.4 From here to a protocol of the repository
 
 - `python3 sw/trial/new_protocol.py --dry <name>` creates the program, a design page, a simulator test and an RTL test: [template guide, section 6](../template/README.md#6-write-your-own-protocol).
-- Look for a program close to yours in [PROTOCOLS](protocols.md) and start from it.
+- Look for a program close to yours in [protocols](protocols.md) and start from it.
 
 ## 15. Common mistakes
 
@@ -1195,3 +1094,108 @@ Every message below was produced by making the mistake in one of the three progr
 | Label mistyped | `undefined symbol 'send'` | labels are case-sensitive |
 | Program and test name different<br>engines | `REJECT engines: listen.s uses [0], scenario`<br>`says [1]` | `.engine 1` in the program, or<br>`engines: [0]` in the test |
 | The test drives an input it does<br>not list | `REJECT pads: partner pin ui_in[7] not in`<br>`gpio.rp or gpio.pmod` | add the pin under `gpio:` |
+
+<a id="background"></a>
+
+## 16. Background
+
+What we wanted from the instruction set, and how each choice was settled. The numbers in brackets are entries of [decisions.md](decisions.md).
+
+### What we wanted
+
+- Protocols nobody planned for must run as programs, so no instruction may belong to one protocol.
+- Protocols are driven by events: a clock edge from a partner, a timer that runs out, a byte from the host.
+- The answer to an event must come after a fixed, short time. A loop that polls a pin cannot promise that.
+- The time of each step must be known before the program runs, so the assembler can check it.
+- Four engines share one memory of 512 words, so programs must be short.
+
+### How the choices were made, in order
+
+- Three architectures were worked out on paper: hardware bit lanes with a small sequencer, guarded engines, and one event-driven processor with timed pins ([comparison](history/arch_candidates.md)).
+- Guarded engines won: unplanned bit behaviour is ordinary instructions there, and the hardware still waits for the edge (D009, D017).
+- The memory port was then divided into fixed time slots, one per engine, with one prefetched instruction each. No engine can slow down another (D018).
+- Events became latched: an edge that arrives while the engine is busy is answered late, not lost (D019).
+- The data path width, the instruction formats and the loop bits followed from paper programs for the first protocols (D022 to D025).
+- Five instructions that no program needed were removed after a review of the whole set; 67 remain (D048).
+- A search for a deeper prefetcher ended without one: it cost more area than planned and missed 50 MHz (D438).
+
+### What was chosen
+
+| Choice | Why | Not taken | Entry |
+|---|---|---|---|
+| 16-bit instruction word | one read of the 16-bit memory is one<br>whole instruction | 8-bit memory with two reads per<br>instruction | D010 |
+| `guard : operation` | waiting and acting are one step, so the<br>reaction takes 3 to 4 clocks in every<br>protocol | a wait instruction, then an<br>action | D009 |
+| Guard field only in E,<br>JP and GM | pin actions, samples and timer starts<br>need an exact clock; arithmetic does not | a guard in every word: no room<br>left for operands | D023 |
+| 6 formats | the top 1 to 4 bits select the format, so<br>pin actions get 15 bits and can move two<br>pins at once | one fixed split of 4 + 4 +<br>8 bits, one pin per instruction | D023 |
+| R0 to R2 and S, 16 bits | 9-bit addresses, timer constants, 9-bit<br>characters and 16-bit SPI words fit one<br>register | 8 bits: about 290 cells less<br>per engine, but longer programs | D022 |
+| P, C, T, L beside them | the timer and the return address stay out<br>of the general registers | timer values in memory | D012, D028 |
+| 8-bit immediates | `li` and `lih` load any 16-bit value in two<br>words; most constants need one | a second word for the constant | D023 |
+| Timer that counts down,<br>with two events | `@tick` at 0 and `@tock` at a chosen phase<br>give bit clocks, mid-bit samples and<br>timeouts | clock dividers with counted<br>delay loops | D012, D028 |
+| Shifter of 1 to 16 bits<br>with taps | parity, run length, differential level<br>and CRC are taken from the shifted bit by<br>any program | fixed NRZI, Manchester,<br>stuffing and CRC units | D013, D029 |
+| One shared 32-bit LFSR | it covers CRC-5 to CRC-32 with a<br>polynomial the program sets | one CRC unit per engine | D013 |
+| Loop bits inside the<br>instruction | a bit loop needs no counter, no loop word<br>and no fetch | a `loop n` word | D024 |
+| Two watchers per engine | a STOP condition or a timeout ends any<br>wait, without a test in every loop | polling the abort condition | D009, D032 |
+| Configuration by<br>injected instructions | setup takes no program memory and no<br>second path into the engine | a configuration bus | D030 |
+
+### Why there are no other branches
+
+- `jhi` and `jlo` test a pin and can wait on a guard. Protocols branch on a sampled bit, and that needs the exact clock.
+- The 24 flag jumps cover every flag of the ALU, the shifter, the FIFOs and the watchers.
+- Conditional jumps reach 64 words in both directions. That covers the loops, and 7 bits leave room for the guard (D023).
+- `jmp` and `call` with a 9-bit address reach the whole memory.
+- There is no compare-and-branch: `cmp` and a flag jump do it in two words. A computed jump is `mov L, rs` and `ret`.
+- There is one return address (L) and no stack: a stack would need memory reads inside timed code. A nested call has to save L in a register first.
+- An unconditional `jmp` costs no clock, because the prefetcher follows it (D025).
+
+<a id="endianness-and-bit-order"></a>
+
+## 17. Endianness and bit order
+
+### Words and files
+
+| Where | Order |
+|---|---|
+| Program memory | 512 words of 16 bits. Addresses count words; there are no byte addresses. |
+| `.hex` file | one word per line as 4 hex digits, highest digit first |
+| `.bin` load image | little-endian: the low byte of every 16-bit and 32-bit field comes first |
+| Bytes in a memory word | the low byte is the first of the two, for the memory feeder and for received Ethernet<br>frames |
+| Values above 16 bits | a program keeps them in two registers or words; `adc` adds the carry. No order is built<br>in. |
+
+- An Ethernet frame with an odd length leaves 0 in the high byte of its last word.
+
+The `.bin` image starts with the text `JSPE`, a version byte (1), a zero byte and the number of records. Each record starts with its type:
+
+| Type | Record | Fields after the type byte |
+|---|---|---|
+| 1 | memory | address (2 bytes), number of words (2 bytes), the words |
+| 2 | register | register number (1 byte), value (2 bytes) |
+| 3 | injected instruction | engine (1 byte), instruction (2 bytes) |
+| 4 | run | engine mask |
+| 5 | reset | engine mask |
+| 6 | clock | the clock the program was built for, in Hz (4 bytes) |
+
+### On the host link
+
+- Every byte travels as 8N1 with its lowest bit first, like any UART.
+- Every 16-bit value travels low byte first: addresses, register values, injected instructions and memory words, in both directions.
+- `push` sends bits 7 to 0 of a register, `pushh` bits 15 to 8. `pull` fills the low half and clears the high half, `pullh` fills the high half.
+- A 16-bit value for the host is therefore `push S`, then `pushh S`, if the host expects the low byte first.
+
+### On the wire
+
+- S holds the word right-aligned: a word of n bits is in bits n - 1 to 0.
+- Bit 4 of SHCFG selects the order. 1: bit 0 leaves first and a new bit enters at the top of the word. 0: the top bit leaves first and a new bit enters at bit 0.
+- The value after reset is 0x0007: 8 bits, highest bit first.
+- A received word has its usual value in S in both cases. No program has to reverse bits.
+- The CRC unit has its own order: LFCFG selects the left-shifting or the right-shifting (reflected) form.
+
+| Order | Programs, in their default build |
+|---|---|
+| Lowest bit first | UART and its relatives (autobaud, IrDA, ISO 7816, LIN), PS/2<br>device, 1-Wire device, USB, Ethernet transmit |
+| Lowest bit first | SWD, JTAG target, SWO, TM1637, NEC infrared, PSI5, S/PDIF,<br>SpaceWire, LTC, Qi, differential Manchester |
+| Highest bit first | SPI family, I2C family, CAN, I2S, TDM, APA102, WS2812, MDIO,<br>SD card, HX711, SWIM |
+| Highest bit first | Manchester, J1850, Wiegand, DHT device, DALI, CEC, SENT, SSI,<br>EM4100, LPC, Maple |
+| Bit by bit, order set by the host or the program | JTAG probe, 1-Wire controller, DHT reader, DShot, MII<br>transmit, PS/2 host |
+
+- Many programs have a build option for the other order, for example `-D MSB=1` for UART. [protocols](protocols.md) lists the options.
+- Where a protocol sends its bytes in another order than its bits, the host or the program orders the bytes. The Modbus CRC, for example, goes out low byte first.

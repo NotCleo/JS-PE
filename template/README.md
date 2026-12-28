@@ -70,6 +70,7 @@ What you need: 4 processors, 8 GB of memory, 10 GB of free disk and a network co
 
 - Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes one to two and a half hours on 4 processors, depending on their speed.
 - Most of that is one row, `make swtest`, the tests on the simulator.
+- `--quick` leaves that row out and takes about a minute; run it first. `--full` is the whole check, for which the table and the times on this page stand.
 - While a row runs, the script prints a line every minute; more than a hundred such lines for `make swtest` are normal.
 
 ### 1.1 GitHub Codespaces
@@ -81,7 +82,8 @@ You need a GitHub account and a browser. Personal accounts have free hours every
 3. In the TERMINAL panel at the bottom, run:
 
    ```sh
-   scripts/workspace_check.sh
+   scripts/workspace_check.sh --quick
+   scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -116,7 +118,8 @@ For x86-64 and ARM64, including a Raspberry Pi 4 or 5 with 4 GB of memory or mor
 
    ```sh
    git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --quick
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -154,7 +157,8 @@ For Apple Silicon and Intel. Docker picks the image for your processor.
 
    ```sh
    git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --quick
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -181,7 +185,8 @@ In that shell, once:
 
 ```sh
 git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-scripts/workspace_check.sh
+scripts/workspace_check.sh --quick
+scripts/workspace_check.sh --full
 ```
 
 The volume `cleo` keeps the files after `exit`. To copy the waveform to your current folder, on the Mac:
@@ -212,7 +217,8 @@ For Windows 10 and 11 on x86-64 and ARM64, with the WSL 2 backend. Clone inside 
    ```sh
    cd ~ && pwd
    git clone https://github.com/NotCleo/JS-PE && cd JS-PE
-   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --quick
+   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -254,7 +260,8 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 5. In a new terminal of VS Code:
 
    ```sh
-   scripts/workspace_check.sh
+   scripts/workspace_check.sh --quick
+   scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -303,7 +310,8 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 4. Run the check. In every new shell, activate the environment first with `. .venv/bin/activate`.
 
    ```sh
-   scripts/workspace_check.sh
+   scripts/workspace_check.sh --quick
+   scripts/workspace_check.sh --full
    ```
 
    Expected last lines:
@@ -521,7 +529,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another |
 
-Everything else, with a program explained clock by clock: [ISA](../docs/isa.md). A step-by-step tutorial for writing programs: [ISA section 14](../docs/isa.md#14-write-your-own-program).
+Everything else, with a program explained clock by clock: [instruction set](../docs/isa.md). A step-by-step tutorial for writing programs: [instruction set section 14](../docs/isa.md#14-write-your-own-program).
 
 ## 6. Write your own protocol
 
@@ -680,7 +688,7 @@ The chip has not been made, so nothing in this section has run on hardware. The 
 | Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
 | PC | Python 3.11 or newer, `mpremote` (`pip install mpremote`) | USB |
 | Your device | 3.3 V levels, common ground | the Pmod header of its pads |
-| External parts | per protocol: [WIRING 5](../docs/wiring.md#5-external-parts-per-protocol) | between the header and the device |
+| External parts | per protocol: [wiring 5](../docs/wiring.md#5-external-parts-per-protocol) | between the header and the device |
 
 1. Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board.
    - If it fails: use a USB cable that carries data.
@@ -733,7 +741,7 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 | 48 MHz | most scripts in `host/examples`, USB low speed |
 | 40 MHz | Ethernet |
 
-Clock, reset, pin map, link operations and the points nobody has confirmed yet: [WIRING 7](../docs/wiring.md#7-the-demo-board).
+Clock, reset, pin map, link operations and the points nobody has confirmed yet: [wiring 7](../docs/wiring.md#7-the-demo-board).
 
 ### Without a board
 
@@ -788,7 +796,7 @@ mpremote cp build/uart.bin build/spi.bin build/i2c.bin host/jspe.py :
 - Expected: `1 passed`, `PASS: PASS 2, ...` (the RTL file also holds demo b), `18 words, ...`, `42 words, ...`. Time: 5 s, 31 s, under 1 s.
 - On the board: open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/wiring.md#controller-in-a-system-uart-spi-and-i2c-devices)).
 
-What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
+What these two show, and more uses: [applications](../docs/applications.md).
 
 ## 11. Troubleshooting
 
@@ -814,14 +822,14 @@ What these two show, and more uses: [APPLICATIONS](../docs/applications.md).
 
 | Looking for | Page |
 |---|---|
-| Every protocol: modes, rates, tests | [PROTOCOLS](../docs/protocols.md) |
-| Pins, parts, schematics, the board | [WIRING](../docs/wiring.md) |
-| How to read a waveform | [WAVEFORMS](../docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| How the chip works | [ARCHITECTURE](../docs/architecture.md), [ISA](../docs/isa.md) |
-| Tools and host library | [SOFTWARE](../docs/software.md) |
-| How it was checked | [VERIFICATION](../docs/verification.md) |
-| Uses | [APPLICATIONS](../docs/applications.md) |
-| Layout flow, area, timing, power | [IMPLEMENTATION](../docs/implementation.md), [AREA](../docs/area.md), [TIMING](../docs/timing.md), [POWER](../docs/power.md) |
-| What it cannot do | [LIMITS](../docs/limits.md) |
-| Why it is built this way | [DECISIONS](../docs/decisions.md) |
+| Every protocol: modes, rates, tests | [protocols](../docs/protocols.md) |
+| Pins, parts, schematics, the board | [wiring](../docs/wiring.md) |
+| How to read a waveform | [waveforms](../docs/waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| How the chip works | [architecture](../docs/architecture.md), [instruction set](../docs/isa.md) |
+| Tools and host library | [software](../docs/software.md) |
+| How it was checked | [verification](../docs/verification.md) |
+| Uses | [applications](../docs/applications.md) |
+| Layout flow, area, timing, power | [implementation](../docs/implementation.md), [area](../docs/area.md), [timing](../docs/timing.md), [power](../docs/power.md) |
+| What it cannot do | [limits](../docs/limits.md) |
+| Why it is built this way | [decisions](../docs/decisions.md) |
 | All drawings | [diagrams/](../diagrams/README.md), [your own](../diagrams/template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/) |

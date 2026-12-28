@@ -9,7 +9,7 @@ homepage: "https://github.com/NotCleo/JS-PE"
 bug-reports: "https://github.com/NotCleo/JS-PE/issues"
 depends: [
   "ocaml-base-compiler" {= "5.3.0"}
-  "dune" {= "3.21.0"}
+  "dune" {>= "3.11" & < "4.0"}
   "base" {= "v0.17.3"}
   "hardcaml" {= "v0.17.1"}
   "ppx_hardcaml" {= "v0.17.1"}

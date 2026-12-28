@@ -1,5 +1,5 @@
 # CI run ids cited by the diagrams; same ids as the docs on main. The final stamp pass moves docs and these together.
-GDS_SIGNOFF = "49389605957"   # gds, Gate 2 sign-off netlist, src = tag rtl-freeze (verification.md 4, verification.md, verification.md)
+GDS_SIGNOFF = "49389605957"   # gds, Gate 2 sign-off netlist, src = tag rtl-freeze (verification.md 4 and 8)
 GDS_GL = "50610213595"        # gds on main, gl_test 191/191 (verification.md 8)
 GDS_GL_SHA = "50c9b86"
 SDF = "50610217136"           # sdf, slow corner on the Gate 2 netlist (verification.md)

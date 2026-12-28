@@ -9,21 +9,21 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 - [2. The flow, step by step](#2-the-flow-step-by-step)
 - [3. What we changed in config.json, and why](#3-what-we-changed-in-configjson-and-why)
 - [4. SRAM power straps](#4-sram-power-straps)
-- [Did you change anything in the flow that we or Tiny Tapeout should know about? (SRAM power fixes, custom timing constraints, pinned tool versions)](#did-you-change-anything-in-the-flow-that-we-or-tiny-tapeout-should-know-about-sram-power-fixes-custom-timing-constraints-pinned-tool-versions)
-- [Clock and bit-rate calculations](#clock-and-bit-rate-calculations)
-- [5. Tools, languages and libraries](#5-tools-languages-and-libraries)
-- [6. ASIC terms used here](#6-asic-terms-used-here)
-- [7. CI workflows](#7-ci-workflows)
+- [5. Flow changes that Tiny Tapeout should know about](#5-flow-changes-that-tiny-tapeout-should-know-about)
+- [6. Tools, languages and libraries](#6-tools-languages-and-libraries)
+- [7. Clock and bit-rate calculations](#7-clock-and-bit-rate-calculations)
+- [8. ASIC terms used here](#8-asic-terms-used-here)
+- [9. CI workflows](#9-ci-workflows)
 
 ## 1. Goals and results
 
 | Goal | Target | Result | Details |
 |---|---|---|---|
-| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.059 ns slack; 60 MHz<br>not met | [TIMING](timing.md) |
-| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [AREA](area.md) |
-| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate<br>2.1 % per net | [POWER](power.md) |
-| Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [VERIFICATION](verification.md#4-timing-physical-and-power-sign-off) |
-| RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [ARCHITECTURE](architecture.md) |
+| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.059 ns slack; 60 MHz<br>not met | [timing](timing.md) |
+| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [area](area.md) |
+| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate<br>2.1 % per net | [power](power.md) |
+| Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](verification.md#4-timing-physical-and-power-sign-off) |
+| RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [architecture](architecture.md) |
 
 The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.yaml` differs from it.
 
@@ -81,6 +81,13 @@ The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.
 | `FP_PDN_VPITCH`, `VOFFSET`, `VSPACING` | 67.66, 17.39, 3.52 µm | lines the power stripes up with the SRAM's<br>supply columns |
 | `RUN_KLAYOUT_DRC`, `RUN_MAGIC_DRC` | 1, 0 | the KLayout deck is the one for this process |
 
+Checks and constraints that go with these settings:
+
+- There is no SDC file of our own. The flow uses the generic one of LibreLane ([review](spec/sdc_review.md)): 4 ns input and output delay, 0.25 ns clock uncertainty, 5 % derating, no false paths and no multicycle paths.
+- The KLayout deck is also the one that the Tiny Tapeout precheck uses for this process (D129).
+- `ERROR_ON_ILLEGAL_OVERLAPS` is 0, because the abstract of the SRAM macro has a blocked area that holds no metal in the real layout (D129).
+- One LibreLane version used the pad cells of the library as buffers, so they are excluded (D434).
+
 Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup in the slow corner (D119 to D121). Other experiments are in [flow_sweep](spec/flow_sweep.md).
 
 ## 4. SRAM power straps
@@ -88,44 +95,47 @@ Tried and taken back: area-first synthesis and a fanout limit of 16 failed setup
 - The first layout with the SRAM passed DRC and timing but failed LVS: the power grid generator had cut every stripe at the macro's edge, so the supply pins were not connected (D128).
 - [src/pdn_cfg.tcl](../src/pdn_cfg.tcl) reads the macro's supply columns from its abstract and draws a Metal4 strap over each of the 40 (D129, D130).
 - For the current PDK version the macro moved to y = 18.9 µm and the stripes were shifted to match (D370).
-- Until this worked, a 128-word memory in flip-flops was the product. It stays as a build option, `-DJSPE_MEM_FLOP`.
-
-## Did you change anything in the flow that we or Tiny Tapeout should know about? (SRAM power fixes, custom timing constraints, pinned tool versions)
-
-Yes, in three places. All of them are in [src/config.json](../src/config.json) and [src/pdn_cfg.tcl](../src/pdn_cfg.tcl); the layout is made by the unchanged Tiny Tapeout action, and nothing was edited by hand.
-
-SRAM power:
-
-- The stock power grid stops at the edge of a macro, which left the supply pins of the SRAM open. LVS found it (D128).
-- Our own `PDN_CFG` script adds a Metal4 strap over each of the 40 supply columns of the macro (D129, D130, D370).
 - The stripes have another pitch and offset than the template (67.66 and 17.39 µm instead of 50 µm), so that they meet the columns.
 - `VDD!` and `VDDARRAY!` of the macro are both connected to `VPWR`, `VSS!` to `VGND`.
-- Any design with this SRAM macro in the stock flow needs the same fix. Section 4 has the details.
+- Until this worked, a 128-word memory in flip-flops was the product. It stays as a build option, `-DJSPE_MEM_FLOP`.
 
-Timing constraints:
+## 5. Flow changes that Tiny Tapeout should know about
 
-- There is no SDC file of our own. The flow uses the generic one of LibreLane ([review](spec/sdc_review.md)).
-- Its values: 20 ns clock period, 4 ns input and output delay, 0.25 ns clock uncertainty, 5 % derating. There are no false paths and no multicycle paths.
-- We set the clock period and the hold margins, and asked for stricter repair: slew and capacitance to half of the limit, wires split at 200 µm.
-- Placement follows the critical paths, and repair runs once more after global routing.
+<a id="did-you-change-anything-in-the-flow-that-we-or-tiny-tapeout-should-know-about-sram-power-fixes-custom-timing-constraints-pinned-tool-versions"></a>
 
-Checks that differ from the template:
+The layout is made by the unchanged Tiny Tapeout action, and nothing was edited by hand. All changes are in [src/config.json](../src/config.json) and [src/pdn_cfg.tcl](../src/pdn_cfg.tcl):
 
-- KLayout DRC is on and Magic DRC is off. The KLayout deck is the one that the precheck uses for this process (D129).
-- `ERROR_ON_ILLEGAL_OVERLAPS` is 0, because the abstract of the macro has a blocked area that holds no metal in the real layout (D129).
-- Pad cells of the library are excluded from synthesis. One LibreLane version used them as buffers (D434).
+- SRAM power: the stock power grid leaves the supply pins of the SRAM macro open. Any design with this macro in the stock flow needs the same fix ([section 4](#4-sram-power-straps)).
+- Timing: the constraints are the stock ones at 20 ns; only the hold margins and the repair limits are stricter ([section 3](#3-what-we-changed-in-configjson-and-why)).
+- Checks: KLayout DRC is on and Magic DRC is off, and one overlap check is off because of the macro's abstract ([section 3](#3-what-we-changed-in-configjson-and-why)).
+- Tool versions: the layout tools are not pinned by us, they come with the action ([section 6](#6-tools-languages-and-libraries)).
 
-Tool versions:
+## 6. Tools, languages and libraries
+
+| Area | Used |
+|---|---|
+| Languages | Verilog-2005, Python 3.11, MicroPython, Cleo assembly, OCaml with Hardcaml, Tcl, YAML |
+| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1, OpenROAD, OpenSTA, KLayout, Netgen |
+| Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev |
+| AI | Claude Code with Fable 5.2, Opus 5.5 and 5.6, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
+
+| Item | Version |
+|---|---|
+| LibreLane | 3.1.0rc1, in the Tiny Tapeout action `ttihp27a` |
+| PDK | IHP SG13 CMOS5L, open_pdks commit e73adb4 |
+| Python packages | cocotb 2.0.1, pytest 8.4.2, pytest-xdist 3.8.0, pyyaml 6.0.3, pioasm 1.3.8 ([requirements.txt](../requirements.txt)) |
+| Hardcaml port | OCaml 5.3.0, Hardcaml v0.17.1 |
 
 - We do not pin the layout tools: they come with the Tiny Tapeout action `ttihp27a`, which moved several times during the project.
-- The sign-off run of these pages used LibreLane 3.1.0rc1 and PDK commit e73adb4.
 - The run on the submitted tag used LibreLane 3.1.0 with the same PDK. The slack changed by at most 0.002 ns (D574).
 - Icarus Verilog, Yosys and SymbiYosys are pinned: one release of the OSS CAD Suite, checked by its SHA-256 (D281).
-- The Python packages are pinned in [requirements.txt](../requirements.txt).
+- CI runs docs, gds, test, freeze and spice on Ubuntu 26.04 with Python 3.11, as the Tiny Tapeout template does, and the other jobs on Ubuntu 24.04 (one of them with Python 3.12); the image pins Ubuntu 24.04 with Python 3.12.3, because that release keeps the exact tool versions.
 
-## Clock and bit-rate calculations
+<a id="clock-and-bit-rate-calculations"></a>
 
-How the clock and the fastest rate of each protocol follow from a few numbers. The measured counts are in [TIMING 5](timing.md#5-cycle-counts-per-scenario).
+## 7. Clock and bit-rate calculations
+
+How the clock and the fastest rate of each protocol follow from a few numbers. The measured counts are in [timing 5](timing.md#5-cycle-counts-per-scenario).
 
 ### The common case: UART, SPI, I2C and similar
 
@@ -193,25 +203,9 @@ How exact a UART has to be:
 ### The host link
 
 - The bit time is 16, 8 or 4 clocks by definition, so the ratio is exact at every clock frequency. The host's baud rate is the clock divided by that number.
-- The error budget: [TIMING 2.1](timing.md#21-the-host-link-16-8-or-4-clocks-per-bit).
+- The error budget: [timing 2.1](timing.md#21-the-host-link-16-8-or-4-clocks-per-bit).
 
-## 5. Tools, languages and libraries
-
-| Area | Used |
-|---|---|
-| Languages | Verilog-2005, Python 3.11, MicroPython, Cleo assembly, OCaml with Hardcaml, Tcl, YAML |
-| ASIC flow | Tiny Tapeout IHP template, LibreLane 3.1.0rc1, OpenROAD, OpenSTA, KLayout, Netgen |
-| Verification | cocotb, Icarus Verilog, Verilator, Yosys, SymbiYosys, pytest, sigrok-cli 0.7.2, OpenOCD 0.12.0+dev |
-| AI | Claude Code with Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; a claude.ai chat for the plan |
-
-| Item | Version |
-|---|---|
-| LibreLane | 3.1.0rc1, in the Tiny Tapeout action `ttihp27a` |
-| PDK | IHP SG13 CMOS5L, open_pdks commit e73adb4 |
-| Python packages | cocotb 2.0.1, pytest 8.4.2, pytest-xdist 3.8.0, pyyaml 6.0.3, pioasm 1.3.8 ([requirements.txt](../requirements.txt)) |
-| Hardcaml port | OCaml 5.3.0, Hardcaml v0.17.1 |
-
-## 6. ASIC terms used here
+## 8. ASIC terms used here
 
 | Term | Meaning in this project |
 |---|---|
@@ -226,7 +220,7 @@ How exact a UART has to be:
 | DRC | design rule check: every shape can be manufactured |
 | SDF, SPEF | files with the delays, and with the wire resistance and capacitance, of the layout |
 
-## 7. CI workflows
+## 9. CI workflows
 
 | Workflow | Runs on | Checks | Typical time |
 |---|---|---|---|
@@ -241,7 +235,8 @@ How exact a UART has to be:
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
 | [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet | about 1 min |
 | [spice](../.github/workflows/spice.yaml) | push that touches the circuits or<br>the wiring page | every external circuit in ngspice<br>against its calculation | about 1 min |
-| [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that touch<br>`src/` or `info.yaml` | `src/` and `info.yaml` equal the tag<br>`rtl-freeze` | under 1 min |
+| [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that<br>touch<br>`src/` or `info.yaml` | `src/` and `info.yaml` equal the tag<br>`rtl-freeze` | under 1 min |
+| [workspace](../.github/workflows/workspace.yaml) | main, and pull requests that<br>touch the<br>image, the [guide](../template/README.md), scripts or<br>tools | the Docker image on two processors, and<br>the guide followed step by step | 1 h 30 min to 2 h 30 min |
 
 ### Jobs that are split
 
@@ -294,4 +289,3 @@ GitHub keeps them for 90 days; no workflow sets another time.
 - verify has a switch for the mutation runs, which are off by default. full takes the number of the layout run whose netlist it tests.
 - full also starts by itself every Sunday at 03:00 UTC.
 - sdf, neteq and power read the netlist of the sign-off run, not the newest one. Its number is written in the workflow file.
-- workspace is not in the table above: it builds the Docker image and follows the [guide](../template/README.md) step by step, on main and on pull requests that change it.

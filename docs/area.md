@@ -110,7 +110,7 @@ each: sequencer, timer, shifter, ALU, four logical pins
 
 - One IHP `RM_IHPSG13_1P_512x16` macro (512 words of 16 bits, single port) holds programs, tables and buffers. It takes 45 309 µm², 9 % of the placed area.
 - The fallback in flip-flops (`-DJSPE_MEM_FLOP`) holds only 128 words and takes 162 095 µm² synthesized.
-- How its supply pins are connected: [IMPLEMENTATION](implementation.md#4-sram-power-straps).
+- How its supply pins are connected: [implementation](implementation.md#4-sram-power-straps).
 
 ## 6. Measure it again
 

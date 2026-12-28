@@ -13,4 +13,4 @@
 | `top.io.def` | layout with pins (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 5.3 MB |
 | `top.io.odb` | layout with pins (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/49389605957/artifacts/16811769234) | 16.4 MB |
 | [info.yaml](../../info.yaml) | pin names | repository | 2.5 kB |
-| [pins.md](../../docs/spec/pins.md) | pin specification | repository | 13.5 kB |
+| [pins.md](../../docs/spec/pins.md) | pin specification | repository | 13.6 kB |

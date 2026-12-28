@@ -85,7 +85,7 @@ jobs:
       - name: CI statistics
         run: python scripts/ci_stats.py --check
 
-      # D567: every scenario builds, with one CRC/LFSR user per chip
+      # D567, D618: every scenario builds, with one CRC/LFSR user per chip and no code in the fixed data words
       - name: scenario images
         run: python scripts/scn_load.py check
 

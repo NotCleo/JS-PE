@@ -7,7 +7,7 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| [bmc_k_induction.rpt](../../../formal/RESULTS.md) | bounded and k-induction results per property | repository | 35.9 kB |
+| [bmc_k_induction.rpt](../../../formal/RESULTS.md) | bounded and k-induction results per property | repository | 35.8 kB |
 | [alu.sby](../../../formal/alu.sby) | proof script: engine registers and ALU | repository | 359 B |
 | [arb.sby](../../../formal/arb.sby) | proof script: memory arbiter | repository | 314 B |
 | [epins.sby](../../../formal/epins.sby) | proof script: engine logical pins | repository | 353 B |

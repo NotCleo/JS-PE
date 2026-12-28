@@ -13,10 +13,10 @@
 | Script | What it does | Called by |
 |---|---|---|
 | [doc_lint.py](doc_lint.py) | compares links, counts and tables in the documents with their sources | `make check`, docs workflow |
-| [files_index.py](files_index.py) | writes the file list of [files/](../files/README.md) | `make check`, docs workflow |
-| [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository and runs the quick commands of the guide | by hand |
+| [files_index.py](files_index.py) | writes the file list of [files/](../files/README.md) and the sizes in its folder guides | `make check`, docs workflow |
+| [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow | by hand |
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
-| [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table | by hand, workspace workflow |
+| [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table; `--quick` takes about a minute | by hand, workspace workflow |
 | [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
@@ -63,7 +63,7 @@
 | [scn_rec.py](scn_rec.py) | records the pads while a test runs | cycles.py |
 | [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
 | [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
-| [scn_load.py](scn_load.py) | measures how long each program takes to load | cycles.py, docs workflow |
+| [scn_load.py](scn_load.py) | measures how long each program takes to load; `check` builds every program and scenario and finds two CRC users or code in the data region | cycles.py, `make check`, docs workflow |
 | [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/isa.md#14-write-your-own-program) as printed | `make check` |
 | [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
 

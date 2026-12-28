@@ -7,6 +7,12 @@
 - Parts between `<!-- name:begin -->` and `<!-- name:end -->` are written by a script. Change the script or its data, not the text.
 - `make check` refuses dead links, old counts and images that are too large.
 
+## Where to start
+
+- 10-minute overview: [root README 1](../README.md#1-cleo-a-programmable-protocol-emulator-asic), [write-up](writeup.md), [limits](limits.md).
+- 30-minute check of the silicon and the verification: [all methods in one table](verification.md#2-all-methods-in-one-table), [timing](timing.md#1-slack-per-corner), [flow and CI](implementation.md), [reports of each step](../files/README.md), [run behind each number](log_index.md).
+- Process and AI: [story](story.md), [bugs](bugs.md), [AI usage](ai_usage.md), [decisions](decisions.md).
+
 ## Understand the chip
 
 | File | What a reader finds | Question it answers |
@@ -32,7 +38,7 @@
 
 | File | What a reader finds | Question it answers |
 |---|---|---|
-| [verification.md](verification.md) | methods, results, gaps, [all methods in one table](verification.md#20-all-methods-in-one-table) | How do you know it works? |
+| [verification.md](verification.md) | methods, results, gaps, [all methods in one table](verification.md#2-all-methods-in-one-table) | How do you know it works? |
 | [timing.md](timing.md) | slack, clock rules, reaction times, cycle counts per scenario | How fast is it? |
 | [power.md](power.md) | power per workload and corner, supply drop | How much power does it take? |
 | [area.md](area.md) | area by cell, module and block | How full is the die? |

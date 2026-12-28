@@ -2,7 +2,8 @@
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 # Ubuntu's archive as it was at this time: the exact versions below stay available there.
-# The base image has no certificates yet; apt checks the signature of the package lists in any case.
+# The base image has no certificates yet, so Verify-Peer is off for this one step: the file 99build is removed in the same layer.
+# apt still checks the signature of the package lists with the archive keyring, and the hash of every package.
 ARG SNAPSHOT=20261225T000000Z
 RUN printf 'Types: deb\nURIs: https://snapshot.ubuntu.com/ubuntu/%s\nSuites: noble noble-updates noble-security\nComponents: main universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
       "$SNAPSHOT" > /etc/apt/sources.list.d/ubuntu.sources \
