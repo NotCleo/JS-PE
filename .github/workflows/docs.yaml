@@ -3,26 +3,6 @@ name: docs
 on:
   push:
     branches: ['**']  # branches only: a tag push (rtl-freeze move) runs nothing (D445)
-    paths:
-      - 'docs/**'
-      - '**.md'
-      - 'info.yaml'
-      - 'formal/RESULTS.md'
-      - 'sw/tests/**'
-      - 'test/**'
-      - 'scripts/doc_lint.py'
-      - 'scripts/isa_card.py'
-      - 'scripts/tutorial_check.py'
-      - 'scripts/mdblock.py'
-      - 'scripts/files_index.py'
-      - 'scripts/program_sizes.py'
-      - 'scripts/ci_stats.py'
-      - 'host/jspe.py'
-      - 'sw/jspe_asm.py'
-      - 'files/**'
-      - 'scripts/scn_load.py'
-      - 'diagrams/**'
-      - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
 concurrency:
@@ -33,6 +13,28 @@ permissions:
   contents: read
 
 jobs:
+  # the quick tasks of cleo.sh in the published image, as a reader starts them (template/README.md, "Run anything")
+  runner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: list, check, one protocol, a new protocol, a scenario
+        run: |
+          cat > "$RUNNER_TEMP/tasks.sh" <<'T'
+          set -ex
+          # as the dev container does: the packages of this commit, if the image is older
+          pip install -q --disable-pip-version-check --require-hashes --no-build-isolation -r requirements.lock
+          ./cleo.sh list
+          ./cleo.sh check
+          ./cleo.sh run-protocol PROTOCOL=uart_tx BACKEND=iss
+          ./cleo.sh scenario BACKEND=iss
+          ./cleo.sh new-protocol NEW=ci_example BACKEND=iss
+          T
+          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" -v "$RUNNER_TEMP:/ci:ro" ghcr.io/notcleo/cleo:latest bash /ci/tasks.sh
+
   docs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20

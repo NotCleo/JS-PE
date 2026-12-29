@@ -4,7 +4,7 @@
 
 - These scripts run the checks, turn long tool output into short reports, and write the tables of the documents.
 - They are not part of the chip. The design is in [src/](../src), the assembler and the simulator are in [sw/](../sw).
-- Most run through a `make` target; `make help` lists them all.
+- Most run through a `make` target; `make help` lists them all. [cleo.sh](../cleo.sh) puts the targets together into tasks.
 - The comment at the top of each file gives its arguments.
 - "By hand" in the last column means that no target or CI workflow calls the script.
 
@@ -18,6 +18,7 @@
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
 | [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table; `--quick` takes about a minute | by hand, workspace workflow |
 | [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
+| [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
 

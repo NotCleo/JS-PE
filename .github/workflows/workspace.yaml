@@ -111,6 +111,8 @@ jobs:
         run: npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
       - name: a scenario on the RTL inside it
         run: npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
+      - name: cleo.sh inside it
+        run: npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . ./cleo.sh run-protocol
 
   native:
     runs-on: ubuntu-24.04
@@ -121,6 +123,8 @@ jobs:
           fetch-depth: 0
       - name: the steps of the guide
         run: scripts/guide_steps.sh 1.6
+      - name: cleo.sh in that clone
+        run: cd ~/guide/JS-PE && ./cleo.sh list && ./cleo.sh run-protocol
       - name: summary
         if: always()
         run: |

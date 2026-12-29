@@ -29,7 +29,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 
 | Workflow | What runs | Started by | Shards | What it keeps |
 |---|---|---|---|---|
-| [docs](../.github/workflows/docs.yaml) | document checks, Tiny Tapeout datasheet build | push on documents and tests | none | nothing |
+| [docs](../.github/workflows/docs.yaml) | document checks, Tiny Tapeout datasheet build, quick tasks of cleo.sh | every push | none | nothing |
 | [freeze](../.github/workflows/freeze.yaml) | `src/` and `info.yaml` equal the tag rtl-freeze | push to main, pull requests that touch them | none | nothing |
 | [test](../.github/workflows/test.yaml) | system tests on the RTL, block tests | push on RTL, tests, programs | 4, with 4 tests at a time | results, logs of failed runs |
 | [verify](../.github/workflows/verify.yaml) | assembler and simulator tests, formal proofs, equivalence with the RTL before | push on RTL, tools, spec; planted errors only by hand | 4 for the tests | results, proof tables |
