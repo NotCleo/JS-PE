@@ -192,10 +192,10 @@ verify() {  # program, hint if it does not exist
   sigrok "$sig"
 }
 
-hardcaml_ready() {
-  command -v dune > /dev/null && return 0
-  command -v opam > /dev/null && opam switch list --short 2> /dev/null | grep -qx jspe-hardcaml && eval "$(opam env --switch=jspe-hardcaml --set-switch)" \
-    && command -v dune > /dev/null
+hardcaml_ready() {  # the switch of src_hardcaml/README.md if it is there, else the one in use; it must have the packages
+  command -v opam > /dev/null || return 1
+  if opam switch list --short 2> /dev/null | grep -qx jspe-hardcaml; then eval "$(opam env --switch=jspe-hardcaml --set-switch)"; fi
+  [ -n "$(opam list --installed --short ppx_hardcaml 2> /dev/null)" ] && command -v dune > /dev/null
 }
 
 port_equals_rtl() {
@@ -221,7 +221,7 @@ T
 # ---- the tasks
 task_check() {
   keep formal/RESULTS.md
-  HINT="the first FAIL row names the tool; its output is in build/workspace/. After a change in src/ the row make check fails: use change-rtl"
+  HINT="the first FAIL row; its output is in build/workspace/. Wrong versions: install again, section 1 of the guide. After a change in src/ make check fails: use change-rtl"
   step "all checks passed" "scripts/workspace_check.sh --quick"
 }
 
@@ -339,7 +339,7 @@ The port needs OCaml 5.3.0 and Hardcaml v0.17.1. The image does not have them. O
 
 Without an installation: the hardcaml workflow does the same on your fork, gh workflow run hardcaml.yaml -R <you>/JS-PE
 T
-    not_run "no opam switch jspe-hardcaml and no dune, see the steps above"
+    not_run "no opam switch with ppx_hardcaml and dune, see the steps above"
   fi
   port_equals_rtl
 }
