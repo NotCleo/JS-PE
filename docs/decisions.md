@@ -4821,3 +4821,15 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader who follows the submitted version gets the same tools and the same values on every page
 - Cost: 0, no chip change
 - Affects: D593, D622
+
+### D627
+
+2026-12-29
+
+- One entry point, `cleo.sh`, for every task of a user or a reviewer. Its TASKS lines are the only list of tasks: `list`, `help` and the CI job read them from the file. Every task calls the make targets and scripts that exist already.
+- The tests of a program come from the tables in protocols.md (scripts/program_tests.py), not from a second list.
+- The docs workflow runs on every push now and has a job with the quick tasks in the published image.
+- Rejected: more make targets for the same tasks (no place for explanations and settings that a reader switches on by hand)
+- Reason: a reader needs one command to find and run everything
+- Cost: 2 scripts, one CI job of a few minutes on every push, no chip change
+- Affects: D593, D594

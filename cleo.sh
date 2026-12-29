@@ -5,25 +5,25 @@
 #   ./cleo.sh list                     every task with its time; ./cleo.sh help <task> shows its commands without running them
 
 # ============================================ TASKS ============================================
-# Remove the "#" at the start of a line to switch the task on. The times are for 16 processors.
+# Remove the "#" at the start of a line to switch the task on. Times: measured with J=4 on a laptop, everything and the two CI tasks are estimates.
 tasks() { :
-# run check             # 1 min    | setup check: every tool runs once, documents and generated files agree
-# run run-protocol      # 1 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
+# run check             # 1.5 min  | setup check: every tool runs once, documents and generated files agree
+# run run-protocol      # 3 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run new-protocol      # 30 s     | make the files of a new protocol called NEW, then assemble and test it
-# run verify-existing   # 15 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
-# run verify-new        # 10 min   | the same for your protocol NEW
-# run custom-verify     # 1 min    | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
+# run verify-existing   # 50 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
+# run verify-new        # 3 min    | the same for your protocol NEW
+# run custom-verify     # 30 s     | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
 # run scenario          # 10 s     | run the bench of the file SCENARIO
-# run application       # 1 min    | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
+# run application       # 1-12 min | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
 # run formal            # 5 s      | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s     | plant errors in the RTL block BLOCK: the proofs must find each one
 # run hardcaml          # 5 min    | prove that the Hardcaml port equals the Verilog (needs OCaml, see src_hardcaml/)
-# run interop           # 5 min    | outside software against the simulated chip: OpenOCD, USB/IP, ARP
-# run change-rtl        # 30 min   | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
+# run interop           # 20 min   | outside software against the simulated chip: OpenOCD, USB/IP, ARP
+# run change-rtl        # 1.5 h    | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
 # run board             # 10 s     | build an image for the demo board, copy it and run it (never run on a board yet)
 # run gate-level        # 2 h, CI  | explains how to run every RTL test on the netlist of the layout, on your fork
 # run layout            # 2 h, CI  | explains how to build the chip layout, on your fork
-# run everything        # 2 h      | the full local set, one after the other, with a table at the end
+# run everything        # 5 h      | the full local set, one after the other, with a table at the end
 }
 
 # =========================================== SETTINGS ==========================================
