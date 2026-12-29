@@ -9,6 +9,7 @@ A guide from a fresh clone to your own protocol on Cleo, in the simulator, on th
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 
+- [Run anything](#run-anything)
 - [0. Who this is for, and what is here](#0-who-this-is-for-and-what-is-here)
 - [1. Install](#1-install)
 - [2. First check](#2-first-check)
@@ -22,6 +23,33 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 - [10. End-to-end demos](#10-end-to-end-demos)
 - [11. Troubleshooting](#11-troubleshooting)
 - [12. Where everything is](#12-where-everything-is)
+
+## Run anything
+
+After the [installation](#1-install), one script runs every task of this guide: [cleo.sh](../cleo.sh), in the image, in a codespace and on Ubuntu.
+
+```sh
+./cleo.sh list
+./cleo.sh help run-protocol
+```
+
+- `list` prints every task with its time. `help` prints the commands of one task without running them.
+- From the command line: `./cleo.sh run-protocol PROTOCOL=spi_ctrl`. Several settings go one after the other: `./cleo.sh scenario SCENARIO=scenarios/meter.yaml BACKEND=iss`.
+- Or open the file, remove the `#` in front of the tasks you want, change the settings below them and run `./cleo.sh`.
+- Each task shows its commands and what to expect. The last line says `PASS`, `FAIL` with a hint, or `NOT RUN` with the reason.
+
+| You want to | Task |
+|---|---|
+| see that the setup works | `check` |
+| run a protocol, or everything that checks it | `run-protocol`, `verify-existing` |
+| write your own and check it | `new-protocol`, `verify-new`, `custom-verify` |
+| see a use of the chip | `scenario`, `application` |
+| look at the proofs and the comparisons with outside software | `formal`, `mutation`, `hardcaml`, `interop` |
+| change the RTL, build the layout | `change-rtl`, `gate-level`, `layout` |
+| go to the board | `board` |
+| run all of it | `everything` |
+
+The sections below explain each step.
 
 ## 0. Who this is for, and what is here
 

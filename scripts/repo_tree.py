@@ -27,6 +27,7 @@ LICENSE | Apache-2.0
 Makefile | every command, listed by make help
 PROGRESS.md | progress log of the AI-assisted work
 README.md | this page
+cleo.sh | one script for every task, ./cleo.sh list
 info.yaml | Tiny Tapeout project file: pins, sources, tiles
 requirements.lock | the same packages with hashes
 requirements.txt | every Python package with its version
