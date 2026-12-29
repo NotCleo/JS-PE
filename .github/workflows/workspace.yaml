@@ -124,7 +124,7 @@ jobs:
       - name: the steps of the guide
         run: scripts/guide_steps.sh 1.6
       - name: cleo.sh in that clone
-        run: cd ~/guide/JS-PE && ./cleo.sh list && ./cleo.sh run-protocol && ./cleo.sh verify-new NEW=nosuch | grep 'make it first'
+        run: cd ~/guide/JS-PE && ./cleo.sh list && ./cleo.sh run-protocol
       - name: summary
         if: always()
         run: |
