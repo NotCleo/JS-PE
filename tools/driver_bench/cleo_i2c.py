@@ -15,10 +15,18 @@ EDGE = 32               # clk after every edge: i2c_tgt.s needs phases >= 30
 
 class Lm75:
     # the RP2350's part: register map of an LM75 behind i2c_tgt.s
-    def __init__(self, temp=0x1980):
-        self.regs = {0: [temp >> 8, temp & 255], 1: [0], 2: [0x4B, 0], 3: [0x50, 0]}
+    CONF = (0,)
+
+    def __init__(self):
+        self.regs = {1: list(self.CONF), 2: [0x4B, 0], 3: [0x50, 0]}
+        self.set(25500)
         self.ptr, self.k = 0, 0
         self.log = []
+
+    def set(self, mdeg):
+        # 11-bit format, 0.125 degrees per step
+        v = mdeg // 125 << 5 & 0xFFFF
+        self.regs[0] = [v >> 8, v & 255]
 
     def write(self, data):
         if data:
@@ -40,14 +48,19 @@ class Lm75:
 
 class Tmp102(Lm75):
     # as above, two-byte registers; bits the part never lets a write change: CONF resolution and alert
-    def __init__(self, temp=0x1980):
-        super().__init__(temp)
-        self.regs[1] = [0x60, 0xA0]
+    CONF = (0x60, 0xA0)
 
     def write(self, data):
         super().write(data)
         if self.ptr == 1 and len(data) > 1:
             self.regs[1][0] = self.regs[1][0] & 0x9F | 0x60
+            self.set(self.mdeg)
+
+    def set(self, mdeg):
+        # 0.0625 degrees per step; extended mode (CONF bit 4, which the kernel driver sets) has 13 bits instead of 12
+        self.mdeg = mdeg
+        v = mdeg * 16 // 1000 << (3 if self.regs[1][1] & 0x10 else 4) & 0xFFFF
+        self.regs[0] = [v >> 8, v & 255]
 
 
 class Target:
@@ -116,7 +129,7 @@ class Target:
 
 
 def serve(sock, tgt, stop, log):
-    # one reply per guest edge, one more whenever the chip changes the bus by itself
+    # one reply per guest edge, with its number, one more whenever the chip changes the bus by itself
     text, sent, n = b"", (1, 1), 0
     while not stop.is_set():
         wait = tgt.holding()
@@ -126,7 +139,7 @@ def serve(sock, tgt, stop, log):
                 if tgt.levels() != sent:
                     tgt.run(EDGE)
                     sent = tgt.levels()
-                    sock.sendall(b"L %d %d\n" % sent)
+                    sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
             continue
         got = sock.recv(65536)
         if not got:
@@ -139,9 +152,9 @@ def serve(sock, tgt, stop, log):
                 log("bridge: %s" % ln.decode())
                 continue
             tgt.edge(f[2].decode(), int(f[3]), int(f[1]))
-            sent = tgt.levels()
-            sock.sendall(b"L %d %d\n" % sent)
             n += 1
+            sent = tgt.levels()
+            sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
 
 
 def bit_rate(wave):

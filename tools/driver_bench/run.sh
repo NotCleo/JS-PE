@@ -8,12 +8,25 @@ mkdir -p "$cache/dl" "$cache/out"
 kvm=()
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then kvm=(--device /dev/kvm --group-add "$(stat -c %g /dev/kvm)"); fi
 
-# $1 = network: host only to download (nothing is configured), none for every run with drivers
+# waits while less than 2 GB of memory is available
+room() {
+  while [ "$(awk '/^MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)" -lt 2048 ]; do
+    echo "less than 2 GB of memory available, waiting"; sleep 30
+  done
+}
+
+# $1 = network: host only to download (nothing is configured), none for every run with drivers.
+# A light job: 2 vCPUs and 2 GB for the guest, one process for the simulator, lowest priority (nice inside, too: the
+# container is not a child of this shell)
 box() {
   local net=$1; shift
-  flock /tmp/cleo-heavy.lock nice -n 10 docker run --rm --init --name cleo-driver-bench --network "$net" \
-    --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 4g --cpus 4 --cpu-shares 256 --cap-drop ALL \
-    -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" "$@"
+  room
+  trap 'docker stop -t 5 cleo-driver-bench > /dev/null 2>&1 || true' EXIT      # also when this script is stopped
+  trap 'exit 130' INT TERM
+  nice -n 10 docker run --rm --init --name cleo-driver-bench --network "$net" \
+    --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 3g --cpus 3 --cpu-shares 256 --cap-drop ALL \
+    -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
+  wait $!
 }
 
 case ${1:-} in

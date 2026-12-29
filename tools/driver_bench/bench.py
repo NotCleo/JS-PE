@@ -31,7 +31,7 @@ class Vm:
         self.kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
         self.bridge = WORK + "/bridge.sock"
         cmd = ["qemu-system-x86_64", "-accel", "kvm" if self.kvm else "tcg", "-cpu", "host" if self.kvm else "max",
-               "-smp", "2", "-m", "2048", "-display", "none", "-serial", "file:%s/console.log" % OUT,
+               "-smp", "2", "-m", "2048", "-display", "none", "-vga", "none", "-serial", "file:%s/console.log" % OUT,
                "-drive", "file=%s,if=virtio,format=qcow2,snapshot=%s" % (disk, "on" if snapshot else "off"),
                "-nic", "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22",
                "-device", "virtio-serial-pci", "-chardev", "socket,id=br,path=%s,server=on,wait=off" % self.bridge,
@@ -123,6 +123,38 @@ def hold(vm, limit=240):
         time.sleep(1)
 
 
+def link(vm, tgt, stop, debug=False):
+    # the harness in the guest: glue module built, bridge connected to the simulated chip
+    import cleo_i2c as ci
+    vm.copy(HERE + "/guest", "guest")
+    vm.ssh("make -s -C guest", 180)
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(vm.bridge)
+    threading.Thread(target=ci.serve, args=(s, tgt, stop, log), daemon=True).start()
+    vm.ssh("sudo sh -c 'nohup python3 guest/bridge.py %s > /tmp/bridge.log 2>&1 &'; for i in $(seq 100); do "
+           "grep -q ready /tmp/bridge.log && exit 0; sleep 0.1; done; cat /tmp/bridge.log; exit 1"
+           % ("--debug" if debug else ""))
+    log("bridge is ready")
+
+
+def probe():
+    # three raw reads with everything logged on both sides
+    import cleo_i2c as ci
+    tgt, vm, stop = ci.Target(ci.Lm75()), Vm(GUEST), threading.Event()
+    try:
+        vm.wait()
+        link(vm, tgt, stop, debug=True)
+        vm.ssh("sudo insmod guest/cleo_glue.ko udelay=100 timeout_ms=1000")
+        log(vm.ssh("for i in 1 2 3; do sudo i2ctransfer -y 7 w1@0x48 0 r2 2>&1; done", 60, check=False))
+        open(OUT + "/probe_guest.txt", "w").write(vm.ssh("cat /tmp/bridge.log /tmp/bridge.trace"))
+        json.dump(tgt.wave, open(OUT + "/probe_wave.json", "w"))
+        log(vm.ssh("cat /sys/kernel/debug/sched/preempt 2>/dev/null; sudo dmesg | grep -A3 'cut here' | head", check=False))
+    finally:
+        stop.set()
+        vm.off()
+        log("RESULT")
+
+
 def spike():
     import cleo_i2c as ci
     if os.path.exists(OUT + "/release"):
@@ -135,14 +167,7 @@ def spike():
     bus = "/sys/bus/i2c/devices/i2c-7/"
     try:
         vm.wait()
-        vm.copy(HERE + "/guest", "guest")
-        vm.ssh("make -s -C guest", 180)
-        s = socket.socket(socket.AF_UNIX)
-        s.connect(vm.bridge)
-        threading.Thread(target=ci.serve, args=(s, tgt, stop, log), daemon=True).start()
-        vm.ssh("sudo sh -c 'nohup python3 guest/bridge.py > /tmp/bridge.log 2>&1 &'; for i in $(seq 100); do "
-               "grep -q ready /tmp/bridge.log && exit 0; sleep 0.1; done; cat /tmp/bridge.log; exit 1")
-        log("bridge is ready")
+        link(vm, tgt, stop)
         # raw transfers through i2c-dev: rate and errors at three half-bit times
         for ud in (10, 100, 1000):
             vm.ssh(glue % (ud, 1000))
@@ -161,8 +186,8 @@ def spike():
             t = time.monotonic()
             vm.ssh("echo %s 0x48 | sudo tee %snew_device" % (name, bus), 60)
             r = {"probe_s": round(time.monotonic() - t, 2), "reads": []}
-            for raw, want in ((0x1980, 25500), (0x7D00, 125000), (0xE700, -25000)):
-                dev.regs[0] = [raw >> 8, raw & 255]
+            for want in (25500, 125000, -25000):
+                dev.set(want)
                 time.sleep(1.6)                                             # a driver may cache a sample
                 t = time.monotonic()
                 v = vm.ssh("cat /sys/bus/i2c/devices/7-0048/hwmon/hwmon*/temp1_input 2>&1", 30, check=False)
@@ -174,7 +199,7 @@ def spike():
             log("%s: %s" % (name, json.dumps(r)))
             vm.ssh("echo 0x48 | sudo tee %sdelete_device" % bus, 30, check=False)
         log("dmesg:\n" + vm.ssh("sudo dmesg | grep -iE 'lm75|tmp102|i2c|gpio|cleo' | tail -20"))
-        log("lost trace events: " + vm.ssh("sudo grep -h -E 'overrun|dropped' /sys/kernel/tracing/instances/cleo/per_cpu/cpu*/stats"))
+        log("lost trace events: " + vm.ssh("sudo sh -c \"grep -h -E 'overrun|dropped' /sys/kernel/tracing/instances/cleo/per_cpu/cpu*/stats\" || true"))
         res["qemu_peak_mb"] = vm.peak_mb()
         res["ok"] = all(int(v) == w for n in ("lm75", "tmp102") for w, v, _ in res[n]["reads"])
     except Exception as e:
@@ -189,4 +214,4 @@ def spike():
 
 if __name__ == "__main__":
     shutil.rmtree(WORK, ignore_errors=True)
-    {"provision": provision, "spike": spike}[sys.argv[1]]()
+    {"provision": provision, "spike": spike, "probe": probe}[sys.argv[1]]()
