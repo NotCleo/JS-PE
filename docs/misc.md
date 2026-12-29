@@ -4,12 +4,14 @@ Where numbers and files came from, and how some pages grew. Nothing here is need
 
 - [Counts and runs](#counts-and-runs)
 - [Layout runs before the final one](#layout-runs-before-the-final-one)
+- [Layout and prefetcher experiments](#layout-and-prefetcher-experiments)
 - [Gate-level runs](#gate-level-runs)
 - [SDF runs](#sdf-runs)
 - [Sign-off files](#sign-off-files)
 - [Flexibility trial](#flexibility-trial)
 - [Documents](#documents)
 - [Diagrams: how the set grew](#diagrams-how-the-set-grew)
+- [Licence, terms and credits](#licence-terms-and-credits)
 
 ## Counts and runs
 
@@ -79,6 +81,58 @@ How the first runs went:
 - Run 7 changed only the fanout limit and failed by 0.499 ns (D120).
 - Run 8 went back to the settings of run 5 and signed off the flip-flop build (D121).
 - The SRAM build passed on its second new attempt, run 45553919240 (D128 to D131).
+
+## Layout and prefetcher experiments
+
+We tried to get past 50 MHz with a mode that fetched branch targets early, with faster clock targets and with other synthesis settings, and to shorten wires with the memory macro in the middle. None of these layouts passed every check, and the prefetcher made even the 50 MHz result depend on placement. The chip therefore stays at 50 MHz with the macro at the bottom left; what did help, timing-driven placement with wider slew and capacitance margins, is in the final flow.
+
+The commit of each run is in the [log index](log_index.md#dropped-experiments).
+
+| Idea | Goal | What happened | Kept instead |
+|---|---|---|---|
+| Prefetching branch targets | about 57 MHz | slow-corner setup failed at<br>50 MHz | rated 50 MHz |
+| SRAM macro at the bottom centre | shorter wires | routing errors and supply<br>shorts, twice | macro at the bottom<br>left |
+| Clock target of 55.6 or 60 MHz | a faster rating | layout unchanged, setup failed | 50 MHz |
+| Other synthesis settings | timing or area | slow-corner setup failed | flow default strategy |
+| Program memory in flip-flops | avoid the SRAM macro | 128 words, 57.3 % of the core | 512-word SRAM;<br>flip-flops stay an<br>option |
+
+### Prefetcher
+
+The slowest path starts at a pin and ends at the memory. An optional mode was meant to take the pins out of that path by fetching the target of a branch early. All runs below have a 20 ns clock.
+
+| Build | Slow setup slack | Run |
+|---|---|---|
+| Ethernet RX + prefetcher, default flow | −2.683 ns | [first layout](https://github.com/NotCleo/JS-PE/actions/runs/48022639828) |
+| with timing-driven placement and wider repair margins | +0.509 ns | [second layout](https://github.com/NotCleo/JS-PE/actions/runs/48056753344) |
+| a later version, after a tool update | +0.275 ns | [third layout](https://github.com/NotCleo/JS-PE/actions/runs/48120352923) |
+| the next version | −1.215 ns | [last layout with it](https://github.com/NotCleo/JS-PE/actions/runs/48153335233) |
+| **Ethernet RX only (kept)** | **+2.059 ns** | [layout without it](https://github.com/NotCleo/JS-PE/actions/runs/48230954600) |
+
+- The 57 MHz check failed in both runs that passed at 50 MHz.
+- Even with the mode switched off, its logic was in the path. It had a fixed time limit and was removed before that limit (D438). The one-word prefetch of each engine stays.
+
+### Floorplan
+
+- The macro sits at the left edge, so some wires cross the die.
+- Centring it left 1 195 routing errors ([first try](https://github.com/NotCleo/JS-PE/actions/runs/47908081007)), and 822 with more space around it ([second try](https://github.com/NotCleo/JS-PE/actions/runs/47968427731)). Both runs also had supply shorts at the macro's top edge.
+- A third try would have needed a new power grid, so the macro stayed (D430).
+
+### Flow settings
+
+Slow-corner setup slack at each run's own clock target. The baselines differ, so compare only within a group.
+
+| Group | Change | Clock | Slack | Run |
+|---|---|---|---|---|
+| SRAM build | baseline | 20 ns | +0.598 ns | [baseline](https://github.com/NotCleo/JS-PE/actions/runs/46595517421) |
+| | faster clock | 18 ns | −1.402 ns | [18 ns](https://github.com/NotCleo/JS-PE/actions/runs/46596211885) |
+| | faster clock | 16.67 ns | −2.732 ns | [16.67 ns](https://github.com/NotCleo/JS-PE/actions/runs/46596211927) |
+| | 16.67 ns and SRAM moved right | 16.67 ns | −3.477 ns | [macro moved](https://github.com/NotCleo/JS-PE/actions/runs/46598171502) |
+| | 16.67 ns and synthesis strategy DELAY 1 | 16.67 ns | −13.314 ns | [DELAY 1](https://github.com/NotCleo/JS-PE/actions/runs/46598171398) |
+| Flip-flop build | AREA 0 synthesis, fan-out 16 | 20 ns | −4.983 ns | [area-first synthesis](https://github.com/NotCleo/JS-PE/actions/runs/44563418098) |
+| | fan-out 16 only | 20 ns | −0.499 ns | [fan-out 16](https://github.com/NotCleo/JS-PE/actions/runs/44600383906) |
+| | neither (signed off) | 20 ns | +1.183 ns | [signed off](https://github.com/NotCleo/JS-PE/actions/runs/44625407065) |
+
+A faster clock target gave the same cell area and wire length as the baseline: the repair step most likely looks only at the typical corner ([flow sweep](spec/flow_sweep.md)).
 
 ## Gate-level runs
 
@@ -219,6 +273,7 @@ The rules, the pool and the results are in [protocols 8](protocols.md#8-flexibil
 - The line "Counts as of" was in four pages until 26 December 2026. It is now only here (D600).
 - The README was shortened on 25 December 2026. D577 in [decisions](decisions.md) lists where each part went.
 - The slides were removed on 25 December 2026 (D578).
+- On 29 December 2026 the README became an entry page and the write-up a paper to read from start to end. D626 lists where each part went.
 
 ## Diagrams: how the set grew
 
@@ -243,3 +298,30 @@ The drawings are listed in [diagrams/README.md](../diagrams/README.md). This is 
 - The wording is controller and target in every drawing.
 - CI run ids come from one file, `diagrams/gen/runs.py`, and are never typed into a drawing.
 - A drawing that shows something not run on hardware says so.
+
+## Licence, terms and credits
+
+The repository is licensed under Apache-2.0 ([LICENSE](../LICENSE)). Copies must include the licence text and keep the copyright notices, and changed files must say that they were changed.
+
+The parts of the [Tiny Tapeout terms](https://tinytapeout.com/terms/) that concern a submitted design, and how this repository meets them:
+
+| Term | In this repository |
+|---|---|
+| 4.1 Apache-2.0 or a compatible licence | Design and documentation are under Apache-2.0. |
+| 1.2 Submission requirements, documentation | The structure is that of the Verilog template, and the precheck<br>passes. |
+| 1.3 Design and documentation are published | The repository is public, with its CI runs. |
+| 4.1 Third-party files keep their own terms | The files below are under Apache-2.0 and keep their notices. |
+
+Third-party files:
+
+- the IHP SRAM model in [test/ihp_sram/](../test/ihp_sram)
+- the process files in [files/00_PDK/](../files/00_PDK/README.md)
+- the power-grid script [src/pdn_cfg.tcl](../src/pdn_cfg.tcl), which is based on LibreLane's
+
+Credits:
+
+- Jane Street, for the competition.
+- Tiny Tapeout and IHP, for the template, the layout flow and the process.
+- The authors of LibreLane, OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb, sigrok and Hardcaml.
+- Ken Pettit, for the walkthrough of the IHP SRAM macro.
+- Anthropic, for Claude.
