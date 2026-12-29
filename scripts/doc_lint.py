@@ -531,6 +531,23 @@ def check_mermaid(out):  # D584: drawings come from diagrams/, a components tabl
                 out.append(f"{p}:{n}: Mermaid block, use a drawing of diagrams/ or a table")
 
 
+HTML = r"</?(a|b|br|code|details|div|em|h[1-6]|i|img|kbd|li|ol|p|picture|pre|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul|video)\b[^<>]*>|<(https?|mailto):"
+
+
+def check_placeholders(out):  # D628: GitHub drops <name> outside backticks as an unknown HTML tag
+    for p in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split():
+        if p == "CLAUDE.md" or p.startswith(".claude/"):  # instructions for the tool, kept as they were
+            continue
+        fence = ""
+        for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            m = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
+            if m and (not fence or m[1].startswith(fence) and not m[2].strip()):
+                fence = "" if fence else m[1]
+            elif not fence:
+                text = re.sub(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", "", line)
+                out += [f"{p}:{n}: {t} is not shown on GitHub, put it in backticks" for t in re.findall(r"<[A-Za-z][^<>]*>", text) if not re.match(HTML, t, re.I)]
+
+
 def check_runs(texts, out):
     ids = sorted({m for t in texts.values() for m in re.findall(RUN_ID, t)})
     for i in ids:
@@ -689,6 +706,7 @@ def main():
     check_prompts(out)
     check_em_dash(out)
     check_mermaid(out)
+    check_placeholders(out)
     check_units(out)
     check_folder_lists(out)
     check_io(out)

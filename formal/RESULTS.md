@@ -19,7 +19,7 @@ Environment assumptions and where they are discharged (assume-guarantee):
 
 Helper invariants (`h_*`) are proven like the properties; they strengthen the induction.
 
-Mutants of formal/mutants/<block>.yaml (caught = a prove task fails with a counterexample; equivalent survivors carry their reason in that file):
+Mutants of `formal/mutants/<block>.yaml` (caught = a prove task fails with a counterexample; equivalent survivors carry their reason in that file):
 - alu: 18 tried, 18 caught (2026-12-09)
 - arb: 6 tried, 6 caught (2026-12-09)
 - epins: 26 tried, 26 caught (2026-12-09)

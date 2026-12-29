@@ -122,6 +122,11 @@ def cell(v):
     return nb(str(v).replace("|", "\\|"))  # a literal | would split the table row
 
 
+def code(t):
+    # a placeholder such as <name> and the word around it in backticks: GitHub drops it as an unknown HTML tag
+    return re.sub(r"[\w./=-]*<(?!br\b)[A-Za-z][^<>]*>(?:[\w./=-]*[\w/=-])?", r"`\g<0>`", t)
+
+
 def ids(t):
     # run and commit ids become links: the text of a README has none (doc_lint check_readme_ids)
     t = re.sub(r"\b([\w-]+ run) (\d{11})\b", rf"[\1]({REPO}/actions/runs/\2)", t)
@@ -178,11 +183,11 @@ def write(out, reg, parts):
         b = f"{r['folder']}/{r['name']}"
         md += [f"### {r['title']}", "", "<picture>", f'  <source media="(prefers-color-scheme: dark)" srcset="{b}.dark.svg">',
                f'  <img alt="{r["title"]}" src="{b}.light.svg">', "</picture>", ""]
-        md += [ids(f"- {x}") for x in r["bullets"] or []] + ([""] if r["bullets"] else [])
+        md += [code(ids(f"- {x}")) for x in r["bullets"] or []] + ([""] if r["bullets"] else [])
         md += ["<details><summary>Steps as a table</summary>", ""]
         for head, items in r["steps"] or []:
             md += [f"**{head}**", ""] if head else []
-            md += ["| Step | Where | What happens |", "|---|---|---|"] + [f"| {n} | {cell(ids(w))} | {cell(ids(t))} |" for n, w, t in items] + [""]
+            md += ["| Step | Where | What happens |", "|---|---|---|"] + [f"| {n} | {cell(code(ids(w)))} | {cell(code(ids(t)))} |" for n, w, t in items] + [""]
         md += ["</details>", ""] + ([ids(f"Sources: {r['sources']}"), ""] if r["sources"] else [])
     with open(os.path.join(out, "README.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))

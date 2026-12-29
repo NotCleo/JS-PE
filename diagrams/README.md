@@ -759,7 +759,7 @@ Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.
   <img alt="Sensor emulation: Cleo is the I2C sensor and stretches one chosen read" src="02_applications/sensor_emulation.light.svg">
 </picture>
 
-- Program: i2c_tgt.s with -D FAULTS=1 and -D ADDR=<sensor address>; for a full register map without the stretch option, i2c_regs.s.
+- Program: i2c_tgt.s with -D FAULTS=1 and -D `ADDR=<sensor address>`; for a full register map without the stretch option, i2c_regs.s.
 - Queue the values the sensor should report, one byte per read (host/jspe.py send()).
 - Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.
 - Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.
@@ -1021,7 +1021,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 - Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
 - The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
-- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
+- make scenario `S=scenarios/<name>.yaml` runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
 - Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
 - The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg).
@@ -1039,7 +1039,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | scenario.py → ISS | make scenario S=scenarios/<name>.yaml (default backend) |
+| 3 | scenario.py → ISS | make scenario `S=scenarios/<name>.yaml` (default backend) |
 | 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch); CI runs all 8 on the ISS, uart_echo and i2c_sensor_stretch on the RTL |
 | 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
 | 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
@@ -2172,7 +2172,7 @@ Sources: docs/verification.md section 2 (static bound row); docs/isa.md section 
 | Step | Where | What happens |
 |---|---|---|
 | 3 | Test ↔ block | The test drives the block's ports under Icarus and checks what comes back |
-| 4 | Block → verdict | make unit B=<block> for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass |
+| 4 | Block → verdict | make unit `B=<block>` for one; make unit-all runs every test/unit/jspe_* in the CI test workflow (D285): 65 tests pass |
 
 **Note**
 
@@ -2357,7 +2357,7 @@ Sources: docs/verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_t
 | Step | Where | What happens |
 |---|---|---|
 | 1 | Spec → properties | Assertions transcribed from arch.md and isa.md, helper invariants for induction; environment assumptions only where listed (most blocks: every input free) |
-| 2 | Properties → SymbiYosys | make formal B=<block>; the sequencer's decoder is checked against the encodings generated from isa.yaml |
+| 2 | Properties → SymbiYosys | make formal `B=<block>`; the sequencer's decoder is checked against the encodings generated from isa.yaml |
 
 **Prove**
 
@@ -3077,16 +3077,16 @@ Sources: docs/software.md sections 5 and 6; docs/architecture.md section 10; hos
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Template → your files | python3 sw/trial/new_protocol.py --dry <name> copies a working 8N1 transmitter, a design note and two tests into place |
+| 1 | Template → your files | python3 sw/trial/new_protocol.py --dry `<name>` copies a working 8N1 transmitter, a design note and two tests into place |
 | 2 | Edit your files | Note the signals, bit times and frames; change the program; write a model of the partner and the checks into both tests |
-| 3 | Files → assembler | python3 sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name> stops when a path can miss its .deadline |
+| 3 | Files → assembler | python3 sw/jspe_asm.py `docs/spec/programs/<name>.s` -o `build/<name>` stops when a path can miss its .deadline |
 
 **Simulate**
 
 | Step | Where | What happens |
 |---|---|---|
-| 4 | Image → simulator test | JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_<name>.py, under 1 s for the template |
-| 5 | Simulator test → RTL test | make test-par M=test_trial_<name> J=1: the RTL and the simulator have equal pads in every clock, 13 s for the template |
+| 4 | Image → simulator test | JSPE_LINT=error python3 -m pytest -q `sw/tests/test_trial_<name>.py`, under 1 s for the template |
+| 5 | Simulator test → RTL test | make test-par `M=test_trial_<name>` J=1: the RTL and the simulator have equal pads in every clock, 13 s for the template |
 | 6 | Failure → your files | A late path, a wrong bit or a difference: edit and run the same command again |
 
 **Before the board**
@@ -3094,7 +3094,7 @@ Sources: docs/software.md sections 5 and 6; docs/architecture.md section 10; hos
 | Step | Where | What happens |
 |---|---|---|
 | 7 | RTL test → make check | The quick checks of the whole repository; your protocol is left out of the test counts in the docs |
-| 8 | make check → gate level | The gds workflow, started by hand, runs the RTL tests on the netlist of the layout. Locally: make gl-local T=<test name>, with the IHP PDK |
+| 8 | make check → gate level | The gds workflow, started by hand, runs the RTL tests on the netlist of the layout. Locally: make gl-local `T=<test name>`, with the IHP PDK |
 | 9 | Gate level → board | Copy the .bin to the RP2350; load() replaces the running program without a reset |
 
 **Note**

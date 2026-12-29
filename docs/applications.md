@@ -36,7 +36,7 @@ The first use the competition describes: Cleo stands in for a sensor and stretch
 
 *Sensor emulation: Cleo is the I2C sensor and stretches one chosen read.*
 
-- Program: i2c_tgt.s with -D FAULTS=1 and -D ADDR=<sensor address>; for a full register map without the stretch option, i2c_regs.s.
+- Program: i2c_tgt.s with -D FAULTS=1 and -D `ADDR=<sensor address>`; for a full register map without the stretch option, i2c_regs.s.
 - Queue the values the sensor should report, one byte per read (host/jspe.py send()).
 - Choose the read and the time: write one fault word (type 2, position 3k - 1 for read k, length in steps of 16 clk) before the driver starts.
 - Run the driver: only read k sees the long SCL low; the other reads keep their normal timing.
@@ -140,7 +140,7 @@ The same idea as in [section 2](#2-sensor-emulation-cleo-as-an-i2c-sensor), for 
 
 - Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
 - The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
-- make scenario S=scenarios/<name>.yaml runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
+- make scenario `S=scenarios/<name>.yaml` runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
 - Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
 - The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](../diagrams/04_verification/v21_scenario.light.svg).
