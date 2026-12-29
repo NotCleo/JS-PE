@@ -1,101 +1,27 @@
-# Cleo: a programmable protocol emulator
+# Cleo: the write-up
 
-Results are simulation, formal proof and layout sign-off. There is no silicon yet: [limits.md](limits.md) lists what is not claimed.
+The whole project in about 15 minutes: the idea, the reasons, the evidence and the limits. Every result is simulation, formal proof or layout analysis; the chip has not been made.
 
-- An 11-digit number is the CI run that produced the result; [log_index.md](log_index.md) lists every one.
-- Widths, depths and clock counts are design facts from the [spec](spec/arch.md).
-- The runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
+- [What Cleo is](#what-cleo-is)
+- [Why this architecture](#why-this-architecture)
+- [What this architecture makes possible](#what-this-architecture-makes-possible)
+- [Adding a new protocol](#adding-a-new-protocol)
+- [The flexibility trial](#the-flexibility-trial)
+- [Our design and verification flows](#our-design-and-verification-flows)
+- [Verification evidence](#verification-evidence)
+- [Implementation](#implementation)
+- [Limits](#limits)
+- [AI use](#ai-use)
 
 ## What Cleo is
 
-- Cleo is a small chip, built through Tiny Tapeout on IHP's 130 nm process, that speaks serial protocols chosen after it is made.
-- The protocols under test have no fixed hardware: apart from the host link there is no UART, SPI or I2C block. Instead, four small engines run short programs from one shared 512-word memory.
-- Each instruction waits for one event, such as a pin edge, a timer tick or a byte from the host, and acts in the same clock the event arrives, so a pin change is answered 3 to 4 clocks later.
+The competition asks for an open-source chip that stands in for UART, SPI and I2C devices, and it puts one question first: can the chip be reprogrammed for protocols it was not designed for? Cleo is our answer. It is a small chip design for IHP's 130 nm process, laid out with the Tiny Tapeout flow, whose protocols are programs.
 
-- The RP2350 on the Tiny Tapeout demo board talks to Cleo over three pins. It loads programs, starts and stops engines, and swaps data with them.
-- To add a protocol, you write a short assembly program, assemble it on a PC and load it.
-- The assembler refuses a program that could miss a timing deadline it was given.
-- All results so far come from simulation, not silicon.
-
-## What it is for
-
-The brief, from the Jane Street post and the [Tiny Tapeout competition page](https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/):
-
-- Build an open-source, reprogrammable protocol-emulator ASIC on IHP 130 nm through Tiny Tapeout, in at most 8x4 tiles.
-- UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals.
-- AI tools are allowed if the write-up describes how they were used.
-- Deliver a public repository with RTL, tests, a passing GDS and precheck, architecture and ISA documents, an assembler with example programs for each protocol, and a verification write-up.
-- Gate-level simulation is strongly recommended.
-- The judging has no fixed weights, but flexibility comes first: "can the chip be reprogrammed to support protocols it wasn't designed for?" Then come the protocols shown, unique capabilities, and the design and verification approach.
-- The write-up is "weighed heavily", including how easy it is to read.
-
-The competition describes two uses.
-
-- Cleo stands in for an I2C sensor and stretches the clock on one chosen read, to test how a driver handles it.
-- The target program answers at the sensor's address; one host write picks the read and the stretch time.
-- In simulation only that read is stretched, the others keep their timing.
-- Cleo is the UART, SPI or I2C controller of a system. When another protocol is needed, the host loads another program without a reset.
-- The loader first takes the old program off the pins. A test does this for UART, SPI, I2C and UART again, and each device model gets the right bytes.
-
-- Both run in [test/test_usecases.py](../test/test_usecases.py) on the RTL and [sw/tests/test_usecases.py](../sw/tests/test_usecases.py) on the ISS; the driver under test and the devices are models.
-- The same chip can also stand in for other peripherals, listen to a bus, bridge two buses and inject faults, and one scenario file can run on the ISS and the RTL.
-- How to do each: [applications](applications.md). A protocol of your own can be simulated from a clean clone: [template/README.md](../template/README.md#6-write-your-own-protocol).
-
-## Why
-
-- Jane Street asked for an open-source protocol emulator, "reprogrammable enough to support new protocols *after* fabrication".
-- UART, SPI and I2C come first; low-speed USB and 10 Mbit Ethernet are stretch goals.
-- Our reading of that: a chip cannot change once it is made, so the test that matters is a protocol nobody planned for.
-
-- Three other designs were considered and rejected. Fixed hardware per protocol family only serves the protocols we anticipated.
-- A single processor runs out of reaction time once two protocols run at once. An embedded FPGA fabric did not fit the area.
-
-In Cleo the wait is part of the instruction: `guard : operation`. The design has these properties:
-
-- Events are latched. A busy engine answers an edge late, and a second missed edge sets a flag.
-- Each engine fetches in fixed time slots, so the assembler can check the deadlines a program states before it runs.
-- Each output pad has one owner and only the host can enable it, so a monitor program cannot drive the bus.
-- Parity, bit stuffing and CRC come from taps of the shifter, which every program can use.
-
-CAN, USB low speed, bridges and monitors were later added as programs only. Ethernet needed two additions: a generic memory feeder and a small 10BASE-T receive block.
-
-## Architecture
-
-- Four identical engines share one 512 x 16 program memory.
-- Each engine holds one instruction, `guard : operation`, and waits until the guard is true: a pin edge, a timer event, a FIFO level.
-- The whole operation then happens in that clock. The engines know no protocol; the program decides what a bit, a frame or an acknowledge is.
-- The one protocol block in hardware is the Ethernet receiver (below).
-
-| Part | What it does |
-|---|---|
-| 4 engines | one waiting instruction each, a timer, a shifter, a 16-bit ALU, 4 logical pins |
-| Memory | 512 x 16 SRAM macro for code, tables and buffers of all engines |
-| Arbiter | four fixed time slots; a slot nobody uses serves the host |
-| Pins | 2-flop synchronizer and optional filter on every input; each output pad has exactly one owner |
-| Host link | 3-pin serial link to the RP2350: load, start, stop, byte streams |
-| Signal flags, CRC | 8 flags between engines, one shared 32-bit LFSR |
-| Ethernet receiver | 10BASE-T frames into a ring in the program memory |
-
-Reaction and fetch times:
-
-- The waiting instruction is already fetched. From a pad edge to a pad change takes 3 to 4 clocks plus the pads, 70 to 90 ns at 50 MHz.
-- An engine's fetch time depends only on the slot counter and a map set at load time, never on what the other engines do.
-- With the default map a fetch takes 2 to 5 clocks.
-- So the assembler can compute, for every path marked with a deadline, the latest clock at which the next instruction is waiting, and it rejects a program that can be late.
-
-An event that arrives while an engine is busy is stored and answered late. A second one sets an overrun flag, so a missed event is visible.
-
-Only the host can enable an output pad. A monitor program loaded with every enable at 0 cannot drive the bus.
-
-More: [architecture](architecture.md); the reasons are in its [section 11](architecture.md#11-why-this-design).
-
-## ISA
-
-Instructions are 16 bits wide, in 6 formats with 67 entries. One file, [isa.yaml](spec/isa.yaml), generates the assembler tables, the simulator tables and the Verilog encodings.
+Four identical engines share one memory of 512 words. Each engine holds one instruction of the form `guard : operation`: it waits for an event, such as a pin edge, a timer tick or a byte from the host, and does the whole operation in the clock in which the event arrives. The output pad follows an input edge after 3 to 4 clocks plus the pads, which is 70 to 90 ns at 50 MHz.
 
 This is the complete default UART transmitter, 8 words ([uart_tx.s](spec/programs/uart_tx.s)):
 
-```
+```text
 idle:   @hrx  : nop                 ; wait for a byte from the host
         tsync                       ; start the bit timer
 tx:     pull  S                     ; byte into the shifter
@@ -106,258 +32,152 @@ stop:   @tick : p0 <- 1             ; stop bit
         jmp   idle
 ```
 
-| Idea | In the example | Why |
+The chip handles bits, timing, sampling and acknowledges. A host, the RP2350 on the Tiny Tapeout demo board, loads the programs over a three-pin link and handles bytes and higher layers, such as USB descriptors. A PC assembles the programs and runs the tests.
+
+## Why this architecture
+
+We wrote down four ways to build such a chip and compared them on paper before any RTL ([candidates and scores](history/arch_candidates.md)). The heaviest criterion was how a protocol behaves that nobody planned for.
+
+**Fixed blocks or bit lanes.** Hardware that moves whole fields, with switches for line codes, bit stuffing and CRC, is fast and small. It stays fast only for what somebody anticipated: any other bit behaviour falls back to single-bit fields at several instructions per bit.
+
+**A single event CPU.** One processor with timed pin channels can compute anything. But each reaction then depends on the length of the other handlers, so adding a second protocol can break the first, and USB low speed was out of reach on paper.
+
+**An embedded FPGA.** A fabric runs any logic. In our area it came to about 160 logic cells by estimate, enough for one small protocol at a time.
+
+**Guarded engines, our choice.** The waiting instruction is itself the armed response, so the reaction needs no fetch and no polling loop, whatever the protocol is. Three rules make it dependable:
+
+- **Fixed memory slots.** An engine's fetch time depends on a slot map set at load time, never on what the other engines do.
+- **Stored events.** An edge that arrives while an engine is busy is answered late instead of lost, and a second one sets an overrun flag.
+- **One owner per pad.** Each output pad belongs to one engine pin, and only the host can enable it.
+
+The price is 512 words for all programs together and one shared CRC unit. Every later choice, with what it replaced: [architecture 11](architecture.md#11-why-this-design).
+
+## What this architecture makes possible
+
+On paper, none of the other three candidates offered all of these at once. The test beside each one runs on the RTL in step with the simulator.
+
+| Capability | How it works | Test |
 |---|---|---|
-| Guard | `@tick`, `@hrx` | waiting costs no loop and no polling jitter |
-| Loop inside the instruction | `loop { ... }` | no fetch between bits; it ends when the shifter completes the word |
-| Follow-up work in one clock | `p0 <- out` | drives the bit and shifts in the same clock |
-| Deadline check | `.deadline 10, tx` in the source | assembly fails if the next start bit could be late |
+| Several protocols at once, without timing coupling | each engine has its own timer, shifter and memory slot; a proof bounds the wait for a slot ([fv_arb.v](../formal/fv_arb.v), `a_wait`) | CAN and UART from one image: [test_concurrent.py](../test/test_concurrent.py) |
+| Bridges with no host in the path | one engine writes a byte into the shared memory, another sends it on | UART to SPI, I2C to UART: [test_bridge.py](../test/test_bridge.py) |
+| Monitors that cannot drive a pad | a pad whose enable is 0 drives nothing, proven for every program ([fv_pins.v](../formal/fv_pins.v), `a_mon`) | SPI at 12.5 MHz: [test_monitor.py](../test/test_monitor.py) |
+| A fault on one chosen transaction | the host writes one word that names the byte and the fault; the program uses it once | only read 3 of 4 is stretched: `test_a1_sensor_stretches_one_read` in [test_usecases.py](../test/test_usecases.py) |
+| Reloading one engine while others stream | the loader stops only that engine and reads back in short pieces | an SPI target becomes an LED driver while a UART runs both ways at 1 Mbaud: `test_c2_reload_while_streaming` in [test_uart.py](../test/test_uart.py) |
+| Little hardware for special cases | parity, run length, differential code and CRC are taps on the shifter; a feeder streams memory to an engine | feeder with 10BASE-T transmit: `test_eth_f1_feeder_tx` in [test_eth.py](../test/test_eth.py) |
 
-- Other instructions give parity, run length (bit stuffing), differential coding, the CRC step, and watchers that interrupt any wait, for example on an I2C STOP.
-- Reference: [instruction set](isa.md). The steps from a source file to the board: [template/README.md](../template/README.md#6-write-your-own-protocol).
+One protocol part is fixed hardware. At 10 Mbit/s and 40 MHz a bit lasts 4 clocks, too short for a program to receive, so [10BASE-T reception](spec/eth_rx.md) has its own block. Transmission is a program, and with the receiver off the RTL is proven equal to the RTL before it.
 
-## RTL
+## Adding a new protocol
 
-The design is 19 Verilog-2005 modules, about 2 400 lines, one module per file.
+Four commands go from a name to a program that runs on the RTL. The template starts as a working transmitter, so every step passes before you change a line ([guide, section 6](../template/README.md#6-write-your-own-protocol)).
 
-| Rule | Reason |
-|---|---|
-| one clock, no gated clocks, no latches | one timing problem to sign off; the cost is power that barely depends on the load |
-| every input through a 2-flop synchronizer | no metastable level reaches the logic |
-| every output pad driven by a flop | glitch-free pins, short output paths |
-| encodings generated from isa.yaml | assembler, simulator and RTL cannot disagree on an opcode |
-| simulator first, RTL second | the RTL has to match the simulator in every clock |
+```sh
+python3 sw/trial/new_protocol.py --dry demo
+python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
+JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
+make test-par M=test_trial_demo J=1
+```
 
-One exception: two flops sample the Ethernet input on the falling edge, for two samples per clock.
+They write the program with a design note and two tests, assemble it with the deadline check, run it on the simulator, and run it on the RTL. On the untouched template the last three end with `8 words, 1 engines, 1 deadlines ok`, `1 passed` and `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. The work is in the program and in a model of the partner; the RTL does not change.
 
-| Layout result ([52238805297]) | |
-|---|---|
-| Standard cells | 33 473, of which 2 573 flip-flops |
-| Placed area with the SRAM macro | 497 059 µm², 41.1 % of the core |
+### What a deadline proves
 
-The RTL is frozen at tag `rtl-freeze`. A CI job on main fails if `src/` differs from it.
+An engine is only on time if its next instruction is already waiting when the event comes. For each path between two guards the assembler computes the longest time until that is so, from the slot map alone. `.deadline n` in the source turns the bound into a rule: a path that can take more than `n` clocks stops the build.
 
-## Ethernet RX
+The transmitter above has one such line, after the stop bit. Its listing (`build/demo.lst`, or `uart_tx.lst` for the original) says:
 
-- 10BASE-T receive is the one protocol block in hardware. At 40 MHz a bit is 4 clocks, so a half-bit is 2 rising edges.
-- In the line model that is too few samples: frames were lost even without jitter ([design note](spec/eth_rtl_design.md), section 3).
-- Transmit needs no such block: it is a program ([eth_tx.s](spec/programs/eth_tx.s)) fed from memory.
+```text
+deadline uart_tx.s:157  n=10 bound=10 path=tx
+assume 005 armed >= 45 clk before it fires
+```
 
-| Step | What the block does |
-|---|---|
-| Sample | both clock edges: 8 samples per bit at 40 MHz |
-| Recover the clock | a digital PLL moves by 1/8 of the error at each mid-bit edge |
-| Find the frame | 16 alternating preamble bits open it, then the start delimiter |
-| Check | CRC-32 over the frame |
-| Store | a ring of slots in the program memory; each slot starts with a status word |
-| Signal | sets a flag that engines and the host can see |
+- **What it proves.** At most 10 clocks after the stop bit starts, the instruction for the next start bit is waiting, in every phase of the memory slots and whatever the other engines do.
+- **What it assumes.** The stop instruction itself had waited 45 clocks or more. The source states this, and the simulator tests check it.
+- **Headroom.** At 1 Mbaud a bit lasts 50 clocks, so 40 clocks (800 ns) are left. At 4.5 Mbaud a bit lasts 11 clocks and one is left, which is the rated maximum of this program.
+- **What it does not prove.** `n` is the author's number. At 5 Mbaud a bit lasts 10 clocks and the program still assembles, because 10 is still met, but the next start bit may be late. The header therefore asks for 11 clocks or more.
 
-All its registers reset to off. As long as the host never writes its registers, the chip is proven equivalent to the design before it was added (11 630 points by induction) ([49467240692]).
+In a sweep over 4 slot maps and 4 phases the simulated time never exceeded the bound ([test_bounds.py](../sw/tests/test_bounds.py)). 44 of the 112 programs carry 118 such checks; [limits](limits.md#firmware-and-toolchain) says what the others rely on.
 
-| Evidence | Result | Run |
-|---|---|---|
-| Linux resolves a Cleo address by ARP, RTL simulation | neighbour entry REACHABLE, `arping` gets its reply | [52238834492] |
-| Edge displacement | received up to 12 ns, lost at 13 ns | [49467240692] |
-| Formal | 43 properties proven; 43 of 44 mutants caught, 1 equivalent | [52238849266] (proofs), [52238849266] (mutants) |
-| Gate level with slow-corner delays, 40 and 50 MHz | pass, no timing violation | [52238810741] |
+## The flexibility trial
 
-The kernel's ARP retry time had to be raised from 1 s to 120 s, because the simulation needs seconds per exchange. The analog front end (magnetics, line receiver) is an external Pmod that has not been built.
+Our own choice of examples proves little about protocols nobody planned for. So we let chance choose, after the RTL was frozen, and fixed the rules first ([rules, pool and results](protocols.md#8-flexibility-trial)).
 
-## Timing and sign-off
+**Before the draw.** We published a pool of 25 protocols that the repository did not contain, with the required role, content and rate of each. Six pass criteria went with it: a clean build, the simulator, the RTL, the gate-level netlist, an independent decoder, and no change to the chip or the tools. There is no partial pass and no second draw.
 
-Everything here is for one layout, GDS run [52238805297] of the frozen RTL ([which netlist each check used](misc.md#counts-and-runs)).
+**The draw.** A public random beacon, drand, published its value for a round we had named nine days earlier. [draw.py](../sw/trial/draw.py) sorts the pool by a hash of that value and takes the first five, so anyone can repeat the draw. Each protocol then had 72 hours.
 
-Static timing (STA) at 20 ns, 50 MHz, is the timing sign-off.
+**The result.** TDM audio, EM4100, Qi backchannel and SEGA Maple passed; LPC failed. The five programs took about 3 h 50 min, including a review, and no frozen file changed. EM4100 and Qi ran on the RTL and the netlist with scaled bit times, which the rules allow below 10 kbit/s, and all partners were models.
 
-| Corner | Setup slack | Hold slack |
-|---|---|---|
-| slow, 1.08 V, 125 °C | 2.061 ns | 0.601 ns |
-| typical, 1.20 V, 25 °C | 6.195 ns | 0.283 ns |
-| fast, 1.32 V, −40 °C | 6.046 ns | 0.102 ns |
+**Why LPC is a FAIL.** Criterion 5 asks that sigrok's decoder reads the waveform. The pool asked for an I/O write and an I/O read with wait states, and that decoder supports neither, so even ideal waveforms made without the chip fail. The rule says that a decoder limitation does not turn a FAIL into a PASS, and we kept to it.
 
-Slew and capacitance violations are 0 at every corner. DRC, LVS and antenna checks are clean, and the Tiny Tapeout precheck passes.
+LPC did pass the other five criteria: the clean build, 36 simulator tests, 3 of 3 tests at RTL and at gate level, and an unchanged chip. A reference decoder of our own also reads both cycles, but it does not count under the rule. Our mistake was not to try the decoders before we fixed the pool.
 
-| Cross-check | Question | Result | Run |
-|---|---|---|---|
-| Simulation with layout delays (SDF) | does the netlist work at slow-corner delays? | 10 of 10 runs pass, 0 violations | [52238810741] |
-| Netlist equivalence | is the routed netlist still the RTL? | 2 691 + 18 functions proven; 20 of 20 planted errors found | [52238815277] |
-| Power from simulated activity | is the flow's 10.86 mW realistic? | idle 10.78 mW, UART and SPI 11.32 mW, Ethernet 8.76 mW | [52238820059] |
+## Our design and verification flows
 
-What these do not show:
+These are the parts of the process we built for this project, or that go beyond the standard flow. The full list of methods with commands is in [verification 2](verification.md#2-all-methods-in-one-table).
 
-- SDF simulation covers only the paths the tests toggle, at one corner.
-- The equivalence proof treats the SRAM macro as a black box.
-- Power leaves out glitches, pads and the board. It hardly changes with the load because the clock is never gated.
+**One source for the instruction set.** [isa.yaml](spec/isa.yaml) generates the tables of the assembler and the simulator, the Verilog header, and a predicate for the formal tool. A proof then shows that the RTL decoder agrees with that file on every 16-bit word ([fv_seq_dec.v](../formal/fv_seq_dec.v)).
 
-Details: [verification 13](verification.md#13-gate-level-with-real-delays-sdf), [verification 12](verification.md#12-netlist-equivalence), [power.md](power.md).
+**Simulator before RTL.** A clock-exact simulator was written from the specification first, and programs were proven on it against bus models that share no code with it. While a program runs, a [lint](../sw/jspe_lint.py) follows every bit without a reset and reports a read before the first write, so nothing passes by a lucky power-up value.
+
+**Comparison in every clock.** The RTL runs beside the simulator, and all 24 output pad bits are compared in every clock. A protocol test forgives a shift of one clock; this does not.
+
+**Proofs that are tested.** Each block has properties proven for all inputs. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([mutation](verification.md#11-mutation)).
+
+**A second RTL in Hardcaml.** All 19 modules were translated by hand and [proven equal](verification.md#17-hardcaml-equivalence) to the Verilog, register by register, in both memory builds. The same script found 57 of 57 planted errors. The layout is made from the Verilog.
+
+**Netlist against RTL.** After routing, [neteq.py](../scripts/neteq.py) proves that every output and every register of the final netlist computes the same function as in the RTL. It also pairs the four state machines that synthesis had re-encoded ([details](verification.md#12-netlist-equivalence)).
+
+**Timing checks for an open simulator.** Icarus Verilog applies layout delays but ignores the timing checks in the same file. [sdf_prep.py](../scripts/sdf_prep.py) turns each check into a small checker module, 2 617 for setup and hold and 2 574 for pulse width ([details](verification.md#13-gate-level-with-real-delays-sdf)).
+
+**Power straps for the SRAM.** The stock power grid stops at the edge of the memory macro and leaves its supply pins open. [pdn_cfg.tcl](../src/pdn_cfg.tcl) draws a strap over each of the 40 supply columns ([details](implementation.md#4-sram-power-straps)).
+
+**Circuits with the real pad.** 40 circuits for the external parts run in ngspice in CI, each value against its hand calculation. The pad model, 53 Ω at the typical corner, comes from the pad cell that Tiny Tapeout uses ([circuits](wiring.md#11-circuit-files-and-component-choices)).
+
+**Documents that check themselves.** [doc_lint.py](../scripts/doc_lint.py) compares the counts on these pages with the tests and proof results, follows every link and requires a log entry for every cited run. It runs on every push.
 
 ## Verification evidence
 
-- The instruction-set simulator was written from the spec before the RTL.
-- Programs were tested on it first, against bus models that share no code with it.
-- The RTL then runs beside the simulator, and every output pin is compared in every clock.
-
-| Layer | Result | Run |
+| Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 135 pass | [52238849266] |
-| The 704 slow ones | all pass in CI | [52247960300] |
-| RTL system tests against the simulator | 193 pass | [52238829528] |
-| RTL block tests | 65 pass | [52238829528] |
-| Random programs on the whole chip | 200 seeds, 27.9 M clocks, no difference | [52247960300] |
-| Random protocol traffic | 17 400 simulator runs and 60 RTL runs pass | [52247960300] |
-| Formal, 15 blocks | 232 properties proven | [52238849266] |
-| Gate level, all system tests | 193 pass, 0 skipped | [52238805297] |
-| The same, random power-up | 193 pass on each of 3 seeds | [52247960300] |
-| The same, power-up with unknown (X) values | 190 pass, 3 fail | [52247960300] |
+| Assembler and simulator tests | 4 135 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| The 704 slow ones | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
+| RTL system tests against the simulator | 193 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| RTL block tests | 65 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| Random programs on the whole chip | 200 seeds, 27.9 million clocks, no difference | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
+| Formal, 15 blocks | 232 properties proven | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| All system tests on the final netlist | 193 pass | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
+| Netlist against RTL | 2 691 + 18 functions proven equal | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) |
+| Slow-corner delays | 10 of 10 tests, no violation | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
+| OpenOCD over JTAG and SWD, Linux ARP over 10BASE-T | pass, on the RTL | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
+| Linux USB low speed | keyboard listed, on the simulator only | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
 
-- The 3 failures come from the cell models, which keep an X that real flip-flops do not have. The same tests pass from random 0/1 states ([verification.md](verification.md), section 8).
-- Tests were tested too. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([verification 11](verification.md#11-mutation), [52238849266]).
-- Weak point: simulator and RTL come from the same reading of the spec. The independent bus models, the formal properties and software from others ([verification 15](verification.md#15-interoperability-with-outside-software)) are the counterweight.
+The weak point is shared: simulator and RTL come from the same reading of the specification. Bus models written apart, properties written from the specification and partners that nobody here wrote are the counterweight. sigrok decodes 361 of 373 captures, and [the other 12 are explained](verification.md#failures-and-their-root-causes).
 
-## Interop
+On the netlist, all 193 tests also pass from three sets of random power-up values. From unknown (X) values 190 pass and 3 fail, because the cell models keep an X that a real flip-flop does not have ([gate level](verification.md#8-gate-level-run)).
 
-Simulator and RTL come from the same reading of the spec. So here the other end is software nobody here wrote, connected to the simulation by small bridges ([verification 15](verification.md#15-interoperability-with-outside-software)).
+## Implementation
 
-| Partner | Link | Simulation | Result | Run |
-|---|---|---|---|---|
-| OpenOCD 0.12.0+dev | JTAG | RTL | chain scan finds IDCODE 0x1C1E0001; words written and read back | [52238834492] |
-| OpenOCD 0.12.0+dev | SWD | RTL | memory reads and writes; recovers from WAIT | [52238834492] |
-| Linux kernel, `lsusb` | USB low speed | instruction-set simulator only | attached, keyboard descriptors listed | [52238834492] |
-| Linux kernel ARP, `arping` | 10BASE-T receive and transmit | RTL | neighbour entry REACHABLE, `arping` gets its reply | [52238834492] |
+The design is 19 Verilog modules with one clock, no latches and no gated clocks. It fills 41.1 % of the core of 8x4 tiles, the SRAM included, and is rated at 50 MHz with 2.061 ns of setup slack at the slow corner. DRC, LVS, antenna checks and the Tiny Tapeout precheck pass, and the RTL is frozen: a CI job fails if it differs from the tag `rtl-freeze`.
 
-Where it stops:
+The layout is made only in CI by the unchanged Tiny Tapeout action; our changes are two files, [the settings and the power script](implementation.md#5-flow-changes-that-tiny-tapeout-should-know-about). Figures by corner, workload and block: [timing](timing.md), [power](power.md) and [area](area.md).
 
-- Simulation only: no chip, board or cable.
-- The kernel allows 5 s per USB control request, and the RTL simulation is too slow for that. On the RTL, our own client replays the kernel's requests instead, and every descriptor byte matches ([52238834492]).
-- The kernel's ARP retry time was raised from 1 s to 120 s for the same reason.
-- Ethernet answers ARP only, and there are no link pulses between frames.
-
-## Flexibility trial
-
-Five protocols were drawn by a public random beacon after the chip was frozen. Each had to run as a program on the unchanged chip within 72 hours, under pass rules published before the draw ([protocols 8](protocols.md#8-flexibility-trial)).
-
-| Protocol | Words / engines | Verdict | Cause |
-|---|---|---|---|
-| TDM audio | 59 / 2 | PASS | |
-| LPC bus | 144 / 2 | FAIL | sigrok's `lpc` decoder reads neither I/O writes nor wait states; ISS, RTL and gate level pass |
-| EM4100 RFID | 66 / 2 | PASS | |
-| Qi backchannel | 85 / 2 | PASS | |
-| SEGA Maple bus | 138 / 1 | PASS | |
-
-- 4 of 5 pass on the frozen chip, in about 3 h 50 min including a review that found and fixed bugs in three programs. No frozen file was changed.
-- In CI on main, the 15 trial tests pass at RTL [52238829528] and at gate level [52238805297], the simulator ones in [52238849266].
-- The extra gate-level runs (random and X power-up) and the sigrok decodes ran on the development machine; their logs are in [trial_logs/](trial_logs/README.md).
-- Lpc failed criterion 5: the sigrok decode check that was fixed before the draw. The decoder cannot read the two cycles the row asks for.
-- The programs carry no `.deadline` check: their timing is shown by tests only. Partner models were written from memory and checked afterwards; slow-host cases ran in the simulator only ([limits.md](limits.md)).
-
-## What was tried and removed
-
-| Idea | Goal | What happened | Kept instead |
-|---|---|---|---|
-| Prefetching branch targets | about 57 MHz | slow-corner setup failed at 50 MHz | rated 50 MHz |
-| SRAM macro at the bottom centre | shorter wires | routing errors and supply shorts, twice | macro at the bottom left |
-| Clock target of 55.6 or 60 MHz | a faster rating | layout unchanged, setup failed | 50 MHz |
-| Other synthesis settings | timing or area | slow-corner setup failed | flow default strategy |
-| Program memory in flip-flops | avoid the SRAM macro | 128 words, 57.3 % of the core | 512-word SRAM; flip-flops stay an option |
-
-### Prefetcher
-
-- The slowest path starts at a pin and ends at the memory. An optional mode was meant to take the pins out of that path by fetching the target of a branch early.
-- All runs below have a 20 ns clock.
-
-| Build | Slow setup slack | Run |
-|---|---|---|
-| Ethernet RX + prefetcher, default flow | −2.683 ns | [48022639828] |
-| with timing-driven placement and wider repair margins | +0.509 ns | [48056753344] |
-| a later version, after a tool update | +0.275 ns | [48120352923] |
-| the next version | −1.215 ns | [48153335233] |
-| **Ethernet RX only (shipped)** | **+2.059 ns** | [48230954600] |
-
-- The 57 MHz check failed in both runs that passed at 50 MHz.
-- Even with the mode switched off, its logic made the 50 MHz result depend on placement luck. It had a fixed time limit and was removed before that limit (D438).
-
-### Floorplan
-
-- The macro sits at the left edge, so some wires cross the die.
-- Centring it left 1 195 routing errors ([47908081007]), and 822 with more space around it ([47968427731]). Both runs also had supply shorts at the macro's top edge.
-- A third try would have needed a new power grid, so the macro stayed (D430).
-
-Picture of the result: [floorplan.jpeg](https://github.com/NotCleo/JS-PE/blob/main/docs/images/floorplan.jpeg). [Open the layout in 3D: Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas).
-
-### Flow experiments
-
-Slow-corner setup slack at each run's own clock target. The baselines differ, so compare only within a group.
-
-| Group | Change | Clock | Slack | Run |
-|---|---|---|---|---|
-| SRAM build | baseline | 20 ns | +0.598 ns | [46595517421] |
-| | faster clock | 18 ns | −1.402 ns | [46596211885] |
-| | faster clock | 16.67 ns | −2.732 ns | [46596211927] |
-| | 16.67 ns and SRAM moved right | 16.67 ns | −3.477 ns | [46598171502] |
-| | 16.67 ns and synthesis strategy DELAY 1 | 16.67 ns | −13.314 ns | [46598171398] |
-| Flip-flop build | AREA 0 synthesis, fan-out 16 | 20 ns | −4.983 ns | [44563418098] |
-| | fan-out 16 only | 20 ns | −0.499 ns | [44600383906] |
-| | neither (signed off) | 20 ns | +1.183 ns | [44625407065] |
-
-- A faster clock target gave the same cell area and wire length as the baseline: the repair step most likely looks only at the typical corner ([flow_sweep.md](spec/flow_sweep.md)).
-- What helped later was timing-driven placement with wider slew and capacitance margins. Both are in the shipped flow.
-
-### Checks that checked nothing
-
-Two checks passed for the wrong reason and were replaced.
-
-- An equivalence step compared a constant with itself. A formal property now does that job (D447).
-- The first power run had activity on only 43 ports. CI now fails below 99 % of all pins ([power.md](power.md)).
-
-## AI usage
-
-Claude wrote the RTL, code, tests, proofs and documents. Our team set the goals and rules, made the judgement calls and checked the evidence. Details: [ai_usage.md](ai_usage.md).
-
-| Who | Did | Model |
-|---|---|---|
-| Our team | requirements, architecture choice, process rules, 65 logged decisions, merges | - |
-| Planning chat (claude.ai) | phase plan, the Claude Code kit, prompts for Claude Code | Opus |
-| Claude Code | spec, simulator, RTL, proofs, layout, write-up | Fable 5.2 (architecture and spec), Opus 5.5, Opus 5.6 (from 23 Dec) |
-| Claude Code | protocol families, CI, timing margins, OpenOCD and USB/IP bridges | Sonnet 5.5 |
-| Subagents | test runs; fresh-eyes reviews | Haiku 5.5; the calling model |
-
-- Who did what, tokens per model, and where the models failed: [AI usage](ai_usage.md).
-- Main has 954 commits from 20 Nov to 27 Dec (`fc6c394`), merges included; the days before were joined into the first one. 431 carry an Opus 5.5 co-author line, 283 a Sonnet 5.5 line and 91 an Opus 5.6 line.
-
-| Check | What it catches |
-|---|---|
-| CI | RTL against the simulator in every clock; gate level; layout checks; a guard on the frozen RTL |
-| Formal proofs and planted errors | bugs the tests miss, and properties that prove nothing |
-| Reviews | a reviewer agent per block and protocol, audits of claims, pull-request reviews |
-| Our team | summaries and CI results; we did not read every RTL line |
-
-Where the models failed is listed in [AI usage 5](ai_usage.md#5-where-the-models-failed): 25 failures, 6 of them false claims. The costliest was a misdiagnosed memory macro: 9 days on a quarter of the memory.
+We tried a faster clock, a longer prefetcher and a central memory macro, and none of them passed every check. The prefetcher made the ordinary 50 MHz result depend on placement, so we removed it and kept the one-word prefetch. The runs and their slack are in the [notes on experiments](misc.md#layout-and-prefetcher-experiments).
 
 ## Limits
 
-No silicon so far, and no hardware result is claimed: every result is simulation, formal proof or layout sign-off. The full list, one line each: [limits.md](limits.md).
+- **No hardware.** No chip, board or cable was involved, and the RP2350 code has run only against simulations.
+- **Shared resources.** All engines share 512 words of memory and one CRC unit, so not every mix of programs fits.
+- **Speed.** USB full speed and RMII are out of reach, and 10BASE-T reception needs a 40 MHz clock.
+- **Programs are tested, not proven.** The proofs cover the hardware blocks. 68 programs have no `.deadline`.
+- **Memory macro.** It is a black box in the equivalence proofs; we rely on the model from the PDK.
 
-[44563418098]: https://github.com/NotCleo/JS-PE/actions/runs/44563418098
-[44600383906]: https://github.com/NotCleo/JS-PE/actions/runs/44600383906
-[44625407065]: https://github.com/NotCleo/JS-PE/actions/runs/44625407065
-[46595517421]: https://github.com/NotCleo/JS-PE/actions/runs/46595517421
-[46596211885]: https://github.com/NotCleo/JS-PE/actions/runs/46596211885
-[46596211927]: https://github.com/NotCleo/JS-PE/actions/runs/46596211927
-[46598171398]: https://github.com/NotCleo/JS-PE/actions/runs/46598171398
-[46598171502]: https://github.com/NotCleo/JS-PE/actions/runs/46598171502
-[47908081007]: https://github.com/NotCleo/JS-PE/actions/runs/47908081007
-[47968427731]: https://github.com/NotCleo/JS-PE/actions/runs/47968427731
-[48022639828]: https://github.com/NotCleo/JS-PE/actions/runs/48022639828
-[48056753344]: https://github.com/NotCleo/JS-PE/actions/runs/48056753344
-[48120352923]: https://github.com/NotCleo/JS-PE/actions/runs/48120352923
-[48153335233]: https://github.com/NotCleo/JS-PE/actions/runs/48153335233
-[48230954600]: https://github.com/NotCleo/JS-PE/actions/runs/48230954600
-[49467240692]: https://github.com/NotCleo/JS-PE/actions/runs/49467240692
-[52238849266]: https://github.com/NotCleo/JS-PE/actions/runs/52238849266
-[52238829528]: https://github.com/NotCleo/JS-PE/actions/runs/52238829528
-[52238805297]: https://github.com/NotCleo/JS-PE/actions/runs/52238805297
-[52238810741]: https://github.com/NotCleo/JS-PE/actions/runs/52238810741
-[52238815277]: https://github.com/NotCleo/JS-PE/actions/runs/52238815277
-[52238820059]: https://github.com/NotCleo/JS-PE/actions/runs/52238820059
-[52247960300]: https://github.com/NotCleo/JS-PE/actions/runs/52247960300
-[52238834492]: https://github.com/NotCleo/JS-PE/actions/runs/52238834492
+Every limit with its reason, and what could still be fixed: [limits](limits.md).
+
+## AI use
+
+Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture, made 65 logged decisions and approved every merge; we read test results and reviews, not every line of RTL.
+
+We therefore built the checks so that they do not rely on the model: the specification came first, bus models were written apart from the programs, proofs were tested with planted errors, and outside software served as a partner. The models still failed in ways that matter. One wrong diagnosis of the memory macro kept us on a quarter of the memory for nine days.
+
+Who did what, tokens per model and 25 failures with cause and fix: [AI usage](ai_usage.md). The prompts as typed: [prompt list](ai/prompt-list/prompts.md).

@@ -11,7 +11,6 @@ Where numbers and files came from, and how some pages grew. Nothing here is need
 - [Flexibility trial](#flexibility-trial)
 - [Documents](#documents)
 - [Diagrams: how the set grew](#diagrams-how-the-set-grew)
-- [Licence, terms and credits](#licence-terms-and-credits)
 
 ## Counts and runs
 
@@ -298,30 +297,3 @@ The drawings are listed in [diagrams/README.md](../diagrams/README.md). This is 
 - The wording is controller and target in every drawing.
 - CI run ids come from one file, `diagrams/gen/runs.py`, and are never typed into a drawing.
 - A drawing that shows something not run on hardware says so.
-
-## Licence, terms and credits
-
-The repository is licensed under Apache-2.0 ([LICENSE](../LICENSE)). Copies must include the licence text and keep the copyright notices, and changed files must say that they were changed.
-
-The parts of the [Tiny Tapeout terms](https://tinytapeout.com/terms/) that concern a submitted design, and how this repository meets them:
-
-| Term | In this repository |
-|---|---|
-| 4.1 Apache-2.0 or a compatible licence | Design and documentation are under Apache-2.0. |
-| 1.2 Submission requirements, documentation | The structure is that of the Verilog template, and the precheck<br>passes. |
-| 1.3 Design and documentation are published | The repository is public, with its CI runs. |
-| 4.1 Third-party files keep their own terms | The files below are under Apache-2.0 and keep their notices. |
-
-Third-party files:
-
-- the IHP SRAM model in [test/ihp_sram/](../test/ihp_sram)
-- the process files in [files/00_PDK/](../files/00_PDK/README.md)
-- the power-grid script [src/pdn_cfg.tcl](../src/pdn_cfg.tcl), which is based on LibreLane's
-
-Credits:
-
-- Jane Street, for the competition.
-- Tiny Tapeout and IHP, for the template, the layout flow and the process.
-- The authors of LibreLane, OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator, cocotb, sigrok and Hardcaml.
-- Ken Pettit, for the walkthrough of the IHP SRAM macro.
-- Anthropic, for Claude.

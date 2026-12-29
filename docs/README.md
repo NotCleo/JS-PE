@@ -59,7 +59,7 @@
 | [ai/prompt-list/prompts.md](ai/prompt-list/prompts.md) | the prompts and the set-up of Claude Code | What did you ask it? |
 | [spec/](spec/README.md) | the specification the RTL was written from, design notes | What was the plan? |
 | [history/](history/README.md) | architecture candidates, reviews, the second try of the memory macro | What did you leave behind? |
-| [misc.md](misc.md) | the run of each count, layout experiments, origin of copied files, licence terms and credits | Where does this file or count come from? |
+| [misc.md](misc.md) | the run of each count, layout experiments, origin of copied files | Where does this file or count come from? |
 
 ## Pictures
 

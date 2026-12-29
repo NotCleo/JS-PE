@@ -4822,6 +4822,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 0, no chip change
 - Affects: D593, D622
 
+### D626
+
+2026-12-29
+
+- README is an entry page of short parts: name, badges, two pictures, team and submission, introduction, architecture drawing, protocol classes and highest rates, one table of all pages with their gallery section, `cleo.sh`, folder tree, three small tables, licence, terms and credits. The write-up is one text to read from start to end, in the order why, what it makes possible, how to add a protocol, trial, flows, evidence, limits.
+- Each table is in one file. Moved from the README: deliverables and folder guides to docs/README.md, tips for the layout viewers to implementation.md 10, tips for the website to waveforms.md 1. Moved from the write-up: prefetcher, floorplan and flow experiments to misc.md.
+- Dropped because another page has them: the results table (writeup.md), the use of LLMs (ai_usage.md), the dates (story.md), the datasheet sections (info.md), the interop, trial, sign-off and Ethernet receiver tables of the write-up (verification.md 15, protocols.md 8, timing.md, spec/eth_rx.md).
+- The repository tree lists folders only. doc_lint: no run id as text in the write-up either, and the figures of the three small tables must be on the pages they link.
+- Rejected: a separate badge for the proofs (they are a job of the verify workflow, which has a badge); the README tables kept next to the pages they repeat
+- Reason: a reader finds each topic from one table, and a number is corrected in one place
+- Cost: README, write-up, 2 scripts, no chip change
+- Affects: D581, D585, D590, D600
+
 ### D627
 
 2026-12-29

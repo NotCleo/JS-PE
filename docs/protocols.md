@@ -9,7 +9,6 @@ Every protocol Cleo runs: 130 rows of program and role, with size, rate, options
 - [1. How to read this page](#1-how-to-read-this-page)
   - [1.1 Status codes](#11-status-codes)
   - [1.2 Sources of a rate](#12-sources-of-a-rate)
-  - [1.3 Highest rates](#13-highest-rates)
 - [2. Every protocol](#2-every-protocol)
 - [3. Families](#3-families)
   - [3.1 UART](#31-uart)
@@ -106,20 +105,6 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 - "Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history).
 - Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware.
 - How each kind of test works: [verification 2](verification.md#2-all-methods-in-one-table).
-
-### 1.3 Highest rates
-
-In simulation, at 50 MHz unless noted:
-
-| Protocol | Rate |
-|---|---|
-| UART | transmit 4.5 Mbaud, receive 3.3 Mbaud |
-| SPI | controller 6.25 MHz, target 4 MHz, monitor 12.5 MHz |
-| I2C | controller 0.83 MHz, target 400 kHz |
-| CAN 2.0A/B | 1 Mbit/s |
-| USB low speed | 1.5 Mbit/s at 48 MHz |
-| 10BASE-T | 10 Mbit/s at 40 MHz |
-| JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
 
 ## 2. Every protocol
 

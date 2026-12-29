@@ -405,9 +405,6 @@ def check_paths(path, text, out):
             out.append(f"{path}: missing `{t}`")
 
 
-COMING = {"cleo.sh"}  # linked in README.md before its own pull request is merged: remove the name then (D626)
-
-
 def check_links(out):  # every relative link and picture in every tracked .md file resolves: file and #anchor (D580)
     ls = subprocess.run(["git", "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True).stdout.split("\0")
     seen, n = {}, 0
@@ -417,8 +414,6 @@ def check_links(out):  # every relative link and picture in every tracked .md fi
         for t in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", body) + re.findall(r"(?:src|srcset|href)=\"([^\"#\s]+)", body):
             n += 1
             if re.match(r"\w+:", t) or t.startswith("/"):
-                continue
-            if p == "README.md" and t in COMING:
                 continue
             if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(p), t))):
                 out.append(f"{p}: missing link target {t}")
