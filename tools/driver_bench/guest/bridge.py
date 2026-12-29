@@ -2,6 +2,7 @@
 # Test harness in the guest: every change i2c-gpio makes on the two gpio-sim lines goes to the host with the kernel's
 # timestamp (trace event gpio_direction), the bus levels that come back become the pulls of the lines.
 #   guest -> host  "E <ns> <sda|scl> <1 released | 0 driven low>"      host -> guest  "L <scl> <sda>"
+import glob
 import os
 import re
 import select
@@ -35,7 +36,8 @@ def setup():
     put(CFG + "/live", "1")
     chip = get(CFG + "/bank0/chip_name").strip()
     root = "/sys/devices/platform/%s/%s" % (get(CFG + "/dev_name").strip(), chip)
-    base = int(re.search(r"^%s: (?:GPIOs )?(\d+)" % chip, get("/sys/kernel/debug/gpio"), re.M)[1])
+    base = next(int(get(d + "/base")) for d in glob.glob("/sys/class/gpio/gpiochip*")
+                if get(d + "/label").strip() == "cleo-i2c")
     pulls = [os.open("%s/sim_gpio%d/pull" % (root, k), os.O_WRONLY) for k in range(len(LINES))]
     os.makedirs(TR, exist_ok=True)
     put(TR + "/trace_clock", "mono")

@@ -38,6 +38,18 @@ class Lm75:
         return r[(self.k - 1) % len(r)]
 
 
+class Tmp102(Lm75):
+    # as above, two-byte registers; bits the part never lets a write change: CONF resolution and alert
+    def __init__(self, temp=0x1980):
+        super().__init__(temp)
+        self.regs[1] = [0x60, 0xA0]
+
+    def write(self, data):
+        super().write(data)
+        if self.ptr == 1 and len(data) > 1:
+            self.regs[1][0] = self.regs[1][0] & 0x9F | 0x60
+
+
 class Target:
     def __init__(self, dev, addr=0x48, **defs):
         self.img = prog("i2c_tgt", ADDR=addr, **defs)
