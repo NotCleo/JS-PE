@@ -1,4 +1,4 @@
-# Top level of the repository as a tree -L 1 code block in README.md, checked against git ls-files. usage: repo_tree.py [--write]; exit 1 if one has no line here
+# Top-level folders of the repository as a code block in README.md, checked against git ls-files. usage: repo_tree.py [--write]; exit 1 if one has no line here
 import re, subprocess, sys
 
 MAP = """
@@ -18,27 +18,14 @@ sw/ | assembler, simulator, their tests, protocol template
 template/ | step-by-step guide, from clone to board
 test/ | simulation of the chip with cocotb
 tools/ | pinned versions and installer of the OSS CAD Suite
-.dockerignore | files the image build may read
-.gitattributes | line endings, LF on every system
-.gitignore | files git leaves out
-CLAUDE.md | working rules the models followed
-Dockerfile | the image with every tool, pinned
-LICENSE | Apache-2.0
-Makefile | every command, listed by make help
-PROGRESS.md | progress log of the AI-assisted work
-README.md | this page
-cleo.sh | one script for every task, ./cleo.sh list
-info.yaml | Tiny Tapeout project file: pins, sources, tiles
-requirements.lock | the same packages with hashes
-requirements.txt | every Python package with its version
 """
 DOC = "README.md"
-BLOCK = re.compile(r"(?<=folder or file is missing here\.\n\n)(?:TREE|```text\n.*?\n```)(?=\n\n)", re.S)
+BLOCK = re.compile(r"(?<=folder is missing here\.\n\n)(?:TREE|```text\n.*?\n```)(?=\n\n)", re.S)
 
 
 def tree():
     files = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
-    top = {f.split("/")[0] + ("/" if "/" in f else "") for f in files}
+    top = {f.split("/")[0] + "/" for f in files if "/" in f}
     rows = [[x.strip() for x in line.split("|", 1)] for line in MAP.strip().split("\n")]
     names = [n for n, _ in rows]
     if set(names) != top:
