@@ -4833,3 +4833,13 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader needs one command to find and run everything
 - Cost: 2 scripts, one CI job of a few minutes on every push, no chip change
 - Affects: D593, D594
+
+### D628
+
+2026-12-29
+
+- Placeholders such as `<name>` are in backticks on every page: GitHub drops them in plain text as an unknown HTML tag. The scripts that write diagrams/README.md and formal/RESULTS.md do the same, and doc_lint fails on a new one.
+- Rejected: `&lt;name&gt;` in the text (hard to read in the source, and commands belong in backticks anyway)
+- Reason: a command without its placeholder is wrong when a reader copies it
+- Cost: 3 scripts, no chip change
+- Affects: D595
