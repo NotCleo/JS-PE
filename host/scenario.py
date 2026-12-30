@@ -376,8 +376,38 @@ class I2cCtrlPartner(Partner):
         return not bad, "i2c controller: %d reads, SCL held low %s clk longer%s" % (n, extra, "; " + "; ".join(bad) if bad else "")
 
 
+class JoybusPartner(Partner):
+    # Joybus console (sw/tests/trial_joybus_model.py) on one open-drain line: sends `commands` one after another, each
+    # `gap` us (default 40) after the end of the reply; no reply within `wait` us (default 60) counts as none.
+    # Verdict: `replies`, one list of bytes per command, null for none
+    override = True
+
+    def __init__(self, run, t0, a):
+        super().__init__(run, t0, a)
+        from trial_joybus_model import Console
+        self.m = Console(run.scn["clk_hz"] // 1000000, a.get("cell", 4.0))
+        self.todo, self.sent = list(a["commands"]), []
+        self.next = t0
+
+    def levels(self, t):
+        c, m, n = self.run.c, self.m, self.key()[1]
+        v = m.step(t, c.uio_oe >> n & 1 and not c.uio_out >> n & 1)
+        if not v:
+            self.next = max(self.next, t + self.a.get("gap", 40) * m.clk)
+        elif self.todo and t >= self.next:
+            self.sent.append(m.send(t + 1, [self.todo.pop(0)]))
+            self.next = self.sent[-1] + self.a.get("wait", 60) * m.clk
+        return {self.key(): v}
+
+    def verdict(self, x):
+        got = [self.m.reply(t, u) for t, u in zip(self.sent, self.sent[1:] + [float("inf")])]
+        busy = self.todo or self.run.c.cycle < self.next
+        return not busy and got == list(x["replies"]) and not self.m.contention, "joybus console: replies %s%s" % (
+            " / ".join(bytes(g).hex(" ") if g else "none" for g in got), ", both ends drove" if self.m.contention else "")
+
+
 PARTNERS = {"uart": UartPartner, "can_node": CanPartner, "square": SquarePartner, "wire": WirePartner,
-            "usb_host": UsbPartner, "i2c_ctrl": I2cCtrlPartner}
+            "usb_host": UsbPartner, "i2c_ctrl": I2cCtrlPartner, "joybus": JoybusPartner}
 ESC = 0x1B
 
 
