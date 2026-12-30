@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov cover-iss help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -177,6 +177,10 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	 ls -d test/unit/jspe_* | xargs -n1 basename | xargs -P $(J) -I{} sh -c 'COCOTB_PLUSARGS=+verilator+coverage+file+$(COVD)/unit_{}.dat $(MAKE) -s -C test/unit B={} SIM=verilator SIM_BUILD=sim_build/cov_{} COCOTB_RESULTS_FILE=$(COVD)/res/unit_{}.xml > $(COVD)/log/unit_{}.log 2>&1 || { $(call NO_RES,$(COVD)/res/unit_{}.xml); false; }'; s=$$?; \
 	 python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW) || s=1; \
 	 python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt || s=1; cat $(COVD)/summary.txt; exit $$s
+
+ir-drop: ## IR drop of GDS run RUN=<id> with OpenROAD in Docker (docs/power.md; the PDK: make gl-fetch RUN=<id>)
+	@test -n "$(RUN)" || { echo "usage: make ir-drop RUN=<gds run id>"; exit 1; }
+	@PDK_ROOT=$(PDK_ROOT) scripts/ir_drop.sh $(RUN)
 
 swtest: venv-check ## pytest sw/tests without the slow ones
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal -m "not slow" sw/tests 2>&1 | tail -15

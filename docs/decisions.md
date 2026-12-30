@@ -4917,3 +4917,26 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a finding about other people's code has to hold without our harness
 - Cost: about 700 lines of test code, no chip change
 - Affects: D632
+
+### D635
+
+2026-12-30
+
+- Functional coverage of the instruction-set simulator, as planned in verif_plan.md 10: 686 bins in 13 groups, recorded by a wrapper around `Engine.step` in sw/tests/iss_cover.py. The simulator itself is unchanged.
+- The software tests record it in CI. The summary job adds the shards up and fails on an empty bin that has no written reason.
+- New directed tests in sw/tests/test_cover.py: every guard on every guarded instruction, every event kept or overrun during a store, all 3 416 undefined words.
+- Rejected: counters inside sw/jspe_iss.py (frozen, and slower for every user); bins filled by random programs only (they show that a case ran, not that its result was checked)
+- Reason: closes the open item "ISS functional coverage bins" of verification.md 7
+- Cost: about 450 lines of test code, no chip change
+- Affects: -
+
+### D636
+
+2026-12-30
+
+- The IR drop comes from OpenROAD's power-grid analysis on the final layout, with the ideal sources at the TopMetal1 straps of the Tiny Tapeout multiplexer: 0.805 mV on VPWR, 0.595 mV on VGND. It replaces the hand estimate.
+- Two more cases bound it: every stripe node ideal, which must return the flow's own figures, and stripes fed at one die edge (5.909 mV).
+- Rejected: the flow's figure alone (it treats every stripe as ideal); modelling the power gate and the chip's grid (not ours, no data for the finished chip)
+- Reason: the hand estimate did not know where the tile is fed and spread the current evenly
+- Cost: a script, a CI job of a few minutes, no chip change
+- Affects: D061

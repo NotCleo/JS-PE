@@ -480,14 +480,14 @@ def v15_signoff():
             ("Result", [(6, "Checks → GDS", "Every number above comes from the run's metrics file")]),
             ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
                       ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
-                      ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled.")])],
+                      ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop is that of the tile; power gate, pads, package and board are not modelled.")])],
            "v15_signoff", f"docs/verification.md sections 2 and 4; gds run {GDS_GL} (final/metrics.json); D051, D370")
 
 
 def v16_power():
     d = D(W, "16 · Power from real workloads, and IR drop")
     d.container(20, 0, 924, 340, f"GitHub Actions: power workflow, run {POWER}", role="board")
-    d.container(190, 356, 754, 130, "By hand: docs/power.md", role="board")
+    d.container(190, 356, 754, 130, "OpenROAD: make ir-drop, irdrop workflow", role="board")
     B = pipeline(d, {
         "gds": (36, 70, 140, 96, "gds workflow", ["Gate 2 sign-off,", f"run {GDS_SIGNOFF}"], "host"),
         "net": (206, 70, 160, 96, "Netlist, SPEF, SDC", ["Range requests;", "nominal parasitics"], "mem"),
@@ -496,8 +496,8 @@ def v16_power():
         "sta": (604, 70, 140, 96, "OpenSTA", ["scripts/power.tcl,", "slow and typical"], "host"),
         "ok": (776, 70, 154, 250, "Typical corner", ["idle 10.78 mW,", "busy 11.32 mW,", "Ethernet 8.76 mW"], "test", 90),
         "pdn": (206, 380, 160, 96, "Power grid", ["Metal4 stripes; flow", "10.86 mW = 9.05 mA"], "mem"),
-        "hand": (400, 380, 170, 96, "Hand estimate", ["Stripe, via and rail", "resistance, 2× margin"], "host"),
-        "ir": (776, 380, 154, 96, "IR drop ≤ 5 %", ["Worst 25.3 mV per", "net = 2.1 %"], "test")})
+        "hand": (400, 380, 170, 96, "Grid analysis", ["Fed at the TopMetal1", "straps of the chip"], "host"),
+        "ir": (776, 380, 154, 96, "IR drop ≤ 5 %", ["Worst 0.81 mV per", "net = 0.07 %"], "test")})
     h(d, B["gds"], B["net"], 48, "mem", 1)
     v(d, B["wl"], B["sim"], 85, "line", 2, both=True)
     h(d, B["sim"], B["sta"], 48, "mem", 3)
@@ -512,12 +512,12 @@ def v16_power():
                        (3, "Netlist → OpenSTA", "Windows of 10 000 clocks (idle, busy) and 9 529 (two 126-byte frames); activity on 102 866 of 102 866 pins"),
                        (4, "SPEF, SDC → OpenSTA", "Slow 1.08 V 125 °C and typical 1.20 V 25 °C; without a VCD it gives the flow's 8.627 and 10.861 mW (job fails above 1 %)"),
                        (5, "OpenSTA → verdict", "Busy is 4.2 % above the flow's 10.86 mW, idle 0.7 % below; clock tree and register clock pins are over 95 % (no clock gating)")]),
-            ("IR drop", [(6, "gds → power grid", "The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored"),
-                         (7, "Grid → estimate", "Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix"),
-                         (8, "Estimate → verdict", "Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV")]),
-            ("Note", [("i", "Proves", "Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin."),
-                      ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon.")])],
-           "v16_power", f"docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; D370, D453")
+            ("IR drop", [(6, "gds → power grid", f"The D370 grid of gds run {GDS_GL}, which has the same netlist: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net, and the straps at the macro, as in the layout"),
+                         (7, "Grid → analysis", "OpenROAD PSM, current of each cell; ideal sources at the ends of the 8 VPWR and 9 VGND straps that the TT multiplexer draws over the tile"),
+                         (8, "Analysis → verdict", "0.805 mV VPWR, 0.595 mV VGND (limit 60 mV); fed at one die edge only 5.909 mV; every stripe ideal, as in the flow, 0.383 mV")]),
+            ("Note", [("i", "Proves", "Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the drop in the tile's grid is far below the limit."),
+                      ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the TT power gate and chip grid, pads and board, di/dt or decap. No silicon.")])],
+           "v16_power", f"docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; .github/workflows/irdrop.yaml; D370, D453, D636")
 
 
 def v17_margin():
@@ -806,7 +806,7 @@ def v24_overview():
                                     (13, "SDF timing", "The same with slow-corner delays and timing checkers"),
                                     (14, "Equivalence", "Netlist = RTL in every output and register"),
                                     (15, "Sign-off", "STA at 3 corners, DRC, LVS, antenna, TT precheck"),
-                                    (16, "Power, IR drop", "Power from workloads; grid drop by hand")]),
+                                    (16, "Power, IR drop", "Power from workloads; drop in the power grid")]),
             ("Note", [("i", "Shared weak point", "ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight."),
                       ("i", "Does not prove", "That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins.")])],
            "v24_overview", "docs/verification.md sections 1, 2, 7 and 9; diagrams 1–22")
