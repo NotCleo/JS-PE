@@ -1,14 +1,19 @@
 #cloud-config
-# Guest of the driver bench: the stock kernel of the image stays; only a compiler and the I2C tools are added.
+# Guest of the driver bench: the stock kernel of the image stays; only a compiler, the I2C tools and the headers of
+# that kernel (for guest/) are added. bench.py fills in the key and the kernel of image.lock
 hostname: cleo-bench
 users:
   - name: bench
     sudo: ALL=(ALL) NOPASSWD:ALL
     shell: /bin/bash
     ssh_authorized_keys: ["@KEY@"]
+# the archive as it was on one day, so the guest is the same whenever it is made
+apt:
+  primary: [{arches: [default], uri: "https://snapshot.ubuntu.com/ubuntu/20261225T000000Z"}]
+  security: [{arches: [default], uri: "https://snapshot.ubuntu.com/ubuntu/20261225T000000Z"}]
 package_update: true
 package_upgrade: false
-packages: [gcc, make, i2c-tools]
+packages: [gcc, make, i2c-tools, linux-headers-@KERNEL@]
 bootcmd:
   - systemctl mask --now apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service
 runcmd:

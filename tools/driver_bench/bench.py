@@ -95,7 +95,7 @@ def provision():
             os.remove(f)
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bench", "-f", KEY], check=True)
     os.makedirs(WORK, exist_ok=True)
-    text = open(HERE + "/user-data").read().replace("@KEY@", open(KEY + ".pub").read().strip())
+    text = open(HERE + "/user-data").read().replace("@KEY@", open(KEY + ".pub").read().strip()).replace("@KERNEL@", LOCK["kernel"])
     save(WORK + "/user-data", text)
     save(WORK + "/meta-data", "instance-id: cleo-bench\n")
     subprocess.run(["cloud-localds", WORK + "/seed.img", WORK + "/user-data", WORK + "/meta-data"], check=True)
@@ -106,8 +106,10 @@ def provision():
         vm.wait()
         log(vm.ssh("cloud-init status --wait --long; ls /var/lib/cleo-provisioned", 1500, check=False))
         assert vm.ssh("uname -r") == LOCK["kernel"], "not the locked kernel"
-        vm.ssh("test -f /var/lib/cleo-provisioned && command -v gcc make i2cget")
-        mods = ("gpio-sim i2c-gpio spi-gpio i2c-dev lm75 tmp102 at24 rtc-ds1307 gpio-pca953x at25 mcp320x vhci-hcd "
+        vm.ssh("test -f /var/lib/cleo-provisioned && command -v gcc make i2cget && test -d /lib/modules/$(uname -r)/build/include")
+        log("packages:\n" + vm.ssh("dpkg-query -W -f '${Package} ${Version}\\n' gcc make i2c-tools linux-headers-$(uname -r); "
+                                  "grep -rh ^URIs /etc/apt/sources.list.d; grep -l snapshot.ubuntu.com /etc/apt/sources.list.d/*"))
+        mods = ("gpio-sim i2c-gpio spi-gpio i2c-dev lm75 at24 rtc-ds1307 gpio-pca953x at25 mcp320x vhci-hcd "
                 "usbhid hid-generic")
         log("modules:\n" + vm.ssh("for m in %s; do echo \"$m $(modinfo -F filename $m)\"; done" % mods))
         vm.ssh("sync")
