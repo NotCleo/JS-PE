@@ -72,6 +72,13 @@ endif
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
+# X_REC_V=<file written by scripts/x_rec.py>: records pads and registers for scripts/x_sat.py (D637)
+ifneq ($(X_REC_V),)
+COMPILE_ARGS    += -s jspe_x_rec
+VERILOG_SOURCES += $(X_REC_V)
+COCOTB_PLUSARGS += +xrec=$(X_REC) +xfrom=$(X_FROM)
+endif
+
 # Include the testbench sources:
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
