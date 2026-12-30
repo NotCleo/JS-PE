@@ -84,10 +84,10 @@ They write the program with a design note and two tests, assemble it with the de
 
 An engine is only on time if its next instruction is already waiting when the event comes. For each path between two guards the assembler computes the longest time until that is so, from the slot map alone. `.deadline n` in the source turns the bound into a rule: a path that can take more than `n` clocks stops the build.
 
-The transmitter above has one such line, after the stop bit. Its listing (`build/demo.lst`, or `uart_tx.lst` for the original) says:
+The transmitter above has one such line, after the stop bit. Its listing, `build/demo.lst`, says the following; the original, [uart_tx.s](spec/programs/uart_tx.s), gives the same bound:
 
 ```text
-deadline uart_tx.s:157  n=10 bound=10 path=tx
+deadline demo.s:29  n=10 bound=10 path=tx
 assume 005 armed >= 45 clk before it fires
 ```
 
