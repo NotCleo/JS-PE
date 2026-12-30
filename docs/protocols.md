@@ -75,6 +75,7 @@ How to read the columns:
 - In the master table: "Options" are the `.equ` names that `-D NAME=value` changes.
 - "ISS ✓ 16" means that 16 test files run the program on the simulator, "RTL ✓ 8" the same on the RTL, "GL 27" that 27 gate-level tests of it pass.
 - "direct" wiring needs no part at 3.3 V. "Trial" is the result of the flexibility trial (section 8), for the protocols drawn in it.
+- Joybus was added after the submission as an example of the steps ([demo](demo_new_protocol.md)). The counts in our pages, 112 programs and 130 rows, are those of the submitted set, without it.
 
 ### 1.1 Status codes
 
@@ -260,6 +261,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 | Qi power receiver backchannel | peer (TX) | [qi.s](spec/programs/qi.s#L1) | 26 of 85 | 1 of 2 | 2 kbit/s; tested to 400 clk per bit | `BIT`, `PRE`, `GAP`, `ENG_TX`, `ORG_TX`, `ENG_RX`, `ORG_RX` | ISS ✓ 1, RTL ✓ 1, GL 3, sigrok `qi` | - | [rfid](wiring.md#wire-rfid) | [view](https://notcleo.github.io/cleo-gallery/#wave-qi) | PASS |
 | Qi power receiver backchannel | peer (RX) | [qi.s](spec/programs/qi.s#L1) | 59 of 85 | 1 of 2 | 2 kbit/s; tested to 400 clk per bit | `BIT`, `PRE`, `GAP`, `ENG_TX`, `ORG_TX`, `ENG_RX`, `ORG_RX` | ISS ✓ 1, RTL ✓ 1, GL 3, sigrok `qi` | - | [rfid](wiring.md#wire-rfid) | [view](https://notcleo.github.io/cleo-gallery/#wave-qi) | PASS |
 | SEGA Maple bus | controller (host) | [maple.s](spec/programs/maple.s#L1) | 138 | 1 | 1 Mbit/s as written; 2.08 Mbit/s sending, 2.3 receiving, the fastest tried | `HALF`, `TMO`, `PINA`, `PINB` | ISS ✓ 1, RTL ✓ 1, GL 3, sigrok `maple_bus` | - | [lpc](wiring.md#wire-lpc) | [view](https://notcleo.github.io/cleo-gallery/#wave-maple) | PASS |
+| N64 / GameCube controller bus (Joybus) | target (controller) | [joybus_dev.s](spec/programs/joybus_dev.s#L1) | 90 | 1 | 250 kbit/s, the protocol's; reads bit cells of 2.7 to 8.0 µs | `CLK_HZ`, `ID0`, `ID1`, `ID2`, `TMO`, `ENG`, `ORG` | [ISS ✓ 1](../sw/tests/test_trial_joybus.py), [RTL ✓ 1](../test/test_trial_joybus.py), GL not run yet, sigrok - | [joybus.py](../host/examples/joybus.py), [joybus_pad.yaml](../scenarios/joybus_pad.yaml) (ISS only) | pull-up on `uio[7]` | [RTL](demo_new_protocol.md#7-look-at-the-waveform) | DONE, simulation only: [demo](demo_new_protocol.md) |
 
 ## 3. Families
 

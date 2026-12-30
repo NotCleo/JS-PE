@@ -11,7 +11,7 @@
 | [CORE/](CORE/README.md) | the Verilog modules | here |  |
 | [INCLUDES/](INCLUDES/README.md) | the generated ISA include file | here |  |
 | [filelist.f](../../info.yaml) | source list of the GDS build (`source_files`) | repository | 2.5 kB |
-| [Makefile](../../test/Makefile) | same source list for simulation (`PROJECT_SOURCES`) | repository | 4.7 kB |
+| [Makefile](../../test/Makefile) | same source list for simulation (`PROJECT_SOURCES`) | repository | 4.8 kB |
 | [top.sv](../../src/tt_um_notcleo_jspe.v) | top module (Verilog-2005) | repository | 8.9 kB |
 | [requirements.md](../../docs/spec/requirements.md) | requirements | repository | 12.8 kB |
 | [arch.md](../../docs/spec/arch.md) | architecture specification | repository | 46.8 kB |
