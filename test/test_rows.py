@@ -12,6 +12,7 @@ import cocotb
 from cocotb.task import bridge, resume
 
 from test_uart import Bench, Line, img_of, ROOT, ESC                 # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_ws2812 import nbench                                       # noqa: E402
 from jspe_asm import assemble_text                                   # noqa: E402
 from models import (UartSender, I2cControllerModel, I2cTargetModel, SwdTarget, Ps2HostModel, Ps2DeviceModel,   # noqa: E402
@@ -126,8 +127,9 @@ async def test_row_usb_edges_512_words(dut):
 
 @cocotb.test()
 async def test_row_usb_edges_128_words(dut):
-    await usb_edges(dut, 1603, [(dict(MEMWORDS=128, OWNCHK=1), (5, 12), (4, 5), 7),
-                                (dict(MEMWORDS=128, OWNCHK=1), (4, 5), (5, 12), 0)])
+    m = 12 - SLACK                                                    # skew limit of this build: 8 clk
+    await usb_edges(dut, 1603, [(dict(MEMWORDS=128, OWNCHK=1), (5, m), (4, 5), m - 5),
+                                (dict(MEMWORDS=128, OWNCHK=1), (4, 5), (5, m), 0)])
 
 
 # ---------------- row 6 Variants: JTAG-to-SWD switch
@@ -163,7 +165,7 @@ async def test_row_jtag_to_swd(dut):
     b = await nbench(dut, 1604, cls=SwjBench)
     await b.load(img_of(["swd_host"], BIT=12, SMP=6))
     b.clear()
-    b.wire(SwdTarget(0x3BA11477, delay=7.5))
+    b.wire(SwdTarget(0x3BA11477, delay=7.5 - SLACK))
 
     async def xfer(data, n):
         k = len(b.stream(0))
@@ -389,7 +391,7 @@ async def h3(dut, seed, rate):
     b.send(0, data)
     await b.run(12 * 12 * B)
     n = len(c.rx[0].q)                                                # H_RDY rose with 2 entries free; at 4 clk per bit the
-    assert c.uo >> 5 & 1 and n in (3, 3 + (B == 4)) and hl.q, (n, hl.q)      # host has begun one more byte by then
+    assert c.uo >> 5 & 1 and n in (3, 3 + (B == 4 or SLACK)) and hl.q, (n, hl.q)      # host has begun one more byte by then
     q, hl.q = hl.q, []
     if n == 3:
         await b.op([q.pop(0)[0]])                                     # a host that stops one byte late: still no loss

@@ -392,7 +392,7 @@ async def test_f9_node_triple(dut):
 async def test_f10_node_delay_second_ack_late_byte(dut):
     b = await nbench(dut, 810, cls=FBench)
     await can_load(b, {})
-    b.delay = 18                                                     # TXD -> bus -> RXD
+    b.delay = 18 - SLACK                                             # TXD -> bus -> RXD
     exp = await two_way(b)
     a = b.nodes[0]
     # a second receiver acknowledges 12 clk before the sender's slot boundary: no re-time, one ACK, good frame

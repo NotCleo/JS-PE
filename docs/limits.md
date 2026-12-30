@@ -48,6 +48,7 @@ What is not claimed for Cleo, and why.
 | USB on a real port | USB low speed runs in simulation only. |
 | USB full speed | Not feasible: 4 clocks per bit at 48 MHz, and a program needs 14. |
 | I2S receive at 48 kHz with one<br>memory slot | A codec whose data comes 20 ns or more after the bit clock is read<br>wrong. With `.slots 0, 1, 0, 1` it may take 160 ns (`i2s.s`). |
+| SPI target and SPI monitor at their<br>shortest CS times | If an edge is seen one clock late, 140 ns from CS fall to the first SCK edge<br>is too short for `spi_tgt.s`, and 20 ns from the last SCK edge to CS rise<br>for `spi_mon.s`. Use 160 ns and 40 ns. |
 | A SpaceWire link | Bits are sent and received; no link start-up, flow control or disconnect<br>detection. |
 | S/PDIF within its jitter limit | At 48 kHz edges move by 0.12 of a unit interval, against the usual 0.05. |
 | S/PDIF receive above 48 kHz | `spdif_rx.s` needs a unit interval of 8 clk or more: 48 kHz at 50 MHz. |

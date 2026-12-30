@@ -1097,11 +1097,12 @@ A flip-flop that samples an input during its change can settle either way. Behin
 - `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D636). RTL and simulator get the same choice, so the comparison in every clock still holds.
 - It is harsher than silicon, where only an edge right at the sampling moment can go either way. Here every edge can. In effect it takes one clock (20 ns at 50 MHz) from every timing limit.
 - First run, seed 1, tests unchanged: 1 875 864 input edges, 936 617 of them late, 200 tests, 29 failures and one stopped after 30 minutes. In none of them did RTL and simulator differ.
+- Seeds 2 and 3 then ran all 216 tests with the corrections made so far: 5 and 3 new failures, marked in the table. After the last correction each failing test passes with the seed that found it.
 
 | Tests that failed | What failed | Decision |
 |---|---|---|
 | I2C target: `test_it1`, `it2_it3`, `it4`, `it5`, `it7`, `it8`, `test_ctrl_tgt_two_engines`, `test_br2_i2c_uart`, `test_rnd_i2c` | SCL held 5 clocks after its fall instead of 4, or SDA moved after 18 instead of 17 | exact figure in the test; the I2C limits themselves are met |
-| SPI target: `test_st1_st2`, `st2_cs_high_min`, `st3`, `st4_st5`, `test_ctrl_tgt_two_engines` | MISO driven or released one clock later than the stated 4 and 9 | exact figure in the test |
+| SPI target: `test_st1_st2`, `st3`, `st4_st5`, `test_ctrl_tgt_two_engines` | MISO driven or released one clock later than the stated 4 and 9 | exact figure in the test |
 | `test_x9_hcsr04` | 1 004 µs instead of 1 000 ± 3 | the test runs at 1 MHz, where a clock is 1 µs |
 | `test_meas_r_meter_freq` | pulses of 1 clock not counted | a pulse of one clock can fall between two samples; 2 clocks are safe |
 | `test_x16_onewire_no_presence_and_search` | overdrive bits misread | the test runs with 10 clocks per µs instead of 50 |
@@ -1111,11 +1112,21 @@ A flip-flop that samples an input during its change can settle either way. Behin
 | `test_f11_node_transceiver_pins` | CAN form error | loop delay at the stated 18 clocks; 17 pass |
 | `test_y17_sd` | block read stops | card output delay 40 ns at 6.25 MHz; 20 ns pass |
 | `test_m2_rx` | Manchester frame lost | jitter at the stated limit of BIT/4 - 2; one clock less passes |
+| `test_st2_cs_high_min` (both seeds) | MISO driven after 5.1 clocks instead of 4 | exact figure in the test |
+| `test_first_step_slot_maps` (seed 2) | the worst case did not occur in one slot map | the test wants to see the worst case once; the bound itself was met |
+| `test_row_jtag_to_swd` (seed 2) | no reply | the target answers after 7.5 clocks, the stated maximum of BIT - 4.5; 6.5 pass |
+| `test_row_usb_edges_128_words` (seed 2) | SETUP packet not acknowledged | edge skew at the stated 8 clocks of the 128-word build; 7 pass |
+| `test_h3_stopped_engine_8_clk` (seed 2) | the host had begun one more byte | the test counted on the earlier clock; no byte was lost |
+| `test_f10_node_delay_second_ack_late_byte` (seed 3) | CAN form error | loop delay at the stated 18 clocks, as above |
+| **`test_mon_r_spi_12m5_mode3`** (seed 3) | SPI monitor loses the last byte | CS rose 1 clock after the last SCK edge: 334 of 400 runs wrong on the simulator with late edges, none of 400 with 2 clocks, at 6.25 to 12.5 MHz alike. The program had no rule for it; its header now asks for 2 |
+| **`test_st4_st5_shared_bus`** (seed 3) | SPI target answers with a wrong byte | **limit too tight**: the first SCK edge may come 7 clocks (140 ns) after CS falls, but if CS is seen late, 437 of 3 600 transfers go wrong on the simulator. With 8 clocks (160 ns) none of 3 600 do. The header of `spi_tgt.s` now advises 8 |
 | **`test_x15_i2s_duplex`** | last bit of a word wrong | **real**: at 48 kHz with the default slot map nothing is left for the codec's own delay. With `.slots 0, 1, 0, 1` up to 160 ns are (`i2s.s`, [limits](limits.md)) |
-| **10BASE-T receive:** `test_eth_rx_frames`, `link_contention`, `tx_with_link_pulses`; `starve` was stopped after 30 minutes and is not judged | no frame received | **real, by design**: there are two samples per half bit, so one clock is half of a half bit. The stated tolerance is 12 ns of edge displacement |
+| 10BASE-T receive: `test_eth_rx_frames`, `link_contention`, `tx_with_link_pulses`; `starve` was stopped after 30 minutes | no frame received | fault of the first version of the option: RXD is sampled on both clock edges, and only the rising-edge samples were moved, by two samples. Corrected, see below |
 
 How to read a limit in clocks after this: a partner may use less than the stated number. One that needs exactly that number can be seen one clock later.
 
-The exact figures and the partners at their limit get one clock of slack while the option is on. The Ethernet receiver is left out of it: its bench keeps its own edge displacement of up to 12 ns.
+The exact figures and the partners at their limit get one clock of slack while the option is on.
+
+For 10BASE-T the option moves each line edge by 0 or 1 sample (12.5 ns), the same for both samplers. All six receive tests pass that way. That shift alone is ±6.25 ns of jitter, so `test_eth_rx_frames` adds only ±3.75 and ±5.75 ns of line jitter instead of ±10 and ±12; with ±10 ns on top, a frame is damaged. This is the receiver's known budget of ±12 ns ([design note](spec/eth_rtl_design.md)), not a new limit.
 
 Not affected, because they drive the pins without a line function: `test_errors`, `test_link_rate_and_pins`, `test_load_readback`, `test_pio_link_b4`, `test_reset_and_sync` and `test_run_after_reset_word0_once`. The option says nothing about how often a synchronizer fails on silicon; no such rate has been worked out.

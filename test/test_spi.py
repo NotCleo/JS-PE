@@ -489,7 +489,7 @@ async def test_st4_st5_shared_bus(dut):
         # another device's transfer: SCK at 10 clk, MOSI toggling, CS high
         t += 40
         other = (t, t + 160)
-        y = bus.add(SpiController(T, mode, [3, 0, 0], phase=0.25, t0=t + 200, cs_setup=7.0 - lead))
+        y = bus.add(SpiController(T, mode, [3, 0, 0], phase=0.25, t0=t + 200, cs_setup=7.0 + SLACK - lead))
         want.append((y, [0] + TAB[3:5]))
         for a, z in gaps:
             p = a + 0.5
@@ -558,7 +558,7 @@ async def test_st2_cs_high_min(dut):
             await tgt_run(b, bus, want, 12.5)
             oe = b.lv(2, t0, lambda o, oe: oe >> 2 & 1)
             d = [min(e[0] for e in oe if e[1] == 1 and e[0] >= x.cs_lo) - x.cs_lo for x in pairs]
-            assert max(d) <= (4 if h == 21 else 25 - h), (mode, h, d)
+            assert max(d) <= (4 if h == 21 else 25 - h) + SLACK, (mode, h, d)
             if h == 20 and mode == 0:
                 assert max(d) > 4, d
             cocotb.log.info("ST2 CS high %d clk mode %d: MISO driven %s clk after CS fall", h, mode, d)

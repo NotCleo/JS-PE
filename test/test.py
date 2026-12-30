@@ -682,5 +682,7 @@ async def test_first_step_slot_maps(dut):
             st = arm_steps(b.chip, img, e, g, slot_chain(m, e), t0=t0, lead=slot_lead(m, e))
             assert all(s["measured"] <= s["bound"] for s in st), (hex(m), e)
             late = [s["measured"] for s in st if s["wait"] == g]
-            assert late and (max(late) == late_cost(m, e) or late_cost(m, e) == g + 1 >= max(late)), (hex(m), e, late)
+            assert late and max(late) <= late_cost(m, e), (hex(m), e, late)
+            if not edge_delay.SLACK:                                  # moved edges may miss the worst phase
+                assert max(late) == late_cost(m, e) or late_cost(m, e) == g + 1, (hex(m), e, late)
             cocotb.log.info("map %02X e%d: %d steps, wait G=%d worst %d", m, e, len(st), g, max(late))

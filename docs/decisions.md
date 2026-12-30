@@ -4950,6 +4950,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 - test/edge_delay.py: `JSPE_EDGE_DELAY=<seed>` holds each input edge back by 0 or 1 clock at random, the same for RTL and simulator, on every bench of the system tests that drives pads through a line function. `make edge-delay SEED=<n>`.
 - It is harsher than silicon: there, only an edge that falls on the sampling clock edge can go either way; here every edge can.
 - Where a test compares with an exact number of clocks, that bound gets one clock more while the option is on (`edge_delay.SLACK`); what still fails is listed in docs/verification.md section 21 with its reason.
+- spi_tgt.s: 7 clocks from CS fall to the first SCK edge are enough only if no edge is seen late; its header now advises 8.
+- spi_mon.s: CS must rise 2 clocks or more after the last SCK edge; new line in its rule.
+- 10BASE-T receive samples on both clock edges, so there an edge moves by 0 or 1 sample (12.5 ns), the same for both samplers.
 - i2s.s with `DUPLEX=1` at 48 kHz has no time to spare for a codec's output delay with the default slot map; its header now asks for two memory slots.
 - Rejected: X values in the synchronizer (they do not resolve in a 4-state simulation); a lower chance per edge (hides what is rare)
 - Reason: the synchronizer was checked for structure only
