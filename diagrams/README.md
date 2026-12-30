@@ -2603,7 +2603,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 |---|---|---|
 | i | Rating | 50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370). |
 | i | Proves | The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks. |
-| i | Does not prove | That the chip works: there is no silicon. The IR drop by hand is a worst-case estimate; pads, package and board are not modelled. |
+| i | Does not prove | That the chip works: there is no silicon. The IR drop is that of the tile; power gate, pads, package and board are not modelled. |
 
 </details>
 
@@ -2632,20 +2632,20 @@ Sources: docs/verification.md sections 2 and 4; [gds run](https://github.com/Not
 
 | Step | Where | What happens |
 |---|---|---|
-| 6 | gds → power grid | The D370 grid: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net; the macro straps add paths and are ignored |
-| 7 | Grid → estimate | Current spread evenly, each stripe fed from one edge; Metal4 0.103 Ω/□, 20 Ω per via cut; 2× for the fast corner and the worst mix |
-| 8 | Estimate → verdict | Lumped 2×: 25.3 mV per net = 2.1 %, 50.6 mV VDD + VSS = 4.2 % (limit 5 % per net); distributed 2×: 9.7 mV; PSM 0.38 mV |
+| 6 | gds → power grid | The D370 grid of [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297), which has the same netlist: Metal4 stripes 2.1 µm wide at a 67.66 µm pitch, 25 per net, and the straps at the macro, as in the layout |
+| 7 | Grid → analysis | OpenROAD PSM, current of each cell; ideal sources at the ends of the 8 VPWR and 9 VGND straps that the TT multiplexer draws over the tile |
+| 8 | Analysis → verdict | 0.805 mV VPWR, 0.595 mV VGND (limit 60 mV); fed at one die edge only 5.909 mV; every stripe ideal, as in the flow, 0.383 mV |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the grid drop is within budget with 2× margin. |
-| i | Does not prove | Glitch power (zero-delay simulation: logic is a lower bound), the fast corner, the TT multiplexer, pads and board, di/dt or decap. No silicon. |
+| i | Proves | Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the drop in the tile's grid is far below the limit. |
+| i | Does not prove | Glitch power (zero-delay simulation: logic is a lower bound), the TT power gate and chip grid, pads and board, di/dt or decap. No silicon. |
 
 </details>
 
-Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); D370, D453
+Sources: docs/power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); .github/workflows/irdrop.yaml; D370, D453, D636
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2998,7 +2998,7 @@ Sources: docs/protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https:
 | 13 | SDF timing | The same with slow-corner delays and timing checkers |
 | 14 | Equivalence | Netlist = RTL in every output and register |
 | 15 | Sign-off | STA at 3 corners, DRC, LVS, antenna, TT precheck |
-| 16 | Power, IR drop | Power from workloads; grid drop by hand |
+| 16 | Power, IR drop | Power from workloads; drop in the power grid |
 
 **Note**
 
