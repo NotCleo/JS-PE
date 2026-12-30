@@ -58,6 +58,7 @@ jobs:
         env:
           JSPE_LINT: error
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+          JSPE_COVER: out/cover_${{ matrix.shard }}    # which instruction cases the tests reach: sw/tests/iss_cover.py
         run: |
           mkdir out
           python -m pytest --collect-only -q -m "not slow" sw/tests > collect.txt || { tail -40 collect.txt; exit 1; }
@@ -78,6 +79,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
         with:
           pattern: swtest-*
@@ -91,6 +93,9 @@ jobs:
           p=$(tail -qn1 out/run_*.log | grep -oE '[0-9]+ passed' | awk '{s += $1} END {print s}')
           echo "$p passed of $n collected"
           test "$p" = "$n"
+      - name: instruction coverage of the ISS, every empty bin has a reason
+        shell: bash
+        run: python3 sw/tests/iss_cover.py out --check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: every shard passed
         run: test "${{ needs.swtest.result }}" = success
 

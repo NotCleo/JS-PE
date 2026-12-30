@@ -31,7 +31,7 @@ Results:
 
 - The system tests pass on the netlist of the finished layout, 193 of 193 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)).
 - In simulation at RTL, 193 system and 65 block tests pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528)).
-- The check of the software ends with 4 135 assembler and simulator tests and 232 formal properties ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266)).
+- The check of the software ends with 4 245 assembler and simulator tests and 232 formal properties ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/52781676730)).
 - The netlist is proven equal to the RTL ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)), and 10 of 10 tests pass with slow-corner delays ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)).
 
 Everything else is in the [repository](https://github.com/NotCleo/JS-PE/).
