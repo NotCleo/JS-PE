@@ -1,0 +1,18 @@
+# Game controller emulation: a console on a Joybus line asks four times, the chip is the controller (joybus_dev.s,
+# docs/demo_new_protocol.md). The host supplies one report: A and Z pressed, C-right, stick at +80 / -80.
+# Reports are taken from the engine's FIFO between frames. Board: the console or its stand-in and a pull-up sit on uio[7].
+name: joybus_pad
+clk_hz: 50000000
+backends: [iss, rtl, board]
+programs:
+  - {file: joybus_dev.s, engines: [0]}
+gpio: {pmod: ["uio[7]:od"]}
+stimulus:
+  - {at: 100, send: {e: 0, data: [0xA0, 0x01, 0x50, 0xB0]}}
+  - {at: 3000, partner: {model: joybus, id: console, pin: "uio[7]:od", commands: [0x00, 0x01, 0x02, 0x01]}}
+expect:
+  - {partner: console, replies: [[0x05, 0x00, 0x02], [0xA0, 0x01, 0x50, 0xB0], null, [0xA0, 0x01, 0x50, 0xB0]]}
+  - {events: {e: 0}, data: [2, 1, 3, 1]}
+  - {stream: {e: 0}, data: [0x02]}
+  - {clean: [ovr, trap, notes]}     # not late: a tock of an earlier frame may be waiting in idle
+timeout: 60000

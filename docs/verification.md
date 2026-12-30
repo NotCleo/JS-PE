@@ -254,7 +254,7 @@ The [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/5224796
 | random, `GL_RAND=1` (default, D441), seeds 1, 2, 3 | 193 pass, 0 fail on each seed |
 | X, `GL_RAND=0` | 190 pass, 3 fail |
 
-The 3 failures come from the X values of the cell models, not from the design (D439, D441, proven in D637):
+The 3 failures come from the X values of the cell models, not from the design (D439, D441, proven in D642):
 
 - `test_eth_r3_mii_tx` and `test_z6_arp_udp_mii` differ at `uio_out[3]`, `test_ctrl_tgt_two_engines` at `uio_oe[1]`.
 - The flip-flop models and the SRAM read register start at X. Silicon powers up at 0 or 1.
@@ -263,7 +263,7 @@ The 3 failures come from the X values of the cell models, not from the design (D
 
 ### Do the three pads depend on the unknown bits?
 
-No. `make x-sat` runs the three tests from X, records inputs and pads, and decides it on the netlist (D637, [x_sat.py](../scripts/x_sat.py)).
+No. `make x-sat` runs the three tests from X, records inputs and pads, and decides it on the netlist (D642, [x_sat.py](../scripts/x_sat.py), [neteq run 52774632683](https://github.com/NotCleo/JS-PE/actions/runs/52774632683)).
 
 | Test | Pads that read X | Recorded clock | Result |
 |---|---|---|---|

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# usage: x_rec.py <netlist.v> <out.v>   (D637)
+# usage: x_rec.py <netlist.v> <out.v>   (D642)
 # Verilog recorder for scripts/x_sat.py, a second top module beside tb (test/Makefile, X_REC_V=<out.v>). One line per clock
 # into +xrec=<file>: the 18 inputs the rising edge samples (rst_n ena ui_in uio_in), uio_in[2] at the falling edge after it
 # (Ethernet RX sampler), then the 24 outputs. From clock +xfrom=<n> on also every register and the SRAM read data into <file>.state, after that falling edge, in netlist order

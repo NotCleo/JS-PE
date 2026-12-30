@@ -1,6 +1,6 @@
 name: neteq
 # Netlist equivalence (D455): post-route netlist of the Gate 2 GDS run = src/ (tag rtl-freeze), combinational proof per register and output
-# x-sat (D637): in the three gate-level tests that fail from an X power-up no pad depends on an unknown bit
+# x-sat (D642): in the three gate-level tests that fail from an X power-up no pad depends on an unknown bit
 on:
   push:
     branches: ['**']

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# usage: x_sat.py <netlist.v> <liberty> <recording> ...   (D637); recordings: scripts/x_rec.py
+# usage: x_sat.py <netlist.v> <liberty> <recording> ...   (D642); recordings: scripts/x_rec.py
 # Do the pads depend on the unknown bits of an X power-up? The netlist becomes AND gates, inverters and registers (yosys,
 # as in neteq.py) and runs on the recorded inputs from a power-up in which every register and every SRAM bit is unknown.
 # Two values per net: (1) three-valued, 0 / 1 / unknown, never wrong but pessimistic at a multiplexer, like the cell models;

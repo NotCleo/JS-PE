@@ -10,6 +10,7 @@ tasks() { :
 # run check             # 1.5 min  | setup check: every tool runs once, documents and generated files agree
 # run run-protocol      # 3 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run new-protocol      # 30 s     | make the files of a new protocol called NEW, then assemble and test it
+# run demo-joybus       # 3 min    | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
 # run verify-existing   # 50 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
 # run verify-new        # 3 min    | the same for your protocol NEW
 # run custom-verify     # 30 s     | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
@@ -125,7 +126,7 @@ settings() {  # the settings a task reads
     scenario) echo SCENARIO BACKEND ;;
     application) echo APP BACKEND J LOCK ;;
     formal | mutation) echo BLOCK J LOCK ;;
-    hardcaml | change-rtl | everything) echo J LOCK ;;
+    demo-joybus | hardcaml | change-rtl | everything) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS ;;
     board) echo CLK_HZ ;;
@@ -249,6 +250,21 @@ task_new_protocol() {
   on_rtl "test_trial_$NEW"
   [ -z "$new" ] || say "The template is a working UART sender. Now change docs/spec/programs/${NEW}_design.md, then $NEW.s, then the tests: template/README.md section 6."
   return 0
+}
+
+task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
+  local s=scenarios/joybus_pad.yaml ref=sw/tests/trial_joybus_ref.py BACKEND=rtl CLK_HZ=''
+  say "Joybus, the controller bus of the N64 and GameCube: Cleo is the controller, the host supplies buttons and stick."
+  assemble joybus_dev
+  simulator sw/tests/test_trial_joybus.py
+  on_rtl test_trial_joybus
+  HINT="the line that fails shows what the console received"
+  step "PASS joybus_pad: two state replies, one identify, no answer to command 02" "make scenario S=$s"
+  step "PASS 1, FAIL 0; the pads are recorded in build/joybus.vcd" "make scenario S=$s BACKEND=rtl VCD=build/joybus.vcd"
+  HINT="the message gives the time in the recording at which a pulse is outside the limits"
+  step "four commands read from the recording by a decoder that shares no code with the project, then PASS" \
+    "python3 $ref build/joybus.vcd --svg build/joybus.svg --expect 00:050002,01:A00150B0,02:,01:A00150B0"
+  say "The waveform is in build/joybus.svg. Nothing here has run on a board or with a console."
 }
 
 task_verify_existing() { verify "$PROTOCOL" "PROTOCOL is a file name in docs/spec/programs/ without .s"; }

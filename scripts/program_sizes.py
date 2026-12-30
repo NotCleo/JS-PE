@@ -106,7 +106,7 @@ def page():
         rows.append("| %s | [%s.s](%s.s) | %d | %d | %d | %s | %s |" % (label(known[p]), p, p, len(img.words), len(img.bin_bytes()), n, *ms))
     return """# Program sizes and load times
 
-One row for each of the %d protocol programs in this folder, built with its default options.
+One row for each of the %d protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../demo_new_protocol.md).
 What each program does: [protocols.md](../../protocols.md).
 
 - Words: 16-bit words of program memory, out of 512. An option (`-D`) can change them.
