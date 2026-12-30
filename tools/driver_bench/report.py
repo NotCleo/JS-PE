@@ -37,6 +37,14 @@ def outcome(r):
     return json.dumps([pair, r.get("part"), r.get("part2"), r.get("changed")])
 
 
+def kind(i, r):
+    # rows whose extent depends on the timing (how many bytes a late edge hits): errors, and whether something was damaged or lost
+    if i in ("at24/stretch-long", "at24/stretch-25ms", "rtc-ds1307/stretch-long", "usbhid-mouse/fast"):
+        return json.dumps([r["first"]["error"], r["second"]["error"], r["first"]["value"] == r.get("good"), bool(r.get("changed")),
+                           "SYN_DROPPED" in str(r["first"]["value"])])
+    return outcome(r)
+
+
 def secs(x):
     return "%.0f s" % x if x >= 10 else "%.1f s" % x if x >= 1 else "%.0f ms" % (1000 * x)
 
@@ -115,9 +123,9 @@ def main():
     if "--check" in sys.argv:
         bad = 0
         for i, runs in new.items():
-            want = {outcome(r) for r in res.get(i, [])}
+            want = {kind(i, r) for r in res.get(i, [])}
             for r in runs:
-                ok = outcome(r) in want
+                ok = kind(i, r) in want
                 bad += not ok
                 print("%-28s %s  %s%s" % (i, "as recorded" if ok else "DIFFERENT", outcome(r)[:200], "" if ok else "\n   recorded: %s" % want))
         if bad or not new:

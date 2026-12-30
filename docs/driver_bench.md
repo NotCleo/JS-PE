@@ -101,7 +101,7 @@ Clock chip DS1307, read through `/dev/rtc`. Write row: setting the time.
 | NACK on the address, for good (Cleo) | NACK on every address | ENXIO at once, after the bus code's repeated addresses. | yes, next try | 130 ms | I2C core (i2c-algo-bit) |
 | NACK in the middle of a write (Cleo) | first data byte NACKed, once | EIO at once; the driver does not repeat the write. | yes, next try | 90 ms to 100 ms | I2C core (i2c-algo-bit) |
 | clock stretch below the adapter timeout (Cleo) | SCL held low for 4,080 clk, 40 ms or more in the guest, timeout 1 s | Waits, then the right value. | yes, by itself | 410 ms to 520 ms | I2C core (i2c-algo-bit) |
-| clock stretch beyond the adapter timeout (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms (the default) | ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00) and ends with EINVAL. | no, the time has to be set again | 290 ms to 310 ms | I2C core (i2c-algo-bit) |
+| clock stretch beyond the adapter timeout (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms (the default) | ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00; once also the hours, on another computer) and ends with EINVAL. | no, the time has to be set again | 290 ms to 310 ms | I2C core (i2c-algo-bit) |
 | SDA stuck low for a while (Cleo) | SDA held low for 4,080 clk from the address ACK | EINVAL: day 0 and month 0 are no date. | yes, next try | 230 ms | RTC core, validity check |
 | SDA stuck low for good (wire) | SDA held low from outside until after the first try | EINVAL: day 0 and month 0 are no date. The kernel does not try to free the bus. | no while the line is low; then yes | 240 ms to 280 ms | RTC core, validity check |
 | arbitration lost in the address (wire) | another controller pulls one address bit low | The wrong address gets no ACK and is repeated: right value. | yes, by itself | 320 ms | I2C core (i2c-algo-bit), as a NACK |
@@ -254,7 +254,7 @@ Seen with Ubuntu's kernel 7.0.0-48-generic and the OpenOCD named above. We have 
 1. **`i2c-algo-bit` starts again while the device still holds SCL.**
    - Steps: at24 on `i2c-gpio`, both with their default timeouts (100 ms, 25 ms); after the address byte the EEPROM holds SCL low for about 0.4 s; read 4 bytes at offset 16. Command: `tools/driver_bench/run.sh vm at24/stretch-25ms`.
    - The transfer ends with -ETIMEDOUT inside the bus code. Its STOP needs a high SCL, which is not there, and nothing checks that. at24 then repeats the read at once. The new START falls into the same low phase, so the device sees neither STOP nor START and takes the address bytes as data to write.
-   - Result: the read gives wrong bytes without an error, and bytes of the EEPROM are overwritten by a read. In the clock chip the next read overwrites seconds and minutes.
+   - Result: the read gives wrong bytes without an error, and bytes of the EEPROM are overwritten by a read. In the clock chip the next read overwrites seconds and minutes. How many bytes are hit depends on when the chip lets SCL go.
    - `sclhi()` returns the error, but `i2c_stop()` and `i2c_repstart()` do not use it, and `i2c_start()` does not look at the line.
 2. **usbhid resets a keyboard with wMaxPacketSize 0 again and again.**
    - Steps: a low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0. Command: `tools/driver_bench/run.sh vm usbhid-keyboard/maxpacket0`.
