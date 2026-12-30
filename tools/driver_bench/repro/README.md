@@ -19,40 +19,40 @@
 
 - Stock `i2c-gpio` with its defaults: SCL period 11.7 us (85 kHz), timeout 100 ms. at24 with its default `write_timeout` of 25 ms.
 - The model of the 24C02 stores a write at the STOP and drops it at a START, as the data sheet of the 24LC02B says. The model of the DS1307 stores each byte at its acknowledge, as its data sheet says.
-- Healthy values: `10111213` for the EEPROM, `2026-12-30 12:34:56` for the clock.
+- Healthy values: `10 11 12 13` for the EEPROM, `2026-12-30 12:34:56` for the clock.
 
 **24c02, read, after the address byte**
 
 | Hold (ms) | Run 1 | Run 2 |
 |---|---|---|
-| 0 | 10111213 | the same |
-| 50 | 10111213 | the same |
-| 150 | 10111213 | the same |
-| 250 | a0a1a2a3 | the same |
-| 350 | 10111213 | the same |
-| 450 | a0a1a2a3 | the same |
+| 0 | 10 11 12 13 | the same |
+| 50 | 10 11 12 13 | the same |
+| 150 | 10 11 12 13 | the same |
+| 250 | a0 a1 a2 a3 | the same |
+| 350 | 10 11 12 13 | the same |
+| 450 | a0 a1 a2 a3 | the same |
 
 **24c02, read, before the repeated START**
 
 | Hold (ms) | Run 1 | Run 2 |
 |---|---|---|
-| 0 | 10111213 | the same |
-| 50 | 10111213 | the same |
-| 150 | ffffffff; changed: 10:10>a1, 11:11>ff, 12:12>ff, 13:13>ff, 14:14>ff | the same |
-| 250 | 10111213 | the same |
-| 350 | ffffffff; changed: 10:10>a1, 11:11>ff, 12:12>ff, 13:13>ff, 14:14>ff | the same |
-| 450 | 10111213 | the same |
+| 0 | 10 11 12 13 | the same |
+| 50 | 10 11 12 13 | the same |
+| 150 | ff ff ff ff; changed: 10:10>a1, 11:11>ff, 12:12>ff, 13:13>ff, 14:14>ff | the same |
+| 250 | 10 11 12 13 | the same |
+| 350 | ff ff ff ff; changed: 10:10>a1, 11:11>ff, 12:12>ff, 13:13>ff, 14:14>ff | the same |
+| 450 | 10 11 12 13 | the same |
 
 **24c02, write, after the address byte**
 
 | Hold (ms) | Run 1 | Run 2 |
 |---|---|---|
-| 0 | a1b2c3d4 stored | the same |
-| 50 | a1b2c3d4 stored | the same |
-| 150 | a1b2c3d4 stored | the same |
+| 0 | a1 b2 c3 d4 stored | the same |
+| 50 | a1 b2 c3 d4 stored | the same |
+| 150 | a1 b2 c3 d4 stored | the same |
 | 250 | success, but 11: 11 -> b2; 12: 12 -> c3; 13: 13 -> d4; a0: a0 -> 10 | the same |
-| 350 | a1b2c3d4 stored | the same |
-| 450 | a1b2c3d4 stored | success, but 11: 11 -> b2; 12: 12 -> c3; 13: 13 -> d4; a0: a0 -> 10 |
+| 350 | a1 b2 c3 d4 stored | the same |
+| 450 | a1 b2 c3 d4 stored | success, but 11: 11 -> b2; 12: 12 -> c3; 13: 13 -> d4; a0: a0 -> 10 |
 
 **ds1307, read, after the address byte**
 
