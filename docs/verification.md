@@ -53,7 +53,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [Lint and structure](../diagrams/04_verification/v01_lint.light.svg) | clean Verilog; no<br>latches, loops or double<br>drivers | behaviour | clean, all RTL files, both memory builds | `make lint`, `make struct` |
 | [ISA consistency](../diagrams/04_verification/v02_isa_source.light.svg) | assembler, simulator and<br>RTL use the encodings of<br>isa.yaml | what an<br>instruction does | clean | `sw/gen_isa.py --check` |
 | [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 135 tests (2026-12-28: all pass in CI; 704 slow<br>ones more: all pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
-| [Bound sweep](../diagrams/04_verification/v04_bounds.light.svg) | the assembler's timing<br>bound is never too<br>short, for 4 slot maps<br>and 4 phases | paths that reach<br>no `.deadline` and<br>no sweep | 0 violations (D100); 118 `.deadline` checks in 44 programs, 99<br>programs swept | [test_bounds.py](../sw/tests/test_bounds.py),<br>[test_sweep.py](../sw/tests/test_sweep.py) |
+| [Bound sweep](../diagrams/04_verification/v04_bounds.light.svg) | the assembler's timing<br>bound is never too<br>short, for 4 slot maps<br>and 4 phases | paths that reach<br>no `.deadline` and<br>no sweep | 0 violations (D100); 118 `.deadline` checks in 44 programs, 104<br>programs swept | [test_bounds.py](../sw/tests/test_bounds.py),<br>[test_sweep.py](../sw/tests/test_sweep.py) |
 | Lint for reads before<br>writes | no program uses state<br>that nobody set | wrong values that<br>were set | clean in every simulator test | in `make swtest` |
 | [Block tests](../diagrams/04_verification/v05_block_tests.light.svg) | one block against its<br>spec, the engine against<br>the ISS | the joins between<br>blocks | 65 block tests pass, 9 blocks | `make unit-all`, [test/unit/](../test/unit) |
 | [Engine lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | RTL engine equals the<br>simulated engine inside,<br>in every clock | the rest of the<br>chip | 6.24 million clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make unit B=jspe_engine` |
@@ -100,6 +100,10 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 |---|---|
 | Programs | all 112 run in tests; 130 rows of protocol and role |
 | Cycle counts | 303 scenarios measured, 23 values repeated on the RTL |
+| Benches of [scenarios/](../scenarios/README.md) | all 8 on the simulator, 7 also on the RTL |
+| Four engines, four protocols | I2C target, UART both ways and SPI target for 200 000 clocks on<br>the RTL; each engine has the same pads as when it runs alone |
+| Trial programs | each also with a slow host on the RTL; EM4100 and Qi once at<br>their real bit rate |
+| Ethernet | frames both ways with the link-pulse program beside them, on the<br>RTL |
 | RTL blocks | all 15 with proofs; every system test in step with the simulator |
 | RTL code | 186 of 188 lines; the other two cannot be reached |
 | Netlist | all outputs and registers proven equal to the RTL |
@@ -165,7 +169,7 @@ The flow is the Tiny Tapeout action `ttihp27a` with LibreLane 3.1.0 and the IHP 
 | Max slew / max cap | 0 / 0 at every corner | same (VERIF_PLAN 9 asks for zero) |
 | DRC (route, KLayout), LVS, antenna | 0, 0, 0 | same |
 | TT precheck | pass | same |
-| Placed area | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %); standard cells alone 38.8 % | same; D051 |
+| Placed area | 497 060 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %); standard cells alone 38.8 % | same; D051 |
 | Tiles, core | 8x4 tiles, core 1 208 170 µm² | [info.yaml](../info.yaml) |
 | Standard cells | 33 473, of them 2 573 flip-flops, 8 096 timing-repair and 3 206 hold buffers | same |
 | Power (typ) | 10.86 mW (internal 8.95, switching 1.86, leakage 0.05) | same |
@@ -231,7 +235,7 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 | No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
-| Plan cases not run at RTL: H3 (simulator only), H6 (not run), C1 (four engines at once); MON1 only for the SPI monitor | H3 has a simulator test; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
+| Plan cases not run at RTL: H3 (simulator only), H6 (not run); MON1 only for the SPI monitor | H3 has a simulator test; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 4.2 % at the Gate 2 power (5.4 % on the flop fallback) |

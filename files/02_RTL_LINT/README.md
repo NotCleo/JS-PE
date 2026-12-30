@@ -12,5 +12,5 @@
 | [verilator_lint.rpt](reports/01-verilator-lint.verilator-lint.log) | Verilator lint log of the run | here | 290 B |
 | [latch_and_loop_check.rpt](reports/06-yosys-synthesis.latch.rpt) | yosys latch report | here | 6.6 kB |
 | [latch_and_loop_check.rpt](reports/06-yosys-synthesis.pre_synth_chk.rpt) | yosys check before synthesis: loops, undriven nets | here | 787 B |
-| [Makefile](../../Makefile) | local lint: `make lint`, one module `make lint B=<module>` | repository | 16.4 kB |
+| [Makefile](../../Makefile) | local lint: `make lint`, one module `make lint B=<module>` | repository | 16.6 kB |
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |

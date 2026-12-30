@@ -5,12 +5,13 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-for p in (os.path.join(ROOT, "sw"), os.path.join(ROOT, "sw", "tests")):
+for p in (HERE, os.path.join(ROOT, "sw"), os.path.join(ROOT, "sw", "tests")):
     if p not in sys.path:
         sys.path.insert(0, p)
 from jspe_asm import assemble, decode, AsmError   # noqa: E402
 from jspe_iss import Chip                         # noqa: E402
 import models                                     # noqa: E402
+import image_rules                                # noqa: E402
 
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
 LINK = {("ui", 3), ("uo", 4), ("uo", 5)}
@@ -120,6 +121,9 @@ def check(scn):
             claimed[e] = p["file"]
         if sub.clk is not None and sub.clk != scn.get("clk_hz", sub.clk):
             err.append("clock: %s CLK_HZ %d != clk_hz %d" % (p["file"], sub.clk, scn["clk_hz"]))
+    clk = scn.get("clk_hz") or next((s.clk for _, s in subs if s.clk is not None), None)
+    for (p, s), path in zip(subs, paths):
+        err += image_rules.mixed_clock({path: s.clk}, _defs(path, p.get("D")), clk)
     maps = {p["file"]: s.slotmap for p, s in subs}
     set_maps = {v for v in maps.values() if v is not None}
     if len(set_maps) > 1:
@@ -165,6 +169,7 @@ def check(scn):
 
 
 def gpio_plan(scn, img, err):
+    err += image_rules.uo_open_drain(img)
     chip = {}                                      # (kind, n) -> od, pads the chip drives
     for e, d in img.engines.items():
         for idx, cfg in d["pads"].items():

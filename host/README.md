@@ -14,6 +14,7 @@
 | [jspe.py](jspe.py) | loader and link | reads a `.bin`, loads it and reads it back; sends and receives streams, sets the link rate; UART or programmable IO | both |
 | [coldstart.py](coldstart.py) | start of the board | selects the project, sets the clock, checks that no switch drives an input, releases reset | board |
 | [scenario.py](scenario.py) | scenario runner | reads a [YAML bench](../scenarios/README.md), refuses conflicts, runs it, prints PASS or FAIL | PC |
+| [image_rules.py](image_rules.py) | rules of a whole image | finds open drain on a `uo_out` pin and programs for different clocks; used by the scenario runner and `scn_load.py` | PC |
 | [scenario_board.py](scenario_board.py) | the runner's half on the board | plays a bench exported by `scenario.py --backend board` | board |
 | [fault.py](fault.py) | fault injection | builds fault words and random campaigns from a seed | both |
 | [measure.py](measure.py) | decoder for the meters | turns records of `meter.s`, `freq.s`, `nec.s` and `autobaud.s` into clocks and rates | both |

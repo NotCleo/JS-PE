@@ -129,6 +129,18 @@ def mermaid_blocks_are_found(tmp_path, monkeypatch):
     assert [m.split(": ")[0] for m in out] == ["a.md:3", "docs/b.md:3"]
 
 
+def bare_placeholders_are_found(tmp_path, monkeypatch):
+    # <name> in text fails; in backticks, in a fence (also inside a longer one) and HTML tags pass (D628)
+    monkeypatch.chdir(tmp_path)
+    put(tmp_path / "a.md", "make B=<block>\n`make B=<block>` <br> <https://x.org>\n````text\n```\n<name>\n````\nuse <test name>.\n")
+    put(tmp_path / "CLAUDE.md", "<block>\n")
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "."], check=True)
+    out = []
+    doc_lint.check_placeholders(out)
+    assert [m.split(" is")[0] for m in out] == ["a.md:1: <block>", "a.md:7: <test name>"]
+
+
 def small_tables_match_their_pages(tmp_path, monkeypatch):
     # README's power, timing and area figures: one that is not on the linked page fails, also as part of a longer number (D626)
     monkeypatch.chdir(tmp_path)
@@ -151,6 +163,8 @@ def test_tables_anchors_and_images(tmp_path, monkeypatch):
     small_tables_match_their_pages(tmp_path / "small", monkeypatch)
     (tmp_path / "mermaid").mkdir()
     mermaid_blocks_are_found(tmp_path / "mermaid", monkeypatch)
+    (tmp_path / "bare").mkdir()
+    bare_placeholders_are_found(tmp_path / "bare", monkeypatch)
     (tmp_path / "count").mkdir()
     diagram_counts_are_compared(tmp_path / "count", monkeypatch)
     (tmp_path / "names").mkdir()

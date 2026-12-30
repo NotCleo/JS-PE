@@ -24,7 +24,7 @@ tasks() { :
 # run board             # 10 s     | build an image for the demo board, copy it and run it (never run on a board yet)
 # run gate-level        # 2 h, CI  | explains how to run every RTL test on the netlist of the layout, on your fork
 # run layout            # 2 h, CI  | explains how to build the chip layout, on your fork
-# run everything        # 5 h      | the full local set, one after the other, with a table at the end
+# run everything        # 8 h      | the full local set, one after the other, with a table at the end
 }
 
 # =========================================== SETTINGS ==========================================
