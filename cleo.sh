@@ -351,7 +351,7 @@ task_mutation() {
 task_indep_model() {
   HINT="a difference: level and seed are in the line above; sw/indep/README.md says how to decide which side is wrong"
   long "0 mismatches in every line" "python3 sw/indep/diff_test.py single short long chip link --n 40 --seed $SEED --jobs $J"
-  long "0 mismatches, 112 programs" "python3 sw/indep/diff_test.py programs --n 1 --seed $SEED --jobs $J"
+  long "0 mismatches" "python3 sw/indep/diff_test.py programs --n 1 --seed $SEED --jobs $J"
 }
 
 task_hardcaml() {

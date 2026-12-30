@@ -1216,8 +1216,8 @@ A second model was written from these documents alone ([verification 20](verific
 | `tstop` in the clock in which T<br>would count or reload | T keeps its value: the count step of that clock is dropped, as<br>it is for a start. |
 | A second event while the first is<br>pending | OVR is set when an instruction takes the event, not when the<br>second one arrives. If nothing takes it, OVR stays 0. |
 | A host write to a register, a<br>signal flag or the RX FIFO | The new value is there in the clock after the stop bit of the<br>last byte is sampled. |
-| `EXEC`, `RUN` or `STEP` refused by<br>the host link | Decided when the stop bit of the last byte is sampled. If the<br>transmitter is free, the pad starts the notice 2 clocks later. |
+| `EXEC`, `RUN` or `STEP` refused by<br>the host link | Decided when the stop bit of the last byte is sampled. If the<br>transmitter is free, the pad starts the notice 2 clocks later. |
 | `STEP` and a watcher | A watcher that fires does not count as the instruction: the<br>engine still executes one. Each pass of a `rep` counts as one. |
 | `STEP` after a `halt` | It clears the `halted` flag, as `RUN` does, so the next `halt`<br>sends its notice again. |
-| The host line is low when reset<br>ends | The input synchronizers start at 0, so a start bit begins at<br>once. If the line is still low 8 clocks later, a byte is read. |
+| The host line is low when reset<br>ends | The input synchronizers start at 0, so a start bit begins at<br>once. If the line is still low 8 clocks later, a byte is read. |
 | Host register PINS | It shows the levels before the input filter, also for pins with<br>the filter on. Guards and jumps use the filtered level. |

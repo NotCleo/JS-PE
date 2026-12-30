@@ -42,7 +42,7 @@
 - Not allowed: the simulator, the generated tables, the RTL, its Hardcaml copy, the tests, the proofs.
 - The first version was committed before the first comparison.
 - `diff_test.py` imports the simulator as a black box. The assembler runs as a program.
-- For each difference we decided first which side is wrong, from the documents. The simulator's source was searched once, for one word, after the decision ([the PINS register](#where-the-chip-differs-from-the-documents)).
+- For each difference we decided first which side is wrong, from the documents. The simulator's source was searched once, for the PINS register, [after the decision](#where-the-chip-differs-from-the-documents). The search also printed eight single lines with other uses of the word.
 
 ## Where the documents left a choice
 
