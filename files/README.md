@@ -85,8 +85,6 @@ One row per file, by step folder.
 | File | Contents | Size |
 |---|---|---|
 | [README.md](02_RTL_LINT/README.md) | Guide to this folder: the lint and structure checks. | 1.1 kB |
-| [README.md](02_RTL_LINT/README.md) | Guide to this folder: the lint and structure checks. | 1.1 kB |
-| [README.md](02_RTL_LINT/README.md) | Guide to this folder: the lint and structure checks. | 1.1 kB |
 | [01-verilator-lint.verilator-lint.log](02_RTL_LINT/reports/01-verilator-lint.verilator-lint.log) | Verilator lint log of the RTL. | 290 B |
 | [06-yosys-synthesis.latch.rpt](02_RTL_LINT/reports/06-yosys-synthesis.latch.rpt) | Yosys latch report: no signal became a latch. | 6.6 kB |
 | [06-yosys-synthesis.pre_synth_chk.rpt](02_RTL_LINT/reports/06-yosys-synthesis.pre_synth_chk.rpt) | Yosys check before synthesis: loops, nets with no or several drivers. | 787 B |
@@ -123,8 +121,6 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.4 kB |
-| [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.4 kB |
 | [README.md](06_FLOW_SCRIPTS/README.md) | Guide to this folder: the commands, settings and logs of the whole run. | 5.4 kB |
 | [01-verilator-lint.commands.txt](06_FLOW_SCRIPTS/reports/01-verilator-lint.commands.txt) | Tool command: Verilator lint. | 1.6 kB |
 | [06-yosys-synthesis.commands.txt](06_FLOW_SCRIPTS/reports/06-yosys-synthesis.commands.txt) | Tool command: synthesis. | 403 B |
