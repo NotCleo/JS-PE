@@ -30,8 +30,10 @@ tools/driver_bench/run.sh all          # every row twice, then the tables
 | `run.sh subset` | four faults, compared with the recorded results: the CI job |
 | `clean.sh` | removes the container, its image and the cache folder |
 
+- The whole matrix takes about 26 minutes for the guest and 10 minutes for OpenOCD on a laptop with 16 threads.
 - `RUNS=1` runs each row once, `J=2` limits the RTL simulations at a time.
 - Waveforms are in `out/waves/*.vcd` of the cache folder, one per run.
+- Only one bench runs at a time; a second start is refused.
 - The RTL part waits for the lock `/tmp/cleo-heavy.lock`, so two heavy jobs never run together.
 
 ## Files

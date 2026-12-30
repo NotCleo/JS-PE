@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       full_driver_bench:
-        description: every row of the driver bench, twice (about 1.5 h)
+        description: every row of the driver bench, twice (about 45 min)
         type: boolean
         default: false
 
@@ -138,7 +138,7 @@ jobs:
   # and the guest are the same as on a PC. The runner's KVM is opened for its user: this is a throw-away machine
   driver-bench:
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.full_driver_bench && 180 || 30 }}
+    timeout-minutes: ${{ inputs.full_driver_bench && 120 || 30 }}
     env:
       CLEO_BENCH_CACHE: ${{ github.workspace }}/../driver-bench-cache
       J: 4

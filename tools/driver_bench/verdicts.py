@@ -2,8 +2,8 @@
 # row has both a result and an entry. "Recovered" is about the user's next try once the fault is gone, unless it says more.
 ABOUT = {
     "lm75": "Temperature sensor, read through hwmon; a healthy read gives 25500 (25.5 °C). Write row: the upper limit `temp1_max`.",
-    "at24": "EEPROM 24C02, read through nvmem; a healthy read of bytes 10 to 13 gives `10111213`. The driver ran with `write_timeout=1000` "
-            "(default 25 ms), because the bus is about 2,000 times slower than a real one.",
+    "at24": "EEPROM 24C02, read through nvmem; a healthy read of bytes 0x10 to 0x13 gives `10111213`. The driver ran with `write_timeout=1000` "
+            "(default 25 ms), because the bus is about 300 times slower than at 100 kbit/s.",
     "rtc-ds1307": "Clock chip DS1307, read through `/dev/rtc`. Write row: setting the time.",
     "pca953x": "GPIO expander PCA9554, used through the GPIO character device. Read rows: input 2, healthy value 1. Write row: output 4 to 0.",
     "i2c-dev PEC": "Not a driver's row: none of the drivers above uses PEC here. The kernel's SMBus code checks it when a program asks through i2c-dev.",
@@ -31,7 +31,8 @@ def rows():
     table = here[here.index("\nROWS = {") + 8:]
     for i, x in eval(table[:table.index("\n}") + 2]).items():                  # that file needs cocotb to import
         out[i] = ("OpenOCD " + i[8:].split("/")[0].upper(),) + x
-    return out
+    order = [x[0] for x in out.values()]
+    return dict(sorted(out.items(), key=lambda x: order.index(x[1][0])))         # one table per driver
 
 
 # ---------------- I2C: what all four drivers share
@@ -65,7 +66,7 @@ say("rtc-ds1307/arb-data", "**Success is reported, a wrong time is stored** (sec
 say("rtc-ds1307/bcd-range", "EINVAL: 80 minutes.", "yes, next read", "RTC core, validity check")
 say("rtc-ds1307/bcd-digit", "**3F is taken as 45 minutes**: the digit F is not refused.", "yes, next read", "nobody")
 say("rtc-ds1307/month0", "EINVAL.", "yes, next read", "RTC core, validity check")
-say("rtc-ds1307/halted", "EINVAL and the log line that the oscillator does not run.", "yes, next read", "driver")
+say("rtc-ds1307/halted", "EINVAL: the time of a stopped clock is refused.", "yes, next read", "driver")
 say("pca953x/sda-chip", "**Input reads 0 without an error.**", "yes, next try", "nobody")
 say("pca953x/sda-short", "**Input reads 0 without an error.** The kernel does not try to free the bus.",
     "no while the line is low; then yes", "nobody")
@@ -78,8 +79,9 @@ say("i2c-dev PEC/bad", "EBADMSG.", "yes, next read", "SMBus code of the I2C core
 # ---------------- SPI
 say("at25/id", "Not bound: \"unrecognized JEDEC ID format\".", "yes, by a second bind", "driver, in probe")
 say("at25/busy-probe", "Not bound: \"Not ready\".", "yes, by a second bind once the chip is ready", "driver, in probe")
-say("at25/busy-write", "ETIMEDOUT after the driver's 25 ms, though the data is stored. **A read while the chip is busy gives ff without an error.**",
-    "yes, once the chip is ready", "driver (write); nobody (read)")
+say("at25/busy-write", "ETIMEDOUT after the driver's 25 ms, though the data is stored.",
+    "yes, once the chip is ready", "driver")
+say("at25/busy-read", "**ff without an error**: the driver does not ask for the status before a read.", "yes, once the chip is ready", "nobody")
 say("at25/miso0-bind", "**Binds**: status 00 looks ready.", "-", "nobody")
 say("at25/miso0-read", "**Zeros without an error.**", "yes, next read", "nobody")
 say("at25/miso0-write", "Success is reported; the driver cannot tell that the status it reads is not the chip's. Here the data was stored.",
@@ -107,7 +109,7 @@ say(k + "stall-ever", "12 requests of 64 bytes, a power cycle of the port, 12 of
 say(k + "blength-dev", "Not noticed: the field is not checked; bound, all keys arrive.", "-", "nobody, without harm")
 say(k + "blength-ep", "The endpoint is skipped with a log line; usbhid finds no input endpoint and does not bind.", "yes, by plugging in again", CORE)
 say(k + "short-dev", "\"device descriptor read/all, error -90\", 4 tries, then \"unable to enumerate USB device\".", "yes, by plugging in again", CORE)
-say(k + "maxpacket0", "One warning, then **bound, but no key ever arrives, and the device is reset about every 12 s without end**.",
+say(k + "maxpacket0", "One warning, then **bound, but no key ever arrives, and the device is reset again and again** (every 5 s to 12 s, watched for up to 3.5 min).",
     "not by itself; yes, by plugging in again", CORE + " (warning)")
 say(k + "report-cut", "Reads the descriptor 4 times, then \"unbalanced collection\"; no input device.", "yes, by plugging in again", "HID core")
 say(k + "setcfg-1", "\"can't set config #1, error -32\"; **not tried again**, so one STALL is enough: no input device.",
@@ -120,6 +122,31 @@ say(k + "crc-ever", "EPROTO after 3 tries, the descriptor is asked for 4 times; 
 say(k + "toggle", "The report is dropped without a trace: **a stays pressed until b is pressed**, and the kernel repeats it.", "with the next report", HOST)
 say(k + "unplug", "The request fails, the device is removed cleanly.", "yes, by plugging in again", HOST + ", then USB core")
 say("usbhid-mouse/report-garbled", "\"unexpected long global item\"; no input device.", "yes, by plugging in again", "HID core")
-say("usbhid-mouse/fast", "The buffer of the reading program overflows: SYN_DROPPED tells it that movements are lost.", "yes, by itself", "input core (evdev)")
+say("usbhid-mouse/fast", "The buffer of the reading program overflows: it gets the last 36 of 100 movements after a SYN_DROPPED.", "yes, by itself", "input core (evdev)")
 say("usbhid-generic/report-garbled", "\"unexpected long global item\"; no hidraw device.", "yes, by plugging in again", "HID core")
 say("usbhid-generic/report-long", "The device is disconnected; the reading program gets EIO.", "yes, by plugging in again", "vhci-hcd: more data than asked for")
+
+# ---------------- OpenOCD
+say("openocd-jtag/good", "Chain scan finds IDCODE 0x1C1E0001; scans of the user register are right.", "-", "-")
+say("openocd-jtag/idcode", "\"UNEXPECTED: 0x1badc0d1\", then \"Trying to use configured scan chain anyway\": it goes on, exit code 0.", "no, the ID stays wrong",
+    "JTAG chain check")
+say("openocd-jtag/tdo0", "\"scan chain interrogation failed: all zeroes\", then goes on; every scan reads 0, exit code 0.", "yes, in a new session",
+    "JTAG chain check")
+say("openocd-jtag/irlen", "\"IR capture error at bit 4, saw 0x21\", then goes on; **instructions arrive shifted, the IDCODE scan reads 0**, exit code 0.",
+    "no, not before the length is right in the script", "JTAG chain check")
+say("openocd-swd/good", "DPIDR 0x0C001001, four words read, right.", "-", "-")
+say("openocd-swd/fault", "Connects again (reads DPIDR), clears the error, but does not repeat the read: \"Failed to read memory\".", "yes, next read",
+    "ADIv5 code")
+say("openocd-swd/parity", "\"Wrong parity detected\", connects again, but does not repeat the read: \"Failed to read memory\".", "yes, next read",
+    "SWD transport")
+say("openocd-swd/dpidr", "**Not noticed**: the wrong ID is printed and not compared with `-expected-id`; every read is right, exit code 0.", "-", "nobody")
+
+# ---------------- a clock stretch beyond the adapter's timeout: docs/driver_bench.md, finding 1
+for k in ("stretch-long", "stretch-25ms"):
+    say("at24/" + k, "The driver repeats the read while the chip still holds SCL. **Wrong bytes without an error, and the read overwrites bytes "
+        "of the EEPROM.**", "no, the contents are damaged", "bus code: ETIMEDOUT; then nobody")
+say("rtc-ds1307/stretch-long", "ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00) and ends with EINVAL.",
+    "no, the time has to be set again", BUS)
+say("pca953x/stretch-long", "ETIMEDOUT. The next read also goes to the chip as a write, here to a read-only register.", "yes, next try", BUS)
+say("openocd-swd/wait", "**Repeats without end**: the bit-bang code has neither a count nor a time limit for WAIT. The bench ended it after 40 of them.",
+    "not by itself; yes, in a new session once the target answers", "nobody")

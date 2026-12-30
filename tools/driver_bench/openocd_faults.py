@@ -17,6 +17,7 @@ import wires                                                                   #
 OUT = os.environ["CLEO_OUT"]
 RUN = os.environ.get("CLEO_RUN", "1")
 FAULT = 4
+WAITS = 40                                       # then an OpenOCD that still repeats is ended
 MEM = {0x20000100 + 4 * k: 0x11111111 * (k + 1) for k in range(4)}
 
 
@@ -57,11 +58,17 @@ class Pads(Wires):
         return 0 if self.tdo0 else super().tdo()
 
 
+class StillWaiting(Exception):
+    pass
+
+
 async def session(b, commands, after=None):
     # -> (exit code, log): a failing OpenOCD is a result here, not an error of the test
     code = 0
     try:
         await I.openocd(b, commands, after)
+    except StillWaiting:                         # OpenOCD repeats for ever: the bench ends it
+        code = None
     except AssertionError as e:
         m = re.match(r"openocd exit (-?\d+)", str(e))
         if not m:
@@ -106,7 +113,7 @@ async def swd(dut, name, defs=None, fail=None, mute=None, flip=None):
     await b.load(img_of(["swd_dp"], **(defs or {})))
     b.clear()
     box = debug.DpBox(I.SWD_BOX)
-    box.ap, state = MemAp(dict(MEM)), dict(served=0, drw=0, failed=0)
+    box.ap, state = MemAp(dict(MEM)), dict(served=0, drw=0, failed=0, over=False)
 
     async def serve():
         s = b.stream(0)
@@ -116,7 +123,9 @@ async def swd(dut, name, defs=None, fail=None, mute=None, flip=None):
                 state["drw"] += 1
                 if state["drw"] == 2 and flip is not None:
                     b.flip = b.reads + flip
-            if mute is not None and state["drw"] >= mute:
+            if mute is not None and state["drw"] >= mute and not state["over"]:
+                if b.acks.count(I.WAIT) >= WAITS:
+                    raise StillWaiting
                 return                                                          # the RP2350 never answers this one
             state["served"] += 1
             box.fail = {(0, 0x0C)} if state["drw"] == fail and not state["failed"] else set()
@@ -127,20 +136,28 @@ async def swd(dut, name, defs=None, fail=None, mute=None, flip=None):
             for a, w in out:
                 await b.wrmem(a, w)
     t0 = b.now
-    code, log = await session(b, [
+    cmds = [
         "transport select swd", "swd newdap cleo cpu -expected-id 0x%08x" % DPIDR,
         "dap create cleo.dap -chain-position cleo.cpu",
         "target create cleo.mem mem_ap -dap cleo.dap -ap-num 0", TRY, "init",
         "try first {read_memory 0x20000100 32 4}", "try second {read_memory 0x20000100 32 4}",
-        echo("dpidr", "[cleo.dap dpreg 0]")], serve)
-    acks, short = b.acks, []
+        echo("dpidr", "[cleo.dap dpreg 0]")]
+    code, log = await session(b, cmds, serve)
+    acks, short, first, second = b.acks, [], said(log, "first"), said(log, "second")
+    if code is None:                                             # second try: a new OpenOCD, and the target answers again
+        state["over"] = True
+        first = {"error": "none: still repeating when the bench ended OpenOCD after %d WAIT" % acks.count(I.WAIT), "value": None}
+        b.drive, b.swdio = 1, 1                                  # a newly opened adapter drives SWDIO
+        code2, log2 = await session(b, cmds, serve)
+        second = said(log2, "first")
+        assert second, "second session, exit %s:\n%s" % (code2, log2)
     for a in acks:
         n = {1: "OK", 2: "WAIT", 4: "FAULT", 7: "none"}.get(a, str(a))
         if short and short[-1][0] == n:
             short[-1][1] += 1
         else:
             short.append([n, 1])
-    store(b, "openocd-swd/" + name, t0, exit=code, first=said(log, "first"), second=said(log, "second"),
+    store(b, "openocd-swd/" + name, t0, exit=code, first=first, second=second,
           dpidr=said(log, "dpidr"), log=lines(log), wire=" ".join("%s x%d" % (n, c) if c > 1 else n for n, c in short))
 
 

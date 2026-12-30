@@ -1,6 +1,7 @@
 # USB side of the bench: scripts/usbip_cleo.py with three HID devices and switchable faults. The chip runs usb_ls.s on
 # the instruction-set simulator; the server is the USB host controller, so it meets a wire fault first (3 tries, then
 # -EPROTO) and the guest's kernel sees its verdict. A request that is answered with NAK stays open until the kernel cancels it.
+import copy
 import os
 import select
 import struct
@@ -346,7 +347,7 @@ def rows():
     def attr(**k):
         def f(s):
             for n, v in k.items():
-                setattr(s.bus.rp, n, v)
+                setattr(s.bus.rp, n, copy.copy(v))          # the counters are used up during a run
         return f
 
     def cut(what, n):
@@ -374,7 +375,7 @@ def rows():
     row(k, "crc-ever", "CRC16 error on one data stage, every try", "Cleo", "second packet of the report descriptor, always",
         fault_fn=attr(bad_crc=(0x22, 1, 10**6)))
     row(k, "toggle", "wrong data toggle on one report", "Cleo", "'a released' repeats the toggle of 'a pressed'", fault_fn=attr(toggle={1}))
-    row(k, "unplug", "unplugged in the middle of a transfer", "Cleo", "pads off during the report descriptor", fault_fn=unplug)
+    row(k, "unplug", "unplugged in the middle of a transfer", "wire", "pads off during the report descriptor", fault_fn=unplug)
     row("mouse", "report-garbled", "garbled report descriptor", "model", "every 5th byte is FF",
         fault_fn=lambda s: s.bus.rp.desc.__setitem__(0x22, [255 if i % 5 == 4 else b for i, b in enumerate(s.bus.rp.desc[0x22])]))
     row("mouse", "fast", "reports faster than the program reads them", "Cleo", "100 movements in a row, read afterwards", fast=100)

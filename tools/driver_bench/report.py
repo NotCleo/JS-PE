@@ -13,7 +13,7 @@ sys.path[:0] = [HERE, os.path.join(ROOT, "scripts")]
 from mdblock import nb, put                                                    # noqa: E402
 import verdicts                                                                # noqa: E402
 
-KEEP = ("first", "second", "part", "part2", "changed", "good", "wire", "wire2", "log", "state")
+KEEP = ("first", "second", "part", "part2", "changed", "good", "wire", "wire2", "log", "state", "clk", "exit", "bit_s")
 NOISE = ("audit", "pdev(0)", "devid(", "Device attached", "SetAddress Request", "device strings", "stop threads", "release socket",
          "disconnect device", "unlink->seqnum", "urb->status", "kauditd")         # vhci-hcd's own chatter
 DOC, RUNS = os.path.join(ROOT, "docs/driver_bench.md"), os.path.join(HERE, "runs.md")
@@ -42,6 +42,8 @@ def secs(x):
 
 
 def took(runs):
+    if "clk" in runs[0]:
+        return "%.1f ms*" % (runs[0]["clk"] * 20e-6)
     t = sorted(r["first"]["s"] for r in runs)
     a, b = secs(t[0]), secs(t[-1])
     return a if a == b else "%s to %s" % (a, b)
@@ -78,16 +80,18 @@ def pages(res):
         out += ["## %s: %s" % (i, fault), ""]
         seen = []
         for k, r in enumerate(res[i], 1):
-            o = outcome(r)
+            o = outcome(r) + r.get("wire", "")               # a fault that was not made shows here
             if o in seen:
-                out += ["Run %d: the same result as run %d, %s." % (k, seen.index(o) + 1, secs(r["first"]["s"])), ""]
+                out += ["Run %d: the same result as run %d%s." % (k, seen.index(o) + 1, ", " + secs(r["first"]["s"]) if "s" in r["first"] else ""), ""]
                 seen.append(o)
                 continue
             seen.append(o)
             out += ["Run %d" % k, "", "```text"]
             for n in ("first", "second"):
                 if n in r:
-                    out.append("%-7s %s, %s" % (n, r[n]["error"] or "value %s" % r[n]["value"], secs(r[n]["s"])))
+                    out.append("%-7s %s%s" % (n, r[n]["error"] or "value %s" % r[n]["value"], ", " + secs(r[n]["s"]) if "s" in r[n] else ""))
+            if "clk" in r:
+                out.append("%-7s %d clk on the pads, OpenOCD's exit code %s" % ("time", r["clk"], r["exit"]))
             for n in ("part", "part2", "changed", "wire", "wire2"):
                 if r.get(n):
                     v = "; ".join(r[n]) if isinstance(r[n], list) else str(r[n])

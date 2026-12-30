@@ -18,7 +18,7 @@ def eeprom():
 
 
 def pca():
-    return ci.Regs([0x05, 0xFF, 0x00, 0xFF], 4, inc=False)
+    return ci.Regs([0x05, 0xFF, 0x00, 0xFF], 4, inc=False, fixed=(0,))
 
 
 # name -> i2c name, address, device model, read (operation, good value), write (operation, what the part then holds)
@@ -68,9 +68,9 @@ def i2c_rows():
         def f(dev):
             dev.mem[k] = v
         return f
-    row("lm75", "range-high", "temperature above the part's range", "model", "raw 7FE0 (255.875 °C; the part ends at 125 °C)",
+    row("lm75", "range-high", "temperature above the part's range", "model", "raw 7FE0 (127.875 °C; the part ends at 125 °C)",
         op="read", data=temp([0x7F, 0xE0]))
-    row("lm75", "range-low", "temperature below the part's range", "model", "raw 8000 (-256 °C; the part ends at -55 °C)",
+    row("lm75", "range-low", "temperature below the part's range", "model", "raw 8000 (-128 °C; the part ends at -55 °C)",
         op="read", data=temp([0x80, 0x00]))
     row("at24", "stretch-25ms", "clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms", "Cleo",
         "SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms", op="read", arm=(STRETCH, 1, 255), timeout=100, at24_ms=25, pace=0.005)
@@ -126,6 +126,12 @@ SPI_DEV = {     # name on the bus -> healthy chip, read, good value
 }
 
 
+def busy():
+    c = cs.flash(DATA, 335000)
+    c.write_enable_and_program()
+    return c
+
+
 def spi_rows():
     rows = []
 
@@ -134,9 +140,10 @@ def spi_rows():
     w = fault.word
     row("at25", "fm25", "id", "wrong ID (FRAM part, RDID)", "Cleo", "seventh ID byte 3D in place of C2", op="bind",
         frame={1: w("spi_tgt", 1, 6, 0xFF)})
-    row("at25", "at25", "busy-probe", "busy bit stuck while the driver binds", "Cleo", "status 01 for ever", op="bind", busy=True)
+    row("at25", "at25", "busy-probe", "busy bit stuck while the driver binds", "Cleo", "status 03 for ever", op="bind", busy=True)
     row("at25", "at25", "busy-write", "busy bit stuck after a write", "Cleo", "status 03 after the page write", op="write",
         chip=lambda: cs.flash(DATA, 335000))
+    row("at25", "at25", "busy-read", "busy during a read", "Cleo", "a page write is still running; the chip does not answer the read", op="read", chip=busy)
     for v in (0, 1):
         for op, name in (("bind", "while the driver binds"), ("read", "during a read"), ("write", "during a write")):
             row("at25", "at25", "miso%d-%s" % (v, op), "MISO stuck at %d %s" % (v, name), "wire", "every bit read is %d" % v,

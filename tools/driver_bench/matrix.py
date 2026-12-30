@@ -1,4 +1,5 @@
 # Runs rows of the fault matrix in one guest session: healthy bind and read, the fault, the same again, the kernel's log.
+import copy
 import json
 import os
 import re
@@ -14,7 +15,7 @@ import wires
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOOD_TIMEOUT = 1000
-AT24_MS = 1000          # at24 gives up after 25 ms on a real bus; here a transfer is about 2,000 times slower
+AT24_MS = 1000          # at24 gives up after 25 ms on a real bus; here the bus is about 300 times slower
 MODULES = "i2c-dev i2c-gpio spi-gpio lm75 rtc-ds1307 gpio-pca953x at25 mcp320x vhci-hcd usbhid hid-generic"
 GAVE_UP = re.compile(r"unable to enumerate USB device|can't set config|probe with driver \S+ failed|can't read configurations|USB disconnect")
 
@@ -126,6 +127,7 @@ class Session:
             assert res["healthy"]["value"] == good, "healthy read: %s" % res["healthy"]
             self.must("mark", mark)
             if "data" in row:
+                right = copy.deepcopy(vars(dev))
                 row["data"](dev)
             if "arm" in row:
                 t.arm(*row["arm"])
@@ -142,12 +144,14 @@ class Session:
             # the fault is over; is the driver?
             t.short, t.rival = 0, None
             t.disarm()
+            if "data" in row:
+                vars(dev).update(right)
             time.sleep(0.1)
             res["second"] = self.op(*user)
             res["wave"] = list(t.wave)
             if row["op"] == "write":
                 res["part2"] = part(dev)
-            else:
+            elif "data" not in row:
                 res["changed"] = ["%02x: %02x -> %02x" % (k, a, b) for k, (a, b) in enumerate(zip(before, self.memory(dev)))
                                   if a != b]            # a read must leave the part as it was
             res["good"] = good if row["op"] == "read" else part_good

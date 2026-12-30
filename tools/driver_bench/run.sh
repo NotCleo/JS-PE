@@ -24,6 +24,7 @@ room() {
 # Lowest priority inside too: the container is not a child of this shell
 box() {
   local net=$1 cpus=$2; shift 2
+  if docker container inspect "$name" > /dev/null 2>&1; then echo "a driver bench is running already ($name)" >&2; exit 1; fi
   room
   trap "docker stop -t 5 $name > /dev/null 2>&1 || true" EXIT      # also when this script is stopped
   trap 'exit 130' INT TERM

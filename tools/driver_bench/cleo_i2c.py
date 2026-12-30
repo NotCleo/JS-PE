@@ -65,15 +65,16 @@ class Tmp102(Lm75):
 
 class Regs:
     # the RP2350's part for parts with a byte pointer that counts up: 24C02, DS1307; inc = False: PCA9554
-    def __init__(self, data, size, inc=True):
+    def __init__(self, data, size, inc=True, fixed=()):
         self.mem = list(data) + [0] * (size - len(data))
-        self.ptr, self.inc, self.log = 0, inc, []
+        self.ptr, self.inc, self.fixed, self.log = 0, inc, fixed, []     # fixed: read-only registers
 
     def write(self, data):
         if data:
             self.ptr = data[0] % len(self.mem)
         for b in data[1:]:
-            self.mem[self.ptr] = b
+            if self.ptr not in self.fixed:
+                self.mem[self.ptr] = b
             self.step()
         self.log.append(("write", bytes(data).hex()))
 
