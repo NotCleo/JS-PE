@@ -27,9 +27,9 @@
 | [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.7 kB |
 | [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 4.8 kB |
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 3.6 kB |
-| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 9.6 kB |
+| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 10.5 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 5.1 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.0 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.4 kB |
 | [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 37.9 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
@@ -43,7 +43,7 @@
 | [sw/tests/f12_models.py](../../sw/tests/f12_models.py) | reference models of family 12 | repository | 20.6 kB |
 | [sw/tests/f12_sweep.py](../../sw/tests/f12_sweep.py) | traffic for the family 12 programs in the sweeps | repository | 7.7 kB |
 | [sw/tests/fake_rp2.py](../../sw/tests/fake_rp2.py) | fake MicroPython `rp2` / `machine` modules for host code | repository | 21.6 kB |
-| [sw/tests/harness.py](../../sw/tests/harness.py) | shared test helpers: assemble, boot, drive pads | repository | 7.1 kB |
+| [sw/tests/harness.py](../../sw/tests/harness.py) | shared test helpers: assemble, boot, drive pads | repository | 7.3 kB |
 | [sw/tests/models.py](../../sw/tests/models.py) | independent protocol models | repository | 100.1 kB |
 | [sw/tests/spi_models.py](../../sw/tests/spi_models.py) | reference models of the SPI options | repository | 29.1 kB |
 | [sw/tests/test_backlog.py](../../sw/tests/test_backlog.py) | simulator test: memory streams, timer capture, bridges | repository | 14.2 kB |
@@ -55,7 +55,7 @@
 | [sw/tests/test_concurrent.py](../../sw/tests/test_concurrent.py) | simulator test: CAN and UART on four engines at once | repository | 4.7 kB |
 | [sw/tests/test_crc32.py](../../sw/tests/test_crc32.py) | simulator test: CRC-32 program against zlib | repository | 4.9 kB |
 | [sw/tests/test_demo_board.py](../../sw/tests/test_demo_board.py) | the demo-board UART echo script on a fake RP2350 | repository | 3.0 kB |
-| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 8.9 kB |
+| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 9.6 kB |
 | [sw/tests/test_ei1.py](../../sw/tests/test_ei1.py) | simulator test: seeded random fault campaigns | repository | 5.4 kB |
 | [sw/tests/test_eth.py](../../sw/tests/test_eth.py) | simulator test: RMII / MII transmit probe | repository | 13.0 kB |
 | [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 3.2 kB |
@@ -116,7 +116,7 @@
 | [sw/tests/test_pio_link.py](../../sw/tests/test_pio_link.py) | simulator test: PIO host link on a PIO model | repository | 8.8 kB |
 | [sw/tests/test_ps2.py](../../sw/tests/test_ps2.py) | simulator test: PS/2 device and host | repository | 22.8 kB |
 | [sw/tests/test_rnd.py](../../sw/tests/test_rnd.py) | simulator test: seeded random regression of every program | repository | 86.3 kB |
-| [sw/tests/test_scenario.py](../../sw/tests/test_scenario.py) | simulator test: scenario conflict checker | repository | 13.8 kB |
+| [sw/tests/test_scenario.py](../../sw/tests/test_scenario.py) | simulator test: scenario conflict checker | repository | 15.4 kB |
 | [sw/tests/test_spi.py](../../sw/tests/test_spi.py) | simulator test: SPI controller and target | repository | 13.9 kB |
 | [sw/tests/test_spi_family.py](../../sw/tests/test_spi_family.py) | simulator test: SPI options | repository | 91.3 kB |
 | [sw/tests/test_spi_mon.py](../../sw/tests/test_spi_mon.py) | simulator test: SPI monitor | repository | 13.9 kB |
