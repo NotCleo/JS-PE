@@ -135,7 +135,7 @@ The doc check fails if a top-level folder is missing here.
 ├── .claude/        # rules, phase commands and subagents for Claude Code
 ├── .devcontainer/  # the container for VS Code and GitHub Codespaces
 ├── .github/        # CI workflows, shared install steps, issue form
-├── diagrams/       # 68 numbered diagrams, schematics, wiring guides, their generator
+├── diagrams/       # 69 numbered diagrams, schematics, wiring guides, their generator
 ├── docs/           # design, verification and usage documents, protocol programs
 ├── files/          # every file of the ASIC flow, step by step
 ├── formal/         # proofs, properties and planted errors
@@ -147,7 +147,7 @@ The doc check fails if a top-level folder is missing here.
 ├── sw/             # assembler, simulator, their tests, protocol template
 ├── template/       # step-by-step guide, from clone to board
 ├── test/           # simulation of the chip with cocotb
-└── tools/          # pinned versions and installer of the OSS CAD Suite
+└── tools/          # pinned versions, OSS CAD Suite installer, driver bench
 ```
 
 ## Power, timing and area

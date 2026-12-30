@@ -1,13 +1,19 @@
 name: interop
 # Off-the-shelf software against the design (docs/verification.md 15): OpenOCD over JTAG and SWD on the RTL simulation,
 # the Linux USB/IP stack on the USB device program in the ISS, and Linux ARP over a TAP device on the 10BASE-T RTL.
+# driver-bench: stock Linux drivers in a virtual machine against Cleo with faults (tools/driver_bench).
 on:
   pull_request:
-    paths: ['src/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'test/**', 'scripts/usbip_cleo.py', 'scripts/test_summary.py', 'Makefile', '.github/workflows/interop.yaml', '.github/actions/**']
+    paths: ['src/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'test/**', 'scripts/usbip_cleo.py', 'scripts/test_summary.py', 'tools/driver_bench/**', 'Makefile', '.github/workflows/interop.yaml', '.github/actions/**']
   push:
     branches: [main]
-    paths: ['src/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'test/**', 'scripts/usbip_cleo.py', 'scripts/test_summary.py', 'Makefile', '.github/workflows/interop.yaml', '.github/actions/**']
+    paths: ['src/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'test/**', 'scripts/usbip_cleo.py', 'scripts/test_summary.py', 'tools/driver_bench/**', 'Makefile', '.github/workflows/interop.yaml', '.github/actions/**']
   workflow_dispatch:
+    inputs:
+      full_driver_bench:
+        description: every row of the driver bench, twice (about 45 min)
+        type: boolean
+        default: false
 
 concurrency:
   group: interop-${{ github.ref }}
@@ -127,3 +133,47 @@ jobs:
         run: |
           grep -E "frame [0-9]|exchange|neighbour|arping|reply from|Sent|Received|ARP over" test/last_interop.log | cut -c1-240 || true
           ip neigh show dev tap0
+
+  # tools/driver_bench: one I2C, one SPI, one USB and one OpenOCD fault; the whole matrix only by hand. The container
+  # and the guest are the same as on a PC. The runner's KVM is opened for its user: this is a throw-away machine
+  driver-bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.full_driver_bench && 120 || 30 }}
+    env:
+      CLEO_BENCH_CACHE: ${{ github.workspace }}/../driver-bench-cache
+      J: 4
+    steps:
+      - uses: actions/checkout@v6
+      - name: KVM for the user of the runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && sudo udevadm settle
+          ls -l /dev/kvm || echo "no KVM: QEMU emulates the CPU"
+      - name: container
+        run: for i in 1 2 3; do tools/driver_bench/run.sh build > build.log 2>&1 && exit 0; tail -20 build.log; sleep 30; done; exit 1
+      - uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/../driver-bench-cache
+          key: driver-bench-${{ hashFiles('tools/driver_bench/image.lock', 'tools/driver_bench/user-data') }}
+      - name: guest image, provisioned once
+        run: |
+          f="$CLEO_BENCH_CACHE/guest.qcow2"
+          [ -f "$f" ] || { tools/driver_bench/run.sh fetch && tools/driver_bench/run.sh provision; }
+          rm -rf "$CLEO_BENCH_CACHE/out"; du -sh "$CLEO_BENCH_CACHE"
+      - name: one fault of each kind
+        if: ${{ !inputs.full_driver_bench }}
+        run: tools/driver_bench/run.sh subset
+      - name: every row, twice
+        if: ${{ inputs.full_driver_bench }}
+        run: |
+          tools/driver_bench/run.sh openocd; tools/driver_bench/run.sh vm
+          python3 tools/driver_bench/report.py "$CLEO_BENCH_CACHE/out" --check
+      - name: results and waveforms
+        if: always()
+        run: mkdir -p out && cp -r "$CLEO_BENCH_CACHE/out/." out/ || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: driver-bench
+          path: out
+          retention-days: 14

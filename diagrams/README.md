@@ -1,6 +1,6 @@
 # Diagrams
 
-This folder holds the drawings of the project. 68 numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
+This folder holds the drawings of the project. 69 numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
 - The [gallery](https://notcleo.github.io/cleo-gallery/) shows them at full size.
@@ -43,6 +43,7 @@ What you can do with the chip on a bench or in a system.
 | [sensor_emulation](#sensor-emulation-cleo-is-the-i2c-sensor-and-stretches-one-chosen-read) | Cleo answers as an I2C sensor and stretches one chosen read | [light](02_applications/sensor_emulation.light.svg), [dark](02_applications/sensor_emulation.dark.svg) | [sensor_emulation](https://notcleo.github.io/cleo-gallery/#sensor_emulation) |
 | [controller_reload](#controller-in-a-system-a-new-program-for-each-protocol-no-reset) | Cleo controls a UART, an SPI and an I2C device, one program after the other | [light](02_applications/controller_reload.light.svg), [dark](02_applications/controller_reload.dark.svg) | [controller_reload](https://notcleo.github.io/cleo-gallery/#controller_reload) |
 | [driver_test](#testing-a-driver-or-firmware-with-cleo-as-the-device) | Cleo plays the device that a driver or firmware expects | [light](02_applications/driver_test.light.svg), [dark](02_applications/driver_test.dark.svg) | [driver_test](https://notcleo.github.io/cleo-gallery/#driver_test) |
+| [driver_bench](#driver-bench-stock-linux-drivers-against-a-cleo-that-misbehaves-in-one-chosen-way) | Stock Linux drivers in a virtual machine meet a simulated Cleo with one fault | [light](02_applications/driver_bench.light.svg), [dark](02_applications/driver_bench.dark.svg) | [driver_bench](https://notcleo.github.io/cleo-gallery/#driver_bench) |
 | [bus_monitor](#bus-monitor-cleo-listens-and-never-drives) | Cleo listens on a live bus and drives no pin | [light](02_applications/bus_monitor.light.svg), [dark](02_applications/bus_monitor.dark.svg) | [bus_monitor](https://notcleo.github.io/cleo-gallery/#bus_monitor) |
 | [protocol_bridge](#protocol-bridge-two-engines-the-data-never-passes-through-the-host) | Two engines turn one bus into another inside the chip | [light](02_applications/protocol_bridge.light.svg), [dark](02_applications/protocol_bridge.dark.svg) | [protocol_bridge](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
 | [fault_testing](#fault-and-robustness-testing-with--d-faults1) | Cleo sends chosen errors to test how the other side reacts | [light](02_applications/fault_testing.light.svg), [dark](02_applications/fault_testing.dark.svg) | [fault_testing](https://notcleo.github.io/cleo-gallery/#fault_testing) |
@@ -882,6 +883,47 @@ Sources: host/jspe.py, docs/spec/hostif.md section 6, sw/tests/test_usecases.py,
 </details>
 
 Sources: docs/protocols.md
+
+### Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="02_applications/driver_bench.dark.svg">
+  <img alt="Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way" src="02_applications/driver_bench.light.svg">
+</picture>
+
+- The drivers and the kernel are the ones of the stock image; only the modules cleo_glue.ko and cleo_spi.ko, bridge.py and op.py are ours.
+- Run it with tools/driver_bench/run.sh; the results are in docs/driver_bench.md.
+
+<details><summary>Steps as a table</summary>
+
+**Setup**
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | RP2350's part → Cleo | The register map, flash contents, USB descriptors or reports of a healthy part |
+| 2 | Fault → Cleo | One fault is armed: in the program's fault build, on the line outside the chip, or in the contents |
+
+**Run**
+
+| Step | Where | What happens |
+|---|---|---|
+| 3 | User → driver | A program reads or writes one file, as it would on any Linux machine |
+| 4 | Driver → bus driver | The stock driver asks for a transfer |
+| 5 | Bus driver → harness | The bus driver switches two or four GPIO lines (I2C, SPI) or sends a USB request |
+| 6 | Harness → Cleo | Every line change goes to the simulated pads over virtio-serial; USB requests go over TCP and become packets on D+ and D- |
+| 7 | Cleo → harness | Cleo's levels come back; the next edge waits for them, so the bus is slow but no edge is lost |
+| 8 | Driver → user | A value, an error number and the kernel's log lines: this is what the bench records |
+
+**Note**
+
+| Step | Where | What happens |
+|---|---|---|
+| i | OpenOCD | The JTAG and SWD rows have no guest: OpenOCD drives the pads of the RTL simulation, as in test/interop_openocd.py. |
+| i | Simulation only | No chip and no board took part. The bus runs at a small part of its real speed. |
+
+</details>
+
+Sources: tools/driver_bench; docs/driver_bench.md
 
 ### Bus monitor: Cleo listens and never drives
 

@@ -147,6 +147,43 @@ def driver_test():
            "docs/protocols.md")
 
 
+def driver_bench():
+    d = D(W, "Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way")
+    d.container(20, 24, 920, 146, "QEMU guest, stock kernel", role="board")
+    d.container(20, 236, 920, 146, "Host side: the simulated chip and its models, one process", role="chip")
+    usr = d.box(40, 60, 180, 90, "User's view", ["Files of hwmon, nvmem,", "rtc, iio, gpio, input"], role="host")
+    drv = d.box(280, 60, 180, 90, "Driver under test", ["lm75, at24, rtc-ds1307,", "pca953x, at25, usbhid, ..."], role="test")
+    bus = d.box(520, 60, 170, 90, "Bus driver", ["i2c-gpio, spi-gpio", "or vhci-hcd"], role="test")
+    har = d.box(750, 60, 170, 90, "Harness", ["GPIO lines, bridge.py;", "USB: a TCP socket"], role="mem")
+    flt = d.box(280, 272, 180, 90, "One fault per run", ["In the chip, on the wire", "or in the model"], role="ext", dashed=True)
+    mod = d.box(520, 272, 170, 90, "RP2350's part", ["Registers, descriptors,", "reports"], role="host")
+    cleo = d.box(750, 272, 170, 90, "Cleo, simulated", ["i2c_tgt.s, spi_flash.s,", "spi_tgt.s, usb_ls.s"], role="cleo")
+    d.arrow([(220, 88), (278, 88)], "out", badges=[(3, 0, "up")])
+    d.arrow([(460, 88), (518, 88)], "out", badges=[(4, 0, "up")])
+    d.arrow([(690, 88), (748, 88)], "line", badges=[(5, 0, "up")])
+    d.arrow([(810, 150), (810, 270)], "line", badges=[(6, 0, "left", 0.45)])
+    d.arrow([(690, 317), (748, 317)], "mem", badges=[(1, 0, "up")])
+    d.arrow([(370, 362), (370, 404), (835, 404), (835, 364)], "ctl", badges=[(2, 1, "down", 0.5)])
+    d.arrow([(865, 272), (865, 152)], "ret", badges=[(7, 0, "right", 0.55)])
+    d.arrow([(280, 124), (222, 124)], "ret", badges=[(8, 0, "down")])
+    finish(d, 446, [("out", "Request"), ("line", "Lines"), ("mem", "Contents"), ("ctl", "Fault"), ("ret", "Answer"), ("role:test", "Stock kernel"),
+                    ("role:mem", "Harness"), ("role:cleo", "Cleo"), ("badge", "Step")],
+           [("Setup", [(1, "RP2350's part → Cleo", "The register map, flash contents, USB descriptors or reports of a healthy part"),
+                       (2, "Fault → Cleo", "One fault is armed: in the program's fault build, on the line outside the chip, or in the contents")]),
+            ("Run", [(3, "User → driver", "A program reads or writes one file, as it would on any Linux machine"),
+                     (4, "Driver → bus driver", "The stock driver asks for a transfer"),
+                     (5, "Bus driver → harness", "The bus driver switches two or four GPIO lines (I2C, SPI) or sends a USB request"),
+                     (6, "Harness → Cleo", "Every line change goes to the simulated pads over virtio-serial; USB requests go over TCP and become packets on D+ and D-"),
+                     (7, "Cleo → harness", "Cleo's levels come back; the next edge waits for them, so the bus is slow but no edge is lost"),
+                     (8, "Driver → user", "A value, an error number and the kernel's log lines: this is what the bench records")]),
+            ("Note", [("i", "OpenOCD", "The JTAG and SWD rows have no guest: OpenOCD drives the pads of the RTL simulation, as in test/interop_openocd.py."),
+                      ("i", "Simulation only", "No chip and no board took part. The bus runs at a small part of its real speed.")])],
+           "driver_bench",
+           ["The drivers and the kernel are the ones of the stock image; only the modules cleo_glue.ko and cleo_spi.ko, bridge.py and op.py are ours.",
+            "Run it with tools/driver_bench/run.sh; the results are in docs/driver_bench.md."],
+           "tools/driver_bench; docs/driver_bench.md")
+
+
 def bus_monitor():
     d = D(W, "Bus monitor: Cleo listens and never drives")
     d.container(20, 24, 920, 150, "Bus under observation", role="board")
@@ -286,6 +323,7 @@ def build_all():
     sensor_emulation()
     controller_reload()
     driver_test()
+    driver_bench()
     bus_monitor()
     protocol_bridge()
     fault_testing()

@@ -1,0 +1,5199 @@
+{
+ "lm75/probe-nack": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.24
+   },
+   "wire": "S 90N P S 90N P S 90N P S 90N P",
+   "wire2": "S 90A 01A S 91A 00N P S 90A 01A S 91A 00N P",
+   "log": [
+    "+0.07 lm75 7-0048: supply vs not found, using dummy regulator",
+    "+0.23 i2c i2c-7: new_device: Instantiated device lm75 at 0x48",
+    "+0.34 lm75 7-0048: supply vs not found, using dummy regulator",
+    "+0.57 lm75 7-0048: hwmon0: sensor 'lm75'",
+    "+0.67 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 292
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.24
+   },
+   "wire": "S 90N P S 90N P S 90N P S 90N P",
+   "wire2": "S 90A 01A S 91A 00N P S 90A 01A S 91A 00N P",
+   "log": [
+    "+0.08 lm75 7-0048: supply vs not found, using dummy regulator",
+    "+0.23 i2c i2c-7: new_device: Instantiated device lm75 at 0x48",
+    "+0.35 lm75 7-0048: supply vs not found, using dummy regulator",
+    "+0.59 lm75 7-0048: hwmon0: sensor 'lm75'",
+    "+0.70 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 299
+  }
+ ],
+ "lm75/nack-once": [
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.11
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90N P S 90A 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.63 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 374
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.21
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.18
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90N P S 90A 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.80 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 270
+  }
+ ],
+ "lm75/nack-ever": [
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90N P S 90N P S 90N P S 90N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.62 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 319
+  },
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.19
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90N P S 90N P S 90N P S 90N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.70 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 274
+  }
+ ],
+ "lm75/nack-write": [
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.08
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.1
+   },
+   "part": "5000, meant 4600",
+   "part2": "4600",
+   "good": "4600",
+   "wire": "S 90A 03A 46N P",
+   "wire2": "S 90A 03A 46A 00A P",
+   "log": [
+    "+0.20 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.54 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 370
+  },
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.11
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.12
+   },
+   "part": "5000, meant 4600",
+   "part2": "4600",
+   "good": "4600",
+   "wire": "S 90A 03A 46N P",
+   "wire2": "S 90A 03A 46A 00A P",
+   "log": [
+    "+0.24 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.62 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 280
+  }
+ ],
+ "lm75/stretch-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.33
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A <SCL low 4133 clk> 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.82 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 305
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.3
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.14
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A <SCL low 4133 clk> 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.83 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 348
+  }
+ ],
+ "lm75/stretch-long": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.29
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.53
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A",
+   "wire2": "S 91A 19A 80N P",
+   "log": [
+    "+0.31 i2c i2c-7: sendbytes: error -110",
+    "+1.19 i2c i2c-7: delete_device: Deleting device lm75 at 0x48",
+    "+1.32 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.59 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 282
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.26
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.45
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A",
+   "wire2": "S 91A 19A 80N P",
+   "log": [
+    "+0.28 i2c i2c-7: sendbytes: error -110",
+    "+1.11 i2c i2c-7: delete_device: Deleting device lm75 at 0x48",
+    "+1.25 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.58 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 305
+  }
+ ],
+ "lm75/sda-chip": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A 00A 00A 00A 00A",
+   "wire2": "P S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.62 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 359
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.19
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 90A 00A 00A 00A 00A",
+   "wire2": "P S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.74 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 271
+  }
+ ],
+ "lm75/sda-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "",
+   "wire2": "P S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.70 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 289
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.14
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "",
+   "wire2": "P S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.69 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 305
+  }
+ ],
+ "lm75/arb-addr": [
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.13
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 80N P S 90A 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.69 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 345
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "25500",
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.13
+   },
+   "changed": [],
+   "good": "25500",
+   "wire": "S 80N P S 90A 00A S 91A 19A 80N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.67 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 366
+  }
+ ],
+ "lm75/arb-data": [
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.11
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.11
+   },
+   "part": "0600, meant 4600",
+   "part2": "4600",
+   "good": "4600",
+   "wire": "S 90A 03A 06A 00A P",
+   "wire2": "S 90A 03A 46A 00A P",
+   "log": [
+    "+0.59 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 348
+  },
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.12
+   },
+   "part": "0600, meant 4600",
+   "part2": "4600",
+   "good": "4600",
+   "wire": "S 90A 03A 06A 00A P",
+   "wire2": "S 90A 03A 46A 00A P",
+   "log": [
+    "+0.61 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 334
+  }
+ ],
+ "at24/probe-nack": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 1.2
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.11
+   },
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire2": "S A0A 00A S A1A 00N P",
+   "log": [
+    "+0.07 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.27 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
+    "+1.40 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.51 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
+    "+1.60 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 303
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 1.21
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.18
+   },
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire2": "S A0A 00A S A1A 00N P",
+   "log": [
+    "+0.07 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.28 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
+    "+1.47 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.66 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
+    "+1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 258
+  }
+ ],
+ "at24/nack-once": [
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.22
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.15
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.75 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 377
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.26
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.26
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.98 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 267
+  }
+ ],
+ "at24/nack-ever": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 1.2
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.18
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 278
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 1.29
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.21
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+1.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 258
+  }
+ ],
+ "at24/nack-write": [
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.47
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.34
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "part2": "a1b2c3d4",
+   "good": "a1b2c3d4",
+   "wire": "S A0A 20A A1N P S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "log": [
+    "+0.20 i2c i2c-7: sendbytes: NAK bailout.",
+    "+1.19 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 309
+  },
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.46
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.36
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "part2": "a1b2c3d4",
+   "good": "a1b2c3d4",
+   "wire": "S A0A 20A A1N P S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "log": [
+    "+0.24 i2c i2c-7: sendbytes: NAK bailout.",
+    "+1.21 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 309
+  }
+ ],
+ "at24/stretch-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.36
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.18
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0A <SCL low 4133 clk> 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 355
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.4
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.25
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0A <SCL low 4133 clk> 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+1.06 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 266
+  }
+ ],
+ "at24/stretch-long": [
+  {
+   "first": {
+    "error": null,
+    "value": "13141516",
+    "s": 0.96
+   },
+   "second": {
+    "error": null,
+    "value": "41a01013",
+    "s": 0.19
+   },
+   "changed": [
+    "10: 10 -> 41",
+    "11: 11 -> a0",
+    "12: 12 -> 10"
+   ],
+   "good": "10111213",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
+   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "log": [
+    "+0.28 i2c i2c-7: sendbytes: error -110",
+    "+1.54 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.60 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.44 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 329
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "13141516",
+    "s": 1.01
+   },
+   "second": {
+    "error": null,
+    "value": "41a01013",
+    "s": 0.19
+   },
+   "changed": [
+    "10: 10 -> 41",
+    "11: 11 -> a0",
+    "12: 12 -> 10"
+   ],
+   "good": "10111213",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
+   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "log": [
+    "+0.32 i2c i2c-7: sendbytes: error -110",
+    "+1.60 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.67 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.74 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 313
+  }
+ ],
+ "at24/sda-chip": [
+  {
+   "first": {
+    "error": null,
+    "value": "0000001f",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.22
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0A 00A 00A 00A 00A 00A (0000) P (111111) P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.77 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 337
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0000001f",
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.19
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0A 00A 00A 00A 00A 00A (0000) P (111111) P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.77 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 341
+  }
+ ],
+ "at24/sda-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "00000000",
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.17
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "",
+   "wire2": "P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 402
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "00000000",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.17
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "",
+   "wire2": "P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.72 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 407
+  }
+ ],
+ "at24/arb-addr": [
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.23
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.17
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S 80N P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 356
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.24
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.2
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S 80N P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.82 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 320
+  }
+ ],
+ "at24/arb-data": [
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.42
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.37
+   },
+   "part": "21b2c3d4, meant a1b2c3d4",
+   "part2": "a1b2c3d4",
+   "good": "a1b2c3d4",
+   "wire": "S A0A 20A 21A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "log": [
+    "+1.18 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 282
+  },
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.37
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.34
+   },
+   "part": "21b2c3d4, meant a1b2c3d4",
+   "part2": "a1b2c3d4",
+   "good": "a1b2c3d4",
+   "wire": "S A0A 20A 21A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
+   "log": [
+    "+1.11 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 316
+  }
+ ],
+ "rtc-ds1307/probe-nack": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.49
+   },
+   "wire": "S D0N P S D0N P S D0N P S D0N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26A 00N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.22 i2c i2c-7: new_device: Instantiated device ds1307 at 0x68",
+    "+0.83 rtc-ds1307 7-0068: registered as rtc1",
+    "+0.93 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 362
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.53
+   },
+   "wire": "S D0N P S D0N P S D0N P S D0N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26A 00N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.24 i2c i2c-7: new_device: Instantiated device ds1307 at 0x68",
+    "+0.89 rtc-ds1307 7-0068: registered as rtc1",
+    "+1.02 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 333
+  }
+ ],
+ "rtc-ds1307/nack-once": [
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.34
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.27
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.99 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 318
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.3
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.25
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.94 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 357
+  }
+ ],
+ "rtc-ds1307/nack-ever": [
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.24
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0N P S D0N P S D0N P S D0N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.27 rtc-ds1307 7-0068: read error -6",
+    "+0.76 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 352
+  },
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.28
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0N P S D0N P S D0N P S D0N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.27 rtc-ds1307 7-0068: read error -6",
+    "+0.81 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 319
+  }
+ ],
+ "rtc-ds1307/nack-write": [
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.09
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.3
+   },
+   "part": "56341204301226, meant 05040301020127",
+   "part2": "05040301020127",
+   "good": "05040301020127",
+   "wire": "S D0A 00A 05N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A 05A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 05A 04A 03A 01A 02A 01A 27N P",
+   "log": [
+    "+0.21 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.21 rtc-ds1307 7-0068: write error -5",
+    "+1.36 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 298
+  },
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.26
+   },
+   "part": "56341204301226, meant 05040301020127",
+   "part2": "05040301020127",
+   "good": "05040301020127",
+   "wire": "S D0A 00A 05N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A 05A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 05A 04A 03A 01A 02A 01A 27N P",
+   "log": [
+    "+0.22 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.22 rtc-ds1307 7-0068: write error -5",
+    "+0.24 workqueue: rtc_timer_do_work hogged CPU for >10000us 5 times, consider switching to WQ_UNBOUND",
+    "+1.28 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 319
+  }
+ ],
+ "rtc-ds1307/stretch-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.41
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.27
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A <SCL low 4133 clk> 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+1.08 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 344
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.52
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.28
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A <SCL low 4133 clk> 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+1.17 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 301
+  }
+ ],
+ "rtc-ds1307/stretch-long": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.29
+   },
+   "second": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.59
+   },
+   "changed": [
+    "00: 56 -> d0",
+    "01: 34 -> 00"
+   ],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A",
+   "wire2": "S D1A 12A 04A 30A 12A 26A 00A 00N P",
+   "log": [
+    "+0.31 i2c i2c-7: sendbytes: error -110",
+    "+0.41 rtc-ds1307 7-0068: read error -110",
+    "+1.26 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
+    "+1.32 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.20 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 298
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.31
+   },
+   "second": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.6
+   },
+   "changed": [
+    "00: 56 -> d0",
+    "01: 34 -> 00"
+   ],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A",
+   "wire2": "S D1A 12A 04A 30A 12A 26A 00A 00N P",
+   "log": [
+    "+0.33 i2c i2c-7: sendbytes: error -110",
+    "+0.43 rtc-ds1307 7-0068: read error -110",
+    "+1.31 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
+    "+1.36 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.45 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 269
+  }
+ ],
+ "rtc-ds1307/sda-chip": [
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.23
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.3
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A 00A 00A 00A 00A (0000) P FBN FBN FBN (111111) P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.91 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 348
+  },
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.23
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.39
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A 00A 00A 00A 00A (0000) P FBN FBN FBN (111111) P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+1.00 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 294
+  }
+ ],
+ "rtc-ds1307/sda-short": [
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.24
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.26
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "",
+   "wire2": "P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.89 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 364
+  },
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.28
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.33
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "",
+   "wire2": "P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+1.01 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 301
+  }
+ ],
+ "rtc-ds1307/arb-addr": [
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.32
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.3
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S 90N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+1.00 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 312
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.32
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.28
+   },
+   "changed": [],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S 90N P S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.98 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 324
+  }
+ ],
+ "rtc-ds1307/arb-data": [
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.3
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.24
+   },
+   "part": "01040301020127, meant 05040301020127",
+   "part2": "05040301020127",
+   "good": "05040301020127",
+   "wire": "S D0A 00A 01A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 01A 04A 03A 01A 02A 01A 27N P",
+   "wire2": "S D0A 00A 05A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 05A 04A 03A 01A 02A 01A 27N P",
+   "log": [
+    "+1.12 workqueue: rtc_timer_do_work hogged CPU for >10000us 4 times, consider switching to WQ_UNBOUND",
+    "+1.43 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 327
+  },
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.25
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.27
+   },
+   "part": "01040301020127, meant 05040301020127",
+   "part2": "05040301020127",
+   "good": "05040301020127",
+   "wire": "S D0A 00A 01A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 01A 04A 03A 01A 02A 01A 27N P",
+   "wire2": "S D0A 00A 05A 04A 03A 01A 02A 01A 27A P S D0A 00A S D1A 05A 04A 03A 01A 02A 01A 27N P",
+   "log": [
+    "+0.39 workqueue: rtc_timer_do_work hogged CPU for >10000us 7 times, consider switching to WQ_UNBOUND",
+    "+1.39 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 342
+  }
+ ],
+ "pca953x/probe-nack": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.21
+   },
+   "wire": "S 40N P S 40N P S 40N P S 40N P",
+   "wire2": "S 40A 02A 00A P S 40A 03A S 41A FFN P",
+   "log": [
+    "+0.07 pca953x 7-0020: supply vcc not found, using dummy regulator",
+    "+0.07 pca953x 7-0020: using no auto increment",
+    "+0.20 pca953x 7-0020: failed writing register: -6",
+    "+0.20 i2c i2c-7: new_device: Instantiated device pca9554 at 0x20",
+    "+0.32 pca953x 7-0020: supply vcc not found, using dummy regulator",
+    "+0.32 pca953x 7-0020: using no auto increment",
+    "+0.63 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 310
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.22
+   },
+   "wire": "S 40N P S 40N P S 40N P S 40N P",
+   "wire2": "S 40A 02A 00A P S 40A 03A S 41A FFN P",
+   "log": [
+    "+0.07 pca953x 7-0020: supply vcc not found, using dummy regulator",
+    "+0.07 pca953x 7-0020: using no auto increment",
+    "+0.21 pca953x 7-0020: failed writing register: -6",
+    "+0.21 i2c i2c-7: new_device: Instantiated device pca9554 at 0x20",
+    "+0.34 pca953x 7-0020: supply vcc not found, using dummy regulator",
+    "+0.34 pca953x 7-0020: using no auto increment",
+    "+0.66 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 297
+  }
+ ],
+ "pca953x/nack-once": [
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.18
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.11
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40N P S 40A 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.67 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 296
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.18
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.15
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40N P S 40A 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.72 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 260
+  }
+ ],
+ "pca953x/nack-ever": [
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.12
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.13
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40N P S 40N P S 40N P S 40N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.63 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 308
+  },
+  {
+   "first": {
+    "error": "ENXIO",
+    "value": null,
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.1
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40N P S 40N P S 40N P S 40N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.68 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 271
+  }
+ ],
+ "pca953x/nack-write": [
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.24
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.23
+   },
+   "part": "out ef dir ff, meant out ef dir ef",
+   "part2": "out ef dir ef",
+   "good": "out ef dir ef",
+   "wire": "S 40A 01A S 41A FFN P S 40A 01A EFN P",
+   "wire2": "S 40A 01A S 41A EFN P S 40A 03A EFA P",
+   "log": [
+    "+0.36 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.84 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 284
+  },
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.22
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.23
+   },
+   "part": "out ef dir ff, meant out ef dir ef",
+   "part2": "out ef dir ef",
+   "good": "out ef dir ef",
+   "wire": "S 40A 01A S 41A FFN P S 40A 01A EFN P",
+   "wire2": "S 40A 01A S 41A EFN P S 40A 03A EFA P",
+   "log": [
+    "+0.34 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.84 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 293
+  }
+ ],
+ "pca953x/stretch-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.29
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.14
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A <SCL low 4133 clk> 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.82 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 274
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.33
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.13
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A <SCL low 4133 clk> 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.85 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 278
+  }
+ ],
+ "pca953x/stretch-long": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.28
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.55
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A",
+   "wire2": "S 41A 05N P",
+   "log": [
+    "+0.30 i2c i2c-7: sendbytes: error -110",
+    "+1.22 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20",
+    "+1.27 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.19 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 286
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.29
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.41
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A",
+   "wire2": "S 41A 05N P",
+   "log": [
+    "+0.30 i2c i2c-7: sendbytes: error -110",
+    "+1.03 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20",
+    "+1.09 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+1.76 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 293
+  }
+ ],
+ "pca953x/sda-chip": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.09
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.15
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A 00A 00A 00A",
+   "wire2": "P S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.63 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 316
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.13
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 40A 00A 00A 00A",
+   "wire2": "P S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.62 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 335
+  }
+ ],
+ "pca953x/sda-short": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.11
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "",
+   "wire2": "P S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.61 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 322
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.12
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "",
+   "wire2": "P S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.61 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 335
+  }
+ ],
+ "pca953x/arb-addr": [
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.14
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 00N P S 40A 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.69 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 279
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.09
+   },
+   "changed": [],
+   "good": "1",
+   "wire": "S 00N P S 40A 00A S 41A 05N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.65 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 354
+  }
+ ],
+ "pca953x/arb-data": [
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.29
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.0
+   },
+   "part": "out 6f dir ef, meant out ef dir ef",
+   "part2": "out 6f dir ef",
+   "good": "out ef dir ef",
+   "wire": "S 40A 01A S 41A FFN P S 40A 01A 6FA P S 40A 03A EFA P",
+   "wire2": "",
+   "log": [
+    "+0.67 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 327
+  },
+  {
+   "first": {
+    "error": null,
+    "value": null,
+    "s": 0.29
+   },
+   "second": {
+    "error": null,
+    "value": null,
+    "s": 0.0
+   },
+   "part": "out 6f dir ef, meant out ef dir ef",
+   "part2": "out 6f dir ef",
+   "good": "out ef dir ef",
+   "wire": "S 40A 01A S 41A FFN P S 40A 01A 6FA P S 40A 03A EFA P",
+   "wire2": "",
+   "log": [
+    "+0.66 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 327
+  }
+ ],
+ "lm75/range-high": [
+  {
+   "first": {
+    "error": null,
+    "value": "127500",
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.15
+   },
+   "good": "25500",
+   "wire": "S 90A 00A S 91A 7FA E0N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.58 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 378
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "127500",
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.12
+   },
+   "good": "25500",
+   "wire": "S 90A 00A S 91A 7FA E0N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.62 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 361
+  }
+ ],
+ "lm75/range-low": [
+  {
+   "first": {
+    "error": null,
+    "value": "-128000",
+    "s": 0.1
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.13
+   },
+   "good": "25500",
+   "wire": "S 90A 00A S 91A 80A 00N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.56 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 403
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "-128000",
+    "s": 0.11
+   },
+   "second": {
+    "error": null,
+    "value": "25500",
+    "s": 0.13
+   },
+   "good": "25500",
+   "wire": "S 90A 00A S 91A 80A 00N P",
+   "wire2": "S 90A 00A S 91A 19A 80N P",
+   "log": [
+    "+0.59 i2c i2c-7: delete_device: Deleting device lm75 at 0x48"
+   ],
+   "bit_s": 385
+  }
+ ],
+ "at24/stretch-25ms": [
+  {
+   "first": {
+    "error": null,
+    "value": "12131415",
+    "s": 1.0
+   },
+   "second": {
+    "error": null,
+    "value": "a0101213",
+    "s": 0.17
+   },
+   "changed": [
+    "10: 10 -> a0",
+    "11: 11 -> 10"
+   ],
+   "good": "10111213",
+   "wire": "S A0A 10A A0A 10A S A1A 12A 13A 14A 15N P",
+   "wire2": "S A0A 10A S A1A A0A 10A 12A 13N P",
+   "log": [
+    "+0.30 i2c i2c-7: sendbytes: error -110",
+    "+1.55 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.61 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.54 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 319
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "13141516",
+    "s": 0.97
+   },
+   "second": {
+    "error": null,
+    "value": "41a01013",
+    "s": 0.17
+   },
+   "changed": [
+    "10: 10 -> 41",
+    "11: 11 -> a0",
+    "12: 12 -> 10"
+   ],
+   "good": "10111213",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
+   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "log": [
+    "+0.29 i2c i2c-7: sendbytes: error -110",
+    "+1.52 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.57 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.53 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 340
+  }
+ ],
+ "at24/data": [
+  {
+   "first": {
+    "error": null,
+    "value": "10110013",
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.17
+   },
+   "good": "10111213",
+   "wire": "S A0A 10A S A1A 10A 11A 00A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 362
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10110013",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.15
+   },
+   "good": "10111213",
+   "wire": "S A0A 10A S A1A 10A 11A 00A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.64 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 442
+  }
+ ],
+ "rtc-ds1307/bcd-range": [
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.23
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.2
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 7AA 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.79 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 426
+  },
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.21
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.23
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 7AA 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.77 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 423
+  }
+ ],
+ "rtc-ds1307/bcd-digit": [
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:45:56",
+    "s": 0.21
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.21
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 3FA 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.77 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 435
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "2026-12-30 12:45:56",
+    "s": 0.22
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.22
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 3FA 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.76 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 426
+  }
+ ],
+ "rtc-ds1307/month0": [
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.23
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 34A 12A 04A 30A 00A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.78 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 448
+  },
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.22
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A 56A 34A 12A 04A 30A 00A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.76 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 434
+  }
+ ],
+ "rtc-ds1307/halted": [
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.27
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A D6A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.85 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 393
+  },
+  {
+   "first": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.21
+   },
+   "second": {
+    "error": null,
+    "value": "2026-12-30 12:34:56",
+    "s": 0.19
+   },
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A 00A S D1A D6A 34A 12A 04A 30A 12A 26N P",
+   "wire2": "S D0A 00A S D1A 56A 34A 12A 04A 30A 12A 26N P",
+   "log": [
+    "+0.74 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68"
+   ],
+   "bit_s": 469
+  }
+ ],
+ "pca953x/data": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.12
+   },
+   "good": "1",
+   "wire": "S 40A 00A S 41A 01N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.60 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 307
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.08
+   },
+   "second": {
+    "error": null,
+    "value": "1",
+    "s": 0.09
+   },
+   "good": "1",
+   "wire": "S 40A 00A S 41A 01N P",
+   "wire2": "S 40A 00A S 41A 05N P",
+   "log": [
+    "+0.51 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20"
+   ],
+   "bit_s": 447
+  }
+ ],
+ "i2c-dev PEC/good": [
+  {
+   "first": {
+    "error": null,
+    "value": 90,
+    "s": 0.16
+   },
+   "second": {
+    "error": null,
+    "value": 90,
+    "s": 0.19
+   },
+   "good": 90,
+   "wire": "S 90A 00A S 91A 5AA 23N P",
+   "wire2": "",
+   "log": [],
+   "bit_s": 285
+  },
+  {
+   "first": {
+    "error": null,
+    "value": 90,
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": 90,
+    "s": 0.15
+   },
+   "good": 90,
+   "wire": "S 90A 00A S 91A 5AA 23N P",
+   "wire2": "",
+   "log": [],
+   "bit_s": 282
+  }
+ ],
+ "i2c-dev PEC/bad": [
+  {
+   "first": {
+    "error": "EBADMSG",
+    "value": null,
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": 90,
+    "s": 0.12
+   },
+   "good": 90,
+   "wire": "S 90A 00A S 91A 5AA 55N P",
+   "wire2": "",
+   "log": [],
+   "bit_s": 247
+  },
+  {
+   "first": {
+    "error": "EBADMSG",
+    "value": null,
+    "s": 0.21
+   },
+   "second": {
+    "error": null,
+    "value": 90,
+    "s": 0.16
+   },
+   "good": 90,
+   "wire": "S 90A 00A S 91A 5AA 55N P",
+   "wire2": "",
+   "log": [],
+   "bit_s": 221
+  }
+ ],
+ "at25/id": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.29
+   },
+   "wire": "[05 00 > 00 00] [9F 00 00 00 00 00 00 00 00 00 > 00 7F 7F 7F 7F 7F 7F 3D 22 00]",
+   "wire2": "",
+   "log": [
+    "+0.24 at25 spi-node2: Error: unrecognized JEDEC ID format: 7f 7f 7f 7f 7f 7f 3d 22 00",
+    "+0.71 at25 spi-node2: 32 KByte fm25 fram, pagesize 4096"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.24
+   },
+   "wire": "[05 00 > 00 00] [9F 00 00 00 00 00 00 00 00 00 > 00 7F 7F 7F 7F 7F 7F 3D 22 00]",
+   "wire2": "",
+   "log": [
+    "+0.20 at25 spi-node2: Error: unrecognized JEDEC ID format: 7f 7f 7f 7f 7f 7f 3d 22 00",
+    "+0.65 at25 spi-node2: 32 KByte fm25 fram, pagesize 4096"
+   ]
+  }
+ ],
+ "at25/busy-probe": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.11
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.03
+   },
+   "wire": "[05 00 > FF 03] [05 00 > FF 03]",
+   "wire2": "",
+   "log": [
+    "+0.17 at25 spi-node2: Not ready (03)",
+    "+0.42 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.06
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.03
+   },
+   "wire": "[05 00 > FF 03] [05 00 > FF 03]",
+   "wire2": "",
+   "log": [
+    "+0.13 at25 spi-node2: Not ready (03)",
+    "+0.38 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  }
+ ],
+ "at25/busy-write": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.22
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.21
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > FF] [02 00 00 40 A1 B2 C3 D4 > FF FF FF FF FF FF FF FF] [05 00 > FF 03] [05 00 > FF 03]",
+   "wire2": "",
+   "log": [
+    "+0.28 at25 spi-node2: write 4 bytes offset 64, timeout after 25 msecs"
+   ]
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.2
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > FF] [02 00 00 40 A1 B2 C3 D4 > FF FF FF FF FF FF FF FF] [05 00 > FF 03] [05 00 > FF 03]",
+   "wire2": "",
+   "log": [
+    "+0.24 at25 spi-node2: write 4 bytes offset 64, timeout after 25 msecs"
+   ]
+  }
+ ],
+ "at25/miso0-bind": [
+  {
+   "first": {
+    "error": null,
+    "value": "bound",
+    "s": 0.04
+   },
+   "second": {
+    "error": "EBUSY",
+    "value": "bound",
+    "s": 0.0
+   },
+   "wire": "[05 00 > 00 00]",
+   "wire2": "",
+   "log": [
+    "+0.09 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "bound",
+    "s": 0.03
+   },
+   "second": {
+    "error": "EBUSY",
+    "value": "bound",
+    "s": 0.0
+   },
+   "wire": "[05 00 > 00 00]",
+   "wire2": "",
+   "log": [
+    "+0.10 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  }
+ ],
+ "at25/miso0-read": [
+  {
+   "first": {
+    "error": null,
+    "value": "0000000000000000",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.13
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > 00 00 00 00 00 00 00 00 00 00 00 00]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0000000000000000",
+    "s": 0.13
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.12
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > 00 00 00 00 00 00 00 00 00 00 00 00]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "at25/miso0-write": [
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.19
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.22
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > 00] [02 00 00 40 A1 B2 C3 D4 > 00 00 00 00 00 00 00 00] [05 00 > 00 00]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": 4,
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.17
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > 00] [02 00 00 40 A1 B2 C3 D4 > 00 00 00 00 00 00 00 00] [05 00 > 00 00]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "at25/miso1-bind": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.09
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.04
+   },
+   "wire": "[05 00 > FF FF] [05 00 > FF FF]",
+   "wire2": "",
+   "log": [
+    "+0.15 at25 spi-node2: Not ready (ff)",
+    "+0.39 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 0.06
+   },
+   "second": {
+    "error": null,
+    "value": "bound",
+    "s": 0.03
+   },
+   "wire": "[05 00 > FF FF] [05 00 > FF FF]",
+   "wire2": "",
+   "log": [
+    "+0.13 at25 spi-node2: Not ready (ff)",
+    "+0.44 at25 spi-node2: 128 Byte at25 eeprom, pagesize 16"
+   ]
+  }
+ ],
+ "at25/miso1-read": [
+  {
+   "first": {
+    "error": null,
+    "value": "ffffffffffffffff",
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.17
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > FF FF FF FF FF FF FF FF FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "ffffffffffffffff",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.12
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > FF FF FF FF FF FF FF FF FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "at25/miso1-write": [
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.24
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > FF] [02 00 00 40 A1 B2 C3 D4 > FF FF FF FF FF FF FF FF] [05 00 > FF FF] [05 00 > FF FF]",
+   "wire2": "",
+   "log": [
+    "+0.26 at25 spi-node2: write 4 bytes offset 64, timeout after 25 msecs"
+   ]
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": 4,
+    "s": 0.2
+   },
+   "part": "a1b2c3d4, meant a1b2c3d4",
+   "good": "1011121314151617",
+   "wire": "[06 > FF] [02 00 00 40 A1 B2 C3 D4 > FF FF FF FF FF FF FF FF] [05 00 > FF FF] [05 00 > FF FF]",
+   "wire2": "",
+   "log": [
+    "+0.27 at25 spi-node2: write 4 bytes offset 64, timeout after 25 msecs"
+   ]
+  }
+ ],
+ "at25/data": [
+  {
+   "first": {
+    "error": null,
+    "value": "0001121314151617",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "0011121314151617",
+    "s": 0.14
+   },
+   "good": "0011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 > 00 02 03 00 01 12 13 14 15 16 17]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0001121314151617",
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "0011121314151617",
+    "s": 0.1
+   },
+   "good": "0011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 > 00 02 03 00 01 12 13 14 15 16 17]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/data": [
+  {
+   "first": {
+    "error": null,
+    "value": "5",
+    "s": 0.06
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 01 40]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "5",
+    "s": 0.04
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 01 40]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/slip": [
+  {
+   "first": {
+    "error": null,
+    "value": "10",
+    "s": 0.04
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 02 80]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10",
+    "s": 0.04
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 02 80]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/miso0": [
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.04
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.05
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 00 00]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0",
+    "s": 0.07
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > 00 00 00]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/miso1": [
+  {
+   "first": {
+    "error": null,
+    "value": "1023",
+    "s": 0.04
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > FF FF FF]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1023",
+    "s": 0.06
+   },
+   "second": {
+    "error": null,
+    "value": "517",
+    "s": 0.04
+   },
+   "good": "517",
+   "wire": "[60 00 00 > FF FF FF]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/busy": [
+  {
+   "first": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.15
+   },
+   "second": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.15
+   },
+   "good": "1193046",
+   "wire": "[no clocks] [00 00 00 00 > 89 1A 2B 7F]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.13
+   },
+   "good": "1193046",
+   "wire": "[no clocks] [00 00 00 00 > 89 1A 2B 7F]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "mcp320x/miso1-3550": [
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.17
+   },
+   "second": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.14
+   },
+   "good": "1193046",
+   "wire": "[no clocks] [00 00 00 00 > FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": "EIO",
+    "value": null,
+    "s": 0.14
+   },
+   "second": {
+    "error": null,
+    "value": "1193046",
+    "s": 0.16
+   },
+   "good": "1193046",
+   "wire": "[no clocks] [00 00 00 00 > FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "usbhid-keyboard/good": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.9,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.51 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.51 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.51 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.73 usb 1-1: new low-speed USB device number 2 using vhci_hcd",
+    "+1.52 usb 1-1: SetAddress Request (2) to port 0",
+    "+3.78 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.78 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.64 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0001/input/input5",
+    "+5.71 hid-generic 0003:1209:0001.0001: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.5,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.41 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.41 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.41 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.63 usb 1-1: new low-speed USB device number 53 using vhci_hcd",
+    "+1.36 usb 1-1: SetAddress Request (53) to port 0",
+    "+3.42 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.42 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.17 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0023/input/input31",
+    "+5.24 hid-generic 0003:1209:0001.0023: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  }
+ ],
+ "usbhid-mouse/good": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 5.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 5.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50); IN nothing; IN 010000; IN 0005fd",
+   "log": [
+    "+0.43 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.43 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.43 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.65 usb 1-1: new low-speed USB device number 4 using vhci_hcd",
+    "+1.40 usb 1-1: SetAddress Request (4) to port 0",
+    "+3.57 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.57 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.23 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0003/input/input7",
+    "+5.23 hid-generic 0003:1209:0001.0003: input,hidraw0: USB HID v1.11 Mouse [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+5.30 vhci_hcd: unlink->seqnum 35",
+    "+5.30 vhci_hcd: urb->status -104",
+    "+11.28 vhci_hcd: unlink->seqnum 39",
+    "+11.28 vhci_hcd: urb->status -104"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 5.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 5.2,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50); IN nothing; IN 010000; IN 0005fd",
+   "log": [
+    "+0.42 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.42 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.42 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 55 using vhci_hcd",
+    "+1.40 usb 1-1: SetAddress Request (55) to port 0",
+    "+3.38 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.38 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.98 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0025/input/input33",
+    "+4.98 hid-generic 0003:1209:0001.0025: input,hidraw0: USB HID v1.11 Mouse [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+5.05 vhci_hcd: unlink->seqnum 727",
+    "+5.05 vhci_hcd: urb->status -104",
+    "+11.11 vhci_hcd: unlink->seqnum 731",
+    "+11.11 vhci_hcd: urb->status -104"
+   ]
+  }
+ ],
+ "usbhid-generic/good": [
+  {
+   "first": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21); IN nothing; IN 01020304; IN 05060708",
+   "log": [
+    "+0.42 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.42 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.42 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 6 using vhci_hcd",
+    "+1.42 usb 1-1: SetAddress Request (6) to port 0",
+    "+3.58 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.58 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.75 hid-generic 0003:1209:0001.0005: hiddev0,hidraw0: USB HID v1.11 Device [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+10.78 vhci_hcd: unlink->seqnum 63",
+    "+10.78 vhci_hcd: urb->status -104"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21); IN nothing; IN 01020304; IN 05060708",
+   "log": [
+    "+0.42 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.42 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.42 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 57 using vhci_hcd",
+    "+1.35 usb 1-1: SetAddress Request (57) to port 0",
+    "+3.51 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.51 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.66 hid-generic 0003:1209:0001.0027: hiddev0,hidraw0: USB HID v1.11 Device [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+10.84 vhci_hcd: unlink->seqnum 755",
+    "+10.84 vhci_hcd: urb->status -104"
+   ]
+  }
+ ],
+ "usbhid-keyboard/stall-2": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 8.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.5,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) STALL x2; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.59 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.59 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.59 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.81 usb 1-1: new low-speed USB device number 2 using vhci_hcd",
+    "+2.53 usb 1-1: SetAddress Request (2) to port 0",
+    "+5.37 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+5.37 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+7.74 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0001/input/input5",
+    "+7.81 hid-generic 0003:1209:0001.0001: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.5,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) STALL x2; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.41 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.41 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.41 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.63 usb 1-1: new low-speed USB device number 6 using vhci_hcd",
+    "+1.93 usb 1-1: SetAddress Request (6) to port 0",
+    "+4.09 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+4.09 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+6.05 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0004/input/input8",
+    "+6.12 hid-generic 0003:1209:0001.0004: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  }
+ ],
+ "usbhid-keyboard/stall-ever": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 7.9,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) STALL x12; GET_DESCRIPTOR(device 8) STALL x12",
+   "log": [
+    "+0.44 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.44 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.44 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.65 usb 1-1: new low-speed USB device number 10 using vhci_hcd",
+    "+1.46 usb 1-1: device descriptor read/64, error -32",
+    "+2.37 usb 1-1: device descriptor read/64, error -32",
+    "+2.59 usb 1-1: new low-speed USB device number 11 using vhci_hcd",
+    "+3.45 usb 1-1: device descriptor read/64, error -32",
+    "+4.35 usb 1-1: device descriptor read/64, error -32",
+    "+4.45 usb usb1-port1: attempt power cycle",
+    "+4.56 usb 1-1: new low-speed USB device number 12 using vhci_hcd",
+    "+4.56 usb 1-1: SetAddress Request (12) to port 0",
+    "+5.30 usb 1-1: device descriptor read/8, error -32",
+    "+6.13 usb 1-1: device descriptor read/8, error -32",
+    "+6.35 usb 1-1: new low-speed USB device number 13 using vhci_hcd",
+    "+6.35 usb 1-1: SetAddress Request (13) to port 0",
+    "+7.07 usb 1-1: device descriptor read/8, error -32",
+    "+7.93 usb 1-1: device descriptor read/8, error -32",
+    "+8.04 usb usb1-port1: unable to enumerate USB device"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 7.3,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) STALL x12; GET_DESCRIPTOR(device 8) STALL x12",
+   "log": [
+    "+0.40 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.40 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.40 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.62 usb 1-1: new low-speed USB device number 61 using vhci_hcd",
+    "+1.42 usb 1-1: device descriptor read/64, error -32",
+    "+2.25 usb 1-1: device descriptor read/64, error -32",
+    "+2.47 usb 1-1: new low-speed USB device number 62 using vhci_hcd",
+    "+3.22 usb 1-1: device descriptor read/64, error -32",
+    "+4.08 usb 1-1: device descriptor read/64, error -32",
+    "+4.18 usb usb1-port1: attempt power cycle",
+    "+4.29 usb 1-1: new low-speed USB device number 63 using vhci_hcd",
+    "+4.29 usb 1-1: SetAddress Request (63) to port 0",
+    "+4.92 usb 1-1: device descriptor read/8, error -32",
+    "+5.70 usb 1-1: device descriptor read/8, error -32",
+    "+5.91 usb 1-1: new low-speed USB device number 64 using vhci_hcd",
+    "+5.91 usb 1-1: SetAddress Request (64) to port 0",
+    "+6.56 usb 1-1: device descriptor read/8, error -32",
+    "+7.31 usb 1-1: device descriptor read/8, error -32",
+    "+7.41 usb usb1-port1: unable to enumerate USB device"
+   ]
+  }
+ ],
+ "usbhid-keyboard/blength-dev": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.43 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.43 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.43 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.65 usb 1-1: new low-speed USB device number 15 using vhci_hcd",
+    "+1.41 usb 1-1: SetAddress Request (15) to port 0",
+    "+3.48 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.48 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.24 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.000A/input/input12",
+    "+5.31 hid-generic 0003:1209:0001.000A: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.40 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.40 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.40 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.62 usb 1-1: new low-speed USB device number 66 using vhci_hcd",
+    "+1.32 usb 1-1: SetAddress Request (66) to port 0",
+    "+3.43 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.43 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.05 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.002C/input/input38",
+    "+5.12 hid-generic 0003:1209:0001.002C: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  }
+ ],
+ "usbhid-keyboard/blength-ep": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION",
+   "log": [
+    "+0.44 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.44 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.44 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.66 usb 1-1: new low-speed USB device number 17 using vhci_hcd",
+    "+1.43 usb 1-1: SetAddress Request (17) to port 0",
+    "+3.49 usb 1-1: config 1 descriptor has 1 excess byte, ignoring",
+    "+3.49 usb 1-1: config 1 interface 0 altsetting 0 has an invalid endpoint descriptor of length 3, skipping",
+    "+3.49 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.49 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.79 usbhid 1-1:1.0: couldn't find an input interrupt endpoint"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.9,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION",
+   "log": [
+    "+0.46 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.46 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.46 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.68 usb 1-1: new low-speed USB device number 68 using vhci_hcd",
+    "+1.38 usb 1-1: SetAddress Request (68) to port 0",
+    "+3.51 usb 1-1: config 1 descriptor has 1 excess byte, ignoring",
+    "+3.51 usb 1-1: config 1 interface 0 altsetting 0 has an invalid endpoint descriptor of length 3, skipping",
+    "+3.51 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.51 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.88 usbhid 1-1:1.0: couldn't find an input interrupt endpoint"
+   ]
+  }
+ ],
+ "usbhid-keyboard/short-dev": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 5.0,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 8); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 8); GET_DESCRIPTOR(device 18)",
+   "log": [
+    "+0.40 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.40 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.40 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.62 usb 1-1: new low-speed USB device number 19 using vhci_hcd",
+    "+1.24 usb 1-1: SetAddress Request (19) to port 0",
+    "+1.77 usb 1-1: device descriptor read/all, error -90",
+    "+1.88 usb 1-1: new low-speed USB device number 20 using vhci_hcd",
+    "+2.50 usb 1-1: SetAddress Request (20) to port 0",
+    "+3.00 usb 1-1: device descriptor read/all, error -90",
+    "+3.00 usb usb1-port1: attempt power cycle",
+    "+3.11 usb 1-1: new low-speed USB device number 21 using vhci_hcd",
+    "+3.11 usb 1-1: SetAddress Request (21) to port 0",
+    "+4.05 usb 1-1: device descriptor read/all, error -90",
+    "+4.17 usb 1-1: new low-speed USB device number 22 using vhci_hcd",
+    "+4.17 usb 1-1: SetAddress Request (22) to port 0",
+    "+5.05 usb 1-1: device descriptor read/all, error -90",
+    "+5.05 usb usb1-port1: unable to enumerate USB device"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 5.9,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 7.5,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 8); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(device 8); GET_DESCRIPTOR(device 18)",
+   "log": [
+    "+0.43 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.43 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.43 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.65 usb 1-1: new low-speed USB device number 70 using vhci_hcd",
+    "+1.25 usb 1-1: SetAddress Request (70) to port 0",
+    "+1.87 usb 1-1: device descriptor read/all, error -90",
+    "+1.99 usb 1-1: new low-speed USB device number 71 using vhci_hcd",
+    "+2.57 usb 1-1: SetAddress Request (71) to port 0",
+    "+3.11 usb 1-1: device descriptor read/all, error -90",
+    "+3.11 usb usb1-port1: attempt power cycle",
+    "+3.22 usb 1-1: new low-speed USB device number 72 using vhci_hcd",
+    "+3.22 usb 1-1: SetAddress Request (72) to port 0",
+    "+4.65 usb 1-1: device descriptor read/all, error -90",
+    "+4.77 usb 1-1: new low-speed USB device number 73 using vhci_hcd",
+    "+4.77 usb 1-1: SetAddress Request (73) to port 0",
+    "+5.92 usb 1-1: device descriptor read/all, error -90",
+    "+5.92 usb usb1-port1: unable to enumerate USB device"
+   ]
+  }
+ ],
+ "usbhid-keyboard/maxpacket0": [
+  {
+   "first": {
+    "error": null,
+    "value": "",
+    "s": 59.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.9,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE",
+   "log": [
+    "+0.40 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.40 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.40 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.61 usb 1-1: new low-speed USB device number 24 using vhci_hcd",
+    "+1.38 usb 1-1: SetAddress Request (24) to port 0",
+    "+3.49 usb 1-1: config 1 interface 0 altsetting 0 endpoint 0x81 has invalid wMaxPacketSize 0",
+    "+3.49 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.49 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.26 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.000E/input/input16",
+    "+5.33 hid-generic 0003:1209:0001.000E: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+6.62 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+7.46 usb 1-1: SetAddress Request (24) to port 0",
+    "+11.95 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+12.80 usb 1-1: SetAddress Request (24) to port 0",
+    "+17.37 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+18.24 usb 1-1: SetAddress Request (24) to port 0",
+    "+22.78 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+23.65 usb 1-1: SetAddress Request (24) to port 0",
+    "+28.15 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+29.04 usb 1-1: SetAddress Request (24) to port 0",
+    "+33.43 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+34.34 usb 1-1: SetAddress Request (24) to port 0",
+    "+38.84 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+39.77 usb 1-1: SetAddress Request (24) to port 0",
+    "+44.31 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+45.26 usb 1-1: SetAddress Request (24) to port 0",
+    "+49.69 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+50.60 usb 1-1: SetAddress Request (24) to port 0",
+    "+55.12 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+56.07 usb 1-1: SetAddress Request (24) to port 0",
+    "+60.65 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+61.58 usb 1-1: SetAddress Request (24) to port 0",
+    "+66.22 usb 1-1: reset low-speed USB device number 24 using vhci_hcd",
+    "+67.03 usb 1-1: SetAddress Request (24) to port 0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "",
+    "s": 62.2,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION",
+   "log": [
+    "+0.41 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.41 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.41 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.63 usb 1-1: new low-speed USB device number 75 using vhci_hcd",
+    "+1.30 usb 1-1: SetAddress Request (75) to port 0",
+    "+3.23 usb 1-1: config 1 interface 0 altsetting 0 endpoint 0x81 has invalid wMaxPacketSize 0",
+    "+3.23 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.23 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.74 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0030/input/input42",
+    "+4.81 hid-generic 0003:1209:0001.0030: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+6.10 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+6.90 usb 1-1: SetAddress Request (75) to port 0",
+    "+10.98 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+11.82 usb 1-1: SetAddress Request (75) to port 0",
+    "+16.35 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+17.20 usb 1-1: SetAddress Request (75) to port 0",
+    "+21.72 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+22.51 usb 1-1: SetAddress Request (75) to port 0",
+    "+27.01 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+27.90 usb 1-1: SetAddress Request (75) to port 0",
+    "+32.34 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+33.23 usb 1-1: SetAddress Request (75) to port 0",
+    "+37.95 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+38.79 usb 1-1: SetAddress Request (75) to port 0",
+    "+43.11 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+43.91 usb 1-1: SetAddress Request (75) to port 0",
+    "+47.99 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+48.85 usb 1-1: SetAddress Request (75) to port 0",
+    "+53.16 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+54.06 usb 1-1: SetAddress Request (75) to port 0",
+    "+58.26 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+59.13 usb 1-1: SetAddress Request (75) to port 0",
+    "+63.58 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+64.40 usb 1-1: SetAddress Request (75) to port 0",
+    "+69.12 usb 1-1: reset low-speed USB device number 75 using vhci_hcd",
+    "+70.01 usb 1-1: SetAddress Request (75) to port 0"
+   ]
+  }
+ ],
+ "usbhid-keyboard/report-cut": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 7.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) x4",
+   "log": [
+    "+0.43 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.43 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.43 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.65 usb 1-1: new low-speed USB device number 26 using vhci_hcd",
+    "+1.43 usb 1-1: SetAddress Request (26) to port 0",
+    "+3.58 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.58 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unknown main item tag 0x0",
+    "+7.04 hid-generic 0003:1209:0001.0010: unbalanced collection at end of report description",
+    "+7.04 hid-generic 0003:1209:0001.0010: probe with driver hid-generic failed with error -22"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 7.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) x4",
+   "log": [
+    "+0.45 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.45 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.45 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.67 usb 1-1: new low-speed USB device number 77 using vhci_hcd",
+    "+1.53 usb 1-1: SetAddress Request (77) to port 0",
+    "+4.08 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+4.08 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+7.83 hid_parser_main: 21 callbacks suppressed",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unknown main item tag 0x0",
+    "+7.83 hid-generic 0003:1209:0001.0032: unbalanced collection at end of report description",
+    "+7.83 hid-generic 0003:1209:0001.0032: probe with driver hid-generic failed with error -22"
+   ]
+  }
+ ],
+ "usbhid-keyboard/setcfg-1": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.8,
+    "state": {
+     "device": true,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION STALL",
+   "log": [
+    "+0.42 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.42 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.42 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 4 using vhci_hcd",
+    "+1.41 usb 1-1: SetAddress Request (4) to port 0",
+    "+3.51 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.51 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.79 usb 1-1: can't set config #1, error -32"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.9,
+    "state": {
+     "device": true,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 6.5,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION STALL",
+   "log": [
+    "+0.49 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.49 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.49 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.71 usb 1-1: new low-speed USB device number 8 using vhci_hcd",
+    "+1.45 usb 1-1: SetAddress Request (8) to port 0",
+    "+3.68 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.68 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.95 usb 1-1: can't set config #1, error -32"
+   ]
+  }
+ ],
+ "usbhid-keyboard/setcfg-ever": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.8,
+    "state": {
+     "device": true,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION STALL",
+   "log": [
+    "+0.43 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.43 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.43 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 30 using vhci_hcd",
+    "+1.37 usb 1-1: SetAddress Request (30) to port 0",
+    "+3.55 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.55 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.78 usb 1-1: can't set config #1, error -32"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.3,
+    "state": {
+     "device": true,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 5.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION STALL",
+   "log": [
+    "+0.38 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.38 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.38 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.60 usb 1-1: new low-speed USB device number 81 using vhci_hcd",
+    "+1.26 usb 1-1: SetAddress Request (81) to port 0",
+    "+3.09 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.09 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.33 usb 1-1: can't set config #1, error -32"
+   ]
+  }
+ ],
+ "usbhid-keyboard/nak": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 127.7,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) cancelled x12; GET_DESCRIPTOR(device 8) cancelled x12",
+   "log": [
+    "+0.42 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.42 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.42 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.64 usb 1-1: new low-speed USB device number 32 using vhci_hcd",
+    "+5.85 vhci_hcd: unlink->seqnum 358",
+    "+5.85 vhci_hcd: urb->status -104",
+    "+10.97 vhci_hcd: unlink->seqnum 360",
+    "+10.97 vhci_hcd: urb->status -104",
+    "+16.08 vhci_hcd: unlink->seqnum 362",
+    "+16.08 vhci_hcd: urb->status -104",
+    "+16.19 usb 1-1: device descriptor read/64, error -110",
+    "+21.72 vhci_hcd: unlink->seqnum 364",
+    "+21.72 vhci_hcd: urb->status -104",
+    "+26.84 vhci_hcd: unlink->seqnum 366",
+    "+26.84 vhci_hcd: urb->status -104",
+    "+31.96 vhci_hcd: unlink->seqnum 368",
+    "+31.96 vhci_hcd: urb->status -104",
+    "+32.07 usb 1-1: device descriptor read/64, error -110",
+    "+32.29 usb 1-1: new low-speed USB device number 33 using vhci_hcd",
+    "+37.67 vhci_hcd: unlink->seqnum 370",
+    "+37.67 vhci_hcd: urb->status -104",
+    "+42.70 vhci_hcd: unlink->seqnum 372",
+    "+42.70 vhci_hcd: urb->status -104",
+    "+47.83 vhci_hcd: unlink->seqnum 374",
+    "+47.83 vhci_hcd: urb->status -104",
+    "+47.94 usb 1-1: device descriptor read/64, error -110",
+    "+53.46 vhci_hcd: unlink->seqnum 376",
+    "+53.46 vhci_hcd: urb->status -104",
+    "+58.57 vhci_hcd: unlink->seqnum 378",
+    "+58.57 vhci_hcd: urb->status -104",
+    "+63.70 vhci_hcd: unlink->seqnum 380",
+    "+63.70 vhci_hcd: urb->status -104",
+    "+63.81 usb 1-1: device descriptor read/64, error -110",
+    "+63.92 usb usb1-port1: attempt power cycle",
+    "+64.03 usb 1-1: new low-speed USB device number 34 using vhci_hcd",
+    "+64.03 usb 1-1: SetAddress Request (34) to port 0",
+    "+69.34 vhci_hcd: unlink->seqnum 382",
+    "+69.34 vhci_hcd: urb->status -104",
+    "+74.45 vhci_hcd: unlink->seqnum 384",
+    "+74.45 vhci_hcd: urb->status -104",
+    "+79.57 vhci_hcd: unlink->seqnum 386",
+    "+79.57 vhci_hcd: urb->status -104",
+    "+79.57 usb 1-1: device descriptor read/8, error -110",
+    "+85.20 vhci_hcd: unlink->seqnum 388",
+    "+85.20 vhci_hcd: urb->status -104",
+    "+90.32 vhci_hcd: unlink->seqnum 390",
+    "+90.32 vhci_hcd: urb->status -104",
+    "+95.44 vhci_hcd: unlink->seqnum 392",
+    "+95.44 vhci_hcd: urb->status -104",
+    "+95.44 usb 1-1: device descriptor read/8, error -110",
+    "+95.65 usb 1-1: new low-speed USB device number 35 using vhci_hcd",
+    "+95.65 usb 1-1: SetAddress Request (35) to port 0",
+    "+101.08 vhci_hcd: unlink->seqnum 394",
+    "+101.08 vhci_hcd: urb->status -104",
+    "+106.19 vhci_hcd: unlink->seqnum 396",
+    "+106.19 vhci_hcd: urb->status -104",
+    "+111.32 vhci_hcd: unlink->seqnum 398",
+    "+111.32 vhci_hcd: urb->status -104",
+    "+111.32 usb 1-1: device descriptor read/8, error -110",
+    "+116.95 vhci_hcd: unlink->seqnum 400",
+    "+116.95 vhci_hcd: urb->status -104",
+    "+122.28 vhci_hcd: unlink->seqnum 402",
+    "+122.28 vhci_hcd: urb->status -104",
+    "+127.70 vhci_hcd: unlink->seqnum 404",
+    "+127.70 vhci_hcd: urb->status -104",
+    "+127.70 usb 1-1: device descriptor read/8, error -110",
+    "+127.81 usb usb1-port1: unable to enumerate USB device"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 126.6,
+    "state": {
+     "device": false,
+     "configured": false,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64) cancelled x12; GET_DESCRIPTOR(device 8) cancelled x12",
+   "log": [
+    "+0.39 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.39 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.39 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.61 usb 1-1: new low-speed USB device number 83 using vhci_hcd",
+    "+5.78 vhci_hcd: unlink->seqnum 1061",
+    "+5.78 vhci_hcd: urb->status -104",
+    "+10.89 vhci_hcd: unlink->seqnum 1063",
+    "+10.89 vhci_hcd: urb->status -104",
+    "+16.01 vhci_hcd: unlink->seqnum 1065",
+    "+16.01 vhci_hcd: urb->status -104",
+    "+16.13 usb 1-1: device descriptor read/64, error -110",
+    "+21.65 vhci_hcd: unlink->seqnum 1067",
+    "+21.65 vhci_hcd: urb->status -104",
+    "+26.76 vhci_hcd: unlink->seqnum 1069",
+    "+26.76 vhci_hcd: urb->status -104",
+    "+31.89 vhci_hcd: unlink->seqnum 1071",
+    "+31.89 vhci_hcd: urb->status -104",
+    "+32.00 usb 1-1: device descriptor read/64, error -110",
+    "+32.22 usb 1-1: new low-speed USB device number 84 using vhci_hcd",
+    "+37.52 vhci_hcd: unlink->seqnum 1073",
+    "+37.52 vhci_hcd: urb->status -104",
+    "+42.63 vhci_hcd: unlink->seqnum 1075",
+    "+42.63 vhci_hcd: urb->status -104",
+    "+47.76 vhci_hcd: unlink->seqnum 1077",
+    "+47.76 vhci_hcd: urb->status -104",
+    "+47.87 usb 1-1: device descriptor read/64, error -110",
+    "+53.39 vhci_hcd: unlink->seqnum 1079",
+    "+53.39 vhci_hcd: urb->status -104",
+    "+58.53 vhci_hcd: unlink->seqnum 1081",
+    "+58.53 vhci_hcd: urb->status -104",
+    "+63.63 vhci_hcd: unlink->seqnum 1083",
+    "+63.63 vhci_hcd: urb->status -104",
+    "+63.74 usb 1-1: device descriptor read/64, error -110",
+    "+63.84 usb usb1-port1: attempt power cycle",
+    "+63.95 usb 1-1: new low-speed USB device number 85 using vhci_hcd",
+    "+63.95 usb 1-1: SetAddress Request (85) to port 0",
+    "+69.26 vhci_hcd: unlink->seqnum 1085",
+    "+69.26 vhci_hcd: urb->status -104",
+    "+74.38 vhci_hcd: unlink->seqnum 1087",
+    "+74.38 vhci_hcd: urb->status -104",
+    "+79.50 vhci_hcd: unlink->seqnum 1089",
+    "+79.50 vhci_hcd: urb->status -104",
+    "+79.50 usb 1-1: device descriptor read/8, error -110",
+    "+84.62 vhci_hcd: unlink->seqnum 1091",
+    "+84.62 vhci_hcd: urb->status -104",
+    "+89.74 vhci_hcd: unlink->seqnum 1093",
+    "+89.74 vhci_hcd: urb->status -104",
+    "+94.86 vhci_hcd: unlink->seqnum 1095",
+    "+94.86 vhci_hcd: urb->status -104",
+    "+94.86 usb 1-1: device descriptor read/8, error -110",
+    "+95.07 usb 1-1: new low-speed USB device number 86 using vhci_hcd",
+    "+95.07 usb 1-1: SetAddress Request (86) to port 0",
+    "+100.50 vhci_hcd: unlink->seqnum 1097",
+    "+100.50 vhci_hcd: urb->status -104",
+    "+105.61 vhci_hcd: unlink->seqnum 1099",
+    "+105.61 vhci_hcd: urb->status -104",
+    "+110.73 vhci_hcd: unlink->seqnum 1101",
+    "+110.73 vhci_hcd: urb->status -104",
+    "+110.73 usb 1-1: device descriptor read/8, error -110",
+    "+116.38 vhci_hcd: unlink->seqnum 1103",
+    "+116.38 vhci_hcd: urb->status -104",
+    "+121.51 vhci_hcd: unlink->seqnum 1105",
+    "+121.51 vhci_hcd: urb->status -104",
+    "+126.62 vhci_hcd: unlink->seqnum 1107",
+    "+126.62 vhci_hcd: urb->status -104",
+    "+126.62 usb 1-1: device descriptor read/8, error -110",
+    "+126.73 usb usb1-port1: unable to enumerate USB device"
+   ]
+  }
+ ],
+ "usbhid-keyboard/crc-1": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) {CRC16 error}; SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.37 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.37 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.37 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.59 usb 1-1: new low-speed USB device number 37 using vhci_hcd",
+    "+1.22 usb 1-1: SetAddress Request (37) to port 0",
+    "+2.95 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.95 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.49 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0015/input/input22",
+    "+4.56 hid-generic 0003:1209:0001.0015: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) {CRC16 error}; SET_REPORT; IN nothing; IN 0000040000000000; IN 0000000000000000; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.35 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.35 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.35 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.57 usb 1-1: new low-speed USB device number 88 using vhci_hcd",
+    "+1.21 usb 1-1: SetAddress Request (88) to port 0",
+    "+2.90 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.90 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.43 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0038/input/input49",
+    "+4.50 hid-generic 0003:1209:0001.0038: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  }
+ ],
+ "usbhid-keyboard/crc-ever": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 5.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) EPROTO {CRC16 error, CRC16 error, CRC16 error} x4",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 39 using vhci_hcd",
+    "+1.21 usb 1-1: SetAddress Request (39) to port 0",
+    "+2.94 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.94 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.39 usbhid 1-1:1.0: can't add hid device: -71",
+    "+5.39 usbhid 1-1:1.0: probe with driver usbhid failed with error -71"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 5.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) EPROTO {CRC16 error, CRC16 error, CRC16 error} x4",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 90 using vhci_hcd",
+    "+1.21 usb 1-1: SetAddress Request (90) to port 0",
+    "+2.96 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.96 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+5.41 usbhid 1-1:1.0: can't add hid device: -71",
+    "+5.42 usbhid 1-1:1.0: probe with driver usbhid failed with error -71"
+   ]
+  }
+ ],
+ "usbhid-keyboard/toggle": [
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 KEY_48=1 | KEY_48=0",
+    "s": 4.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.6,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN nothing; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.57 usb 1-1: new low-speed USB device number 41 using vhci_hcd",
+    "+1.21 usb 1-1: SetAddress Request (41) to port 0",
+    "+2.91 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.91 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.35 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0018/input/input25",
+    "+4.42 hid-generic 0003:1209:0001.0018: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 KEY_48=1 | KEY_48=0",
+    "s": 4.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; IN nothing; IN 0000040000000000; IN nothing; IN 0000050000000000; IN 0000000000000000",
+   "log": [
+    "+0.37 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.37 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.37 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.59 usb 1-1: new low-speed USB device number 92 using vhci_hcd",
+    "+1.23 usb 1-1: SetAddress Request (92) to port 0",
+    "+3.04 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.04 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.52 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.003B/input/input52",
+    "+4.59 hid-generic 0003:1209:0001.003B: input,hidraw0: USB HID v1.11 Keyboard [HID 1209:0001] on usb-vhci_hcd.0-1/input0"
+   ]
+  }
+ ],
+ "usbhid-keyboard/unplug": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 4.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.7,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) EPROTO {no answer, no answer, no answer}",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 43 using vhci_hcd",
+    "+1.23 usb 1-1: SetAddress Request (43) to port 0",
+    "+2.93 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.93 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.97 vhci_hcd: connection closed",
+    "+3.97 vhci_hcd vhci_hcd.0: stop threads",
+    "+3.97 vhci_hcd vhci_hcd.0: release socket",
+    "+3.97 vhci_hcd vhci_hcd.0: disconnect device",
+    "+8.51 usb 1-1: enqueue for inactive port 0",
+    "+8.51 usb 1-1: enqueue for inactive port 0",
+    "+8.51 usb 1-1: enqueue for inactive port 0",
+    "+8.52 usb 1-1: USB disconnect, device number 43"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 4.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": false,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+    "s": 4.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63) EPROTO {no answer, no answer, no answer}",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 94 using vhci_hcd",
+    "+1.23 usb 1-1: SetAddress Request (94) to port 0",
+    "+3.02 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.02 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.07 vhci_hcd: connection closed",
+    "+4.07 vhci_hcd vhci_hcd.0: stop threads",
+    "+4.07 vhci_hcd vhci_hcd.0: release socket",
+    "+4.07 vhci_hcd vhci_hcd.0: disconnect device",
+    "+8.65 usb 1-1: enqueue for inactive port 0",
+    "+8.65 usb 1-1: enqueue for inactive port 0",
+    "+8.65 usb 1-1: enqueue for inactive port 0",
+    "+8.65 usb 1-1: USB disconnect, device number 94"
+   ]
+  }
+ ],
+ "usbhid-mouse/report-garbled": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 4.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 4.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50)",
+   "log": [
+    "+0.35 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.35 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.35 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.57 usb 1-1: new low-speed USB device number 45 using vhci_hcd",
+    "+1.23 usb 1-1: SetAddress Request (45) to port 0",
+    "+2.95 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.95 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.29 hid-generic 0003:1209:0001.001B: unexpected long global item",
+    "+4.29 hid-generic 0003:1209:0001.001B: probe with driver hid-generic failed with error -22"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 4.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 4.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50)",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 96 using vhci_hcd",
+    "+1.22 usb 1-1: SetAddress Request (96) to port 0",
+    "+2.99 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.99 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.35 hid-generic 0003:1209:0001.003E: unexpected long global item",
+    "+4.35 hid-generic 0003:1209:0001.003E: probe with driver hid-generic failed with error -22"
+   ]
+  }
+ ],
+ "usbhid-mouse/fast": [
+  {
+   "first": {
+    "error": null,
+    "value": "36 of 100 movements SYN_DROPPED",
+    "s": 4.4,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 4.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50); IN nothing; IN 000100 x100",
+   "log": [
+    "+0.37 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.37 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.37 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 47 using vhci_hcd",
+    "+1.24 usb 1-1: SetAddress Request (47) to port 0",
+    "+2.99 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.99 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.32 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.001D/input/input29",
+    "+4.32 hid-generic 0003:1209:0001.001D: input,hidraw0: USB HID v1.11 Mouse [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+4.39 vhci_hcd: unlink->seqnum 540",
+    "+4.39 vhci_hcd: urb->status -104",
+    "+38.86 vhci_hcd: unlink->seqnum 642",
+    "+38.86 vhci_hcd: urb->status -104"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "36 of 100 movements SYN_DROPPED",
+    "s": 4.3,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+    "s": 4.2,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "event4",
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 50); IN nothing; IN 000100 x100",
+   "log": [
+    "+0.36 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.36 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.36 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.58 usb 1-1: new low-speed USB device number 98 using vhci_hcd",
+    "+1.23 usb 1-1: SetAddress Request (98) to port 0",
+    "+2.98 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.98 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.27 input: HID 1209:0001 as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0040/input/input56",
+    "+4.27 hid-generic 0003:1209:0001.0040: input,hidraw0: USB HID v1.11 Mouse [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+4.34 vhci_hcd: unlink->seqnum 1243",
+    "+4.34 vhci_hcd: urb->status -104",
+    "+38.82 vhci_hcd: unlink->seqnum 1345",
+    "+38.82 vhci_hcd: urb->status -104"
+   ]
+  }
+ ],
+ "usbhid-generic/report-garbled": [
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 4.2,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21)",
+   "log": [
+    "+0.38 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.38 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.38 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.59 usb 1-1: new low-speed USB device number 49 using vhci_hcd",
+    "+1.27 usb 1-1: SetAddress Request (49) to port 0",
+    "+3.16 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.16 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.20 hid-generic 0003:1209:0001.001F: unexpected long global item",
+    "+4.20 hid-generic 0003:1209:0001.001F: probe with driver hid-generic failed with error -22"
+   ]
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "not bound",
+    "s": 3.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": []
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 3.9,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21)",
+   "log": [
+    "+0.34 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.34 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.34 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.56 usb 1-1: new low-speed USB device number 100 using vhci_hcd",
+    "+1.18 usb 1-1: SetAddress Request (100) to port 0",
+    "+2.92 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.92 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.83 hid-generic 0003:1209:0001.0042: unexpected long global item",
+    "+3.83 hid-generic 0003:1209:0001.0042: probe with driver hid-generic failed with error -22"
+   ]
+  }
+ ],
+ "usbhid-generic/report-long": [
+  {
+   "first": {
+    "error": "EIO",
+    "value": "",
+    "s": 4.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.1,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21); IN nothing; IN 0102030405060708",
+   "log": [
+    "+0.38 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.38 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.38 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.60 usb 1-1: new low-speed USB device number 51 using vhci_hcd",
+    "+1.30 usb 1-1: SetAddress Request (51) to port 0",
+    "+3.13 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+3.13 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+4.13 hid-generic 0003:1209:0001.0021: hiddev0,hidraw0: USB HID v1.11 Device [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+7.24 usb 1-1: recv xbuf, 0",
+    "+7.24 vhci_hcd vhci_hcd.0: stop threads",
+    "+7.24 vhci_hcd vhci_hcd.0: release socket",
+    "+7.24 vhci_hcd vhci_hcd.0: disconnect device",
+    "+7.24 usb 1-1: USB disconnect, device number 51"
+   ]
+  },
+  {
+   "first": {
+    "error": "EIO",
+    "value": "",
+    "s": 3.8,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "second": {
+    "error": null,
+    "value": "01020304 05060708",
+    "s": 4.0,
+    "state": {
+     "device": true,
+     "configured": true,
+     "usbhid": true,
+     "nodes": [
+      "hidraw0"
+     ]
+    }
+   },
+   "good": "01020304 05060708",
+   "wire": "GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 21); IN nothing; IN 0102030405060708",
+   "log": [
+    "+0.35 vhci_hcd vhci_hcd.0: pdev(0) rhport(0) sockfd(4)",
+    "+0.35 vhci_hcd vhci_hcd.0: devid(65538) speed(1) speed_str(low-speed)",
+    "+0.35 vhci_hcd vhci_hcd.0: Device attached",
+    "+0.57 usb 1-1: new low-speed USB device number 102 using vhci_hcd",
+    "+1.18 usb 1-1: SetAddress Request (102) to port 0",
+    "+2.90 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00",
+    "+2.90 usb 1-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0",
+    "+3.83 hid-generic 0003:1209:0001.0044: hiddev0,hidraw0: USB HID v1.11 Device [HID 1209:0001] on usb-vhci_hcd.0-1/input0",
+    "+6.97 usb 1-1: recv xbuf, 0",
+    "+6.97 vhci_hcd vhci_hcd.0: stop threads",
+    "+6.97 vhci_hcd vhci_hcd.0: release socket",
+    "+6.97 usb 1-1: USB disconnect, device number 102",
+    "+6.97 vhci_hcd vhci_hcd.0: disconnect device"
+   ]
+  }
+ ],
+ "openocd-jtag/good": [
+  {
+   "first": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "second": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127120,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "second": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127120,
+   "exit": 0
+  }
+ ],
+ "openocd-jtag/idcode": [
+  {
+   "first": {
+    "error": null,
+    "value": "1badc0d1"
+   },
+   "second": {
+    "error": null,
+    "value": "1badc0d1"
+   },
+   "wire": "IDCODE 464371921",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
+    "Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
+    "Error: JTAG tap: cleo.tap  expected 1 of 1: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Error: Trying to use configured scan chain anyway...",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127120,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "1badc0d1"
+   },
+   "second": {
+    "error": null,
+    "value": "1badc0d1"
+   },
+   "wire": "IDCODE 464371921",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
+    "Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
+    "Error: JTAG tap: cleo.tap  expected 1 of 1: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Error: Trying to use configured scan chain anyway...",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127120,
+   "exit": 0
+  }
+ ],
+ "openocd-jtag/irlen": [
+  {
+   "first": {
+    "error": null,
+    "value": "00000000"
+   },
+   "second": {
+    "error": null,
+    "value": "00000000"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Error: IR capture error at bit 4, saw 0x21 not 0x...3",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 128800,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "00000000"
+   },
+   "second": {
+    "error": null,
+    "value": "00000000"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)",
+    "Error: IR capture error at bit 4, saw 0x21 not 0x...3",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 128800,
+   "exit": 0
+  }
+ ],
+ "openocd-jtag/tdo0": [
+  {
+   "first": {
+    "error": null,
+    "value": "00000000"
+   },
+   "second": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Error: JTAG scan chain interrogation failed: all zeroes",
+    "Error: Check JTAG interface, timings, target power, etc.",
+    "Error: Trying to use configured scan chain anyway...",
+    "Error: cleo.tap: IR capture error; saw 0x00 not 0x01",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127960,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "00000000"
+   },
+   "second": {
+    "error": null,
+    "value": "1c1e0001"
+   },
+   "wire": "IDCODE 0x1C1E0001",
+   "log": [
+    "Error: JTAG scan chain interrogation failed: all zeroes",
+    "Error: Check JTAG interface, timings, target power, etc.",
+    "Error: Trying to use configured scan chain anyway...",
+    "Error: cleo.tap: IR capture error; saw 0x00 not 0x01",
+    "Warn : Bypassing JTAG setup events due to errors",
+    "Warn : gdb services need one or more targets defined"
+   ],
+   "clk": 127960,
+   "exit": 0
+  }
+ ],
+ "openocd-swd/dpidr": [
+  {
+   "first": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x29",
+   "log": [
+    "Info : SWD DPIDR 0x0badc0d1"
+   ],
+   "clk": 383495,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x29",
+   "log": [
+    "Info : SWD DPIDR 0x0badc0d1"
+   ],
+   "clk": 383495,
+   "exit": 0
+  }
+ ],
+ "openocd-swd/fault": [
+  {
+   "first": {
+    "error": "read_memory: failed to read memory",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x19 FAULT OK x21",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001",
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Failed to read memory at 0x20000108"
+   ],
+   "clk": 443376,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": "read_memory: failed to read memory",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x19 FAULT OK x21",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001",
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Failed to read memory at 0x20000108"
+   ],
+   "clk": 443376,
+   "exit": 0
+  }
+ ],
+ "openocd-swd/good": [
+  {
+   "first": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x29",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001"
+   ],
+   "clk": 383495,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x29",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001"
+   ],
+   "clk": 383495,
+   "exit": 0
+  }
+ ],
+ "openocd-swd/parity": [
+  {
+   "first": {
+    "error": "read_memory: failed to read memory",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x41",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Wrong parity detected",
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Failed to read memory at 0x2000010c"
+   ],
+   "clk": 443817,
+   "exit": 0
+  },
+  {
+   "first": {
+    "error": "read_memory: failed to read memory",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x41",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Wrong parity detected",
+    "Info : SWD DPIDR 0x0c001001",
+    "Error: Failed to read memory at 0x2000010c"
+   ],
+   "clk": 443817,
+   "exit": 0
+  }
+ ],
+ "at25/busy-read": [
+  {
+   "first": {
+    "error": null,
+    "value": "ffffffffffffffff",
+    "s": 0.23
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.21
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > FF FF FF FF FF FF FF FF FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "ffffffffffffffff",
+    "s": 0.2
+   },
+   "second": {
+    "error": null,
+    "value": "1011121314151617",
+    "s": 0.19
+   },
+   "good": "1011121314151617",
+   "wire": "[03 00 00 00 00 00 00 00 00 00 00 00 > FF FF FF FF FF FF FF FF FF FF FF FF]",
+   "wire2": "",
+   "log": []
+  }
+ ],
+ "openocd-swd/wait": [
+  {
+   "first": {
+    "error": "none: still repeating when the bench ended OpenOCD after 40 WAIT",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x19 WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001"
+   ],
+   "clk": 863063,
+   "exit": null
+  },
+  {
+   "first": {
+    "error": "none: still repeating when the bench ended OpenOCD after 40 WAIT",
+    "value": null
+   },
+   "second": {
+    "error": null,
+    "value": "0x11111111 0x22222222 0x33333333 0x44444444"
+   },
+   "wire": "OK x19 WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT OK WAIT",
+   "log": [
+    "Info : SWD DPIDR 0x0c001001"
+   ],
+   "clk": 863063,
+   "exit": null
+  }
+ ]
+}

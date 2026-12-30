@@ -80,6 +80,7 @@ The same idea as in [section 2](#2-sensor-emulation-cleo-as-an-i2c-sensor), for 
 - CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
 - USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
 - Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test.
+- Done in simulation with stock Linux drivers and OpenOCD: the [driver bench](driver_bench.md) gives each driver one fault at a time and records what it does.
 
 ## 5. Bus monitor
 
