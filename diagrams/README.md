@@ -1021,7 +1021,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 - Write one YAML per test: programs and -D options, engines, the pins the RP2350 or a Pmod drives, stimulus (host writes, faults, a seeded campaign, partner models) and what to expect.
 - The runner rejects a broken setup before loading anything, for example a pad with two owners or a clock mismatch.
-- make scenario `S=scenarios/<name>.yaml` runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (uart_echo, can_uart, i2c_sensor_stretch).
+- make scenario `S=scenarios/<name>.yaml` runs it on the ISS; BACKEND=rtl runs the RTL in lockstep with the ISS for scenarios that list rtl (all but usb_enum).
 - BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).
 - Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.
 - The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg).
@@ -1040,7 +1040,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 | Step | Where | What happens |
 |---|---|---|
 | 3 | scenario.py → ISS | make scenario `S=scenarios/<name>.yaml` (default backend) |
-| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch); CI runs all 8 on the ISS, uart_echo and i2c_sensor_stretch on the RTL |
+| 4 | scenario.py → RTL | BACKEND=rtl for scenarios that list it (all but usb_enum); CI runs all 8 on the ISS, uart_echo and i2c_sensor_stretch on the RTL |
 | 5 | scenario.py → Board plan | BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py on the RP2350 |
 | 6 | Backends → report | Streams, events, pad waveforms and partner verdicts against the expectations: PASS or FAIL |
 
@@ -2131,7 +2131,7 @@ Sources: docs/verification.md section 2 (ISS + toolchain, bus models); sw/tests/
 |---|---|---|
 | 3 | .s → ISS | The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases |
 | 4 | Stimulus → ISS | UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter) |
-| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed |
+| 5 | ISS → measured | T5 measures every .deadline path; T6 every step of the 104 programs in test_sweep.py and test_sweep_trial.py, and checks every .assume armed |
 
 **Verdict**
 
@@ -2547,7 +2547,7 @@ Sources: docs/verification.md section 12; scripts/neteq.py; .github/workflows/ne
 | 2 | Timing | STA at slow, typ and fast: setup 2.061 / 6.195 / 6.046 ns, hold 0.601 / 0.283 / 0.102 ns, TNS 0; max slew and cap 0 |
 | 3 | Layout | DRC (route, KLayout), LVS and antenna: 0, 0, 0 |
 | 4 | Tiny Tapeout | The TT precheck passes |
-| 5 | Area and power | 497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
+| 5 | Area and power | 497 060 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV |
 
 **Result**
 
@@ -2853,7 +2853,7 @@ Sources: docs/architecture.md sections 10.1 and 8; docs/spec/pio_link_design.md;
 
 | Step | Where | What happens |
 |---|---|---|
-| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
+| 3 | Runner → backend | ISS by default; BACKEND=rtl for scenarios that list it (all but usb_enum): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin |
 | 4 | ISS / RTL → verdict | One PASS / FAIL line per expectation, then the verdict |
 | 5 | Board → verdict | MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run) |
 

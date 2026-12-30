@@ -133,7 +133,7 @@ One exception: two flops sample the Ethernet input on the falling edge, for two 
 | Layout result ([52238805297]) | |
 |---|---|
 | Standard cells | 33 473, of which 2 573 flip-flops |
-| Placed area with the SRAM macro | 497 059 µm², 41.1 % of the core |
+| Placed area with the SRAM macro | 497 060 µm², 41.1 % of the core |
 
 The RTL is frozen at tag `rtl-freeze`. A CI job on main fails if `src/` differs from it.
 

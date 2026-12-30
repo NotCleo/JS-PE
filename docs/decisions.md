@@ -4843,3 +4843,37 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a command without its placeholder is wrong when a reader copies it
 - Cost: 3 scripts, no chip change
 - Affects: D595
+
+### D629
+
+2026-12-30
+
+- Two more rules of a whole image, in host/image_rules.py: open drain on a uo_out pad, and a program with times for 50 MHz in an image for another clock. The scenario runner and `scn_load.py check` refuse both.
+- The second rule needs a table: which constants of the 40 programs without CLK_HZ set a time. `scn_load.py check` fails when a new program without CLK_HZ is not in it. Delays that may be longer than the default are not asked for.
+- Rejected: a check in the assembler (frozen); CLK_HZ in all 40 programs (changes tested programs)
+- Reason: both mistakes gave a wrong signal without a message
+- Cost: 1 file, no chip change
+- Affects: D225, D567
+
+### D630
+
+2026-12-30
+
+- More runs on the RTL: plan case C1 (four engines, every partner active for 200 000 clocks, 20 000 at gate level), a slow host for each trial program, lp_rx.s next to Ethernet frames, four more scenario files, and em4100 and qi at their real rate (`make real-rate`, a job of the weekly full run, not part of `make test`).
+- C1 compares each engine with a run of its program alone in the ISS: same inputs, same slot phase, same pads in every clock.
+- lp_rx.s stays as it is: it reports a group of frames as "bad" and sets its overrun flag, and the link stays up.
+- The arming sweep covers the five trial programs too, with their .s files unchanged. The sweep's bookkeeping kept one decision per branch and judged a loop of several passes with the last one; it now follows them in order. No bound of the assembler was wrong.
+- New system tests are counted apart (NEW_SYSTEM and NEW_SLOW in doc_lint) until the counts line in misc.md is renewed with a final run.
+- Rejected: the real-rate runs in `make test` (15 minutes for two tests)
+- Cost: 3 test files, no chip change
+- Affects: D100, D538, D565
+
+### D631
+
+2026-12-30
+
+- The prompt list leaves out six more prompts, those about the work that D557 withdrew, and the page now says how many prompts are left out as a whole.
+- A clone of this repository beside the checkout counts as the project in the log scripts, as a worktree does.
+- Rejected: removing single sentences about it from other prompts (a prompt is shown as typed or not at all)
+- Cost: 0, no chip change
+- Affects: D557, D587

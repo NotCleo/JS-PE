@@ -25,6 +25,8 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 | Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](verification.md#4-timing-physical-and-power-sign-off) |
 | RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [architecture](architecture.md) |
 
+Two counts in [metrics.json](../files/06_FLOW_SCRIPTS/reports/metrics.json) are not 0 and are harmless: the 1 disconnected pin is `ena`, an input that every Tiny Tapeout design has and Cleo does not use, and the 9 unannotated nets are `ena` and the unconnected outputs of 8 cells (`clkload0` to `clkload7`) that only add load to balance the clock tree.
+
 The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.yaml` differs from it.
 
 ## 2. The flow, step by step
