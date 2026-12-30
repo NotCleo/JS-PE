@@ -4932,6 +4932,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 90 of 512 words while loaded; one CI job of under 10 minutes
 - Affects: D421, D568, D627
 
+### D635
+
+2026-12-30
+
+- The driver bench after a review: every row names the layer that saw the fault first and what came after it. Rows whose fault only our USB/IP server judges are marked as USB/IP-only.
+- The guest's packages come from the Ubuntu snapshot of 2026-12-25, with `linux-headers-7.0.0-48-generic` named. Of the image, the locked SHA-256 decides; the signed sums are checked as well while the server has them.
+- The second try of the JTAG rows runs with the healthy program, and MCP3550 "never ready" hands out an old value that differs from the healthy one, so both rows show what they claim.
+- The RTL part locks `CLEO_LOCK` (default /tmp/driver-bench.lock), not a file name of ours.
+- Rejected: "SCL held for at least two adapter timeouts" as the only condition of finding 1 (before a repeated START, 1.5 timeouts overwrite the memory in the repro)
+- Reason: a reader must be able to repeat each row and see what it does not show
+- Cost: no chip change
+- Affects: D632, D633
+
 ### D640
 
 2026-12-30

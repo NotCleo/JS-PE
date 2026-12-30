@@ -57,6 +57,10 @@ def took(runs):
     return a if a == b else "%s to %s" % (a, b)
 
 
+def resets(r):
+    return sum("reset low-speed" in x for x in r.get("log") or [])
+
+
 def cell(s):
     return s.replace("|", "\\|").replace("\n", " ")
 
@@ -70,6 +74,7 @@ def tables(res):
                     "| Fault | What Cleo did on the wire | What the driver did | Recovered? | Time | Layer that saw it |", "|---|---|---|---|---|---|"]
             last = drv
         did, rec, layer = verdicts.SAID[i]
+        did = did.replace("{resets}", " and ".join(str(n) for n in sorted({resets(r) for r in res[i]})) + " resets")
         same = len({outcome(r) for r in res[i]}) == 1
         out.append("| " + " | ".join(cell(x) for x in (
             "%s (%s)" % (fault, where) if where != "-" else fault, wire,
@@ -85,7 +90,7 @@ def pages(res):
            "- First try: the operation while the fault is there. Second try: the same operation after the fault is gone.",
            "- Wire: S start, P stop, A acknowledge, N no acknowledge, bytes in hex; for USB one item per request.", ""]
     for i, (drv, fault, where, wire) in verdicts.rows().items():
-        out += ["## %s: %s" % (i, fault), ""]
+        out += ["## %s: %s" % (i, fault if fault != "-" else "no fault"), ""]
         seen = []
         for k, r in enumerate(res[i], 1):
             o = outcome(r) + r.get("wire", "")               # a fault that was not made shows here
@@ -104,6 +109,8 @@ def pages(res):
                 if r.get(n):
                     v = "; ".join(r[n]) if isinstance(r[n], list) else str(r[n])
                     out.append("%-7s %s" % (n, v if len(v) < 600 else v[:600] + " ..."))
+            if resets(r):
+                out.append("%-7s %d" % ("resets", resets(r)))
             log = []
             for x in r.get("log") or []:
                 if not any(n in x for n in NOISE) and (not log or x.split(" ", 1)[-1] != log[-1].split(" ", 1)[-1]):

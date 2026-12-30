@@ -55,9 +55,9 @@ def i2c_rows():
         row(d, "sda-short", "SDA stuck low for good", "wire", "SDA held low from outside until after the first try",
             op="read", short=True)
         row(d, "arb-addr", "arbitration lost in the address", "wire", "another controller pulls one address bit low",
-            op="read", rival=(1, {0x48: 3, 0x50: 2, 0x68: 1, 0x20: 1}[I2C[d][1]]))
+            op="read", other_ctl=(1, {0x48: 3, 0x50: 2, 0x68: 1, 0x20: 1}[I2C[d][1]]))
         row(d, "arb-data", "arbitration lost in write data", "wire", "another controller pulls one data bit low",
-            op="write", rival={"lm75": (1, 19), "at24": (1, 18), "rtc-ds1307": (1, 23), "pca953x": (3, 18)}[d])
+            op="write", other_ctl={"lm75": (1, 19), "at24": (1, 18), "rtc-ds1307": (1, 23), "pca953x": (3, 18)}[d])
 
     def temp(raw):
         def f(dev):
@@ -80,7 +80,7 @@ def i2c_rows():
     row("rtc-ds1307", "month0", "month 0", "model", "month register 00", op="read", data=reg(5, 0))
     row("rtc-ds1307", "halted", "clock-halt bit set", "model", "seconds register D6", op="read", data=reg(0, 0xD6))
     row("pca953x", "data", "wrong input level", "model", "input register 01 in place of 05", op="read", data=reg(0, 0x01))
-    row("i2c-dev PEC", "good", "none (correct PEC, for comparison)", "Cleo", "PEC from the chip", op="pec", bad=False)
+    row("i2c-dev PEC", "good", "-", "-", "correct PEC from the chip, for comparison", op="pec", bad=False)
     row("i2c-dev PEC", "bad", "wrong PEC", "model", "55 in the place of the PEC", op="pec", bad=True)
     return rows
 
@@ -93,7 +93,7 @@ WRITE8 = ("hexwrite", SPI + "eeprom", "a1b2c3d4", "64")
 DATA = bytes(range(0x10, 0x20))
 FRAM = bytes([0]) + DATA[1:8]                                            # its first byte is also the status register
 FM_ID = [0x7F] * 6 + [0xC2, 0x22, 0x00]                                  # 32 KB FRAM
-ADC, DELTA = 0x205, 0x123456
+ADC, DELTA, OLD = 0x205, 0x123456, 0x0ABCDE                              # OLD: the conversion before, still in the part
 
 
 def fm25():
@@ -156,7 +156,7 @@ def spi_rows():
         frame={0: w("spi_tgt", 2, 0, 1)})
     row("mcp320x", "mcp3008", "miso0", "MISO stuck at 0", "wire", "every bit read is 0", op="read", stuck=0)
     row("mcp320x", "mcp3008", "miso1", "MISO stuck at 1", "wire", "every bit read is 1", op="read", stuck=1)
-    row("mcp320x", "mcp3550-50", "busy", "never ready (MCP3550 data-ready bit)", "Cleo", "data-ready bit 1, old data behind it",
-        op="read", chip=lambda: mcp3550(busy=1))
+    row("mcp320x", "mcp3550-50", "busy", "never ready (MCP3550 data-ready bit)", "Cleo", "data-ready bit 1, the old value 703710 behind it",
+        op="read", chip=lambda: mcp3550(OLD, busy=1))
     row("mcp320x", "mcp3550-50", "miso1-3550", "MISO stuck at 1 (MCP3550)", "wire", "every bit read is 1", op="read", stuck=1)
     return rows
