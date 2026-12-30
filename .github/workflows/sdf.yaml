@@ -1,6 +1,7 @@
 name: sdf
-# A7 (D454, D635): gate level with the slow- and the fast-corner SDF of the Gate 2 GDS run at 50 MHz. Icarus applies wire and cell delays;
-# setup, hold and pulse width come from test/sdf_check.v (limits out of the same SDF). Annotation takes ~8 min per test.
+# A7 (D454, D635): gate level with the slow- and the fast-corner SDF of the Gate 2 GDS run at 50 MHz. Icarus applies wire
+# and cell delays; setup, hold and pulse width come from test/sdf_check.v (limits out of the same SDF). Annotation takes
+# ~8 min per test.
 on:
   push:
     branches: ['**']
