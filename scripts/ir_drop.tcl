@@ -1,5 +1,5 @@
 # IR drop of the final layout with OpenROAD's power-grid analysis (PSM), static, typical corner, default activity.
-# Run by ir_drop.sh. Three ways to feed the tile; what differs is only where the ideal 1.2 V and 0 V are:
+# Run by ir_drop.sh, one net per run (NET). Three ways to feed the tile; what differs is only where the ideal 1.2 V and 0 V are:
 #   flow     every node of the Metal4 stripes (the layout flow's own report, must come back)
 #   edge     the lower end of each stripe that is a power pin
 #   harness  the TopMetal1 straps that Tiny Tapeout draws over a gated 8x4 tile, fed where they enter it
@@ -42,7 +42,7 @@ proc sources {file volt points} {
   close $f
 }
 
-set volts {VPWR 1.2 VGND 0}
+set volts [list $::env(NET) [dict get {VPWR 1.2 VGND 0} $::env(NET)]]
 foreach {net v} $volts { solve flow $net $v }
 foreach {net v} $volts {
   set pts {}
@@ -61,6 +61,7 @@ set via [$tech findVia TopVia1EWNS]
 foreach {net v width ys ends} [list \
     VPWR 1.2 27.0 [lmap k {-7 -5 -3 -1 1 3 5 7} {expr {$H / 2 + $k * $pitch / 2}}] left \
     VGND 0 12.0 [lmap k {-8 -6 -4 -2 0 2 4 6 8} {expr {$H / 2 + $k * $pitch / 2}}] both] {
+  if {$net ne $::env(NET)} continue
   set sw [odb::dbSWire_create [$block findNet $net] "ROUTED"]
   set pts {}
   set cuts 0
