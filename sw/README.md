@@ -29,7 +29,7 @@
 
 | Group | Files in `tests/` | What they check |
 |---|---|---|
-| Assembler and timing | `test_toolchain`, `test_timing`, `test_bounds`, `test_sweep`, `test_first`, `test_header_words` | encodings, errors, fetch timing; the timing bound is never too short |
+| Assembler and timing | `test_toolchain`, `test_timing`, `test_bounds`, `test_sweep`, `test_sweep_trial`, `test_first`, `test_header_words` | encodings, errors, fetch timing; the timing bound is never too short |
 | Simulator | `test_iss`, `test_blocks`, `test_feed`, `test_lint`, `test_lint_gaps`, `test_backlog` | each instruction and unit; reads of unset state |
 | Host side | `test_hostlink`, `test_host_link`, `test_uart_link`, `test_pio_link`, `test_host_examples`, `test_demo_board` | loading, reloading, flow control; the board scripts on a fake RP2350 |
 | UART, SPI, I2C | `test_uart*`, `test_spi*`, `test_i2c*`, `test_variants`, `test_modes_cover` | all modes, rates and limits, against models of the partner |
