@@ -143,10 +143,11 @@ say("openocd-swd/dpidr", "**Not noticed**: the wrong ID is printed and not compa
 
 # ---------------- a clock stretch beyond the adapter's timeout: docs/driver_bench.md, finding 1
 for k in ("stretch-long", "stretch-25ms"):
-    say("at24/" + k, "The driver repeats the read while the chip still holds SCL. **Wrong bytes without an error, and the read overwrites bytes "
-        "of the EEPROM.**", "no, the contents are damaged", "bus code: ETIMEDOUT; then nobody")
-say("rtc-ds1307/stretch-long", "ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00; once also the hours, on another computer) and ends with EINVAL.",
+    say("at24/" + k, "The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; "
+        "the repeated START then cancels that write, so the memory is unchanged and the value right. **A hold at another moment does overwrite the memory:** finding 1.",
+        "yes, by itself", "bus code: ETIMEDOUT; the driver repeats")
+say("rtc-ds1307/stretch-long", "ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00, or 56 34 12 become a1 d0 00, depending on the moment SCL is let go) and ends with EINVAL.",
     "no, the time has to be set again", BUS)
 say("pca953x/stretch-long", "ETIMEDOUT. The next read also goes to the chip as a write, here to a read-only register.", "yes, next try", BUS)
-say("openocd-swd/wait", "**Repeats without end**: the bit-bang code has neither a count nor a time limit for WAIT. The bench ended it after 40 of them.",
+say("openocd-swd/wait", "**Repeats without end**: the bit-bang code of this version has neither a count nor a time limit for WAIT (finding 3: later versions have one). The bench ended it after 40 of them.",
     "not by itself; yes, in a new session once the target answers", "nobody")

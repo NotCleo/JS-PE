@@ -440,45 +440,45 @@
    "first": {
     "error": null,
     "value": "not bound",
-    "s": 1.2
+    "s": 1.15
    },
    "second": {
     "error": null,
     "value": "bound",
-    "s": 0.11
+    "s": 0.09
    },
-   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
    "wire2": "S A0A 00A S A1A 00N P",
    "log": [
-    "+0.07 at24 7-0050: supply vcc not found, using dummy regulator",
-    "+1.27 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
-    "+1.40 at24 7-0050: supply vcc not found, using dummy regulator",
-    "+1.51 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
-    "+1.60 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.06 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.21 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
+    "+1.32 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.41 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
+    "+1.50 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 303
+   "bit_s": 288
   },
   {
    "first": {
     "error": null,
     "value": "not bound",
-    "s": 1.21
+    "s": 1.12
    },
    "second": {
     "error": null,
     "value": "bound",
-    "s": 0.18
+    "s": 0.08
    },
-   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
    "wire2": "S A0A 00A S A1A 00N P",
    "log": [
-    "+0.07 at24 7-0050: supply vcc not found, using dummy regulator",
-    "+1.28 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
-    "+1.47 at24 7-0050: supply vcc not found, using dummy regulator",
-    "+1.66 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
-    "+1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.06 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.18 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50",
+    "+1.28 at24 7-0050: supply vcc not found, using dummy regulator",
+    "+1.37 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write",
+    "+1.47 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 258
+   "bit_s": 363
   }
  ],
  "at24/nack-once": [
@@ -486,7 +486,27 @@
    "first": {
     "error": null,
     "value": "10111213",
-    "s": 0.22
+    "s": 0.18
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.18
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+0.73 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 385
+  },
+  {
+   "first": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.19
    },
    "second": {
     "error": null,
@@ -498,29 +518,9 @@
    "wire": "S A0N P S A0A 10A S A1A 10A 11A 12A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.75 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.69 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 377
-  },
-  {
-   "first": {
-    "error": null,
-    "value": "10111213",
-    "s": 0.26
-   },
-   "second": {
-    "error": null,
-    "value": "10111213",
-    "s": 0.26
-   },
-   "changed": [],
-   "good": "10111213",
-   "wire": "S A0N P S A0A 10A S A1A 10A 11A 12A 13N P",
-   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
-   "log": [
-    "+0.98 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
-   ],
-   "bit_s": 267
+   "bit_s": 411
   }
  ],
  "at24/nack-ever": [
@@ -528,7 +528,27 @@
    "first": {
     "error": "ETIMEDOUT",
     "value": null,
-    "s": 1.2
+    "s": 1.16
+   },
+   "second": {
+    "error": null,
+    "value": "10111213",
+    "s": 0.14
+   },
+   "changed": [],
+   "good": "10111213",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
+   "log": [
+    "+1.65 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+   ],
+   "bit_s": 357
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 1.12
    },
    "second": {
     "error": null,
@@ -537,32 +557,12 @@
    },
    "changed": [],
    "good": "10111213",
-   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
+   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+1.65 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 278
-  },
-  {
-   "first": {
-    "error": "ETIMEDOUT",
-    "value": null,
-    "s": 1.29
-   },
-   "second": {
-    "error": null,
-    "value": "10111213",
-    "s": 0.21
-   },
-   "changed": [],
-   "good": "10111213",
-   "wire": "S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P",
-   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
-   "log": [
-    "+1.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
-   ],
-   "bit_s": 258
+   "bit_s": 359
   }
  ],
  "at24/nack-write": [
@@ -570,12 +570,12 @@
    "first": {
     "error": null,
     "value": 4,
-    "s": 0.47
+    "s": 0.35
    },
    "second": {
     "error": null,
     "value": 4,
-    "s": 0.34
+    "s": 0.27
    },
    "part": "a1b2c3d4, meant a1b2c3d4",
    "part2": "a1b2c3d4",
@@ -583,21 +583,21 @@
    "wire": "S A0A 20A A1N P S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "log": [
-    "+0.20 i2c i2c-7: sendbytes: NAK bailout.",
-    "+1.19 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.19 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.98 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 309
+   "bit_s": 406
   },
   {
    "first": {
     "error": null,
     "value": 4,
-    "s": 0.46
+    "s": 0.38
    },
    "second": {
     "error": null,
     "value": 4,
-    "s": 0.36
+    "s": 0.29
    },
    "part": "a1b2c3d4, meant a1b2c3d4",
    "part2": "a1b2c3d4",
@@ -605,10 +605,10 @@
    "wire": "S A0A 20A A1N P S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "log": [
-    "+0.24 i2c i2c-7: sendbytes: NAK bailout.",
-    "+1.21 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.18 i2c i2c-7: sendbytes: NAK bailout.",
+    "+0.99 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 309
+   "bit_s": 381
   }
  ],
  "at24/stretch-short": [
@@ -616,7 +616,7 @@
    "first": {
     "error": null,
     "value": "10111213",
-    "s": 0.36
+    "s": 0.3
    },
    "second": {
     "error": null,
@@ -628,85 +628,77 @@
    "wire": "S A0A <SCL low 4133 clk> 10A S A1A 10A 11A 12A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.86 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 355
+   "bit_s": 377
   },
   {
    "first": {
     "error": null,
     "value": "10111213",
-    "s": 0.4
+    "s": 0.29
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.25
+    "s": 0.16
    },
    "changed": [],
    "good": "10111213",
    "wire": "S A0A <SCL low 4133 clk> 10A S A1A 10A 11A 12A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+1.06 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.80 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 266
+   "bit_s": 414
   }
  ],
  "at24/stretch-long": [
   {
    "first": {
     "error": null,
-    "value": "13141516",
-    "s": 0.96
+    "value": "10111213",
+    "s": 0.91
    },
    "second": {
     "error": null,
-    "value": "41a01013",
-    "s": 0.19
+    "value": "10111213",
+    "s": 0.14
    },
-   "changed": [
-    "10: 10 -> 41",
-    "11: 11 -> a0",
-    "12: 12 -> 10"
-   ],
+   "changed": [],
    "good": "10111213",
-   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
-   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.28 i2c i2c-7: sendbytes: error -110",
-    "+1.54 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
-    "+1.60 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.44 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+    "+0.26 i2c i2c-7: sendbytes: error -110",
+    "+1.38 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.43 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.18 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
    ],
-   "bit_s": 329
+   "bit_s": 431
   },
   {
    "first": {
     "error": null,
-    "value": "13141516",
-    "s": 1.01
+    "value": "10111213",
+    "s": 0.9
    },
    "second": {
     "error": null,
-    "value": "41a01013",
-    "s": 0.19
+    "value": "10111213",
+    "s": 0.15
    },
-   "changed": [
-    "10: 10 -> 41",
-    "11: 11 -> a0",
-    "12: 12 -> 10"
-   ],
+   "changed": [],
    "good": "10111213",
-   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
-   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.32 i2c i2c-7: sendbytes: error -110",
-    "+1.60 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
-    "+1.67 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.74 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+    "+0.27 i2c i2c-7: sendbytes: error -110",
+    "+1.40 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.44 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.17 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
    ],
-   "bit_s": 313
+   "bit_s": 412
   }
  ],
  "at24/sda-chip": [
@@ -714,41 +706,41 @@
    "first": {
     "error": null,
     "value": "0000001f",
-    "s": 0.17
+    "s": 0.14
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.22
+    "s": 0.16
    },
    "changed": [],
    "good": "10111213",
    "wire": "S A0A 00A 00A 00A 00A 00A (0000) P (111111) P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.77 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.67 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 337
+   "bit_s": 431
   },
   {
    "first": {
     "error": null,
     "value": "0000001f",
-    "s": 0.19
+    "s": 0.12
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.19
+    "s": 0.17
    },
    "changed": [],
    "good": "10111213",
    "wire": "S A0A 00A 00A 00A 00A 00A (0000) P (111111) P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.77 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.63 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 341
+   "bit_s": 447
   }
  ],
  "at24/sda-short": [
@@ -756,21 +748,21 @@
    "first": {
     "error": null,
     "value": "00000000",
-    "s": 0.16
+    "s": 0.14
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.17
+    "s": 0.16
    },
    "changed": [],
    "good": "10111213",
    "wire": "",
    "wire2": "P S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.65 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 402
+   "bit_s": 441
   },
   {
    "first": {
@@ -781,7 +773,7 @@
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.17
+    "s": 0.19
    },
    "changed": [],
    "good": "10111213",
@@ -790,7 +782,7 @@
    "log": [
     "+0.72 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 407
+   "bit_s": 388
   }
  ],
  "at24/arb-addr": [
@@ -798,41 +790,41 @@
    "first": {
     "error": null,
     "value": "10111213",
-    "s": 0.23
+    "s": 0.21
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.17
+    "s": 0.16
    },
    "changed": [],
    "good": "10111213",
    "wire": "S 80N P S A0A 10A S A1A 10A 11A 12A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.71 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 356
+   "bit_s": 382
   },
   {
    "first": {
     "error": null,
     "value": "10111213",
-    "s": 0.24
+    "s": 0.17
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.2
+    "s": 0.16
    },
    "changed": [],
    "good": "10111213",
    "wire": "S 80N P S A0A 10A S A1A 10A 11A 12A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.82 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.68 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 320
+   "bit_s": 437
   }
  ],
  "at24/arb-data": [
@@ -840,12 +832,12 @@
    "first": {
     "error": null,
     "value": 4,
-    "s": 0.42
+    "s": 0.28
    },
    "second": {
     "error": null,
     "value": 4,
-    "s": 0.37
+    "s": 0.27
    },
    "part": "21b2c3d4, meant a1b2c3d4",
    "part2": "a1b2c3d4",
@@ -853,20 +845,20 @@
    "wire": "S A0A 20A 21A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "log": [
-    "+1.18 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 282
+   "bit_s": 413
   },
   {
    "first": {
     "error": null,
     "value": 4,
-    "s": 0.37
+    "s": 0.28
    },
    "second": {
     "error": null,
     "value": 4,
-    "s": 0.34
+    "s": 0.27
    },
    "part": "21b2c3d4, meant a1b2c3d4",
    "part2": "a1b2c3d4",
@@ -874,9 +866,9 @@
    "wire": "S A0A 20A 21A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "wire2": "S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P",
    "log": [
-    "+1.11 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.88 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 316
+   "bit_s": 416
   }
  ],
  "rtc-ds1307/probe-nack": [
@@ -1850,55 +1842,48 @@
   {
    "first": {
     "error": null,
-    "value": "12131415",
-    "s": 1.0
+    "value": "10111213",
+    "s": 0.87
    },
    "second": {
     "error": null,
-    "value": "a0101213",
-    "s": 0.17
+    "value": "10111213",
+    "s": 0.15
    },
-   "changed": [
-    "10: 10 -> a0",
-    "11: 11 -> 10"
-   ],
+   "changed": [],
    "good": "10111213",
-   "wire": "S A0A 10A A0A 10A S A1A 12A 13A 14A 15N P",
-   "wire2": "S A0A 10A S A1A A0A 10A 12A 13N P",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.30 i2c i2c-7: sendbytes: error -110",
-    "+1.55 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
-    "+1.61 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.54 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+    "+0.27 i2c i2c-7: sendbytes: error -110",
+    "+1.38 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.43 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.20 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
    ],
-   "bit_s": 319
+   "bit_s": 466
   },
   {
    "first": {
     "error": null,
-    "value": "13141516",
-    "s": 0.97
+    "value": "10111213",
+    "s": 0.87
    },
    "second": {
     "error": null,
-    "value": "41a01013",
-    "s": 0.17
+    "value": "10111213",
+    "s": 0.12
    },
-   "changed": [
-    "10: 10 -> 41",
-    "11: 11 -> a0",
-    "12: 12 -> 10"
-   ],
+   "changed": [],
    "good": "10111213",
-   "wire": "S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P",
-   "wire2": "S A0A 10A S A1A 41A A0A 10A 13N P",
+   "wire": "S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P",
+   "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.29 i2c i2c-7: sendbytes: error -110",
-    "+1.52 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
-    "+1.57 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.53 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+    "+0.25 i2c i2c-7: sendbytes: error -110",
+    "+1.30 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50",
+    "+1.35 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+2.02 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
    ],
-   "bit_s": 340
+   "bit_s": 502
   }
  ],
  "at24/data": [
@@ -1906,39 +1891,39 @@
    "first": {
     "error": null,
     "value": "10110013",
-    "s": 0.19
+    "s": 0.17
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.17
+    "s": 0.15
    },
    "good": "10111213",
    "wire": "S A0A 10A S A1A 10A 11A 00A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.66 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 362
+   "bit_s": 428
   },
   {
    "first": {
     "error": null,
     "value": "10110013",
-    "s": 0.15
+    "s": 0.12
    },
    "second": {
     "error": null,
     "value": "10111213",
-    "s": 0.15
+    "s": 0.14
    },
    "good": "10111213",
    "wire": "S A0A 10A S A1A 10A 11A 00A 13N P",
    "wire2": "S A0A 10A S A1A 10A 11A 12A 13N P",
    "log": [
-    "+0.64 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
+    "+0.58 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50"
    ],
-   "bit_s": 442
+   "bit_s": 500
   }
  ],
  "rtc-ds1307/bcd-range": [

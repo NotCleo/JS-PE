@@ -14,7 +14,7 @@ EVER = 255
 
 
 def eeprom():
-    return ci.Regs(range(256), 256)
+    return ci.Regs(range(256), 256, at_stop=True)
 
 
 def pca():
