@@ -19,6 +19,7 @@ tasks() { :
 # run formal            # 5 s      | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s     | plant errors in the RTL block BLOCK: the proofs must find each one
 # run hardcaml          # 5 min    | prove that the Hardcaml port equals the Verilog (needs OCaml, see src_hardcaml/)
+# run hardcaml-sim      # 2 min    | the Hardcaml port in its own simulator, compared with the ISS on every pad and clock
 # run interop           # 20 min   | outside software against the simulated chip: OpenOCD, USB/IP, ARP
 # run driver-bench      # 5 min    | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS (needs Docker)
 # run change-rtl        # 1.5 h    | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
@@ -126,7 +127,7 @@ settings() {  # the settings a task reads
     scenario) echo SCENARIO BACKEND ;;
     application) echo APP BACKEND J LOCK ;;
     formal | mutation) echo BLOCK J LOCK ;;
-    demo-joybus | hardcaml | change-rtl | everything) echo J LOCK ;;
+    demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS ;;
     board) echo CLK_HZ ;;
@@ -345,7 +346,7 @@ task_mutation() {
   done
 }
 
-task_hardcaml() {
+need_hardcaml() {
   if [ -z "$DRY" ] && ! hardcaml_ready; then
     cat <<'T'
 
@@ -360,7 +361,17 @@ Without an installation: the hardcaml workflow does the same on your fork, gh wo
 T
     not_run "no opam switch with ppx_hardcaml and dune, see the steps above"
   fi
+}
+
+task_hardcaml() {
+  need_hardcaml
   port_equals_rtl
+}
+
+task_hardcaml_sim() {
+  need_hardcaml
+  HINT="the first line of a mismatch names the clock and the pad; the recordings and logs are in build/cyclesim"
+  long "five system tests recorded, 0 mismatches in each, both planted errors found" "scripts/hardcaml_sim.sh -j $J"
 }
 
 task_interop() {

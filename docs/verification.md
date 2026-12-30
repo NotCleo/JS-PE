@@ -80,6 +80,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 3 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
+| Hardcaml simulation | the Hardcaml copy, in its<br>own simulator, equals the<br>ISS on 24 pad bits in<br>every clock | the Ethernet<br>receiver; the<br>SRAM is a model | 5 recorded system tests, 449 356 clocks, 0 mismatches | [hardcaml_sim.sh](../scripts/hardcaml_sim.sh),<br>[how it works](../src_hardcaml/README.md#simulate-in-cyclesim) |
 | Hardcaml equivalence | the Hardcaml copy equals<br>the RTL | the memory macro | 19 modules, 57 of 57 planted errors | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh),<br>[section 17](#17-hardcaml-equivalence) |
 
 ### What each method catches that the others don't
@@ -821,7 +822,9 @@ The port in [src_hardcaml/](../src_hardcaml/README.md) is compared with `src/` m
 | Constants | the 370 constants of the port against `src/jspe_isa.vh`, value and width | equal |
 | Simulation | `test_u3_u7_duplex`, `test_sc1_ctrl_formats` and `test_ic1_ic3_ctrl` on the generated top | 3 of 3 pass |
 
-The SRAM macro is a black box: its inputs are compared, its read data is a free input shared by both sides. The other system tests have not been run on the port, and it has not been synthesized or laid out.
+The SRAM macro is a black box: its inputs are compared, its read data is a free input shared by both sides. The other system tests have not been run on the generated top, and it has not been synthesized or laid out.
+
+The port also runs in Cyclesim, Hardcaml's own simulator, against the ISS: [Simulate in Cyclesim](../src_hardcaml/README.md#simulate-in-cyclesim).
 
 ```sh
 scripts/hardcaml_equiv.sh -j $(nproc)           # every module, both memories, about 5 minutes

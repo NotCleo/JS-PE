@@ -7,5 +7,5 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| [functional_code_cov.rpt](../../../docs/verification.md#10-coverage) | coverage report | repository | 84.1 kB |
+| [functional_code_cov.rpt](../../../docs/verification.md#10-coverage) | coverage report | repository | 84.6 kB |
 | [cov_summary.py](../../../scripts/cov_summary.py) | coverage points per RTL module | repository | 1.6 kB |
