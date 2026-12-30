@@ -19,6 +19,7 @@ tasks() { :
 # run mutation          # 10 s     | plant errors in the RTL block BLOCK: the proofs must find each one
 # run hardcaml          # 5 min    | prove that the Hardcaml port equals the Verilog (needs OCaml, see src_hardcaml/)
 # run interop           # 20 min   | outside software against the simulated chip: OpenOCD, USB/IP, ARP
+# run driver-bench      # 5 min    | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS (needs Docker)
 # run change-rtl        # 1.5 h    | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
 # run board             # 10 s     | build an image for the demo board, copy it and run it (never run on a board yet)
 # run gate-level        # 2 h, CI  | explains how to run every RTL test on the netlist of the layout, on your fork
@@ -32,6 +33,7 @@ NEW=myproto                         # the name of your own protocol: letters, di
 SCENARIO=scenarios/uart_echo.yaml   # a file of scenarios/, or your own
 APP=sensor                          # the use that the task application runs
 BACKEND=rtl                         # iss: the simulator only; rtl: the simulator, then the RTL
+FAULTS=subset                       # driver bench: subset, all, a bus (i2c, spi, usb), a driver (lm75) or a row (lm75/nack-once)
 BLOCK=arb                           # an RTL block of formal/, or all
 CLK_HZ=                             # clock of the image in Hz; empty: the one written in the program
 J=$(nproc)                          # parallel jobs
@@ -42,7 +44,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 SELF=$PWD/$(basename "${BASH_SOURCE[0]}")
 GUIDE="template/README.md section 11, https://github.com/NotCleo/JS-PE/blob/main/template/README.md#11-troubleshooting"
-NAMES="PROTOCOL NEW SCENARIO APP BACKEND BLOCK CLK_HZ J LOCK"
+NAMES="PROTOCOL NEW SCENARIO APP BACKEND FAULTS BLOCK CLK_HZ J LOCK"
 export OSS=${OSS:-$HOME/tools/oss-cad-suite/bin}
 unset PYTHONPATH                    # another toolchain's packages break pytest
 DRY='' GIVEN='' HINT='' STATE=$(mktemp -d) || exit 1
@@ -125,6 +127,7 @@ settings() {  # the settings a task reads
     formal | mutation) echo BLOCK J LOCK ;;
     hardcaml | change-rtl | everything) echo J LOCK ;;
     interop) echo LOCK ;;
+    driver-bench) echo FAULTS ;;
     board) echo CLK_HZ ;;
   esac
 }
@@ -354,6 +357,19 @@ task_interop() {
   long "PASS: ARP request and answer against the RTL$([ -z "${CLEO_TAP:-}" ] && echo ", from a test client")" "make interop-arp-rtl"
   skip "attaching the USB device to the Linux kernel: needs root and the module vhci-hcd. Steps: docs/verification.md section 15; CI does it in the interop workflow"
   [ -n "${CLEO_TAP:-}" ] || skip "ARP from the Linux kernel: needs a TAP device, which root makes. Steps: .github/workflows/interop.yaml, job arp; then CLEO_TAP=tap0 ./cleo.sh interop"
+}
+
+task_driver_bench() {
+  local b=tools/driver_bench/run.sh cache=${CLEO_BENCH_CACHE:-../driver-bench-cache}
+  HINT="the log above shows the row and the kernel's messages; tools/driver_bench/README.md"
+  [ -n "$DRY" ] || docker info > /dev/null 2>&1 || not_run "Docker is needed: the virtual machine and QEMU run in a container"
+  step "the container is built" "$b build"
+  [ -z "$DRY" ] && [ -f "$cache/guest.qcow2" ] || step "image checked, all modules found (once, about 1 GB to download)" "$b fetch && $b provision"
+  case $FAULTS in
+    subset) step "four rows, each 'as recorded'" "$b subset" ;;
+    all) step "every row twice, then the tables of docs/driver_bench.md" "$b all" ;;
+    *) step "one line per run: value or error, then the wires" "$b vm $(printf %q "$FAULTS")" ;;
+  esac
 }
 
 task_change_rtl() {

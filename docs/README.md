@@ -30,6 +30,7 @@
 | File | What a reader finds | Question it answers |
 |---|---|---|
 | [applications.md](applications.md) | sensor, controller, monitor, bridge, fault injector | What can I use it for? |
+| [driver_bench.md](driver_bench.md) | stock Linux drivers and OpenOCD against a Cleo with one fault, row by row | What does a real driver do when the device misbehaves? |
 | [software.md](software.md) | assembler, simulator, host library, every script | Which tool do I call? |
 | [wiring.md](wiring.md) | pins, parts and a drawing for every case | How do I connect it? |
 | [waveforms.md](waveforms.md) | how to read the panels of the gallery | What should I see on the wire? |
@@ -95,7 +96,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](writeup.md) | the pages above; the [CI run](log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
-| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 68 numbered diagrams, schematics and wiring guides |
+| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams, schematics and wiring guides |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 
 ## Guides of the folders

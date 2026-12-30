@@ -38,6 +38,7 @@ SHOWS = {
     "sensor_emulation": "Cleo answers as an I2C sensor and stretches one chosen read",
     "controller_reload": "Cleo controls a UART, an SPI and an I2C device, one program after the other",
     "driver_test": "Cleo plays the device that a driver or firmware expects",
+    "driver_bench": "Stock Linux drivers in a virtual machine meet a simulated Cleo with one fault",
     "bus_monitor": "Cleo listens on a live bus and drives no pin",
     "protocol_bridge": "Two engines turn one bus into another inside the chip",
     "fault_testing": "Cleo sends chosen errors to test how the other side reacts",

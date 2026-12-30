@@ -4846,3 +4846,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader needs one command to find and run everything
 - Cost: 2 scripts, one CI job of a few minutes on every push, no chip change
 - Affects: D593, D594
+
+### D632
+
+2026-12-30
+
+- The driver bench (tools/driver_bench) runs unmodified drivers of a stock Ubuntu kernel in a QEMU guest against Cleo on the simulator, one fault per run, and OpenOCD against the RTL.
+- I2C runs over gpio-sim and i2c-gpio, edge by edge. SPI needs our own GPIO chip, which holds each edge until Cleo has answered, because spi-gpio leaves no time between its edges.
+- USB runs over USB/IP: our server is the host controller, so the kernel sees only its verdict on a wire fault.
+- tools/driver_bench is outside the folders of CLAUDE.md: it is no test of the chip but of outside drivers, and needs its own container.
+- PyPy runs the simulator there, with three slow lines replaced in memory; both give the same pads, memory and waveforms.
+- Rejected: an I2C adapter module that passes whole transfers (the wire timing would come from our model); a TAP network or a USB gadget on the host (needs root)
+- Reason: the applications page said that no real driver had met Cleo's programs
+- Cost: one container, one CI job of under 30 minutes, no chip change
+- Affects: D393, D451, D527
