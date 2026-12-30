@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Linux ARP and ping against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451, D634), RTL == ISS
+# Linux ARP and ping against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451, D635), RTL == ISS
 # every clock. Frames from the TAP device become Manchester on RXD; the host model (host/eth.py, f12_layers.net_answer)
 # reads them over the UART host link and answers ARP and ICMP echo requests for IP through eth_tx.s; TXP/TXN are decoded
 # back to the TAP device. CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f: a request a second

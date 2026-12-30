@@ -1,4 +1,4 @@
-# MicroPython side of sw/tests/run_micropython.py (D637): the board's hardware is the simulator in another process. One
+# MicroPython side of sw/tests/run_micropython.py (D638): the board's hardware is the simulator in another process. One
 # request and one answer per call, as JSON lines on two pipes; an answer also carries what the DMA wrote meanwhile.
 import json
 import os

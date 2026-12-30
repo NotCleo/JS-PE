@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# host/ under the real MicroPython interpreter (D637): the Unix build runs host/jspe.py, coldstart.py and scenario_board.py;
+# host/ under the real MicroPython interpreter (D638): the Unix build runs host/jspe.py, coldstart.py and scenario_board.py;
 # only the board's hardware is a stub (sw/tests/micropython/), served from here by the ISS and sw/tests/fake_rp2.py.
 # python3 sw/tests/run_micropython.py [-j N] [case ...]; MICROPYTHON = interpreter. Not a pytest: needs micropython installed.
 import argparse

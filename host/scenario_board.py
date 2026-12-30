@@ -62,7 +62,7 @@ def run(plan_path, bin_path=None):
     t0 = time.ticks_us()
     pwms = []
     steps = p["steps"]
-    # MicroPython's sorted() does not keep the order of equal keys: the place in the plan decides (D637)
+    # MicroPython's sorted() does not keep the order of equal keys: the place in the plan decides (D638)
     for _, i in sorted((st["t_us"], i) for i, st in enumerate(steps)):
         st = steps[i]
         while time.ticks_diff(time.ticks_us(), t0) < st["t_us"]:

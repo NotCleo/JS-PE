@@ -94,7 +94,7 @@ jobs:
       - name: every shard passed
         run: test "${{ needs.swtest.result }}" = success
 
-  # host/ under the real MicroPython interpreter, the board's hardware served by the simulator (docs/verification.md 17)
+  # host/ under the real MicroPython interpreter, the board's hardware served by the simulator (docs/verification.md 20)
   micropython:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

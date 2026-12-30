@@ -1,4 +1,4 @@
-# host/jspe.py Parser.feed() and the Link on top of it with random and damaged chip -> host bytes (D636): noise, lost and
+# host/jspe.py Parser.feed() and the Link on top of it with random and damaged chip -> host bytes (D637): noise, lost and
 # doubled bytes. The link has no checksum, so a reply that was hit itself can be wrong; no other reply may be.
 import os
 import random
@@ -183,7 +183,7 @@ def _remember(box):
 
 
 def test_a_reply_cut_short_does_not_start_the_next_one(monkeypatch):
-    # the case that failed before D636: one byte of a reply lost, the next answer built from both
+    # the case that failed before D637: one byte of a reply lost, the next answer built from both
     chip = {}
     monkeypatch.setattr(jspe, "time", type("T", (), {"ticks_ms": staticmethod(lambda: chip["c"].ticks_ms()),
                                                      "ticks_diff": staticmethod(Chip.ticks_diff)}))

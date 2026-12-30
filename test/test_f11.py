@@ -17,6 +17,7 @@ import os
 import cocotb
 
 from test_extras import img, start, expect, clean, GL, PROG           # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
 import f11_layers as fl                                              # noqa: E402
 import extras_models as xm                                           # noqa: E402
@@ -327,7 +328,7 @@ async def test_y16_swim_hs(dut):
 @cocotb.test(skip=GL)
 async def test_y17_sd(dut):
     block = bytes((7 * k + (k >> 8) + 0x1B) & 255 for k in range(512))
-    card = SdCard(blocks={5: block}, acmd=1, busy=40)
+    card = SdCard(blocks={5: block}, td=2.0 - SLACK, acmd=1, busy=40)
     b = await start(dut, 1109, img(("sd_spi", {})), card.inputs)
     n = 0
 

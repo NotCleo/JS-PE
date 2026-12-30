@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo micropython gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -25,6 +25,10 @@ test-par: venv-check ## the same, every test its own simulation, J at a time, no
 
 real-rate: ## em4100 and qi once each at their real bit rate on the RTL (test/real_rate_rtl.py, about 15 min)
 	@$(MAKE) -s test-par M=real_rate_rtl J=2 PAR_TMO=7200
+
+SEED ?= 1
+edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/verification.md 21)
+	@JSPE_EDGE_DELAY=$(SEED) $(MAKE) -s test-par M=$(M) J=$(J)
 
 # Verilator: 16 M clocks are hours in Icarus. ECHO_BYTES=<n> for a shorter run
 VL_ARGS = SIM=verilator SIM_BUILD=sim_build/vl FST=

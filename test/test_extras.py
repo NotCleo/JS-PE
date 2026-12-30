@@ -15,6 +15,7 @@ from cocotb.clock import Clock
 from cocotb.task import bridge, resume
 
 from test_uart import Bench, GL, ROOT, PROG, MEM_WORDS                # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
 import extras_models as xm                                           # noqa: E402
 from models import ws2812_decode                                     # noqa: E402
@@ -222,7 +223,7 @@ async def test_x9_hcsr04(dut):
     b.send(1, xl.sr04_echo(1000.0, hz=1000000, pre=0))
     b.send(0, [1])
     us = xl.sr04_us(await expect(b, 0, 2), hz=1000000, pre=0)
-    assert abs(us - 1000) <= 3, us
+    assert abs(us - 1000) <= 3 + SLACK, us                            # 1 us per clk here
     clean(b)
 
 
@@ -306,7 +307,10 @@ async def test_x15_i2s_duplex(dut):
     samples = [0x8001, 0x7FFE, 0x1234, 0xABCD, 0x0F0F, 0xF0F0, 0x5555, 0xAAAA]
     adc = [0xC3C3, 0x0001, 0xFFFF, 0x9876, 0x1357, 0x2468, 0x8000, 0x7FFF]
     codec = xm.I2sWire(adc)
-    b = await start(dut, 915, img(("i2s", {"DUPLEX": 1})), lambda t, c: (0xA0 | codec.feed(t, c) << 6, 0xFF))
+    im = img(("i2s", {"DUPLEX": 1}))
+    if SLACK:                                                         # the default slot map leaves no clock for SDIN (D636)
+        im = Assembler([("i2s.s", open(os.path.join(PROG, "i2s.s")).read() + "\n.slots 0, 1, 0, 1\n")], {"DUPLEX": "1"}).run()
+    b = await start(dut, 915, im, lambda t, c: (0xA0 | codec.feed(t, c) << 6, 0xFF))
     b.send(0, xl.i2s_pack(samples))
     rx = xl.i2s_unpack(await expect(b, 0, 16))
     words = [w for _, w in codec.words()]
@@ -319,7 +323,7 @@ async def test_x15_i2s_duplex(dut):
 
 @cocotb.test(skip=GL)
 async def test_x16_onewire_no_presence_and_search(dut):
-    hz = 10000000                                                     # the host sends the timing: 5x fewer cycles
+    hz = 50000000 if SLACK else 10000000                              # the host sends the timing: 5x fewer cycles
     bus = xm.OwBus([], 4, us=hz / 1e6)
     b = await start(dut, 916, img(("onewire", {})), bus.inputs, idle=0x08)
 

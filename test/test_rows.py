@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Rows of docs/spec/protocol_tests.yaml and cases of docs/spec/verif_plan.md 8 that had run on the ISS only (D634): autobaud,
+# Rows of docs/spec/protocol_tests.yaml and cases of docs/spec/verif_plan.md 8 that had run on the ISS only (D635): autobaud,
 # USB edges and crossover, JTAG-to-SWD, PS/2 command models and errors, plan cases H3 and MON1 (UART, I2C).
 # Pads == ISS every clock (test_uart Bench). Partners: the independent models of sw/tests/models.py.
 

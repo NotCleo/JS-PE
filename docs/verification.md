@@ -26,6 +26,8 @@ What was checked, how, how to run it again, and what is still open.
 - [17. Hardcaml equivalence](#17-hardcaml-equivalence)
 - [18. Verification diagrams](#18-verification-diagrams)
 - [19. How verification grew](#19-how-verification-grew)
+- [20. Host code under MicroPython](#20-host-code-under-micropython)
+- [21. Input edges one clock late](#21-input-edges-one-clock-late)
 
 - Results: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`, and [PROGRESS.md](../PROGRESS.md).
 - The CI runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
@@ -57,10 +59,10 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | Lint for reads before<br>writes | no program uses state<br>that nobody set | wrong values that<br>were set | clean in every simulator test | in `make swtest` |
 | [Block tests](../diagrams/04_verification/v05_block_tests.light.svg) | one block against its<br>spec, the engine against<br>the ISS | the joins between<br>blocks | 65 block tests pass, 9 blocks | `make unit-all`, [test/unit/](../test/unit) |
 | [Engine lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | RTL engine equals the<br>simulated engine inside,<br>in every clock | the rest of the<br>chip | 6.24 million clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make unit B=jspe_engine` |
-| [System tests](../diagrams/04_verification/v07_system_lockstep.light.svg) | the chip equals the<br>simulator on 24 pad bits<br>in every clock; the<br>protocol is right | a wrong reading of<br>the spec that both<br>share | `make test`: 193/193; 101 DONE rows: 101 ISS, RTL 70 full / 26 part<br>/ 5 none | `make test`, `make test-par` |
+| [System tests](../diagrams/04_verification/v07_system_lockstep.light.svg) | the chip equals the<br>simulator on 24 pad bits<br>in every clock; the<br>protocol is right | a wrong reading of<br>the spec that both<br>share | `make test`: 193/193; 101 DONE rows: 101 ISS, RTL 72 full / 29 part<br>/ 0 none | `make test`, `make test-par` |
 | [Random full chip](../diagrams/04_verification/v08_random.light.svg) | the same with random<br>programs, host commands,<br>breaks and resets | meaningful traffic | 200 seeds, 27.9 million clocks, no difference ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `test_random_system_vs_iss`<br>in [test/test.py](../test/test.py) |
 | [Random traffic](../diagrams/04_verification/v08_random.light.svg) | programs hold their<br>limits with random data,<br>rate and line errors | partners outside<br>their own limits | 17 400 runs on the simulator and 60 on the RTL pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make rnd`, `make rnd-rtl` |
-| [Code coverage](../diagrams/04_verification/v09_coverage.light.svg) | which RTL the tests use | whether the result<br>was checked | line 186/188, branch 568/570, expression 1 247/1 261, toggle<br>10 936/11 470, with 167 system + 65 block tests | `make cov`, [section 10](#10-coverage) |
+| [Code coverage](../diagrams/04_verification/v09_coverage.light.svg) | which RTL the tests use | whether the result<br>was checked | line 186/188, branch 568/570, expression 1 247/1 261, toggle<br>10 936/11 470, with 167 system + 65 block tests | `make cov`: it also runs every<br>system test in Verilator, a<br>second RTL simulator beside<br>Icarus; [section 10](#10-coverage) |
 | [Formal proofs](../diagrams/04_verification/v10_formal.light.svg) | properties of each block<br>for all inputs and all<br>times | protocols, and<br>what no property<br>says | 232 properties proven, 329 covers reached, 15 blocks | `make formal B=<block>`, [section 3](#3-formal-results-per-block) |
 | [Mutation](../diagrams/04_verification/v11_mutation.light.svg) | the proofs can fail | faults of a kind<br>nobody planted | 332 mutants: 327 caught, 5 equivalent | `make mutate B=<block>`,<br>[section 11](#11-mutation) |
 | RTL equivalence | the last RTL equals the<br>one before it while new<br>blocks are off | the new blocks | 11 630 points | `make equiv` |
@@ -76,9 +78,9 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [OpenOCD](../diagrams/04_verification/v19a_openocd.light.svg) | a real debugger drives<br>the JTAG and SWD targets<br>on the RTL | features it does<br>not use; real<br>cables | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop`, [section 15](#15-interoperability-with-outside-software) |
 | [Linux USB](../diagrams/04_verification/v19b_usbip.light.svg) | the kernel finds the USB<br>low-speed device | the RTL: it runs<br>on the simulator | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-usbip`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [Driver bench](../diagrams/02_applications/driver_bench.light.svg) | stock Linux drivers and<br>OpenOCD work with Cleo's<br>programs; its faults<br>reach them as meant | the RTL, except<br>for OpenOCD;<br>real bus speeds | every row the same in two runs, or the difference<br>is named ([results](driver_bench.md#2-results)) | `tools/driver_bench/run.sh all`,<br>[bench](../tools/driver_bench/README.md) |
-| [Linux ARP](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; other<br>traffic than ARP | REACHABLE, `arping` gets its reply ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
+| [Linux ARP and ping](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; traffic other<br>than ARP and `ping` | REACHABLE, `arping` and `ping` get their replies ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
-| [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 3 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
+| [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 7 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
 | Hardcaml equivalence | the Hardcaml copy equals<br>the RTL | the memory macro | 19 modules, 57 of 57 planted errors | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh),<br>[section 17](#17-hardcaml-equivalence) |
 
@@ -118,7 +120,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 - The memory macro is a black box in every proof; its model comes from the PDK.
 - Analog effects are not simulated: pads, supply noise, crosstalk, cables, metastability.
 - Ethernet ran without a transformer, a cable or auto-negotiation. Linux attached to the USB device on the simulator, not on the RTL.
-- Five finished protocol modes have a simulator test only.
+- 29 of the 101 finished protocol rows have only some of their items tested on the RTL.
 - Supply drop is a hand estimate.
 
 More detail: [known gaps](#7-known-gaps), [what this does not prove](#9-what-this-does-not-prove) and [limits](limits.md).
@@ -235,7 +237,7 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 | No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
-| Plan cases not run at RTL: H3 (simulator only), H6 (not run); MON1 only for the SPI monitor | H3 has a simulator test; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
+| Plan cases: H3, H6 and MON1 now run at RTL ([test_rows.py](../test/test_rows.py), [long_echo_rtl.py](../test/long_echo_rtl.py)) | H6 runs in Verilator without the simulator beside it (`make long-echo`, weekly in `full`); RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 4.2 % at the Gate 2 power (5.4 % on the flop fallback) |
@@ -312,16 +314,16 @@ The formal proofs cover the hardware blocks, not the programs: no protocol is pr
 
 | Section | DONE rows | With an ISS test | RTL test, every DONE item | RTL test, some items | No RTL test |
 |---|---|---|---|---|---|
-| 1. UART | 20 | 20 | 15 | 4 | 1 |
+| 1. UART | 20 | 20 | 15 | 5 | 0 |
 | 2. SPI | 14 | 14 | 11 | 3 | 0 |
 | 3. I²C | 13 | 13 | 12 | 1 | 0 |
-| 4. USB Low Speed | 13 | 13 | 7 | 5 | 1 |
+| 4. USB Low Speed | 13 | 13 | 7 | 6 | 0 |
 | 5. 10BASE-T Ethernet | 9 | 9 | 5 | 4 | 0 |
-| 6. JTAG (IEEE 1149.1) | 7 | 7 | 3 | 3 | 1 |
+| 6. JTAG (IEEE 1149.1) | 7 | 7 | 4 | 3 | 0 |
 | 7. SWD (ADIv5/ADIv6) | 8 | 8 | 4 | 4 | 0 |
-| 8. PS/2 | 7 | 7 | 4 | 1 | 2 |
+| 8. PS/2 | 7 | 7 | 5 | 2 | 0 |
 | 9. CAN | 10 | 10 | 9 | 1 | 0 |
-| Total | 101 | 101 | 70 | 26 | 5 |
+| Total | 101 | 101 | 72 | 29 | 0 |
 
 ### 10.3 Random regression (RND2)
 
@@ -672,7 +674,7 @@ Limits:
 - `arping` sends a request every second until the first reply; its requests queue in the bridge, the first is answered, and arping times the reply from its latest request (67 ms in that run), not from the one answered.
 - The clock runs only while a frame is played, received, answered and sent: no link pulses between frames, so no link-integrity check by a PHY.
 - The waits on the reply (done flag, line idle) are clock-level conditions of the bench; a real host would poll SIG over the link.
-- Frames over 126 bytes are truncated by the default 2 x 64-word ring and dropped by the host; only ARP requests for 198.18.7.2 are answered.
+- Frames over 126 bytes are truncated by the default 2 x 64-word ring and dropped by the host; only ARP requests and echo requests (ping) for 198.18.7.2 are answered.
 - IPv6 is turned off on tap0 so that only IPv4 traffic reaches the bridge. Simulation only; no TAP run on a laptop (needs root).
 
 On a Linux machine with root:
@@ -684,6 +686,14 @@ sudo ip addr add 198.18.7.1/24 dev tap0 && sudo ip link set tap0 up
 sudo setcap cap_net_raw+ep "$(command -v arping)"
 CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arping; log in test/last_interop.log
 ```
+
+### Ping over the same device
+
+- `f12_layers.net_answer` answers ARP and, with `icmp_answer`, an ICMP echo request: it checks the MAC, both checksums and the length, and returns the same data. Everything else is ignored.
+- The same job then runs Linux's own `ping` (iputils) against the RTL: three requests of the usual 56 data bytes, then one of 80 bytes, the largest that fits the default ring.
+- One exchange takes seconds of simulation, so `ping` gets a long wait: `CLEO_PING_WAIT` (seconds, default 900) for the reply, `CLEO_PING` for the number of requests (0 skips it), `CLEO_ARP_WAIT` for the first ARP answer.
+
+@PING@
 
 ### Stock Linux drivers with faults
 
@@ -1039,3 +1049,40 @@ We started with a simulator and tests of single programs. Each later method was 
 | 24 | 17 to 21 Dec | Checks of the checks | A check that cannot fail looks like a pass. | `make lint` could not fail (D469); three tests never ran (D542). |
 | 25 | 24 Dec | The two uses in the brief, end to end | Protocols were tested, not the way a user works. | A reload left old pads driven (D571). |
 | 26 | 25 Dec | Hardcaml copy proven equal | The copy had never been compared. | All 19 modules equal. |
+| 27 | 30 Dec | The board's code in the board's own interpreter | It had only run in CPython. | Steps with equal times ran in the wrong order (D638). |
+| 28 | 30 Dec | Input edges one clock late at random | The simulated synchronizer never hesitates. | I2S receive has no time to spare at 48 kHz (D636). |
+| 29 | 30 Dec | Noise on the host link | Replies were always whole. | One lost byte spoiled the next answer too (D637). |
+
+## 20. Host code under MicroPython
+
+The files in `host/` run on the board under MicroPython. Until now their tests ran them in CPython, with a fake board. `make micropython` runs the same files in the real interpreter, the MicroPython Unix build (1.22.1, Ubuntu package `micropython`). A job of the [verify workflow](../.github/workflows/verify.yaml) does it on every push.
+
+- Only what needs the board is a stub: `machine` (Pin, UART, PWM, mem32, freq), `rp2` (PIO, state machine, DMA), `ttboard` and the clock. Each stub call goes over a pipe to the simulator with its model of the board ([run_micropython.py](../sw/tests/run_micropython.py), [stubs](../sw/tests/micropython)).
+- `json`, `struct`, `array`, `uctypes`, the file system and the language itself are MicroPython's own.
+
+| Case | What runs | Result |
+|---|---|---|
+| Files | every file of `host/` is imported, every example compiled | all accepted except [scenario.py](../host/scenario.py), which runs on the PC only |
+| Link, UART and PIO | [jspe.py](../host/jspe.py): sync, link at 16, 8 and 4 clocks per bit, load with read-back, 67 bytes echoed, registers, memory, refused images | 6 of 6 pass |
+| Cold start | [coldstart.py](../host/coldstart.py): pins, reset order, release, a pin held high from outside | pass |
+| Scenarios | [scenario_board.py](../host/scenario_board.py) with every file of [scenarios/](../scenarios/README.md) but `usb_enum`, which takes too long | same verdicts as in CPython |
+
+What MicroPython did not accept:
+
+- `scenario.py`: syntax error. It is the planner on the PC and never copied to the board.
+- `sorted()` with a key does not keep the order of equal keys in MicroPython. Two scenarios have steps with the same time; they ran in the wrong order and failed. Fixed in `scenario_board.py`, and in the merged UART log of `monitor.py`.
+
+Not covered: the RP2350 itself, its PIO and DMA hardware, its speed, and its memory limit (the heap here is 4 MB).
+
+### Noise on the host link
+
+[test_link_noise.py](../sw/tests/test_link_noise.py) feeds the reply parser of `jspe.py` random streams in random pieces, and lost, doubled and added bytes.
+
+- Undamaged: every data byte, event, notice and reply arrives once, in order, whatever the cuts.
+- Damage in the data between replies costs no reply and doubles none.
+- Damage in a reply: that command fails or returns a wrong value, because the link has no checksum. The next command gets its own answer.
+- The last point was wrong before D637: after one lost byte, the rest of the reply stayed in the buffer and the next answer was completed from both.
+
+## 21. Input edges one clock late
+
+@EDGE@

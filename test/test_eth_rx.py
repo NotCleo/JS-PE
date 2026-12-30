@@ -61,7 +61,6 @@ class RxBench(Bench):
             neg = self.rxd(t)
             ui = self.hl.level(c) << 3
             uio = ((~c.uio_oe | c.uio_out) & 0xFB) | self.rxd(t + TCLK / 2) << 2
-            ui, uio = self.late(ui, uio)
             d.ui_in.value = ui
             d.uio_in.value = uio
             c.step(ui, uio, neg)

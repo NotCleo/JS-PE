@@ -710,7 +710,7 @@ def test_wiegand_default_builds_50mhz():
 from extras_models import I2sWire                                    # noqa: E402
 
 
-def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=2000, slots=None, block=None):
+def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=2000, slots=None, block=None, td=0):
     defs = {"HALF": half, "FRAC": frac, "DUPLEX": duplex}
     if slots is None:
         img = prog("i2s", **defs)
@@ -719,7 +719,7 @@ def i2s_run(samples, adc=(), ph=0, half=16, frac=71, duplex=0, late=None, extra=
         img = build("i2s", slots, dict(defs, ENG=0))
     c = boot(img, ph, trace=False)
     run(c, 30, lambda t, ch: (0x08, 0xFF))
-    w = I2sWire(adc)
+    w = I2sWire(adc, td=td)
     stream = xl.i2s_pack(samples)
     if late is None:
         c.host_in[0] += stream
@@ -785,6 +785,17 @@ def test_i2s_duplex_host_not_reading_stretches_and_keeps_channels(stall):
     rx = xl.i2s_unpack(entries(c, 0))
     assert rx[:18] == adc[:18] or rx[1:19] == adc[:18], (rx[:20], adc)
     assert min(b - a for a, b in zip(w.falls[1:], w.rises[1:])) >= 4     # the header's figure after a stretch
+
+
+@pytest.mark.parametrize("half,frac,slots,td", [(16, 71, 0x44, 8), (20, 0, None, 5)])
+def test_i2s_duplex_codec_output_delay(half, frac, slots, td):
+    # SDIN td clk after the BCLK fall: 48 kHz needs two memory slots (D636; the default map reads td = 1 wrong)
+    r = random.Random(td)
+    adc = [r.getrandbits(16) for _ in range(16)]
+    c, w = i2s_run([0x1234] * 16, adc, 1, half, frac, 1, slots=slots, td=td)
+    rx = xl.i2s_unpack(entries(c, 0))
+    assert rx[:14] == adc[:14] or rx[1:15] == adc[:14], (rx[:4], adc[:4])
+    clean(c)
 
 
 @pytest.mark.parametrize("half,ph", [(16, 0), (24, 3)])

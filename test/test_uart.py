@@ -87,6 +87,8 @@ def divergence(cyc, dut, exp):
 
 
 class Bench:
+    saw = None                       # called with the pad levels the chip gets in this clock
+
     def __init__(self, dut, seed=1):
         self.dut = dut
         self.r, self.seed = random.Random(seed), seed
@@ -135,6 +137,8 @@ class Bench:
                 self.ws_lv = got[0] >> 2 & 1
                 self.ws_ch.append((t, self.ws_lv))
             ui, uio = self.late(*self.pads(t))
+            if self.saw:
+                self.saw(ui, uio)
             d.ui_in.value = ui
             d.uio_in.value = uio
             c.step(ui, uio)
