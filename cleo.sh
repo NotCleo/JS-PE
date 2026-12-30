@@ -494,5 +494,5 @@ for a; do
   printf -v "$n" %s "${a#*=}"; GIVEN="$GIVEN $n"
 done
 valid "$task"
-case $task in gate-level | layout) ;; *) environment ;; esac
+case $task in gate-level | layout | driver-bench) ;; *) environment ;; esac
 one "$task"
