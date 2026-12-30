@@ -247,7 +247,7 @@ dune exec bin/generate.exe -- -o build all
 | [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
 | [repo_tree.py](../scripts/repo_tree.py) | writes the folder tree of README.md and checks that every top-level folder is in it |
 | [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
-| [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks; `check` finds two CRC users or code in the data region |
+| [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks; `check` finds two CRC users, code in the data region, open drain on `uo_out` and mixed clocks |
 | [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |
 | [scn_wave.py](../scripts/scn_wave.py) | measures times between edges in one recording |
 | [sdf_log.py](../scripts/sdf_log.py) | shortens the log of an SDF run and fails on timing violations (`make sdf`) |
@@ -277,6 +277,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 
 | Script | Does |
 |---|---|
+| [real_rate_rtl.py](../test/real_rate_rtl.py) | EM4100 and Qi once each at their real bit rate on the RTL (`make real-rate`) |
 | [cycles_rtl.py](../test/cycles_rtl.py) | cycle counts of five scenarios on the RTL, compared with the ISS (`make cycles-rtl`) |
 | [interop_arp_rtl.py](../test/interop_arp_rtl.py) | Linux ARP over a TAP device against the 10BASE-T RTL |
 | [interop_openocd.py](../test/interop_openocd.py) | OpenOCD against the JTAG and SWD RTL |

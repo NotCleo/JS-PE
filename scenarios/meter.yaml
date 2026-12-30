@@ -3,7 +3,7 @@
 # host/measure.py meter() -> (level, clk, flag); the first record is dropped by the decoder.
 name: meter
 clk_hz: 50000000
-backends: [iss, board]
+backends: [iss, rtl, board]
 programs:
   - {file: meter.s, engines: [0], D: {MPIN: 0}}
 gpio: {rp: ["ui_in[0]"]}

@@ -21,13 +21,20 @@ def roots(argv):
     return list(dict.fromkeys(got))
 
 
+def origin(folder):
+    # owner/name of the remote of a checkout, however it is written; None: no remote or no repository of its own
+    g = subprocess.run(["git", "-C", folder, "config", "--local", "remote.origin.url"], capture_output=True, text=True)
+    return re.sub(r"\.git$", "", g.stdout.strip().rstrip("/")).replace(":", "/").split("/")[-2:] if g.stdout.strip() else None
+
+
 class Project:
-    # the main checkout, its worktrees, and removed worktrees that stood beside it as <main>-<name>
+    # the main checkout, its worktrees, other clones beside it, and removed worktrees that stood beside it as <main>-<name>
     def __init__(self, root=ROOT):
         g = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=root, capture_output=True, text=True)
         self.trees = re.findall(r"(?m)^worktree (.+)$", g.stdout) or [root]
         self.main = self.trees[0]
-        other = [p for p in glob.glob(glob.escape(self.main) + "-*") if os.path.isdir(p) and p not in self.trees]  # another project
+        other = [p for p in glob.glob(glob.escape(self.main) + "-*") if os.path.isdir(p) and p not in self.trees
+                 and (origin(self.main) is None or origin(p) != origin(self.main))]                # another project
         alt = lambda ps: "|".join(map(re.escape, ps))
         self.rx = re.compile((r"(?!(?:%s)(?:/|$))" % alt(other) if other else "") +
                              r"(?:%s(?:-\w+)?|%s)(?:/|$)" % (re.escape(self.main), alt(self.trees)))

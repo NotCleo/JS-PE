@@ -154,18 +154,19 @@ def arm_steps(chip, img, e, gap, chain, t0=None, lead=None):
         tgt = jump_target(ge, w) if decode(w)[0]["format"] in ("JF", "JP") else None
         n0 = _folded(img, seq[0])                                  # a jmp reached by a taken branch executes
         taken = tgt is not None and _folded(img, tgt) == n0 and _folded(img, (ge + 1) & 511) != n0
-        dec = {}
+        dec = {}                                                   # address -> decisions in order: a loop decides again each pass
         for x, nx in zip(path, seq[1:]):
             wx = img.words[x]
             if decode(wx)[0]["format"] in ("JF", "JP"):
                 nx = _folded(img, nx)
-                dec[x] = _folded(img, jump_target(x, wx)) == nx and _folded(img, (x + 1) & 511) != nx
+                dec.setdefault(x, []).append(_folded(img, jump_target(x, wx)) == nx and _folded(img, (x + 1) & 511) != nx)
         miss = []
 
         def decide(a, t):
-            if a not in dec:
+            if not dec.get(a):
                 miss.append(a)
-            return dec.get(a, False)
+                return False
+            return dec[a].pop(0)
         wait = cy - mine[0][0]
         ret = None
         if any(decode_name_w(img.words[x]) == "ret" for x in path):

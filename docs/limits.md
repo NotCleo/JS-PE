@@ -42,7 +42,7 @@ What is not claimed for Cleo, and why.
 | A compliant 10BASE-T transmitter | The Pmod misses the harmonic and return-loss limits of 802.3; 100 m is<br>not a target. |
 | Both Ethernet transmit pins driven<br>low when idle | The program releases them, so the Pmod must pull them down. |
 | A typical end-of-frame pulse at<br>40 MHz | It lasts 800 to 900 ns in simulation; the minimum is 250 ns, the typical<br>value 300 ns. |
-| Ethernet link supervision during<br>traffic | The receiver ignores link pulses. |
+| Exact link reports during Ethernet<br>traffic | `lp_rx.s` keeps the link up next to frames, but reports each group of<br>frames as one bad pulse group and sets its overrun flag. |
 | A swapped Ethernet receive pair | There is no polarity correction. |
 | A general Ethernet interface | Replies are ARP only, frames up to 126 bytes by default, no collision<br>handling. |
 | USB on a real port | USB low speed runs in simulation only. |
@@ -57,13 +57,13 @@ What is not claimed for Cleo, and why.
 | I2C High-speed and Ultra-fast modes | They need a faster reaction, High-speed mode also a current-source<br>pull-up. |
 | RMII | It needs a new bit in every clock at 50 MHz. |
 | Any mix of programs at once | 512 words of memory and one CRC unit are shared by all four engines. |
-| An assembler check for two CRC<br>users, or for code above the data<br>limit | The assembler is frozen. A script checks both instead: [scn_load.py](../scripts/scn_load.py) `check`<br>builds all 112 programs and 293 scenario images. An image of your own is<br>not checked; the rules are in [memmap.md](spec/memmap.md). |
+| An assembler check for two CRC<br>users, code above the data limit,<br>open drain on `uo_out` or mixed<br>clocks | The assembler is frozen. A script checks them instead: [scn_load.py](../scripts/scn_load.py) `check`<br>builds all 112 programs and 293 scenario images. An image of your own is<br>not checked; the rules are in [memmap.md](spec/memmap.md). |
 | A compiler | Programs are written by hand in assembly, see below. |
 | Conformance to every standard | Some programs were written from secondary sources or memory; [protocols](protocols.md)<br>says which. |
 
 - No compiler or protocol-description language; programs are written in Cleo assembly (101 of the 112 programs have 8 to 150 words, the range is 4 to 227). A frame-description generator for UART/SPI-like protocols is a possible next step.
 - No upper limit was checked for the end-of-frame pulse of 10BASE-T.
-- The program that checks link pulses (`lp_rx.s`) has not run together with frame transmit and receive.
+- The frame receiver itself ignores link pulses. The program `lp_rx.s` checks them, on a third engine. One RTL test runs it together with frame transmit and receive, with link pulses every 0.4 ms instead of 16 ms; the host must ignore its reports "bad" and "overrun" while frames arrive.
 - Autonegotiation: link code words are sent and decoded in simulation. The arbitration is only on the host and has never met a real PHY.
 - Ethernet receive needs a 40 MHz clock.
 - Linux attached to the instruction-set simulator. The RTL simulation was too slow for the kernel's limit of 5 s ([verification 15](verification.md#15-interoperability-with-outside-software)).
@@ -81,15 +81,15 @@ What is not claimed for Cleo, and why.
 | Not claimed | Why |
 |---|---|
 | Partner models independent of<br>memory | The five formats were written from memory and checked afterwards. |
-| A slow host on the RTL | Slow-host cases ran in the ISS only; the RTL bench has no slow-host model. |
-| `em4100` and `qi` at their real rate<br>on the RTL | The bit time was scaled by 64 and 62.5; one ISS test each runs at the real<br>rate. |
-| Timing checked by the assembler | The trial programs have no `.deadline`; only the tests show their timing. |
+| Every slow-host case on the RTL | One case per program ran on the RTL ([test_slow_host.py](../test/test_slow_host.py)); the sweep of<br>delays ran in the simulator only. |
+| `em4100` and `qi` at gate level at<br>their real rate | The bit time was scaled by 64 and 62.5. At the real rate one RTL and one<br>simulator test each ran after the trial. |
+| Timing checked by the assembler | The trial programs have no `.deadline`; the arming sweep and the tests<br>show their timing. |
 | Any trial protocol on hardware | None was run on a board or on silicon. |
 | `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw. |
 
 - Checked against public descriptions: `lpc`, `maple`, `em4100` (frame and polarity), and `qi` in part. `tdm` was checked only by the sigrok decoder ([protocols 8](protocols.md#8-flexibility-trial)).
 - The rules allow a scaled bit time below 10 kbit/s. It was used on the RTL, at gate level and with sigrok.
-- Of all 112 programs, 44 carry 118 `.deadline` checks. The rest rely on the test_sweep arming sweep (60 of them) and lockstep tests.
+- Of all 112 programs, 44 carry 118 `.deadline` checks. The rest rely on the arming sweep (65 of them) and lockstep tests.
 - sigrok's `lpc` decoder reads neither I/O writes nor wait states, which the row of `lpc` asks for.
 
 ## Verification
@@ -144,11 +144,11 @@ Per program: [protocols 3](protocols.md#3-families).
 | Strength | Limitation |
 |---|---|
 | the assembler proves each `.deadline` path: 118 checks in<br>44 programs | 68 programs have no `.deadline` |
-| ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not by<br>the assembler |
+| ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not<br>by<br>the assembler |
 | each image carries its clock; the loader refuses a<br>mismatch | the RP2350 host code has run only against simulations |
 
-- Of the 68 programs without a `.deadline`, 60 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and lockstep tests.
-- The other 8 (2 bridges, `i2c_mon` and the 5 trial programs) rely on their own ISS and lockstep tests only.
+- Of the 68 programs without a `.deadline`, 65 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and [test_sweep_trial.py](../sw/tests/test_sweep_trial.py), and on lockstep tests.
+- The other 3 (2 bridges and `i2c_mon`) rely on their own ISS and lockstep tests only.
 
 ### Verification of the chip
 
@@ -180,14 +180,15 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 
 ## What can still be fixed
 
-An estimate for the time before 18 January 2027. Frozen files are the RTL, the pin list, the assembler and the instruction-set simulator. One is fixed: the check for two CRC users and for code above the data limit. Effort: small is one script or one test, medium is several tests, large is a new tool.
+An estimate for the time before 18 January 2027. Frozen files are the RTL, the pin list, the assembler and the instruction-set simulator. The rows marked "done" are fixed. Effort: small is one script or one test, medium is several tests, large is a new tool.
 
 | Limit | Can it be fixed<br>before 18 Jan? | Effort | Touches frozen<br>files? |
 |---|---|---|---|
 | 68 programs without a `.deadline` | in part, one program<br>at a time | small for each program | no, but program<br>files change |
-| No check for two CRC users or for code<br>above the data limit | done, as a script next<br>to the assembler | small | no |
-| No slow-host case on the RTL for the trial<br>protocols | yes | small | no |
-| `em4100` and `qi` on the RTL only at a scaled<br>rate | yes, one long run<br>each | small | no |
+| No check for two CRC users, code above the<br>data limit, open drain on `uo_out` or mixed<br>clocks | done, as a script next<br>to the assembler | small | no |
+| No slow-host case on the RTL for the trial<br>protocols | done, one per program | small | no |
+| `em4100` and `qi` on the RTL only at a scaled<br>rate | done, one long run<br>each | small | no |
+| Four engines at once, and `lp_rx.s` next to<br>Ethernet frames, not run on the RTL | done, one test each | small | no |
 | `ltc_rx.s` reads up to 1.33 x play speed | perhaps, needs a new<br>timing analysis | medium | no |
 | Standards read from secondary sources | in part, where the<br>standard is public | medium for each protocol | no |
 | A generator for UART and SPI-like programs | a first version | large | no |
@@ -201,4 +202,3 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 
-Quick ones that touch no frozen file: the slow-host case and the two full-rate runs.

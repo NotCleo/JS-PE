@@ -360,7 +360,7 @@ def fenced(t):
     return f"{f}text\n" + "\n".join(out) + f"\n{f}\n"
 
 
-def pages(es, ui, n):
+def pages(es, ui, n, left=0):
     # {file name: text}
     first = {}
     for i, e in enumerate(es, 1):
@@ -402,7 +402,8 @@ def pages(es, ui, n):
             f"- Commands of the program itself, which send nothing to the model, are not listed ({len(ui)}: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).\n"
             f"- Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone. "
             + (f"It kept {plan} long pastes only as a number of lines; their text here is from the planned prompt list in git, and each one says so.\n" if plan else "\n")
-            + (f"- The text of {marks} pastes, shown as `[Pasted text #1 +15 lines]`.\n" if marks else "") +
+            + (f"- The text of {marks} paste{'s' * (marks != 1)}, shown as `[Pasted text #1 +15 lines]`.\n" if marks else "") +
+            (f"- {left} more prompt{'s are' if left != 1 else ' is'} left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../decisions.md)), and others we chose not to publish. The numbers run on without a gap.\n" if left else "") +
             "- Days without a prompt in this list: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
             "**What was taken out before publishing, and why**\n",
             "| Shown as | What it was | Times |\n| :--- | :--- | ---: |\n"
@@ -464,7 +465,7 @@ def main(argv):
         e["text"] = redact(e["text"], rules, n)
         if e["command"]:
             e["command"] = (e["command"][0], redact(e["command"][1], rules, n))
-    out = pages(es, ui, n)
+    out = pages(es, ui, n, len(gone))
     bad = [(f, *x) for f, t in out.items() for x in leaks(t, rules)]
     if bad:
         sys.exit("not written, private text left: " + ", ".join(f"{f}:{k} {w}" for f, k, w in bad[:10]))

@@ -42,15 +42,15 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 |---|---|---|
 | [test.py](test.py) | 9 | reset, link, loading, a random system test, the slot maps |
 | [test_uart.py](test_uart.py) | 10 | UART rates and formats, receive errors, reload while streaming |
-| [test_uart_family.py](test_uart_family.py) | 11 | DMX512, Modbus, multidrop, IrDA, ISO 7816, LIN, CTS and RTS, SDI-12, MIDI |
+| [test_uart_family.py](test_uart_family.py) | 11 | DMX512, Modbus, multidrop, IrDA, ISO 7816, LIN, CTS and RTS,<br>SDI-12, MIDI |
 | [test_spi.py](test_spi.py) | 9 | SPI controller formats, target modes, a shared bus |
-| [test_spi_family.py](test_spi_family.py) | 14 | 3-wire, Microwire, SSI, several targets, daisy chain, dual SPI, flash |
+| [test_spi_family.py](test_spi_family.py) | 14 | 3-wire, Microwire, SSI, several targets, daisy chain, dual SPI,<br>flash |
 | [test_i2c.py](test_i2c.py) | 11 | I2C controller and target, clock stretching, addresses |
 | [test_i2c_family.py](test_i2c_family.py) | 12 | 10-bit addresses, two controllers, stuck bus, error check, EEPROM |
 | [test_usb_ls.py](test_usb_ls.py) | 1 | USB low speed: one control read |
 | [test_usb_family.py](test_usb_family.py) | 6 | USB low speed: device options, sniffer, host |
 | [test_eth.py](test_eth.py) | 6 | Ethernet transmit, MDIO, MII, link pulses, CRC-32 |
-| [test_eth_rx.py](test_eth_rx.py) | 5 | 10BASE-T receive |
+| [test_eth_rx.py](test_eth_rx.py) | 6 | 10BASE-T receive, also with transmit and link pulses |
 | [test_can.py](test_can.py) | 4 | CAN transmit, receive, arbitration, errors |
 | [test_can_family.py](test_can_family.py) | 11 | several CAN nodes, resynchronisation, CAN FD listener, 1 Mbit/s |
 | [test_debug.py](test_debug.py) | 2 | JTAG controller, SWD host |
@@ -61,18 +61,19 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [test_monitor.py](test_monitor.py) | 2 | SPI monitor at 12.5 MHz |
 | [test_measure.py](test_measure.py) | 1 | frequency meter |
 | [test_fault.py](test_fault.py) | 1 | errors put into a UART stream |
-| [test_concurrent.py](test_concurrent.py) | 1 | CAN and UART at the same time |
+| [test_concurrent.py](test_concurrent.py) | 2 | CAN and UART at the same time; four engines with four protocols |
 | [test_scenario.py](test_scenario.py) | 1 | one file of [scenarios/](../scenarios/README.md) on the RTL |
 | [test_rnd.py](test_rnd.py) | 3 | random UART, SPI and I2C traffic |
-| [test_usecases.py](test_usecases.py) | 2 | an I2C sensor that stretches one read; UART, SPI and I2C loaded in turn |
-| [test_extras.py](test_extras.py) | 22 | 1-Wire, DShot, LEDs, infrared, meters, DALI, CEC, SENT, Wiegand, I2S, servo |
-| [test_f11.py](test_f11.py) | 13 | HX711, MAX7219, TM1637, S/PDIF, SSI, BiSS, Profibus, UPDI, SWIM, SD, J1850 |
-| [test_f12.py](test_f12.py) | 12 | IRIG-B, PSI5, S.BUS, SpaceWire, quad flash, Differential Manchester, LTC |
+| [test_usecases.py](test_usecases.py) | 2 | an I2C sensor that stretches one read; UART, SPI and I2C loaded in<br>turn |
+| [test_extras.py](test_extras.py) | 22 | 1-Wire, DShot, LEDs, infrared, meters, DALI, CEC, SENT, Wiegand,<br>I2S, servo |
+| [test_f11.py](test_f11.py) | 13 | HX711, MAX7219, TM1637, S/PDIF, SSI, BiSS, Profibus, UPDI, SWIM,<br>SD, J1850 |
+| [test_f12.py](test_f12.py) | 12 | IRIG-B, PSI5, S.BUS, SpaceWire, quad flash, Differential<br>Manchester, LTC |
 | [test_trial_tdm.py](test_trial_tdm.py) | 3 | TDM audio, drawn for the flexibility trial |
 | [test_trial_lpc.py](test_trial_lpc.py) | 3 | LPC, drawn for the flexibility trial |
 | [test_trial_em4100.py](test_trial_em4100.py) | 3 | EM4100, drawn for the flexibility trial |
 | [test_trial_qi.py](test_trial_qi.py) | 3 | Qi backchannel, drawn for the flexibility trial |
 | [test_trial_maple.py](test_trial_maple.py) | 3 | SEGA Maple, drawn for the flexibility trial |
+| [test_slow_host.py](test_slow_host.py) | 5 | the trial programs behind a host that is slow |
 | [jspe_arb/test_jspe_arb.py](unit/jspe_arb/test_jspe_arb.py) | 9 | block test: who may read the program memory |
 | [jspe_engine/test_jspe_engine.py](unit/jspe_engine/test_jspe_engine.py) | 12 | block test: an engine against recorded runs of the simulator |
 | [jspe_eth_rx/test_jspe_eth_rx.py](unit/jspe_eth_rx/test_jspe_eth_rx.py) | 6 | block test: the Ethernet receiver against known frames |
@@ -82,11 +83,12 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [jspe_link/test_jspe_link.py](unit/jspe_link/test_jspe_link.py) | 5 | block test: the host link, with a host that sends UART bytes |
 | [jspe_pins/test_jspe_pins.py](unit/jspe_pins/test_jspe_pins.py) | 7 | block test: input filter and output pads |
 | [jspe_sig/test_jspe_sig.py](unit/jspe_sig/test_jspe_sig.py) | 8 | block test: the shared flags |
-| [cycles_rtl.py](cycles_rtl.py) | 6 | cycle counts of five scenarios, RTL against simulator; `make cycles-rtl` |
+| [cycles_rtl.py](cycles_rtl.py) | 6 | cycle counts of five scenarios, RTL against simulator;<br>`make cycles-rtl` |
+| [real_rate_rtl.py](real_rate_rtl.py) | 2 | EM4100 and Qi at their real bit rate; `make real-rate` |
 | [interop_openocd.py](interop_openocd.py) | 3 | OpenOCD debugs through the simulated pads; `make interop` |
 | [interop_usbip.py](interop_usbip.py) |  | Linux detects the USB device of the simulator; `make interop-usbip` |
 | [interop_usbip_rtl.py](interop_usbip_rtl.py) | 1 | the same with the RTL; `make interop-usbip-rtl` |
-| [interop_arp_rtl.py](interop_arp_rtl.py) | 1 | Linux resolves the chip's address over Ethernet; `make interop-arp-rtl` |
+| [interop_arp_rtl.py](interop_arp_rtl.py) | 1 | Linux resolves the chip's address over Ethernet;<br>`make interop-arp-rtl` |
 | [power_gl.py](power_gl.py) | 3 | activity of the netlist for the power figures; `make power-vcd` |
 | [power_replay.py](power_replay.py) | 1 | replays recorded workloads on the netlist; `make power-replay` |
 | [sigrok_hook.py](sigrok_hook.py) |  | records the pads for sigrok |

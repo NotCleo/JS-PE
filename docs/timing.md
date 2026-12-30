@@ -39,6 +39,17 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 - The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock.
 - Setting the clock on the board: [wiring 7.4](wiring.md#74-clock).
 
+### Mixing clocks
+
+The chip has one clock, so all programs of an image run at the same one.
+
+- Most programs take their times from `CLK_HZ`. Two different values in one image are an error of the assembler.
+- 40 of the 112 programs have no `CLK_HZ`. 21 of them hold times in clocks, chosen for 50 MHz: `i2c_ctrl.s` with `TLOW` and `THIGH`, for example.
+- In an image for 40 MHz such a program would run at 0.8 times its speed. The assembler does not notice it.
+- The scenario runner and `scn_load.py check` refuse such an image until every one of these times is set, for example with `-D i2c_ctrl.s:TLOW=58 -D i2c_ctrl.s:THIGH=26`.
+- The names are in [image_rules.py](../host/image_rules.py). The other 19 programs follow a clock from outside or only count clocks, so they need nothing.
+- An image that you assemble by hand and load yourself is not checked.
+
 ### 2.1 The host link: 16, 8 or 4 clocks per bit
 
 The host link is a UART whose bit time is a whole number of chip clocks: 16 after reset, 8 or 4 when the host asks for it.

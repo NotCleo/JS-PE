@@ -12,12 +12,12 @@
 | File | Bench it describes | Programs (engine) | RTL |
 |---|---|---|---|
 | [uart_echo.yaml](uart_echo.yaml) | a UART that sends and receives at 1 Mbaud | `uart_tx.s` (0), `uart_rx.s` (1) | yes |
-| [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same time | `can.s` (0, 1), `uart_tx.s` (2), `uart_rx.s` (3) | yes |
-| [i2c_sensor_stretch.yaml](i2c_sensor_stretch.yaml) | an I2C sensor that holds the clock low on the third read | `i2c_tgt.s` (0) | yes |
-| [bridge_uart_spi.yaml](bridge_uart_spi.yaml) | a bridge from UART to SPI, without the host | `bridge_uart_spi.s` (0, 1) | no |
-| [fault_campaign_uart.yaml](fault_campaign_uart.yaml) | a UART sender that puts errors in 6 of 24 characters | `uart_tx.s` (0), `uart_rx.s` (1) | no |
-| [meter.yaml](meter.yaml) | a meter for the low and high times of a square wave | `meter.s` (0) | no |
-| [uart_monitor.yaml](uart_monitor.yaml) | a listener on both lines of a UART link | `uart_mon.s` (0, 1) | no |
+| [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same<br>time | `can.s` (0, 1), `uart_tx.s` (2),<br>`uart_rx.s` (3) | yes |
+| [i2c_sensor_stretch.yaml](i2c_sensor_stretch.yaml) | an I2C sensor that holds the clock low on<br>the third read | `i2c_tgt.s` (0) | yes |
+| [bridge_uart_spi.yaml](bridge_uart_spi.yaml) | a bridge from UART to SPI, without the host | `bridge_uart_spi.s` (0, 1) | yes |
+| [fault_campaign_uart.yaml](fault_campaign_uart.yaml) | a UART sender that puts errors in 6 of 24<br>characters | `uart_tx.s` (0), `uart_rx.s` (1) | yes |
+| [meter.yaml](meter.yaml) | a meter for the low and high times of a<br>square wave | `meter.s` (0) | yes |
+| [uart_monitor.yaml](uart_monitor.yaml) | a listener on both lines of a UART link | `uart_mon.s` (0, 1) | yes |
 | [usb_enum.yaml](usb_enum.yaml) | a USB low-speed device that a host detects | `usb_ls.s` (0, 1) | no |
 
 All run at 50 MHz, `usb_enum` at 48 MHz.
@@ -26,14 +26,14 @@ All run at 50 MHz, `usb_enum` at 48 MHz.
 
 | File | Pins | Stimulus | Expected traffic |
 |---|---|---|---|
-| uart_echo | `ui_in[7]` in<br>`uo_out[0]` out | the host sends 6 bytes<br>a partner sends 5 bytes | the 6 bytes on the pad, bit time within 2 %<br>the 5 bytes at the host |
-| can_uart | `uio[4]` CAN bus<br>`ui_in[7]`, `uo_out[0]` UART | our frame 0x123 and a node's frame 0x0F8, 8 bytes each<br>16 UART bytes each way, partner 2 % slow | the node gets our frame and acknowledges it<br>we get both frames<br>all UART bytes on both sides |
-| i2c_sensor_stretch | `uio[6]` SCL<br>`uio[5]` SDA | a controller reads register 0 of address 0x48 four times<br>a fault word asks for a stretch | the four values<br>the third read is held 3 850 to 3 950 clocks longer, no other |
-| bridge_uart_spi | `ui_in[7]` UART in<br>`uio[3]` clock, `uio[0]` select, `uio[1]` data | 10 UART bytes, sender 2 % slow | the same 10 bytes as SPI words, mode 0 |
-| fault_campaign_uart | jumper `uo_out[0]` to `ui_in[7]` | 24 characters with parity<br>6 faults chosen by seed 2026 | each fault seen once, at its character, as the right error |
-| meter | `ui_in[0]` | a square wave, 300 clocks high, 500 low | 300 and 500, each within 1 clock |
-| uart_monitor | `ui_in[7]`, `ui_in[6]`, nothing driven | two senders at once, one 2 % fast, one 2 % slow | both conversations, 4 and 6 bytes |
-| usb_enum | `uio[4]`, `uio[5]` | a host resets and enumerates the device<br>one packet is damaged | the host retries, sets address 7 and reads the descriptors |
+| uart_echo | `ui_in[7]` in<br>`uo_out[0]` out | the host sends 6 bytes<br>a partner sends 5 bytes | the 6 bytes on the pad, bit time<br>within 2 %<br>the 5 bytes at the host |
+| can_uart | `uio[4]` CAN bus<br>`ui_in[7]`, `uo_out[0]` UART | our frame 0x123 and a node's<br>frame 0x0F8, 8 bytes each<br>16 UART bytes each way,<br>partner 2 % slow | the node gets our frame and<br>acknowledges it<br>we get both frames<br>all UART bytes on both sides |
+| i2c_sensor_stretch | `uio[6]` SCL<br>`uio[5]` SDA | a controller reads register 0<br>of address 0x48 four times<br>a fault word asks for a<br>stretch | the four values<br>the third read is held 3 850 to<br>3 950 clocks longer, no other |
+| bridge_uart_spi | `ui_in[7]` UART in<br>`uio[3]` clock, `uio[0]`<br>select, `uio[1]` data | 10 UART bytes, sender 2 % slow | the same 10 bytes as SPI words,<br>mode 0 |
+| fault_campaign_uart | jumper<br>`uo_out[0]` to `ui_in[7]` | 24 characters with parity<br>6 faults chosen by seed 2026 | each fault seen once, at its<br>character, as the right error |
+| meter | `ui_in[0]` | a square wave, 300 clocks<br>high, 500 low | 300 and 500, each within 1 clock |
+| uart_monitor | `ui_in[7]`, `ui_in[6]`,<br>nothing driven | two senders at once, one 2 %<br>fast, one 2 % slow | both conversations, 4 and<br>6 bytes |
+| usb_enum | `uio[4]`, `uio[5]` | a host resets and enumerates<br>the device<br>one packet is damaged | the host retries, sets address 7<br>and reads the descriptors |
 
 Every file also demands `clean`: no byte lost in a full queue and no stopped engine. All but one also demand that no instruction was late.
 
@@ -57,7 +57,7 @@ make scenario S=scenarios/uart_echo.yaml
 make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 ```
 
-- The first line uses the simulator and takes about a second. The second uses the RTL and takes about 6 seconds.
+- The first line uses the simulator and takes about a second. The second uses the RTL and takes 5 to 20 seconds, depending on the file.
 - Both end with `PASS`. The RTL run compares all output pads with the simulator in every clock.
 - `BACKEND=rtl` works for the files with "yes" in the last column of the first table.
 - Each `expect` prints one line with what was measured. A wrong value or the time limit gives `FAIL`.

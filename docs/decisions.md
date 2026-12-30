@@ -1181,7 +1181,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal method (Phase 8, formal/PLAN.md): property wrappers formal/fv_<block>.v around the unmodified RTL; internal signals reached with yosys `expose` and abstractions with `cutpoint` in the .sby script; engines abc pdr (prove), smtbmc yices (bmc/cover); tools ~/tools/oss-cad-suite (sby/yosys 0.70; system yosys 0.33 too old).
+- Formal method (Phase 8, formal/PLAN.md): property wrappers `formal/fv_<block>.v` around the unmodified RTL; internal signals reached with yosys `expose` and abstractions with `cutpoint` in the .sby script; engines abc pdr (prove), smtbmc yices (bmc/cover); tools ~/tools/oss-cad-suite (sby/yosys 0.70; system yosys 0.33 too old).
 - Rejected: `ifdef FORMAL` asserts in src/ (RTL freeze), `bind` (needs Verific, not in open yosys)
 
 ### D107
@@ -1234,7 +1234,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal mutant runs are reproducible (user request): `make mutate B=<block>` (scripts/mutate.py) plants every mutant of formal/mutants/<block>.yaml (exact old/new text, optional task, depth, reason for an equivalent survivor), runs the block's prove task(s), prints tried / caught / survivors with reason and regenerates the block's line in the Mutants list of formal/RESULTS.md; caught = a prove task fails with a counterexample (an induction-only failure is reported as unproven). arb and seq lists recovered from the 2026-11-19 scratch runs; seq reproduces as 47/49 caught with 2 equivalent (the earlier note said 46/49, 3 equivalent: miscount).
+- Formal mutant runs are reproducible (user request): `make mutate B=<block>` (scripts/mutate.py) plants every mutant of `formal/mutants/<block>.yaml` (exact old/new text, optional task, depth, reason for an equivalent survivor), runs the block's prove task(s), prints tried / caught / survivors with reason and regenerates the block's line in the Mutants list of formal/RESULTS.md; caught = a prove task fails with a counterexample (an induction-only failure is reported as unproven). arb and seq lists recovered from the 2026-11-19 scratch runs; seq reproduces as 47/49 caught with 2 equivalent (the earlier note said 46/49, 3 equivalent: miscount).
 - Rejected: a random mutation generator (unreadable mutants, equivalents not explained)
 - Affects: formal: all blocks
 
@@ -1965,7 +1965,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- I-11 doc lint (scripts/doc_lint.py, CI job docs/doc_lint): repo paths cited in README, docs/*.md, docs/spec (links, relative links, backticked paths) exist; run IDs exist on GitHub (--runs, gh); counts in README §1/§8, VERIFICATION §2 and the ARCHITECTURE block table equal their sources (formal/RESULTS.md sections and mutant list, @cocotb.test in test/ and test/unit, pytest --collect-only); info.md step 2 and HOSTIF 6 keep the load order; README §8 and VERIFICATION §2 carry 'as of <commit>'.
+- I-11 doc lint (scripts/doc_lint.py, CI job docs/doc_lint): repo paths cited in README, docs/*.md, docs/spec (links, relative links, backticked paths) exist; run IDs exist on GitHub (--runs, gh); counts in README §1/§8, VERIFICATION §2 and the ARCHITECTURE block table equal their sources (formal/RESULTS.md sections and mutant list, @cocotb.test in test/ and test/unit, pytest --collect-only); info.md step 2 and HOSTIF 6 keep the load order; README §8 and VERIFICATION §2 carry 'as of `<commit>`'.
 - A pattern that stops matching is a finding. decisions.md is skipped (dated log).
 - Fixed: 55->66 RTL system tests (README and VERIFICATION 45/45 'make test' resolved; 45/45 stays the GL count of the sign-off netlist), 149->183 properties, 211->244 covers, 213->274 mutants (270 caught, 4 equivalent), swtest 1 337 + 85 slow (slow ones not run today: 'pass' only claimed for 1 337), timer/link rows; README 'Not claimed' line.
 - Not done: running the doc shell blocks.
@@ -3439,7 +3439,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-10
 
-- Gate-level simulation starts from random power-up state by default (test-only, no src/ change): test/Makefile (GATES=yes, GL_RAND ?= 1) builds the cell library with the PDK UDP ihp_dff_r replaced by test/gl_rand.v jspe_gl_dff_r (same pins, 0/1 behaviour as the UDP, X-pessimistic on an X clock or reset), and the vendored SRAM model fills its array and read register `dr_r`; every value comes from one $random stream in tb.v seeded by +JSPE_SEED (a fresh random seed per make run unless JSPE_SEED=<n> is given), printed at time 0.
+- Gate-level simulation starts from random power-up state by default (test-only, no src/ change): test/Makefile (GATES=yes, GL_RAND ?= 1) builds the cell library with the PDK UDP ihp_dff_r replaced by test/gl_rand.v jspe_gl_dff_r (same pins, 0/1 behaviour as the UDP, X-pessimistic on an X clock or reset), and the vendored SRAM model fills its array and read register `dr_r`; every value comes from one $random stream in tb.v seeded by +JSPE_SEED (a fresh random seed per make run unless `JSPE_SEED=<n>` is given), printed at time 0.
 - Reason: the models' X power-up is not what silicon does (random 0/1), and with mapping-dependent mux X pessimism it gave lockstep "got X" divergences that are not design bugs (D439: random power-up GL 32/32, RTL random init 104/104).
 - The build fails if the netlist has a latch or set flop the rewrite does not cover.
 - GL_RAND=0 keeps the PDK X power-up (X-propagation check).
@@ -3983,7 +3983,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-16
 
-- doc_lint headline test counts stay as frozen: trial tests (test_trial_<pool id>) and the tests listed in POST_FREEZE are counted and printed apart.
+- doc_lint headline test counts stay as frozen: trial tests (`test_trial_<pool id>`) and the tests listed in POST_FREEZE are counted and printed apart.
 - Rejected: editing the headline numbers during the trial (docs frozen) or skipping the count check
 
 ### D539
@@ -4022,7 +4022,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-19
 
-- Headline counts are the totals of the CI runs, trial and later tests included (supersedes the split of D538): README, VERIFICATION, WRITEUP and FLEXIBILITY_TRIAL share one "Counts as of <commit>" line with the run ids; doc_lint checks that the four lines are equal and match the collected tests and formal results.
+- Headline counts are the totals of the CI runs, trial and later tests included (supersedes the split of D538): README, VERIFICATION, WRITEUP and FLEXIBILITY_TRIAL share one "Counts as of `<commit>`" line with the run ids; doc_lint checks that the four lines are equal and match the collected tests and formal results.
 - Sign-off runs on branches stay cited, with branch and commit in LOG_INDEX.
 - Rejected: keeping 176 / 3 562 beside 191 / 4 044 (two counts for one run)
 
@@ -4144,7 +4144,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-23
 
 - READMEs name no commit id, CI run id or PR number in their text: runs are plain links (`[gds run](URL)`), dates and the tag `rtl-freeze` say which design.
-- The ids stay in docs/verification.md, writeup.md, FLEXIBILITY_TRIAL.md and log_index.md. doc_lint: no "as of <commit>" stamp wanted in README.md, its "Counts as of" line must equal the other three with the ids taken out, and an id in any README is a finding.
+- The ids stay in docs/verification.md, writeup.md, FLEXIBILITY_TRIAL.md and log_index.md. doc_lint: no "as of `<commit>`" stamp wanted in README.md, its "Counts as of" line must equal the other three with the ids taken out, and an id in any README is a finding.
 
 ### D559
 
@@ -4231,7 +4231,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-24
 
-- `make check` stays green after `new_protocol.py --dry <name>`: doc_lint leaves a reader's own protocols out of its test counts, that is test_trial_<name> files with a program and a name outside the trial pool, and the test_header_words case of that program.
+- `make check` stays green after `new_protocol.py --dry <name>`: doc_lint leaves a reader's own protocols out of its test counts, that is `test_trial_<name>` files with a program and a name outside the trial pool, and the test_header_words case of that program.
 - Pool ids and test files without a program still count
 - Rejected: telling readers to expect a red check
 - Reason: the first command after the template should not fail
@@ -4846,6 +4846,50 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader needs one command to find and run everything
 - Cost: 2 scripts, one CI job of a few minutes on every push, no chip change
 - Affects: D593, D594
+
+### D628
+
+2026-12-29
+
+- Placeholders such as `<name>` are in backticks on every page: GitHub drops them in plain text as an unknown HTML tag. The scripts that write diagrams/README.md and formal/RESULTS.md do the same, and doc_lint fails on a new one.
+- Rejected: `&lt;name&gt;` in the text (hard to read in the source, and commands belong in backticks anyway)
+- Reason: a command without its placeholder is wrong when a reader copies it
+- Cost: 3 scripts, no chip change
+- Affects: D595
+
+### D629
+
+2026-12-30
+
+- Two more rules of a whole image, in host/image_rules.py: open drain on a uo_out pad, and a program with times for 50 MHz in an image for another clock. The scenario runner and `scn_load.py check` refuse both.
+- The second rule needs a table: which constants of the 40 programs without CLK_HZ set a time. `scn_load.py check` fails when a new program without CLK_HZ is not in it. Delays that may be longer than the default are not asked for.
+- Rejected: a check in the assembler (frozen); CLK_HZ in all 40 programs (changes tested programs)
+- Reason: both mistakes gave a wrong signal without a message
+- Cost: 1 file, no chip change
+- Affects: D225, D567
+
+### D630
+
+2026-12-30
+
+- More runs on the RTL: plan case C1 (four engines, every partner active for 200 000 clocks, 20 000 at gate level), a slow host for each trial program, lp_rx.s next to Ethernet frames, four more scenario files, and em4100 and qi at their real rate (`make real-rate`, a job of the weekly full run, not part of `make test`).
+- C1 compares each engine with a run of its program alone in the ISS: same inputs, same slot phase, same pads in every clock.
+- lp_rx.s stays as it is: it reports a group of frames as "bad" and sets its overrun flag, and the link stays up.
+- The arming sweep covers the five trial programs too, with their .s files unchanged. The sweep's bookkeeping kept one decision per branch and judged a loop of several passes with the last one; it now follows them in order. No bound of the assembler was wrong.
+- New system tests are counted apart (NEW_SYSTEM and NEW_SLOW in doc_lint) until the counts line in misc.md is renewed with a final run.
+- Rejected: the real-rate runs in `make test` (15 minutes for two tests)
+- Cost: 3 test files, no chip change
+- Affects: D100, D538, D565
+
+### D631
+
+2026-12-30
+
+- The prompt list leaves out six more prompts, those about the work that D557 withdrew, and the page now says how many prompts are left out as a whole.
+- A clone of this repository beside the checkout counts as the project in the log scripts, as a worktree does.
+- Rejected: removing single sentences about it from other prompts (a prompt is shown as typed or not at all)
+- Cost: 0, no chip change
+- Affects: D557, D587
 
 ### D632
 

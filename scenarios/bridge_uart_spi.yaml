@@ -2,7 +2,7 @@
 # 1 Mbaud in (sender 2 % slow), SPI BIT 8 out. Board: UART source on ui_in[7]; SPI target on the uio Pmod.
 name: bridge_uart_spi
 clk_hz: 50000000
-backends: [iss, board]
+backends: [iss, rtl, board]
 programs:
   - {file: bridge_uart_spi.s, engines: [0, 1], D: {UBIT: 50, BIT: 8}}
 gpio: {rp: ["ui_in[7]"]}

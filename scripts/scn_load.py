@@ -1,13 +1,15 @@
 # Loading of every scenario image through the host-link model of the ISS (docs/spec/cycles_design.md 4), exact clocks.
 # usage: scn_load.py <out.json> [-j N]    or: scn_load.py check   (build every program and every scenario: one CRC/LFSR user per
-# chip, and no code in the data region of docs/spec/memmap.md next to another program)
+# chip, no code in the data region of docs/spec/memmap.md next to another program, no open drain on uo_out, and no program with
+# times for 50 MHz next to one built for another clock)
 import csv, glob, json, os, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "sw"))
+sys.path[:0] = [os.path.join(ROOT, "sw"), os.path.join(ROOT, "host")]
 from jspe_asm import Assembler, AsmError, decode     # noqa: E402
 from jspe_iss import Chip, HostLink, play_bin, ESC   # noqa: E402
+import image_rules                                   # noqa: E402
 
 CSV = os.path.join(ROOT, "docs", "scenarios", "scenarios.csv")
 PROG = os.path.join(ROOT, "docs", "spec", "programs")
@@ -55,11 +57,20 @@ def above(img, limit):
 def check():
     # every program and every scenario builds and keeps both rules; an image that breaks a rule is found
     limit, bad = mem_data(), []
-    progs = sorted(glob.glob(os.path.join(PROG, "*.s")))
+    progs, own = sorted(glob.glob(os.path.join(PROG, "*.s"))), {}
     for p in progs:
-        bad += ["program: " + x for x in above(Assembler([(p, open(p).read())], {}).run(), limit)]
+        g = Assembler([(p, open(p).read())], {}).run()
+        own[os.path.basename(p)] = g.clk
+        bad += ["program: " + x for x in above(g, limit) + image_rules.uo_open_drain(g)]
+    names = {p for p, c in own.items() if c is None}
+    if names != set(image_rules.IN_CLOCKS):
+        bad.append("host/image_rules.py IN_CLOCKS is not the list of programs without CLK_HZ: %s" % sorted(names ^ set(image_rules.IN_CLOCKS)))
+
+    def clocks(r, g):
+        return image_rules.mixed_clock({p: own[p] for p in r["program"].split()}, options(r), g.clk)
     imgs = {r["id"]: image(r) for r in rows()}
-    bad += ["scenario %s: %s" % (i, x) for i, g in imgs.items() if g for x in above(g, limit)]
+    bad += ["scenario %s: %s" % (i, x) for i, g in imgs.items() if g for x in above(g, limit) + image_rules.uo_open_drain(g)]
+    bad += ["scenario %s: %s" % (r["id"], x) for r in rows() if imgs[r["id"]] for x in clocks(r, imgs[r["id"]])]
     try:
         image({"id": "self-test", "program": "uart_frm.s uart_gap.s", "options": "uart_frm.s:CRC=1 uart_gap.s:MODBUS=1"})
         bad.append("self-test: two LFSR users were not refused")
@@ -69,17 +80,28 @@ def check():
     for prog, opts in (("uart_tx.s", "uart_tx.s:ORG=%d" % limit), ("maple.s uart_tx.s", "uart_tx.s:ENG=1")):
         if not above(image({"id": "self-test", "program": prog, "options": opts}), limit):
             bad.append("self-test: code above the data limit was not found: " + prog)
+    od = Assembler([("od.s", ".engine 0\n.pad uo2, p0, od\n.entry a\na: jmp a\n")], {}).run()
+    if not image_rules.uo_open_drain(od):
+        bad.append("self-test: open drain on uo_out was not found")
+    r = {"id": "self-test", "program": "uart_tx.s pwm.s", "options": "uart_tx.s:CLK_HZ=40000000 pwm.s:ENG=1 pwm.s:ORG=200"}
+    if not clocks(r, image(r)) or clocks(dict(r, options=r["options"] + " pwm.s:PERIOD=800"), image(r)):
+        bad.append("self-test: a program with times for 50 MHz in a 40 MHz image was not found, or refused with its times set")
     n = sum(g is not None for g in imgs.values())
-    print("\n".join(bad) or "%d programs and %d scenario images built: one LFSR user each, no code at or above word %d next to another program"
+    print("\n".join(bad) or "%d programs and %d scenario images built: one LFSR user each, no code at or above word %d next to another program, "
+          "no open drain on uo_out, no mixed clocks"
           % (len(progs), n, limit))
     return bool(bad)
+
+
+def options(row):
+    return dict(x.split("=", 1) for x in re.sub(r"\[[^]]*\]", "", row["options"]).split())
 
 
 def image(row):
     # the scenario's image: program files, -D options, and a pad move given as [pads: file.s uioA=uioB ...]
     if row["program"] == "none":
         return None
-    defs = dict(x.split("=", 1) for x in re.sub(r"\[[^]]*\]", "", row["options"]).split())
+    defs = options(row)
     mv = re.search(r"\[pads: (\S+) ([^]]*)\]", row["options"])
     src = []
     for p in row["program"].split():

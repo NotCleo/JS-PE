@@ -4,7 +4,7 @@
 # Board: Pmod jumper uo_out[0] -> ui_in[7].
 name: fault_campaign_uart
 clk_hz: 50000000
-backends: [iss, board]
+backends: [iss, rtl, board]
 programs:
   - {file: uart_tx.s, engines: [0], D: {FAULTS: 1, PARITY: 1}}
   - {file: uart_rx.s, engines: [1], D: {ORG: 64, PARITY: 1}}
