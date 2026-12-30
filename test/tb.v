@@ -46,7 +46,7 @@ module tb ();
 `endif
 
 `ifdef JSPE_SDF
-  // sdf.yaml (D454, D635): slow- or fast-corner SDF on the netlist, timing checks by scripts/sdf_prep.py + test/sdf_check.v
+  // sdf.yaml (D454, D640): slow- or fast-corner SDF on the netlist, timing checks by scripts/sdf_prep.py + test/sdf_check.v
   integer tchk_n, tchk_start, x_n;
   real    setup_min, hold_min;
   reg [8*64-1:0] setup_at, hold_at;

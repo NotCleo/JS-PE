@@ -4917,3 +4917,15 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a finding about other people's code has to hold without our harness
 - Cost: about 700 lines of test code, no chip change
 - Affects: D632
+
+### D640
+
+2026-12-30
+
+- Revisits D454, which left the fast corner of the SDF simulation to STA. sdf.yaml now runs the same 10 tests at `nom_fast_1p32V_m40C` too, from the layout run that signs off (its files expire on 2027-03-14).
+- The fast corner reads the smallest delay of each min:typ:max triple and the fastest SRAM output bit (`SDF_COL=min`); the limits stay the largest.
+- Result: 10 of 10 tests pass with 0 violations; least simulated margins 0.350 ns hold and 9.915 ns setup (sdf run 52761953508). STA gives 0.102 ns hold slack over all paths
+- Rejected: the typical corner (both extremes are now run), other power-up seeds
+- Reason: hold is judged at the fast corner, and a slower clock does not cure a hold fault. STA rests on one tool and one set of constraints; the simulation uses other code for the checks (test/sdf_check.v). D454 rejected the corner because STA covers it, not because a run would add nothing
+- Cost: 10 more jobs per sdf run, no chip change
+- Affects: D454

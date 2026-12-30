@@ -2521,7 +2521,7 @@ Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
-| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (verification.md section 13), the typical one has none. |
 
 </details>
 

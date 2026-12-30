@@ -89,7 +89,7 @@ power-replay: $(IVL)/vvp ## power workloads, inputs from the ISS, netlist output
 	@GL_MAKE="$(RPL_ARGS)" python3 scripts/power_scn.py replay -j $(J) --shard $(SHARD)
 
 # back-annotated gate level (D454): build/sdf/flow.sdf = SDF of the netlist's GDS run at one corner; SDF_COL=min for the
-# fast corner (shortest delays, D635), max for the slow one
+# fast corner (shortest delays, D640), max for the slow one
 SDF_COL ?= max
 SDF = $(CURDIR)/build/sdf
 CELLS_V = $(addprefix $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_,udp.v stdcell.v)

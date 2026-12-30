@@ -2,7 +2,7 @@
 # usage: sdf_prep.py <in.sdf> <netlist.v> <sram model.v> <out dir> [min|max]   (D454): <out dir>/top.sdf, checks.v, net.v, sram.v
 # Three gaps of Icarus Verilog closed outside the simulator: (1) an unconditional IOPATH overwrites every COND IOPATH in
 # front of it, so it is moved before them; (2) IOPATH to a bit of a bus is a syntax error (SRAM
-# A_DOUT[k]), so the 16 entries become one with the slowest (min: the fastest, D635) value of each edge; (3) TIMINGCHECK is ignored, so every SETUP / HOLD / WIDTH entry of a live
+# A_DOUT[k]), so the 16 entries become one with the slowest (min: the fastest, D640) value of each edge; (3) TIMINGCHECK is ignored, so every SETUP / HOLD / WIDTH entry of a live
 # pin becomes a checker instance on the annotated pins (test/sdf_check.v). Negative limits count as 0.
 # The SRAM model loses its timing checks (newer Icarus rejects $setuphold on a bus); its *_DELAY nets become the pins.
 # For speed (annotation searches every instance): INTERCONNECT entries of 0.000 ns and the filler / decap cells are dropped.
