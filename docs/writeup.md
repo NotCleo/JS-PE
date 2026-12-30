@@ -42,7 +42,7 @@ We wrote down four ways to build such a chip and compared them on paper before a
 
 **A single event CPU.** One processor with timed pin channels can compute anything. But each reaction then depends on the length of the other handlers, so adding a second protocol can break the first, and USB low speed was out of reach on paper.
 
-**An embedded FPGA.** A fabric runs any logic. In our area it came to about 160 logic cells by estimate, enough for one small protocol at a time.
+**An embedded FPGA.** A fabric runs any logic. In our area it came to [about 160 LUT sites by estimate](history/arch_candidates.md#4-rejected-early-efpga-fabric), enough for one small protocol at a time.
 
 **Guarded engines, our choice.** The waiting instruction is itself the armed response, so the reaction needs no fetch and no polling loop, whatever the protocol is. Three rules make it dependable:
 
@@ -54,7 +54,7 @@ The price is 512 words for all programs together and one shared CRC unit. Every 
 
 ## What this architecture makes possible
 
-On paper, none of the other three candidates offered all of these at once. The test beside each one runs on the RTL in step with the simulator.
+These are uses of the design we built. The other candidates were compared with it only on paper, on harder protocol cases ([stress-case matrix](history/arch_candidates.md#5-stress-case-matrix)). The test beside each use runs on the RTL in step with the simulator.
 
 | Capability | How it works | Test |
 |---|---|---|
@@ -73,7 +73,7 @@ Four commands go from a name to a program that runs on the RTL. The template sta
 
 ```sh
 python3 sw/trial/new_protocol.py --dry demo
-python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
+mkdir -p build && python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
 JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
 make test-par M=test_trial_demo J=1
 ```
@@ -104,7 +104,7 @@ Our own choice of examples proves little about protocols nobody planned for. So 
 
 **Before the draw.** We published a pool of 25 protocols that the repository did not contain, with the required role, content and rate of each. Six pass criteria went with it: a clean build, the simulator, the RTL, the gate-level netlist, an independent decoder, and no change to the chip or the tools. There is no partial pass and no second draw.
 
-**The draw.** A public random beacon, drand, published its value for a round we had named nine days earlier. [draw.py](../sw/trial/draw.py) sorts the pool by a hash of that value and takes the first five, so anyone can repeat the draw. Each protocol then had 72 hours.
+**The draw.** A public random beacon, drand, published its value for a round we had named on 8 December ([commit 87655f5](https://github.com/NotCleo/JS-PE/commit/87655f5)), nine days earlier. [draw.py](../sw/trial/draw.py) sorts the pool by a hash of that value and takes the first five, so anyone can repeat the draw. Each protocol then had 72 hours.
 
 **The result.** TDM audio, EM4100, Qi backchannel and SEGA Maple passed; LPC failed. The five programs took about 3 h 50 min, including a review, and no frozen file changed. EM4100 and Qi ran on the RTL and the netlist with scaled bit times, which the rules allow below 10 kbit/s, and all partners were models.
 

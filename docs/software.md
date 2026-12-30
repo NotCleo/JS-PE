@@ -63,7 +63,7 @@ The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-num
 - Language: [instruction set](isa.md#7-assembler). Building an image from several programs: [protocols](protocols.md#5-building-an-image).
 
 ```sh
-python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
 # 8 words, 1 engines, 1 deadlines ok
 ```
 

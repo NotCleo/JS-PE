@@ -114,9 +114,17 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | Run behind each number | [log of CI runs](docs/log_index.md) | - |
 | Everything else | [index of all pages, deliverables and folders](docs/README.md) | [all drawings](https://notcleo.github.io/cleo-gallery/#index) |
 
-## Run anything
+## Run it
 
-Start with [`./cleo.sh`](cleo.sh); the [start-here guide](template/README.md) goes step by step from a fresh clone to your own protocol and the board.
+One script, [cleo.sh](cleo.sh), runs every task. This line gets the repository and lists the tasks:
+
+```sh
+git clone https://github.com/NotCleo/JS-PE && cd JS-PE && ./cleo.sh list
+```
+
+In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
+
+With Docker or native tools, and on to your own protocol and the board: [start-here guide](template/README.md).
 
 ## Repository
 

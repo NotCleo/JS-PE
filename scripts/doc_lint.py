@@ -535,8 +535,8 @@ def check_runs(texts, out):
 
 
 def check_run_index(out):
-    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
-    ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
+    # every CI run id in README.md or a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
+    ls = subprocess.run(["git", "ls-files", "-z", "docs", "README.md"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
         if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith((PROMPTS, "docs/ci/")):
@@ -573,7 +573,8 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
             if p == "README.md" and "[submission-v" in line:  # the submission table states the commit of a tag (D581)
                 continue
             for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
-                out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
+                if (p, m) != ("docs/writeup.md", "87655f5"):  # the commit that fixed the trial's rules before the draw is evidence by its date (D626)
+                    out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
 
 
 def check_small_tables(out):  # D626: every figure in the three small tables of README.md is on the page its table links

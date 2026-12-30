@@ -78,7 +78,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Deliverable | Where | What it is |
 |---|---|---|
 | RTL | [src/](../src), [module guide](architecture.md#3-modules) | 19 Verilog-2005 modules, frozen |
-| Layout: GDS, OAS, LEF, netlist | [final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | artifacts `tt_submission` and `GDS_logs` |
+| Layout: GDS, OAS, LEF, netlist | [layout run of the submission](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | artifacts `tt_submission` and `GDS_logs` |
 | Layout settings and constraints | [config.json](../src/config.json), [files/05_CONSTRAINTS](../files/05_CONSTRAINTS/README.md) | clock, die, macro placement, margins, SDC |
 | Hardcaml port | [src_hardcaml/](../src_hardcaml/README.md) | the same 19 modules in OCaml, proven equivalent |
 | Start-here guide | [template/](../template/README.md) | from clone to your own protocol to the board |

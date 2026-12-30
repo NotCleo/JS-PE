@@ -65,47 +65,47 @@ What CI taught us:
 
 <!-- ci_stats:begin -->
 
-- **1 838 runs** from 2026-11-14 to 2026-12-28: 1 529 passed, 116 failed, 192 were cancelled, 1 never started.
-- Started by: push 1 524, pull request 263, by hand 48, by the weekly timer 3.
+- **1 871 runs** from 2026-11-14 to 2026-12-29: 1 562 passed, 116 failed, 192 were cancelled, 1 never started.
+- Started by: push 1 548, pull request 269, by hand 51, by the weekly timer 3.
 - Busiest day: 2026-12-16 with 219 runs.
 
 **Per workflow**
 
 | Workflow | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
 |---|---:|---:|---:|---:|---:|---:|
-| [verify](../.github/workflows/verify.yaml) | 291 | 212 | 9 | 70 | 96 % | 14 788 |
-| [gds](../.github/workflows/gds.yaml) | 100 | 48 | 36 | 16 | 57 % | 10 890 |
-| [test](../.github/workflows/test.yaml) | 286 | 246 | 4 | 36 | 98 % | 8 905 |
-| [interop](../.github/workflows/interop.yaml) | 270 | 258 | 2 | 10 | 99 % | 3 286 |
-| [sdf](../.github/workflows/sdf.yaml) | 24 | 16 | 3 | 5 | 84 % | 2 814 |
-| [workspace](../.github/workflows/workspace.yaml) | 29 | 21 | 0 | 8 | 100 % | 2 727 |
-| [docs](../.github/workflows/docs.yaml) | 528 | 434 | 56 | 37 | 89 % | 1 088 |
-| [full](../.github/workflows/full.yaml) | 9 | 7 | 1 | 1 | 88 % | 764 |
+| [verify](../.github/workflows/verify.yaml) | 296 | 217 | 9 | 70 | 96 % | 14 947 |
+| [gds](../.github/workflows/gds.yaml) | 101 | 49 | 36 | 16 | 58 % | 11 028 |
+| [test](../.github/workflows/test.yaml) | 289 | 249 | 4 | 36 | 98 % | 8 951 |
+| [interop](../.github/workflows/interop.yaml) | 273 | 261 | 2 | 10 | 99 % | 3 324 |
+| [workspace](../.github/workflows/workspace.yaml) | 34 | 26 | 0 | 8 | 100 % | 3 282 |
+| [sdf](../.github/workflows/sdf.yaml) | 25 | 17 | 3 | 5 | 85 % | 3 043 |
+| [docs](../.github/workflows/docs.yaml) | 533 | 439 | 56 | 37 | 89 % | 1 102 |
+| [full](../.github/workflows/full.yaml) | 10 | 8 | 1 | 1 | 89 % | 900 |
 | [power](../.github/workflows/power.yaml) | 32 | 26 | 2 | 4 | 93 % | 374 |
-| [hardcaml](../.github/workflows/hardcaml.yaml) | 25 | 23 | 1 | 1 | 96 % | 268 |
-| [freeze](../.github/workflows/freeze.yaml) | 131 | 131 | 0 | 0 | 100 % | 104 |
-| [neteq](../.github/workflows/neteq.yaml) | 20 | 16 | 1 | 3 | 94 % | 89 |
-| [spice](../.github/workflows/spice.yaml) | 12 | 11 | 0 | 1 | 100 % | 8 |
-| removed workflows | 81 | 80 | 1 | 0 | 99 % | 485 |
-| **All** | **1 838** | **1 529** | **116** | **192** | **93 %** | **46 589** |
+| [hardcaml](../.github/workflows/hardcaml.yaml) | 27 | 25 | 1 | 1 | 96 % | 289 |
+| [freeze](../.github/workflows/freeze.yaml) | 133 | 133 | 0 | 0 | 100 % | 104 |
+| [neteq](../.github/workflows/neteq.yaml) | 22 | 18 | 1 | 3 | 95 % | 98 |
+| [spice](../.github/workflows/spice.yaml) | 14 | 13 | 0 | 1 | 100 % | 15 |
+| removed workflows | 82 | 81 | 1 | 0 | 99 % | 485 |
+| **All** | **1 871** | **1 562** | **116** | **192** | **93 %** | **47 942** |
 
 **Length of a passed run**
 
 | Workflow | Median run | Longest run |
 |---|---:|---:|
-| verify | 51.5 min | 159 min |
-| gds | 120.5 min | 425 min |
-| test | 21.4 min | 96 min |
+| verify | 48.6 min | 159 min |
+| gds | 120.9 min | 425 min |
+| test | 21.0 min | 96 min |
 | interop | 8.8 min | 60 min |
-| sdf | 157.0 min | 273 min |
-| workspace | 125.6 min | 150 min |
+| workspace | 125.5 min | 150 min |
+| sdf | 175.3 min | 273 min |
 | docs | 0.9 min | 48 min |
-| full | 107.1 min | 137 min |
+| full | 112.9 min | 137 min |
 | power | 10.6 min | 34 min |
 | hardcaml | 8.9 min | 34 min |
 | freeze | 0.2 min | 16 min |
 | neteq | 4.2 min | 10 min |
-| spice | 0.7 min | 1 min |
+| spice | 0.7 min | 5 min |
 | removed workflows | 4.6 min | 36 min |
 
 **Per month**
@@ -113,7 +113,7 @@ What CI taught us:
 | Month | Runs | Passed | Failed | Cancelled | Success rate | Minutes |
 |---|---:|---:|---:|---:|---:|---:|
 | 2026-11 | 183 | 117 | 58 | 8 | 67 % | 4 727 |
-| 2026-12 | 1 655 | 1 412 | 58 | 184 | 96 % | 41 862 |
+| 2026-12 | 1 688 | 1 445 | 58 | 184 | 96 % | 43 215 |
 
 <!-- ci_stats:end -->
 
@@ -134,6 +134,7 @@ Many failed gds runs are layout trials, not faults: see [Dropped experiments](#d
 | **final:** 193/193 system tests at RTL, the random, trial and use-case ones included; 65 block tests | [run 52238829528, test](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) (main `68f2f6f`): test_summary `PASS 193, FAIL 0, SKIP 0 of 193`; job unit: 9 blocks, 65 pass |
 | **final:** 193/193 system tests at gate level, random power-up; Tiny Tapeout precheck passes | [run 52238805297, gds](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (main `68f2f6f`): gl_summary `PASS 193, FAIL 0, SKIP 0 of 193`, job precheck |
 | **final:** setup 2.061 / 6.195 / 6.046 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.102 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 33 473 standard cells, 2 573 flip-flops, 10.86 mW, DRC, LVS, antenna 0 | same run: `runs/wokwi/final/metrics.json` of artifact GDS_logs (TT action `ttihp27a`, LibreLane 3.1.0, PDK e73adb4), read by range requests |
+| **submission:** layout, precheck and 193/193 system tests at gate level on the commit of the tag `submission-v2`; `src/` is the same as in the final gds run above | [run 52278803811, gds](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) (main `98e6bea`): gl_summary `PASS 193, FAIL 0, SKIP 0 of 193`, jobs gds and precheck |
 | **final:** all 704 slow assembler / simulator tests | [run 52247960300, full](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) (main `68f2f6f`), jobs slow (8 shards): 704 pass, 0 fail |
 | **final:** random traffic 17 400/17 400 (ISS, 200 seeds x 87) and 60/60 (RTL, 20 seeds x 3); random full chip: 200 seeds, 27.9 M clk; engine lockstep: 250 + 62 seeds x 20 000 clk, 6 240 000 clk | same run, jobs rnd, rnd-rtl, fullchip and lockstep: 0 fail |
 | **final:** every system test on the netlist of the final gds run: 193/193 on each of seeds 1, 2 and 3 with random power-up; X start-up (`GL_RAND=0`): 190 pass, 3 fail, X pessimism (D439, D441; [verification.md](verification.md) section 8) | same run, jobs gl (3 seeds x 6 shards) and gl-x (set not to fail the run) |
