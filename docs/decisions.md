@@ -4917,3 +4917,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a finding about other people's code has to hold without our harness
 - Cost: about 700 lines of test code, no chip change
 - Affects: D632
+
+### D634
+
+2026-12-30
+
+- Joybus, controller side, is added as a worked example of a protocol the chip was not made for: docs/spec/programs/joybus_dev.s, 90 words, 1 engine, 0 cells, no change to src/, the assembler, the simulator or isa.yaml.
+- Needed by: nothing else in the repository; docs/demo_new_protocol.md follows it from the description to the RTL, `./cleo.sh demo-joybus` and a job of the docs workflow replay it.
+- The counts of the submitted set (112 programs, 130 rows, tests) stay as they are; doc_lint leaves out a protocol made with `new_protocol.py --dry` also when its program is named `<name>_<role>.s`.
+- The generator puts a new RTL test module in front of the list in test/Makefile, as the comment there asks; it was appended, and a full run would then have imported the file of the same name in sw/tests.
+- A scenario partner `joybus` in host/scenario.py; `make scenario BACKEND=rtl VCD=<file>` records the pads for a decoder of one's own.
+- Rejected: two engines, one per direction (one has the time: the longest path takes 69 of 99 clocks); waiting for the low line only (a host byte at the wrong moment would hide the 1 µs low of a first bit that is 1, so the program looks at the timer)
+- Reason: the trial's protocols were drawn from a list; a reader can follow this one from an empty file
+- Cost: 90 of 512 words while loaded; one CI job of under 10 minutes
+- Affects: D421, D568, D627
