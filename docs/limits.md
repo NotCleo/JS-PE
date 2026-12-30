@@ -13,6 +13,7 @@ What is not claimed for Cleo, and why.
 | Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
+| Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](bugs.md#b109)). |
 
 ## Timing and power
 
@@ -24,7 +25,7 @@ What is not claimed for Cleo, and why.
 | IR drop of the whole chip | The [analysis](power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
-| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#21-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
+| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
 - Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
@@ -98,7 +99,7 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Two independent readings of the spec | Simulator and RTL follow the same one. |
+| Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
 | A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. |
@@ -156,7 +157,7 @@ Per program: [protocols 3](protocols.md#3-families).
 
 | Strength | Limitation |
 |---|---|
-| RTL compared with the ISS on all 24 output pad bits in every clock | ISS and RTL follow one reading of the spec |
+| RTL compared with the ISS on all 24 output pad bits in every clock,<br>and the ISS with a second model written from the documents | an error in the documents, or one that both<br>readings share |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the<br>protocols |
 | outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
 

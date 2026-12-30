@@ -19,6 +19,7 @@
 | [isa_def.py](isa_def.py) | generated tables | encodings for the assembler and the simulator; do not edit |
 | [pio_emu.py](pio_emu.py) | model of the RP2350's programmable IO | lets the tests run the fast host link clock by clock |
 | [tests/](tests) | tests of all of this and of every program | see below |
+| [indep/](indep/) | second model of the chip, with a differential test | written from the documents alone; compares every output pad with the simulator in every clock |
 | [trial/draw.py](trial/draw.py) | the draw of the flexibility trial | picks five protocols from a public random number, so nobody can choose |
 | [trial/new_protocol.py](trial/new_protocol.py) | start of a new protocol | makes program, design note and tests from the template |
 | [trial/template/](trial/template) | the template | a working UART stub: `prog.s`, `design.md`, tests for simulator and RTL, a reference decoder |

@@ -27,7 +27,7 @@ real-rate: ## em4100 and qi once each at their real bit rate on the RTL (test/re
 	@$(MAKE) -s test-par M=real_rate_rtl J=2 PAR_TMO=7200
 
 SEED ?= 1
-edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/verification.md 21)
+edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/verification.md 22)
 	@JSPE_EDGE_DELAY=$(SEED) $(MAKE) -s test-par M=$(M) J=$(J)
 
 # Verilator: 16 M clocks are hours in Icarus. ECHO_BYTES=<n> for a shorter run
