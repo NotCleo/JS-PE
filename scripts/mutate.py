@@ -21,14 +21,15 @@ def apply_edits(src, m):
 def run(block, cfg, sby, files, i, m):
     name = m["name"]
     tasks = m.get("tasks") or ([m["task"]] if "task" in m else cfg["tasks"])
-    src, err = apply_edits(open(f"src/{cfg['rtl']}").read(), m)
+    rtl = m.get("rtl", cfg["rtl"])                      # file of this mutant, in src/ or (program words, D636) in formal/
+    src, err = apply_edits(open(next(p for p in (f"src/{rtl}", f"formal/{rtl}") if os.path.exists(p))).read(), m)
     if src is None:
         return name, "error", err
     d = os.path.join(BUILD, f"mut_{block}", f"{i:02d}_{name}")
     os.makedirs(d)
     for f in files:
         p = os.path.normpath(os.path.join("formal", f))
-        txt = src if os.path.basename(p) == cfg["rtl"] else open(p).read()
+        txt = src if os.path.basename(p) == rtl else open(p).read()
         open(os.path.join(d, os.path.basename(p)), "w").write(txt)
     s = sby.split("[files]")[0] + "[files]\n" + "\n".join(os.path.basename(f) for f in files) + "\n"
     depth = m.get("depth", cfg.get("depth"))
