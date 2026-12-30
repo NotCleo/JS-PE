@@ -36,6 +36,7 @@ Mutants of `formal/mutants/<block>.yaml` (caught = a prove task fails with a cou
 - sig: 10 tried, 10 caught (2026-12-08)
 - timer: 20 tried, 20 caught (2026-12-09)
 - top: 11 tried, 11 caught (2026-12-18)
+- uart_tx: 26 tried, 25 caught, 1 survivors (1 equivalent: tick_early) (2026-12-30)
 
 ## alu (2026-11-30)
 
@@ -347,3 +348,22 @@ Other covers: c_resume@7
 | a_rst | rst_n low 3 clk earlier (2-FF sync, pad register): reset values from any state | PASS PASS | k-induction k=4 (base 6); bmc depth 40 (whole chip minus the memory and the negedge RX sampler (its s_neg free) from an arbitrary state, 3-clock reset, then the host silent) | c_rst@3 |
 | a_safe | after a reset a pad drives nothing (uio oe 0, out 0; uo 0) until the host writes its PAD with en = 1 | PASS PASS | k-induction k=4 (base 6); bmc depth 40 (whole chip minus the memory and the negedge RX sampler (its s_neg free) from an arbitrary state, 3-clock reset, then the host silent) | c_safe@3 c_safe_uo@3 |
 | h_en | a PAD en bit is set only by an enabling write since the last reset | PASS PASS | k-induction k=4 (base 6); bmc depth 40 (whole chip minus the memory and the negedge RX sampler (its s_neg free) from an arbitrary state, 3-clock reset, then the host silent) | c_en@2 |
+## uart_tx (2026-12-30)
+
+| property | meaning | result | depth | covers (step) |
+|---|---|---|---|---|
+| a_b2b | a byte waiting at the stop bit follows with no gap | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_b2b@165 |
+| a_drive | the pin is driven from RUN on | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_drive@28 |
+| a_frame | start bit 0, 8 data bits LSB first, stop bit 1, each exactly BIT clocks | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_frame@164 |
+| a_quiet | nothing else is touched | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_quiet@164 |
+| a_start | the line falls only for a byte taken from the FIFO | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_start@49 |
+| a_take | no byte is taken before the one in front of it is on the line | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_take@41 |
+| a_wait | on an idle line a waiting byte starts within WAIT = 21 clocks | PASS PASS PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there); k-induction k=14 (base 14); bmc depth 150 (no induction facts, judges the planted errors; prove has no limit) | c_wait@49 |
+| h_conf | configuration registers keep the values of the init words | PASS | k-induction k=14 (base 14) | c_conf@50 |
+| h_frm | bit timer, bit counter and shift register follow the bit on the line | PASS | k-induction k=14 (base 14) | c_frm@99 |
+| h_ftch | the engine holds and fetches only words of the program, each at its own address | PASS | k-induction k=14 (base 14) | c_ftch@37 |
+| h_hav | a taken byte is in S exactly while the start bit is awaited | PASS | k-induction k=14 (base 14) | c_hav@42 |
+| h_idle | the wait so far, by program step | PASS | k-induction k=14 (base 14) | c_idle@42 |
+| h_pcs | the program counter follows the bit on the line | PASS | k-induction k=14 (base 14) | c_pcs@154 |
+| h_pref | the next word is there before the bit ends | PASS | k-induction k=14 (base 14) | c_pref@59 |
+| h_run | reset, the 7 init words and RUN leave the engine in the state i_run | PASS | bmc depth 29 (ends at RUN, clock 26 after reset; prove takes over from the state proven there) | c_run@28 |

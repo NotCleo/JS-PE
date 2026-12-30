@@ -161,7 +161,7 @@ From [formal/RESULTS.md](../formal/RESULTS.md) (blocks last run 2026-11-19 to 20
 - Free: the byte, the host's timing, which memory slots the engine owns (at least one) and their phase, registers without a reset, all pads and flags.
 - Assumed: the 8 program words and the 7 init words as the assembler writes them ([formal_prog.py](../scripts/formal_prog.py), compared in `make check`); init words 3 clocks apart; no stop, step or clear after RUN; FIFO and arbiter as proven in their own blocks; the RX FIFO does not overflow.
 - Not shown: other bit times, parity, two stop bits, CTS, other programs, the way from the engine to the pad.
-- One program: @P@ properties, @C@ covers; 26 planted errors, 25 caught, 1 equivalent. 10 of them change a word of the program, the others the RTL. These numbers are not in the table above.
+- One program: 15 properties, 15 covers; 26 planted errors, 25 caught, 1 equivalent. 9 of them change a word of the program, the others the RTL. These numbers are not in the table above.
 
 ## 4. Timing, physical and power sign-off
 

@@ -1,5 +1,6 @@
 # planted errors for formal/uart_tx.sby (make mutate B=uart_tx): in the RTL blocks of the engine and in the program and init
-# words (rtl: uart_tx_prog.vh); old = exact text, must occur once. Judged by init (the state after RUN) and wave (the waveform, no induction facts)
+# words (rtl: uart_tx_prog.vh); old = exact text, must occur once. Judged by init (reset, init words and RUN
+# lead to the state i_run; so the three errors in init words end there) and wave (the waveform, no induction facts)
 rtl: jspe_timer.v
 tasks: [init, wave]
 mutants:
@@ -17,7 +18,7 @@ mutants:
   - {name: byte_not_taken, rtl: jspe_engine.v, old: "assign rx_rd    = (fire & is_strm & ir[8] & hrx) | apull_stb;", new: "assign rx_rd    = apull_stb;"}
   - {name: tick_is_tock, rtl: jspe_seq.v, old: "wire [9:0]  live = {tock, tick, fall, rise};", new: "wire [9:0]  live = {tick, tock, fall, rise};"}
   - {name: loop_once, rtl: jspe_seq.v, old: "wire loop_adv   = loop & ((rr == LOOP_REP & loop_end) |", new: "wire loop_adv   = loop & ((rr == LOOP_REP) |"}
-  - {name: jump_past_pull, rtl: jspe_seq.v, old: "  wire [8:0] ftarget = pf_jmp ? fp + {{2{pf[6]}}, pf[6:0]} + 9'd1 : pf[8:0];", new: "  wire [8:0] ftarget = pf_jmp ? fp + {{2{pf[6]}}, pf[6:0]} + 9'd4 : pf[8:0];"}
+  - {name: jump_off_by_one, rtl: jspe_seq.v, old: "  wire [8:0] pcrel = pc + pcx + 9'd1;", new: "  wire [8:0] pcrel = pc + pcx + (f_jf ? 9'd2 : 9'd1);"}
   - {name: jrx_inverted, rtl: jspe_seq.v, old: "      COND_HRX:  jcond = hrx;", new: "      COND_HRX:  jcond = ~hrx;"}
   - {name: prefetch_lost, rtl: jspe_seq.v, old: "      else if (take_pf) ir <= pf;", new: "      else if (take_pf) ir <= hr;"}
   - {name: w_no_start_bit, rtl: uart_tx_prog.vh, old: "prog_word = 16'h0401;", new: "prog_word = 16'h0801;"}

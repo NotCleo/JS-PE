@@ -176,7 +176,7 @@ module fv_uart_tx (
                && shcfg == 11'h017 && tapcfg == 8'd0;
   // instruction, prefetched word and arriving word are the program words at PC and at FP
   wire [8:0] at = irv ? fp : pc;
-  wire i_fetch = pc < N_PROG && (fp == pc + 9'd1 || (irv && pc == 9'd6 && fp == 9'd0))   // or the folded jmp idle
+  wire i_fetch = pc < N_PROG && fp == pc + 9'd1     // no jmp of this program is folded: jrx ends before the next word is there
                  && (!irv || ir == prog_word(pc[2:0]))
                  && (!pfv || (irv && (fp >= N_PROG || pf == prog_word(fp[2:0]))))
                  && (!fl_v || at >= N_PROG || (rd_q && ad_q == at[2:0]));
@@ -212,7 +212,7 @@ module fv_uart_tx (
     h_idle: assert (infr || (pc == 9'd0 ? wt <= WAIT - 5'd16 : pc == 9'd1 ? wt <= WAIT - 5'd11 : wt + tm < WAIT));  // the wait so far, by program step
 `endif
 `else
-    if (t == T_RUN + 1) h_run: assert (i_run);  // reset, the 7 init words and RUN leave the engine in the state i_run
+    h_run: assert (t != T_RUN + 1 || i_run);  // reset, the 7 init words and RUN leave the engine in the state i_run
 `endif
   end
 `ifdef COVER

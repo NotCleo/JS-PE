@@ -4926,9 +4926,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Planned as a bounded proof; it closes by k-induction, so it has no limit in time. `init` proves from reset that RUN finds the engine in a known state, `prove` starts there. The helper invariants tie program counter, prefetch, bit timer and shift register to the bit on the line.
 - WAIT = 21 clocks from a waiting byte to its start bit is exact for one slot in four: 20 fails, and a cover reaches 21.
 - formal/uart_tx_prog.vh is written by the assembler (scripts/formal_prog.py), and `make check` fails if it is stale.
-- Planted errors are judged by a bounded run without the invariants, so "caught" means a wrong waveform and not a broken helper. scripts/mutate.py takes `rtl` per mutant, so that program words can be changed too.
+- Planted errors are judged by a bounded run without the invariants, so "caught" means a wrong waveform and not a broken helper. The three in init words are caught by `init`: the state at RUN is not the expected one. scripts/mutate.py takes `rtl` per mutant, so that program words can be changed too.
 - Its numbers stay apart from those of the 15 RTL blocks (scripts/doc_lint.py).
+- A planted error in the folded-jump path survived even the induction. The solver showed why: no jump of this program is folded, because `jrx` ends before the next word is there. The error now sits in the jump path that runs.
 - Rejected: BIT as a free value (the bit clock is a load value in the program, each one is its own proof), the whole chip (link, FIFO and arbiter have their own proofs), btormc, bitwuzla and boolector (slower than yices here)
 - Reason: until now the proofs covered blocks only, and nothing showed that they are enough to make a program right
-- Cost: @T@ in the formal job, no chip change
+- Cost: about 3 minutes in the formal job, no chip change
 - Affects: D106, D109
