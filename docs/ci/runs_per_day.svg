@@ -13,52 +13,53 @@
 <text x="38.0" y="86.0" text-anchor="end" fill="#666666" font-size="12">200</text>
 <path d="M44 50.0h600" stroke="#e4e4e4" stroke-width="1"/>
 <text x="38.0" y="54.0" text-anchor="end" fill="#666666" font-size="12">250</text>
-<path d="M45.0 210v-6.6q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v6.6z" fill="#257de0"><title>2026-11-14: 15 runs</title></path>
-<path d="M58.3 210v-4.7q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v4.7z" fill="#257de0"><title>2026-11-15: 12 runs</title></path>
-<path d="M71.7 210v-16.2q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v16.2z" fill="#257de0"><title>2026-11-16: 30 runs</title></path>
-<text x="77.3" y="228.0" text-anchor="middle" fill="#666666" font-size="12">16 Nov</text>
-<path d="M85.0 210v-6.0q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v6.0z" fill="#257de0"><title>2026-11-17: 14 runs</title></path>
-<path d="M98.3 210v-16.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v16.8z" fill="#257de0"><title>2026-11-18: 31 runs</title></path>
-<path d="M111.7 210v-7.2q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v7.2z" fill="#257de0"><title>2026-11-19: 16 runs</title></path>
-<path d="M125.0 210v-3.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v3.4z" fill="#257de0"><title>2026-11-20: 10 runs</title></path>
-<text x="170.7" y="228.0" text-anchor="middle" fill="#666666" font-size="12">23 Nov</text>
-<path d="M178.3 210v-0.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-11-24: 6 runs</title></path>
-<path d="M191.7 210v-10.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v10.4z" fill="#257de0"><title>2026-11-25: 21 runs</title></path>
-<path d="M205.0 210v-2.1q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v2.1z" fill="#257de0"><title>2026-11-26: 8 runs</title></path>
-<path d="M218.3 210v0.0q0 -2.6 2.6 -2.6h6.2q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-11-27: 4 runs</title></path>
-<path d="M231.7 210v0.0q0 -1.9 1.9 -1.9h7.5q1.9 0 1.9 1.9v0.0z" fill="#257de0"><title>2026-11-28: 3 runs</title></path>
-<path d="M245.0 210v0.0q0 -2.6 2.6 -2.6h6.2q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-11-29: 4 runs</title></path>
-<path d="M258.3 210v-2.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v2.8z" fill="#257de0"><title>2026-11-30: 9 runs</title></path>
-<text x="264.0" y="228.0" text-anchor="middle" fill="#666666" font-size="12">30 Nov</text>
-<path d="M271.7 210v-18.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v18.8z" fill="#257de0"><title>2026-12-01: 34 runs</title></path>
-<path d="M285.0 210v-0.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-12-02: 6 runs</title></path>
-<path d="M298.3 210v-0.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-12-03: 6 runs</title></path>
-<path d="M311.7 210v-2.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v2.8z" fill="#257de0"><title>2026-12-04: 9 runs</title></path>
-<path d="M325.0 210v-4.0q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v4.0z" fill="#257de0"><title>2026-12-05: 11 runs</title></path>
-<path d="M338.3 210v0.0q0 -2.6 2.6 -2.6h6.2q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-12-06: 4 runs</title></path>
-<path d="M351.7 210v-27.1q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v27.1z" fill="#257de0"><title>2026-12-07: 47 runs</title></path>
-<text x="357.3" y="228.0" text-anchor="middle" fill="#666666" font-size="12">7 Dec</text>
-<path d="M365.0 210v-46.3q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v46.3z" fill="#257de0"><title>2026-12-08: 77 runs</title></path>
-<path d="M378.3 210v-18.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v18.8z" fill="#257de0"><title>2026-12-09: 34 runs</title></path>
-<path d="M391.7 210v-49.5q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v49.5z" fill="#257de0"><title>2026-12-10: 82 runs</title></path>
-<path d="M405.0 210v0.0q0 -0.6 0.6 -0.6h10.1q0.6 0 0.6 0.6v0.0z" fill="#257de0"><title>2026-12-11: 1 runs</title></path>
-<path d="M431.7 210v0.0q0 -0.6 0.6 -0.6h10.1q0.6 0 0.6 0.6v0.0z" fill="#257de0"><title>2026-12-13: 1 runs</title></path>
-<path d="M445.0 210v-17.5q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v17.5z" fill="#257de0"><title>2026-12-14: 32 runs</title></path>
-<text x="450.7" y="228.0" text-anchor="middle" fill="#666666" font-size="12">14 Dec</text>
-<path d="M458.3 210v-67.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v67.4z" fill="#257de0"><title>2026-12-15: 110 runs</title></path>
-<path d="M471.7 210v-137.2q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v137.2z" fill="#257de0"><title>2026-12-16: 219 runs</title></path>
-<path d="M485.0 210v-89.8q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v89.8z" fill="#257de0"><title>2026-12-17: 145 runs</title></path>
-<path d="M498.3 210v-104.5q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v104.5z" fill="#257de0"><title>2026-12-18: 168 runs</title></path>
-<path d="M511.7 210v-59.7q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v59.7z" fill="#257de0"><title>2026-12-19: 98 runs</title></path>
-<path d="M525.0 210v-35.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v35.4z" fill="#257de0"><title>2026-12-20: 60 runs</title></path>
-<path d="M538.3 210v-25.2q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v25.2z" fill="#257de0"><title>2026-12-21: 44 runs</title></path>
-<text x="544.0" y="228.0" text-anchor="middle" fill="#666666" font-size="12">21 Dec</text>
-<path d="M551.7 210v-31.6q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v31.6z" fill="#257de0"><title>2026-12-22: 54 runs</title></path>
-<path d="M565.0 210v-44.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v44.4z" fill="#257de0"><title>2026-12-23: 74 runs</title></path>
-<path d="M578.3 210v-46.9q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v46.9z" fill="#257de0"><title>2026-12-24: 78 runs</title></path>
-<path d="M591.7 210v-82.1q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v82.1z" fill="#257de0"><title>2026-12-25: 133 runs</title></path>
-<path d="M605.0 210v-3.4q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v3.4z" fill="#257de0"><title>2026-12-26: 10 runs</title></path>
-<path d="M618.3 210v-55.9q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v55.9z" fill="#257de0"><title>2026-12-27: 92 runs</title></path>
-<path d="M631.7 210v-13.6q0 -3.0 3.0 -3.0h5.3q3.0 0 3.0 3.0v13.6z" fill="#257de0"><title>2026-12-28: 26 runs</title></path>
-<text x="637.3" y="228.0" text-anchor="middle" fill="#666666" font-size="12">28 Dec</text>
+<path d="M45.0 210v-6.6q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v6.6z" fill="#257de0"><title>2026-11-14: 15 runs</title></path>
+<path d="M58.0 210v-4.7q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v4.7z" fill="#257de0"><title>2026-11-15: 12 runs</title></path>
+<path d="M71.1 210v-16.2q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v16.2z" fill="#257de0"><title>2026-11-16: 30 runs</title></path>
+<text x="76.6" y="228.0" text-anchor="middle" fill="#666666" font-size="12">16 Nov</text>
+<path d="M84.1 210v-6.0q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v6.0z" fill="#257de0"><title>2026-11-17: 14 runs</title></path>
+<path d="M97.2 210v-16.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v16.8z" fill="#257de0"><title>2026-11-18: 31 runs</title></path>
+<path d="M110.2 210v-7.2q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v7.2z" fill="#257de0"><title>2026-11-19: 16 runs</title></path>
+<path d="M123.3 210v-3.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v3.4z" fill="#257de0"><title>2026-11-20: 10 runs</title></path>
+<text x="167.9" y="228.0" text-anchor="middle" fill="#666666" font-size="12">23 Nov</text>
+<path d="M175.4 210v-0.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-11-24: 6 runs</title></path>
+<path d="M188.5 210v-10.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v10.4z" fill="#257de0"><title>2026-11-25: 21 runs</title></path>
+<path d="M201.5 210v-2.1q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v2.1z" fill="#257de0"><title>2026-11-26: 8 runs</title></path>
+<path d="M214.6 210v0.0q0 -2.6 2.6 -2.6h5.9q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-11-27: 4 runs</title></path>
+<path d="M227.6 210v0.0q0 -1.9 1.9 -1.9h7.2q1.9 0 1.9 1.9v0.0z" fill="#257de0"><title>2026-11-28: 3 runs</title></path>
+<path d="M240.7 210v0.0q0 -2.6 2.6 -2.6h5.9q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-11-29: 4 runs</title></path>
+<path d="M253.7 210v-2.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v2.8z" fill="#257de0"><title>2026-11-30: 9 runs</title></path>
+<text x="259.2" y="228.0" text-anchor="middle" fill="#666666" font-size="12">30 Nov</text>
+<path d="M266.7 210v-18.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v18.8z" fill="#257de0"><title>2026-12-01: 34 runs</title></path>
+<path d="M279.8 210v-0.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-12-02: 6 runs</title></path>
+<path d="M292.8 210v-0.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v0.8z" fill="#257de0"><title>2026-12-03: 6 runs</title></path>
+<path d="M305.9 210v-2.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v2.8z" fill="#257de0"><title>2026-12-04: 9 runs</title></path>
+<path d="M318.9 210v-4.0q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v4.0z" fill="#257de0"><title>2026-12-05: 11 runs</title></path>
+<path d="M332.0 210v0.0q0 -2.6 2.6 -2.6h5.9q2.6 0 2.6 2.6v0.0z" fill="#257de0"><title>2026-12-06: 4 runs</title></path>
+<path d="M345.0 210v-27.1q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v27.1z" fill="#257de0"><title>2026-12-07: 47 runs</title></path>
+<text x="350.5" y="228.0" text-anchor="middle" fill="#666666" font-size="12">7 Dec</text>
+<path d="M358.0 210v-46.3q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v46.3z" fill="#257de0"><title>2026-12-08: 77 runs</title></path>
+<path d="M371.1 210v-18.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v18.8z" fill="#257de0"><title>2026-12-09: 34 runs</title></path>
+<path d="M384.1 210v-49.5q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v49.5z" fill="#257de0"><title>2026-12-10: 82 runs</title></path>
+<path d="M397.2 210v0.0q0 -0.6 0.6 -0.6h9.8q0.6 0 0.6 0.6v0.0z" fill="#257de0"><title>2026-12-11: 1 runs</title></path>
+<path d="M423.3 210v0.0q0 -0.6 0.6 -0.6h9.8q0.6 0 0.6 0.6v0.0z" fill="#257de0"><title>2026-12-13: 1 runs</title></path>
+<path d="M436.3 210v-17.5q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v17.5z" fill="#257de0"><title>2026-12-14: 32 runs</title></path>
+<text x="441.8" y="228.0" text-anchor="middle" fill="#666666" font-size="12">14 Dec</text>
+<path d="M449.3 210v-67.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v67.4z" fill="#257de0"><title>2026-12-15: 110 runs</title></path>
+<path d="M462.4 210v-137.2q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v137.2z" fill="#257de0"><title>2026-12-16: 219 runs</title></path>
+<path d="M475.4 210v-89.8q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v89.8z" fill="#257de0"><title>2026-12-17: 145 runs</title></path>
+<path d="M488.5 210v-104.5q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v104.5z" fill="#257de0"><title>2026-12-18: 168 runs</title></path>
+<path d="M501.5 210v-59.7q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v59.7z" fill="#257de0"><title>2026-12-19: 98 runs</title></path>
+<path d="M514.6 210v-35.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v35.4z" fill="#257de0"><title>2026-12-20: 60 runs</title></path>
+<path d="M527.6 210v-25.2q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v25.2z" fill="#257de0"><title>2026-12-21: 44 runs</title></path>
+<text x="533.1" y="228.0" text-anchor="middle" fill="#666666" font-size="12">21 Dec</text>
+<path d="M540.7 210v-31.6q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v31.6z" fill="#257de0"><title>2026-12-22: 54 runs</title></path>
+<path d="M553.7 210v-44.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v44.4z" fill="#257de0"><title>2026-12-23: 74 runs</title></path>
+<path d="M566.7 210v-46.9q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v46.9z" fill="#257de0"><title>2026-12-24: 78 runs</title></path>
+<path d="M579.8 210v-82.1q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v82.1z" fill="#257de0"><title>2026-12-25: 133 runs</title></path>
+<path d="M592.8 210v-3.4q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v3.4z" fill="#257de0"><title>2026-12-26: 10 runs</title></path>
+<path d="M605.9 210v-55.9q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v55.9z" fill="#257de0"><title>2026-12-27: 92 runs</title></path>
+<path d="M618.9 210v-27.1q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v27.1z" fill="#257de0"><title>2026-12-28: 47 runs</title></path>
+<text x="624.4" y="228.0" text-anchor="middle" fill="#666666" font-size="12">28 Dec</text>
+<path d="M632.0 210v-4.7q0 -3.0 3.0 -3.0h5.0q3.0 0 3.0 3.0v4.7z" fill="#257de0"><title>2026-12-29: 12 runs</title></path>
 </svg>

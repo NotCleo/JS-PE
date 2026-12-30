@@ -14,6 +14,7 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 - [7. Clock and bit-rate calculations](#7-clock-and-bit-rate-calculations)
 - [8. ASIC terms used here](#8-asic-terms-used-here)
 - [9. CI workflows](#9-ci-workflows)
+- [10. Look at the layout](#10-look-at-the-layout)
 
 ## 1. Goals and results
 
@@ -291,3 +292,24 @@ GitHub keeps them for 90 days; no workflow sets another time.
 - verify has a switch for the mutation runs, which are off by default. full takes the number of the layout run whose netlist it tests.
 - full also starts by itself every Sunday at 03:00 UTC.
 - sdf, neteq and power read the netlist of the sign-off run, not the newest one. Its number is written in the workflow file.
+
+## 10. Look at the layout
+
+Two viewers show the final layout in a browser, with nothing to install:
+
+- [Tiny Tapeout GDS viewer](https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas): the layout in 3D, all layers.
+- [Tiny Tapeout GDS Explorer](https://gds-explorer.tinytapeout.com/viewer?file=https%3A%2F%2Fnotcleo.github.io%2FJS-PE%2Ftinytapeout.oas&pdk=ihp-sg13cmos5l): the layout simulated transistor by transistor.
+
+The program memory is at the bottom left, the logic in the middle, and fill cells are on the right.
+
+Tips for the GDS viewer:
+
+- Click a cell, then press an arrow key: Left and Right go to the previous and next cell, Up selects the parent.
+- Open the closed folder "Cells/Instances" in the menu and set "Sort By" to "Count": each cell type is listed with its number and a checkbox that hides it.
+- In the folder "Experimental", the slider "Separate layers" moves the metal layers apart, and "Show section" draws a cross-section at the mouse pointer.
+
+Tips for the GDS Explorer:
+
+- In the panel "Controls", type a pin name such as `uo_out` into "Search tree..." and pick an entry below it: the whole net is highlighted.
+- In the panel "Circuit Monitor", click a signal such as `rst_n`, or one bit of `ui_in`, to change its level. The slider "Speed" also starts a paused simulation.
+- The button "POWER NETS" in "Controls" is on at the start. Switch it off to see the signal wires below the power grid.

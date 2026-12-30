@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README: no commit, run or PR ids in any README text), our team's decision count equals decisions.md, every relative link of a tracked .md file resolves, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in log_index.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README and write-up: no commit, run or PR ids in their text), our team's decision count equals decisions.md, every relative link of a tracked .md file resolves, the figures of README's small tables are on the pages they link, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in log_index.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -133,11 +133,6 @@ def facts():
 COUNTS = [
     ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
-    ("README.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
-    ("README.md", r"System tests on the RTL \| ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
-    ("README.md", r"([\d ]+) of ([\d ]+) mutants caught, (\d+) equivalent", ["mut_caught", "mut_tried", "mut_eq"]),
-    ("README.md", r"Formal \| ([\d ]+) properties proven, ([\d ]+) covers", ["props", "covers"]),
-    ("README.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
     ("docs/verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
     ("docs/verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
     ("docs/verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
@@ -152,7 +147,6 @@ COUNTS = [
     ("docs/writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
     ("docs/writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
     ("docs/writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("README.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
     ("docs/verification.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
     ("docs/log_index.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
     ("docs/power.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) stand for the ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
@@ -561,8 +555,8 @@ def check_runs(texts, out):
 
 
 def check_run_index(out):
-    # every CI run id in a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
-    ls = subprocess.run(["git", "ls-files", "-z", "docs"], capture_output=True, text=True, check=True).stdout.split("\0")
+    # every CI run id in README.md or a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
+    ls = subprocess.run(["git", "ls-files", "-z", "docs", "README.md"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
         if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith((PROMPTS, "docs/ci/")):
@@ -592,17 +586,33 @@ def check_mutation(f, out):
 COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), )?expression ([\d ]+)/([\d ]+), toggle ([\d ]+)/([\d ]+)"
 
 
-def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README; link targets may have them (D558)
-    ls = subprocess.run(["git", "ls-files", "*README.md"], capture_output=True, text=True).stdout.split()
+def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README or the write-up; link targets may have them (D558, D626)
+    ls = subprocess.run(["git", "ls-files", "*README.md", "docs/writeup.md"], capture_output=True, text=True).stdout.split()
     for p in ls:
         for n, line in enumerate(open(p, encoding="utf-8"), 1):
             if p == "README.md" and "[submission-v" in line:  # the submission table states the commit of a tag (D581)
                 continue
             for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
-                out.append(f"{p}:{n}: commit, run or PR id '{m}' in a README")
+                if (p, m) != ("docs/writeup.md", "87655f5"):  # the commit that fixed the trial's rules before the draw is evidence by its date (D626)
+                    out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
 
 
-def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-level folder and file has a line (D562, D585, D590)
+def check_small_tables(out):  # D626: every figure in the three small tables of README.md is on the page its table links
+    body = read("README.md").split("## Power, timing and area", 1)[-1].split("\n## ", 1)[0]
+    cells = re.findall(r"(?s)<td[^>]*>(.*?)</td>", body)
+    if len(cells) != 3:
+        out.append(f"README.md: {len(cells)} small tables under 'Power, timing and area', expected 3")
+    for c in cells:
+        page = re.search(r"\]\((docs/\w+\.md)\)", c)
+        figures = re.findall(r"\d[\d ]*(?:\.\d+)? ?(?:mW|ns|%|µm²)|(?<=\| )\d[\d ]+(?= \|)", c)
+        if not page or len(figures) < 3:
+            out.append("README.md: a small table has no page link or fewer than 3 figures")
+            continue
+        text = read(page.group(1)).replace("<br>", " ")
+        out += [f"README.md: {x} is not in {page.group(1)}" for x in figures if not re.search(r"(?<![\d.,])" + re.escape(x) + r"(?!\d)", text)]
+
+
+def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-level folder has a line (D562, D585, D626)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
         out.append(r.stderr.strip())
@@ -651,8 +661,7 @@ def check_info(out):
 # docs/ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("README.md", r"(\d+) logged decisions in \[decisions\.md\]"),
-            ("docs/ai_usage.md", r"(\d+) rows in decisions\.md record a decision of our team"),
+DEC_SAYS = [("docs/ai_usage.md", r"(\d+) rows in decisions\.md record a decision of our team"),
             ("docs/writeup.md", r"(\d+) logged decisions")]
 
 
@@ -703,6 +712,7 @@ def main():
     check_mode_programs(out)
     check_stamps(out)
     check_readme_ids(out)
+    check_small_tables(out)
     check_tree(out)
     check_decisions(out)
     check_private(out)
