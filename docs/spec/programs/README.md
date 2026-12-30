@@ -1,6 +1,6 @@
 # Program sizes and load times
 
-One row for each of the 112 protocol programs in this folder, built with its default options.
+One row for each of the 113 protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../demo_new_protocol.md).
 What each program does: [protocols.md](../../protocols.md).
 
 - Words: 16-bit words of program memory, out of 512. An option (`-D`) can change them.
@@ -53,6 +53,7 @@ What each program does: [protocols.md](../../protocols.md).
 | ISO 7816-3 T=0 character layer: controller or target | [iso7816.s](iso7816.s) | 64 | 262 | 419 | 1.34 | 0.34 |
 | SAE J1850 PWM: peer | [j1850_pwm.s](j1850_pwm.s) | 150 | 519 | 855 | 2.74 | 0.68 |
 | SAE J1850 VPW: peer | [j1850_vpw.s](j1850_vpw.s) | 171 | 617 | 995 | 3.18 | 0.80 |
+| N64 / GameCube controller bus: target | [joybus_dev.s](joybus_dev.s) | 90 | 286 | 495 | 1.58 | 0.40 |
 | JTAG: controller | [jtag_ctrl.s](jtag_ctrl.s) | 23 | 148 | 227 | 0.73 | 0.18 |
 | JTAG TAP emulator: target | [jtag_tap.s](jtag_tap.s) | 94 | 289 | 511 | 1.64 | 0.41 |
 | LIN responder: target | [lin_resp.s](lin_resp.s) | 78 | 282 | 495 | 1.58 | 0.40 |

@@ -221,6 +221,7 @@ dune exec bin/generate.exe -- -o build all
 | [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
 | [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md and the sizes in the folder guides |
+| [formal_prog.py](../scripts/formal_prog.py) | program words of the proof of uart_tx.s, from the assembler |
 | [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
 | [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow |
 | [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |
@@ -233,6 +234,7 @@ dune exec bin/generate.exe -- -o build all
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
 | [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document; breaks long table cells |
 | [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
+| [x_sat.sh](../scripts/x_sat.sh), [x_rec.py](../scripts/x_rec.py), [x_sat.py](../scripts/x_sat.py) | whether a pad of the netlist depends on the unknown power-up bits (`make x-sat`) |
 | [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
 | [pio_check_pico.py](../scripts/pio_check_pico.py) | checks the PIO model against the pico-examples UART programs; needs network once, not in CI |
 | [pio_check_xemu.py](../scripts/pio_check_xemu.py) | checks the PIO model against rp2040-pio-emulator; not in CI |

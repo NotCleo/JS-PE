@@ -342,7 +342,7 @@ def v10_formal():
                        (5, "SymbiYosys → covers", "Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name")]),
             ("Note", [("i", "Top level", "From any state, reset reaches the reset values with no X, and no pad drives until the host enables it."),
                       ("i", "Proves", "The properties hold in every reachable state of each block, not only in the states the tests visit."),
-                      ("i", "Does not prove", "Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
+                      ("i", "Does not prove", "Protocol programs, except uart_tx.s at one setting (docs/verification.md section 3); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
            "v10_formal", "docs/verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby")
 
 

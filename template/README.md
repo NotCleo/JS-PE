@@ -41,6 +41,7 @@ After the [installation](#1-install), one script runs every task of this guide: 
 | You want to | Task |
 |---|---|
 | see that the setup works | `check` |
+| replay how a new protocol was added | `demo-joybus` |
 | run a protocol, or everything that checks it | `run-protocol`, `verify-existing` |
 | write your own and check it | `new-protocol`, `verify-new`, `custom-verify` |
 | see a use of the chip | `scenario`, `application` |
@@ -555,7 +556,8 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.equ NAME, value` | a constant; `-D NAME=value` on the command line replaces it |
 | `.engine`, `.org`, `.entry`, `.pad` | which engine, where in memory, where to start, which pads |
 | `.init` ... `.code` | set-up that the host sends; it takes no program memory |
-| `.deadline n, label` | the instruction at `label` must be armed at most n clocks after the event before; else assembly fails |
+| `.deadline n` | after a guarded instruction: the next guard on the straight path is ready at most n clocks later; else assembly fails |
+| `.deadline n, label` | the same on the path that takes the first conditional jump to `label` |
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another |
 
@@ -583,7 +585,7 @@ next, from the repo root (checklist order):
   JSPE_LINT=error python3 -m pytest sw/tests/test_trial_demo.py
   make -C test COCOTB_TEST_MODULES=test_trial_demo && python3 -m cocotb_tools.check_results test/results.xml
   make gl-all M=test_trial_demo        (netlist first: make gl-fetch RUN=<GDS run of this src/>)
-  make sigrok M=test_trial_demo        (rows 1-15)
+  make sigrok M=test_trial_demo
 ```
 
 - Sections 6.3, 7.1 and 7.2 run the first two checks in short steps. The last two are for a trial row: gate level is [section 7.5](#75-at-gate-level-on-a-fork), sigrok is [section 7.4](#74-with-sigrok).
@@ -596,6 +598,10 @@ next, from the repo root (checklist order):
 | `sw/tests/test_trial_demo.py` | a partner model written from the specification, and the checks |
 | `test/test_trial_demo.py` | the same traffic on the RTL |
 
+- If sigrok has no decoder for your protocol (`sigrok-cli -L` lists them), add `--ref`: you also get `sw/tests/trial_demo_ref.py`, a reference decoder to write yourself, and no sigrok case.
+- If the program is one side of a bus, you may rename it to `demo_dev.s`: change the name in `prog("...")` and `img_of(["..."])` of the two tests as well. `make check` accepts `demo.s` and `demo_<role>.s`.
+- A complete example, from the description of a bus to a pass on the RTL, with every command and its time: [Joybus, a game controller](../docs/demo_new_protocol.md). Replay it with `./cleo.sh demo-joybus`.
+
 The untouched files already pass their tests: they send bytes as a UART at 1 Mbit/s. Change one file at a time and run its test after each change.
 
 ### 6.2 Write the program
@@ -603,7 +609,7 @@ The untouched files already pass their tests: they send bytes as a UART at 1 Mbi
 1. Fill in the design note: signals, idle levels, bit time in clocks at 50 MHz, one frame, and what the partner answers.
 2. Set the constants (`.equ`) and the pads (`.pad`) in the program.
 3. Write the idle state and the start of a frame first, and run the test in 7.1. Then add the data bits, then the end of the frame.
-4. Put `.deadline` after each instruction whose follow-up must be ready in time.
+4. Put `.deadline` after each instruction whose follow-up must be ready in time. For the path of a guarded jump that is taken, such as `@c0 : jlo p0, rx`, put it after the first instruction at the target.
 5. Update the word count in the header line; a test checks it.
 
 What each line of these files does: [protocol/README.md](protocol/README.md). To start from a program close to yours, look in [protocols](../docs/protocols.md).
@@ -649,6 +655,9 @@ make test-par M=test_trial_demo J=1
 ### 7.3 As a scenario
 
 Copy [uart_echo.yaml](../scenarios/uart_echo.yaml), name your program and pads, and run it as in 3.5.
+
+- The runner has partners for UART, CAN, I2C, USB, Joybus, a square wave and a jumper. For another protocol, add a class with `levels()` and `verdict()` to [host/scenario.py](../host/scenario.py) and its name to `PARTNERS`; `JoybusPartner` is a short example around a model of `sw/tests/`.
+- To record the pads for a decoder of your own: `make scenario S=<file> BACKEND=rtl VCD=build/demo.vcd`.
 
 ### 7.4 With sigrok
 
