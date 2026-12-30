@@ -190,7 +190,9 @@ def clock(g, env, was, fires, armed, watched):
     mo, mw = g.memop, was["memop"]
     if (mo and mo["granted"] and not (mw and mw["granted"])) or e == env.owner and env.mem_write is not None and (mw or fires) and mo is None:
         kind = (mo or mw or {"kind": "st"})["kind"]
-        hit((NEXT, "%s granted after %d clk" % (kind, env.cycle - g.cover_mem)))
+        wait = env.cycle - g.cover_mem
+        if wait < 4:                                             # longer only when a test changes the slot map under a running engine
+            hit((NEXT, "%s granted after %d clk" % (kind, wait)))
     name, to = folded(was)
     if name and not watched and not g.pfv and not was["xm"] and was["flight"] is None and (g.FP == to or not g.irv and g.PC == to):
         hit((NEXT, name + " folded"))
