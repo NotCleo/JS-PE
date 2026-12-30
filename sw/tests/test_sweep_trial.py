@@ -39,8 +39,11 @@ def tdm(c, d, r):
     data = tl.tdm_bytes(fr)
     m = Master(fr, r.choice((10, 24.4)), c.cycle + 100.3, drop={1: r.choice((3, 8))})
 
+    t0 = c.cycle
+
     def line(t, ch):
         k, f, s = m.level(t)
+        ch.tx_block[d["ENG_RX"]] = 3000 <= t - t0 < 11000                # host not reading: the bit loop ends only on a full FIFO
         return 0x88 | k << 4 | f << 5 | s << 6, 0xFF
     host = [(0, data[:5]), (3000, data[5:16]), (18000, data[16:])]       # late in a frame, then a silent frame
     drive(c, 32000, line, d["ENG_TX"], host)

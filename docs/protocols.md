@@ -1829,7 +1829,7 @@ Summary (draw order; first pass = time to the first passing version, IST on 2026
 - Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
 
 - Timing: 44 of 112 programs carry 118 `.deadline` checks; the rest rely on the arming sweep and lockstep tests.
-- The five trial programs have no `.deadline` and are not in the sweep, so their timing is shown by their tests only: ISS, RTL and gate level at the stated rates and limits.
+- The five trial programs have no `.deadline`. At the time of the trial they were not in the sweep either, so their timing was shown by their tests only: ISS, RTL and gate level at the stated rates and limits. The sweep was added on 30 December 2026 (see the end of this section).
 
 The decoders of the pool were not dry-run before the draw: that `lpc` cannot decode the cycles its row asks for was found during the trial.
 
