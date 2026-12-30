@@ -94,3 +94,32 @@ say("mcp320x/miso0", "0, no error.", "yes, next read", "nobody")
 say("mcp320x/miso1", "**1023, no error**: the null bit, which is 1 here, is not looked at.", "yes, next read", "nobody")
 say("mcp320x/busy", "**The old value without an error**: the data-ready bit is not looked at.", "yes, next read", "nobody")
 say("mcp320x/miso1-3550", "EIO: both overflow bits set.", "yes, next read", "driver")
+
+# ---------------- USB
+HOST = "host controller (our USB/IP server)"
+CORE = "USB core"
+for k in ("keyboard", "mouse", "generic"):
+    say("usbhid-%s/good" % k, "Bound; every report arrives.", "-", "-")
+k = "usbhid-keyboard/"
+say(k + "stall-2", "The USB core asks again; bound, all keys arrive.", "yes, by itself", CORE)
+say(k + "stall-ever", "12 requests of 64 bytes, a power cycle of the port, 12 of 8 bytes, then \"unable to enumerate USB device\".",
+    "yes, by plugging in again", CORE)
+say(k + "blength-dev", "Not noticed: the field is not checked; bound, all keys arrive.", "-", "nobody, without harm")
+say(k + "blength-ep", "The endpoint is skipped with a log line; usbhid finds no input endpoint and does not bind.", "yes, by plugging in again", CORE)
+say(k + "short-dev", "\"device descriptor read/all, error -90\", 4 tries, then \"unable to enumerate USB device\".", "yes, by plugging in again", CORE)
+say(k + "maxpacket0", "One warning, then **bound, but no key ever arrives, and the device is reset about every 12 s without end**.",
+    "not by itself; yes, by plugging in again", CORE + " (warning)")
+say(k + "report-cut", "Reads the descriptor 4 times, then \"unbalanced collection\"; no input device.", "yes, by plugging in again", "HID core")
+say(k + "setcfg-1", "\"can't set config #1, error -32\"; **not tried again**, so one STALL is enough: no input device.",
+    "not by itself; yes, by plugging in again", CORE)
+say(k + "setcfg-ever", "\"can't set config #1, error -32\"; no input device.", "yes, by plugging in again", CORE)
+say(k + "nak", "Each request is cancelled after 5 s; after 24 of them \"unable to enumerate USB device\".", "yes, by plugging in again", CORE)
+say(k + "crc-1", "Nothing to see: the packet is asked for again; all keys arrive.", "yes, by itself", HOST)
+say(k + "crc-ever", "EPROTO after 3 tries, the descriptor is asked for 4 times; usbhid does not bind.", "yes, by plugging in again",
+    HOST + ", then usbhid")
+say(k + "toggle", "The report is dropped without a trace: **a stays pressed until b is pressed**, and the kernel repeats it.", "with the next report", HOST)
+say(k + "unplug", "The request fails, the device is removed cleanly.", "yes, by plugging in again", HOST + ", then USB core")
+say("usbhid-mouse/report-garbled", "\"unexpected long global item\"; no input device.", "yes, by plugging in again", "HID core")
+say("usbhid-mouse/fast", "The buffer of the reading program overflows: SYN_DROPPED tells it that movements are lost.", "yes, by itself", "input core (evdev)")
+say("usbhid-generic/report-garbled", "\"unexpected long global item\"; no hidraw device.", "yes, by plugging in again", "HID core")
+say("usbhid-generic/report-long", "The device is disconnected; the reading program gets EIO.", "yes, by plugging in again", "vhci-hcd: more data than asked for")

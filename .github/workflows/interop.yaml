@@ -166,7 +166,7 @@ jobs:
       - name: every row, twice
         if: ${{ inputs.full_driver_bench }}
         run: |
-          tools/driver_bench/run.sh vm; tools/driver_bench/run.sh openocd
+          tools/driver_bench/run.sh openocd; tools/driver_bench/run.sh vm
           python3 tools/driver_bench/report.py "$CLEO_BENCH_CACHE/out" --check
       - name: results and waveforms
         if: always()

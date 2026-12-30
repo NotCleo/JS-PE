@@ -180,7 +180,7 @@ class Session:
             st = self.must("usb_state")
             quiet = time.monotonic() - srv.last
             stopped = [x for x in self.must("klog", mark) if GAVE_UP.search(x)]
-            if st["nodes"] and quiet > 1 or stopped and quiet > 1 or quiet > 8 or time.monotonic() - t0 > 200:
+            if st["nodes"] and quiet > 1 or stopped and quiet > 1 or quiet > 8 or time.monotonic() - t0 > row.get("limit", 200):
                 break
             time.sleep(0.3)
         r = {"error": None, "value": "not bound", "s": round(srv.last - t0, 1), "state": st}
@@ -189,7 +189,7 @@ class Session:
         fast = row.get("fast")
         reports = [[0, 1, 0]] * fast if fast else row.get("reports") or cu.HID[row["kind"]][3]
         got = {}
-        th = threading.Thread(target=lambda: got.update(self.op("events", row["kind"], "10", "8" if fast else "0")))
+        th = threading.Thread(target=lambda: got.update(self.op("events", row["kind"], "10", "30" if fast else "0")))
         th.start()
         time.sleep(1.5)
         srv.type(reports)
@@ -215,7 +215,7 @@ class Session:
         srv = cu.Server(row["kind"], self.log)
         try:
             self.must("mark", mark + "b")
-            healthy = {k: v for k, v in row.items() if k not in ("fast", "reports")}
+            healthy = {k: v for k, v in row.items() if k not in ("fast", "reports", "limit")}
             res["second"] = self.usb_try(srv, healthy, mark + "b", time.monotonic())
             res["good"] = cu.HID[row["kind"]][4]
         finally:

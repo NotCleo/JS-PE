@@ -27,9 +27,11 @@ box() {
   room
   trap "docker stop -t 5 $name > /dev/null 2>&1 || true" EXIT      # also when this script is stopped
   trap 'exit 130' INT TERM
+  printf 'root:x:0:0::/:/bin/sh\nbench:x:%s:%s::/tmp:/bin/bash\n' "$(id -u)" "$(id -g)" > "$cache/passwd"    # ssh wants a name
   nice -n 10 docker run --rm --init --name "$name" --network "$net" \
     --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 3g --cpus "$cpus" --cpu-shares 256 --cap-drop ALL \
-    -e RUNS="${RUNS:-2}" -e HOLD="${HOLD:-0}" -e J="${J:-6}" -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
+    -e RUNS="${RUNS:-2}" -e HOLD="${HOLD:-0}" -e J="${J:-6}" -v "$repo:/repo:ro" -v "$cache:/cache" -v "$cache/passwd:/etc/passwd:ro" \
+    -w /repo "$image" nice -n 10 "$@" &
   wait $!
 }
 

@@ -14,6 +14,8 @@ from mdblock import nb, put                                                    #
 import verdicts                                                                # noqa: E402
 
 KEEP = ("first", "second", "part", "part2", "changed", "good", "wire", "wire2", "log", "state")
+NOISE = ("audit", "pdev(0)", "devid(", "Device attached", "SetAddress Request", "device strings", "stop threads", "release socket",
+         "disconnect device", "unlink->seqnum", "urb->status", "kauditd")         # vhci-hcd's own chatter
 DOC, RUNS = os.path.join(ROOT, "docs/driver_bench.md"), os.path.join(HERE, "runs.md")
 
 
@@ -90,7 +92,10 @@ def pages(res):
                 if r.get(n):
                     v = "; ".join(r[n]) if isinstance(r[n], list) else str(r[n])
                     out.append("%-7s %s" % (n, v if len(v) < 600 else v[:600] + " ..."))
-            log = r.get("log") or []
+            log = []
+            for x in r.get("log") or []:
+                if not any(n in x for n in NOISE) and (not log or x.split(" ", 1)[-1] != log[-1].split(" ", 1)[-1]):
+                    log.append(x)
             out += ["log     " + x for x in log[:14]] + (["log     ... %d more lines" % (len(log) - 14)] if len(log) > 14 else [])
             out += ["```", ""]
     with open(RUNS, "w", encoding="utf-8") as f:

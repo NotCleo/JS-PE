@@ -25,8 +25,8 @@ VENDOR = [0x06, 0x00, 0xFF, 0x09, 0x01, 0xA1, 0x01, 0x09, 0x02, 0x15, 0x00, 0x26
           0x81, 0x02, 0xC0]
 KEYS = [[0, 0, k, 0, 0, 0, 0, 0] for k in (4, 0, 5, 0)]                  # a down, up, b down, up
 HID = {
-    "keyboard": (H.REPORT_DESC, 1, 1, KEYS, "KEY_30=1 KEY_30=0 KEY_48=1 KEY_48=0"),
-    "mouse": (MOUSE, 1, 2, [[1, 0, 0], [0, 5, 0xFD]], "KEY_272=1 KEY_272=0 REL_0=5 REL_1=-3"),
+    "keyboard": (H.REPORT_DESC, 1, 1, KEYS, "KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0"),
+    "mouse": (MOUSE, 1, 2, [[1, 0, 0], [0, 5, 0xFD]], "KEY_272=1 | KEY_272=0 REL_0=5 REL_1=-3"),
     "generic": (VENDOR, 0, 0, [[1, 2, 3, 4], [5, 6, 7, 8]], "01020304 05060708"),
 }
 
@@ -364,7 +364,7 @@ def rows():
     row(k, "blength-dev", "wrong bLength in the device descriptor", "model", "bLength 8 in place of 18", fault_fn=put(1, 0, [8]))
     row(k, "blength-ep", "wrong bLength in the endpoint descriptor", "model", "bLength 3 in place of 7", fault_fn=put(2, 27, [3]))
     row(k, "short-dev", "short device descriptor", "model", "8 of 18 bytes, then the end", fault_fn=cut(1, 8))
-    row(k, "maxpacket0", "wMaxPacketSize 0 on the interrupt endpoint", "model", "wMaxPacketSize 0", fault_fn=put(2, 31, [0]))
+    row(k, "maxpacket0", "wMaxPacketSize 0 on the interrupt endpoint", "model", "wMaxPacketSize 0", limit=60, fault_fn=put(2, 31, [0]))
     row(k, "report-cut", "truncated report descriptor", "model", "31 of 63 bytes, then the end", fault_fn=cut(0x22, 31))
     row(k, "setcfg-1", "STALL on the first SET_CONFIGURATION", "Cleo", "STALL once", fault_fn=attr(stall={"config": 1}))
     row(k, "setcfg-ever", "STALL on every SET_CONFIGURATION", "Cleo", "STALL every time", fault_fn=attr(stall={"config": 10**6}))
@@ -377,7 +377,7 @@ def rows():
     row(k, "unplug", "unplugged in the middle of a transfer", "Cleo", "pads off during the report descriptor", fault_fn=unplug)
     row("mouse", "report-garbled", "garbled report descriptor", "model", "every 5th byte is FF",
         fault_fn=lambda s: s.bus.rp.desc.__setitem__(0x22, [255 if i % 5 == 4 else b for i, b in enumerate(s.bus.rp.desc[0x22])]))
-    row("mouse", "fast", "reports faster than the program reads them", "Cleo", "40 movements in a row, read afterwards", fast=40)
+    row("mouse", "fast", "reports faster than the program reads them", "Cleo", "100 movements in a row, read afterwards", fast=100)
     row("generic", "report-garbled", "garbled report descriptor", "model", "every 5th byte is FF",
         fault_fn=lambda s: s.bus.rp.desc.__setitem__(0x22, [255 if i % 5 == 4 else b for i, b in enumerate(s.bus.rp.desc[0x22])]))
     row("generic", "report-long", "report longer than its descriptor says", "model", "8 bytes in place of 4", reports=[[1, 2, 3, 4, 5, 6, 7, 8]])

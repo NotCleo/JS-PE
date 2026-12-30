@@ -31,7 +31,14 @@
 | USB low speed | `vhci-hcd` (USB/IP), `usbhid`, `hid-generic` | a server on the host, from [usbip_cleo.py](../scripts/usbip_cleo.py) | [usb_ls.s](spec/programs/usb_ls.s) |
 | JTAG, SWD | none: OpenOCD, unmodified | [interop_openocd.py](../test/interop_openocd.py) with faults | [jtag_tap.s](spec/programs/jtag_tap.s), [swd_dp.s](spec/programs/swd_dp.s) on the RTL |
 
-@SETUP@
+| Part | Exactly |
+|---|---|
+| Guest image | Ubuntu 26.04 server cloud image, release 20261212, `ubuntu-26.04-server-cloudimg-amd64.img` |
+| SHA-256 | `3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0`, checked against the signed sums of the mirror |
+| Kernel | `7.0.0-48-generic`, not rebuilt, all drivers from its own packages |
+| Guest | 2 CPUs, 2 GB of memory, QEMU 8.2.2 in a container, KVM |
+| Network | QEMU user mode only: the guest reaches the USB/IP server as 10.0.2.2, nothing on the host is changed |
+| OpenOCD | 0.12.0 from Ubuntu 24.04, `remote_bitbang` adapter |
 
 Run it again: `tools/driver_bench/run.sh all`, after the three setup commands in [its README](../tools/driver_bench/README.md).
 
@@ -53,7 +60,7 @@ Run it again: `tools/driver_bench/run.sh all`, after the three setup commands in
 - **The bit-banged I2C bus hides one lost address** by repeating it. A NACK later in the transfer reaches the driver, and only at24 repeats the transfer by itself.
 - **A second controller on the bus is not noticed.** `i2c-algo-bit` does not compare what it sends with what is on the line. A collision in the address looks like a NACK and is repeated; a collision in the data stores a wrong byte with a success code.
 - **No bus recovery on this path.** `i2c-gpio` offers the kernel no recovery, so a device that holds SDA keeps the bus. Everything works again once the line is free, without loading a driver again.
-- **A device that stretches the clock beyond the adapter's timeout is dangerous for a write-protected assumption**: see finding 1 below.
+- **After a clock stretch beyond the adapter's timeout, a read can write to the device**: finding 1 below.
 - **USB is the strictest of the buses.** Wire errors are repeated by the host controller, wrong descriptors are refused with a clear log line, and a second plug-in works.
 
 ## 4. Findings in kernel code
