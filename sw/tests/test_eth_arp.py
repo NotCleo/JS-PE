@@ -1,6 +1,7 @@
 # ARP responder of docs/spec/arp_tap_design.md on the ISS at clk 40 MHz: a request on RXD -> RX ring -> host/eth.py
 # erx_recv -> f12_layers.arp_answer -> eth.etx_send -> eth_tx.s line, decoded by eth_line.py (D451)
 import os
+import struct
 import sys
 
 from harness import ROOT, PROG
@@ -47,6 +48,44 @@ def test_arp_answer_ignores():
     assert F.arp_answer(request()[:41], MAC, IP) is None              # short
     ip_frame = request()[:12] + b"\x08\x00" + request()[14:]
     assert F.arp_answer(ip_frame, MAC, IP) is None
+
+
+def echo(n=56, seq=1, src=LINUX_IP, **kw):
+    # an echo request built here byte by byte (RFC 791, RFC 792); kw: header fields to set wrong, checksums stay right
+    def ck(b):
+        b = b + b"\0" * (len(b) & 1)
+        t = sum(struct.unpack(">%dH" % (len(b) // 2), b))
+        while t >> 16:
+            t = (t & 0xFFFF) + (t >> 16)
+        return struct.pack(">H", t ^ 0xFFFF)
+    icmp = bytes([kw.get("type", 8), kw.get("code", 0), 0, 0, 0x12, 0x34, 0, seq]) + bytes(k * 7 & 255 for k in range(n))
+    icmp = icmp[:2] + ck(icmp) + icmp[4:]
+    ip = struct.pack(">BBHHHBB2s", kw.get("vihl", 0x45), 0, 20 + len(icmp), 7, kw.get("frag", 0x4000), 64, kw.get("proto", 1),
+                     b"\0\0") + src + F.ip4(kw.get("dst", IP))
+    ip = ip[:10] + ck(ip) + ip[12:]
+    return kw.get("mac", MAC) + LINUX_MAC + b"\x08\0" + ip + icmp
+
+
+def test_icmp_answer_fields():
+    for n in (0, 1, 56, 57, 80):                                      # odd lengths: the checksum's last byte
+        q = echo(n)
+        for pad in (0, max(0, 60 - len(q))):
+            r = F.icmp_answer(q + bytes(pad), MAC, IP)
+            assert len(r) == len(q) and r[:14] == LINUX_MAC + MAC + b"\x08\0" and r[26:34] == F.ip4(IP) + LINUX_IP
+            assert r[14:24] == b"\x45\0" + (28 + n).to_bytes(2, "big") + b"\0\0\x40\0\x40\x01" and r[34:36] == b"\0\0"
+            assert r[38:] == q[38:] and F._csum(r[14:34]) == 0 == F._csum(r[34:])
+            assert F.net_answer(q, MAC, IP) == r
+    assert F.net_answer(request(), MAC, IP) == F.arp_answer(request(), MAC, IP)
+    # by hand: ~(1234 + 0001); 4500 + 001c + 4000 + 4001 + 2 x c612 + 0702 + 0701 = 2 5f44, ~(5f44 + 2)
+    known = F.icmp_answer(echo(0), MAC, IP)
+    assert known[36:38] == bytes.fromhex("edca") and known[24:26] == bytes.fromhex("a0b9")
+
+
+def test_icmp_answer_ignores():
+    q = echo()
+    for bad in (echo(dst="198.18.7.3"), echo(mac=b"\2" * 6), echo(type=0), echo(code=1), echo(proto=17), echo(vihl=0x46),
+                echo(frag=0x2000), echo(frag=1), q[:41], q[:-1], q[:-1] + b"\xff", q[:22] + b"\x41" + q[23:]):
+        assert F.icmp_answer(bad, MAC, IP) is None
 
 
 def test_arp_roundtrip_iss():

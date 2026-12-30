@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Linux ARP against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451), RTL == ISS every clock.
-# Frames from the TAP device become Manchester on RXD; the host model (host/eth.py, f12_layers.arp_answer) reads them
-# over the UART host link and answers ARP requests for IP through eth_tx.s; TXP/TXN are decoded back to the TAP device.
-# CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f: a request a second until the first reply;
-# CLEO_ARPING=0 skips it); unset: a test client.
+# Linux ARP and ping against the RTL simulation over a TAP device (docs/spec/arp_tap_design.md, D451, D634), RTL == ISS
+# every clock. Frames from the TAP device become Manchester on RXD; the host model (host/eth.py, f12_layers.net_answer)
+# reads them over the UART host link and answers ARP and ICMP echo requests for IP through eth_tx.s; TXP/TXN are decoded
+# back to the TAP device. CLEO_TAP=<dev>: Linux's end (kernel neighbour resolution, then arping -f: a request a second
+# until the first reply; CLEO_ARPING=0 skips it; then ping: CLEO_PING=<count>, 0 skips it); unset: a test client.
+# CLEO_ARP_WAIT, CLEO_PING_WAIT: seconds to wait for an answer (900): an exchange takes seconds of simulation.
 # `make interop-arp-rtl`.
 
 import fcntl
@@ -126,11 +127,31 @@ def linux_client(dev, log):
         log("arping (%.1f s, exit %d):\n%s" % (time.time() - t0, r.returncode, r.stdout.strip()))
         assert r.returncode == 0 and MAC_TXT.upper() in r.stdout.upper(), r.stdout + r.stderr
         out["arping"] = r.stdout
+    n = int(os.environ.get("CLEO_PING", "3"))
+    # the largest echo that fits a ring slot (126 bytes with FCS), filled with ESC, the host link's escape byte
+    for args in ((["-c", str(n)], ["-c", "1", "-s", "80", "-p", "1b"]) if n else ()):
+        t0 = time.time()
+        r = subprocess.run(["ping", "-n", "-W", os.environ.get("CLEO_PING_WAIT", "900")] + args + ["-I", dev, IP],
+                           capture_output=True, text=True)
+        log("ping %s (%.1f s, exit %d):\n%s" % (" ".join(args), time.time() - t0, r.returncode, r.stdout.strip()))
+        assert r.returncode == 0 and "%s received, 0%% packet loss" % args[1] in r.stdout, r.stdout + r.stderr
+        assert not any(x in r.stdout for x in ("wrong data", "DUP", "truncated", "BAD CHECKSUM")), r.stdout
+        out["ping " + args[1]] = r.stdout
     return out
 
 
+def echo_request(sha, n, seq, data=None):
+    # what `ping -s n` sends, without FCS
+    data = bytes(k & 255 for k in range(n)) if data is None else data
+    icmp = b"\x08\0\0\0" + struct.pack(">HH", 0xC1E0, seq) + data
+    icmp = icmp[:2] + struct.pack(">H", F._csum(icmp)) + icmp[4:]
+    ip = struct.pack(">BBHHHBBH", 0x45, 0, 20 + len(icmp), 0x1234, 0x4000, 64, 1, 0) + F.ip4("198.18.7.1") + F.ip4(IP)
+    return MAC + sha + b"\x08\0" + ip[:10] + struct.pack(">H", F._csum(ip)) + ip[12:] + icmp
+
+
 def local_client(lb, log):
-    # a UDP frame for someone else, then an ARP request for IP: one reply, equal to arp_answer's padded frame
+    # a UDP frame for someone else, then an ARP request for IP: one reply, equal to arp_answer's padded frame; then echo
+    # requests of 56 and 80 bytes, with one between them whose checksum is wrong: two replies
     sha = bytes.fromhex("0a1b2c3d4e5f")
     req = b"\xff" * 6 + sha + bytes.fromhex("08060001080006040001") + sha + F.ip4("198.18.7.1") + bytes(6) + F.ip4(IP)
     lb.to_cleo.put(K.udp_frame()[:-4])
@@ -139,6 +160,14 @@ def local_client(lb, log):
     want = eth.mii_frame(F.arp_answer(req, MAC, IP))[8:-4]
     assert got == want, (got.hex(), want.hex())
     log("reply: %s" % got.hex())
+    reqs = [echo_request(sha, 56, 1), echo_request(sha, 56, 2)[:-1] + b"\xff", echo_request(sha, 80, 3, b"\x1b" * 80)]
+    for q in reqs:
+        lb.to_cleo.put(q)
+    for q in (reqs[0], reqs[2]):
+        a = lb.from_cleo.get(timeout=1800)
+        assert a[:14] == sha + MAC + b"\x08\0" and a[26:34] == q[30:34] + q[26:30] and a[23] == 1, a.hex()
+        assert a[34:36] == b"\0\0" and a[38:] == q[38:] and not F._csum(a[14:34]) and not F._csum(a[34:]), a.hex()
+        log("echo reply %d: %d data bytes" % (a[41], len(a) - 42))
     return {"reply": got}
 
 
@@ -192,8 +221,9 @@ async def test_arp_tap_rtl(dut):
                     break
                 k += 1
                 st, got = r
-                reply = F.arp_answer(got[:-4], MAC, IP) if got and st & eth.RX_CRCOK else None
-                log("frame %d: %d bytes, status %04x, %s" % (k, len(f), st, "ARP reply" if reply else "ignored"))
+                reply = F.net_answer(got[:-4], MAC, IP) if got and st & eth.RX_CRCOK else None
+                log("frame %d: %d bytes, status %04x, %s" % (k, len(f), st, "ignored" if reply is None else
+                                                             "ARP reply" if reply[12:14] == b"\x08\x06" else "echo reply"))
                 if reply is None:
                     continue
                 t0 = b.now
@@ -209,5 +239,5 @@ async def test_arp_tap_rtl(dut):
 
     await bridge(session)()
     assert stats and b.notes() == [] and not b.chip.eng[0].ovr
-    cocotb.log.info("ARP over %s: %d replies, %s", dev or "the test client", len(stats),
+    cocotb.log.info("ARP and ping over %s: %d replies, %s", dev or "the test client", len(stats),
                     ", ".join("%d clk / %.1f s" % s for s in stats))
