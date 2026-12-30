@@ -14,9 +14,9 @@ Where numbers and files came from, and how some pages grew. Nothing here is need
 
 ## Counts and runs
 
-Counts as of `68f2f6f` (28 December 2026, `src/` = tag `rtl-freeze`). All pass, except the 3 tests named below:
+Counts as of `68f2f6f` (28 December 2026, `src/` = tag `rtl-freeze`), the software tests as of 30 December. All pass, except the 3 tests named below:
 
-- 4 135 assembler and simulator tests, 232 formal properties and 329 covers: [verify run 52238849266](https://github.com/NotCleo/JS-PE/actions/runs/52238849266). It also ran the 332 planted errors.
+- 4 245 assembler and simulator tests, 232 formal properties and 329 covers: [verify run 52781676730](https://github.com/NotCleo/JS-PE/actions/runs/52781676730) of 30 December, which also ran the 58 tests of the Joybus demo. The 332 planted errors: [verify run 52238849266](https://github.com/NotCleo/JS-PE/actions/runs/52238849266).
 - 193 system tests at RTL (15 of them trial tests) and 65 block tests: [test run 52238829528](https://github.com/NotCleo/JS-PE/actions/runs/52238829528).
 - 193/193 system tests at gate level, layout and precheck: [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297), PDK e73adb4, LibreLane 3.1.0.
 - All 704 slow tests, the random runs, and gate level from 3 random seeds (193/193 each) and from X (190 pass, 3 fail because the cell models keep unknown values): [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300), on the netlist of that gds run.

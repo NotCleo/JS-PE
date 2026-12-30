@@ -37,6 +37,7 @@ GitHub deletes job logs and artifacts after about 90 days (those below: from Feb
 | [full](../.github/workflows/full.yaml) | slow tests, random programs, gate level with three seeds | every Sunday, by hand | 4 to 18 per job | counts per shard |
 | [sdf](../.github/workflows/sdf.yaml) | gate level with the delays of the layout | push on its scripts, by hand | one job per test, 10 | logs |
 | [power](../.github/workflows/power.yaml) | power from simulated activity | push on its scripts, by hand | 6 for the scenarios | power tables |
+| [irdrop](../.github/workflows/irdrop.yaml) | IR drop of the final layout | push on its scripts, by hand | none | table, tool logs |
 | [neteq](../.github/workflows/neteq.yaml) | proof that the netlist equals the RTL | push on its script, by hand | none | proof report |
 | [interop](../.github/workflows/interop.yaml) | OpenOCD, Linux USB/IP and Linux ARP against the simulated chip | pull requests, push to main | one job per partner, 3 | nothing |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | builds the Hardcaml copy and proves it equal | pull requests and main, when it changes | 6 proofs, 3 tests | logs |
@@ -129,8 +130,8 @@ Many failed gds runs are layout trials, not faults: see [Dropped experiments](#d
 
 | Claim | Run and job |
 |---|---|
-| **final:** 4 135 assembler / simulator tests (not slow), the trial, use-case and loader ones included | [run 52238849266, verify](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) (main `68f2f6f`): swtest_summary `4135 passed of 4135 collected` |
-| **final:** 232 formal properties, 329 covers, 15 blocks; mutation score 327/332, 5 equivalent | same run, job formal, with `mutants` ticked: every block `asserts PASS`, every cover reached; per-mutant files in its `formal-results` artifact ([verification 11](verification.md#11-mutation)) |
+| **final:** 4 245 assembler / simulator tests (not slow), the trial, use-case and loader ones included | [run 52781676730, verify](https://github.com/NotCleo/JS-PE/actions/runs/52781676730) (`cffb2b9`): swtest_summary `4303 passed of 4303 collected`, 58 of them of the Joybus demo |
+| **final:** 232 formal properties, 329 covers, 15 blocks; mutation score 327/332, 5 equivalent | [run 52238849266, verify](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) (main `68f2f6f`), job formal, with `mutants` ticked: every block `asserts PASS`, every cover reached; per-mutant files in its `formal-results` artifact ([verification 11](verification.md#11-mutation)) |
 | **final:** 193/193 system tests at RTL, the random, trial and use-case ones included; 65 block tests | [run 52238829528, test](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) (main `68f2f6f`): test_summary `PASS 193, FAIL 0, SKIP 0 of 193`; job unit: 9 blocks, 65 pass |
 | **final:** 193/193 system tests at gate level, random power-up; Tiny Tapeout precheck passes | [run 52238805297, gds](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (main `68f2f6f`): gl_summary `PASS 193, FAIL 0, SKIP 0 of 193`, job precheck |
 | **final:** setup 2.061 / 6.195 / 6.046 ns (slow / typ / fast), hold 0.601 / 0.283 / 0.102 ns, max slew 0, max cap 0, area 41.1 % of the core with the macro (stdcell 38.8 %), 33 473 standard cells, 2 573 flip-flops, 10.86 mW, DRC, LVS, antenna 0 | same run: `runs/wokwi/final/metrics.json` of artifact GDS_logs (TT action `ttihp27a`, LibreLane 3.1.0, PDK e73adb4), read by range requests |
@@ -293,7 +294,7 @@ Runs on main that a document cites and no table above explains: failures and sup
 | flexibility trial: gate level with random and X power-up, sigrok decodes, the slow tests at the real rate | [trial_logs/](trial_logs/README.md) | `make gl-all M=test_trial_<id>`, `make sigrok M=test_trial_<id>`, 2026-12-17 and 18; CI repeats the 15 tests at RTL and gate level, not the sigrok decodes |
 | UART, SPI and CAN margin windows; CAN sample point 47–77 % | [verification 16](verification.md#16-timing-margin) and its images | `make margin`; CI swtest re-checks a few points ([test_margin.py](../sw/tests/test_margin.py)) |
 | coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470 | [verification 10](verification.md#10-coverage) | local `make cov`, 2026-12-16 on b3cea74: 167 system + 65 block tests |
-| IR drop hand estimate (2.1 % per net, 4.2 % combined, at the Gate 2 power) | [power](power.md#ir-drop-hand-estimate-verif_plan-9) | a calculation, not a run |
+| IR drop: 0.805 mV VPWR, 0.595 mV VGND, fed at the straps of the chip | [power](power.md#ir-drop-verif_plan-9) | [irdrop](../.github/workflows/irdrop.yaml), `make ir-drop RUN=52238805297` |
 | PIO host link at 4 clk per bit (emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) | CI swtest; the cross-check scripts are not in CI |
 
 ## No source

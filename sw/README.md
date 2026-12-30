@@ -47,6 +47,7 @@
 | Helper | Files in `tests/` | What it does |
 |---|---|---|
 | Harness | `harness.py`, `conftest.py` | assembles, loads, drives pads, measures delays |
+| Coverage | `iss_cover.py`, `test_cover.py` | which instruction cases the tests reach (`make cover-iss`); the cases that no program reaches |
 | Models of partners | `models.py`, `spi_models.py`, `*_models.py`, `trial_*_model.py`, `usb_host.py`, `eth_line.py`, `eth_rx_model.py` | written from the standards, without code from the simulator |
 | Traffic | `*_sweep.py`, `eth_rx_stim.py`, `eth_probe_src.py` | input for the sweeps and the Ethernet tests |
 | Second decoder | `trial_lpc_ref.py` | decoder for the one trial protocol sigrok cannot read |
