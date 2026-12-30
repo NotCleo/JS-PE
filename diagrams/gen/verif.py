@@ -135,12 +135,12 @@ def v03_iss_tests():
 def v04_bounds():
     d = D(W, "4 · Static arming bound against the ISS sweep")
     B = pipeline(d, {
-        "s": (36, 150, 150, 96, "Program .s", ["The 99 programs", "in test_sweep.py"], "mem"),
+        "s": (36, 150, 150, 96, "Program .s", ["The 104 programs", "of the two sweeps"], "mem"),
         "asm": (240, 50, 190, 96, "sw/jspe_asm.py", ["Walks every path from", "each guarded instruction"], "host"),
         "iss": (240, 230, 190, 130, "sw/jspe_iss.py", ["Slot maps 0xE4, 0x00,", "0x44, 0x24", "x 4 slot phases"], "cleo"),
         "mod": (36, 300, 150, 80, "Stimulus", ["Models, events down", "to 0 clk apart"], "hip"),
         "bnd": (480, 50, 190, 96, "Bound per path", ["clk from a guard firing", "to the next guard armed"], "mem"),
-        "mea": (480, 230, 190, 130, "Measured arming", ["T5: every .deadline path", "T6: every step of", "the 99 programs"], "mem"),
+        "mea": (480, 230, 190, 130, "Measured arming", ["T5: every .deadline path", "T6: every step of", "the 104 programs"], "mem"),
         "ok": (720, 150, 210, 110, "Bound ≥ measured", ["0 violations (D100)", "test_bounds, test_sweep"], "test", 34)},
         "GitHub Actions: verify.yaml (make swtest); slow parts in full.yaml", (20, 10, 924, 390))
     d.arrow([(186, 198), (210, 198), (210, 98), (238, 98)], "mem", badges=[(1, 2, "up", 0.4)])
@@ -156,7 +156,7 @@ def v04_bounds():
                        (2, "Assembler → bound", "Clocks until the next guard is armed; .deadline n makes a path over n an assembly error")]),
             ("Measure", [(3, ".s → ISS", "The same program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases"),
                          (4, "Stimulus → ISS", "UART, Manchester and SPI senders, random pad toggles and host bytes, event spacing down to 0 clk; in-contract worst cases (header rates, ±2 %, jitter)"),
-                         (5, "ISS → measured", "T5 measures every .deadline path; T6 every step of the 99 programs in test_sweep.py, and checks every .assume armed")]),
+                         (5, "ISS → measured", "T5 measures every .deadline path; T6 every step of the 104 programs in test_sweep.py and test_sweep_trial.py, and checks every .assume armed")]),
             ("Verdict", [(6, "Bound vs measured", "The bound is never below the measured arming time: 0 violations (D100)")]),
             ("Note", [("i", "First step", "Also swept on all 256 slot maps in the ISS, and in RTL lockstep on 0x00, 0x24, 0x90 (D297)."),
                       ("i", "Proves", "An event spaced more than the stated bound after the previous one finds its guard armed, in every swept map and phase."),
@@ -476,7 +476,7 @@ def v15_signoff():
             ("Checks", [(2, "Timing", "STA at slow, typ and fast: setup 2.061 / 6.195 / 6.046 ns, hold 0.601 / 0.283 / 0.102 ns, TNS 0; max slew and cap 0"),
                         (3, "Layout", "DRC (route, KLayout), LVS and antenna: 0, 0, 0"),
                         (4, "Tiny Tapeout", "The TT precheck passes"),
-                        (5, "Area and power", "497 059 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV")]),
+                        (5, "Area and power", "497 060 µm² incl. the 45 309 µm² macro = 41.1 % of core (limit 60 %, D051); 10.86 mW typ; IR drop (PSM) 0.38 mV")]),
             ("Result", [(6, "Checks → GDS", "Every number above comes from the run's metrics file")]),
             ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
                       ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
@@ -718,7 +718,7 @@ def v21_scenario():
     finish(d, ["mem", "out", "ret"], ["mem", "host", "cleo", "test"],
            [("Check", [(1, "YAML → runner", "Programs and -D options, engines, pins the RP2350 or a Pmod drives, stimulus (host writes, faults, seeded campaign, partners), expected streams, events, waveforms"),
                        (2, "Runner → rejected", "An engine, pad or memory region claimed twice, a chip-driven pad driven from outside (:od / :shared excepted), link pads, slot maps, LFSR users, CLK_HZ")]),
-            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl for scenarios that list it (uart_echo, can_uart, i2c_sensor_stretch): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
+            ("Run", [(3, "Runner → backend", "ISS by default; BACKEND=rtl for scenarios that list it (all but usb_enum): cocotb in lockstep with the ISS over the real host link; BACKEND=board writes a JSON plan and the .bin"),
                      (4, "ISS / RTL → verdict", "One PASS / FAIL line per expectation, then the verdict"),
                      (5, "Board → verdict", "MicroPython: host writes, faults, PWM partners and stream checks; pad and partner-model checks SKIP, so the run ends INCOMPLETE (drawn faint: not run)")]),
             ("Note", [("i", "Tests", "sw/tests/test_scenario.py: all 8 files pass on the ISS, mutated expects fail, each conflict rule rejects; test/test_scenario.py runs uart_echo.yaml on the RTL, test/test_usecases.py i2c_sensor_stretch.yaml."),

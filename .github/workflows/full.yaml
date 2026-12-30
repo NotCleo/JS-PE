@@ -1,5 +1,5 @@
 name: full
-# The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep and
+# The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep, two trial programs at their real rate and
 # every test at gate level on the netlist of a GDS run (random power-up, 3 seeds; X power-up apart). Weekly and on manual dispatch. Each job uploads counts only.
 on:
   workflow_dispatch:
@@ -261,8 +261,33 @@ jobs:
           name: summary-gl-x-${{ matrix.shard }}
           path: summary.json
 
+  real-rate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: em4100 and qi at their real bit rate, RTL
+        run: make real-rate 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line real-rate 0 run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-real-rate-0
+          path: summary.json
+
   collect:
-    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x]
+    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x, real-rate]
     if: always()
     runs-on: ubuntu-24.04
     steps:

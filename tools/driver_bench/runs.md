@@ -190,29 +190,29 @@ Run 2: the same result as run 1, 110 ms.
 Run 1
 
 ```text
-first   value not bound, 1.2 s
-second  value bound, 110 ms
-wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
+first   value not bound, 1.1 s
+second  value bound, 90 ms
+wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
 wire2   S A0A 00A S A1A 00N P
-log     +0.07 at24 7-0050: supply vcc not found, using dummy regulator
-log     +1.27 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50
-log     +1.40 at24 7-0050: supply vcc not found, using dummy regulator
-log     +1.51 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write
-log     +1.60 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.06 at24 7-0050: supply vcc not found, using dummy regulator
+log     +1.21 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50
+log     +1.32 at24 7-0050: supply vcc not found, using dummy regulator
+log     +1.41 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write
+log     +1.50 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
 Run 2
 
 ```text
-first   value not bound, 1.2 s
-second  value bound, 180 ms
-wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
+first   value not bound, 1.1 s
+second  value bound, 80 ms
+wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
 wire2   S A0A 00A S A1A 00N P
-log     +0.07 at24 7-0050: supply vcc not found, using dummy regulator
-log     +1.28 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50
-log     +1.47 at24 7-0050: supply vcc not found, using dummy regulator
-log     +1.66 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write
-log     +1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.06 at24 7-0050: supply vcc not found, using dummy regulator
+log     +1.18 i2c i2c-7: new_device: Instantiated device 24c02 at 0x50
+log     +1.28 at24 7-0050: supply vcc not found, using dummy regulator
+log     +1.37 at24 7-0050: 256 byte 24c02 EEPROM, writable, 1 bytes/write
+log     +1.47 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
 ## at24/nack-once: NACK on the address, once
@@ -220,14 +220,14 @@ log     +1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 Run 1
 
 ```text
-first   value 10111213, 220 ms
-second  value 10111213, 150 ms
+first   value 10111213, 180 ms
+second  value 10111213, 180 ms
 wire    S A0N P S A0A 10A S A1A 10A 11A 12A 13N P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.75 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.73 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 260 ms.
+Run 2: the same result as run 1, 190 ms.
 
 ## at24/nack-ever: NACK on the address, for good
 
@@ -235,86 +235,85 @@ Run 1
 
 ```text
 first   ETIMEDOUT, 1.2 s
-second  value 10111213, 180 ms
-wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
+second  value 10111213, 140 ms
+wire    S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P S A0N P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +1.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +1.65 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 1.3 s.
+Run 2: the same result as run 1, 1.1 s.
 
 ## at24/nack-write: NACK in the middle of a write
 
 Run 1
 
 ```text
-first   value 4, 470 ms
-second  value 4, 340 ms
+first   value 4, 350 ms
+second  value 4, 270 ms
 part    a1b2c3d4, meant a1b2c3d4
 part2   a1b2c3d4
 wire    S A0A 20A A1N P S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P
 wire2   S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P
-log     +0.20 i2c i2c-7: sendbytes: NAK bailout.
-log     +1.19 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.19 i2c i2c-7: sendbytes: NAK bailout.
+log     +0.98 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 460 ms.
+Run 2: the same result as run 1, 380 ms.
 
 ## at24/stretch-short: clock stretch below the adapter timeout
 
 Run 1
 
 ```text
-first   value 10111213, 360 ms
+first   value 10111213, 300 ms
 second  value 10111213, 180 ms
 wire    S A0A <SCL low 4133 clk> 10A S A1A 10A 11A 12A 13N P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.86 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 400 ms.
+Run 2: the same result as run 1, 290 ms.
 
 ## at24/stretch-long: clock stretch beyond the adapter timeout
 
 Run 1
 
 ```text
-first   value 13141516, 960 ms
-second  value 41a01013, 190 ms
-changed 10: 10 -> 41; 11: 11 -> a0; 12: 12 -> 10
-wire    S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P
-wire2   S A0A 10A S A1A 41A A0A 10A 13N P
-log     +0.28 i2c i2c-7: sendbytes: error -110
-log     +1.54 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
-log     +1.60 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
-log     +2.44 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
+first   value 10111213, 910 ms
+second  value 10111213, 140 ms
+wire    S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P
+wire2   S A0A 10A S A1A 10A 11A 12A 13N P
+log     +0.26 i2c i2c-7: sendbytes: error -110
+log     +1.38 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +1.43 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
+log     +2.18 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
 ```
 
-Run 2: the same result as run 1, 1.0 s.
+Run 2: the same result as run 1, 900 ms.
 
 ## at24/sda-chip: SDA stuck low for a while
 
 Run 1
 
 ```text
-first   value 0000001f, 170 ms
-second  value 10111213, 220 ms
+first   value 0000001f, 140 ms
+second  value 10111213, 160 ms
 wire    S A0A 00A 00A 00A 00A 00A (0000) P (111111) P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.77 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.67 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 190 ms.
+Run 2: the same result as run 1, 120 ms.
 
 ## at24/sda-short: SDA stuck low for good
 
 Run 1
 
 ```text
-first   value 00000000, 160 ms
-second  value 10111213, 170 ms
+first   value 00000000, 140 ms
+second  value 10111213, 160 ms
 wire2   P S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.65 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
 Run 2: the same result as run 1, 150 ms.
@@ -324,74 +323,61 @@ Run 2: the same result as run 1, 150 ms.
 Run 1
 
 ```text
-first   value 10111213, 230 ms
-second  value 10111213, 170 ms
+first   value 10111213, 210 ms
+second  value 10111213, 160 ms
 wire    S 80N P S A0A 10A S A1A 10A 11A 12A 13N P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.76 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.71 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 240 ms.
+Run 2: the same result as run 1, 170 ms.
 
 ## at24/arb-data: arbitration lost in write data
 
 Run 1
 
 ```text
-first   value 4, 420 ms
-second  value 4, 370 ms
+first   value 4, 280 ms
+second  value 4, 270 ms
 part    21b2c3d4, meant a1b2c3d4
 part2   a1b2c3d4
 wire    S A0A 20A 21A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P
 wire2   S A0A 20A A1A P S A0A 21A B2A P S A0A 22A C3A P S A0A 23A D4A P
-log     +1.18 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.90 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 370 ms.
+Run 2: the same result as run 1, 280 ms.
 
 ## at24/stretch-25ms: clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms
 
 Run 1
 
 ```text
-first   value 12131415, 1.0 s
-second  value a0101213, 170 ms
-changed 10: 10 -> a0; 11: 11 -> 10
-wire    S A0A 10A A0A 10A S A1A 12A 13A 14A 15N P
-wire2   S A0A 10A S A1A A0A 10A 12A 13N P
-log     +0.30 i2c i2c-7: sendbytes: error -110
-log     +1.55 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
-log     +1.61 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
-log     +2.54 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
+first   value 10111213, 870 ms
+second  value 10111213, 150 ms
+wire    S A0A 10A 41A A0A 10A S A1A 10A 11A 12A 13N P
+wire2   S A0A 10A S A1A 10A 11A 12A 13N P
+log     +0.27 i2c i2c-7: sendbytes: error -110
+log     +1.38 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +1.43 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
+log     +2.20 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
 ```
 
-Run 2
-
-```text
-first   value 13141516, 970 ms
-second  value 41a01013, 170 ms
-changed 10: 10 -> 41; 11: 11 -> a0; 12: 12 -> 10
-wire    S A0A 10A 41A A0A 10A S A1A 13A 14A 15A 16N P
-wire2   S A0A 10A S A1A 41A A0A 10A 13N P
-log     +0.29 i2c i2c-7: sendbytes: error -110
-log     +1.52 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
-log     +1.57 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
-log     +2.53 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
-```
+Run 2: the same result as run 1, 870 ms.
 
 ## at24/data: wrong byte in the memory
 
 Run 1
 
 ```text
-first   value 10110013, 190 ms
-second  value 10111213, 170 ms
+first   value 10110013, 170 ms
+second  value 10111213, 150 ms
 wire    S A0A 10A S A1A 10A 11A 00A 13N P
 wire2   S A0A 10A S A1A 10A 11A 12A 13N P
-log     +0.70 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
+log     +0.66 i2c i2c-7: delete_device: Deleting device 24c02 at 0x50
 ```
 
-Run 2: the same result as run 1, 150 ms.
+Run 2: the same result as run 1, 120 ms.
 
 ## rtc-ds1307/probe-nack: no answer while the driver binds
 

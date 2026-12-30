@@ -65,8 +65,10 @@ class Tmp102(Lm75):
 
 class Regs:
     # the RP2350's part for parts with a byte pointer that counts up: 24C02, DS1307; inc = False: PCA9554
-    def __init__(self, data, size, inc=True, fixed=()):
+    # at_stop: a write counts only when its STOP comes (24C02); without: from each ACK on (DS1307, by its data sheet)
+    def __init__(self, data, size, inc=True, fixed=(), at_stop=False):
         self.mem = list(data) + [0] * (size - len(data))
+        self.at_stop = at_stop
         self.ptr, self.inc, self.fixed, self.log = 0, inc, fixed, []     # fixed: read-only registers
 
     def write(self, data):
@@ -166,7 +168,7 @@ class Target:
         if self.at("rdbyte", 2) and not self.c.host_in[0] and self.c.rx[0].empty():
             if not self.reading:
                 self.buf.pop()                          # the read address
-                self.flush()
+                self.flush(stop=False)
                 self.dev.start_read()
                 self.reading = True
             b = self.dev.next()
@@ -174,9 +176,10 @@ class Target:
         elif self.at("idle", 1):
             self.flush()
 
-    def flush(self):
+    def flush(self, stop=True):
         if self.buf:
-            self.dev.write(self.buf[1:][:self.cut])     # after the write address
+            data = self.buf[1:][:self.cut]              # after the write address
+            self.dev.write(data if stop or not getattr(self.dev, "at_stop", False) else data[:1])
             self.cut = None
         self.buf, self.reading = [], False
 

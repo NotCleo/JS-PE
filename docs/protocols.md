@@ -1687,7 +1687,7 @@ No runnable demo for these rows. Most have a host library (named in the table) t
 - Presets and options that the docs list as protocols of their own (DMX512, Modbus RTU, LIN controller, SDI-12, MIDI, Profibus-DP, UPDI, S.BUS, MAX7219, SK6812, CAN listen-only / FD monitor, SWO NRZ, ARP / UDP, fault injection) have their own rows, so some programs appear more than once.
 - 10BASE-T receive is the RTL block [src/jspe_eth_rx.v](../src/jspe_eth_rx.v) ([spec](spec/eth_rx.md)), not a program. It has a row so the family is complete.
 - Left out: [sw/trial/template/prog.s](../sw/trial/template/prog.s) (a template) and USB full speed, a feasibility probe with no product program ([test_f12_usbfs.py](../sw/tests/test_f12_usbfs.py#L1)).
-- Two ISS files cover every program except the five of the flexibility trial and are not listed per row: [test_sweep.py](../sw/tests/test_sweep.py#L1) (assembler timing bound against the ISS for every guarded instruction) and [test_bounds.py](../sw/tests/test_bounds.py).
+- Two ISS files cover every program except the five of the flexibility trial, which have [test_sweep_trial.py](../sw/tests/test_sweep_trial.py#L1), and are not listed per row: [test_sweep.py](../sw/tests/test_sweep.py#L1) (assembler timing bound against the ISS for every guarded instruction) and [test_bounds.py](../sw/tests/test_bounds.py).
 - The rows with "RTL: none" have run in the ISS only.
 - Two sources round differently: Manchester is 2.2 / 2.7 Mbit/s in its header and 2.27 / 2.78 in the "Modes and rates" table.
 
@@ -1830,8 +1830,8 @@ Summary (draw order; first pass = time to the first passing version, IST on 2026
 - Verdict: 4 of 5 PASS (tdm, em4100, qi, maple). lpc FAIL: it failed criterion 5, the sigrok decode check that was fixed before the draw.
 - Total time about 3 h 50 min, review included: work started 19:00 IST, the reviewed programs were committed at 22:51 IST on 2026-12-17.
 
-- Timing: 44 of 112 programs carry 118 `.deadline` checks; the rest rely on the test_sweep arming sweep and lockstep tests.
-- The five trial programs have no `.deadline` and are not in the sweep, so their timing is shown by their tests only: ISS, RTL and gate level at the stated rates and limits.
+- Timing: 44 of 112 programs carry 118 `.deadline` checks; the rest rely on the arming sweep and lockstep tests.
+- The five trial programs have no `.deadline`. At the time of the trial they were not in the sweep either, so their timing was shown by their tests only: ISS, RTL and gate level at the stated rates and limits. The sweep was added on 30 December 2026 (see the end of this section).
 
 The decoders of the pool were not dry-run before the draw: that `lpc` cannot decode the cycles its row asks for was found during the trial.
 
@@ -1952,6 +1952,7 @@ Every criterion was run again on the changed files; the entries above hold only 
 A script error in the pool table was corrected during the trial: [notes on the trial](misc.md#flexibility-trial).
 
 - CI runs on main: the totals are at the top of this file, the runs per protocol in the entries.
+- Added on 30 December 2026: an arming sweep of the five programs ([test_sweep_trial.py](../sw/tests/test_sweep_trial.py)), one slow-host case each on the RTL ([test_slow_host.py](../test/test_slow_host.py)), and `em4100` and `qi` once at their real rate on the RTL (`make real-rate`). No program was changed.
 - The development-machine runs above (gate level in both power-up modes, sigrok, the two slow tests at the real rate) are not CI runs; their logs are in [trial_logs/](trial_logs/README.md).
 
 ## 9. Flexibility trial pool: status of all 25

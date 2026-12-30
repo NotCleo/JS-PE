@@ -132,7 +132,8 @@ def main():
             sys.exit("driver bench: %d of %d rows end differently" % (bad, len(new)))
         return None
     res.update(new)
-    json.dump(res, open(store, "w"), indent=1, ensure_ascii=False)
+    with open(store, "w") as f:
+        json.dump(res, f, indent=1, ensure_ascii=False)
     print("results.json: %d rows, %d of them new" % (len(res), len(new)))
     return pages(res)
 

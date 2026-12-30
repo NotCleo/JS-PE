@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Driver bench, inside the container: starts the guest, the simulated chip and one job. Jobs: provision, matrix
+# Driver bench, inside the container: starts the guest, the simulated chip and one job. Jobs: provision, matrix, repro
 import json
 import os
 import re
@@ -25,8 +25,14 @@ def log(m):
 T0 = time.monotonic()
 
 
+def save(path, data):
+    # closed at once: PyPy closes a forgotten file only when it collects it, and its last text then lands in the next one
+    with open(path, "w") as f:
+        f.write(data if isinstance(data, str) else json.dumps(data, indent=1, ensure_ascii=False))
+
+
 class Vm:
-    def __init__(self, disk, seed=None, snapshot=True):
+    def __init__(self, disk, seed=None, snapshot=True, extra=()):
         os.makedirs(WORK, exist_ok=True)
         self.kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
         self.bridge = WORK + "/bridge.sock"
@@ -35,7 +41,7 @@ class Vm:
                "-drive", "file=%s,if=virtio,format=qcow2,snapshot=%s" % (disk, "on" if snapshot else "off"),
                "-nic", "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22",
                "-device", "virtio-serial-pci", "-chardev", "socket,id=br,path=%s,server=on,wait=off" % self.bridge,
-               "-device", "virtserialport,chardev=br,name=org.cleo.bridge", "-monitor", "none"]
+               "-device", "virtserialport,chardev=br,name=org.cleo.bridge", "-monitor", "none", *extra]
         if seed:
             cmd += ["-drive", "file=%s,if=virtio,format=raw,readonly=on" % seed]
         log("guest starts, %s" % ("KVM" if self.kvm else "TCG (no /dev/kvm)"))
@@ -90,8 +96,8 @@ def provision():
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bench", "-f", KEY], check=True)
     os.makedirs(WORK, exist_ok=True)
     text = open(HERE + "/user-data").read().replace("@KEY@", open(KEY + ".pub").read().strip())
-    open(WORK + "/user-data", "w").write(text)
-    open(WORK + "/meta-data", "w").write("instance-id: cleo-bench\n")
+    save(WORK + "/user-data", text)
+    save(WORK + "/meta-data", "instance-id: cleo-bench\n")
     subprocess.run(["cloud-localds", WORK + "/seed.img", WORK + "/user-data", WORK + "/meta-data"], check=True)
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", "dl/" + LOCK["name"],
                     GUEST + ".tmp", "8G"], check=True)
@@ -144,7 +150,7 @@ def matrix(*pick):
                 except (AssertionError, RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
                     log("%s run %d: BENCH ERROR %s" % (r["id"], k, e))
                     done.append({"id": r["id"], "run": k, "bench_error": str(e)})
-                json.dump(done, open(OUT + "/results_vm.json", "w"), indent=1, ensure_ascii=False)
+                save(OUT + "/results_vm.json", done)
         ok = not any("bench_error" in d for d in done)
         log("lost trace events: " + vm.ssh("sudo sh -c \"grep -h -E 'overrun|dropped' /sys/kernel/tracing/instances/cleo/per_cpu/cpu*/stats\" | sort | uniq -c || true"))
     except Exception as e:
@@ -155,12 +161,69 @@ def matrix(*pick):
             s.stop.set()
         log("QEMU peak %d MB" % vm.peak_mb())
         vm.off()
-        json.dump(done, open(OUT + "/results_vm.json", "w"), indent=1, ensure_ascii=False)
+        save(OUT + "/results_vm.json", done)
         log("RESULT %d runs of %d rows, bench %s" % (len(done), len(todo), "ok" if ok else "NOT ok"))
     return ok
 
 
+# byte after which the part holds SCL, where, for how long (ms)
+HOLDS = {
+    "a": ("24c02", "read", 1, "next", (0, 50, 150, 250, 350, 450)),            # after the address byte
+    "b": ("24c02", "read", 2, "next", (0, 50, 150, 250, 350, 450)),            # before the repeated START
+    "c": ("24c02", "write", 1, "next", (0, 50, 150, 250, 350, 450)),
+    "d": ("ds1307", "read", 1, "next", (0, 50, 150, 250, 350, 450)),
+    "e": ("ds1307", "read", 2, "next", (0, 50, 150, 250, 350, 450)),
+    "f": ("24c02", "read", 2, "ack", (250,)),                                  # as the row at24/stretch-25ms
+    "g": ("24c02-ack", "read", 2, "ack", (250,)),
+}
+CTRL = {"xhci": "qemu-xhci", "uhci": "piix3-usb-uhci"}
+
+
+def usb_repro(vm, ctrl, maxp, seconds):
+    vm.ssh("echo 'cleo mark %s %d' | sudo tee /dev/kmsg" % (ctrl, maxp))
+    r = subprocess.run(["python3", HERE + "/repro/usb_zero.py", "%s/%s.sock" % (WORK, ctrl), str(maxp), str(seconds), "1"],
+                       capture_output=True, text=True, check=True)
+    text = vm.ssh("sudo dmesg | sed -n '/cleo mark %s %d$/,$p'" % (ctrl, maxp)).split("\n")
+    return {"controller": CTRL[ctrl], "wMaxPacketSize": maxp, "seconds": seconds, "device": r.stdout.strip(), "log": text[1:]}
+
+
+def repro(*pick):
+    # findings 1 and 2 without Cleo, the bridge or USB/IP (repro/README.md)
+    usb = [x for c, dev in CTRL.items() for x in ("-device", "%s,id=%s" % (dev, c), "-chardev", "socket,id=c%s,path=%s/%s.sock,server=on,wait=off"
+           % (c, WORK, c), "-device", "usb-redir,chardev=c%s,bus=%s.0" % (c, c))]
+    vm, out = Vm(GUEST, extra=usb), CACHE + "/confirm"
+    os.makedirs(out, exist_ok=True)
+    try:
+        vm.wait()
+        vm.copy(HERE + "/repro", "repro")
+        vm.ssh("make -s -C repro", 180)
+        if not pick or "i2c" in pick:
+            res = []
+            for k, (part, op, after, slot, holds) in HOLDS.items():
+                got = vm.ssh("sudo python3 repro/i2c_hold.py %s %s %d %s %s" % (part, op, after, slot, " ".join(map(str, holds))))
+                for ln in got.split("\n"):
+                    r = dict(json.loads(ln), set=k)
+                    res.append(r)
+                    log("%s %-9s %-5s byte %d %-4s hold %3d ms: %s, %d ms, changed %s" % (k, part, op, after, slot, r["hold"], r["first"], r["ms"], r["changed"]))
+            save(out + "/repro_i2c.json", res)
+            log("I2C_TIMEOUT\n" + vm.ssh("sudo python3 repro/i2c_timeout.py"))
+        if not pick or "usb" in pick:
+            res = []
+            for c in CTRL:
+                for maxp, seconds in ((8, 10), (0, 30)):
+                    r = usb_repro(vm, c, maxp, seconds)
+                    res.append(r)
+                    log("%s wMaxPacketSize %d, %d s: %s, resets in the log %d" % (c, maxp, seconds, r["device"], sum("reset low-speed" in x for x in r["log"])))
+                    log("\n   " + "\n   ".join(r["log"][:14]))
+            save(out + "/repro_usb.json", res)
+    except Exception:
+        log(vm.ssh("sudo dmesg | tail -15", check=False))
+        raise
+    finally:
+        vm.off()
+
+
 if __name__ == "__main__":
     shutil.rmtree(WORK, ignore_errors=True)
-    if {"provision": provision, "matrix": matrix}[sys.argv[1]](*sys.argv[2:]) is False:
+    if {"provision": provision, "matrix": matrix, "repro": repro}[sys.argv[1]](*sys.argv[2:]) is False:
         sys.exit(1)

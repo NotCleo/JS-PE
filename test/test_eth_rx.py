@@ -18,6 +18,9 @@ from jspe_asm import assemble_text                                # noqa: E402
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))  # appended: names clash with test/ (D542)
 import eth_rx_stim as K                                           # noqa: E402
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host"))
+import eth                                                        # noqa: E402
+
 TCLK = float(os.environ.get("JSPE_ETH_TCLK", "25"))             # 20: line and clock both 5/4 faster (sdf.yaml)
 LAG = int(os.environ.get("JSPE_RXD_LAG_PS", "1"))               # RXD change after the rising edge; > clock latency with SDF
 ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
@@ -236,3 +239,56 @@ async def test_eth_rx_link_contention(dut):
     got = await b.frames(rxb, sw, ns)
     assert compare(got, line.expected) == [], compare(got, line.expected)
     assert n >= 6 and await b.rdreg(ERXST) & 0x1FF == 0 and b.notes() == [], n
+
+
+# lp_rx.s (E1) on the receive line next to eth_tx.s (E0) and the RX block, all at 40 MHz: link pulses bring the link up,
+# then frames arrive while others are sent. The frames are whole both ways, the link stays up, silence ends it. lp_rx.s has
+# its real prescaler, TH and TEND; only the pulse period is scaled (400 us for 16 ms: TMIN 320 us, LOSS 2 ms).
+@cocotb.test()
+async def test_eth_rx_tx_with_link_pulses(dut):
+    from eth_line import decode, stream_words
+    b = await rxbench(dut, 815)
+    img = img_of(["eth_tx", "lp_rx"], CLK_HZ=40000000, **{"eth_tx.s:FBUF_N": 160, "lp_rx.s:TMIN": 50, "lp_rx.s:LOSS": 312})
+    img.clk = None                                               # the bench runs at 40 MHz
+    fb = min(img.reserved)
+    await b.load(img)
+    rxb, sw, ns = 300, 64, 3
+    await b.arm(rxb, sw, ns, rxg=6)
+    line = K.Line(max_len=2 * (sw - 1), seed=11)
+    for _ in range(3):
+        line.nlp()
+        line.idle(400e3)
+    t_up = line.t
+    for f in (K.arp_request(), K.udp_frame(), K.sized_frame(126, 4)):
+        line.frame(f)
+        line.idle(30e3)
+    line.nlp()                                                   # the partner's next pulse
+    w0 = get_sim_time(unit="ns")
+    t_end = b.play(line)
+    await b.run(10 ** 6, lambda: get_sim_time(unit="ns") > w0 + t_up, "three link pulses")
+    assert eth.rx_parse(b.stream(1)) == [("up",)], b.stream(1)
+    t_tx, sent = b.now, [K.arp_reply(), K.sized_frame(100, 6)]
+    for f in sent:                                               # sent while the partner sends its frames
+        words, n = stream_words(f)
+        await b.wrmem(fb, words)
+        for reg, v in ((0x0D, fb), (0x0E, n), (0x0C, 1)):
+            await b.wrreg(reg, v)
+        await b.run(10 ** 5, lambda: b.chip.uio_oe & 1 == 1, "frame starts")
+        assert get_sim_time(unit="ns") < t_end, "not at the same time"
+        await b.run(10 ** 5, lambda: b.chip.uio_oe & 3 == 0, "line idle")
+    await until_time(b, t_end)
+    await b.run(12000)                                           # the group end of lp_rx.s: 205 us
+    got = await b.frames(rxb, sw, ns)
+    assert compare(got, line.expected) == [], compare(got, line.expected)
+    ev = eth.rx_parse(b.stream(1))
+    cocotb.log.info("link events with frames on the line: %s", ev)
+    # frames are a group that is no link pulse: one BAD at its end, and edges missed inside a frame set the overrun flag of E1
+    assert ev == [("up",), ("bad",)], ev
+    assert b.chip.uio_out >> 3 & b.chip.uio_oe >> 3 & 1, "link LED off"
+    await b.run(100000)                                          # LOSS = 79 872 clk without a pulse
+    assert eth.rx_parse(b.stream(1))[-1] == ("down",) and not b.chip.uio_out >> 3 & 1
+    assert b.notes() == [0x81] and [e.ovr for e in b.chip.eng] == [0, 1, 0, 0], b.notes()
+    tr = [(t, 0 if not oe & 3 else 1 if o & 1 else -1) for t, _, o, oe in b.chip.pad_trace if t > t_tx]
+    lv = [v for (t, v), (t2, _) in zip(tr, tr[1:]) for _ in range(t2 - t)]
+    out = [f for f in decode(lv, 2) if f["kind"] == "frame"]
+    assert [f["data"] for f in out] == sent and not any(f["err"] for f in out), out

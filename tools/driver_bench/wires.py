@@ -15,6 +15,7 @@ def serve(sock, bench, stop, log):
                 tgt.run(tgt.EDGE)
             if tgt.levels() != sent:
                 sent = tgt.settle()
+                bench.replies.append(sent)
                 sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
             continue
         got = sock.recv(65536)
@@ -32,6 +33,8 @@ def serve(sock, bench, stop, log):
                 tgt.edge(line, v, ns)
                 n += 1
                 sent = tgt.levels()
+                bench.edges.append((ns, line, v))
+                bench.replies.append(sent)
                 sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
             else:
                 bench.spi_n += 1

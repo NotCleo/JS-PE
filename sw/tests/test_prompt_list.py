@@ -88,6 +88,7 @@ def test_left_out_prompts_leave_no_gap(tmp_path, monkeypatch):
     page = (tmp_path / "prompts.md").read_text()
     assert "26 Nov" not in page and "**2 prompts**" in page and "Days without a prompt in this list: 2026-11-19" in page and "every prompt" not in page.lower()
     assert re.findall(r"^\*\*(\d+)\.\*\*", page, re.M) == ["1", "2"]
+    assert "- 1 more prompt is left out as a whole: " in page                    # the page says how many
     # fewer prompts than the page has, or none: the page stays
     for left in (es[:1], []):
         monkeypatch.setattr(pl, "collect", lambda roots: (left, []))
@@ -129,6 +130,17 @@ def test_project_is_found_from_git(project, tmp_path):
     assert project.has(str(tmp_path / "far")) and project.has(str(tmp_path / "far/sw"))
     for p in (w, w + "/cleo-other", w + "/cleo-other/sw", w + "/cleopatra", str(tmp_path / "farther"), "/elsewhere/cleo", "", None):
         assert not project.has(p)
+
+
+def test_clone_beside_the_checkout_is_the_project(project, tmp_path):
+    w = tmp_path / "work"
+    git(w / "cleo", "remote", "add", "origin", "git@example.org:me/cleo.git")
+    for name, url in (("cleo-d", "https://example.org/me/cleo"), ("cleo-e", "https://example.org/me/another")):
+        (w / name).mkdir()
+        git(w / name, "init", "-q")
+        git(w / name, "remote", "add", "origin", url)
+    p = claude_logs.Project(str(w / "cleo"))
+    assert p.has(str(w / "cleo-d/sw")) and not p.has(str(w / "cleo-e")) and not p.has(str(w / "cleo-other"))
 
 
 def test_log_folders(tmp_path, monkeypatch):

@@ -1072,6 +1072,7 @@ Every message below was produced by making the mistake in one of the three progr
 | `.deadline n, label` read as "the<br>label is reached in time" | `deadline 40 exceeded: bound 57 clk`, the<br>bound of another path | `label` names the jump that is<br>taken; the straight path has no<br>label |
 | `CLK_HZ` is not the clock of the<br>board or test | `REJECT clock: hello.s CLK_HZ 48000000 !=`<br>`clk_hz 50000000`; the host loader refuses<br>the image too | one clock everywhere: program,<br>test and board |
 | Two files with different `CLK_HZ` | `CLK_HZ 48000000 differs from 50000000 in an`<br>`earlier file` | set it for both with<br>`-D CLK_HZ=...` |
+| A program without `CLK_HZ` next to<br>one for 40 or 48 MHz | the assembler says nothing and it runs<br>slow; a test refuses the image:<br>`i2c_ctrl.s has no CLK_HZ` | set its times with `-D`, see<br>[mixing clocks](timing.md#mixing-clocks) |
 | No `wcfg BIND01`: the guard<br>watches another pin and never<br>fires | `FAIL stream E1: 0 entries [], want 4`, then<br>a timeout | bind every logical pin that you<br>read |
 | No `tsync`: the timer never starts | `FAIL pad uo_out[0] uart: 0 chars []`, then a<br>timeout | `tsync` or `tset` before the first<br>`@tick` |
 | P = BIT instead of BIT - 1 | bits are 1 clock too long: `drift 0.020` at<br>50 clocks per bit | the timer counts from P to 0, so<br>load BIT - 1 |
@@ -1079,7 +1080,7 @@ Every message below was produced by making the mistake in one of the three progr
 | A path is too slow for its<br>`.deadline` | `deadline 10 exceeded: bound 13 clk` | shorten the path, or add<br>`.assume armed` if the guard surely<br>waits |
 | Two programs use the CRC unit<br>(LFSR) | no message; both checksums are wrong | one CRC user per chip at a time |
 | No `.pad` line for an output | `FAIL pad uo_out[0] uart: 0 chars []`; the<br>pin stays at 0 | `.pad uo0, p0` |
-| `od` on a `uo_out` pin | no message; the pin still drives 0 and 1 | use a `uio` pin for a shared line |
+| `od` on a `uo_out` pin: these pads<br>have no output enable | the assembler says nothing and the pin<br>drives 0 and 1; a test refuses the image:<br>`uo_out[2] (E0) is marked od` | use a `uio` pin for a shared line |
 | `od` missing on a shared line | `REJECT pads: uio[5] driven by the chip`<br>`(push-pull) and by the pmod` | `.pad uio5, p1, od` |
 | Bit order swapped in SHCFG | mirrored bytes: 0x12 and 0x96 instead of<br>0x48 and 0x69 | 0x10 in SHCFG for lowest bit<br>first |
 | Word length off by one in SHCFG | `2 chars ['0xc8', '0xfa']` | the field holds the length minus<br>1: 7 for 8 bits |

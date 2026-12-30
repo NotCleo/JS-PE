@@ -11,16 +11,20 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
 RPD = test/sim_build/rtl_par
+PAR_TMO ?= 1800
 test-par: venv-check ## the same, every test its own simulation, J at a time, no waveform (M=module, GL_SHARD=k/n)
 	@cd test && $(MAKE) -s JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none sim_build/rtl_par/sim.vvp > last_par.log 2>&1 || { tail -20 last_par.log; exit 1; }
 	@rm -rf $(RPD)/res $(RPD)/log; mkdir -p $(RPD)/res $(RPD)/log
-	@python3 scripts/gl_all.py JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none -- $(RPD)/res $(RPD)/log $(J) 1800 $(M)
+	@python3 scripts/gl_all.py JSPE_MEM=$(MEM) SIM_BUILD=sim_build/rtl_par FST=-none -- $(RPD)/res $(RPD)/log $(J) $(PAR_TMO) $(M)
 	@python3 scripts/test_summary.py $(RPD)/res $(RPD)/log $(NOW)
+
+real-rate: ## em4100 and qi once each at their real bit rate on the RTL (test/real_rate_rtl.py, about 15 min)
+	@$(MAKE) -s test-par M=real_rate_rtl J=2 PAR_TMO=7200
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
 interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/verification.md 15; OPENOCD=<path>)

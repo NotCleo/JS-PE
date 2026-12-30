@@ -26,8 +26,10 @@ SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.sta
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
-# (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 0
+# (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
+NEW_TESTS = 15
+NEW_SLOW = 9
+NEW_SYSTEM = 7
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -162,7 +164,8 @@ COUNTS = [
 
 
 def check_counts(f, out):
-    f = {k: v - NEW_TESTS if k in ("all_fast", "all_sw") else v for k, v in f.items()}
+    new = {"all_fast": NEW_TESTS, "all_sw": NEW_TESTS + NEW_SLOW, "all_slow": NEW_SLOW, "all_cocotb": NEW_SYSTEM}
+    f = {k: v - new[k] if k in new else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
         ms = list(re.finditer(rx, read(path).replace("<br>", " ")))
         if not ms:
@@ -533,6 +536,23 @@ def check_mermaid(out):  # D584: drawings come from diagrams/, a components tabl
                 out.append(f"{p}:{n}: Mermaid block, use a drawing of diagrams/ or a table")
 
 
+HTML = r"</?(a|b|br|code|details|div|em|h[1-6]|i|img|kbd|li|ol|p|picture|pre|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul|video)\b[^<>]*>|<(https?|mailto):"
+
+
+def check_placeholders(out):  # D628: GitHub drops <name> outside backticks as an unknown HTML tag
+    for p in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split():
+        if p == "CLAUDE.md" or p.startswith(".claude/"):  # instructions for the tool, kept as they were
+            continue
+        fence = ""
+        for n, line in enumerate(open(p, encoding="utf-8"), 1):
+            m = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
+            if m and (not fence or m[1].startswith(fence) and not m[2].strip()):
+                fence = "" if fence else m[1]
+            elif not fence:
+                text = re.sub(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", "", line)
+                out += [f"{p}:{n}: {t} is not shown on GitHub, put it in backticks" for t in re.findall(r"<[A-Za-z][^<>]*>", text) if not re.match(HTML, t, re.I)]
+
+
 def check_runs(texts, out):
     ids = sorted({m for t in texts.values() for m in re.findall(RUN_ID, t)})
     for i in ids:
@@ -707,6 +727,7 @@ def main():
     check_prompts(out)
     check_em_dash(out)
     check_mermaid(out)
+    check_placeholders(out)
     check_units(out)
     check_folder_lists(out)
     check_io(out)

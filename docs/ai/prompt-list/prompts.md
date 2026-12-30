@@ -1,11 +1,11 @@
 # Cleo: the prompts, in order
 
-**373 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-28, by day, with the time in IST (UTC+5:30). Source: the local session logs and the typing history. How the prompts were used: [AI usage](../../ai_usage.md).
+**375 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-30, by day, with the time in IST (UTC+5:30). Source: the local session logs and the typing history. How the prompts were used: [AI usage](../../ai_usage.md).
 
 | Month | Prompts |
 | :--- | ---: |
 | 2026-11 | 151 |
-| 2026-12 | 222 |
+| 2026-12 | 224 |
 
 ## How Claude Code was set up for this project
 
@@ -36,23 +36,24 @@
 
 **Notes on this list**
 
-- Commands of the program itself, which send nothing to the model, are not listed (211: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).
+- Commands of the program itself, which send nothing to the model, are not listed (213: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).
 - Claude Code deletes its session logs after 30 days. 96 prompts, most of them before 2026-11-25, come from the typing history alone. It kept 8 long pastes only as a number of lines; their text here is from the planned prompt list in git, and each one says so.
-- The text of 1 pastes, shown as `[Pasted text #1 +15 lines]`.
+- The text of 1 paste, shown as `[Pasted text #1 +15 lines]`.
+- 19 more prompts are left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../decisions.md)), and others we chose not to publish. The numbers run on without a gap.
 - Days without a prompt in this list: 2026-11-17, 2026-11-21, 2026-11-22, 2026-11-23, 2026-11-24, 2026-12-12, 2026-12-13.
 
 **What was taken out before publishing, and why**
 
 | Shown as | What it was | Times |
 | :--- | :--- | ---: |
-| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | 11 |
-| `[removed]` | Names, links and notes we chose not to publish | 2 |
-| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | 153 |
-| `[...]` | Names of working sessions | 151 |
-| `[publishing rules]` | Clauses about what the public pages may say | 69 |
+| `[redacted]` | Personal data: names, dates, e-mail addresses, phone numbers, keys | 12 |
+| `[removed]` | Names, links and notes we chose not to publish | 1 |
+| `[private file]`, `[private note removed]` | Names of private working notes and quotes from them | 150 |
+| `[...]` | Names of working sessions | 150 |
+| `[publishing rules]` | Clauses about what the public pages may say | 77 |
 | `[pasted N lines of ...]` | Listings and tool output over 40 lines, with what they were | 1 |
 | `~` | Home folder in a path | 3 |
-| `<workdir>`, `<worktree>` | The folder of the project on our computer, and names of extra working copies in it | 94 |
+| `<workdir>`, `<worktree>` | The folder of the project on our computer, and names of extra working copies in it | 89 |
 
 The rest of each prompt is as typed, spelling included; only long lines are wrapped. After a project command stands the text of its file, as it was in git that day or in its first version. The same text sent twice within 2 minutes is one entry.
 
@@ -3237,7 +3238,7 @@ done by 20 Dec (content freeze 21 Dec).
 Reply <=8 lines per item.
 ```
 
-## 2026-12-16 (15 prompts)
+## 2026-12-16 (12 prompts)
 
 **232.** 09:07
 
@@ -3358,46 +3359,7 @@ Reply <=6 lines.
 [pasted 216 lines of directory tree: the files and folders of the repository]
 ```
 
-**238.** 12:09
-
-```text
-New tasks, in order. Board for TASK B: Digilent Arty A7-100T, part xc7a100tcsg324-1. Use Digilent's
-Arty-A7-100-Master.xdc for pin names (100 MHz clock, Pmods JA-JD, sw0-3, btn0-3, led0-3, ck_rst, USB-UART).
-
-TASK A: Ethernet Pmod doc. Draft: [private file] (v2). Put it in docs/ETHERNET_PMOD.md with fixes: remove "REFLEX"
-(chip is Cleo); [publishing rules]; remove the csd.uoc.gr TIA PDF link (cite "TIA/EIA-568-B.2, Table 5", no link).
-Check its claims against our RTL/programs (eth_tx.s sends NLPs ~100 ns every 16 ms? TP_IDL >= 250 ns? RX ignores
-isolated NLPs? TX idle both low?); anything missing goes to docs/LIMITS.md, no src/ change. Link from README, LIMITS
-and docs/info.md "External hardware". PR, merge when green.
-
-TASK A2: docs/images/floorplan.jpeg still says "REFLEX". Replace it with a render of the Gate 2 GDS (the gds action's
-render artifact from run 49389605957, range-read only, or a KLayout render in CI), labelled Cleo, < 512 KB. PR, merge
-when green.
-
-TASK B: FPGA port (time-box 1 day). Vivado /opt/Vivado/2023.2/bin/vivado, batch mode only, under the lock ([private
-note removed] ...), max 8 threads. src/ is frozen: all FPGA work in a new fpga/ folder.
-1) fpga/rtl/fpga_top.v: 100 MHz -> MMCM -> 50 MHz (40 MHz option for Ethernet). Reset = ck_rst OR not locked,
-   synchronized. ui/uo/uio on Pmods JA-JC (uio via IOBUF + uio_oe); JD = logic-analyzer probe header mirroring key
-   signals. LEDs: heartbeat, MMCM locked, running, H_RDY.
-2) SRAM: FPGA module with the same name/ports as RM_IHPSG13_1P_512x16, inferred BRAM, same read latency; FPGA file
-   list only.
-3) Firmware loading, switch-selected: (a) ROM autoboot: FPGA-only host player that replays the exact host UART byte
-   stream (pad config + program load + RUN) into H_RX, generated from our assembler/host tools into .mem; up to 4
-   images chosen by sw0-1, started by btn0. Images: UART echo, SPI controller, I2C controller, one more with a simple
-   visible output. (b) PC mode: board USB-UART -> H_RX ui_in[3] / H_TX uo_out[4] / H_RDY uo_out[5], so our host Python
-   tools load any program.
-4) fpga/constraints/arty_a7_100.xdc: clock, all pins, LVCMOS33, async inputs false-pathed into the existing
-   synchronizers.
-5) fpga/build.tcl (non-project mode): synth, impl, timing (WNS >= 0 at 50 MHz), .bit + .bin.
-6) Sim the wrapper first (iverilog/cocotb: boot ROM image 0, see UART echo) before Vivado.
-7) fpga/handover/: .bit, .bin, pin map (Pmod pin -> signal -> what to connect), docs/FPGA_MANUAL.md for someone who
-   has never used an FPGA (program with Vivado Lab or openFPGALoader, switches, button, LED meanings, testing each
-   image with a USB logic analyzer + PulseView decoders, expected values/screenshots, PC-mode commands,
-   troubleshooting, results table to fill in), equipment list.
-Commit per step, PR to main, merge when green. Reply <=8 lines per task.
-```
-
-**239.** 12:10
+**238.** 12:10
 
 ```text
 Read [private file]. One task now, then stop (A5 trial is tomorrow 17:30 IST in a new session).
@@ -3414,7 +3376,7 @@ Fix FILELIST/ and rename it to files/:
 PR, merge when every check is green. Then update the handoff and stop. Reply <=5 lines.
 ```
 
-**240.** 13:09
+**239.** 13:09
 
 ```text
 New task until ~20:00 IST today, then write the handoff and stop (A5 trial tomorrow in a fresh session).
@@ -3439,64 +3401,13 @@ every check is green:
 Don't touch fpga/ ([...]). Reply <=6 lines per group.
 ```
 
-**241.** 14:21
+**240.** 14:21
 
 ```text
 Write a 10-line handoff into [private file], then stop.
 ```
 
-**242.** 14:31
-
-```text
-Read the handoff in [private file]. FPGA follow-ups, fpga/ and docs only (src/ frozen), Vivado batch under the lock,
-max 8 threads.
-
-1) Quick test, no wires: in ROM autoboot mode route the UART-echo image's protocol TX/RX to the board's own USB-UART;
-   sw0-1 = 00 selects it. A tester needs only the USB cable and a PC terminal (state baud, 8N1). Re-run wrapper +
-   netlist sims.
-2) Second board: Digilent Arty S7-25, part xc7s25csga324-1 (Spartan-7), Digilent's Arty-S7-25-Master.xdc. First report
-   the A7 build's utilisation (LUT/FF/BRAM/DSP) and whether it fits the S7-25. If it fits:
-   fpga/constraints/arty_s7_25.xdc, build.tcl with a BOARD switch (arty_a7_100 | arty_s7_25), timing met at 50 MHz,
-   outputs in fpga/handover/arty_a7_100/ and fpga/handover/arty_s7_25/ (.bit, .bin, checksums, utilisation + timing
-   summary). If it doesn't fit: stop and report the numbers; don't change the design.
-3) Two self-contained manuals, one per board: docs/FPGA_MANUAL_ARTY_A7.md and docs/FPGA_MANUAL_ARTY_S7.md (replace
-   FPGA_MANUAL.md; keep a short index page linking both). Each for a complete beginner: what's in the box, install
-   (Vivado Lab or openFPGALoader), program (.bit) and optional flash (.bin), section 1 "Quick test, no wires" (UART
-   echo over the USB cable), then the other images with switch/button/LED meanings, board-specific pin table with
-   photos-style header diagrams in text, expected outputs, troubleshooting, results table to fill in. I'll pass you a
-   beginner review of the current manual from another session; apply it when it arrives.
-4) README: an FPGA status line + badges: the fpga workflow status badge, and a static badge "FPGA: bitstreams for Arty
-   A7-100T + Arty S7-25, not yet run on a board" (update the text once a board run is reported). Link both manuals.
-PR, merge when every check is green. Reply <=6 lines per item.
-```
-
-**243.** 14:58
-
-```text
-Spartan-7 support is installed (get_parts xc7s25csga324-1 works). The beginner review is in [private file] (41 rows).
-
-1) Build the Arty S7-25: timing at 50 MHz, .bit + .bin + checksums + utilisation/timing summary into
-   fpga/handover/arty_s7_25/, netlist sim (UART echo) on the S7 build. Switch the README static badge to "FPGA:
-   bitstreams for Arty A7-100T + Arty S7-25, not yet run on a board".
-2) Apply the review to BOTH manuals (and fpga/handover/README.md) where it applies. Priority: a "Board only, no
-   analyzer" box at the top listing the tests that need only the USB cable; per-OS install table (openFPGALoader or
-   Vivado Lab, Python 3 + pyserial via venv, git or Download ZIP, terminal: picocom/screen/PuTTY) with exact commands;
-   glossary; download-raw + checksum commands; how to identify the board; finding the serial port per OS
-   (/dev/serial/by-id ... -if01-port0, macOS cu.usbserial-*B, Windows Device Manager); exact terminal steps; "press
-   BTN0 with the terminal open"; PROG warning; analyzer at 100 M samples or trigger on D3; "switches read only on
-   BTN0"; flash chip by marking; full expected outputs; catch OSError in cleo_pc.py and print one line;
-   troubleshooting rows for the common errors; results via a GitHub issue template
-   (.github/ISSUE_TEMPLATE/fpga_result.md).
-   Items the review could NOT verify (switch up = on, JP1 flash position, Pmod pin 5/6 end, Windows Zadig, macOS port
-   names, factory demo): write them as "check on your board: ...", not as facts. Keep "up = toward the middle of the
-   board" only if Digilent's reference manual states it; otherwise mark it check-on-board.
-   No board photo exists: add a clear ASCII top-view map per board with every name the manual uses.
-3) If not done yet: fpga/make_project.tcl to generate a Vivado .xpr per board (fpga/vivado/<board>/, gitignored), with
-   an "Open in the Vivado GUI" section in both manuals.
-Merge PR #34 when every check is green. Reply <=6 lines per item.
-```
-
-**244.** 19:05
+**241.** 19:05
 
 ```text
 Tonight, docs only (no src/, no trial files). PR per item, merge when every check is green.
@@ -3516,7 +3427,7 @@ Tonight, docs only (no src/, no trial files). PR per item, merge when every chec
 Reply <=4 lines per item.
 ```
 
-**245.** 19:17
+**242.** 19:17
 
 ```text
 Three tasks tonight, stop by 23:00 IST and update the handoff (trial tomorrow 17:30 IST in a fresh session).
@@ -3535,7 +3446,7 @@ editing them). Put any run ids/claims for those files in your handoff instead.
 PR per task, merge when every check is green. Reply <=4 lines per task.
 ```
 
-**246.** 23:20
+**243.** 23:20
 
 ```text
 Confirmed: the AI usage split is correct ([...]).
@@ -3560,7 +3471,7 @@ Reply <=4 lines per item.
 
 ## 2026-12-17 (7 prompts)
 
-**247.** 10:31
+**244.** 10:31
 
 ```text
 New item, PR, merge when every check is green. Sources in [private file]: demo_board_guide.md, cleo_uart_echo.py,
@@ -3580,7 +3491,7 @@ Then wait: after the draw (17:30 IST) I'll send you the 5 drawn protocols for th
 Reply <=5 lines per item.
 ```
 
-**248.** 11:48
+**245.** 11:48
 
 ```text
 An external audit is in [private file] (I'll save it as audit.md). Verify each item before acting; don't trust line
@@ -3597,7 +3508,7 @@ TX already exists).
 Reply <=4 lines.
 ```
 
-**249.** 11:49
+**246.** 11:49
 
 ```text
 An external audit is in [private file] (I'll save it as audit.md). Verify each item before acting; don't trust line
@@ -3616,7 +3527,7 @@ Reply <=4 lines.
 , AUDIT_CHECKLIST.md
 ```
 
-**250.** 12:22
+**247.** 12:22
 
 ```text
 Quick fixes before the trial. Hard stop 16:15 IST: then write a 5-line handoff into [private file] and stop (the trial
@@ -3642,7 +3553,7 @@ One PR per item, branch from origin/main, merge only when every check is green:
 Reply <=3 lines per item.
 ```
 
-**251.** 12:22
+**248.** 12:22
 
 ```text
 Go ahead and merge #50 and #51 when each is green, as planned. Then, before 17:00 IST (one PR per item, merge only
@@ -3664,7 +3575,7 @@ the post-draw biphase work.
 Reply <=3 lines per item.
 ```
 
-**252.** 18:55
+**249.** 18:55
 
 ```text
 Answer to your question: yes, fix load() in host/jspe.py, but NO FPGA rebuild: per [private file] SBG-02,
@@ -3684,7 +3595,7 @@ When I send the drawn names, pause the batch at a clean point and switch to the 
 Reply <=2 lines per item.
 ```
 
-**253.** 18:56
+**250.** 18:56
 
 ```text
 You run the A5 blind flexibility trial for Cleo. Work on branch "trial" only (already created from origin/main). One
@@ -3748,9 +3659,9 @@ REPORTING
 - If a single protocol is still stuck after ~3 h, log it as partial and move on.
 ```
 
-## 2026-12-18 (10 prompts)
+## 2026-12-18 (9 prompts)
 
-**254.** 09:42
+**251.** 09:42
 
 ```text
 Before the ultrareview, one check on lpc (cap 2 h):
@@ -3767,7 +3678,7 @@ Commit, push, then wait for CI to go green.
 Reply in 5 lines max.
 ```
 
-**255.** 09:42
+**252.** 09:42
 
 ```text
 1) Yes to uart_md.s: add a clear .assert before the .assume line (e.g. "BIT >= 47 clk: lower BAUD or raise CLK_HZ").
@@ -3789,33 +3700,33 @@ lock.
 Reply <=5 lines per step.
 ```
 
-**256.** 09:43
+**253.** 09:43
 
 ```text
 /code-review ultra 64
 ```
 
-**257.** 09:44
+**254.** 09:44
 
 ```text
 /ultrareview
 ```
 
-**258.** 12:55
+**255.** 12:55
 
 ```text
 Yes to the RND2 + test_eth_rx.py path fix, but later, as a separate PR. First merge PR #64 now: CI is green on
 99474c3. Then reply in 1 line.
 ```
 
-**259.** 12:55
+**256.** 12:55
 
 ```text
 I'm shutting the laptop down; your background watch will stop. Write the handoff now: state of #67, #68, #69, and
 what's left to merge. Don't start anything new
 ```
 
-**260.** 15:00
+**257.** 15:00
 
 ```text
 The laptop was shut down at ~12:56, so your full sigrok run was killed. Rerun it now on the merged tree (main 0cda317
@@ -3827,7 +3738,7 @@ Tell me in 3 lines: sigrok totals (SPI should be 182/182 now), merge commit, and
 Don't start the RND2/test_eth_rx PR yet.
 ```
 
-**261.** 15:00
+**258.** 15:00
 
 ```text
 Welcome back; CI finished while the laptop was off: #67 (b825fdb) and #68 (0db00e7) are fully green, and #69 verify is
@@ -3845,35 +3756,7 @@ green.
 Don't run heavy local jobs while [...]'s sigrok holds the lock (except the mutation run, queued under flock).
 ```
 
-**262.** 23:20
-
-```text
-sdf#14 on 6e157ee passed (3h29m): all 40 checks are green. Merge PR #64 now and reply with the merge commit.
-
-Then Task 5 (FPGA board result), docs-only PR:
-My teammate tested on the Arty S7-25 board, using a slightly older FPGA build (same frozen RTL). Find the bitstream
-checksum from fpga/handover/arty_s7_25 (or the oldest matching build) and record honestly which build was tested.
-Confirmed on real hardware:
-| UART echo 115200 | PC text echoes; logic analyser decodes both lines |
-| SPI 1 MHz | MOSI "Cleo"; MISO FF without jumper, "Cleo" with it |
-| I2C 100 kHz | address NACK without pull-up jumpers, ACK with them |
-| PWM | period exactly 1 ms; duty values match |
-| Load from PC | chip ID 0x4A10 read; programs load and read back |
-| UART 1 Mbaud | TX to RX loop works |
-| SPI 4 MHz | controller reads the chip's own target register table |
-| I2C ~300 kHz | write "Hi" ACKed; read returns 0x5A |
-| Manchester 1 Mbit/s | TX to RX works, plus end-of-frame event |
-| WS2812 | two LED frames decoded from pulse widths |
-| CAN 250 kbit/s | ID 0x123 with correct CRC; no ACK (single node, expected) |
-Add this as a "Tested on a board (Arty S7-25)" section in docs/FPGA_MANUAL_ARTY_S7.md, a short line plus a link in
-README, WRITEUP.md and LIMITS.md, and update the other docs that say "not yet run on a board", for the S7 only (the A7
-is still untested). Keep doc_lint green. Merge when green.
-
-Then the RND2 + test_eth_rx.py path PR. Use the next free decision number from main.
-Reply <=3 lines per step.
-```
-
-**263.** 23:20
+**259.** 23:20
 
 ```text
 PR #64 is merging now (all 40 checks green). Don't wait for me: poll `gh pr view 64 --json state` every 5 min (light
@@ -3890,7 +3773,7 @@ Reply <=2 lines per merge.
 
 ## 2026-12-19 (10 prompts)
 
-**264.** 09:41
+**260.** 09:41
 
 ```text
 Task 7: docs from the judge review. Main is 2a712b0+; [...] is still merging #67-#69, which edit the count lines in
@@ -3917,7 +3800,7 @@ No personal narrative; don't name outside sources.
 Reply ≤2 lines per item.
 ```
 
-**265.** 20:54
+**261.** 20:54
 
 ```text
 Last ultrareview, covering everything since sign-off. Ultrareview reviews a PR's diff, so set one up:
@@ -3930,7 +3813,7 @@ After the review: fix every confirmed finding on a branch from main (src/ and in
 that would need them), merge when green, then close the draft PR and delete review-base.
 ```
 
-**266.** 20:54
+**262.** 20:54
 
 ```text
 Answer: keep the 27 branch-run citations (they are the real sign-off runs); in LOG_INDEX name the branch and commit
@@ -3941,13 +3824,13 @@ test on #68's merge); state that commit + run ids once at the top of each doc. d
 One docs-only PR, merge when green. This is the last content change before the final GDS; reply in ≤3 lines.
 ```
 
-**267.** 20:56
+**263.** 20:56
 
 ```text
 /code-review ultra 77
 ```
 
-**268.** 20:58
+**264.** 20:58
 
 ```text
 /code-review ultra 77 refused: too large (672 files, 164k lines, ~93k in files/). Narrow it without touching main:
@@ -3966,13 +3849,13 @@ One docs-only PR, merge when green. This is the last content change before the f
 4. Cancel any CI the pushes start. Reply: the PR number(s), files and lines each.
 ```
 
-**269.** 21:01
+**265.** 21:01
 
 ```text
 /code-review ultra 78
 ```
 
-**270.** 21:01
+**266.** 21:01
 
 ```text
 /code-review ultra 78 refused too: 145 files / 15.8k lines is still over the limit, and the limit isn't stated. Make
@@ -3985,19 +3868,19 @@ programs, dman, ltc, spdif_rx first), same ≤60 files / ≤6,000 lines target.
 Reply: PR numbers, files and lines each, and what was left out.
 ```
 
-**271.** 21:03
+**267.** 21:03
 
 ```text
 /code-review ultra 82
 ```
 
-**272.** 21:03
+**268.** 21:03
 
 ```text
 /ultrareview 82
 ```
 
-**273.** 22:46
+**269.** 22:46
 
 ```text
 1. #84: merge main (e879f6b, has #80's single counts line) into review-fixes; update the counts line and tables in
@@ -4014,19 +3897,19 @@ Reply ≤2 lines per step.
 
 ## 2026-12-20 (12 prompts)
 
-**274.** 00:39
+**270.** 00:39
 
 ```text
 /code-review ultra 83
 ```
 
-**275.** 00:39
+**271.** 00:39
 
 ```text
 /ultrareview 83
 ```
 
-**276.** 00:39
+**272.** 00:39
 
 ```text
 Art preview: go now (ignore the 00:30 drop). Layout = the one in <workdir>/JS-PE/art_src.png: in the empty right-hand
@@ -4049,7 +3932,7 @@ and report the gate-level total (expect 191/191) and run id. Don't run the final
 Reply ≤2 lines per step.
 ```
 
-**277.** 08:39
+**273.** 08:39
 
 ```text
 Don't wait for [...]. Dispatch gds.yaml on main now (7d1918a); [...]'s small PR touches only host checks, a comment
@@ -4061,7 +3944,7 @@ each run id. After that, no commits at all, from anyone.
 Reply ≤3 lines per step.
 ```
 
-**278.** 08:39
+**274.** 08:39
 
 ```text
 Yes, do the small PR now: host helpers reject zero counts (sd_write, tm_write, ssi_read and the others you found) with
@@ -4075,7 +3958,7 @@ branches (deleting branches doesn't add commits to main).
 Reply ≤2 lines per item.
 ```
 
-**279.** 08:47
+**275.** 08:47
 
 ```text
 [...]'s last judge findings at 7d1918a; add them to your same small PR:
@@ -4095,7 +3978,7 @@ Reply ≤2 lines per item.
 Everything else as before: merge only when every check is green; that merge is the FINAL commit.
 ```
 
-**280.** 08:58
+**276.** 08:58
 
 ```text
 Artwork: yes, the name and date can appear in the README; keep the image embedded.
@@ -4109,7 +3992,7 @@ Then finish: counts line, doc_lint green, every check green, merge (FINAL commit
 review-head-5/review-base-5 and the art-preview branch.
 ```
 
-**281.** 11:01
+**277.** 11:01
 
 ```text
 The final run on 37c9c72 is superseded by one more short round ([private file]). Don't wait for those runs.
@@ -4128,7 +4011,7 @@ checks.
 Reply ≤1 line per item.
 ```
 
-**282.** 11:02
+**278.** 11:02
 
 ````text
 Read [private file]. You own the DOCS items; [...] owns the code/CI items in parallel. One PR, merge FIRST ([...]
@@ -4143,7 +4026,7 @@ the later stamp commit).
 Merge when every check is green. Reply ≤1 line per item.
 ````
 
-**283.** 12:17
+**279.** 12:17
 
 ```text
 Task: add src_hardcaml/, a complete, faithful translation of every Verilog module in src/ (19 modules, frozen at tag
@@ -4185,7 +4068,7 @@ Finish: one PR "src_hardcaml: Hardcaml translation of the RTL", merge when every
 modules done, build result, any construct that couldn't be translated exactly, PR number.
 ```
 
-**284.** 14:43
+**280.** 14:43
 
 ```text
 Context: final pre-submission round. main = 4897a8f (PRs #87 docs, #88 code/CI, #89 src_hardcaml all merged, green).
@@ -4205,7 +4088,7 @@ Don't touch: src/, info.yaml, the 4 Criterion 6 files, the counts line. Merge wh
 lines.
 ```
 
-**285.** 14:43
+**281.** 14:43
 
 ```text
 Context: final pre-submission round. main = 4897a8f (#87 docs, #88 your code/CI, #89 src_hardcaml merged, green).
@@ -4224,7 +4107,7 @@ Reply ≤3 lines per step.
 
 ## 2026-12-21 (23 prompts)
 
-**286.** 10:35
+**282.** 10:35
 
 ```text
 Overrides for the task below (they win where the task text disagrees):
@@ -4244,7 +4127,7 @@ Overrides for the task below (they win where the task text disagrees):
 Report after PLAN.md (before drawing anything), then after each batch in ≤3 lines.
 ```
 
-**287.** 10:35
+**283.** 10:35
 
 ```text
 1. Cleanup: yes, your fresh-clone check on 50c9b86 counts. Remove worktree <workdir>/<worktree> and local branch
@@ -4265,14 +4148,14 @@ Report after PLAN.md (before drawing anything), then after each batch in ≤3 li
    No commits to NotCleo/JS-PE. Give me the Pages URL and the MP4 size when done.
 ```
 
-**288.** 11:06
+**284.** 11:06
 
 ```text
 Yes, delete the nine gds-* remote branches (their archive tags are pushed). Then confirm the remote branch list is
 main only (+ diagrams once [...] pushes). Nothing else for now.
 ```
 
-**289.** 11:06
+**285.** 11:06
 
 ````text
 Here is the task; apply the 7 overrides I sent before it.
@@ -4450,7 +4333,7 @@ arrow crosses a block; sources listed in DIAGRAMS.md.
 ```
 ````
 
-**290.** 11:19
+**286.** 11:19
 
 ```text
 New scope; replace the protocol part of PLAN.md:
@@ -4479,7 +4362,7 @@ Order: audit -> general protocol + applications -> verification -> dedicated pro
 list (≤1 line each) before drawing. Push the branch after each batch, no PR. Report ≤3 lines per batch.
 ```
 
-**291.** 11:19
+**287.** 11:19
 
 ```text
 Fix the gallery from [...]'s review (cleo-gallery repo only, no commits to JS-PE):
@@ -4497,7 +4380,7 @@ Push, check the live page at 500 px and on desktop, reply in ≤5 lines. Later, 
 build.sh from the diagrams branch.
 ```
 
-**292.** 11:40
+**288.** 11:40
 
 ```text
 Approved, with these conditions:
@@ -4510,7 +4393,7 @@ Approved, with these conditions:
 Push the diagrams branch after each batch and tell me the batch number, so [...] can refresh the gallery.
 ```
 
-**293.** 12:37
+**289.** 12:37
 
 ```text
 Small docs-only task on a branch from main, one PR:
@@ -4523,7 +4406,7 @@ Check: doc_lint green, no broken image links (grep for art_preview), docs/ image
 check is green. Reply in 2 lines.
 ```
 
-**294.** 12:42
+**290.** 12:42
 
 ```text
 Context: gallery repo <workdir>/cleo-gallery (live at https://notcleo.github.io/cleo-gallery/), built by build.sh from
@@ -4537,7 +4420,7 @@ JS-PE.
 From now on refresh only when I ask (about every 3 batches), not after every push. Reply in 3 lines.
 ```
 
-**295.** 13:01
+**291.** 13:01
 
 ```text
 [...] reviewed B2 + C1 (9553a37). Fix these 8 in your next batch (C2), before drawing v04–v06, without restyling:
@@ -4563,7 +4446,7 @@ where true.
 Push with C2, report ≤3 lines.
 ```
 
-**296.** 13:21
+**292.** 13:21
 
 ```text
 Small task on a branch from main, one PR:
@@ -4579,14 +4462,14 @@ the repo runs it.
 src/ and info.yaml untouched. Merge when every check is green. Reply in 3 lines: pass/fail, what changed, PR number.
 ```
 
-**297.** 13:21
+**293.** 13:21
 
 ```text
 Noted on yosys: [...] is checking it now. If [...] adds `make struct` (yosys check -assert), I'll tell you and you add
 that box back to v01 in a later batch; if not, keep v01 as is. Continue with C3.
 ```
 
-**298.** 14:05
+**294.** 14:05
 
 ```text
 [...] added it: `make struct` (yosys check -assert + no-latch check, SRAM build with macro black-boxed and flop build;
@@ -4595,14 +4478,14 @@ batch C4, add the yosys box back to v01 citing make struct / D547 and restore "n
 Merge main into the diagrams branch first so the citations exist. Then continue with v10–v12.
 ```
 
-**299.** 14:05
+**295.** 14:05
 
 ```text
 Refresh the gallery from origin/diagrams (latest 47e21e3, v01–v09 + applications) the same way as last time (temporary
 worktree, remove it after). Push, check the live page, reply in 2 lines.
 ```
 
-**300.** 14:20
+**296.** 14:20
 
 ```text
 Run ids: put every CI run id the diagrams cite into one constants file (e.g. diagrams/gen/runs.py: GDS, SDF, NETEQ,
@@ -4613,7 +4496,7 @@ After C5 (v13–v15): write a short handoff in PROGRESS.md / your scratch (done,
 tell me. You're at 55 % context, so I'll have you /clear and continue fresh.
 ```
 
-**301.** 14:31
+**297.** 14:31
 
 ```text
 Continue the diagrams task from your handoff in [private file] (branch "diagrams" in this worktree, latest c713d35).
@@ -4626,7 +4509,7 @@ updated in place.
 Report ≤3 lines per batch. When you reach ~60 % context, update the handoff and tell me.
 ```
 
-**302.** 14:53
+**298.** 14:53
 
 ```text
 Continue the diagrams task from your handoff in [private file]: D1, D2, then the finish (run.py + package.py +
@@ -4634,7 +4517,7 @@ check.py, 0 warnings, DIAGRAMS.md complete with the index table of all 131 progr
 PR "diagrams: numbered flow diagrams" from the diagrams branch but don't merge; tell me the PR number.
 ```
 
-**303.** 14:54
+**299.** 14:54
 
 ```text
 [...]'s review of v04–v15 (c713d35): 10 problems, plus one still open from round 2. Fix them in a dedicated batch
@@ -4658,7 +4541,7 @@ Check each against its cited file, light and dark, 0 warnings. Push, report ≤3
 too; I'll send those findings next.
 ```
 
-**304.** 15:13
+**300.** 15:13
 
 ```text
 [...]'s round 4 read 1370802, before your C10 fixes. New items to fix now:
@@ -4675,7 +4558,7 @@ Push to the diagrams branch (PR #94 picks it up), check PR #94's CI is green, do
 stop. Report ≤5 lines.
 ```
 
-**305.** 15:13
+**301.** 15:13
 
 ```text
 The diagrams are in PR #94 (branch "diagrams", 60 diagrams, DIAGRAMS.md with the 131-program index); link them by
@@ -4741,7 +4624,7 @@ Commit by section; push the branch. Report after the outline (headings only) bef
 in ≤5 lines.
 ```
 
-**306.** 15:17
+**302.** 15:17
 
 ```text
 Outline approved, with these notes:
@@ -4756,7 +4639,7 @@ Outline approved, with these notes:
 Report when the body is done, ≤5 lines.
 ```
 
-**307.** 15:22
+**303.** 15:22
 
 ```text
 [...]'s final check: all 14 fixed. Last two items:
@@ -4769,7 +4652,7 @@ Push, wait for PR #94's checks to be green, then merge PR #94. Reply in 2 lines 
 done for today: /exit.
 ```
 
-**308.** 22:58
+**304.** 22:58
 
 ```text
 PR #94 is merged into main (a2a0d2b). Finish the 50 MHz-only change, then rebase readme-v2 on main, run doc_lint (must
@@ -4781,7 +4664,7 @@ final set steps) and tell me. You're at 81 %; I'll /clear you after.
 
 ## 2026-12-22 (13 prompts)
 
-**309.** 01:07
+**305.** 01:07
 
 ```text
 Read your handoff at the top of [private file] first.
@@ -4814,7 +4697,7 @@ Read your handoff at the top of [private file] first.
 Reply ≤3 lines per step; update your handoff if context passes 70 %.
 ```
 
-**310.** 10:39
+**306.** 10:39
 
 ```text
 Task: redo README section 5.2 (ISA reference card) in the style of the RISC-V RV32I summary card (one page: a
@@ -4850,7 +4733,7 @@ Then the final set on the merge commit: dispatch gds, sdf, neteq, power (not ful
 Report: PR number, instruction count in the card, any isa.yaml vs doc disagreement, final run ids. ≤8 lines.
 ```
 
-**311.** 12:24
+**307.** 12:24
 
 ```text
 Branch cleanup, no commits:
@@ -4863,7 +4746,7 @@ Branch cleanup, no commits:
 Report the final remote branch list and tag list in 3 lines.
 ```
 
-**312.** 12:35
+**308.** 12:35
 
 ```text
 For the 8 local branches:
@@ -4877,7 +4760,7 @@ For the 8 local branches:
 Reply in 3 lines.
 ```
 
-**313.** 13:47
+**309.** 13:47
 
 ```text
 Context: an external tool (Gemini) edited 52 README.md files in <workdir>/JS-PE (uncommitted: 1878+/1448−, no
@@ -4930,7 +4813,7 @@ Report: for PR A, which Gemini changes you kept, changed or dropped (one line pe
 found); for PR B, one line per AUD item. ≤15 lines.
 ```
 
-**314.** 14:44
+**310.** 14:44
 
 ```text
 Revision mode: docs PRs may merge to main freely from now on; the final set runs once, just before submission. So
@@ -4941,7 +4824,7 @@ line per group, plus every factual error you found, e.g. prefetch), PR B (#98) o
 handoff in [private file] (you're at 66 %).
 ```
 
-**315.** 15:24
+**311.** 15:24
 
 ```text
 Read your handoff in [private file] first. One docs-only PR from main c92ac3c:
@@ -4964,7 +4847,7 @@ doc_lint 0 findings; fresh_clone_check local checks pass (gds/sdf "older than HE
 Merge when green. No final set. Reply ≤5 lines.
 ```
 
-**316.** 15:37
+**312.** 15:37
 
 ```text
 Make a Gource video of the whole JS-PE history (no commits to JS-PE until the last step).
@@ -4992,7 +4875,7 @@ Make a Gource video of the whole JS-PE history (no commits to JS-PE until the la
 Reply ≤6 lines: video length, speed factor, MP4 and GIF sizes, gallery commit, PR number.
 ```
 
-**317.** 15:51
+**313.** 15:51
 
 ```text
 TASK
@@ -5118,7 +5001,7 @@ STEPS
 Update your handoff in [private file] if context passes 70 %.
 ```
 
-**318.** 15:59
+**314.** 15:59
 
 ```text
 Style approved, with these fixes applied to these slides and to all later ones:
@@ -5136,7 +5019,7 @@ Then build the rest section by section as planned, and stop at a section end onl
 done, report as in step 6 and wait for my approval before committing.
 ```
 
-**319.** 16:30
+**315.** 16:30
 
 ```text
 Slides PR merged. One small follow-up docs PR from main:
@@ -5151,7 +5034,7 @@ Rebuild the PDF, look at the changed pages, doc_lint 0, merge when green. Then u
 and stop.
 ```
 
-**320.** 16:40
+**316.** 16:40
 
 ```text
 Read your handoff in [private file] first (main 9f3e237, next decision D555). Two tasks, in order.
@@ -5197,131 +5080,29 @@ TASK 2 – Gource video (gallery repo; JS-PE gets one README line), exactly as i
 Report ≤10 lines for both tasks. Update the handoff at 70 % context.
 ```
 
-**321.** 19:51
+**317.** 19:51
 
 ```text
 Make the "66 decisions" count safe: add a doc_lint check that recounts it with the AI_USAGE §2 rule and fails if
 README, AI_USAGE, WRITEUP, facts.md or the slides disagree. Docs-only PR, merge when green.
 ```
 
-## 2026-12-23 (9 prompts)
+## 2026-12-23 (7 prompts)
 
-**322.** 10:20
-
-```text
-TASK: remove all FPGA testing, ports and usage from the JS-PE main branch, archive it safely, and touch nothing else.
-Main is e4cff27; next decision D556. Work in a worktree: git worktree add <workdir>/<worktree> -b remove-fpga
-origin/main. One PR.
-
-STEP 0 – archive first (before deleting anything)
-a) Tag the current main: git tag -a archive/fpga-v1 origin/main -m "FPGA port, bitstreams, board results and docs
-before removal (D556)"; push the tag.
-b) Make <workdir>/cleo-fpga-archive/ (outside the repo): copy every file you will delete (keep paths), and at the end
-add fpga-removal.patch (git diff origin/main..remove-fpga) and CHANGES.md (every file deleted, every file edited with
-a one-line summary, every kept mention and why). Check the folder and patch are complete before opening the PR.
-
-STEP 1 – inventory (show me before editing)
-grep -rniE "fpga|arty|vivado|bitstream|xdc|cleo_pc|nexys|xc7|digilent|openFPGALoader|handover" across the repo
-(excluding .git, build/, .venv). Classify each hit:
-- REMOVE: FPGA testing, ports, usage, board results, tools, workflows, docs, badges, diagrams, slides, gallery
-  entries.
-- KEEP: design comparisons that only name an FPGA as an alternative (e.g. eFPGA did not fit, "vs FPGA" in "why this
-  chip").
-- HISTORY: rows in DECISIONS.md, LLM_FAILURES.md, LOG_INDEX.md, AI_USAGE.md, PROGRESS.md, history/: keep the row and
-  its number, replace its text with "withdrawn: FPGA work moved to tag archive/fpga-v1 (D556)".
-Post the counts per class and the KEEP list, then continue without waiting.
-
-STEP 2 – remove
-- Delete: fpga/ (rtl, constraints, programs, rom, sim, tools incl. cleo_pc.py, handover bitstreams, QUICKSTART files),
-  .github/workflows/fpga.yaml, docs/FPGA_MANUAL*.md and any other FPGA-only doc, the FPGA README badge.
-- Edit everything else that mentions FPGA testing or usage: README (snapshot table, summary, deliverables, try-it,
-  verification, protocol tables' hardware column, limits, repo map), docs/info.md (keep the TT three-section format),
-  WRITEUP, VERIFICATION, LIMITS, CAPABILITY, PROTOCOL_MATRIX, PROGRAMS_BY_PROTOCOL, HOST_INTERFACE, ARCHITECTURE,
-  DEMO_BOARD, files/**/README.md, test/README.md, host/examples/README.md, Makefile (FPGA targets and the FPGA
-  checksum line in make check), scripts (doc_lint lists, fresh_clone_check, any FPGA step), sw/tests that only test
-  FPGA tools.
-- Wording: where a result used to cite the board run, say what remains true (simulation, formal, gate level), e.g.
-  "Hardware: no silicon and no hardware runs yet". Never invent replacement evidence.
-- Diagrams: delete v23_fpga; update v24_overview, the verification-layers diagram, any protocol or application diagram
-  that shows the FPGA or board run; regenerate (run.py 0 warnings, check.py 0 mismatches); update DIAGRAMS.md,
-  PLAN.md, runs.py.
-- Slides: remove the FPGA status slide and every FPGA cell or line (protocol list "Hardware or outside check" column,
-  requirements, verification layers, limits, appendix); update facts.md; rebuild the PDF; check the changed pages as
-  PNG.
-- Counts: if removing FPGA tests changes pytest or other counts, update the counts line from fresh runs (verify/test
-  on the PR) and keep doc_lint green.
-- Add decision D556: "FPGA port and board results removed from main to be redone; archived under tag archive/fpga-v1".
-
-DO NOT TOUCH: src/, info.yaml, src_hardcaml/, the 4 Criterion 6 files, the trial files, the RP2350 demo-board scripts
-(host/examples/tt_demoboard, cleo_uart_echo.py) and the Ethernet Pmod docs, except to remove an FPGA sentence inside
-them.
-
-STEP 3 – checks
-- grep again: every remaining hit must be on the KEEP list.
-- doc_lint 0 findings; isa_card.py --check clean; make check passes; scripts/fresh_clone_check.sh local checks pass;
-  git status clean.
-- PR CI green (test, verify, docs, interop, freeze; fpga.yaml no longer exists). Merge when green. No final set (src/
-  unchanged).
-
-STEP 4 – gallery
-Remove v23 and every FPGA mention from cleo-gallery (descriptions, highlights video if it shows v23: rebuild it),
-rebuild from main, push, check live.
-
-REPORT (≤12 lines): tag pushed, archive folder path and size, files deleted/edited counts, KEEP list, HISTORY rows
-withdrawn, diagrams/slides changed, count changes, PR number, gallery commit. Update your handoff at 70 %.
-```
-
-**323.** 11:41
-
-```text
-FINAL FPGA SWEEP, scope: <workdir>/JS-PE only. Do NOT touch <workdir>/cleo-fpga-archive/ or the tag archive/fpga-v1,
-and nothing outside <workdir>/JS-PE.
-
-0. cd <workdir>/JS-PE; git switch main; git pull --ff-only. Confirm the "remove FPGA" PR (D556) is on main. If not,
-   stop.
-
-1. Tracked files: grep -rniE
-   "fpga|arty|vivado|bitstream|\.xdc|cleo_pc|nexys|xc7|digilent|openfpgaloader|handover|\.bit\b|\.xpr" over all
-   tracked files (git grep -niE ...), including diagrams/, docs/slides/ (tex and facts.md), workflows, Makefile,
-   scripts, tests, .gitignore.
-   - Every hit must be either a design comparison only (an FPGA named as an alternative) or a HISTORY row already
-     reading "withdrawn: ... archive/fpga-v1 (D556)".
-   - Anything else: remove it (or reword to what stays true, never invent evidence). Also check git ls-files for any
-     remaining FPGA file (paths containing fpga, *.bit, *.bin from the handover, *.xdc, *.mem ROM images, *.xpr) and
-     delete it.
-   - If anything changed: one docs/code PR from main, regenerate diagrams (run.py 0 warnings, check.py 0 mismatches)
-     and rebuild the slides PDF if touched; doc_lint 0, make check, fresh_clone_check local checks pass; merge when
-     green.
-
-2. Local copies (untracked and ignored files inside <workdir>/JS-PE): list first, then delete only FPGA-related ones:
-   git status --porcelain --ignored, plus find . -path ./.git -prune -o \( -iname '*fpga*' -o -iname '*vivado*' -o
-   -name '.Xil' -o -iname '*.jou' -o -name '*.xpr' -o -name '*.bit' -o -name '*.xdc' -o -iname '*arty*' -o -name
-   '*.dcp' \) -print
-   Show me the list with sizes, then delete those paths (FPGA-related only; leave .venv, build/ outputs of non-FPGA
-   work, [private file], [private file] untouched, except FPGA files inside them).
-
-3. Git-local leftovers in <workdir>/JS-PE: delete any local branch or worktree whose name or content is FPGA-only (git
-   branch -a, git worktree list); leave all tags (including archive/*) alone. Remove the <workdir>/<worktree> worktree
-   if [...]'s PR is merged and it's clean.
-
-4. Report (≤10 lines): tracked hits left and why (design comparisons / withdrawn rows), any PR made, local files
-   deleted (count, total size), branches/worktrees removed, final git status (must be clean).
-```
-
-**324.** 11:52
+**318.** 11:52
 
 ```text
 remove all branches and keep main intact
 ```
 
-**325.** 11:54
+**319.** 11:54
 
 ```text
 remove all commit ids from all README, it sounds very robotic, and like past commit references and PR numbers and all
 that
 ```
 
-**326.** 12:06
+**320.** 12:06
 
 ```text
 TASK: three pictures at the top of README, in this order: (1) the existing layout picture docs/images/floorplan.jpeg
@@ -5387,7 +5168,7 @@ CHECKS
 Report ≤10 lines.
 ```
 
-**327.** 12:49
+**321.** 12:49
 
 ```text
 Revise the labelled layout (scripts/layout_map.py). First open both reference images and study them:
@@ -5421,7 +5202,7 @@ Look at the result yourself next to ~/gds-label-ref.png: clean straight edges, r
 underneath. STOP and show me the PNG path before merging.
 ```
 
-**328.** 13:16
+**322.** 13:16
 
 ```text
 All of this goes into PR #107. Do NOT merge until I approve the pictures.
@@ -5480,7 +5261,7 @@ STOP and show me: the layout map PNG path, the architecture diagram path, the Et
 result. Merge PR #107 and push the gallery only after I approve.
 ```
 
-**329.** 13:28
+**323.** 13:28
 
 ```text
 One more change in PR #107 (still don't merge before my approval):
@@ -5502,7 +5283,7 @@ Replace the README pin table ("Pins | Use | Pins | Use", default pins per protoc
 Check the drawing light and dark; doc_lint 0 findings. Include it in what you show me before merging.
 ```
 
-**330.** 13:36
+**324.** 13:36
 
 ```text
 yes apporved
@@ -5510,7 +5291,7 @@ yes apporved
 
 ## 2026-12-24 (16 prompts)
 
-**331.** 01:13
+**325.** 01:13
 
 ```text
 Five tasks, in phases, with stops. Docs, scripts and CI only: do NOT touch src/, info.yaml, src_hardcaml/, the 4
@@ -5581,7 +5362,7 @@ as it is; no FPGA anything (removed). PR per phase (A+B, D, E, plus the gallery 
 no final set. Report per phase in ≤8 lines; update your handoff at 70 % context.
 ```
 
-**332.** 01:22
+**326.** 01:22
 
 ```text
 TASK: show what Cleo is for, the way the competition organisers described it, and document the external parts and
@@ -5662,7 +5443,7 @@ PART 5 – placement and checks
 Report ≤12 lines per stop. Update your handoff in [private file] at 70 % context.
 ```
 
-**333.** 01:23
+**327.** 01:23
 
 ```text
 Approved: 303 scenarios, one option varied at a time. Notes:
@@ -5679,7 +5460,7 @@ Merge PR #108 when green, then start Phase D. Update your handoff now, and /clea
 context passes 70 %.
 ```
 
-**334.** 09:01
+**328.** 09:01
 
 ```text
 Part 0 approved. Before Part 1:
@@ -5697,7 +5478,7 @@ Then do Parts 1 to 5 as in my task. Push the branch now (rebased on origin/main 
 CI runs; STOP before merging as planned, with the Part 1–4 samples.
 ```
 
-**335.** 09:30
+**329.** 09:30
 
 ```text
 Quick gallery fix (cleo-gallery repo only; no JS-PE commits). Rebase on origin before pushing: [...] may push gallery
@@ -5731,7 +5512,7 @@ Push, check the live page at 1440 px and 500 px wide, and reply in 4 lines (numb
 px, page size, gallery commit).
 ```
 
-**336.** 09:35
+**330.** 09:35
 
 ```text
 Small docs-only change on this branch (submitted-note, from origin/main). Touch only README.md.
@@ -5745,7 +5526,7 @@ merge when green. Then remove this worktree: git -C <workdir>/JS-PE worktree rem
 Reply in 2 lines.
 ```
 
-**337.** 09:38
+**331.** 09:38
 
 ```text
 Change of plan: don't wait for a tag. Small docs-only change on this branch (submitted-note), README.md only:
@@ -5758,7 +5539,7 @@ yet, link only LICENSE ([...] will add NOTICE later and the link then). doc_lint
 authorship notice", merge when green, remove this worktree. Reply in 2 lines.
 ```
 
-**338.** 09:47
+**332.** 09:47
 
 ```text
 Small docs-only change on this branch (submitted-note), README.md only:
@@ -5772,7 +5553,7 @@ doc_lint 0 findings, push, open a PR "README: submission notice", merge when gre
 <workdir>/JS-PE worktree remove <workdir>/<worktree>). Reply in 2 lines.
 ```
 
-**339.** 09:58
+**333.** 09:58
 
 ```text
 Before the submission draft:
@@ -5791,7 +5572,7 @@ Before the submission draft:
 Report ≤5 lines: scenarios affected, how each was fixed, any removed, gallery commit.
 ```
 
-**340.** 10:23
+**334.** 10:23
 
 ```text
 Read your handoff in [private file] first.
@@ -5845,7 +5626,7 @@ Answer these (question text as a heading, then the answer):
 Then print the file and each word count, and list anything you couldn't answer truthfully.
 ```
 
-**341.** 10:58
+**335.** 10:58
 
 ```text
 PR #114 is merged (main 6fd114d). Rebase PR #111 on it, resolve README/LIMITS conflicts keeping both, refresh the
@@ -5853,7 +5634,7 @@ counts line from this PR's green runs, mark it ready, merge when every check is 
 gallery update, check the README gallery links, update your handoff, report in 3 lines and stop.
 ```
 
-**342.** 11:00
+**336.** 11:00
 
 ```text
 PR #111 is merged. Then:
@@ -5872,7 +5653,7 @@ PR #111 is merged. Then:
 Report the tag SHA, release URL, run ids, word counts.
 ```
 
-**343.** 11:27
+**337.** 11:27
 
 ```text
 Before merging #111, three small wiring fixes:
@@ -5883,14 +5664,14 @@ Regenerate the SVGs, then continue as before (counts, merge when green, gallery,
 "MERGED <sha>".
 ```
 
-**344.** 13:03
+**338.** 13:03
 
 ```text
 Do NOT push or merge anything to main until [...] has pushed the submission-v1 tag. Fix the PROGRESS.md line
 afterwards. Stop now.
 ```
 
-**345.** 19:00
+**339.** 19:00
 
 ```text
 Branch cleanup, only after submission-v1 is pushed and the README notice PR is merged:
@@ -5903,7 +5684,7 @@ Branch cleanup, only after submission-v1 is pushed and the README notice PR is m
 5. git fetch --prune, then report: branches deleted, branches kept (with reason), worktrees removed, bundle path.
 ```
 
-**346.** 19:13
+**340.** 19:13
 
 ```text
 Local cleanup of <workdir>/JS-PE so it matches GitHub main exactly. Do not push anything to main. Steps:
@@ -5934,7 +5715,7 @@ Local cleanup of <workdir>/JS-PE so it matches GitHub main exactly. Do not push 
 
 ## 2026-12-25 (14 prompts)
 
-**347.** 00:25
+**341.** 00:25
 
 ```text
 Polish round before a new tag submission-v2. Do not touch src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py,
@@ -5957,7 +5738,7 @@ Leave every "191/191" and count stamp as is for now: they get restamped in one p
 Report: items fixed, items skipped and why, PR number.
 ```
 
-**348.** 00:25
+**342.** 00:25
 
 ```text
 Hardcaml equivalence (AUD-10). Work only in src_hardcaml/ and .github/workflows/hardcaml.yaml, branch hardcaml-equiv,
@@ -5973,7 +5754,7 @@ worktree <workdir>/<worktree>. Do not touch src/ or README.md.
 Merge when green, after [...]'s polish PR. Report per-module results.
 ```
 
-**349.** 08:39
+**343.** 08:39
 
 ```text
 Status update, no action yet:
@@ -5985,7 +5766,7 @@ Status update, no action yet:
 - Do not start the final set yet. Pull main and wait for my next prompt.
 ```
 
-**350.** 08:40
+**344.** 08:40
 
 ```text
 Change of plan: [...] will fix the Hardcaml claims (README, repo_tree.py, LOG_INDEX, slides) and add the decision line
@@ -5994,7 +5775,7 @@ Only do cleanup: confirm hardcaml-equiv is merged (#118), remove the worktree <w
 hardcaml-equiv locally and on GitHub. Report in 2 lines and stop.
 ```
 
-**351.** 08:41
+**345.** 08:41
 
 ```text
 README trim + Hardcaml claim fix. Docs/scripts only; do not touch src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py,
@@ -6046,7 +5827,7 @@ Report: PR link, README old/new line count, a table of what moved where, and any
 merge, and do NOT start the final set.
 ```
 
-**352.** 10:26
+**346.** 10:26
 
 ```text
 Context: Cleo, repo NotCleo/JS-PE (<workdir>/JS-PE), Jane Street Protocol Emulator ASIC competition, deadline 18 Jan
@@ -6196,7 +5977,7 @@ Checks: make check, doc_lint, fresh_clone_check.sh --remote <branch>, all PR che
 Report PR-3: link, line count, section list with line counts, anything you were unsure about. Do NOT merge.
 ```
 
-**353.** 10:26
+**347.** 10:26
 
 ```text
 Context: Cleo, Jane Street competition entry. Main repo NotCleo/JS-PE (<workdir>/JS-PE); website repo cleo-gallery
@@ -6238,7 +6019,7 @@ No em dashes. Register them in DIAGRAMS.md and the gallery (#software). Do not t
 green. Report the file paths.
 ```
 
-**354.** 12:03
+**348.** 12:03
 
 ```text
 PR-2 (#121) is merged, so #120 should be merged too: check with gh. If #120 is merged, start PART B (software
@@ -6252,7 +6033,7 @@ the right section; fix any mismatch, republish, re-check anchors and images load
 Report: #120 status, diagram paths, SOFTWARE.md diff, gallery fixes.
 ```
 
-**355.** 13:31
+**349.** 13:31
 
 ```text
 Context: Cleo, repo NotCleo/JS-PE (<workdir>/JS-PE), Jane Street competition entry.
@@ -6286,7 +6067,7 @@ Report: whether PR-3 is merged (and its merge commit), then for PR-5: PR link, t
 read, the step-3 choice and why, files changed, merged or not.
 ```
 
-**356.** 14:53
+**350.** 14:53
 
 ```text
 Hold: do not merge anything to main and do not open new PRs until [...] reports PR #124 (prompt list) merged; every
@@ -6294,7 +6075,7 @@ merge to main makes #124 conflict in DECISIONS.md again and costs a 30-min CI re
 on 881ec3c and tell me when verify finishes (green or not).
 ```
 
-**357.** 15:49
+**351.** 15:49
 
 ```text
 #124 is merged (aa76b60); pull main. PR-6 "README review": open a PR, do NOT merge (I read it first), do NOT start the
@@ -6369,7 +6150,7 @@ Report: PR link, README line count, list of renamed files, the section list, the
 firmware table, tips dropped as unverifiable, links outside the repo that will break.
 ```
 
-**358.** 18:49
+**352.** 18:49
 
 ```text
 Context: repo NotCleo/JS-PE (<workdir>/JS-PE). PR #126 "README review" (head 7245d03) has all 35 checks green and I
@@ -6391,7 +6172,7 @@ have read it.
 Do not start anything else and do not start the final set.
 ```
 
-**359.** 18:51
+**353.** 18:51
 
 ```text
 Context: Cleo website repo cleo-gallery (https://notcleo.github.io/cleo-gallery/); main repo NotCleo/JS-PE. PR #126 in
@@ -6411,7 +6192,7 @@ Reply in exactly this form:
 "links changed: <count>; broken: <list or none>"
 ```
 
-**360.** 18:51
+**354.** 18:51
 
 ```text
 PR-4 "workspace": one reproducible environment that works on Linux x86-64/ARM64, macOS Apple Silicon/Intel and
@@ -6478,7 +6259,7 @@ then the route/status table.
 
 ## 2026-12-26 (3 prompts)
 
-**361.** 00:15
+**355.** 00:15
 
 ```text
 Context: repo NotCleo/JS-PE (<workdir>/JS-PE) and website repo cleo-gallery (https://notcleo.github.io/cleo-gallery/).
@@ -6515,7 +6296,7 @@ Reply in exactly this form:
 "renamed: <list>; links updated: <count>; template scripts: <list>"
 ```
 
-**362.** 00:16
+**356.** 00:16
 
 ```text
 Context: repo NotCleo/JS-PE (<workdir>/JS-PE). PR #127 (workspace) is green and I accept it.
@@ -6599,7 +6380,7 @@ Reply in exactly this form:
 Do NOT merge PR-7 and do NOT start the final set.
 ```
 
-**363.** 08:43
+**357.** 08:43
 
 ```text
 merge PR #129 and pull main
@@ -6607,7 +6388,7 @@ merge PR #129 and pull main
 
 ## 2026-12-27 (5 prompts)
 
-**364.** 10:26
+**358.** 10:26
 
 ```text
 Context: repo NotCleo/JS-PE (<workdir>/JS-PE), main at afcf835, all CI green. Do NOT start the final release; it comes
@@ -6685,7 +6466,7 @@ Reply in exactly this form:
 "isa tutorial: <lines>; mistakes table rows: <n>"
 ```
 
-**365.** 17:10
+**359.** 17:10
 
 ```text
 PR-10 "spice": PR-8 and PR-9 are merged; pull main. For every external circuit in docs/wiring.md (pull-ups, series
@@ -6715,7 +6496,7 @@ Reply in exactly this form:
 "circuits: <n>; files: <n> .asc, <n> .cir, <n> plots; CI spice check: pass/fail"
 ```
 
-**366.** 17:10
+**360.** 17:10
 
 ```text
 PR-11 "portable": PR-8 and PR-9 are merged; pull main. Fix the machine-specific settings found in a read-only audit of
@@ -6758,7 +6539,7 @@ Reply in exactly this form:
 "fixed: <n> of 13 items; left: <list with reason>"
 ```
 
-**367.** 18:35
+**361.** 18:35
 
 ```text
 PR-12 "review fixes": apply an external pre-submission review of main fc6c394. Pull main. Open the PR and do NOT
@@ -6841,7 +6622,7 @@ Reply in exactly this form:
 Do NOT merge.
 ```
 
-**368.** 22:06
+**362.** 22:06
 
 ```text
 PR-13 "pad model and circuit fixes": a read-only check found the SPICE pad model too strong and four electrical
@@ -6886,9 +6667,9 @@ Reply in exactly this form:
 "gallery republished, commit <sha>"
 ```
 
-## 2026-12-28 (5 prompts)
+## 2026-12-28 (6 prompts)
 
-**369.** 09:32
+**363.** 09:32
 
 ```text
 Final release: submission-v2.
@@ -6951,7 +6732,7 @@ Reply in exactly this form:
 "answers file updated: yes/no, word counts <list>"
 ```
 
-**370.** 11:59
+**364.** 11:59
 
 ```text
 Amendment to the final release, for STEP 4 (restamp) onward; do not stop the running final set:
@@ -6974,7 +6755,7 @@ Amendment to the final release, for STEP 4 (restamp) onward; do not stop the run
 Reply: "amendment noted" and continue.
 ```
 
-**371.** 12:00
+**365.** 12:00
 
 ```text
 Template walkthrough test, report only: do NOT push, open PRs or change anything in NotCleo/JS-PE or cleo-gallery.
@@ -7001,7 +6782,7 @@ Result (PASS / FAIL / UNCLEAR / MISSING) | What happened | Exact fix to the text
 and the 10 most important fixes. macOS and Windows routes are out of scope (state "not testable here").
 ```
 
-**372.** 12:44
+**366.** 12:44
 
 ```text
 Read-only delta check of the public repo NotCleo/JS-PE: tag submission-v2 against commit 68f2f6f, which you audited
@@ -7020,7 +6801,7 @@ Reply starting with the line "DELTA AUDIT:" then one table: # | Priority (blocke
 | exact fix. End with one line: "ready to submit: yes" or "ready to submit: no, because …".
 ```
 
-**373.** 14:22
+**367.** 14:22
 
 ```text
 Yes, with one tightening: do not derive the expected error from a CRC mismatch automatically. Mark the two
@@ -7028,4 +6809,270 @@ deliberately corrupted packets explicitly in their tests (a flag such as bad_crc
 let sigrok_hook expect a crc16-err line with exactly that value only for packets carrying that flag. Any CRC error on
 an unflagged packet must fail, and a flagged packet with no error line must fail too. Rerun make sigrok and the
 affected tests; docs keep 361 of 373. Then carry on with the restamp PR, tag and release as planned. Do not /restart.
+```
+
+**368.** 15:19
+
+```text
+Carry on without waiting for me: merge #137 only when all eight PR checks are green (and X's full and sdf have
+finished with only the three known X-start gate-level failures), then run gds on the merge commit, push the image tag
+ghcr.io/notcleo/cleo:submission-v2, tag submission-v2 and publish the release with all assets incl. cleo_demo.mp4 and
+SHA256SUMS, then do the branch and worktree cleanup and update [private file]. Keep: one-row team table with Date "29
+December 2026", Commit SHA "tag submission-v2", relative LICENSE link, gds run link. Do not /restart. Final reply
+starts with "submission-v2 tagged: <sha>", then the release URL, the gds run URL, and a table: review item 1-22 | done
+/ skipped (reason). If anything fails, stop and report.
+```
+
+## 2026-12-29 (4 prompts)
+
+**369.** 17:38
+
+```text
+This replaces any earlier write-up task. Rewrite Cleo's README.md and docs/writeup.md so a judge finds everything
+fast. Work in a fresh clone <workdir>/<worktree> of https://github.com/NotCleo/JS-PE (main), branch readme-v3, one PR,
+do NOT merge: report and wait. Never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py,
+docs/spec/isa.yaml.
+
+README.md: short, in this order, everything else moves to docs/ and is linked:
+1. Title "Cleo", the line "Semper Mutans, Semper Idem", one tagline in our own words (what the chip is, in one
+   sentence).
+2. One row of status badges (gds, test, verify, formal, hardcaml, interop, docs, workspace) and one link row: Website,
+   Write-up, Architecture, Instruction set, Protocols, Verification, Try it, How-to-use deck (if present), Gallery.
+3. Two pictures side by side: the GDS view (docs/images/floorplan.jpeg) and the labelled layout
+   (diagrams/09_layout/layout_map.png).
+4. About: team Iris (names and affiliations as in the current README), and the submission (one-row table: date, tag,
+   commit, gds run, licence).
+5. Intro, 4 to 6 sentences: what the competition asks, what Cleo delivers, the one-line pre-silicon note linking
+   docs/limits.md.
+6. The architecture diagram (dark/light picture element as now).
+7. The complete documentation table: What | Where | Gallery. One row per topic a judge needs (overview write-up,
+   architecture, ISA, ISA card, host interface, protocols, flexibility trial, try it / start here, write your own
+   protocol, add verification, verification methods, timing, power, area, implementation and flow changes, sign-off
+   reports, limits, decisions, bugs, story, AI usage, prompts, demo of a new protocol, driver bench when it exists);
+   "Where" links the markdown section, "Gallery" links the matching section or diagram on
+   https://notcleo.github.io/cleo-gallery/.
+8. "Run anything": one line pointing to ./cleo.sh (being added in parallel; link it even if not yet merged) and to
+   template/README.md.
+9. Repository tree: top-level folders with one line each (a short code block).
+10. Power, timing and area: three small tables side by side (an HTML table with one cell each, markdown tables inside,
+    so GitHub renders them), numbers taken from docs/power.md, docs/timing.md, docs/area.md.
+11. Licence (Apache-2.0, link LICENSE) and Tiny Tapeout terms (one sentence, link https://tinytapeout.com/terms/).
+Keep it under about 200 lines. Remove repeated pre-silicon disclaimers (keep the one in step 5).
+
+docs/writeup.md: the 15-minute paper, in this order: what Cleo is; why this architecture (our own candidates only:
+fixed blocks or bit lanes, a single event CPU, an embedded FPGA, and the guarded engines we chose; never name an
+outside product or another design); what only this architecture makes possible (one table: concurrent protocols
+without timing coupling, bridges through shared memory with no host in the path, monitors that cannot drive a pad,
+fault injection on one chosen transaction, reloading one engine while others stream, the minimal hardware helpers,
+each with its test link); adding a new protocol in four commands (link the Joybus demo doc if on main); the
+flexibility trial explained (pool and criteria fixed before the draw, the public beacon, the draw script, results, why
+LPC is a FAIL under the rule fixed beforehand and what it did pass); novel design and verification flows
+(single-source isa.yaml and its formal decoder proof, ISS before RTL with the read-before-write lint, 24-pad
+every-clock lockstep, mutation-checked formal, the Hardcaml port and its equivalence, post-route netlist equivalence,
+the SDF timing-check generator, the SRAM power-strap script, the pad-calibrated SPICE circuits, self-checking
+documentation); verification evidence table; implementation summary; limits summary; AI use. Move the dropped
+layout/prefetcher experiment tables to docs/misc.md with a 3-sentence summary and link. Explain .deadline once: what
+the bound proves and the headroom at a real bit rate, with one worked example from a real .lst.
+
+Style for both: short paragraphs (2 to 4 sentences) for explanations, tables for comparisons and numbers, bullets only
+for parallel items; a bold lead word on a bullet is fine. Link text says what it opens, never a bare 11-digit run ID.
+Each table lives in one file only; other files link to it (README, writeup, info.md and story.md must not repeat each
+other's tables).
+Facts: every number, count, path, test name and claim must come from the repo as it is now (run the scripts, read the
+files). An outside review suggested text for these sections; never copy its numbers or claims unchecked; drop anything
+you cannot confirm.
+Keep the tooling green: update scripts/doc_lint.py where the README's structure changes (keep its checks meaningful),
+python3 scripts/mdblock.py --write, python3 scripts/doc_lint.py, make check. Public rules: [publishing rules], no
+personal details.
+Reply with a table starting with the line "README:" and columns: File | Section | Change | Lines before -> after. Then
+the PR link, every claim dropped as unconfirmed, and anything wrong you found in the docs.
+```
+
+**370.** 17:39
+
+```text
+Turn the Cleo gallery into the project's complete website. Repo: https://github.com/NotCleo/cleo-gallery (published at
+https://notcleo.github.io/cleo-gallery/). Work in a fresh clone <workdir>/cleo-site of it, branch site-v3, one PR, do
+NOT merge: give me a preview and wait. Read the main project https://github.com/NotCleo/JS-PE from a separate
+read-only clone <workdir>/cleo-site/JS-PE; never push to JS-PE and never touch <workdir>/JS-PE or
+<workdir>/cleo-gallery (other sessions use them).
+
+What the site must be:
+- Every documentation page of the project, rendered from JS-PE's own markdown at build time (README, docs/*.md,
+  docs/spec/*.md, template/README.md and its sub-guides, folder READMEs). Never rewrite their content by hand: one
+  build script fetches JS-PE at a chosen ref (default main; a release build uses the tag), converts markdown to HTML
+  (tables, code highlighting, picture elements with dark/light SVGs, anchors identical to GitHub's so section links
+  keep working), rewrites repo-relative links to the matching site page or, for code and non-doc files, to the GitHub
+  file at the same ref, and shows on every page the ref it was built from and a link to the source file.
+- The existing gallery stays and stays as good: every current URL and #anchor of the gallery must still work (JS-PE
+  links to about 540 of them; collect them with grep from the JS-PE clone and test every one after the build).
+- Pages grouped as: Overview, Architecture, Instruction set, Protocols, Flexibility trial, Try it (setup, run, write
+  your own, verify, board), Verification, Implementation (flow, timing, power, area, sign-off reports), AI usage,
+  Decisions and bugs, Story, Limits, Gallery, Downloads (release, ISA card PDF, deck, video).
+- Cover page: clean, quiet, modern; dark and light themes with a toggle that follows the system setting by default.
+  Centre piece: an interactive graph of the project, one node per page group above, edges showing how they connect
+  (for example Instruction set -> Protocols -> Verification); hovering shows a one-line summary, clicking opens the
+  page. Draw our own design; do not copy any other site. It must also work without the graph: a plain list of the same
+  links below it, keyboard navigation, visible focus, screen-reader labels, reduced-motion respected, and a layout
+  that works on a phone.
+- Search across all pages (client-side, no server). A left sidebar of sections on doc pages, a table of contents per
+  page, previous/next links.
+- Static only (GitHub Pages), no tracking, no external fonts or scripts except from cdnjs.cloudflare.com or
+  cdn.jsdelivr.net if needed. A GitHub Actions workflow in cleo-gallery builds and deploys the site; a release build
+  pinned to a JS-PE tag must be one command.
+- Content rules: the site adds no claims of its own beyond short page summaries taken from the docs. Public rules:
+  [publishing rules], no personal details.
+
+Check before reporting: build it, run a link checker over the whole site (internal links, anchors, images), test every
+old gallery URL and anchor, open the cover and five doc pages in a headless browser in both themes at desktop and
+phone width and look at the screenshots yourself (no overlap, readable contrast, code blocks and tables fit), and
+measure the cover page weight.
+Reply with a table starting with the line "SITE:" and columns: Area | Result. Include: pages built, old gallery links
+checked and failing, broken links, page weight, the screenshots' paths, the build command, the preview (a local path
+and, if possible, a preview deployment URL), and anything in the docs that rendered badly.
+```
+
+**371.** 17:39
+
+```text
+After the fixes-v3 PR is merged: add one entry point for everything a user or judge can do. Branch runner-v3, one PR,
+merge only when every check is green, no force-push. Never change src/, info.yaml, sw/jspe_asm.py, sw/jspe_iss.py,
+sw/gen_isa.py or docs/spec/isa.yaml.
+
+./cleo.sh at the repo root, bash, works in the Docker image, Codespaces and native Ubuntu 24.04:
+- At the top, a clearly marked TASKS block: one commented line per task with a one-line explanation; the user
+  uncomments the lines to run. Below it, a SETTINGS block with the variables the tasks use (PROTOCOL=uart_tx,
+  NEW=myproto, SCENARIO=scenarios/uart_echo.yaml, BACKEND=iss|rtl, BLOCK=arb, CLK_HZ, J=parallel jobs).
+- The same tasks also run directly: ./cleo.sh <task> [VAR=value ...], ./cleo.sh list (all tasks with their explanation
+  and expected time), ./cleo.sh help <task>.
+- Tasks (each one calls the existing make targets and scripts; no logic duplicated): check (setup check); run-protocol
+  (assemble with the timing result, ISS test, RTL test for PROTOCOL); new-protocol (new_protocol.py --dry NEW, then
+  assemble, ISS and RTL tests of it); verify-existing (lint, ISS, lockstep, formal for its blocks, sigrok, for
+  PROTOCOL); verify-new (the same for NEW); custom-verify (runs a user's added test, model or sigrok check as
+  template/verification describes, on PROTOCOL or NEW); scenario (SCENARIO on BACKEND); application (one of the
+  applications in docs/applications.md by name: sensor, controller-reload, driver-test, monitor, bridge, fault);
+  demo-joybus (the end-to-end demo); formal (BLOCK or all); mutation (BLOCK); hardcaml (equivalence, if opam is set
+  up; otherwise say how); interop (OpenOCD, USB/IP, ARP where the machine allows; say what it skips and why);
+  change-rtl (after editing src/ in a fork: lint, structure, unit, system tests, formal, Hardcaml equivalence, and how
+  to run gate level and the gds flow on the fork's CI); board (build an image for the board clock, mpremote copy and
+  run, with a clear "never run on a board yet" note); gate-level and layout (explain that they run in CI on a fork,
+  with the steps); everything (the full local set, with a time estimate).
+- Every task: prints what it is about to do and the command, its expected result, the time it took, and a clear PASS /
+  FAIL line at the end; on failure, one line on what to check and a link to template/README.md section 11.
+- Heavy tasks respect J and, if the user wants, run under [private note removed] (an option, off by default; do not
+  hard-code a lock path in what the user sees otherwise).
+- A CI job (in the workspace or docs workflow) runs ./cleo.sh list and a fast subset (check, run-protocol on uart_tx
+  at ISS, new-protocol --dry, scenario on iss) on every push.
+- Document it: a short "Run anything" section at the top of template/README.md, one line in README.md (another session
+  is rewriting README.md on branch readme-v3; if that is not merged yet, add only the one line and rebase later), and
+  a row in docs/software.md.
+Public rules: [publishing rules], no personal details; doc_lint green.
+Reply with a table starting with the line "RUNNER:" and columns: Task | Command it runs | Tested how | Time. Then the
+PR link and anything that does not work on one of the three setups.
+```
+
+**372.** 20:42
+
+```text
+Do not wait for fixes-v3. Open the runner-v3 PR now without the demo-joybus task (add that task later in a small
+follow-up once the Joybus demo is on main), and merge it only when every check is green. Then: (a) report the status
+of the Joybus demo, with a PR link or what is left; (b) start the fixes-v3 task (the eight-item list I gave you
+earlier), and add to it: wrap the bare placeholders such as <name> and <block> in backticks in diagrams/README.md,
+docs/applications.md, docs/decisions.md and formal/RESULTS.md, because GitHub drops them. Keep heavy runs under the
+lock, one at a time. Reply "RUNNER PR:" with the link, then "DEMO STATUS:".
+```
+
+## 2026-12-30 (3 prompts)
+
+**373.** 08:48
+
+```text
+Update PR #138 before merging:
+1. Rebase on main and fix the conflicts in README.md and scripts/repo_tree.py (main now has cleo.sh from PR #139).
+2. Every link in README.md must be relative (docs/writeup.md, template/README.md, ...), never /blob/readme-v3/ or
+   /blob/main/; the branch will be deleted. Fix this repo-wide for anything this PR added.
+3. Header, centred (a <div align="center"> block): the title "Cleo"; the line "Semper Mutans, Semper Idem"; the
+   tagline "One small chip that becomes a UART, an SPI controller, an I2C sensor or a protocol nobody planned for,
+   each time by loading a short program."; the badge row; the link row: Website
+   (https://notcleo.github.io/cleo-gallery/) · Write-up · Architecture · Instruction set · Protocols · Verification ·
+   Try it · Gallery (https://notcleo.github.io/cleo-gallery/#gallery).
+4. The two layout pictures: one below the other, centred, each at full width (docs/images/floorplan.jpeg, then
+   diagrams/09_layout/layout_map.png), each with its one-line caption.
+5. Team section exactly as three bullets: "Team name: Iris", "Submission name: Cleo", "Team members: [redacted]". Keep
+   the one-row submission table next to it.
+6. Keep in the README: the list "The programs cover 130 combinations of protocol and role. By class:" with all its
+   family lines and links (UART family through Bridges and measurement, as in the current main README), and the table
+   "Highest rates in simulation, at 50 MHz unless noted" (UART, SPI, I2C, CAN 2.0A/B, USB low speed, 10BASE-T,
+   JTAG/SWD probe). Links relative. Check every number against docs/protocols.md and docs/implementation.md section 7.
+7. The last two sections, in this order and with this content: "Tiny Tapeout terms" (the sentence, the four-row Term /
+   In this repository table: 4.1 licence, 1.2 submission requirements, 1.3 published, 4.1 third-party files; then the
+   third-party files list: test/ihp_sram/, files/00_PDK/, src/pdn_cfg.tcl based on LibreLane's), then "Credits" (Jane
+   Street; Tiny Tapeout and IHP; the authors of LibreLane, OpenROAD, Yosys, SymbiYosys, Icarus Verilog, Verilator,
+   cocotb, sigrok and Hardcaml; Ken Pettit for the walkthrough of the IHP SRAM macro; Anthropic for Claude; and the
+   line "Code identifiers use the prefix jspe_; the name of the chip is Cleo."). Links relative.
+8. python3 scripts/mdblock.py --write, python3 scripts/doc_lint.py, make check; push; when every check is green, merge
+   PR #138 (you have my yes). Reply "MERGED #138" with the merge commit.
+```
+
+**374.** 08:48
+
+```text
+The eight-item list is below. It overlaps TECH-01, 02, 04, 05, 06, 07, 08 of the judge review but is not the same;
+follow this list. TECH-03 (template image tag) is left for the final release. Use your fixes-v3 branch (the
+placeholder fix stays in it). One PR, merge only when every check is green, no force-push. Never change src/,
+info.yaml, sw/jspe_asm.py, sw/jspe_iss.py, sw/gen_isa.py or docs/spec/isa.yaml. Check each item against the code
+before fixing; skip and report any that is wrong. The Joybus demo now goes to another session; do not start it.
+1. Open-drain on uo_out: the assembler accepts ".pad uoN, ..., od" but uo_out pads have no output enable, so od is
+   silently ignored. Add a check in host/scenario.py (gpio_plan) and in scripts/scn_load.py check that rejects od on
+   any uo pad with a clear message, a test for it, and a row in docs/isa.md "common mistakes".
+2. Mixed clocks: a multi-engine image that combines a program built for 40 or 48 MHz with a program whose timing
+   assumes 50 MHz (no CLK_HZ) is accepted silently and runs the second one slow. Add a check in host/scenario.py and
+   scripts/scn_load.py check (an error unless the 50 MHz program's timing constants are passed explicitly), a test,
+   and a short "mixing clocks" note in docs/timing.md section 2.
+3. Arming sweep for the five trial programs: add them to the sweep in sw/tests (a companion test is fine) WITHOUT
+   editing their .s files; report the result per program.
+4. Scenarios: add the rtl backend to bridge_uart_spi, fault_campaign_uart, meter and uart_monitor if each runs in
+   under 2 minutes on the RTL; update scenarios/README.md and docs/verification.md.
+5. Quick limits from docs/limits.md "What can still be fixed": a slow-host case on the RTL for the trial protocols;
+   em4100 and qi once each at their real rate on the RTL (long runs allowed, under the lock); case C1, four engines at
+   once on the RTL; lp_rx.s together with frame transmit and receive. Update limits.md and verification.md for each
+   one done.
+6. Prompt list: exclude the prompts about the withdrawn FPGA work using the existing whole-prompt exclusion in
+   scripts/prompt_list.py (the count of excluded prompts stays stated); fix "1 pastes" -> "1 paste"; regenerate. Keep
+   the tag archive/fpga-v1.
+7. PROGRESS.md: replace the stale top status line with the current state (submission-v2 tagged; work towards
+   submission-v3).
+8. Placed area: make every document agree with metrics.json (one rounding everywhere). In docs/implementation.md
+   section 1 add one line explaining the benign metrics.json counts (the one disconnected pin and the unannotated
+   nets), after checking what they really are.
+Also correct the "everything" time in cleo.sh list (your measured value). README.md is being changed in PR #138;
+rebase after it merges if you touch it.
+Heavy steps under [private note removed], at most 12 workers. Public rules as before; doc_lint green.
+Reply with a table starting with the line "FIXES:" and columns: # | Done / skipped (reason) | Files | Test added |
+Result. Then the PR link.
+```
+
+**375.** 08:50
+
+```text
+Addition to the PR #138 task, do this before merging (from the PR review):
+1. cleo.sh is on main now (PR #139): after the rebase, remove the cleo.sh exception from scripts/doc_lint.py and
+   confirm the link resolves.
+2. docs/writeup.md, the four commands: step 2 fails on a fresh clone (build/ missing). Use "mkdir -p build && python3
+   sw/jspe_asm.py docs/spec/programs/<name>.s -o build/<name>" and re-run all four commands on a fresh clone to
+   confirm the shown outputs.
+3. Run 52278803811 (gds on the submission-v2 commit, green): add it to docs/log_index.md and docs/ci/runs.csv, and
+   make scripts/doc_lint.py's run-id check cover README.md too.
+4. docs/README.md Deliverables: link 52278803811 as the submission's layout run, or label 52238805297 "sign-off run on
+   68f2f6f, same src/".
+5. docs/writeup.md: "about 160 logic cells" -> "about 160 LUT sites by estimate" with a link to
+   history/arch_candidates.md section 4; "a round we had named nine days earlier" -> "a round we had named on 8
+   December (commit 87655f5), nine days earlier"; after "none of the other three candidates offered all of these at
+   once" add a link to the stress-case matrix in history/arch_candidates.md section 5, but only if that section
+   supports the sentence (otherwise soften the sentence).
+6. PROGRESS.md: drop ", open for review".
+7. README.md "Run it": one fenced line a judge can copy: git clone https://github.com/NotCleo/JS-PE && cd JS-PE &&
+   ./cleo.sh list (no tag pinned yet; the final release will pin it), plus the Codespaces link and one line pointing
+   to template/README.md for Docker and native setups.
+Then continue as already asked: doc_lint, make check, push, merge when every check is green, reply "MERGED #138".
 ```
