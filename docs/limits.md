@@ -13,6 +13,7 @@ What is not claimed for Cleo, and why.
 | Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
+| Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](bugs.md#b109)). |
 
 ## Timing and power
 
@@ -21,14 +22,14 @@ What is not claimed for Cleo, and why.
 | Measured timing margins | Static analysis (STA) signs off the timing, with library models. |
 | More than 50 MHz | Slow-corner setup slack is 2.061 ns at 50 MHz. Every layout run with<br>a faster clock target failed. |
 | Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner<br>([power](power.md)). |
-| A signed-off IR drop | It is a [hand estimate](power.md#ir-drop-hand-estimate-verif_plan-9). |
+| IR drop of the whole chip | The [analysis](power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
 | Behaviour under metastability | Not simulated; the input synchronizers are checked by structure<br>only. |
 
 - Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
-- The tool's own IR-drop figure treats the power stripes as ideal sources.
+- The IR drop is static: an average current, no di/dt and no decoupling.
 - A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
 - Only a hardware change could avoid that break.
 - On a change of program, `load()` keeps the old `uo_out` pins at their idle level with an engine that the new image does not use.
@@ -96,7 +97,7 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Two independent readings of the spec | Simulator and RTL follow the same one. |
+| Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
 | A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. |
@@ -154,7 +155,7 @@ Per program: [protocols 3](protocols.md#3-families).
 
 | Strength | Limitation |
 |---|---|
-| RTL compared with the ISS on all 24 output pad bits in every clock | ISS and RTL follow one reading of the spec |
+| RTL compared with the ISS on all 24 output pad bits in every clock,<br>and the ISS with a second model written from the documents | an error in the documents, or one that both<br>readings share |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the<br>protocols |
 | outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
 
@@ -175,7 +176,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 |---|---|
 | setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
-| netlist proven equivalent to the RTL | IR drop is a hand estimate; the SRAM macro is a black box |
+| netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
 | gate level passes from random power-up | from X start-up, 3 of 193 tests fail |
 
 ## What can still be fixed

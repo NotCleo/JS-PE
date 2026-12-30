@@ -1,0 +1,54 @@
+name: irdrop
+# IR drop of the final layout with OpenROAD's power-grid analysis, fed at the straps of the chip (docs/power.md)
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'scripts/ir_*'
+      - '.github/workflows/irdrop.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: irdrop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GDS_RUN: '52238805297'
+  IMAGE: ghcr.io/librelane/librelane:3.1.0.dev8
+
+jobs:
+  irdrop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install "$(grep '^ciel' requirements.txt)"
+      - name: PDK version of the run
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - uses: ./.github/actions/ihp-pdk
+        with:
+          version: ${{ steps.netlist.outputs.pdk }}
+      - run: docker pull -q "$IMAGE"
+      - name: both nets, three ways to feed the tile
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ir_drop.sh $GDS_RUN build/ir | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: irdrop
+          path: |
+            build/ir/*.log
+            build/ir/*.txt
+            build/ir/*.rpt

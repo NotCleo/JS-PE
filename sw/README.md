@@ -19,6 +19,7 @@
 | [isa_def.py](isa_def.py) | generated tables | encodings for the assembler and the simulator; do not edit |
 | [pio_emu.py](pio_emu.py) | model of the RP2350's programmable IO | lets the tests run the fast host link clock by clock |
 | [tests/](tests) | tests of all of this and of every program | see below |
+| [indep/](indep/) | second model of the chip, with a differential test | written from the documents alone; compares every output pad with the simulator in every clock |
 | [trial/draw.py](trial/draw.py) | the draw of the flexibility trial | picks five protocols from a public random number, so nobody can choose |
 | [trial/new_protocol.py](trial/new_protocol.py) | start of a new protocol | makes program, design note and tests from the template |
 | [trial/template/](trial/template) | the template | a working UART stub: `prog.s`, `design.md`, tests for simulator and RTL, a reference decoder |
@@ -46,6 +47,7 @@
 | Helper | Files in `tests/` | What it does |
 |---|---|---|
 | Harness | `harness.py`, `conftest.py` | assembles, loads, drives pads, measures delays |
+| Coverage | `iss_cover.py`, `test_cover.py` | which instruction cases the tests reach (`make cover-iss`); the cases that no program reaches |
 | Models of partners | `models.py`, `spi_models.py`, `*_models.py`, `trial_*_model.py`, `usb_host.py`, `eth_line.py`, `eth_rx_model.py` | written from the standards, without code from the simulator |
 | Traffic | `*_sweep.py`, `eth_rx_stim.py`, `eth_probe_src.py` | input for the sweeps and the Ethernet tests |
 | Second decoder | `trial_lpc_ref.py` | decoder for the one trial protocol sigrok cannot read |

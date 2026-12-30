@@ -31,6 +31,9 @@
 | [full_summary.py](full_summary.py) | adds up the counts of the long regression | full workflow |
 | [cov_summary.py](cov_summary.py) | code coverage per RTL module | `make cov` |
 | [gl_netlist.py](gl_netlist.py) | downloads the netlist of a layout run | `make gl-fetch`, sdf, neteq, power, full workflows |
+| [ir_drop.sh](ir_drop.sh) | IR drop of a layout run: fetches the files, runs OpenROAD once for each net | `make ir-drop`, irdrop workflow |
+| [ir_drop.tcl](ir_drop.tcl) | the OpenROAD commands: three ways to feed the tile | ir_drop.sh |
+| [ir_table.py](ir_table.py) | table of the IR drop; fails if the flow's own figures do not come back or a net drops over 5 % | ir_drop.sh |
 | [gds_file.py](gds_file.py) | downloads single files of a layout run | sdf and power workflows |
 | [sdf_prep.py](sdf_prep.py) | prepares the delay file for Icarus Verilog | `make sdf`, sdf workflow |
 | [sdf_log.py](sdf_log.py) | finds timing violations in the log of a delay simulation | `make sdf`, sdf workflow |
