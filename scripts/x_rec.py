@@ -26,8 +26,8 @@ module jspe_x_rec;
   always @(posedge tb.clk) ins = {tb.rst_n, tb.ena, tb.ui_in, tb.uio_in};
   always @(negedge tb.clk) begin
     fall = tb.uio_in[2];
+    $fwrite(f, "%%b%%b %%b\\n", ins, fall, {tb.uo_out, tb.uio_out, tb.uio_oe});   // at the edge: a failed test ends here
     #1;                                    // the falling-edge registers have their new value
-    $fwrite(f, "%%b%%b %%b\\n", ins, fall, {tb.uo_out, tb.uio_out, tb.uio_oe});
     if (n >= from) $fwrite(s, "%%0d %%b\\n", n, {%s});
     if (n %% 1000 == 0 || n >= from) begin $fflush(f); $fflush(s); end
     n = n + 1;

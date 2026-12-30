@@ -7,6 +7,7 @@
 # the unknown registers in its cone, can it be the other value? No: it is known from there on. Yes: it stays unknown.
 # So a pad with a known value has it for every power-up state (proven); a pad that differs in (2) is a real dependency.
 # First, per recording with a register dump, the one-clock question: the state before the first X pad, its X bits free.
+# With ui_in made unknown for 50 clocks the pads must depend on it (the check can fail).
 # Every decision "no" is written out and checked again by a SAT solver (yosys-abc), all in one problem.
 import json
 import os
@@ -362,9 +363,18 @@ def main():
             "clock %s %s = %s" % (a, PADS[int(b)], c) for a, b, c in re.findall(r"RESOLVED (\d+) (\d+) (\d)", o)[:4]) or "none in it"))
         print("  decisions: %(queries)s, distinct %(distinct)s, constant %(no)s, too wide %(wide)s, most unknown bits %(maxbits)s; "
               "registers unknown at the end %(xregs)s, %(xregs_equal)s of them equal in all 64 power-ups" % s)
-        bad += len(late) > 0 or s["wrong"] != "0"
+        dump = os.path.exists(rec + ".state") and os.path.getsize(rec + ".state") > 0       # made to look at an X pad
+        bad += len(late) > 0 or s["wrong"] != "0" or dump and s["resolved"] == "0"
     n = certify(cert)
     print("\n%s" % n)
+    # the check can fail: the first recording again with the pins ui_in unknown for 50 clocks while the host loads
+    lines = open(recs[0]).read().split("\n")[:4500]
+    with open(B + "/planted.rec", "w") as f:
+        f.write("".join((x[:2] + "x" * 8 + x[10:] if 3000 <= i < 3050 else x) + "\n" for i, x in enumerate(lines)))
+    o = run([B + "/engine", B + "/net.bin", B + "/planted.rec", os.devnull], "planted.out")
+    real = sum(int(x.split()[1]) > 3000 for x in re.findall(r"PADX.*real", o))
+    print("planted: ui_in unknown for 50 clocks: %d pad values differ between two runs%s" % (real, "" if real else ": NOT SEEN"))
+    bad += not real
     return 1 if bad or "UNSAT" not in n else 0
 
 
