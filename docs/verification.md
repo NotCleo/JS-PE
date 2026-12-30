@@ -234,7 +234,6 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 |---|---|
 | No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
-| ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Plan cases not run at RTL: H3 (simulator only), H6 (not run); MON1 only for the SPI monitor | H3 has a simulator test; RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
@@ -344,6 +343,32 @@ Every row of a "Checked against the standard" table in [protocols](protocols.md)
 - The work lists in [protocols](protocols.md) (families 1 to 12, rows 1.1 to 12.10): 93 DONE/PART rows of the work lists each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`).
 - A name match shows the program is exercised, not that every option in the row is.
 - The five built rows of the trial pool (T.n) are not in the 93: their tests are in [protocols 8](protocols.md#8-flexibility-trial).
+
+### 10.5 Simulator: instruction cases (VERIF_PLAN 10)
+
+- `sw/tests/iss_cover.py` wraps the simulator's `Engine.step` and records which cases the software tests reach. The simulator is unchanged.
+- CI adds the four parts of `make swtest` up and fails on an empty bin without a written reason. No bin needs one.
+- By hand: `make cover-iss`.
+
+| Group | Bins reached | What one bin is |
+|---|---|---|
+| instruction | 67/67 | an instruction that ran |
+| guard on format | 48/48 | a guard code on a format that has guards |
+| guard x instruction x mode | 345/345 | a guard on one guarded instruction; pin instructions by loop mode |
+| mode of an unguarded instruction | 25/25 | address modes of `ld` and `st`, registers of `wcfg` and `rcfg` |
+| pin action | 37/37 | an action on a logical pin, `shin`, both together, none |
+| conditional jump | 52/52 | a condition, taken or not taken |
+| next instruction | 22/22 | a row of arch.md 4.2: how the next instruction arrives |
+| micro-loop | 9/9 | a row of arch.md 4.4 |
+| event | 50/50 | an edge or timer event: seen live, latched, used from the flag, doubled, overrun |
+| watcher | 5/5 | a watcher cell aborts or calls; both in one clock |
+| undefined word | 11/11 | a hole in the encoding; all 3 416 undefined words trap |
+| FIFO | 9/9 | full, empty, and an instruction that meets the limit |
+| auto-transfer | 6/6 | push, pull or both, possible or blocked |
+| all | 686/686 | |
+
+- A reached bin shows that a case ran, not that its result was checked. `sw/tests/test_cover.py` checks results: a guard changes when an instruction runs and nothing else, what an event during a store leaves behind, every pin action on every pin, every jump against its flag, the FIFO limits.
+- Not recorded: a memory grant after more than 3 clk, which only a changed slot map under a running engine gives.
 
 ## 11. Mutation
 

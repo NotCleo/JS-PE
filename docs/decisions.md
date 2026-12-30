@@ -4918,19 +4918,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: about 700 lines of test code, no chip change
 - Affects: D632
 
-### D635
+### D636
 
 2026-12-30
 
 - Functional coverage of the instruction-set simulator, as planned in verif_plan.md 10: 686 bins in 13 groups, recorded by a wrapper around `Engine.step` in sw/tests/iss_cover.py. The simulator itself is unchanged.
 - The software tests record it in CI. The summary job adds the shards up and fails on an empty bin that has no written reason.
-- New directed tests in sw/tests/test_cover.py: every guard on every guarded instruction, every event kept or overrun during a store, all 3 416 undefined words.
+- New directed tests in sw/tests/test_cover.py: every guard on every guarded instruction, every event kept or overrun during a store, all 3 416 undefined words, every pin action on every pin, every conditional jump against its flag, the FIFO limits. With them all 686 bins are reached.
 - Rejected: counters inside sw/jspe_iss.py (frozen, and slower for every user); bins filled by random programs only (they show that a case ran, not that its result was checked)
 - Reason: closes the open item "ISS functional coverage bins" of verification.md 7
-- Cost: about 450 lines of test code, no chip change
+- Cost: about 540 lines of test code, about 9 % more time for the software tests in CI, no chip change
 - Affects: -
 
-### D636
+### D637
 
 2026-12-30
 

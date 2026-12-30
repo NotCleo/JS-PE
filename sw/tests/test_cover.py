@@ -1,5 +1,6 @@
 # Instruction cases of docs/spec/verif_plan.md 10 (iss_cover.py) one by one, with their results: every guard on every
-# guarded instruction, every event kept or overrun, every conditional jump, the FIFO limits, every undefined word.
+# guarded instruction, every event kept or overrun, every pin action, every conditional jump, the FIFO limits, every
+# undefined word.
 import copy
 
 import pytest
@@ -12,6 +13,7 @@ pytestmark = pytest.mark.nolint                                  # state is pres
 
 EVENTS = ["rise_p0", "rise_p1", "rise_p2", "rise_p3", "fall_p0", "fall_p1", "fall_p2", "fall_p3", "tick", "tock"]
 GUARDS = {"always": 0, "tick": 1, "tock": 2, "hrx": 3, "htx": 4, "c0": 5, "c1": 6, **{n: 8 + k for k, n in enumerate(EVENTS[:8])}}
+ACT_A = {"drive0": 1, "drive1": 2, "z": 3, "d": 4, "out": 5, "q": 6, "f": 7}
 BIND = [0x0B0A, 0x0D0C]                                          # p0 to p3 = uio2 to uio5
 AT = 0x40
 
@@ -27,6 +29,8 @@ def chip(words, late=0):
     e.cfg[3], e.cfg[4] = BIND
     e.cfg[5] = 0xA << 8                                          # cell 0 = level of p0, cell 1 = level of p1, no watcher
     e.cfg[6] = 0xA << 8 | 1
+    for k in range(4):
+        c.pad[10 + k] = 1 << 6 | k                               # uio2 to uio5 belong to engine 0
     c.exec_word(0, encode("jmpa", addr=AT))
     c.pulse(0, "run")
     return c
@@ -230,3 +234,40 @@ def test_an_empty_rx_fifo_leaves_the_register(name):
     for _ in range(12):
         c.step(0x08, 0)
     assert c.eng[0].halted and c.eng[0].ovr == 1 and c.eng[0].R[1] == before
+
+
+@pytest.mark.parametrize("msb", [0, 1])
+@pytest.mark.parametrize("pin", range(4))
+def test_every_action_of_part_a_on_every_pin(pin, msb):
+    # what the pad does after one instruction, and after the next shift: only `f` goes on following the data bit
+    s = 0x80 if msb else 0x40                                    # the data bit, and its opposite behind it
+    level = {"drive0": 0, "drive1": 1, "z": None, "d": msb, "out": msb, "q": 1, "f": msb}
+    for name, aa in ACT_A.items():
+        for shift in (0, 1):
+            c = chip([encode("pin", pa=pin, aa=aa)] + [encode("pin", s=1)] * shift + [encode("halt")])
+            e = c.eng[0]
+            e.S, e.PAR = s, 1
+            e.oe[pin], e.val[pin] = int(name == "z"), 1          # z has to let go of a driven pin
+            for _ in range(24):
+                c.step(0x08, 0)
+            bit = 1 << (2 + pin)
+            want = 1 - msb if name == "f" and shift else level[name]
+            assert e.halted and bool(c.uio_oe & bit) == (want is not None), (name, shift)
+            assert want is None or bool(c.uio_out & bit) == bool(want), (name, shift)
+            after = s << 1 | 1 if name == "out" else s           # `out` shifts a 1 in, shin the pin's 0
+            assert e.S & 0xFF == (after << shift) & 0xFF, (name, shift)
+
+
+@pytest.mark.parametrize("pin", range(4))
+@pytest.mark.parametrize("level", [0, 1])
+@pytest.mark.parametrize("s", [0x96, 0x69])
+def test_out_together_with_shin_shifts_once(pin, level, s):
+    # isa.md 8.1: the sample is shifted in first, then `out` acts as `d`: the pin gets the new data bit
+    c = chip([encode("pin", pa=pin, aa=ACT_A["out"], s=1), encode("halt")])
+    e = c.eng[0]
+    e.cfg[0] = 7 | ((pin + 1) % 4) << 5                          # sample another pin than the driven one
+    e.S = s
+    for _ in range(24):
+        c.step(0x08, level << (2 + (pin + 1) % 4))
+    assert e.halted and e.S == (s << 1 & 0xFF) | level
+    assert c.uio_oe & 1 << (2 + pin) and c.uio_out >> (2 + pin) & 1 == s >> 6 & 1
