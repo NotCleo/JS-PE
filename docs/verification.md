@@ -82,7 +82,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 3 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
-| Independent model | a second model, written<br>from the documents only,<br>equals the simulator on<br>24 pad bits in every clock | an error in the<br>documents; the<br>feeder and the<br>Ethernet receiver | @@ROW@@ | `./cleo.sh indep-model`,<br>[section 20](#20-independent-reference-model) |
+| Independent model | a second model, written<br>from the documents only,<br>equals the simulator on<br>24 pad bits in every clock | an error in the<br>documents; the<br>feeder and the<br>Ethernet receiver | 557 programs, 4.98 million clocks, no difference left; one register<br>differs from the documents (B109); 100 of 102 planted faults noticed | `./cleo.sh indep-model`,<br>[section 20](#20-independent-reference-model) |
 | Hardcaml equivalence | the Hardcaml copy equals<br>the RTL | the memory macro | 19 modules, 57 of 57 planted errors | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh),<br>[section 17](#17-hardcaml-equivalence) |
 
 ### What each method catches that the others don't
@@ -1065,15 +1065,23 @@ A second model of the chip, [sw/indep/cleo_ref.py](../sw/indep/cleo_ref.py), wri
 
 - All 24 output pad bits after every clock. The bytes of the host stream are part of them.
 - Both models get the same pin inputs and the same host traffic, as a UART signal on the pad at 4 clocks per bit.
-- Programs: every instruction alone, random sequences, four engines at once, a faulty host link, 69 directed programs, and all 112 programs of [docs/spec/programs/](spec/programs) with random pins.
+- Programs: every instruction alone, random sequences, four engines at once, a faulty host link, 70 directed programs, and all 113 programs of [docs/spec/programs/](spec/programs) with random pins.
 
 ### Results
 
 | Part | Programs | Clocks | Differences |
 |---|---:|---:|---|
-@@TABLE@@
+| Directed | 70 | 198 337 | none |
+| Every instruction alone (`single`), seeds 20000 to 20133 | 134 | 719 677 | none |
+| One engine (`short`, `long`), seeds 20000 to 20059 | 120 | 1 029 245 | none |
+| Four engines (`chip`), seeds 20000 to 20059 | 60 | 646 407 | none |
+| Faulty host link (`link`), seeds 20000 to 20059 | 60 | 608 609 | none |
+| Programs of the repository, seed 2 | 113 | 1 777 572 | none |
+| **All** | **557** | **4 979 847** | **none** |
 
-The numbers are from the last version of the model. The differences found on the way:
+- 13 687 bytes came back from the chip in these runs. The numbers are from the last version of the model.
+
+The differences found on the way:
 
 | Class | Points | What |
 |---|---:|---|
@@ -1085,7 +1093,7 @@ The numbers are from the last version of the model. The differences found on the
 
 ### Can it fail?
 
-- [plant.py](../sw/indep/plant.py) plants one fault at a time in the new model: @@FAULTS@@
+- [plant.py](../sw/indep/plant.py) plants one fault at a time in the new model: 100 of 102 are noticed. The other two change nothing that can happen: the host cannot clear a flag and overflow a FIFO in one clock, and one address is computed again before its next use.
 - The first random programs missed many of them, because a wrong flag or register seldom reached a pad. The directed programs were added for that reason, and one of them found the `STEP` rule.
 
 ### What it does not show

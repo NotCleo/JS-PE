@@ -22,7 +22,7 @@
 |---|---|
 | `python3 -m pytest -q sw/indep` | the fixed seeds of CI |
 | `python3 sw/indep/diff_test.py single short long chip link --n 40 --seed 1` | 40 seeds of every random level |
-| `python3 sw/indep/diff_test.py directed --n 69` | the directed programs |
+| `python3 sw/indep/diff_test.py directed --n 70` | the directed programs |
 | `python3 sw/indep/diff_test.py programs --n 1` | every program of [docs/spec/programs/](../../docs/spec/programs) with random pins |
 | `python3 sw/indep/diff_test.py chip --n 1 --seed 47` | one case again |
 | `python3 sw/indep/plant.py --n 8` | all planted faults |
@@ -34,7 +34,7 @@
 | `short`, `long` | 3 to 60 random instructions on one engine, with host traffic |
 | `chip` | four engines that share memory, flags, LFSR and link |
 | `link` | the same with framing errors, breaks, refused and unknown commands |
-| `directed` | 69 small programs for states that random ones hardly ever bring to a pad |
+| `directed` | 70 small programs for states that random ones hardly ever bring to a pad |
 
 ## Independence rules
 

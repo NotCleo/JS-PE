@@ -371,6 +371,8 @@ def directed():
     for gap in (0, 20, 45, 70):                                   # when a FIFO entry is freed while its escape is sent
         out.append((f'full TX FIFO with escapes, gap {gap}', [li(0, ESC)] + [w for _ in range(12) for w in [enc('push', rs=0)] + show('jovr') + [enc('ovclr')]
                     + [enc('pin')] * (gap // 6)], []))
+    out.append(('host words lost while four engines use every slot', {e: [TOGGLE] * 100 + [enc('jmpa', addr=128 * e)] for e in range(4)},
+                [('op', 0x70, 112, 0, 11, *range(24)), ('op', 0x2F), ('op', 0x71, 112, 0, 11), ('idle', 1500)]))
     return [(name, {e: c + STOP_HERE for e, c in (code if isinstance(code, dict) else {0: code}).items()}, host) for name, code, host in out]
 
 
