@@ -15,11 +15,13 @@ def ev(n):
 
 
 class Rig:
-    def __init__(self, phase=0, us=50, **console):
+    def __init__(self, phase=0, us=50, low=0, **console):       # low: us the line is already low when the program starts
         self.img = prog("joybus_dev", CLK_HZ=us * 1000000)
         self.c = boot(self.img, phase=phase)
         self.con = Console(clk=us, **console)
         self.clk = us
+        if low:
+            self.con.hold(0, low)
         self.run(20)
 
     def run(self, us):
@@ -131,19 +133,45 @@ def test_cut_off_command(bits):
     r = Rig()
     assert r.ask(0x01, us=60, bits=bits, stop=False) is None
     assert r.events() == [ev(BROKEN)]
+    late = (r.c.host_out[0][0][0] - r.con.falls[bits - 1][0]) / 50
+    assert 12 <= late < 13, late                              # given up 12 us after the last fall
     assert r.ask(0x00) == IDENT
     r.clean()
 
 
 def test_line_held_low():
-    # 1 ms low: one event, no reply, and the next command is answered
+    # 1 ms low: one event, no reply; a report sent meanwhile is in the first answer after the release
     r = Rig()
     t = r.con.hold(r.c.cycle + 5, 1000)
-    r.run(1005)
+    r.run(500)
+    r.report(1, 2, 3, 4)
+    r.run(495)
     assert r.events() == [ev(BROKEN)] and r.con.reply(0) is None
-    r.run(5)
-    assert t < r.c.cycle and r.ask(0x00) == IDENT
+    r.run(10)
+    assert t < r.c.cycle and r.ask(0x01) == [1, 2, 3, 4]
     r.clean()
+
+
+def test_line_low_when_the_program_starts():
+    r = Rig(low=100)
+    r.report(1, 2, 3, 4)
+    r.run(80)
+    assert r.con.lv == 1 and r.events() == [] and r.con.reply(0) is None
+    assert r.ask(0x01) == [1, 2, 3, 4]
+    r.clean()
+
+
+@pytest.mark.parametrize("after", [101, 102.5])               # us after the command: in our stop bit, just after it
+def test_line_pulled_low_at_the_end_of_a_reply(after):
+    r = Rig()
+    t = r.c.cycle + 5
+    end = r.con.send(t, [0x00])
+    r.con.hold(end + after * 50, 200)
+    r.run(33 + 200)
+    r.report(1, 2, 3, 4)
+    r.run(100)
+    assert r.con.lv == 1 and r.ask(0x01) == [1, 2, 3, 4]
+    assert not any(e.ovr or e.trap or e.halted for e in r.c.eng)
 
 
 @pytest.mark.parametrize("seed", range(3))
@@ -152,7 +180,7 @@ def test_host_bytes_at_any_moment_never_tear_a_report_or_cost_a_frame(seed):
     # that start with a 1 are the hard case: their first low is only 1 us long
     rnd = random.Random(seed)
     r = Rig(seed)
-    given, last = [[0] * 4], 0
+    given, whole, last = [[0] * 4], [0], 0                    # whole: clock of each report's last byte
     feed = []
 
     def inputs(t, ch):
@@ -167,6 +195,7 @@ def test_host_bytes_at_any_moment_never_tear_a_report_or_cost_a_frame(seed):
         gap = rnd.choice([160, 170, 400, 2000])                # a byte takes 160 clk on the host link
         first = t - rnd.randrange(-20, 3 * gap)
         feed += [(first + i * gap, v) for i, v in enumerate(rep)]
+        whole.append(first + 3 * gap)
         cmd = rnd.choice([0x01, 0x01, 0xFF])
         end = r.con.send(t, [cmd])
         simulate(r.c, int(end - r.c.cycle) + 7600, inputs)
@@ -176,6 +205,7 @@ def test_host_bytes_at_any_moment_never_tear_a_report_or_cost_a_frame(seed):
         else:
             assert got in given and given.index(got) >= last, (k, got)
             last = given.index(got)
+            assert last >= max(i for i, w in enumerate(whole) if w < t), k     # never older than the frame's start
     assert last >= 8
     r.clean()
 
@@ -202,8 +232,9 @@ def test_first_fall_around_a_host_byte(start):
 def test_full_host_fifo_never_blocks_the_bus():
     r = Rig()
     r.c.tx_block = [True] * 4                                 # the host reads nothing
-    for _ in range(6):
+    for _ in range(5):
         assert r.ask(0x00) == IDENT
+    assert r.ask(0x01) == [0] * 4
     assert r.ask(0x02, us=40) is None
     r.c.tx_block = [False] * 4
     r.run(5)

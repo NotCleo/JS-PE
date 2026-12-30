@@ -65,7 +65,7 @@ added test_trial_joybus to COCOTB_TEST_MODULES
 | notice a broken frame | no fall for 12 µs: the timer runs out and a watcher aborts the engine to the error path |
 | answer at a fixed time | the same timer starts a grid of 1 µs ticks 4 µs after the fall of the stop bit |
 | send a bit | four ticks: pull low, put the bit, wait, let go |
-| buttons and stick | the host sends 4 bytes whenever something changes; two buffers, so a reply never mixes two reports |
+| buttons and stick | the host sends 4 bytes whenever something changes; two buffers, so a reply never mixes two whole reports |
 
 The hard part was a host byte that arrives just as the console starts. Storing it can take longer than the 1 µs low of a first bit that is 1. The timer starts by itself at the fall, so the program looks at the timer and not at the wire.
 
@@ -78,26 +78,26 @@ grep -E '^(deadline|assume)' build/joybus_dev.lst
 
 ```text
 90 words, 1 engines, 9 deadlines ok
-deadline joybus_dev.s:51  n=99 bound=69 path=straight
-deadline joybus_dev.s:66  n=99 bound=9 path=straight
-deadline joybus_dev.s:70  n=99 bound=61 path=straight
-deadline joybus_dev.s:71  n=99 bound=53 path=reply
-deadline joybus_dev.s:72  n=99 bound=57 path=state
-deadline joybus_dev.s:87  n=50 bound=13 path=straight
-deadline joybus_dev.s:93  n=50 bound=9 path=bit
-deadline joybus_dev.s:94  n=50 bound=33 path=byte
-deadline joybus_dev.s:95  n=50 bound=25 path=straight
+deadline joybus_dev.s:54  n=99 bound=69 path=straight
+deadline joybus_dev.s:69  n=99 bound=9 path=straight
+deadline joybus_dev.s:73  n=99 bound=61 path=straight
+deadline joybus_dev.s:74  n=99 bound=53 path=reply
+deadline joybus_dev.s:75  n=99 bound=57 path=state
+deadline joybus_dev.s:90  n=50 bound=13 path=straight
+deadline joybus_dev.s:96  n=50 bound=9 path=bit
+deadline joybus_dev.s:97  n=50 bound=33 path=byte
+deadline joybus_dev.s:98  n=50 bound=25 path=straight
 ```
 
 Time: under 1 s. `n` is what the program allows, `bound` the longest path, both in clocks of 20 ns. If a bound were larger, there would be no image.
 
 What this proves, whatever the other three engines do:
 
-- After a host byte the engine is back before the first bit must be sampled (69 of 99 clocks).
+- If a frame began while a host byte was being stored, the engine is back before the first bit must be sampled (69 of 99 clocks).
 - After the stop bit the reply is chosen and ready before its first edge is due, for all three commands (53 to 61 of 99 clocks).
-- No edge inside a reply is late, also between two bytes (at most 33 of 50 clocks). So every reply edge falls exactly on its 1 µs tick.
+- The work between two bits, between two bytes and before the stop bit is done before the next tick (at most 33 of 50 clocks). Every other edge is one instruction that only waits for its tick.
 
-It does not prove that the table in section 1 is right. That is the job of the models.
+It does not prove that the table in section 1 is right: that is the job of the models. A fall in the few clocks after the program has looked at the timer takes another path, without a `.deadline`; the tests move a host byte across that moment.
 
 ## 5. Test it in the simulator
 
@@ -106,14 +106,14 @@ JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.p
 ```
 
 ```text
-36 passed in 51.95s
+39 passed in 39.59s
 ```
 
-Time: 52 s with 4 jobs.
+Time: 40 s with 4 jobs.
 
 - The partner is a [console model](../sw/tests/trial_joybus_model.py) written from the description. It pulls the same wire and reads the replies as a console would.
 - Good cases: both commands and `0xFF`, exact bit times at 40, 50 and 85 MHz, consoles with bits of 3.2 to 5.0 µs and jitter, host bytes at random moments, a host that does not read.
-- Error cases: six unknown commands, bits half and twice too long, commands cut off after 1, 4, 7 and 8 bits, the line held low for 1 ms. In each one the chip stays silent, tells the host, and answers the next command.
+- Error cases: six unknown commands, bits half and twice too long, commands cut off after 1, 4, 7 and 8 bits, the line held low for 1 ms, low when the program starts, and pulled low at the end of a reply. In each one the chip stays silent and answers the next command. It also tells the host, except when the line was low before it began to listen.
 
 ## 6. Test it on the RTL
 
@@ -125,9 +125,11 @@ make test-par M=test_trial_joybus J=4
 PASS: PASS 2, FAIL 0, SKIP 0 of 2  (log: test/sim_build/rtl_par/log)
 ```
 
-Time: 36 s, with the compilation. The program is loaded over the real host link. In every clock all output pads must equal the simulator's, so what section 5 showed holds for the RTL on these signals.
+Time: 24 s, with the compilation. The program is loaded over the real host link. In every clock all output pads must equal the simulator's.
 
-The same bench as one YAML file, [joybus_pad.yaml](../scenarios/joybus_pad.yaml), without test code:
+The traffic is a session of five commands and one with bad frames, at 50 MHz. The other cases of section 5 (other clocks, jitter, a full host queue) ran in the simulator only.
+
+The same bench as one YAML file, [joybus_pad.yaml](../scenarios/joybus_pad.yaml). It needed a partner of about 30 lines in [scenario.py](../host/scenario.py), which puts the console model on the pin:
 
 ```sh
 make scenario S=scenarios/joybus_pad.yaml
@@ -143,7 +145,7 @@ PASS joybus_pad
 PASS: PASS 1, FAIL 0, SKIP 0 of 1  (log: test/last.log)
 ```
 
-Time: 3 s in the simulator, 17 s on the RTL.
+Time: 3 s in the simulator, 14 s on the RTL.
 
 ## 7. Look at the waveform
 
@@ -185,10 +187,10 @@ unknown = link.recv(0)
 | Step | Time |
 |---|---|
 | from an empty branch to the pass on the RTL and in the reference decoder | 21 min |
-| the replay of sections 4 to 7, `./cleo.sh demo-joybus J=4` on a laptop, without about a minute of waiting for another job | 1 min 49 s |
+| the replay of sections 4 to 7, `./cleo.sh demo-joybus J=4` on a laptop | 1 min 21 s |
 
 - The 21 minutes include reading the guide, the instruction set and the public descriptions, the tests, and about 6 minutes in which the first RTL run waited for another job. An LLM did the work; [AI usage](ai_usage.md) says how we work with it. A person new to the chip will need longer.
-- This page, the links and the checks of the documents came after that.
+- This page, the links and the checks of the documents came after that. So did the review that found the last row of the first table below; its fix is in the program above.
 
 ## 10. What went wrong on the way
 
@@ -198,6 +200,7 @@ unknown = link.recv(0)
 | `deadline 50 exceeded: bound 57 clk` | the first idea, looking at the wire again after a host byte, could miss a first bit that is 1. The assembler found it before any test ran; the timer replaced it |
 | `a guard on jmp is not allowed` | a guard needs an instruction with a guard field: `@tick : nop`, then the jump |
 | the model called slow consoles unreadable | a mistake in the model: it began to listen after the reply had begun |
+| all tests passed, then a review found that a line already low when the program begins to listen made it wait without a time limit, and the next answer was an old report | no test had begun with the line low. One jump changed, three cases added |
 
 The guide misled us in five places. They are corrected:
 
@@ -212,4 +215,5 @@ The guide misled us in five places. They are corrected:
 - **Hardware**: no chip, no board, no console.
 - **Gate level**: not run for this program. Its RTL test is in the list, so the next gate-level run of the layout workflow includes it.
 - **What the descriptions leave open**: how late a console accepts a reply, and how long the controller's stop bit must be. A real console decides.
+- **A part of a report**: the program counts the bytes of the host. If one is lost, all later reports are shifted until the program is loaded again.
 - **The rest of the bus**: accessories (`0x02`, `0x03`: rumble, memory) and the GameCube's own commands are not built.

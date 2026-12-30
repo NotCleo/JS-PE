@@ -4,9 +4,12 @@
 ; pins: p0 = DATA (uio[7], open drain, pull-up to 3.3 V outside)
 ; mem: 11 words before the code: identify reply, two report buffers
 ; host: 4 bytes per report, in wire order: buttons high, buttons low, stick X, stick Y. The chip repeats the last
-;       complete report on every state command; before the first one it sends zeros (nothing pressed, stick centred)
+;       complete report on every state command; before the first one it sends zeros (nothing pressed, stick centred).
+;       Always 4 bytes: after a part of a report all later ones are shifted, until the program is loaded again
 ; events: 1 = report sent, 2 = identify sent, 3 = unknown command (after its byte), 4 = broken frame (stop bit read 0,
 ;         or TMO without a falling edge inside a frame: cut off, or line held low). Left out while the host FIFO is full
+;         (with one free place the byte of an unknown command comes without its 3). A line that is low already when the
+;         program starts to listen gives no event: it waits for the release
 ; wire: MSB first; every bit starts with a fall; 0 = 3 us low + 1 us high, 1 = 1 us low + 3 us high
 ; receive: a fall starts the one-shot timer (falls before the sample point are ignored); the level SMP later is the bit.
 ;          In idle the timer stands at 0, so T <> 0 means a frame has begun while a host byte was being stored
@@ -48,7 +51,7 @@
         .word 0, 0, 0, 0                ; two reports; every block ends at an address that is 3 mod 4
         .word 0, 0, 0, 0
 idle:   @c0   : jlo p0, rx
-        .deadline SMP - 1               ; host byte: from here to the first sample, also if the fall came just after
+        .deadline SMP - 1               ; host byte: from here to the first sample, if the fall came just after
         pull  S
         st    S, [R2+1]!
         li    S, #3
@@ -113,7 +116,7 @@ listen: li    S, #TMO - 1               ; timer: one-shot, started by a fall of 
         wcfg  TCFG, S
         li    S, #1
         tset  S                         ; runs out at once: T = 0 in idle
-        jmp   idle
+        jmp   high                      ; not idle: a line that is low already is no first bit
 ident:  jntx  listen
         evt   #2
         jmp   listen

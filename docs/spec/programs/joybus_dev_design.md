@@ -36,8 +36,9 @@ One engine. p0 = DATA on `uio[7]`, open drain. Only `uio` pads can let go of a l
 - Receiving: a fall starts the timer, the level 2 µs later is the bit. The timer ignores falls before that point and is one-shot, so its tick means "no fall for 12 µs": the frame was cut off or the line is held low.
 - Idle: the engine waits for a host byte or a low line in one guard. Storing a host byte can take longer than the 1 µs low of a first bit that is 1. The timer runs from the fall on without the engine, and it stands at 0 in idle, so the program looks at the timer instead of the line.
 - Replying: the timer is not stopped after the stop bit. Its next event starts a grid of 1 µs ticks, and every edge of the reply is one tick. The first fall comes 5 µs after the fall of the console's stop bit, 4 µs after its rise.
-- Reports: the host sends 4 bytes in wire order. They go into the buffer not in use, the fourth byte swaps the two buffers. A reply never mixes two reports.
-- Events: 1 state sent, 2 identify sent, 3 unknown command (after its byte), 4 broken frame. They are left out while the host does not read, so a slow host never delays the bus.
+- Reports: the host sends 4 bytes in wire order. They go into the buffer not in use, the fourth byte swaps the two buffers. A reply never mixes two reports, as long as the host sends whole ones: the program counts bytes and cannot see that one is missing. After a part of a report, load the program again.
+- Events: 1 state sent, 2 identify sent, 3 unknown command (after its byte), 4 broken frame. They are left out while the host does not read, so a slow host never delays the bus. With one free place in the queue, the byte of an unknown command arrives without its event.
+- Listening again: after a reply the program waits until the line is high before it looks for a first bit. A line that somebody else holds low at that moment gives no event.
 
 Timing proven by the assembler at 50 MHz (nine `.deadline` lines, for every slot phase and any load of the other engines):
 
@@ -49,10 +50,11 @@ Timing proven by the assembler at 50 MHz (nine `.deadline` lines, for every slot
 
 ## Measured limits (ISS)
 - Console bit cells from 2.7 to 8.0 µs are read, 2.6 and 8.2 are not (the tests cover 3.2 to 5.0 µs with 0.1 µs of jitter, and 2, 9 and 14 µs as errors).
+- The next command may start 1.4 µs after the end of our stop bit. One that starts earlier can be lost; the one after it is answered.
 - Clocks of 40, 50 and 85 MHz (`-D CLK_HZ=`): exact cells. The chip itself is signed off at 50 MHz.
 
 ## Tests
-- ISS: sw/tests/test_trial_joybus.py, 36 cases, against the console model sw/tests/trial_joybus_model.py: both commands, exact cells, tolerance, report bytes at random moments and right at a first fall, a host that does not read. Errors: six unknown commands, wrong bit timing, commands cut off after 1, 4, 7 and 8 bits, line held low for 1 ms.
+- ISS: sw/tests/test_trial_joybus.py, 39 cases, against the console model sw/tests/trial_joybus_model.py: both commands, exact cells, tolerance, report bytes at random moments and right at a first fall, a host that does not read. Errors: six unknown commands, wrong bit timing, commands cut off after 1, 4, 7 and 8 bits, line held low for 1 ms, low when the program starts, pulled low at the end of a reply.
 - RTL: test/test_trial_joybus.py, lockstep with the ISS: a session of five commands, and one test with bad frames.
 - Scenario: scenarios/joybus_pad.yaml, ISS and RTL.
 - Reference decoder: sw/tests/trial_joybus_ref.py, imports nothing of the project; it reads the pads recorded from the RTL.
