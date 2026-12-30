@@ -41,7 +41,7 @@ rtl() { (name=$image-rtl; flock 9; box none "${J:-6}" bash tools/driver_bench/op
 
 job=${1:-}; shift || true
 case $job in
-  build)     docker build --network host -t "$image" "$here" ;;
+  build)     docker build --network host --build-arg SUITE="$(grep -- -linux-x64- "$here/../oss-cad-suite.lock")" -t "$image" "$here" ;;
   fetch)     box host 1 bash tools/driver_bench/fetch.sh ;;
   provision) box host 3 python3 tools/driver_bench/bench.py provision ;;
   vm)        vm "$@" ;;

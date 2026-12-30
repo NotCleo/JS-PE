@@ -46,10 +46,10 @@ def i2c_rows():
         row(d, "nack-ever", "NACK on the address, for good", "Cleo", "NACK on every address", op="read", arm=(NACK, 0, EVER))
         row(d, "nack-write", "NACK in the middle of a write", "Cleo", "first data byte NACKed, once", op="write",
             arm=(NACK, 5, 1, 1) if d == "pca953x" else (NACK, 2, 1, 1))
-        row(d, "stretch-short", "clock stretch below the adapter timeout", "Cleo", "SCL held low for 4,080 clk, timeout 1 s",
+        row(d, "stretch-short", "clock stretch below the adapter timeout", "Cleo", "SCL held low for 4,080 clk, 40 ms or more in the guest, timeout 1 s",
             op="read", arm=(STRETCH, 1, 255))
-        row(d, "stretch-long", "clock stretch beyond the adapter timeout", "Cleo", "SCL held low for 4,080 clk, timeout 100 ms (the default)",
-            op="read", arm=(STRETCH, 1, 255), timeout=100)
+        row(d, "stretch-long", "clock stretch beyond the adapter timeout", "Cleo", "SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms (the default)",
+            op="read", arm=(STRETCH, 1, 255), timeout=100, pace=0.005)
         row(d, "sda-chip", "SDA stuck low for a while", "Cleo", "SDA held low for 4,080 clk from the address ACK",
             op="read", arm=(STUCK, 0, 255))
         row(d, "sda-short", "SDA stuck low for good", "wire", "SDA held low from outside until after the first try",
@@ -73,7 +73,7 @@ def i2c_rows():
     row("lm75", "range-low", "temperature below the part's range", "model", "raw 8000 (-256 °C; the part ends at -55 °C)",
         op="read", data=temp([0x80, 0x00]))
     row("at24", "stretch-25ms", "clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms", "Cleo",
-        "SCL held low for 4,080 clk, timeout 100 ms", op="read", arm=(STRETCH, 1, 255), timeout=100, at24_ms=25)
+        "SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms", op="read", arm=(STRETCH, 1, 255), timeout=100, at24_ms=25, pace=0.005)
     row("at24", "data", "wrong byte in the memory", "model", "third byte is 00 in place of 12", op="read", data=reg(18, 0))
     row("rtc-ds1307", "bcd-range", "invalid BCD time, minutes 7A", "model", "minute register 7A", op="read", data=reg(1, 0x7A))
     row("rtc-ds1307", "bcd-digit", "invalid BCD digit, minutes 3F", "model", "minute register 3F", op="read", data=reg(1, 0x3F))

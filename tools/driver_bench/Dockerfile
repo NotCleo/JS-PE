@@ -7,10 +7,24 @@ RUN printf 'Types: deb\nURIs: https://snapshot.ubuntu.com/ubuntu/%s\nSuites: nob
  && printf 'Acquire::https::Verify-Peer "false";\nAcquire::Retries "5";\n' > /etc/apt/apt.conf.d/99build \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      ca-certificates cloud-image-utils curl gpgv iverilog libpython3.12t64 make openocd openssh-client pypy3 python3 \
+      ca-certificates cloud-image-utils curl gpgv iverilog libpython3.12t64 make openssh-client pypy3 python3 \
       python3-venv qemu-system-x86 qemu-utils ubuntu-cloudimage-keyring \
  && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99build
 COPY requirements.lock /opt/
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir --require-hashes --only-binary :all: -r /opt/requirements.lock
+# OpenOCD of the OSS CAD Suite, as in the interop workflow: the 0.12.0 of Ubuntu has no SWD on its remote_bitbang adapter.
+# SUITE is the line of ../oss-cad-suite.lock (run.sh passes it); only OpenOCD and the libraries it loads are kept
+ARG SUITE
+RUN set -eu; cd /tmp; f=${SUITE##* }; d=${f##*-}; d=${d%.tgz}; \
+    curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -o "$f" \
+      "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$(echo "$d" | sed -E 's/(....)(..)(..)/\1-\2-\3/')/$f"; \
+    echo "$SUITE" | sha256sum -c; \
+    tar -xzf "$f" oss-cad-suite/lib oss-cad-suite/libexec/openocd oss-cad-suite/share/openocd; \
+    mkdir -p /opt/openocd/lib; cd oss-cad-suite; \
+    lib/ld-linux-x86-64.so.2 --inhibit-cache --library-path "$PWD/lib" --list libexec/openocd | \
+      sed -nE 's/^[^/]*(\/[^ ]+) .*/\1/p' | xargs -I{} cp -L {} /opt/openocd/lib/; \
+    cp -L lib/ld-linux-x86-64.so.2 /opt/openocd/lib/; cp libexec/openocd /opt/openocd/; cp -r share/openocd /opt/openocd/share; \
+    printf '#!/bin/sh\nd=/opt/openocd\nexec $d/lib/ld-linux-x86-64.so.2 --inhibit-cache --library-path $d/lib $d/openocd -s $d/share/scripts "$@"\n' > /usr/local/bin/openocd; \
+    chmod +x /usr/local/bin/openocd; rm -rf /tmp/*; openocd --version
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
 CMD ["bash"]

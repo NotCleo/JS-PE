@@ -86,6 +86,8 @@ class Session:
         names = {"i2c": ("scl", "sda", "scl_held", "sda_held"), "spi": ("cs", "sck", "mosi", "miso"),
                  "usb": ("dplus", "dminus", "chip_drives")}[row["bus"]]
         wires.vcd("%s/waves/%s.vcd" % (self.out, name), names, wave)
+        if row["bus"] == "i2c":
+            res["bit_s"] = round(ci.bit_rate(wave)[1])
         if row["bus"] != "usb":
             text = (ci if row["bus"] == "i2c" else cs).text
             res["wire"], res["wire2"] = text(wave[:first]), text(wave[first - 1:]) if first else ""
@@ -128,6 +130,7 @@ class Session:
             if "arm" in row:
                 t.arm(*row["arm"])
             t.short, t.rival = int(row.get("short", False)), row.get("rival")
+            t.pace = row.get("pace", t.pace)
             time.sleep(0.05)
             t.nstart = 0
             self.cut()

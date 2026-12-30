@@ -133,6 +133,7 @@ class Target:
         # a second controller pulls SDA low: rival = (which START from now on, which bit after it)
         self.rival, self.pulled, self.nbit, self.nstart = None, 0, 0, 0
         self.fw = None
+        self.pace = 0.0005
         self.wave = []                                  # (clk, guest ns or None, bus scl, bus sda, chip scl, chip sda)
         self.ns = None
         self.run(200)
@@ -212,9 +213,10 @@ class Target:
                 return lv
 
     def holding(self):
-        # seconds to wait for the guest before more clocks run: 0 = SCL stretched, short = SDA held low, None = at rest
+        # seconds to wait for the guest before EDGE more clocks run; None = at rest. A stretch of 4,080 clk is 85 steps,
+        # so `pace` fixes its length in the guest's time, however fast the simulator is
         if self.gscl and self.low(SCL):
-            return 0
+            return self.pace
         return 0.002 if self.gscl and self.low(SDA) else None
 
 

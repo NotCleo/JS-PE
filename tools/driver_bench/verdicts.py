@@ -54,7 +54,7 @@ say("lm75/sda-chip", "**0 °C without an error**: every ACK looks right.", "yes,
 say("lm75/sda-short", "**0 °C without an error.** The kernel does not try to free the bus.", "no while the line is low; then yes", "nobody")
 say("lm75/range-high", "127.5 °C is passed on; no range check.", "yes, next read", "nobody")
 say("lm75/range-low", "-128 °C is passed on; no range check.", "yes, next read", "nobody")
-say("at24/sda-chip", "**Zeros without an error.**", "yes, next try", "nobody")
+say("at24/sda-chip", "**Wrong bytes without an error**: zeros until the line is free.", "yes, next try", "nobody")
 say("at24/sda-short", "**Zeros without an error.** The kernel does not try to free the bus.", "no while the line is low; then yes", "nobody")
 say("at24/arb-data", "**Success is reported, a wrong byte is stored** (21 for a1).", "no; a second write repairs it", "nobody")
 say("at24/data", "The wrong byte is passed on; an EEPROM read has no check.", "yes, next read", "nobody")
