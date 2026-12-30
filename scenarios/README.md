@@ -14,6 +14,7 @@
 | [uart_echo.yaml](uart_echo.yaml) | a UART that sends and receives at 1 Mbaud | `uart_tx.s` (0), `uart_rx.s` (1) | yes |
 | [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same time | `can.s` (0, 1), `uart_tx.s` (2), `uart_rx.s` (3) | yes |
 | [i2c_sensor_stretch.yaml](i2c_sensor_stretch.yaml) | an I2C sensor that holds the clock low on the third read | `i2c_tgt.s` (0) | yes |
+| [joybus_pad.yaml](joybus_pad.yaml) | a game controller that a console polls ([how it was made](../docs/demo_new_protocol.md)) | `joybus_dev.s` (0) | yes |
 | [bridge_uart_spi.yaml](bridge_uart_spi.yaml) | a bridge from UART to SPI, without the host | `bridge_uart_spi.s` (0, 1) | no |
 | [fault_campaign_uart.yaml](fault_campaign_uart.yaml) | a UART sender that puts errors in 6 of 24 characters | `uart_tx.s` (0), `uart_rx.s` (1) | no |
 | [meter.yaml](meter.yaml) | a meter for the low and high times of a square wave | `meter.s` (0) | no |
@@ -29,6 +30,7 @@ All run at 50 MHz, `usb_enum` at 48 MHz.
 | uart_echo | `ui_in[7]` in<br>`uo_out[0]` out | the host sends 6 bytes<br>a partner sends 5 bytes | the 6 bytes on the pad, bit time within 2 %<br>the 5 bytes at the host |
 | can_uart | `uio[4]` CAN bus<br>`ui_in[7]`, `uo_out[0]` UART | our frame 0x123 and a node's frame 0x0F8, 8 bytes each<br>16 UART bytes each way, partner 2 % slow | the node gets our frame and acknowledges it<br>we get both frames<br>all UART bytes on both sides |
 | i2c_sensor_stretch | `uio[6]` SCL<br>`uio[5]` SDA | a controller reads register 0 of address 0x48 four times<br>a fault word asks for a stretch | the four values<br>the third read is held 3 850 to 3 950 clocks longer, no other |
+| joybus_pad | `uio[7]` data line | the host sends one report of 4 bytes<br>a console sends 0x00, 0x01, 0x02, 0x01 | identify reply 05 00 02<br>the report, twice<br>no answer to 0x02 |
 | bridge_uart_spi | `ui_in[7]` UART in<br>`uio[3]` clock, `uio[0]` select, `uio[1]` data | 10 UART bytes, sender 2 % slow | the same 10 bytes as SPI words, mode 0 |
 | fault_campaign_uart | jumper `uo_out[0]` to `ui_in[7]` | 24 characters with parity<br>6 faults chosen by seed 2026 | each fault seen once, at its character, as the right error |
 | meter | `ui_in[0]` | a square wave, 300 clocks high, 500 low | 300 and 500, each within 1 clock |
@@ -44,6 +46,7 @@ Every file also demands `clean`: no byte lost in a full queue and no stopped eng
 | uart_echo | the path host, engine, pad works in both directions |
 | can_uart | two protocols run side by side in one image without disturbing each other |
 | i2c_sensor_stretch | the chip can play a sensor that misbehaves at one chosen moment |
+| joybus_pad | a protocol written after the chip was frozen works |
 | bridge_uart_spi | two engines pass data on through memory, without the host |
 | fault_campaign_uart | a random fault test gives the same result every time |
 | meter | pulse times are measured to one clock |
@@ -78,7 +81,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 | `send` | the host sends bytes (`data`) or a CAN frame (`can`) to an engine |
 | `fault` | writes one fault word |
 | `campaign` | random faults from a seed |
-| `partner` | a device on the pins: `uart`, `can_node`, `i2c_ctrl`, `square`, `wire` (a jumper) or `usb_host` |
+| `partner` | a device on the pins: `uart`, `can_node`, `i2c_ctrl`, `joybus`, `square`, `wire` (a jumper) or `usb_host` |
 
 | Expect | What it checks |
 |---|---|

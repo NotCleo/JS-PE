@@ -84,6 +84,7 @@ def collect(args, **env):
     m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
     # cases made from their files: one per program (test_header_words.py), scenario and host example
     ids = {os.path.basename(p)[:-2] for n in mine for p in own_files(n)} | {n + ".py" for n in mine}
+    ids |= {i for n in mine for p in glob.glob("scenarios/%s*.yaml" % n) for i in (os.path.basename(p), os.path.basename(p)[:-5])}
     cases = sum(l.endswith("[%s]" % i) for l in out.splitlines() for i in ids)
     return (int(m.group(1)) - cases, int(m.group(m.lastindex)) - cases) if m else None
 

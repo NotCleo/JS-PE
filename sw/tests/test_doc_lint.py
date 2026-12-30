@@ -34,6 +34,10 @@ def own_protocols_are_not_counted(tmp_path, monkeypatch):
         new_protocol.make(str(tmp_path), name, True, new_protocol.DRAW, ref)
     assert doc_lint.own() == ["my_2", "myproto"]
     assert doc_lint.facts() == before
+    # the program may name its side of the bus (D633)
+    (tmp_path / "docs/spec/programs/myproto.s").rename(tmp_path / "docs/spec/programs/myproto_dev.s")
+    assert doc_lint.own() == ["my_2", "myproto"]
+    assert doc_lint.facts() == before
     # a pool id is a trial test and counts; so does a test file without a program
     put(tmp_path / ("docs/spec/programs/%s.s" % doc_lint.POOL[0]), "")
     put(tmp_path / ("sw/tests/test_trial_%s.py" % doc_lint.POOL[0]), TEST)

@@ -25,7 +25,7 @@ Exception: two programs have default load addresses above `MEM_DATA`, and two mo
 | uart_mon.s with `TS=1` or `TS=2` | `ORG` 400 | 400 … 430, or 400 … 449 | `MDIO_BOX` | `-D uart_mon.s:ORG=372`, or lower |
 | spi_tgt.s with `FAULTS=1` | response table right behind its fault word | 476 … 483 | `FAULT_W` of engines 1 to 3, `BR_MBOX`, `BR_RING` | no option: the `table:` line must move in the source |
 
-[scripts/scn_load.py](../../scripts/scn_load.py) `check` builds all 112 programs and 293 scenario images and accepts words above `MEM_DATA` only from these four programs, each alone in its image. It runs in `make check` and in CI.
+[scripts/scn_load.py](../../scripts/scn_load.py) `check` builds every program (112 in the submitted set) and 293 scenario images and accepts words above `MEM_DATA` only from these four programs, each alone in its image. It runs in `make check` and in CI.
 
 ## Per-image data regions
 

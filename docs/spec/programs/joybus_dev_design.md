@@ -15,13 +15,13 @@ Nintendo published no specification. This is our own description, made from four
 
 | Item | Value |
 |---|---|
-| Line | one wire, 3.3 V, idle high through a pull-up; both ends only pull low or let go |
-| Bit | 4 µs, starts with a fall. 0: 3 µs low, 1 µs high. 1: 1 µs low, 3 µs high. MSB first |
-| Console stop bit | 1 µs low, 2 µs high, after the last command byte |
-| Device stop bit | 4 µs, after the last reply byte. Low for 2 µs (N64) or a third of the bit (one source, GameCube); we use 2 µs |
+| Line | one wire, 3.3 V, idle high through a pull-up; both ends only pull low or let go |
+| Bit | 4 µs, starts with a fall. 0: 3 µs low, 1 µs high. 1: 1 µs low, 3 µs high. MSB first |
+| Console stop bit | 1 µs low, 2 µs high, after the last command byte |
+| Device stop bit | 4 µs, after the last reply byte. Low for 2 µs (N64) or a third of the bit (one source, GameCube); we use 2 µs |
 | Command 0x00, identify | reply 05 00 (standard controller) and a status byte: 01 accessory plugged in, 02 none |
 | Command 0xFF, reset and identify | the same reply; every device must know it |
-| Command 0x01, state | reply of 4 bytes |
+| Command 0x01, state | reply of 4 bytes |
 | Bytes 1 and 2 of the state | A, B, Z, Start, D-pad up, down, left, right; reset, 0, L, R, C up, down, left, right. 1 = pressed |
 | Bytes 3 and 4 of the state | stick X and Y, two's complement |
 | Any other command | no reply, not even a stop bit |
@@ -43,9 +43,9 @@ Timing proven by the assembler at 50 MHz (nine `.deadline` lines, for every slot
 
 | From | To | Allowed | Longest path |
 |---|---|---|---|
-| host byte taken in idle | first sample point | 99 clk | 69 clk |
-| stop bit sampled | start of the reply's grid, state / identify / 0xFF | 99 clk | 57 / 53 / 61 clk |
-| last edge of a bit | next bit, next byte, stop bit | 50 clk | 9 / 33 / 25 clk |
+| host byte taken in idle | first sample point | 99 clk | 69 clk |
+| stop bit sampled | start of the reply's grid, state / identify / 0xFF | 99 clk | 57 / 53 / 61 clk |
+| last edge of a bit | next bit, next byte, stop bit | 50 clk | 9 / 33 / 25 clk |
 
 ## Measured limits (ISS)
 - Console bit cells from 2.7 to 8.0 µs are read, 2.6 and 8.2 are not (the tests cover 3.2 to 5.0 µs with 0.1 µs of jitter, and 2, 9 and 14 µs as errors).
