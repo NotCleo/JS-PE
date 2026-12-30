@@ -233,7 +233,7 @@ How exact a UART has to be:
 | [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner delays | 2 h 20 min to 4 h 35 min |
 | [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or<br>by hand | final netlist equals RTL, 20 planted<br>errors | 4 to 9 min |
 | [power](../.github/workflows/power.yaml) | push that touches its scripts, or<br>by hand | power from simulated activity at three<br>corners | 10 to 23 min |
-| [irdrop](../.github/workflows/irdrop.yaml) | push that touches its scripts, or<br>by hand | IR drop of the final layout, three ways<br>to feed the tile | about 4 min |
+| [irdrop](../.github/workflows/irdrop.yaml) | push that touches its scripts, or<br>by hand | IR drop of the final layout, three ways<br>to feed the tile | about 4 min |
 | [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level<br>with three seeds | 1 h 30 min to 2 h 10 min |
 | [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |

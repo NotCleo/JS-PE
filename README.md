@@ -95,6 +95,7 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | Flexibility trial | [rules and results](docs/protocols.md#8-flexibility-trial) | [trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | Try it, start here | [guide](template/README.md) | [getting started](https://notcleo.github.io/cleo-gallery/#getting-started), [video](https://notcleo.github.io/cleo-gallery/#video) |
 | Write your own protocol | [guide, section 6](template/README.md#6-write-your-own-protocol) | [the steps](https://notcleo.github.io/cleo-gallery/#s03_new_protocol) |
+| A new protocol, step by step | [demo: a game controller bus](docs/demo_new_protocol.md) | - |
 | Example of a new protocol | [TDM audio, drawn at random](docs/protocols.md#81-tdm-pass) | [waveform](https://notcleo.github.io/cleo-gallery/#wave-tdm) |
 | Add verification | [test skeletons](template/verification/README.md) | [scenario runner](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
 | Pins, parts and schematics | [wiring](docs/wiring.md) | [wiring](https://notcleo.github.io/cleo-gallery/#wiring) |

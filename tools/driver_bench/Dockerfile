@@ -2,6 +2,8 @@
 #   QEMU and cloud-image tools for the guest; PyPy runs the simulator; OpenOCD, iverilog and cocotb for the JTAG and SWD part
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 ARG SNAPSHOT=20261225T000000Z
+# The base image has no CA certificates yet, so apt cannot check the server's (Verify-Peer) until ca-certificates is in.
+# The packages are still checked: Signed-By names the archive's key, and the setting is removed in the same step
 RUN printf 'Types: deb\nURIs: https://snapshot.ubuntu.com/ubuntu/%s\nSuites: noble noble-updates noble-security\nComponents: main universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
       "$SNAPSHOT" > /etc/apt/sources.list.d/ubuntu.sources \
  && printf 'Acquire::https::Verify-Peer "false";\nAcquire::Retries "5";\n' > /etc/apt/apt.conf.d/99build \

@@ -75,7 +75,8 @@ def make(root, pid, dry, now, ref=False):
         print("wrote", os.path.relpath(dst, root))
     mk = os.path.join(root, "test", "Makefile")
     s = open(mk).read()
-    s, n = re.subn(r"^(COCOTB_TEST_MODULES = .*?)\s*$", r"\1,test_trial_%s" % pid, s, count=1, flags=re.M)
+    # in front: the trial modules must be imported before the others (comment in test/Makefile)
+    s, n = re.subn(r"^(COCOTB_TEST_MODULES = )", r"\1test_trial_%s," % pid, s, count=1, flags=re.M)
     assert n == 1, "COCOTB_TEST_MODULES not found in test/Makefile"
     open(mk, "w").write(s)
     print("added test_trial_%s to COCOTB_TEST_MODULES" % pid)
@@ -94,12 +95,12 @@ def main(argv):
     if not pid or (a.dry and a.pid):
         sys.exit(__doc__.split("\n")[1])
     now = datetime.datetime.fromisoformat(a.now) if a.now else datetime.datetime.now(datetime.timezone.utc)
-    make(a.root, pid, bool(a.dry), now, a.ref)
+    sigrok = make(a.root, pid, bool(a.dry), now, a.ref)
     print("""next, from the repo root (checklist order):
   JSPE_LINT=error python3 -m pytest sw/tests/test_trial_%(i)s.py
   make -C test COCOTB_TEST_MODULES=test_trial_%(i)s && python3 -m cocotb_tools.check_results test/results.xml
-  make gl-all M=test_trial_%(i)s        (netlist first: make gl-fetch RUN=<GDS run of this src/>)
-  make sigrok M=test_trial_%(i)s        (rows 1-15)""" % dict(i=pid))
+  make gl-all M=test_trial_%(i)s        (netlist first: make gl-fetch RUN=<GDS run of this src/>)""" % dict(i=pid)
+          + ("\n  make sigrok M=test_trial_%s" % pid if sigrok else ""))
 
 
 if __name__ == "__main__":

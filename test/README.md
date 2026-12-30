@@ -69,6 +69,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [test_f11.py](test_f11.py) | 13 | HX711, MAX7219, TM1637, S/PDIF, SSI, BiSS, Profibus, UPDI, SWIM,<br>SD, J1850 |
 | [test_f12.py](test_f12.py) | 12 | IRIG-B, PSI5, S.BUS, SpaceWire, quad flash, Differential<br>Manchester, LTC |
 | [test_trial_tdm.py](test_trial_tdm.py) | 3 | TDM audio, drawn for the flexibility trial |
+| [test_trial_joybus.py](test_trial_joybus.py) | 2 | Joybus, the example of a protocol added later ([demo](../docs/demo_new_protocol.md)); not in the counts of the documents |
 | [test_trial_lpc.py](test_trial_lpc.py) | 3 | LPC, drawn for the flexibility trial |
 | [test_trial_em4100.py](test_trial_em4100.py) | 3 | EM4100, drawn for the flexibility trial |
 | [test_trial_qi.py](test_trial_qi.py) | 3 | Qi backchannel, drawn for the flexibility trial |

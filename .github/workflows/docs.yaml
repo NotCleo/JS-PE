@@ -35,6 +35,17 @@ jobs:
           T
           docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" -v "$RUNNER_TEMP:/ci:ro" ghcr.io/notcleo/cleo:latest bash /ci/tasks.sh
 
+  # a protocol added after the freeze, replayed from a fresh checkout (docs/demo_new_protocol.md)
+  demo-joybus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: assemble, simulator, RTL, scenario, reference decoder
+        run: |
+          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
+            bash -c 'pip install -q --disable-pip-version-check --require-hashes --no-build-isolation -r requirements.lock && ./cleo.sh demo-joybus'
+
   docs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20

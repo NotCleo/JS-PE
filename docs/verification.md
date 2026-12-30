@@ -362,7 +362,7 @@ Every row of a "Checked against the standard" table in [protocols](protocols.md)
 | micro-loop | 9/9 | a row of arch.md 4.4 |
 | event | 50/50 | an edge or timer event: seen live, latched, used from the flag, doubled, overrun |
 | watcher | 5/5 | a watcher cell aborts or calls; both in one clock |
-| undefined word | 11/11 | a hole in the encoding; all 3 416 undefined words trap |
+| undefined word | 11/11 | a hole in the encoding; all 3 416 undefined words trap |
 | FIFO | 9/9 | full, empty, and an instruction that meets the limit |
 | auto-transfer | 6/6 | push, pull or both, possible or blocked |
 | all | 686/686 | |
