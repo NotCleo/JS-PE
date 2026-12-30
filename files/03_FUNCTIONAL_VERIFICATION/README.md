@@ -29,8 +29,8 @@
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 3.6 kB |
 | [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 11.3 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 7.6 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 88.2 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 38.3 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 92.8 kB |
+| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 38.5 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |

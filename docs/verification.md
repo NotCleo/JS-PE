@@ -78,7 +78,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [OpenOCD](../diagrams/04_verification/v19a_openocd.light.svg) | a real debugger drives<br>the JTAG and SWD targets<br>on the RTL | features it does<br>not use; real<br>cables | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop`, [section 15](#15-interoperability-with-outside-software) |
 | [Linux USB](../diagrams/04_verification/v19b_usbip.light.svg) | the kernel finds the USB<br>low-speed device | the RTL: it runs<br>on the simulator | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-usbip`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [Driver bench](../diagrams/02_applications/driver_bench.light.svg) | stock Linux drivers and<br>OpenOCD work with Cleo's<br>programs; its faults<br>reach them as meant | the RTL, except<br>for OpenOCD;<br>real bus speeds | every row the same in two runs, or the difference<br>is named ([results](driver_bench.md#2-results)) | `tools/driver_bench/run.sh all`,<br>[bench](../tools/driver_bench/README.md) |
-| [Linux ARP and ping](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; traffic other<br>than ARP and `ping` | REACHABLE, `arping` and `ping` get their replies ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
+| [Linux ARP and ping](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; traffic other<br>than ARP and `ping` | REACHABLE, `arping` and `ping` get their replies ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52768414960)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 7 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
@@ -118,7 +118,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 - The simulator and the RTL follow one reading of the spec. Outside software checks that reading for a few protocols only.
 - No protocol is proven. Proofs cover the hardware blocks, tests cover the programs.
 - The memory macro is a black box in every proof; its model comes from the PDK.
-- Analog effects are not simulated: pads, supply noise, crosstalk, cables, metastability.
+- Analog effects are not simulated: pads, supply noise, crosstalk, cables. Metastability only as [edges one clock late](#21-input-edges-one-clock-late).
 - Ethernet ran without a transformer, a cable or auto-negotiation. Linux attached to the USB device on the simulator, not on the RTL.
 - 29 of the 101 finished protocol rows have only some of their items tested on the RTL.
 - Supply drop is a hand estimate.
@@ -237,11 +237,11 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 | No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
 | ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
-| Plan cases: H3, H6 and MON1 now run at RTL ([test_rows.py](../test/test_rows.py), [long_echo_rtl.py](../test/long_echo_rtl.py)) | H6 runs in Verilator without the simulator beside it (`make long-echo`, weekly in `full`); RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
+| Plan cases: H3, H6 and MON1 now run at RTL ([test_rows.py](../test/test_rows.py), [long_echo_rtl.py](../test/long_echo_rtl.py)) | H6: 102 400 bytes at 16, 8 and 4 clocks per bit all came back, at the full link rate; it runs in Verilator without the simulator beside it (`make long-echo`, about 16 min, weekly in `full`); RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
 | IR drop is a hand estimate | no vector-based activity; combined worst case 4.2 % at the Gate 2 power (5.4 % on the flop fallback) |
-| Metastability not simulated | the synchronizer is checked structurally only |
+| Metastability simulated only as input edges one clock late | no failure rate of the synchronizer; [section 21](#21-input-edges-one-clock-late) |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
 
 ## 8. Gate-level run
@@ -269,7 +269,7 @@ The 3 failures come from the X values of the cell models, not from the design (D
 |---|---|---|
 | That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([section 15](#15-interoperability-with-outside-software)) |
 | That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
-| Anything analog | Pads, supply noise, crosstalk, cable effects and metastability are not simulated. The IR drop is a hand estimate. | 2-flop synchronizers on every input, optional input filters |
+| Anything analog | Pads, supply noise, crosstalk and cable effects are not simulated; metastability only as [edges one clock late](#21-input-edges-one-clock-late). The IR drop is a hand estimate. | 2-flop synchronizers on every input, optional input filters |
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
 | Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
 
@@ -693,7 +693,14 @@ CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arp
 - The same job then runs Linux's own `ping` (iputils) against the RTL: three requests of the usual 56 data bytes, then one of 80 bytes, the largest that fits the default ring.
 - One exchange takes seconds of simulation, so `ping` gets a long wait: `CLEO_PING_WAIT` (seconds, default 900) for the reply, `CLEO_PING` for the number of requests (0 skips it), `CLEO_ARP_WAIT` for the first ARP answer.
 
-@PING@
+| Other end | Result ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52768414960), 30 Dec 2026) |
+|---|---|
+| Linux `ping -c 3`, 56 data bytes | 3 of 3 replies; 20 736 clocks (518 µs at 40 MHz) from the request to the end of the reply, 5.2 s of simulation each |
+| Linux `ping -c 1 -s 80` | 1 of 1; 24 004 clocks (600 µs), 6.0 s of simulation |
+| the test client on a PC without root | the same two sizes answered; an echo request with a wrong checksum gets no reply |
+
+- `ping` itself prints 6 to 32 s, because it counts simulation time and because earlier frames were still in the queue.
+- As for ARP, the time the host needs to build the reply is not in these figures.
 
 ### Stock Linux drivers with faults
 
@@ -1085,4 +1092,30 @@ Not covered: the RP2350 itself, its PIO and DMA hardware, its speed, and its mem
 
 ## 21. Input edges one clock late
 
-@EDGE@
+A flip-flop that samples an input during its change can settle either way. Behind the 2-flop synchronizer the edge is then seen in this clock or in the next one. The simulator and the RTL model neither hesitate, so this was never exercised.
+
+- `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D636). RTL and simulator get the same choice, so the comparison in every clock still holds.
+- It is harsher than silicon, where only an edge right at the sampling moment can go either way. Here every edge can. In effect it takes one clock (20 ns at 50 MHz) from every timing limit.
+- First run, seed 1, tests unchanged: 1 875 864 input edges, 936 617 of them late, 200 tests, 29 failures and one stopped after 30 minutes. In none of them did RTL and simulator differ.
+
+| Tests that failed | What failed | Decision |
+|---|---|---|
+| I2C target: `test_it1`, `it2_it3`, `it4`, `it5`, `it7`, `it8`, `test_ctrl_tgt_two_engines`, `test_br2_i2c_uart`, `test_rnd_i2c` | SCL held 5 clocks after its fall instead of 4, or SDA moved after 18 instead of 17 | exact figure in the test; the I2C limits themselves are met |
+| SPI target: `test_st1_st2`, `st2_cs_high_min`, `st3`, `st4_st5`, `test_ctrl_tgt_two_engines` | MISO driven or released one clock later than the stated 4 and 9 | exact figure in the test |
+| `test_x9_hcsr04` | 1 004 µs instead of 1 000 ± 3 | the test runs at 1 MHz, where a clock is 1 µs |
+| `test_meas_r_meter_freq` | pulses of 1 clock not counted | a pulse of one clock can fall between two samples; 2 clocks are safe |
+| `test_x16_onewire_no_presence_and_search` | overdrive bits misread | the test runs with 10 clocks per µs instead of 50 |
+| `test_c1_four_engines` | an engine alone gave other pads | the test had recorded the pads before the delay; corrected |
+| SPI controller: `test_sc1`, `test_sc3`, `test_rnd_spi` | read data wrong | partner at the limit: the 50 ns answer window becomes 30 ns |
+| `test_sf5_daisy_chain_device` | read data wrong | two Cleo programs use up all clocks at `SMP` 8; with `SMP` 10 one is spare |
+| `test_f11_node_transceiver_pins` | CAN form error | loop delay at the stated 18 clocks; 17 pass |
+| `test_y17_sd` | block read stops | card output delay 40 ns at 6.25 MHz; 20 ns pass |
+| `test_m2_rx` | Manchester frame lost | jitter at the stated limit of BIT/4 - 2; one clock less passes |
+| **`test_x15_i2s_duplex`** | last bit of a word wrong | **real**: at 48 kHz with the default slot map nothing is left for the codec's own delay. With `.slots 0, 1, 0, 1` up to 160 ns are (`i2s.s`, [limits](limits.md)) |
+| **10BASE-T receive:** `test_eth_rx_frames`, `link_contention`, `tx_with_link_pulses`; `starve` was stopped after 30 minutes and is not judged | no frame received | **real, by design**: there are two samples per half bit, so one clock is half of a half bit. The stated tolerance is 12 ns of edge displacement |
+
+How to read a limit in clocks after this: a partner may use less than the stated number. One that needs exactly that number can be seen one clock later.
+
+The exact figures and the partners at their limit get one clock of slack while the option is on. The Ethernet receiver is left out of it: its bench keeps its own edge displacement of up to 12 ns.
+
+Not affected, because they drive the pins without a line function: `test_errors`, `test_link_rate_and_pins`, `test_load_readback`, `test_pio_link_b4`, `test_reset_and_sync` and `test_run_after_reset_word0_once`. The option says nothing about how often a synchronizer fails on silicon; no such rate has been worked out.

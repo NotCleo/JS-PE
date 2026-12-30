@@ -24,7 +24,7 @@ What is not claimed for Cleo, and why.
 | A signed-off IR drop | It is a [hand estimate](power.md#ir-drop-hand-estimate-verif_plan-9). |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
-| Behaviour under metastability | Not simulated; the input synchronizers are checked by structure<br>only. |
+| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#21-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
 - Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.

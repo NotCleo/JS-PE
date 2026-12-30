@@ -46,7 +46,7 @@ async def test_meas_r_meter_freq(dut):
     b.edges = edges
     await b.run(int(t - b.now) + 21000)
     got = measure.meter(b.stream(0))[:len(phases)]
-    assert len(got) == len(phases) and all(p[2] is None and abs(p[1] - d) <= 1 for p, d in zip(got, phases)), got
+    assert len(got) == len(phases) and all(p[2] is None and abs(p[1] - d) <= 1 + SLACK for p, d in zip(got, phases)), got
     assert [p[0] for p in got] == [1, 0] * len(highs)
     win = measure.freq(b.stream(1))
     assert len(win) >= 2 and all(not lost and 9 <= n <= 11 for n, lost in win[:-1]), win

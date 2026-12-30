@@ -12,7 +12,7 @@
 | [test_uart.py](../../../test/test_uart.py) | UART system tests | repository | 31.4 kB |
 | [test_uart_family.py](../../../test/test_uart_family.py) | UART options and layers | repository | 20.2 kB |
 | [test_spi.py](../../../test/test_spi.py) | SPI system tests | repository | 24.6 kB |
-| [test_spi_family.py](../../../test/test_spi_family.py) | SPI options | repository | 12.5 kB |
+| [test_spi_family.py](../../../test/test_spi_family.py) | SPI options | repository | 12.6 kB |
 | [test_i2c.py](../../../test/test_i2c.py) | I2C system tests | repository | 35.3 kB |
 | [test_i2c_family.py](../../../test/test_i2c_family.py) | I2C options | repository | 17.4 kB |
 | [test_bridge.py](../../../test/test_bridge.py) | on-chip protocol bridges | repository | 4.5 kB |

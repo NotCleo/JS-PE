@@ -370,7 +370,7 @@ async def tgt_run(b, bus, want, T=None):
         assert got == w, (got, w, x.T, x.mode)
         if T in SETUP_NS and len(w) > 1:
             su, ho = margins(x, miso)
-            assert su >= SETUP_NS[T] - 1e-6 and ho >= 60, ("MISO setup / hold ns", su, ho, T)
+            assert su >= SETUP_NS[T] - 20 * SLACK - 1e-6 and ho >= 60, ("MISO setup / hold ns", su, ho, T)
     drive_check(b.lv(2, t0, lambda o, oe: oe >> 2 & 1), [w for w in bus.windows() if w[0] > t0])
     assert b.notes() == [] and not any(g.ovr for g in b.chip.eng), b.notes()
     b.partner = None
