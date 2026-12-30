@@ -30,6 +30,7 @@
 | File | What a reader finds | Question it answers |
 |---|---|---|
 | [applications.md](applications.md) | sensor, controller, monitor, bridge, fault injector | What can I use it for? |
+| [driver_bench.md](driver_bench.md) | stock Linux drivers and OpenOCD against a Cleo with one fault, row by row | What does a real driver do when the device misbehaves? |
 | [software.md](software.md) | assembler, simulator, host library, every script | Which tool do I call? |
 | [wiring.md](wiring.md) | pins, parts and a drawing for every case | How do I connect it? |
 | [waveforms.md](waveforms.md) | how to read the panels of the gallery | What should I see on the wire? |

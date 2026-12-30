@@ -11,6 +11,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 CACHE, OUT, WORK = "/cache", "/cache/out", "/tmp/vm"
+import fastiss                                                                 # noqa: E402,F401 (before the simulator)
 LOCK = dict(x.split("=", 1) for x in open(HERE + "/image.lock").read().split())
 GUEST = CACHE + "/guest.qcow2"
 KEY = CACHE + "/ssh_key"
@@ -110,8 +111,8 @@ def provision():
     log("provisioned: %s" % GUEST)
 
 
-def hold(vm, limit=240):
-    # a failed job keeps the guest for a look inside (docker exec), then gives the machine back
+def hold(vm, limit=int(os.environ.get("HOLD", 0))):
+    # a failed job shows what the guest knows; HOLD=<seconds> keeps it for a look inside (docker exec)
     for c in ("cat /tmp/bridge.log", "sudo dmesg | tail -30", "sudo head -c 3000 /sys/kernel/tracing/instances/cleo/trace"):
         try:
             log("%s:\n%s" % (c, vm.ssh(c, 20, check=False)))
@@ -140,7 +141,7 @@ def matrix(*pick):
             for r in todo:
                 try:
                     done.append(s.run(r, k))
-                except AssertionError as e:
+                except (AssertionError, RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
                     log("%s run %d: BENCH ERROR %s" % (r["id"], k, e))
                     done.append({"id": r["id"], "run": k, "bench_error": str(e)})
                 json.dump(done, open(OUT + "/results_vm.json", "w"), indent=1, ensure_ascii=False)

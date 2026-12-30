@@ -72,6 +72,8 @@ def i2c_rows():
         op="read", data=temp([0x7F, 0xE0]))
     row("lm75", "range-low", "temperature below the part's range", "model", "raw 8000 (-256 °C; the part ends at -55 °C)",
         op="read", data=temp([0x80, 0x00]))
+    row("at24", "stretch-25ms", "clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms", "Cleo",
+        "SCL held low for 4,080 clk, timeout 100 ms", op="read", arm=(STRETCH, 1, 255), timeout=100, at24_ms=25)
     row("at24", "data", "wrong byte in the memory", "model", "third byte is 00 in place of 12", op="read", data=reg(18, 0))
     row("rtc-ds1307", "bcd-range", "invalid BCD time, minutes 7A", "model", "minute register 7A", op="read", data=reg(1, 0x7A))
     row("rtc-ds1307", "bcd-digit", "invalid BCD digit, minutes 3F", "model", "minute register 3F", op="read", data=reg(1, 0x3F))

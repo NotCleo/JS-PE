@@ -45,7 +45,7 @@ class Firmware(H.Rp2350):
         super().__init__(img, send, queued, lat=300, link_b=4)
         self.reports, self.desc = [], descriptors(kind)
         self.stall, self.mute, self.bad_crc, self.toggle = {}, None, None, set()
-        self.asked, self.packet, self.nrep, self.fix = None, 0, 0, None
+        self.asked, self.packet, self.nrep, self.fix, self.led = None, 0, 0, None, False
 
     def take(self, what):
         n = self.stall.get(what, 0)
@@ -69,6 +69,9 @@ class Firmware(H.Rp2350):
             return self.next_chunk()
         if br == 9 and bm == 0 and self.take("config"):
             return self.arm(0, stall=True)
+        if br == 9 and bm == 0x21 and wl:               # SET_REPORT (the LEDs): the status stage follows the data
+            self.stale, self.tog0, self.after, self.chunks, self.led = None, 1, None, [], True
+            return None
         return super().setup(s)
 
     def arm(self, ep, pid=None, data=(), stall=False):
@@ -94,6 +97,9 @@ class Firmware(H.Rp2350):
         was = self.tog1
         n = len(self.reports)
         super().event(ev, pkt)
+        if self.led and ev == H.EV_OK and pkt[-1] == USB_PID["OUT"]:
+            self.led = False
+            self.todo[-1] = (self.now + self.lat + 1, lambda: self.after_fence(lambda: self.arm(0, "DATA1")))
         if len(self.reports) < n:
             self.nrep += 1
             if self.nrep in self.toggle:
@@ -131,7 +137,31 @@ class HostController(H.UsbHost):
             if pid != USB_PID["DATA1" if tog else "DATA0"]:
                 self.notes.append("wrong toggle, dropped")
                 continue
+            if ep == 0:
+                yield from self.idle(45)                # the firmware arms the next packet meanwhile: no NAK round
             return r[2][1:-2]
+
+
+class Device(U.Device):
+    def __init__(self, bus):
+        # the record that the server lists comes from the tables: no enumeration before the kernel's own
+        self.bus, self.tog = bus, {}
+        self.desc, self.config = bytes(bus.rp.desc[1]), bytes(bus.rp.desc[2])
+        self.reset()
+
+    def control(self, setup, data=b""):
+        if not data:
+            return super().control(setup)
+        h = self.bus.host
+
+        def job():
+            yield from h.line_keepalive()
+            yield from h.setup_txn(U.ADDR, setup)
+            yield from h.out_txn(U.ADDR, 0, 1, list(data))
+            yield from h.in_txn(U.ADDR, 0, 1)
+            yield from h.idle(20)
+        self.bus.run(job())
+        return 0, b""
 
 
 class Bus(U.IssBus):
@@ -166,13 +196,19 @@ class Bus(U.IssBus):
 
 
 class Server:
-    # one device; records every request with its result. fault(fw) is applied once the kernel attaches
+    # one device; records every request with its result
+    warm = False
+
     def __init__(self, kind, log):
         prog = U.prog
         img = prog("usb_ls", MEMWORDS=512)
         Bus.rp_img = img
         self.kind, self.bus = kind, Bus(kind)
-        self.dev = U.Device(self.bus)
+        self.dev = Device(self.bus)
+        while not Server.warm:                          # PyPy: the first requests of a process are the slow ones
+            for _ in range(3):
+                self.dev.control(H.req(0x81, 6, 0x2200, 0, 255))
+            Server.warm = True
         self.log, self.reqs, self.last, self.conn = log, [], time.monotonic(), None
         self.unplug_at = None                          # (descriptor type, packets): the pads go off there
         self.sock = U.listen(PORT)
@@ -199,6 +235,7 @@ class Server:
 
     def close(self):
         self.detach()
+        self.sock.shutdown(2)                           # wakes the thread in accept(): the port is free at once
         self.sock.close()
 
     def detach(self):
@@ -259,7 +296,7 @@ class Server:
                 if setup[:2] == [0, 5]:                 # SET_ADDRESS: kept on this side
                     status, data = 0, b""
                 else:
-                    status, data = dev.control(setup)
+                    status, data = dev.control(setup, out)
             except AssertionError:
                 status, data = U.EPROTO, b""
             except Cancelled:

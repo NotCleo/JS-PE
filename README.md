@@ -266,7 +266,7 @@ The doc check fails if a top-level folder or file is missing here.
 ├── .claude/           # rules, phase commands and subagents for Claude Code
 ├── .devcontainer/     # the container for VS Code and GitHub Codespaces
 ├── .github/           # CI workflows, shared install steps, issue form
-├── diagrams/          # 68 numbered diagrams, schematics, wiring guides, their generator
+├── diagrams/          # 69 numbered diagrams, schematics, wiring guides, their generator
 ├── docs/              # design, verification and usage documents, protocol programs
 ├── files/             # every file of the ASIC flow, step by step
 ├── formal/            # proofs, properties and planted errors
@@ -278,7 +278,7 @@ The doc check fails if a top-level folder or file is missing here.
 ├── sw/                # assembler, simulator, their tests, protocol template
 ├── template/          # step-by-step guide, from clone to board
 ├── test/              # simulation of the chip with cocotb
-├── tools/             # pinned versions and installer of the OSS CAD Suite
+├── tools/             # pinned versions, OSS CAD Suite installer, driver bench
 ├── .dockerignore      # files the image build may read
 ├── .gitattributes     # line endings, LF on every system
 ├── .gitignore         # files git leaves out
@@ -358,7 +358,7 @@ All figures are for the frozen RTL (tag `rtl-freeze`), from the layout tools and
 | Sign-off dossier | [files/](files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](docs), [datasheet](docs/info.md), [write-up](docs/writeup.md) | the pages of section 3; the [CI run](docs/log_index.md) behind each number |
 | Scripts | [scripts/](scripts/README.md) | checks, reports and flow helpers, who calls each |
-| Diagrams and wiring guides | [diagrams/](diagrams/README.md) | 68 numbered diagrams, schematics and wiring guides |
+| Diagrams and wiring guides | [diagrams/](diagrams/README.md) | 69 numbered diagrams, schematics and wiring guides |
 | Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
 
 ## 8. Running it

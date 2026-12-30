@@ -75,6 +75,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | outside decoders read<br>the same data | timing limits | 361 of 373 captures; the 12 failures are explained | `make sigrok`, [section 14](#14-sigrok-cross-check) |
 | [OpenOCD](../diagrams/04_verification/v19a_openocd.light.svg) | a real debugger drives<br>the JTAG and SWD targets<br>on the RTL | features it does<br>not use; real<br>cables | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop`, [section 15](#15-interoperability-with-outside-software) |
 | [Linux USB](../diagrams/04_verification/v19b_usbip.light.svg) | the kernel finds the USB<br>low-speed device | the RTL: it runs<br>on the simulator | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-usbip`,<br>[section 15](#15-interoperability-with-outside-software) |
+| [Driver bench](../diagrams/02_applications/driver_bench.light.svg) | stock Linux drivers and<br>OpenOCD work with Cleo's<br>programs; its faults<br>reach them as meant | the RTL, except<br>for OpenOCD;<br>real bus speeds | every row the same in two runs, or the difference<br>is named ([results](driver_bench.md#2-results)) | `tools/driver_bench/run.sh all`,<br>[bench](../tools/driver_bench/README.md) |
 | [Linux ARP](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; other<br>traffic than ARP | REACHABLE, `arping` gets its reply ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 3 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
@@ -679,6 +680,10 @@ sudo ip addr add 198.18.7.1/24 dev tap0 && sudo ip link set tap0 up
 sudo setcap cap_net_raw+ep "$(command -v arping)"
 CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arping; log in test/last_interop.log
 ```
+
+### Stock Linux drivers with faults
+
+The [driver bench](driver_bench.md) runs the kernel's own I2C, SPI and USB drivers in a virtual machine against the simulated Cleo, and OpenOCD against the RTL, with one fault per run. The interop workflow runs four of its rows.
 
 ## 16. Timing margin
 

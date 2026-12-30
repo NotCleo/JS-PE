@@ -148,7 +148,7 @@ def events(kind, wait, delay):
             t, c, v = struct.unpack("HHi", b[k + 16:k + 24])
             if t == 0 and c == 3:
                 out.append("SYN_DROPPED")
-            if t in (1, 2):
+            if t in (1, 2) and not (t == 1 and v == 2):         # 2 = the kernel's own key repeat
                 out.append("%s_%d=%d" % ({1: "KEY", 2: "REL"}[t], c, v))
     return out
 

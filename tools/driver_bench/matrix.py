@@ -42,8 +42,8 @@ class Session:
         self.vm.ssh("sudo rmmod cleo_glue 2>/dev/null; sudo insmod guest/cleo_glue.ko udelay=100 timeout_ms=%d" % ms)
 
     def op(self, *args, limit=90):
-        r = json.loads(self.vm.ssh("sudo python3 guest/op.py " + " ".join("'%s'" % a for a in args), limit))
-        return r
+        out = self.vm.ssh("sudo python3 guest/op.py " + " ".join("'%s'" % a for a in args), limit)
+        return json.loads(out.split("\n")[-1])
 
     def must(self, *args):
         # a step of the bench itself
@@ -115,6 +115,8 @@ class Session:
                 return res
             if "timeout" in row:
                 self.adapter(row["timeout"])
+            if "at24_ms" in row:
+                self.vm.ssh("sudo rmmod at24; sudo modprobe at24 write_timeout=%d" % row["at24_ms"])
             b = self.i2c_bind(drv)
             assert b["value"] == "bound", "healthy bind: %s" % b
             user = rd if row["op"] == "read" else wr
@@ -153,6 +155,8 @@ class Session:
             self.op("echo", "/sys/bus/i2c/devices/i2c-7/delete_device", "0x%x" % addr)
             if "timeout" in row:
                 self.adapter(GOOD_TIMEOUT)
+            if "at24_ms" in row:
+                self.vm.ssh("sudo rmmod at24; sudo modprobe at24 write_timeout=%d" % AT24_MS)
 
     @staticmethod
     def memory(dev):
@@ -185,7 +189,7 @@ class Session:
         fast = row.get("fast")
         reports = [[0, 1, 0]] * fast if fast else row.get("reports") or cu.HID[row["kind"]][3]
         got = {}
-        th = threading.Thread(target=lambda: got.update(self.op("events", row["kind"], "20", "8" if fast else "0")))
+        th = threading.Thread(target=lambda: got.update(self.op("events", row["kind"], "10", "8" if fast else "0")))
         th.start()
         time.sleep(1.5)
         srv.type(reports)

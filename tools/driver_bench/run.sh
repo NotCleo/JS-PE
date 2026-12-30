@@ -8,7 +8,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd)
 cache=${CLEO_BENCH_CACHE:-$(dirname "$repo")/driver-bench-cache}
-image=cleo-driver-bench
+image=cleo-driver-bench name=cleo-driver-bench
 mkdir -p "$cache/dl" "$cache/out"
 kvm=()
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then kvm=(--device /dev/kvm --group-add "$(stat -c %g /dev/kvm)"); fi
@@ -25,17 +25,17 @@ room() {
 box() {
   local net=$1 cpus=$2; shift 2
   room
-  trap 'docker stop -t 5 cleo-driver-bench > /dev/null 2>&1 || true' EXIT      # also when this script is stopped
+  trap "docker stop -t 5 $name > /dev/null 2>&1 || true" EXIT      # also when this script is stopped
   trap 'exit 130' INT TERM
-  nice -n 10 docker run --rm --init --name cleo-driver-bench --network "$net" \
+  nice -n 10 docker run --rm --init --name "$name" --network "$net" \
     --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 3g --cpus "$cpus" --cpu-shares 256 --cap-drop ALL \
-    -e RUNS="${RUNS:-2}" -e J="${J:-6}" -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
+    -e RUNS="${RUNS:-2}" -e HOLD="${HOLD:-0}" -e J="${J:-6}" -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
   wait $!
 }
 
 # the guest and the simulator are one light job (2 vCPUs, one process); the RTL part takes the lock of heavy jobs
 vm() { box none 3 pypy3 tools/driver_bench/bench.py matrix "$@"; }
-rtl() { (flock 9; box none "${J:-6}" bash tools/driver_bench/openocd.sh "$@") 9> /tmp/cleo-heavy.lock; }
+rtl() { (name=$image-rtl; flock 9; box none "${J:-6}" bash tools/driver_bench/openocd.sh "$@") 9> /tmp/cleo-heavy.lock; }
 
 job=${1:-}; shift || true
 case $job in

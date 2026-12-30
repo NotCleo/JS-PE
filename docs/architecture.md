@@ -683,6 +683,7 @@ Every picture in [diagrams/](../diagrams/README.md), with its page in the [galle
 | [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) | Sensor emulation: Cleo is the I2C sensor and stretches one chosen read | [view](https://notcleo.github.io/cleo-gallery/#sensor_emulation) |
 | [controller_reload](../diagrams/02_applications/controller_reload.light.svg) | Controller in a system: a new program for each protocol, no reset | [view](https://notcleo.github.io/cleo-gallery/#controller_reload) |
 | [driver_test](../diagrams/02_applications/driver_test.light.svg) | Testing a driver or firmware with Cleo as the device | [view](https://notcleo.github.io/cleo-gallery/#driver_test) |
+| [driver_bench](../diagrams/02_applications/driver_bench.light.svg) | Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way | - |
 | [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg) | Bus monitor: Cleo listens and never drives | [view](https://notcleo.github.io/cleo-gallery/#bus_monitor) |
 | [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg) | Protocol bridge: two engines, the data never passes through the host | [view](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
 | [fault_testing](../diagrams/02_applications/fault_testing.light.svg) | Fault and robustness testing with -D FAULTS=1 | [view](https://notcleo.github.io/cleo-gallery/#fault_testing) |
