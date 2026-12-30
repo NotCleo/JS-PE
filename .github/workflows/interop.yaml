@@ -89,7 +89,7 @@ jobs:
         run: sudo dmesg | grep -iE "usb|vhci|hid|input" | tail -40 || true
 
   # Linux's ARP (kernel neighbour resolution, then arping) and ping over tap0 against the RX block and eth_tx.s in the RTL
-  # simulation (docs/spec/arp_tap_design.md, D451, D636); needs root for the TAP device, the sysctls and arping's capability
+  # simulation (docs/spec/arp_tap_design.md, D451, D644); needs root for the TAP device, the sysctls and arping's capability
   arp:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

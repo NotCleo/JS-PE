@@ -140,7 +140,7 @@ These are the parts of the process we built for this project, or that go beyond 
 
 | Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 135 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| Assembler and simulator tests | 4 245 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52781676730) |
 | The 704 slow ones | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
 | RTL system tests against the simulator | 193 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
 | RTL block tests | 65 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |

@@ -21,14 +21,14 @@ What is not claimed for Cleo, and why.
 | Measured timing margins | Static analysis (STA) signs off the timing, with library models. |
 | More than 50 MHz | Slow-corner setup slack is 2.061 ns at 50 MHz. Every layout run with<br>a faster clock target failed. |
 | Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner<br>([power](power.md)). |
-| A signed-off IR drop | It is a [hand estimate](power.md#ir-drop-hand-estimate-verif_plan-9). |
+| IR drop of the whole chip | The [analysis](power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
 | Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#21-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
 - Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
-- The tool's own IR-drop figure treats the power stripes as ideal sources.
+- The IR drop is static: an average current, no di/dt and no decoupling.
 - A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
 - Only a hardware change could avoid that break.
 - On a change of program, `load()` keeps the old `uo_out` pins at their idle level with an engine that the new image does not use.
@@ -177,7 +177,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 |---|---|
 | setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
-| netlist proven equivalent to the RTL | IR drop is a hand estimate; the SRAM macro is a black box |
+| netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
 | gate level passes from random power-up | from X start-up, 3 of 193 tests fail |
 
 ## What can still be fixed

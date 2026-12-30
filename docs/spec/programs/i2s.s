@@ -17,7 +17,7 @@
 ;         2.08 MHz = 65 kHz frames; 7 (DUPLEX 9) with all slots on this engine = 111 (86) kHz
 ; codec delay (DUPLEX): the last bit of a word is sampled right after a late BCLK fall. At 48 kHz with the default slot map
 ;         SDIN must follow the fall within the same clk, which no real codec does: put `.slots 0, 1, 0, 1` in the image
-;         (this engine = 0) for up to 8 clk (160 ns). Default map: up to 3 clk at HALF 18, 8 clk at HALF 20 (ISS; D637)
+;         (this engine = 0) for up to 8 clk (160 ns). Default map: up to 3 clk at HALF 18, 8 clk at HALF 20 (ISS; D645)
 ; bound: the work between two words (<= 5 instructions) must fit one half period, else BCLK stretches (no data loss)
 
 .equ HALF,   16

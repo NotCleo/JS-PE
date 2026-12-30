@@ -228,6 +228,8 @@ dune exec bin/generate.exe -- -o build all
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
 | [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
 | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
+| [ir_drop.sh](../scripts/ir_drop.sh), [ir_drop.tcl](../scripts/ir_drop.tcl) | IR drop of a layout run with OpenROAD, three ways to feed the tile (`make ir-drop`) |
+| [ir_table.py](../scripts/ir_table.py) | table of the IR drop; fails if the flow's own figures do not come back or a net drops over 5 % |
 | [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of isa.md, docs/isa_card.pdf and the formats figure from isa.yaml |
 | [layout_map.py](../scripts/layout_map.py) | draws the labelled layout from the final DEF |
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |

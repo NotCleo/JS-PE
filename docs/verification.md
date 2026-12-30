@@ -54,7 +54,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 |---|---|---|---|---|
 | [Lint and structure](../diagrams/04_verification/v01_lint.light.svg) | clean Verilog; no<br>latches, loops or double<br>drivers | behaviour | clean, all RTL files, both memory builds | `make lint`, `make struct` |
 | [ISA consistency](../diagrams/04_verification/v02_isa_source.light.svg) | assembler, simulator and<br>RTL use the encodings of<br>isa.yaml | what an<br>instruction does | clean | `sw/gen_isa.py --check` |
-| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 135 tests (2026-12-28: all pass in CI; 704 slow<br>ones more: all pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
+| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 245 tests (2026-12-30: all pass in CI; 704 slow<br>ones more: all pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
 | [Bound sweep](../diagrams/04_verification/v04_bounds.light.svg) | the assembler's timing<br>bound is never too<br>short, for 4 slot maps<br>and 4 phases | paths that reach<br>no `.deadline` and<br>no sweep | 0 violations (D100); 118 `.deadline` checks in 44 programs, 104<br>programs swept | [test_bounds.py](../sw/tests/test_bounds.py),<br>[test_sweep.py](../sw/tests/test_sweep.py) |
 | Lint for reads before<br>writes | no program uses state<br>that nobody set | wrong values that<br>were set | clean in every simulator test | in `make swtest` |
 | [Block tests](../diagrams/04_verification/v05_block_tests.light.svg) | one block against its<br>spec, the engine against<br>the ISS | the joins between<br>blocks | 65 block tests pass, 9 blocks | `make unit-all`, [test/unit/](../test/unit) |
@@ -72,7 +72,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [Simulation with delays](../diagrams/04_verification/v13_sdf.light.svg) | the same timing by<br>simulation, with our own<br>timing checker | paths these tests<br>do not use, two of<br>three corners | 10 of 10 runs, no violation ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)) | `make sdf`, [section 13](#13-gate-level-with-real-delays-sdf) |
 | [Layout checks](../diagrams/04_verification/v15_signoff.light.svg) | the layout can be made<br>and matches the netlist | function | DRC, LVS, antenna, Tiny Tapeout precheck: 0 errors | in the layout run |
 | [Power](../diagrams/04_verification/v16_power.light.svg) | power with real activity | glitches, the<br>board | 55 scenario workloads (+1 load workload) for 286 scenarios, three<br>corners ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)) | `make power-vcd`, [power](power.md) |
-| [Supply drop](../diagrams/04_verification/v16_power.light.svg) | the drop in the power<br>grid is below 5 % | a drop that<br>changes with<br>activity | hand estimate: 2.1 % per net, 4.2 % for both; the tool reports<br>0.38 mV | [power](power.md#ir-drop-hand-estimate-verif_plan-9) |
+| [Supply drop](../diagrams/04_verification/v16_power.light.svg) | the drop in the power<br>grid is below 5 % | a drop that<br>changes with<br>activity | OpenROAD, fed at the straps of the chip: 0.81 mV per net at<br>most, 1.37 mV for both = 0.11 % | `make ir-drop`, [power](power.md#ir-drop-verif_plan-9) |
 | [Timing margin](../diagrams/04_verification/v17_margin.light.svg) | how far a partner's<br>clock may be off | all other programs | UART and SPI receivers: no predicted point fails; CAN within<br>0.30 % of theory | `make margin`, [section 16](#16-timing-margin) |
 | [sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | outside decoders read<br>the same data | timing limits | 361 of 373 captures; the 12 failures are explained | `make sigrok`, [section 14](#14-sigrok-cross-check) |
 | [OpenOCD](../diagrams/04_verification/v19a_openocd.light.svg) | a real debugger drives<br>the JTAG and SWD targets<br>on the RTL | features it does<br>not use; real<br>cables | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop`, [section 15](#15-interoperability-with-outside-software) |
@@ -121,7 +121,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 - Analog effects are not simulated: pads, supply noise, crosstalk, cables. Metastability only as [edges one clock late](#21-input-edges-one-clock-late).
 - Ethernet ran without a transformer, a cable or auto-negotiation. Linux attached to the USB device on the simulator, not on the RTL.
 - 29 of the 101 finished protocol rows have only some of their items tested on the RTL.
-- Supply drop is a hand estimate.
+- Supply drop is a static analysis of our tile, without the power gate and the chip's own grid.
 
 More detail: [known gaps](#7-known-gaps), [what this does not prove](#9-what-this-does-not-prove) and [limits](limits.md).
 
@@ -175,7 +175,7 @@ The flow is the Tiny Tapeout action `ttihp27a` with LibreLane 3.1.0 and the IHP 
 | Tiles, core | 8x4 tiles, core 1 208 170 µm² | [info.yaml](../info.yaml) |
 | Standard cells | 33 473, of them 2 573 flip-flops, 8 096 timing-repair and 3 206 hold buffers | same |
 | Power (typ) | 10.86 mW (internal 8.95, switching 1.86, leakage 0.05) | same |
-| IR drop | hand estimate 4.2 % VDD + VSS worst (2.1 % per net, limit 5 %); PSM worst 0.38 mV, rails and vias only, optimistic | [power](power.md#ir-drop-hand-estimate-verif_plan-9); PSM: same |
+| IR drop | PSM, fed at Tiny Tapeout's straps: 0.805 mV VPWR, 0.595 mV VGND (limit 5 % = 60 mV); fed at one edge only: 5.909 mV | [power](power.md#ir-drop-verif_plan-9) |
 | Fmax estimate | ≈ 55.7 MHz, an estimate from the slack (slow corner, 17.94 ns = 20 − 2.061); an earlier layout run with a 55.6 MHz target failed setup | derived; [flow_sweep](spec/flow_sweep.md) |
 | Rated clock | 50 MHz: 2.061 ns slow setup slack (48 MHz stays the TT host demo default; 10BASE-T runs at 40 MHz) | derived, D370 (supersedes the D369 rating) |
 
@@ -236,11 +236,10 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 |---|---|
 | No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
-| ISS functional coverage bins | planned in VERIF_PLAN 10, not collected |
 | Plan cases: H3, H6 and MON1 now run at RTL ([test_rows.py](../test/test_rows.py), [long_echo_rtl.py](../test/long_echo_rtl.py)) | H6: 102 400 bytes at 16, 8 and 4 clocks per bit all came back, at the full link rate; it runs in Verilator without the simulator beside it (`make long-echo`, about 16 min, weekly in `full`); RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
-| IR drop is a hand estimate | no vector-based activity; combined worst case 4.2 % at the Gate 2 power (5.4 % on the flop fallback) |
+| IR drop is static and covers the tile only | average current with default activity, no di/dt; the power gate, the chip's grid and the pads are not included |
 | Metastability simulated only as input edges one clock late | no failure rate of the synchronizer; [section 21](#21-input-edges-one-clock-late) |
 | ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
 
@@ -269,7 +268,7 @@ The 3 failures come from the X values of the cell models, not from the design (D
 |---|---|---|
 | That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([section 15](#15-interoperability-with-outside-software)) |
 | That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
-| Anything analog | Pads, supply noise, crosstalk and cable effects are not simulated; metastability only as [edges one clock late](#21-input-edges-one-clock-late). The IR drop is a hand estimate. | 2-flop synchronizers on every input, optional input filters |
+| Anything analog | Pads, supply noise, crosstalk and cable effects are not simulated; metastability only as [edges one clock late](#21-input-edges-one-clock-late). The IR drop is a static analysis. | 2-flop synchronizers on every input, optional input filters |
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
 | Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
 
@@ -346,6 +345,32 @@ Every row of a "Checked against the standard" table in [protocols](protocols.md)
 - The work lists in [protocols](protocols.md) (families 1 to 12, rows 1.1 to 12.10): 93 DONE/PART rows of the work lists each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`).
 - A name match shows the program is exercised, not that every option in the row is.
 - The five built rows of the trial pool (T.n) are not in the 93: their tests are in [protocols 8](protocols.md#8-flexibility-trial).
+
+### 10.5 Simulator: instruction cases (VERIF_PLAN 10)
+
+- `sw/tests/iss_cover.py` wraps the simulator's `Engine.step` and records which cases the software tests reach. The simulator is unchanged.
+- CI adds the four parts of `make swtest` up and fails on an empty bin without a written reason. No bin needs one.
+- By hand: `make cover-iss`.
+
+| Group | Bins reached | What one bin is |
+|---|---|---|
+| instruction | 67/67 | an instruction that ran |
+| guard on format | 48/48 | a guard code on a format that has guards |
+| guard x instruction x mode | 345/345 | a guard on one guarded instruction; pin instructions by loop mode |
+| mode of an unguarded instruction | 25/25 | address modes of `ld` and `st`, registers of `wcfg` and `rcfg` |
+| pin action | 37/37 | an action on a logical pin, `shin`, both together, none |
+| conditional jump | 52/52 | a condition, taken or not taken |
+| next instruction | 22/22 | a row of arch.md 4.2: how the next instruction arrives |
+| micro-loop | 9/9 | a row of arch.md 4.4 |
+| event | 50/50 | an edge or timer event: seen live, latched, used from the flag, doubled, overrun |
+| watcher | 5/5 | a watcher cell aborts or calls; both in one clock |
+| undefined word | 11/11 | a hole in the encoding; all 3 416 undefined words trap |
+| FIFO | 9/9 | full, empty, and an instruction that meets the limit |
+| auto-transfer | 6/6 | push, pull or both, possible or blocked |
+| all | 686/686 | |
+
+- A reached bin shows that a case ran, not that its result was checked. `sw/tests/test_cover.py` checks results: a guard changes when an instruction runs and nothing else, what an event during a store leaves behind, every pin action on every pin, every jump against its flag, the FIFO limits.
+- Not recorded: a memory grant after more than 3 clk, which only a changed slot map under a running engine gives.
 
 ## 11. Mutation
 
@@ -1056,9 +1081,9 @@ We started with a simulator and tests of single programs. Each later method was 
 | 24 | 17 to 21 Dec | Checks of the checks | A check that cannot fail looks like a pass. | `make lint` could not fail (D469); three tests never ran (D542). |
 | 25 | 24 Dec | The two uses in the brief, end to end | Protocols were tested, not the way a user works. | A reload left old pads driven (D571). |
 | 26 | 25 Dec | Hardcaml copy proven equal | The copy had never been compared. | All 19 modules equal. |
-| 27 | 30 Dec | The board's code in the board's own interpreter | It had only run in CPython. | Steps with equal times ran in the wrong order (D639). |
-| 28 | 30 Dec | Input edges one clock late at random | The simulated synchronizer never hesitates. | I2S receive has no time to spare at 48 kHz (D637). |
-| 29 | 30 Dec | Noise on the host link | Replies were always whole. | One lost byte spoiled the next answer too (D638). |
+| 27 | 30 Dec | The board's code in the board's own interpreter | It had only run in CPython. | Steps with equal times ran in the wrong order (D647). |
+| 28 | 30 Dec | Input edges one clock late at random | The simulated synchronizer never hesitates. | I2S receive has no time to spare at 48 kHz (D645). |
+| 29 | 30 Dec | Noise on the host link | Replies were always whole. | One lost byte spoiled the next answer too (D646). |
 
 ## 20. Host code under MicroPython
 
@@ -1088,13 +1113,13 @@ Not covered: the RP2350 itself, its PIO and DMA hardware, its speed, and its mem
 - Undamaged: every data byte, event, notice and reply arrives once, in order, whatever the cuts.
 - Damage in the data between replies costs no reply and doubles none.
 - Damage in a reply: that command fails or returns a wrong value, because the link has no checksum. The next command gets its own answer.
-- The last point was wrong before D638: after one lost byte, the rest of the reply stayed in the buffer and the next answer was completed from both.
+- The last point was wrong before D646: after one lost byte, the rest of the reply stayed in the buffer and the next answer was completed from both.
 
 ## 21. Input edges one clock late
 
 A flip-flop that samples an input during its change can settle either way. Behind the 2-flop synchronizer the edge is then seen in this clock or in the next one. The simulator and the RTL model neither hesitate, so this was never exercised.
 
-- `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D637). RTL and simulator get the same choice, so the comparison in every clock still holds.
+- `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D645). RTL and simulator get the same choice, so the comparison in every clock still holds.
 - It is harsher than silicon, where only an edge right at the sampling moment can go either way. Here every edge can. In effect it takes one clock (20 ns at 50 MHz) from every timing limit.
 - First run, seed 1, tests unchanged: 1 875 864 input edges, 936 617 of them late, 200 tests, 29 failures and one stopped after 30 minutes. In none of them did RTL and simulator differ.
 - Seeds 2 and 3 then ran all 216 tests with the corrections made so far: 5 and 3 new failures, marked in the table. After the last correction each failing test passes with the seed that found it.
