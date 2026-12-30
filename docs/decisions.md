@@ -4860,3 +4860,16 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: the applications page said that no real driver had met Cleo's programs
 - Cost: one container, one CI job of under 30 minutes, no chip change
 - Affects: D393, D451, D527
+
+### D633
+
+2026-12-30
+
+- Every finding of the driver bench carries a confidence: confirmed (a small program without Cleo shows it), likely (bench and source lines) or bench-only.
+- The programs are in tools/driver_bench/repro: an I2C part inside the kernel at normal bus speed, a keyboard of fixed descriptors behind QEMU's host controllers, a debug port of a few lines.
+- Two statements of the first report were wrong and are corrected. The at24 row overwrote the EEPROM only because our model of the part stored a write without its STOP; other moments of the hold do overwrite it. The missing WAIT limit of OpenOCD has been fixed upstream since 2024-03-16.
+- `./cleo.sh driver-bench` no longer asks for a .venv: it needs Docker only.
+- Rejected: a test on a board (none here), a report upstream (left to the owner of the project)
+- Reason: a finding about other people's code has to hold without our harness
+- Cost: about 700 lines of test code, no chip change
+- Affects: D632

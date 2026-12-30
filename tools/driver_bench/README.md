@@ -26,14 +26,16 @@ tools/driver_bench/run.sh all          # every row twice, then the tables
 |---|---|
 | `run.sh vm lm75` | the rows of one driver; a bus (`i2c`, `spi`, `usb`) or a row (`lm75/nack-once`) works too |
 | `run.sh openocd swd_wait` | one OpenOCD row; without a name, all |
+| `run.sh repro` | findings 1 to 4 again without Cleo, at normal bus speed ([repro](repro/README.md)) |
 | `run.sh report` | takes the results into [results.json](results.json) and writes the tables |
 | `run.sh subset` | four faults, compared with the recorded results: the CI job |
 | `clean.sh` | removes the container, its image and the cache folder |
 
 - The whole matrix takes about 26 minutes for the guest and 10 minutes for OpenOCD on a laptop with 16 threads.
 - `RUNS=1` runs each row once, `J=2` limits the RTL simulations at a time.
+- `EDGES=1` also records the edges in the guest and compares them with those that reached the chip ([edges.py](edges.py)).
 - Waveforms are in `out/waves/*.vcd` of the cache folder, one per run.
-- Only one bench runs at a time; a second start is refused.
+- Only one bench runs at a time; a second start is refused. `CLEO_BENCH_NAME` gives a second one its own container name; it then needs its own cache folder too.
 - The RTL part waits for the lock `/tmp/cleo-heavy.lock`, so two heavy jobs never run together.
 
 ## Files
@@ -47,6 +49,7 @@ tools/driver_bench/run.sh all          # every row twice, then the tables
 | [cleo_i2c.py](cleo_i2c.py), [cleo_spi.py](cleo_spi.py), [cleo_usb.py](cleo_usb.py), [wires.py](wires.py) | Cleo on the simulator, one file per bus, and the link to the guest |
 | [fastiss.py](fastiss.py) | loads the unchanged simulator in a form that PyPy runs fast |
 | [openocd_faults.py](openocd_faults.py), [openocd.sh](openocd.sh) | the JTAG and SWD rows |
+| [edges.py](edges.py), [repro/](repro/README.md) | checks of our own harness: its edges; the findings without it |
 | [guest/](guest) | our test harness inside the guest: two small kernel modules that create the buses, the bridge, one user operation |
 
-The drivers under test, their kernel and the bus drivers come from the stock image. Only `guest/` is ours.
+The drivers under test, their kernel and the bus drivers come from the stock image. Only `guest/` and `repro/` are ours.

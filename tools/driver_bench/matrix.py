@@ -10,6 +10,7 @@ import time
 import cleo_i2c as ci
 import cleo_spi as cs
 import cleo_usb as cu
+import edges
 import rows
 import wires
 
@@ -25,6 +26,8 @@ class Session:
         self.vm, self.out, self.log = vm, out, log
         self.i2c, self.spi, self.spi_n = ci.Target(ci.Lm75()), None, 0
         self.stop, self.n = threading.Event(), 0
+        self.edges, self.replies = [], []               # what the bridge sent, what the simulated chip answered
+        self.trace = os.environ.get("EDGES") == "1"     # the guest's own record too, compared by edges.py
         os.makedirs(out + "/waves", exist_ok=True)
         vm.copy(HERE + "/guest", "guest")
         vm.ssh("make -s -C guest", 180)
@@ -33,7 +36,7 @@ class Session:
         s = socket.socket(socket.AF_UNIX)
         s.connect(vm.bridge)
         threading.Thread(target=wires.serve, args=(s, self, self.stop, log), daemon=True).start()
-        vm.ssh("sudo sh -c 'nohup python3 guest/bridge.py > /tmp/bridge.log 2>&1 &'; for i in $(seq 100); do "
+        vm.ssh("sudo sh -c 'nohup python3 guest/bridge.py" + (" --debug" if self.trace else "") + " > /tmp/bridge.log 2>&1 &'; for i in $(seq 100); do "
                "grep -q ready /tmp/bridge.log && exit 0; sleep 0.1; done; cat /tmp/bridge.log; exit 1")
         self.adapter(GOOD_TIMEOUT)
         log("bridge is ready")
@@ -75,6 +78,9 @@ class Session:
         for t in (self.i2c, self.spi):
             if t:
                 del t.wave[:-1]
+        if self.trace:
+            self.vm.ssh("sudo truncate -s 0 /tmp/bridge.trace")
+        del self.edges[:], self.replies[:]
 
     def run(self, row, k):
         self.log("%s run %d" % (row["id"], k))
@@ -87,6 +93,10 @@ class Session:
         names = {"i2c": ("scl", "sda", "scl_held", "sda_held"), "spi": ("cs", "sck", "mosi", "miso"),
                  "usb": ("dplus", "dminus", "chip_drives")}[row["bus"]]
         wires.vcd("%s/waves/%s.vcd" % (self.out, name), names, wave)
+        if self.trace and row["bus"] == "i2c":
+            with open("%s/edges_%s.txt" % (self.out, name), "w") as f:
+                ok = edges.compare(self.vm.ssh("cat /tmp/bridge.trace"), self.edges, self.replies, wave, f)
+            self.log("   edges: %s" % ok)
         if row["bus"] == "i2c":
             res["bit_s"] = round(ci.bit_rate(wave)[1])
         if row["bus"] != "usb":

@@ -77,18 +77,18 @@ EEPROM 24C02, read through nvmem; a healthy read of bytes 0x10 to 0x13 gives `10
 
 | Fault | What Cleo did on the wire | What the driver did | Recovered? | Time | Layer that saw it |
 |---|---|---|---|---|---|
-| no answer while the driver binds (Cleo) | NACK on every address | Not bound: the driver reads one byte first and gives up. | yes, by a second bind | 1.2 s | driver, in probe |
-| NACK on the address, once (Cleo) | one address NACKed, then normal | Nothing to see: i2c-algo-bit repeats the address, the driver gets the right value. | yes, by itself | 220 ms to 260 ms | I2C core (i2c-algo-bit) |
-| NACK on the address, for good (Cleo) | NACK on every address | Repeats until its `write_timeout` is over, then ETIMEDOUT. | yes, next try | 1.2 s to 1.3 s | driver |
-| NACK in the middle of a write (Cleo) | first data byte NACKed, once | The driver repeats the write; the user sees success and the data is right. | yes, by itself | 460 ms to 470 ms | driver |
-| clock stretch below the adapter timeout (Cleo) | SCL held low for 4,080 clk, 40 ms or more in the guest, timeout 1 s | Waits, then the right value. | yes, by itself | 360 ms to 400 ms | I2C core (i2c-algo-bit) |
-| clock stretch beyond the adapter timeout (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms (the default) | The driver repeats the read while the chip still holds SCL. **Wrong bytes without an error, and the read overwrites bytes of the EEPROM.** | no, the contents are damaged | 960 ms to 1.0 s | bus code: ETIMEDOUT; then nobody |
-| SDA stuck low for a while (Cleo) | SDA held low for 4,080 clk from the address ACK | **Wrong bytes without an error**: zeros until the line is free. | yes, next try | 170 ms to 190 ms | nobody |
-| SDA stuck low for good (wire) | SDA held low from outside until after the first try | **Zeros without an error.** The kernel does not try to free the bus. | no while the line is low; then yes | 150 ms to 160 ms | nobody |
-| arbitration lost in the address (wire) | another controller pulls one address bit low | The wrong address gets no ACK and is repeated: right value. | yes, by itself | 230 ms to 240 ms | I2C core (i2c-algo-bit), as a NACK |
-| arbitration lost in write data (wire) | another controller pulls one data bit low | **Success is reported, a wrong byte is stored** (21 for a1). | no; a second write repairs it | 370 ms to 420 ms | nobody |
-| clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms | The driver repeats the read while the chip still holds SCL. **Wrong bytes without an error, and the read overwrites bytes of the EEPROM.** *The runs differ, see [runs](../tools/driver_bench/runs.md).* | no, the contents are damaged | 970 ms to 1.0 s | bus code: ETIMEDOUT; then nobody |
-| wrong byte in the memory (model) | third byte is 00 in place of 12 | The wrong byte is passed on; an EEPROM read has no check. | yes, next read | 150 ms to 190 ms | nobody |
+| no answer while the driver binds (Cleo) | NACK on every address | Not bound: the driver reads one byte first and gives up. | yes, by a second bind | 1.1 s | driver, in probe |
+| NACK on the address, once (Cleo) | one address NACKed, then normal | Nothing to see: i2c-algo-bit repeats the address, the driver gets the right value. | yes, by itself | 180 ms to 190 ms | I2C core (i2c-algo-bit) |
+| NACK on the address, for good (Cleo) | NACK on every address | Repeats until its `write_timeout` is over, then ETIMEDOUT. | yes, next try | 1.1 s to 1.2 s | driver |
+| NACK in the middle of a write (Cleo) | first data byte NACKed, once | The driver repeats the write; the user sees success and the data is right. | yes, by itself | 350 ms to 380 ms | driver |
+| clock stretch below the adapter timeout (Cleo) | SCL held low for 4,080 clk, 40 ms or more in the guest, timeout 1 s | Waits, then the right value. | yes, by itself | 290 ms to 300 ms | I2C core (i2c-algo-bit) |
+| clock stretch beyond the adapter timeout (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms (the default) | The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; the repeated START then cancels that write, so the memory is unchanged and the value right. **A hold at another moment does overwrite the memory:** finding 1. | yes, by itself | 900 ms to 910 ms | bus code: ETIMEDOUT; the driver repeats |
+| SDA stuck low for a while (Cleo) | SDA held low for 4,080 clk from the address ACK | **Wrong bytes without an error**: zeros until the line is free. | yes, next try | 120 ms to 140 ms | nobody |
+| SDA stuck low for good (wire) | SDA held low from outside until after the first try | **Zeros without an error.** The kernel does not try to free the bus. | no while the line is low; then yes | 140 ms to 150 ms | nobody |
+| arbitration lost in the address (wire) | another controller pulls one address bit low | The wrong address gets no ACK and is repeated: right value. | yes, by itself | 170 ms to 210 ms | I2C core (i2c-algo-bit), as a NACK |
+| arbitration lost in write data (wire) | another controller pulls one data bit low | **Success is reported, a wrong byte is stored** (21 for a1). | no; a second write repairs it | 280 ms | nobody |
+| clock stretch beyond the adapter timeout, driver with its default `write_timeout` of 25 ms (Cleo) | SCL held low for 4,080 clk, about 0.4 s in the guest, timeout 100 ms | The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; the repeated START then cancels that write, so the memory is unchanged and the value right. **A hold at another moment does overwrite the memory:** finding 1. | yes, by itself | 870 ms | bus code: ETIMEDOUT; the driver repeats |
+| wrong byte in the memory (model) | third byte is 00 in place of 12 | The wrong byte is passed on; an EEPROM read has no check. | yes, next read | 120 ms to 170 ms | nobody |
 
 ### rtc-ds1307
 
@@ -220,7 +220,7 @@ OpenOCD's own ADIv5 code against `swd_dp.s` on the RTL.
 | none (for comparison) | healthy debug port | DPIDR 0x0C001001, four words read, right. | - | 7.7 ms* | - |
 | ACK FAULT on one AP read (Cleo) | sticky error after the second memory read, then ACK FAULT | Connects again (reads DPIDR), clears the error, but does not repeat the read: "Failed to read memory". | yes, next read | 8.9 ms* | ADIv5 code |
 | parity error on one read (wire) | parity bit of one read inverted at the host | "Wrong parity detected", connects again, but does not repeat the read: "Failed to read memory". | yes, next read | 8.9 ms* | SWD transport |
-| WAIT for ever (Cleo) | ACK WAIT to every AP access from the second memory read on | **Repeats without end**: the bit-bang code has neither a count nor a time limit for WAIT. The bench ended it after 40 of them. | not by itself; yes, in a new session once the target answers | 17.3 ms* | nobody |
+| WAIT for ever (Cleo) | ACK WAIT to every AP access from the second memory read on | **Repeats without end**: the bit-bang code of this version has neither a count nor a time limit for WAIT (finding 3: later versions have one). The bench ended it after 40 of them. | not by itself; yes, in a new session once the target answers | 17.3 ms* | nobody |
 | wrong DPIDR (Cleo) | DPIDR 0x0BADC0D1 | **Not noticed**: the wrong ID is printed and not compared with `-expected-id`; every read is right, exit code 0. | - | 7.7 ms* | nobody |
 
 ### OpenOCD JTAG
@@ -243,29 +243,75 @@ OpenOCD's own JTAG code against `jtag_tap.s` on the RTL.
 - **The bit-banged I2C bus hides one lost address** by repeating it. A NACK later in the transfer reaches the driver, and only at24 repeats the transfer by itself.
 - **A second controller on the bus is not noticed.** `i2c-algo-bit` does not compare what it sends with what is on the line. A collision in the address looks like a NACK and is repeated; a collision in the data stores a wrong byte with a success code.
 - **No bus recovery on this path.** `i2c-gpio` offers the kernel no recovery, so a device that holds SDA keeps the bus. Everything works again once the line is free, without loading a driver again.
-- **After a clock stretch beyond the adapter's timeout, a read can write to the device**: finding 1 below.
+- **After a clock stretch beyond the adapter's timeout, a read can write to the device**: finding 1 below, confirmed at normal bus speed.
 - **USB is the strictest of the buses.** Wire errors are repeated by the host controller, most wrong descriptors are refused with a clear log line, and plugging in again always works. The exceptions are the rows wMaxPacketSize 0 and wrong data toggle.
 - **OpenOCD reports a broken scan chain and goes on.** Its exit code stays 0, so a script has to read the values, not the exit code.
 
 ## 4. Findings in the drivers and in OpenOCD
 
-Seen with Ubuntu's kernel 7.0.0-48-generic and the OpenOCD named above. We have reported none of them. Findings 1, 2 and 3 should be reported upstream.
+Each finding was checked a second time without Cleo, without the bridge and, for I2C, at normal bus speed. The small programs for that, their output and the comparison of the bench's edges are in [repro](../tools/driver_bench/repro/README.md); `tools/driver_bench/run.sh repro` runs them. We have reported nothing.
 
-1. **`i2c-algo-bit` starts again while the device still holds SCL.**
-   - Steps: at24 on `i2c-gpio`, both with their default timeouts (100 ms, 25 ms); after the address byte the EEPROM holds SCL low for about 0.4 s; read 4 bytes at offset 16. Command: `tools/driver_bench/run.sh vm at24/stretch-25ms`.
-   - The transfer ends with -ETIMEDOUT inside the bus code. Its STOP needs a high SCL, which is not there, and nothing checks that. at24 then repeats the read at once. The new START falls into the same low phase, so the device sees neither STOP nor START and takes the address bytes as data to write.
-   - Result: the read gives wrong bytes without an error, and bytes of the EEPROM are overwritten by a read. In the clock chip the next read overwrites seconds and minutes. How many bytes are hit depends on when the chip lets SCL go.
-   - `sclhi()` returns the error, but `i2c_stop()` and `i2c_repstart()` do not use it, and `i2c_start()` does not look at the line.
-2. **usbhid resets a keyboard with wMaxPacketSize 0 again and again.**
-   - Steps: a low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0. Command: `tools/driver_bench/run.sh vm usbhid-keyboard/maxpacket0`.
-   - The USB core warns once and usbhid binds. No interrupt transfer ever starts, and the device was reset every few seconds for as long as we watched, up to 3.5 minutes. The user sees a keyboard that does nothing.
-3. **OpenOCD's bit-bang SWD code has no limit for WAIT.**
-   - Steps: a debug port that answers every AP access with WAIT. Command: `tools/driver_bench/run.sh openocd swd_wait`.
-   - `bitbang_swd_read_reg()` and `bitbang_swd_write_reg()` in OpenOCD's bitbang.c clear the error and repeat in a loop without a count or a time. OpenOCD hangs until somebody ends it.
-4. **`I2C_TIMEOUT` of i2c-dev has no effect on `i2c-gpio`.** The call succeeds, but the bus code uses its own value, fixed when the device is bound.
-5. **mcp320x does not look at the bits that say "this is an answer"**: the null bit of MCP3008 and the data-ready bit of MCP3550. A missing MCP3008 on a line with a pull-up reads as full scale.
-6. **rtc-ds1307 accepts a digit above 9**: minutes 3F become 45.
-7. **at25 reads without asking whether the chip is busy.** While a write is still running, a read gives ff without an error.
+| Confidence | Meaning |
+|---|---|
+| confirmed | a small program without Cleo shows it, and the source lines explain it |
+| likely | seen in the bench, and the source lines explain it; no separate program |
+| bench-only | depends on something our bench does |
+
+| Finding | Confidence | On a real bus at normal speed? |
+|---|---|---|
+| 1. `i2c-algo-bit` starts while the device holds SCL | confirmed | yes for the driver; it needs something that holds SCL for more than 100 ms, which the real 24C02 and DS1307 do not do |
+| 2. endless resets with wMaxPacketSize 0 | confirmed | yes behind a controller that accepts such an endpoint; we cannot tell for a real xHCI chip |
+| 3. OpenOCD repeats WAIT without a limit | confirmed, **fixed upstream since 2024-03-16** | yes with bit-bang adapters and an older version |
+| 4. `I2C_TIMEOUT` has no effect on `i2c-gpio` | confirmed | yes |
+| 5. mcp320x ignores the "this is an answer" bits | likely | yes, with a missing or broken part |
+| 6. rtc-ds1307 accepts a digit above 9 | likely | yes, with wrong register contents |
+| 7. at25 reads while the chip is busy | likely | yes, if a read comes during a write that did not end in time |
+| 8. OpenOCD does not compare the DPIDR | likely | yes, with this version |
+
+Line numbers are those of Ubuntu's source for 7.0.0-48.48; `i2c-algo-bit.c`, `at24.c` and `urb.c` equal Linux 7.0. The functions of findings 1 and 2 were unchanged in Linux's master branch on 2026-12-30.
+
+### 4.1 `i2c-algo-bit` starts again while the device still holds SCL
+
+- **Observed.** The part holds SCL low once for longer than the bus timeout. The driver's START or repeated START then falls into the low phase, where it means nothing to the part. When SCL is let go, the part takes the address byte of the driver as data.
+- **Settings.** Stock `i2c-gpio` with its defaults (measured 85 kHz, timeout 100 ms), stock at24 with its default `write_timeout` of 25 ms, kernel 7.0.0-48-generic. The slowed bus of the bench and `write_timeout=1000` are not needed.
+
+| SCL is held | at24 read of 4 bytes at 0x10 | EEPROM afterwards |
+|---|---|---|
+| 50 ms, any place | right | unchanged |
+| 150 or 350 ms, before the repeated START | **ffffffff, no error** | **0x10 to 0x14 overwritten** (a1 ff ff ff ff) |
+| 250 or 450 ms, before the repeated START | right, after a repeat | unchanged |
+| 250 or 450 ms, after the address byte | **bytes of another address, no error** | unchanged |
+| 150 or 350 ms, after the address byte | right, after a repeat | unchanged |
+
+- A write of 4 bytes with 250 ms after the address byte reports success, but its first byte goes to address 0xA0. A DS1307 with 150 or 350 ms before the repeated START gets all 8 time registers overwritten by a read, and the read ends with EINVAL.
+- The moment decides: each wait for SCL lasts 100 ms, and harm comes when SCL is let go while the driver waits in an address byte. If it waits in a STOP, nothing happens.
+- **Source.** `sclhi()` returns -ETIMEDOUT (i2c-algo-bit.c:75 to 111). `i2c_repstart()` (123 to 131) and `i2c_stop()` (134 to 141) ignore that. `i2c_start()` (115 to 121) only notes "assert: scl, sda are high" and does not look. `bit_xfer()` calls them at 535, 549 and 588. `at24_regmap_read()` (at24.c:348 to 379) repeats a failed read at least once.
+- **Our harness.** The program above contains nothing of it. In the bench, the kernel's record of the lines and the chip's own agree in 8 of 8 runs: every edge arrived, no level was read wrong.
+- **What was bench-only.** Our first report said that the at24 row overwrites the EEPROM. In that row the wrong bytes end in a repeated START, and a real 24C02 stores only at a STOP; our model of the part stored them anyway. The model is right now, and that row leaves the memory intact. The DS1307 does store each byte at its acknowledge.
+- **On a real bus.** The driver does the same, because nothing in the path depends on the speed. The 24C02 and the DS1307 have SCL as an input and never hold it, and SMBus allows a part 25 ms. So it takes a microcontroller that plays the part, another chip on the bus or a fault. We have not tried it on a board.
+
+### 4.2 usbhid resets a keyboard with wMaxPacketSize 0 again and again
+
+- **Observed.** A low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0 gets one warning and is bound. No key ever arrives, and the device is reset for as long as it is plugged in: every 1.6 s in the small program (18 resets in 30 s), every 5 s to 12 s in the bench, where a reset takes longer. With wMaxPacketSize 8 there is no reset.
+- **Settings.** Kernel 7.0.0-48-generic, once through USB/IP (bench) and once behind QEMU's xHCI and UHCI controllers with the kernel's `xhci_hcd` and `uhci_hcd` (small program, a keyboard of fixed descriptors).
+- **Source.** The endpoint check only warns (config.c:465). `usb_submit_urb()` refuses every transfer with -EMSGSIZE (urb.c:436 to 444). `usbhid_open()` hands that to `hid_io_error()` (hid-core.c:715 to 719), which tries again for 1 s and then asks for a reset (145 to 183). After the reset `hid_post_reset()` starts the input again through `hid_restart_io()` (1589, 1522), which fails in the same way. Nothing counts the resets.
+- **Our harness.** Neither Cleo nor USB/IP takes part in the small program. The kernel refuses the transfer before anything goes out on the wire.
+- **On a real bus.** Yes for a controller that accepts the endpoint, as UHCI does. A real xHCI chip might refuse a packet size of 0 when it is configured; QEMU's does not, so we cannot tell. It takes a device with a wrong descriptor.
+
+### 4.3 OpenOCD's bit-bang SWD code has no limit for WAIT
+
+- **Observed.** A debug port that answers every AP access with WAIT keeps OpenOCD in a loop: 12,753 WAITs in 20 s, and SIGTERM does not end it, only SIGKILL. After 30 WAITs and then OK the read works.
+- **Settings.** 0.12.0+dev-01523-gb6ee13720 of the pinned OSS CAD Suite, `remote_bitbang` adapter, against the RTL (bench) and against a debug port of a few lines of Python (small program).
+- **Source.** `bitbang_swd_read_reg()` and `bitbang_swd_write_reg()` in src/jtag/drivers/bitbang.c (477 to 500 and 532 to 572): `for (;;)`, and on WAIT `continue`.
+- **Fixed upstream.** Commit `31af18e9d180` of 2024-03-16, "limit SWD WAIT retries by timeout", ends the loop after 0.5 s. Our version is one month older, and the release 0.12.0 has the loop too. Built from source, the parent of that commit hangs and the commit itself reports an error. So there is nothing to report; use a newer OpenOCD.
+- **On a real bus.** Yes, for adapters that use this code. Adapters with their own SWD engine use other code, which we have not tried.
+
+### 4.4 Smaller findings
+
+4. **`I2C_TIMEOUT` of i2c-dev has no effect on `i2c-gpio`.** With 1,000 ms set there, a hold of 150 ms still ends with ETIMEDOUT; with `timeout_ms=1000` in `i2c-gpio` it works. i2c-dev sets the timeout of the adapter (i2c-dev.c:497), `sclhi()` uses the one of the algorithm (i2c-algo-bit.c:92).
+5. **mcp320x does not look at the bits that say "this is an answer"**: the null bit of MCP3008 and the data-ready bit of MCP3550 (`mcp320x_adc_conversion()` shifts them away). A missing MCP3008 on a line with a pull-up reads as full scale.
+6. **rtc-ds1307 accepts a digit above 9**: minutes 3F become 45 (`_bcd2bin()`: 3 x 10 + 15).
+7. **at25 reads without asking whether the chip is busy** (`at25_ee_read()`). While a write is still running, a read gives ff without an error.
 8. **OpenOCD does not compare the DPIDR** with `-expected-id` of `swd newdap`: it prints the wrong ID and works on.
 
 Findings 5 to 8 need a broken part or wire. Whether they are worth a check is for the maintainers to say.
@@ -278,4 +324,5 @@ Findings 5 to 8 need a broken part or wire. Whether they are worth a check is fo
 - **USB/IP is not a USB host controller.** Our server makes the packets, repeats them after a wire error and reports the result. The kernel's real host controller drivers take no part.
 - **The RP2350's part is a model** in Python, with the timing we gave it, not its firmware on a board.
 - **Released MISO reads as 1**, as with a pull-up; without one it would float.
+- **Our models of the parts are simple.** They follow the data sheets in what a STOP and an acknowledge store, but they are not the real chips.
 - One kernel version, one image, two runs per row.

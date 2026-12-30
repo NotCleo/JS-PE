@@ -50,8 +50,8 @@ def setup():
     put(TR + "/buffer_percent", "0")
     put(TR + "/events/gpio/gpio_direction/filter", "gpio >= %d && gpio < %d" % (base, base + len(LINES)))
     put(TR + "/events/gpio/gpio_direction/enable", "1")
-    if DEBUG:                                           # what the driver samples on SDA, for /tmp/bridge.trace
-        put(TR + "/events/gpio/gpio_value/filter", "gpio == %d && get == 1" % base)
+    if DEBUG:                                           # what the driver reads: SDA, and SCL when it is high (/tmp/bridge.trace)
+        put(TR + "/events/gpio/gpio_value/filter", "get == 1 && (gpio == %d || (gpio == %d && value == 1))" % (base, base + 1))
         put(TR + "/events/gpio/gpio_value/enable", "1")
     return base, pulls
 
@@ -115,12 +115,13 @@ def main():
                         os.write(spi, ln[2:])
                         continue
                     _, n, scl, sda = ln.split()
+                    t0 = time.monotonic()
                     pull(0, sda == b"1")                # SDA first: valid before the driver sees SCL high
                     if released is not None and int(n) >= released and high != (scl == b"1"):
                         high = scl == b"1"
                         pull(1, high)
                     if DEBUG:
-                        note(b"%.6f reply scl %s sda %s" % (time.monotonic(), scl, sda))
+                        note(b"%.6f %.6f reply %s %s, SCL pull %d" % (t0, time.monotonic(), scl, sda, high))
 
 
 main()
