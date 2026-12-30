@@ -63,8 +63,13 @@ def apart(root="."):
 
 def own():
     # protocols a reader started with new_protocol.py --dry (not in the trial pool, D568): not in the docs' counts
+    # program <name>.s, or <name>_<role>.s for one side of a bus
     names = {re.search(r"test_trial_(\w+)\.py$", p).group(1) for d in ("sw/tests", "test") for p in glob.glob(d + "/test_trial_*.py")}
-    return sorted(n for n in names if n not in POOL and os.path.exists("docs/spec/programs/%s.s" % n))
+    return sorted(n for n in names if n not in POOL and own_files(n))
+
+
+def own_files(n):
+    return [p for p in glob.glob("docs/spec/programs/%s*.s" % n) if re.fullmatch(re.escape(n) + r"(_\w+)?\.s", os.path.basename(p))]
 
 
 def cocotb_count(files):
@@ -79,7 +84,10 @@ def collect(args, **env):
     out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"] + args, capture_output=True,
                          text=True, env=env).stdout
     m = re.search(r"(\d+)/(\d+) tests collected", out) or re.search(r"(\d+) tests? collected", out)
-    cases = sum(l.endswith("[%s]" % n) for l in out.splitlines() for n in mine)  # one per program file (test_header_words.py)
+    # cases made from their files: one per program (test_header_words.py), scenario and host example
+    ids = {os.path.basename(p)[:-2] for n in mine for p in own_files(n)} | {n + ".py" for n in mine}
+    ids |= {i for n in mine for p in glob.glob("scenarios/%s*.yaml" % n) for i in (os.path.basename(p), os.path.basename(p)[:-5])}
+    cases = sum(l.endswith("[%s]" % i) for l in out.splitlines() for i in ids)
     return (int(m.group(1)) - cases, int(m.group(m.lastindex)) - cases) if m else None
 
 
@@ -97,7 +105,7 @@ def facts():
         per[b] = len(rows)
         extra = [l for l in s.splitlines() if l.startswith("Other covers")]
         cov[b] = len(re.findall(r"\bc_\w+(?:\[\d+\])?@", "\n".join(rows + extra)))  # arb covers are indexed
-    prog = {k: (per.pop(k), cov.pop(k)) for k in PROGRAMS if k in per}      # proofs of programs count apart (D636)
+    prog = {k: (per.pop(k), cov.pop(k)) for k in PROGRAMS if k in per}      # proofs of programs count apart (D641)
     f["blocks"], f["props"], f["covers"], f["per"], f["cov"] = len(per), sum(per.values()), sum(cov.values()), per, cov
     mut = {}
     for b, t, c, e in re.findall(r"(?m)^- (\w+): (\d+) tried, (\d+) caught(?:, \d+ survivors \((\d+) equivalent)?", res):

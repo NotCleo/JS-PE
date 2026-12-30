@@ -40,7 +40,7 @@
    - mem (fv_mem.v, tasks flop and sram): read in the clock after `en & ~we` at symbolic A = last word written to A; SRAM build through fv_sram.v (PDK core model, no specify block).
    - timer ghost (fv_timer.v a_drift, a_ideal): W = ideal time to the next tick in 1/256 clk; start loads 256 d (V + 1), each running clock −256, each periodic tick + d (256 (P + 1) + frac); invariant 256 × clocks-to-tick + d × FA = W; tick ⇔ W − d × FA = 256 (d = 1, 16, 256).
 
-7. **uart_tx** (D636; one program on jspe_engine, not a block): `init` from reset to RUN, `prove` by k-induction from the state proven there, `wave` bounded without the induction facts for the mutants.
+7. **uart_tx** (D641; one program on jspe_engine, not a block): `init` from reset to RUN, `prove` by k-induction from the state proven there, `wave` bounded without the induction facts for the mutants.
 
 ## Done
 Every row proven or bounded at its depth; every cover reached; RESULTS.md, PROGRESS.md per block.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# usage: formal_prog.py [--check]   (D636)
+# usage: formal_prog.py [--check]   (D641)
 # Program and init words of the program proven in formal/uart_tx.sby, assembled from docs/spec/programs/uart_tx.s:
 # writes formal/uart_tx_prog.vh, or compares it (make check), so the proof is about the shipped source
 import os

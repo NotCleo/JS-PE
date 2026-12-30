@@ -1,4 +1,4 @@
-# docs/spec/programs/uart_tx.s at BIT = 11 on jspe_engine: every frame is a correct 8N1 frame (D636, fv_uart_tx.v)
+# docs/spec/programs/uart_tx.s at BIT = 11 on jspe_engine: every frame is a correct 8N1 frame (D641, fv_uart_tx.v)
 # init reason: ends at RUN, clock 26 after reset; prove takes over from the state proven there
 # wave reason: no induction facts, judges the planted errors; prove has no limit
 [tasks]

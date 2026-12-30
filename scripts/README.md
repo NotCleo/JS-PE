@@ -43,6 +43,9 @@
 | [mutate.py](mutate.py) | plants errors in the RTL and checks that a proof fails | `make mutate` |
 | [formal_prog.py](formal_prog.py) | writes the program words of the proof of uart_tx.s with the assembler; `--check` compares | by hand, `make check` |
 | [equiv.py](equiv.py) | proves that two versions of the RTL behave alike | `make equiv`, verify workflow |
+| [x_sat.sh](x_sat.sh) | runs the gate-level tests that fail from X, with a recorder, and starts the check | `make x-sat` |
+| [x_rec.py](x_rec.py) | writes that recorder, a Verilog module | x_sat.sh |
+| [x_sat.py](x_sat.py) | decides whether a pad depends on the unknown power-up bits | x_sat.sh |
 | [neteq.py](neteq.py) | proves that the finished netlist equals the RTL | neteq workflow |
 | [hardcaml_equiv.sh](hardcaml_equiv.sh) | proves that each Hardcaml module equals its Verilog module | hardcaml workflow |
 

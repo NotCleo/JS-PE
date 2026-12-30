@@ -145,7 +145,8 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.slots a, b, c, d` | SLOTMAP |
 | `.filter PIN …` | input filter enables |
 | `.if/.else/.endif`, `.assert expr, "text"` | conditional assembly, assembly-time checks |
-| `.deadline n [, label]` | after a guarded instruction G: the next guard on that path must be armed<br>≤ n clk after G fires, else assembly fails |
+| `.deadline n` | after a guarded instruction G: the next guard on that path must be armed<br>≤ n clk after G fires, else assembly fails |
+| `.deadline n, label` | the same for the path that takes the first conditional jump to `label`.<br>If G itself is a jump, its taken path is not covered: put a `.deadline`<br>after the first instruction at the target |
 | `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment<br>precondition that credits the prefetch; checked by ISS test T6 |
 
 - Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses).
@@ -1067,6 +1068,8 @@ Every message below was produced by making the mistake in one of the three progr
 
 | Mistake | What you see | Fix |
 |---|---|---|
+| A guard on `jmp` | `a guard on jmp is not allowed` | `@tick : nop` first, then the `jmp` |
+| `.deadline n, label` read as "the<br>label is reached in time" | `deadline 40 exceeded: bound 57 clk`, the<br>bound of another path | `label` names the jump that is<br>taken; the straight path has no<br>label |
 | `CLK_HZ` is not the clock of the<br>board or test | `REJECT clock: hello.s CLK_HZ 48000000 !=`<br>`clk_hz 50000000`; the host loader refuses<br>the image too | one clock everywhere: program,<br>test and board |
 | Two files with different `CLK_HZ` | `CLK_HZ 48000000 differs from 50000000 in an`<br>`earlier file` | set it for both with<br>`-D CLK_HZ=...` |
 | A program without `CLK_HZ` next to<br>one for 40 or 48 MHz | the assembler says nothing and it runs<br>slow; a test refuses the image:<br>`i2c_ctrl.s has no CLK_HZ` | set its times with `-D`, see<br>[mixing clocks](timing.md#mixing-clocks) |

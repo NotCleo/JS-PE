@@ -23,6 +23,7 @@
 | [isa.md](isa.md) | every opcode, guard, register and directive | How do I read or write a program? |
 | [isa_card.pdf](isa_card.pdf) | the instruction set on a short card | What was that opcode again? |
 | [protocols.md](protocols.md) | 130 rows of program and role: size, rate, options, tests, demo | Can it speak my protocol, how fast, and how was it tested? |
+| [demo_new_protocol.md](demo_new_protocol.md) | a game controller bus added after the freeze, every command with output and time | How do I add a protocol, and does that work? |
 | [limits.md](limits.md) | everything we do not claim, with the reason | What can it not do? |
 
 ## Run it and connect it
@@ -70,6 +71,7 @@
 | [images/margin_uart_rx_bit50.svg](images/margin_uart_rx_bit50.svg) | UART receiver, clock error against edge error, 50 clocks per bit | verification |
 | [images/margin_uart_rx_bit16.svg](images/margin_uart_rx_bit16.svg) | the same at 16 clocks per bit | verification |
 | [images/margin_spi_tgt.svg](images/margin_spi_tgt.svg) | SPI target, clock rate against set-up time | verification |
+| [images/joybus_rtl.svg](images/joybus_rtl.svg) | four commands and three replies, recorded from the RTL | demo of a new protocol |
 | [images/margin_can_rx.svg](images/margin_can_rx.svg) | CAN receiver, clock error against sync jump | verification |
 
 The drawings of the chip and the protocols are in [diagrams/](../diagrams/README.md).

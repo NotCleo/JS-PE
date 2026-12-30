@@ -21,7 +21,7 @@ def apply_edits(src, m):
 def run(block, cfg, sby, files, i, m):
     name = m["name"]
     tasks = m.get("tasks") or ([m["task"]] if "task" in m else cfg["tasks"])
-    rtl = m.get("rtl", cfg["rtl"])                      # file of this mutant, in src/ or (program words, D636) in formal/
+    rtl = m.get("rtl", cfg["rtl"])                      # file of this mutant, in src/ or (program words, D641) in formal/
     src, err = apply_edits(open(next(p for p in (f"src/{rtl}", f"formal/{rtl}") if os.path.exists(p))).read(), m)
     if src is None:
         return name, "error", err

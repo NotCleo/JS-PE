@@ -1,5 +1,5 @@
 `default_nettype none
-// One protocol program on the assembled engine (D636): docs/spec/programs/uart_tx.s at BIT = 11 on jspe_engine.
+// One protocol program on the assembled engine (D641): docs/spec/programs/uart_tx.s at BIT = 11 on jspe_engine.
 // Fixed: the 8 program words; the 7 init words the host injects, 3 clocks apart, and RUN at clock T_RUN; no other host
 // command. Free: which slots the engine owns (at least one), the slot phase, every register the reset leaves alone, the
 // read data of other owners, all pads and flags, and the host: which byte waits in the RX FIFO and when it arrives.

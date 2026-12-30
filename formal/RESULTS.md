@@ -16,7 +16,7 @@ Environment assumptions and where they are discharged (assume-guarantee):
 - lfsr: none, every input free incl. configuration indices 5-7; LFSR and POLY are not compared in a clock after a reset clock (ARCH 9.1: not reset, undefined until written).
 - alu: none, every input free (registers R0-R2 any initial value); the checks hold in clocks with at most one of fire / ld_done / st_done, a done strobe only with its ld / st in IR and no fire on an undefined word; the other clocks do not occur (seq: fire = arm ∧ ¬undef, armed ⇒ ¬mo_v, h_mo, h_fl).
 - mem: none, every input free; the property is the ARCH 2.3 contract at one symbolic address (flop build 7 bits, aliasing; SRAM build 9 bits). SRAM build: jspe_mem with formal/fv_sram.v = the PDK wrapper's core instance (test/ihp_sram core model) without its specify block; the macro itself is not proven, only the wrapper and port protocol against the vendor model. abc pdr (unbounded).
-- uart_tx (a program, D636): the RX FIFO keeps a waiting byte until it is taken and does not overflow (fifo); `gnt` = `req` ∧ own slot (arb); init words 3 clocks apart, no host command after RUN; program words = the assembled words (`make check`).
+- uart_tx (a program, D641): the RX FIFO keeps a waiting byte until it is taken and does not overflow (fifo); `gnt` = `req` ∧ own slot (arb); init words 3 clocks apart, no host command after RUN; program words = the assembled words (`make check`).
 
 Helper invariants (`h_*`) are proven like the properties; they strengthen the induction.
 

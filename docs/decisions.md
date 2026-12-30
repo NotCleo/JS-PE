@@ -4918,7 +4918,21 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: about 700 lines of test code, no chip change
 - Affects: D632
 
-### D636
+### D634
+
+2026-12-30
+
+- Joybus, controller side, is added as a worked example of a protocol the chip was not made for: docs/spec/programs/joybus_dev.s, 90 words, 1 engine, 0 cells, no change to src/, the assembler, the simulator or isa.yaml.
+- Needed by: nothing else in the repository; docs/demo_new_protocol.md follows it from the description to the RTL, `./cleo.sh demo-joybus` and a job of the docs workflow replay it.
+- The counts of the submitted set (112 programs, 130 rows, tests) stay as they are; doc_lint leaves out a protocol made with `new_protocol.py --dry` also when its program is named `<name>_<role>.s`.
+- The generator puts a new RTL test module in front of the list in test/Makefile, as the comment there asks; it was appended, and a full run would then have imported the file of the same name in sw/tests.
+- A scenario partner `joybus` in host/scenario.py; `make scenario BACKEND=rtl VCD=<file>` records the pads for a decoder of one's own.
+- Rejected: two engines, one per direction (one has the time: the longest path takes 69 of 99 clocks); waiting for the low line only (a host byte at the wrong moment would hide the 1 µs low of a first bit that is 1, so the program looks at the timer)
+- Reason: the trial's protocols were drawn from a list; a reader can follow this one from an empty file
+- Cost: 90 of 512 words while loaded; one CI job of under 10 minutes
+- Affects: D421, D568, D627
+
+### D641
 
 2026-12-30
 
@@ -4933,3 +4947,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: until now the proofs covered blocks only, and nothing showed that they are enough to make a program right
 - Cost: about 3 minutes in the formal job, no chip change
 - Affects: D106, D109
+
+### D642
+
+2026-12-30
+
+- Revisits D116, which rejected X checking, for three gate-level tests only: test_eth_r3_mii_tx, test_z6_arp_udp_mii and test_ctrl_tgt_two_engines, which fail from an X power-up (D439).
+- Result: the failing pads do not depend on the unknown bits. They have the expected value for every power-up state, with the inputs of these tests (scripts/x_sat.py, `make x-sat`, job x-sat of neteq.yaml).
+- Method: the netlist runs from an unknown power-up in three-valued logic. An unknown register input that is equal in 64 random power-ups is decided over all values of the unknown bits in its cone; a SAT solver checks every such decision again.
+- The first plan, one clock before the failure with the X bits free, says "can differ" for all three. That is no finding: an unknown bit of the models was a known bit of the chip since an earlier clock.
+- What D116 says stays true: a program that reads undefined data does put it on a pad. These three do not.
+- Rejected: xprop on the RTL (says nothing about the mapped gates), the same check for every test (190 pass from X), a reset for the registers (src/ is frozen, and nothing needs it)
+- Reason: "a simulation artefact" rested on random power-ups (D439), which is evidence and not a proof
+- Cost: one CI job, no chip change
+- Affects: D116, D439, D441

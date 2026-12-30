@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Which tests belong to a protocol program, read from the family tables of docs/protocols.md 3 (ISS and RTL test files);
-# a program made with sw/trial/new_protocol.py has the test files of its name. For cleo.sh.
+# a program made with sw/trial/new_protocol.py has the test files of its name, also as <name>_<role>.s. For cleo.sh.
 # usage: program_tests.py <program> iss|rtl|sigrok   one test file (iss) or test module (rtl, sigrok) per line, the program's own first
 #        program_tests.py <program> formal           the proof blocks of formal/ that the program uses, from its source
 import glob
@@ -25,9 +25,10 @@ def program(name):
 
 def tests(name):
     # {"iss": [files], "rtl": [files]} of every family row that names the program, in the order of the tables
-    own = {"iss": "sw/tests/test_trial_%s.py" % name, "rtl": "test/test_trial_%s.py" % name}
-    if all(os.path.exists(os.path.join(ROOT, p)) for p in own.values()):
-        return {k: [p] for k, p in own.items()}
+    for n in (name, name.split("_")[0]):
+        own = {"iss": "sw/tests/test_trial_%s.py" % n, "rtl": "test/test_trial_%s.py" % n}
+        if all(os.path.exists(os.path.join(ROOT, p)) for p in own.values()):
+            return {k: [p] for k, p in own.items()}
     got = {"iss": [], "rtl": []}
     text = open(os.path.join(ROOT, "docs", "protocols.md"), encoding="utf-8").read()
     rows = [line for line in text.split("\n") if "| ISS: " in line and "(spec/programs/%s.s" % name in line]
