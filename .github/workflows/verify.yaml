@@ -94,6 +94,28 @@ jobs:
       - name: every shard passed
         run: test "${{ needs.swtest.result }}" = success
 
+  # host/ under the real MicroPython interpreter, the board's hardware served by the simulator (docs/verification.md 17)
+  micropython:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+      - name: MicroPython Unix build
+        run: |
+          for i in 1 2 3; do sudo apt-get update && sudo apt-get install -y micropython && break; sleep 20; done
+          micropython -c 'import sys; print(sys.version)'
+      - name: make micropython
+        run: . .venv/bin/activate && make micropython J=4
+
   formal:
     runs-on: ubuntu-24.04
     timeout-minutes: 90

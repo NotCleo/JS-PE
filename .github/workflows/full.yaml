@@ -1,5 +1,5 @@
 name: full
-# The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep, two trial programs at their real rate and
+# The runs CI does not do on a push: slow assembler/ISS tests, RND2 (ISS and RTL), random full chip, engine lockstep, two trial programs at their real rate, a 100 KB echo and
 # every test at gate level on the netlist of a GDS run (random power-up, 3 seeds; X power-up apart). Weekly and on manual dispatch. Each job uploads counts only.
 on:
   workflow_dispatch:
@@ -286,8 +286,33 @@ jobs:
           name: summary-real-rate-0
           path: summary.json
 
+  long-echo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: 100 KB echo at 16, 8 and 4 clk per bit, RTL in Verilator
+        run: make long-echo 2>&1 | tee run.log
+      - name: counts
+        if: always()
+        run: python scripts/full_summary.py line long-echo 0 run.log | tee summary.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: summary-long-echo-0
+          path: summary.json
+
   collect:
-    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x, real-rate]
+    needs: [slow, rnd, rnd-rtl, fullchip, lockstep, gl, gl-x, real-rate, long-echo]
     if: always()
     runs-on: ubuntu-24.04
     steps:
