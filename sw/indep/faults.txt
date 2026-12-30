@@ -1,0 +1,102 @@
+filter 2 samples ==> same = ~(raw ^ self.h1) & ~(raw ^ self.h2) & M16 ==> same = ~(raw ^ self.h1) & M16
+bind edge not suppressed ==>             self.bind_new[idx - 3] = True ==>             pass
+psc pre16 phase ==> 1: self.PSC & 15 == 15 ==> 1: self.PSC & 15 == 14
+psc pre256 ==> 2: self.PSC == 255 ==> 2: self.PSC == 254
+tock in skip ==> count = bool(self.trun and st and not self.skip) ==> count = bool(self.trun and st)
+MIS polarity LD ==> mis = level[inpin] ^ self.LD ==> mis = level[inpin] ^ self.B
+cc lut order ==> (b << 1 | a) & 1) ==> (a << 1 | b) & 1)
+sedge fall ==> (sedge & 2 and fall[spin]) ==> (sedge & 2 and rise[spin])
+no fold ==> if active and self.pfv: ==> if False:
+watcher1 wins ==> for k in (1, 0): ==> for k in (0, 1):
+watcher level not edge ==> and cc[k] and not self.wprev[k] ==> and cc[k]
+call keeps no L ==>                 self.L = self.PC\n            else:\n                abort = True ==>                 pass\n            else:\n                abort = True
+abort keeps flags ==>                 abort = True ==>                 abort = False
+trap waits for guard ==>             if not defined(w): ==>             if not defined(w) and w & 15 < 8:
+doubled no ovr ==>                         x['ovr'] = 2 ==>                         pass
+consume clears live ==>                     self.F[e] &= live[e] ==>                     self.F[e] = 0
+D never set ==>                     self.D[e] |= self.F[e] ==>                     pass
+D sets ovr at once ==>                     self.D[e] |= self.F[e] ==>                     x['ovr'] = self.F[e]
+start keeps tick flag ==>         if timer_started:\n ==>         if False:\n
+waiting keeps F ==>         if not active or abort or waiting: ==>         if not active or abort:
+stopped keeps F ==>         if not active or abort or waiting: ==>         if abort or waiting:
+ovclr wins ==>         if x['ovclr']:\n            self.ovr = 0\n        if x['ovr']:\n            self.ovr = 1 ==>         if x['ovr']:\n            self.ovr = 1\n        if x['ovclr']:\n            self.ovr = 0
+follow uses new S ==>         fol_D = self.tap_out(old_S) ==>         fol_D = self.B
+wprev frozen when stopped ==>         self.wprev = cc\n ==>         self.wprev = cc if active else self.wprev\n
+ld wb over rd ==>             if mode & 1:\n                self.put(rb, ea)\n            self.put(reg, rdata) ==>             self.put(reg, rdata)\n            if mode & 1:\n                self.put(rb, ea)
+st after wb ==>                 out['mem'] = (1, ea & 511, self.get(reg))\n                if mode & 1:\n                    self.put(rb, ea) ==>                 if mode & 1:\n                    self.put(rb, ea)\n                out['mem'] = (1, ea & 511, self.get(reg))
+pullh clears low ==> self.get(n) & 255 | b << 8 ==> b << 8
+ovr on full push ==>         else:\n            self.x['ovr'] = 1 ==>         else:\n            pass
+ovr on empty pull ==>             elif not hrx:\n                x['ovr'] = 1 ==>             elif not hrx:\n                pass
+smp restarts parity ==>                 self.tap(t)\n                self.PAR ^= t ==>                 self.tap(t)\n                self.PAR = t
+addi carry ==> self.flags(a + (sext(imm, 8) & M16)) ==> self.flags(a + (imm))
+cmpi borrow ==> self.flags(a + (~imm & M16) + 1) ==> self.flags(a + (~imm & M16))
+and clears CY ==>                 self.Z = int(r == 0)\n                if op != 8: ==>                 self.Z = int(r == 0)\n                self.CY = 0\n                if op != 8:
+rlc no carry in ==> 11: b << 1 | c, ==> 11: b << 1,
+rrc no carry in ==> 12: c << 15 | b >> 1 ==> 12: b >> 1
+call L ==>             self.L = (self.PC + 1) & 511 ==>             self.L = self.PC
+shcfg no wrst ==>             self.shcfg = v\n            self.word_restart() ==>             self.shcfg = v
+wrst keeps RUN ==> self.N, self.PAR, self.RUN = 0, self.tapcfg >> 2 & 1, 0 ==> self.N, self.PAR = 0, self.tapcfg >> 2 & 1
+LV not saved ==>         self.LV = lv\n ==>         pass\n
+diff on LV off ==> b = lv ^ (self.LV if self.shcfg >> 8 & 1 else 0) ==> b = lv ^ 0
+wend at 1-bit ==> n == 1 or (n == 0 and wl == 0) ==> n == 1
+xfer partial ==> xfer_ok = (not apush or htx) and (not apull or hrx) ==> xfer_ok = (not apush or htx) or (not apull or hrx)
+push before shift ==> self.txf.wr = state['S'] & 255 ==> self.txf.wr = self.S & 255
+Q7 LD in diff mode ==>                 self.LD = D                                     # Q7 ==>                 self.LD = self.val[pa]
+out shift fill ==>                     shift(1, D) ==>                     shift(0, D)
+out taps B not D ==>                     shift(1, D) ==>                     shift(1, D ^ inv)
+q LD ==>                 self.LD = v\n            else: ==>                 pass\n            else:
+f LD ==>                 self.val[pa], self.oe[pa], self.fol[pa] = D, 1, 1\n                self.LD = D ==>                 self.val[pa], self.oe[pa], self.fol[pa] = D, 1, 1
+Q5 q sees old PAR ==> v = (self.PAR, D ^ 1 ==> v = (self.PAR ^ int(s), D ^ 1
+Q6 no stuff tap ==>             self.tap(stuff)\n ==>             pass\n
+par not restarted ==> self.PAR = (podd if n == 0 else self.PAR) ^ t ==> self.PAR = self.PAR ^ t
+r1 mode ==>             self.RUN = min(self.RUN + 1, 7) if t else 0 ==>             self.RUN = min(self.RUN + 1, 7) if t else 1
+run saturates ==> self.RUN = min(self.RUN + 1, 7) if t == self.B else 1 ==> self.RUN = (self.RUN + 1 & 7) if t == self.B else 1
+z keeps follow ==>                 self.oe[pa], self.fol[pa] = 0, 0 ==>                 self.oe[pa] = 0
+t from new val ==> self.val[pb] = old_val[pb] ^ 1 if ab == 3 ==> self.val[pb] = old_val[pb] if ab == 3
+loop ignores transfer ==> loop_end = state['wend'] and not state['moved'] ==> loop_end = state['wend']
+exec obeys loop ==>         if rr == 0 or self.xm: ==>         if rr == 0:
+head end no skip ==>                 x['redirect'] = (self.PC + 2) & 511 ==>                 x['redirect'] = (self.PC + 1) & 511
+tail entry ==>                 x['redirect'] = (self.PC - 1) & 511 ==>                 x['redirect'] = self.PC
+swin always ==>             elif not self.trun or T < C: ==>             elif True:
+swin le ==>             elif not self.trun or T < C: ==>             elif not self.trun or T <= C:
+swin periodic ==>                 start = (P, 1) ==>                 start = (P, 0)
+start keeps FA ==>             self.trun, self.FA, self.PSC, self.skip = 1, 0, 0, 0 ==>             self.trun, self.PSC, self.skip = 1, 0, 0
+start keeps PSC ==>             self.trun, self.FA, self.PSC, self.skip = 1, 0, 0, 0 ==>             self.trun, self.FA, self.skip = 1, 0, 0
+Q9 PSC only counts when used ==>             self.PSC = self.PSC + 1 & 255                       # Q9 ==>             self.PSC = 0 if tcfg >> 8 & 3 in (0, 3) else self.PSC + 1 & 255
+Q13 tstop step ==>             self.trun = 0                                       # Q13: T holds from this clock on\n            return ==>             self.trun = 0; self.T = T - 1 if self.T else 0\n            return
+frac ==> self.FA, self.skip = fa & 255, fa >> 8 ==> self.FA, self.skip = fa & 255, 0
+step ends at watcher ==> if self.stepm and finished and not x['watch']: ==> if self.stepm and finished:
+swap keeps PC ==>             self.PC = (self.PC + (1 if self.IR >> 4 & 3 == 2 else -1)) & 511 ==>             pass
+fetch in arrival clock ==>                 if not arrive and not data_req:\n                    req = self.PC ==>                 if not data_req:\n                    req = self.PC
+host clr below ovf ==>         if h.clr_ovr:\n            self.ovr = 0\n        if h.rx_ovf:\n            self.ovr = 1 ==>         if h.rx_ovf:\n            self.ovr = 1\n        if h.clr_ovr:\n            self.ovr = 0
+stop keeps xm ==>             if self.xm:\n                self.xm = self.irv = self.mo_v = False ==>             if False:\n                self.xm = self.irv = self.mo_v = False
+run keeps halted ==>             self.run, self.stepm, self.halted = True, False, 0 ==>             self.run, self.stepm = True, False
+step keeps halted ==>             self.run, self.stepm, self.halted = True, True, 0 ==>             self.run, self.stepm = True, True
+run clears trap ==>             self.run, self.stepm, self.halted = True, False, 0 ==>             self.run, self.stepm, self.halted, self.trap = True, False, 0, 0
+Q1 false start ==>             if s:                   # Q1 ==>             if False:                   # Q1
+break waits ==>         self.rx_break = True\n        return ('bad' ==>         return ('bad'
+break resets parser ==>             if b == 0:\n                self.state = 'data' ==>             if False:\n                self.state = 'data'
+bad byte resets parser ==>             if b == 0:\n                self.state = 'data' ==>             self.state = 'data'
+bad op silent ==>                 self.need = 1\n            elif b == 0x74:\n                return ('sync',)\n            else:\n                return ('err',) ==>                 self.need = 1\n            elif b == 0x74:\n                return ('sync',)\n            else:\n                return None
+Q3 notice order ==> enumerate(range(0x80, 0x8D)) ==> reversed(list(enumerate(range(0x80, 0x8D))))
+Q4 pop with second byte ==>         if v == self.ESC:\n            self.second = self.ESC ==>         if v == self.ESC:\n            self.second = None
+stream switch 4 ==> self.served < 4 or ==> self.served < 5 or
+stream switch only when empty ==> (self.served < 4 or waiting == [self.cur]) ==> True
+stream order ==> (self.cur + 1 + e) & 3 ==> (self.cur + 3 - e) & 3
+served not reset ==>             self.served = 0\n ==>             pass\n
+rdy esc ==> lk.state in ('data', 'esc') ==> lk.state in ('data',)
+rdy level ==> .rxf.free() < 2 ==> .rxf.free() < 1
+host slot ==>         elif lk.wr_pend: ==>         elif lk.wr_pend and owner == 0:
+sig set wins ==> self.sig = (self.sig | s) & ~c & 255 ==> self.sig = (self.sig & ~c | s) & 255
+od high ==> oe |= (o & (v ^ 1) if od else o) ==> oe |= (o & (val[cfg & 3] ^ 1) if od else o)
+lfsr low wins ==>         for o in outs:\n            if o['lf_bit'] is not None: ==>         for o in reversed(outs):\n            if o['lf_bit'] is not None:
+lfsr write no block ==>                     self.lf_right = v & 1\n                return ==>                     self.lf_right = v & 1
+lfsr write low wins ==>         for o in outs:\n            if o['lf_wr']: ==>         for o in reversed(outs):\n            if o['lf_wr']:
+lfsr right ==> self.lfsr = self.lfsr >> 1 ^ ==> self.lfsr = self.lfsr >> 2 ^
+exec word FP ==>             self.FP = (self.PC + 1) & 511\n        if h.run: ==>             pass\n        if h.run:
+slotmap refused ==>                 if any(e.run or e.xm for e in eng): ==>                 if False:
+slotmap refused by xm ==>                 if any(e.run or e.xm for e in eng): ==>                 if any(e.run for e in eng):
+run refused by xm ==>                 if op in ('run', 'step') and self.eng[e].xm: ==>                 if False:
+EST waiting ==> self.waiting << 10 ==> 0 << 10
+rx ovf silent ==>                 pulses[act[1]].rx_ovf = True ==>                 pass
+lost word silent ==>             return int(lost), None, None ==>             return 0, None, None
