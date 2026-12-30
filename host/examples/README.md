@@ -16,6 +16,7 @@
 | [usb_hid.py](usb_hid.py) | `usb_ls.s` | USB low-speed HID device | see the file header |
 | [can.py](can.py) | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | [eth_arp.py](eth_arp.py) | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
+| [joybus.py](joybus.py) | `joybus_dev.s` | the chip is a game controller, the host sends the buttons ([how it was made](../../docs/demo_new_protocol.md)) | console or a stand-in, pull-up |
 | [tt_demoboard/cleo_uart_echo.py](tt_demoboard/cleo_uart_echo.py) | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../template/README.md#9-the-board)) | none |
 
 ## Start-up order
@@ -46,5 +47,6 @@ The Ethernet receiver samples on both clock edges, so its clock needs a duty cyc
 ## Tests
 
 - `sw/tests/test_host_examples.py` runs `uart.py`, `manchester.py` (two of its three lengths), `bridge.py` (both bridges), `can.py` and `eth_arp.py` against the simulator, and checks the start-up order and the two clock and PIO rules in every script.
+- `sw/tests/test_trial_joybus.py` runs `joybus.py` with a console model on the pins.
 - `sw/tests/test_demo_board.py` runs `cleo_uart_echo.py` at 50, 48, 40 and 25 MHz. No script has run on a board.
 - The same protocols on the RTL: `test/test_can.py`, `test/test_eth_rx.py` (loopback).

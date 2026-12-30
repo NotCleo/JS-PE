@@ -179,7 +179,7 @@ SPI ADC, read through iio: MCP3008 (healthy value 517) and MCP3550 (healthy valu
 | response one bit short (Cleo) | first data byte has 7 bits, the rest moves up | A wrong value, no error. | yes, next read | 40 ms | nobody |
 | MISO stuck at 0 (wire) | every bit read is 0 | 0, no error. | yes, next read | 40 ms to 70 ms | nobody |
 | MISO stuck at 1 (wire) | every bit read is 1 | **1023, no error**: the null bit, which is 1 here, is not looked at. | yes, next read | 40 ms to 60 ms | nobody |
-| never ready (MCP3550 data-ready bit) (Cleo) | data-ready bit 1, the old value 703710 behind it | **The old value without an error**: the data-ready bit is not looked at. | yes, next read | 590 ms to 630 ms | nobody |
+| never ready (MCP3550 data-ready bit) (Cleo) | data-ready bit 1, the old value 703710 behind it | **The old value without an error**: the data-ready bit is not looked at. | yes, next read | 130 ms | nobody |
 | MISO stuck at 1 (MCP3550) (wire) | every bit read is 1 | EIO: both overflow bits set. | yes, next read | 140 ms to 170 ms | driver |
 
 ### usbhid keyboard
@@ -243,9 +243,9 @@ OpenOCD's own JTAG code against `jtag_tap.s` on the RTL.
 | Fault | What Cleo did on the wire | What the driver did | Recovered? | Time | Layer that saw it |
 |---|---|---|---|---|---|
 | none (for comparison) | healthy TAP | Chain scan finds IDCODE 0x1C1E0001; scans of the user register are right. | - | 2.5 ms* | - |
-| wrong IDCODE (Cleo) | IDCODE 0x1BADC0D1 | "UNEXPECTED: 0x1badc0d1", then "Trying to use configured scan chain anyway": it goes on, exit code 0. | yes, in a new session with a healthy device | 3.0 ms* | JTAG chain check |
+| wrong IDCODE (Cleo) | IDCODE 0x1BADC0D1 | "UNEXPECTED: 0x1badc0d1", then "Trying to use configured scan chain anyway": it goes on, exit code 0. | yes, in a new session with a healthy device | 2.5 ms* | JTAG chain check |
 | TDO stuck at 0 (wire) | TDO shorted to ground until the first OpenOCD has ended | "scan chain interrogation failed: all zeroes", then goes on; every scan reads 0, exit code 0. | yes, in a new session | 2.6 ms* | JTAG chain check |
-| wrong IR length (Cleo) | instruction register of 5 bits, OpenOCD is told 4 | "IR capture error at bit 4, saw 0x21", then goes on; **instructions arrive shifted, the IDCODE scan reads 0**, exit code 0. | yes, in a new session with a healthy device | 3.0 ms* | JTAG chain check |
+| wrong IR length (Cleo) | instruction register of 5 bits, OpenOCD is told 4 | "IR capture error at bit 4, saw 0x21", then goes on; **instructions arrive shifted, the IDCODE scan reads 0**, exit code 0. | yes, in a new session with a healthy device | 2.6 ms* | JTAG chain check |
 
 <!-- driver_bench:end -->
 

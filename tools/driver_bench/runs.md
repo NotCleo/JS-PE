@@ -989,12 +989,12 @@ Run 2: the same result as run 1, 60 ms.
 Run 1
 
 ```text
-first   value 703710, 630 ms
-second  value 1193046, 500 ms
+first   value 703710, 130 ms
+second  value 1193046, 130 ms
 wire    [no clocks] [00 00 00 00 > 85 5E 6F 7F]
 ```
 
-Run 2: the same result as run 1, 590 ms.
+Run 2: the same result as run 1, 130 ms.
 
 ## mcp320x/miso1-3550: MISO stuck at 1 (MCP3550)
 
@@ -1475,7 +1475,7 @@ Run 1
 ```text
 first   value 1badc0d1
 second  value 1c1e0001
-time    149025 clk on the pads, OpenOCD's exit code 0
+time    127120 clk on the pads, OpenOCD's exit code 0
 wire    IDCODE 0x1BADC0D1
 log     Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)
 log     Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)
@@ -1513,7 +1513,7 @@ Run 1
 ```text
 first   value 00000000
 second  value 1c1e0001
-time    149865 clk on the pads, OpenOCD's exit code 0
+time    127960 clk on the pads, OpenOCD's exit code 0
 wire    IDCODE 0x1C1E0001
 log     Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)
 log     Error: IR capture error at bit 4, saw 0x21 not 0x...3

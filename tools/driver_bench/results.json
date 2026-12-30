@@ -2708,12 +2708,12 @@
    "first": {
     "error": null,
     "value": "703710",
-    "s": 0.63
+    "s": 0.13
    },
    "second": {
     "error": null,
     "value": "1193046",
-    "s": 0.5
+    "s": 0.13
    },
    "good": "1193046",
    "wire": "[no clocks] [00 00 00 00 > 85 5E 6F 7F]",
@@ -2724,12 +2724,12 @@
    "first": {
     "error": null,
     "value": "703710",
-    "s": 0.59
+    "s": 0.13
    },
    "second": {
     "error": null,
     "value": "1193046",
-    "s": 0.48
+    "s": 0.13
    },
    "good": "1193046",
    "wire": "[no clocks] [00 00 00 00 > 85 5E 6F 7F]",
@@ -4859,7 +4859,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 149025,
+   "clk": 127120,
    "exit": 0
   },
   {
@@ -4880,7 +4880,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 149025,
+   "clk": 127120,
    "exit": 0
   }
  ],
@@ -4901,7 +4901,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 149865,
+   "clk": 127960,
    "exit": 0
   },
   {
@@ -4920,7 +4920,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 149865,
+   "clk": 127960,
    "exit": 0
   }
  ],
