@@ -63,7 +63,7 @@ The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-num
 - Language: [instruction set](isa.md#7-assembler). Building an image from several programs: [protocols](protocols.md#5-building-an-image).
 
 ```sh
-python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
+mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
 # 8 words, 1 engines, 1 deadlines ok
 ```
 
@@ -245,7 +245,7 @@ dune exec bin/generate.exe -- -o build all
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
 | [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of power.md |
 | [pwr_rec.py](../scripts/pwr_rec.py) | pytest plugin: records the stimulus of the power workloads through the host link |
-| [repo_tree.py](../scripts/repo_tree.py) | writes the top-level tree of README.md and checks that every top-level folder and file is in it |
+| [repo_tree.py](../scripts/repo_tree.py) | writes the folder tree of README.md and checks that every top-level folder is in it |
 | [scn_calls.py](../scripts/scn_calls.py) | scenario runs that no ready-made test covers |
 | [scn_load.py](../scripts/scn_load.py) | loads every scenario image through the host-link model and counts the clocks; `check` finds two CRC users or code in the data region |
 | [scn_rec.py](../scripts/scn_rec.py) | pytest plugin: records the ISS of every test chip that boots a wanted image |

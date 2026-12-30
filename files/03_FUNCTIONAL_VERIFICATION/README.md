@@ -30,7 +30,7 @@
 | [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 9.6 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 5.1 kB |
 | [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 83.0 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 37.9 kB |
+| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 38.3 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |
@@ -55,7 +55,7 @@
 | [sw/tests/test_concurrent.py](../../sw/tests/test_concurrent.py) | simulator test: CAN and UART on four engines at once | repository | 4.7 kB |
 | [sw/tests/test_crc32.py](../../sw/tests/test_crc32.py) | simulator test: CRC-32 program against zlib | repository | 4.9 kB |
 | [sw/tests/test_demo_board.py](../../sw/tests/test_demo_board.py) | the demo-board UART echo script on a fake RP2350 | repository | 3.0 kB |
-| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 8.9 kB |
+| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 10.0 kB |
 | [sw/tests/test_ei1.py](../../sw/tests/test_ei1.py) | simulator test: seeded random fault campaigns | repository | 5.4 kB |
 | [sw/tests/test_eth.py](../../sw/tests/test_eth.py) | simulator test: RMII / MII transmit probe | repository | 13.0 kB |
 | [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 3.2 kB |

@@ -129,7 +129,26 @@ def mermaid_blocks_are_found(tmp_path, monkeypatch):
     assert [m.split(": ")[0] for m in out] == ["a.md:3", "docs/b.md:3"]
 
 
+def small_tables_match_their_pages(tmp_path, monkeypatch):
+    # README's power, timing and area figures: one that is not on the linked page fails, also as part of a longer number (D626)
+    monkeypatch.chdir(tmp_path)
+    cell = "<td>\n\n**[X](docs/%s.md)**\n\n| a | b |\n|---|---|\n%s\n</td>\n"
+    rows = "| x | %s |\n| y | 2.5 mW |\n| z | 33 473 |\n"
+    for name in ("power", "timing", "area"):
+        put(tmp_path / ("docs/%s.md" % name), "| 11.5 mW | 2.5 mW | 33\u00a0473 |\n")
+    page = "## Power, timing and area\n\n<table><tr>\n" + "".join(cell % (n, rows % "%s") for n in ("power", "timing", "area")) + "</tr></table>\n\n## Licence\n"
+    put(tmp_path / "README.md", page % (("11.5 mW",) * 3))
+    out = []
+    doc_lint.check_small_tables(out)
+    assert out == []
+    put(tmp_path / "README.md", page % ("11.5 mW", "1.5 mW", "11.6 mW"))
+    doc_lint.check_small_tables(out)
+    assert out == ["README.md: 1.5 mW is not in docs/timing.md", "README.md: 11.6 mW is not in docs/area.md"]
+
+
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
+    (tmp_path / "small").mkdir()
+    small_tables_match_their_pages(tmp_path / "small", monkeypatch)
     (tmp_path / "mermaid").mkdir()
     mermaid_blocks_are_found(tmp_path / "mermaid", monkeypatch)
     (tmp_path / "count").mkdir()
