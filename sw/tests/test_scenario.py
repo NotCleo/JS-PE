@@ -370,7 +370,7 @@ def test_board_export(tmp_path):
 
 def test_backends_honoured(tmp_path):
     with pytest.raises(S.Conflict) as x:
-        S.run(os.path.join(SCN_DIR, "uart_monitor.yaml"), backend="rtl")
+        S.run(os.path.join(SCN_DIR, "usb_enum.yaml"), backend="rtl")
     assert "not in the scenario's backends" in x.value.msgs[0]
 
 
@@ -383,3 +383,39 @@ def test_board_export_releases_unmodelled_partner(tmp_path):
     d = json.load(open(j))
     assert d["rp_ui"] == [3] and "ui_in[7]" in d["pmod"] and "ui_in7" not in d["levels"]
     assert any("operator" in s and "ui_in[7]" in s["operator"] for s in d["steps"])
+
+
+# ---------------- rules of a whole image (host/image_rules.py) ----------------
+def test_open_drain_on_uo_is_refused(tmp_path):
+    msgs = rejects(two(tmp_path, stub(0, 0, ".pad uo2, p0, od"), stub(1, 8)), "uo_out[2] (E0) is marked od")
+    assert len(msgs) == 1 and "needs a uio pin" in msgs[0]
+    S.check(S.load(two(tmp_path, stub(0, 0, ".pad uio2, p0, od"), stub(1, 8, ".pad uo2, p0"))))
+
+
+MIXED = """
+name: mixed
+%s
+programs:
+  - {file: uart_tx.s, engines: [0], D: {CLK_HZ: %d}}
+  - {file: %s, engines: [1], D: {ENG: 1, ORG: 300%s}}
+expect: [{clean: ovr}]
+timeout: 10
+"""
+
+
+@pytest.mark.parametrize("clk", ["", "clk_hz: 40000000"])
+def test_mixed_clocks_are_refused(tmp_path, clk):
+    msgs = rejects(write(tmp_path, MIXED % (clk, 40000000, "i2c_ctrl.s", ", TLOW: 58")), "i2c_ctrl.s has no CLK_HZ")
+    assert len(msgs) == 1 and "-D i2c_ctrl.s:THIGH=" in msgs[0] and "TLOW" not in msgs[0]
+    S.check(S.load(write(tmp_path, MIXED % (clk, 40000000, "i2c_ctrl.s", ", TLOW: 58, THIGH: 26"))))     # times given
+    S.check(S.load(write(tmp_path, MIXED % (clk, 40000000, "quad.s", ""))))                              # no time of its own
+
+
+def test_mixed_clock_rule_leaves_50_mhz_alone(tmp_path):
+    S.check(S.load(write(tmp_path, MIXED % ("", 50000000, "i2c_ctrl.s", ""))))
+
+
+def test_own_program_without_a_clock_constant(tmp_path):
+    text = MIXED % ("", 48000000, "own.s", "")
+    p = write(tmp_path, text.replace(", D: {ENG: 1, ORG: 300}", ""), {"own.s": stub(1, 300)})
+    rejects(p, "own.s has no CLK_HZ and the chip runs at 48000000 Hz")
