@@ -10,6 +10,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd)
 cache=${CLEO_BENCH_CACHE:-$(dirname "$repo")/driver-bench-cache}
 image=cleo-driver-bench name=${CLEO_BENCH_NAME:-cleo-driver-bench}
+lock=${CLEO_LOCK:-/tmp/driver-bench.lock}
 mkdir -p "$cache/dl" "$cache/out"
 kvm=()
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then kvm=(--device /dev/kvm --group-add "$(stat -c %g /dev/kvm)"); fi
@@ -37,9 +38,9 @@ box() {
   wait $!
 }
 
-# the guest and the simulator are one light job (2 vCPUs, one process); the RTL part takes the lock of heavy jobs
+# the guest and the simulator are one light job (2 vCPUs, one process); the RTL part takes the lock CLEO_LOCK, for other heavy jobs to share
 vm() { box none 3 pypy3 tools/driver_bench/bench.py matrix "$@"; }
-rtl() { (name=$image-rtl; flock 9; box none "${J:-6}" bash tools/driver_bench/openocd.sh "$@") 9> /tmp/cleo-heavy.lock; }
+rtl() { (name=$image-rtl; flock 9; box none "${J:-6}" bash tools/driver_bench/openocd.sh "$@") 9> "$lock"; }
 
 repro() {
   name=$image-repro

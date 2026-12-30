@@ -46,23 +46,6 @@ class Lm75:
         return r[(self.k - 1) % len(r)]
 
 
-class Tmp102(Lm75):
-    # as above, two-byte registers; bits the part never lets a write change: CONF resolution and alert
-    CONF = (0x60, 0xA0)
-
-    def write(self, data):
-        super().write(data)
-        if self.ptr == 1 and len(data) > 1:
-            self.regs[1][0] = self.regs[1][0] & 0x9F | 0x60
-            self.set(self.mdeg)
-
-    def set(self, mdeg):
-        # 0.0625 degrees per step; extended mode (CONF bit 4, which the kernel driver sets) has 13 bits instead of 12
-        self.mdeg = mdeg
-        v = mdeg * 16 // 1000 << (3 if self.regs[1][1] & 0x10 else 4) & 0xFFFF
-        self.regs[0] = [v >> 8, v & 255]
-
-
 class Regs:
     # the RP2350's part for parts with a byte pointer that counts up: 24C02, DS1307; inc = False: PCA9554
     # at_stop: a write counts only when its STOP comes (24C02); without: from each ACK on (DS1307, by its data sheet)
@@ -133,8 +116,8 @@ class Target:
         self.buf, self.reading, self.nread = [], False, 0
         self.cut = None                                 # data bytes kept when the chip NACKs one of a write
         self.short = 0                                  # the bench holds SDA low (a fault outside the chip)
-        # a second controller pulls SDA low: rival = (which START from now on, which bit after it)
-        self.rival, self.pulled, self.nbit, self.nstart = None, 0, 0, 0
+        # a second controller pulls SDA low: other_ctl = (which START from now on, which bit after it)
+        self.other_ctl, self.pulled, self.nbit, self.nstart = None, 0, 0, 0
         self.fw = None
         self.pace = 0.0005
         self.wave = []                                  # (clk, guest ns or None, bus scl, bus sda, chip scl, chip sda)
@@ -194,10 +177,10 @@ class Target:
     def edge(self, line, v, ns):
         if line == "scl":
             self.gscl = v
-            if not v and self.rival is not None:        # bits are counted from START, the ACK is bit 8
-                self.pulled = int((self.nstart, self.nbit) == self.rival)
-                if (self.nstart, self.nbit) > self.rival:
-                    self.rival = None
+            if not v and self.other_ctl is not None:        # bits are counted from START, the ACK is bit 8
+                self.pulled = int((self.nstart, self.nbit) == self.other_ctl)
+                if (self.nstart, self.nbit) > self.other_ctl:
+                    self.other_ctl = None
                 self.nbit += 1
         else:
             if not v and self.levels() == (1, 1):       # START
