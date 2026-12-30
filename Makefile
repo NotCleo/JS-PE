@@ -139,9 +139,10 @@ REF ?= dc6012e
 equiv: ## sequential equivalence of src/ against REF=<tag>
 	@PATH=$(OSS):$$PATH python3 scripts/equiv.py $(REF)
 
-scenario: ## run scenario S=<yaml> (BACKEND=iss|rtl|board)
+PADS = SIM_BUILD=sim_build/sigrok/build JSPE_DEFINES=-DJSPE_SIGROK FST= COCOTB_PLUSARGS=+vcd=$(abspath $(VCD))
+scenario: ## run scenario S=<yaml> (BACKEND=iss|rtl|board; rtl: VCD=<file> records the pads)
 ifeq ($(BACKEND),rtl)
-	@$(MAKE) -s -C test JSPE_MEM=$(MEM) COCOTB_TEST_MODULES=test_scenario SCENARIO=$(abspath $(S)) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
+	@$(MAKE) -s -C test JSPE_MEM=$(MEM) $(if $(VCD),$(PADS)) COCOTB_TEST_MODULES=test_scenario SCENARIO=$(abspath $(S)) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 else
 	@python3 host/scenario.py $(S) --backend $(or $(BACKEND),iss) --out build
 endif
