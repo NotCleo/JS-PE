@@ -185,7 +185,7 @@ unknown = link.recv(0)
 | Step | Time |
 |---|---|
 | from an empty branch to the pass on the RTL and in the reference decoder | 21 min |
-| the replay of sections 4 to 7, `./cleo.sh demo-joybus J=4` on a laptop | 1 min 49 s |
+| the replay of sections 4 to 7, `./cleo.sh demo-joybus J=4` on a laptop, without about a minute of waiting for another job | 1 min 49 s |
 
 - The 21 minutes include reading the guide, the instruction set and the public descriptions, the tests, and about 6 minutes in which the first RTL run waited for another job. An LLM did the work; [AI usage](ai_usage.md) says how we work with it. A person new to the chip will need longer.
 - This page, the links and the checks of the documents came after that.
