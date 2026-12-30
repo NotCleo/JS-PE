@@ -26,10 +26,10 @@
 | [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | decodes recorded pads with sigrok, writes `docs/verification.md` | repository | 21.1 kB |
 | [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.7 kB |
 | [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 4.8 kB |
-| [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 3.6 kB |
+| [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 4.2 kB |
 | [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 10.5 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 7.5 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 84.1 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 89.0 kB |
 | [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 38.3 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 519 B |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
