@@ -113,6 +113,7 @@ Who does what:
 > **Run Cleo or add a protocol:** [template/README.md](template/README.md): install on any machine, run every existing protocol, write your own, wire it to the board.
 
 - [Demo video (2.5 min)](https://notcleo.github.io/cleo-gallery/#video)
+- Every task in one script, from the first check to the layout: [`./cleo.sh list`](cleo.sh)
 - With Docker: get the submitted version, then run the quick check, then a UART echo on the simulator and on the RTL.
 
   ```sh
@@ -287,6 +288,7 @@ The doc check fails if a top-level folder or file is missing here.
 ├── Makefile           # every command, listed by make help
 ├── PROGRESS.md        # progress log of the AI-assisted work
 ├── README.md          # this page
+├── cleo.sh            # one script for every task, ./cleo.sh list
 ├── info.yaml          # Tiny Tapeout project file: pins, sources, tiles
 ├── requirements.lock  # the same packages with hashes
 └── requirements.txt   # every Python package with its version

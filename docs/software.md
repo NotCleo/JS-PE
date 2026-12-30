@@ -21,6 +21,7 @@ The tools around the chip: an assembler that checks timing, a simulator that is 
 | Tool | Input | Output | Command |
 |---|---|---|---|
 | [Assembler](../sw/jspe_asm.py) | `.s` programs, `-D` options | `.bin` image, `.hex`, `.lst` with timing bounds | `python3 sw/jspe_asm.py <program>.s -o build/<name>` |
+| [Task runner](../cleo.sh) | a task name and settings | the commands, their results, PASS or FAIL | `./cleo.sh list` |
 | [Simulator (ISS)](../sw/jspe_iss.py) | an image and pad levels | pads, streams and events, clock by clock | used by `make swtest` and the scenarios |
 | [Read-before-write lint](../sw/jspe_lint.py) | a running simulation | a warning or an error | `JSPE_LINT=error python3 -m pytest ...` |
 | [ISA generator](../sw/gen_isa.py) | [isa.yaml](spec/isa.yaml) | encodings for assembler, simulator, RTL and proofs | `python3 sw/gen_isa.py --check` |
@@ -208,6 +209,7 @@ dune exec bin/generate.exe -- -o build all
 
 | Script | Does |
 |---|---|
+| [cleo.sh](../cleo.sh) | one entry point for every task: runs the make targets and scripts, shows what to expect and a result |
 | [ai_tokens.py](../scripts/ai_tokens.py) | tokens and sessions per model from the local session logs, totals only; writes the token table in ai_usage.md |
 | [ai_usage.py](../scripts/ai_usage.py) | tokens per project stage from the local session logs (source of the early days in ai_tokens.py) |
 | [area.py](../scripts/area.py) | cell count and area per module with yosys (`make area`) |
@@ -238,6 +240,7 @@ dune exec bin/generate.exe -- -o build all
 | [power_scn.py](../scripts/power_scn.py) | power per scenario: records the stimulus, groups the scenarios, replays them, makes the table |
 | [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
 | [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
+| [program_tests.py](../scripts/program_tests.py) | finds the tests and the proof blocks of a program in the tables of protocols.md, for cleo.sh |
 | [program_sizes.py](../scripts/program_sizes.py) | writes and checks the table of program sizes and load times in [docs/spec/programs/](spec/programs/README.md) |
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
 | [pwr_doc.py](../scripts/pwr_doc.py) | writes the "Per scenario" part of power.md |

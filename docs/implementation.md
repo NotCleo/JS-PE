@@ -233,7 +233,7 @@ How exact a UART has to be:
 | [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level<br>with three seeds | 1 h 30 min to 2 h 10 min |
 | [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
-| [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet | about 1 min |
+| [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet, quick tasks of<br>[cleo.sh](../cleo.sh) | about 1 min |
 | [spice](../.github/workflows/spice.yaml) | push that touches the circuits or<br>the wiring page | every external circuit in ngspice<br>against its calculation | about 1 min |
 | [freeze](../.github/workflows/freeze.yaml) | main, and pull requests that<br>touch<br>`src/` or `info.yaml` | `src/` and `info.yaml` equal the tag<br>`rtl-freeze` | under 1 min |
 | [workspace](../.github/workflows/workspace.yaml) | main, and pull requests that<br>touch the<br>image, the [guide](../template/README.md), scripts or<br>tools | the Docker image on two processors, and<br>the guide followed step by step | 1 h 30 min to 2 h 30 min |
