@@ -15,7 +15,7 @@
 | `top.gls.v` | netlist that was simulated | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030517758) | 6.4 MB |
 | [gl_netlist.py](../../scripts/gl_netlist.py) | fetches that netlist by range reads | repository | 3.5 kB |
 | [gl_all.py](../../scripts/gl_all.py) | runs every test as its own gate-level simulation | repository | 6.2 kB |
-| [Makefile](../../test/Makefile) | gate-level build | repository | 4.7 kB |
+| [Makefile](../../test/Makefile) | gate-level build | repository | 4.8 kB |
 | [gl_rand.v](../../test/gl_rand.v) | random power-up of the flip-flops | repository | 638 B |
 | [sdf_prep.py](../../scripts/sdf_prep.py) | SDF rewrite for Icarus | repository | 6.8 kB |
 | [sdf_log.py](../../scripts/sdf_log.py) | SDF log filter | repository | 1.1 kB |

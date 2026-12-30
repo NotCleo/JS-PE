@@ -14,7 +14,7 @@
 | [WAVEFORMS/](WAVEFORMS/README.md) | waveform policy | here |  |
 | [sw/jspe_iss.py](../../sw/jspe_iss.py) | cycle-accurate instruction set simulator (golden model) | repository | 62.1 kB |
 | [sw/jspe_asm.py](../../sw/jspe_asm.py) | assembler | repository | 44.0 kB |
-| [test/Makefile](../../test/Makefile) | simulation build, run by `make test` | repository | 4.7 kB |
+| [test/Makefile](../../test/Makefile) | simulation build, run by `make test` | repository | 4.8 kB |
 | [test/interop_arp_rtl.py](../../test/interop_arp_rtl.py) | Linux ARP against the RTL over a TAP device | repository | 8.5 kB |
 | [test/interop_openocd.py](../../test/interop_openocd.py) | OpenOCD as the JTAG / SWD host | repository | 10.5 kB |
 | [test/interop_usbip.py](../../test/interop_usbip.py) | USB/IP export of the USB device on the simulator | repository | 6.2 kB |
@@ -55,7 +55,7 @@
 | [sw/tests/test_concurrent.py](../../sw/tests/test_concurrent.py) | simulator test: CAN and UART on four engines at once | repository | 4.7 kB |
 | [sw/tests/test_crc32.py](../../sw/tests/test_crc32.py) | simulator test: CRC-32 program against zlib | repository | 4.9 kB |
 | [sw/tests/test_demo_board.py](../../sw/tests/test_demo_board.py) | the demo-board UART echo script on a fake RP2350 | repository | 3.0 kB |
-| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 10.7 kB |
+| [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 11.0 kB |
 | [sw/tests/test_ei1.py](../../sw/tests/test_ei1.py) | simulator test: seeded random fault campaigns | repository | 5.4 kB |
 | [sw/tests/test_eth.py](../../sw/tests/test_eth.py) | simulator test: RMII / MII transmit probe | repository | 13.0 kB |
 | [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 3.2 kB |
