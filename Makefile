@@ -88,15 +88,17 @@ power-replay: $(IVL)/vvp ## power workloads, inputs from the ISS, netlist output
 	@mkdir -p build/pwr; cd test && PWD=$(CURDIR)/test $(MAKE) -s $(RPL_ARGS) sim_build/gl_power/sim.vvp > $(CURDIR)/build/pwr/compile.log 2>&1 || { tail -20 $(CURDIR)/build/pwr/compile.log; exit 1; }
 	@GL_MAKE="$(RPL_ARGS)" python3 scripts/power_scn.py replay -j $(J) --shard $(SHARD)
 
-# back-annotated gate level (D454): build/sdf/flow.sdf = slow-corner SDF of the netlist's GDS run
+# back-annotated gate level (D454): build/sdf/flow.sdf = SDF of the netlist's GDS run at one corner; SDF_COL=min for the
+# fast corner (shortest delays, D635), max for the slow one
+SDF_COL ?= max
 SDF = $(CURDIR)/build/sdf
 CELLS_V = $(addprefix $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_,udp.v stdcell.v)
 sdf-cases: $(IVL)/vvp ## directed cases: what Icarus applies from an SDF file, and the timing checkers
 	@mkdir -p $(SDF); cd test && $(IVL)/iverilog -g2012 -gspecify -ginterconnect -Tmax -s tb -o $(SDF)/cases.vvp $(CELLS_V) sdf_check.v sdf_cases.v > $(SDF)/cases.log 2>&1 && \
 	 $(IVL)/vvp -n $(SDF)/cases.vvp | tee -a $(SDF)/cases.log | grep -v finish; grep -q "SDF cases: ok" $(SDF)/cases.log
-sdf: $(IVL)/vvp ## one test with the slow-corner SDF: T=<module>.<test>
-	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF)
-	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) SDF_VERBOSE="-sdf-verbose $(SDF_ARGS)" COCOTB_TEST_MODULES=$(basename $(T)) \
+sdf: $(IVL)/vvp ## one test with the layout delays: T=<module>.<test> (SDF_COL=min: fast corner)
+	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF) $(SDF_COL)
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) JSPE_SDF_COL=$(SDF_COL) SDF_VERBOSE="-sdf-verbose $(SDF_ARGS)" COCOTB_TEST_MODULES=$(basename $(T)) \
 	 COCOTB_TEST_FILTER="\.$(patsubst .%,%,$(suffix $(T)))$$" COCOTB_RESULTS_FILE=$(SDF)/$(T).xml 2>&1 | python3 scripts/sdf_log.py $(SDF)/$(T).log
 	@python3 scripts/test_summary.py $(SDF)/$(T).xml $(SDF)/$(T).log $(NOW)
 

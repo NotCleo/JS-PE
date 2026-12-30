@@ -55,11 +55,11 @@ endif
 
 VERILOG_SOURCES += $(SRAM_MODELS)
 COMPILE_ARGS    += -DSIM $(JSPE_DEFINES)
-# JSPE_SDF=<dir written by scripts/sdf_prep.py>: back-annotated gate level (D454)
+# JSPE_SDF=<dir written by scripts/sdf_prep.py>: back-annotated gate level (D454), delay column JSPE_SDF_COL
 ifeq ($(JSPE_SDF),)
 COMPILE_ARGS    += -DFUNCTIONAL
 else
-COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -Tmax
+COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -T$(or $(JSPE_SDF_COL),max)
 VERILOG_SOURCES := $(patsubst %/gate_level_netlist.v,$(JSPE_SDF)/net.v,$(patsubst %/RM_IHPSG13_1P_512x16_c2_bm_bist.v,$(JSPE_SDF)/sram.v,$(VERILOG_SOURCES))) $(PWD)/sdf_check.v $(JSPE_SDF)/checks.v
 COCOTB_PLUSARGS += +sdf=$(JSPE_SDF)/top.sdf $(SDF_VERBOSE)
 endif
