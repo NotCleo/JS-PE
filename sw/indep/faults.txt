@@ -71,7 +71,7 @@ fetch in arrival clock ==>                 if not arrive and not data_req:\n    
 host clr below ovf ==>         if h.clr_ovr:\n            self.ovr = 0\n        if h.rx_ovf:\n            self.ovr = 1 ==>         if h.rx_ovf:\n            self.ovr = 1\n        if h.clr_ovr:\n            self.ovr = 0
 stop keeps xm ==>             if self.xm:\n                self.xm = self.irv = self.mo_v = False ==>             if False:\n                self.xm = self.irv = self.mo_v = False
 run keeps halted ==>             self.run, self.stepm, self.halted = True, False, 0 ==>             self.run, self.stepm = True, False
-step clears halted ==>             self.run, self.stepm = True, True ==>             self.run, self.stepm, self.halted = True, True, 0
+step keeps halted ==>             self.run, self.stepm, self.halted = True, True, 0 ==>             self.run, self.stepm = True, True
 run clears trap ==>             self.run, self.stepm, self.halted = True, False, 0 ==>             self.run, self.stepm, self.halted, self.trap = True, False, 0, 0
 Q1 false start ==>             if s:                   # Q1 ==>             if False:                   # Q1
 break waits ==>         self.rx_break = True\n        return ('bad' ==>         return ('bad'

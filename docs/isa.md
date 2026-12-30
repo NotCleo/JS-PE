@@ -23,6 +23,7 @@ Every instruction is `guard : operation`: the engine holds it until the guard is
 - [15. Common mistakes](#15-common-mistakes)
 - [16. Background](#16-background)
 - [17. Endianness and bit order](#17-endianness-and-bit-order)
+- [18. Fine points](#18-fine-points)
 
 - Machine-readable source for the assembler, the ISS and the RTL decoder: [docs/spec/isa.yaml](spec/isa.yaml) (67 instruction entries, 6 formats, 15 configuration registers).
 - [sw/gen_isa.py](../sw/gen_isa.py) generates [sw/isa_def.py](../sw/isa_def.py) and [src/jspe_isa.vh](../src/jspe_isa.vh) from it, and the formal decoder check (`formal/fv_seq_dec.v`, k=1) proves the RTL decoder matches it.
@@ -32,7 +33,7 @@ Every instruction is `guard : operation`: the engine holds it until the guard is
 - Each engine holds one armed instruction `guard : operation`.
 - It waits until the guard is true, does the whole operation in that clock, and the next instruction is armed 1 clk later if it was prefetched (else 2–5 clk with the default slot map).
 - Formats without a guard field act as `always`. Two watchers can preempt any wait.
-- Pin edges and timer events that occur while the engine is busy are latched and answered late; a second one while the first is pending sets the sticky OVR flag.
+- Pin edges and timer events that occur while the engine is busy are latched and answered late. If a second one came while the first was pending, the instruction that takes the event sets the sticky OVR flag.
 - Section 10 follows one edge through the chip clock by clock.
 
 ## 2. Formats
@@ -1203,3 +1204,20 @@ The `.bin` image starts with the text `JSPE`, a version byte (1), a zero byte an
 
 - Many programs have a build option for the other order, for example `-D MSB=1` for UART. [protocols](protocols.md) lists the options.
 - Where a protocol sends its bytes in another order than its bits, the host or the program orders the bytes. The Modbus CRC, for example, goes out low byte first.
+
+## 18. Fine points
+
+A second model was written from these documents alone ([verification 20](verification.md#20-independent-reference-model)). Where it had to guess, this is what the chip does.
+
+| Case | What the chip does |
+|---|---|
+| `shin` and `pK <- q` in one<br>instruction | The input bit is sampled first. `q` then shows the parity or<br>the inverted bit with that bit included. |
+| The same with `q` = stuff bit | B and RUN are updated twice: with the sampled bit, then with<br>the stuff bit. So B is the inverted sample, and RUN starts<br>again at the stuff bit. PAR and the LFSR take the sampled bit<br>only. |
+| `tstop` in the clock in which T<br>would count or reload | T keeps its value: the count step of that clock is dropped, as<br>it is for a start. |
+| A second event while the first is<br>pending | OVR is set when an instruction takes the event, not when the<br>second one arrives. If nothing takes it, OVR stays 0. |
+| A host write to a register, a<br>signal flag or the RX FIFO | The new value is there in the clock after the stop bit of the<br>last byte is sampled. |
+| `EXEC`, `RUN` or `STEP` refused by<br>the host link | Decided when the stop bit of the last byte is sampled. If the<br>transmitter is free, the pad starts the notice 2 clocks later. |
+| `STEP` and a watcher | A watcher that fires does not count as the instruction: the<br>engine still executes one. Each pass of a `rep` counts as one. |
+| `STEP` after a `halt` | It clears the `halted` flag, as `RUN` does, so the next `halt`<br>sends its notice again. |
+| The host line is low when reset<br>ends | The input synchronizers start at 0, so a start bit begins at<br>once. If the line is still low 8 clocks later, a byte is read. |
+| Host register PINS | It shows the levels before the input filter, also for pins with<br>the filter on. Guards and jumps use the filtered level. |

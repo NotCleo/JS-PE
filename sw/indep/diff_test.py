@@ -25,7 +25,7 @@ ISA = yaml.safe_load(open(os.path.join(ROOT, 'docs/spec/isa.yaml')))
 INS = {i['name']: i for i in ISA['instructions']}
 ESC = 0x1B
 HANDLER = 120                                                    # offset of the watcher handler of an engine
-LEVELS = {'single': 1, 'short': 1, 'long': 1, 'chip': 4, 'link': 2}        # engines in use
+LEVELS = {'directed': 1, 'single': 1, 'short': 1, 'long': 1, 'chip': 4, 'link': 2}        # engines in use
 RATE_FROM = 60 + 5 * 160                                         # the link runs at 4 clk per bit from here
 JF = [n for n, i in INS.items() if i['format'] == 'JF']
 UNDEFINED = [0xC080, 0xCD80, 0xCF00, 0xD600, 0xD870, 0xDA00, 0xDAC0, 0xDB00, 0xF0C0, 0xF340, 0xF3C0, 0xF801, 0xF901,
@@ -140,6 +140,33 @@ class Gen:
         both = r.random() < .15
         return [self.pin(2, both or first), self.pin(3, both or not first)]
 
+    def show(self, flags=('jz', 'jc', 'jb', 'jpar', 'jrun', 'jw', 'jovr', 'jmis')):
+        """A flag on a pin: toggle p0 or p1 unless it is set."""
+        r = self.r
+        return [enc(r.choice(flags), rel=1), enc('pin', pb=r.randrange(2), ab=3)]
+
+    def idiom(self):
+        """Short sequences that bring rare states to a pad."""
+        r, c = self.r, self.r.randrange(7)
+        toggle = enc('pin', pb=r.randrange(2), ab=3)
+        if c == 0:                                                # a jmp behind a wait is folded
+            return [self.pin(g=self.often), enc('jmp', rel=0), toggle]
+        if c == 1:                                                # overrun by a full or an empty FIFO
+            x = r.choice(['push', 'evt', 'pull'])
+            return [enc('ovclr')] + [self.one(x) & ~15 for _ in range(r.randint(1, 6))] + self.show(['jovr'])
+        if c == 2:                                                # late and doubled events
+            return [enc('ovclr')] + [toggle] * r.randint(2, 9) + [self.one('ovclr') & ~15 | self.often] + self.show(['jovr'])
+        if c == 3:
+            return [enc('ovclr')] + [toggle] * r.randint(2, 9) + [self.pin(g=self.often)] + self.show(['jovr'])
+        if c == 4:                                                # carry and zero of the ALU
+            return [self.one(r.choice(ALU + ['addi', 'cmpi'])) for _ in range(2)] + self.show(['jz', 'jc', 'jc'])
+        if c == 5:                                                # taps after a few sampled bits
+            return [self.pin(0, True) for _ in range(r.randint(1, 4))] + \
+                [self.one(r.choice(['smp', 'wrst', 'mov']))] + self.show(['jb', 'jpar', 'jrun', 'jw', 'jmis'])
+        a, b = r.randrange(3), r.choice([0, 1, 2, 3])             # memory: same or different registers, then the values
+        m = [self.one(r.choice(['ld', 'st'])) for _ in range(2)]
+        return m + [enc(x, rs=y) for x in ('push', 'pushh') for y in (a, b)]
+
     def rel(self):
         return self.r.randint(-12, 12) & 127
 
@@ -165,13 +192,15 @@ class Gen:
         r, out = self.r, []
         while len(out) < n:
             c = r.random()
-            if c < .22:
+            if c < .10:
                 out.append(self.pin())
+            elif c < .22:
+                out += self.idiom() if r.random() < .6 else self.show()
             elif c < .36:
                 out += self.loop()
             elif c < .39:
                 out.append(self.one(r.choice(['jlo', 'jhi'])))
-            elif c < .43:                                         # a jmp behind a wait is folded
+            elif c < .43:
                 out += [self.pin(g=self.often), enc('jmp', rel=self.rel())]
             elif c < .50:
                 out.append(self.one(r.choice(JF)))
@@ -253,6 +282,98 @@ class Gen:
         return out
 
 
+# --- directed programs: states that the random ones hardly ever bring to a pad ----------------
+def const(reg, v):
+    return [enc('li', rd=reg, imm=v & 255), enc('lih', rd=reg, imm=v >> 8)]
+
+
+def config(creg, v):
+    return const(0, v) + [enc('wcfg', creg=creg, rs=0)]
+
+
+def show(flag):
+    return [enc(flag, rel=1), TOGGLE]
+
+
+TOGGLE, SHIFT = enc('pin', ab=3), enc('pin', s=1)
+STOP_HERE = [enc('pin', g=7)]
+FLAG0 = config(3, 0x1010)                                         # p0 and p1 read signal flag 0, which the host sets
+
+
+def directed():
+    """[(name, code, [host writes to SIG or 'stop' / 'run'])]"""
+    li = lambda rd, imm: enc('li', rd=rd, imm=imm)
+    head, tail = enc('pin', pa=2, aa=2, rr=2), enc('pin', pb=1, ab=3, s=1, rr=3)
+    word = config(3, 0) + config(0, 1)                            # 2-bit words, p0 = 1
+    out = [('loop entered at the head of a word that ends there', word + [SHIFT, enc('pin', pb=0, ab=3, s=1, rr=2), enc('pin', pb=1, ab=3, rr=3), TOGGLE], []),
+           ('addi keeps carry of a negative number', [li(0, 5), enc('addi', rd=0, imm=255)] + show('jc'), []),
+           ('st [rb+1]! of its own base', [li(0, 100), enc('st', rs=0, rb=0, mode=1), li(1, 101), enc('ld', rd=2, rb=1),
+                                           enc('push', rs=2)], []),
+           ('rep between head and tail', config(0, 3) + [head, enc('pin', ab=3, s=1, rr=1), tail], [])]
+    out.append(('MIS compares with the driven level, not with the last bit',
+                config(3, 0) + const(3, 0) + [enc('pin', pa=1, aa=5), SHIFT] + show('jmis'), []))
+    timer = lambda p, tcfg: const(0, p) + [enc('mov', rd=4, rs=0)] + config(2, tcfg) + [enc('tsync')]
+    out.append(('jmp folded behind a wait', timer(40, 0) + [enc('pin', pb=1, ab=3, g=1), enc('jmp', rel=0), TOGGLE], []))
+    out.append(('prescaler 256', timer(0, 0x200) + [enc('pin', ab=3, g=1)] * 3, []))
+    out.append(('undefined word with a guard that is never true', [0xDA0F], []))
+    both = FLAG0 + config(7, 60) + config(8, 70) + config(5, 0x1A00) + config(6, 0x1A00) + [enc('watch', m=3)] + STOP_HERE
+    both += [0] * (60 - len(both)) + [TOGGLE] + STOP_HERE * 9 + [enc('pin', pb=1, ab=3)]
+    out.append(('both watchers in one clock', both, [1]))
+    for n in range(4):
+        out.append((f'smp after {n} bits', config(3, 0) + config(0, 15) + [SHIFT] * n + [enc('smp')] + show('jpar') + show('jb') + show('jrun'), []))
+    for lut in (0xA, 0x5):                                        # level of p0, true or false
+        watch = FLAG0 + config(7, 60) + config(5, 0x1000 | lut << 8) + [enc('watch', m=1)] + STOP_HERE
+        out.append((f'watcher condition changes while stopped, LUT {lut}', watch + [0] * (60 - len(watch)) + [TOGGLE] * 3,
+                    ['stop', 1, 'run', 'stop', 0, 'run', 1, 0]))
+    for d in range(4):                                            # a prescaler that starts to count on a running timer
+        out.append((f'prescaler switched on after {d} clocks', const(0, 40) + [enc('mov', rd=4, rs=0)] + const(0, 0x100)
+                    + [enc('tsync')] + [TOGGLE] * d + [enc('wcfg', creg=2, rs=0), enc('pin', ab=3, g=1), enc('pin', ab=3, g=1)], []))
+    push = lambda n: [enc('push', rs=n, g=4), enc('pushh', rs=n, g=4)]
+    for op in ALU:                                                # with carry 1 and 0 before
+        out.append((op, [w for cy in ('sub', 'add') for w in const(2, 0) + const(0, 0x9234) + const(1, 0x8765) + [enc(cy, rd=2, rs=2), enc(op, rd=0, rs=1)]
+                         + show('jc') + show('jz') + push(0)], []))
+    out.append(('cmpi', [w for v in (4, 5, 6, 255) for w in [li(0, 5), enc('cmpi', rd=0, imm=v)] + show('jc') + show('jz')], []))
+    out.append(('pullh keeps the low byte', const(0, 0x1234) + [enc('pullh', rd=0, g=3)] + push(0), [('data', [0xAB])]))
+    out.append(('run length after wrst', config(3, 0) + config(1, 0x20) + [SHIFT] * 2 + [enc('wrst')] + show('jrun'), []))
+    out.append(('run length of ones, bit 0', config(3, 0x20) + config(1, 0x90) + [SHIFT] + show('jrun'), []))
+    for alt in range(4):
+        out.append((f'q with a sampled bit, alt {alt}', config(3, 0) + config(1, alt | 0x10) + const(3, 0) + [enc('pin', pa=1, aa=6, s=1)]
+                    + show('jb') + show('jpar') + show('jrun') + show('jmis'), []))
+        out.append((f'q alone, alt {alt}', config(3, 0) + config(1, alt) + const(3, 0) + [enc('pin', pa=1, aa=6)] + show('jb') + show('jmis'), []))
+    out.append(('f sets the driven level', config(3, 0) + const(3, 0x80) + [enc('pin', pa=1, aa=7)] + show('jmis'), []))
+    out.append(('d twice in differential mode', config(3, 0) + config(0, 0x107) + const(3, 0x80) + [enc('pin', pa=1, aa=4)] * 2 + show('jmis'), []))
+    out.append(('z ends following', const(3, 0x80) + [enc('pin', aa=7), enc('pin', aa=3)] + const(3, 0) + [TOGGLE], []))
+    out.append(('loop field under EXEC', [TOGGLE] * 3, ['stop', ('ex', enc('pin', ab=3, s=1, rr=3)), ('op', 0x73, 8)]))
+    out.append(('jmp under EXEC inside a loaded pair', FLAG0 + [enc('pin', pa=2, aa=2, rr=2, g=8), enc('pin', pb=1, ab=3, rr=3)],
+                [1, 'stop', ('ex', enc('jmp', rel=5)), ('op', 0x73, 8)]))
+    for n in range(4):
+        out.append((f'tstop {n} clocks after the start', timer(10, 0) + [enc('pin')] * n + [enc('tstop'), enc('mov', rd=0, rs=6)] + push(0), []))
+    for again in ('run', 'step'):
+        out.append((f'halted after {again}', [enc('halt')] + [TOGGLE] * 3, [('op', 0x73, 8), again, ('op', 0x73, 8)]))
+    out.append(('bad byte inside a command', [], [('bad', 0x03), ('op', 0x73, 3)]))
+    out.append(('SLOTMAP refused while EXEC waits', [], ['stop', ('ex', enc('pin', g=7)), ('wrreg', 2, 0x1B), ('op', 0x73, 2)]))
+    out.append(('host memory access without a slot of engine 0', [], ['stop', ('wrreg', 2, 0x55), ('op', 0x70, 80, 0, 1, 1, 2, 3, 4), ('op', 0x71, 80, 0, 1)]))
+    crc = [w for c, v in ((16, 0x1234), (17, 0x5678), (18, 0x8408), (19, 0x1021)) for w in config(c, v)]
+    read = [w for c in (16, 17) for w in [enc('rcfg', rd=2, creg=c)] + push(2)]
+    for right in (0, 1):
+        out.append((f'LFSR, right = {right}', crc + config(20, right) + config(1, 8) + config(3, 0) + [SHIFT] * 5 + read, []))
+    rise = lambda w: [w & ~15 | 8]                                # all engines act in the clock of a host write to SIG
+    out.append(('two engines shift the LFSR in one clock', {0: crc + config(1, 8) + FLAG0 + rise(SHIFT) + [enc('pin')] * 8 + read,
+                                                            1: config(0, 0x87) + config(1, 8) + FLAG0 + rise(SHIFT)}, [1]))
+    out.append(('LFSR write against shift', {0: crc + config(1, 8) + FLAG0 + const(0, 0xBEEF) + rise(enc('pin')) + [enc('wcfg', creg=16, rs=0)] + [enc('pin')] * 8 + read,
+                                             1: config(1, 8) + FLAG0 + const(0, 0xBEEF) + rise(enc('pin')) + [SHIFT] * 9}, [1]))
+    out.append(('two LFSR writes in one clock', {e: FLAG0 + const(0, 0x1111 << e) + rise(enc('pin')) + [enc('wcfg', creg=16, rs=0)] + ([enc('pin')] * 9 + read if e == 0 else [])
+                                                 for e in (0, 1)}, [1]))
+    for a, b in (('sset', 'sclr'), ('sclr', 'sset')):
+        out.append((f'{a} against {b} in one clock', {0: FLAG0 + rise(enc(a, n=3)) + [enc('pin')] * 9 + [enc('rcfg', rd=2, creg=21)] + push(2),
+                                                      1: FLAG0 + rise(enc(b, n=3))}, [1]))
+    out.append(('order of three streams', {e: FLAG0 + rise(enc('push', rs=0)) + [enc('push', rs=0)] * 3 for e in range(4)}, [1]))
+    for gap in (0, 20, 45, 70):                                   # when a FIFO entry is freed while its escape is sent
+        out.append((f'full TX FIFO with escapes, gap {gap}', [li(0, ESC)] + [w for _ in range(12) for w in [enc('push', rs=0)] + show('jovr') + [enc('ovclr')]
+                    + [enc('pin')] * (gap // 6)], []))
+    return [(name, {e: c + STOP_HERE for e, c in (code if isinstance(code, dict) else {0: code}).items()}, host) for name, code, host in out]
+
+
 # --- cases --------------------------------------------------------------------------------------
 class Case:
     """Everything that determines a run; made from (level, seed) only."""
@@ -261,6 +382,8 @@ class Case:
         r = self.r = random.Random(f'{level}:{seed}')
         g = Gen(r)
         self.level, self.seed = level, seed
+        if level == 'directed':
+            return self.fixed(*directed()[seed % len(directed())][1:])
         self.mem = []
         while len(self.mem) < 512:
             self.mem += g.body(40)
@@ -294,7 +417,7 @@ class Case:
             w.wrreg(2, r.choice([0xE4, 0x44, 0x24, 0x90, 0x1B, 0x00 if n_eng == 1 else 0xE4]) if n_eng > 1 else
                     r.choice([self.engines[0] * 0x55, 0xE4, 0x1B]))
         w.wrreg(4, r.choice([0, 0, r.randrange(65536)]) & ~8)
-        for j in r.sample([x for x in range(16) if x not in (4, 5)], 5):
+        for j in r.sample([x for x in range(16) if x not in (4, 5)], 11):
             w.wrreg(0x10 + j, r.randrange(4) | r.choice(self.engines) << 2 | r.randrange(4) << 4 | 64)
         for e in self.engines:
             w.ex(e, enc('jmpa', addr=entry[e]))
@@ -327,6 +450,37 @@ class Case:
         quiet = r.random() < .2
         self.rates = [0 if quiet else r.choice([.6, .3, .1, .03, .01, 0]) for _ in range(16)]
         self.level0 = r.randrange(65536)
+
+    def fixed(self, code, host):
+        self.mem = [0] * 512
+        w = self.wave = Wave()
+        w.rate(2)
+        for j in range(4):
+            w.wrreg(0x10 + j, 64 | j)
+        for e, c in code.items():
+            self.mem[128 * e:128 * e + len(c)] = c
+            if e:
+                w.ex(e, enc('jmpa', addr=128 * e))
+        assert len(self.mem) == 512
+        w.op(0)
+        w.op(0x30 | sum(1 << e for e in code))
+        w.idle(200 + 5 * max(len([x for x in c if x]) for c in code.values()))
+        for x in host:
+            if isinstance(x, str):
+                w.op({'stop': 0x21, 'run': 0x31, 'step': 0x41}[x])
+            elif isinstance(x, int):
+                w.wrreg(3, x)
+            elif x[0] == 'bad':                                   # a stop bit of 0 inside WRREG SIG
+                n = len(w.t)
+                w.wrreg(3, x[1])
+                w.t[n + 20 * w.B:n + 20 * w.B] = [0] * w.B + [1] * w.B + [0] * (8 * w.B) + [1] * (3 * w.B)
+            elif x[0] == 'ex':
+                w.ex(0, x[1])
+            else:
+                getattr(w, x[0])(*x[1:])
+            w.idle(60)
+        w.idle(500)
+        self.loopback, self.rates, self.level0 = False, [0] * 16, 0xFFFF
 
     def link_action(self, g, w):
         """Framing errors, breaks, refused and unknown operations, settings changed at run time."""
@@ -546,12 +700,10 @@ def job(a):
     return r
 
 
-def sweep(levels, first, n, jobs, show=8, only=None):
+def sweep(levels, first, n, jobs, show=8):
     """All levels in one pool. Returns the results that differ."""
     t0 = time.time()
     args = [(lv, first + i) for i in range(n) for lv in levels]
-    if only:                                                      # level single: these instructions
-        args = [a for a in args if list(INS)[a[1] % len(INS)] in only]
     if jobs > 1:
         with Pool(jobs) as p:
             rs = p.map(job, args, chunksize=1)

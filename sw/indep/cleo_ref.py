@@ -709,7 +709,7 @@ class Engine:
         if h.run:
             self.run, self.stepm, self.halted = True, False, 0
         if h.step:
-            self.run, self.stepm = True, True
+            self.run, self.stepm, self.halted = True, True, 0       # Q14: the documents say it for RUN only
         if h.clr_ht:
             self.halted = self.trap = 0
 
