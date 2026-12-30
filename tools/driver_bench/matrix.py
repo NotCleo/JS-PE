@@ -141,7 +141,7 @@ class Session:
                 row["data"](dev)
             if "arm" in row:
                 t.arm(*row["arm"])
-            t.short, t.rival = int(row.get("short", False)), row.get("rival")
+            t.short, t.other_ctl = int(row.get("short", False)), row.get("other_ctl")
             t.pace = row.get("pace", t.pace)
             time.sleep(0.05)
             t.nstart = 0
@@ -152,7 +152,7 @@ class Session:
                 res["part"] = "%s, meant %s" % (part(dev), part_good)
             res["cut"] = len(t.wave)
             # the fault is over; is the driver?
-            t.short, t.rival = 0, None
+            t.short, t.other_ctl = 0, None
             t.disarm()
             if "data" in row:
                 vars(dev).update(right)
@@ -167,7 +167,7 @@ class Session:
             res["good"] = good if row["op"] == "read" else part_good
             return res
         finally:
-            t.short, t.rival = 0, None
+            t.short, t.other_ctl = 0, None
             t.disarm()
             self.op("echo", "/sys/bus/i2c/devices/i2c-7/delete_device", "0x%x" % addr)
             if "timeout" in row:

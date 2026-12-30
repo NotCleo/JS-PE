@@ -18,7 +18,7 @@
 ```sh
 tools/driver_bench/run.sh build        # once: the container
 tools/driver_bench/run.sh fetch        # once: the guest image, checked against the signed sums
-tools/driver_bench/run.sh provision    # once: compiler and tools inside the guest
+tools/driver_bench/run.sh provision    # once: compiler, I2C tools and kernel headers inside the guest
 tools/driver_bench/run.sh all          # every row twice, then the tables
 ```
 
@@ -34,16 +34,17 @@ tools/driver_bench/run.sh all          # every row twice, then the tables
 - The whole matrix takes about 26 minutes for the guest and 10 minutes for OpenOCD on a laptop with 16 threads.
 - `RUNS=1` runs each row once, `J=2` limits the RTL simulations at a time.
 - `EDGES=1` also records the edges in the guest and compares them with those that reached the chip ([edges.py](edges.py)).
+- Any mirror copy of the image that matches the locked SHA-256 works: put it into `dl/` of the cache folder, and `fetch` only checks it.
 - Waveforms are in `out/waves/*.vcd` of the cache folder, one per run.
 - Only one bench runs at a time; a second start is refused. `CLEO_BENCH_NAME` gives a second one its own container name; it then needs its own cache folder too.
-- The RTL part waits for the lock `/tmp/cleo-heavy.lock`, so two heavy jobs never run together.
+- The RTL part holds the lock file `CLEO_LOCK` (default `/tmp/driver-bench.lock`). Give other heavy jobs of yours the same file, and they wait for each other.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | [Dockerfile](Dockerfile), [requirements.lock](requirements.lock) | the container: QEMU, OpenOCD, Icarus, PyPy, packages of one fixed day |
-| [image.lock](image.lock), [fetch.sh](fetch.sh), [user-data](user-data) | the guest: name, SHA-256 and kernel; download and check; cloud-init |
+| [image.lock](image.lock), [fetch.sh](fetch.sh), [user-data](user-data) | the guest: name, SHA-256 and kernel; download and check; cloud-init with the packages of one fixed day |
 | [bench.py](bench.py), [matrix.py](matrix.py) | start the guest; run the rows and record them |
 | [rows.py](rows.py), [verdicts.py](verdicts.py), [report.py](report.py) | the faults; what they showed; the pages |
 | [cleo_i2c.py](cleo_i2c.py), [cleo_spi.py](cleo_spi.py), [cleo_usb.py](cleo_usb.py), [wires.py](wires.py) | Cleo on the simulator, one file per bus, and the link to the guest |

@@ -8,10 +8,12 @@ ABOUT = {
     "pca953x": "GPIO expander PCA9554, used through the GPIO character device. Read rows: input 2, healthy value 1. Write row: output 4 to 0.",
     "i2c-dev PEC": "Not a driver's row: none of the drivers above uses PEC here. The kernel's SMBus code checks it when a program asks through i2c-dev.",
     "at25": "SPI EEPROM on `spi_flash.s`; two rows use its FRAM mode on `spi_tgt.s`. The harness holds each edge until Cleo has answered.",
-    "mcp320x": "SPI ADC, read through iio: MCP3008 (healthy value 517) and MCP3550 (healthy value 1193046). Edges are held as for at25.",
-    "usbhid keyboard": "Boot keyboard on `usb_ls.s`; a healthy run types a and b. The kernel sees the USB/IP server's verdict on wire faults.",
+    "mcp320x": "SPI ADC, read through iio: MCP3008 (healthy value 517) and MCP3550 (healthy value 1193046, old value 703710). Edges are held as for at25.",
+    "usbhid keyboard": "Boot keyboard on `usb_ls.s`; a healthy run types a and b. The kernel sees the USB/IP server's verdict on wire faults, "
+                       "so the CRC16 and data toggle rows show how USB/IP reacts, not a real host controller.",
     "usbhid mouse": "Mouse with 3 buttons on `usb_ls.s`; a healthy run clicks and moves.",
-    "usbhid generic": "Vendor-defined HID device, read through hidraw; a healthy run gives two reports of 4 bytes.",
+    "usbhid generic": "Vendor-defined HID device, read through hidraw; a healthy run gives two reports of 4 bytes. The row with the long report shows "
+                      "how USB/IP reacts, not a real host controller.",
     "OpenOCD SWD": "OpenOCD's own ADIv5 code against `swd_dp.s` on the RTL.",
     "OpenOCD JTAG": "OpenOCD's own JTAG code against `jtag_tap.s` on the RTL.",
 }
@@ -43,7 +45,7 @@ for d in ("lm75", "at24", "rtc-ds1307", "pca953x"):
 say("lm75/probe-nack", "Not bound, no hwmon device.", "yes, by a second bind", "driver, in probe")
 say("rtc-ds1307/probe-nack", "Not bound, no RTC.", "yes, by a second bind", "driver, in probe")
 say("pca953x/probe-nack", "Not bound, no GPIO chip.", "yes, by a second bind", "driver, in probe")
-say("at24/probe-nack", "Not bound: the driver reads one byte first and gives up.", "yes, by a second bind", "driver, in probe")
+say("at24/probe-nack", "Not bound: the driver reads one byte first, repeats that until its `write_timeout` (here 1 s) is over, and gives up.", "yes, by a second bind", "driver, in probe")
 for d in ("lm75", "rtc-ds1307", "pca953x"):
     say(d + "/nack-ever", "ENXIO at once, after the bus code's repeated addresses.", "yes, next try", BUS)
     say(d + "/nack-write", "EIO at once; the driver does not repeat the write.", "yes, next try", BUS)
@@ -109,8 +111,8 @@ say(k + "stall-ever", "12 requests of 64 bytes, a power cycle of the port, 12 of
 say(k + "blength-dev", "Not noticed: the field is not checked; bound, all keys arrive.", "-", "nobody, without harm")
 say(k + "blength-ep", "The endpoint is skipped with a log line; usbhid finds no input endpoint and does not bind.", "yes, by plugging in again", CORE)
 say(k + "short-dev", "\"device descriptor read/all, error -90\", 4 tries, then \"unable to enumerate USB device\".", "yes, by plugging in again", CORE)
-say(k + "maxpacket0", "One warning, then **bound, but no key ever arrives, and the device is reset again and again** (every 5 s to 12 s, watched for up to 3.5 min).",
-    "not by itself; yes, by plugging in again", CORE + " (warning)")
+say(k + "maxpacket0", "One warning, then **bound, but no key ever arrives, and the device is reset again and again**: {resets} in about 60 s.",
+    "not by itself; yes, by plugging in again", CORE + " (warning), then usbhid resets")
 say(k + "report-cut", "Reads the descriptor 4 times, then \"unbalanced collection\"; no input device.", "yes, by plugging in again", "HID core")
 say(k + "setcfg-1", "\"can't set config #1, error -32\"; **not tried again**, so one STALL is enough: no input device.",
     "not by itself; yes, by plugging in again", CORE)
@@ -120,34 +122,34 @@ say(k + "crc-1", "Nothing to see: the packet is asked for again; all keys arrive
 say(k + "crc-ever", "EPROTO after 3 tries, the descriptor is asked for 4 times; usbhid does not bind.", "yes, by plugging in again",
     HOST + ", then usbhid")
 say(k + "toggle", "The report is dropped without a trace: **a stays pressed until b is pressed**, and the kernel repeats it.", "with the next report", HOST)
-say(k + "unplug", "The request fails, the device is removed cleanly.", "yes, by plugging in again", HOST + ", then USB core")
+say(k + "unplug", "The request fails, the device is removed cleanly.", "yes, by plugging in again", "vhci-hcd, then USB core")
 say("usbhid-mouse/report-garbled", "\"unexpected long global item\"; no input device.", "yes, by plugging in again", "HID core")
-say("usbhid-mouse/fast", "The buffer of the reading program overflows: it gets the last 36 of 100 movements after a SYN_DROPPED.", "yes, by itself", "input core (evdev)")
+say("usbhid-mouse/fast", "The buffer of the reading program overflows: it gets the last 36 of 100 movements after a SYN_DROPPED.", "yes, by itself", "evdev: the buffer of the reading program")
 say("usbhid-generic/report-garbled", "\"unexpected long global item\"; no hidraw device.", "yes, by plugging in again", "HID core")
-say("usbhid-generic/report-long", "The device is disconnected; the reading program gets EIO.", "yes, by plugging in again", "vhci-hcd: more data than asked for")
+say("usbhid-generic/report-long", "The device is disconnected; the reading program gets EIO.", "yes, by plugging in again", "USB/IP (more data than asked for), not a real host controller")
 
 # ---------------- OpenOCD
 say("openocd-jtag/good", "Chain scan finds IDCODE 0x1C1E0001; scans of the user register are right.", "-", "-")
-say("openocd-jtag/idcode", "\"UNEXPECTED: 0x1badc0d1\", then \"Trying to use configured scan chain anyway\": it goes on, exit code 0.", "no, the ID stays wrong",
-    "JTAG chain check")
+say("openocd-jtag/idcode", "\"UNEXPECTED: 0x1badc0d1\", then \"Trying to use configured scan chain anyway\": it goes on, exit code 0.",
+    "yes, in a new session with a healthy device", "JTAG chain check")
 say("openocd-jtag/tdo0", "\"scan chain interrogation failed: all zeroes\", then goes on; every scan reads 0, exit code 0.", "yes, in a new session",
     "JTAG chain check")
 say("openocd-jtag/irlen", "\"IR capture error at bit 4, saw 0x21\", then goes on; **instructions arrive shifted, the IDCODE scan reads 0**, exit code 0.",
-    "no, not before the length is right in the script", "JTAG chain check")
+    "yes, in a new session with a healthy device", "JTAG chain check")
 say("openocd-swd/good", "DPIDR 0x0C001001, four words read, right.", "-", "-")
 say("openocd-swd/fault", "Connects again (reads DPIDR), clears the error, but does not repeat the read: \"Failed to read memory\".", "yes, next read",
     "ADIv5 code")
 say("openocd-swd/parity", "\"Wrong parity detected\", connects again, but does not repeat the read: \"Failed to read memory\".", "yes, next read",
-    "SWD transport")
+    "bit-bang adapter driver, then SWD reconnect")
 say("openocd-swd/dpidr", "**Not noticed**: the wrong ID is printed and not compared with `-expected-id`; every read is right, exit code 0.", "-", "nobody")
 
 # ---------------- a clock stretch beyond the adapter's timeout: docs/driver_bench.md, finding 1
 for k in ("stretch-long", "stretch-25ms"):
     say("at24/" + k, "The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; "
-        "the repeated START then cancels that write, so the memory is unchanged and the value right. **A hold at another moment does overwrite the memory:** finding 1.",
+        "the repeated START then cancels that write, so the memory is unchanged (with a part that stores only at a STOP, as the 24C02 does) and the value right. **A hold at another moment does overwrite the memory:** finding 1.",
         "yes, by itself", "bus code: ETIMEDOUT; the driver repeats")
 say("rtc-ds1307/stretch-long", "ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00, or 56 34 12 become a1 d0 00, depending on the moment SCL is let go) and ends with EINVAL.",
-    "no, the time has to be set again", BUS)
-say("pca953x/stretch-long", "ETIMEDOUT. The next read also goes to the chip as a write, here to a read-only register.", "yes, next try", BUS)
-say("openocd-swd/wait", "**Repeats without end**: the bit-bang code of this version has neither a count nor a time limit for WAIT (finding 3: later versions have one). The bench ended it after 40 of them.",
+    "no, the time has to be set again", "bus code: ETIMEDOUT; then RTC core (EINVAL)")
+say("pca953x/stretch-long", "ETIMEDOUT. The next read also goes to the chip as a write, here to a read-only register.", "yes, next try", "bus code: ETIMEDOUT; then nobody")
+say("openocd-swd/wait", "**Repeats without end**: the bit-bang code of this version has neither a count nor a time limit for WAIT. Fixed upstream on 2024-03-16 (commit 31af18e9: 500 ms); the pinned OSS CAD Suite ships b6ee1372 of 2024-02-18 (finding 3). The bench ended it after 40 of them.",
     "not by itself; yes, in a new session once the target answers", "nobody")
