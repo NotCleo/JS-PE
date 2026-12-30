@@ -28,7 +28,7 @@
 ;       in the same RUN: their times differ by the slot gap (<= 3 clk). evt 62 dropped at a full FIFO is part of a
 ;       loss: after evt 63 the host starts a new time epoch (host/monitor.py).
 ; rule: CS high >= 25 clk (500 ns) after a frame of whole bytes, >= 40 clk (800 ns) after a partial byte or a loss.
-;       CS rises >= 2 clk (40 ns) after the last sampling edge (1 is enough only if no edge is seen late, D636).
+;       CS rises >= 2 clk (40 ns) after the last sampling edge (1 is enough only if no edge is seen late, D637).
 ;       TS = 1: CS high >= 280 clk (5.6 us), first sampling edge >= 240 clk (4.8 us) after CS falls (capture, wrap
 ;       window wait, then a @tock wait TSK steps long that gives the waiting clock), CS rise >= 32 clk after the last
 ;       sampling edge (a wrap call there must not hold the last edge past the abort, and a near-wrap evt 62 then comes

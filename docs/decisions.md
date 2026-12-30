@@ -4932,7 +4932,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 90 of 512 words while loaded; one CI job of under 10 minutes
 - Affects: D421, D568, D627
 
-### D635
+### D636
 
 2026-12-30
 
@@ -4943,7 +4943,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 14 system tests, 3 long tests, no chip change
 - Affects: D451, D627
 
-### D636
+### D637
 
 2026-12-30
 
@@ -4959,7 +4959,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: test code, no chip change
 - Affects: D091, D456
 
-### D637
+### D638
 
 2026-12-30
 
@@ -4970,7 +4970,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 5 lines of host code
 - Affects: D468, D629
 
-### D638
+### D639
 
 2026-12-30
 

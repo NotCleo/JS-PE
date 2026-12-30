@@ -9,7 +9,7 @@
 ; rule (D101): CS high >= 25 clk (500 ns), first sampling edge >= 7 clk (140 ns) after CS falls, SCK <= 4 MHz
 ;        (2 MHz MUST; about 6 MHz solo). Then MISO is driven <= 4 clk + pad after CS falls, so a controller
 ;        sampling MISO at its first edge has >= 3 clk - pad of setup, and every byte is correct. Better >= 8 clk (160 ns):
-;        at exactly 7 a CS edge that is seen one clock late gives wrong bytes (D636).
+;        at exactly 7 a CS edge that is seen one clock late gives wrong bytes (D637).
 ;        Outside the rule (shared bus) nothing is lost while the first sampling edge comes >= 32 clk after the
 ;        CS rise and >= 11 clk after CS falls; MISO may then be driven up to 25 clk + pad after the CS rise (D093,
 ;        D100). SCK and MOSI activity while CS is high is ignored: the @tick wait after CS low drops edges

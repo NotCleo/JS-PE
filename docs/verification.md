@@ -1056,9 +1056,9 @@ We started with a simulator and tests of single programs. Each later method was 
 | 24 | 17 to 21 Dec | Checks of the checks | A check that cannot fail looks like a pass. | `make lint` could not fail (D469); three tests never ran (D542). |
 | 25 | 24 Dec | The two uses in the brief, end to end | Protocols were tested, not the way a user works. | A reload left old pads driven (D571). |
 | 26 | 25 Dec | Hardcaml copy proven equal | The copy had never been compared. | All 19 modules equal. |
-| 27 | 30 Dec | The board's code in the board's own interpreter | It had only run in CPython. | Steps with equal times ran in the wrong order (D638). |
-| 28 | 30 Dec | Input edges one clock late at random | The simulated synchronizer never hesitates. | I2S receive has no time to spare at 48 kHz (D636). |
-| 29 | 30 Dec | Noise on the host link | Replies were always whole. | One lost byte spoiled the next answer too (D637). |
+| 27 | 30 Dec | The board's code in the board's own interpreter | It had only run in CPython. | Steps with equal times ran in the wrong order (D639). |
+| 28 | 30 Dec | Input edges one clock late at random | The simulated synchronizer never hesitates. | I2S receive has no time to spare at 48 kHz (D637). |
+| 29 | 30 Dec | Noise on the host link | Replies were always whole. | One lost byte spoiled the next answer too (D638). |
 
 ## 20. Host code under MicroPython
 
@@ -1088,13 +1088,13 @@ Not covered: the RP2350 itself, its PIO and DMA hardware, its speed, and its mem
 - Undamaged: every data byte, event, notice and reply arrives once, in order, whatever the cuts.
 - Damage in the data between replies costs no reply and doubles none.
 - Damage in a reply: that command fails or returns a wrong value, because the link has no checksum. The next command gets its own answer.
-- The last point was wrong before D637: after one lost byte, the rest of the reply stayed in the buffer and the next answer was completed from both.
+- The last point was wrong before D638: after one lost byte, the rest of the reply stayed in the buffer and the next answer was completed from both.
 
 ## 21. Input edges one clock late
 
 A flip-flop that samples an input during its change can settle either way. Behind the 2-flop synchronizer the edge is then seen in this clock or in the next one. The simulator and the RTL model neither hesitate, so this was never exercised.
 
-- `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D636). RTL and simulator get the same choice, so the comparison in every clock still holds.
+- `make edge-delay SEED=<n>` runs the system tests with every input edge held back by 0 or 1 clock at random ([edge_delay.py](../test/edge_delay.py), D637). RTL and simulator get the same choice, so the comparison in every clock still holds.
 - It is harsher than silicon, where only an edge right at the sampling moment can go either way. Here every edge can. In effect it takes one clock (20 ns at 50 MHz) from every timing limit.
 - First run, seed 1, tests unchanged: 1 875 864 input edges, 936 617 of them late, 200 tests, 29 failures and one stopped after 30 minutes. In none of them did RTL and simulator differ.
 - Seeds 2 and 3 then ran all 216 tests with the corrections made so far: 5 and 3 new failures, marked in the table. After the last correction each failing test passes with the seed that found it.

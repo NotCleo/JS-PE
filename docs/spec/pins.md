@@ -75,7 +75,7 @@ Options (spi_options_design.md): `CSHI=1` inverts the CS pad; `NCS=2` adds CS1 o
 | MISO | `uio[2]` | E0.p2 | push-pull, released (`z`) while CS is high |
 | MOSI | `uio[1]` | E0.p3 (shift input), bind source 9 | |
 
-Timing rule (spi_tgt.s, D101): CS high ≥ 25 clk (500 ns) between transfers, first sampling SCK edge ≥ 7 clk (140 ns; better 8, D636) after CS falls, SCK ≤ 2 MHz (MUST; 4 MHz with the default slot map, about 6 MHz solo). Then MISO is driven ≤ 4 clk + pad after CS falls.
+Timing rule (spi_tgt.s, D101): CS high ≥ 25 clk (500 ns) between transfers, first sampling SCK edge ≥ 7 clk (140 ns; better 8, D637) after CS falls, SCK ≤ 2 MHz (MUST; 4 MHz with the default slot map, about 6 MHz solo). Then MISO is driven ≤ 4 clk + pad after CS falls.
 
 Other targets keep SCK `uio[3]` and CS / FS `uio[0]`: spi_chain.s (DIN `uio[1]`, DOUT `uio[2]`), spi_wtgt.s and spi_flash.s (as above; spi_flash.s `DUAL=1` also drives `uio[1]` during 3B data), spi_3wt.s (SDIO on `uio[1]`; `NSM=1`: DI `uio[1]`, DO `uio[2]`), spi_mwt.s (DI `uio[1]`, DO `uio[2]`), spi_ssit.s (RXD `uio[1]`, TXD `uio[2]`).
 

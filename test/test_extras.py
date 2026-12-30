@@ -308,7 +308,7 @@ async def test_x15_i2s_duplex(dut):
     adc = [0xC3C3, 0x0001, 0xFFFF, 0x9876, 0x1357, 0x2468, 0x8000, 0x7FFF]
     codec = xm.I2sWire(adc)
     im = img(("i2s", {"DUPLEX": 1}))
-    if SLACK:                                                         # the default slot map leaves no clock for SDIN (D636)
+    if SLACK:                                                         # the default slot map leaves no clock for SDIN (D637)
         im = Assembler([("i2s.s", open(os.path.join(PROG, "i2s.s")).read() + "\n.slots 0, 1, 0, 1\n")], {"DUPLEX": "1"}).run()
     b = await start(dut, 915, im, lambda t, c: (0xA0 | codec.feed(t, c) << 6, 0xFF))
     b.send(0, xl.i2s_pack(samples))

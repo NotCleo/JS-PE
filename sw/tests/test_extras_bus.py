@@ -789,7 +789,7 @@ def test_i2s_duplex_host_not_reading_stretches_and_keeps_channels(stall):
 
 @pytest.mark.parametrize("half,frac,slots,td", [(16, 71, 0x44, 8), (20, 0, None, 5)])
 def test_i2s_duplex_codec_output_delay(half, frac, slots, td):
-    # SDIN td clk after the BCLK fall: 48 kHz needs two memory slots (D636; the default map reads td = 1 wrong)
+    # SDIN td clk after the BCLK fall: 48 kHz needs two memory slots (D637; the default map reads td = 1 wrong)
     r = random.Random(td)
     adc = [r.getrandbits(16) for _ in range(16)]
     c, w = i2s_run([0x1234] * 16, adc, 1, half, frac, 1, slots=slots, td=td)
