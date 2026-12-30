@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -184,11 +184,18 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	 python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW) || s=1; \
 	 python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt || s=1; cat $(COVD)/summary.txt; exit $$s
 
+ir-drop: ## IR drop of GDS run RUN=<id> with OpenROAD in Docker (docs/power.md; the PDK: make gl-fetch RUN=<id>)
+	@test -n "$(RUN)" || { echo "usage: make ir-drop RUN=<gds run id>"; exit 1; }
+	@PDK_ROOT=$(PDK_ROOT) scripts/ir_drop.sh $(RUN)
+
 swtest: venv-check ## pytest sw/tests without the slow ones
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal -m "not slow" sw/tests 2>&1 | tail -15
 
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
+
+cover-iss: venv-check ## swtest with functional coverage of the ISS (sw/tests/iss_cover.py): bins reached and empty
+	@rm -rf build/iss_cover; JSPE_COVER=build/iss_cover $(MAKE) -s swtest; python3 sw/tests/iss_cover.py build/iss_cover --check
 
 sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/verification.md 14 (M="<test modules>" for a part)
 	@python3 scripts/sigrok_run.py $(M)

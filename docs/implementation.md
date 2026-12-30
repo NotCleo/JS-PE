@@ -22,7 +22,7 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 |---|---|---|---|
 | Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.061 ns slack; 60 MHz<br>not met | [timing](timing.md) |
 | Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [area](area.md) |
-| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; hand estimate<br>2.1 % per net | [power](power.md) |
+| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; IR drop<br>0.81 mV = 0.07 % | [power](power.md) |
 | Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](verification.md#4-timing-physical-and-power-sign-off) |
 | RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [architecture](architecture.md) |
 
@@ -233,6 +233,7 @@ How exact a UART has to be:
 | [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner and<br>fast-corner delays | 2 h 20 min to 4 h 35 min |
 | [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or<br>by hand | final netlist equals RTL, 20 planted<br>errors | 4 to 9 min |
 | [power](../.github/workflows/power.yaml) | push that touches its scripts, or<br>by hand | power from simulated activity at three<br>corners | 10 to 23 min |
+| [irdrop](../.github/workflows/irdrop.yaml) | push that touches its scripts, or<br>by hand | IR drop of the final layout, three ways<br>to feed the tile | about 4 min |
 | [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level<br>with three seeds | 1 h 30 min to 2 h 10 min |
 | [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
