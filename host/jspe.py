@@ -347,12 +347,15 @@ class Link(Parser):
 
     def fresh(self):
         # before a command with a reply: one still owed must not answer it. Replies come in order, so wait for it, at
-        # most timeout_ms; then it counts as lost
+        # most timeout_ms; then it counts as lost. A piece of a sequence in buf (a reply cut short, a stray ESC) gets the
+        # same time and is then dropped: the next reply would complete it to a wrong value (D636)
+        self.poll()
         t = time.ticks_ms()
-        while self.replies < self.asked:
-            self.poll()
+        while self.replies < self.asked or self.buf:
             if time.ticks_diff(time.ticks_ms(), t) > self.timeout_ms:
+                self.buf = bytearray()
                 break
+            self.poll()
         self.asked = self.replies + 1
         self.reply = None
 

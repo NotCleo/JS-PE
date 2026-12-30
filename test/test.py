@@ -7,6 +7,7 @@ import random
 import sys
 
 import cocotb
+import edge_delay
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 
@@ -225,6 +226,7 @@ async def test_uart_loopback_vs_iss(dut):
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 2)  # rst_n 2-FF sync: ISS cycle 0 is the clock after this edge
+    late = edge_delay.make("loopback", 0x08, 0xFF)
     chip.ff1 = chip.ff2 = 0x08 | 0xFF << 8  # DUT pin-sync flops are not reset: they hold the idle pads
 
     async def run(n, until=None):
@@ -235,6 +237,7 @@ async def test_uart_loopback_vs_iss(dut):
             assert got == exp, f"cycle {chip.cycle}: pads {got} != ISS {exp}"
             ui = hl.level(chip) << 3 | (chip.uo & 1) << 7
             uio = (~chip.uio_oe | chip.uio_out) & 0xFF
+            ui, uio = late(ui, uio)
             dut.ui_in.value = ui
             dut.uio_in.value = uio
             chip.step(ui, uio)
@@ -394,6 +397,8 @@ async def random_system(dut, seed, nclk, undef):
             got = (str(dut.uo_out.value), str(dut.uio_out.value), str(dut.uio_oe.value))
         return got, (chip.uo, chip.uio_out, chip.uio_oe)
 
+    late = edge_delay.make(seed, 0x08, 0xFF)
+
     async def run(n, until=None, must=True):
         nonlocal ext
         for _ in range(n):
@@ -419,6 +424,7 @@ async def random_system(dut, seed, nclk, undef):
                 rx = hl.level(chip)
             ui = (ext & 0xF7) | rx << 3
             uio = ((chip.uio_oe & chip.uio_out) | (~chip.uio_oe & (ext >> 8))) & 0xFF
+            ui, uio = late(ui, uio)
             dut.ui_in.value = ui
             dut.uio_in.value = uio
             prev = [(g.ovr, g.halted, g.trap) for g in chip.eng]
