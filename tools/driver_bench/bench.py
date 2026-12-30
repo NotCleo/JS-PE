@@ -25,6 +25,12 @@ def log(m):
 T0 = time.monotonic()
 
 
+def save(path, data):
+    # closed at once: PyPy closes a forgotten file only when it collects it, and its last text then lands in the next one
+    with open(path, "w") as f:
+        f.write(data if isinstance(data, str) else json.dumps(data, indent=1, ensure_ascii=False))
+
+
 class Vm:
     def __init__(self, disk, seed=None, snapshot=True, extra=()):
         os.makedirs(WORK, exist_ok=True)
@@ -90,8 +96,8 @@ def provision():
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bench", "-f", KEY], check=True)
     os.makedirs(WORK, exist_ok=True)
     text = open(HERE + "/user-data").read().replace("@KEY@", open(KEY + ".pub").read().strip())
-    open(WORK + "/user-data", "w").write(text)
-    open(WORK + "/meta-data", "w").write("instance-id: cleo-bench\n")
+    save(WORK + "/user-data", text)
+    save(WORK + "/meta-data", "instance-id: cleo-bench\n")
     subprocess.run(["cloud-localds", WORK + "/seed.img", WORK + "/user-data", WORK + "/meta-data"], check=True)
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", "dl/" + LOCK["name"],
                     GUEST + ".tmp", "8G"], check=True)
@@ -144,7 +150,7 @@ def matrix(*pick):
                 except (AssertionError, RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
                     log("%s run %d: BENCH ERROR %s" % (r["id"], k, e))
                     done.append({"id": r["id"], "run": k, "bench_error": str(e)})
-                json.dump(done, open(OUT + "/results_vm.json", "w"), indent=1, ensure_ascii=False)
+                save(OUT + "/results_vm.json", done)
         ok = not any("bench_error" in d for d in done)
         log("lost trace events: " + vm.ssh("sudo sh -c \"grep -h -E 'overrun|dropped' /sys/kernel/tracing/instances/cleo/per_cpu/cpu*/stats\" | sort | uniq -c || true"))
     except Exception as e:
@@ -155,7 +161,7 @@ def matrix(*pick):
             s.stop.set()
         log("QEMU peak %d MB" % vm.peak_mb())
         vm.off()
-        json.dump(done, open(OUT + "/results_vm.json", "w"), indent=1, ensure_ascii=False)
+        save(OUT + "/results_vm.json", done)
         log("RESULT %d runs of %d rows, bench %s" % (len(done), len(todo), "ok" if ok else "NOT ok"))
     return ok
 
@@ -199,7 +205,7 @@ def repro(*pick):
                     r = dict(json.loads(ln), set=k)
                     res.append(r)
                     log("%s %-9s %-5s byte %d %-4s hold %3d ms: %s, %d ms, changed %s" % (k, part, op, after, slot, r["hold"], r["first"], r["ms"], r["changed"]))
-            json.dump(res, open(out + "/repro_i2c.json", "w"), indent=1)
+            save(out + "/repro_i2c.json", res)
             log("I2C_TIMEOUT\n" + vm.ssh("sudo python3 repro/i2c_timeout.py"))
         if not pick or "usb" in pick:
             res = []
@@ -209,7 +215,7 @@ def repro(*pick):
                     res.append(r)
                     log("%s wMaxPacketSize %d, %d s: %s, resets in the log %d" % (c, maxp, seconds, r["device"], sum("reset low-speed" in x for x in r["log"])))
                     log("\n   " + "\n   ".join(r["log"][:14]))
-            json.dump(res, open(out + "/repro_usb.json", "w"), indent=1)
+            save(out + "/repro_usb.json", res)
     except Exception:
         log(vm.ssh("sudo dmesg | tail -15", check=False))
         raise
