@@ -96,8 +96,6 @@ One row per file, by step folder.
 | [COCOTB/README.md](03_FUNCTIONAL_VERIFICATION/COCOTB/README.md) | Guide to this folder: the cocotb system and block tests. | 5.2 kB |
 | [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | Guide to this folder: the coverage reports. | 523 B |
 | [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
 | [SV_TB/README.md](03_FUNCTIONAL_VERIFICATION/SV_TB/README.md) | Guide to this folder: the testbench top. | 380 B |
 | [WAVEFORMS/README.md](03_FUNCTIONAL_VERIFICATION/WAVEFORMS/README.md) | Guide to this folder: the waveform files a run writes. | 358 B |
 
