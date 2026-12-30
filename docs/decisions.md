@@ -4834,7 +4834,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: 2 scripts, one CI job of a few minutes on every push, no chip change
 - Affects: D593, D594
 
-### D628
+### D632
 
 2026-12-30
 
