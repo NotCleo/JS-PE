@@ -258,12 +258,12 @@ Seen with Ubuntu's kernel 7.0.0-48-generic and the OpenOCD named above. We have 
    - `sclhi()` returns the error, but `i2c_stop()` and `i2c_repstart()` do not use it, and `i2c_start()` does not look at the line.
 2. **usbhid resets a keyboard with wMaxPacketSize 0 again and again.**
    - Steps: a low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0. Command: `tools/driver_bench/run.sh vm usbhid-keyboard/maxpacket0`.
-   - The USB core warns once and usbhid binds. No interrupt transfer ever starts, and the device is reset every few seconds for as long as it is plugged in. The user sees a keyboard that does nothing.
+   - The USB core warns once and usbhid binds. No interrupt transfer ever starts, and the device was reset every few seconds for as long as we watched, up to 3.5 minutes. The user sees a keyboard that does nothing.
 3. **OpenOCD's bit-bang SWD code has no limit for WAIT.**
    - Steps: a debug port that answers every AP access with WAIT. Command: `tools/driver_bench/run.sh openocd swd_wait`.
    - `bitbang_swd_read_reg()` and `bitbang_swd_write_reg()` in OpenOCD's bitbang.c clear the error and repeat in a loop without a count or a time. OpenOCD hangs until somebody ends it.
 4. **`I2C_TIMEOUT` of i2c-dev has no effect on `i2c-gpio`.** The call succeeds, but the bus code uses its own value, fixed when the device is bound.
-5. **mcp320x does not look at the bits that say "this is an answer"**: the null bit of MCP3008 and the data-ready bit of MCP3550. A missing chip on a line with a pull-up reads as full scale.
+5. **mcp320x does not look at the bits that say "this is an answer"**: the null bit of MCP3008 and the data-ready bit of MCP3550. A missing MCP3008 on a line with a pull-up reads as full scale.
 6. **rtc-ds1307 accepts a digit above 9**: minutes 3F become 45.
 7. **at25 reads without asking whether the chip is busy.** While a write is still running, a read gives ff without an error.
 8. **OpenOCD does not compare the DPIDR** with `-expected-id` of `swd newdap`: it prints the wrong ID and works on.
