@@ -1,5 +1,5 @@
-# Instruction cases that no program reaches (docs/spec/verif_plan.md 10, iss_cover.py): every guard on every guarded
-# instruction, every event latched, used late and overrun, every hole of the encoding.
+# Instruction cases of docs/spec/verif_plan.md 10 (iss_cover.py) one by one, with their results: every guard on every
+# guarded instruction, every event kept or overrun, every conditional jump, the FIFO limits, every undefined word.
 import copy
 
 import pytest
@@ -158,3 +158,75 @@ def test_every_hole_of_the_encoding_traps():
         assert e.trap == 1 and e.run == 0 and not e.xm, hex(w)
         assert regs == (e.R[:], e.S, e.P, e.C, e.L, c.sig), hex(w)
     assert n == 3416
+
+
+FLAGS = ("z", "c", "b", "par", "run", "w", "rx", "tx", "c0", "c1", "ovr", "mis")
+
+
+def set_flags(c, on):
+    # each source of a conditional jump at its own value; returns the pin levels that the cells and MIS need
+    e = c.eng[0]
+    e.Z, e.Cy, e.B, e.PAR, e.ovr = (int(n in on) for n in ("z", "c", "b", "par", "ovr"))
+    e.cfg[1] = 5 << 4
+    e.RUN, e.N = 5 if "run" in on else 4, 3 if "w" in on else 0
+    c.rx[0].q = [0x11] if "rx" in on else []
+    c.tx[0].q = [] if "tx" in on else [1, 2, 3, 4]
+    c.tx_block[0] = "tx" not in on
+    e.cfg[0] = 3 << 5 | 7                                        # MIS: the pin of `shin` (p3) against the last bit sent
+    e.LD = 0
+    return ("c0" in on) | ("c1" in on) << 1 | ("mis" in on) << 3
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_a_jump_looks_at_its_own_flag_only(flag):
+    # the flag alone set, then the flag alone clear: both forms of the jump, and where the engine goes on
+    for on in ({flag}, set(FLAGS) - {flag}):
+        for name, want in (("j" + flag, flag in on), ("jn" + flag, flag not in on)):
+            c = chip([encode("mov", rd=0, rs=0)] * 40)
+            e = c.eng[0]
+            pins = set_flags(c, on) << 2
+            for _ in range(12):
+                set_flags(c, on)
+                c.step(0x08, pins)
+            e.trace, pc = True, e.PC
+            e.IR, e.irv, e.HR, e.PC, e.FP, e.pfv, e.flight = encode(name, rel=9), 1, None, pc, (pc + 1) & 511, 0, None
+            set_flags(c, on)
+            c.step(0x08, pins)
+            assert e.fires[-1][1:2] == (pc,) and e.PC == (pc + 10 if want else pc + 1), (name, sorted(on))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_never_waits_until_the_engine_is_stopped(name):
+    c = chip(words(name, 7))
+    e = c.eng[0]
+    e.trace = True
+    for k in range(400):                                         # every pin edge, a byte, the timer
+        if k == 100:
+            c.host_in[0].append(0x5A)
+        if k == 200:
+            e.T, e.trun = 20, 1
+        c.step(0x08, (k // 5 % 16) << 2)
+    assert e.run and e.PC == AT and e.waiting and not e.fires
+    c.pulse(0, "stop")
+    c.step(0x08, 0)
+    c.step(0x08, 0)
+    assert not e.run and not e.fires
+
+
+@pytest.mark.parametrize("name", ["push", "pushh", "evt"])
+def test_a_full_tx_fifo_drops_the_byte(name):
+    c = chip([encode(name, **({"c": 9} if name == "evt" else {"rs": 0})), encode("halt")])
+    c.tx_block[0] = True
+    c.tx[0].q = [1, 2, 3, 4]
+    for _ in range(12):
+        c.step(0x08, 0)
+    assert c.eng[0].halted and c.eng[0].ovr == 1 and c.tx[0].q == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize("name", ["pull", "pullh"])
+def test_an_empty_rx_fifo_leaves_the_register(name):
+    c = chip([encode(name, rd=1), encode("halt")])
+    before = c.eng[0].R[1]
+    for _ in range(12):
+        c.step(0x08, 0)
+    assert c.eng[0].halted and c.eng[0].ovr == 1 and c.eng[0].R[1] == before
