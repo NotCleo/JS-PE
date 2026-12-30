@@ -100,8 +100,6 @@ One row per file, by step folder.
 | [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | Guide to this folder: the coverage reports. | 523 B |
 | [COVERAGE/README.md](03_FUNCTIONAL_VERIFICATION/COVERAGE/README.md) | Guide to this folder: the coverage reports. | 523 B |
 | [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
-| [README.md](03_FUNCTIONAL_VERIFICATION/README.md) | Guide to this folder: the RTL and simulator tests. | 18.8 kB |
 | [SV_TB/README.md](03_FUNCTIONAL_VERIFICATION/SV_TB/README.md) | Guide to this folder: the testbench top. | 380 B |
 | [WAVEFORMS/README.md](03_FUNCTIONAL_VERIFICATION/WAVEFORMS/README.md) | Guide to this folder: the waveform files a run writes. | 358 B |
 
@@ -340,8 +338,6 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](24_POST_LAYOUT_GLS/README.md) | Guide to this folder: gate-level simulation. | 2.6 kB |
-| [README.md](24_POST_LAYOUT_GLS/README.md) | Guide to this folder: gate-level simulation. | 2.6 kB |
 | [README.md](24_POST_LAYOUT_GLS/README.md) | Guide to this folder: gate-level simulation. | 2.6 kB |
 | [gls_func_pass_fail.rpt](24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt) | Result of every gate-level test of the GDS run, one line per test. | 11.4 kB |
 
