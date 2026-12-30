@@ -228,7 +228,7 @@ class Engine:
                     watcher = k
 
         # what this clock does; filled in by the branches below
-        self.x = dict(redirect=None, done=False, stay=False, swap=False, timer=None,
+        self.x = dict(redirect=None, done=False, stay=False, swap=False, timer=None, watch=watcher is not None,
                       stop=False, ovr=0, ovclr=False, pin=set())
         x = self.x
         data_req = False
@@ -524,7 +524,12 @@ class Engine:
             n = self.N
             state['wend'] = n == 1 or (n == 0 and wl == 0)
             state['S'] = self.shifted(state['S'], f)
-            state['tapped'] = t
+            podd = self.tapcfg >> 2 & 1
+            self.PAR = (podd if n == 0 else self.PAR) ^ t
+            self.N = wl if n == 0 else n - 1
+            if self.tapcfg >> 3 & 1:
+                out['lf_bit'] = t
+            self.tap(t)
             if state['wend'] and (apush or apull) and xfer_ok:
                 state['moved'] = True
                 if apush:
@@ -553,7 +558,7 @@ class Engine:
                     shift(1, D)
             elif aa == 6:
                 alt = self.tapcfg & 3
-                v = (self.PAR, D ^ 1, self.B ^ 1, self.B)[alt]  # Q5: B, PAR of the start of the clock
+                v = (self.PAR, D ^ 1, self.B ^ 1, self.B)[alt]  # Q5: B and PAR after the sample
                 if alt == 2:
                     stuff = v
                 self.val[pa], self.oe[pa], self.fol[pa] = v, 1, 0
@@ -565,15 +570,7 @@ class Engine:
             x['pin'].add(pb)
             self.val[pb] = old_val[pb] ^ 1 if ab == 3 else ab - 1
             self.oe[pb], self.fol[pb] = 1, 0
-        if 'tapped' in state:
-            t = state['tapped']
-            podd = self.tapcfg >> 2 & 1
-            self.PAR = (podd if self.N == 0 else self.PAR) ^ t
-            self.N = self.wl() if self.N == 0 else self.N - 1
-            if self.tapcfg >> 3 & 1:
-                out['lf_bit'] = t
-            self.tap(t)                                         # Q6: the shifted bit wins over a stuff bit
-        elif stuff is not None:
+        if stuff is not None:                                   # Q6: after the tap of a sampled bit
             self.tap(stuff)
         self.S = state['S']
 
@@ -583,6 +580,8 @@ class Engine:
         if rr == 1:
             if not loop_end:
                 x['stay'] = True
+            else:
+                self.hrv = False
         elif rr == 2:
             if not loop_end:
                 if self.hrv:
@@ -619,6 +618,9 @@ class Engine:
             self.T, self.tone = start
             self.trun, self.FA, self.PSC, self.skip = 1, 0, 0, 0
             return
+        if cmd and cmd[0] == 'stop':
+            self.trun = 0                                       # Q13: T holds from this clock on
+            return
         if self.trun:
             self.PSC = self.PSC + 1 & 255                       # Q9
             if st:
@@ -633,8 +635,6 @@ class Engine:
                         self.FA, self.skip = fa & 255, fa >> 8
                 else:
                     self.T = T - 1
-        if cmd and cmd[0] == 'stop':
-            self.trun = 0
 
     # --- sequencer -------------------------------------------------------------------------------
     def sequence(self, active, inj, word_in, arrive, rdata, data_req, own, out):
@@ -642,7 +642,7 @@ class Engine:
         if x['stop']:
             self.run = False
         finished = x['done'] or x['redirect'] is not None
-        if finished and self.stepm:
+        if self.stepm and finished and not x['watch']:          # a watcher is no instruction
             self.run = self.stepm = False
         req = None
         if inj:
@@ -727,7 +727,7 @@ class Link:
         self.state = 'data'
         self.args, self.need, self.op = [], 0, 0
         self.sel = None
-        self.act = None             # operation that takes effect in this clock
+        self.act = []               # engine commands (engine, name, value), pulses in this clock
         self.wr_addr = self.wr_left = 0
         self.wr_lo = None
         self.wr_pend = None         # (addr, word) waiting for a free slot
@@ -773,7 +773,7 @@ class Link:
         return ('bad', self.rx_sh)
 
     def parse(self, ev):
-        """At the stop sample: the operation that takes effect in the next clock."""
+        """At the stop sample: the operation, whose effect is visible in the next clock."""
         kind, b = ev
         if kind == 'bad':
             if b == 0:
@@ -890,7 +890,9 @@ class Link:
 class Cleo:
     """One step() is one clock. The returned pads are the levels during that clock."""
 
-    def __init__(self):
+    def __init__(self, divergences=()):
+        """divergences: documented differences of the chip to follow instead of the documents."""
+        self.div = set(divergences)
         self.mem = [0] * 512
         self.eng = [Engine() for _ in range(4)]
         self.link = Link()
@@ -899,8 +901,8 @@ class Cleo:
         self.sig = 0
         self.lfsr = self.poly = self.lf_right = 0
         self.filt = 0
-        self.ff1 = self.ff2 = 0xFF              # Q2: only the idle level of H_RX matters
-        self.h1 = self.h2 = self.held = 0xFF
+        self.ff1 = self.ff2 = 0                 # Q2: the synchronizer starts at 0
+        self.h1 = self.h2 = self.held = 0
         self.pad = [0] * 16
         self.uo, self.uio_out, self.uio_oe = 0x10, 0, 0
 
@@ -916,17 +918,25 @@ class Cleo:
         lvl = filtered & self.filt | raw & ~self.filt & M16
         self.h2, self.h1, self.held = self.h1, raw, filtered
 
-        # the link's operation of this clock
+        # The link. A stop sample in this clock: registers, FIFOs and replies hold the result in
+        # the next clock; engine commands are pulses in the next clock (HOSTIF 3).
         pulses = [HostPulses() for _ in range(4)]
         sig_wr = None
         flags = [e.ovr for e in self.eng] + [e.halted for e in self.eng] + [e.trap for e in self.eng]
         err = 0
         new_reply = None
         later = []
-        if lk.act:
-            err, new_reply, sig_wr = self.operate(lk.act, pulses, lvl, later)
+        for e, name, v in lk.act:
+            setattr(pulses[e], name, v)
+        lk.act = []
+        ev = lk.receive(raw >> 3 & 1)
+        act = lk.parse(ev) if ev else None
+        if act and act[0] in ('stop', 'run', 'step', 'rst', 'exec'):
+            err = self.command(act)
+        elif act:
+            err, new_reply, sig_wr = self.operate(act, pulses, raw if 'pins_raw' in self.div else lvl, later)
 
-        # H_RDY: 1 = not ready (HOSTIF 1)
+        # H_RDY: 1 = not ready (HOSTIF 1); a register, from the parser state after this clock
         rdy = int(lk.state in ('data', 'esc') and lk.sel is not None and self.eng[lk.sel].rxf.free() < 2)
 
         # engines
@@ -969,8 +979,7 @@ class Cleo:
             self.sig = sig_wr
         self.lfsr_edge(outs)
 
-        # link transmit side, then receive side
-        lk.transmit(self)
+        # link transmit side: a new reply or notice can start in this clock
         for i in range(12):
             if flags[i] and not lk.lvl_prev[i]:
                 lk.notes[i] = 1
@@ -979,6 +988,7 @@ class Cleo:
             lk.notes[12] = 1
         if new_reply is not None:
             lk.reply, lk.rd_left, lk.rd_addr, lk.rd_wait = new_reply
+        lk.transmit(self)
         for kind, v in later:
             if kind == 'word':
                 lk.wr_pend = v
@@ -990,8 +1000,6 @@ class Cleo:
                 lk.rate = v
             else:
                 self.pad[kind] = v
-        ev = lk.receive(raw >> 3 & 1)
-        lk.act = lk.parse(ev) if ev else None
         for e in self.eng:
             e.rxf.edge()
             e.txf.edge()
@@ -1042,6 +1050,23 @@ class Cleo:
                     self.lfsr = (self.lfsr << 1 & 0xFFFFFFFF) ^ (self.poly if fb else 0)
                 return
 
+    def command(self, act):
+        """Engine commands: pulses of the next clock. Returns 1 if refused (HOSTIF 9)."""
+        op, refused = act[0], 0
+        if op == 'exec':
+            e = self.eng[act[1]]
+            if e.run or e.xm:                                   # Q12: decided at the stop sample
+                return 1
+            self.link.act.append((act[1], 'exec_word', act[2]))
+            return 0
+        for e in range(4):
+            if act[1] >> e & 1:
+                if op in ('run', 'step') and self.eng[e].xm:
+                    refused = 1
+                else:
+                    self.link.act.append((e, op, True))
+        return refused
+
     def operate(self, act, pulses, lvl, later):
         """hostif.md 3, 5 and 9. Returns (link error, new reply, signal flag write)."""
         lk, op = self.link, act[0]
@@ -1057,20 +1082,6 @@ class Cleo:
             lost = lk.wr_pend is not None
             later.append(('word', act[1:]))
             return int(lost), None, None
-        elif op in ('stop', 'run', 'step', 'rst'):
-            refused = 0
-            for e in range(4):
-                if act[1] >> e & 1:
-                    if op in ('run', 'step') and eng[e].xm:
-                        refused = 1
-                    else:
-                        setattr(pulses[e], op, True)
-            return refused, None, None
-        elif op == 'exec':
-            e = eng[act[1]]
-            if e.run or e.xm:
-                return 1, None, None
-            pulses[act[1]].exec_word = act[2]
         elif op == 'sync':
             return 0, ([lk.ESC, 0xC4, 0x10, 0x4A], 0, 0, False), None
         elif op == 'rdmem':
@@ -1105,8 +1116,7 @@ class Cleo:
                 later.append(('filt', v))
             elif r == 6:
                 for e in range(4):
-                    pulses[e].clr_ovr = bool(v >> e & 1)
-                    pulses[e].clr_ht = bool(v >> (4 + e) & 1)
+                    lk.act += [(e, 'clr_ovr', bool(v >> e & 1)), (e, 'clr_ht', bool(v >> (4 + e) & 1))]
             elif 0x10 <= r < 0x20 and r not in (0x14, 0x15):
                 later.append((r - 0x10, v & 127))
         return 0, None, None
