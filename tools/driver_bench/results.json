@@ -1095,39 +1095,40 @@
    "first": {
     "error": "ETIMEDOUT",
     "value": null,
-    "s": 0.29
-   },
-   "second": {
-    "error": "EINVAL",
-    "value": null,
-    "s": 0.59
-   },
-   "changed": [
-    "00: 56 -> d0",
-    "01: 34 -> 00"
-   ],
-   "good": "2026-12-30 12:34:56",
-   "wire": "S D0A",
-   "wire2": "S D1A 12A 04A 30A 12A 26A 00A 00N P",
-   "log": [
-    "+0.31 i2c i2c-7: sendbytes: error -110",
-    "+0.41 rtc-ds1307 7-0068: read error -110",
-    "+1.26 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
-    "+1.32 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.20 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
-   ],
-   "bit_s": 298
-  },
-  {
-   "first": {
-    "error": "ETIMEDOUT",
-    "value": null,
     "s": 0.31
    },
    "second": {
     "error": "EINVAL",
     "value": null,
-    "s": 0.6
+    "s": 0.9
+   },
+   "changed": [
+    "00: 56 -> a1",
+    "01: 34 -> d0",
+    "02: 12 -> 00"
+   ],
+   "good": "2026-12-30 12:34:56",
+   "wire": "S D0A",
+   "wire2": "S D1A 04A 30A 12A 26A 00A 00A 00N P",
+   "log": [
+    "+0.44 i2c i2c-7: sendbytes: error -110",
+    "+0.54 rtc-ds1307 7-0068: read error -110",
+    "+1.86 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
+    "+1.95 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+3.71 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+   ],
+   "bit_s": 167
+  },
+  {
+   "first": {
+    "error": "ETIMEDOUT",
+    "value": null,
+    "s": 0.24
+   },
+   "second": {
+    "error": "EINVAL",
+    "value": null,
+    "s": 0.48
    },
    "changed": [
     "00: 56 -> d0",
@@ -1137,13 +1138,13 @@
    "wire": "S D0A",
    "wire2": "S D1A 12A 04A 30A 12A 26A 00A 00N P",
    "log": [
-    "+0.33 i2c i2c-7: sendbytes: error -110",
-    "+0.43 rtc-ds1307 7-0068: read error -110",
-    "+1.31 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
-    "+1.36 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
-    "+2.45 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
+    "+0.25 i2c i2c-7: sendbytes: error -110",
+    "+0.35 rtc-ds1307 7-0068: read error -110",
+    "+1.07 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68",
+    "+1.12 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing",
+    "+1.70 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)"
    ],
-   "bit_s": 269
+   "bit_s": 509
   }
  ],
  "rtc-ds1307/sda-chip": [
@@ -2706,32 +2707,32 @@
   {
    "first": {
     "error": null,
-    "value": "1193046",
-    "s": 0.15
+    "value": "703710",
+    "s": 0.63
    },
    "second": {
     "error": null,
     "value": "1193046",
-    "s": 0.15
+    "s": 0.5
    },
    "good": "1193046",
-   "wire": "[no clocks] [00 00 00 00 > 89 1A 2B 7F]",
+   "wire": "[no clocks] [00 00 00 00 > 85 5E 6F 7F]",
    "wire2": "",
    "log": []
   },
   {
    "first": {
     "error": null,
-    "value": "1193046",
-    "s": 0.14
+    "value": "703710",
+    "s": 0.59
    },
    "second": {
     "error": null,
     "value": "1193046",
-    "s": 0.13
+    "s": 0.48
    },
    "good": "1193046",
-   "wire": "[no clocks] [00 00 00 00 > 89 1A 2B 7F]",
+   "wire": "[no clocks] [00 00 00 00 > 85 5E 6F 7F]",
    "wire2": "",
    "log": []
   }
@@ -4847,9 +4848,9 @@
    },
    "second": {
     "error": null,
-    "value": "1badc0d1"
+    "value": "1c1e0001"
    },
-   "wire": "IDCODE 464371921",
+   "wire": "IDCODE 0x1BADC0D1",
    "log": [
     "Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
     "Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
@@ -4858,7 +4859,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 127120,
+   "clk": 149025,
    "exit": 0
   },
   {
@@ -4868,9 +4869,9 @@
    },
    "second": {
     "error": null,
-    "value": "1badc0d1"
+    "value": "1c1e0001"
    },
-   "wire": "IDCODE 464371921",
+   "wire": "IDCODE 0x1BADC0D1",
    "log": [
     "Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
     "Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)",
@@ -4879,7 +4880,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 127120,
+   "clk": 149025,
    "exit": 0
   }
  ],
@@ -4891,7 +4892,7 @@
    },
    "second": {
     "error": null,
-    "value": "00000000"
+    "value": "1c1e0001"
    },
    "wire": "IDCODE 0x1C1E0001",
    "log": [
@@ -4900,7 +4901,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 128800,
+   "clk": 149865,
    "exit": 0
   },
   {
@@ -4910,7 +4911,7 @@
    },
    "second": {
     "error": null,
-    "value": "00000000"
+    "value": "1c1e0001"
    },
    "wire": "IDCODE 0x1C1E0001",
    "log": [
@@ -4919,7 +4920,7 @@
     "Warn : Bypassing JTAG setup events due to errors",
     "Warn : gdb services need one or more targets defined"
    ],
-   "clk": 128800,
+   "clk": 149865,
    "exit": 0
   }
  ],

@@ -175,8 +175,10 @@ async def jtag(dut, name, defs=None, tdo0=False):
     r = dict(exit=code, first=said(log, "first"), user=said(log, "user"), log=lines(log))
     b.tdo0 = False                                               # second try: a new OpenOCD, the short is gone,
     if defs:                                                     # or the healthy program is in the chip
+        t1 = b.now
         await b.load(img_of(["jtag_tap"], **healthy))
         b.clear()
+        t0 += b.now - t1                                         # loading is no time of OpenOCD's
     code2, log2 = await session(b, cmds)
     r.update(second=said(log2, "first"), exit2=code2, wire="IDCODE 0x%08X" % (defs or {}).get("IDCODE", IDCODE))
     store(b, "openocd-jtag/" + name, t0, **r)

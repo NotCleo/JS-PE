@@ -146,7 +146,7 @@ say("openocd-swd/dpidr", "**Not noticed**: the wrong ID is printed and not compa
 # ---------------- a clock stretch beyond the adapter's timeout: docs/driver_bench.md, finding 1
 for k in ("stretch-long", "stretch-25ms"):
     say("at24/" + k, "The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; "
-        "the repeated START then cancels that write, so the memory is unchanged and the value right (with a part that stores only at a STOP, as the 24C02 does). **A hold at another moment does overwrite the memory:** finding 1.",
+        "the repeated START then cancels that write, so the memory is unchanged (with a part that stores only at a STOP, as the 24C02 does) and the value right. **A hold at another moment does overwrite the memory:** finding 1.",
         "yes, by itself", "bus code: ETIMEDOUT; the driver repeats")
 say("rtc-ds1307/stretch-long", "ETIMEDOUT. **The next read overwrites seconds and minutes** (56 34 become d0 00, or 56 34 12 become a1 d0 00, depending on the moment SCL is let go) and ends with EINVAL.",
     "no, the time has to be set again", "bus code: ETIMEDOUT; then RTC core (EINVAL)")

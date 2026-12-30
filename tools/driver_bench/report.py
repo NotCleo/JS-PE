@@ -74,7 +74,7 @@ def tables(res):
                     "| Fault | What Cleo did on the wire | What the driver did | Recovered? | Time | Layer that saw it |", "|---|---|---|---|---|---|"]
             last = drv
         did, rec, layer = verdicts.SAID[i]
-        did = did.replace("{resets}", " and ".join("%d resets" % n for n in sorted({resets(r) for r in res[i]})))
+        did = did.replace("{resets}", " and ".join(str(n) for n in sorted({resets(r) for r in res[i]})) + " resets")
         same = len({outcome(r) for r in res[i]}) == 1
         out.append("| " + " | ".join(cell(x) for x in (
             "%s (%s)" % (fault, where) if where != "-" else fault, wire,

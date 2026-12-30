@@ -461,19 +461,32 @@ Run 2: the same result as run 1, 520 ms.
 Run 1
 
 ```text
-first   ETIMEDOUT, 290 ms
-second  EINVAL, 590 ms
+first   ETIMEDOUT, 310 ms
+second  EINVAL, 900 ms
+changed 00: 56 -> a1; 01: 34 -> d0; 02: 12 -> 00
+wire    S D0A
+wire2   S D1A 04A 30A 12A 26A 00A 00A 00N P
+log     +0.44 i2c i2c-7: sendbytes: error -110
+log     +0.54 rtc-ds1307 7-0068: read error -110
+log     +1.86 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68
+log     +1.95 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
+log     +3.71 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
+```
+
+Run 2
+
+```text
+first   ETIMEDOUT, 240 ms
+second  EINVAL, 480 ms
 changed 00: 56 -> d0; 01: 34 -> 00
 wire    S D0A
 wire2   S D1A 12A 04A 30A 12A 26A 00A 00N P
-log     +0.31 i2c i2c-7: sendbytes: error -110
-log     +0.41 rtc-ds1307 7-0068: read error -110
-log     +1.26 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68
-log     +1.32 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
-log     +2.20 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
+log     +0.25 i2c i2c-7: sendbytes: error -110
+log     +0.35 rtc-ds1307 7-0068: read error -110
+log     +1.07 i2c i2c-7: delete_device: Deleting device ds1307 at 0x68
+log     +1.12 i2c-gpio i2c-gpio.7: Slow GPIO pins might wreak havoc into I2C/SMBus bus timing
+log     +1.70 i2c-gpio i2c-gpio.7: using lines 516 (SDA) and 517 (SCL)
 ```
-
-Run 2: the same result as run 1, 310 ms.
 
 ## rtc-ds1307/sda-chip: SDA stuck low for a while
 
@@ -755,7 +768,7 @@ log     +0.60 i2c i2c-7: delete_device: Deleting device pca9554 at 0x20
 
 Run 2: the same result as run 1, 80 ms.
 
-## i2c-dev PEC/good: none (correct PEC, for comparison)
+## i2c-dev PEC/good: no fault
 
 Run 1
 
@@ -976,12 +989,12 @@ Run 2: the same result as run 1, 60 ms.
 Run 1
 
 ```text
-first   value 1193046, 150 ms
-second  value 1193046, 150 ms
-wire    [no clocks] [00 00 00 00 > 89 1A 2B 7F]
+first   value 703710, 630 ms
+second  value 1193046, 500 ms
+wire    [no clocks] [00 00 00 00 > 85 5E 6F 7F]
 ```
 
-Run 2: the same result as run 1, 140 ms.
+Run 2: the same result as run 1, 590 ms.
 
 ## mcp320x/miso1-3550: MISO stuck at 1 (MCP3550)
 
@@ -1112,6 +1125,7 @@ Run 1
 first   value , 59 s
 second  value KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0, 5.9 s
 wire    GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR ...
+resets  12
 log     +0.61 usb 1-1: new low-speed USB device number 24 using vhci_hcd
 log     +3.49 usb 1-1: config 1 interface 0 altsetting 0 endpoint 0x81 has invalid wMaxPacketSize 0
 log     +3.49 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00
@@ -1126,6 +1140,7 @@ Run 2
 first   value , 62 s
 second  value KEY_30=1 | KEY_30=0 | KEY_48=1 | KEY_48=0, 6.6 s
 wire    GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 9); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; SET_IDLE; GET_DESCRIPTOR(report 63); SET_REPORT; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR(device 64); GET_DESCRIPTOR(device 18); GET_DESCRIPTOR(config 34); SET_CONFIGURATION; GET_DESCRIPTOR(report 63); SET_IDLE; GET_DESCRIPTOR ...
+resets  13
 log     +0.63 usb 1-1: new low-speed USB device number 75 using vhci_hcd
 log     +3.23 usb 1-1: config 1 interface 0 altsetting 0 endpoint 0x81 has invalid wMaxPacketSize 0
 log     +3.23 usb 1-1: New USB device found, idVendor=1209, idProduct=0001, bcdDevice= 1.00
@@ -1459,9 +1474,9 @@ Run 1
 
 ```text
 first   value 1badc0d1
-second  value 1badc0d1
-time    127120 clk on the pads, OpenOCD's exit code 0
-wire    IDCODE 464371921
+second  value 1c1e0001
+time    149025 clk on the pads, OpenOCD's exit code 0
+wire    IDCODE 0x1BADC0D1
 log     Info : JTAG tap: cleo.tap tap/device found: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)
 log     Warn : JTAG tap: cleo.tap       UNEXPECTED: 0x1badc0d1 (mfg: 0x068 (Convex Computer), part: 0xbadc, ver: 0x1)
 log     Error: JTAG tap: cleo.tap  expected 1 of 1: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)
@@ -1497,8 +1512,8 @@ Run 1
 
 ```text
 first   value 00000000
-second  value 00000000
-time    128800 clk on the pads, OpenOCD's exit code 0
+second  value 1c1e0001
+time    149865 clk on the pads, OpenOCD's exit code 0
 wire    IDCODE 0x1C1E0001
 log     Info : JTAG tap: cleo.tap tap/device found: 0x1c1e0001 (mfg: 0x000 (<invalid>), part: 0xc1e0, ver: 0x1)
 log     Error: IR capture error at bit 4, saw 0x21 not 0x...3
