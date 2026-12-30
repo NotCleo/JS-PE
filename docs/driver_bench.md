@@ -283,7 +283,7 @@ Line numbers are those of Ubuntu's source for 7.0.0-48.48; `i2c-algo-bit.c`, `at
 | 250 or 450 ms, after the address byte | **bytes of another address, no error** | unchanged |
 | 150 or 350 ms, after the address byte | right, after a repeat | unchanged |
 
-- A write of 4 bytes with 250 ms after the address byte reports success, but its first byte goes to address 0xA0. A DS1307 with 150 or 350 ms before the repeated START gets all 8 time registers overwritten by a read, and the read ends with EINVAL.
+- A write of 4 bytes with 250 ms after the address byte reports success, but its first byte (a1) lands at address 0xA1, 0xA0 is overwritten with 10, and 0x10 keeps its old value. A DS1307 with 150 or 350 ms before the repeated START gets all 8 time registers overwritten by a read, and the read ends with EINVAL.
 - The moment decides: each wait for SCL lasts 100 ms, and harm comes when SCL is let go while the driver waits in an address byte. If it waits in a STOP, nothing happens.
 - **Source.** `sclhi()` returns -ETIMEDOUT (i2c-algo-bit.c:75 to 111). `i2c_repstart()` (123 to 131) and `i2c_stop()` (134 to 141) ignore that. `i2c_start()` (115 to 121) only notes "assert: scl, sda are high" and does not look. `bit_xfer()` calls them at 535, 549 and 588. `at24_regmap_read()` (at24.c:348 to 379) repeats a failed read at least once.
 - **Our harness.** The program above contains nothing of it. In the bench, the kernel's record of the lines and the chip's own agree in 8 of 8 runs: every edge arrived, no level was read wrong.
