@@ -4,7 +4,7 @@
 
 - Small programs that show findings 1 to 4 of the driver bench with as little around them as possible: no Cleo, no bridge, no RTL, no slowed bus.
 - The drivers, the kernel (7.0.0-48-generic) and OpenOCD are the unmodified ones of the bench.
-- `tools/driver_bench/run.sh repro` runs them all in about 4 minutes, after the three setup commands of the bench. `repro i2c`, `repro usb` and `repro openocd` run one.
+- `tools/driver_bench/run.sh repro` runs them all in about 2 minutes, after the three setup commands of the bench. `repro i2c`, `repro usb` and `repro openocd` run one.
 
 | File | What it is |
 |---|---|
@@ -191,11 +191,11 @@ SDA   ________________________/---\_______________/---\___________________/---\_
 
 | OpenOCD | The port answers | What happens |
 |---|---|---|
-| b6ee13720 (2024-02-18), as in the bench | OK | value read, exit code 0 |
+| version of the bench, [2024-02-18](https://github.com/openocd-org/openocd/commit/b6ee13720688a9860f3397bb89ea171b0fc5ccce) | OK | value read, exit code 0 |
 | the same | 30 times WAIT, then OK | value read, exit code 0 |
 | the same | WAIT for ever | 12,753 WAITs in 20 s; SIGTERM does not end it, SIGKILL does |
-| f7f4fa84 (2024-03-16), the commit before the fix | WAIT for ever | 10,604 WAITs in 15 s; SIGTERM does not end it, SIGKILL does |
-| 31af18e9 (2024-03-16), the fix | WAIT for ever | error after 0.5 s and 209 WAITs; ends by itself |
+| [the commit before the fix](https://github.com/openocd-org/openocd/commit/f7f4fa84f146), 2024-03-16 | WAIT for ever | 10,604 WAITs in 15 s; SIGTERM does not end it, SIGKILL does |
+| [the fix](https://github.com/openocd-org/openocd/commit/31af18e9d1807d442885d0254ff5b13a66ea3a65), 2024-03-16 | WAIT for ever | error after 0.5 s and 209 WAITs; ends by itself |
 
 ## Finding 4: I2C_TIMEOUT
 
