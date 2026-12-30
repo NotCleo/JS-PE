@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Driver bench, host side: only Docker is used here. Usage: run.sh build | fetch | provision | run <bench.py arguments>
+# Driver bench, host side: only Docker is used here.
+#   run.sh build | fetch | provision      once: the container, the guest image, the guest's packages
+#   run.sh vm [row, driver or bus ...]    I2C, SPI and USB rows in the guest     RUNS=2: how often each row runs
+#   run.sh openocd [test ...]             JTAG and SWD rows on the RTL           J=6: simulations at a time
+#   run.sh report                         tables of ../../docs/driver_bench.md from the results
+#   run.sh all | subset                   everything | one fault of each kind (the CI job)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd)
 cache=${CLEO_BENCH_CACHE:-$(dirname "$repo")/driver-bench-cache}
@@ -15,24 +20,34 @@ room() {
   done
 }
 
-# $1 = network: host only to download (nothing is configured), none for every run with drivers.
-# A light job: 2 vCPUs and 2 GB for the guest, one process for the simulator, lowest priority (nice inside, too: the
-# container is not a child of this shell)
+# $1 = network: host only to download (nothing is configured), none for every run with drivers; $2 = CPUs.
+# Lowest priority inside too: the container is not a child of this shell
 box() {
-  local net=$1; shift
+  local net=$1 cpus=$2; shift 2
   room
   trap 'docker stop -t 5 cleo-driver-bench > /dev/null 2>&1 || true' EXIT      # also when this script is stopped
   trap 'exit 130' INT TERM
   nice -n 10 docker run --rm --init --name cleo-driver-bench --network "$net" \
-    --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 3g --cpus 3 --cpu-shares 256 --cap-drop ALL \
-    -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
+    --user "$(id -u):$(id -g)" "${kvm[@]}" --memory 3g --cpus "$cpus" --cpu-shares 256 --cap-drop ALL \
+    -e RUNS="${RUNS:-2}" -e J="${J:-6}" -v "$repo:/repo:ro" -v "$cache:/cache" -w /repo "$image" nice -n 10 "$@" &
   wait $!
 }
 
-case ${1:-} in
+# the guest and the simulator are one light job (2 vCPUs, one process); the RTL part takes the lock of heavy jobs
+vm() { box none 3 pypy3 tools/driver_bench/bench.py matrix "$@"; }
+rtl() { (flock 9; box none "${J:-6}" bash tools/driver_bench/openocd.sh "$@") 9> /tmp/cleo-heavy.lock; }
+
+job=${1:-}; shift || true
+case $job in
   build)     docker build --network host -t "$image" "$here" ;;
-  fetch)     box host bash tools/driver_bench/fetch.sh ;;
-  provision) box host python3 tools/driver_bench/bench.py provision ;;
-  run)       shift; box none python3 tools/driver_bench/bench.py "$@" ;;
-  *)         sed -n 2p "$0"; exit 2 ;;
+  fetch)     box host 1 bash tools/driver_bench/fetch.sh ;;
+  provision) box host 3 python3 tools/driver_bench/bench.py provision ;;
+  vm)        vm "$@" ;;
+  openocd)   rtl "$@" ;;
+  report)    python3 "$here/report.py" "$cache/out" "$@" ;;
+  all)       vm; rtl; python3 "$here/report.py" "$cache/out" ;;
+  subset)    export RUNS=1
+             vm lm75/nack-ever at25/busy-write usbhid-keyboard/setcfg-ever; rtl swd_parity
+             python3 "$here/report.py" "$cache/out" --check ;;
+  *)         sed -n '3,7p' "$0"; exit 2 ;;
 esac

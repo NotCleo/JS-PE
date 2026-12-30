@@ -2,6 +2,7 @@
 # Test harness in the guest: every change i2c-gpio makes on the two gpio-sim lines goes to the host with the kernel's
 # timestamp (trace event gpio_direction), the bus levels that come back become the pulls of the lines.
 #   guest -> host  "E <ns> <sda|scl> <1 released | 0 driven low>"      host -> guest  "L <n> <scl> <sda>"
+#                  "E <ns> <sck|mosi|cs> <level>" (from cleo_spi.ko)                   "M <n> <miso>"
 # n = edges the host has worked through. The driver waits for SCL to read high after each release, nowhere else; so SCL
 # goes up only on a reply that covers the latest release: a late reply to an earlier edge (START) must not raise it.
 import glob
@@ -13,6 +14,7 @@ import sys
 import time
 
 PORT = "/dev/virtio-ports/org.cleo.bridge"
+SPI = "/dev/cleo-spi"
 CFG = "/sys/kernel/config/gpio-sim/cleo"
 TR = "/sys/kernel/tracing/instances/cleo"
 LINES = ("sda", "scl")
@@ -70,6 +72,9 @@ def main():
     p = select.poll()
     p.register(port, select.POLLIN)
     p.register(pipe, select.POLLIN)
+    spi = os.open(SPI, os.O_RDWR) if os.path.exists(SPI) else -1
+    if spi >= 0:
+        p.register(spi, select.POLLIN)
     print("bridge ready, first line is GPIO %d" % base, flush=True)
     text = down = b""
     sent, released, high = 0, 0, True                   # edges sent, number of the last SCL release (None: driven low)
@@ -97,6 +102,8 @@ def main():
                         out += b"X lost\n"
                 if out:
                     os.write(port, out)
+            elif fd == spi:
+                os.write(port, os.read(spi, 64))
             else:
                 got = os.read(port, 4096)
                 if not got:
@@ -104,6 +111,9 @@ def main():
                 down += got
                 *full, down = down.split(b"\n")
                 for ln in full:
+                    if ln[:1] == b"M":
+                        os.write(spi, ln[2:])
+                        continue
                     _, n, scl, sda = ln.split()
                     pull(0, sda == b"1")                # SDA first: valid before the driver sees SCL high
                     if released is not None and int(n) >= released and high != (scl == b"1"):

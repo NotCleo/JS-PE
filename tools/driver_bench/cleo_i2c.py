@@ -1,11 +1,11 @@
 # Host side of the I2C bridge: i2c_tgt.s on the instruction-set simulator, its pins wired-AND with the guest's lines.
 # The chip's clock runs only for an edge of the guest and while the chip itself holds a line.
 import os
-import select
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "sw"), os.path.join(ROOT, "sw", "tests"), os.path.join(ROOT, "host")]
+import fault                                                                   # noqa: E402
 from harness import prog                                                       # noqa: E402
 from jspe_iss import Chip                                                      # noqa: E402
 
@@ -63,7 +63,64 @@ class Tmp102(Lm75):
         self.regs[0] = [v >> 8, v & 255]
 
 
+class Regs:
+    # the RP2350's part for parts with a byte pointer that counts up: 24C02, DS1307; inc = False: PCA9554
+    def __init__(self, data, size, inc=True):
+        self.mem = list(data) + [0] * (size - len(data))
+        self.ptr, self.inc, self.log = 0, inc, []
+
+    def write(self, data):
+        if data:
+            self.ptr = data[0] % len(self.mem)
+        for b in data[1:]:
+            self.mem[self.ptr] = b
+            self.step()
+        self.log.append(("write", bytes(data).hex()))
+
+    def step(self):
+        if self.inc:
+            self.ptr = (self.ptr + 1) % len(self.mem)
+
+    def start_read(self):
+        self.log.append(("read", self.ptr))
+
+    def next(self):
+        b = self.mem[self.ptr]
+        self.step()
+        return b
+
+
+def crc8(data):
+    # SMBus PEC: x^8 + x^2 + x + 1 over every byte of the message
+    c = 0
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c << 1 ^ 0x107 if c & 0x80 else c << 1) & 0xFF
+    return c
+
+
+class PecReg:
+    # one register read with PEC (i2c_tgt.s built with PEC = 1: control byte, then data byte); bad = its PEC is wrong
+    def __init__(self, value, bad=False):
+        self.value, self.bad, self.k, self.log = value, bad, 0, []
+
+    def write(self, data):
+        self.log.append(("write", bytes(data).hex()))
+
+    def start_read(self):
+        self.k = 0
+
+    def next(self):
+        self.k += 1
+        if self.k == 1:
+            return [0, self.value]
+        return [0, 0x55] if self.bad else [1, 0]        # a wrong byte in the place of the PEC, or the chip's own
+
+
 class Target:
+    EDGE = EDGE
+
     def __init__(self, dev, addr=0x48, **defs):
         self.img = prog("i2c_tgt", ADDR=addr, **defs)
         self.c = Chip()
@@ -71,6 +128,11 @@ class Target:
         self.dev, self.addr = dev, addr
         self.gscl = self.gsda = 1                       # guest: 1 = released
         self.buf, self.reading, self.nread = [], False, 0
+        self.cut = None                                 # data bytes kept when the chip NACKs one of a write
+        self.short = 0                                  # the bench holds SDA low (a fault outside the chip)
+        # a second controller pulls SDA low: rival = (which START from now on, which bit after it)
+        self.rival, self.pulled, self.nbit, self.nstart = None, 0, 0, 0
+        self.fw = None
         self.wave = []                                  # (clk, guest ns or None, bus scl, bus sda, chip scl, chip sda)
         self.ns = None
         self.run(200)
@@ -79,7 +141,8 @@ class Target:
         return self.c.uio_oe >> b & 1 & ~(self.c.uio_out >> b)
 
     def levels(self):
-        return int(self.gscl and not self.low(SCL)), int(self.gsda and not self.low(SDA))
+        return (int(self.gscl and not self.low(SCL)),
+                int(self.gsda and not self.low(SDA) and not self.short and not self.pulled))
 
     def run(self, n):
         for _ in range(n):
@@ -104,57 +167,55 @@ class Target:
                 self.flush()
                 self.dev.start_read()
                 self.reading = True
-            self.c.host_in[0].append(self.dev.next())
+            b = self.dev.next()
+            self.c.host_in[0].extend(b if isinstance(b, list) else [b])
         elif self.at("idle", 1):
             self.flush()
 
     def flush(self):
         if self.buf:
-            self.dev.write(self.buf[1:])                # after the write address
+            self.dev.write(self.buf[1:][:self.cut])     # after the write address
+            self.cut = None
         self.buf, self.reading = [], False
+
+    def arm(self, typ, pos=0, arg=0, keep=None):
+        # the fault word of the FAULTS = 1 build, as host/fault.py writes it over the host link
+        self.c.mem[fault.FAULT_W] = fault.check(fault.word("i2c_tgt", typ, pos, arg), "i2c_tgt")
+        self.cut = keep                                 # bytes the part takes over when a data byte is NACKed
+
+    def disarm(self):
+        self.c.mem[fault.FAULT_W] = 0
 
     def edge(self, line, v, ns):
         if line == "scl":
             self.gscl = v
+            if not v and self.rival is not None:        # bits are counted from START, the ACK is bit 8
+                self.pulled = int((self.nstart, self.nbit) == self.rival)
+                if (self.nstart, self.nbit) > self.rival:
+                    self.rival = None
+                self.nbit += 1
         else:
+            if not v and self.levels() == (1, 1):       # START
+                self.nbit = 0
+                self.nstart += 1
             self.gsda = v
         self.ns = ns
-        self.run(EDGE)
+        self.settle()
+
+    def settle(self):
+        # the guest hears of a level only after the chip has been clocked with it for EDGE clk: SCL released on the last
+        # clock of a step would otherwise be pulled low again before the chip has seen it high
+        while True:
+            lv = self.levels()
+            self.run(EDGE)
+            if self.levels() == lv:
+                return lv
 
     def holding(self):
         # seconds to wait for the guest before more clocks run: 0 = SCL stretched, short = SDA held low, None = at rest
         if self.gscl and self.low(SCL):
             return 0
         return 0.002 if self.gscl and self.low(SDA) else None
-
-
-def serve(sock, tgt, stop, log):
-    # one reply per guest edge, with its number, one more whenever the chip changes the bus by itself
-    text, sent, n = b"", (1, 1), 0
-    while not stop.is_set():
-        wait = tgt.holding()
-        if not select.select([sock], [], [], 0.2 if wait is None else wait)[0]:
-            if wait is not None:
-                tgt.run(EDGE)
-                if tgt.levels() != sent:
-                    tgt.run(EDGE)
-                    sent = tgt.levels()
-                    sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
-            continue
-        got = sock.recv(65536)
-        if not got:
-            return
-        text += got
-        *full, text = text.split(b"\n")
-        for ln in full:
-            f = ln.split()
-            if f[0] != b"E":
-                log("bridge: %s" % ln.decode())
-                continue
-            tgt.edge(f[2].decode(), int(f[3]), int(f[1]))
-            n += 1
-            sent = tgt.levels()
-            sock.sendall(b"L %d %d %d\n" % ((n,) + sent))
 
 
 def bit_rate(wave):
@@ -168,3 +229,28 @@ def bit_rate(wave):
     d = [(b - a) / 1e9 for a, b in zip(rises, rises[1:]) if 0 < b - a < 5e7]
     c = sorted(b - a for a, b in zip(clks, clks[1:]))
     return (len(rises), len(d) / sum(d) if d else 0, c[len(c) // 2] if c else 0)
+
+
+def text(wave):
+    # the bus as one line: S 90A 00A S 91A 19A 80N P, low SCL held by the chip as <n clk>
+    out, bits, prev, first = [], [], None, False
+    for r in wave:
+        clk, scl, sda = r[0], r[2], r[3]
+        if prev:
+            pclk, pscl, psda, chip = prev
+            if chip and not pscl and clk - pclk > 1500:
+                out.append("<SCL low %d clk>" % (clk - pclk))
+            if scl and pscl and sda != psda:
+                if bits[1:]:                            # one bit is the clock pulse of this START or STOP
+                    out.append("(%s)" % "".join(map(str, bits)))
+                out.append("P" if sda else "S")
+                bits, first = [], not sda
+            elif pscl and not scl and first:
+                first = False
+            elif pscl and not scl and out:
+                bits.append(psda)
+                if len(bits) == 9:
+                    out.append("%02X%s" % (int("".join(map(str, bits[:8])), 2), "N" if bits[8] else "A"))
+                    bits = []
+        prev = (clk, scl, sda, r[4])
+    return " ".join(out)
