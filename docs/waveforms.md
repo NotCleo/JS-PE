@@ -18,6 +18,12 @@ The recordings are simulations; no waveform comes from hardware.
 - An open-drain line is high because of its pull-up. It is low when either side pulls it low, so on I2C, 1-Wire or CEC look at the decoded row to see who does.
 - An input is set by the partner, an output by Cleo; the tables say which. Cleo sees an input edge 2 to 3 clocks after it happens, so an answer comes 3 to 4 clocks after the edge that asked for it.
 
+On the website:
+
+- A panel is wider than the page. Scroll it sideways; the signal names stay in place on the left.
+- A strip titled "Edge zoom" shows a few clocks of the panel above it at a larger scale.
+- "PNG (light)" and "PNG (dark)" above each diagram open the picture in that theme.
+
 ## 2. How to check a protocol from a waveform
 
 1. Find the row of the clock or of the data line, and the idle level before the transfer. It must match the meaning in the table.

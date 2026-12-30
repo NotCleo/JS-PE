@@ -2,14 +2,14 @@
 
 [Root README](../README.md) · [Start-here guide](../template/README.md)
 
-- Start with [writeup.md](writeup.md) for the design in one read, or [info.md](info.md) for the datasheet.
+- Start with the [write-up](writeup.md) for the design in one read, or [info.md](info.md) for the datasheet.
 - Every number names its test or CI run. Every result is from simulation, proofs or the layout; there is no silicon yet.
 - Parts between `<!-- name:begin -->` and `<!-- name:end -->` are written by a script. Change the script or its data, not the text.
 - `make check` refuses dead links, old counts and images that are too large.
 
 ## Where to start
 
-- 10-minute overview: [root README 1](../README.md#1-cleo-a-programmable-protocol-emulator-asic), [write-up](writeup.md), [limits](limits.md).
+- 15-minute overview: [write-up](writeup.md), then [limits](limits.md).
 - 30-minute check of the silicon and the verification: [all methods in one table](verification.md#2-all-methods-in-one-table), [timing](timing.md#1-slack-per-corner), [flow and CI](implementation.md), [reports of each step](../files/README.md), [run behind each number](log_index.md).
 - Process and AI: [story](story.md), [bugs](bugs.md), [AI usage](ai_usage.md), [decisions](decisions.md).
 
@@ -60,7 +60,7 @@
 | [ai/prompt-list/prompts.md](ai/prompt-list/prompts.md) | the prompts and the set-up of Claude Code | What did you ask it? |
 | [spec/](spec/README.md) | the specification the RTL was written from, design notes | What was the plan? |
 | [history/](history/README.md) | architecture candidates, reviews, the second try of the memory macro | What did you leave behind? |
-| [misc.md](misc.md) | the run of each count, older layouts, origin of copied files | Where does this file or count come from? |
+| [misc.md](misc.md) | the run of each count, layout experiments, origin of copied files | Where does this file or count come from? |
 
 ## Pictures
 
@@ -73,3 +73,54 @@
 | [images/margin_can_rx.svg](images/margin_can_rx.svg) | CAN receiver, clock error against sync jump | verification |
 
 The drawings of the chip and the protocols are in [diagrams/](../diagrams/README.md).
+
+## Deliverables
+
+| Deliverable | Where | What it is |
+|---|---|---|
+| RTL | [src/](../src), [module guide](architecture.md#3-modules) | 19 Verilog-2005 modules, frozen |
+| Layout: GDS, OAS, LEF, netlist | [layout run of the submission](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | artifacts `tt_submission` and `GDS_logs` |
+| Layout settings and constraints | [config.json](../src/config.json), [files/05_CONSTRAINTS](../files/05_CONSTRAINTS/README.md) | clock, die, macro placement, margins, SDC |
+| Hardcaml port | [src_hardcaml/](../src_hardcaml/README.md) | the same 19 modules in OCaml, proven equivalent |
+| Start-here guide | [template/](../template/README.md) | from clone to your own protocol to the board |
+| Spec | [docs/spec/](spec) | requirements, architecture, pins, host interface |
+| ISA spec | [spec/isa.md](spec/isa.md), [isa.yaml](spec/isa.yaml) | the normative text, the source of every encoding |
+| Assembler | [sw/jspe_asm.py](../sw/jspe_asm.py) | program to load image, with the deadline check |
+| Simulator (ISS) | [sw/jspe_iss.py](../sw/jspe_iss.py) | the whole chip in Python, exact to the clock |
+| Lint | [sw/jspe_lint.py](../sw/jspe_lint.py) | finds registers a program reads before writing them |
+| Host library | [host/jspe.py](../host/jspe.py), [examples](../host/examples/README.md) | MicroPython loader for the RP2350, with demos |
+| Programs | [docs/spec/programs/](spec/programs/README.md) | 112 programs with design notes, size and load time |
+| Scenarios | [scenarios/](../scenarios/README.md), [list](scenarios/scenarios.csv) | benches in YAML, and 303 measured cases |
+| Tests | [test/](../test/README.md), [sw/tests/](../sw/tests) | system and block tests, simulator and assembler tests |
+| Formal proofs | [formal/](../formal/README.md), [results](../formal/RESULTS.md) | properties, planted errors and the result of each |
+| Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
+| Documents | [docs/](../docs), [datasheet](info.md), [write-up](writeup.md) | the pages above; the [CI run](log_index.md) behind each number |
+| Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
+| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams, schematics and wiring guides |
+| Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
+
+## Guides of the folders
+
+Each says what every file in the folder is for.
+
+- [spec](spec/README.md)
+- [programs](spec/programs/README.md)
+- [scenario data](scenarios/README.md)
+- [history](history/README.md)
+- [trial logs](trial_logs/README.md)
+- [diagrams](../diagrams/README.md)
+- [diagram generators](../diagrams/gen/README.md)
+- [diagram template](../diagrams/template/README.md)
+- [files](../files/README.md)
+- [formal](../formal/README.md)
+- [host](../host/README.md)
+- [host examples](../host/examples/README.md)
+- [scenarios](../scenarios/README.md)
+- [scripts](../scripts/README.md)
+- [src_hardcaml](../src_hardcaml/README.md)
+- [sw](../sw/README.md)
+- [template](../template/README.md)
+- [protocol template](../template/protocol/README.md)
+- [test templates](../template/verification/README.md)
+- [test](../test/README.md)
+- [tools](../tools/README.md)

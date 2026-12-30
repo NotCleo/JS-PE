@@ -104,7 +104,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 
 - "Freeze" says whether the program existed at the 18 Nov program freeze (commit `42457db`, before the public history).
 - Since then the RTL changed by one bug fix (D109, engine reset FP = 1), the memory feeder (D249) and the 10BASE-T receive block; no protocol in these tables has its own hardware.
-- Tags: [README 1.5](../README.md#15-verification).
+- How each kind of test works: [verification 2](verification.md#2-all-methods-in-one-table).
 
 ## 2. Every protocol
 
