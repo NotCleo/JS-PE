@@ -163,8 +163,9 @@ async def swd(dut, name, defs=None, fail=None, mute=None, flip=None):
 
 async def jtag(dut, name, defs=None, tdo0=False):
     private(name)
+    healthy = dict(ULEN=16, UINIT=0x5AA5)
     b = await nbench(dut, 912, cls=Pads)
-    await b.load(img_of(["jtag_tap"], ULEN=16, UINIT=0x5AA5, **(defs or {})))
+    await b.load(img_of(["jtag_tap"], **healthy, **(defs or {})))
     b.clear()
     b.tdo0, t0 = tdo0, b.now
     cmds = ["transport select jtag", "jtag newtap cleo tap -irlen 4 -expected-id 0x%08x" % IDCODE, TRY, "init",
@@ -172,9 +173,12 @@ async def jtag(dut, name, defs=None, tdo0=False):
             "irscan cleo.tap 0xa", "try user {drscan cleo.tap 16 0x1234}"]
     code, log = await session(b, cmds)
     r = dict(exit=code, first=said(log, "first"), user=said(log, "user"), log=lines(log))
-    b.tdo0 = False                                               # second try: a new OpenOCD, the short is gone
+    b.tdo0 = False                                               # second try: a new OpenOCD, the short is gone,
+    if defs:                                                     # or the healthy program is in the chip
+        await b.load(img_of(["jtag_tap"], **healthy))
+        b.clear()
     code2, log2 = await session(b, cmds)
-    r.update(second=said(log2, "first"), exit2=code2, wire="IDCODE %s" % (defs or {}).get("IDCODE", "0x%08X" % IDCODE))
+    r.update(second=said(log2, "first"), exit2=code2, wire="IDCODE 0x%08X" % (defs or {}).get("IDCODE", IDCODE))
     store(b, "openocd-jtag/" + name, t0, **r)
 
 

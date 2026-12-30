@@ -34,13 +34,26 @@
 | Part | Exactly |
 |---|---|
 | Guest image | Ubuntu 26.04 server cloud image, release 20261212, `ubuntu-26.04-server-cloudimg-amd64.img` |
-| SHA-256 | `3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0`, checked against the signed sums of the mirror |
+| SHA-256 | `3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0`, checked against the signed sums of the mirror. Any mirror copy matching the locked SHA-256 works |
 | Kernel | `7.0.0-48-generic`, not rebuilt, all drivers from its own packages |
+| Added in the guest | gcc, make, i2c-tools and `linux-headers-7.0.0-48-generic` (for our two harness modules), from the [Ubuntu snapshot](https://snapshot.ubuntu.com) of 2026-12-25 |
 | Guest | 2 CPUs, 2 GB of memory, QEMU 8.2.2 in a container, KVM |
 | Network | QEMU user mode only: the guest reaches the USB/IP server as 10.0.2.2, nothing on the host is changed |
-| OpenOCD | 0.12.0+dev-01523-gb6ee13720 of the pinned OSS CAD Suite, `remote_bitbang` adapter (the 0.12.0 of Ubuntu has no SWD there) |
+| OpenOCD | 0.12.0+dev-01523: master b6ee1372 of 2024-02-18, as pinned by the OSS CAD Suite of 2026-11-30; `remote_bitbang` adapter (the 0.12.0 of Ubuntu has no SWD there) |
 
-Run it again: `tools/driver_bench/run.sh all`, after the three setup commands in [its README](../tools/driver_bench/README.md).
+Run it again:
+
+```sh
+tools/driver_bench/run.sh build        # once: the container
+tools/driver_bench/run.sh fetch        # once: the guest image, checked
+tools/driver_bench/run.sh provision    # once: compiler, I2C tools and kernel headers inside the guest
+tools/driver_bench/run.sh all          # every row twice, then the tables
+```
+
+- Needed: Linux on x86-64 with Docker, 2 GB of free memory, about 3 GB of disk in `../driver-bench-cache` next to the repository. No root rights, nothing is installed or changed on the host.
+- KVM is optional. Without it QEMU emulates the CPU and everything takes several times longer.
+- Any mirror copy of the image matching the locked SHA-256 works: put it into `../driver-bench-cache/dl`, and `fetch` only checks it.
+- Single rows, times and settings: [its README](../tools/driver_bench/README.md).
 
 ## 2. Results
 
@@ -244,12 +257,12 @@ OpenOCD's own JTAG code against `jtag_tap.s` on the RTL.
 - **A second controller on the bus is not noticed.** `i2c-algo-bit` does not compare what it sends with what is on the line. A collision in the address looks like a NACK and is repeated; a collision in the data stores a wrong byte with a success code.
 - **No bus recovery on this path.** `i2c-gpio` offers the kernel no recovery, so a device that holds SDA keeps the bus. Everything works again once the line is free, without loading a driver again.
 - **After a clock stretch beyond the adapter's timeout, a read can write to the device**: finding 1 below, confirmed at normal bus speed.
-- **USB is the strictest of the buses.** Wire errors are repeated by the host controller, most wrong descriptors are refused with a clear log line, and plugging in again always works. The exceptions are the rows wMaxPacketSize 0 and wrong data toggle.
+- **USB is the strictest of the buses.** Wire errors are repeated by the host controller (here our USB/IP server), most wrong descriptors are refused with a clear log line, and plugging in again always works. The exceptions are the rows wMaxPacketSize 0 and wrong data toggle.
 - **OpenOCD reports a broken scan chain and goes on.** Its exit code stays 0, so a script has to read the values, not the exit code.
 
 ## 4. Findings in the drivers and in OpenOCD
 
-Each finding was checked a second time without Cleo, without the bridge and, for I2C, at normal bus speed. The small programs for that, their output and the comparison of the bench's edges are in [repro](../tools/driver_bench/repro/README.md); `tools/driver_bench/run.sh repro` runs them. We have reported nothing.
+Each finding was checked a second time without Cleo, without the bridge and, for I2C, at normal bus speed. The small programs for that, their output and the comparison of the bench's edges are in [repro](../tools/driver_bench/repro/README.md); `tools/driver_bench/run.sh repro` runs them. Nothing has been reported upstream. Of the first three, only findings 1 and 2 are open there; finding 3 is fixed.
 
 | Confidence | Meaning |
 |---|---|
@@ -259,9 +272,9 @@ Each finding was checked a second time without Cleo, without the bridge and, for
 
 | Finding | Confidence | On a real bus at normal speed? |
 |---|---|---|
-| 1. `i2c-algo-bit` starts while the device holds SCL | confirmed | yes for the driver; it needs something that holds SCL for more than 100 ms, which the real 24C02 and DS1307 do not do |
+| 1. `i2c-algo-bit` starts while the device holds SCL | confirmed | yes for the driver; it needs something that holds SCL for longer than one to two adapter timeouts (100 ms each), and the real 24C02 and DS1307 do not stretch at all |
 | 2. endless resets with wMaxPacketSize 0 | confirmed | yes behind a controller that accepts such an endpoint; we cannot tell for a real xHCI chip |
-| 3. OpenOCD repeats WAIT without a limit | confirmed, **fixed upstream since 2024-03-16** | yes with bit-bang adapters and an older version |
+| 3. OpenOCD repeats WAIT without a limit | confirmed, **fixed upstream on 2024-03-16** (commit 31af18e9, 500 ms) | yes with bit-bang adapters and an older version, as the pinned b6ee1372 of 2024-02-18 |
 | 4. `I2C_TIMEOUT` has no effect on `i2c-gpio` | confirmed | yes |
 | 5. mcp320x ignores the "this is an answer" bits | likely | yes, with a missing or broken part |
 | 6. rtc-ds1307 accepts a digit above 9 | likely | yes, with wrong register contents |
@@ -284,15 +297,17 @@ Line numbers are those of Ubuntu's source for 7.0.0-48.48; `i2c-algo-bit.c`, `at
 | 150 or 350 ms, after the address byte | right, after a repeat | unchanged |
 
 - A write of 4 bytes with 250 ms after the address byte reports success, but its first byte (a1) lands at address 0xA1, 0xA0 is overwritten with 10, and 0x10 keeps its old value. A DS1307 with 150 or 350 ms before the repeated START gets all 8 time registers overwritten by a read, and the read ends with EINVAL.
+- **How long is long enough.** Before the repeated START, more than one timeout: 150 ms did it. In the acknowledge of the register address, where Cleo holds in the bench rows, about two: the driver waits once for the clock and once more in its STOP. Cleo held SCL for 4,080 clk there. That is 82 us at 50 MHz, far too short to matter on a real bus; the bench's pace made about 0.4 s of guest time of it.
 - The moment decides: each wait for SCL lasts 100 ms, and harm comes when SCL is let go while the driver waits in an address byte. If it waits in a STOP, nothing happens.
 - **Source.** `sclhi()` returns -ETIMEDOUT (i2c-algo-bit.c:75 to 111). `i2c_repstart()` (123 to 131) and `i2c_stop()` (134 to 141) ignore that. `i2c_start()` (115 to 121) only notes "assert: scl, sda are high" and does not look. `bit_xfer()` calls them at 535, 549 and 588. `at24_regmap_read()` (at24.c:348 to 379) repeats a failed read at least once.
 - **Our harness.** The program above contains nothing of it. In the bench, the kernel's record of the lines and the chip's own agree in 8 of 8 runs: every edge arrived, no level was read wrong.
-- **What was bench-only.** Our first report said that the at24 row overwrites the EEPROM. In that row the wrong bytes end in a repeated START, and a real 24C02 stores only at a STOP; our model of the part stored them anyway. The model is right now, and that row leaves the memory intact. The DS1307 does store each byte at its acknowledge.
-- **On a real bus.** The driver does the same, because nothing in the path depends on the speed. The 24C02 and the DS1307 have SCL as an input and never hold it, and SMBus allows a part 25 ms. So it takes a microcontroller that plays the part, another chip on the bus or a fault. We have not tried it on a board.
+- **What was bench-only.** Our first report said that the at24 row overwrites the EEPROM. In that row the wrong bytes end in a repeated START, and a real 24C02 stores only at a STOP; our model of the part stored them anyway. The model is right now, and that row leaves the memory intact.
+- **What depends on the model of the EEPROM.** Only whether the two at24 rows of the bench overwrite the memory: a part that stores at each acknowledge loses bytes, one that stores at the STOP does not. The timeout, the START that nobody sees and the address byte taken as data do not depend on it. In the table above the driver ends the wrong bytes with a proper STOP, so either kind of part stores them. The DS1307 stores each byte at its acknowledge, by its data sheet, so its row stands.
+- **On a real bus.** The driver does the same, because nothing in the path depends on the speed. The real 24C02 and DS1307 do not stretch: SCL is an input there. SMBus allows a part 25 ms. So it takes a microcontroller that plays the part, another chip on the bus or a fault. We have not tried it on a board.
 
 ### 4.2 usbhid resets a keyboard with wMaxPacketSize 0 again and again
 
-- **Observed.** A low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0 gets one warning and is bound. No key ever arrives, and the device is reset for as long as it is plugged in: every 1.6 s in the small program (18 resets in 30 s), every 5 s to 12 s in the bench, where a reset takes longer. With wMaxPacketSize 8 there is no reset.
+- **Observed.** A low-speed boot keyboard whose interrupt endpoint says wMaxPacketSize 0 gets one warning and is bound. No key ever arrives, and the device is reset for as long as it is plugged in: every 1.6 s in the small program (18 resets in 30 s), 12 and 13 resets in about 60 s in the bench, where a reset takes longer. With wMaxPacketSize 8 there is no reset.
 - **Settings.** Kernel 7.0.0-48-generic, once through USB/IP (bench) and once behind QEMU's xHCI and UHCI controllers with the kernel's `xhci_hcd` and `uhci_hcd` (small program, a keyboard of fixed descriptors).
 - **Source.** The endpoint check only warns (config.c:465). `usb_submit_urb()` refuses every transfer with -EMSGSIZE (urb.c:436 to 444). `usbhid_open()` hands that to `hid_io_error()` (hid-core.c:715 to 719), which tries again for 1 s and then asks for a reset (145 to 183). After the reset `hid_post_reset()` starts the input again through `hid_restart_io()` (1589, 1522), which fails in the same way. Nothing counts the resets.
 - **Our harness.** Neither Cleo nor USB/IP takes part in the small program. The kernel refuses the transfer before anything goes out on the wire.
@@ -301,9 +316,9 @@ Line numbers are those of Ubuntu's source for 7.0.0-48.48; `i2c-algo-bit.c`, `at
 ### 4.3 OpenOCD's bit-bang SWD code has no limit for WAIT
 
 - **Observed.** A debug port that answers every AP access with WAIT keeps OpenOCD in a loop: 12,753 WAITs in 20 s, and SIGTERM does not end it, only SIGKILL. After 30 WAITs and then OK the read works.
-- **Settings.** 0.12.0+dev-01523-gb6ee13720 of the pinned OSS CAD Suite, `remote_bitbang` adapter, against the RTL (bench) and against a debug port of a few lines of Python (small program).
+- **Settings.** OpenOCD master b6ee1372 of 2024-02-18, as pinned by the OSS CAD Suite of 2026-11-30, `remote_bitbang` adapter, against the RTL (bench) and against a debug port of a few lines of Python (small program).
 - **Source.** `bitbang_swd_read_reg()` and `bitbang_swd_write_reg()` in src/jtag/drivers/bitbang.c (477 to 500 and 532 to 572): `for (;;)`, and on WAIT `continue`.
-- **Fixed upstream.** Commit `31af18e9d180` of 2024-03-16, "limit SWD WAIT retries by timeout", ends the loop after 0.5 s. Our version is one month older, and the release 0.12.0 has the loop too. Built from source, the parent of that commit hangs and the commit itself reports an error. So there is nothing to report; use a newer OpenOCD.
+- **Fixed upstream.** Commit `31af18e9` of 2024-03-16, "limit SWD WAIT retries by timeout", ends the loop after 500 ms. Our version is one month older, and the release 0.12.0 has the loop too. Built from source, the parent of that commit hangs and the commit itself reports an error. So there is nothing to report; use a newer OpenOCD.
 - **On a real bus.** Yes, for adapters that use this code. Adapters with their own SWD engine use other code, which we have not tried.
 
 ### 4.4 Smaller findings
@@ -322,6 +337,7 @@ Findings 5 to 8 need a broken part or wire. Whether they are worth a check is fo
 - **The bus is slow.** I2C runs at about 300 bit/s, because each edge travels between the guest and the simulator. So the I2C adapter gets a timeout of 1 s in place of 100 ms, except in the rows "beyond the adapter timeout", and at24 repeats for 1 s in place of 25 ms. Races that need full speed do not show.
 - **SPI edges are held.** Our GPIO chip returns from an edge only when Cleo has answered. The drivers and `spi-gpio` are unmodified, but SPI timing says nothing about a real SCK.
 - **USB/IP is not a USB host controller.** Our server makes the packets, repeats them after a wire error and reports the result. The kernel's real host controller drivers take no part.
+- **Four USB rows show USB/IP only**: the CRC16 error once, the CRC16 error at every try, the wrong data toggle, and the report longer than its descriptor says. A real host controller may react differently.
 - **The RP2350's part is a model** in Python, with the timing we gave it, not its firmware on a board.
 - **Released MISO reads as 1**, as with a pull-up; without one it would float.
 - **Our models of the parts are simple.** They follow the data sheets in what a STOP and an acknowledge store, but they are not the real chips.
