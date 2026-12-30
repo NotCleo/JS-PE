@@ -26,8 +26,10 @@ SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.sta
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
-# (tests of make swtest newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 0
+# (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
+NEW_TESTS = 15
+NEW_SLOW = 9
+NEW_SYSTEM = 7
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -160,7 +162,8 @@ COUNTS = [
 
 
 def check_counts(f, out):
-    f = {k: v - NEW_TESTS if k in ("all_fast", "all_sw") else v for k, v in f.items()}
+    new = {"all_fast": NEW_TESTS, "all_sw": NEW_TESTS + NEW_SLOW, "all_slow": NEW_SLOW, "all_cocotb": NEW_SYSTEM}
+    f = {k: v - new[k] if k in new else v for k, v in f.items()}
     for path, rx, keys in COUNTS:
         ms = list(re.finditer(rx, read(path).replace("<br>", " ")))
         if not ms:
