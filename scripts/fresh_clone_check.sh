@@ -32,7 +32,7 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
              # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
   [ "$(gh api "repos/$REPO/commits/main" -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
-  for w in freeze docs test verify interop gds hardcaml spice workspace neteq power sdf full; do
+  for w in freeze docs test verify interop setup gds hardcaml spice workspace neteq power sdf full; do
     read -r sha st con < <(gh run list -R "$REPO" --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
@@ -73,6 +73,7 @@ for page in README.md template/README.md; do
     seen[$cmd]=1
     case "$cmd" in
       *git\ clone*|python3\ -m\ venv*|pip\ install*|sudo\ *|curl\ *|cd\ ~*|tools/install*) continue ;;  # done above, or the active .venv
+      ./cleo.sh\ setup*|./cleo.sh\ check*) why="run by the setup workflow" ;;
       docker\ *|scripts/workspace_check.sh*) why="run by the workspace workflow" ;;
       mpremote*) why="needs the board" ;;
       gh\ *|git\ switch*) why="needs a fork" ;;
