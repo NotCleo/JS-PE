@@ -12,7 +12,7 @@
 #        -g takes the generated Verilog from DIR/sram and DIR/flop instead of running the generator
 # needs dune (the opam switch; not with -g) and the OSS CAD Suite's yosys and yosys-abc on PATH; exit 1 on any miss; logs build/hardcaml_equiv/
 set -u -o pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 export B=$PWD/build/hardcaml_equiv MUT=""
 export TOP=tt_um_notcleo_jspe SRAM=RM_IHPSG13_1P_512x16_c2_bm_bist
 J=$(nproc 2>/dev/null || sysctl -n hw.ncpu) MEMS="sram flop" GEN=""
@@ -91,7 +91,7 @@ alias_ys() {
 # $1 module as named in src/ or its Hardcaml name, $2 side, $3 memory: side.il flat, side.json its registers, side.cut.il the top's glue
 prep_ys() {
   local p sp=""
-  case $1 in $TOP) sp=u_mem.u_sram. ;; jspe_mem) sp=u_sram. ;; esac
+  case $1 in "$TOP") sp=u_mem.u_sram. ;; jspe_mem) sp=u_sram. ;; esac
   echo "hierarchy -check -top $1; proc; check -assert"
   if [ "$1" = $TOP ]; then
     echo "design -save hier; expose -evert $TOP/t:*jspe_*; opt_clean; rename $1 $2; select $2; write_rtlil -selected $2.cut.il; select -clear"

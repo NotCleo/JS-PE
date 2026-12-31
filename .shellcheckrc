@@ -1,0 +1,2 @@
+# cp -r: the same on Linux and macOS for the plain files that are copied here
+disable=SC2336

@@ -26,7 +26,7 @@ RUN printf 'Types: deb\nURIs: https://snapshot.ubuntu.com/ubuntu/%s\nSuites: nob
       yosys=0.33-5build2 \
  && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99build
 
-COPY tools/oss-cad-suite.lock tools/install_oss_cad.sh /opt/cleo/
+COPY tools/oss-cad-suite.lock tools/install_oss_cad.sh tools/fetch.sh /opt/cleo/
 RUN /opt/cleo/install_oss_cad.sh /opt
 
 # user cleo; any other user id (docker run --user) can write to the home folder and the Python environment too

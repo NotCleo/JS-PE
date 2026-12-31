@@ -38,7 +38,7 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
       echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD' || echo ', older than HEAD')"
     else echo "$w: ${st:-no run} ${con:-} on ${sha:0:7}$([[ $w =~ ^(freeze|gds)$ ]] && echo ', must be green on HEAD')"; rc=1; fi
-    sha= st= con=
+    sha='' st='' con=''
   done
   return $rc
 }

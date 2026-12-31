@@ -5,7 +5,8 @@ SHELL := /bin/bash
 TOP ?= $(shell sed -n 's/^ *top_module: *"\([^"]*\)".*/\1/p' info.yaml)
 B ?=
 NOW := $(shell date +%s)
-OSS ?= $(HOME)/tools/oss-cad-suite/bin
+# the suite of ./cleo.sh setup, else the one of the manual steps
+OSS ?= $(firstword $(wildcard $(CURDIR)/.tools/oss-cad-suite/bin) $(HOME)/tools/oss-cad-suite/bin)
 T ?=
 # MEM=flop: 128x16 flop fallback instead of the SRAM macro (D131)
 MEM ?=
@@ -68,13 +69,14 @@ gl-fetch: ## netlist of GDS run RUN=<id> by range requests (never the whole arti
 	@test -n "$(RUN)" || { echo "usage: make gl-fetch RUN=<gds run id>"; exit 1; }
 	@mkdir -p build && python3 scripts/gl_netlist.py $(RUN) test/gate_level_netlist.v > build/gl_$(RUN).txt && cat build/gl_$(RUN).txt && \
 	 $(CIEL) enable --pdk-root $(PDK_ROOT) --pdk-family ihp-sg13 $$(sed -n 's/^pdk //p' build/gl_$(RUN).txt) 2>&1 | tail -1
-# shim: OSS iverilog, OSS vvp binary on system libs (the OSS vvp wrapper swaps in its own Python and breaks cocotb)
+# shim: OSS iverilog, OSS vvp binary with the suite's loader and C library, which an older system lacks (the OSS vvp wrapper
+# swaps in its own Python and breaks cocotb)
 IVL = $(abspath build/ivl)
 OSS_TOP = $(abspath $(OSS)/..)
 $(IVL)/vvp:
-	@mkdir -p $(IVL)/lib && ln -sf $(OSS_TOP)/lib/libvvp.so.1 $(IVL)/lib/ && \
+	@mkdir -p $(IVL) && \
 	 printf '#!/bin/sh\nexec $(OSS)/iverilog "$$@"\n' > $(IVL)/iverilog && \
-	 printf '#!/bin/sh\nLD_LIBRARY_PATH=$(IVL)/lib exec $(OSS_TOP)/libexec/vvp "$$@"\n' > $@ && chmod +x $(IVL)/iverilog $@
+	 printf '#!/bin/sh\nexec $(firstword $(wildcard $(OSS_TOP)/lib/ld-linux*)) --inhibit-cache --inhibit-rpath "" --library-path $(OSS_TOP)/lib:/lib64:/usr/lib64 $(OSS_TOP)/libexec/vvp "$$@"\n' > $@ && chmod +x $(IVL)/iverilog $@
 GL_ARGS = GATES=yes JSPE_MEM=$(MEM) PDK_ROOT=$(PDK_ROOT) ICARUS_BIN_DIR=$(IVL) SIM_BUILD=sim_build/gl_local FST=-none
 GLD = test/sim_build/gl_local
 J ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu)

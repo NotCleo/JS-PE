@@ -1,68 +1,138 @@
 #!/usr/bin/env bash
-# One entry point for everything in this repository. Works in the Docker image, in GitHub Codespaces and on Ubuntu 24.04.
-#   ./cleo.sh                          runs the tasks that are switched on below
-#   ./cleo.sh <task> [NAME=value ...]  runs one task, for example: ./cleo.sh run-protocol PROTOCOL=spi_ctrl
-#   ./cleo.sh list                     every task with its time; ./cleo.sh help <task> shows its commands without running them
+# One entry point for everything in this repository, from a new computer to the layout.
+#   ./cleo.sh setup                          installs what is missing on this computer
+#   ./cleo.sh <task> ... [NAME=value ...]    runs tasks, for example: ./cleo.sh run-protocol PROTOCOL=spi_ctrl
+#   ./cleo.sh list                           every task with its time; ./cleo.sh help <task> shows its commands without running them
+#   ./cleo.sh                                runs the tasks that are switched on below
+#
+# Flags, anywhere on the line:
+#   --yes          no questions: installs packages too      --setup      set up what is missing without asking, then run the task
+#   --dry-run      only print the commands                  --docker     run in the project's image, nothing else is needed
+#   --jobs N       parallel jobs                            --log DIR    folder for the logs, default build/logs
+#   --verbose      print every shell command as it runs     --quiet      one line per step, the rest goes to the log
+#   --all          with setup: every part, also Docker and OCaml
+#
+# Exit status: 0 passed, or only explained; 1 a task failed; 2 not run: setup, a tool or a board is missing, or a wrong
+# command line; 130 stopped with Ctrl-C, 143 stopped by a TERM signal
 
 # ============================================ TASKS ============================================
-# Remove the "#" at the start of a line to switch the task on. Times: measured with J=4 on a laptop, everything and the two CI tasks are estimates.
+# Remove the "#" at the start of a "run" line to switch the task on. After it: time | what it needs | what it does.
+# Times are from a laptop with 4 to 12 jobs; "not timed" means that nobody has written one down.
 tasks() { :
-# run check             # 1.5 min  | setup check: every tool runs once, documents and generated files agree
-# run run-protocol      # 3 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
-# run new-protocol      # 30 s     | make the files of a new protocol called NEW, then assemble and test it
-# run demo-joybus       # 3 min    | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
-# run verify-existing   # 50 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
-# run verify-new        # 3 min    | the same for your protocol NEW
-# run custom-verify     # 30 s     | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
-# run scenario          # 10 s     | run the bench of the file SCENARIO
-# run application       # 1-12 min | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
-# run formal            # 5 s      | proofs of the RTL block BLOCK, or of every block with BLOCK=all
-# run mutation          # 10 s     | plant errors in the RTL block BLOCK: the proofs must find each one
-# run indep-model       # 5 min    | a second model, written from the documents only, against the simulator, from seed SEED
-# run hardcaml          # 5 min    | prove that the Hardcaml port equals the Verilog (needs OCaml, see src_hardcaml/)
-# run hardcaml-sim      # 2 min    | the Hardcaml port in its own simulator, compared with the ISS on every pad and clock
-# run interop           # 20 min   | outside software against the simulated chip: OpenOCD, USB/IP, ARP
-# run driver-bench      # 5 min    | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS (needs Docker)
-# run change-rtl        # 1.5 h    | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
-# run board             # 10 s     | build an image for the demo board, copy it and run it (never run on a board yet)
-# run gate-level        # 2 h, CI  | explains how to run every RTL test on the netlist of the layout, on your fork
-# run layout            # 2 h, CI  | explains how to build the chip layout, on your fork
-# run everything        # 8 h      | the full local set, one after the other, with a table at the end
+# == start here
+# run setup             # 10 min    | -            | find out what this computer has and install the rest (./cleo.sh setup --dry-run only tells)
+# run check             # 1.5 min   | python suite | does the setup work: every tool runs once, documents and generated files agree
+# run check-full        # 1 to 2.5 h | python suite | the same with every simulator test
+# run run-protocol      # 3 min     | python suite | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
+# run everything        # 8 h       | python suite | the full local set, one after the other, with a table at the end
+# == protocols
+# run assemble          # 1 s       | python       | assemble PROTOCOL: its words, engines and deadlines
+# run new-protocol      # 30 s      | python suite | make the files of a new protocol called NEW, then assemble and test it
+# run verify-existing   # 50 min    | python suite | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
+# run verify-new        # 3 min     | python suite | the same for your protocol NEW
+# run custom-verify     # 30 s      | python suite | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
+# run scenario          # 10 s      | python suite | run the bench of the file SCENARIO
+# run trial-draw        # 1 s       | python       | repeat the public draw of the five trial protocols
+# == demos
+# run application       # 1-12 min  | python suite | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
+# run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
+# run board             # 10 s      | python board | build the image of the example EXAMPLE, copy it to the demo board, run it (never run on a board yet)
+# == verification
+# run software          # not timed | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
+# run system-tests      # not timed | python suite | the whole chip, RTL against the simulator in every clock (MODULE=test_uart: only that file)
+# run block-tests       # not timed | python suite | each RTL block alone (MODULE=jspe_fifo: only that one)
+# run lint              # 10 s      | python suite | Verilator warnings, and no latch and no loop in the structure
+# run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
+# run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
+# run equiv             # not timed | python suite | prove that src/ equals the RTL before its last changes
+# run indep-model       # 5 min     | python       | a second model, written from the documents only, against the simulator, from seed SEED
+# run indep-faults      # not timed | python       | plant errors in that second model: the comparison must find them
+# run random            # not timed | python suite | random traffic, SEEDS seeds for each program on the simulator and for UART, SPI, I2C on the RTL
+# run coverage          # not timed | python suite | which lines of the RTL and which instructions the tests reach
+# run edge-delay        # 22 min    | python suite | the system tests with every input edge up to one clock late, from seed SEED
+# run long-runs         # 25 min    | python suite | two slow protocols at their real rate, and 100 KB of echo on the RTL
+# run micropython       # 2 min     | python micropython | the code of the board in MicroPython, with a simulated board
+# run sigrok            # not timed | python suite sigrok | sigrok decodes the pads of the simulated chip, every recorded case
+# run margin            # 15 min    | python       | how far a partner's timing may be off, measured on the simulator
+# run hardcaml          # 5 min     | python suite hardcaml | prove that the Hardcaml port equals the Verilog
+# run hardcaml-sim      # 2 min     | python suite hardcaml | the Hardcaml port in its own simulator, compared with the ISS on every pad and clock
+# run interop           # 20 min    | python suite | outside software against the simulated chip: OpenOCD, USB/IP, ARP
+# run driver-bench      # 5 min     | docker       | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS
+# run pio-check         # not timed | python       | our model of the RP2350's PIO against Raspberry Pi's examples and a second emulator
+# == layout
+# run change-rtl        # 1.5 h     | python suite | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
+# run area              # 20 s      | python suite | cells per module before layout (MODULE=jspe_alu: only that one)
+# run gate-level        # 2 h, CI   | -            | explains how to run every RTL test on the netlist of the layout, on your fork
+# run layout            # 2 h, CI   | -            | explains how to build the chip layout, on your fork, and how to run its sign-off
+# run netlist-test      # not timed | python suite github | one system test, TEST, on the netlist of the layout run RUN
+# run netlist-proof     # not timed | python suite github | prove that the netlist of RUN equals the RTL
+# run delay-test        # not timed | python suite github | TEST on that netlist with the delays of the layout, CORNER slow or fast
+# run x-check           # not timed | python suite github | can an unknown bit after power-up reach a pad of the netlist of RUN
+# run power             # not timed | python suite github docker | power of three workloads on the netlist of RUN
+# run ir-drop           # 5 min     | python github docker | voltage drop on the supply wires of the layout run RUN
+# == tools
+# run shell             # -         | python suite | a shell with every tool on its path; with a command after it: runs that command
+# run make              # -         | python suite | any target of the Makefile: ./cleo.sh make help
+# run docs              # 1 min     | python suite | the checks of documents, tables, drawings and generated files
+# run regenerate        # not timed | python       | write the generated tables and pages again after a change to a program or file
+# run diagrams          # not timed | python       | draw every diagram into build/diagrams
+# run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
+# run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/timing.md
+# run cycle-tables      # not timed | python       | record and measure every scenario again for docs/timing.md
+# run fresh-clone       # 1 min     | python suite github | clone this commit and run every quick command of the guide in the clone
+# run clean             # 1 s       | -            | remove simulation output, logs and build/ (the setup stays)
 }
 
 # =========================================== SETTINGS ==========================================
 PROTOCOL=uart_tx                    # a program of docs/spec/programs/, without .s
 NEW=myproto                         # the name of your own protocol: letters, digits and _
 SCENARIO=scenarios/uart_echo.yaml   # a file of scenarios/, or your own
+VCD=                                # task scenario on the RTL: record the pads in this file
 APP=sensor                          # the use that the task application runs
+EXAMPLE=tt_demoboard/cleo_uart_echo # task board: a file of host/examples/, without .py
 BACKEND=rtl                         # iss: the simulator only; rtl: the simulator, then the RTL
 FAULTS=subset                       # driver bench: subset, all, a bus (i2c, spi, usb), a driver (lm75) or a row (lm75/nack-once)
 BLOCK=arb                           # an RTL block of formal/, or all
-SEED=1                              # first random seed of the task indep-model
+MODULE=                             # one test file (system-tests, edge-delay) or RTL module (block-tests, area); empty: all
+SLOW=                               # yes: the task software runs the slow tests too
+SEED=1                              # first random seed of indep-model, edge-delay
+SEEDS=20                            # number of seeds of the task random
+RUN=                                # a layout run on GitHub less than 90 days old; empty: the newest that passed
+TEST=test_uart.test_u3_u7_duplex    # a system test for netlist-test and delay-test: file.test
+CORNER=slow                         # task delay-test: slow or fast
 CLK_HZ=                             # clock of the image in Hz; empty: the one written in the program
-J=$(nproc)                          # parallel jobs
+J=                                  # parallel jobs; empty: one per CPU, as the memory allows, at most JOBS_MAX
+JOBS_MAX=12                         # the most jobs that are chosen without --jobs
 LOCK=                               # a file name: long steps of several shells wait for each other, at low priority
 # ======================================= end of the settings ===================================
 
 set -uo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
-SELF=$PWD/$(basename "${BASH_SOURCE[0]}")
+CALLER=$PWD SELF=${BASH_SOURCE[0]}
+while [ -L "$SELF" ]; do  # started through a link
+  link=$(readlink "$SELF"); case $link in /*) SELF=$link ;; *) SELF=$(dirname "$SELF")/$link ;; esac
+done
+cd "$(dirname "$SELF")" || exit 1
+ROOT=$PWD SELF=$PWD/$(basename "$SELF")
 GUIDE="template/README.md section 11, https://github.com/NotCleo/JS-PE/blob/main/template/README.md#11-troubleshooting"
-NAMES="PROTOCOL NEW SCENARIO APP BACKEND FAULTS BLOCK SEED CLK_HZ J LOCK"
-export OSS=${OSS:-$HOME/tools/oss-cad-suite/bin}
+NAMES="PROTOCOL NEW SCENARIO VCD APP EXAMPLE BACKEND FAULTS BLOCK MODULE SLOW SEED SEEDS RUN TEST CORNER CLK_HZ J LOCK"
 unset PYTHONPATH                    # another toolchain's packages break pytest
-DRY='' GIVEN='' HINT='' STATE=$(mktemp -d) || exit 1
-trap 'rm -rf "$STATE"' EXIT
+DRY='' YES='' QUIET='' VERBOSE='' DOCKER='' SETUP='' ALL='' LOGDIR=$ROOT/build/logs ARGS=$*
+GIVEN='' HINT='' TASK_PID='' SIG='' REST=()
+in_list() { [[ " $2 " == *" $1 "* ]]; }
+# shellcheck source=scripts/cleo_lib.sh
+. scripts/cleo_lib.sh
+# shellcheck source=scripts/cleo_setup.sh
+. scripts/cleo_setup.sh
 PYT='JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin'
 
-# ---- output: a step shows its command, what to expect and its time; a task ends with PASS, FAIL or NOT RUN
-took() { local s=$((SECONDS - $1)); if [ $s -ge 60 ]; then echo "$((s / 60)) min $((s % 60)) s"; else echo "$s s"; fi; }
-
+# ---- a step shows its command, what to expect and its time; a task ends with PASS, FAIL or NOT RUN
 step() {  # expected result, command as one string; a failing step ends the task
   local t=$SECONDS rc
-  printf '\n$ %s\n  expected: %s\n' "$2" "$1"
+  printf '\n%s$ %s%s\n  expected: %s\n' "$BOLD" "$2" "$PLAIN" "$1"
   [ -z "$DRY" ] || return 0
-  bash -o pipefail -c "$2"; rc=$?
+  if [ -n "$QUIET" ]; then printf '  %s ... ' "$(cut -c1-90 <<< "$2")" >&3; fi
+  command_line "$2"; rc=$?
+  if [ -n "$QUIET" ]; then if [ $rc = 0 ]; then echo "done, $(took $t)" >&3; else echo "failed" >&3; fi; fi
   if [ $rc = 0 ]; then echo "  done, $(took $t)"; return 0; fi
   echo "$2" > "$STATE/failed"; echo "$HINT" > "$STATE/hint"
   exit 1
@@ -78,67 +148,124 @@ fail() { echo "$1" > "$STATE/failed"; echo "$2" > "$STATE/hint"; exit 1; }
 not_run() { echo "$*" > "$STATE/why"; [ -z "$DRY" ] || exit 0; exit 2; }
 explained() { echo "$*" > "$STATE/why"; [ -z "$DRY" ] || exit 0; exit 3; }
 
-keep() {  # a check may rewrite its report in the repository: without changes before the task, put it back at the end of the task
-  local f=$1
-  [ -z "$DRY" ] && git diff --quiet HEAD -- "$f" || return 0
-  trap 'git diff --quiet HEAD -- '"$f"' || { mkdir -p build; cp '"$f"' build/; git checkout -q HEAD -- '"$f"'; echo "  '"$f"' put back, the new one is build/'"$(basename "$f")"'"; }' EXIT
+keep() {  # a check may rewrite these reports: those without changes before the task are put back at its end
+  local f list=''
+  [ -z "$DRY" ] || return 0
+  for f in "$@"; do ! git diff --quiet HEAD -- "$f" || list="$list $f"; done
+  [ -z "$list" ] || trap 'put_back '"$list" EXIT
+}
+put_back() {
+  local f
+  for f in "$@"; do
+    git diff --quiet HEAD -- "$f" || { mkdir -p build; cp "$f" build/; git checkout -q HEAD -- "$f"; echo "  $f put back, the new one is build/$(basename "$f")"; }
+  done
 }
 
-line() { sed -nE "s/^#? *run +$1 +# *([^|]*[^| ]) *\| *(.*)/\\$2/p" "$SELF"; }  # field 1 time, 2 explanation, of a TASKS line
-all_tasks() { sed -nE '/^tasks\(\)/,/^\}/s/^#? *run +([a-z-]+) .*/\1/p' "$SELF"; }
-in_list() { [[ " $2 " == *" $1 "* ]]; }
-
-environment() {  # the image brings its own; on Ubuntu switch on the clone's .venv
-  [ -z "${CLEO_VENV:-}" ] || return 0
-  if [ -f .venv/bin/activate ]; then . .venv/bin/activate; return 0; fi
-  echo "FAIL  no .venv in this folder. Install it with section 1.6 of template/README.md, or use the image of section 1.2"
-  exit 1
+field() {  # task, 1 time | 2 needs | 3 explanation: from its TASKS line
+  awk -v t="$1" -v n="$2" '/^tasks\(\)/ {on = 1} /^}/ {on = 0}
+    on && /^#? *run / {l = $0; sub(/^#? *run +/, "", l); split(l, w, " "); if (w[1] != t) next; sub(/^[^#]*# */, "", l)
+      split(l, f, " *[|] *"); s = f[n]; if (n == 3) {s = l; sub(/^[^|]*[|][^|]*[|] */, "", s)} sub(/ +$/, "", s); print s; exit}' "$SELF"
 }
+all_tasks() { awk '/^tasks\(\)/ {on = 1} /^}/ {on = 0} on && /^#? *run / {sub(/^#? *run +/, ""); print $1}' "$SELF"; }
+is_task() { in_list "$1" "$(all_tasks | tr '\n' ' ')"; }
 
-one() {  # one task from start to end
-  local task=$1 t=$SECONDS rc n why
-  in_list "$task" "$(all_tasks | tr '\n' ' ')" || { echo "no task '$task'; ./cleo.sh list shows them all"; return 2; }
-  rm -f "$STATE"/*
-  printf '\n=== %s: %s\n    about %s; settings:' "$task" "$(line "$task" 2)" "$(line "$task" 1)"
+one() {  # one task from start to end; sets WHY
+  local task=$1 t=$SECONDS rc n needs
+  rm -f "$STATE"/failed "$STATE"/hint "$STATE"/why "$STATE"/skipped
+  WHY=''
+  printf '\n%s=== %s%s: %s\n    about %s; settings:' "$BOLD" "$task" "$PLAIN" "$(field "$task" 3)" "$(field "$task" 1)"
   for n in $(settings "$task"); do printf ' %s=%s' "$n" "${!n}"; done; echo
+  if [ "$task" = setup ]; then
+    machine
+    # shellcheck disable=SC2046
+    setup $(setup_parts); rc=$?
+    [ $rc = 0 ] || WHY="setup is not complete"
+    return $rc
+  fi
+  activate
   if [ -n "$DRY" ]; then ("task_${task//-/_}"); echo; return 0; fi
-  ("task_${task//-/_}"); rc=$?
-  why=$(cat "$STATE/why" 2> /dev/null)
-  n=$(cat "$STATE/skipped" 2> /dev/null | wc -l)
-  echo
+  needs=$(field "$task" 2)
+  # shellcheck disable=SC2086
+  [ "$needs" = - ] || require "$task" $needs
+  activate
+  [ -z "$VERBOSE" ] || { machine; echo "  PATH             $PATH"; }
+  (TASK_PID=''; trap 'stop_child; exit 143' TERM HUP; "task_${task//-/_}") <&5 &
+  TASK_PID=$!
+  await $TASK_PID; rc=$?
+  TASK_PID=''
+  if [ -n "$SIG" ]; then note ""; note "STOPPED  $task after $(took "$t")"; finish "$SIG"; fi
+  WHY=$(cat "$STATE/why" 2> /dev/null)
+  n=0; [ ! -f "$STATE/skipped" ] || n=$(($(wc -l < "$STATE/skipped")))
+  note ""
   case $rc in
-    0) echo "PASS  $task, $(took $t)$([ "$n" = 0 ] || echo ", without what is marked SKIPPED above ($n)")" ;;
-    2) echo "NOT RUN  $task: $why"; return 2 ;;
-    3) echo "NOT RUN  $task: $why"; return 0 ;;
-    *) echo "FAIL  $task, $(took $t), at: $(cat "$STATE/failed" 2> /dev/null || echo "stopped")"
-       echo "      check: $(cat "$STATE/hint" 2> /dev/null)"
-       echo "      more: $GUIDE"; return 1 ;;
+    0) note "${GREEN}PASS${PLAIN}  $task, $(took "$t")$([ "$n" = 0 ] || echo ", without what is marked SKIPPED above ($n)")"
+       [ "$n" = 0 ] || WHY="$n parts skipped" ;;
+    2 | 3) note "${YELLOW}NOT RUN${PLAIN}  $task: $WHY"; if [ $rc = 3 ]; then return 0; fi; return 2 ;;
+    *) WHY=$(cat "$STATE/failed" 2> /dev/null || echo "ended with status $rc")
+       if [ -n "$QUIET" ]; then sleep 0.3; echo "      last lines of the log:" >&3; tail -n 15 "$LOG" | sed 's/^/      | /' >&3; fi
+       note "${RED}FAIL${PLAIN}  $task, $(took "$t"), at: $WHY"
+       note "      check: $(cat "$STATE/hint" 2> /dev/null)"
+       note "      log:   $LOG"
+       note "      more:  $GUIDE"; return 1 ;;
   esac
 }
 
-run() {  # a line of TASKS that is switched on
-  one "$1"
-  case $? in 0) table+="PASS     $1"$'\n' ;; 2) table+="NOT RUN  $1"$'\n'; [ $worst = 1 ] || worst=2 ;; *) table+="FAIL     $1"$'\n'; worst=1 ;; esac
+several() {  # tasks, one after the other: worst status, and a table if there is more than one
+  local task t rc r table='' worst=0
+  for task in "$@"; do
+    t=$SECONDS
+    one "$task"; rc=$?
+    case $rc in 0) r=PASS; [ -z "$WHY" ] || [ "$(field "$task" 2)" != - ] || r="NOT RUN" ;; 2) r="NOT RUN"; [ $worst = 1 ] || worst=2 ;; *) r=FAIL; worst=1 ;; esac
+    table="$table$(printf '%-8s  %-16s  %11s  %s' "$r" "$task" "$(took "$t")" "$(cut -c1-70 <<< "$WHY")")"$'\n'
+  done
+  if [ $# -gt 1 ] && [ -z "$DRY" ]; then note ""; note "$(printf '%-8s  %-16s  %11s  %s' Result Task Time Note)"; note "$table"; fi
+  return $worst
+}
+
+finish() {  # exit status, from the main shell
+  if [ -n "$LOG" ] && [ -n "$TEE" ]; then note "log: ${LOG#"$ROOT"/}"; fi
+  exit "$1"
+}
+
+on_signal() {  # exit status
+  SIG=$1
+  if [ -n "$TASK_PID" ]; then kill -TERM "$TASK_PID" 2> /dev/null; return; fi
+  stop_child
+  finish "$1"
+}
+
+setup_parts() {
+  if [ -n "$ALL" ]; then echo "$ALL_PARTS"; elif [ ${#REST[@]} -gt 0 ]; then echo "${REST[*]}"; else echo "$STANDARD"; fi
 }
 
 settings() {  # the settings a task reads
   case $1 in
+    assemble) echo PROTOCOL CLK_HZ ;;
     run-protocol | verify-existing) echo PROTOCOL BACKEND CLK_HZ J LOCK ;;
     new-protocol | verify-new) echo NEW BACKEND CLK_HZ J LOCK ;;
     custom-verify) echo NEW PROTOCOL BACKEND J LOCK ;;
-    scenario) echo SCENARIO BACKEND ;;
+    scenario) echo SCENARIO BACKEND VCD ;;
     application) echo APP BACKEND J LOCK ;;
     formal | mutation) echo BLOCK J LOCK ;;
-    indep-model) echo SEED J LOCK ;;
-    demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything) echo J LOCK ;;
+    indep-model | indep-faults) echo SEED J LOCK ;;
+    software) echo SLOW J LOCK ;;
+    system-tests | block-tests) echo MODULE J LOCK ;;
+    edge-delay) echo SEED MODULE J LOCK ;;
+    random) echo SEEDS J LOCK ;;
+    area) echo MODULE ;;
+    netlist-test) echo RUN TEST ;;
+    delay-test) echo RUN TEST CORNER ;;
+    netlist-proof | x-check | power | ir-drop) echo RUN ;;
+    demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
     interop) echo LOCK ;;
-    driver-bench) echo FAULTS ;;
-    board) echo CLK_HZ ;;
+    driver-bench) echo FAULTS J ;;
+    board) echo EXAMPLE CLK_HZ ;;
   esac
 }
 
 # ---- parts that several tasks use
 tests_of() {  # program, iss | rtl | sigrok | formal: names on one line
+  if [ -n "$DRY" ] && ! have python3; then echo "<$2 tests of $1>"; return 0; fi
   python3 scripts/program_tests.py "$1" "$2" 2> "$STATE/err" | tr '\n' ' ' | sed 's/ $//' || fail "$(cat "$STATE/err")" "$3"
 }
 
@@ -173,14 +300,14 @@ on_rtl() {  # test modules
 sigrok() {  # test modules
   [ "$BACKEND" != iss ] || return 0
   if [ -z "$1" ]; then skip "sigrok: no recorded case for this program, reasons in docs/verification.md section 14"; return; fi
-  if [ -z "$DRY" ] && ! command -v sigrok-cli > /dev/null; then skip "sigrok: no sigrok-cli here, install it with: sudo apt-get install sigrok-cli"; return; fi
+  if [ -z "$DRY" ] && ! command -v sigrok-cli > /dev/null; then skip "sigrok: no sigrok-cli here, install it with: ./cleo.sh setup sigrok"; return; fi
   HINT="other data than expected: the decoder's options, or a real difference"
   long "0 unexplained failures" "make sigrok M='$1'"
 }
 
 proofs() {  # blocks, or all
   keep formal/RESULTS.md
-  HINT="the counterexample is a waveform below build/formal/; a missing tool: tools/install_oss_cad.sh"
+  HINT="the counterexample is a waveform below build/formal/; a missing tool: ./cleo.sh setup"
   if [ "$1" = all ]; then long "every property PASS" "make formal-all J=$J"
   else long "every property PASS" "make formal-all J=$J FORMAL_ALL='$1'"; fi
 }
@@ -198,12 +325,6 @@ verify() {  # program, hint if it does not exist
   on_rtl "$rtl"
   proofs "$blk"
   sigrok "$sig"
-}
-
-hardcaml_ready() {  # the switch of src_hardcaml/README.md if it is there, else the one in use; it must have the packages
-  command -v opam > /dev/null || return 1
-  if opam switch list --short 2> /dev/null | grep -qx jspe-hardcaml; then eval "$(opam env --switch=jspe-hardcaml --set-switch)"; fi
-  [ -n "$(opam list --installed --short ppx_hardcaml 2> /dev/null)" ] && command -v dune > /dev/null
 }
 
 port_equals_rtl() {
@@ -229,7 +350,7 @@ T
 # ---- the tasks
 task_check() {
   keep formal/RESULTS.md
-  HINT="the first FAIL row; its output is in build/workspace/. Wrong versions: install again, section 1 of the guide. After a change in src/ make check fails: use change-rtl"
+  HINT="the first FAIL row; its output is in build/workspace/. Wrong versions: ./cleo.sh setup. After a change in src/ make check fails: use change-rtl"
   step "all checks passed" "scripts/workspace_check.sh --quick"
 }
 
@@ -298,7 +419,7 @@ task_custom_verify() {
 }
 
 task_scenario() {
-  local s; s=$(printf %q "$SCENARIO")
+  local s v=''; s=$(printf %q "$SCENARIO")
   [ -f "$SCENARIO" ] || fail "no file $SCENARIO" "SCENARIO is the path of a YAML file, see scenarios/README.md"
   HINT="rejected: the message names both owners of the pad, engine or memory word; FAIL: the line shows what was measured"
   if [ "$BACKEND" = board ]; then
@@ -306,7 +427,9 @@ task_scenario() {
   fi
   step "one PASS line per expectation, then PASS and its name" "make scenario S=$s"
   [ "$BACKEND" = rtl ] || return 0
-  if grep -qE '^backends:.*\brtl\b' "$SCENARIO"; then step "PASS 1, FAIL 0" "make scenario S=$s BACKEND=rtl"
+  if grep -qE '^backends:.*\brtl\b' "$SCENARIO"; then
+    [ -z "$VCD" ] || v=" VCD=$(printf %q "$VCD")"
+    step "PASS 1, FAIL 0${v:+; the pads are in $VCD}" "make scenario S=$s BACKEND=rtl$v"
   else skip "the RTL run: the line backends of $SCENARIO does not list rtl"; fi
 }
 
@@ -334,7 +457,7 @@ task_formal() {
   [ "$BLOCK" = all ] || in_list "$BLOCK" "$(blocks)" || fail "no block '$BLOCK'" "BLOCK is all or one of: $(blocks)"
   if [ "$BLOCK" = all ]; then proofs all; return; fi
   keep formal/RESULTS.md
-  HINT="the counterexample is a waveform below build/formal/; a missing tool: tools/install_oss_cad.sh"
+  HINT="the counterexample is a waveform below build/formal/; a missing tool: ./cleo.sh setup"
   long "every property PASS, every cover with the clock it was reached" "make formal B=$BLOCK"
 }
 
@@ -355,30 +478,11 @@ task_indep_model() {
   long "0 mismatches" "python3 sw/indep/diff_test.py programs --n 1 --seed $SEED --jobs $J"
 }
 
-need_hardcaml() {
-  if [ -z "$DRY" ] && ! hardcaml_ready; then
-    cat <<'T'
-
-The port needs OCaml 5.3.0 and Hardcaml v0.17.1. The image does not have them. On Ubuntu, once, about 15 minutes:
-
-  sudo apt-get install -y opam && opam init -y
-  opam switch create jspe-hardcaml ocaml-base-compiler.5.3.0 --no-switch
-  eval $(opam env --switch=jspe-hardcaml --set-switch)
-  opam install ./src_hardcaml --deps-only
-
-Without an installation: the hardcaml workflow does the same on your fork, gh workflow run hardcaml.yaml -R <you>/JS-PE
-T
-    not_run "no opam switch with ppx_hardcaml and dune, see the steps above"
-  fi
-}
-
 task_hardcaml() {
-  need_hardcaml
   port_equals_rtl
 }
 
 task_hardcaml_sim() {
-  need_hardcaml
   HINT="the first line of a mismatch names the clock and the pad; the recordings and logs are in build/cyclesim"
   long "five system tests recorded, 0 mismatches in each, both planted errors found" "scripts/hardcaml_sim.sh -j $J"
 }
@@ -387,7 +491,7 @@ task_interop() {
   HINT="the log is test/last_interop.log"
   if [ -n "$DRY" ] || [ -x "$OSS/openocd" ] || command -v openocd > /dev/null; then
     long "PASS: OpenOCD finds the chip over JTAG and SWD, reads and writes memory" "make interop"
-  else skip "OpenOCD: not found; it is part of the OSS CAD Suite, tools/install_oss_cad.sh"; fi
+  else skip "OpenOCD: not found; it is part of the OSS CAD Suite: ./cleo.sh setup suite"; fi
   step "passed: a USB/IP client reads every descriptor from the simulator" "make interop-usbip"
   long "PASS: the same against the RTL" "make interop-usbip-rtl"
   long "PASS: ARP and ping, request and answer, against the RTL$([ -z "${CLEO_TAP:-}" ] && echo ", from a test client")" "make interop-arp-rtl"
@@ -397,8 +501,10 @@ task_interop() {
 
 task_driver_bench() {
   local b=tools/driver_bench/run.sh cache=${CLEO_BENCH_CACHE:-../driver-bench-cache}
+  [ -d "$cache" ] || cache=$TOOLS/driver-bench
+  export CLEO_BENCH_CACHE=$cache
   HINT="the log above shows the row and the kernel's messages; tools/driver_bench/README.md"
-  [ -n "$DRY" ] || docker info > /dev/null 2>&1 || not_run "Docker is needed: the virtual machine and QEMU run in a container"
+  export J
   step "the container is built" "$b build"
   [ -z "$DRY" ] && [ -f "$cache/guest.qcow2" ] || step "image checked, all modules found (once, about 1 GB to download)" "$b fetch && $b provision"
   case $FAULTS in
@@ -426,18 +532,26 @@ task_change_rtl() {
 }
 
 task_board() {
-  local clk=${CLK_HZ:-50000000}
-  say "NOTE: this has never run on a board, because the chip has not been made. In CI the script runs against a model of the board."
-  [ "$clk" = 50000000 ] || say "Set CLK = $clk in host/examples/tt_demoboard/cleo_uart_echo.py too: the loader refuses an image for another clock."
+  local f=host/examples/$EXAMPLE.py c img files=host/jspe.py
+  say "NOTE: this has never run on a board, because the chip has not been made. In CI the scripts run against a model of the board."
+  [ -f "$f" ] || fail "no file $f" "EXAMPLE is one of: $(cd host/examples && ls ./*.py ./*/*.py | sed 's#^\./##; s#\.py$##' | xargs)"
   HINT="the message names the option that the program does not have"
-  step "16 words, 2 engines, 2 deadlines ok" "mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=$clk -D BAUD=500000 -D uart_rx.s:RXPIN=1 docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o build/uart"
-  if [ -z "$DRY" ]; then
-    command -v mpremote > /dev/null || not_run "the image build/uart.bin is ready; mpremote is missing. On the computer with the USB cable: pip install mpremote, then section 9 of template/README.md"
-    mpremote connect list 2> /dev/null | grep -qi ' 2e8a:' || not_run "the image build/uart.bin is ready; mpremote finds no RP2350 board. Steps: section 9 of template/README.md"
+  if [ "$EXAMPLE" = tt_demoboard/cleo_uart_echo ]; then
+    [ -z "$CLK_HZ" ] || say "Set CLK = $CLK_HZ in $f too: the loader refuses an image for another clock."
+    c="python3 sw/jspe_asm.py -D CLK_HZ=${CLK_HZ:-50000000} -D BAUD=500000 -D uart_rx.s:RXPIN=1 docs/spec/programs/uart_tx.s docs/spec/programs/uart_rx.s -o uart"
+  else  # the command in the header of the example, which may go on in a second line
+    c=$(awk '/sw\/jspe_asm.py/ {on = 1} on {sub(/^# */, ""); sub(/.*python3? sw/, "python3 sw"); if (sub(/ *\\$/, " ")) printf "%s", $0; else {print; exit}}' "$f" | sed -E 's/(-o [a-z0-9_]+).*/\1/')
+    [ -n "$c" ] || fail "no assembler command in the header of $f" "the header of $f"
   fi
-  HINT="section 9 of the guide, in order: firmware, all switches off, clock"
-  step "the two files are on the board" "mpremote cp build/uart.bin host/jspe.py :"
-  step "SYNC ok, ID 0x4A10, then three lines that end with ok" "mpremote run host/examples/tt_demoboard/cleo_uart_echo.py"
+  img=build/${c##*-o }.bin
+  ! grep -q '^import eth\|^from eth' "$f" || files="$files host/eth.py"
+  step "words, engines, and every deadline ok" "mkdir -p build && ${c% -o *} -o ${img%.bin}"
+  if [ -z "$DRY" ]; then
+    grep -qi ' 2e8a:' <<< "$(mpremote connect list 2> /dev/null)" || not_run "the image $img is ready; mpremote finds no RP2350 board. Steps: section 9 of template/README.md"
+  fi
+  HINT="section 9 of the guide, in order: firmware, all switches off, clock; wiring: the header of $f"
+  step "the files are on the board" "mpremote cp $img $files :"
+  step "SYNC ok, ID 0x4A10, then the lines that the header of the example names" "mpremote run $f"
 }
 
 task_gate_level() {
@@ -447,9 +561,7 @@ Expected: the job gl_summary is green. It ran every RTL test on the netlist, you
 
 On your own computer, with the netlist of a run that is less than 90 days old:
 
-  pip install ciel
-  make gl-fetch RUN=<number of the gds run>
-  make gl-local T=<name of a test>
+  ./cleo.sh netlist-test RUN=<number of the gds run> TEST=<file.test>
 T
   explained "it runs in CI on your fork, with the steps above"
 }
@@ -460,15 +572,247 @@ task_layout() {
 Expected: the jobs gds and precheck are green. The page of the run shows the area, and its files hold the layout and the reports.
 
 - Timing at three corners, design rules and layout against netlist are part of the job gds: what each report says is in docs/implementation.md.
-- The netlist against the RTL, and a simulation with real delays: put the number of your run as GDS_RUN into .github/workflows/neteq.yaml
-  and sdf.yaml, push, and start them in the same way.
+- The netlist against the RTL, a simulation with real delays, power: ./cleo.sh netlist-proof, delay-test, power and ir-drop with
+  RUN=<number of your run>. In CI: put the number as GDS_RUN into neteq.yaml, sdf.yaml, power.yaml in .github/workflows/, push, and
+  start them in the same way.
+- The long regression with random power-up: gh workflow run full.yaml -R <you>/JS-PE --ref mychange
 - The job viewer needs GitHub Pages; the others do not depend on it.
 T
   explained "it runs in CI on your fork, with the steps above"
 }
 
+task_check_full() {
+  keep formal/RESULTS.md
+  HINT="the first FAIL row; its output is in build/workspace/"
+  long "all checks passed" "scripts/workspace_check.sh --full"
+}
+
+task_assemble() {
+  program "$PROTOCOL" "PROTOCOL is a file name in docs/spec/programs/ without .s"
+  assemble "$PROTOCOL"
+  say "The image is build/$PROTOCOL.bin, the listing build/$PROTOCOL.lst."
+}
+
+task_trial_draw() {
+  local page=docs/protocols.md r s
+  r=$(sed -nE 's/^- randomness `([0-9a-f]+)`$/\1/p' $page) s=$(sed -nE 's/^- signature `([0-9a-f]+)`$/\1/p' $page)
+  say "The value of the public random beacon, as published at the time of the draw: docs/protocols.md section 8."
+  HINT="the two values in docs/protocols.md belong together: randomness is the SHA-256 of the signature"
+  step "tdm, lpc, em4100, qi, maple" "python3 sw/trial/draw.py $r $s"
+}
+
+task_software() {
+  HINT="run the failed file alone: ./cleo.sh shell python3 -m pytest -q <file>"
+  if [ -n "$SLOW" ]; then long "all passed" "make swtest-all"; else long "all passed" "make swtest"; fi
+}
+
+task_system_tests() { on_rtl_all; }
+on_rtl_all() {
+  HINT="the log folder in the last line shows the clock and the pad where RTL and simulator differ"
+  long "PASS, FAIL 0; every output pad equals the simulator in every clock" "make test-par J=$J${MODULE:+ M=$MODULE}"
+}
+
+task_block_tests() {
+  HINT="the log is test/unit/last_<module>.log"
+  if [ -n "$MODULE" ]; then step "PASS" "make unit B=$MODULE"; else long "a PASS line per block" "make unit-all UJ=$J"; fi
+}
+
+task_lint() {
+  HINT="the first message names the file and the line in src/"
+  step "lint done, for both memories" "make lint && make lint MEM=flop"
+  step "struct done, for both memories: no latch, no loop" "make struct && make struct MEM=flop"
+}
+
+task_equiv() {
+  HINT="unknown revision: the clone is shallow, run git fetch --unshallow"
+  long "PROVEN" "make equiv"
+}
+
+task_indep_faults() {
+  HINT="a fault that is not found: sw/indep/README.md lists those that cannot be seen"
+  long "every planted fault found, except those the list explains" "python3 sw/indep/plant.py --seed $SEED --jobs $J"
+}
+
+task_random() {
+  HINT="the seed is in the name of the failed test; JSPE_RND_SEED0=<seed> repeats it"
+  long "all passed" "make rnd N=$SEEDS"
+  long "PASS, FAIL 0" "make rnd-rtl N=$SEEDS J=$J"
+}
+
+task_coverage() {
+  HINT="the logs are in build/cov/log/"
+  long "a table per RTL module, also in build/cov/summary.txt" "make cov J=$J"
+  long "every instruction case reached, or listed with its reason" "make cover-iss"
+}
+
+task_edge_delay() {
+  HINT="docs/verification.md section 22 lists the tests that need exact edges, with the reason"
+  long "PASS, FAIL 0" "make edge-delay SEED=$SEED J=$J${MODULE:+ M=$MODULE}"
+}
+
+task_long_runs() {
+  HINT="the logs are in test/sim_build/rtl_par/log/ and build/echo/log/"
+  long "PASS 2, FAIL 0: EM4100 and Qi at their real bit rate" "make real-rate"
+  long "PASS, FAIL 0: 100 KB came back at each link rate" "make long-echo"
+}
+
+task_micropython() {
+  HINT="the message names the file of host/ and the line"
+  long "every case passed" "make micropython J=$J"
+}
+
+task_sigrok() { part_sigrok; }
+
+task_margin() {
+  keep docs/verification.md docs/images/margin_*.svg
+  HINT="a sweep that ends early names the program"
+  long "tables with the first and last value that works" "make margin"
+}
+
+task_pio_check() {
+  local v=build/pioemu-venv
+  HINT="the network: the first step reads Raspberry Pi's examples from GitHub"
+  step "every comparison equal" "python3 scripts/pio_check_pico.py"
+  step "a separate environment, because this emulator needs a newer pytest" \
+    "[ -x $v/bin/python ] || { python3 -m venv $v && $v/bin/pip install -q --disable-pip-version-check \$(sed -nE 's/.*pip install (rp2040-pio-emulator==[0-9.]+).*/\\1/p' scripts/pio_check_xemu.py); }"
+  step "pins, instructions and FIFO equal in every cycle" "$v/bin/python scripts/pio_check_xemu.py"
+}
+
+task_area() {
+  HINT="the first message of yosys names the file"
+  step "cells per module" "make area${MODULE:+ B=$MODULE}"
+}
+
+# ---- tasks on the netlist of a layout run: fetched with the GitHub CLI, into files that git ignores
+CELLS=ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell
+fetch_netlist() {
+  local d
+  export GL_ALL=1
+  if [ -n "$DRY" ]; then RUN=${RUN:-<newest layout run>}
+  else
+    gh auth status > /dev/null 2>&1 || not_run "the GitHub CLI has no account yet: gh auth login, then start this again"
+    d=$(git config --get remote.origin.url | sed -nE 's#/$##; s#\.git$##; s#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p')
+    export GITHUB_REPOSITORY=${GITHUB_REPOSITORY:-${d:-NotCleo/JS-PE}}
+    [ -n "$RUN" ] || RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+    [ -n "$RUN" ] || not_run "no layout run found in $GITHUB_REPOSITORY; give one with RUN=<number>"
+  fi
+  HINT="GitHub deletes the files of a run after 90 days: take a newer RUN"
+  step "the netlist and the version of the process files" "make gl-fetch RUN='$RUN' PDK_ROOT='$PDK_ROOT'"
+}
+
+task_netlist_test() {
+  fetch_netlist
+  HINT="the log is test/last_gl.log"
+  long "PASS 1, FAIL 0" "make gl-local T=${TEST##*.} PDK_ROOT='$PDK_ROOT'"
+}
+
+task_netlist_proof() {
+  fetch_netlist
+  local c=$PDK_ROOT/$CELLS
+  HINT="the logs are in build/neteq/"
+  long "every function proven" "PATH=\"$OSS:\$PATH\" python3 scripts/neteq.py test/gate_level_netlist.v '$c/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib' '$c/verilog/sg13cmos5l_udp.v' '$c/verilog/sg13cmos5l_stdcell.v'"
+}
+
+task_delay_test() {
+  local c col
+  case $CORNER in slow) c=nom_slow_1p08V_125C col=max ;; fast) c=nom_fast_1p32V_m40C col=min ;; *) fail "no corner '$CORNER'" "CORNER is slow or fast" ;; esac
+  fetch_netlist
+  step "the delays of the layout" "mkdir -p build/sdf && python3 scripts/gds_file.py '$RUN' GDS_logs runs/wokwi/56-openroad-stapostpnr/$c/tt_um_notcleo_jspe__$c.sdf=build/sdf/flow.sdf"
+  HINT="the log is build/sdf/$TEST.log"
+  step "SDF cases: ok" "make sdf-cases PDK_ROOT='$PDK_ROOT'"
+  long "PASS 1, FAIL 0, no setup, hold or width violation" "JSPE_SEED=1 make sdf T=$TEST SDF_COL=$col PDK_ROOT='$PDK_ROOT'"
+}
+
+task_x_check() {
+  fetch_netlist
+  HINT="the logs are in build/xsat/"
+  long "no pad depends on an unknown bit" "PDK_ROOT='$PDK_ROOT' make x-sat"
+}
+
+task_power() {
+  local d=runs/wokwi/56-openroad-stapostpnr img
+  img=$(sed -nE 's/^ *IMAGE: *//p' .github/workflows/power.yaml | head -1)
+  fetch_netlist
+  step "wires, constraints and the power figures of the flow" "mkdir -p build/power/out && python3 scripts/gds_file.py '$RUN' tt_submission tt_submission/tt_um_notcleo_jspe.nom.spef=build/power/top.spef && python3 scripts/gds_file.py '$RUN' GDS_logs$(for c in slow=nom_slow_1p08V_125C typ=nom_typ_1p20V_25C fast=nom_fast_1p32V_m40C; do printf ' %s' "$d/${c#*=}/resolved.sdc=build/power/${c%=*}.sdc" "$d/${c#*=}/power.rpt=build/power/out/flow_${c%=*}.rpt"; done)"
+  HINT="the logs are in build/power/"
+  long "PASS for idle, UART with SPI, and Ethernet receive" "make power-vcd PDK_ROOT='$PDK_ROOT'"
+  long "OpenSTA at three corners" "export IMAGE=$img PDK_ROOT='$PDK_ROOT'; s=scripts/power_sta.sh p=build/power; \$s default '' 20 \$p/out && \$s idle \$p/power_idle.vcd 20 \$p/out && \$s uart_spi \$p/power_uart_spi.vcd 20 \$p/out && \$s eth_rx \$p/power_eth_rx.vcd 25 \$p/out"
+  step "a table in mW, and the figure of the flow comes back" "python3 scripts/power_table.py build/power/out"
+}
+
+task_ir_drop() {
+  fetch_netlist
+  HINT="the logs are in build/ir/"
+  long "the worst drop per net, below 5 %" "make ir-drop RUN='$RUN' PDK_ROOT='$PDK_ROOT'"
+}
+
+# ---- tools
+task_shell() {
+  local c
+  if [ ${#REST[@]} -gt 0 ]; then c=$(printf '%q ' "${REST[@]}"); HINT="the message of the command above"; step "its own output" "$c"; return; fi
+  if [ -n "$DRY" ]; then echo "  opens $(basename "${SHELL:-bash}") with this PATH: $PATH"; return; fi
+  [ -n "$TERMINAL" ] || not_run "a shell needs a terminal; with a command it does not: ./cleo.sh shell make help"
+  echo "Every tool is on the path here. Leave with exit."
+  "${BASH:-bash}" --noprofile --norc -i <&5 >&3 2>&4
+  return 0
+}
+
+task_make() {
+  local c='help'
+  if [ ${#REST[@]} -gt 0 ]; then c=$(printf '%q ' "${REST[@]}"); fi
+  HINT="./cleo.sh make help lists the targets"
+  step "its own output" "make $c"
+}
+
+task_docs() {
+  HINT="the message names the page and what it differs from; ./cleo.sh regenerate writes the generated parts again"
+  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check"
+  step "every program and scenario builds" "python3 scripts/scn_load.py check"
+  step "drawings and their templates" "python3 diagrams/gen/check.py && python3 diagrams/gen/check.py --templates"
+  step "0 findings" "python3 scripts/doc_lint.py"
+}
+
+task_regenerate() {
+  HINT="the message names the program or file"
+  step "words of the proof of uart_tx.s" "python3 scripts/formal_prog.py"
+  step "the instruction card" "python3 scripts/isa_card.py"
+  step "sizes and load times" "python3 scripts/program_sizes.py"
+  step "tables of the CI log, the folder tree and the index of files/" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write"
+  step "what changed" "git status --short"
+  say "Look at the changes with git diff, then run ./cleo.sh docs."
+}
+
+task_diagrams() {
+  HINT="diagrams/gen/README.md lists the fonts"
+  step "every drawing, light and dark" "mkdir -p build/diagrams && python3 diagrams/gen/run.py build/diagrams"
+}
+
+task_spice() {
+  HINT="the message names the circuit and the value"
+  step "every value within its tolerance and its limit" "python3 diagrams/gen/spice.py --check"
+}
+
+task_cycle_counts() {
+  HINT="the log is test/last_cycles.log"
+  long "PASS, FAIL 0" "make cycles-rtl"
+}
+
+task_cycle_tables() {
+  HINT="the message names the scenario"
+  long "every scenario recorded in build/scn/rec" "python3 scripts/cycles.py record -j $J"
+  long "docs/scenarios/cycles.csv and loading.csv" "python3 scripts/cycles.py measure -j $J"
+  step "the tables of docs/timing.md" "python3 scripts/cycles.py doc"
+}
+
+task_fresh_clone() {
+  HINT="the output of the failed command is below its FAIL line"
+  step "all checks passed, or only runs on GitHub that are older than this commit" "scripts/fresh_clone_check.sh"
+}
+
+task_clean() { step "simulation output, logs and build/ are gone; .venv and .tools stay" "make clean"; }
+
 # the parts of everything that are no task of their own
-part_software() { HINT="run the failed file alone: python3 -m pytest -q <file>"; long "all passed" "PYTEST_XDIST_AUTO_NUM_WORKERS=$J make swtest-all"; }
+part_software() { HINT="run the failed file alone: python3 -m pytest -q <file>"; long "all passed" "make swtest-all"; }
 part_scenarios() { for SCENARIO in scenarios/*.yaml; do task_scenario; done; }
 part_sigrok() { keep docs/verification.md; HINT="the FAIL lines name the case"; long "0 unexplained failures" "make sigrok"; }
 
@@ -488,47 +832,107 @@ task_everything() {
 }
 
 # ---- command line
-usage() { sed -n '3,5s/^# *//p' "$SELF"; }
+usage() { sed -n '3,17s/^# \{0,1\}//p' "$SELF"; }
 
 list() {
   local t bad=0
-  printf '%-16s %-9s %s\n' TASK TIME "WHAT IT DOES"
+  colours
+  printf '%s%-16s %-10s %-24s %s%s\n' "$BOLD" TASK TIME NEEDS "WHAT IT DOES" "$PLAIN"
+  awk -v b="$BOLD" -v p="$PLAIN" '/^tasks\(\)/ {on = 1} /^}/ {on = 0}
+    on && /^# == / {sub(/^# == /, ""); printf "\n%s%s%s\n", b, $0, p}
+    on && /^#? *run / {sub(/^#? *run +/, ""); n = $1; sub(/^[^#]*# */, ""); i = index($0, "|"); a = substr($0, 1, i - 1); r = substr($0, i + 1)
+      i = index(r, "|"); c = substr(r, 1, i - 1); r = substr(r, i + 1); gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", c); sub(/^ +/, "", r)
+      printf "%-16s %-10s %-24s %s\n", n, a, c, r}' "$SELF"
   for t in $(all_tasks); do
-    printf '%-16s %-9s %s\n' "$t" "$(line "$t" 1)" "$(line "$t" 2)"
-    declare -F "task_${t//-/_}" > /dev/null || { echo "cleo.sh: no function for $t"; bad=1; }
+    [ "$t" = setup ] || declare -F "task_${t//-/_}" > /dev/null || { echo "cleo.sh: no function for $t"; bad=1; }
   done
+  echo
+  echo "python, suite, sigrok ... are parts of ./cleo.sh setup; a task offers to install what it needs."
   echo; usage
   return $bad
 }
 
+wrong() { echo "$*"; exit 2; }
+
 valid() {  # settings go into commands, so only plain values are allowed
   local n
-  for n in PROTOCOL NEW BLOCK; do [[ ${!n} =~ ^[A-Za-z0-9_]+$ ]] || { echo "$n=${!n}: letters, digits and _ only"; exit 2; }; done
-  [[ $J =~ ^[1-9][0-9]*$ ]] || { echo "J=$J: a number of 1 or more"; exit 2; }
-  [[ $CLK_HZ =~ ^[0-9]*$ ]] || { echo "CLK_HZ=$CLK_HZ: a number in Hz, or empty"; exit 2; }
-  [[ $BACKEND =~ ^(iss|rtl)$ || $BACKEND = board && $1 = scenario ]] || { echo "BACKEND=$BACKEND: iss or rtl (board for the task scenario)"; exit 2; }
+  for n in PROTOCOL NEW BLOCK; do [[ ${!n} =~ ^[A-Za-z0-9_]+$ ]] || wrong "$n=${!n}: letters, digits and _ only"; done
+  [[ $MODULE =~ ^[A-Za-z0-9_]*$ ]] || wrong "MODULE=$MODULE: letters, digits and _ only"
+  [[ $EXAMPLE =~ ^[A-Za-z0-9_/]+$ ]] || wrong "EXAMPLE=$EXAMPLE: a file of host/examples/ without .py"
+  [[ $TEST =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || wrong "TEST=$TEST: file.test, such as test_uart.test_u3_u7_duplex"
+  [[ $J =~ ^[1-9][0-9]*$ ]] || wrong "J=$J: a number of 1 or more"
+  [[ $SEED =~ ^[0-9]+$ && $SEEDS =~ ^[1-9][0-9]*$ ]] || wrong "SEED=$SEED SEEDS=$SEEDS: numbers"
+  [[ $RUN =~ ^[0-9]*$ ]] || wrong "RUN=$RUN: the number of a layout run, or empty"
+  [[ $CLK_HZ =~ ^[0-9]*$ ]] || wrong "CLK_HZ=$CLK_HZ: a number in Hz, or empty"
+  [[ $BACKEND =~ ^(iss|rtl)$ ]] || [[ $BACKEND = board && " $* " == *" scenario "* ]] || wrong "BACKEND=$BACKEND: iss or rtl (board for the task scenario)"
+  if [ -n "$VCD" ]; then case $VCD in /*) ;; *) VCD=$CALLER/$VCD ;; esac; fi
 }
 
-case "${1:-}" in
-  list) list; exit ;;
-  -h | --help) usage; exit ;;
-  help)
-    [ -n "${2:-}" ] || { usage; exit; }
-    DRY=1; valid "$2"; one "$2"; exit ;;
-  '')
-    if ! declare -f tasks | grep -q '^ *run '; then usage; echo; echo "No task is switched on in cleo.sh yet."; echo; list; exit; fi
-    valid ''; environment; worst=0 table=''
-    tasks
-    printf '\n%s' "$table"
-    exit $worst ;;
-esac
-
-task=$1; shift
-for a; do
-  n=${a%%=*}
-  [[ $a == *=* ]] && in_list "$n" "$NAMES" || { echo "'$a' is no setting; write NAME=value with one of: $NAMES"; exit 2; }
-  printf -v "$n" %s "${a#*=}"; GIVEN="$GIVEN $n"
+ORIG=()
+for a; do [ "$a" = --docker ] || ORIG+=("$a"); done
+QUEUE=() HELP='' LIST=''
+while [ $# -gt 0 ]; do
+  a=$1; shift
+  case $a in
+    --yes | -y) YES=1 ;;
+    --dry-run | -n) DRY=1 ;;
+    --docker) DOCKER=1 ;;
+    --setup) SETUP=1 YES=1 ;;
+    --all) ALL=1 ;;
+    --verbose | -v) VERBOSE=1 ;;
+    --quiet | -q) QUIET=1 ;;
+    --jobs | -j | --log)
+      [ $# -gt 0 ] || wrong "$a needs a value"
+      if [ "$a" = --log ]; then case $1 in /*) LOGDIR=$1 ;; *) LOGDIR=$CALLER/$1 ;; esac; else J=$1; fi; shift ;;
+    --jobs=*) J=${a#*=} ;;
+    --log=*) case ${a#*=} in /*) LOGDIR=${a#*=} ;; *) LOGDIR=$CALLER/${a#*=} ;; esac ;;
+    -h | --help) HELP=1 ;;
+    list) LIST=1 ;;
+    help) HELP=1 DRY=1 ;;
+    -*) wrong "no flag '$a'; ./cleo.sh --help lists them" ;;
+    [A-Z]*=*)
+      n=${a%%=*}
+      in_list "$n" "$NAMES" || wrong "'$a' is no setting; write NAME=value with one of: $NAMES"
+      printf -v "$n" %s "${a#*=}"; GIVEN="$GIVEN $n" ;;
+    *)
+      if ! is_task "$a"; then wrong "no task '$a'; ./cleo.sh list shows them all"; fi
+      QUEUE+=("$a")
+      case $a in shell | make) REST=("$@"); set -- ;;  # the rest is the command
+        setup) while [ $# -gt 0 ] && in_list "$1" "$ALL_PARTS"; do REST+=("$1"); shift; done ;; esac ;;
+  esac
 done
-valid "$task"
-case $task in gate-level | layout | driver-bench) ;; *) environment ;; esac
-one "$task"
+if [ -n "$LIST" ]; then list; exit; fi
+if [ -n "$HELP" ] && [ ${#QUEUE[@]} = 0 ]; then usage; exit; fi
+
+run() { QUEUE+=("$1"); }
+if [ ${#QUEUE[@]} = 0 ]; then tasks; fi
+if [ ${#QUEUE[@]} = 0 ]; then usage; echo; echo "Start with ./cleo.sh setup, then ./cleo.sh check. No task is switched on in cleo.sh yet."; echo; list; exit; fi
+
+if [ -n "$J" ]; then GIVEN="$GIVEN J"; else J=$(default_jobs); fi
+valid "${QUEUE[*]}"
+if in_list SCENARIO "$GIVEN" && [ ! -f "$SCENARIO" ] && [ -f "$CALLER/$SCENARIO" ]; then SCENARIO=$CALLER/$SCENARIO; fi
+export PYTEST_XDIST_AUTO_NUM_WORKERS=$J
+if [ -z "${PDK_ROOT:-}" ]; then if [ -d "$HOME/.ciel" ]; then PDK_ROOT=$HOME/.ciel; else PDK_ROOT=$TOOLS/pdk; fi; fi
+if [ -t 0 ] && [ -t 1 ]; then TERMINAL=1; else TERMINAL=''; fi
+colours
+detect
+
+
+# these need the computer itself: its package manager, its Docker, its USB port
+own() { in_list "$1" "setup clean driver-bench ir-drop power board"; }
+to_image() {  # everything else runs in the image, if that is how this computer is set up
+  local t
+  [ "$ROUTE" = docker ] && [ -z "$DRY" ] || return 0
+  for t in "${QUEUE[@]}"; do if ! own "$t"; then in_image "${ORIG[@]}"; fi; done
+}
+to_image
+
+TMPDIR=${TMPDIR:-$ROOT/build/tmp}; export TMPDIR
+mkdir -p "$TMPDIR" 2> /dev/null && STATE=$(mktemp -d "$TMPDIR/cleo.XXXXXX") || { echo "cannot write to $TMPDIR"; exit 1; }
+trap 'stop_log; rm -rf "$STATE"' EXIT
+exec 3>&1 4>&2 5<&0
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM HUP
+if [ -z "$DRY" ] && [ "${QUEUE[*]}" != clean ]; then start_log "${QUEUE[0]}"; fi
+several "${QUEUE[@]}"
+finish $?
