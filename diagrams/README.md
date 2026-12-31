@@ -48,6 +48,7 @@ What you can do with the chip on a bench or in a system.
 | [protocol_bridge](#protocol-bridge-two-engines-the-data-never-passes-through-the-host) | Two engines turn one bus into another inside the chip | [light](02_applications/protocol_bridge.light.svg), [dark](02_applications/protocol_bridge.dark.svg) | [protocol_bridge](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
 | [fault_testing](#fault-and-robustness-testing-with--d-faults1) | Cleo sends chosen errors to test how the other side reacts | [light](02_applications/fault_testing.light.svg), [dark](02_applications/fault_testing.dark.svg) | [fault_testing](https://notcleo.github.io/cleo-gallery/#fault_testing) |
 | [hil_ci](#scenario-files-one-yaml-run-on-iss-and-rtl-in-ci-board-plan-ready) | One YAML file runs on the simulator and the RTL and gives a board plan | [light](02_applications/hil_ci.light.svg), [dark](02_applications/hil_ci.dark.svg) | [hil_ci](https://notcleo.github.io/cleo-gallery/#hil_ci) |
+| hotswap | Programs loaded, started and stopped while other engines run, on one time axis | [light](02_applications/hotswap.light.svg), [dark](02_applications/hotswap.dark.svg) | in the [hot-swap demo](../docs/demo_hotswap.md) |
 
 ## 03_protocols
 

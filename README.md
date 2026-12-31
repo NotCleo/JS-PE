@@ -51,6 +51,13 @@ The chip equals its simulator on every output pad in every clock in 193/193 syst
   <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
 </picture>
 
+A program can be loaded, started, stopped or replaced while the other engines run. In the [hot-swap demo](docs/demo_hotswap.md) each program keeps the pads it has alone, in every clock:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/02_applications/hotswap.dark.svg">
+  <img alt="Timeline of the hot-swap demo: UART, SPI, I2C and Joybus on three engines, with every load, start and stop" src="diagrams/02_applications/hotswap.light.svg">
+</picture>
+
 ## Protocols
 
 The programs cover 130 combinations of protocol and role. By class:
@@ -95,6 +102,7 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | Flexibility trial | [rules and results](docs/protocols.md#8-flexibility-trial) | [trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | Try it, start here | [guide](template/README.md) | [getting started](https://notcleo.github.io/cleo-gallery/#getting-started), [video](https://notcleo.github.io/cleo-gallery/#video) |
 | Write your own protocol | [guide, section 6](template/README.md#6-write-your-own-protocol) | [the steps](https://notcleo.github.io/cleo-gallery/#s03_new_protocol) |
+| Change a protocol while others run | [demo: hot swap](docs/demo_hotswap.md) | - |
 | A new protocol, step by step | [demo: a game controller bus](docs/demo_new_protocol.md) | - |
 | Example of a new protocol | [TDM audio, drawn at random](docs/protocols.md#81-tdm-pass) | [waveform](https://notcleo.github.io/cleo-gallery/#wave-tdm) |
 | Add verification | [test skeletons](template/verification/README.md) | [scenario runner](https://notcleo.github.io/cleo-gallery/#v21_scenario) |

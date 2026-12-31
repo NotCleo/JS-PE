@@ -413,18 +413,38 @@ class Link(Parser):
         self.op(0x70, a & 0xFF, a >> 8, len(words) - 1)
         self.port.cmd(struct.pack("<%dH" % len(words), *words))
 
-    def load(self, path, keep=False):
+    def start(self, *engines):
+        # RUN: a loaded or stopped program goes on from its next instruction, all of them in the same clock
+        self.op_noflow(0x30 | sum(1 << e for e in engines))
+
+    def stop(self, *engines):
+        # STOP between two instructions: pads keep their level, registers and FIFOs stay, start() goes on
+        self.op_noflow(0x20 | sum(1 << e for e in engines))
+
+    def remove(self, *engines):
+        # takes programs off the pins as load() does (D571) and resets their engines; the others run on
+        self.port.flow(False)
+        try:
+            new = sum(1 << e for e in engines)
+            self._retire(new, [self.rdreg(0x08 + e) for e in range(4)], True)
+            self.op(0x50 | new)
+            self.sent()
+        finally:
+            self.port.flow(True)
+
+    def load(self, path, keep=False, run=True):
         # HOSTIF 7: replay the records in file order; every MEM chunk is read back, in short RDMEMs while other
         # engines run so their streams never wait > 2000 clk behind a reply (HOSTIF 8, D088).
         # The program before it is taken off the pins first (D571): all engines stop, its uio pads are released, its
         # uo_out pads (always driven) keep their idle level. keep=True: engines the image does not name run on.
+        # run=False: everything but the RUN at the end, start() does it later
         with open(path, "rb") as f:
             d = f.read()
         check_bin(d)
         # no flow control: a load sends only commands, and H_RDY of a full stream would hold them back (D468)
         self.port.flow(False)
         try:
-            self._replay(d, keep)
+            self._replay(d, keep, run)
             self.sent()        # D258: return only once RUN is on the wire, so callers time from RUN
         finally:
             self.port.flow(True)
@@ -455,7 +475,7 @@ class Link(Parser):
             self.op(0x50 | old & ~new)
         self.loaded &= ~old
 
-    def _replay(self, d, keep):
+    def _replay(self, d, keep, run):
         new, lev = 0, {}
         for t, p in records(d):
             if t == 5:
@@ -486,7 +506,8 @@ class Link(Parser):
                 pin_levels(w, lev.setdefault(e, [0] * 4))
                 self.op(0x60 | e, w & 0xFF, w >> 8)
             elif t == 4:
-                self.op(0x30 | p[0])
+                if run:
+                    self.op(0x30 | p[0])
             elif t == 5:
                 self.op(0x20 | p[0])
                 self.op(0x50 | p[0])

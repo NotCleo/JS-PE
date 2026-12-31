@@ -102,3 +102,9 @@
 | [ai_tokens.py](ai_tokens.py) | counts the tokens per model for [AI usage](../docs/ai_usage.md) | by hand |
 | [ai_usage.py](ai_usage.py) | counts the tokens per project stage | by hand |
 | [prompt_list.py](prompt_list.py) | writes the list of prompts | by hand |
+
+## Drawings
+
+| Script | What it does | Called by |
+|---|---|---|
+| [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |

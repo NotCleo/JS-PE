@@ -11,6 +11,7 @@ tasks() { :
 # run run-protocol      # 3 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run new-protocol      # 30 s     | make the files of a new protocol called NEW, then assemble and test it
 # run demo-joybus       # 3 min    | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
+# run demo-hotswap      # 6 min    | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
 # run verify-existing   # 50 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
 # run verify-new        # 3 min    | the same for your protocol NEW
 # run custom-verify     # 30 s     | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
@@ -130,7 +131,7 @@ settings() {  # the settings a task reads
     application) echo APP BACKEND J LOCK ;;
     formal | mutation) echo BLOCK J LOCK ;;
     indep-model) echo SEED J LOCK ;;
-    demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything) echo J LOCK ;;
+    demo-joybus | demo-hotswap | hardcaml | hardcaml-sim | change-rtl | everything) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS ;;
     board) echo CLK_HZ ;;
@@ -269,6 +270,20 @@ task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
   step "four commands read from the recording by a decoder that shares no code with the project, then PASS" \
     "python3 $ref build/joybus.vcd --svg build/joybus.svg --expect 00:050002,01:A00150B0,02:,01:A00150B0"
   say "The waveform is in build/joybus.svg. Nothing here has run on a board or with a console."
+}
+
+task_demo_hotswap() {  # docs/demo_hotswap.md
+  local BACKEND=rtl logs=test/sim_build/rtl_par/log/test_hotswap
+  say "UART, SPI, I2C and Joybus on one chip: each program is loaded, started, stopped or replaced while the others run."
+  simulator sw/tests/test_hotswap.py slow
+  on_rtl test_hotswap
+  HINT="the first clock with other pads counts from the start of that program"
+  step "the partners after each step on the RTL, then four programs with the pads they have alone" \
+    "grep -ho 'step [1-5]:.*' $logs.test_uart_and_spi_as_alone.log && grep -ho 'HOTSWAP.*' $logs.*_as_alone.log"
+  step "the planted write changes the pads of I2C only" "grep -ho 'HOTSWAP.*' $logs.test_planted_write_is_found.log"
+  mkdir -p build
+  step "build/hotswap.light.svg and build/hotswap.dark.svg, drawn from a new run" "python3 scripts/diagrams/hotswap.py build"
+  say "Nothing here has run on a board."
 }
 
 task_verify_existing() { verify "$PROTOCOL" "PROTOCOL is a file name in docs/spec/programs/ without .s"; }
