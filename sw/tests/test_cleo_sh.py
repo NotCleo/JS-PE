@@ -76,6 +76,11 @@ def test_two_tasks_from_another_folder(tmp_path):  # both only explain, so nothi
     assert "gh workflow run gds.yaml" in log and "\033" not in out + log
 
 
+def test_shell_takes_a_command_line_or_words():
+    assert "$ X=1 make help" in sh("--dry-run", "shell", "X=1 make help")[1]
+    assert "$ echo a\\ b" in sh("--dry-run", "shell", "echo", "a b")[1]
+
+
 def test_without_setup_it_names_the_command_and_ends_with_2(tmp_path):
     rc, out = sh("assemble", "--log", str(tmp_path), CLEO_VENV=str(tmp_path / "none"))
     assert rc == 2 and "Setup is missing" in out and "./cleo.sh setup" in out

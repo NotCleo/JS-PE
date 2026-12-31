@@ -41,7 +41,7 @@ tasks() { :
 # == verification
 # run software          # not timed | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
 # run system-tests      # not timed | python suite | the whole chip, RTL against the simulator in every clock (MODULE=test_uart: only that file)
-# run block-tests       # not timed | python suite | each RTL block alone (MODULE=jspe_fifo: only that one)
+# run block-tests       # 15 s a block | python suite | each RTL block alone (MODULE=jspe_fifo: only that one)
 # run lint              # 10 s      | python suite | Verilator warnings, and no latch and no loop in the structure
 # run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
@@ -75,8 +75,8 @@ tasks() { :
 # run shell             # -         | python suite | a shell with every tool on its path; with a command after it: runs that command
 # run make              # -         | python suite | any target of the Makefile: ./cleo.sh make help
 # run docs              # 1 min     | python suite | the checks of documents, tables, drawings and generated files
-# run regenerate        # not timed | python       | write the generated tables and pages again after a change to a program or file
-# run diagrams          # not timed | python       | draw every diagram into build/diagrams
+# run regenerate        # 4 s       | python       | write the generated tables and pages again after a change to a program or file
+# run diagrams          # 8 s       | python       | draw every diagram into build/diagrams
 # run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
 # run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/timing.md
 # run cycle-tables      # not timed | python       | record and measure every scenario again for docs/timing.md
@@ -693,7 +693,7 @@ task_pio_check() {
   HINT="the network: the first step reads Raspberry Pi's examples from GitHub"
   step "every comparison equal" "python3 scripts/pio_check_pico.py"
   step "a separate environment, because this emulator needs a newer pytest" \
-    "[ -x $v/bin/python ] || { python3 -m venv $v && $v/bin/pip install -q --disable-pip-version-check \$(sed -nE 's/.*pip install (rp2040-pio-emulator==[0-9.]+).*/\\1/p' scripts/pio_check_xemu.py); }"
+    "[ -x $v/bin/python ] || { python3 -m venv $v && $v/bin/pip --isolated install -q --disable-pip-version-check \$(sed -nE 's/.*pip install (rp2040-pio-emulator==[0-9.]+).*/\\1/p' scripts/pio_check_xemu.py); }"
   step "pins, instructions and FIFO equal in every cycle" "$v/bin/python scripts/pio_check_xemu.py"
 }
 
@@ -770,7 +770,8 @@ task_ir_drop() {
 # ---- tools
 task_shell() {
   local c
-  if [ ${#REST[@]} -gt 0 ]; then c=$(printf '%q ' "${REST[@]}"); HINT="the message of the command above"; step "its own output" "$c"; return; fi
+  if [ ${#REST[@]} = 1 ]; then c=${REST[0]}; elif [ ${#REST[@]} -gt 1 ]; then c=$(printf '%q ' "${REST[@]}"); fi  # one argument: a command line
+  if [ ${#REST[@]} -gt 0 ]; then HINT="the message of the command above"; step "its own output" "$c"; return; fi
   if [ -n "$DRY" ]; then echo "  opens $(basename "${SHELL:-bash}") with this PATH: $PATH"; return; fi
   [ -n "$TERMINAL" ] || not_run "a shell needs a terminal; with a command it does not: ./cleo.sh shell make help"
   echo "Every tool is on the path here. Leave with exit."
@@ -949,6 +950,7 @@ to_image() {  # everything else runs in the image, if that is how this computer 
 }
 to_image
 
+{  # bash reads the rest before it starts, so this file may be edited during a run
 t=${TMPDIR:-$ROOT/build/tmp}
 mkdir -p "$t" 2> /dev/null && STATE=$(mktemp -d "$t/cleo.XXXXXX") && mkdir "$STATE/tmp" || { echo "cannot write to $t"; exit 1; }
 export TMPDIR=$STATE/tmp            # temporary files of every tool, removed at the end
@@ -959,3 +961,4 @@ trap 'on_signal 143' TERM HUP
 if [ -z "$DRY" ] && [ "${QUEUE[*]}" != clean ]; then start_log "${QUEUE[0]}"; fi
 several "${QUEUE[@]}"
 finish $?
+}
