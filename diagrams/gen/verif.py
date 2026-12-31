@@ -421,7 +421,7 @@ def v13_sdf():
                      (4, "Tests ↔ netlist", "Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns"),
                      (5, "Netlist → verdict", "All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge")]),
             ("Note", [("i", "Proves", "Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle."),
-                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
+                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (verification.md section 13), the typical one has none.")])],
            "v13_sdf", f"docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
 
 

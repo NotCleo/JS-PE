@@ -71,7 +71,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [Gate level](../diagrams/04_verification/v12_gate_level.light.svg) | the netlist of the<br>layout passes the system<br>tests from random start<br>values | delays | 193/193 tests ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)); from X,<br>3 of 193 fail | `make gl-all`, [section 8](#8-gate-level-run) |
 | [Netlist equivalence](../diagrams/04_verification/v14_neteq.light.svg) | the routed netlist<br>equals the RTL for all<br>inputs | the memory macro,<br>delays | 2 691 + 18 functions, 20 of 20 planted errors<br>([netlist-equivalence run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)) | [scripts/neteq.py](../scripts/neteq.py),<br>[section 12](#12-netlist-equivalence) |
 | [Timing analysis](../diagrams/04_verification/v15_signoff.light.svg) | setup and hold on every<br>path at three corners | wrong constraints | least setup 2.061 ns, hold 0.102 ns ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)) | in the layout run,<br>[section 4](#4-timing-physical-and-power-sign-off) |
-| [Simulation with delays](../diagrams/04_verification/v13_sdf.light.svg) | the same timing by<br>simulation, with our own<br>timing checker | paths these tests<br>do not use, two of<br>three corners | 10 of 10 runs, no violation ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)) | `make sdf`, [section 13](#13-gate-level-with-real-delays-sdf) |
+| [Simulation with delays](../diagrams/04_verification/v13_sdf.light.svg) | the same timing by<br>simulation, with our own<br>timing checker | paths these tests<br>do not use, the<br>typical corner | 10 of 10 runs at each<br>of two corners, no violation ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)) | `make sdf`, [section 13](#13-gate-level-with-real-delays-sdf) |
 | [Layout checks](../diagrams/04_verification/v15_signoff.light.svg) | the layout can be made<br>and matches the netlist | function | DRC, LVS, antenna, Tiny Tapeout precheck: 0 errors | in the layout run |
 | [Power](../diagrams/04_verification/v16_power.light.svg) | power with real activity | glitches, the<br>board | 55 scenario workloads (+1 load workload) for 286 scenarios, three<br>corners ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)) | `make power-vcd`, [power](power.md) |
 | [Supply drop](../diagrams/04_verification/v16_power.light.svg) | the drop in the power<br>grid is below 5 % | a drop that<br>changes with<br>activity | OpenROAD, fed at the straps of the chip: 0.81 mV per net at<br>most, 1.37 mV for both = 0.11 % | `make ir-drop`, [power](power.md#ir-drop-verif_plan-9) |
@@ -97,7 +97,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | Formal + mutation | bugs in states no test reaches (the reset bug D109); properties that prove nothing | protocols, except one program at one setting; whole-chip behaviour beyond the top-level properties |
 | Gate level | synthesis, X and reset problems in the real netlist | timing (zero-delay); only the paths the tests toggle |
 | Netlist equivalence | any logic difference between netlist and RTL, for all inputs | the SRAM macro (black box); timing |
-| SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; one corner (STA covers all paths) |
+| SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; the typical corner (STA covers all paths and corners) |
 | Interop (OpenOCD, Linux) | a misread spec: the partner is software nobody here wrote | only the features that partner uses; simulation speed limits |
 
 ### Overall coverage
@@ -176,6 +176,7 @@ The flow is the Tiny Tapeout action `ttihp27a` with LibreLane 3.1.0 and the IHP 
 | Check | Result | Run |
 |---|---|---|
 | Layout, gate level | precheck passes, 193/193 tests | [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
+| Delays of the fast corner | 10/10 tests, 0 violations | [sdf run 52761953508](https://github.com/NotCleo/JS-PE/actions/runs/52761953508) |
 | Delays of the slow corner | 10/10 tests, 0 violations | [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
 | Netlist against RTL | 2 691 + 18 functions equal, 20/20 mutants caught | [neteq run 52238815277](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) |
 | Power, typical corner | 10.78 / 11.32 / 8.76 mW | [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059) |
@@ -304,7 +305,7 @@ No. `make x-sat` runs the three tests from X, records inputs and pads, and decid
 | That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
 | Anything analog | Pads, supply noise, crosstalk and cable effects are not simulated; metastability only as [edges one clock late](#22-input-edges-one-clock-late). The IR drop is a static analysis. | 2-flop synchronizers on every input, optional input filters |
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
-| Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
+| Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow and the fast corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
 
 The formal proofs cover the hardware blocks and one program, `uart_tx.s` for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). No other protocol program is proven. More limits, with reasons: [limits.md](limits.md).
 
@@ -490,13 +491,15 @@ Decision: D455 in [decisions](decisions.md).
 
 ## 13. Gate level with real delays (SDF)
 
-Decision: D454 in [decisions](decisions.md).
+Decisions: D454, D640 in [decisions](decisions.md).
 
 - [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741): 50 MHz, delays of the corner `nom_slow_1p08V_125C`.
 - Which layout run the netlist came from: [notes](misc.md#counts-and-runs).
 - All 10 tests pass with 0 setup, hold or pulse-width violations and no X after reset.
 - Least simulated margins: setup 8.492 ns, hold 0.810 ns.
 - Output pins settle within 1.52 ns of the clock edge at the chip's `clk` pin.
+
+### Slow corner
 
 | Test | Covers | Setup margin, ns |
 |---|---|---|
@@ -513,15 +516,35 @@ Decision: D454 in [decisions](decisions.md).
 
 The least hold margin is 0.810 ns in every run (`u_pins.s1[3]` to `lvl_raw[3]`, flop to flop through one hold buffer). One power-up seed (1).
 
+### Fast corner
+The slow corner is the hard case for setup, the fast one for hold: a signal that arrives too early is the failure that a slower clock does not cure. The same 10 runs with the delays of `nom_fast_1p32V_m40C`, from the same layout run (D640).
+
+- [sdf run 52761953508](https://github.com/NotCleo/JS-PE/actions/runs/52761953508): all 10 tests pass, 0 setup, hold or pulse-width violations, no X after reset.
+- Least simulated margins: hold 0.350 ns, setup 9.915 ns. STA, over all paths and with its derating, gives a hold slack of 0.102 ns at this corner.
+- Where the file gives a shortest and a longest delay, this corner takes the shortest (`-Tmin`) and the fastest output bit of the SRAM. The limits stay the largest ones. For hold, both choices are the hard case.
+
+| Test | Hold margin, ns | Setup margin, ns |
+|---|---|---|
+| `test_reset_and_sync` | 0.350 | 9.923 |
+| `test_load_readback` | 0.350 | 9.923 |
+| `test_run_after_reset_word0_once` | 0.350 | 9.923 |
+| `test_u3_u7_duplex` | 0.350 | 9.915 |
+| `test_sc1_ctrl_formats` | 0.350 | 9.915 |
+| `test_st1_st2_tgt_modes` | 0.350 | 9.915 |
+| `test_ctrl_tgt_two_engines` | 0.350 | 9.915 |
+| `test_c2_chip_rx` | 0.350 | 9.915 |
+| `test_eth_rx_frames`, 25 ns | 0.350 | 12.415 |
+| `test_eth_rx_frames`, 20 ns | 0.350 | 9.915 |
+
 ### What Icarus does with the SDF
 Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v), first step of every job).
 
 | SDF content | Icarus | In this set-up |
 |---|---|---|
 | INTERCONNECT (wire delay) | applied, with `-ginterconnect` | 46 881 wires; 22 487 of 0.000 ns left out for speed |
-| IOPATH, rise and fall, max column (`-Tmax`) | applied | every logic cell and flop |
+| IOPATH, rise and fall, max column (`-Tmax`; fast corner: min column, `-Tmin`) | applied | every logic cell and flop |
 | COND IOPATH | applied, but an unconditional IOPATH after it overwrites it | the unconditional entries are moved first |
-| IOPATH to one bit of a bus (SRAM `A_DOUT[n]`) | syntax error, rest of the file lost | one entry for the bus with the slowest bit |
+| IOPATH to one bit of a bus (SRAM `A_DOUT[n]`) | syntax error, rest of the file lost | one entry for the bus with the slowest bit (fast corner: the fastest) |
 | TIMINGCHECK (setup, hold, width) | **ignored** | separate checkers with the limits of the same SDF: 2 617 setup / hold pairs, 2 574 pulse widths ([test/sdf_check.v](../test/sdf_check.v)) |
 | recovery, removal | ignored | none needed: reset is synchronous, every RESET_B pin is tied high |
 
@@ -537,7 +560,7 @@ Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v
 - Simulated margins are larger, partly because STA adds 0.25 ns clock uncertainty and 5 % derating that the SDF does not hold (about 1 ns together), otherwise because the tests do not toggle the critical path.
 - A pulse shorter than a gate or wire delay disappears (inertial delays), so glitches are not fully shown.
 - Negative setup and hold limits count as 0 (stricter than the library).
-- The SRAM is the PDK behavioural model with one delay for all output bits. No pads, no board, no metastability, one corner.
+- The SRAM is the PDK behavioural model with one delay for all output bits. No pads, no board, no metastability, no typical corner.
 
 ### Two test bench errors found on the way
 

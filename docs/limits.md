@@ -27,7 +27,7 @@ What is not claimed for Cleo, and why.
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
 | Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
-- Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
+- Simulation with layout delays covers only the paths that the tests toggle, at the slow and the fast corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
 - The IR drop is static: an average current, no di/dt and no decoupling.
 - A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
