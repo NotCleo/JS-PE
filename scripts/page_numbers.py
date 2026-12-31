@@ -18,7 +18,7 @@ from mdblock import fit_tables, marks, nb_tables
 
 OUT, RUNS, METRICS = "docs/numbers.json", "docs/ci/results.yaml", "files/06_FLOW_SCRIPTS/reports/metrics.json"
 # records of a day, a run or a design step keep the numbers of their day
-DATED = re.compile(r"^(docs/(ai|history|trial_logs|ci)/|docs/(18_decisions|19_bugs|20_story|21_ai_usage|23_log_index|24_misc)\.md|docs/spec/.*(_design|_review|_sweep|backlog|RESULTS)\.md"
+DATED = re.compile(r"^(docs/(ai|history|trial_logs|ci)/|docs/(18_decisions|19_bugs|20_story|23_log_index|24_misc)\.md|docs/spec/.*(_design|_review|_sweep|backlog|RESULTS)\.md"
                    r"|docs/spec/(arch|verif_plan|requirements)\.md|\.claude/|CLAUDE\.md|PROGRESS\.md|files/(?!24_|README)|formal/|tools/driver_bench/runs\.md)")
 CORNERS = [("slow", "nom_slow_1p08V_125C", "Slow, 1.08 V, 125 °C"), ("typ", "nom_typ_1p20V_25C", "Typical, 1.20 V, 25 °C"), ("fast", "nom_fast_1p32V_m40C", "Fast, 1.32 V, −40 °C")]
 
@@ -31,16 +31,15 @@ all {sys} system tests, one after the other
 `make test`: {sys}/{sys}
 at RTL, {sys} system and {unit} block tests pass
 RTL system tests against the simulator | {sys} pass
-System tests on the RTL | {sys}/{sys}
 {unit} block tests pass
 RTL block tests | {unit} pass
-Block tests | {unit}/{unit}
 {tests} assembler and simulator tests
 Assembler and simulator tests | {tests} pass
 {tests} assembler and simulator tests pass
 `make swtest`: {tests} tests
 ["{tests} pass; {slow_run} slow", "ones pass too"]
-{slow_run} slow ones
+{slow_run} slow ones pass
+Slow tests, {slow_run} in the last
 {props} formal properties
 {props} properties proven, {covers} covers reached, {blocks} blocks
 Formal, {blocks} blocks | {props} properties proven
@@ -78,7 +77,6 @@ all {gl} system tests pass on the final netlist
 recorded workloads is {i_peak} mA
 largest current of all recorded workloads on this page is {i_peak} mA
 finished layout, {gl} of {gl}
-System tests on the netlist | {gl}/{gl}
 Result: {gl} of {gl} pass
 all {programs} programs against
 all {programs} programs and
@@ -125,6 +123,8 @@ the {scn} scenarios, {wl_scn} have a workload
 {wl} scenario workloads (+{wl_load} load workload) for {wl_scn} scenarios
 {wl} scenario workloads (+{wl_load} load workload, 8 check runs) stand for the {wl_scn} scenarios
 {diagrams} numbered diagrams
+{decisions} logged decisions
+{decisions} rows in 18_decisions.md record a decision of our team
 {instr} instruction entries
 ["{instr} instructions, {undef}", "undefined words
 All {modules} modules
@@ -152,7 +152,6 @@ all {ffs} flip-flops
 {ffs} flip-flops, without the SRAM
 the {ffs} flip-flops
 {cells} standard cells
-{cells} standard cells, of them {holdbuf} hold buffers and {repair} timing-repair buffers, and {ffs} flip-flops
 plus the {sram} µm² SRAM macro
 SRAM macro ({sram} µm²)
 {p_idle} mW idle, {p_busy} mW with UART and SPI
@@ -206,6 +205,7 @@ def collect(f=None):
     add("diagrams/README.md", diagrams=len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', doc_lint.read("diagrams/README.md")))))
     m = re.search(r"(\d+) instructions, (\d+) undefined words", run("sw/gen_isa.py", "--check"))
     add("sw/gen_isa.py --check", instr=int(m.group(1)), undef=int(m.group(2)))
+    add("docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'", decisions=doc_lint.team_decisions()[1])
     add("src/", modules=len(glob.glob("src/jspe_*.v") + glob.glob("src/tt_um_*.v")))
     m = json.load(open(METRICS))
     c, a = "design__instance__count__", "design__instance__area__"

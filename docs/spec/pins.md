@@ -2,7 +2,9 @@
 
 Only three pads have a fixed function (the host link). Every other pad is assigned at load time: inputs by the engine's BIND registers, outputs by the host-only pad configuration (arch.md 2.1, isa.md 5). The maps below are the defaults used by the paper programs, tests and demos.
 
-GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firmware: `GPIOMapTTDBv3`, tt-micropython-firmware `src/ttboard/pins/gpio_map_dbv3.py` (branch main, checked 2026-11-18: clk 16, rst_n 14, `ui_in` 17–24, `uio` 25–32, `uo_out` 33–40). UART function names are the RP2350 FUNCSEL values of pico-sdk `src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h` (master, checked 2026-11-18; F2 = UART, F11 = UART TX/RX on CTS/RTS pins). I2C and SPI function names are not checked yet. A PIO-based partner works on any GPIO (D090).
+- GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firmware: `GPIOMapTTDBv3`, tt-micropython-firmware `src/ttboard/pins/gpio_map_dbv3.py` (branch main, checked 2026-11-18: clk 16, rst_n 14, `ui_in` 17–24, `uio` 25–32, `uo_out` 33–40).
+- UART function names are the RP2350 FUNCSEL values of pico-sdk `src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h` (master, checked 2026-11-18; F2 = UART, F11 = UART TX/RX on CTS/RTS pins). I2C and SPI function names are not checked yet.
+- A PIO-based partner works on any GPIO (D090).
 
 ## 1. Pad capabilities
 
@@ -28,7 +30,9 @@ GPIO numbers are the RP2350 pins of the TT demo board in the TT MicroPython firm
 
 - `ui_in[3]`/`uo_out[4]` are the first UART pair on the Tiny Tapeout recommended-pinouts page. requirements.md mentions `ui_in[7]`/`uo_out[0]`; that pair (RP2350 UART0) is used for the UART demo instead.
 - `ui_in[3]` stays readable by engines (bind source 3), e.g. to monitor the link.
-- Clocking: `clk` and the host UART baud rate must have an exact ratio (bit = 16, 8 or 4 clk). MicroPython `machine.freq(f)` leaves clk_peri, the UART clock, at 48 MHz (micropython `ports/rp2/modmachine.c`), so a hardware UART reaches at most 3 Mbaud. Demo setting (D090): `tt.clock_project_PWM(48_000_000)` (the firmware sets the system clock to 96 MHz, `clk` = sys/2; `demoboard.py`), link 3 Mbaud = B 16, programs assembled with `-D CLK_HZ=48000000` (the `.bin` CLK record is checked by the loader, HOSTIF 7). For `clk` = 50 MHz: `machine.freq(100_000_000, 100_000_000)` moves clk_peri to the system PLL, then link 3.125 Mbaud (divisor 2) or 6.25 Mbaud (divisor 1). 12.5 Mbaud (4 clk per bit) needs a PIO UART.
+- Clocking: `clk` and the host UART baud rate must have an exact ratio (bit = 16, 8 or 4 clk). MicroPython `machine.freq(f)` leaves clk_peri, the UART clock, at 48 MHz (micropython `ports/rp2/modmachine.c`), so a hardware UART reaches at most 3 Mbaud.
+  - Demo setting (D090): `tt.clock_project_PWM(48_000_000)` (the firmware sets the system clock to 96 MHz, `clk` = sys/2; `demoboard.py`), link 3 Mbaud = B 16, programs assembled with `-D CLK_HZ=48000000` (the `.bin` CLK record is checked by the loader, HOSTIF 7).
+  - For `clk` = 50 MHz: `machine.freq(100_000_000, 100_000_000)` moves clk_peri to the system PLL, then link 3.125 Mbaud (divisor 2) or 6.25 Mbaud (divisor 1). 12.5 Mbaud (4 clk per bit) needs a PIO UART.
 
 ## 3. Demo pin maps
 

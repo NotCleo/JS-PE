@@ -64,7 +64,7 @@ Covers 14 Nov to 28 Dec 2026; Claude Code deletes logs older than 30 days, so th
 
 ## 4. Decisions by our team
 
-- 65 rows in 18_decisions.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
+- 67 rows in 18_decisions.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
 - D273, D294 and D438 use these words without being one and do not count.
 - Every other row was proposed by Claude and accepted with its step.
 
@@ -73,7 +73,7 @@ awk '/^### D[0-9]+$/ {id = $2; next} /^## / {id = ""} id && tolower($0) ~ /user 
      END {delete hit["D273"]; delete hit["D294"]; delete hit["D438"]; print length(hit)}' docs/18_decisions.md
 ```
 
-The command prints 65. [doc_lint.py](../scripts/doc_lint.py) counts the sections in the same way in CI. The answers that fixed the requirements (D001 to D008) are not among them.
+The command prints that number. [doc_lint.py](../scripts/doc_lint.py) counts the sections in the same way in CI. The answers that fixed the requirements (D001 to D008) are not among them.
 
 ## 5. Where the models failed
 

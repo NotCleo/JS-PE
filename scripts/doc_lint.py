@@ -560,6 +560,32 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                     out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
 
 
+LONG = 480  # characters a reader sees: 4 lines on GitHub
+CLAIMS = re.compile(r"has not been (?:made|manufactured)|there is no silicon|no silicon yet|working silicon|chip is not made yet", re.I)
+
+
+def check_style(out):  # D655: no paragraph or list item over 4 lines, no standalone "the chip is not made yet"
+    from mdblock import shown
+    for p in DOCS:
+        if p.startswith((PROMPTS, "docs/history/", ".claude/")) or p in ("CLAUDE.md", "PROGRESS.md"):
+            continue
+        part, start, code = [], 0, False
+        for n, line in enumerate(read(p).split("\n") + [""], 1):
+            fence = re.match(r"\s*(```|~~~)", line)
+            end = fence or code or re.match(r"\s*(\||#|>|<|!|\[!\[|$)", line)
+            if end or re.match(r"\s*([-*+]|\d+\.)\s", line):
+                if len(shown(" ".join(part))) > LONG:
+                    out.append(f"{p}:{start}: paragraph of {len(shown(' '.join(part)))} characters, at most {LONG}: split it into bullets")
+                part = []
+            if fence:
+                code = not code
+            if not end:
+                start = start if part else n
+                part.append(line.strip())
+            if p != "docs/18_decisions.md" and not code and CLAIMS.search(line):
+                out.append(f"{p}:{n}: '{CLAIMS.search(line).group(0)}': docs/17_limits.md says this once, name the source of the result instead")
+
+
 def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-level folder has a line (D562, D585, D626)
     r = subprocess.run([sys.executable, "scripts/repo_tree.py"], capture_output=True, text=True)
     if r.returncode:
@@ -609,21 +635,15 @@ def check_info(out):
 # docs/21_ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("docs/21_ai_usage.md", r"(\d+) rows in 18_decisions\.md record a decision of our team"),
-            ("docs/01_writeup.md", r"(\d+) logged decisions")]
+
+def team_decisions():  # ids with two sections, number of decisions of our team
+    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/18_decisions.md")))[1:]
+    ids = [r.split("\n", 1)[0] for r in rows]
+    return sorted({i for i in ids if ids.count(i) > 1}), sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows))
 
 
 def check_decisions(out):
-    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/18_decisions.md")))[1:]
-    ids = [r.split("\n", 1)[0] for r in rows]
-    out += ["docs/18_decisions.md: %s has two sections" % i for i in sorted({i for i in ids if ids.count(i) > 1})]
-    n = str(sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows)))
-    for p, rx in DEC_SAYS:
-        found = re.findall(rx, read(p))
-        if len(found) != 1:
-            out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
-        elif found[0] != n:
-            out.append(f"{p}: says {found[0]} logged decisions, docs/18_decisions.md has {n} (AI_USAGE section 4 rule)")
+    out += ["docs/18_decisions.md: %s has two sections" % i for i in team_decisions()[0]]
 
 
 def check_stamps(out):
@@ -661,6 +681,7 @@ def main():
     check_stamps(out)
     check_readme_ids(out)
     check_tree(out)
+    check_style(out)
     check_decisions(out)
     check_private(out)
     check_prompts(out)

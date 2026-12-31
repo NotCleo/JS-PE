@@ -36,11 +36,9 @@ because the job log truncates the STA table). Slack = worst slack; a negative va
    their slow slack is the baseline's minus the period change. `DEFAULT_CORNER` is typ, `RSZ_CORNERS` and
    `PNR_CORNERS` are unset, and B's `repair_timing -setup` logs "No setup violations found" while signoff STA counts 143
    slow-corner endpoints. Likely cause: setup repair never sees the slow corner.
-2. C: x = 3.36 + 8 x 67.66 (PDN pitch), so the Metal4 stripes keep their position on the supply columns (D128-D130);
-   y unchanged. Centre ≈ 663 µm, near the baseline's median flop x (656). A local run to PDN generation joined 40/40
-   columns with every power pin starting at y = 3.78 µm; in CI, PSM reports both nets connected and LVS matches.
-   The 41 route DRC errors are shorts on 4 nets (Metal2-4), 35 of them against the SRAM, where wires cross the macro;
-   KLayout finds M3.b (60) and M3.e (4). Timing is also worse than the baseline at 20 ns.
+2. C: x = 3.36 + 8 x 67.66 (PDN pitch), so the Metal4 stripes keep their position on the supply columns (D128-D130); y unchanged. Centre ≈ 663 µm, near the baseline's median flop x (656).
+   - A local run to PDN generation joined 40/40 columns with every power pin starting at y = 3.78 µm; in CI, PSM reports both nets connected and LVS matches.
+   - The 41 route DRC errors are shorts on 4 nets (Metal2-4), 35 of them against the SRAM, where wires cross the macro; KLayout finds M3.b (60) and M3.e (4). Timing is also worse than the baseline at 20 ns.
 3. D: the flow default is already `DELAY 4`. D uses `DELAY 1`, the best of DELAY 0-3 in local pre-layout STA at
    16.67 ns (slow slack: DELAY 0 -6.73, 1 -3.50, 2 -9.19, 3 -4.05, default 4 +8.32). No alternative beat the default
    before layout, and DELAY 1 is far worse after routing.

@@ -20,7 +20,7 @@ Submission to Jane Street's [Protocol Emulator ASIC Challenge](https://blog.jane
 
 | Page | What's in it | Link |
 |---|---|---|
-| Website | every page below with search, a map of the project, all drawings and waveforms | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) |
+| Website | every page below with search, a map of the project, all drawings and<br>waveforms | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) |
 | Write-up | the whole project in 15 minutes: idea, reasons, evidence, limits | [01_writeup](docs/01_writeup.md) |
 | Applications | sensor, controller, monitor, bridge, fault injector | [02_applications](docs/02_applications.md) |
 | Architecture | blocks, timing clock by clock, and the reason for each choice | [03_architecture](docs/03_architecture.md) |
@@ -28,7 +28,7 @@ Submission to Jane Street's [Protocol Emulator ASIC Challenge](https://blog.jane
 | Protocols | every program: size, rate, options, tests; the flexibility trial | [05_protocols](docs/05_protocols.md) |
 | Verification | every method, its result and what it does not show | [08_verification](docs/08_verification.md) |
 | Driver bench | stock Linux drivers against a device with one fault | [09_driver_bench](docs/09_driver_bench.md) |
-| Demos | a protocol added after the freeze; programs swapped while others run | [10_demo_new_protocol](docs/10_demo_new_protocol.md), [11_demo_hotswap](docs/11_demo_hotswap.md) |
+| Demos | a protocol added after the freeze; programs swapped while others run | [10_demo_new_protocol](docs/10_demo_new_protocol.md),<br>[11_demo_hotswap](docs/11_demo_hotswap.md) |
 | Implementation | flow, settings, memory supply, sign-off reports | [13_implementation](docs/13_implementation.md), [files/](files/README.md) |
 | Limits | what we do not claim, and why | [17_limits](docs/17_limits.md) |
 | AI usage | who did what, tokens, where the models failed | [21_ai_usage](docs/21_ai_usage.md) |
@@ -126,7 +126,7 @@ A public random draw picked five protocols from a pool of 25, after the design w
 | Protocol | Result | Program | Tests |
 |---|---|---|---|
 | TDM audio | [pass](docs/05_protocols.md#81-tdm-pass) | [tdm.s](docs/spec/programs/tdm.s), 59 words | [simulator](sw/tests/test_trial_tdm.py), [RTL](test/test_trial_tdm.py) |
-| LPC | [**fail**](docs/05_protocols.md#82-lpc-fail): sigrok's decoder reads neither of the two required cycles | [lpc.s](docs/spec/programs/lpc.s), 144 words | [simulator](sw/tests/test_trial_lpc.py), [RTL](test/test_trial_lpc.py) |
+| LPC | [**fail**](docs/05_protocols.md#82-lpc-fail): sigrok's decoder reads neither of the two required<br>cycles | [lpc.s](docs/spec/programs/lpc.s), 144 words | [simulator](sw/tests/test_trial_lpc.py), [RTL](test/test_trial_lpc.py) |
 | EM4100 | [pass](docs/05_protocols.md#83-em4100-pass), bit time scaled at RTL | [em4100.s](docs/spec/programs/em4100.s), 66 words | [simulator](sw/tests/test_trial_em4100.py), [RTL](test/test_trial_em4100.py) |
 | Qi backchannel | [pass](docs/05_protocols.md#84-qi-pass), bit time scaled at RTL | [qi.s](docs/spec/programs/qi.s), 85 words | [simulator](sw/tests/test_trial_qi.py), [RTL](test/test_trial_qi.py) |
 | SEGA Maple | [pass](docs/05_protocols.md#85-maple-pass) | [maple.s](docs/spec/programs/maple.s), 138 words | [simulator](sw/tests/test_trial_maple.py), [RTL](test/test_trial_maple.py) |
@@ -135,13 +135,13 @@ A public random draw picked five protocols from a pool of 25, after the design w
 
 | Question | Answer | Where it comes from | What it leaves open |
 |---|---|---|---|
-| Does the RTL do what the simulator does? | 217/217 system tests at RTL, all 24 output pad bits compared in every clock | simulation, [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) | both follow one reading of the spec |
-| Do the programs meet their protocols? | 4 335 assembler and simulator tests pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are ours |
-| Do the blocks hold for all inputs? | 232 formal properties proven over 15 blocks; [planted errors](docs/08_verification.md#11-mutation) show that the proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
-| Is the layout the RTL? | every output and register proven equal; all 193 system tests pass on the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277); simulation, [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | the inside of the SRAM macro |
-| Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout precheck pass | layout, [reports](files/README.md) | - |
-| Does software we did not write agree? | OpenOCD, Linux USB and Linux ARP work; sigrok decodes 361 of 373 captures, [the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) | only what that software uses |
-| Does it run on two FPGA boards? | built, and every demo passes in a simulation of both boards | [FPGA prototype](fpga/README.md): a functional prototype, not the chip | no result from the boards yet |
+| Does the RTL do what<br>the simulator does? | 217/217 system tests at RTL, all 24<br>output pad bits compared in every<br>clock | simulation, [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) | both follow one<br>reading of the spec |
+| Do the programs meet<br>their protocols? | 4 335 assembler and simulator tests<br>pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are<br>ours |
+| Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/08_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
+| Is the layout the RTL? | every output and register proven<br>equal; all 193 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | the inside of the<br>SRAM macro |
+| Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |
+| Does software we did<br>not write agree? | OpenOCD, Linux USB and Linux ARP work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) | only what that<br>software uses |
+| Does it run on two<br>FPGA boards? | built, and every demo passes in a<br>simulation of both boards | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>boards yet |
 
 All methods, with commands: [verification](docs/08_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/23_log_index.md).
 
@@ -274,12 +274,12 @@ Parts with their own licence or author:
 
 | Part | Where | Author | Licence |
 |---|---|---|---|
-| Process design kit (PDK): technology files, cell netlists, check rules | [files/00_PDK/](files/00_PDK/README.md) | IHP PDK Authors | Apache-2.0 |
-| SRAM macro `RM_IHPSG13_1P_512x16_c2_bm_bist`: abstract, netlist, simulation model | [files/00_PDK/](files/00_PDK/README.md), [test/ihp_sram/](test/ihp_sram) | IHP PDK Authors | Apache-2.0 |
-| Verilog template: repository structure, testbench frame, workflows | [test/tb.v](test/tb.v), [.github/workflows/](.github/workflows) | Tiny Tapeout | Apache-2.0 |
-| Power-grid script, changed for the SRAM | [src/pdn_cfg.tcl](src/pdn_cfg.tcl) | LibreLane Contributors, Efabless | Apache-2.0 |
+| Process design kit (PDK): technology files,<br>cell netlists, check rules | [files/00_PDK/](files/00_PDK/README.md) | IHP PDK Authors | Apache-2.0 |
+| SRAM macro `RM_IHPSG13_1P_512x16_c2_bm_bist`:<br>abstract, netlist, simulation model | [files/00_PDK/](files/00_PDK/README.md),<br>[test/ihp_sram/](test/ihp_sram) | IHP PDK Authors | Apache-2.0 |
+| Verilog template: repository structure,<br>testbench frame, workflows | [test/tb.v](test/tb.v),<br>[.github/workflows/](.github/workflows) | Tiny Tapeout | Apache-2.0 |
+| Power-grid script, changed for the SRAM | [src/pdn_cfg.tcl](src/pdn_cfg.tcl) | LibreLane<br>Contributors,<br>Efabless | Apache-2.0 |
 | Board constraint files, unchanged | [fpga/constr/digilent/](fpga/constr/digilent/README.md) | Digilent | [MIT](fpga/constr/digilent/LICENSE.txt) |
-| Three Linux kernel modules of the driver bench | [cleo_glue.c](tools/driver_bench/guest/cleo_glue.c), [cleo_spi.c](tools/driver_bench/guest/cleo_spi.c), [hold_part.c](tools/driver_bench/repro/hold_part.c) | this project | GPL-2.0, as kernel modules |
+| Three Linux kernel modules of the driver<br>bench | [cleo_glue.c](tools/driver_bench/guest/cleo_glue.c),<br>[cleo_spi.c](tools/driver_bench/guest/cleo_spi.c),<br>[hold_part.c](tools/driver_bench/repro/hold_part.c) | this project | GPL-2.0, as<br>kernel modules |
 
 Tools and Python packages are downloaded at setup and are not part of the repository; each keeps its own licence ([versions](tools/README.md)).
 
@@ -289,10 +289,10 @@ The parts of the [Tiny Tapeout terms](https://tinytapeout.com/terms/) that conce
 
 | Term | What it asks | In this repository |
 |---|---|---|
-| 1.2 | the documentation and form that the production run requires | the structure of the Verilog template, a [datasheet](docs/info.md), and a [passing precheck](files/29_TT_PRECHECK/README.md) |
-| 1.3 | design and documentation are published, inside the combined design | the repository is public, with its CI runs |
-| 4.1 | Apache-2.0 or compatible; third-party terms are respected | the design is Apache-2.0; the table above lists every other part |
-| 4.4 | Tiny Tapeout may use, change for integration, manufacture and publish the design | nothing here limits that |
+| 1.2 | the documentation and form that the production run<br>requires | the structure of the Verilog template, a [datasheet](docs/info.md),<br>and a [passing precheck](files/29_TT_PRECHECK/README.md) |
+| 1.3 | design and documentation are published, inside the<br>combined design | the repository is public, with its CI runs |
+| 4.1 | Apache-2.0 or compatible; third-party terms are<br>respected | the design is Apache-2.0; the table above lists<br>every other part |
+| 4.4 | Tiny Tapeout may use, change for integration,<br>manufacture and publish the design | nothing here limits that |
 
 The kernel modules and the FPGA files are tools beside the design and are not in the chip.
 

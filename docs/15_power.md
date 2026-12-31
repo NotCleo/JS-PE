@@ -2,7 +2,7 @@
 
 Power figures from simulated activity on the post-layout netlist, for whole workloads and per scenario, and the IR drop of the supply grid.
 
-- The flow gives 10.86 mW at 50 MHz in the typical corner; nothing was measured on silicon.
+- The flow gives 10.86 mW at 50 MHz in the typical corner.
 - The first part is measured by the [power workflow](../.github/workflows/power.yaml); the last section is OpenROAD's analysis of the IR drop, by the [irdrop workflow](../.github/workflows/irdrop.yaml).
 
 - [What a workload is, and how a figure is made](#what-a-workload-is-and-how-a-figure-is-made)
@@ -46,7 +46,6 @@ What is left out:
 
 - Glitches: the simulation has no gate delays, so the short extra changes inside a clock do not appear.
 - The pads, the Tiny Tapeout multiplexer and the board.
-- Measured silicon: there is none yet.
 
 ## Three workloads (D453, D566)
 
@@ -352,7 +351,6 @@ Largest difference: 0.7 %.
 - Fast corner: the SRAM's liberty file is for −55 °C, the cells' for −40 °C (the PDK has no common one).
 - Traffic is that of the tests, at their data and gaps; a scenario with a short window is one or a few transactions.
 - Of the 303 scenarios, 286 have a workload here. The other 17 are start-up, load and idle cases, covered by the program load and idle rows, and the hardwired Ethernet receiver, covered by the Ethernet row.
-- Simulation, not silicon.
 
 ## IR drop (VERIF_PLAN 9)
 
@@ -399,6 +397,5 @@ make ir-drop RUN=52238805297    # needs Docker and gh
 - Everything that changes with time: no di/dt, no decoupling. The current is an average with default activity, not that of a recorded workload.
 - The SRAM's internal grid.
 - Resistances are the typical values of the technology file. With 30 % more, the largest drop on one net is 1.05 mV.
-- Simulation, not silicon.
 
 The hand estimate had 4.9 to 6.2 mV per net for stripes fed at one edge. The tool gives 5.9 mV for the same case.

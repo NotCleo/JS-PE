@@ -2,12 +2,17 @@
 
 Status: design note only, no src/ change. Proposes an opt-in block `jspe_eth` for 10BASE-T frames (802.3 clause 14 MAU signalling, Manchester, frames with FCS); every new configuration bit resets to 0, and with all of them 0 the chip is today's chip (signed-off build of D131). Decisions taken here are measured (ISS, RTL lockstep, yosys) or marked as estimates.
 
-Inputs: arch.md, memmap.md, pins.md, isa.md, hostif.md; programs lp_tx.s, lp_rx.s, manchester.s, mii_tx.s, programs/eth_design.md; D081, D128–D131, D244–D246. 802.3 clauses 14 and 28 and the magnetics datasheet were not available when this note was written: 802.3 figures below are quoted from memory; checked 2026-11-30 against the TI DP83848 datasheet (SNLS266E; 10BASE-T electrical/timing sections only: 5.5 DC, 5.6 AC timing, 6.5.1.3 10BASE-T transceiver) and marked "PHY datasheet" (figure found there) or "unverified" (802.3 itself is still not available).
+- Inputs: arch.md, memmap.md, pins.md, isa.md, hostif.md; programs lp_tx.s, lp_rx.s, manchester.s, mii_tx.s, programs/eth_design.md; D081, D128–D131, D244–D246.
+- 802.3 clauses 14 and 28 and the magnetics datasheet were not available when this note was written: 802.3 figures below are quoted from memory;
+- checked 2026-11-30 against the TI DP83848 datasheet (SNLS266E; 10BASE-T electrical/timing sections only: 5.5 DC, 5.6 AC timing, 6.5.1.3 10BASE-T transceiver) and marked "PHY datasheet" (figure found there) or "unverified" (802.3 itself is still not available).
 
 Conventions as arch.md: clock *k* = interval between rising edges *k* and *k+1*; areas = `make area` (yosys, sg13g2 typical liberty); placed = synthesized x 1.458 (run 10 factor, BACKLOG 3.5); the 60 % limit is 724.9k µm² placed, run 10 = 457.9k (37.9 %).
 
 ## 1. No-RTL probe: Manchester from a micro-loop at clk = 20 MHz
-At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarded micro-loop pair can keep up: head `p0 <- out` (SHCFG `inv`: drives the complement of the bit, then shifts, LSB first), tail `p0 <- t` (mid-bit transition to the bit itself: 1 = low then high). TXP `uio[0]` and TXN `uio[1]` are one logical pin, TXN's pad with `inv`; `z` releases both (Pmod pull-downs: both low). Programs and line decoder: sw/tests/eth_probe_src.py. ISS: sw/tests/test_eth_probe.py (7 tests). RTL: test/test_eth.py `test_eth_p1_manchester_fifo` / `_mem` (lockstep every clock, RTL == ISS on all pads, both pass).
+
+- At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarded micro-loop pair can keep up: head `p0 <- out` (SHCFG `inv`: drives the complement of the bit, then shifts, LSB first), tail `p0 <- t` (mid-bit transition to the bit itself: 1 = low then high).
+- TXP `uio[0]` and TXN `uio[1]` are one logical pin, TXN's pad with `inv`; `z` releases both (Pmod pull-downs: both low). Programs and line decoder: sw/tests/eth_probe_src.py. ISS: sw/tests/test_eth_probe.py (7 tests).
+- RTL: test/test_eth.py `test_eth_p1_manchester_fifo` / `_mem` (lockstep every clock, RTL == ISS on all pads, both pass).
 
 | Probe | Slot map | Measured |
 |---|---|---|
@@ -19,20 +24,43 @@ At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarde
 
 **Answer: yes.** With the next byte in the RX FIFO, the existing pair plus auto-pull emits Manchester at exactly 1 clk per half-bit on the ISS and the RTL, with no change to the engine, ISA or loop. Preamble and SFD are data bytes; TP_IDL (`p0 <- 1` held, then `z`) and NLPs (lp_tx.s timing) are program on the same engine between frames; the FCS comes with the frame (host CRC or crc32.s). The first half-bit artefact falls inside the preamble.
 
-**The only missing piece is the byte supply.** The loop takes one byte per 16 clk (1.25 MB/s). The host link gives at most one per 40 clk at 20 MHz (B = 4: 5 Mbaud, 0.5 MB/s before escapes; even at 50 MHz B = 4 is 1.25 MB/s with no margin and no integer half-bit). A reload from memory leaves the loop for 8–18 clk. A **memory → RX FIFO feeder** fixes this: a read pointer and a byte count, one memory access per 2 bytes (1 per 32 clk at 20 MHz), writing the engine's RX FIFO in place of the link. This TX path needs the whole chip at 20 MHz while Ethernet runs: the host link at 20 MHz is 2.5× slower, and every program assembles with `-D CLK_HZ` (D126). It has no RX counterpart. One sample per half-bit cannot recover the clock (manchester.s RX needs BIT ≥ 18, ≥ 9 clk per half-bit), so RX needs the hardware sampler of section 3 at any clock.
+**The only missing piece is the byte supply.**
+
+- The loop takes one byte per 16 clk (1.25 MB/s). The host link gives at most one per 40 clk at 20 MHz (B = 4: 5 Mbaud, 0.5 MB/s before escapes; even at 50 MHz B = 4 is 1.25 MB/s with no margin and no integer half-bit).
+- A reload from memory leaves the loop for 8–18 clk. A **memory → RX FIFO feeder** fixes this: a read pointer and a byte count, one memory access per 2 bytes (1 per 32 clk at 20 MHz), writing the engine's RX FIFO in place of the link.
+- This TX path needs the whole chip at 20 MHz while Ethernet runs: the host link at 20 MHz is 2.5× slower, and every program assembles with `-D CLK_HZ` (D126). It has no RX counterpart.
+- One sample per half-bit cannot recover the clock (manchester.s RX needs BIT ≥ 18, ≥ 9 clk per half-bit), so RX needs the hardware sampler of section 3 at any clock.
 
 ## 2. TX
-**Clock.** Ethernet runs with the whole chip at clk = 40 MHz (RP2350: 240 MHz / 6, crystal-locked, ±0.01 % bit rate (unverified: no bit-rate tolerance in the DP83848 10BASE-T sections; its own 25 MHz reference is ±50 ppm, a pin-table figure) easily met). A bit is 4 clk and a half-bit 2 clk, so every edge lies on the clock grid. Sign-off stays at 50 MHz, and 50 MHz STA covers 40 MHz except the half-cycle paths of section 6. At 50 MHz a half-bit would be 2.5 clk, so there is no 50 MHz Ethernet mode. A half-bit length register (20/40/60 MHz) would cost ≈ 10 cells and is not proposed (Done = 40 MHz).
+
+**Clock.**
+
+- Ethernet runs with the whole chip at clk = 40 MHz (RP2350: 240 MHz / 6, crystal-locked, ±0.01 % bit rate (unverified: no bit-rate tolerance in the DP83848 10BASE-T sections; its own 25 MHz reference is ±50 ppm, a pin-table figure) easily met).
+- A bit is 4 clk and a half-bit 2 clk, so every edge lies on the clock grid. Sign-off stays at 50 MHz, and 50 MHz STA covers 40 MHz except the half-cycle paths of section 6. At 50 MHz a half-bit would be 2.5 clk, so there is no 50 MHz Ethernet mode.
+- A half-bit length register (20/40/60 MHz) would cost ≈ 10 cells and is not proposed (Done = 40 MHz).
 
 **Block.** `jspe_eth` = `jspe_eth_tx` + `jspe_eth_rx` (section 3) + `jspe_eth_crc` (one per direction, so full duplex and on-chip loopback both work) + configuration and the frame-buffer client (section 4). All flops are on `clk` except the RX negedge sampler (section 6). With ETHCFG = 0 (reset) the block issues no memory request, sets or clears no signal flag and overrides no pad. `make equiv` checks this (section 8).
 
 **Frame source.** A TX descriptor at word `TXB` of the frame buffer: word 0 = [10:0] length L in bytes (destination address through payload; 1…2·(N−1)), [14] `NOPRE` (the frame carries its own preamble and SFD), [15] `NOFCS` (the frame carries its own FCS). Then ⌈L/2⌉ words, low byte first, LSB first on the wire. A 2-word prefetch FIFO reads one word per 64 clk (16 bits x 4 clk). Section 4 says where the words live.
 
-**Start and done (no new instruction).** The host register ETHCFG names a signal flag `TXG`. If `TXG` is 1 while TX is idle and the inter-frame gap has passed, TX reads the descriptor and starts. TX clears `TXG` when its idle guard (below) ends, through jspe_sig's clear input (clear wins, ARCH 2.6). An engine therefore starts a frame with `sset #TXG` and sees TX done as `@fall` of a pin bound to source 16 + TXG. The host does the same with WRREG SIG. One flag carries both the request and the done handshake, so no start race can occur. mii_tx.s needed GR/G and two stale-edge waits because two engines had to agree on a TX_CLK edge (D245). Here one block owns the bit clock.
+**Start and done (no new instruction).**
 
-**Serializer.** A per bit: preamble and SFD from a 6-bit counter (63 bits 1,0,1,…, then 1; skipped with `NOPRE`); data bits from a 16-bit shift register fed by the prefetch FIFO; then the 32 FCS bits = complement of the CRC register, LSB first (skipped with `NOFCS`). The CRC is the reflected 802.3 form: shift right, polynomial 0xEDB88320, preset all ones, one step per data bit. That is the same arithmetic as crc32.s on the shared LFSR, which stays free for other programs. The Manchester encoder is a 2-bit phase counter: clocks 0–1 drive ¬b, clocks 2–3 drive b.
+- The host register ETHCFG names a signal flag `TXG`. If `TXG` is 1 while TX is idle and the inter-frame gap has passed, TX reads the descriptor and starts. TX clears `TXG` when its idle guard (below) ends, through jspe_sig's clear input (clear wins, ARCH 2.6).
+- An engine therefore starts a frame with `sset #TXG` and sees TX done as `@fall` of a pin bound to source 16 + TXG. The host does the same with WRREG SIG. One flag carries both the request and the done handshake, so no start race can occur.
+- mii_tx.s needed GR/G and two stale-edge waits because two engines had to agree on a TX_CLK edge (D245). Here one block owns the bit clock.
 
-**End of frame (TP_IDL) and gap.** After the last bit the line is held positive for 10 clk (250 ns), or 12 clk total when the last half-bit was already high, then returns to idle. The window is ≥ 250 ns positive (PHY datasheet: DP83848 T2.16.1/T2.16.2 end-of-packet high time min 250 ns, typ 300 ns, with a 0 or a 1 ending bit; no maximum given, upper limit unverified; 6.5.1.3.9: the last transition is positive, at the centre of the cell for a final 1, at its end for a final 0). A guard time of 160 clk (4 µs) follows with both pads driven low. Only after it does TX clear `TXG`, and the next start waits a further 9.6 µs IFG counter (384 clk from the end of TP_IDL). Underrun (prefetch FIFO empty when a word is due, only possible with the frame-buffer option of section 4 that has no guaranteed slot) ends the frame at that bit with TP_IDL. ETHST gets `TXUND`, and the frame's CRC is then wrong, so receivers drop it.
+**Serializer.**
+
+- A per bit: preamble and SFD from a 6-bit counter (63 bits 1,0,1,…, then 1; skipped with `NOPRE`); data bits from a 16-bit shift register fed by the prefetch FIFO; then the 32 FCS bits = complement of the CRC register, LSB first (skipped with `NOFCS`).
+- The CRC is the reflected 802.3 form: shift right, polynomial 0xEDB88320, preset all ones, one step per data bit. That is the same arithmetic as crc32.s on the shared LFSR, which stays free for other programs.
+- The Manchester encoder is a 2-bit phase counter: clocks 0–1 drive ¬b, clocks 2–3 drive b.
+
+**End of frame (TP_IDL) and gap.**
+
+- After the last bit the line is held positive for 10 clk (250 ns), or 12 clk total when the last half-bit was already high, then returns to idle.
+- The window is ≥ 250 ns positive (PHY datasheet: DP83848 T2.16.1/T2.16.2 end-of-packet high time min 250 ns, typ 300 ns, with a 0 or a 1 ending bit; no maximum given, upper limit unverified; 6.5.1.3.9: the last transition is positive, at the centre of the cell for a final 1, at its end for a final 0).
+- A guard time of 160 clk (4 µs) follows with both pads driven low. Only after it does TX clear `TXG`, and the next start waits a further 9.6 µs IFG counter (384 clk from the end of TP_IDL).
+- Underrun (prefetch FIFO empty when a word is due, only possible with the frame-buffer option of section 4 that has no guaranteed slot) ends the frame at that bit with TP_IDL. ETHST gets `TXUND`, and the frame's CRC is then wrong, so receivers drop it.
 
 **Pads: one logical pin on two uio pads, one inverted, idle both low.** The block has one output pair, `m` (Manchester value) and `act` (frame, TP_IDL or guard time). With ETHCFG `TXPAD` = 1 and `act` = 1, jspe_pins loads the pad registers of `uio[0]` = `m` and `uio[1]` = `¬m` with `uio_oe` = 1 (the 10BASE-T Pmod pins of eth_design.md: TXP, TXN). In the TP_IDL high phase that is TXP 1 / TXN 0; in the guard time both are 0. When `act` = 0 the pads follow their PAD owner as today. That gives:
 - **NLP/FLP coexistence:** lp_tx.s keeps owning `uio[0]`/`uio[1]` and drives its pulses and both-low idle unchanged. A pulse that falls into a frame or its guard time is hidden by the override, so no pulse is ever sent within 4 µs of a frame. Frames count as link activity at the partner. lp_rx.s keeps the RX pin for link integrity (`uio_in[2]`, shared with the RX decoder of section 3: inputs have any number of readers).
@@ -40,10 +68,16 @@ At clk = 20 MHz a 10 Mb/s half-bit (50 ns) is exactly 1 clk, so only an unguarde
 - **Rejected:** a fifth pad owner in PAD (needs an eighth PAD bit and a wider owner mux on all 16 pads, against 2 mux bits on 2 fixed pads); TX at 20 MHz through the memory → RX FIFO feeder of section 1 (fewer cells, kept as the fallback in section 9, but the whole chip at 20 MHz and still no RX).
 
 ## 3. RX
-Superseded for rtl-v2 by eth_rx.md (D422): TX is the feeder (section 10), so the registers of section 5 are replaced by ERXCFG…ERXCMD; the decoder below is kept.
-Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_rx.s already uses). Choices below are measured on the sample-level model sw/tests/eth_rx_model.py (test_eth_rx_model.py, 5 tests: 40 frames of 64 random bytes per point, random sampling phase, ±200 ppm). That model becomes the golden RX reference once it is rewritten in the RTL's integer arithmetic (section 8).
 
-**Sampler (dual edge, 4 samples per half-bit).** RXD enters jspe_pins' shared synchronizer twice: the existing posedge 2-FF (`lvl[10]`) and a new negedge 2-FF chain plus one posedge retiming flop. In clock k+2 the block gets the pair (sample at the falling edge in clock k, sample at the rising edge k+1), in time order, 12.5 ns apart at 40 MHz. Edge detection compares neighbouring samples, so an edge is known to one sample (12.5 ns). Measured: posedge only (2 samples per half-bit) loses frames even with no jitter. The negedge chain is the only exception to single-edge clocking, and section 6 covers it.
+- Superseded for rtl-v2 by eth_rx.md (D422): TX is the feeder (section 10), so the registers of section 5 are replaced by ERXCFG…ERXCMD; the decoder below is kept. Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_rx.s already uses).
+- Choices below are measured on the sample-level model sw/tests/eth_rx_model.py (test_eth_rx_model.py, 5 tests: 40 frames of 64 random bytes per point, random sampling phase, ±200 ppm).
+- That model becomes the golden RX reference once it is rewritten in the RTL's integer arithmetic (section 8).
+
+**Sampler (dual edge, 4 samples per half-bit).**
+
+- RXD enters jspe_pins' shared synchronizer twice: the existing posedge 2-FF (`lvl[10]`) and a new negedge 2-FF chain plus one posedge retiming flop.
+- In clock k+2 the block gets the pair (sample at the falling edge in clock k, sample at the rising edge k+1), in time order, 12.5 ns apart at 40 MHz. Edge detection compares neighbouring samples, so an edge is known to one sample (12.5 ns).
+- Measured: posedge only (2 samples per half-bit) loses frames even with no jitter. The negedge chain is the only exception to single-edge clocking, and section 6 covers it.
 
 **Clock recovery (DPLL).** `ph` = time since the recovered mid-bit point, in sub-sample units. An edge detected at `ph` happened within the last sample, so its estimate is `ph` − ½ sample. Estimate < ¾ bit: bit-boundary edge, ignored. ¾…5/4 bit: mid-bit edge, bit = new level, recovered point moved by **⅛** of the error. No edge by 5/4 bit: end of frame.
 
@@ -57,9 +91,18 @@ Input: RXD = `uio_in[2]` (Pmod receiver/comparator output, idles 0; the pin lp_r
 
 **Squelch by pattern.** There is no analogue squelch. Carrier comes on after **16** mid-bit edges in a row, one bit apart, with alternating bits (the preamble's 1,0,…); any other edge while hunting restarts the hunt. Measured: one NLP never opens it; random edge bursts (60 edges, spacing 10–150 ns) open it 47 / 1 / 0 times in 4000 at 8 / 12 / 16 edges. A 56-bit preamble that loses its first bits still leaves ≥ 30 bits.
 
-**SFD, bytes, CRC, end.** After carrier: the first "1,1" ends the SFD, and "0,0" before it drops the frame silently and re-hunts. Bits pack LSB first into bytes and two bytes (low first) into a word, which is written to the RX slot (section 4) through a 1-word write buffer: one access per 64 clk. CRC-32, same form as TX, runs over every bit after the SFD including the FCS; a good frame leaves 0xDEBB20E3 (zlib residue 0x2144DF1C, tested). End of frame = no mid-bit edge by 5/4 bit: TP_IDL or loss of signal; at most 1 dribble bit was measured, and incomplete bytes are dropped.
+**SFD, bytes, CRC, end.**
 
-**Status and events.** At end of frame the block writes the slot's status word: [10:0] length L in bytes including the FCS, [11] `CRCOK`, [12] `ALIGN` (bits after the SFD not a multiple of 8 and CRC bad), [13] `TRUNC` (frame longer than the slot: data stopped at the slot end, length still counted up to 2047), [14] `RUNT` (L < 64), [15] = 1 (slot full). Then it sets the signal flag `RXG`. Consumer protocol: on `@rise RXG`, `sclr RXG`, then take full slots in ring order, writing status 0 to free each one. A frame that lands after the clear raises `RXG` again, so no frame can be missed. A frame whose slot is still full is dropped and counted in ETHST `RXDROP` (8 bits, saturating).
+- After carrier: the first "1,1" ends the SFD, and "0,0" before it drops the frame silently and re-hunts.
+- Bits pack LSB first into bytes and two bytes (low first) into a word, which is written to the RX slot (section 4) through a 1-word write buffer: one access per 64 clk.
+- CRC-32, same form as TX, runs over every bit after the SFD including the FCS; a good frame leaves 0xDEBB20E3 (zlib residue 0x2144DF1C, tested).
+- End of frame = no mid-bit edge by 5/4 bit: TP_IDL or loss of signal; at most 1 dribble bit was measured, and incomplete bytes are dropped.
+
+**Status and events.**
+
+- At end of frame the block writes the slot's status word: [10:0] length L in bytes including the FCS, [11] `CRCOK`, [12] `ALIGN` (bits after the SFD not a multiple of 8 and CRC bad), [13] `TRUNC` (frame longer than the slot: data stopped at the slot end, length still counted up to 2047), [14] `RUNT` (L < 64), [15] = 1 (slot full).
+- Then it sets the signal flag `RXG`. Consumer protocol: on `@rise RXG`, `sclr RXG`, then take full slots in ring order, writing status 0 to free each one. A frame that lands after the clear raises `RXG` again, so no frame can be missed.
+- A frame whose slot is still full is dropped and counted in ETHST `RXDROP` (8 bits, saturating).
 
 **Not built.** No address filter: a switch forwards only broadcast, multicast and our unicast, and the host or engine filters further (48 flops + compare, ≈ 2.5k µm² saved). No collision handling (full duplex, section 2). lp_rx.s keeps running on the same pin: frames restart its loss timer, so they keep the link up, and each frame ends in an `evt BAD` pulse group (one per frame, which the host ignores).
 
@@ -78,7 +121,13 @@ Bandwidth needed: 16 bits per 64 clk per direction at 40 MHz. TX takes one read,
 | Max frame | set by the host per image: TX ≤ 2·(TXN − 1) bytes, RX ≤ 2·(SW − 1) per slot. Example: 512-word image, code ≤ 160 words, TX 128 words (254 B), RX 2 slots x 112 words (222 B) | 512 words = 1022 B in one slot, e.g. TX 192 w (382 B) + RX 2 x 160 w (318 B) |
 | 1518-byte frames | no (759 words) | no (> 512 words) |
 
-**Decision: (a).** It needs no macro, so none of the D128–D130 risk returns before the 2026-12-20 cut-off. It needs no link change, and the arbiter is not touched. Engines can see and build frames, which is the only way an on-chip Ethernet *program* (responder, bridge, filter) exists. (b) buys about 2x the frame size (both options are below 1518 B) for one extra macro, a link change and ≥ 1 GDS attempt. Region placement: there is no fixed MEMMAP row, because a 128-word region would move `MEM_DATA` from 422 to 294 under the default ORGs of mii_tx.s and mdio_phy.s (300). An Ethernet image claims its buffer with `.reserve` (ISA 9), and the host programs the bases from the image's labels, as host/eth.py `mii_load` takes NW from the image (D245). memmap.md gets one rule line: "ETH buffers: per image, `.reserve`d, never in a fixed region".
+**Decision: (a).**
+
+- It needs no macro, so none of the D128–D130 risk returns before the 2026-12-20 cut-off. It needs no link change, and the arbiter is not touched.
+- Engines can see and build frames, which is the only way an on-chip Ethernet *program* (responder, bridge, filter) exists. (b) buys about 2x the frame size (both options are below 1518 B) for one extra macro, a link change and ≥ 1 GDS attempt.
+- Region placement: there is no fixed MEMMAP row, because a 128-word region would move `MEM_DATA` from 422 to 294 under the default ORGs of mii_tx.s and mdio_phy.s (300).
+- An Ethernet image claims its buffer with `.reserve` (ISA 9), and the host programs the bases from the image's labels, as host/eth.py `mii_load` takes NW from the image (D245).
+- memmap.md gets one rule line: "ETH buffers: per image, `.reserve`d, never in a fixed region".
 
 ## 5. Host and engine interface
 **Host registers (new, HOSTIF 5; 16-bit data; reset 0).** Writes to ETHTX, ETHRX and ETHRXS are accepted only while ETHCFG `tx` = `rx` = 0; others are refused as SLOTMAP writes are (HOSTIF 9).
@@ -103,9 +152,15 @@ next:   ld    R1, [R0]            ; slot status, bit 15 = full
         ...                       ; empty -> rx; else parse / answer / push to the host, then
         st    R3, [R0]            ; R3 = 0: slot free;  R0 += SW (ring of NS), jmp next
 ```
-Host-only use needs no engine: WRMEM the frame, WRREG ETHCMD = 1, poll ETHST bit 12 / RDREG SIG, RDMEM the slot, WRMEM status 0, ETHCMD = 2. A 4-word relay (`@rise p1 : evt #k`, loop) turns RXG into a host event with no link change. A 64-byte frame read costs RDMEM 32 words ≈ 70 link bytes = 70 µs at 10 Mbaud (B = 4 at 40 MHz), so the host keeps up with ~1 frame per 0.1 ms. Line rate (1.25 MB/s) is not reachable through the link (D244). Back-to-back frames are what the NS-slot ring is for.
 
-**isa.yaml: only `host.regs` changes (6 rows added). Instructions, guards, configuration indices and bind sources do not change.** This is unavoidable: an opt-in block needs an enable that resets to 0 and that no program can set, like PAD `en` (ARCH 2.1). The only host-only state of Cleo is the host register file, and isa.yaml is its source (generated into src/jspe_isa.vh for the link decode, never hand-edited). The change is additive: no existing address, field or encoding moves, and the assembler and ISS instruction semantics are untouched. Rejected: bind sources 26–31 for eth levels (isa.yaml `bind_src` rows plus a changed meaning of "reads 0"); configuration read from memory (needs a memory request while disabled, against "ETHCFG = 0 = today's chip"); a new guard or `wcfg` index (ISA change).
+- Host-only use needs no engine: WRMEM the frame, WRREG ETHCMD = 1, poll ETHST bit 12 / RDREG SIG, RDMEM the slot, WRMEM status 0, ETHCMD = 2. A 4-word relay (`@rise p1 : evt #k`, loop) turns RXG into a host event with no link change.
+- A 64-byte frame read costs RDMEM 32 words ≈ 70 link bytes = 70 µs at 10 Mbaud (B = 4 at 40 MHz), so the host keeps up with ~1 frame per 0.1 ms. Line rate (1.25 MB/s) is not reachable through the link (D244).
+- Back-to-back frames are what the NS-slot ring is for.
+
+- **isa.yaml: only `host.regs` changes (6 rows added). Instructions, guards, configuration indices and bind sources do not change.** This is unavoidable: an opt-in block needs an enable that resets to 0 and that no program can set, like PAD `en` (ARCH 2.1).
+- The only host-only state of Cleo is the host register file, and isa.yaml is its source (generated into src/jspe_isa.vh for the link decode, never hand-edited).
+- The change is additive: no existing address, field or encoding moves, and the assembler and ISS instruction semantics are untouched.
+- Rejected: bind sources 26–31 for eth levels (isa.yaml `bind_src` rows plus a changed meaning of "reads 0"); configuration read from memory (needs a memory request while disabled, against "ETHCFG = 0 = today's chip"); a new guard or `wcfg` index (ISA change).
 
 **ISS and host model changes.**
 - sw/jspe_iss.py: an `Eth` block stepped after the engines in `Chip.step`. It carries the host-path request ahead of the link with the same grant rule; TX timing (descriptor read, prefetch, preamble/SFD/FCS, 4 clk per bit, TP_IDL, guard, IFG); RX on sample pairs with the integer DPLL of section 3; flag set/clear merged into jspe_sig's (G \| S) & ~C; registers; the pad override inserted in the D081 pad path (pin state at the start of the clock).
@@ -128,7 +183,11 @@ Reference: run 10 / 11 (SRAM build), slow corner setup WS 2.68 ns at 50 MHz, hol
 | E7 flags: eth set/clear register → jspe_sig (G \| S) & ~C | +0.2 ns | registered: no new combinational input into the bind mux, so P3/P6/P7 (D081) are unchanged |
 | E8 negedge sampler: FFn2 (falling edge) → retiming FF (rising edge) | half cycle: 10 ns at 50 MHz, 12.5 at 40; path = one wire | below |
 
-**Negedge sampler constraints.** The sg13g2 library has posedge flops only (`dfrbp`, `sdfbbp`; checked in the typ liberty), so yosys maps the three `negedge clk` flops (FFn1, FFn2 and a reset-free form) to posedge flops behind one clock inverter. STA handles that without an SDC change: OpenSTA propagates the inverted clock sense from the `clk` port definition. FFn1 → FFn2 is a full cycle (metastability resolution ≈ 19 ns, as the posedge pair). FFn2 → FFr is a half-cycle setup path with half a cycle of hold margin, so no hold buffers are needed and skew of the inverted branch (3 sinks) is ≪ 10 ns.
+**Negedge sampler constraints.**
+
+- The sg13g2 library has posedge flops only (`dfrbp`, `sdfbbp`; checked in the typ liberty), so yosys maps the three `negedge clk` flops (FFn1, FFn2 and a reset-free form) to posedge flops behind one clock inverter.
+- STA handles that without an SDC change: OpenSTA propagates the inverted clock sense from the `clk` port definition. FFn1 → FFn2 is a full cycle (metastability resolution ≈ 19 ns, as the posedge pair).
+- FFn2 → FFr is a half-cycle setup path with half a cycle of hold margin, so no hold buffers are needed and skew of the inverted branch (3 sinks) is ≪ 10 ns.
 
 Risks (none provable before a GDS run):
 - CTS treats the inverter output as a separate clock net: unbalanced, but only these 3 sinks.
@@ -140,7 +199,9 @@ Rejected: a transparent-high latch (`dlhq`) as the falling-edge sampler (no cloc
 **Verdict.** At 50 MHz no new path reaches the current worst slack's logic depth, except E4, which is shared with the link and is to be checked against the run-10 report. Placed area goes from 37.9 % to ≈ 42 % (section 7). Run 8 closed at 57.3 % with 1.18 ns, so density is not the risk. Highest risk: the clock inverter through CTS/STA/GLS in the LibreLane flow. Mitigation: a sampler-only GDS attempt (the 3 negedge flops and nothing else) as the first src/ step.
 
 ## 7. Area
-Method: proxy RTL of sections 2–5 written for this estimate (scratch, not in src/; ARCH 11 "proxy" method), mapped with the `make area` flow (yosys `synth`, `dfflibmap` + `abc` with the sg13g2 typical liberty, `stat -liberty`). Proxies: TX FSM with descriptor read, 2-word prefetch, preamble/SFD/FCS, Manchester, TP_IDL/guard/IFG counters; RX with the integer DPLL, squelch, SFD, packer, write buffer, slot ring, status word; one CRC-32 per direction; registers, host-path mux, flag set/clear, the negedge sampler and the 2-pad override. ±25 % until the real RTL is measured (ARCH 11).
+
+- Method: proxy RTL of sections 2–5 written for this estimate (scratch, not in src/; ARCH 11 "proxy" method), mapped with the `make area` flow (yosys `synth`, `dfflibmap` + `abc` with the sg13g2 typical liberty, `stat -liberty`).
+- Proxies: TX FSM with descriptor read, 2-word prefetch, preamble/SFD/FCS, Manchester, TP_IDL/guard/IFG counters; RX with the integer DPLL, squelch, SFD, packer, write buffer, slot ring, status word; one CRC-32 per direction; registers, host-path mux, flag set/clear, the negedge sampler and the 2-pad override. ±25 % until the real RTL is measured (ARCH 11).
 
 | Block | Cells | Synth µm² | Placed (x 1.458) |
 |---|---|---|---|
@@ -187,7 +248,10 @@ The D127 chain applies in full: isa.yaml → gen_isa → ISS → RTL → formal 
 Sum ≈ 13.5 days plus CI and GDS turnaround. Before the go/no-go gate (no src/): spec, models, ISS, unit benches ≈ 4 days; after it: the remaining ≈ 9.5.
 
 ## 9. Schedule and recommendation
-Gates: the G1–G4 gate plan was not in the repo when this note was written. The mapping below uses the gate table of backlog.md and ROADMAP_V2 §6 and must be re-checked against that plan: **G1** 2026-12-10 RTL go/no-go (default no-go; needs ranks 1–4 and 6 green, no open board-side issue, an approved ≤ 1-page note, fresh area/timing); **G2** 2026-12-20 last src/ change (D124); **G3** 2027-01-05 / 01-10 final GDS + GLS, docs; **G4** 2027-01-15 submit. G1 → G2 = 7 working days (10 calendar). G1 has one RTL slot, already pencilled in for the second LFSR (BACKLOG (ii)).
+
+- Gates: the G1–G4 gate plan was not in the repo when this note was written.
+- The mapping below uses the gate table of backlog.md and ROADMAP_V2 §6 and must be re-checked against that plan: **G1** 2026-12-10 RTL go/no-go (default no-go; needs ranks 1–4 and 6 green, no open board-side issue, an approved ≤ 1-page note, fresh area/timing);
+- **G2** 2026-12-20 last src/ change (D124); **G3** 2027-01-05 / 01-10 final GDS + GLS, docs; **G4** 2027-01-15 submit. G1 → G2 = 7 working days (10 calendar). G1 has one RTL slot, already pencilled in for the second LFSR (BACKLOG (ii)).
 
 | Option | Before G1 (no src/) | G1 → G2 | Fits 7 days? | Main risk | Primary axis |
 |---|---|---|---|---|---|
@@ -233,10 +297,22 @@ FADDR and FLEN writes are refused (error notice 0x8C, as SLOTMAP) while the feed
 
 **ISS.** `Feed` in jspe_iss.py, stepped after the link with the same grant rule (`Chip.step`); registers through `Link.wrreg/rdreg`; direct mode (no link) arms it through `chip.feed`. Assembler: no change.
 
-**Datasheet checks for eth_tx.s (DP83848 10BASE-T sections).** NLP width 100 ns, period 16 ms (T2.21.1/2, 6.5.1.3.5): eth_tx.s 100 ns, 257 × 62.5 µs = 16.06 ms. End-of-packet high ≥ 250 ns (T2.16): 400–450 ns measured. Deviation: after a final 0 bit the positive transition comes one half-bit (50 ns) after the cell end (6.5.1.3.9: at the end), because the instruction after the post-loop tail arms 2 clk later; a receiver sees it as one dribble bit (not a whole octet, dropped; the FCS is still good, which is what 802.3 frame acceptance checks).
+**Datasheet checks for eth_tx.s (DP83848 10BASE-T sections).**
+
+- NLP width 100 ns, period 16 ms (T2.21.1/2, 6.5.1.3.5): eth_tx.s 100 ns, 257 × 62.5 µs = 16.06 ms. End-of-packet high ≥ 250 ns (T2.16): 400–450 ns measured.
+- Deviation: after a final 0 bit the positive transition comes one half-bit (50 ns) after the cell end (6.5.1.3.9: at the end), because the instruction after the post-loop tail arms 2 clk later; a receiver sees it as one dribble bit (not a whole octet, dropped; the FCS is still good, which is what 802.3 frame acceptance checks).
 
 **Known deviations of eth_tx.s (measured on the ISS and the RTL, ETH-F1; D251).**
-1. *TP_IDL 400–450 ns.* The end-of-frame high after the last whole bit cell is 8 clk (400 ns) or 9 clk (450 ns), depending on the last bit; measured from the last positive transition it is 350–400 ns after a final 0 and 450–500 ns after a final 1. DP83848 T2.16 asks ≥ 250 ns (typ 300, no maximum): met. An 802.3 upper limit (some PHYs quote 350 ns) is unverified until clause 14 is available; a final-1 frame would exceed such a limit. Cause: after the micro-loop the TP_IDL instruction, `tset` and the `@tick` guard arm in sequence; IDL (the `tset` value) only lengthens it, the arming latency sets the minimum (static floor IDL + 2 = 5 clk).
-2. *Late final edge after a 0 bit.* The last half-bit is held 2 clk (100 ns) because the instruction after the post-loop tail arms 2 clk later, so after a final 0 the positive transition comes 50 ns after the cell end (DP83848 6.5.1.3.9: at the end of the cell). A receiver sees one extra mid-bit edge = one dribble bit (1). It is not a whole octet and is dropped; the FCS of the frame is still good, so the frame is accepted (frame acceptance checks the FCS on the octet boundary). After a final 1 there is no extra edge (the tail is already high). Not fixable in program: two pin changes 1 clk apart after a micro-loop exit need a prefetched successor.
+1. *TP_IDL 400–450 ns.*
+   - The end-of-frame high after the last whole bit cell is 8 clk (400 ns) or 9 clk (450 ns), depending on the last bit; measured from the last positive transition it is 350–400 ns after a final 0 and 450–500 ns after a final 1. DP83848 T2.16 asks ≥ 250 ns (typ 300, no maximum): met.
+   - An 802.3 upper limit (some PHYs quote 350 ns) is unverified until clause 14 is available; a final-1 frame would exceed such a limit.
+   - Cause: after the micro-loop the TP_IDL instruction, `tset` and the `@tick` guard arm in sequence; IDL (the `tset` value) only lengthens it, the arming latency sets the minimum (static floor IDL + 2 = 5 clk).
+2. *Late final edge after a 0 bit.* The last half-bit is held 2 clk (100 ns) because the instruction after the post-loop tail arms 2 clk later, so after a final 0 the positive transition comes 50 ns after the cell end (DP83848 6.5.1.3.9: at the end of the cell).
+   - A receiver sees one extra mid-bit edge = one dribble bit (1). It is not a whole octet and is dropped; the FCS of the frame is still good, so the frame is accepted (frame acceptance checks the FCS on the octet boundary).
+   - After a final 1 there is no extra edge (the tail is already high). Not fixable in program: two pin changes 1 clk apart after a micro-loop exit need a prefetched successor.
 
-**Verification.** Unit cocotb test/unit/jspe_feed; formal/feed.sby (k-induction): a_off (no request/write/flag while `en` = 0), a_ovf (no write to a full FIFO or while the link writes), a_order (k-th byte = memory byte FADDR·2 + k, symbolic address/data), a_len (exactly FLEN bytes per FLEN write, then done), a_host (requests only with `l_req` = 0), a_ref (refused writes change nothing); mutants via `make mutate B=feed`; ETH-F lockstep (RTL == ISS); `make equiv` with the feeder strobes tied; `make area`.
+**Verification.**
+
+- Unit cocotb test/unit/jspe_feed;
+- formal/feed.sby (k-induction): a_off (no request/write/flag while `en` = 0), a_ovf (no write to a full FIFO or while the link writes), a_order (k-th byte = memory byte FADDR·2 + k, symbolic address/data), a_len (exactly FLEN bytes per FLEN write, then done), a_host (requests only with `l_req` = 0), a_ref (refused writes change nothing);
+- mutants via `make mutate B=feed`; ETH-F lockstep (RTL == ISS); `make equiv` with the feeder strobes tied; `make area`.

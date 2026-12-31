@@ -80,7 +80,6 @@ Totals:
 
 - One engine: 52 484 µm² synthesized, 209 936 µm² for all four.
 - Shipped build: 20 698 cells and 314 383 µm² synthesized, plus the 45 309 µm² SRAM macro.
-- After place and route: 33 473 standard cells, of them 3 206 hold buffers and 8 096 timing-repair buffers, and 2 573 flip-flops.
 - Memory in flip-flops (`-DJSPE_MEM_FLOP`, D062): 23 669 cells, 445 560 µm² synthesized, 692 464 µm² placed = 57.3 % of the core.
 - Earlier layout runs: [notes on layout runs](24_misc.md#layout-runs-before-the-final-one).
 

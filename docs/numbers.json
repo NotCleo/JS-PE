@@ -189,6 +189,11 @@
   "shown": "3 416",
   "from": "sw/gen_isa.py --check"
  },
+ "decisions": {
+  "value": 67,
+  "shown": "67",
+  "from": "docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'"
+ },
  "modules": {
   "value": 19,
   "shown": "19",

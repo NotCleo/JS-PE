@@ -3,8 +3,8 @@
 [Root README](../README.md) · [Start-here guide](../template/README.md)
 
 - Start with the [write-up](01_writeup.md) for the design in one read, or [info.md](info.md) for the datasheet.
-- Every number names its test or CI run. Every result is from simulation, proofs or the layout; there is no silicon yet.
-- Parts between `<!-- name:begin -->` and `<!-- name:end -->` are written by a script. Change the script or its data, not the text.
+- Every number names its test or CI run. Every result says whether it is from simulation, proofs or the layout.
+- Every count and figure comes from [numbers.json](numbers.json), and the parts between `<!-- name:begin -->` and `<!-- name:end -->` are written by a script. Change the source, then run `./cleo.sh refresh-docs`.
 - `make check` refuses dead links, old counts and images that are too large.
 
 ## Where to start
@@ -15,7 +15,7 @@
 
 ## Every page, in reading order
 
-The numbers give the order in which a reader is most likely to need the pages.
+The numbers give the order in which a reader is most likely to open the pages: what it is and what it is for (01, 02), how it works (03 to 07), whether it holds (08 to 12), the layout and its figures (13 to 15), the waveforms (16), what we do not claim (17), and the record of the work (18 to 24).
 
 | No. | Page | What is in it |
 |---|---|---|
@@ -45,13 +45,24 @@ The numbers give the order in which a reader is most likely to need the pages.
 | 23 | [Log index](23_log_index.md) | the CI run behind every number, how we used CI |
 | 24 | [Miscellaneous](24_misc.md) | the run of each count, layout experiments, origin of copied files |
 
+## Before a release
+
+1. `./cleo.sh refresh-docs` on a clean tree; commit what it changes.
+2. New layout: copy its reports into [files/](../files/README.md) first. New result of a CI run or of a board: change it with its run in [results.yaml](ci/results.yaml), then repeat step 1.
+3. A full run on main (`full.yaml`, every Sunday or by hand); put its number of slow tests into [results.yaml](ci/results.yaml).
+4. `./cleo.sh docs`: 0 findings.
+5. Look at the README, the drawings and the layout pictures in light and dark.
+6. Every check on main is green; the badges show it.
+7. Rebuild the website: `gh workflow run site.yaml -R NotCleo/cleo`. Open every page once.
+8. Tag, write the release page, and add the runs to the [log index](23_log_index.md).
+
 ## Folders
 
 | Folder | What is in it |
 |---|---|
 | [spec/](spec/README.md) | the specification the RTL was written from, and design notes |
 | [scenarios/](scenarios/README.md) | the 303 scenarios with cycle and power data |
-| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run, and three charts |
+| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run; [results.yaml](ci/results.yaml), the results that only a run can give; three charts |
 | [trial_logs/](trial_logs/README.md) | output of the flexibility trial's local runs |
 | [ai/prompt-list/](ai/prompt-list/prompts.md) | the prompts and the set-up of Claude Code |
 | [history/](history/README.md) | architecture candidates, reviews, the second try of the memory macro |
@@ -93,7 +104,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](01_writeup.md) | the pages above; the [CI run](23_log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
 | Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams, schematics and wiring guides |
-| Gallery | [website](https://notcleo.github.io/cleo-gallery/) | the diagrams, waveforms and wiring guides to browse |
+| Gallery | [website](https://notcleo.github.io/cleo/) | the diagrams, waveforms and wiring guides to browse |
 
 ## Guides of the folders
 

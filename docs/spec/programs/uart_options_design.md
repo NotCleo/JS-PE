@@ -44,4 +44,7 @@ Program/host only. 50 MHz, default slot map. Existing uart_tx.s / uart_rx.s get 
 LIN protected ID, classic / enhanced checksum, controller frames, responder records; Modbus CRC and frames; DMX packets; MIDI running status; SDI-12 commands; ISO 7816 block framing and TS check.
 
 ## Rejected
-Command bytes inside uart_tx's raw stream (changes the default protocol); CRC / checksum in registers per byte (host or LFSR does it); LIN responder on the host (response space against MicroPython latency); LIN on-chip checksum (the host writes the record, so it can add the byte); majority by three shifter samples (one tap, PAR would count all three); RTS toggled per character (the partner pauses every character); automatic ISO 7816 convention switch (a wrong-convention TS is a parity error; the host loads the other build and resets the card).
+
+- Command bytes inside uart_tx's raw stream (changes the default protocol); CRC / checksum in registers per byte (host or LFSR does it); LIN responder on the host (response space against MicroPython latency);
+- LIN on-chip checksum (the host writes the record, so it can add the byte); majority by three shifter samples (one tap, PAR would count all three); RTS toggled per character (the partner pauses every character);
+- automatic ISO 7816 convention switch (a wrong-convention TS is a parity error; the host loads the other build and resets the card).

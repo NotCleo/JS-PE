@@ -4,8 +4,8 @@ A guide from a fresh clone to your own protocol on Cleo, in the simulator, on th
 
 - Each step gives the command, what you should see, how long it takes, and what to do if it fails.
 - Sections 1 to 8 need only a computer with Linux, macOS or Windows, or a browser.
-- Section 9 needs the chip, which has not been made: nothing here has run on hardware.
-- [Demo video (2.5 min)](https://notcleo.github.io/cleo-gallery/#video)
+- Section 9 needs the chip on its demo board. Everything before it runs on your computer.
+- [Demo video (2.5 min)](https://notcleo.github.io/cleo/#video)
 
 Outputs are copied from real runs, times are from a 16-thread laptop. The quick commands on this page are run by [fresh_clone_check.sh](../scripts/fresh_clone_check.sh).
 
@@ -499,7 +499,7 @@ surfer test/tb.fst    # or: gtkwave test/tb.fst
 Expected: the pads of the chip and every register, below `tb`. With a container, open the file on your own computer: [1.7](#17-what-stays-on-your-own-machine).
 
 - To record the tests of another protocol, run `make -C test COCOTB_TEST_MODULES=test_spi`. `make test-par` writes no waveform.
-- Compare it with the picture in the [gallery](https://notcleo.github.io/cleo-gallery/#waveforms). What each signal means: [waveforms](../docs/16_waveforms.md).
+- Compare it with the picture in the [gallery](https://notcleo.github.io/cleo/#waveforms). What each signal means: [waveforms](../docs/16_waveforms.md).
 
 ### 3.7 Every way to run a program
 
@@ -765,7 +765,7 @@ make struct
 
 ## 9. The board
 
-The chip has not been made, so nothing in this section has run on hardware. The echo script below runs in CI against the simulator with a model of the board.
+The echo script below runs in CI against the simulator with a model of the board. It has not run on the board itself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/demo_board_echo.dark.svg">
@@ -916,7 +916,7 @@ What these two show, and more uses: [applications](../docs/02_applications.md).
 |---|---|
 | Every protocol: modes, rates, tests | [protocols](../docs/05_protocols.md) |
 | Pins, parts, schematics, the board | [wiring](../docs/07_wiring.md) |
-| How to read a waveform | [waveforms](../docs/16_waveforms.md), [gallery](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| How to read a waveform | [waveforms](../docs/16_waveforms.md), [gallery](https://notcleo.github.io/cleo/#waveforms) |
 | How the chip works | [architecture](../docs/03_architecture.md), [instruction set](../docs/04_isa.md) |
 | Tools and host library | [software](../docs/22_software.md) |
 | How it was checked | [verification](../docs/08_verification.md) |
@@ -924,4 +924,4 @@ What these two show, and more uses: [applications](../docs/02_applications.md).
 | Layout flow, area, timing, power | [implementation](../docs/13_implementation.md), [area](../docs/14_area.md), [timing](../docs/06_timing.md), [power](../docs/15_power.md) |
 | What it cannot do | [limits](../docs/17_limits.md) |
 | Why it is built this way | [decisions](../docs/18_decisions.md) |
-| All drawings | [diagrams/](../diagrams/README.md), [your own](../diagrams/template/README.md), [gallery](https://notcleo.github.io/cleo-gallery/) |
+| All drawings | [diagrams/](../diagrams/README.md), [your own](../diagrams/template/README.md), [gallery](https://notcleo.github.io/cleo/) |

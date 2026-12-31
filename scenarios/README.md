@@ -64,7 +64,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 - Both end with `PASS`. The RTL run compares all output pads with the simulator in every clock.
 - `BACKEND=rtl` works for the files with "yes" in the last column of the first table.
 - Each `expect` prints one line with what was measured. A wrong value or the time limit gives `FAIL`.
-- `BACKEND=board` writes the files for the demo board. Nothing has run on a board, because the chip has not been made.
+- `BACKEND=board` writes the files for the demo board. They have not run on a board.
 
 ## Write a new one
 

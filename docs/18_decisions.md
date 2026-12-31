@@ -636,7 +636,11 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-16
 
-- SRAM macro in the stock TT IHP flow (ttihp27a action, LibreLane): `RM_IHPSG13_1P_512x16_c2_bm_bist` instantiated in jspe_mem as `u_mem.u_sram`; synthesis sees a `(* blackbox *)` port list (src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v, `ifndef SIM`; filename exception to the module=file rule, the macro name is IHP's), simulation the PDK behavioural model vendored in test/ihp_sram (Apache-2.0, `-DSIM -DFUNCTIONAL`). src/config.json: `MACROS` (gds/lef/cdl/3 libs via `pdk_dir::`, instance at (3.36, 3.78) FS, pins up), `PDN_MACRO_CONNECTIONS` for VDD! and VDDARRAY!, `PDN_CFG` = src/pdn_cfg.tcl (LibreLane's script without the macro grid, which is empty with one Metal4 layer and fails PDN-0233), Metal4 grid pitch 67.66 / offset 17.39 / spacing 3.52 so the 4 stripe pairs crossing the macro sit inside its supply columns (pdngen draws straps through macros uncut; the 50 µm template grid and the 44.96 grid of the published 512x32 method put a stripe on the macro's irregular middle band = on OBS metal), Magic DRC off + `ERROR_ON_ILLEGAL_OVERLAPS` 0 (LEF OBS bar at the VDD!/VDDARRAY! break, no metal in the GDS) with KLayout DRC on
+- SRAM macro in the stock TT IHP flow (ttihp27a action, LibreLane): `RM_IHPSG13_1P_512x16_c2_bm_bist` instantiated in jspe_mem as `u_mem.u_sram`;
+  - synthesis sees a `(* blackbox *)` port list (src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v, `ifndef SIM`; filename exception to the module=file rule, the macro name is IHP's), simulation the PDK behavioural model vendored in test/ihp_sram (Apache-2.0, `-DSIM -DFUNCTIONAL`).
+  - src/config.json: `MACROS` (gds/lef/cdl/3 libs via `pdk_dir::`, instance at (3.36, 3.78) FS, pins up), `PDN_MACRO_CONNECTIONS` for VDD! and VDDARRAY!, `PDN_CFG` = src/pdn_cfg.tcl (LibreLane's script without the macro grid, which is empty with one Metal4 layer and fails PDN-0233),
+  - Metal4 grid pitch 67.66 / offset 17.39 / spacing 3.52 so the 4 stripe pairs crossing the macro sit inside its supply columns (pdngen draws straps through macros uncut; the 50 µm template grid and the 44.96 grid of the published 512x32 method put a stripe on the macro's irregular middle band = on OBS metal),
+  - Magic DRC off + `ERROR_ON_ILLEGAL_OVERLAPS` 0 (LEF OBS bar at the VDD!/VDDARRAY! break, no metal in the GDS) with KLayout DRC on
 - Rejected: a LibreLane plug-in step that moves stripes onto columns (needs a local hardening + custom_gds action, not the stock action); pitch 44.96/50 with stripes over OBS; 11.24 pitch (stripes over the band too); copying the macro views into the repo (binary files; first try the PDK path)
 - Reason: method from kdp1965/ihp-um-janestreet-prism (walkthrough + config, Apache-2.0), adapted to the 512x16 column map (LEF: arrays at 4.26+11.24k and 151.05+11.24k, band 92–148 µm irregular); feasible uniform pitches were searched exhaustively (67.43–67.90, 78.67–79.37, 89.89–91.30)
 - Cost: 45.3k µm² macro; std-cell stripe pitch 67.66 instead of 50 (more Metal1 rail length per stripe); risks for Phase 5: the action's PDK must contain sg13cmos5l_sram gds/cdl, LVS of the macro, IR drop
@@ -646,7 +650,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-16
 
-- Phase 5 skeleton scope: jspe_link implements framing, SYNC, WRMEM, RDMEM, RDREG (ID, LINK, PINS; others read 0), WRREG LINK, the link-error notice, break handling; engine ops are parsed with their argument bytes and ignored; RDMEM reads one word ahead of the transmitter (byte stream as the ISS, no 512-word buffer). jspe_pins = 2-FF sync + registered pads with a fixed map (uo_out[0] = E0.p0, H_TX/H_RDY); pad configuration comes in Phase 6. jspe_stub (E0.p0 = sync ui_in[7]) stands in for the engines; the host is granted every memory clock
+- Phase 5 skeleton scope: jspe_link implements framing, SYNC, WRMEM, RDMEM, RDREG (ID, LINK, PINS; others read 0), WRREG LINK, the link-error notice, break handling; engine ops are parsed with their argument bytes and ignored; RDMEM reads one word ahead of the transmitter (byte stream as the ISS, no 512-word buffer).
+  - jspe_pins = 2-FF sync + registered pads with a fixed map (uo_out[0] = E0.p0, H_TX/H_RDY); pad configuration comes in Phase 6. jspe_stub (E0.p0 = sync ui_in[7]) stands in for the engines; the host is granted every memory clock
 - Rejected: building the full link/pin plane now (Phase 6 blocks, test-first)
 - Reason: the phase proves flow, macro and I/O, and every implemented register and the memory read path reach a pad (H_TX), so synthesis keeps them
 - Affects: none (temporary)
@@ -683,7 +688,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-16
 
 - Program memory switches to the 128x16 flop build (D051 contingency (b), user rule: GDS run 3 was the last attempt on the macro).
-- Run 43845628155 with the SRAM: routing DRC 0, KLayout DRC 0, antenna 0, setup WS 11.81 ns (slow), hold WS 0.099 ns (fast), then Netgen LVS failed: the extracted macro supplies are `VDD!`/`VSS!`/`VDDARRAY!` while the netlist side has `VDD`/`VSS`/`VDDARRAY` (1938 vs 1935 nets, "Netlists do not match"), and LibreLane 3.1.0.dev4 then crashed parsing netgen's JSON (`"\VDD!"`, invalid escape). jspe_mem builds the flops by default; `-DJSPE_MEM_SRAM` keeps the macro path (blackbox, vendored model, `make -C test JSPE_DEFINES=-DJSPE_MEM_SRAM JSPE_MEM_WORDS=512` passes); src/config.json is the template's again (pitch 50, stock PDN, PSM checks on); the macro flow settings of D058, D060, D061 are in commit 6896dd8
+- Run 43845628155 with the SRAM: routing DRC 0, KLayout DRC 0, antenna 0, setup WS 11.81 ns (slow), hold WS 0.099 ns (fast), then Netgen LVS failed: the extracted macro supplies are `VDD!`/`VSS!`/`VDDARRAY!` while the netlist side has `VDD`/`VSS`/`VDDARRAY` (1938 vs 1935 nets, "Netlists do not match"), and LibreLane 3.1.0.dev4 then crashed parsing netgen's JSON (`"\VDD!"`, invalid escape).
+  - jspe_mem builds the flops by default; `-DJSPE_MEM_SRAM` keeps the macro path (blackbox, vendored model, `make -C test JSPE_DEFINES=-DJSPE_MEM_SRAM JSPE_MEM_WORDS=512` passes); src/config.json is the template's again (pitch 50, stock PDN, PSM checks on); the macro flow settings of D058, D060, D061 are in commit 6896dd8
 - Rejected: a 4th macro run with a pin-name fix (needs a netgen setup/LVS name map or a renamed LEF/CDL, i.e. edits to PDK views or flow internals; out of the stock action); disabling LVS
 - Reason: the flop build is the specified fallback, has no macro, and uses the template flow that passed before; every program fits the 128-word build (D047, pins.md 3.7)
 - Cost: +133k µm² placed vs the macro (`make area`: jspe_mem 4 990 cells, 165.8k µm²); memory 128 words, addresses alias modulo 128
@@ -889,7 +895,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-18
 
 - jspe_link cap raised to the measured block (user decision): 24 000 µm² (ARCH 2.5, ARCH 11; supersedes the 1.0K-cell cap of D016).
-- Area merges first, all exact against the ISS: `exec_word` = {last byte, a0} combinationally (valid while `e_exec` is high, the next data sample is ≥ 1.5 B later); engine pulses from a registered kind (op[6:4]) + 4-bit mask instead of 20 pulse flops; `rp_cnt` dropped (the reply ends at the high byte when `rd_left` = 0); reply code and both bit-time latches as 2-bit codes; `a0` holds the low byte of a WRMEM word. 26 728 → 23 770 µm², 290 → 243 flops, 1 636 → 1 539 cells (above the 1.4K cells the user expected; cells are not an ARCH 11 criterion).
+- Area merges first, all exact against the ISS: `exec_word` = {last byte, a0} combinationally (valid while `e_exec` is high, the next data sample is ≥ 1.5 B later); engine pulses from a registered kind (op[6:4]) + 4-bit mask instead of 20 pulse flops;
+  - `rp_cnt` dropped (the reply ends at the high byte when `rd_left` = 0); reply code and both bit-time latches as 2-bit codes; `a0` holds the low byte of a WRMEM word.
+  - 26 728 → 23 770 µm², 290 → 243 flops, 1 636 → 1 539 cells (above the 1.4K cells the user expected; cells are not an ARCH 11 criterion).
 - ARCH 11 totals not re-summed (re-baseline at integration)
 - Rejected: sharing the WRMEM and RDMEM address/count counters (proposed earlier, −1.8k): rejected, HOSTIF allows a WRMEM while an RDMEM reply is still transmitting; three engines' worth of other trims
 - Reason: die has room (≈ 52.5 % at x1.42)
@@ -1011,7 +1019,11 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-18
 
 - SPI bring-up (Phase 7): spi_ctrl.s gets `.equ CPOL` (selects the SCK pad `inv` by `.if`), `LSB` and `WL` (SHCFG fields; WL > 8 adds `pullh`/`pushh`, host words low byte first), so SC1's mode x bit order x word-length cross runs from one unchanged source with -D.
-- CS times recorded from the ISS instead of one fixed overhead: setup = CSDLY + BIT (+ SMP for CPHA 0) + 2, exact from CSDLY 9 (the `tset` after CS low is then prefetched, D018), up to 8 clk more below (measured + 2..3 at CSDLY 6); hold = CSDLY + 11..16 (WL > 8: ..20), the push / add / jz fetch path after the last edge depends on the slot phase of that edge; inactive = max(CSDLY + 8, 20) (+ 4 for WL > 8) with host bytes waiting. test/test_spi.py defaults (≤ 5 min): SC1 takes each value once, not pairwise (8 configs: 4 modes x both orders, WL 1/4/7/8/9/12/16, every SC1 BIT/SMP, n 1/2/16/255), ST1 runs modes 0-3 at 4.44 / 4 / 2 MHz with one random partner phase, mode 0 also at 1 and 0.1 MHz; JSPE_SPI_FULL=1 runs the cross (13 min) and the ISS runs the rest of SC1 (slow-marked); ST2: a CS fall during the idle path is latched, MISO then driven ≤ 25 clk after the previous CS rise (VERIF ST2, spi_tgt.s); target tests fill memory with random words first (spi_tgt loads table[c + n], past the table for c + n > 7: X in RTL, garbage on silicon)
+- CS times recorded from the ISS instead of one fixed overhead: setup = CSDLY + BIT (+ SMP for CPHA 0) + 2, exact from CSDLY 9 (the `tset` after CS low is then prefetched, D018), up to 8 clk more below (measured + 2..3 at CSDLY 6);
+  - hold = CSDLY + 11..16 (WL > 8: ..20), the push / add / jz fetch path after the last edge depends on the slot phase of that edge; inactive = max(CSDLY + 8, 20) (+ 4 for WL > 8) with host bytes waiting.
+  - test/test_spi.py defaults (≤ 5 min): SC1 takes each value once, not pairwise (8 configs: 4 modes x both orders, WL 1/4/7/8/9/12/16, every SC1 BIT/SMP, n 1/2/16/255), ST1 runs modes 0-3 at 4.44 / 4 / 2 MHz with one random partner phase, mode 0 also at 1 and 0.1 MHz;
+  - JSPE_SPI_FULL=1 runs the cross (13 min) and the ISS runs the rest of SC1 (slow-marked); ST2: a CS fall during the idle path is latched, MISO then driven ≤ 25 clk after the previous CS rise (VERIF ST2, spi_tgt.s);
+  - target tests fill memory with random words first (spi_tgt loads table[c + n], past the table for c + n > 7: X in RTL, garbage on silicon)
 - Rejected: starting each `tset` right after its reference edge (exact hold and inactive time; rejected: a tick that fires while the engine waits at `@hrx`/`@htx` is not latched, D019, so the controller would hang when host data is late); CPOL by host PAD write after load (not in the image, demo would need it too)
 - Reason: the program, not the RTL, carries the format; area freeze
 - Cost: +3 words for WL > 8, 0 cells
@@ -1089,7 +1101,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Not-designed-in bring-up test criteria (Phase 7, reviewer): Manchester RX jitter is cycle to cycle (each mid-bit edge ≤ BIT/4 − 2 clk off one bit after the previous one), tested random and at alternating extremes with ±2 %; a missing mid-bit transition is an M3 row: bytes before it intact, then ≤ 4 junk bytes and ≤ 2 event 4, next frame complete (program has no code-violation check: event 4 at once only when the line is then quiet ≥ 2 bits); W1 runs 256 LEDs at link B = 16 (covers W3 at R)
+- Not-designed-in bring-up test criteria (Phase 7, reviewer): Manchester RX jitter is cycle to cycle (each mid-bit edge ≤ BIT/4 − 2 clk off one bit after the previous one), tested random and at alternating extremes with ±2 %;
+  - a missing mid-bit transition is an M3 row: bytes before it intact, then ≤ 4 junk bytes and ≤ 2 event 4, next frame complete (program has no code-violation check: event 4 at once only when the line is then quiet ≥ 2 bits);
+  - W1 runs 256 LEDs at link B = 16 (covers W3 at R)
 - Rejected: jitter as independent ±(BIT/4 − 2) per edge (consecutive edges up to BIT/2 − 4 apart: past the 3/4-bit tock, no windowed-sync receiver meets it); a code-violation check in manchester.s (window edge test per bit, more words; not asked, D038 needs the 2-bit deadline)
 - Reason: the receiver's window is relative to the last accepted edge; the requested error case needs a stated criterion before it is relied on
 - Cost: tests and comments only, 0 cells, 0 words
@@ -1218,7 +1232,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal pins + epins (formal/fv_pins.v, fv_epins.v): all inputs free, no environment assumptions, so no new link obligations; jspe_pins' PAD registers sit in generate blocks and are reached by `rename` + `expose` in pins.sby; ownership stated as equality of every pad register with the ARCH 2.1 function of PAD[j] and only its owner's e_val/e_oe bit; epins pin state checked against a transcription of ISA 8.1 step 2 and the ISA 7 follow rule (D108 precedent); action and wcfg fields decoded in the wrapper from isa.yaml/ISA 5 numbers, not jspe_isa.vh.
+- Formal pins + epins (formal/fv_pins.v, fv_epins.v): all inputs free, no environment assumptions, so no new link obligations; jspe_pins' PAD registers sit in generate blocks and are reached by `rename` + `expose` in pins.sby;
+  - ownership stated as equality of every pad register with the ARCH 2.1 function of PAD[j] and only its owner's e_val/e_oe bit; epins pin state checked against a transcription of ISA 8.1 step 2 and the ISA 7 follow rule (D108 precedent);
+  - action and wcfg fields decoded in the wrapper from isa.yaml/ISA 5 numbers, not jspe_isa.vh.
 - Rejected: a two-copy non-interference miter for ownership (same claim, twice the state), VERIF_PLAN wording only (a model catches a wrong A/B priority)
 - Affects: pins, epins: all protocols
 
@@ -1234,7 +1250,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal mutant runs are reproducible (user request): `make mutate B=<block>` (scripts/mutate.py) plants every mutant of `formal/mutants/<block>.yaml` (exact old/new text, optional task, depth, reason for an equivalent survivor), runs the block's prove task(s), prints tried / caught / survivors with reason and regenerates the block's line in the Mutants list of formal/RESULTS.md; caught = a prove task fails with a counterexample (an induction-only failure is reported as unproven). arb and seq lists recovered from the 2026-11-19 scratch runs; seq reproduces as 47/49 caught with 2 equivalent (the earlier note said 46/49, 3 equivalent: miscount).
+- Formal mutant runs are reproducible (user request): `make mutate B=<block>` (scripts/mutate.py) plants every mutant of `formal/mutants/<block>.yaml` (exact old/new text, optional task, depth, reason for an equivalent survivor), runs the block's prove task(s), prints tried / caught / survivors with reason and regenerates the block's line in the Mutants list of formal/RESULTS.md;
+  - caught = a prove task fails with a counterexample (an induction-only failure is reported as unproven).
+  - arb and seq lists recovered from the 2026-11-19 scratch runs; seq reproduces as 47/49 caught with 2 equivalent (the earlier note said 46/49, 3 equivalent: miscount).
 - Rejected: a random mutation generator (unreadable mutants, equivalents not explained)
 - Affects: formal: all blocks
 
@@ -1242,7 +1260,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal link (formal/fv_link.v): the host bit stream is a free input, so a proven link property holds for any host behaviour and the D107 obligations need no host rule if they prove; engine-side inputs are constrained only by seq guarantees proven without the link env (a_run_up; a_xm_up added to fv_seq_wch.v), so the assume-guarantee chain with D107 is not circular; framing is checked against an independently coded byte-level HOSTIF 2–3 parser model whose input is the receiver's accepted bytes (receiver kept, not cut).
+- Formal link (formal/fv_link.v): the host bit stream is a free input, so a proven link property holds for any host behaviour and the D107 obligations need no host rule if they prove;
+  - engine-side inputs are constrained only by seq guarantees proven without the link env (a_run_up; a_xm_up added to fv_seq_wch.v), so the assume-guarantee chain with D107 is not circular;
+  - framing is checked against an independently coded byte-level HOSTIF 2–3 parser model whose input is the receiver's accepted bytes (receiver kept, not cut).
 - Rejected: bmc with the UART cut (PLAN draft; weaker than k-induction, and the obligations rest on receiver timing: a command clock is never followed by another)
 - Affects: link: all protocols
 
@@ -1250,7 +1270,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- SLOTMAP acceptance wording (user decision): HOSTIF 5, HOSTIF 9, ARCH 2.2 (and VERIF_PLAN 6) now say "accepted only while all engines are stopped and none has an injected instruction pending", which is what the RTL (`busy_any` = any run or xm) and the ISS (`run or xm`) already do and what formal link a_reg proves; an engine with an injected instruction pending is stopped (ARCH 9.2) but its ld/st may wait for a slot, so a map change then could break the fetch/access bounds proven under a constant map
+- SLOTMAP acceptance wording (user decision): HOSTIF 5, HOSTIF 9, ARCH 2.2 (and VERIF_PLAN 6) now say "accepted only while all engines are stopped and none has an injected instruction pending", which is what the RTL (`busy_any` = any run or xm) and the ISS (`run or xm`) already do and what formal link a_reg proves;
+  - an engine with an injected instruction pending is stopped (ARCH 9.2) but its ld/st may wait for a slot, so a map change then could break the fetch/access bounds proven under a constant map
 - Rejected: keep "stopped" (did not match RTL/ISS)
 - Cost: 0 cells (text only)
 - Affects: all
@@ -1259,7 +1280,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal top (formal/fv_top.v): no initial value assumed for any design flop (models X); unbounded part with every block but jspe_pins and the top glue cut to free outputs (a_rst: rst_n low 3 clk earlier => uo_out 0x10, uio_out = uio_oe = 0; a_safe: after a reset a pad drives nothing until an enabling PAD write; k=4), so it holds for any behaviour of link, engines, FIFOs, memory; the silent-host claim (H_RX idle after a 3-clk reset => all pads at reset values) by bmc 40 on the whole chip minus the memory (needs engine inactivity, not stated as engine properties).
+- Formal top (formal/fv_top.v): no initial value assumed for any design flop (models X);
+  - unbounded part with every block but jspe_pins and the top glue cut to free outputs (a_rst: rst_n low 3 clk earlier => uo_out 0x10, uio_out = uio_oe = 0; a_safe: after a reset a pad drives nothing until an enabling PAD write; k=4), so it holds for any behaviour of link, engines, FIFOs, memory;
+  - the silent-host claim (H_RX idle after a 3-clk reset => all pads at reset values) by bmc 40 on the whole chip minus the memory (needs engine inactivity, not stated as engine properties).
 - "No X after reset" is claimed for these windows only: afterwards outputs carry program/link data, undefined only if undefined registers or memory are read (ARCH 9.1).
 - Rejected: whole-chip k-induction for the idle claim (needs engine-internal invariants), xprop-based X checking (false by design once undefined data is read)
 - Affects: top: all
@@ -1268,7 +1291,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal timer (formal/fv_timer.v): every input free (instruction, fire, operand, register writes, pin edges); next state checked against a transcription of ARCH 7 as a one-step relation from the registered state (as fv_epins), the VERIF_PLAN wording as separate named properties, and the ARCH 7 timing formula (pre = 0: tick at k + V + 1, tock at k + V − C + 1) with a symbolic start value; PSC is compared only while running (unobservable while stopped: every restart clears it); decodes from isa.yaml numbers.
+- Formal timer (formal/fv_timer.v): every input free (instruction, fire, operand, register writes, pin edges);
+  - next state checked against a transcription of ARCH 7 as a one-step relation from the registered state (as fv_epins), the VERIF_PLAN wording as separate named properties, and the ARCH 7 timing formula (pre = 0: tick at k + V + 1, tock at k + V − C + 1) with a symbolic start value;
+  - PSC is compared only while running (unobservable while stopped: every restart clears it); decodes from isa.yaml numbers.
 - Rejected: the VERIF_PLAN wording only (a model catches wrong priorities, e.g. tstop against an edge sync, D084)
 - Affects: timer: all programs
 
@@ -1276,7 +1301,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-19
 
-- Formal shift (formal/fv_shift.v): every input free; next state and outputs checked as a one-step relation against a transcription of ISA 7 and ISA 8.1 steps 1-3 (as D117); a q action in the instant of a shin sees B/PAR after the sample's tap update (ISA 8.1 step 1 marks the sample tapped, RTL and ISS agree); the only unspecified case, an S register or ld write-back in the clock of a shift (cannot happen in the engine: one instruction fires per clock and an ld completes in a clock with no fire), follows the RTL priority (register write, then write-back, then shift); loop_end and the auto-transfer strobes are compared in E fire clocks, where they are used.
+- Formal shift (formal/fv_shift.v): every input free; next state and outputs checked as a one-step relation against a transcription of ISA 7 and ISA 8.1 steps 1-3 (as D117);
+  - a q action in the instant of a shin sees B/PAR after the sample's tap update (ISA 8.1 step 1 marks the sample tapped, RTL and ISS agree);
+  - the only unspecified case, an S register or ld write-back in the clock of a shift (cannot happen in the engine: one instruction fires per clock and an ld completes in a clock with no fire), follows the RTL priority (register write, then write-back, then shift);
+  - loop_end and the auto-transfer strobes are compared in E fire clocks, where they are used.
 - Rejected: VERIF_PLAN wording only
 - Affects: shift: all programs
 
@@ -1317,7 +1345,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-20
 
-- Local GL sim (`make gl-fetch RUN=<id>`, `make gl-local [T=<test>]`, no RTL): PDK ihp-sg13cmos5l via ciel 3.2 (in .venv) under ~/.ciel at the flow`s PDK_VERSION from tt_submission/pdk.json (run 8: 89d42ee), netlist from the 20 MB tt_submission artifact only. Simulator = OSS iverilog 14 devel through a build/ivl shim, not system iverilog 12: the PDK flop models have no FUNCTIONAL branch and clock only via $setuphold delayed_CLK/delayed_D, which iverilog 12 never drives (all flops X, uo_out X at 290 ns); CI uses TT iverilog 13. The OSS vvp wrapper sets PYTHONHOME/its loader and breaks cocotb embedding, so the shim runs libexec/vvp on system libs with only libvvp.so.1 from OSS. FST off (-none), separate sim_build/gl_local. Rejected: extracting TT iverilog 13 .deb (hard-coded /usr/lib/ivl, would mix with system 12 vpi modules).
+- Local GL sim (`make gl-fetch RUN=<id>`, `make gl-local [T=<test>]`, no RTL): PDK ihp-sg13cmos5l via ciel 3.2 (in .venv) under ~/.ciel at the flow`s PDK_VERSION from tt_submission/pdk.json (run 8: 89d42ee), netlist from the 20 MB tt_submission artifact only.
+  - Simulator = OSS iverilog 14 devel through a build/ivl shim, not system iverilog 12: the PDK flop models have no FUNCTIONAL branch and clock only via $setuphold delayed_CLK/delayed_D, which iverilog 12 never drives (all flops X, uo_out X at 290 ns); CI uses TT iverilog 13.
+  - The OSS vvp wrapper sets PYTHONHOME/its loader and breaks cocotb embedding, so the shim runs libexec/vvp on system libs with only libvvp.so.1 from OSS. FST off (-none), separate sim_build/gl_local.
+  - Rejected: extracting TT iverilog 13 .deb (hard-coded /usr/lib/ivl, would mix with system 12 vpi modules).
 
 ### D123
 
@@ -1376,7 +1407,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-25
 
-- Corrects the cause in D058, D061, D062 (user decision on docs/history/sram_retry.md): run 3's LVS failure was a physical open, not the supply names. pdngen cuts stdcell-grid shapes at a hard macro, so every Metal4 strap (D060's 32 column straps included) ended at the macro edge + halo (y = 195.60 µm) and the macro's VDD!/VSS!/VDDARRAY! pins were never connected (no merge in the extracted .ext, 3 floating nets, 1938 vs 1935; PDN log `PSM-0039 Unconnected instance u_mem.u_sram/VDD!`).
+- Corrects the cause in D058, D061, D062 (user decision on docs/history/sram_retry.md): run 3's LVS failure was a physical open, not the supply names.
+  - pdngen cuts stdcell-grid shapes at a hard macro, so every Metal4 strap (D060's 32 column straps included) ended at the macro edge + halo (y = 195.60 µm) and the macro's VDD!/VSS!/VDDARRAY! pins were never connected (no merge in the extracted .ext, 3 floating nets, 1938 vs 1935; PDN log `PSM-0039 Unconnected instance u_mem.u_sram/VDD!`).
 - D061's PSM-0069 reported that open correctly; it was not a PSM limitation, and D058's "straps run through macros uncut" was wrong.
 - Netgen already pairs `VDD!` with `VDD`; LibreLane's JSON crash comes only from netgen's mismatch section.
 - Retry fix: a macro grid in src/pdn_cfg.tcl with straps on all 40 supply columns, joined to the core grid
@@ -1401,7 +1433,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-25
 
-- SRAM retry attempt 2 (GDS attempt 1, run 45493556558: LVS/DRC/STA/GL green, precheck pin check failed): pdngen promotes Metal4 stripes to VDPWR/VGND pins as drawn, so the 40 stripes cut above the macro became pins starting at y = 195.60 µm and TT's pin check rejects any power pin more than 10 µm from the tile's bottom edge (40 LEF errors). src/pdn_cfg.tcl now replaces each such pin box with one box covering pin + D129 strap, same x-range, from the macro's bottom (3.78 µm) to the top (a second, overlapping box reached the DEF but Magic's LEF kept one label per stripe: local TT pin check still failed)
+- SRAM retry attempt 2 (GDS attempt 1, run 45493556558: LVS/DRC/STA/GL green, precheck pin check failed): pdngen promotes Metal4 stripes to VDPWR/VGND pins as drawn, so the 40 stripes cut above the macro became pins starting at y = 195.60 µm and TT's pin check rejects any power pin more than 10 µm from the tile's bottom edge (40 LEF errors).
+  - src/pdn_cfg.tcl now replaces each such pin box with one box covering pin + D129 strap, same x-range, from the macro's bottom (3.78 µm) to the top (a second, overlapping box reached the DEF but Magic's LEF kept one label per stripe: local TT pin check still failed)
 - Rejected: remove the 40 short pins (passes, but the logic above the macro loses its direct top-level supply taps) / drop the D060 straps (the 8 base-pitch stripes over the macro fail the same way)
 - Reason: the precheck pin rule holds for every stripe, including those that cross a macro
 - Cost: none (flow only)
@@ -1443,7 +1476,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-25
 
 - USB LS step 6 (user decisions): builds by `MEMWORDS` (128 default; `-D MEMWORDS=512 --mem 512`), each option overridable: 128 = OWNCHK 1, PIDCHK 0, EOPCHK 1, TXJK 0 (128 words); 512 = OWNCHK 1, PIDCHK 1, EOPCHK 3, TXJK 1 (142).
-- EOPCHK n: watcher 0 in call mode, n flag-free `ld`/`jnc0` SE0 checks, `ret` on a crossover (the per-line `.filter` passes crossover SE0; any SE0 ≥ 1 clk ended a packet before); byte loop inlined (call-mode watcher owns L), push two instructions after the last `shin`, ACK tested on S, E_RX sample point SAMPLE 13 clk after the D+ edge (was 16) so an early EOP (crossover skew) cannot preempt the last push; TXJK 1: J/K state in E_TX's C; TXJK 0: D+ read with `@tock` 6 clk before the drive (was ~16 clk after the last one); `ecrc` before `hunt` (−1).
+- EOPCHK n: watcher 0 in call mode, n flag-free `ld`/`jnc0` SE0 checks, `ret` on a crossover (the per-line `.filter` passes crossover SE0; any SE0 ≥ 1 clk ended a packet before);
+  - byte loop inlined (call-mode watcher owns L), push two instructions after the last `shin`, ACK tested on S, E_RX sample point SAMPLE 13 clk after the D+ edge (was 16) so an early EOP (crossover skew) cannot preempt the last push; TXJK 1: J/K state in E_TX's C;
+  - TXJK 0: D+ read with `@tock` 6 clk before the drive (was ~16 clk after the last one); `ecrc` before `hunt` (−1).
 - Assembler: mnemonics may contain digits (`jc0`/`jnc0`, ISA 8.3, were rejected)
 - Rejected: flop default TXJK 1 without SE0 confirm (128 words, but any crossover SE0 ends a packet); poll loop with `add`/`jnz` (changes Z/CY under a preempted `cmp`); timer-based confirm (`@c1` on tock: free-running phase at the first SYNC edge)
 - Reason: ISS: 512 words pass SE0 skew ≤ 10 clk (210 ns), SE1 ≤ 12; 128 words SE0 ≤ 8, SE1 ≤ 12; read-back ≤ 20 clk; 300 ns random edges with crossover at every transition pass
@@ -1454,7 +1489,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-25
 
-- Read-before-write lint (user request): sw/jspe_lint.py, one hook per engine clock in the ISS (no semantic change), tracks per bit from reset/.init the state the RTL does not reset (R0–R2, S, P, C, T, shared LFSR/POLY; jspe_alu/shift/timer/lfsr have no reset on them) plus L; reads by instruction operands, `@tock` (C), timer starts/reloads (P), `out`/`d`/`f` taps (S bit), `rcfg LFSR`; shifts make S defined bit by bit (a full word shifted in is defined), `lih`/`pullh` write the high byte only.
+- Read-before-write lint (user request): sw/jspe_lint.py, one hook per engine clock in the ISS (no semantic change), tracks per bit from reset/.init the state the RTL does not reset (R0–R2, S, P, C, T, shared LFSR/POLY; jspe_alu/shift/timer/lfsr have no reset on them) plus L;
+  - reads by instruction operands, `@tock` (C), timer starts/reloads (P), `out`/`d`/`f` taps (S bit), `rcfg LFSR`; shifts make S defined bit by bit (a full word shifted in is defined), `lih`/`pullh` write the high byte only.
 - `JSPE_LINT` = warn (default, once per site) / error / off; make swtest and swtest-all run with error.
 - Result over all programs in all tested `-D` variants: only usb_ls tripped (S at the first EOP, C by `xor C, C`; fixed by .init writes in D202); 20 instruction-level unit tests that preset registers directly are marked `nolint`
 - Rejected: tagging values (lost through arithmetic); diffing state after each clock (misses writes of the same value)
@@ -1476,7 +1512,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-25
 
-- Bridges (BACKLOG rank 1, program-only): UART→SPI uses a 32-slot ring with a per-slot state bit instead of shared WP/RP words (4 registers cannot hold two pointers + mask + address): free = bit 15 set (ring initialised 0x8000), a stored byte has bit 15 = 0 (no lih before the stop sample); pointer work interleaved with the first data samples (both needed to reach UBIT 14); overrun = drop newest + evt #2; G0 level wait with clear-then-reload (edge guard rejected: sset on a set flag gives no edge).
+- Bridges (BACKLOG rank 1, program-only): UART→SPI uses a 32-slot ring with a per-slot state bit instead of shared WP/RP words (4 registers cannot hold two pointers + mask + address): free = bit 15 set (ring initialised 0x8000), a stored byte has bit 15 = 0 (no lih before the stop sample);
+  - pointer work interleaved with the first data samples (both needed to reach UBIT 14); overrun = drop newest + evt #2; G0 level wait with clear-then-reload (edge guard rejected: sset on a set flag gives no edge).
 - I2C→UART: 1-word mailbox + SCL stretch.
 - Buffers at the top (ring 512−N…511, mailbox at BR_MBOX = 479 since D209 (was 511, overlapped the ring), .space + .assert code end below; word 0 = halt, not data: reset PC = 0, D109); pointers 0x10000−N…0xFFFF wrap on add #1 overflow. docs/spec/programs/bridge_design.md
 
@@ -1521,7 +1558,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Fault step 2 as built: uart_tx FAULTS reads FW in the start bit (stop→start path unchanged), decode laid out so each fault path takes one conditional jump and gets its own `.deadline` → BIT ≥ 46 clk (break path 45); low stop bit is followed by a normal stop bit (else the line stays low into idle); break needs ARG ≥ 2. i2c_tgt FAULTS checks FW in a `call` at each ACK slot it gives (SCL held, so only stretching: ≈ 40 clk unarmed), POS = ACK slots to pass (counted down in FW), CY = 0 on return = slot handled; R2 (TSU − 1) is borrowed and reloaded; stuck SDA clears TCFG during the hold so SCL falls do not re-time the timer.
+- Fault step 2 as built: uart_tx FAULTS reads FW in the start bit (stop→start path unchanged), decode laid out so each fault path takes one conditional jump and gets its own `.deadline` → BIT ≥ 46 clk (break path 45);
+  - low stop bit is followed by a normal stop bit (else the line stays low into idle);
+  - break needs ARG ≥ 2. i2c_tgt FAULTS checks FW in a `call` at each ACK slot it gives (SCL held, so only stretching: ≈ 40 clk unarmed), POS = ACK slots to pass (counted down in FW), CY = 0 on return = slot handled; R2 (TSU − 1) is borrowed and reloaded;
+  - stuck SDA clears TCFG during the hold so SCL falls do not re-time the timer.
 - `.include` falls back to docs/spec/programs (tests assemble program text under bare names).
 - I2cControllerModel records `errs` (SDA 0 while released)
 - Rejected: POS per transfer (needs a byte counter: no free register); a check on the stop→start path (−2 Mbaud more)
@@ -1532,7 +1572,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Fault step 3 as built (can: only an armed word is applied, pending form 0x8000 | ARG, unarmed words ignored; 150 + FW words): spi_tgt FAULTS decodes FW once after CS falls (R0 = POS << 4 counted down by `add #-16`, R2 = XOR mask or SHCFG value, handler address in L via `mov L`), the per-byte path adds `add` + `jnc` (+8 clk) and a firing byte enters its handler by `ret`; the change lands ≈ 30 clk after the 8th edge, so SCK ≤ 1 MHz (tested to 1.67 MHz) and the first edge ≥ 160 clk after CS falls (armed decode, static 141 + HOLD). can FAULTS: armed FW → pending mask ARG << 1 at NB pull, XORed (ARG << 1, from pending 0x8000
+- Fault step 3 as built (can: only an armed word is applied, pending form 0x8000 | ARG, unarmed words ignored; 150 + FW words): spi_tgt FAULTS decodes FW once after CS falls (R0 = POS << 4 counted down by `add #-16`, R2 = XOR mask or SHCFG value, handler address in L via `mov L`), the per-byte path adds `add` + `jnc` (+8 clk) and a firing byte enters its handler by `ret`;
+  - the change lands ≈ 30 clk after the 8th edge, so SCK ≤ 1 MHz (tested to 1.67 MHz) and the first edge ≥ 160 clk after CS falls (armed decode, static 141 + HOLD). can FAULTS: armed FW → pending mask ARG << 1 at NB pull, XORed (ARG << 1, from pending 0x8000
 - Rejected: ARG) into LFSR_HI after the last data tick and before E_RX's step, so the CRC delta is one LFSR step of it (bits 8..1 without a trailing stuff bit; reviewer), so the 13-clk CRC read window is untouched (rates unchanged, 625/500/125 tested); the own E_RX shares the LFSR and reports OK; receivers give no ACK → E_TX event 4 → host retry
 - Reason: spi: decide one byte ahead (cannot cover POS 0), check after each `ld` with in-line decode (90 clk: ≤ 400 kHz); can: XOR S inside the CRC window (+1–2 instr: ≤ 446 kbit/s)
 - Cost: spi_tgt 68 + 8 + FW, can 147 + FW words; 0 cells
@@ -1542,7 +1583,11 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Fault reviewer fixes: spi_tgt FAULTS idle rewrites SHCFG (8 bits, also the wrst) so a short/long word cut by CS cannot shift later frames (+1 word, 69 + 8 + FW); i2c_tgt TYPE 1 returns Z = 1 and a NACKed address goes to idle (a NACKed read address used to keep SCL held as transmitter), stretch path has its own Z = 0 exit, stuck SDA clears FW before re-enabling the watchers (111 + FW; bus-visible unarmed ACK stretch now +10–17 clk at 400 kHz); can CRC wording = one LFSR step of ARG << 1; uart break ARG < frame bits is a corrupted character, not a break (documented); spi_tgt clears FW at frame start (lost if the frame is shorter than POS, documented); undefined TYPEs alias, so host/fault.py check() refuses TYPE 0 / not in SPEC; assembler records the included file for listings / errors and owns words by program; tests: read-address NACK, cut-short SPI words, ARG 7/8, two faulted engines, digest over .init/.entry/.pad
+- Fault reviewer fixes: spi_tgt FAULTS idle rewrites SHCFG (8 bits, also the wrst) so a short/long word cut by CS cannot shift later frames (+1 word, 69 + 8 + FW);
+  - i2c_tgt TYPE 1 returns Z = 1 and a NACKed address goes to idle (a NACKed read address used to keep SCL held as transmitter), stretch path has its own Z = 0 exit, stuck SDA clears FW before re-enabling the watchers (111 + FW; bus-visible unarmed ACK stretch now +10–17 clk at 400 kHz);
+  - can CRC wording = one LFSR step of ARG << 1; uart break ARG < frame bits is a corrupted character, not a break (documented); spi_tgt clears FW at frame start (lost if the frame is shorter than POS, documented);
+  - undefined TYPEs alias, so host/fault.py check() refuses TYPE 0 / not in SPEC; assembler records the included file for listings / errors and owns words by program;
+  - tests: read-address NACK, cut-short SPI words, ARG 7/8, two faulted engines, digest over .init/.entry/.pad
 - Rejected: per-program TYPE[2] decode in every variant (words in all four for a host-side rule)
 - Cost: 0 cells
 - Affects: EI1
@@ -1561,7 +1606,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Monitor step 2 as built (spi_mon.s, 14 words shared by both engines; TS 40): CS rise = watcher 0 abort, fin straight-line for whole bytes (17 clk) → CS high ≥ 25 clk (40 after partial/loss); full FIFO ends the frame (pull from the empty RX FIFO sets OVR, @never until CS rise) instead of a retry push, since a late re-arm samples the next edge late (silent bit flip found in the ISS); TS: watcher-1 wrap call races the capture, so captures ≤ 40 clk before / ≤ 32 clk after a wrap wait for its evt 62 (exact host rule: W − 1 for T < TSW), and a CS-rise abort that cuts the wrap call is flagged by evt 61 (host repairs via end < start); TS rules CS high ≥ 240 clk, first edge ≥ 160 clk, data hold ≥ 14 clk.
+- Monitor step 2 as built (spi_mon.s, 14 words shared by both engines; TS 40): CS rise = watcher 0 abort, fin straight-line for whole bytes (17 clk) → CS high ≥ 25 clk (40 after partial/loss);
+  - full FIFO ends the frame (pull from the empty RX FIFO sets OVR, @never until CS rise) instead of a retry push, since a late re-arm samples the next edge late (silent bit flip found in the ISS);
+  - TS: watcher-1 wrap call races the capture, so captures ≤ 40 clk before / ≤ 32 clk after a wrap wait for its evt 62 (exact host rule: W − 1 for T < TSW), and a CS-rise abort that cuts the wrap call is flagged by evt 61 (host repairs via end < start);
+  - TS rules CS high ≥ 240 clk, first edge ≥ 160 clk, data hold ≥ 14 clk.
 - Burst-to-memory mode not built (≈ +16 words + 2 buffers, SCK ≈ 2.9 MHz; PIO link gives the sustained gain)
 - Rejected: retry push (silent late sample); @htx-blocking LOST event (clears next frame's latched edges); wrap count from T comparison at frame end (needs frames < 1 wrap, misses ticks in fin); TS < 256 heuristic (wrong after long idle)
 - Reason: every loss marked or the rule is stated; exact timestamps
@@ -1583,7 +1631,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Monitor step 3b as built (uart_mon.s, 30 words, 2 engines, shared code): timestamped UART monitor as a new program (uart_rx restarts its timer per character, so it stays the no-TS monitor, unchanged); samples by tock from the start-edge capture (C -= BIT), record [evt 63] [evt 60] lo hi byte [evt 1] pushed after the stop sample with one T read deciding both the wrap wait (TSW 64 / TSH 16) and evt 60 (wrap since capture); LOST before the record so the host resyncs on a partly dropped record; rule stop sample → next start ≥ 160 clk (back to back ≤ 156 kbaud)
+- Monitor step 3b as built (uart_mon.s, 30 words, 2 engines, shared code): timestamped UART monitor as a new program (uart_rx restarts its timer per character, so it stays the no-TS monitor, unchanged);
+  - samples by tock from the start-edge capture (C -= BIT), record [evt 63] [evt 60] lo hi byte [evt 1] pushed after the stop sample with one T read deciding both the wrap wait (TSW 64 / TSH 16) and evt 60 (wrap since capture);
+  - LOST before the record so the host resyncs on a partly dropped record; rule stop sample → next start ≥ 160 clk (back to back ≤ 156 kbaud)
 - Rejected: TS pushed at the start edge (wrap wait would delay the first samples); per-record event prefix (2 link bytes per character); second T read before the push (latency > TSW: wrap error found in the ISS sweep)
 - Reason: exact timestamps and resync after loss
 - Cost: program only
@@ -1604,7 +1654,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Monitor reviewer fixes: spi_mon TS adds a @tock wait (TSK steps after a T read, modulo TSP + 1) after the CS-fall timestamp, so SCK edges latched during a wrap call at CS fall are dropped (silent stale bit found by the reviewer; TS rules now first edge ≥ 240 clk, CS high ≥ 280 clk, CS rise ≥ 32 clk after the last edge; 48 words); evt 61 repair = no evt 62 since the later of the start TS and the last data byte, or end < start (end < start alone missed frames starting just after a wrap); TS variants start both engines' timers with a shared entry `boot: tsync` in the common RUN (was per-engine .init: A/B offset = EXEC gap, can exceed a wrap); host/monitor.py: time epochs after LOST, SPI frames closed at evt 2 with dropped evt 1/2 kept as lost frames (pairing stays aligned), cut I2C stretch records skipped, UART TS 1/2 evt 63 flags the next record and TS 2 flags the ≤ 2 bytes before it (possible timestamp fragments)
+- Monitor reviewer fixes: spi_mon TS adds a @tock wait (TSK steps after a T read, modulo TSP + 1) after the CS-fall timestamp, so SCK edges latched during a wrap call at CS fall are dropped (silent stale bit found by the reviewer; TS rules now first edge ≥ 240 clk, CS high ≥ 280 clk, CS rise ≥ 32 clk after the last edge; 48 words);
+  - evt 61 repair = no evt 62 since the later of the start TS and the last data byte, or end < start (end < start alone missed frames starting just after a wrap);
+  - TS variants start both engines' timers with a shared entry `boot: tsync` in the common RUN (was per-engine .init: A/B offset = EXEC gap, can exceed a wrap);
+  - host/monitor.py: time epochs after LOST, SPI frames closed at evt 2 with dropped evt 1/2 kept as lost frames (pairing stays aligned), cut I2C stretch records skipped, UART TS 1/2 evt 63 flags the next record and TS 2 flags the ≤ 2 bytes before it (possible timestamp fragments)
 - Rejected: rule-only fix "no SCK edge 16 clk before CS falls" (another target's traffic is the use case); reverting to end < start only
 - Reason: no silent stale bit or wrap error inside the stated rules
 - Cost: program + host only
@@ -1623,7 +1676,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- PIO model validation (user request): sw/pio_emu.py and the link programs are both ours, so the model is checked against independent references by scripts (not CI): pico-examples uart_tx/uart_rx reproduce their documented timing (8-cycle bits, 80-cycle bytes, first sample 12 cycles after the edge, irq on break) and our forced-byte TX equals the pico TX waveform (scripts/pio_check_pico.py); our TX/RX give identical waveform, issue trace and RX FIFO on rp2040-pio-emulator 0.88.0 in its own venv (pytest 9 pin), scripts/pio_check_xemu.py; an injected delay bug fails 24 checks.
+- PIO model validation (user request): sw/pio_emu.py and the link programs are both ours, so the model is checked against independent references by scripts (not CI): pico-examples uart_tx/uart_rx reproduce their documented timing (8-cycle bits, 80-cycle bytes, first sample 12 cycles after the edge, irq on break) and our forced-byte TX equals the pico TX waveform (scripts/pio_check_pico.py);
+  - our TX/RX give identical waveform, issue trace and RX FIFO on rp2040-pio-emulator 0.88.0 in its own venv (pytest 9 pin), scripts/pio_check_xemu.py; an injected delay bug fails 24 checks.
 - Differences of rp2040-pio-emulator (not of ours): no in_base (WAIT PIN / IN PINS read absolute GPIO n), WAIT source ignored, no input synchronizer, no side-set opt, delays skip clock. pio_emu gained side-set (opt), IRQ set/clear, trace.
 - Cells 0.
 
@@ -1631,7 +1685,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Measurement programs design (docs/spec/programs/measure_design.md, BACKLOG rank 4): timestamps from a free-running timer with a tick call watcher emitting wrap events (host reconstructs time, D218 pattern); frequency counter = 16-rise shin loop gated by a one-shot tset + abort watcher (fixed dead time per gate, calibrated); NEC decoded on chip by sampling 1.125 ms after each mark end (shin + SHCFG inv), complements checked on the host; autobaud self-configures uart_rx timing from 8 bit times of 0x55 (BIT + FRAC + PRE) with host re-EXEC as fallback.
+- Measurement programs design (docs/spec/programs/measure_design.md, BACKLOG rank 4): timestamps from a free-running timer with a tick call watcher emitting wrap events (host reconstructs time, D218 pattern);
+  - frequency counter = 16-rise shin loop gated by a one-shot tset + abort watcher (fixed dead time per gate, calibrated); NEC decoded on chip by sampling 1.125 ms after each mark end (shin + SHCFG inv), complements checked on the host;
+  - autobaud self-configures uart_rx timing from 8 bit times of 0x55 (BIT + FRAC + PRE) with host re-EXEC as fallback.
 - Protocols: pulse/PWM/tach, frequency, NEC IR, UART at unknown rate.
 - Cells 0.
 - Rejected: host-side NEC decode from raw edges (link rate, ~100 records per frame), autobaud from the start bit alone (±1 clk on 1 bit = 2 % at 1 Mbaud), reciprocal counter in (b) (needs memory scratch; (a) with AVG covers low frequencies).
@@ -1641,7 +1697,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-26
 
 - Measurement step 2 (user-approved change of D221 for the meter): meter.s restarts the timer in hardware on both edges (TCFG sedge = both, swin = 1, C = P = 0xFFFF, one-shot saturating), each capture = the phase that just ended, 7 words; the free-running timer + wrap events of D221 could not tell high-phase from low-phase wraps (rise pushed after the fall).
-- EXT = 1 (user option, ≤ 4 words: +2): periodic hard sync + tick call watcher `evt #1; ret`, each capture pushed before the next edge so a phase's wraps precede its record; same-clock edge + tick verified (watcher preempts, capture re-executes: no double count); edge 0–13 clk after a wrap −12…+13.5 clk (measured). freq.s: shin input = p1 bound to constant 1 (a late-answered rise shifted the pin's 0: popcount undercount, found on the ISS), pass = `add S, #1` + `adc R0, R2` (S = 0xFFFF clears, CY counts; each unguarded instruction costs ~4 clk), window = tock to tick of one tset (the @tock wait ≥ 1 clk drops handler-latched rises, which made OVR fire every window), OVR → evt 2; 17 words; measured ≤ 7.1 MHz, pulses ≥ 1 clk.
+- EXT = 1 (user option, ≤ 4 words: +2): periodic hard sync + tick call watcher `evt #1; ret`, each capture pushed before the next edge so a phase's wraps precede its record; same-clock edge + tick verified (watcher preempts, capture re-executes: no double count); edge 0–13 clk after a wrap −12…+13.5 clk (measured).
+  - freq.s: shin input = p1 bound to constant 1 (a late-answered rise shifted the pin's 0: popcount undercount, found on the ISS), pass = `add S, #1` + `adc R0, R2` (S = 0xFFFF clears, CY counts; each unguarded instruction costs ~4 clk), window = tock to tick of one tset (the @tock wait ≥ 1 clk drops handler-latched rises, which made OVR fire every window), OVR → evt 2;
+  - 17 words; measured ≤ 7.1 MHz, pulses ≥ 1 clk.
 - Host rule: meter while f ≤ link record rate (50 kHz B = 16 / 200 kHz B = 4; error 20 ns / T at any f), freq above (1 edge / window).
 - Protocols: pulse/PWM/tach/frequency.
 - Cells 0.
@@ -1651,7 +1709,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Measurement step 3: nec.s (29 words) samples each bit 0.84 ms after the mark end (D221's 1.125 ms is exactly the end of a 0-bit's next mark: no margin), one-shot timers for leader mark ≥ 6.75 ms and space classes, tick abort watcher only inside a frame, complements on the host; CLK_HZ/PRE parameters so fast ISS tests run the same code at 781.25 kHz (one slow test at 50 MHz). autobaud.s (75 words, D221 est. 30): the edge-restart idea of D222 (TCFG sedge = falls) replaces tsync + free wrap count, so no tick can fall between a capture and its 32-bit sum (the wrap race); FRAC from the 3 bits below BIT; the stop/bit-8 validity check of D221 dropped (the rate is still being computed then at 1 Mbaud; rule: next start ≥ 140 clk after the last sync fall, measured), a wrong sync shows as framing errors and the host re-RUNs; BIT < 15 → evt 3 and re-measure.
+- Measurement step 3: nec.s (29 words) samples each bit 0.84 ms after the mark end (D221's 1.125 ms is exactly the end of a 0-bit's next mark: no margin), one-shot timers for leader mark ≥ 6.75 ms and space classes, tick abort watcher only inside a frame, complements on the host;
+  - CLK_HZ/PRE parameters so fast ISS tests run the same code at 781.25 kHz (one slow test at 50 MHz).
+  - autobaud.s (75 words, D221 est. 30): the edge-restart idea of D222 (TCFG sedge = falls) replaces tsync + free wrap count, so no tick can fall between a capture and its 32-bit sum (the wrap race); FRAC from the 3 bits below BIT;
+  - the stop/bit-8 validity check of D221 dropped (the rate is still being computed then at 1 Mbaud; rule: next start ≥ 140 clk after the last sync fall, measured), a wrong sync shows as framing errors and the host re-RUNs; BIT < 15 → evt 3 and re-measure.
 - Protocols: NEC IR, UART at unknown rate.
 - Cells 0.
 - Rejected: free-running timer + R0 wrap read after the capture (tick between the two reads = +65536), timer-sampled stop check (needs ~3 bits after the sync at 1 Mbaud).
@@ -1679,7 +1740,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Board cold start uses the TT firmware's RPMode.ASIC_MANUAL_INPUTS (tt-micropython-firmware @15ba5ce, src/ttboard/mode.py, pins.py begin_asic_manual_inputs), not the default ASIC_RP_CONTROL that makes every ui_in an RP output (begin_asiconboard), so a Pmod may drive ui_in; clk via project_clk_driven_by_RP2(True) + clock_project_PWM, pulls cleared per pin (firmware default PULL_DOWN, gpio_map_dbv3 default_pull), then only ui_in3 + scenario gpio.rp switched to Pin.OUT after a contention read. config.ini [DEFAULT] mode = ASIC_MANUAL_INPUTS so boot (main.py DemoBoard.get()) never drives ui_in.
+- Board cold start uses the TT firmware's RPMode.ASIC_MANUAL_INPUTS (tt-micropython-firmware @15ba5ce, src/ttboard/mode.py, pins.py begin_asic_manual_inputs), not the default ASIC_RP_CONTROL that makes every ui_in an RP output (begin_asiconboard), so a Pmod may drive ui_in;
+  - clk via project_clk_driven_by_RP2(True) + clock_project_PWM, pulls cleared per pin (firmware default PULL_DOWN, gpio_map_dbv3 default_pull), then only ui_in3 + scenario gpio.rp switched to Pin.OUT after a contention read.
+  - config.ini [DEFAULT] mode = ASIC_MANUAL_INPUTS so boot (main.py DemoBoard.get()) never drives ui_in.
 - Cells 0.
 - Rejected: RP_CONTROL then per-pin release (every ui_in driven between boot and release).
 
@@ -1687,7 +1750,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Scenario step 3: one Run loop drives the ISS (direct, or `link: wire` with the HostLink model) and the RTL (test/test_scenario.py, lockstep Bench over the real link, uart_echo in make test; can_uart also passes on RTL); partners are pad models from sw/tests (UartSender, CanNode, usb_host) plus square / wire; pin mode `:shared` lets a protocol model share a chip push-pull pad (USB D+/D-); expects reuse the host decoders (host/monitor.py, measure.py) so the board judges the same way.
+- Scenario step 3: one Run loop drives the ISS (direct, or `link: wire` with the HostLink model) and the RTL (test/test_scenario.py, lockstep Bench over the real link, uart_echo in make test; can_uart also passes on RTL);
+  - partners are pad models from sw/tests (UartSender, CanNode, usb_host) plus square / wire; pin mode `:shared` lets a protocol model share a chip push-pull pad (USB D+/D-);
+  - expects reuse the host decoders (host/monitor.py, measure.py) so the board judges the same way.
 - Board backend = PC export (JSON + .bin) + host/scenario_board.py, NOT RUN ON HARDWARE.
 - Finding: usb_ls 512-word build counts E1 late = 14 per enumeration in test_usb_enum (own=2) too, never asserted there; usb_enum.yaml leaves late out of `clean` (no program/RTL change, host-only task).
 - Cells 0.
@@ -1707,7 +1772,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-26
 
-- Scenario reviewer fixes: gpio.rp pins are push-pull (`:od`/`:shared` only in gpio.pmod); partners without an on-board model are exported as operator steps on pins the RP2350 leaves as inputs; cold start drives H_RX high before reset release (no break / 0x8C), teardown = STOP + RST + reset_project(True) before pins are released; board verdict INCOMPLETE on any SKIP or operator step; ISS reads released chip-od / gpio-od lines high; `link: wire` boots stopped, RUN after the 800-clk break drain (t0 = RUN in both ISS modes); RTL backend keeps the stream selected during load; fault stimuli need a reserved FAULT_W + e and an armed defined word; two partners on one pin rejected; SPI frames that are not whole words fail; timeout adds a FAIL line; `clean` gains halt, notes marked n/a on direct ISS; `backends` enforced; spec example fixed and run.
+- Scenario reviewer fixes: gpio.rp pins are push-pull (`:od`/`:shared` only in gpio.pmod); partners without an on-board model are exported as operator steps on pins the RP2350 leaves as inputs;
+  - cold start drives H_RX high before reset release (no break / 0x8C), teardown = STOP + RST + reset_project(True) before pins are released; board verdict INCOMPLETE on any SKIP or operator step; ISS reads released chip-od / gpio-od lines high;
+  - `link: wire` boots stopped, RUN after the 800-clk break drain (t0 = RUN in both ISS modes); RTL backend keeps the stream selected during load; fault stimuli need a reserved FAULT_W + e and an armed defined word; two partners on one pin rejected;
+  - SPI frames that are not whole words fail; timeout adds a FAIL line; `clean` gains halt, notes marked n/a on direct ISS; `backends` enforced; spec example fixed and run.
 - Open (reviewer): no test combines SE0 21–30 clk with the minimum SETUP→DATA gap for usb_ls (est. ~10 clk margin).
 - Cells 0.
 
@@ -1734,14 +1802,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-27
 
-- SWD host (PROTOCOL_MATRIX 1.3, program-only, swd_host.s 68 words, 1 engine): the transaction (request, turnaround, ACK, data or turnaround only; write bytes dropped when not OK) is on chip so the data phase needs no host round trip; parities, WAIT retries, line reset, JTAG-to-SWD and TARGETSEL (raw command with a released window) are host/debug.py. tx/rx subroutines restart the clock per word (tsync), all edges inside a word exact; target answer window BIT − 4 clk (tested; BIT − 2 fails), BIT ≥ 6 (8.3 MHz).
+- SWD host (PROTOCOL_MATRIX 1.3, program-only, swd_host.s 68 words, 1 engine): the transaction (request, turnaround, ACK, data or turnaround only; write bytes dropped when not OK) is on chip so the data phase needs no host round trip; parities, WAIT retries, line reset, JTAG-to-SWD and TARGETSEL (raw command with a released window) are host/debug.py.
+  - tx/rx subroutines restart the clock per word (tsync), all edges inside a word exact; target answer window BIT − 4 clk (tested; BIT − 2 fails), BIT ≥ 6 (8.3 MHz).
 - Rejected: ACK branching on the host (one round trip per access); parity on chip (+8 words; the host computes the request parity anyway).
 
 ### D233
 
 2026-11-27
 
-- SWD DP emulator (PROTOCOL_MATRIX 1.4 + 1.5, program-only, swd_dp.s 189 + 5 box words, MDROP = 1: 209 + 5, 1 engine per DP): request dispatched by a 16-entry table while the stop and park edges pass (`@rise : jhi/jlo`), so the reply costs one `ret` after the park edge; state code = C (WDATAERR, reset state) | ST read between stop and park (moving it out of idle took back-to-back writes from failing at 60 clk); DPIDR/CTRL-STAT/ABORT/RDBUFF on chip, AP + SELECT through a 5-word box per engine (MEMMAP SWD_BOX 455–464, MEM_DATA 465 → 455), posted AP reads, WAIT while the box is busy, host AP error → STICKYERR → FAULT; released turnaround cycles skipped (they float high); parity of read data by chaining TAPCFG podd across the two 16-bit words.
+- SWD DP emulator (PROTOCOL_MATRIX 1.4 + 1.5, program-only, swd_dp.s 189 + 5 box words, MDROP = 1: 209 + 5, 1 engine per DP): request dispatched by a 16-entry table while the stop and park edges pass (`@rise : jhi/jlo`), so the reply costs one `ret` after the park edge;
+  - state code = C (WDATAERR, reset state) | ST read between stop and park (moving it out of idle took back-to-back writes from failing at 60 clk);
+  - DPIDR/CTRL-STAT/ABORT/RDBUFF on chip, AP + SELECT through a 5-word box per engine (MEMMAP SWD_BOX 455–464, MEM_DATA 465 → 455), posted AP reads, WAIT while the box is busy, host AP error → STICKYERR → FAULT;
+  - released turnaround cycles skipped (they float high); parity of read data by chaining TAPCFG podd across the two 16-bit words.
 - Measured (ISS, host sampling at the falling edge): SWCLK period ≥ 64 clk back to back (781 kHz; ABORT after an AP error is the longest path), ≥ 48 clk with ≥ 2 idle cycles.
 - MDROP: TARGETSEL after a line reset without ACK selects/deselects (two DPs on one bus tested); a DPIDR read right after a line reset is still answered.
 - RTL: DBG-R2 swd_host ↔ swd_dp.
@@ -1758,14 +1830,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-27
 
-- Debug reviewer fixes: jtag_tap swaps the IDCODE halves in the exit handler when the exit edge completes a 16-bit word (Pause/Exit2 resume at bit 16/32 sent wrong TDO), TRST checked in both exit handlers (a TRST fall in the exit-edge clock lost to watcher 0) → 94 words; swd_dp: TARGETSEL with a data parity error deselects (both DPs answered the next DPIDR, two pads driven), CTRL/STAT write WAITs while the box is busy, DPIDR RES0 bits [19:17] cleared (0x0C001001), jump trampolines start with a real instruction (a jump target that is a bare jmp fires and confused arm_steps) → 189 + 5 (MDROP 209 + 5); headers: swd_host BIT 6 needs SMP 3, answer window as tested, swd_dp line-reset counts and DAPABORT stated; tests: two-DP clash counted, IDCODE pause at bits 15/16/17/32, TAP 32-clk and solo 16-clk negatives + 18-clk solo pass, CSW-while-busy, TARGETSEL parity.
+- Debug reviewer fixes: jtag_tap swaps the IDCODE halves in the exit handler when the exit edge completes a 16-bit word (Pause/Exit2 resume at bit 16/32 sent wrong TDO), TRST checked in both exit handlers (a TRST fall in the exit-edge clock lost to watcher 0) → 94 words;
+  - swd_dp: TARGETSEL with a data parity error deselects (both DPs answered the next DPIDR, two pads driven), CTRL/STAT write WAITs while the box is busy, DPIDR RES0 bits [19:17] cleared (0x0C001001), jump trampolines start with a real instruction (a jump target that is a bare jmp fires and confused arm_steps) → 189 + 5 (MDROP 209 + 5);
+  - headers: swd_host BIT 6 needs SMP 3, answer window as tested, swd_dp line-reset counts and DAPABORT stated;
+  - tests: two-DP clash counted, IDCODE pause at bits 15/16/17/32, TAP 32-clk and solo 16-clk negatives + 18-clk solo pass, CSW-while-busy, TARGETSEL parity.
 - Not changed: DAPABORT (documented), box write ordering exercised only between requests in ISS.
 
 ### D236
 
 2026-11-27
 
-- PS/2 device (PROTOCOL_MATRIX 2.1, program-only, ps2_dev.s 67 words, 1 engine): timer periodic HALF (tick = CLK edge, tock = mid-phase); DATA changes and the host-inhibit check (CLK read low while released) at the tock of CLK high; request-to-send = watcher 0 (rise CLK & DATA low) in idle + level check on entry; bus-idle window opened by a level condition cell (CLK high & host byte), checked at both ends; one byte in flight with evt SENT/ABORT, received bytes preceded by DROP/PERR, FERR clocks on until DATA is released.
+- PS/2 device (PROTOCOL_MATRIX 2.1, program-only, ps2_dev.s 67 words, 1 engine): timer periodic HALF (tick = CLK edge, tock = mid-phase); DATA changes and the host-inhibit check (CLK read low while released) at the tock of CLK high;
+  - request-to-send = watcher 0 (rise CLK & DATA low) in idle + level check on entry; bus-idle window opened by a level condition cell (CLK high & host byte), checked at both ends;
+  - one byte in flight with evt SENT/ABORT, received bytes preceded by DROP/PERR, FERR clocks on until DATA is released.
 - Keyboard/mouse command models on the host (host/ps2.py).
 - Rejected: per-bit host round trip (inhibit check and ACK must land inside a CLK phase), software parity (PAR/q), a sniffer (third engine, optional).
 
@@ -1773,14 +1850,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-27
 
-- PS/2 host (PROTOCOL_MATRIX 2.2, program-only, ps2_host.s 47 words, 1 engine): frame start = watcher 1 on the CLK fall (idle only); frames read as a 9-bit word (start + data, SHCFG kept in L), parity/stop by smp, start via shr CY; timer prescaler 16 with TCFG hard sync on every CLK fall = per-bit timeout watcher (TBIT 200 µs) and, via tsync, the inhibit (the own CLK fall restarts it with the same period, so no wait for CLK low); TFIRST 15 ms for the first device clock; commands 0x00/0x01/0x02+byte, results evt ACK/NACK/TMO.
+- PS/2 host (PROTOCOL_MATRIX 2.2, program-only, ps2_host.s 47 words, 1 engine): frame start = watcher 1 on the CLK fall (idle only); frames read as a 9-bit word (start + data, SHCFG kept in L), parity/stop by smp, start via shr CY;
+  - timer prescaler 16 with TCFG hard sync on every CLK fall = per-bit timeout watcher (TBIT 200 µs) and, via tsync, the inhibit (the own CLK fall restarts it with the same period, so no wait for CLK low); TFIRST 15 ms for the first device clock;
+  - commands 0x00/0x01/0x02+byte, results evt ACK/NACK/TMO.
 - Rejected: a spin-wait for CLK low + separate TINH one-shot (unbounded loop in the static bound, 110 µs instead of 200 µs saved nothing), drain-until-quiet after a start error (swallowed back-to-back frames: all 11 bits are read instead).
 
 ### D238
 
 2026-11-27
 
-- PS/2 reviewer fixes: ps2_dev reads CLK at the start-bit tock (a 100 µs inhibit right after the idle check ended before the first check, frame lost with SENT) and at the 11th fall (inhibit between the stop check and the last fall lost the byte with SENT) → 70 words; FERR clocking loop checks the inhibit and reports after DATA is released (no stale tick from a blocked evt); ps2_host holds CLK low from the 0x02 on (a frame passing while the data byte came was lost) and from the last fall of a frame until idle (a full host FIFO lost the next frame) → 49 words; TDSU rounded up (≥ 5 µs); host/ps2.py transact asks FE on TMO.
+- PS/2 reviewer fixes: ps2_dev reads CLK at the start-bit tock (a 100 µs inhibit right after the idle check ended before the first check, frame lost with SENT) and at the 11th fall (inhibit between the stop check and the last fall lost the byte with SENT) → 70 words;
+  - FERR clocking loop checks the inhibit and reports after DATA is released (no stale tick from a blocked evt);
+  - ps2_host holds CLK low from the 0x02 on (a frame passing while the data byte came was lost) and from the last fall of a frame until idle (a full host FIFO lost the next frame) → 49 words; TDSU rounded up (≥ 5 µs); host/ps2.py transact asks FE on TMO.
 - Tests: inhibit in CLK high incl. the pre-11th-fall window, 100 µs inhibits around the start, RABORT at parity/stop, split 0x02, send TMO mid-command, FIFO full; PS2-R1 now inhibit + DROP (a mid-frame inhibit from ps2_host is no longer possible by design).
 - Not changed (documented): ~5 clk DROP window, unlimited FERR clocking, 0x00 watcher gap.
 
@@ -1854,7 +1935,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-29
 
-- MII 10 Mb/s TX (PROTOCOL_MATRIX 3.6, program-only): mii_tx.s 24 + 20 words + 2 x NW buffer, ENGA = TX_EN + TXD0/1, ENGB = TXD2/3, TX_CLK uio_in[7] to both; frame (preamble + SFD + data + FCS) in the file's own .space tables written by WRMEM, the last word k nibbles by its own SHCFG; slots ENGA,ENGB,ENGA,ENGB (default map reload bound 25 clk > 20-clk TX_CLK; this map 13); start: ENGB raises GR when loaded, ENGA waits GR as a level (@c0 = level of p1 bound to GR: a latched @rise was cleared while ENGA waited on @hrx, found on the RTL in ETH-R3), then two stale-clearing waits (@fall, @rise: a rise latched before @c0 put ENGA one nibble ahead at 14-15 clk, reviewer) and G at a TX_CLK fall; both send from the next rise; .init clears G / GR (a reload without rst_n keeps the flags); host takes NW from the image.
+- MII 10 Mb/s TX (PROTOCOL_MATRIX 3.6, program-only): mii_tx.s 24 + 20 words + 2 x NW buffer, ENGA = TX_EN + TXD0/1, ENGB = TXD2/3, TX_CLK uio_in[7] to both;
+  - frame (preamble + SFD + data + FCS) in the file's own .space tables written by WRMEM, the last word k nibbles by its own SHCFG; slots ENGA,ENGB,ENGA,ENGB (default map reload bound 25 clk > 20-clk TX_CLK; this map 13);
+  - start: ENGB raises GR when loaded, ENGA waits GR as a level (@c0 = level of p1 bound to GR: a latched @rise was cleared while ENGA waited on @hrx, found on the RTL in ETH-R3), then two stale-clearing waits (@fall, @rise: a rise latched before @c0 put ENGA one nibble ahead at 14-15 clk, reviewer) and G at a TX_CLK fall;
+  - both send from the next rise; .init clears G / GR (a reload without rst_n keeps the flags); host takes NW from the image.
 - Outputs <= 8 clk after the rise (measured 3-5), period >= 16 clk by the bound = measured with the host gap (>= 18 without: a doubled stale edge sets OVR)
 - Rejected: MII RX; a MEMMAP buffer region (would move MEM_DATA again); a jlo spin on GR (arming delay not bounded)
 - Cost: 0 cells
@@ -1864,7 +1948,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-29
 
-- Ethernet family reviewer fixes: mdio_phy header/CAPABILITY now state the measured limits instead of claims: invalid ST 1x frames alias 1-3 bits late (ST 11 OP 10 PHYAD 11000 = C22 read of PHYAD 1, driven up to 3 bits into the next preamble; test), C45 word 32 refill < 45.5 MDC periods + gap after the push (18.2 us at 2.5 MHz; test both sides), word 32 shared by all MMDs (read must follow a frame of the same DEVAD; test), latched status bits not emulated, 3.1 MHz C22 rate ISS only; eth_design.md NPRE/TA/ORG text corrected; matrix 3.1/3.3 split into R and I parts.
+- Ethernet family reviewer fixes: mdio_phy header/CAPABILITY now state the measured limits instead of claims: invalid ST 1x frames alias 1-3 bits late (ST 11 OP 10 PHYAD 11000 = C22 read of PHYAD 1, driven up to 3 bits into the next preamble; test),
+  - C45 word 32 refill < 45.5 MDC periods + gap after the push (18.2 us at 2.5 MHz; test both sides), word 32 shared by all MMDs (read must follow a frame of the same DEVAD; test), latched status bits not emulated, 3.1 MHz C22 rate ISS only;
+  - eth_design.md NPRE/TA/ORG text corrected; matrix 3.1/3.3 split into R and I parts.
 - Default-ORG overlaps of unrelated programs left as they are (documented combos disjoint)
 - Rejected: a C22 read push for latched bits (+3 words on the TA critical path)
 - Cost: 0 cells
@@ -1920,14 +2006,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- eth_tx.s (feeder user, eth_rtl_design 10): default slot map (solo map measured: no gain, the 2-clk post-loop tail is the arming pipeline, not slots); TP_IDL by `tset` with IDL 3 = static floor 250 ns, measured 400–450 ns (DP83848 T2.16: min 250, typ 300, no max); final-0 positive edge 50 ns late = 1 dribble bit, accepted (rejected: an extra pad instruction pair, cannot be 1 clk after a micro-loop); frame buffer `.reserve` FBUF..MEM_DATA−1 = 404 words → largest frame 800 B incl. FCS at ORG 0; FCS from crc32.s (ISS and RTL ETH-F1).
+- eth_tx.s (feeder user, eth_rtl_design 10): default slot map (solo map measured: no gain, the 2-clk post-loop tail is the arming pipeline, not slots);
+  - TP_IDL by `tset` with IDL 3 = static floor 250 ns, measured 400–450 ns (DP83848 T2.16: min 250, typ 300, no max); final-0 positive edge 50 ns late = 1 dribble bit, accepted (rejected: an extra pad instruction pair, cannot be 1 clk after a micro-loop);
+  - frame buffer `.reserve` FBUF..MEM_DATA−1 = 404 words → largest frame 800 B incl. FCS at ORG 0; FCS from crc32.s (ISS and RTL ETH-F1).
 - Datasheet check of eth_rtl_design "(802.3, check)" items: 2 PHY datasheet, rest unverified (802.3 not available).
 
 ### D252
 
 2026-11-30
 
-- Feeder reviewer fixes (no RTL change): the assembler emits REG FEED = 0 right after every image's RST record (a reload or RST could otherwise keep the feeder reading memory being rewritten and refill a just-flushed FIFO with stale bytes; rejected: RTL clear on engine reset, an RTL change after the area freeze); host rules in HOSTIF 5/7/9 and ARCH 2.8: arm always with FADDR, SEL another stream before arming (H_RDY), refusal row in the error table; eth_tx.s re-arm/underflow rules and frame-start latency ≤ 2 TP; formal: top.sby reads jspe_feed, link a_fd, feed a_prog; RTL test U11 (feeder state RTL == ISS every clock under traffic); ISS counts feeder undefined reads.
+- Feeder reviewer fixes (no RTL change): the assembler emits REG FEED = 0 right after every image's RST record (a reload or RST could otherwise keep the feeder reading memory being rewritten and refill a just-flushed FIFO with stale bytes; rejected: RTL clear on engine reset, an RTL change after the area freeze);
+  - host rules in HOSTIF 5/7/9 and ARCH 2.8: arm always with FADDR, SEL another stream before arming (H_RDY), refusal row in the error table; eth_tx.s re-arm/underflow rules and frame-start latency ≤ 2 TP; formal: top.sby reads jspe_feed, link a_fd, feed a_prog;
+  - RTL test U11 (feeder state RTL == ISS every clock under traffic); ISS counts feeder undefined reads.
 - Area +5.4k synth vs the 4.5k estimate (+0.9k: link read-back mux + top glue), reported to the user.
 
 ### D253
@@ -1957,7 +2047,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- I-13 CI (.github/workflows/verify.yaml): job swtest = make swtest's selection called as plain pytest (make's | tail hides the exit status; ~9 min on 16 cores locally); job formal = make formal for every formal/*.sby (14 blocks incl. feed, alu, mem; ~2.5 min locally, so none goes to manual dispatch), a planted false assert in fv_timer a_tick that must turn the step red, and make equiv vs signoff-v1 (moved from test.yaml, which now runs cocotb only); make mutate for every block only on workflow_dispatch with mutants = true.
+- I-13 CI (.github/workflows/verify.yaml): job swtest = make swtest's selection called as plain pytest (make's | tail hides the exit status; ~9 min on 16 cores locally);
+  - job formal = make formal for every formal/*.sby (14 blocks incl. feed, alu, mem; ~2.5 min locally, so none goes to manual dispatch), a planted false assert in fv_timer a_tick that must turn the step red, and make equiv vs signoff-v1 (moved from test.yaml, which now runs cocotb only);
+  - make mutate for every block only on workflow_dispatch with mutants = true.
 - Triggers: src, sw, host, formal, scenarios, docs/spec, scripts, Makefile.
 - Not pushed, so the red-on-planted-assert check on a branch is not yet observed in CI.
 
@@ -1965,7 +2057,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- I-11 doc lint (scripts/doc_lint.py, CI job docs/doc_lint): repo paths cited in README, docs/*.md, docs/spec (links, relative links, backticked paths) exist; run IDs exist on GitHub (--runs, gh); counts in README §1/§8, VERIFICATION §2 and the ARCHITECTURE block table equal their sources (formal/RESULTS.md sections and mutant list, @cocotb.test in test/ and test/unit, pytest --collect-only); info.md step 2 and HOSTIF 6 keep the load order; README §8 and VERIFICATION §2 carry 'as of `<commit>`'.
+- I-11 doc lint (scripts/doc_lint.py, CI job docs/doc_lint): repo paths cited in README, docs/*.md, docs/spec (links, relative links, backticked paths) exist; run IDs exist on GitHub (--runs, gh);
+  - counts in README §1/§8, VERIFICATION §2 and the ARCHITECTURE block table equal their sources (formal/RESULTS.md sections and mutant list, @cocotb.test in test/ and test/unit, pytest --collect-only); info.md step 2 and HOSTIF 6 keep the load order;
+  - README §8 and VERIFICATION §2 carry 'as of `<commit>`'.
 - A pattern that stops matching is a finding. 18_decisions.md is skipped (dated log).
 - Fixed: 55->66 RTL system tests (README and VERIFICATION 45/45 'make test' resolved; 45/45 stays the GL count of the sign-off netlist), 149->183 properties, 211->244 covers, 213->274 mutants (270 caught, 4 equivalent), swtest 1 337 + 85 slow (slow ones not run today: 'pass' only claimed for 1 337), timer/link rows; README 'Not claimed' line.
 - Not done: running the doc shell blocks.
@@ -1974,7 +2068,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- I-34 SDK UART path in CI (sw/tests/test_uart_link.py, fake_rp2.py UART/PWM/Pin/ttboard; no host/ change): a PL011-like fake UART (8N1, CTS = H_RDY checked before each byte, sys = 2 x clk) runs host/jspe.py's UART Link: sync, set_rate 16/8/4, load with read-back, 1 Mbaud loopback with CTS back-pressure; rejects a bad header, an unknown record, a CLK record of 50 MHz with a 48 MHz host, and a WRMEM byte flipped on the wire (read-back). host/scenario_board.py runs all 7 scenarios with coldstart.py on a fake DemoBoard; the operator-attached devices are the ISS backend's partner models (square = the board's PWM; usb_host omitted: needs the RP2350 SETUP stand-in); every non-skip expect PASSes, verdict INCOMPLETE as designed; uart_echo without its partner FAILs; usb_enum is slow (4 min).
+- I-34 SDK UART path in CI (sw/tests/test_uart_link.py, fake_rp2.py UART/PWM/Pin/ttboard; no host/ change): a PL011-like fake UART (8N1, CTS = H_RDY checked before each byte, sys = 2 x clk) runs host/jspe.py's UART Link: sync, set_rate 16/8/4, load with read-back, 1 Mbaud loopback with CTS back-pressure;
+  - rejects a bad header, an unknown record, a CLK record of 50 MHz with a 48 MHz host, and a WRMEM byte flipped on the wire (read-back).
+  - host/scenario_board.py runs all 7 scenarios with coldstart.py on a fake DemoBoard; the operator-attached devices are the ISS backend's partner models (square = the board's PWM; usb_host omitted: needs the RP2350 SETUP stand-in); every non-skip expect PASSes, verdict INCOMPLETE as designed; uart_echo without its partner FAILs; usb_enum is slow (4 min).
 - Findings, open (no fix without a decision):
 - (1) UartPort.cmd_noflow switches CTS off with held data still queued ahead of the command, so those bytes overrun the blocked stream (OVR; HOSTIF 1 says only 'switch flow control off for that command'); whether MicroPython UART.init() keeps or drops the queue needs a bench check; test xfail(strict).
 - Proposed: drop held bytes first (deinit/re-init after the line is idle, as PioPort does) and say so in HOSTIF 1.
@@ -2011,14 +2107,16 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- Family 4.2: usb_ls.s -D RSTDET=1 (default build byte-identical): hunt tests the SE0 cell and E_RX counts bit ticks in a loop that leaves on @c1 = D- | tick (a plain @tick loop lost the SYNC that follows an EOP by one bit: 7 host timeouts in the enumeration); RSTT 5 (SE0 >= 4.8 us) default, 15000 = 10 ms; at the threshold the chip writes the address-0 keys and BUFKEY 0 and sends evt 4. 172 words, 221 with CRC5. eop delay loads target T in the new variants (a returned glitch must not clobber R0).
+- Family 4.2: usb_ls.s -D RSTDET=1 (default build byte-identical): hunt tests the SE0 cell and E_RX counts bit ticks in a loop that leaves on @c1 = D- | tick (a plain @tick loop lost the SYNC that follows an EOP by one bit: 7 host timeouts in the enumeration);
+  - RSTT 5 (SE0 >= 4.8 us) default, 15000 = 10 ms; at the threshold the chip writes the address-0 keys and BUFKEY 0 and sends evt 4. 172 words, 221 with CRC5. eop delay loads target T in the new variants (a returned glitch must not clobber R0).
 - Alternative rejected: a monitor engine (the two USB engines take all four memory slots).
 
 ### D263
 
 2026-11-30
 
-- Family 4.3: usb_ls.s -D PWR=1 (needs RSTDET; default byte-identical; 222 words, 271 with CRC5; 221 / 270 after D266): E_RX hunt waits @c1 = D+ | tick and counts ticks in S (0x10000 - n, never 0xD2, so the ACK test that reads S stays safe after a keep-alive); evt 5 / 6; remote wake-up is a host byte to E1 accepted >= 2 ms after evt 5, the chip writes bit count 0 and BUFKEY 0 and sets G_DAT, E_TX sees count 0 and drives K 10 ms (2 words on the DATA path: turnaround +0.15 bit).
+- Family 4.3: usb_ls.s -D PWR=1 (needs RSTDET; default byte-identical; 222 words, 271 with CRC5; 221 / 270 after D266): E_RX hunt waits @c1 = D+ | tick and counts ticks in S (0x10000 - n, never 0xD2, so the ACK test that reads S stays safe after a keep-alive);
+  - evt 5 / 6; remote wake-up is a host byte to E1 accepted >= 2 ms after evt 5, the chip writes bit count 0 and BUFKEY 0 and sets G_DAT, E_TX sees count 0 and drives K 10 ms (2 words on the DATA path: turnaround +0.15 bit).
 - Resume has no debounce beyond the input filter.
 - Alternative rejected: wake-up on a host byte to E_TX (both condition cells of E_TX are in use; a host-byte abort would kill a transmission).
 
@@ -2099,7 +2197,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-11-30
 
-- CAN review fixes in can2b.s (+17..+28 words): hard sync off from the CRC field to EOF bit 6 and inside flags for every build (a second receiver's early ACK re-timed E_RX and put our ACK over the delimiter); E_TX reads the CRC CCRC clk before the end of the last data bit (loop delay 4 -> 18 clk at BIT 100); a byte not there when due aborts the frame, the pull / count pair runs with the relay off (stream desync); own dominant bit read recessive is a bit error; listen-only and BRS recovery counts 10 recessive bits restarted by every edge, then intermission bit 3; host/canfd.py rejects a recessive reserved bit.
+- CAN review fixes in can2b.s (+17..+28 words): hard sync off from the CRC field to EOF bit 6 and inside flags for every build (a second receiver's early ACK re-timed E_RX and put our ACK over the delimiter);
+  - E_TX reads the CRC CCRC clk before the end of the last data bit (loop delay 4 -> 18 clk at BIT 100); a byte not there when due aborts the frame, the pull / count pair runs with the relay off (stream desync); own dominant bit read recessive is a bit error;
+  - listen-only and BRS recovery counts 10 recessive bits restarted by every edge, then intermission bit 3; host/canfd.py rejects a recessive reserved bit.
 - The same four first points are open in can.s (frozen, 128 / 128 words): documented there and in CAPABILITY row 9, not fixed; fixing them needs a user decision.
 
 ### D274
@@ -2154,7 +2254,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Proposed fix (flow only, src/config.json, not applied): `"RUN_POST_GRT_RESIZER_TIMING": 1`.
 - Estimate: OpenROAD repair_design + repair_timing -setup on main's placed DEF, slow corner, wire RC calibrated to the SPEF slack (0.596): +2.87 ns, 37 + 7 buffers / resizes, ≈ +0.8k µm² placed; fast hold not re-checked (fast hold slack is 0.096).
 - ISS, formal, make equiv ties, engine-visible timing: unchanged (no RTL change)
-- Rejected: register the feeder request or the host-mux select (0 gain, on no critical path); registered `lvl` computed one stage early from s1 / h1 / h2 / fout / next filt (cycle-identical, ISS unchanged, but 16 flops ≈ +0.8k µm², a link filt-next port, a pins assert and an equiv tie, RTL after the freeze; OpenSTA with the pin-filter flops cut gives 1.997 ns, so +1.4 ns: next limit is the engine-internal g_eng[0] sig[5] -> sig[0] path with a nand4_1 on a 3.0 ns slew net); SRAM move (flow-c, worse); yosys pre-layout STA (cannot see the wires that cause the loss)
+- Rejected: register the feeder request or the host-mux select (0 gain, on no critical path);
+  - registered `lvl` computed one stage early from s1 / h1 / h2 / fout / next filt (cycle-identical, ISS unchanged, but 16 flops ≈ +0.8k µm², a link filt-next port, a pins assert and an equiv tie, RTL after the freeze; OpenSTA with the pin-filter flops cut gives 1.997 ns, so +1.4 ns: next limit is the engine-internal g_eng[0] sig[5] -> sig[0] path with a nand4_1 on a 3.0 ns slew net);
+  - SRAM move (flow-c, worse); yosys pre-layout STA (cannot see the wires that cause the loss)
 - Reason: placement noise exposed long wires that no step repairs at the slow corner after routing; one post-GRT setup repair covers every such net without RTL
 - Cost: 0 RTL cells; ≈ +0.8k µm² buffers (estimate)
 - Affects: all
@@ -2210,7 +2312,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-02
 
 - RND2 random regression (docs/spec/rnd_design.md): one seeded generator per program, all 36 (sw/tests/test_rnd.py: payload, rate, slot phase, line errors drawn per seed, checked by the directed tests' models), and test/test_rnd.py on the RTL (UART incl. TX INV/MSB and RX MSB, SPI ctrl + tgt, I2C ctrl + tgt; `rst_n` before each program swap, HOSTIF 6).
-- ISS 200 seeds: first run 7168/7200; 32 failures root-caused: test side 29 (usb_ls RP2350 GPIO poll < 34 clk sees a 64-clk EOP SE0 as bus reset; swd_dp last posted AP write not yet served; uart_mon empty offset list for all-break lines; earlier tuning runs: header rules on gaps, rates, latency, MDIO refill, USB model without clock recovery), program headers 3 (nec: a frame broken right after bit 15 sends 2 bytes, bit 15 = 1; manchester CVCHK 1: the rest of a frame after a code violation can relock as a junk frame), plus swo_man (cut after bit 6: byte delivered, bit 7 = idle line), uart_rx (break with odd parity also gives event 2) found while tuning.
+- ISS 200 seeds: first run 7168/7200;
+  - 32 failures root-caused: test side 29 (usb_ls RP2350 GPIO poll < 34 clk sees a 64-clk EOP SE0 as bus reset; swd_dp last posted AP write not yet served; uart_mon empty offset list for all-break lines; earlier tuning runs: header rules on gaps, rates, latency, MDIO refill, USB model without clock recovery),
+  - program headers 3 (nec: a frame broken right after bit 15 sends 2 bytes, bit 15 = 1; manchester CVCHK 1: the rest of a frame after a code violation can relock as a junk frame), plus swo_man (cut after bit 6: byte delivered, bit 7 = idle line), uart_rx (break with odd parity also gives event 2) found while tuning.
 - Header text only, images bit-identical; no program logic or src/ change.
 - Rerun of the 5 programs: 1000/1000; total 7200/7200.
 - RTL 20 seeds x 3 tests: 60/60 (3 I2C seeds first failed in the test: a target script with only other addresses has no chip drive to time, now `active=False`). sw/tests/test_eth_tx.py run_frame budget 2 TP (eth_tx header: start <= 2 TP after arming, measured 2 475 clk).
@@ -2335,7 +2439,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-03
 
-- Review fixes in the receivers: irda_rx.s uses abort watchers (a bounce restarts the handler, no link register), a second one for the stop window with no blind time, and pushes the byte after it; uart_brk.s tests the line level after a blocked break event and sets OVR when the reply FIFO was full; lin_resp.s finds a break in every header state, threshold 10.5 bit, and releases a response when the bus is dominant at a stop bit it sends (evt 5); an empty smart-card block is refused by the host
+- Review fixes in the receivers: irda_rx.s uses abort watchers (a bounce restarts the handler, no link register), a second one for the stop window with no blind time, and pushes the byte after it;
+  - uart_brk.s tests the line level after a blocked break event and sets OVR when the reply FIFO was full; lin_resp.s finds a break in every header state, threshold 10.5 bit, and releases a response when the bus is dominant at a stop bit it sends (evt 5);
+  - an empty smart-card block is refused by the host
 - Rejected: `.filter` on RXD (still hangs at 3-4 clk), comparing every response bit (the stop-bit check covers any 13-bit break)
 - Cost: none
 - Affects: uart
@@ -3084,7 +3190,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-06
 
 - Slew fix attempt rejected (config only, soft-freeze exception): run 46595517421 counted the violations (`design__max_slew_violation__count` 15, all slow corner, 5 nets; cap 2: fanout1608 0.335 / 0.3 pF, SRAM A_DOUT[0] 0.074 / 0.064 pF), but the max-slew checker runs on no corner (`MAX_SLEW_VIOLATION_CORNERS` ['']), so the run passed.
-- Post-GRT `repair_design` (margins 10 %, max wire length 0) saw 2 slew + 1 cap violations on global-route parasitics and changed nothing (0 resized, 0 buffers); the worst net reads 3.15 ns only with detailed-route SPEF. flow-g (db61755) = main + `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` / `MAX_CAP_PCT` 50, gds run 47642044996: post-GRT repair again 0 resized, 0 buffers (4 slew violations seen); slow / fast setup +0.652 / +11.962 ns, fast hold +0.103 ns, slow-corner slew 2 (one net, 2.73 ns, not on the worst path, whose max slew is 1.51 ns), cap 0, route DRC 0, antenna 0; then IRDropReport failed (PSM-0069, VPWR unconnected at SRAM Metal4 supply pins), so KLayout DRC, LVS, precheck and gl_test did not run.
+- Post-GRT `repair_design` (margins 10 %, max wire length 0) saw 2 slew + 1 cap violations on global-route parasitics and changed nothing (0 resized, 0 buffers);
+  - the worst net reads 3.15 ns only with detailed-route SPEF. flow-g (db61755) = main + `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` / `MAX_CAP_PCT` 50, gds run 47642044996: post-GRT repair again 0 resized, 0 buffers (4 slew violations seen);
+  - slow / fast setup +0.652 / +11.962 ns, fast hold +0.103 ns, slow-corner slew 2 (one net, 2.73 ns, not on the worst path, whose max slew is 1.51 ns), cap 0, route DRC 0, antenna 0;
+  - then IRDropReport failed (PSM-0069, VPWR unconnected at SRAM Metal4 supply pins), so KLayout DRC, LVS, precheck and gl_test did not run.
 - Acceptance (0 slew/cap, all checks clean) not met.
 - The run used PDK e73adb4 (main's sign-off used 89d42ee); the rtl-freeze tag's gds run 47531657533 (same src/ and config as main) fails the same step, so the PDK update in the TT action breaks main's build independently of this change. main and tag rtl-freeze unchanged; rated clock 48 MHz (20.83 ns: 0.598 + 0.833 = 1.43 ns slow setup slack covers the extrapolated delay of the table-less path; derived); flow-g deleted
 - Rejected: merging flow-g (slew not zero, flow incomplete); larger margins (the post-GRT repair inserts nothing at 10 % or 50 %); a tighter `MAX_TRANSITION_CONSTRAINT` (changes every repair step, needs a new full run)
@@ -3097,8 +3206,13 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - Build fixed for the TT action as it now stands (config/PDN only, soft-freeze exception, no RTL change).
 - `ttihp27a` was moved on 2026-12-03 to LibreLane 3.1.0.dev8 + PDK e73adb4 (tt-gds-action aa2bd97/c3bc88b), so pinning 89d42ee is not possible.
-- The SRAM views are byte-identical in both PDKs (sg13cmos5l_sram links to sg13g2_sram); the break is the newer PSM short check: the D129 VPWR straps crossed the LEF Metal4 OBS bar between VDD! (local y 0-38.825) and VDDARRAY! (45.465-191.34), giving PSM-0043, then PSM-0069. src/pdn_cfg.tcl: one strap per macro supply pin box, joined to the core stripe past the macro edge it touches (VDD! up, VDDARRAY! down, VSS! and the 4 full-height VDD! columns both ways); stripes cut by the macro lose their pin boxes, full chains keep one die-height box (TT precheck). src/config.json: SRAM moved 4 rows up to y 18.9, so the rows below can feed VDDARRAY! (CutRows removes a 2-row gap).
-- Workflows synced with the template (ubuntu-26.04, checkout/setup-python v7, test-summary v2.6, docs `pdk` input; cocotb pin left at 2.0.1). gds run 47765044466 all green: PSM all shapes connected, IR drop 0.39 / 0.35 mV; setup WS 1.752 / 8.531 / 12.379 ns, hold WS 0.591 / 0.278 / 0.102 ns (slow/typ/fast), TNS 0; max slew 12 pins slow / 1 typ / 1 fast (4 nets, none on the worst setup path), max cap 0; route/KLayout DRC 0, LVS 0, antenna 0; precheck pass; gl_test 104 pass / 0 fail / 41 skip; 38.7 %, 10.24 mW.
+- The SRAM views are byte-identical in both PDKs (sg13cmos5l_sram links to sg13g2_sram); the break is the newer PSM short check: the D129 VPWR straps crossed the LEF Metal4 OBS bar between VDD! (local y 0-38.825) and VDDARRAY!
+  - (45.465-191.34), giving PSM-0043, then PSM-0069.
+  - src/pdn_cfg.tcl: one strap per macro supply pin box, joined to the core stripe past the macro edge it touches (VDD! up, VDDARRAY! down, VSS! and the 4 full-height VDD! columns both ways); stripes cut by the macro lose their pin boxes, full chains keep one die-height box (TT precheck).
+  - src/config.json: SRAM moved 4 rows up to y 18.9, so the rows below can feed VDDARRAY! (CutRows removes a 2-row gap).
+- Workflows synced with the template (ubuntu-26.04, checkout/setup-python v7, test-summary v2.6, docs `pdk` input; cocotb pin left at 2.0.1). gds run 47765044466 all green: PSM all shapes connected, IR drop 0.39 / 0.35 mV;
+  - setup WS 1.752 / 8.531 / 12.379 ns, hold WS 0.591 / 0.278 / 0.102 ns (slow/typ/fast), TNS 0; max slew 12 pins slow / 1 typ / 1 fast (4 nets, none on the worst setup path), max cap 0; route/KLayout DRC 0, LVS 0, antenna 0; precheck pass;
+  - gl_test 104 pass / 0 fail / 41 skip; 38.7 %, 10.24 mW.
 - Rated clock back to 50 MHz (user decision, supersedes the D369 rating): the slow-corner worst path (1.752 ns slack) has no slew violator and stays inside the library tables (largest slew ≈ 1.6 ns); 48 MHz stays the TT host demo default
 - Rejected: pinning PDK 89d42ee (TT builds with e73adb4); Metal5/TopMetal1 bridge (cmos5l projects stop at Metal4, TopMetal1 is TT's); strap across the bar (PSM short); macro 2 rows up (rows cut, VDDARRAY! floating); turning off IR-drop/PSM checks
 - Cost: 0 cells (no RTL change)
@@ -3382,7 +3496,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-08
 
-- pfm request select in its own module `jspe_pfsel` (req/we/addr = pfm ? *_p : *_0); in synthesis only (`VERILOG_DEFINES` JSPE_PFSEL_CELLS) it is 11 library `sg13cmos5l_mux2_1` cells with S = pfm, which ABC cannot merge; sim, formal, equiv and lint (`LINTER_DEFINES`) use the RTL mux. rtl-v2 3eb1f90 (gds 48081582419): the first real sta_case run reported pfm = 1 setup -0.463 ns at 17.5 ns on a false path (pin lvl_raw[3] -> condition cell -> guard/fold_pre -> engine 1 addr -> SRAM A_ADDR[7]): flattened, ABC folded the scattered `pfm ?` selects into reconvergent logic and the only cell on the path that pfm = 1 reaches is an a21o (A1 = 1, pfm = 0 term on B1), so cell-by-cell case analysis cannot cut it. jspe_seq now builds addr_0/req_0/we_0 (rtl-freeze expressions) and addr_p/req_p/we_p apart.
+- pfm request select in its own module `jspe_pfsel` (req/we/addr = pfm ? *_p : *_0); in synthesis only (`VERILOG_DEFINES` JSPE_PFSEL_CELLS) it is 11 library `sg13cmos5l_mux2_1` cells with S = pfm, which ABC cannot merge; sim, formal, equiv and lint (`LINTER_DEFINES`) use the RTL mux.
+  - rtl-v2 3eb1f90 (gds 48081582419): the first real sta_case run reported pfm = 1 setup -0.463 ns at 17.5 ns on a false path (pin lvl_raw[3] -> condition cell -> guard/fold_pre -> engine 1 addr -> SRAM A_ADDR[7]): flattened, ABC folded the scattered `pfm ?` selects into reconvergent logic and the only cell on the path that pfm = 1 reaches is an a21o (A1 = 1, pfm = 0 term on B1), so cell-by-cell case analysis cannot cut it.
+  - jspe_seq now builds addr_0/req_0/we_0 (rtl-freeze expressions) and addr_p/req_p/we_p apart.
 - Functionally identical (yosys equiv_induct old vs new seq: every output and flop proven; only the internal req_0 differs, unused at pfm = 1); cone check PASS; engine unit 12/12 at pfm = 0 and 1; OpenSTA on a mux2 with S = 1: no path through A0; engine-level synthesis keeps all 11 cells and case analysis leaves no input -> req/addr/we/wdata path.
 - Synthesized +186 µm² per engine (4 x 21 780.7 vs 18 917.7 = +11.45k, over the D431 +10.7k approval by 0.75k). sta_case: report_worst_slack prints `worst slack max|min`, the parser expected a prefix -> exit 2 instead of 1; fixed.
 - Rejected: the module kept as a synthesis block (`SYNTH_KEEP_HIERARCHY_MODULES`, 020c81f, gds 48099646577): OpenROAD kept the hierarchy, post-GRT parasitics were missing on the block pins (EST-0026 x1000) and the pfm = 0 slow setup went +1.142 -> -0.995 ns through the block; set_false_path exceptions (names change per run, unproven on the netlist); a separate pfm = 1 netlist (not the silicon).
@@ -3401,7 +3517,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-09
 
-- pfm request side built from its own watcher fire `wq` (ccq only, = wf at pfm = 1): rtl-v2 c3d9eac (gds 48120352923, Build GDS PASS, slow setup +0.275 ns at 20 ns, slew/cap 0) still showed pfm = 1 -1.546 ns at 17.5 ns, entering the jspe_pfsel cell on A1 = req_p: req_p/addr_p used wf, whose condition is `cw = pfm ? ccq : cv`, and ABC merged that inner select as well. make cone now also proves that req_p/we_p/addr_p contain no pfm, pin or flag input with pfm left free (inputs: maddr, rst; maddr and wdata are flop-only).
+- pfm request side built from its own watcher fire `wq` (ccq only, = wf at pfm = 1): rtl-v2 c3d9eac (gds 48120352923, Build GDS PASS, slow setup +0.275 ns at 20 ns, slew/cap 0) still showed pfm = 1 -1.546 ns at 17.5 ns, entering the jspe_pfsel cell on A1 = req_p:
+  - req_p/addr_p used wf, whose condition is `cw = pfm ? ccq : cv`, and ABC merged that inner select as well.
+  - make cone now also proves that req_p/we_p/addr_p contain no pfm, pin or flag input with pfm left free (inputs: maddr, rst; maddr and wdata are flop-only).
 - Equiv vs 9aa1532: every output and flop proven (only the internal *_p nets differ, unused at pfm = 0).
 - CI: precheck, GL and the viewer run whenever the GDS built (job output `built`), so a failing pfm case analysis no longer hides them; an information-only case analysis at 18.18 ns (55 MHz) is reported beside the 17.5 ns gate.
 - Local OpenSTA on the c3d9eac netlist + SPEF with the 44 pfsel cells disabled: the worst true pfm = 1 path is pin -> condition/fire -> engine 0 LFSR step -> lfsr[29] at -0.260 ns (6 endpoints < 0), present in both modes: 57 MHz is not reached on this netlist (about 56 MHz at most).
@@ -3411,7 +3529,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-09
 
 - Prefetcher (MODE `pfm`, D425/D431-D432/D435/D437) removed from rtl-v2 before its 2026-12-13 time box; rtl-v2 ships RX only, rated 50 MHz.
-- Reason: rtl-v2 d6f5d8d (gds 48153335233, LibreLane rc1) failed slow setup -1.215 ns at 20 ns on the default path (lvl_raw[9] -> E0 request -> pfm select -> jspe_arb -> g_eng[2].u_tx FIFO; same class +1.75 ns at rtl-freeze, +0.275 ns on c3d9eac), so the default rating moved with placement noise once the pfm logic was in; pfm = 1 by case analysis (local OpenSTA on that run's SPEF) -0.142 ns at 17.5 ns on 4 g_eng[0].u_eng.lfsr endpoints (true path in both modes: pin -> fire -> LFSR), +0.538 ns at 18.18 ns, so 57 MHz not reached; area +11.45k µm² synthesized against the +10.7k approved.
+- Reason: rtl-v2 d6f5d8d (gds 48153335233, LibreLane rc1) failed slow setup -1.215 ns at 20 ns on the default path (lvl_raw[9] -> E0 request -> pfm select -> jspe_arb -> g_eng[2].u_tx FIFO; same class +1.75 ns at rtl-freeze, +0.275 ns on c3d9eac), so the default rating moved with placement noise once the pfm logic was in;
+  - pfm = 1 by case analysis (local OpenSTA on that run's SPEF) -0.142 ns at 17.5 ns on 4 g_eng[0].u_eng.lfsr endpoints (true path in both modes: pin -> fire -> LFSR), +0.538 ns at 18.18 ns, so 57 MHz not reached;
+  - area +11.45k µm² synthesized against the +10.7k approved.
 - Removed: the 20 pfm-only commits (d8260ae..d6f5d8d incl. jspe_pfsel, sta_case/pfm_cone, unit_pfm, 57/55 MHz CI steps, B1 bounds, prefetch.md) reverted, plus the pfm parts of mixed commits (MODE 0x07 in jspe_link/ISS/HOSTIF/isa.yaml, ISS pfm branch, JSPE_PFM conftest).
 - Kept: RX (D421-D424, D426-D430), flow D433, D434, D436. 0x07 is unmapped again as in dc6012e. make equiv vs gold dc6012e: induct PROVEN + bmc 40 PASS with RX-only ties (u_link.erx_we = 0, u_erx en/loop/rxg/rxb/sw/ns/ki/und/drop/d at reset).
 - Result rtl-v2 ab5abb0 (gds 48230954600, LibreLane 3.1.0rc1): slow setup +2.059 ns at 20 ns (rtl-freeze dc6012e on dev8: +1.752), typ 6.194, fast 6.045, hold 0.601/0.283/0.104, slew/cap 0, KLayout DRC 0, antenna 0, utilization 41.1 %, precheck PASS.
@@ -3431,7 +3551,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-10
 
-- Review fixes on rtl-v2, no src/ change. scripts/equiv.py: the tie-survival check matches both RTLIL wire forms (yosys 0.33 `wire $pub@N  # \name`, newer `wire width W \name`) and prints how many ties it proved (10 of 11; `u_link.erx_we` is optimised away). host/eth.py erx_recv: RDMEM in chunks of at most 256 words (one-byte length field, rings with SW ≥ 258); a TRUNC frame with L within the slot can only come from an underrun, whose written length is unknown, so it returns (status, None) instead of a tail of stale words (slot-end TRUNC still returns the first 2(SW − 1) bytes).
+- Review fixes on rtl-v2, no src/ change. scripts/equiv.py: the tie-survival check matches both RTLIL wire forms (yosys 0.33 `wire $pub@N  # \name`, newer `wire width W \name`) and prints how many ties it proved (10 of 11; `u_link.erx_we` is optimised away).
+  - host/eth.py erx_recv: RDMEM in chunks of at most 256 words (one-byte length field, rings with SW ≥ 258); a TRUNC frame with L within the slot can only come from an underrun, whose written length is unknown, so it returns (status, None) instead of a tail of stale words (slot-end TRUNC still returns the first 2(SW − 1) bytes).
 - Link formal a_erx (ERX strobes = WRREG 0x20/0x21/0x22/0x24, one-hot, data, refused write → error notice) discharges the eth_rx one-hot assumption; link mutants fd_bad_silent re-anchored, erx_bad_silent and erx_addr_swap added (39/39 caught).
 - ISS EthRx skips its reset while already idle. src/config.json: the stale duplicate DESIGN_REPAIR_MAX_WIRE_LENGTH 500 (D082 block) removed, 200 (D436) applies as before; the D082 comment points to D436; GDS re-run on rtl-v2 e5fdadb (gds 48488557905) matches ab5abb0: slow setup +2.059 ns, typ 6.194, fast 6.045, hold 0.601/0.283/0.104, slew/cap 0, DRC 0, antenna 0, utilization 41.1 %, precheck and CI GL pass.
 
@@ -3439,7 +3560,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-10
 
-- Gate-level simulation starts from random power-up state by default (test-only, no src/ change): test/Makefile (GATES=yes, GL_RAND ?= 1) builds the cell library with the PDK UDP ihp_dff_r replaced by test/gl_rand.v jspe_gl_dff_r (same pins, 0/1 behaviour as the UDP, X-pessimistic on an X clock or reset), and the vendored SRAM model fills its array and read register `dr_r`; every value comes from one $random stream in tb.v seeded by +JSPE_SEED (a fresh random seed per make run unless `JSPE_SEED=<n>` is given), printed at time 0.
+- Gate-level simulation starts from random power-up state by default (test-only, no src/ change): test/Makefile (GATES=yes, GL_RAND ?= 1) builds the cell library with the PDK UDP ihp_dff_r replaced by test/gl_rand.v jspe_gl_dff_r (same pins, 0/1 behaviour as the UDP, X-pessimistic on an X clock or reset), and the vendored SRAM model fills its array and read register `dr_r`;
+  - every value comes from one $random stream in tb.v seeded by +JSPE_SEED (a fresh random seed per make run unless `JSPE_SEED=<n>` is given), printed at time 0.
 - Reason: the models' X power-up is not what silicon does (random 0/1), and with mapping-dependent mux X pessimism it gave lockstep "got X" divergences that are not design bugs (D439: random power-up GL 32/32, RTL random init 104/104).
 - The build fails if the netlist has a latch or set flop the rewrite does not cover.
 - GL_RAND=0 keeps the PDK X power-up (X-propagation check).
@@ -3502,7 +3624,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-15
 
-- Host rule for TRUNC frames (ultrareview finding on PR #15, user choice): an underrun in a frame longer than the slot gives the same status word as a slot-end TRUNC, and RXUND is sticky without a frame index, so a TRUNC frame's data are kept only if L > 2(SW − 1) and RXUND reads 0 after its status word (eth_rx.md 4, HOSTIF ERXST); host/eth.py erx_recv returns (status, None) otherwise and leaves RXUND for the caller to clear at a quiet point (ERXCMD 2, which also clears RXDROP).
+- Host rule for TRUNC frames (ultrareview finding on PR #15, user choice): an underrun in a frame longer than the slot gives the same status word as a slot-end TRUNC, and RXUND is sticky without a frame index, so a TRUNC frame's data are kept only if L > 2(SW − 1) and RXUND reads 0 after its status word (eth_rx.md 4, HOSTIF ERXST);
+  - host/eth.py erx_recv returns (status, None) otherwise and leaves RXUND for the caller to clear at a quiet point (ERXCMD 2, which also clears RXDROP).
 - Sound: an underrun sets RXUND before its frame's status write.
 - Rejected: clearing RXUND in erx_recv (a later underran frame in the same window could return stale words); a status bit per frame (src/ is frozen).
 
@@ -3667,7 +3790,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-17
 
 - Checks that could pass without checking, found by review.
-- `make lint` returns an error on any Verilator warning or error (it always returned 0). test.yaml also runs for docs/spec/programs/, host/ and scenarios/, which the system tests assemble and import. fresh_clone_check.sh looks at the newest run of each workflow on main, started by hand too, and compares info.yaml with rtl-freeze as well as src/. test/sdf_check.v: for data going to X or Z the setup / hold limit was 0.0 (`?:` with an X condition on reals), so it was never checked; now the longer limit, with four directed cases. uart_md.s and swim.s name their lowest clock in an `.assert`; assembled images unchanged at 47 valid settings.
+- `make lint` returns an error on any Verilator warning or error (it always returned 0). test.yaml also runs for docs/spec/programs/, host/ and scenarios/, which the system tests assemble and import.
+  - fresh_clone_check.sh looks at the newest run of each workflow on main, started by hand too, and compares info.yaml with rtl-freeze as well as src/.
+  - test/sdf_check.v: for data going to X or Z the setup / hold limit was 0.0 (`?:` with an X condition on reals), so it was never checked; now the longer limit, with four directed cases.
+  - uart_md.s and swim.s name their lowest clock in an `.assert`; assembled images unchanged at 47 valid settings.
 
 ### D470
 
@@ -3682,7 +3808,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-18
 
-- Differential Manchester (matrix 12.8, after the trial draw; not drawn, no pool protocol touched): dman_tx.s 15 words (start bit, then `loop { p0 <- out ; p0 <- t }` with `diff` + `inv` and `apull`: the frame is the bytes that arrive back to back, 3 bits of silence after it) and dman_rx.s 28 words (psi5_rx.s clock recovery on middle edges, `diff` sampling of the first half of the next bit; the one silent sample after the last bit marks a clean end, R2 = 1 at a byte boundary; after a clean end the next edge starts a frame, after an error 1.5 bit of quiet first).
+- Differential Manchester (matrix 12.8, after the trial draw; not drawn, no pool protocol touched): dman_tx.s 15 words (start bit, then `loop { p0 <- out ; p0 <- t }` with `diff` + `inv` and `apull`: the frame is the bytes that arrive back to back, 3 bits of silence after it)
+  - and dman_rx.s 28 words (psi5_rx.s clock recovery on middle edges, `diff` sampling of the first half of the next bit; the one silent sample after the last bit marks a clean end, R2 = 1 at a byte boundary; after a clean end the next edge starts a frame, after an error 1.5 bit of quiet first).
 - Reference: independent line model / decoder in f12_models.py; RTL Z7, Z8 also at gate level
 - Rejected: a length byte before each frame (per-byte bookkeeping: HALF >= 26 instead of 7); a quiet wait after every frame (frames 3.25 bit apart, dman_tx.s leaves 3)
 - Cost: 0 cells
@@ -3692,7 +3819,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-18
 
-- SMPTE LTC (matrix 12.9, after the trial draw; not drawn): ltc_tx.s 6 words (biphase mark, `loop { p0 <- t ; p0 <- out }` with `diff` + `apull`; the host builds whole 80-bit frames, sync word included) and ltc_rx.s 21 words (psi5_rx.s clock recovery on bit-start edges, tock 3/4 bit samples the second half, `diff` + `inv`; sync search by `cmp S, R2` on a 16-bit window, 4 x 16 bits pushed per frame, sync checked after them; a missing edge needs no hunt because the next edge is always a bit start).
+- SMPTE LTC (matrix 12.9, after the trial draw; not drawn): ltc_tx.s 6 words (biphase mark, `loop { p0 <- t ; p0 <- out }` with `diff` + `apull`; the host builds whole 80-bit frames, sync word included)
+  - and ltc_rx.s 21 words (psi5_rx.s clock recovery on bit-start edges, tock 3/4 bit samples the second half, `diff` + `inv`; sync search by `cmp S, R2` on a 16-bit window, 4 x 16 bits pushed per frame, sync checked after them; a missing edge needs no hunt because the next edge is always a bit start).
 - Layout of SMPTE 12M from memory; independent model in f12_models.py; RTL Z9, Z10 also at gate level
 - Rejected: sync search on the host (byte alignment lost on the link); a 12-ones run detector (sync is the only run of 12, but the 16-bit compare also checks the 0 1 after it)
 - Cost: 0 cells
@@ -3713,7 +3841,11 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-18
 
-- Formal gaps closed without touching src/ (review batch 2: REF-01, REF-02, REF-03). eth_rx: a_stat checks the status word against harness reference counters (bits in the byte, saturating byte count, CRC residue at the last byte boundary, a_cnt ties them to the RTL), a_ki_next the slot pointer step. top: the host-leg mux between the cut link, RX and feeder (a_hport_one / prio / mux) under the feeder's and link's proven contracts (feed a_host, link a_mem) as assumptions. link: a_rpword checks the SYNC / RDREG reply word against a register map written from HOSTIF 5 (0 for write-only and unlisted). 225 -> 232 properties, 319 -> 329 covers; 16 mutants aimed at the new properties (eth_rx 6, link 5, top 5), all caught: 327/332, the same 5 equivalents
+- Formal gaps closed without touching src/ (review batch 2: REF-01, REF-02, REF-03).
+  - eth_rx: a_stat checks the status word against harness reference counters (bits in the byte, saturating byte count, CRC residue at the last byte boundary, a_cnt ties them to the RTL), a_ki_next the slot pointer step.
+  - top: the host-leg mux between the cut link, RX and feeder (a_hport_one / prio / mux) under the feeder's and link's proven contracts (feed a_host, link a_mem) as assumptions.
+  - link: a_rpword checks the SYNC / RDREG reply word against a register map written from HOSTIF 5 (0 for write-only and unlisted).
+  - 225 -> 232 properties, 319 -> 329 covers; 16 mutants aimed at the new properties (eth_rx 6, link 5, top 5), all caught: 327/332, the same 5 equivalents
 - Rejected: a_stat as a copy of the RTL `status` expression (would prove nothing about len / CRC); proving the mux with real blocks (state explosion)
 - Cost: 0 cells
 - Affects: 10BASE-T RX, host link
@@ -3768,7 +3900,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-20
 
-- Final-review code and CI items. gds.yaml no longer starts on a change of the workflow file itself: the sign-off run is started by hand on the final commit, and gl_summary now fails when a test of the files did not run (as test.yaml does). freeze.yaml also checks info.yaml and runs on pull requests that touch src/ or info.yaml. fresh_clone_check.sh wants freeze and gds green on HEAD itself. doc_lint checks image sizes, table columns, heading links and the random-test and property counts; its NEW_TESTS is the number of tests newer than the shared counts line and goes back to 0 with it.
+- Final-review code and CI items. gds.yaml no longer starts on a change of the workflow file itself: the sign-off run is started by hand on the final commit, and gl_summary now fails when a test of the files did not run (as test.yaml does).
+  - freeze.yaml also checks info.yaml and runs on pull requests that touch src/ or info.yaml. fresh_clone_check.sh wants freeze and gds green on HEAD itself.
+  - doc_lint checks image sizes, table columns, heading links and the random-test and property counts; its NEW_TESTS is the number of tests newer than the shared counts line and goes back to 0 with it.
 - `Link.send` raises ValueError for an engine that is not 0-3: ESC + any other code is a command.
 - Rejected: a gds run per workflow edit (1 h 40 min, says nothing about the final commit).
 
@@ -3921,7 +4055,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-15
 
-- Gate 2 figures and numbers (docs only, no src/ change): info.md sign-off from GDS run 49389605957 (metrics.json read by range requests; same numbers as 48488557905, same `src/`); full.yaml default netlist = 49389605957 (src/ checked equal to tag rtl-freeze with `git diff`); the Ethernet RX block added to the three block diagrams (03_architecture.md, spec/arch.md as text, floorplan.jpeg as an added strip drawn with ImageMagick, noted in README and AI_USAGE); the floorplan was not redrawn from scratch because no drawing tool or source file exists in the repository.
+- Gate 2 figures and numbers (docs only, no src/ change): info.md sign-off from GDS run 49389605957 (metrics.json read by range requests; same numbers as 48488557905, same `src/`);
+  - full.yaml default netlist = 49389605957 (src/ checked equal to tag rtl-freeze with `git diff`);
+  - the Ethernet RX block added to the three block diagrams (03_architecture.md, spec/arch.md as text, floorplan.jpeg as an added strip drawn with ImageMagick, noted in README and AI_USAGE);
+  - the floorplan was not redrawn from scratch because no drawing tool or source file exists in the repository.
 - Affects: docs only
 - Rejected: reviewing every figure again
 
@@ -3929,7 +4066,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-15
 
-- Docs after the ARP-over-TAP merge (no src/ change): the README claims Ethernet 10BASE-T RX and TX in simulation with the INTEROP and CI links (it said not supported); all current-state citations move from the earlier Gate 2 run 48488557905 and the pre-Gate 2 run 47765044466 to 49389605957 (same `src/`, 41.1 %, setup 2.059 ns, 0 slew/cap); the IR-drop hand estimate is kept at its 10.0 mW inputs and scaled x 1.086 to the 10.86 mW of the Gate 2 run; docs/images/ethernet_concept.jpeg (MAC + RMII PHY chip) replaced by docs/images/ethernet.jpeg (MAC + digital PHY on the chip, analog parts on the Pmod), drawn with ImageMagick because no source file exists
+- Docs after the ARP-over-TAP merge (no src/ change): the README claims Ethernet 10BASE-T RX and TX in simulation with the INTEROP and CI links (it said not supported);
+  - all current-state citations move from the earlier Gate 2 run 48488557905 and the pre-Gate 2 run 47765044466 to 49389605957 (same `src/`, 41.1 %, setup 2.059 ns, 0 slew/cap);
+  - the IR-drop hand estimate is kept at its 10.0 mW inputs and scaled x 1.086 to the 10.86 mW of the Gate 2 run;
+  - docs/images/ethernet_concept.jpeg (MAC + RMII PHY chip) replaced by docs/images/ethernet.jpeg (MAC + digital PHY on the chip, analog parts on the Pmod), drawn with ImageMagick because no source file exists
 - Rejected: keeping the RMII drawing as 'concept'; removing the figure
 - Cost: docs only
 - Affects: Ethernet, README, INTERFACING
@@ -4091,7 +4231,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- External audit, review fixes (no src/, info.yaml or Criterion 6 file): README review of an outside tool's edits (PR #97: only checked rows kept); WRITEUP ARP rows -> run 49995903953; DIAGRAMS.md table cells escape `|` in diagrams/gen/package.py (the SVG text keeps the plain `|`); diagrams/gen/dg.py finds Inter in INTER_DIR, /usr/share/fonts/opentype/inter/, ~/.local/share/fonts/[inter/], else DejaVu Sans with a warning (output byte-identical when Inter is found); diagrams/gen/runs.py on the 50c9b86 runs; doc_lint DOCS + diagrams/*.md, docs/history/README.md, docs/ai/prompt-list/prompts.md, src_hardcaml/README.md, CLAUDE.md; NETLIST_EQUIV gate-level count 191/191 on 50c9b86.
+- External audit, review fixes (no src/, info.yaml or Criterion 6 file): README review of an outside tool's edits (PR #97: only checked rows kept); WRITEUP ARP rows -> run 49995903953;
+  - DIAGRAMS.md table cells escape `|` in diagrams/gen/package.py (the SVG text keeps the plain `|`);
+  - diagrams/gen/dg.py finds Inter in INTER_DIR, /usr/share/fonts/opentype/inter/, ~/.local/share/fonts/[inter/], else DejaVu Sans with a warning (output byte-identical when Inter is found); diagrams/gen/runs.py on the 50c9b86 runs;
+  - doc_lint DOCS + diagrams/*.md, docs/history/README.md, docs/ai/prompt-list/prompts.md, src_hardcaml/README.md, CLAUDE.md; NETLIST_EQUIV gate-level count 191/191 on 50c9b86.
 - Wording on the 1-word prefetch and jump folding stays (in the RTL, D018, D025); D438 removed only the pfm mode.
 - Rejected: escaping in protocols.py (would draw a backslash in the SVG); linting .claude/, sw/trial/template/ and the other history docs (tool configs, a template with placeholders, dated records).
 - Why: the audit found a split table row and a dead path that doc_lint did not read.
@@ -4101,7 +4244,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- Review of c92ac3c (docs only): README quick start runs `make formal B=arb T="prove cover"` (both tasks, summary printed, formal/RESULTS.md untouched, so the tree stays clean); snapshot table captioned "As of 50c9b86, src/ = tag rtl-freeze", power and netlist-equivalence rows marked Gate 2 netlist, process name sourced to gds.yaml; the Counts line stays as it is (doc_lint needs it equal in the four COUNT_DOCS, and FLEXIBILITY_TRIAL cites the final runs only there); test/README 191 in 32 files, test-par needs .venv, log locations; LOG_INDEX hardcaml run 50610249968 (50c9b86, manual dispatch).
+- Review of c92ac3c (docs only): README quick start runs `make formal B=arb T="prove cover"` (both tasks, summary printed, formal/RESULTS.md untouched, so the tree stays clean);
+  - snapshot table captioned "As of 50c9b86, src/ = tag rtl-freeze", power and netlist-equivalence rows marked Gate 2 netlist, process name sourced to gds.yaml;
+  - the Counts line stays as it is (doc_lint needs it equal in the four COUNT_DOCS, and FLEXIBILITY_TRIAL cites the final runs only there); test/README 191 in 32 files, test-par needs .venv, log locations;
+  - LOG_INDEX hardcaml run 50610249968 (50c9b86, manual dispatch).
 
 ### D553
 
@@ -4334,7 +4480,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-25
 
 - docs/ has a few complete pages instead of many small ones; text, tables, figures and links moved, none dropped.
-- New file <- old files: PROTOCOLS <- PROTOCOL_MATRIX, PROGRAMS_BY_PROTOCOL, PROGRAMS, CAPABILITY, FLEXIBILITY_TRIAL; WAVEFORMS <- new; WIRING <- INTERFACING, ETHERNET_PMOD; ARCHITECTURE <- ARCHITECTURE, DESIGN_RATIONALE, HOST_INTERFACE (chip side); ISA <- ISA_REFERENCE, ISA_CARD; SOFTWARE <- new; host side of HOST_INTERFACE; VERIFICATION <- VERIFICATION, COVERAGE, MUTATION, NETLIST_EQUIV, SDF_SIM, SIGROK, INTEROP, MARGIN; IMPLEMENTATION <- new; tools table of REPO_MAP; POWER <- POWER, IR_DROP; TIMING <- new; CYCLES; AREA <- new; cell tables of ARCHITECTURE; AI_USAGE <- AI_USAGE, ai/LLM_FAILURES, ai/PROMPTING_GUIDE; APPLICATIONS <- new; applications part of CAPABILITY; GETTING_STARTED <- new; DEMO_BOARD; README.md <- deliverables and file tree of REPO_MAP.
+- New file <- old files: PROTOCOLS <- PROTOCOL_MATRIX, PROGRAMS_BY_PROTOCOL, PROGRAMS, CAPABILITY, FLEXIBILITY_TRIAL; WAVEFORMS <- new; WIRING <- INTERFACING, ETHERNET_PMOD; ARCHITECTURE <- ARCHITECTURE, DESIGN_RATIONALE, HOST_INTERFACE (chip side);
+  - ISA <- ISA_REFERENCE, ISA_CARD; SOFTWARE <- new; host side of HOST_INTERFACE; VERIFICATION <- VERIFICATION, COVERAGE, MUTATION, NETLIST_EQUIV, SDF_SIM, SIGROK, INTEROP, MARGIN; IMPLEMENTATION <- new; tools table of REPO_MAP; POWER <- POWER, IR_DROP;
+  - TIMING <- new; CYCLES; AREA <- new; cell tables of ARCHITECTURE; AI_USAGE <- AI_USAGE, ai/LLM_FAILURES, ai/PROMPTING_GUIDE; APPLICATIONS <- new; applications part of CAPABILITY; GETTING_STARTED <- new; DEMO_BOARD;
+  - README.md <- deliverables and file tree of REPO_MAP.
 - Unchanged: DECISIONS, LOG_INDEX, LIMITS, WRITEUP, info.md, spec/, history/, trial_logs/, scenarios/, images/.
 - Older rows here and in history/ keep the old names.
 - Generated parts sit between markers (scripts/mdblock.py). doc_lint now checks every relative link and #anchor of every tracked .md file. scripts/ai_tokens.py adds tokens per terminal and model, totals only, from 2026-11-21 on (the older local logs are gone; the table of 20 Nov stays).
@@ -4434,7 +4583,8 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-25
 
-- README review: plain sentences without bold lead-ins or slogans, in README, template/ and the docs intros; no notice line, the team table names the judged version; both layout pictures in 1.1, the architecture drawing at the end of 1; protocols listed by class; section 1.5 is a table of who did what; viewer tips checked against the tools' source; top level as a `tree -L 1` code block from scripts/repo_tree.py; separate sections for running, licence, Tiny Tapeout terms and credits.
+- README review: plain sentences without bold lead-ins or slogans, in README, template/ and the docs intros; no notice line, the team table names the judged version; both layout pictures in 1.1, the architecture drawing at the end of 1;
+  - protocols listed by class; section 1.5 is a table of who did what; viewer tips checked against the tools' source; top level as a `tree -L 1` code block from scripts/repo_tree.py; separate sections for running, licence, Tiny Tapeout terms and credits.
 - No commands in README: they are in template/README.md, whose sections 3 and 4 now cover any existing protocol and its wiring.
 - Headings stop at the third level and tables have no inline HTML; docs/16_waveforms.md has one row per signal
 - Rejected: keep the quick start in README (two copies of the same commands)
@@ -5147,3 +5297,27 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: GitHub lists files by name, so the write-up stood last
 - Cost: links from outside to the former names end; the website sends its former addresses on
 - Affects: D562, D579, D652
+
+### D654
+
+2027-01-01
+
+- Every count and figure on the pages comes from one generated file, docs/numbers.json (user request): scripts/page_numbers.py makes it from the tests, proofs, programs, scenarios, the metrics of the final layout and docs/ci/results.yaml, and writes it into the pages, README's three tables and the drawing scripts.
+- docs/ci/results.yaml holds the results that only a run can give, each with its run id or command.
+- `./cleo.sh refresh-docs` writes everything that is generated and takes the place of `regenerate`. CI (docs.yaml) and doc_lint fail on a stale number, on a rule that matches nothing, and on a count that no rule covers.
+- Counts of tests on the pages are those of the tree, and link to the runs on main. Results on the netlist keep the number and the run they were measured in.
+- Records of a day (decisions, bugs, story, log index, 24_misc.md, design notes) keep the numbers of their day.
+- Rejected: hidden marks around each number (unreadable source, and the Tiny Tapeout datasheet would carry them); offsets for new tests in doc_lint.py (they hid the difference instead of removing it)
+- Reason: the same count was typed in up to 12 places
+- Affects: D543, D589, D626
+
+### D655
+
+2027-01-01
+
+- Style of all pages (user request): tables and bullets over paragraphs, no paragraph or list item over 480 characters (4 lines), no slogans, a fact once with links to it, every result with its file, test or run.
+- Statements that the chip is not manufactured stand once, in docs/17_limits.md and docs/08_verification.md, and not on every page. Each result still says whether it comes from simulation, proof, layout or the FPGA.
+- Long entries of this log and of the design notes were split into sub-items; their words are the same. doc_lint checks the length.
+- README has the order of the user: title, badges, layout, table of pages, then the design, one use, evidence, area, timing and power, limits, how to try it, licence, terms, acknowledgements, team.
+- Rejected: shortening the old entries (they are a record)
+- Affects: D585, D626

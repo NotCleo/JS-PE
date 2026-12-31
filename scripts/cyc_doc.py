@@ -131,8 +131,10 @@ def write():
     a('- One value = every sample of the run equal; the number of samples is in cycles.csv. A range is what this run '
       "showed, not a proven limit; proven limits are in the header of each program.")
     a("")
-    a("Contents: [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · " + " · ".join("[%s](#%s)" % (f, slug(f)) for f in fams[2:])
-      + " · [Load time of every program](#load-time-of-every-program)")
+    a("Contents:")
+    a("")
+    for f in ["Summary", "Start-up and loading"] + fams[2:] + ["Load time of every program"]:
+        a("- [%s](#%s)" % (f, slug(f)))
     a("")
     o += SUMMARY.split("\n")
     a("### Start-up and loading")

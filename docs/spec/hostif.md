@@ -13,7 +13,9 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 
 - Receive: H_RX passes the 2-FF synchronizer. The first clock in which it is low while idle is the start of a byte; bit i (0 = start, 1…8 = data, 9 = stop) is sampled B/2 + i·B clk later. The byte is accepted at the stop sample if stop = 1; the receiver can take a new start bit from the next clock. If stop = 0 the byte is dropped and the receiver waits until H_RX reads high before it looks for a start bit, so the rest of a break is never received as data (D044).
 - Transmit: exactly B clk per bit, bytes back to back while data is pending.
-- H_RDY is high (not ready) only when the parser is in the data state or has just received an `ESC` (the next byte may be a literal 0x1B), a stream is selected, and that stream's RX FIFO has fewer than 2 free entries. The host must stop within one byte after seeing it high (a hardware CTS input does); the second `ESC` of a literal is a data byte and waits for H_RDY like any other, so a byte sent late plus a literal can never overflow the FIFO (D080). Command bytes are always accepted, whatever H_RDY shows: to regain control of a blocked stream the host ignores H_RDY and sends `ESC STOP` (a host UART with hardware CTS holds back command bytes too, so it switches flow control off for that command).
+- H_RDY is high (not ready) only when the parser is in the data state or has just received an `ESC` (the next byte may be a literal 0x1B), a stream is selected, and that stream's RX FIFO has fewer than 2 free entries.
+  - The host must stop within one byte after seeing it high (a hardware CTS input does); the second `ESC` of a literal is a data byte and waits for H_RDY like any other, so a byte sent late plus a literal can never overflow the FIFO (D080).
+  - Command bytes are always accepted, whatever H_RDY shows: to regain control of a blocked stream the host ignores H_RDY and sends `ESC STOP` (a host UART with hardware CTS holds back command bytes too, so it switches flow control off for that command).
 - After `SEL e` H_RDY shows stream e from the clock after the stop sample of the `SEL` byte. A stream may have been left full, so the host samples H_RDY after that point before the first data byte: it leaves one byte time, or sends the `SEL` twice (D044).
 - There is no flow control toward the chip's transmitter. The host must buffer H_TX (UART receive ring ≥ 4 KB recommended).
 
@@ -42,7 +44,9 @@ RP2350 ↔ chip. Decisions D011, D016, D030, D031. Constants are in `isa.yaml` (
 | 0x74 | `SYNC` | - | no effect | `ESC 0xC4`, ID lo, ID hi |
 
 - An operation takes effect in the clock after the stop-bit sample of its last byte. `addr hi` and the engine field use their low bits only; other bits must be 0.
-- `STOP` against an injected instruction, two one-clock cases (defined behaviour, D086): an injected instruction that fires in the clock of the STOP pulse (the clock after the stop sample) completes with all its effects, as if it had fired one clock earlier; an injected `ld` granted in that clock is dropped, an injected `st` granted in that clock is written, with its base write-back. The `st` case cannot be reached through the link: an injected `ld`/`st` is granted within 4 clk of its `EXEC` pulse, or never if the engine owns no slot.
+- `STOP` against an injected instruction, two one-clock cases (defined behaviour, D086): an injected instruction that fires in the clock of the STOP pulse (the clock after the stop sample) completes with all its effects, as if it had fired one clock earlier;
+  - an injected `ld` granted in that clock is dropped, an injected `st` granted in that clock is written, with its base write-back.
+  - The `st` case cannot be reached through the link: an injected `ld`/`st` is granted within 4 clk of its `EXEC` pulse, or never if the engine owns no slot.
 - Memory access uses free memory slots (arch.md 2.2). A word is written when its second byte has arrived; with engines stopped this takes ≤ 1 clk. The link holds one pending write: if a slot does not become free before the next word is complete, the earlier word is lost and a link error is reported. This can only happen while all engines saturate their slots.
 - Only one reply is produced at a time: the host waits for the reply to `RDMEM`, `RDREG` or `SYNC` before sending another of these. A reply operation that arrives while a reply is still in progress replaces it: the byte on H_TX (and the second byte of a notice or stream escape) completes, the rest of the old reply is dropped, including words not yet read and a read in flight, and the new reply starts (D085).
 - Any other op value is ignored and reported as a link error.
@@ -147,7 +151,10 @@ The assembler emits: CLK (when the sources define `CLK_HZ`; all files must agree
 
 UART at 1 Mbaud full duplex moves 100 KB/s in each direction: 32 % of the slowest link setting. H_RDY stops the host with 2 FIFO entries in reserve, so no host byte is lost at any setting.
 
-Reload next to running engines (D088): a reply holds H_TX, and the streams of running engines wait behind it in their 4-entry TX FIFOs; a 1 Mbaud UART receiver fills its FIFO in 2 000 clk. While any engine runs, the load read-back therefore uses `RDMEM` of at most ⌊(200/B − 3)/2⌋ words (4, 11, 23 at B = 16, 8, 4), so that one reply plus the byte already on H_TX lasts (2n + 3)·10·B < 2 000 clk; the host waits for each reply before the next `RDMEM`. An engine streaming to the host faster than one byte per 500 clk must be stopped for a reload. Before the first write the host reads `EST0` to `EST3` with four `RDREG`, one at a time, each reply at most 6 bytes; from then until the reload ends it sends no `RDREG` and no `SYNC`.
+- Reload next to running engines (D088): a reply holds H_TX, and the streams of running engines wait behind it in their 4-entry TX FIFOs; a 1 Mbaud UART receiver fills its FIFO in 2 000 clk.
+- While any engine runs, the load read-back therefore uses `RDMEM` of at most ⌊(200/B − 3)/2⌋ words (4, 11, 23 at B = 16, 8, 4), so that one reply plus the byte already on H_TX lasts (2n + 3)·10·B < 2 000 clk; the host waits for each reply before the next `RDMEM`.
+- An engine streaming to the host faster than one byte per 500 clk must be stopped for a reload.
+- Before the first write the host reads `EST0` to `EST3` with four `RDREG`, one at a time, each reply at most 6 bytes; from then until the reload ends it sends no `RDREG` and no `SYNC`.
 
 ## 9. Errors
 

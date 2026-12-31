@@ -480,7 +480,7 @@ def v15_signoff():
             ("Result", [(6, "Checks → GDS", "Every number above comes from the run's metrics file")]),
             ("Note", [("i", "Rating", "50 MHz rated; Fmax ≈ 55.7 MHz is an estimate from the slack, not a run (D370)."),
                       ("i", "Proves", "The layout meets timing at three corners, matches its netlist and passes the foundry and Tiny Tapeout checks."),
-                      ("i", "Does not prove", "That the chip works: there is no silicon. The IR drop is that of the tile; power gate, pads, package and board are not modelled.")])],
+                      ("i", "Does not prove", "The behaviour of a manufactured chip. The IR drop is that of the tile; power gate, pads, package and board are not modelled.")])],
            "v15_signoff", f"docs/08_verification.md sections 2 and 4; gds run {GDS_GL} (final/metrics.json); D051, D370")
 
 
@@ -516,7 +516,7 @@ def v16_power():
                          (7, "Grid → analysis", "OpenROAD PSM, current of each cell; ideal sources at the ends of the 8 VPWR and 9 VGND straps that the TT multiplexer draws over the tile"),
                          (8, "Analysis → verdict", "0.805 mV VPWR, 0.595 mV VGND (limit 60 mV); fed at one die edge only 5.909 mV; every stripe ideal, as in the flow, 0.383 mV")]),
             ("Note", [("i", "Proves", "Activity-based power at two corners: the two 50 MHz loads are within 4.2 % of the flow's figure; the drop in the tile's grid is far below the limit."),
-                      ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the TT power gate and chip grid, pads and board, di/dt or decap. No silicon.")])],
+                      ("i", "Does not prove", "Glitch power (zero-delay simulation: logic is a lower bound), the TT power gate and chip grid, pads and board, di/dt or decap.")])],
            "v16_power", f"docs/15_power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; power run {POWER}; gds run {GDS_SIGNOFF}; .github/workflows/irdrop.yaml; D370, D453, D636")
 
 
@@ -808,7 +808,7 @@ def v24_overview():
                                     (15, "Sign-off", "STA at 3 corners, DRC, LVS, antenna, TT precheck"),
                                     (16, "Power, IR drop", "Power from workloads; drop in the power grid")]),
             ("Note", [("i", "Shared weak point", "ISS and RTL come from one reading of the spec; independent bus models, formal properties and reviews are the counterweight."),
-                      ("i", "Does not prove", "That the chip works (no silicon), anything analog, Ethernet or USB on a real link, measured timing margins.")])],
+                      ("i", "Does not prove", "Anything analog, Ethernet or USB on a real link, measured timing margins.")])],
            "v24_overview", "docs/08_verification.md sections 1, 2, 7 and 9; diagrams 1–22")
 
 

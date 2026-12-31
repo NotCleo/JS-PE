@@ -4,7 +4,7 @@
 - Each protocol is a program. A host loads it over three pins, and a new one replaces it without a new chip.
 - Four engines run at the same time, so one chip can hold two or more protocols, or a bridge between them.
 - The chip has 8x4 tiles on IHP SG13 CMOS5L and is rated for a 50 MHz clock.
-- There is no silicon yet. Every result on this page comes from simulation, proofs and layout tools.
+- Every result on this page comes from simulation, proofs and layout tools.
 
 ## How it works
 
@@ -46,7 +46,7 @@ Everything else is in the [repository](https://github.com/NotCleo/JS-PE/).
 - At another clock, also call `machine.freq(f, f)` with `f = machine.freq()`. The loader refuses a program built for a different clock.
 - Ethernet needs 40 MHz: `tt.clock_project_PWM(40_000_000)`, and `eth_tx.s` assembled with `-D CLK_HZ=40000000`.
 - `host/examples/eth_arp.py` sends an ARP request and reads a frame back. With `LOOP = 1` it needs no extra hardware.
-- None of the demos has run on a board. They were checked in simulation.
+- The demos were checked in simulation, not on a board.
 
 ## External hardware
 

@@ -7,12 +7,11 @@ tt-gds-action `ttihp27a`, LibreLane 3.1.0.dev4, PDK ihp-sg13 89d42ee (sg13cmos5l
 
 ## 1. Which SDC
 
-No project SDC exists. The log says "'PNR_SDC_FILE' is not defined. Using generic fallback SDC" (same for
-`SIGNOFF_SDC_FILE`), so every OpenROAD step and sign-off STA read LibreLane's generic `base.sdc` (package `librelane/scripts`), filled from the PDK's
-`libs.tech/librelane/config.tcl` (`config.json` sets none of these variables). Synthesis (ABC) used its own
-`synthesis.abc.sdc` from the same values. The final written SDC holds exactly: `create_clock`, clock transition,
-uncertainty, `set_propagated_clock`, ±5 % derate, `set_max_fanout 10`, 18 input delays, 24 output delays, 24 loads,
-19 driving cells. No `set_false_path`, `set_multicycle_path`, `set_max_delay`, `set_case_analysis`, `set_disable_timing`.
+- No project SDC exists. The log says "'PNR_SDC_FILE' is not defined.
+- Using generic fallback SDC" (same for `SIGNOFF_SDC_FILE`), so every OpenROAD step and sign-off STA read LibreLane's generic `base.sdc` (package `librelane/scripts`), filled from the PDK's `libs.tech/librelane/config.tcl` (`config.json` sets none of these variables).
+- Synthesis (ABC) used its own `synthesis.abc.sdc` from the same values.
+- The final written SDC holds exactly: `create_clock`, clock transition, uncertainty, `set_propagated_clock`, ±5 % derate, `set_max_fanout 10`, 18 input delays, 24 output delays, 24 loads, 19 driving cells.
+- No `set_false_path`, `set_multicycle_path`, `set_max_delay`, `set_case_analysis`, `set_disable_timing`.
 
 Design facts the review relies on (checked in RTL): one clock, `posedge clk` only (no `negedge` in `src/`); every pad
 input goes only into synchronizer stage `s1` (src/jspe_pins.v line 32); `rst_n` only into `rst_s[0]`
@@ -40,13 +39,10 @@ the reports); `ena` is unused; `uo_out`, `uio_out`, `uio_oe` come straight from 
 
 ## 3. Tiny Tapeout mux and pad path
 
-The SDC ends at the tile pins; the TT mux, the pads and the board are outside it (TT closes them at chip level). Our
-budget for them is the estimate in requirements.md (≈ 10 ns pad + mux round trip, no silicon). STA doesn't need it
-because no interface is synchronous to `clk` outside the chip. The host link is 8N1 sampled at the middle of each
-4/8/16-clk bit (hostif.md 1). Protocol pins pass the 2-FF synchronizer and are handled by programs that count `clk`
-cycles. Pad and mux delay, and pin-to-pin skew (which can move one pin's capture by 1 clk), enter the protocol reaction
-budgets (pins.md, 03_architecture.md: 70-90 ns reaction floor), not the SDC. The clock's own pad and mux insertion delay
-is common to all sinks and cancels.
+- The SDC ends at the tile pins; the TT mux, the pads and the board are outside it (TT closes them at chip level). Our budget for them is the estimate in requirements.md (≈ 10 ns pad + mux round trip).
+- STA doesn't need it because no interface is synchronous to `clk` outside the chip. The host link is 8N1 sampled at the middle of each 4/8/16-clk bit (hostif.md 1). Protocol pins pass the 2-FF synchronizer and are handled by programs that count `clk` cycles.
+- Pad and mux delay, and pin-to-pin skew (which can move one pin's capture by 1 clk), enter the protocol reaction budgets (pins.md, 03_architecture.md: 70-90 ns reaction floor), not the SDC.
+- The clock's own pad and mux insertion delay is common to all sinks and cancels.
 
 ## 4. Findings, ranked (no change made; each needs your call)
 
