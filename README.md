@@ -80,6 +80,15 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | 10BASE-T | 10 Mbit/s at 40 MHz |
 | JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
 
+### Several protocols at once
+
+Four engines share 512 words of memory, the pads and one clock, so not every pair fits. [What each program uses](docs/budgets.md) lists engines, pads, memory, clock and margins of every program.
+
+- **Run the fit checker before you combine programs**: `./cleo.sh fit uart_tx uart_rx spi_ctrl`. It names every clash.
+- **Heavy**: 10BASE-T transmit fills the memory with its frame buffer and needs 20 or 40 MHz; USB needs 48 MHz. USB device and host, MII, LPC and S/PDIF transmit leave no memory slot for another program.
+- **The slot map** can change only while all engines are stopped. An engine with fewer slots waits longer for memory, so check every program again.
+- **Late edges**: I2S in both directions at 48 kHz needs the slot map 0,1,0,1; an SPI controller waits 8 clocks from CS to the first SCK edge; for the SPI monitor CS rises 2 clocks or more after the last SCK edge.
+
 ## Documentation
 
 | What | Where | Gallery |
@@ -91,6 +100,7 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | Instruction set on a card | [two-page PDF](docs/isa_card.pdf) | [formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
 | Host interface | [chip side](docs/architecture.md#10-host-link-chip-side), [host library](docs/software.md#5-host-library-hostjspepy) | [host stack](https://notcleo.github.io/cleo-gallery/#s02_host_stack) |
 | Protocols: rates, options, tests | [every protocol](docs/protocols.md#2-every-protocol) | [protocols](https://notcleo.github.io/cleo-gallery/#protocols) |
+| Combine protocols: what each one uses | [budgets and fit checker](docs/budgets.md) | - |
 | Uses: sensor, controller, monitor, bridge | [applications](docs/applications.md) | [applications](https://notcleo.github.io/cleo-gallery/#applications) |
 | Flexibility trial | [rules and results](docs/protocols.md#8-flexibility-trial) | [trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | Try it, start here | [guide](template/README.md) | [getting started](https://notcleo.github.io/cleo-gallery/#getting-started), [video](https://notcleo.github.io/cleo-gallery/#video) |

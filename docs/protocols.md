@@ -1477,6 +1477,8 @@ Scenario files, all passing on the ISS with `make scenario S=<file>` ([scenarios
 
 ## 4. Combinations that have been run together
 
+These have been tested with traffic. For any other combination run `./cleo.sh fit <programs>` first: [what each program uses, and which pairs fit](budgets.md).
+
 | Image | Engines | Where tested |
 |---|---|---|
 | uart_frm + uart_brk / uart_gap; uart_hd + uart_md; irda_tx + irda_rx; iso7816 + lin_resp; uart_gap + uart_maj | E0, E1 | [test/test_uart_family.py](../test/test_uart_family.py) (R) |
@@ -1508,6 +1510,8 @@ Scenario files, all passing on the ISS with `make scenario S=<file>` ([scenarios
 
 ## 5. Building an image
 
+`./cleo.sh fit <programs>` finds free engines and addresses and prints the command to assemble them ([budgets, section 1](budgets.md#1-check-a-combination)). The assembler alone does not see two users of the CRC unit or of a signal flag.
+
 ```sh
 # one program (512 words by default; --mem 128 for the flop fallback)
 python sw/jspe_asm.py docs/spec/programs/uart_tx.s -o uart_tx
@@ -1527,6 +1531,7 @@ python sw/jspe_asm.py -D spi_tgt.s:ENG=3 -D spi_tgt.s:ORG=64 docs/spec/programs/
 2. Put `.deadline` after every guarded instruction whose follow-up is timing-critical and `.assume armed` where a wait is guaranteed by the protocol; the assembler fails the build if a path is too slow.
 3. Add an ISS test in `sw/tests/` against an independent model, then a cocotb lockstep test in `test/`.
 4. Add its rows to [section 2](#2-every-protocol) and to its family in [section 3](#3-families).
+5. Run `./cleo.sh budgets`, so that it appears in the [budget table](budgets.md#4-budget-of-every-program); CI fails if the table is stale.
 
 ## 7. Row counts, programs without a demo, notes
 

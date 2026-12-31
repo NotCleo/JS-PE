@@ -23,6 +23,7 @@
 | [isa.md](isa.md) | every opcode, guard, register and directive | How do I read or write a program? |
 | [isa_card.pdf](isa_card.pdf) | the instruction set on a short card | What was that opcode again? |
 | [protocols.md](protocols.md) | 130 rows of program and role: size, rate, options, tests, demo | Can it speak my protocol, how fast, and how was it tested? |
+| [budgets.md](budgets.md) | engines, pads, memory, slots, clock and margin of every program; [every pair](budget_pairs.csv) | What fits on the chip together? |
 | [demo_new_protocol.md](demo_new_protocol.md) | a game controller bus added after the freeze, every command with output and time | How do I add a protocol, and does that work? |
 | [limits.md](limits.md) | everything we do not claim, with the reason | What can it not do? |
 

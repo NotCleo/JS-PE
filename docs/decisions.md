@@ -5029,3 +5029,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: the board's code had never run in the board's language
 - Cost: about 500 lines of test code, one CI job
 - Affects: D226, D260
+
+### D648
+
+2026-12-31
+
+- [docs/budgets.md](budgets.md): engines, pads, words, slot share, clock, tightest deadline margin and possible neighbours of every program, written by scripts/budgets.py from the assembler; `--check` in `make check` and docs.yaml.
+- scripts/fit.py (`./cleo.sh fit`): says whether programs fit together. It moves engines and addresses, never pads, and assembles the result. It also finds what the assembler does not: two users of the CRC unit, of a signal flag or of the feeder, a program that listens to a pad another one drives, and a slot map with longer waits than the program was written for.
+- Rejected: the same checks in the assembler (its file is frozen, and it cannot know that a shared pad is wanted); a list of partners in each cell of the table (112 names); all groups of three and four (millions)
+- Reason: the numbers were spread over 113 headers, and several clashes showed up only as wrong data
+- Cost: about 1 000 lines of Python and tests, half a minute more in `make check`
+- Affects: D567, D618, D627

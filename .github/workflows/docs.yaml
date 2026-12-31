@@ -30,6 +30,8 @@ jobs:
           ./cleo.sh list
           ./cleo.sh check
           ./cleo.sh run-protocol PROTOCOL=uart_tx BACKEND=iss
+          ./cleo.sh fit uart_tx uart_rx spi_ctrl
+          ! ./cleo.sh fit spi_ctrl sd_spi
           ./cleo.sh scenario BACKEND=iss
           ./cleo.sh new-protocol NEW=ci_example BACKEND=iss
           T
@@ -93,6 +95,10 @@ jobs:
       # D592: program sizes and load times follow the programs, the assembler and the loader
       - name: program sizes
         run: python scripts/program_sizes.py --check
+
+      # D648: docs/budgets.md follows the programs and the fit checker
+      - name: budgets
+        run: python scripts/budgets.py --check
 
       # the tables and charts of docs/log_index.md follow docs/ci/runs.csv
       - name: CI statistics

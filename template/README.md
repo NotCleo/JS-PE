@@ -614,6 +614,17 @@ The untouched files already pass their tests: they send bytes as a UART at 1 Mbi
 
 What each line of these files does: [protocol/README.md](protocol/README.md). To start from a program close to yours, look in [protocols](../docs/protocols.md).
 
+**Before you run it next to another program**, check that both fit:
+
+```sh
+./cleo.sh fit uart_tx uart_rx spi_ctrl
+```
+
+- It names every clash of pads, memory, slots, clock, signal flags and the CRC unit, and checks each `.deadline` in the combined image.
+- Fill in the `budget` line of the header. [What every program uses](../docs/budgets.md) also lists the heavy ones: 10BASE-T, USB, MII, LPC and S/PDIF transmit.
+- The slot map can change only while all engines are stopped, and an engine with fewer slots waits longer for memory.
+- Give every guard with a time limit a `.deadline`. Without one the checker cannot tell whether your program is still fast enough.
+
 ### 6.3 Assemble it
 
 ```sh

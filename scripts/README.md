@@ -18,6 +18,8 @@
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
 | [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table; `--quick` takes about a minute | by hand, workspace workflow |
 | [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
+| [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [budgets.md](../docs/budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
+| [fit.py](fit.py) | says whether a list of programs fits on the chip together, and why not | [cleo.sh](../cleo.sh), budgets.py |
 | [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
