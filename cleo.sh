@@ -28,6 +28,8 @@ tasks() { :
 # == protocols
 # run assemble          # 1 s       | python       | assemble PROTOCOL: its words, engines and deadlines
 # run new-protocol      # 30 s      | python suite | make the files of a new protocol called NEW, then assemble and test it
+# run fit               # 2 s       | python       | do these programs fit on the chip together: ./cleo.sh fit uart_tx uart_rx spi_ctrl (docs/budgets.md)
+# run budgets           # 30 s      | python       | write the tables of docs/budgets.md again after a change to a program
 # run verify-existing   # 50 min    | python suite | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
 # run verify-new        # 3 min     | python suite | the same for your protocol NEW
 # run custom-verify     # 30 s      | python suite | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
@@ -87,6 +89,8 @@ tasks() { :
 # =========================================== SETTINGS ==========================================
 PROTOCOL=uart_tx                    # a program of docs/spec/programs/, without .s
 NEW=myproto                         # the name of your own protocol: letters, digits and _
+PROGRAMS="uart_tx uart_rx"          # what the task fit puts together: names of programs or paths of .s files
+SLOTS=                              # slot map for the task fit, such as 0,1,0,1; empty: the one the programs ask for
 SCENARIO=scenarios/uart_echo.yaml   # a file of scenarios/, or your own
 VCD=                                # task scenario on the RTL: record the pads in this file
 APP=sensor                          # the use that the task application runs
@@ -116,10 +120,10 @@ done
 cd "$(dirname "$SELF")" || exit 1
 ROOT=$PWD SELF=$PWD/$(basename "$SELF")
 GUIDE="template/README.md section 11, https://github.com/NotCleo/JS-PE/blob/main/template/README.md#11-troubleshooting"
-NAMES="PROTOCOL NEW SCENARIO VCD APP EXAMPLE BACKEND FAULTS BLOCK MODULE SLOW SEED SEEDS RUN TEST CORNER CLK_HZ J LOCK"
+NAMES="PROTOCOL NEW PROGRAMS SLOTS SCENARIO VCD APP EXAMPLE BACKEND FAULTS BLOCK MODULE SLOW SEED SEEDS RUN TEST CORNER CLK_HZ J LOCK"
 unset PYTHONPATH                    # another toolchain's packages break pytest
 DRY='' YES='' QUIET='' VERBOSE='' DOCKER='' SETUP='' ALL='' LOGDIR=$ROOT/build/logs ARGS=$*
-GIVEN='' HINT='' TASK_PID='' SIG='' REST=()
+GIVEN='' HINT='' TASK_PID='' SIG='' REST=() FIT=()
 in_list() { [[ " $2 " == *" $1 "* ]]; }
 # shellcheck source=scripts/cleo_lib.sh
 . scripts/cleo_lib.sh
@@ -246,6 +250,8 @@ settings() {  # the settings a task reads
     assemble) echo PROTOCOL CLK_HZ ;;
     run-protocol | verify-existing) echo PROTOCOL BACKEND CLK_HZ J LOCK ;;
     new-protocol | verify-new) echo NEW BACKEND CLK_HZ J LOCK ;;
+    fit) echo PROGRAMS SLOTS CLK_HZ ;;
+    budgets) echo J ;;
     custom-verify) echo NEW PROTOCOL BACKEND J LOCK ;;
     scenario) echo SCENARIO BACKEND VCD ;;
     application) echo APP BACKEND J LOCK ;;
@@ -379,6 +385,19 @@ task_new_protocol() {
   on_rtl "test_trial_$NEW"
   [ -z "$new" ] || say "The template is a working UART sender. Now change docs/spec/programs/${NEW}_design.md, then $NEW.s, then the tests: template/README.md section 6."
   return 0
+}
+
+task_fit() {
+  local c
+  [ ${#FIT[@]} -gt 0 ] || read -ra FIT <<< "$PROGRAMS"
+  c="python3 scripts/fit.py$(printf ' %q' "${FIT[@]}")${SLOTS:+ --slots $SLOTS}${CLK_HZ:+ --clk $CLK_HZ}"
+  HINT="each line above is one reason, with the option that helps if there is one; docs/budgets.md section 1"
+  step "FITS, with the options to assemble them; or DOES NOT FIT, with every reason" "$c"
+}
+
+task_budgets() {
+  HINT="the message names the program that does not assemble"
+  step "every program and every pair counted; commit docs/budgets.md and docs/budget_pairs.csv" "python3 scripts/budgets.py -j $J"
 }
 
 task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
@@ -887,6 +906,7 @@ valid() {  # settings go into commands, so only plain values are allowed
   [[ $J =~ ^[1-9][0-9]*$ ]] || wrong "J=$J: a number of 1 or more"
   [[ $SEED =~ ^[0-9]+$ && $SEEDS =~ ^[1-9][0-9]*$ ]] || wrong "SEED=$SEED SEEDS=$SEEDS: numbers"
   [[ $RUN =~ ^[0-9]*$ ]] || wrong "RUN=$RUN: the number of a layout run, or empty"
+  [[ $SLOTS =~ ^([0-3](,[0-3]){3})?$ ]] || wrong "SLOTS=$SLOTS: the engines of the four slots, such as 0,1,0,1, or empty"
   [[ $CLK_HZ =~ ^[0-9]*$ ]] || wrong "CLK_HZ=$CLK_HZ: a number in Hz, or empty"
   [[ $BACKEND =~ ^(iss|rtl)$ ]] || [[ $BACKEND = board && " $* " == *" scenario "* ]] || wrong "BACKEND=$BACKEND: iss or rtl (board for the task scenario)"
   if [ -n "$VCD" ]; then case $VCD in /*) ;; *) VCD=$CALLER/$VCD ;; esac; fi
@@ -921,7 +941,21 @@ while [ $# -gt 0 ]; do
     *)
       if ! is_task "$a"; then wrong "no task '$a'; ./cleo.sh list shows them all"; fi
       QUEUE+=("$a")
-      case $a in shell | make) REST=("$@"); set -- ;;  # the rest is the command
+      case $a in
+        fit) rest=()  # programs and options of scripts/fit.py; flags and settings of this script stay
+          while [ $# -gt 0 ]; do
+            case $1 in
+              SLOTS=* | CLK_HZ=* | PROGRAMS=* | --yes | -y | --dry-run | -n | --docker | --setup | --verbose | -v | --quiet | -q | --log=*) rest+=("$1") ;;
+              --log) rest+=("$1" "${2:-}"); [ $# = 1 ] || shift ;;
+              -D | -o | --wired | --slots | --clk) FIT+=("$1" "${2:-}"); [ $# = 1 ] || shift ;;
+              /*) FIT+=("$1") ;;
+              *) if [ ! -e "$1" ] && [ -f "$CALLER/$1" ]; then FIT+=("$CALLER/$1"); else FIT+=("$1"); fi ;;
+            esac
+            shift
+          done
+          set -- ${rest[@]+"${rest[@]}"}
+          [ ${#FIT[@]} = 0 ] || PROGRAMS=${FIT[*]} ;;
+        shell | make) REST=("$@"); set -- ;;  # the rest is the command
         setup) while [ $# -gt 0 ] && in_list "$1" "$ALL_PARTS"; do REST+=("$1"); shift; done ;; esac ;;
   esac
 done

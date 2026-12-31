@@ -4,6 +4,7 @@ What is not claimed for Cleo, and why.
 
 - The CI run behind each number: [log_index.md](log_index.md).
 - The limits of each program: [protocols](protocols.md).
+- What does not fit on the chip together: [budgets](budgets.md).
 
 ## Hardware
 

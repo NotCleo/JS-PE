@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 119.** Everything meant for a user has a task: 62 scripts and board examples, 42 make targets, 15 workflows.
+- **Reachable: 121.** Everything meant for a user has a task: 64 scripts and board examples, 42 make targets, 15 workflows.
 - **Internal: 50.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -27,6 +27,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [host/examples/ws2812.py](../../host/examples/ws2812.py) | `board` |
 | [host/scenario.py](../../host/scenario.py) | `scenario` |
 | [scripts/area.py](../../scripts/area.py) | `area` |
+| [scripts/budgets.py](../../scripts/budgets.py) | `budgets` |
 | [scripts/ci_stats.py](../../scripts/ci_stats.py) | `docs`, `regenerate` |
 | [scripts/cycles.py](../../scripts/cycles.py) | `cycle-tables` |
 | [scripts/diagrams/bench.py](../../scripts/diagrams/bench.py) | `diagrams` |
@@ -35,6 +36,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/doc_lint.py](../../scripts/doc_lint.py) | `docs` |
 | [scripts/equiv.py](../../scripts/equiv.py) | `equiv` |
 | [scripts/files_index.py](../../scripts/files_index.py) | `docs`, `regenerate` |
+| [scripts/fit.py](../../scripts/fit.py) | `fit` |
 | [scripts/formal_prog.py](../../scripts/formal_prog.py) | `docs`, `regenerate` |
 | [scripts/fresh_clone_check.sh](../../scripts/fresh_clone_check.sh) | `fresh-clone` |
 | [scripts/gds_file.py](../../scripts/gds_file.py) | `delay-test`, `power` |

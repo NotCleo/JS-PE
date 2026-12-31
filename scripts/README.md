@@ -21,6 +21,8 @@
 | [cleo_lib.sh](cleo_lib.sh) | output, logs, questions and stopping of child jobs; needs only bash 3.2 | [cleo.sh](../cleo.sh), workspace_check.sh |
 | [cleo_setup.sh](cleo_setup.sh) | finds out what the computer has and installs the rest, as listed in [setup.conf](../tools/setup.conf) | `./cleo.sh setup` |
 | [check_packages.py](check_packages.py) | compares the installed Python packages with requirements.lock | [cleo.sh](../cleo.sh), workspace_check.sh |
+| [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [budgets.md](../docs/budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
+| [fit.py](fit.py) | says whether a list of programs fits on the chip together, and why not | [cleo.sh](../cleo.sh), budgets.py |
 | [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
