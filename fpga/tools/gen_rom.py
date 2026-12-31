@@ -136,6 +136,7 @@ def main_a(p):
         p.ctl(5, s)
         p.at(no)
     wait(p, PEER_GE, DONE_PASS, 1000, "deaf")
+    p.us(700)                                                    # both ILAs fill their 32768 samples and stop
     p.jmp("pfail", PEER_IS, DONE_FAIL)
     p.jmp("pskip", PEER_IS, DONE_SKIP)
     p.jmp("verdict")

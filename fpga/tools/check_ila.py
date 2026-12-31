@@ -43,8 +43,9 @@ def check(path):
     s = [x for x in map(fields, read(path)) if not x[2]]
     if not s:
         return path, False, "no samples"
-    if any(b[0] <= a[0] for a, b in zip(s, s[1:])):
-        return path, False, "clock numbers do not rise"
+    # a demo that was cut short is followed by the next one in the same buffer: only the first counts
+    cut = next((i for i in range(1, len(s)) if s[i][0] <= s[i - 1][0]), len(s))
+    s = s[:cut]
     chip, n, resets, lead, t0 = None, 0, 0, 0, 0
     for i, (t, demo, _, rst, out, ui, uio) in enumerate(s):
         if not rst:

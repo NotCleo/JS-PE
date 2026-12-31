@@ -52,6 +52,8 @@ def main(cap):
         good = path("good.csv", words + [end])
         r = check_ila.check(good)
         assert r[1], r
+        two = check_ila.check(path("two.csv", words[:500] + words))          # the buffer of a stopped demo and the next
+        assert two[1] and "500 samples" in two[2], two
         k = len(words) // 2
         for bit in (16, 24, 32, 0):                              # an output bit, or an input bit that Cleo reacts to
             ws = list(words)

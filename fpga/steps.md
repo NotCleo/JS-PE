@@ -37,7 +37,13 @@ Download the four files `arty.bit`, `arty.ltx`, `nexys_video.bit` and `nexys_vid
 
 **Both boards off, USB unplugged.** Use only the connectors JA and JB of both boards. Every wire goes to the same pin of the same connector on the other board.
 
-Looking at the connector from the board's edge, the upper row is pins 1 to 6 from right to left, the lower row 7 to 12. Pin 1 has a square pad.
+Pins of JA and JB, looking into the connector from the edge of the board:
+
+```text
+            left                        right
+upper row   6: 3.3 V   5: GND   4   3   2   1
+lower row  12: 3.3 V  11: GND  10   9   8   7
+```
 
 1. First the two ground wires.
 2. Then the other twelve.
@@ -144,7 +150,7 @@ cd JS-PE/fpga
 ./run.sh record
 ```
 
-Wait for `READY board A` and `READY board B`. Every demo that ends is saved under its number, `captures/d05_a.csv` for example. Wait for both `READY` lines before you start the next one. A demo run twice replaces its files.
+Wait for `READY board A` and `READY board B`. Every demo that ends is saved under its number, `captures/d05_a.csv` for example. Wait for both `READY` lines before you start the next one. A demo run twice replaces its files. During 1111 the demos follow each other faster than the captures can be saved, so some are missed; run the single demos for the captures.
 
 ## 9. The demos
 
