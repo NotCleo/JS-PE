@@ -48,6 +48,17 @@ jobs:
           docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
             bash -c 'pip install -q --disable-pip-version-check --require-hashes --no-build-isolation -r requirements.lock && ./cleo.sh demo-joybus'
 
+  # programs loaded and stopped while other engines run, on the simulator and the RTL (docs/demo_hotswap.md)
+  demo-hotswap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: simulator, RTL, timeline
+        run: |
+          docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
+            bash -c 'pip install -q --disable-pip-version-check --require-hashes --no-build-isolation -r requirements.lock && ./cleo.sh demo-hotswap'
+
   docs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20

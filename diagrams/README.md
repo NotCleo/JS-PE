@@ -50,6 +50,7 @@ What you can do with the chip on a bench or in a system. The two lm75 drawings a
 | [hil_ci](#scenario-files-one-yaml-run-on-iss-and-rtl-in-ci-board-plan-ready) | One YAML file runs on the simulator and the RTL and gives a board plan | [light](02_applications/hil_ci.light.svg), [dark](02_applications/hil_ci.dark.svg) | [hil_ci](https://notcleo.github.io/cleo-gallery/#hil_ci) |
 | lm75_read | How a Linux laptop reads a real LM75: program, kernel, drivers, SMBus controller, wires, registers | [light](02_applications/lm75_read.light.svg), [dark](02_applications/lm75_read.dark.svg) | in the [driver bench](../docs/driver_bench.md#1-how-it-works) |
 | lm75_bench | The same read on the driver bench, with a simulated Cleo in the place of the LM75 | [light](02_applications/lm75_bench.light.svg), [dark](02_applications/lm75_bench.dark.svg) | in the [driver bench](../docs/driver_bench.md#1-how-it-works) |
+| hotswap | Programs loaded, started and stopped while other engines run, on one time axis | [light](02_applications/hotswap.light.svg), [dark](02_applications/hotswap.dark.svg) | in the [hot-swap demo](../docs/demo_hotswap.md) |
 
 ## 03_protocols
 
