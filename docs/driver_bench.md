@@ -24,6 +24,44 @@
 7. Cleo answers, and its levels come back. The next edge waits for them.
 8. The bench records the value or error, the time, the kernel log and the wires. Then the fault goes away and the same operation runs again.
 
+### 1.1 How Linux reads a real LM75
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/02_applications/lm75_read.dark.svg">
+  <img alt="How a Linux laptop reads an LM75 temperature sensor: program, kernel, drivers, SMBus controller, wires, sensor and back" src="../diagrams/02_applications/lm75_read.light.svg">
+</picture>
+
+*One read of `temp1_input` on a laptop, from the program to the sensor's register and back: 25.0 °C. Full size: [light](../diagrams/02_applications/lm75_read.light.svg), [dark](../diagrams/02_applications/lm75_read.dark.svg).*
+
+- **1 to 2b.** The program calls `read()`. The kernel goes through sysfs to the hwmon core, which calls `lm75_read()`.
+- **3 to 5.** `lm75` asks regmap for register 0x00 (temperature). regmap asks the I2C core for a 16-bit word from address 0x48, and the core calls the bus driver `i2c-i801`.
+- **6.** `i2c-i801` writes address 0x91, command 0x00 and the start bit into the controller's registers. Then the task sleeps.
+- **7 to 20b.** The controller alone moves SCL and SDA: START, 0x90, 0x00, repeated START, 0x91. The sensor answers 0x19, 0x00. NACK and STOP end the transfer.
+- **21 to 22b.** The controller raises an interrupt. The handler clears the status and wakes the task, which reads the two bytes.
+- **23 to 27.** The word goes up again: bytes swapped to 0x1900, 50 half degrees, 25000, and the text "25000\n" in the program's buffer.
+
+The functions are those of Linux 6.12. The panel at the bottom of the figure says what is different in 7.0 and what was not verified.
+
+### 1.2 The same read on the bench
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/02_applications/lm75_bench.dark.svg">
+  <img alt="The driver bench: the same Linux drivers in a virtual machine, with a simulated Cleo in the place of the LM75" src="../diagrams/02_applications/lm75_bench.light.svg">
+</picture>
+
+*The bench's healthy read of the lm75, 25.5 °C. The driver and everything above it are the same; Cleo stands in the place of the sensor. Full size: [light](../diagrams/02_applications/lm75_bench.light.svg), [dark](../diagrams/02_applications/lm75_bench.dark.svg).*
+
+- **0.** The bench writes one fault word into Cleo's memory. For a healthy read there is none.
+- **1 to 5.** Program, sysfs, hwmon core, `lm75`, regmap and I2C core as above. This adapter has no SMBus commands, so the core makes two plain I2C messages.
+- **6 to 8.** `i2c-gpio` makes each edge on two `gpio-sim` lines. `bridge.py` sees it as a trace event and sends it through the virtio-serial port to the host.
+- **9 to 11.** The wire model joins the guest's lines and Cleo's pins: a line is high only if nobody pulls it low. Cleo is clocked and `i2c_tgt.s` answers; the LM75 model supplies the bytes 0x19 and 0x80.
+- **12 to 13.** The new levels go back and become the pulls of the `gpio-sim` lines, which the driver reads.
+- **14.** Steps 6 to 13 repeat for every edge. Then the value goes up to the program as "25500\n".
+
+Both figures are drawn by the scripts in [scripts/diagrams/](../scripts/diagrams).
+
+### 1.3 Harness, versions and commands
+
 | Bus | Kernel part, unmodified | Our harness | Program on Cleo |
 |---|---|---|---|
 | I2C | `i2c-gpio`, `i2c-algo-bit`, on lines of `gpio-sim` | `cleo_glue.ko` creates the bus; `bridge.py` | [i2c_tgt.s](spec/programs/i2c_tgt.s) |

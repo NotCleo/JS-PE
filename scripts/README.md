@@ -22,6 +22,16 @@
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
 
+## Drawings of the driver bench
+
+They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/README.md#02_applications), or into the folder given as argument, and fail if texts, boxes or arrows collide. They need the packages in [requirements.txt](../requirements.txt), `fc-match` and the fonts Inter and DejaVu Sans Mono. `--png` also writes PNG copies.
+
+| Script | What it does | Called by |
+|---|---|---|
+| [diagrams/lm75_read.py](diagrams/lm75_read.py) | how Linux reads a real LM75, shown in the [driver bench](../docs/driver_bench.md#11-how-linux-reads-a-real-lm75) | by hand |
+| [diagrams/bench.py](diagrams/bench.py) | the [same read on the bench](../docs/driver_bench.md#12-the-same-read-on-the-bench) | by hand |
+| [diagrams/draw.py](diagrams/draw.py) | the drawing layer of both: text, boxes, arrows, colours, collision check | the two scripts above |
+
 ## Tests on the RTL and the netlist
 
 | Script | What it does | Called by |
