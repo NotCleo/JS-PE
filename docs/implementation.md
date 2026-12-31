@@ -230,7 +230,7 @@ How exact a UART has to be:
 | [test](../.github/workflows/test.yaml) | push that touches RTL, tests or<br>tools | system tests in lockstep with the<br>simulator, block tests | 12 to 15 min |
 | [verify](../.github/workflows/verify.yaml) | push that touches RTL, tools or<br>proofs | software tests, all proofs, equivalence<br>with the frozen RTL | 25 to 38 min |
 | [gds](../.github/workflows/gds.yaml) | push that touches<br>`src/` or `info.yaml`, or by hand | layout, precheck, gate-level tests,<br>viewer page | 1 h 40 min to 2 h 15 min |
-| [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner and<br>fast-corner delays | 2 h 20 min to 4 h 35 min |
+| [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner and<br>fast-corner delays | 2 h 20 min to 5 h 20 min |
 | [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or<br>by hand | final netlist equals RTL, 20 planted<br>errors | 4 to 9 min |
 | [power](../.github/workflows/power.yaml) | push that touches its scripts, or<br>by hand | power from simulated activity at three<br>corners | 10 to 23 min |
 | [irdrop](../.github/workflows/irdrop.yaml) | push that touches its scripts, or<br>by hand | IR drop of the final layout, three ways<br>to feed the tile | about 4 min |
