@@ -222,7 +222,7 @@ def d2_b(p):
     p.sync()
 
 
-# ---------------- D3 hot swap: the scenario of docs/demo_hotswap.md, with board B's Cleo and a console in logic as partners
+# ---------------- D3 hot swap: the scenario of docs/11_demo_hotswap.md, with board B's Cleo and a console in logic as partners
 # program -> (engine on A, options); joybus takes the engine and the words of spi
 HOT = {"uart": ("uart_tx.s", {"ENG": 0, "ORG": 0, "BAUD": 115200}), "spi": ("spi_tgt.s", {"ENG": 1, "ORG": 8}),
        "i2c": ("i2c_regs.s", {"ENG": 2, "ORG": 104, "NREG": 16, "RO": 8, "NOTIFY": 0, "TSU": 60}),

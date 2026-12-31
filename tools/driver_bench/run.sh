@@ -4,7 +4,7 @@
 #   run.sh vm [row, driver or bus ...]    I2C, SPI and USB rows in the guest     RUNS=2: how often each row runs
 #   run.sh openocd [test ...]             JTAG and SWD rows on the RTL           J=6: simulations at a time
 #   run.sh repro [i2c | usb | openocd]    the three findings without Cleo (repro/README.md)
-#   run.sh report                         tables of ../../docs/driver_bench.md from the results
+#   run.sh report                         tables of ../../docs/09_driver_bench.md from the results
 #   run.sh all | subset                   everything | one fault of each kind (the CI job)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd)

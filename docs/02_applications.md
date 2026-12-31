@@ -17,8 +17,8 @@ The two uses the competition describes come first. Every result is a simulation;
 
 | Application | What it does | Program or scenario | Test | Wiring | Diagram |
 |---|---|---|---|---|---|
-| [Sensor emulation](#2-sensor-emulation-cleo-as-an-i2c-sensor) | acts as an I2C sensor and stretches the clock on one chosen read | [i2c_tgt.s](spec/programs/i2c_tgt.s) with `FAULTS=1`; [i2c_sensor_stretch.yaml](../scenarios/i2c_sensor_stretch.yaml) | [ISS](../sw/tests/test_usecases.py), [RTL](../test/test_usecases.py) `test_a1_sensor_stretches_one_read` | [use_sensor](wiring.md#wire-use_sensor) | [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) |
-| [Controller reload](#3-controller-in-a-system-uart-spi-or-i2c-reloaded-as-needed) | controls a UART, an SPI and an I2C device in turn, with a new program each time and no reset | [uart_tx.s](spec/programs/uart_tx.s), [spi_ctrl.s](spec/programs/spi_ctrl.s), [i2c_ctrl.s](spec/programs/i2c_ctrl.s) | [ISS](../sw/tests/test_usecases.py), [RTL](../test/test_usecases.py) `test_a2_controller_reload` | [use_reload](wiring.md#wire-use_reload) | [controller_reload](../diagrams/02_applications/controller_reload.light.svg) |
+| [Sensor emulation](#2-sensor-emulation-cleo-as-an-i2c-sensor) | acts as an I2C sensor and stretches the clock on one chosen read | [i2c_tgt.s](spec/programs/i2c_tgt.s) with `FAULTS=1`; [i2c_sensor_stretch.yaml](../scenarios/i2c_sensor_stretch.yaml) | [ISS](../sw/tests/test_usecases.py), [RTL](../test/test_usecases.py) `test_a1_sensor_stretches_one_read` | [use_sensor](07_wiring.md#wire-use_sensor) | [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) |
+| [Controller reload](#3-controller-in-a-system-uart-spi-or-i2c-reloaded-as-needed) | controls a UART, an SPI and an I2C device in turn, with a new program each time and no reset | [uart_tx.s](spec/programs/uart_tx.s), [spi_ctrl.s](spec/programs/spi_ctrl.s), [i2c_ctrl.s](spec/programs/i2c_ctrl.s) | [ISS](../sw/tests/test_usecases.py), [RTL](../test/test_usecases.py) `test_a2_controller_reload` | [use_reload](07_wiring.md#wire-use_reload) | [controller_reload](../diagrams/02_applications/controller_reload.light.svg) |
 | [Driver test](#4-driver-and-firmware-test-for-other-devices) | plays the device a driver expects: sensor, flash, modem, CAN node, keyboard | [spi_flash.s](spec/programs/spi_flash.s), [can2b.s](spec/programs/can2b.s), [usb_ls.s](spec/programs/usb_ls.s), [usb_enum.yaml](../scenarios/usb_enum.yaml) | [SPI](../test/test_spi_family.py), [I2C](../test/test_i2c_family.py), [CAN](../test/test_can_family.py), [USB](../test/test_usb_ls.py) | as the protocol | [driver_test](../diagrams/02_applications/driver_test.light.svg) |
 | [Bus monitor](#5-bus-monitor) | listens on a live bus and never drives a pad | [i2c_mon.s](spec/programs/i2c_mon.s), [spi_mon.s](spec/programs/spi_mon.s), [uart_mon.s](spec/programs/uart_mon.s), [usb_sniff.s](spec/programs/usb_sniff.s); [uart_monitor.yaml](../scenarios/uart_monitor.yaml) | [I2C](../sw/tests/test_i2c_mon.py), [SPI](../sw/tests/test_spi_mon.py), [UART](../sw/tests/test_uart_mon.py), [USB](../sw/tests/test_usb_sniff.py) | bus lines to the input pads | [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg) |
 | [Protocol bridge](#6-protocol-bridge) | turns one bus into another inside the chip | [bridge_uart_spi.s](spec/programs/bridge_uart_spi.s), [bridge_i2c_uart.s](spec/programs/bridge_i2c_uart.s); [bridge_uart_spi.yaml](../scenarios/bridge_uart_spi.yaml) | [ISS](../sw/tests/test_bridge.py), [RTL](../test/test_bridge.py) | as the two protocols | [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg) |
@@ -59,7 +59,7 @@ The second use the competition describes: Cleo is the controller for real device
 - Assemble one image per protocol on the PC and copy them to the RP2350 with host/jspe.py.
 - Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.
 - Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.
-- To keep one protocol running while another engine changes its program, call load(path, keep=True): [hot-swap demo](demo_hotswap.md).
+- To keep one protocol running while another engine changes its program, call load(path, keep=True): [hot-swap demo](11_demo_hotswap.md).
 - Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL).
 - Example setup: the real devices.
 
@@ -80,7 +80,7 @@ The same idea as in [section 2](#2-sensor-emulation-cleo-as-an-i2c-sensor), for 
 - CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.
 - USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.
 - Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test.
-- Done in simulation with stock Linux drivers and OpenOCD: the [driver bench](driver_bench.md) gives each driver one fault at a time and records what it does.
+- Done in simulation with stock Linux drivers and OpenOCD: the [driver bench](09_driver_bench.md) gives each driver one fault at a time and records what it does.
 
 ## 5. Bus monitor
 

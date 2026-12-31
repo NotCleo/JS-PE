@@ -39,7 +39,7 @@ make -C test COCOTB_TEST_MODULES=test_uart    # the RTL tests of one module; wri
 surfer test/tb.fst                            # or: gtkwave test/tb.fst
 ```
 
-`make sigrok` lets a third-party decoder do the comparison: [verification](verification.md#14-sigrok-cross-check).
+`make sigrok` lets a third-party decoder do the comparison: [verification](08_verification.md#14-sigrok-cross-check).
 
 ## 3. Signals per protocol
 

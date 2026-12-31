@@ -1,6 +1,6 @@
 * EM4100: envelope detector and comparator
 * Does the detector follow the bits and not the carrier?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b rfid.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b rfid.cir
 B1 coil 0 V=(6+0.6*tanh(V(m)*10))*sin(785398.16*time)
 D1 coil env SCH
 R1 env 0 10k

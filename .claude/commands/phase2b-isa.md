@@ -2,7 +2,7 @@
 description: "Phase 2b (Fable): full spec of the chosen architecture, ISA, pins, host interface, paper programs, verification plan"
 ---
 Phase 2b. Approved candidate: $ARGUMENTS (if empty, use the recommendation in docs/history/arch_candidates.md).
-Read: CLAUDE.md, requirements.md, docs/history/arch_candidates.md, decisions.md. Write each file completely before starting the next; commit after each.
+Read: CLAUDE.md, requirements.md, docs/history/arch_candidates.md, 18_decisions.md. Write each file completely before starting the next; commit after each.
 
 1. docs/spec/arch.md: block diagram (text), every block's interface (ports, widths, handshake), cycle-level timing of the pipeline/sequencer, reset and reload behaviour, engine arbitration, memory map, area budget table per block (sum ≤70% of tile budget).
 2. docs/spec/isa.md: instruction formats, full encoding table, and for every instruction: syntax, encoding, semantics in pseudo-RTL, cycle count, effects on pins/flags/FIFOs/timers, illegal/undefined cases. Assembler syntax and directives.
@@ -10,6 +10,6 @@ Read: CLAUDE.md, requirements.md, docs/history/arch_candidates.md, decisions.md.
 3. docs/spec/pins.md: fixed host pins; per-demo pin maps for UART/SPI/I2C (controller and target); Pmod parts (pull-ups, level shift) needed.
 4. docs/spec/hostif.md: host link framing, commands, register map, load/run/stop/status, FIFO access, max bandwidth, error handling.
 5. docs/spec/programs/*.s: paper programs: uart_tx, uart_rx, spi_ctrl (modes 0–3), spi_tgt, i2c_ctrl (ACK/NACK, repeated START, stretching), i2c_tgt, and two protocols NOT designed in (e.g. ws2812, manchester or 1-wire). Header line per program: instruction count, cycles/bit, max rate at 50 MHz, engines used.
-   If any program needs hacks or exceeds the memory budget, fix the ISA first (log in decisions.md), then continue.
+   If any program needs hacks or exceeds the memory budget, fix the ISA first (log in 18_decisions.md), then continue.
 6. docs/spec/verif_plan.md: levels (ISS pytest, block cocotb, system lockstep RTL-vs-ISS, formal properties list per block, gate-level sim, STA), test list per protocol incl. error cases, done criteria.
 Update PROGRESS.md (Next: /phase3-review in a fresh session). Stop with a ≤10-line summary.

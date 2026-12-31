@@ -14,7 +14,7 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.061 ns of setup slack, and no c
 
 ## 1. Slack per corner
 
-Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) ([all sign-off numbers](verification.md#4-timing-physical-and-power-sign-off)).
+Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) ([all sign-off numbers](08_verification.md#4-timing-physical-and-power-sign-off)).
 
 | Corner | Setup, worst slack | Setup, register<br>to register | Hold, worst slack | Clock skew, setup<br>/ hold | Violations |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Static timing analysis after place and route with extracted parasitics (OpenSTA)
 
 - The chip has one clock domain and no clock gating.
 - The clock comes from the RP2350, and the host link's bit time is a whole number of clocks (16, 8 or 4), so both sides stay exact at any clock.
-- Setting the clock on the board: [wiring 7.4](wiring.md#74-clock).
+- Setting the clock on the board: [wiring 7.4](07_wiring.md#74-clock).
 
 ### Mixing clocks
 
@@ -119,7 +119,7 @@ Why not fewer than 4:
 | Next instruction after a fire, already prefetched | 1 clock | 20 ns |
 | Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks<br>for one engine alone | 40 to 100 ns |
 
-"Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([instruction set section 8](isa.md#8-static-arming-bound)).
+"Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([instruction set section 8](04_isa.md#8-static-arming-bound)).
 
 ## 4. How timing was closed
 
@@ -137,7 +137,7 @@ The clock period in the flow is 20 ns. The sign-off figures are those of [the fi
 - 60 MHz was a stretch goal (D007) and is not met. The slack gives about 55.7 MHz in the slow corner, an estimate.
 - Flow runs with a 16.67 ns period failed setup (D277).
 - The path from a pin to the pad register was cut by a register, which adds one clock of pad latency (D081).
-- Earlier layout runs and their slack: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
+- Earlier layout runs and their slack: [notes on layout runs](24_misc.md#layout-runs-before-the-final-one).
 
 ## 5. Cycle counts per scenario
 
@@ -158,7 +158,7 @@ Contents: [Summary](#summary) · [Start-up and loading](#start-up-and-loading) �
 
 ### Summary
 
-Per instruction class and path ([architecture section 6](architecture.md#6-cycle-timing), [instruction set section 10](isa.md#10-worked-timing-example))
+Per instruction class and path ([architecture section 6](03_architecture.md#6-cycle-timing), [instruction set section 10](04_isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -171,7 +171,7 @@ Per instruction class and path ([architecture section 6](architecture.md#6-cycle
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](protocols.md)).
+Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](05_protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|

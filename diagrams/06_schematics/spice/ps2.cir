@@ -1,6 +1,6 @@
 * PS/2: MOSFET level shifter per line
 * Does the shifter keep 5 V away from the pad and pass a low in both directions?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b ps2.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b ps2.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

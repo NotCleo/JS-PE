@@ -1,6 +1,6 @@
 # Cleo on two FPGA boards: a functional prototype, not the chip
 
-[Root README](../README.md) · [Steps at the boards](steps.md) · [Verification](../docs/verification.md) · [Limits](../docs/limits.md)
+[Root README](../README.md) · [Steps at the boards](steps.md) · [Verification](../docs/08_verification.md) · [Limits](../docs/17_limits.md)
 
 - Two Digilent boards run Cleo's own RTL and talk to each other over 12 jumper wires. Each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
@@ -24,7 +24,7 @@ D0 runs first after every connection. The other demos stay locked until it passe
 | 0000 | D0 wiring check, clock switch | every wire both ways; Cleo answers with its ID at 50 MHz, 48 MHz and 50 MHz again | signal quality |
 | 0001 | D1 UART, console to console | text typed in PuTTY goes through two Cleos and back at 1 Mbaud | other bit rates |
 | 0010 | D2 SWD | board A's Cleo as probe reads the ID and a memory word of a debug port played by board B's Cleo | a real microcontroller |
-| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/demo_hotswap.md) with real partners on wires | the comparison with a run alone, which is simulation |
+| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/11_demo_hotswap.md) with real partners on wires | the comparison with a run alone, which is simulation |
 | 0100 | D4 SPI display | a **real** SSD1306 display shows text sent by Cleo | reading over SPI |
 | 0101 | D5 all engines | I2C, SPI and UART both ways in one Cleo at the same time, on both boards | full bus load |
 | 0110 | D6 I2C, real and emulated | one reader program reads a **real** part, the ADAU1761 codec, then board A's Cleo as an ADT7420 temperature sensor | that a real ADT7420 is equal in every detail |

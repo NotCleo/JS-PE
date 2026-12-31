@@ -18,8 +18,8 @@ USE_TEXT = {
 
 
 def check(repo):
-    # every pin of a drawing must be in the row of the pin table (docs/wiring.md 6) it belongs to
-    t = open(os.path.join(repo, "docs", "wiring.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
+    # every pin of a drawing must be in the row of the pin table (docs/07_wiring.md 6) it belongs to
+    t = open(os.path.join(repo, "docs", "07_wiring.md")).read().split("| Protocol | INPUT `ui_in`", 1)[1].split("\n\n", 1)[0]
     table = {}
     for l in t.splitlines()[2:]:
         c = [v.strip() for v in l.strip("|").split("|")]
@@ -48,11 +48,11 @@ def build(out):
         need = "Parts: " + r["parts"].replace("`", "") + "."
         note = [r["note"] + "."] if r["note"] else []
         if r["key"] == "eth":
-            src = "docs/wiring.md"
+            src = "docs/07_wiring.md"
         reg.append(dict(folder="06_schematics", name=r["key"] + "_schematic", title="Schematic: " + ttl, steps=None, bullets=[need] + note, sources=src))
         reg.append(dict(folder="07_wiring", name=r["key"] + "_wiring", title="Wiring: " + ttl, steps=None, bullets=[need] + note, sources=src))
     for c in spice_circuits.CIRCUITS:
-        reg.append(dict(folder="06_schematics/spice", name=c["name"], title="SPICE: " + c["title"], steps=None, sources="docs/wiring.md",
+        reg.append(dict(folder="06_schematics/spice", name=c["name"], title="SPICE: " + c["title"], steps=None, sources="docs/07_wiring.md",
                         bullets=[c["question"], "Schematic and netlist: diagrams/06_schematics/spice/%s.asc and .cir" % c["name"]]))
     json.dump(reg, open(os.path.join(out, "_parts.json"), "w"), indent=1)
     return reg
@@ -61,6 +61,6 @@ def build(out):
 if __name__ == "__main__":
     out = sys.argv[1]
     bad = check(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-    print("\n".join(bad) or "every drawn pin is in the pin table of docs/wiring.md")
+    print("\n".join(bad) or "every drawn pin is in the pin table of docs/07_wiring.md")
     print(len(build(out)), "schematics, wiring guides and SPICE plots")
     sys.exit(1 if bad else 0)

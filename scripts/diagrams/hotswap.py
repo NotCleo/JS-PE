@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Timeline of the hot-swap demo (docs/demo_hotswap.md), drawn from a run of the demo on the simulator (about 20 s): when each
+# Timeline of the hot-swap demo (docs/11_demo_hotswap.md), drawn from a run of the demo on the simulator (about 20 s): when each
 # program was loaded, started and stopped, and every change of its pads. usage: hotswap.py [folder]
 import os
 import sys

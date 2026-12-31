@@ -5,7 +5,7 @@ What was checked, how, how to run it again, and what is still open.
 - Nothing has been tested on silicon or on a demo board: every protocol figure is from simulation. The simulator was written before the RTL.
 - The RTL must match it on all 24 output pad bits in every clock, and proofs, planted errors, gate-level runs and outside software check both.
 - For a quick view, read [section 2](#2-all-methods-in-one-table): every method, what it covers and what nobody has checked.
-- The plan is [docs/spec/verif_plan.md](spec/verif_plan.md); every CI run behind a number is in [log index](log_index.md).
+- The plan is [docs/spec/verif_plan.md](spec/verif_plan.md); every CI run behind a number is in [log index](23_log_index.md).
 
 - [1. Strategy in one paragraph](#1-strategy-in-one-paragraph)
 - [2. All methods in one table](#2-all-methods-in-one-table)
@@ -31,7 +31,7 @@ What was checked, how, how to run it again, and what is still open.
 - [22. Input edges one clock late](#22-input-edges-one-clock-late)
 
 - Results: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`, and [PROGRESS.md](../PROGRESS.md).
-- The CI runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
+- The CI runs behind the test counts: [counts and runs](24_misc.md#counts-and-runs).
 
 ## 1. Strategy in one paragraph
 
@@ -50,7 +50,7 @@ What was checked, how, how to run it again, and what is still open.
 <a id="2-methods"></a>
 <a id="20-all-methods-in-one-table"></a>
 
-Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.md). The name of a method opens its diagram.
+Counts and runs: [misc](24_misc.md#counts-and-runs) and the [log index](23_log_index.md). The name of a method opens its diagram.
 
 | Method | What it verifies | What it does not | Result | Command, details |
 |---|---|---|---|---|
@@ -73,20 +73,20 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [Timing analysis](../diagrams/04_verification/v15_signoff.light.svg) | setup and hold on every<br>path at three corners | wrong constraints | least setup 2.061 ns, hold 0.102 ns ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)) | in the layout run,<br>[section 4](#4-timing-physical-and-power-sign-off) |
 | [Simulation with delays](../diagrams/04_verification/v13_sdf.light.svg) | the same timing by<br>simulation, with our own<br>timing checker | paths these tests<br>do not use, the<br>typical corner | 10 of 10 runs at each<br>of two corners, no violation ([SDF timing run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)) | `make sdf`, [section 13](#13-gate-level-with-real-delays-sdf) |
 | [Layout checks](../diagrams/04_verification/v15_signoff.light.svg) | the layout can be made<br>and matches the netlist | function | DRC, LVS, antenna, Tiny Tapeout precheck: 0 errors | in the layout run |
-| [Power](../diagrams/04_verification/v16_power.light.svg) | power with real activity | glitches, the<br>board | 55 scenario workloads (+1 load workload) for 286 scenarios, three<br>corners ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)) | `make power-vcd`, [power](power.md) |
-| [Supply drop](../diagrams/04_verification/v16_power.light.svg) | the drop in the power<br>grid is below 5 % | a drop that<br>changes with<br>activity | OpenROAD, fed at the straps of the chip: 0.81 mV per net at<br>most, 1.37 mV for both = 0.11 % | `make ir-drop`, [power](power.md#ir-drop-verif_plan-9) |
+| [Power](../diagrams/04_verification/v16_power.light.svg) | power with real activity | glitches, the<br>board | 55 scenario workloads (+1 load workload) for 286 scenarios, three<br>corners ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)) | `make power-vcd`, [power](15_power.md) |
+| [Supply drop](../diagrams/04_verification/v16_power.light.svg) | the drop in the power<br>grid is below 5 % | a drop that<br>changes with<br>activity | OpenROAD, fed at the straps of the chip: 0.81 mV per net at<br>most, 1.37 mV for both = 0.11 % | `make ir-drop`, [power](15_power.md#ir-drop-verif_plan-9) |
 | [Timing margin](../diagrams/04_verification/v17_margin.light.svg) | how far a partner's<br>clock may be off | all other programs | UART and SPI receivers: no predicted point fails; CAN within<br>0.30 % of theory | `make margin`, [section 16](#16-timing-margin) |
 | [sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | outside decoders read<br>the same data | timing limits | 361 of 373 captures; the 12 failures are explained | `make sigrok`, [section 14](#14-sigrok-cross-check) |
 | [OpenOCD](../diagrams/04_verification/v19a_openocd.light.svg) | a real debugger drives<br>the JTAG and SWD targets<br>on the RTL | features it does<br>not use; real<br>cables | IDCODE found, memory read and written ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop`, [section 15](#15-interoperability-with-outside-software) |
 | [Linux USB](../diagrams/04_verification/v19b_usbip.light.svg) | the kernel finds the USB<br>low-speed device | the RTL: it runs<br>on the simulator | keyboard descriptors listed ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)) | `make interop-usbip`,<br>[section 15](#15-interoperability-with-outside-software) |
-| [Driver bench](../diagrams/02_applications/driver_bench.light.svg) | stock Linux drivers and<br>OpenOCD work with Cleo's<br>programs; its faults<br>reach them as meant | the RTL, except<br>for OpenOCD;<br>real bus speeds | every row the same in two runs, or the difference<br>is named ([results](driver_bench.md#2-results)) | `tools/driver_bench/run.sh all`,<br>[bench](../tools/driver_bench/README.md) |
+| [Driver bench](../diagrams/02_applications/driver_bench.light.svg) | stock Linux drivers and<br>OpenOCD work with Cleo's<br>programs; its faults<br>reach them as meant | the RTL, except<br>for OpenOCD;<br>real bus speeds | every row the same in two runs, or the difference<br>is named ([results](09_driver_bench.md#2-results)) | `tools/driver_bench/run.sh all`,<br>[bench](../tools/driver_bench/README.md) |
 | [Linux ARP and ping](../diagrams/04_verification/v19c_arp_tap.light.svg) | 10BASE-T receive and<br>transmit against Linux,<br>on the RTL | cables; traffic other<br>than ARP and `ping` | REACHABLE, `arping` and `ping` get their replies ([interop run](https://github.com/NotCleo/JS-PE/actions/runs/52768414960)) | `make interop-arp-rtl`,<br>[section 15](#15-interoperability-with-outside-software) |
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 7 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [FPGA prototype](../fpga/README.md) | the RTL on two boards, each<br>checking the other, against<br>real parts on them | the chip: speed, power,<br>pads, layout | built for both boards; every demo passes in a simulation of<br>both. **Not yet run on hardware** | `make fpga-check`, `make fpga-sim`,<br>[steps](../fpga/steps.md) |
-| [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
+| [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](05_protocols.md#8-flexibility-trial) |
 | Independent model | a second model, written<br>from the documents only,<br>equals the simulator on<br>24 pad bits in every clock | an error in the<br>documents; the<br>feeder and the<br>Ethernet receiver | 557 programs, 4.98 million clocks, no difference left; one register<br>differs from the documents (B109); 100 of 102 planted faults noticed | `./cleo.sh indep-model`,<br>[section 20](#20-independent-reference-model) |
-| Hot swap | a program runs as when<br>alone while others are<br>loaded, started and<br>stopped, on every pad<br>and clock | other sets of<br>programs; a board | 4 programs, 488 108 clocks on the RTL, 0 different; 2 planted mistakes found | `./cleo.sh demo-hotswap`,<br>[demo](demo_hotswap.md) |
+| Hot swap | a program runs as when<br>alone while others are<br>loaded, started and<br>stopped, on every pad<br>and clock | other sets of<br>programs; a board | 4 programs, 488 108 clocks on the RTL, 0 different; 2 planted mistakes found | `./cleo.sh demo-hotswap`,<br>[demo](11_demo_hotswap.md) |
 | Hardcaml simulation | the Hardcaml copy, in its<br>own simulator, equals the<br>ISS on 24 pad bits in<br>every clock | the Ethernet<br>receiver; the<br>SRAM is a model | 5 recorded system tests, 449 356 clocks, 0 mismatches | [hardcaml_sim.sh](../scripts/hardcaml_sim.sh),<br>[how it works](../src_hardcaml/README.md#simulate-in-cyclesim) |
 | Hardcaml equivalence | the Hardcaml copy equals<br>the RTL | the memory macro | 19 modules, 57 of 57 planted errors | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh),<br>[section 17](#17-hardcaml-equivalence) |
 
@@ -129,11 +129,11 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 - 29 of the 101 finished protocol rows have only some of their items tested on the RTL.
 - Supply drop is a static analysis of our tile, without the power gate and the chip's own grid.
 
-More detail: [known gaps](#7-known-gaps), [what this does not prove](#9-what-this-does-not-prove) and [limits](limits.md).
+More detail: [known gaps](#7-known-gaps), [what this does not prove](#9-what-this-does-not-prove) and [limits](17_limits.md).
 
 ## 3. Formal results per block
 
-From [formal/RESULTS.md](../formal/RESULTS.md) (blocks last run 2026-11-19 to 2026-12-18). Properties = assertions + helper invariants, all PASS; method per block in [formal/PLAN.md](../formal/PLAN.md) and [decisions](decisions.md) D106 onward.
+From [formal/RESULTS.md](../formal/RESULTS.md) (blocks last run 2026-11-19 to 2026-12-18). Properties = assertions + helper invariants, all PASS; method per block in [formal/PLAN.md](../formal/PLAN.md) and [decisions](18_decisions.md) D106 onward.
 
 | Block | Properties | Depth | Covers | Mutants caught | Environment assumptions |
 |---|---|---|---|---|---|
@@ -194,16 +194,16 @@ The flow is the Tiny Tapeout action `ttihp27a` with LibreLane 3.1.0 and the IHP 
 | Tiles, core | 8x4 tiles, core 1 208 170 µm² | [info.yaml](../info.yaml) |
 | Standard cells | 33 473, of them 2 573 flip-flops, 8 096 timing-repair and 3 206 hold buffers | same |
 | Power (typ) | 10.86 mW (internal 8.95, switching 1.86, leakage 0.05) | same |
-| IR drop | PSM, fed at Tiny Tapeout's straps: 0.805 mV VPWR, 0.595 mV VGND (limit 5 % = 60 mV); fed at one edge only: 5.909 mV | [power](power.md#ir-drop-verif_plan-9) |
+| IR drop | PSM, fed at Tiny Tapeout's straps: 0.805 mV VPWR, 0.595 mV VGND (limit 5 % = 60 mV); fed at one edge only: 5.909 mV | [power](15_power.md#ir-drop-verif_plan-9) |
 | Fmax estimate | ≈ 55.7 MHz, an estimate from the slack (slow corner, 17.94 ns = 20 − 2.061); an earlier layout run with a 55.6 MHz target failed setup | derived; [flow_sweep](spec/flow_sweep.md) |
 | Rated clock | 50 MHz: 2.061 ns slow setup slack (48 MHz stays the TT host demo default; 10BASE-T runs at 40 MHz) | derived, D370 (supersedes the D369 rating) |
 
-The flip-flop memory build and earlier layout runs: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
+The flip-flop memory build and earlier layout runs: [notes on layout runs](24_misc.md#layout-runs-before-the-final-one).
 
 ## 5. Protocol coverage
 
 - Test IDs refer to VERIF_PLAN 7–8. I = ISS (pytest), R = RTL lockstep (cocotb), G = gate level. "Model" = the independent checker used.
-- Rates and timing claims per protocol are in [protocols](protocols.md). Silicon: no chip exists yet, and no hardware result is claimed.
+- Rates and timing claims per protocol are in [protocols](05_protocols.md). Silicon: no chip exists yet, and no hardware result is claimed.
 
 | Protocol | ISS tests | Bound sweep T5/T6 | RTL lockstep | Model | GL | Formal | Silicon |
 |---|---|---|---|---|---|---|---|
@@ -225,7 +225,7 @@ The flip-flop memory build and earlier layout runs: [notes on layout runs](misc.
 | Bus monitors (SPI, I2C, UART) | [test_spi_mon.py](../sw/tests/test_spi_mon.py), [test_i2c_mon.py](../sw/tests/test_i2c_mon.py), [test_uart_mon.py](../sw/tests/test_uart_mon.py), [test_mon1.py](../sw/tests/test_mon1.py) | yes | [test/test_monitor.py](../test/test_monitor.py) (SPI only) | traffic between two models; `uio_oe` stays 0 | pass | safe-pad property (top) | none |
 | Measurement and fault injection | [test_measure.py](../sw/tests/test_measure.py), [test_faults.py](../sw/tests/test_faults.py) | yes | [test/test_measure.py](../test/test_measure.py), [test/test_fault.py](../test/test_fault.py) (frequency meter, UART faults) | signal generators and bus models | pass | blocks only | none |
 | Sensor, LED, audio, motor and other wires (1-Wire, DShot, IR, I2S, SD, SpaceWire, ...) | [test_extras_wire.py](../sw/tests/test_extras_wire.py), [test_extras_pulse.py](../sw/tests/test_extras_pulse.py), [test_f11_sd.py](../sw/tests/test_f11_sd.py), [test_f12_spw.py](../sw/tests/test_f12_spw.py) and the other `test_extras_*` / `test_f1*` | yes | [test/test_extras.py](../test/test_extras.py), [test/test_f11.py](../test/test_f11.py), [test/test_f12.py](../test/test_f12.py) | one model per protocol | pass | blocks only | none |
-| Flexibility trial: TDM, EM4100, Qi, SEGA Maple (PASS), LPC (FAIL: sigrok decoder limit) | [test_trial_tdm.py](../sw/tests/test_trial_tdm.py), [test_trial_em4100.py](../sw/tests/test_trial_em4100.py), [test_trial_qi.py](../sw/tests/test_trial_qi.py), [test_trial_maple.py](../sw/tests/test_trial_maple.py), [test_trial_lpc.py](../sw/tests/test_trial_lpc.py) | no | [test_trial_tdm.py](../test/test_trial_tdm.py), [test_trial_em4100.py](../test/test_trial_em4100.py), [test_trial_qi.py](../test/test_trial_qi.py), [test_trial_maple.py](../test/test_trial_maple.py), [test_trial_lpc.py](../test/test_trial_lpc.py): 3 tests each | one partner model per protocol; sigrok on the RTL pads for all but LPC ([protocols 8](protocols.md#8-flexibility-trial)) | 15/15 | blocks only | none |
+| Flexibility trial: TDM, EM4100, Qi, SEGA Maple (PASS), LPC (FAIL: sigrok decoder limit) | [test_trial_tdm.py](../sw/tests/test_trial_tdm.py), [test_trial_em4100.py](../sw/tests/test_trial_em4100.py), [test_trial_qi.py](../sw/tests/test_trial_qi.py), [test_trial_maple.py](../sw/tests/test_trial_maple.py), [test_trial_lpc.py](../sw/tests/test_trial_lpc.py) | no | [test_trial_tdm.py](../test/test_trial_tdm.py), [test_trial_em4100.py](../test/test_trial_em4100.py), [test_trial_qi.py](../test/test_trial_qi.py), [test_trial_maple.py](../test/test_trial_maple.py), [test_trial_lpc.py](../test/test_trial_lpc.py): 3 tests each | one partner model per protocol; sigrok on the RTL pads for all but LPC ([protocols 8](05_protocols.md#8-flexibility-trial)) | 15/15 | blocks only | none |
 | Host link, system | [test_hostlink.py](../sw/tests/test_hostlink.py) (9) | - | [test/test.py](../test/test.py) (9): reset/SYNC, load/read-back, link rates, errors, random full chip | host-link model | 9/9 | link: 23 properties | none |
 | PIO host link (B = 4, host side, emulated) | [test_pio_link.py](../sw/tests/test_pio_link.py) (11): host/jspe.py on a PIO model + ISS | - | [test/test.py](../test/test.py) `test_pio_link_b4`: load/read-back, H_RDY hold, echo | PIO model checked against pico-examples UART programs and rp2040-pio-emulator, cycle for cycle (scripts below) | pass | - | not run on hardware |
 
@@ -265,7 +265,7 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 ## 8. Gate-level run
 
 - Final netlist: 193 pass, 0 fail, 0 skipped, from a random power-up state ([gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)).
-- Earlier gate-level runs: [notes](misc.md#gate-level-runs).
+- Earlier gate-level runs: [notes](24_misc.md#gate-level-runs).
 
 The [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) runs every test on that netlist from two kinds of power-up:
 
@@ -309,7 +309,7 @@ No. `make x-sat` runs the three tests from X, records inputs and pads, and decid
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
 | Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow and the fast corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
 
-The formal proofs cover the hardware blocks and one program, `uart_tx.s` for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). No other protocol program is proven. More limits, with reasons: [limits.md](limits.md).
+The formal proofs cover the hardware blocks and one program, `uart_tx.s` for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). No other protocol program is proven. More limits, with reasons: [17_limits.md](17_limits.md).
 
 ## 10. Coverage
 
@@ -371,7 +371,7 @@ The formal proofs cover the hardware blocks and one program, `uart_tx.s` for 8N1
 
 ### 10.4 Protocol mode rows outside the DONE mapping (P12, 2026-12-09)
 
-Every row of a "Checked against the standard" table in [protocols](protocols.md) with a DONE item is mapped to its tests in [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (section 2). The other rows:
+Every row of a "Checked against the standard" table in [protocols](05_protocols.md) with a DONE item is mapped to its tests in [spec/protocol_tests.yaml](spec/protocol_tests.yaml) (section 2). The other rows:
 
 | Rows | Test |
 |---|---|
@@ -379,9 +379,9 @@ Every row of a "Checked against the standard" table in [protocols](protocols.md)
 | 3, Spike filter (PART: the filter removes < 40 ns, the spec asks 50 ns) | `sw/tests/test_modes_cover.py` (i2c_tgt.s with `.filter` on SCL and SDA: 1-clk spikes suppressed; the same spikes break the unfiltered build) |
 | 3 rows of those tables with no DONE or PART item (PROG, HOST, RTL, NO, VERIFY only) | none: nothing is claimed |
 
-- The work lists in [protocols](protocols.md) (families 1 to 12, rows 1.1 to 12.10): 93 DONE/PART rows of the work lists each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`).
+- The work lists in [protocols](05_protocols.md) (families 1 to 12, rows 1.1 to 12.10): 93 DONE/PART rows of the work lists each name a program; every named program is run by a test in `sw/tests` (name search, checked by `scripts/doc_lint.py`).
 - A name match shows the program is exercised, not that every option in the row is.
-- The five built rows of the trial pool (T.n) are not in the 93: their tests are in [protocols 8](protocols.md#8-flexibility-trial).
+- The five built rows of the trial pool (T.n) are not in the 93: their tests are in [protocols 8](05_protocols.md#8-flexibility-trial).
 
 ### 10.5 Simulator: instruction cases (VERIF_PLAN 10)
 
@@ -455,10 +455,10 @@ The equivalence reasons are arguments written in the mutant files, not machine p
 
 ## 12. Netlist equivalence
 
-Decision: D455 in [decisions](decisions.md).
+Decision: D455 in [decisions](18_decisions.md).
 
 - [neteq run 52238815277](https://github.com/NotCleo/JS-PE/actions/runs/52238815277): 2 691 + 18 functions proven, 20 of 20 mutants caught.
-- Which layout run the netlist came from: [notes](misc.md#counts-and-runs).
+- Which layout run the netlist came from: [notes](24_misc.md#counts-and-runs).
 - The full proof closes; no part had to be left to simulation.
 - The netlist after synthesis, placement, clock tree, hold repair and routing computes the same function as the RTL in every output and every register, with the SRAM macro as a black box.
 
@@ -493,10 +493,10 @@ Decision: D455 in [decisions](decisions.md).
 
 ## 13. Gate level with real delays (SDF)
 
-Decisions: D454, D640 in [decisions](decisions.md).
+Decisions: D454, D640 in [decisions](18_decisions.md).
 
 - [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741): 50 MHz, delays of the corner `nom_slow_1p08V_125C`.
-- Which layout run the netlist came from: [notes](misc.md#counts-and-runs).
+- Which layout run the netlist came from: [notes](24_misc.md#counts-and-runs).
 - All 10 tests pass with 0 setup, hold or pulse-width violations and no X after reset.
 - Least simulated margins: setup 8.492 ns, hold 0.810 ns.
 - Output pins settle within 1.52 ns of the clock edge at the chip's `clk` pin.
@@ -568,7 +568,7 @@ Found with directed cases of known delay ([test/sdf_cases.v](../test/sdf_cases.v
 
 - The bench changed `rst_n` on the clock edge itself, so the chip ran one clock ahead of the model. The bench now applies the input delay of the SDC.
 - The clock started before the delayed logic had settled, so the first edge loaded X into registers. The bench now holds the clock for 40 ns.
-- Neither was a timing violation, and `src/` did not change. The numbers: [notes on the SDF runs](misc.md#sdf-runs).
+- Neither was a timing violation, and `src/` did not change. The numbers: [notes on the SDF runs](24_misc.md#sdf-runs).
 
 ## 14. sigrok cross-check
 
@@ -790,7 +790,7 @@ CLEO_TAP=tap0 make interop-arp-rtl            # kernel neighbour entry, then arp
 
 ### Stock Linux drivers with faults
 
-The [driver bench](driver_bench.md) runs the kernel's own I2C, SPI and USB drivers in a virtual machine against the simulated Cleo, and OpenOCD against the RTL, with one fault per run. The interop workflow runs four of its rows.
+The [driver bench](09_driver_bench.md) runs the kernel's own I2C, SPI and USB drivers in a virtual machine against the simulated Cleo, and OpenOCD against the RTL, with one fault per run. The interop workflow runs four of its rows.
 
 ## 16. Timing margin
 
@@ -1114,7 +1114,7 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 
 ## 19. How verification grew
 
-We started with a simulator and tests of single programs. Each later method was added because the ones before it left a gap. The whole project in the same order: [story](story.md).
+We started with a simulator and tests of single programs. Each later method was added because the ones before it left a gap. The whole project in the same order: [story](20_story.md).
 
 | # | From | Method | The gap it closes | What it found first |
 |---|---|---|---|---|
@@ -1191,8 +1191,8 @@ The differences found on the way:
 | Class | Points | What |
 |---|---:|---|
 | The new model was wrong | 3 | effects of host commands came one clock late; a watcher ended a `STEP`; a loop pair stayed loaded after a `rep` |
-| The documents were silent or not exact | 7 | six rules, now in [Instruction set 18](isa.md#18-fine-points), and one inexact sentence about OVR in its section 1 |
-| The chip differs from the documents | 1 | the host register PINS shows the levels before the input filter ([B109](bugs.md#b109)) |
+| The documents were silent or not exact | 7 | six rules, now in [Instruction set 18](04_isa.md#18-fine-points), and one inexact sentence about OVR in its section 1 |
+| The chip differs from the documents | 1 | the host register PINS shows the levels before the input filter ([B109](19_bugs.md#b109)) |
 
 - No difference changes what a program of this repository does.
 
@@ -1270,7 +1270,7 @@ A flip-flop that samples an input during its change can settle either way. Behin
 | `test_f10_node_delay_second_ack_late_byte` (seed 3) | CAN form error | loop delay at the stated 18 clocks, as above |
 | **`test_mon_r_spi_12m5_mode3`** (seed 3) | SPI monitor loses the last byte | CS rose 1 clock after the last SCK edge: 334 of 400 runs wrong on the simulator with late edges, none of 400 with 2 clocks, at 6.25 to 12.5 MHz alike. The program had no rule for it; its header now asks for 2 |
 | **`test_st4_st5_shared_bus`** (seed 3) | SPI target answers with a wrong byte | **limit too tight**: the first SCK edge may come 7 clocks (140 ns) after CS falls, but if CS is seen late, 437 of 3 600 transfers go wrong on the simulator. With 8 clocks (160 ns) none of 3 600 do. The header of `spi_tgt.s` now advises 8 |
-| **`test_x15_i2s_duplex`** | last bit of a word wrong | **real**: at 48 kHz with the default slot map nothing is left for the codec's own delay. With `.slots 0, 1, 0, 1` up to 160 ns are (`i2s.s`, [limits](limits.md)) |
+| **`test_x15_i2s_duplex`** | last bit of a word wrong | **real**: at 48 kHz with the default slot map nothing is left for the codec's own delay. With `.slots 0, 1, 0, 1` up to 160 ns are (`i2s.s`, [limits](17_limits.md)) |
 | 10BASE-T receive: `test_eth_rx_frames`, `link_contention`, `tx_with_link_pulses`; `starve` was stopped after 30 minutes | no frame received | fault of the first version of the option: RXD is sampled on both clock edges, and only the rising-edge samples were moved, by two samples. Corrected, see below |
 
 How to read a limit in clocks after this: a partner may use less than the stated number. One that needs exactly that number can be seen one clock later.

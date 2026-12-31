@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Hot-swap demo on the RTL (docs/demo_hotswap.md): host/jspe.py loads, starts, stops and replaces programs over the host link
+# Hot-swap demo on the RTL (docs/11_demo_hotswap.md): host/jspe.py loads, starts, stops and replaces programs over the host link
 # while other engines run; pads == simulator in every clock (Bench). Then the same programs alone on a freshly reset chip:
 # the pads of each must be the same in every clock from its start. The sequence and the partners: sw/tests/hotswap.py.
 import tempfile

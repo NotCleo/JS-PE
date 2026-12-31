@@ -1,6 +1,6 @@
 * IrDA transceiver: supply filter for the LED pulses
 * Does the supply of the transceiver stay high enough?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b irda.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b irda.cir
 V1 vdd 0 3.3
 Rs vdd vled 4.7
 Cs vled 0 4.7u

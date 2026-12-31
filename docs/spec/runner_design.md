@@ -52,7 +52,7 @@ A single script at the root of the repository for everything a user can do with 
 
 ## Which tests belong to a program
 
-- [scripts/program_tests.py](../../scripts/program_tests.py) reads them from the family tables of [protocols](../protocols.md#3-families), so there is no second list.
+- [scripts/program_tests.py](../../scripts/program_tests.py) reads them from the family tables of [protocols](../05_protocols.md#3-families), so there is no second list.
 - A program made with `new_protocol.py` has the test files of its name.
 - Proof blocks: the ones every program passes through, plus LFSR, ALU, shifter and shared flags when the program uses them.
 

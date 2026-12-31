@@ -1,4 +1,4 @@
-# Hot-swap demo on the simulator (docs/demo_hotswap.md). The sequence and the partners are in hotswap.py; the same on the
+# Hot-swap demo on the simulator (docs/11_demo_hotswap.md). The sequence and the partners are in hotswap.py; the same on the
 # RTL: test/test_hotswap.py.
 import multiprocessing
 

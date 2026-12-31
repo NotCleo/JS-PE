@@ -1,6 +1,6 @@
 * Divider from 5 V to a pad
 * Is the pad safe at 5.5 V and still a 1 at 4.5 V?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b div5.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b div5.cir
 .param Vin=4.5
 Vdev dev 0 PULSE(0 {Vin} 1u 10n 10n 5u 10u)
 R1 dev pad 2.2k

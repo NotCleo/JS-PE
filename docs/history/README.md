@@ -1,8 +1,8 @@
 # docs/history
 
-[Root README](../../README.md) · [DECISIONS](../decisions.md) · [AI_USAGE](../ai_usage.md) · [docs/spec/](../spec)
+[Root README](../../README.md) · [DECISIONS](../18_decisions.md) · [AI_USAGE](../21_ai_usage.md) · [docs/spec/](../spec)
 
-Design-process records kept for the AI-use write-up; superseded by docs/spec/ and docs/decisions.md.
+Design-process records kept for the AI-use write-up; superseded by docs/spec/ and docs/18_decisions.md.
 
 | File | What it is |
 |---|---|

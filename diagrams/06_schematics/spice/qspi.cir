@@ -1,6 +1,6 @@
 * Quad SPI flash: pull-ups on IO2 and IO3
 * Are /WP and /HOLD high while the flash works with one data line?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b qspi.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b qspi.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

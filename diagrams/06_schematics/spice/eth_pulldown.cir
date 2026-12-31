@@ -1,6 +1,6 @@
 * 10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs
 * How fast does a pulse end when Cleo releases the pins, and is the edge at U1 fast enough?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b eth_pulldown.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b eth_pulldown.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 Vg g 0 PULSE(3.3 0 200n 1n 1n 1 2)

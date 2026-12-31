@@ -3,7 +3,7 @@
 Every instruction is `guard : operation`: the engine holds it until the guard is true, then does the whole operation in that clock.
 
 - This page explains why the instruction set looks this way, every opcode, guard, register and assembler directive, and how to write a program.
-- New here: read [section 16](#16-background) for the reasons, then follow [section 14](#14-write-your-own-program) with the two-page [reference card](isa_card.pdf) at hand.
+- New here: read [section 16](#16-background) for the reasons, then follow [section 14](#14-write-your-own-program) with the two-page [reference card](04_isa_card.pdf) at hand.
 - The normative text is [spec/isa.md](spec/isa.md), the encodings come from [isa.yaml](spec/isa.yaml).
 
 - [1. Execution model](#1-execution-model)
@@ -151,7 +151,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 | `.assume armed m` | after G: G fires ≥ m clk after it is armed, a stated environment<br>precondition that credits the prefetch; checked by ISS test T6 |
 
 - Command line: `jspe_asm.py [-D NAME=expr] [--mem n] file.s {file.s}` (`--mem` default 512; 128 for the flop fallback) assembles several files into one image (per-file labels; `-D` selects variants, engines, load addresses).
-- Outputs: `.hex`, `.bin` (load image for the host, [architecture 10](architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound).
+- Outputs: `.hex`, `.bin` (load image for the host, [architecture 10](03_architecture.md#10-host-link-chip-side)), `.lst` (address, word, source, arming bound).
 - The shipped build is the 512-word SRAM build (default `--mem 512`, D131); `--mem 128` targets the flop fallback.
 
 ## 8. Static arming bound
@@ -172,7 +172,7 @@ Removed in the trim of D048 (now trap): `stgl`, `sbc`, `swap`, `not`, `wcfg SIG`
 ## 9. Encoding summary
 
 - The bit-level table is isa.md 11; the decode masks and values are the `instructions:` list of isa.yaml.
-- Every instruction by opcode, guards, registers and modes: [section 12](#12-every-encoding), and as a two-page [reference card](isa_card.pdf).
+- Every instruction by opcode, guards, registers and modes: [section 12](#12-every-encoding), and as a two-page [reference card](04_isa_card.pdf).
 - Example program fragment (SPI controller bit loop, [docs/spec/programs/spi_ctrl.s](spec/programs/spi_ctrl.s)): one `loop { head; tail }` pair toggles SCK and shifts MOSI/MISO for a whole word without a fetch.
 
 ## 10. Worked timing example
@@ -236,7 +236,7 @@ The settings that change how a program runs, and who sets them (moved here from 
 <!-- isa_card:begin -->
 
 - 67 instructions, 6 formats, 16 guards, 15 configuration registers, 16-bit words, 9-bit addresses. Normative text: [spec/isa.md](spec/isa.md).
-- The same content for printing: [reference card](isa_card.pdf), two pages.
+- The same content for printing: [reference card](04_isa_card.pdf), two pages.
 - `make check` fails if this section, the figure or the card differ from [isa.yaml](spec/isa.yaml).
 
 <picture>
@@ -603,7 +603,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | `tsync` on an edge | restarts the bit timer, so the receiver follows the<br>sender's phase | [uart_rx.s](spec/programs/uart_rx.s) |
 | `.assume` and `.deadline` | states how long the partner waits; the assembler then<br>proves the next guard is armed in time | [uart_tx.s](spec/programs/uart_tx.s) |
 | `.init` | sets timers and pins over the host link, so it takes no<br>program memory | every program |
-| `.equ` with `-D` | makes one program cover many modes | [protocols](protocols.md) |
+| `.equ` with `-D` | makes one program cover many modes | [protocols](05_protocols.md) |
 
 | Choice | Reason | Rejected |
 |---|---|---|
@@ -615,7 +615,7 @@ Letters are fields, by isa.yaml name in the notation below; a jump and its oppos
 | 16-bit data path | 9-bit characters, 16-bit words and timer<br>constants in one register (D022) | 8 bits, about 290 cells less<br>per engine |
 | `stgl`, `sbc`, `swap`, `not`, `wcfg SIG` removed | no program needed them; 67 instructions<br>remain (D048) | keeping them |
 
-The full reasoning is in [architecture 11](architecture.md#11-why-this-design).
+The full reasoning is in [architecture 11](03_architecture.md#11-why-this-design).
 
 ## 14. Write your own program
 
@@ -1061,7 +1061,7 @@ rm -r build/tutorial
 ### 14.4 From here to a protocol of the repository
 
 - `python3 sw/trial/new_protocol.py --dry <name>` creates the program, a design page, a simulator test and an RTL test: [template guide, section 6](../template/README.md#6-write-your-own-protocol).
-- Look for a program close to yours in [protocols](protocols.md) and start from it.
+- Look for a program close to yours in [protocols](05_protocols.md) and start from it.
 
 ## 15. Common mistakes
 
@@ -1073,7 +1073,7 @@ Every message below was produced by making the mistake in one of the three progr
 | `.deadline n, label` read as "the<br>label is reached in time" | `deadline 40 exceeded: bound 57 clk`, the<br>bound of another path | `label` names the jump that is<br>taken; the straight path has no<br>label |
 | `CLK_HZ` is not the clock of the<br>board or test | `REJECT clock: hello.s CLK_HZ 48000000 !=`<br>`clk_hz 50000000`; the host loader refuses<br>the image too | one clock everywhere: program,<br>test and board |
 | Two files with different `CLK_HZ` | `CLK_HZ 48000000 differs from 50000000 in an`<br>`earlier file` | set it for both with<br>`-D CLK_HZ=...` |
-| A program without `CLK_HZ` next to<br>one for 40 or 48 MHz | the assembler says nothing and it runs<br>slow; a test refuses the image:<br>`i2c_ctrl.s has no CLK_HZ` | set its times with `-D`, see<br>[mixing clocks](timing.md#mixing-clocks) |
+| A program without `CLK_HZ` next to<br>one for 40 or 48 MHz | the assembler says nothing and it runs<br>slow; a test refuses the image:<br>`i2c_ctrl.s has no CLK_HZ` | set its times with `-D`, see<br>[mixing clocks](06_timing.md#mixing-clocks) |
 | No `wcfg BIND01`: the guard<br>watches another pin and never<br>fires | `FAIL stream E1: 0 entries [], want 4`, then<br>a timeout | bind every logical pin that you<br>read |
 | No `tsync`: the timer never starts | `FAIL pad uo_out[0] uart: 0 chars []`, then a<br>timeout | `tsync` or `tset` before the first<br>`@tick` |
 | P = BIT instead of BIT - 1 | bits are 1 clock too long: `drift 0.020` at<br>50 clocks per bit | the timer counts from P to 0, so<br>load BIT - 1 |
@@ -1104,7 +1104,7 @@ Every message below was produced by making the mistake in one of the three progr
 
 ## 16. Background
 
-What we wanted from the instruction set, and how each choice was settled. The numbers in brackets are entries of [decisions.md](decisions.md).
+What we wanted from the instruction set, and how each choice was settled. The numbers in brackets are entries of [18_decisions.md](18_decisions.md).
 
 ### What we wanted
 
@@ -1202,12 +1202,12 @@ The `.bin` image starts with the text `JSPE`, a version byte (1), a zero byte an
 | Highest bit first | Manchester, J1850, Wiegand, DHT device, DALI, CEC, SENT, SSI,<br>EM4100, LPC, Maple |
 | Bit by bit, order set by the host or the program | JTAG probe, 1-Wire controller, DHT reader, DShot, MII<br>transmit, PS/2 host |
 
-- Many programs have a build option for the other order, for example `-D MSB=1` for UART. [protocols](protocols.md) lists the options.
+- Many programs have a build option for the other order, for example `-D MSB=1` for UART. [protocols](05_protocols.md) lists the options.
 - Where a protocol sends its bytes in another order than its bits, the host or the program orders the bytes. The Modbus CRC, for example, goes out low byte first.
 
 ## 18. Fine points
 
-A second model was written from these documents alone ([verification 20](verification.md#20-independent-reference-model)). Where it had to guess, this is what the chip does.
+A second model was written from these documents alone ([verification 20](08_verification.md#20-independent-reference-model)). Where it had to guess, this is what the chip does.
 
 | Case | What the chip does |
 |---|---|

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README and write-up: no commit, run or PR ids in their text), our team's decision count equals decisions.md, every relative link of a tracked .md file resolves, the figures of README's small tables are on the pages they link, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in log_index.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README and write-up: no commit, run or PR ids in their text), our team's decision count equals 18_decisions.md, every relative link of a tracked .md file resolves, the figures of README's small tables are on the pages they link, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in 23_log_index.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -22,9 +22,9 @@ REPOS = list(dict.fromkeys([HOME, repo()]))
 REPO = "(?:%s)" % "|".join(map(re.escape, REPOS))
 PROMPTS = "docs/ai/prompt-list/"  # prompts as typed (scripts/prompt_list.py): old paths, run ids and punctuation are history
 DOCS = subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True).stdout.split()  # every tracked page
-SKIP = {"docs/decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.startswith(("docs/history/", ".claude/")) and not p.endswith("README.md")}  # dated logs and session files: old paths and counts are history
+SKIP = {"docs/18_decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.startswith(("docs/history/", ".claude/")) and not p.endswith("README.md")}  # dated logs and session files: old paths and counts are history
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
-STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
+STAMPED = [("docs/24_misc.md", "## Counts and runs"), ("docs/08_verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
 NEW_TESTS = 90
@@ -36,7 +36,7 @@ EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/inclu
 
 # local-only names, split so this file does not match; the local notes file may be named where the workflow is described
 PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"]
-PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/ai_usage.md", "docs/decisions.md"}}
+PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/21_ai_usage.md", "docs/18_decisions.md"}}
 # frozen files, not edited for punctuation
 NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/", PROMPTS)
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
@@ -148,27 +148,27 @@ def facts():
 COUNTS = [
     ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
     ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
-    ("docs/verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
-    ("docs/verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("docs/verification.md", r"One program: (\d+) properties, (\d+) covers; (\d+) planted errors, (\d+) caught, (\d+) equivalent",
+    ("docs/08_verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
+    ("docs/08_verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
+    ("docs/08_verification.md", r"One program: (\d+) properties, (\d+) covers; (\d+) planted errors, (\d+) caught, (\d+) equivalent",
      ["prog_props", "prog_covers", "prog_tried", "prog_caught", "prog_eq"]),
-    ("docs/verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
-    ("docs/verification.md", r"\| ([\d ]+) block tests pass", ["unit"]),
-    ("docs/verification.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
-    ("docs/verification.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
+    ("docs/08_verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
+    ("docs/08_verification.md", r"\| ([\d ]+) block tests pass", ["unit"]),
+    ("docs/08_verification.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
+    ("docs/08_verification.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
     ("docs/info.md", r"at RTL, ([\d ]+) system and ([\d ]+) block tests pass", ["all_cocotb", "unit"]),
     ("docs/info.md", r"with ([\d ]+) assembler and simulator tests and ([\d ]+) formal properties", ["all_fast", "props"]),
-    ("docs/writeup.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
-    ("docs/writeup.md", r"The ([\d ]+) slow ones", ["all_slow"]),
-    ("docs/writeup.md", r"RTL system tests against the simulator \| ([\d ]+) pass", ["all_cocotb"]),
-    ("docs/writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
-    ("docs/writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
-    ("docs/writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("docs/verification.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/log_index.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/power.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) stand for the ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/misc.md", r"- ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers: ", ["all_fast", "props", "covers"]),
-    ("docs/misc.md", r"- ([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests: ", ["all_cocotb", "trial_cocotb", "unit"]),
+    ("docs/01_writeup.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
+    ("docs/01_writeup.md", r"The ([\d ]+) slow ones", ["all_slow"]),
+    ("docs/01_writeup.md", r"RTL system tests against the simulator \| ([\d ]+) pass", ["all_cocotb"]),
+    ("docs/01_writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
+    ("docs/01_writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
+    ("docs/01_writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
+    ("docs/08_verification.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/23_log_index.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/15_power.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) stand for the ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
+    ("docs/24_misc.md", r"- ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers: ", ["all_fast", "props", "covers"]),
+    ("docs/24_misc.md", r"- ([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests: ", ["all_cocotb", "trial_cocotb", "unit"]),
 ]
 
 
@@ -185,7 +185,7 @@ def check_counts(f, out):
                     out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
     # ARCHITECTURE module tables, the rows of one module joined: 'N properties' and 'C/T mutants (E equivalent)'
     mods = {}
-    for line in read("docs/architecture.md").replace("<br>", " ").splitlines():
+    for line in read("docs/03_architecture.md").replace("<br>", " ").splitlines():
         m = re.match(r"\| \[(jspe_\w+|tt_um_\w+)\]", line)
         if m:
             mods[m.group(0)] = mods.get(m.group(0), "") + line
@@ -194,19 +194,19 @@ def check_counts(f, out):
         b = "top" if m.group(1).startswith("tt_um") else m.group(1)[5:]
         p = re.search(r"(\d+) properties", line)
         if p and int(p.group(1)) != f["per"].get(b):
-            out.append(f"docs/architecture.md: {m.group(1)} '{p.group(0)}': RESULTS.md has {f['per'].get(b)}")
+            out.append(f"docs/03_architecture.md: {m.group(1)} '{p.group(0)}': RESULTS.md has {f['per'].get(b)}")
         q = re.search(r"(\d+)/(\d+) mutants(?: \((\d+) equivalent\))?", line)
         if q and b in f["mut"]:
             t, c, e = f["mut"][b]
             if (int(q.group(1)), int(q.group(2)), int(q.group(3) or 0)) != (c, t, e):
-                out.append(f"docs/architecture.md: {m.group(1)} '{q.group(0)}': RESULTS.md has {c}/{t} ({e} equivalent)")
+                out.append(f"docs/03_architecture.md: {m.group(1)} '{q.group(0)}': RESULTS.md has {c}/{t} ({e} equivalent)")
         if b in f["per"] and not p and b != "mem":
-            out.append(f"docs/architecture.md: {m.group(1)} has a proof in RESULTS.md but no property count")
+            out.append(f"docs/03_architecture.md: {m.group(1)} has a proof in RESULTS.md but no property count")
 
 
 def check_table(f, out):
     # VERIFICATION 3: one row per RESULTS.md block plus Total; properties, covers, mutants equal the results
-    text = read("docs/verification.md")
+    text = read("docs/08_verification.md")
     i = text.find("## 3. Formal results per block")
     sec = text[i:text.find("\n## ", i + 1)] if i >= 0 else ""
     cells = [[c.strip() for c in l.split("|")[1:-1]] for l in sec.splitlines() if l.startswith("|")]
@@ -215,19 +215,19 @@ def check_table(f, out):
     want["Total"] = (f["props"], f["covers"], (f["mut_tried"], f["mut_caught"], f["mut_eq"]))
     for b in sorted(set(want) | set(rows)):
         if b not in rows or b not in want:
-            out.append(f"docs/verification.md section 3: row '{b}' {'missing' if b in want else 'not in RESULTS.md'}")
+            out.append(f"docs/08_verification.md section 3: row '{b}' {'missing' if b in want else 'not in RESULTS.md'}")
             continue
         p, c = re.match(r"\d+", rows[b][1]), re.fullmatch(r"\d+", rows[b][3])
         m = re.fullmatch(r"(\d+)/(\d+)(?:, (\d+) equivalent)?", rows[b][4])
         got = (p and int(p.group()), c and int(c.group()), m and (int(m.group(2)), int(m.group(1)), int(m.group(3) or 0)))
         for name, g, w in zip(("properties", "covers", "mutants (tried, caught, equivalent)"), got, want[b]):
             if g != w:
-                out.append(f"docs/verification.md section 3: {b} {name} {g}, RESULTS.md has {w}")
+                out.append(f"docs/08_verification.md section 3: {b} {name} {g}, RESULTS.md has {w}")
 
 
 def check_block_counts(f, out):
     # VERIFICATION 5: every '<block>: N properties' equals RESULTS.md
-    path = "docs/verification.md"
+    path = "docs/08_verification.md"
     text = read(path)
     i = text.find("\n## 5. ")
     ms = re.findall(r"\b(\w+): (\d+) properties\b", text[i:text.find("\n## ", i + 1)]) if i >= 0 else []
@@ -316,9 +316,9 @@ def md_rows(text, head):
 
 
 def matrix_done_rows():
-    # "Checked against the standard" tables of docs/protocols.md, each behind <!-- matrix:N -->; N is the key in protocol_tests.yaml
+    # "Checked against the standard" tables of docs/05_protocols.md, each behind <!-- matrix:N -->; N is the key in protocol_tests.yaml
     rows, sec = [], None
-    for line in read("docs/protocols.md").splitlines():
+    for line in read("docs/05_protocols.md").splitlines():
         m = re.match(r"<!-- matrix:(\d+) -->", line)
         sec = m.group(1) if m else None if line.startswith("#") else sec
         if sec is None:
@@ -332,7 +332,7 @@ def matrix_done_rows():
 def check_coverage(f, out):
     # D284: VERIFICATION 10 totals; 10.1 formal covers = RESULTS.md, 10.2 and 10.3 recomputed / summed
     import yaml
-    path = "docs/verification.md"
+    path = "docs/08_verification.md"
     text = read(path)
     names = {"tt_um_notcleo_jspe": "top"}
     b1 = md_rows(text, "### 10.1 ")
@@ -359,7 +359,7 @@ def check_coverage(f, out):
     m = yaml.safe_load(open("docs/spec/protocol_tests.yaml"))
     done = matrix_done_rows()
     if sorted(done) != sorted(m):
-        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the DONE rows of docs/protocols.md: "
+        out.append(f"docs/spec/protocol_tests.yaml: keys differ from the DONE rows of docs/05_protocols.md: "
                    f"{sorted(set(done) ^ set(m))}")
     for k, v in m.items():
         for t in v.get("iss", []) + v.get("rtl", []):
@@ -376,9 +376,9 @@ def check_coverage(f, out):
     got = {r[0].split(".")[0]: [num(x) for x in r[1:6]] for r in md_rows(text, "### 10.2 ")}
     if got != want:
         out.append(f"{path} 10.2: {got}, protocol_tests.yaml gives {want}")
-    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", read("docs/verification.md").replace("<br>", " "))
+    v = re.search(r"(\d+) DONE rows: (\d+) ISS, RTL (\d+) full / (\d+) part / (\d+) none", read("docs/08_verification.md").replace("<br>", " "))
     if not v or [int(x) for x in v.groups()] != want["Total"]:
-        out.append(f"docs/verification.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
+        out.append(f"docs/08_verification.md section 2: DONE rows {v and v.groups()}, protocol_tests.yaml gives {want['Total']}")
     gens = collect(["sw/tests/test_rnd.py"], JSPE_RND_SEEDS="1")
     tot = [0, 0, 0, 0]
     for r in md_rows(text, "### 10.3 "):
@@ -396,21 +396,21 @@ def check_coverage(f, out):
 
 
 def check_mode_programs(out):
-    # P12: every program named in a DONE / PART row of the work lists in docs/protocols.md is run by a test in sw/tests
+    # P12: every program named in a DONE / PART row of the work lists in docs/05_protocols.md is run by a test in sw/tests
     sw = "".join(open(f).read() for f in glob.glob("sw/tests/*.py"))
     n, miss = 0, []
-    for line in read("docs/protocols.md").splitlines():
+    for line in read("docs/05_protocols.md").splitlines():
         c = [x.strip() for x in line.split("|")[1:-1]] if line.startswith("|") else []
         if len(c) == 4 and re.match(r"\d+\.\d+$", c[0]) and ("DONE" in c[3] or "PART" in c[3]):
             n += 1
             for p in sorted(set(re.findall(r"`?([a-z][a-z0-9_]+)\.s\b", c[3]))):
                 if not re.search(r"[\"']%s[\"']|\b%s\.s\b" % (p, p), sw):
                     miss.append(f"{c[0]} {p}")
-    out += [f"docs/protocols.md: work list row {x}: no test in sw/tests names the program" for x in miss]
-    t = read("docs/verification.md")
+    out += [f"docs/05_protocols.md: work list row {x}: no test in sw/tests names the program" for x in miss]
+    t = read("docs/08_verification.md")
     m = re.search(r"(\d+) DONE/PART rows of the work lists", t)
     if not m or int(m.group(1)) != n:
-        out.append(f"docs/verification.md 10.4: {m and m.group(1)} DONE/PART rows of the work lists, docs/protocols.md has {n}")
+        out.append(f"docs/08_verification.md 10.4: {m and m.group(1)} DONE/PART rows of the work lists, docs/05_protocols.md has {n}")
 
 
 def check_paths(path, text, out):
@@ -469,7 +469,7 @@ DIAGRAM_SAYS = re.compile(r"\b(\d+) (?:numbered(?: flow)? diagrams|diagrams in d
 def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/README.md
     index = read("diagrams/README.md")
     n = len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', index)))
-    for p in ["README.md", "PROGRESS.md", "diagrams/README.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/decisions.md"}) + \
+    for p in ["README.md", "PROGRESS.md", "diagrams/README.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/18_decisions.md"}) + \
             sorted(glob.glob("template/**/*.md", recursive=True)):
         said = DIAGRAM_SAYS.findall(read(p))
         out += [f"{p}: {x} numbered diagrams, diagrams/README.md has {n}" for x in said if int(x) != n]
@@ -478,7 +478,7 @@ def check_diagram_count(out):  # D589: every page that names the number of numbe
 
 
 def check_units(out):  # D598: no table cell can break between a number and its unit, or inside a number
-    for p in sorted(set(DOCS) - SKIP | {"docs/decisions.md"}):
+    for p in sorted(set(DOCS) - SKIP | {"docs/18_decisions.md"}):
         text = open(p, encoding="utf-8").read()
         out += [f"{p}:{n}: normal space between a number and its unit in a table, use U+00A0 (python3 scripts/mdblock.py --write)"
                 for n, (a, b) in enumerate(zip(text.split("\n"), nb_tables(text).split("\n")), 1) if a != b]
@@ -519,7 +519,7 @@ def check_test_counts(texts, out):  # "(N)" after a link to a test file: its coc
 # old file names in capitals: a link says what it opens in words. Real names (README.md, PLAN.md) and acronyms are fine
 CAPS = re.compile(r"\[(?:AI_USAGE|APPLICATIONS|ARCH_CANDIDATES|ARCHITECTURE|AREA|DECISIONS|FLEXIBILITY_TRIAL|IMPLEMENTATION|ISA|ISA_REFERENCE|LIMITS|LOG_INDEX|MEMMAP|"
                   r"PINS|POWER|PROTOCOLS|SIGROK|SOFTWARE|TIMING|VERIFICATION|VERIF_PLAN|WAVEFORMS|WIRING|WRITEUP)(?:\.md)?(?: (?:section )?[F\d][\d.]*)?\]\(")
-CAPS_OK = ("docs/decisions.md", "docs/history/", PROMPTS)  # history
+CAPS_OK = ("docs/18_decisions.md", "docs/history/", PROMPTS)  # history
 
 
 def check_labels(out):  # D616
@@ -572,20 +572,20 @@ def check_runs(texts, out):
 
 
 def check_run_index(out):
-    # every CI run id in README.md or a tracked text file of docs/ has a line in docs/log_index.md (writeup.md says so); docs/ci/ is the log of all runs
+    # every CI run id in README.md or a tracked text file of docs/ has a line in docs/23_log_index.md (01_writeup.md says so); docs/ci/ is the log of all runs
     ls = subprocess.run(["git", "ls-files", "-z", "docs", "README.md"], capture_output=True, text=True, check=True).stdout.split("\0")
     where = {}
     for p in ls:
         if re.search(r"\.(md|tex|yaml|csv|txt)$", p) and os.path.isfile(p) and not p.startswith((PROMPTS, "docs/ci/")):
             for i in re.findall(RUN_ID, open(p, encoding="utf-8", errors="replace").read()):
                 where.setdefault(i, set()).add(p)
-    known = set(re.findall(RUN_ID, read("docs/log_index.md")))
-    out += [f"docs/log_index.md: run {i} is not indexed, cited in {', '.join(sorted(where[i]))}" for i in sorted(set(where) - known)]
+    known = set(re.findall(RUN_ID, read("docs/23_log_index.md")))
+    out += [f"docs/23_log_index.md: run {i} is not indexed, cited in {', '.join(sorted(where[i]))}" for i in sorted(set(where) - known)]
 
 
 def check_mutation(f, out):
     # VERIFICATION 11: one row per block plus total and the headline, all equal to the Mutants list of RESULTS.md
-    path = "docs/verification.md"
+    path = "docs/08_verification.md"
     text = read(path)
     got = {r[0].strip("*"): tuple(num(x.strip("*")) for x in r[1:4]) for r in md_rows(text, "## 11. Mutation") if len(r) == 4}
     want = {b: (t, c, t - c) for b, (t, c, e) in f["mut"].items()}
@@ -604,13 +604,13 @@ COVQ = r"line ([\d ]+)/([\d ]+)(?: \([\d.]+ %\))?, (?:branch ([\d ]+)/([\d ]+), 
 
 
 def check_readme_ids(out):  # no commit id, run id or PR number in the text of a README or the write-up; link targets may have them (D558, D626)
-    ls = subprocess.run(["git", "ls-files", "*README.md", "docs/writeup.md"], capture_output=True, text=True).stdout.split()
+    ls = subprocess.run(["git", "ls-files", "*README.md", "docs/01_writeup.md"], capture_output=True, text=True).stdout.split()
     for p in ls:
         for n, line in enumerate(open(p, encoding="utf-8"), 1):
             if p == "README.md" and "[submission-v" in line:  # the submission table states the commit of a tag (D581)
                 continue
             for m in re.findall(r"\b(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}\b|\b\d{11}\b|\bPR ?#?\d+", re.sub(r"\]\([^)]*\)", "]", line)):
-                if (p, m) != ("docs/writeup.md", "87655f5"):  # the commit that fixed the trial's rules before the draw is evidence by its date (D626)
+                if (p, m) != ("docs/01_writeup.md", "87655f5"):  # the commit that fixed the trial's rules before the draw is evidence by its date (D626)
                     out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
 
 
@@ -639,24 +639,24 @@ def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-
 
 def check_quoted(out):
     # coverage totals and test basis quoted elsewhere equal VERIFICATION 10
-    cov = read("docs/verification.md")
+    cov = read("docs/08_verification.md")
     total = next((r for r in md_rows(cov, "### 10.1 ") if r[0] == "Total"), None)
     base = re.search(r"(\d+) system tests and the (\d+) block tests", cov)
     if not total or not base:
-        out.append("docs/verification.md 10.1: Total row or 'N system tests and the M block tests' missing")
+        out.append("docs/08_verification.md 10.1: Total row or 'N system tests and the M block tests' missing")
         return
     want = [num(x) for c in total[2:6] for x in c.split("/")]
-    for path in ("docs/verification.md", "docs/limits.md", "docs/log_index.md"):
+    for path in ("docs/08_verification.md", "docs/17_limits.md", "docs/23_log_index.md"):
         ms = list(re.finditer(COVQ, read(path)))
         if not ms:
             out.append(f"{path}: quoted coverage totals not found")
         for m in ms:
             bad = [g for g, w in zip(m.groups(), want) if g is not None and num(g) != w]
             if bad:
-                out.append(f"{path}: '{m.group(0)}' differs from docs/verification.md 10.1 {total[2:6]}")
-    m = re.search(r"(\d+) system \+ (\d+) block tests", read("docs/verification.md"))
+                out.append(f"{path}: '{m.group(0)}' differs from docs/08_verification.md 10.1 {total[2:6]}")
+    m = re.search(r"(\d+) system \+ (\d+) block tests", read("docs/08_verification.md"))
     if not m or m.groups() != base.groups():
-        out.append(f"docs/verification.md: coverage basis {m and m.groups()}, section 10 has {base.groups()}")
+        out.append(f"docs/08_verification.md: coverage basis {m and m.groups()}, section 10 has {base.groups()}")
 
 
 def check_info(out):
@@ -675,24 +675,24 @@ def check_info(out):
         out.append(f"docs/spec/hostif.md: section 6 wording changed, update doc_lint check_info: {dict(zip(order, hp))}")
 
 
-# docs/ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
+# docs/21_ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("docs/ai_usage.md", r"(\d+) rows in decisions\.md record a decision of our team"),
-            ("docs/writeup.md", r"(\d+) logged decisions")]
+DEC_SAYS = [("docs/21_ai_usage.md", r"(\d+) rows in 18_decisions\.md record a decision of our team"),
+            ("docs/01_writeup.md", r"(\d+) logged decisions")]
 
 
 def check_decisions(out):
-    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/decisions.md")))[1:]
+    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/18_decisions.md")))[1:]
     ids = [r.split("\n", 1)[0] for r in rows]
-    out += ["docs/decisions.md: %s has two sections" % i for i in sorted({i for i in ids if ids.count(i) > 1})]
+    out += ["docs/18_decisions.md: %s has two sections" % i for i in sorted({i for i in ids if ids.count(i) > 1})]
     n = str(sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows)))
     for p, rx in DEC_SAYS:
         found = re.findall(rx, read(p))
         if len(found) != 1:
             out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
         elif found[0] != n:
-            out.append(f"{p}: says {found[0]} logged decisions, docs/decisions.md has {n} (AI_USAGE section 4 rule)")
+            out.append(f"{p}: says {found[0]} logged decisions, docs/18_decisions.md has {n} (AI_USAGE section 4 rule)")
 
 
 def check_stamps(out):

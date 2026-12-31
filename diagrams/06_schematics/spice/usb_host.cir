@@ -1,6 +1,6 @@
 * USB low-speed host: pull-downs
 * Can the host tell an empty socket from a low-speed device?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b usb_host.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b usb_host.cir
 V1 vdd 0 3.3
 Vg g 0 PULSE(0 3.3 20u 100n 100n 1 2)
 Rdm dm 0 15k

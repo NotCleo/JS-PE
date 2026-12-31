@@ -1,6 +1,6 @@
 * SWD: pull-up on SWDIO
 * Does the line stay high while nobody drives it?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b swd.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b swd.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

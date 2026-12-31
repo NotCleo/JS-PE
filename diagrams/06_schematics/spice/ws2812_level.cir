@@ -1,6 +1,6 @@
 * WS2812: data level and supply of a 5 V strip
 * Does the strip see a 1, and does its supply hold?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b ws2812_level.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b ws2812_level.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 Vpad pad 0 PULSE(0 3.3 100n 2n 2n 420n 1260n)

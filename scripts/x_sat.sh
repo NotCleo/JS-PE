@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: x_sat.sh [test module.name ...]   (make x-sat, D642); needs test/gate_level_netlist.v (make gl-fetch) and the PDK
 # The gate-level tests that fail from an X power-up: each runs from X with a recorder beside it (scripts/x_rec.py), then
-# scripts/x_sat.py decides whether a pad depends on an unknown bit. Default: the three tests of docs/verification.md 8.
+# scripts/x_sat.py decides whether a pad depends on an unknown bit. Default: the three tests of docs/08_verification.md 8.
 set -eu
 R=$PWD; B=$R/build/xsat; mkdir -p "$B"
 export PDK_ROOT=${PDK_ROOT:-$HOME/.ciel} GL_ALL=1

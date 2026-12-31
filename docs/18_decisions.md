@@ -1966,7 +1966,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-11-30
 
 - I-11 doc lint (scripts/doc_lint.py, CI job docs/doc_lint): repo paths cited in README, docs/*.md, docs/spec (links, relative links, backticked paths) exist; run IDs exist on GitHub (--runs, gh); counts in README §1/§8, VERIFICATION §2 and the ARCHITECTURE block table equal their sources (formal/RESULTS.md sections and mutant list, @cocotb.test in test/ and test/unit, pytest --collect-only); info.md step 2 and HOSTIF 6 keep the load order; README §8 and VERIFICATION §2 carry 'as of `<commit>`'.
-- A pattern that stops matching is a finding. decisions.md is skipped (dated log).
+- A pattern that stops matching is a finding. 18_decisions.md is skipped (dated log).
 - Fixed: 55->66 RTL system tests (README and VERIFICATION 45/45 'make test' resolved; 45/45 stays the GL count of the sign-off netlist), 149->183 properties, 211->244 covers, 213->274 mutants (270 caught, 4 equivalent), swtest 1 337 + 85 slow (slow ones not run today: 'pass' only claimed for 1 337), timer/link rows; README 'Not claimed' line.
 - Not done: running the doc shell blocks.
 
@@ -3536,7 +3536,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-16
 
-- A8 power from activity (docs/power.md, power.yaml): three gate-level windows (idle, UART + SPI busy, Ethernet RX) dumped at cell pins into OpenSTA of the sign-off image on the Gate 2 netlist + SPEF, slow and typical corners.
+- A8 power from activity (docs/15_power.md, power.yaml): three gate-level windows (idle, UART + SPI busy, Ethernet RX) dumped at cell pins into OpenSTA of the sign-off image on the Gate 2 netlist + SPEF, slow and typical corners.
 - Typical 10.78 / 11.32 / 8.76 mW (RX at 40 MHz) against the flow's 10.86; the job fails if the no-activity run differs from the flow by more than 1 % or fewer than 99 % of the pins have activity.
 - No src/ change.
 - Rejected: SAIF (no Icarus writer), net-level VCD (OpenSTA matches pins: 43 of 102 866 annotated), SDF-timed activity (glitches; hours per window).
@@ -3921,7 +3921,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-15
 
-- Gate 2 figures and numbers (docs only, no src/ change): info.md sign-off from GDS run 49389605957 (metrics.json read by range requests; same numbers as 48488557905, same `src/`); full.yaml default netlist = 49389605957 (src/ checked equal to tag rtl-freeze with `git diff`); the Ethernet RX block added to the three block diagrams (architecture.md, spec/arch.md as text, floorplan.jpeg as an added strip drawn with ImageMagick, noted in README and AI_USAGE); the floorplan was not redrawn from scratch because no drawing tool or source file exists in the repository.
+- Gate 2 figures and numbers (docs only, no src/ change): info.md sign-off from GDS run 49389605957 (metrics.json read by range requests; same numbers as 48488557905, same `src/`); full.yaml default netlist = 49389605957 (src/ checked equal to tag rtl-freeze with `git diff`); the Ethernet RX block added to the three block diagrams (03_architecture.md, spec/arch.md as text, floorplan.jpeg as an added strip drawn with ImageMagick, noted in README and AI_USAGE); the floorplan was not redrawn from scratch because no drawing tool or source file exists in the repository.
 - Affects: docs only
 - Rejected: reviewing every figure again
 
@@ -4046,7 +4046,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-21
 
-- Art preview removed from README, 21 Dec: docs/images/art_preview.jpeg deleted with its README embed, caption and image credits (README, docs/ai_usage.md); D479 stays as history.
+- Art preview removed from README, 21 Dec: docs/images/art_preview.jpeg deleted with its README embed, caption and image credits (README, docs/21_ai_usage.md); D479 stays as history.
 - The layout picture (D545) and the GDS viewer link stay.
 - Rejected: deleting D479
 
@@ -4054,7 +4054,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-21
 
-- `make struct`: yosys `check -assert` plus `select -assert-none` on latch cells after `proc; flatten`, SRAM (macro as blackbox) and flop builds; in `make check` and the verify workflow's formal job. verification.md 2 and VERIF_PLAN cited yosys `check -assert` but nothing ran it; both builds pass, and a planted latch and loop fail.
+- `make struct`: yosys `check -assert` plus `select -assert-none` on latch cells after `proc; flatten`, SRAM (macro as blackbox) and flop builds; in `make check` and the verify workflow's formal job. 08_verification.md 2 and VERIF_PLAN cited yosys `check -assert` but nothing ran it; both builds pass, and a planted latch and loop fail.
 - No src/ change.
 - Rejected: dropping the claim (it holds)
 
@@ -4079,10 +4079,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- README 5.2 rewritten as an ISA card in the style of the RV32I summary: scripts/isa_card.py generates the formats figure (diagrams/isa/, light + dark, outside docs/ for the D535 image limit), docs/ISA_CARD.md (all 67 instructions by opcode, guards, registers, modes, notation), docs/isa_card.pdf (one landscape page, reportlab, DejaVu fonts because reportlab cannot embed Inter's CFF fonts) and the README 5.2 block between markers, all from isa.yaml.
+- README 5.2 rewritten as an ISA card in the style of the RV32I summary: scripts/isa_card.py generates the formats figure (diagrams/isa/, light + dark, outside docs/ for the D535 image limit), docs/ISA_CARD.md (all 67 instructions by opcode, guards, registers, modes, notation), docs/04_isa_card.pdf (one landscape page, reportlab, DejaVu fonts because reportlab cannot embed Inter's CFF fonts) and the README 5.2 block between markers, all from isa.yaml.
 - Bits, opcodes, fields, flags and enums come from isa.yaml; short descriptions are per-mnemonic text in the script, which fails if one is missing or left over.
 - `--check` (make check, docs workflow) compares the text outputs byte for byte and finds a hash of them in the PDF's keywords, so CI needs no reportlab.
-- Exception to the light file types for docs/isa_card.pdf (user request).
+- Exception to the light file types for docs/04_isa_card.pdf (user request).
 - Rejected: hand-written tables (drift from isa.yaml), comparing PDF bytes (reportlab versions differ)
 
 ## D551 and later
@@ -4113,13 +4113,13 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- Beamer walkthrough of Cleo (docs/slides/cleo.tex, TikZ figures in docs/slides/fig/, numbers only from docs/slides/facts.md with file:line sources, PDF committed as docs/slides/cleo.pdf); README links it under the gallery link; README stage 13 now names the pfm mode as removed and the 1-word prefetch as kept (D018/D025); the "65 logged judgement calls" count is not on the slides because decisions.md does not reproduce it.
+- Beamer walkthrough of Cleo (docs/slides/cleo.tex, TikZ figures in docs/slides/fig/, numbers only from docs/slides/facts.md with file:line sources, PDF committed as docs/slides/cleo.pdf); README links it under the gallery link; README stage 13 now names the pfm mode as removed and the 1-word prefetch as kept (D018/D025); the "65 logged judgement calls" count is not on the slides because 18_decisions.md does not reproduce it.
 
 ### D555
 
 2026-12-22
 
-- Count of our team's logged decisions: 66 over D001–D554 by the docs/ai_usage.md section 2 rule (three marker phrases, minus D273, D294, D438; recount command given there), 65 at cab1038 before D550; README, AI_USAGE, WRITEUP and slide 33 now say 66 (corrects D554: the rule does reproduce the old count; the 55 recount had dropped one phrase).
+- Count of our team's logged decisions: 66 over D001–D554 by the docs/21_ai_usage.md section 2 rule (three marker phrases, minus D273, D294, D438; recount command given there), 65 at cab1038 before D550; README, AI_USAGE, WRITEUP and slide 33 now say 66 (corrects D554: the rule does reproduce the old count; the 55 recount had dropped one phrase).
 - README 9.1 names `make formal B=<block>` without T as the run that updates formal/RESULTS.md.
 - Review of c92ac3c items: already fixed on main by D552; the shared Counts line stays whole because doc_lint requires it equal in four docs.
 
@@ -4127,7 +4127,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-22
 
-- doc_lint check_decisions recounts our team's logged decisions with the docs/ai_usage.md section 2 rule (three marker phrases, minus D273, D294, D438, over the whole decisions.md) and fails if README, AI_USAGE (4 places), WRITEUP, facts.md F252, docs/slides/cleo.tex or the committed cleo.pdf (its text streams read with zlib, as CI has no pdftotext) give another number or lose the sentence; AI_USAGE 2 no longer ties the count to D554 or to a row total.
+- doc_lint check_decisions recounts our team's logged decisions with the docs/21_ai_usage.md section 2 rule (three marker phrases, minus D273, D294, D438, over the whole 18_decisions.md) and fails if README, AI_USAGE (4 places), WRITEUP, facts.md F252, docs/slides/cleo.tex or the committed cleo.pdf (its text streams read with zlib, as CI has no pdftotext) give another number or lose the sentence; AI_USAGE 2 no longer ties the count to D554 or to a row total.
 - A new row with one of the phrases now fails doc_lint until the docs and the slide PDF are updated.
 
 ### D557
@@ -4144,7 +4144,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-23
 
 - READMEs name no commit id, CI run id or PR number in their text: runs are plain links (`[gds run](URL)`), dates and the tag `rtl-freeze` say which design.
-- The ids stay in docs/verification.md, writeup.md, FLEXIBILITY_TRIAL.md and log_index.md. doc_lint: no "as of `<commit>`" stamp wanted in README.md, its "Counts as of" line must equal the other three with the ids taken out, and an id in any README is a finding.
+- The ids stay in docs/08_verification.md, 01_writeup.md, FLEXIBILITY_TRIAL.md and 23_log_index.md. doc_lint: no "as of `<commit>`" stamp wanted in README.md, its "Counts as of" line must equal the other three with the ids taken out, and an id in any README is a finding.
 
 ### D559
 
@@ -4215,7 +4215,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-24
 
-- Power per scenario (docs/spec/power_matrix_design.md): the ISS runs a scenario's test with program and host bytes over the host link, the netlist gets the same inputs and must give the same 24 outputs on every clock; three corners from one VCD. 286 scenarios share 54 workloads by measured activity, the eight farthest members are run too, so the error of the sharing is in docs/power.md.
+- Power per scenario (docs/spec/power_matrix_design.md): the ISS runs a scenario's test with program and host bytes over the host link, the netlist gets the same inputs and must give the same 24 outputs on every clock; three corners from one VCD. 286 scenarios share 54 workloads by measured activity, the eight farthest members are run too, so the error of the sharing is in docs/15_power.md.
 - Rejected: one gate-level run per scenario (CI time), RTL activity (no cell pins), assumed toggle rates; one CI workflow, no src/ change
 
 ### D567
@@ -4256,7 +4256,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - host/jspe.py load() takes the program before it off the pins (HOSTIF 6): STOP all engines, uio pads released, uo_out pads that idle high held by a pin at 0 of an engine the new image does not use (pad inverted), SLOTMAP and SIG as after reset, RST of the engines the image does not name.
 - The idle level is read from the image's .init words, so no table is needed. keep=True keeps the engines the image does not name running (D088).
 - Cause of the break on a second UART load: the image writes PAD en = 0 before .init and a uo_out pad with en = 0 is 0; load() now leaves that write out for a held pad, so the line goes from the held 1 to the program's idle 1 in one clock.
-- Left for limits.md, as it would need RTL: 0 from reset to the first load, and images on all four engines. uio pads are released, not parked: the new program may use the pin as an input, so CS needs a pull-up.
+- Left for 17_limits.md, as it would need RTL: 0 from reset to the first load, and images on all four engines. uio pads are released, not parked: the new program may use the pin as an input, so CS needs a pull-up.
 - A fresh chip gets the same bytes as before (loading.csv unchanged).
 - The RTL test drives the unchanged jspe.py through cocotb's bridge / resume.
 
@@ -4291,7 +4291,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - Polish round after an outside audit, no `src/`, assembler, simulator or ISA change.
 - `.deadline` scope stated: 44 of 112 programs carry 118 checks, 60 of the other 68 are in the arming sweep.
-- Power workloads: 55 scenario workloads (+1 load workload, 8 check runs). diagrams/gen/check.py reads the committed files with the standard library alone and runs in make check and the docs workflow; `--regen` draws everything again. doc_lint: every run id under docs/ has a line in log_index.md, two more local-only file names, the test counts of info.md.
+- Power workloads: 55 scenario workloads (+1 load workload, 8 check runs). diagrams/gen/check.py reads the committed files with the standard library alone and runs in make check and the docs workflow; `--regen` draws everything again. doc_lint: every run id under docs/ has a line in 23_log_index.md, two more local-only file names, the test counts of info.md.
 - Four workflows get `contents: read` and time limits.
 - Rejected: the check for two CRC users in the assembler (toolchain frozen; the limit stays stated); running the diagram generator in CI (needs the Inter font and schemdraw)
 
@@ -4309,7 +4309,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-25
 
 - README trimmed from 1 060 to 426 lines, judge-first, in 8 sections.
-- Moved: ISA encoding tables to ISA_CARD.md; deliverables, file tree and tools to REPO_MAP.md (new; repo_tree.py and doc_lint follow); external parts and pins to INTERFACING.md (check of the drawn pins follows); cycle tables to CYCLES.md; cells per block to architecture.md; GDS Explorer steps and board hardware to DEMO_BOARD.md; strengths and limitations to limits.md; method details to verification.md; stage timeline to ai_usage.md.
+- Moved: ISA encoding tables to ISA_CARD.md; deliverables, file tree and tools to REPO_MAP.md (new; repo_tree.py and doc_lint follow); external parts and pins to INTERFACING.md (check of the drawn pins follows); cycle tables to CYCLES.md; cells per block to 03_architecture.md; GDS Explorer steps and board hardware to DEMO_BOARD.md; strengths and limitations to 17_limits.md; method details to 08_verification.md; stage timeline to 21_ai_usage.md.
 - One scorecard and one verification table stay; the "Counts as of" line is unchanged.
 - Old anchors that other files used still work.
 - Rejected: deleting instead of moving; a README without the protocol tables (they are what is judged first)
@@ -4436,7 +4436,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - README review: plain sentences without bold lead-ins or slogans, in README, template/ and the docs intros; no notice line, the team table names the judged version; both layout pictures in 1.1, the architecture drawing at the end of 1; protocols listed by class; section 1.5 is a table of who did what; viewer tips checked against the tools' source; top level as a `tree -L 1` code block from scripts/repo_tree.py; separate sections for running, licence, Tiny Tapeout terms and credits.
 - No commands in README: they are in template/README.md, whose sections 3 and 4 now cover any existing protocol and its wiring.
-- Headings stop at the third level and tables have no inline HTML; docs/waveforms.md has one row per signal
+- Headings stop at the third level and tables have no inline HTML; docs/16_waveforms.md has one row per signal
 - Rejected: keep the quick start in README (two copies of the same commands)
 - Reason: asked for by our team after reading the page
 
@@ -4455,7 +4455,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - docs/spec/programs/README.md lists words, .bin bytes and load time of all 112 programs in the default build, written by scripts/program_sizes.py (`--check` in `make check` and the docs workflow).
 - The time is counted from the bytes that load() of host/jspe.py moves both ways, at 16 and 4 clocks per bit
-- Rejected: times typed by hand; only the simulator's figures of docs/timing.md, which cover scenarios and not every default build
+- Rejected: times typed by hand; only the simulator's figures of docs/06_timing.md, which cover scenarios and not every default build
 - Reason: the table follows the assembler and the loader
 
 ### D593
@@ -4489,7 +4489,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-26
 
 - All folders of diagrams/ have a number: 06_schematics, 07_wiring, 08_isa and 09_layout replace schematics, wiring, isa and layout. diagrams/README.md replaces DIAGRAMS.md: a table per folder with files and gallery link, the program index, the steps; run.py writes it, check.py compares it with the files and refuses a normal space between a number and its unit in a table.
-- PLAN.md is now a list in docs/misc.md; its program index is diagrams/gen/program_index.txt. diagrams/template/ has seven scripts to start a drawing from, run by the docs workflow.
+- PLAN.md is now a list in docs/24_misc.md; its program index is diagrams/gen/program_index.txt. diagrams/template/ has seven scripts to start a drawing from, run by the docs workflow.
 - Older rows of this log keep the old paths
 - Rejected: redirect pages under the old names; the templates in `make check`, which would need Pillow and schemdraw in every workspace
 
@@ -4523,13 +4523,13 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - docs/info.md has the sections of a Tiny Tapeout project page (Introduction, How it works, How to test, External hardware, IO), and the README has a table that points to them.
 - The IO table has the pin names of info.yaml; doc_lint compares them
-- Rejected: the pins only in docs/wiring.md, away from the datasheet
+- Rejected: the pins only in docs/07_wiring.md, away from the datasheet
 
 ### D600
 
 2026-12-26
 
-- docs/misc.md holds which run a number or file came from, older layout runs, notes on the trial and the origin of the files/ copies.
+- docs/24_misc.md holds which run a number or file came from, older layout runs, notes on the trial and the origin of the files/ copies.
 - The line "Counts as of" (D543) is only there.
 - Long paragraphs in README, template/, docs/*.md and the folder READMEs are bullets.
 - The rules of the flexibility trial keep their wording
@@ -4557,7 +4557,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- docs/isa_card.pdf is a reference card of two landscape pages, grouped by instruction format, with bit fields, opcodes, guards, registers and directives.
+- docs/04_isa_card.pdf is a reference card of two landscape pages, grouped by instruction format, with bit fields, opcodes, guards, registers and directives.
 - Sentences that name the generator of a page are gone; the markers in comments stay.
 - Rejected: one long table on several pages
 - Reason: fits on one sheet, both sides
@@ -4631,10 +4631,10 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- docs/story.md (51 steps in time order, with every step back) and docs/bugs.md (108 rows by cause: our team, Claude as coding agent, Claude in chat planning, tools, CI, public references).
-- The failure log of ai_usage.md stays and each of its IDs links to its row.
+- docs/20_story.md (51 steps in time order, with every step back) and docs/19_bugs.md (108 rows by cause: our team, Claude as coding agent, Claude in chat planning, tools, CI, public references).
+- The failure log of 21_ai_usage.md stays and each of its IDs links to its row.
 - README 1.7 has the short form
-- Rejected: moving the failure log into bugs.md (AI usage must stand alone), one long text without a table
+- Rejected: moving the failure log into 19_bugs.md (AI usage must stand alone), one long text without a table
 - Reason: a reader sees the path and what each fault cost
 - Cost: 0
 - Affects: none
@@ -4643,7 +4643,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- docs/ci/runs.csv holds every CI run (workflow, branch, commit, event, result, minutes, date); scripts/ci_stats.py writes the tables of log_index.md and three SVG charts from it.
+- docs/ci/runs.csv holds every CI run (workflow, branch, commit, event, result, minutes, date); scripts/ci_stats.py writes the tables of 23_log_index.md and three SVG charts from it.
 - `--fetch` is run by hand, `--check` is offline and in `make check`.
 - Branches and workflows of removed work appear as "other" and "removed"
 - Rejected: asking GitHub in CI (slow, and the log would change with each push), a chart library
@@ -4665,7 +4665,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- verification.md 19 and 20: the methods in the order they were added with the gap each closed, one table of all methods with coverage, the blind spots.
+- 08_verification.md 19 and 20: the methods in the order they were added with the gap each closed, one table of all methods with coverage, the blind spots.
 - README.md in docs, docs/scenarios, docs/spec, host, sw and tools, a longer one in scenarios; doc_lint refuses a tracked file there that its folder guide does not link
 - Rejected: a second page for verification
 - Reason: one place per question
@@ -4690,7 +4690,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- Every external circuit of docs/wiring.md has an LTspice schematic (.asc), an ngspice netlist (.cir) and a plot in diagrams/06_schematics/spice: 39 circuits for the 37 rows of the parts table, Ethernet has three.
+- Every external circuit of docs/07_wiring.md has an LTspice schematic (.asc), an ngspice netlist (.cir) and a plot in diagrams/06_schematics/spice: 39 circuits for the 37 rows of the parts table, Ethernet has three.
 - One source, diagrams/gen/spice_circuits.py: parts, hand formulas, limits and reasons. spice.py writes both files from it, reads them back, extracts the nets of the schematic from its wires and compares them with the netlist.
 - Workflow spice.yaml runs every netlist and compares each value with its formula (one tolerance per value) and its limit. ngspice comes from apt with 5 tries, as it is not in the OSS CAD Suite.
 - Generic models only; a Cleo pad is 3.3 V behind 100 Ω (0.4 V at 4 mA).
@@ -4718,7 +4718,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - doc_lint reads every tracked .md file; the dated pages in docs/history/ and .claude/ are read for links, em dashes and private names only.
 - New checks: scenario workload counts against workloads.yaml, the number after a link to a test file against that file, link labels in the capitals of old file names, and the folder guides of docs/history, docs/trial_logs, host/examples and src_hardcaml.
 - files_index.py writes and checks the size column of the 44 guides in files/.
-- Found by them: four wrong test counts in verification.md and two in architecture.md.
+- Found by them: four wrong test counts in 08_verification.md and two in 03_architecture.md.
 - Rejected: a list of pages kept by hand
 - Reason: a new page or a changed count cannot be missed
 - Cost: 0
@@ -4728,7 +4728,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- scn_load.py check also refuses code at or above word 422 (MEM_DATA) when another program is loaded with it, for all scenario images. Programs that reach these words alone are named in limits.md and memmap.md.
+- scn_load.py check also refuses code at or above word 422 (MEM_DATA) when another program is loaded with it, for all scenario images. Programs that reach these words alone are named in 17_limits.md and memmap.md.
 - Rejected: a check in the assembler (frozen)
 - Reason: the fixed data words of other programs start there; an overlap gives wrong data and no error
 - Cost: 0
@@ -4748,7 +4748,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-27
 
-- verification.md: one table of all methods, in section 2. implementation.md: the changes for Tiny Tapeout are section 5, their details sit in sections 3, 4 and 6. architecture.md: one module table.
+- 08_verification.md: one table of all methods, in section 2. 13_implementation.md: the changes for Tiny Tapeout are section 5, their details sit in sections 3, 4 and 6. 03_architecture.md: one module table.
 - Every page numbers all its H2 headings or none; the old anchors stay.
 - README: a quick start under the tip box and eight milestones instead of a table. docs/README.md: three reading tracks.
 - Rejected: a new page for the overview
@@ -4786,7 +4786,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-28
 
 - README and template/README.md link the demo video on the gallery page. README section 8 names an issue form for a ready-made virtual machine: .github/ISSUE_TEMPLATE/vm_image_request.md.
-- docs/wiring.md: the last twelve link labels in capitals are words now, and doc_lint checks this page like the others (D617).
+- docs/07_wiring.md: the last twelve link labels in capitals are words now, and doc_lint checks this page like the others (D617).
 - Rejected: a virtual machine image in the release (several GB, one per processor type, and the Docker image already holds every tool)
 - Reason: a reader sees the chip at work first, and one without Docker has a way to ask
 - Cost: 0
@@ -4798,9 +4798,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - Release submission-v2: every count and run link names the final set on one commit, `68f2f6f`. NEW_TESTS in doc_lint is 0.
 - The copied reports in files/ come from the final gds run (LibreLane 3.1.0) instead of the sign-off run of 15 December. File names follow its step numbers.
-- The sdf, neteq and power workflows still read the layout of 15 December. Its netlist equals the final one byte for byte; the slack differs by at most 0.002 ns, stated in misc.md.
+- The sdf, neteq and power workflows still read the layout of 15 December. Its netlist equals the final one byte for byte; the slack differs by at most 0.002 ns, stated in 24_misc.md.
 - The gds workflow runs again on the tagged commit. That commit changes documents, report copies, host scripts, tests and the Hardcaml package, not src/ or info.yaml.
-- The team table in the README has one row, for submission-v2. submission-v1 stays as a tag and in misc.md.
+- The team table in the README has one row, for submission-v2. submission-v1 stays as a tag and in 24_misc.md.
 - Rejected: new links with the old report copies (the numbers and the files would not agree); a change of the three workflows (all power and delay figures measured again for a difference in the last digit)
 - Reason: a reader finds one run per claim, and the files of that run beside it
 - Cost: 0, no chip change
@@ -4827,9 +4827,9 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-29
 
 - README is an entry page of short parts: name, badges, two pictures, team and submission, introduction, architecture drawing, protocol classes and highest rates, one table of all pages with their gallery section, `cleo.sh`, folder tree, three small tables, licence, terms and credits. The write-up is one text to read from start to end, in the order why, what it makes possible, how to add a protocol, trial, flows, evidence, limits.
-- Each table is in one file. Moved from the README: deliverables and folder guides to docs/README.md, tips for the layout viewers to implementation.md 10, tips for the website to waveforms.md 1. Moved from the write-up: prefetcher, floorplan and flow experiments to misc.md.
-- Dropped because another page has them: the results table (writeup.md), the use of LLMs (ai_usage.md), the dates (story.md), the datasheet sections (info.md), the interop, trial, sign-off and Ethernet receiver tables of the write-up (verification.md 15, protocols.md 8, timing.md, spec/eth_rx.md).
-- The repository tree lists folders only. doc_lint: no run id as text in the write-up either, the runs that README links have a line in log_index.md, and the figures of the three small tables must be on the pages they link.
+- Each table is in one file. Moved from the README: deliverables and folder guides to docs/README.md, tips for the layout viewers to 13_implementation.md 10, tips for the website to 16_waveforms.md 1. Moved from the write-up: prefetcher, floorplan and flow experiments to 24_misc.md.
+- Dropped because another page has them: the results table (01_writeup.md), the use of LLMs (21_ai_usage.md), the dates (20_story.md), the datasheet sections (info.md), the interop, trial, sign-off and Ethernet receiver tables of the write-up (08_verification.md 15, 05_protocols.md 8, 06_timing.md, spec/eth_rx.md).
+- The repository tree lists folders only. doc_lint: no run id as text in the write-up either, the runs that README links have a line in 23_log_index.md, and the figures of the three small tables must be on the pages they link.
 - Rejected: a separate badge for the proofs (they are a job of the verify workflow, which has a badge); the README tables kept next to the pages they repeat
 - Reason: a reader finds each topic from one table, and a number is corrected in one place
 - Cost: README, write-up, 2 scripts, no chip change
@@ -4840,7 +4840,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-29
 
 - One entry point, `cleo.sh`, for every task of a user or a reviewer. Its TASKS lines are the only list of tasks: `list`, `help` and the CI job read them from the file. Every task calls the make targets and scripts that exist already.
-- The tests of a program come from the tables in protocols.md (scripts/program_tests.py), not from a second list.
+- The tests of a program come from the tables in 05_protocols.md (scripts/program_tests.py), not from a second list.
 - The docs workflow runs on every push now and has a job with the quick tasks in the published image.
 - Rejected: more make targets for the same tasks (no place for explanations and settings that a reader switches on by hand)
 - Reason: a reader needs one command to find and run everything
@@ -4876,7 +4876,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - C1 compares each engine with a run of its program alone in the ISS: same inputs, same slot phase, same pads in every clock.
 - lp_rx.s stays as it is: it reports a group of frames as "bad" and sets its overrun flag, and the link stays up.
 - The arming sweep covers the five trial programs too, with their .s files unchanged. The sweep's bookkeeping kept one decision per branch and judged a loop of several passes with the last one; it now follows them in order. No bound of the assembler was wrong.
-- New system tests are counted apart (NEW_SYSTEM and NEW_SLOW in doc_lint) until the counts line in misc.md is renewed with a final run.
+- New system tests are counted apart (NEW_SYSTEM and NEW_SLOW in doc_lint) until the counts line in 24_misc.md is renewed with a final run.
 - Rejected: the real-rate runs in `make test` (15 minutes for two tests)
 - Cost: 3 test files, no chip change
 - Affects: D100, D538, D565
@@ -4923,7 +4923,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-30
 
 - Joybus, controller side, is added as a worked example of a protocol the chip was not made for: docs/spec/programs/joybus_dev.s, 90 words, 1 engine, 0 cells, no change to src/, the assembler, the simulator or isa.yaml.
-- Needed by: nothing else in the repository; docs/demo_new_protocol.md follows it from the description to the RTL, `./cleo.sh demo-joybus` and a job of the docs workflow replay it.
+- Needed by: nothing else in the repository; docs/10_demo_new_protocol.md follows it from the description to the RTL, `./cleo.sh demo-joybus` and a job of the docs workflow replay it.
 - The counts of the submitted set (112 programs, 130 rows, tests) stay as they are; doc_lint leaves out a protocol made with `new_protocol.py --dry` also when its program is named `<name>_<role>.s`.
 - The generator puts a new RTL test module in front of the list in test/Makefile, as the comment there asks; it was appended, and a full run would then have imported the file of the same name in sw/tests.
 - A scenario partner `joybus` in host/scenario.py; `make scenario BACKEND=rtl VCD=<file>` records the pads for a decoder of one's own.
@@ -4953,7 +4953,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - The software tests record it in CI. The summary job adds the shards up and fails on an empty bin that has no written reason.
 - New directed tests in sw/tests/test_cover.py: every guard on every guarded instruction, every event kept or overrun during a store, all 3 416 undefined words, every pin action on every pin, every conditional jump against its flag, the FIFO limits. With them all 686 bins are reached.
 - Rejected: counters inside sw/jspe_iss.py (frozen, and slower for every user); bins filled by random programs only (they show that a case ran, not that its result was checked)
-- Reason: closes the open item "ISS functional coverage bins" of verification.md 7
+- Reason: closes the open item "ISS functional coverage bins" of 08_verification.md 7
 - Cost: about 540 lines of test code, about 9 % more time for the software tests in CI, no chip change
 - Affects: -
 
@@ -5040,7 +5040,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - test/edge_delay.py: `JSPE_EDGE_DELAY=<seed>` holds each input edge back by 0 or 1 clock at random, the same for RTL and simulator, on every bench of the system tests that drives pads through a line function. `make edge-delay SEED=<n>`.
 - It is harsher than silicon: there, only an edge that falls on the sampling clock edge can go either way; here every edge can.
-- Where a test compares with an exact number of clocks, that bound gets one clock more while the option is on (`edge_delay.SLACK`); what still fails is listed in docs/verification.md section 22 with its reason.
+- Where a test compares with an exact number of clocks, that bound gets one clock more while the option is on (`edge_delay.SLACK`); what still fails is listed in docs/08_verification.md section 22 with its reason.
 - spi_tgt.s: 7 clocks from CS fall to the first SCK edge are enough only if no edge is seen late; its header now advises 8.
 - spi_mon.s: CS must rise 2 clocks or more after the last SCK edge; new line in its rule.
 - 10BASE-T receive samples on both clock edges, so there an edge moves by 0 or 1 sample (12.5 ns), the same for both samplers.
@@ -5076,7 +5076,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-31
 
-- Two detailed drawings in docs/driver_bench.md: how Linux reads a real LM75, and the same read on the bench. Their scripts are in scripts/diagrams/, each label checked against Linux 6.12 and 7.0, the sensor's data sheet and the bench's files.
+- Two detailed drawings in docs/09_driver_bench.md: how Linux reads a real LM75, and the same read on the bench. Their scripts are in scripts/diagrams/, each label checked against Linux 6.12 and 7.0, the sensor's data sheet and the bench's files.
 - The SVGs are in diagrams/02_applications/, where the page has its other drawing.
 - Rejected: docs/images/ (over the limit of 1 MB for all images there); a rewrite with diagrams/gen/dg.py (its drawings are flow charts of one page width)
 - Reason: a reader has to see which parts of the real path the bench replaces
@@ -5087,7 +5087,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-31
 
-- Hot-swap demo: UART, SPI, I2C and Joybus loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md, sw/tests/hotswap.py, test/test_hotswap.py, `./cleo.sh demo-hotswap`, a job of the docs workflow).
+- Hot-swap demo: UART, SPI, I2C and Joybus loaded, started, stopped and replaced while other engines run (docs/11_demo_hotswap.md, sw/tests/hotswap.py, test/test_hotswap.py, `./cleo.sh demo-hotswap`, a job of the docs workflow).
 - Pass rule: the pads of each program equal those of the same program alone, in every clock, with a live partner in both runs. The start is aligned to the memory slot phase (clock modulo 4).
 - host/jspe.py: `start()`, `stop()`, `remove()` and `load(..., run=False)`. The chip had the commands; the library had no names for them.
 - Rejected: replaying recorded pins in the run alone (hides a partner that reacts to another answer); a UART in both directions (needs a fourth engine for nothing new); `i2c_tgt.s` and `spi_ctrl.s` (idle while a load holds the host link)
@@ -5099,7 +5099,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 2026-12-31
 
-- [docs/budgets.md](budgets.md): engines, pads, words, slot share, clock, tightest deadline margin and possible neighbours of every program, written by scripts/budgets.py from the assembler; `--check` in `make check` and docs.yaml.
+- [docs/12_budgets.md](12_budgets.md): engines, pads, words, slot share, clock, tightest deadline margin and possible neighbours of every program, written by scripts/budgets.py from the assembler; `--check` in `make check` and docs.yaml.
 - scripts/fit.py (`./cleo.sh fit`): says whether programs fit together. It moves engines and addresses, never pads, and assembles the result. It also finds what the assembler does not: two users of the CRC unit, of a signal flag or of the feeder, a program that listens to a pad another one drives, and a slot map with longer waits than the program was written for.
 - Rejected: the same checks in the assembler (its file is frozen, and it cannot know that a shared pad is wanted); a list of partners in each cell of the table (112 names); all groups of three and four (millions)
 - Reason: the numbers were spread over 113 headers, and several clashes showed up only as wrong data
@@ -5134,3 +5134,16 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: on a new computer `./cleo.sh check` stopped with a pointer to the manual steps
 - Cost: about 700 lines of shell, 0.8 GB of downloads per computer, no chip change
 - Affects: D593, D594, D627
+
+### D653
+
+2027-01-01
+
+- The pages of docs/ have two-digit numbers in the order a reader most likely opens them; [docs/README.md](README.md) lists them. Tables of data, folders, README.md and info.md keep their names: the Tiny Tapeout template reads docs/info.md.
+- Order: what it is (01 to 05), the questions that follow with parts and timing (06, 07), evidence and demos (08 to 12), the layout and its figures (13 to 15), reference and background (16 to 24). The printed card has the number of the instruction set.
+- scripts/rename_docs.py did it and rewrote the references here and in the website. It resolves each one, so docs/spec/isa.md and links to a tag or commit are untouched.
+- The prompts in docs/ai/prompt-list/ name the pages as they were called at the time.
+- Rejected: folders per topic (every link one level longer, and the order inside a folder still by alphabet)
+- Reason: GitHub lists files by name, so the write-up stood last
+- Cost: links from outside to the former names end; the website sends its former addresses on
+- Affects: D562, D579, D652

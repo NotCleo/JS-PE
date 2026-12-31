@@ -1,6 +1,6 @@
 * RS-485: termination and bias, 100 m of cable
 * Is the bus level safe while driven and while idle?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b rs485.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b rs485.cir
 .param Rt=120
 V1 vdd 0 3.3
 Ve en 0 PULSE(3.3 0 14u 5n 5n 1 2)

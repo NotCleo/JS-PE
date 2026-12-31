@@ -3,7 +3,7 @@
 [Root README](../../README.md) · [files/](../README.md) · previous: [02_RTL_LINT](../02_RTL_LINT/README.md) · next: [04_FORMAL_VERIFICATION](../04_FORMAL_VERIFICATION/README.md)
 
 - Tests that show that the RTL does what the specification and the simulator say.
-- Results and methods: [verification](../../docs/verification.md).
+- Results and methods: [verification](../../docs/08_verification.md).
 - Tool: Icarus Verilog with cocotb, pytest, sigrok, OpenOCD, USB/IP and Linux.
 
 | File | What it is | Where | Size |
@@ -23,14 +23,14 @@
 | [test/requirements.txt](../../test/requirements.txt) | Python packages of the tests | repository | 23 B |
 | [scripts/test_summary.py](../../scripts/test_summary.py) | terse summary of a cocotb run | repository | 1.9 kB |
 | [scripts/full_summary.py](../../scripts/full_summary.py) | test counts of the full workflow | repository | 1.7 kB |
-| [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | decodes recorded pads with sigrok, writes `docs/verification.md` | repository | 21.1 kB |
-| [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.7 kB |
+| [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | decodes recorded pads with sigrok, writes `docs/08_verification.md` | repository | 21.1 kB |
+| [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/08_verification.md` | repository | 23.7 kB |
 | [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 5.0 kB |
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 4.2 kB |
 | [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 11.3 kB |
 | [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 7.6 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 107.8 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 39.4 kB |
+| [docs/08_verification.md](../../docs/08_verification.md) | method and results of every check, with [sigrok](../../docs/08_verification.md#14-sigrok-cross-check), [outside software](../../docs/08_verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/08_verification.md#16-timing-margin) and [mutation](../../docs/08_verification.md#11-mutation) | repository | 107.9 kB |
+| [docs/23_log_index.md](../../docs/23_log_index.md) | CI run ids and counts | repository | 39.6 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 1.0 kB |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |

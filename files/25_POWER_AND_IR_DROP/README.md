@@ -5,7 +5,7 @@
 - Estimates the power, and the voltage lost in the supply grid.
 - Power at 50 MHz, typical corner: 10.78 mW idle, 11.32 mW with UART and SPI running.
 - Supply drop: 0.81 mV at most (0.07 %, limit 5 %), with the tile fed at Tiny Tapeout's straps. The flow's own report has 0.38 mV, because it treats every stripe as ideal.
-- How these are measured: [power](../../docs/power.md).
+- How these are measured: [power](../../docs/15_power.md).
 - Tool: OpenSTA, OpenROAD PSM, Icarus Verilog for the activity.
 
 | File | What it is | Where | Size |
@@ -18,7 +18,7 @@
 | `ir_drop_heatmap.csv` | VPWR voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
 | `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
 | `dynamic_ir_drop.rpt` | dynamic IR drop: not run; only static IR drop | no file |  |
-| [power.md](../../docs/power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)), and the [IR drop](../../docs/power.md#ir-drop-verif_plan-9) | repository | 23.3 kB |
+| [15_power.md](../../docs/15_power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)), and the [IR drop](../../docs/15_power.md#ir-drop-verif_plan-9) | repository | 23.3 kB |
 | [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 984 B |
 | [power_table.py](../../scripts/power_table.py) | table of the power reports | repository | 1.9 kB |
 | [vcd_window.py](../../scripts/vcd_window.py) | cuts the power window out of a VCD | repository | 699 B |

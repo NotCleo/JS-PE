@@ -1,10 +1,10 @@
-# Writes the circuit blocks (section 9) and the table (section 11) of docs/wiring.md from spice_circuits.py and results.csv, or compares them.
+# Writes the circuit blocks (section 9) and the table (section 11) of docs/07_wiring.md from spice_circuits.py and results.csv, or compares them.
 import os
 import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-PAGE = os.path.join(ROOT, "docs", "wiring.md")
+PAGE = os.path.join(ROOT, "docs", "07_wiring.md")
 sys.path.insert(1, os.path.join(ROOT, "scripts"))
 import mdblock
 import spice
@@ -82,12 +82,12 @@ def wiring(cs, rows, write):
     for n, t in want.items():
         a, b = mdblock.marks(n)
         if text.count(a) != 1 or text.count(b) != 1:
-            bad.append("docs/wiring.md: no block %s" % n)
+            bad.append("docs/07_wiring.md: no block %s" % n)
             continue
         i, j = text.index(a) + len(a), text.index(b)
         text = text[:i] + t + text[j:]
         if text != old and not write:
-            bad.append("docs/wiring.md: block %s differs, run spice.py --write" % n)
+            bad.append("docs/07_wiring.md: block %s differs, run spice.py --write" % n)
             text = old
     if write and text != old:
         open(PAGE, "w", encoding="utf-8").write(text)

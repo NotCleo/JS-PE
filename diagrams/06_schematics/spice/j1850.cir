@@ -1,6 +1,6 @@
 * SAE J1850 VPW: bus driver and receive divider
 * Are the bus level and the level at the pad right?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b j1850.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b j1850.cir
 Vr ramp 0 PULSE(0 7.8 20u 12u 12u 52u 200u)
 Ro ramp dr 10
 D1 dr bus SCH

@@ -1,5 +1,5 @@
 # Figure 2: the driver bench. The same Linux stack in a virtual machine, Cleo (simulated) in place of the LM75.
-# Facts: docs/driver_bench.md, tools/driver_bench, i2c_tgt.s, and Linux v7.0: lm75.c, i2c-core-smbus.c, i2c-algo-bit.c, i2c-gpio.c, gpio-sim.c.
+# Facts: docs/09_driver_bench.md, tools/driver_bench, i2c_tgt.s, and Linux v7.0: lm75.c, i2c-core-smbus.c, i2c-algo-bit.c, i2c-gpio.c, gpio-sim.c.
 # usage: python3 scripts/diagrams/bench.py [output folder] [--png]
 from draw import Fig, main, width, wrap
 
@@ -189,7 +189,7 @@ def figure(theme):
     ny = bottom + 2
     F.rect(24, ny, W - 48, 106, "panel", "line", 1.5, 14)
     T(44, ny + 28, "Checked in", 16, True)
-    y = F.para(44, ny + 50, "The bench's own files (docs/driver_bench.md, tools/driver_bench, i2c_tgt.s) and the Linux sources of lm75, i2c-core-smbus, i2c-algo-bit, i2c-gpio and gpio-sim. "
+    y = F.para(44, ny + 50, "The bench's own files (docs/09_driver_bench.md, tools/driver_bench, i2c_tgt.s) and the Linux sources of lm75, i2c-core-smbus, i2c-algo-bit, i2c-gpio and gpio-sim. "
                "The example is the bench's healthy lm75 row: 25500.", 1080, 14)
     T(1174, ny + 28, "What the bench does not show", 16, True)
     F.para(1174, ny + 50, "The i2c-i801 driver, its interrupt and the controller's hardware are not tested here, and neither are rise times or bus speed: "

@@ -18,5 +18,5 @@ Do not model the design on RP2040 PIO or TI PRU/Sitara.
    - Which operating roles (controller/target/TX/RX/monitor/pattern-gen) are pure software.
    - Top 3 risks.
 2. Scoring table: generality (protocols not designed in), area, timing risk, verification effort, originality, write-up story.
-3. Recommend one with reasons. Add decisions.md lines. Commit.
+3. Recommend one with reasons. Add 18_decisions.md lines. Commit.
 4. Update PROGRESS.md (Next: user approves candidate, then /phase2b-isa). Stop and give me a ≤10-line summary of the recommendation and the decisions I must confirm.

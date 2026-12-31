@@ -28,8 +28,8 @@ tasks() { :
 # == protocols
 # run assemble          # 1 s       | python       | assemble PROTOCOL: its words, engines and deadlines
 # run new-protocol      # 30 s      | python suite | make the files of a new protocol called NEW, then assemble and test it
-# run fit               # 2 s       | python       | do these programs fit on the chip together: ./cleo.sh fit uart_tx uart_rx spi_ctrl (docs/budgets.md)
-# run budgets           # 30 s      | python       | write the tables of docs/budgets.md again after a change to a program
+# run fit               # 2 s       | python       | do these programs fit on the chip together: ./cleo.sh fit uart_tx uart_rx spi_ctrl (docs/12_budgets.md)
+# run budgets           # 30 s      | python       | write the tables of docs/12_budgets.md again after a change to a program
 # run verify-existing   # 50 min    | python suite | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
 # run verify-new        # 3 min     | python suite | the same for your protocol NEW
 # run custom-verify     # 30 s      | python suite | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
@@ -37,8 +37,8 @@ tasks() { :
 # run trial-draw        # 1 s       | python       | repeat the public draw of the five trial protocols
 # == demos
 # run application       # 1-12 min  | python suite | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
-# run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
-# run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
+# run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/10_demo_new_protocol.md)
+# run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/11_demo_hotswap.md)
 # run fpga              # 25 min    | python suite | the prototype on two FPGA boards, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
 # run fpga-build        # not timed | python       | the bitstreams of both boards, needs Vivado 2023.2
 # run fpga-boards       # not timed | python       | steps at the two boards, needs Vivado Lab: ./cleo.sh fpga-boards list, program, record, pack, check (fpga/steps.md)
@@ -83,8 +83,8 @@ tasks() { :
 # run regenerate        # 4 s       | python       | write the generated tables and pages again after a change to a program or file
 # run diagrams          # 8 s       | python       | draw every diagram into build/diagrams
 # run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
-# run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/timing.md
-# run cycle-tables      # not timed | python       | record and measure every scenario again for docs/timing.md
+# run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/06_timing.md
+# run cycle-tables      # not timed | python       | record and measure every scenario again for docs/06_timing.md
 # run fresh-clone       # 1 min     | python suite | clone this commit and run every quick command of the guide in the clone
 # run clean             # 1 s       | -            | remove simulation output, logs and build/ (the setup stays)
 }
@@ -306,14 +306,14 @@ simulator() {  # test files, slow: with the tests that take over 20 s
 on_rtl() {  # test modules
   local m
   if [ "$BACKEND" = iss ]; then skip "the RTL tests, because BACKEND=iss"; return; fi
-  if [ -z "$1" ]; then skip "the RTL tests: this program has simulator tests only, see its row in docs/protocols.md"; return; fi
+  if [ -z "$1" ]; then skip "the RTL tests: this program has simulator tests only, see its row in docs/05_protocols.md"; return; fi
   HINT="the log folder in the last line shows the clock and the pad where RTL and simulator differ"
   for m in $1; do long "PASS, FAIL 0; every output pad equals the simulator in every clock" "make test-par M=$m J=$J"; done
 }
 
 sigrok() {  # test modules
   [ "$BACKEND" != iss ] || return 0
-  if [ -z "$1" ]; then skip "sigrok: no recorded case for this program, reasons in docs/verification.md section 14"; return; fi
+  if [ -z "$1" ]; then skip "sigrok: no recorded case for this program, reasons in docs/08_verification.md section 14"; return; fi
   if [ -z "$DRY" ] && ! command -v sigrok-cli > /dev/null; then skip "sigrok: no sigrok-cli here, install it with: ./cleo.sh setup sigrok"; return; fi
   HINT="other data than expected: the decoder's options, or a real difference"
   long "0 unexplained failures" "make sigrok M='$1'"
@@ -395,16 +395,16 @@ task_fit() {
   local c
   [ ${#FIT[@]} -gt 0 ] || read -ra FIT <<< "$PROGRAMS"
   c="python3 scripts/fit.py$(printf ' %q' "${FIT[@]}")${SLOTS:+ --slots $SLOTS}${CLK_HZ:+ --clk $CLK_HZ}"
-  HINT="each line above is one reason, with the option that helps if there is one; docs/budgets.md section 1"
+  HINT="each line above is one reason, with the option that helps if there is one; docs/12_budgets.md section 1"
   step "FITS, with the options to assemble them; or DOES NOT FIT, with every reason" "$c"
 }
 
 task_budgets() {
   HINT="the message names the program that does not assemble"
-  step "every program and every pair counted; commit docs/budgets.md and docs/budget_pairs.csv" "python3 scripts/budgets.py -j $J"
+  step "every program and every pair counted; commit docs/12_budgets.md and docs/budget_pairs.csv" "python3 scripts/budgets.py -j $J"
 }
 
-task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
+task_demo_joybus() {  # the steps of docs/10_demo_new_protocol.md, in its order
   local s=scenarios/joybus_pad.yaml ref=sw/tests/trial_joybus_ref.py BACKEND=rtl CLK_HZ=''
   say "Joybus, the controller bus of the N64 and GameCube: Cleo is the controller, the host supplies buttons and stick."
   assemble joybus_dev
@@ -419,7 +419,7 @@ task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
   say "The waveform is in build/joybus.svg. Nothing here has run on a board or with a console."
 }
 
-task_demo_hotswap() {  # docs/demo_hotswap.md
+task_demo_hotswap() {  # docs/11_demo_hotswap.md
   local BACKEND=rtl logs=test/sim_build/rtl_par/log/test_hotswap
   say "UART, SPI, I2C and Joybus on one chip: each program is loaded, started, stopped or replaced while the others run."
   simulator sw/tests/test_hotswap.py slow
@@ -475,7 +475,7 @@ task_scenario() {
 }
 
 task_application() {
-  say "What it shows, and its wiring: docs/applications.md"
+  say "What it shows, and its wiring: docs/02_applications.md"
   case $APP in
     sensor) SCENARIO=scenarios/i2c_sensor_stretch.yaml; task_scenario
       simulator "sw/tests/test_usecases.py -k sensor"; on_rtl test_usecases ;;
@@ -536,7 +536,7 @@ task_interop() {
   step "passed: a USB/IP client reads every descriptor from the simulator" "make interop-usbip"
   long "PASS: the same against the RTL" "make interop-usbip-rtl"
   long "PASS: ARP and ping, request and answer, against the RTL$([ -z "${CLEO_TAP:-}" ] && echo ", from a test client")" "make interop-arp-rtl"
-  skip "attaching the USB device to the Linux kernel: needs root and the module vhci-hcd. Steps: docs/verification.md section 15; CI does it in the interop workflow"
+  skip "attaching the USB device to the Linux kernel: needs root and the module vhci-hcd. Steps: docs/08_verification.md section 15; CI does it in the interop workflow"
   [ -n "${CLEO_TAP:-}" ] || skip "ARP and ping from the Linux kernel: needs a TAP device, which root makes. Steps: .github/workflows/interop.yaml, job arp; then CLEO_TAP=tap0 ./cleo.sh interop"
 }
 
@@ -552,7 +552,7 @@ task_driver_bench() {
   case $FAULTS in
     subset) step "four rows, each 'as recorded'" "$b subset" ;;
     openocd | repro) step "one line per run, then what was seen" "$b $FAULTS" ;;
-    all) step "every row twice, then the tables of docs/driver_bench.md" "$b all" ;;
+    all) step "every row twice, then the tables of docs/09_driver_bench.md" "$b all" ;;
     *) step "one line per run: value or error, then the wires" "$b vm $(printf %q "$FAULTS")" ;;
   esac
 }
@@ -640,7 +640,7 @@ task_layout() {
   cat <<'T'
 Expected: the jobs gds and precheck are green. The page of the run shows the area, and its files hold the layout and the reports.
 
-- Timing at three corners, design rules and layout against netlist are part of the job gds: what each report says is in docs/implementation.md.
+- Timing at three corners, design rules and layout against netlist are part of the job gds: what each report says is in docs/13_implementation.md.
 - The netlist against the RTL, a simulation with real delays, power: ./cleo.sh netlist-proof, delay-test, power and ir-drop with
   RUN=<number of your run>. In CI: put the number as GDS_RUN into neteq.yaml, sdf.yaml, power.yaml in .github/workflows/, push, and
   start them in the same way.
@@ -663,10 +663,10 @@ task_assemble() {
 }
 
 task_trial_draw() {
-  local page=docs/protocols.md r s
+  local page=docs/05_protocols.md r s
   r=$(sed -nE 's/^- randomness `([0-9a-f]+)`$/\1/p' $page) s=$(sed -nE 's/^- signature `([0-9a-f]+)`$/\1/p' $page)
-  say "The value of the public random beacon, as published at the time of the draw: docs/protocols.md section 8."
-  HINT="the two values in docs/protocols.md belong together: randomness is the SHA-256 of the signature"
+  say "The value of the public random beacon, as published at the time of the draw: docs/05_protocols.md section 8."
+  HINT="the two values in docs/05_protocols.md belong together: randomness is the SHA-256 of the signature"
   step "tdm, lpc, em4100, qi, maple" "python3 sw/trial/draw.py $r $s"
 }
 
@@ -715,7 +715,7 @@ task_coverage() {
 }
 
 task_edge_delay() {
-  HINT="docs/verification.md section 22 lists the tests that need exact edges, with the reason"
+  HINT="docs/08_verification.md section 22 lists the tests that need exact edges, with the reason"
   long "PASS, FAIL 0" "make edge-delay SEED=$SEED J=$J${MODULE:+ M=$MODULE}"
 }
 
@@ -733,7 +733,7 @@ task_micropython() {
 task_sigrok() { part_sigrok; }
 
 task_margin() {
-  keep docs/verification.md docs/images/margin_*.svg
+  keep docs/08_verification.md docs/images/margin_*.svg
   HINT="a sweep that ends early names the program"
   long "tables with the first and last value that works" "make margin"
 }
@@ -874,7 +874,7 @@ task_cycle_tables() {
   HINT="the message names the scenario"
   long "every scenario recorded in build/scn/rec" "python3 scripts/cycles.py record -j $J"
   long "docs/scenarios/cycles.csv and loading.csv" "python3 scripts/cycles.py measure -j $J"
-  step "the tables of docs/timing.md" "python3 scripts/cycles.py doc"
+  step "the tables of docs/06_timing.md" "python3 scripts/cycles.py doc"
 }
 
 task_fresh_clone() {
@@ -887,7 +887,7 @@ task_clean() { step "simulation output, logs and build/ are gone; .venv and .too
 # the parts of everything that are no task of their own
 part_software() { HINT="run the failed file alone: python3 -m pytest -q <file>"; long "all passed" "make swtest-all"; }
 part_scenarios() { for SCENARIO in scenarios/*.yaml; do task_scenario; done; }
-part_sigrok() { keep docs/verification.md; HINT="the FAIL lines name the case"; long "0 unexplained failures" "make sigrok"; }
+part_sigrok() { keep docs/08_verification.md; HINT="the FAIL lines name the case"; long "0 unexplained failures" "make sigrok"; }
 
 task_everything() {
   local p t rc bad=0 table=$STATE/table

@@ -143,7 +143,7 @@ say("openocd-swd/parity", "\"Wrong parity detected\", connects again, but does n
     "bit-bang adapter driver, then SWD reconnect")
 say("openocd-swd/dpidr", "**Not noticed**: the wrong ID is printed and not compared with `-expected-id`; every read is right, exit code 0.", "-", "nobody")
 
-# ---------------- a clock stretch beyond the adapter's timeout: docs/driver_bench.md, finding 1
+# ---------------- a clock stretch beyond the adapter's timeout: docs/09_driver_bench.md, finding 1
 for k in ("stretch-long", "stretch-25ms"):
     say("at24/" + k, "The driver repeats the read while the chip still holds SCL. The chip takes the address of the second read as data to write; "
         "the repeated START then cancels that write, so the memory is unchanged (with a part that stores only at a STOP, as the 24C02 does) and the value right. **A hold at another moment does overwrite the memory:** finding 1.",

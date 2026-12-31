@@ -20,11 +20,11 @@ How the RTL became a layout: goals, flow, settings, power for the SRAM, tools an
 
 | Goal | Target | Result | Details |
 |---|---|---|---|
-| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.061 ns slack; 60 MHz<br>not met | [timing](timing.md) |
-| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [area](area.md) |
-| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; IR drop<br>0.81 mV = 0.07 % | [power](power.md) |
-| Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](verification.md#4-timing-physical-and-power-sign-off) |
-| RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [architecture](architecture.md) |
+| Clock | 50 MHz, slow corner; stretch goal 60 MHz | 50 MHz with 2.061 ns slack; 60 MHz<br>not met | [timing](06_timing.md) |
+| Area | at most 60 % of the core of 8x4 tiles (D051) | 41.1 %, SRAM macro included | [area](14_area.md) |
+| Power | no target; IR drop at most 5 % per net | 10.86 mW typical; IR drop<br>0.81 mV = 0.07 % | [power](15_power.md) |
+| Clean checks | 0 violations: DRC, LVS, antenna, slew,<br>capacitance; Tiny Tapeout precheck passes | met | [verification](08_verification.md#4-timing-physical-and-power-sign-off) |
+| RTL | one clock, no latches, no gated clocks, no<br>combinational loops | met, checked by `make lint` and<br>`make struct` | [architecture](03_architecture.md) |
 
 Two counts in [metrics.json](../files/06_FLOW_SCRIPTS/reports/metrics.json) are not 0 and are harmless: the 1 disconnected pin is `ena`, an input that every Tiny Tapeout design has and Cleo does not use, and the 9 unannotated nets are `ena` and the unconnected outputs of 8 cells (`clkload0` to `clkload7`) that only add load to balance the clock tree.
 
@@ -138,7 +138,7 @@ The layout is made by the unchanged Tiny Tapeout action, and nothing was edited 
 
 ## 7. Clock and bit-rate calculations
 
-How the clock and the fastest rate of each protocol follow from a few numbers. The measured counts are in [timing 5](timing.md#5-cycle-counts-per-scenario).
+How the clock and the fastest rate of each protocol follow from a few numbers. The measured counts are in [timing 5](06_timing.md#5-cycle-counts-per-scenario).
 
 ### The common case: UART, SPI, I2C and similar
 
@@ -206,7 +206,7 @@ How exact a UART has to be:
 ### The host link
 
 - The bit time is 16, 8 or 4 clocks by definition, so the ratio is exact at every clock frequency. The host's baud rate is the clock divided by that number.
-- The error budget: [timing 2.1](timing.md#21-the-host-link-16-8-or-4-clocks-per-bit).
+- The error budget: [timing 2.1](06_timing.md#21-the-host-link-16-8-or-4-clocks-per-bit).
 
 ## 8. ASIC terms used here
 

@@ -1,5 +1,5 @@
 # Results -> pages. usage: report.py <results folder> [--check] | report.py --pages
-#   without --check: takes the runs into results.json and writes the tables of docs/driver_bench.md and runs.md
+#   without --check: takes the runs into results.json and writes the tables of docs/09_driver_bench.md and runs.md
 #   --check (CI): the runs in the folder must end as the ones in results.json did
 #   --pages: only writes the pages from results.json
 import glob
@@ -16,7 +16,7 @@ import verdicts                                                                #
 KEEP = ("first", "second", "part", "part2", "changed", "good", "wire", "wire2", "log", "state", "clk", "exit", "bit_s")
 NOISE = ("audit", "pdev(0)", "devid(", "Device attached", "SetAddress Request", "device strings", "stop threads", "release socket",
          "disconnect device", "unlink->seqnum", "urb->status", "kauditd")         # vhci-hcd's own chatter
-DOC, RUNS = os.path.join(ROOT, "docs/driver_bench.md"), os.path.join(HERE, "runs.md")
+DOC, RUNS = os.path.join(ROOT, "docs/09_driver_bench.md"), os.path.join(HERE, "runs.md")
 
 
 def load(folder):
@@ -85,7 +85,7 @@ def tables(res):
 def pages(res):
     put(DOC, "driver_bench", tables(res))
     out = ["# driver bench: what each run recorded", "",
-           "[Bench](README.md) · [Results in short](../../docs/driver_bench.md)", "",
+           "[Bench](README.md) · [Results in short](../../docs/09_driver_bench.md)", "",
            "- Written by `report.py` from [results.json](results.json); do not edit.",
            "- First try: the operation while the fault is there. Second try: the same operation after the fault is gone.",
            "- Wire: S start, P stop, A acknowledge, N no acknowledge, bytes in hex; for USB one item per request.", ""]

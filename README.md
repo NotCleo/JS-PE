@@ -12,13 +12,13 @@
 [![docs](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml?query=branch%3Amain+event%3Apush)
 [![workspace](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml?query=branch%3Amain+event%3Apush)
 
-[Website](https://notcleo.github.io/cleo-gallery/) · [Write-up](docs/writeup.md) · [Architecture](docs/architecture.md) · [Instruction set](docs/isa.md) · [Protocols](docs/protocols.md) · [Verification](docs/verification.md) · [Try it](template/README.md) · [Gallery](https://notcleo.github.io/cleo-gallery/#gallery)
+[Website](https://notcleo.github.io/cleo-gallery/) · [Write-up](docs/01_writeup.md) · [Architecture](docs/03_architecture.md) · [Instruction set](docs/04_isa.md) · [Protocols](docs/05_protocols.md) · [Verification](docs/08_verification.md) · [Try it](template/README.md) · [Gallery](https://notcleo.github.io/cleo-gallery/#gallery)
 
 </div>
 
 <p align="center">
   <img width="100%" alt="Cleo's layout in the Tiny Tapeout GDS viewer" src="docs/images/floorplan.jpeg"><br>
-  <em>The finished layout (<a href="docs/implementation.md#10-look-at-the-layout">open it in 3D</a>)</em>
+  <em>The finished layout (<a href="docs/13_implementation.md#10-look-at-the-layout">open it in 3D</a>)</em>
 </p>
 
 <p align="center">
@@ -40,16 +40,16 @@
 
 The [Jane Street competition](https://blog.janestreet.com/protocol-emulator-asic-competition/) asks for a small open-source chip that stands in for UART, SPI and I2C devices and can be reprogrammed for protocols it was not built for. Cleo answers with four identical engines that each hold one instruction, `guard : operation`, and carry it out in the clock in which the event arrives.
 
-A protocol is a short program that a host loads over three pins; only 10BASE-T reception has its own hardware. 112 programs cover 130 combinations of protocol and role, and four of five protocols drawn at random after the design was frozen [passed rules fixed before the draw](docs/writeup.md#the-flexibility-trial).
+A protocol is a short program that a host loads over three pins; only 10BASE-T reception has its own hardware. 112 programs cover 130 combinations of protocol and role, and four of five protocols drawn at random after the design was frozen [passed rules fixed before the draw](docs/01_writeup.md#the-flexibility-trial).
 
-The chip equals its simulator on every output pad in every clock in 193/193 system tests at RTL, the same tests pass on the netlist of the finished layout, and there are 232 formal properties proven over 15 blocks. The chip has not been made: every result is simulation, proof or layout analysis ([limits](docs/limits.md)).
+The chip equals its simulator on every output pad in every clock in 193/193 system tests at RTL, the same tests pass on the netlist of the finished layout, and there are 232 formal properties proven over 15 blocks. The chip has not been made: every result is simulation, proof or layout analysis ([limits](docs/17_limits.md)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
   <img alt="Cleo architecture: pin plane, host link, FIFOs, arbiter, SRAM, feeder, four engines, shared flags and LFSR, Ethernet receiver, with 27 numbered connections" src="diagrams/01_concepts/architecture.light.svg">
 </picture>
 
-A program can be loaded, started, stopped or replaced while the other engines run. In the [hot-swap demo](docs/demo_hotswap.md) each program keeps the pads it has alone, in every clock:
+A program can be loaded, started, stopped or replaced while the other engines run. In the [hot-swap demo](docs/11_demo_hotswap.md) each program keeps the pads it has alone, in every clock:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/02_applications/hotswap.dark.svg">
@@ -60,20 +60,20 @@ A program can be loaded, started, stopped or replaced while the other engines ru
 
 The programs cover 130 combinations of protocol and role. By class:
 
-- UART family: [UART, RS-485, LIN, DMX512, Modbus RTU, MIDI, IrDA, ISO 7816, SDI-12, UPDI, Profibus-DP, S.BUS](docs/protocols.md#fam-uart)
-- SPI family: [SPI controller, target and monitor, 3-wire and dual SPI, quad flash read, Microwire, TI SSI, SD card in SPI mode](docs/protocols.md#fam-spi)
-- I2C and SMBus: [I2C controller, target and monitor, multi-controller I2C, SMBus with error check, EEPROM and sensor targets](docs/protocols.md#fam-i2c)
-- Debug: [JTAG, SWD, SWO, SWIM](docs/protocols.md#fam-debug)
-- Packet and network: [USB low speed](docs/protocols.md#fam-usb), [10BASE-T, MDIO and MII](docs/protocols.md#fam-eth), [CAN 2.0A/B and a CAN FD monitor](docs/protocols.md#fam-can)
-- Line codes: [Manchester and Differential Manchester](docs/protocols.md#fam-manchester)
-- PC peripherals: [PS/2 keyboard and mouse, host side](docs/protocols.md#fam-ps2)
-- LEDs and motors: [WS2812, SK6812, APA102, DShot, servo PWM, step and direction, quadrature, infrared](docs/protocols.md#fam-pulse)
-- Sensors and tags: [1-Wire, DHT22, HX711, SENT, PSI5, SSI and BiSS-C encoders, Wiegand](docs/protocols.md#fam-sensors), [EM4100, Qi](docs/protocols.md#fam-trial)
-- Audio and time codes: [I2S, S/PDIF, IRIG-B, SMPTE LTC](docs/protocols.md#fam-other), [TDM](docs/protocols.md#fam-trial)
-- Other buses: [DALI, HDMI-CEC, SAE J1850, SpaceWire, TM1637](docs/protocols.md#fam-other), [LPC, SEGA Maple](docs/protocols.md#fam-trial)
-- Bridges and measurement: [UART to SPI, I2C to UART](docs/protocols.md#fam-bridges), [pulse and frequency meters](docs/protocols.md#fam-measurement)
+- UART family: [UART, RS-485, LIN, DMX512, Modbus RTU, MIDI, IrDA, ISO 7816, SDI-12, UPDI, Profibus-DP, S.BUS](docs/05_protocols.md#fam-uart)
+- SPI family: [SPI controller, target and monitor, 3-wire and dual SPI, quad flash read, Microwire, TI SSI, SD card in SPI mode](docs/05_protocols.md#fam-spi)
+- I2C and SMBus: [I2C controller, target and monitor, multi-controller I2C, SMBus with error check, EEPROM and sensor targets](docs/05_protocols.md#fam-i2c)
+- Debug: [JTAG, SWD, SWO, SWIM](docs/05_protocols.md#fam-debug)
+- Packet and network: [USB low speed](docs/05_protocols.md#fam-usb), [10BASE-T, MDIO and MII](docs/05_protocols.md#fam-eth), [CAN 2.0A/B and a CAN FD monitor](docs/05_protocols.md#fam-can)
+- Line codes: [Manchester and Differential Manchester](docs/05_protocols.md#fam-manchester)
+- PC peripherals: [PS/2 keyboard and mouse, host side](docs/05_protocols.md#fam-ps2)
+- LEDs and motors: [WS2812, SK6812, APA102, DShot, servo PWM, step and direction, quadrature, infrared](docs/05_protocols.md#fam-pulse)
+- Sensors and tags: [1-Wire, DHT22, HX711, SENT, PSI5, SSI and BiSS-C encoders, Wiegand](docs/05_protocols.md#fam-sensors), [EM4100, Qi](docs/05_protocols.md#fam-trial)
+- Audio and time codes: [I2S, S/PDIF, IRIG-B, SMPTE LTC](docs/05_protocols.md#fam-other), [TDM](docs/05_protocols.md#fam-trial)
+- Other buses: [DALI, HDMI-CEC, SAE J1850, SpaceWire, TM1637](docs/05_protocols.md#fam-other), [LPC, SEGA Maple](docs/05_protocols.md#fam-trial)
+- Bridges and measurement: [UART to SPI, I2C to UART](docs/05_protocols.md#fam-bridges), [pulse and frequency meters](docs/05_protocols.md#fam-measurement)
 
-Highest rates in simulation, at 50 MHz unless noted ([how they follow from the clock](docs/implementation.md#7-clock-and-bit-rate-calculations)):
+Highest rates in simulation, at 50 MHz unless noted ([how they follow from the clock](docs/13_implementation.md#7-clock-and-bit-rate-calculations)):
 
 | Protocol | Rate |
 |---|---|
@@ -87,7 +87,7 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 
 ### Several protocols at once
 
-Four engines share 512 words of memory, the pads and one clock, so not every pair fits. [What each program uses](docs/budgets.md) lists engines, pads, memory, clock and margins of every program.
+Four engines share 512 words of memory, the pads and one clock, so not every pair fits. [What each program uses](docs/12_budgets.md) lists engines, pads, memory, clock and margins of every program.
 
 - **Run the fit checker before you combine programs**: `./cleo.sh fit uart_tx uart_rx spi_ctrl`. It names every clash.
 - **Heavy**: 10BASE-T transmit fills the memory with its frame buffer and needs 20 or 40 MHz; USB needs 48 MHz. USB device and host, MII, LPC and S/PDIF transmit leave no memory slot for another program.
@@ -98,37 +98,37 @@ Four engines share 512 words of memory, the pads and one clock, so not every pai
 
 | What | Where | Gallery |
 |---|---|---|
-| The project in 15 minutes | [write-up](docs/writeup.md) | [concepts](https://notcleo.github.io/cleo-gallery/#concepts) |
+| The project in 15 minutes | [write-up](docs/01_writeup.md) | [concepts](https://notcleo.github.io/cleo-gallery/#concepts) |
 | Tiny Tapeout datasheet | [datasheet](docs/info.md) | [demo board](https://notcleo.github.io/cleo-gallery/#demo_board_echo) |
-| Architecture, and the reason for each choice | [blocks](docs/architecture.md#2-data-paths), [reasons](docs/architecture.md#11-why-this-design) | [architecture](https://notcleo.github.io/cleo-gallery/#architecture) |
-| Instruction set | [manual](docs/isa.md), [specification](docs/spec/isa.md) | [instruction set](https://notcleo.github.io/cleo-gallery/#isa) |
-| Instruction set on a card | [two-page PDF](docs/isa_card.pdf) | [formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
-| Host interface | [chip side](docs/architecture.md#10-host-link-chip-side), [host library](docs/software.md#5-host-library-hostjspepy) | [host stack](https://notcleo.github.io/cleo-gallery/#s02_host_stack) |
-| Protocols: rates, options, tests | [every protocol](docs/protocols.md#2-every-protocol) | [protocols](https://notcleo.github.io/cleo-gallery/#protocols) |
-| Combine protocols: what each one uses | [budgets and fit checker](docs/budgets.md) | - |
-| Uses: sensor, controller, monitor, bridge | [applications](docs/applications.md) | [applications](https://notcleo.github.io/cleo-gallery/#applications) |
-| Flexibility trial | [rules and results](docs/protocols.md#8-flexibility-trial) | [trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
+| Architecture, and the reason for each choice | [blocks](docs/03_architecture.md#2-data-paths), [reasons](docs/03_architecture.md#11-why-this-design) | [architecture](https://notcleo.github.io/cleo-gallery/#architecture) |
+| Instruction set | [manual](docs/04_isa.md), [specification](docs/spec/isa.md) | [instruction set](https://notcleo.github.io/cleo-gallery/#isa) |
+| Instruction set on a card | [two-page PDF](docs/04_isa_card.pdf) | [formats](https://notcleo.github.io/cleo-gallery/#isa_formats) |
+| Host interface | [chip side](docs/03_architecture.md#10-host-link-chip-side), [host library](docs/22_software.md#5-host-library-hostjspepy) | [host stack](https://notcleo.github.io/cleo-gallery/#s02_host_stack) |
+| Protocols: rates, options, tests | [every protocol](docs/05_protocols.md#2-every-protocol) | [protocols](https://notcleo.github.io/cleo-gallery/#protocols) |
+| Combine protocols: what each one uses | [budgets and fit checker](docs/12_budgets.md) | - |
+| Uses: sensor, controller, monitor, bridge | [applications](docs/02_applications.md) | [applications](https://notcleo.github.io/cleo-gallery/#applications) |
+| Flexibility trial | [rules and results](docs/05_protocols.md#8-flexibility-trial) | [trial](https://notcleo.github.io/cleo-gallery/#v22_trial) |
 | Try it, start here | [guide](template/README.md) | [getting started](https://notcleo.github.io/cleo-gallery/#getting-started), [video](https://notcleo.github.io/cleo-gallery/#video) |
 | Write your own protocol | [guide, section 6](template/README.md#6-write-your-own-protocol) | [the steps](https://notcleo.github.io/cleo-gallery/#s03_new_protocol) |
-| Change a protocol while others run | [demo: hot swap](docs/demo_hotswap.md) | - |
-| A new protocol, step by step | [demo: a game controller bus](docs/demo_new_protocol.md) | - |
-| Example of a new protocol | [TDM audio, drawn at random](docs/protocols.md#81-tdm-pass) | [waveform](https://notcleo.github.io/cleo-gallery/#wave-tdm) |
+| Change a protocol while others run | [demo: hot swap](docs/11_demo_hotswap.md) | - |
+| A new protocol, step by step | [demo: a game controller bus](docs/10_demo_new_protocol.md) | - |
+| Example of a new protocol | [TDM audio, drawn at random](docs/05_protocols.md#81-tdm-pass) | [waveform](https://notcleo.github.io/cleo-gallery/#wave-tdm) |
 | Add verification | [test skeletons](template/verification/README.md) | [scenario runner](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
-| Pins, parts and schematics | [wiring](docs/wiring.md) | [wiring](https://notcleo.github.io/cleo-gallery/#wiring) |
-| Waveforms | [how to read them](docs/waveforms.md) | [waveforms](https://notcleo.github.io/cleo-gallery/#waveforms) |
-| Verification methods | [all methods in one table](docs/verification.md#2-all-methods-in-one-table) | [every method](https://notcleo.github.io/cleo-gallery/#v24_overview) |
-| Timing | [slack and reaction times](docs/timing.md) | [timing bound](https://notcleo.github.io/cleo-gallery/#v04_bounds) |
-| Power | [per workload and corner](docs/power.md) | [method](https://notcleo.github.io/cleo-gallery/#v16_power) |
-| Area | [by cell, module and block](docs/area.md) | [labelled layout](https://notcleo.github.io/cleo-gallery/#layout_map) |
-| Implementation | [flow](docs/implementation.md#2-the-flow-step-by-step), [what we changed in it](docs/implementation.md#5-flow-changes-that-tiny-tapeout-should-know-about) | [implementation](https://notcleo.github.io/cleo-gallery/#implementation) |
+| Pins, parts and schematics | [wiring](docs/07_wiring.md) | [wiring](https://notcleo.github.io/cleo-gallery/#wiring) |
+| Waveforms | [how to read them](docs/16_waveforms.md) | [waveforms](https://notcleo.github.io/cleo-gallery/#waveforms) |
+| Verification methods | [all methods in one table](docs/08_verification.md#2-all-methods-in-one-table) | [every method](https://notcleo.github.io/cleo-gallery/#v24_overview) |
+| Timing | [slack and reaction times](docs/06_timing.md) | [timing bound](https://notcleo.github.io/cleo-gallery/#v04_bounds) |
+| Power | [per workload and corner](docs/15_power.md) | [method](https://notcleo.github.io/cleo-gallery/#v16_power) |
+| Area | [by cell, module and block](docs/14_area.md) | [labelled layout](https://notcleo.github.io/cleo-gallery/#layout_map) |
+| Implementation | [flow](docs/13_implementation.md#2-the-flow-step-by-step), [what we changed in it](docs/13_implementation.md#5-flow-changes-that-tiny-tapeout-should-know-about) | [implementation](https://notcleo.github.io/cleo-gallery/#implementation) |
 | Sign-off reports | [one folder per flow step](files/README.md) | [sign-off](https://notcleo.github.io/cleo-gallery/#v15_signoff) |
-| Limits | [what we do not claim](docs/limits.md) | - |
-| Decisions | [every choice and what it replaced](docs/decisions.md) | - |
-| Bugs | [every mistake, by cause](docs/bugs.md) | - |
-| Story | [the project in time order](docs/story.md) | [history](https://notcleo.github.io/cleo-gallery/#history) |
-| AI usage | [who did what, where models failed](docs/ai_usage.md) | - |
+| Limits | [what we do not claim](docs/17_limits.md) | - |
+| Decisions | [every choice and what it replaced](docs/18_decisions.md) | - |
+| Bugs | [every mistake, by cause](docs/19_bugs.md) | - |
+| Story | [the project in time order](docs/20_story.md) | [history](https://notcleo.github.io/cleo-gallery/#history) |
+| AI usage | [who did what, where models failed](docs/21_ai_usage.md) | - |
 | Prompts | [the prompts as typed](docs/ai/prompt-list/prompts.md) | - |
-| Run behind each number | [log of CI runs](docs/log_index.md) | - |
+| Run behind each number | [log of CI runs](docs/23_log_index.md) | - |
 | Everything else | [index of all pages, deliverables and folders](docs/README.md) | [all drawings](https://notcleo.github.io/cleo-gallery/#index) |
 
 ## Run it
@@ -179,7 +179,7 @@ The doc check fails if a top-level folder is missing here.
 <tr>
 <td valign="top">
 
-**[Power](docs/power.md)**, typical corner
+**[Power](docs/15_power.md)**, typical corner
 
 | Workload | Power |
 |---|---|
@@ -190,7 +190,7 @@ The doc check fails if a top-level folder is missing here.
 </td>
 <td valign="top">
 
-**[Timing](docs/timing.md)** at 50 MHz
+**[Timing](docs/06_timing.md)** at 50 MHz
 
 | Corner | Setup | Hold |
 |---|---|---|
@@ -201,7 +201,7 @@ The doc check fails if a top-level folder is missing here.
 </td>
 <td valign="top">
 
-**[Area](docs/area.md)**, 8x4 tiles
+**[Area](docs/14_area.md)**, 8x4 tiles
 
 | Item | Value |
 |---|---|
