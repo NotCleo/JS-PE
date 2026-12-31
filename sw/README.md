@@ -39,7 +39,7 @@
 | Debug and PS/2 | `test_jtag`, `test_swd`, `test_swo`, `test_ps2` | both sides of each bus |
 | Sensors, lamps, audio, industry | `test_extras_*`, `test_f11_*`, `test_f12_*`, `test_notdesigned` | one file per protocol group |
 | Bridges, monitors, meters, faults | `test_bridge`, `test_*_mon`, `test_mon1`, `test_monitor_host`, `test_measure*`, `test_faults`, `test_ei1` | uses that need no second chip |
-| Several at once | `test_concurrent`, `test_scenario`, `test_usecases` | programs side by side; loading a new one without a power cycle |
+| Several at once | `test_concurrent`, `test_scenario`, `test_usecases`, `test_hotswap` | programs side by side; loading a new one without a power cycle, or while others run |
 | Random and margin | `test_rnd`, `test_margin` | random data, rate and errors; how far a clock may be off |
 | Trial | `test_trial_*` | the five drawn protocols, the draw and the template |
 | Documents | `test_doc_lint`, `test_prompt_list` | the scripts that check and write the pages |

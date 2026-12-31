@@ -342,7 +342,7 @@ def v10_formal():
                        (5, "SymbiYosys → covers", "Every cover is reached (329), so the assumptions do not rule out the behaviour the covers name")]),
             ("Note", [("i", "Top level", "From any state, reset reaches the reset values with no X, and no pad drives until the host enables it."),
                       ("i", "Proves", "The properties hold in every reachable state of each block, not only in the states the tests visit."),
-                      ("i", "Does not prove", "Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
+                      ("i", "Does not prove", "Protocol programs, except uart_tx.s at one setting (docs/verification.md section 3); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model.")])],
            "v10_formal", "docs/verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby")
 
 
@@ -421,7 +421,7 @@ def v13_sdf():
                      (4, "Tests ↔ netlist", "Outputs vs the ISS at every falling edge in the protocol runs; inputs change 4 ns after the edge; random power-up, fail on any X after 150 ns"),
                      (5, "Netlist → verdict", "All 10 runs pass, 0 violations; outputs settle within 1.52 ns of the clock edge")]),
             ("Note", [("i", "Proves", "Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle."),
-                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability.")])],
+                      ("i", "Does not prove", "Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (verification.md section 13), the typical one has none.")])],
            "v13_sdf", f"docs/verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; sdf run {SDF}")
 
 

@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check fpga-check fpga-sim fpga-tools fpga-build sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
+.PHONY: check fpga-check fpga-sim fpga-tools fpga-build sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -101,15 +101,17 @@ power-replay: $(IVL)/vvp ## power workloads, inputs from the ISS, netlist output
 	@mkdir -p build/pwr; cd test && PWD=$(CURDIR)/test $(MAKE) -s $(RPL_ARGS) sim_build/gl_power/sim.vvp > $(CURDIR)/build/pwr/compile.log 2>&1 || { tail -20 $(CURDIR)/build/pwr/compile.log; exit 1; }
 	@GL_MAKE="$(RPL_ARGS)" python3 scripts/power_scn.py replay -j $(J) --shard $(SHARD)
 
-# back-annotated gate level (D454): build/sdf/flow.sdf = slow-corner SDF of the netlist's GDS run
+# back-annotated gate level (D454): build/sdf/flow.sdf = SDF of the netlist's GDS run at one corner; SDF_COL=min for the
+# fast corner (shortest delays, D640), max for the slow one
+SDF_COL ?= max
 SDF = $(CURDIR)/build/sdf
 CELLS_V = $(addprefix $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_,udp.v stdcell.v)
 sdf-cases: $(IVL)/vvp ## directed cases: what Icarus applies from an SDF file, and the timing checkers
 	@mkdir -p $(SDF); cd test && $(IVL)/iverilog -g2012 -gspecify -ginterconnect -Tmax -s tb -o $(SDF)/cases.vvp $(CELLS_V) sdf_check.v sdf_cases.v > $(SDF)/cases.log 2>&1 && \
 	 $(IVL)/vvp -n $(SDF)/cases.vvp | tee -a $(SDF)/cases.log | grep -v finish; grep -q "SDF cases: ok" $(SDF)/cases.log
-sdf: $(IVL)/vvp ## one test with the slow-corner SDF: T=<module>.<test>
-	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF)
-	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) SDF_VERBOSE="-sdf-verbose $(SDF_ARGS)" COCOTB_TEST_MODULES=$(basename $(T)) \
+sdf: $(IVL)/vvp ## one test with the layout delays: T=<module>.<test> (SDF_COL=min: fast corner)
+	@python3 scripts/sdf_prep.py $(SDF)/flow.sdf test/gate_level_netlist.v test/ihp_sram/RM_IHPSG13_1P_512x16_c2_bm_bist.v $(SDF) $(SDF_COL)
+	@PWD=$(CURDIR)/test $(MAKE) -s -C test $(GL_ARGS) SIM_BUILD=sim_build/gl_sdf JSPE_SDF=$(SDF) JSPE_SDF_COL=$(SDF_COL) SDF_VERBOSE="-sdf-verbose $(SDF_ARGS)" COCOTB_TEST_MODULES=$(basename $(T)) \
 	 COCOTB_TEST_FILTER="\.$(patsubst .%,%,$(suffix $(T)))$$" COCOTB_RESULTS_FILE=$(SDF)/$(T).xml 2>&1 | python3 scripts/sdf_log.py $(SDF)/$(T).log
 	@python3 scripts/test_summary.py $(SDF)/$(T).xml $(SDF)/$(T).log $(NOW)
 
@@ -147,6 +149,9 @@ formal-all: venv-check ## SymbiYosys tasks of every block, J solvers at a time
 	@fail=0; for b in $(FORMAL_ALL); do PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $$b || fail=1; done; exit $$fail
 formal-run-%:
 	+@cd formal && { PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$* $*.sby > ../build/formal/$*.log 2>&1 || true; }
+
+x-sat: venv-check ## the three gate-level tests that fail from X: does a pad depend on an unknown bit?
+	@PATH=$(OSS):$$PATH scripts/x_sat.sh $(T)
 
 mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)
@@ -242,6 +247,7 @@ check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA fil
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
+	@python3 scripts/formal_prog.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/tutorial_check.py
 	@python3 scripts/files_index.py --check

@@ -12,7 +12,7 @@ ANCHOR = {"01_concepts/architecture": "architecture_diagram", "08_isa/formats": 
 
 FOLDERS = [
     ("01_concepts", "When the chip helps, what is inside it, and how a program gets in and runs."),
-    ("02_applications", "What you can do with the chip on a bench or in a system."),
+    ("02_applications", "What you can do with the chip on a bench or in a system. The two lm75 drawings are made by [scripts/diagrams/](../scripts/diagrams)."),
     ("03_protocols", "One protocol or one feature each: the program, the engines, the pads and the parts outside."),
     ("04_verification", "One verification method each: what goes in, which tool runs, and what decides pass or fail."),
     ("05_software", "The tools on the PC and the library on the demo board."),
@@ -95,7 +95,10 @@ SHOWS = {
     "s03_new_protocol": "The steps of a new protocol, from the template to the board",
 }
 
-OTHER = [("08_isa", "formats", "The 6 instruction formats, field by field"),
+OTHER = [("02_applications", "lm75_read", "How a Linux laptop reads a real LM75: program, kernel, drivers, SMBus controller, wires, registers"),
+         ("02_applications", "lm75_bench", "The same read on the driver bench, with a simulated Cleo in the place of the LM75"),
+         ("02_applications", "hotswap", "Programs loaded, started and stopped while other engines run, on one time axis"),
+         ("08_isa", "formats", "The 6 instruction formats, field by field"),
          ("09_layout", "layout_map", "The area of each block on the picture of the placed chip"),
          ("09_layout", "pmod_pins", "Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers")]
 
@@ -171,6 +174,10 @@ def write(out, reg, parts):
         table[folder].append(line(folder, name, shows))
     for folder, name, shows in OTHER:
         table[folder].append(line(folder, name, shows))
+        if name.startswith("lm75_"):                            # drawn by scripts/diagrams/, shown in a document and not in the gallery
+            table[folder][-1] = table[folder][-1].rsplit(" | ", 1)[0] + " | in the [driver bench](../docs/driver_bench.md#1-how-it-works) |"
+        if name == "hotswap":                                   # drawn by scripts/diagrams/hotswap.py, not in the gallery
+            table[folder][-1] = table[folder][-1].rsplit(" | ", 1)[0] + " | in the [hot-swap demo](../docs/demo_hotswap.md) |"
     md = [INTRO.format(n=len(reg))]
     for f, text in FOLDERS:
         md += [f"## {f}", "", text, "", "| Diagram | What it shows | Files | Gallery |", "|---|---|---|---|"] + table[f] + [""]

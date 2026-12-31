@@ -39,6 +39,15 @@ The sequencer is the largest block, so its properties are split over four files:
 | [fv_seq_fetch.v](fv_seq_fetch.v) | fetch | the next instruction arrives within the promised number of clocks |
 | [fv_seq_wch.v](fv_seq_wch.v) | watchers, trap, halt | a watcher fires only when enabled, and a stopped engine stays stopped |
 
+## One protocol program
+
+| Program | Files | What the proof protects against |
+|---|---|---|
+| uart_tx | [job](uart_tx.sby), [properties](fv_uart_tx.v), [program words](uart_tx_prog.vh), [mutants](mutants/uart_tx.yaml) | a byte that leaves [uart_tx.s](../docs/spec/programs/uart_tx.s) with a wrong bit, a wrong bit time or a gap |
+
+- It runs the real program on the whole engine, at 11 clocks per bit. The words come from the assembler ([formal_prog.py](../scripts/formal_prog.py)).
+- What it shows and assumes: [verification 3](../docs/verification.md#one-program-proven-uart_txs).
+
 ## Shared helper files
 
 | File | What it is | Why it exists |

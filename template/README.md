@@ -42,6 +42,7 @@ After the [installation](#1-install), one script runs every task of this guide: 
 |---|---|
 | see that the setup works | `check` |
 | replay how a new protocol was added | `demo-joybus` |
+| see programs change while others run | `demo-hotswap` |
 | run a protocol, or everything that checks it | `run-protocol`, `verify-existing` |
 | write your own and check it | `new-protocol`, `verify-new`, `custom-verify` |
 | see a use of the chip | `scenario`, `application` |

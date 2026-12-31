@@ -24,6 +24,7 @@
 | [isa_card.pdf](isa_card.pdf) | the instruction set on a short card | What was that opcode again? |
 | [protocols.md](protocols.md) | 130 rows of program and role: size, rate, options, tests, demo | Can it speak my protocol, how fast, and how was it tested? |
 | [demo_new_protocol.md](demo_new_protocol.md) | a game controller bus added after the freeze, every command with output and time | How do I add a protocol, and does that work? |
+| [demo_hotswap.md](demo_hotswap.md) | programs loaded, started, stopped and replaced while others run, and the proof that these do not notice | Can I change one protocol without disturbing the rest? |
 | [limits.md](limits.md) | everything we do not claim, with the reason | What can it not do? |
 
 ## Run it and connect it

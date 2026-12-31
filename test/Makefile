@@ -55,11 +55,11 @@ endif
 
 VERILOG_SOURCES += $(SRAM_MODELS)
 COMPILE_ARGS    += -DSIM $(JSPE_DEFINES)
-# JSPE_SDF=<dir written by scripts/sdf_prep.py>: back-annotated gate level (D454)
+# JSPE_SDF=<dir written by scripts/sdf_prep.py>: back-annotated gate level (D454), delay column JSPE_SDF_COL
 ifeq ($(JSPE_SDF),)
 COMPILE_ARGS    += -DFUNCTIONAL
 else
-COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -Tmax
+COMPILE_ARGS    += -DJSPE_SDF -gspecify -ginterconnect -T$(or $(JSPE_SDF_COL),max)
 VERILOG_SOURCES := $(patsubst %/gate_level_netlist.v,$(JSPE_SDF)/net.v,$(patsubst %/RM_IHPSG13_1P_512x16_c2_bm_bist.v,$(JSPE_SDF)/sram.v,$(VERILOG_SOURCES))) $(PWD)/sdf_check.v $(JSPE_SDF)/checks.v
 COCOTB_PLUSARGS += +sdf=$(JSPE_SDF)/top.sdf $(SDF_VERBOSE)
 endif
@@ -72,13 +72,20 @@ endif
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
+# X_REC_V=<file written by scripts/x_rec.py>: records pads and registers for scripts/x_sat.py (D642)
+ifneq ($(X_REC_V),)
+COMPILE_ARGS    += -s jspe_x_rec
+VERILOG_SOURCES += $(X_REC_V)
+COCOTB_PLUSARGS += +xrec=$(X_REC) +xfrom=$(X_FROM)
+endif
+
 # Include the testbench sources:
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
 # trial modules first: sw/tests has modules of the same names, and some test modules put it in front of sys.path
-COCOTB_TEST_MODULES = test_trial_joybus,test_trial_tdm,test_trial_em4100,test_trial_qi,test_trial_maple,test_trial_lpc,test_slow_host,test_rows,test,test_uart,test_spi,test_i2c,test_ws2812,test_manchester,test_can,test_can_family,test_usb_ls,test_usb_family,test_concurrent,test_usecases,test_bridge,test_fault,test_monitor,test_measure,test_scenario,test_debug,test_ps2,test_eth,test_uart_family,test_i2c_family,test_spi_family,test_extras,test_f11,test_f12,test_eth_rx,test_rnd
+COCOTB_TEST_MODULES = test_hotswap,test_trial_joybus,test_trial_tdm,test_trial_em4100,test_trial_qi,test_trial_maple,test_trial_lpc,test_slow_host,test_rows,test,test_uart,test_spi,test_i2c,test_ws2812,test_manchester,test_can,test_can_family,test_usb_ls,test_usb_family,test_concurrent,test_usecases,test_bridge,test_fault,test_monitor,test_measure,test_scenario,test_debug,test_ps2,test_eth,test_uart_family,test_i2c_family,test_spi_family,test_extras,test_f11,test_f12,test_eth_rx,test_rnd
 
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim

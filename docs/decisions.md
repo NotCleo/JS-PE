@@ -4968,6 +4968,48 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: a script, a CI job of a few minutes, no chip change
 - Affects: D061
 
+### D640
+
+2026-12-30
+
+- Revisits D454, which left the fast corner of the SDF simulation to STA. sdf.yaml now runs the same 10 tests at `nom_fast_1p32V_m40C` too, from the layout run that signs off (its files expire on 2027-03-14).
+- The fast corner reads the smallest delay of each min:typ:max triple and the fastest SRAM output bit (`SDF_COL=min`); the limits stay the largest.
+- Result: 10 of 10 tests pass with 0 violations; least simulated margins 0.350 ns hold and 9.915 ns setup (sdf run 52761953508). STA gives 0.102 ns hold slack over all paths
+- Rejected: the typical corner (both extremes are now run), other power-up seeds
+- Reason: hold is judged at the fast corner, and a slower clock does not cure a hold fault. STA rests on one tool and one set of constraints; the simulation uses other code for the checks (test/sdf_check.v). D454 rejected the corner because STA covers it, not because a run would add nothing
+- Cost: 10 more jobs per sdf run, no chip change
+- Affects: D454
+
+### D641
+
+2026-12-30
+
+- One protocol program is proven on the assembled engine: uart_tx.s, 8N1, BIT = 11 (formal/uart_tx.sby, formal/fv_uart_tx.v). The byte, the host timing, the slot map and the slot phase are free.
+- Planned as a bounded proof; it closes by k-induction, so it has no limit in time. `init` proves from reset that RUN finds the engine in a known state, `prove` starts there. The helper invariants tie program counter, prefetch, bit timer and shift register to the bit on the line.
+- WAIT = 21 clocks from a waiting byte to its start bit is exact for one slot in four: 20 fails, and a cover reaches 21.
+- formal/uart_tx_prog.vh is written by the assembler (scripts/formal_prog.py), and `make check` fails if it is stale.
+- Planted errors are judged by a bounded run without the invariants, so "caught" means a wrong waveform and not a broken helper. The three in init words are caught by `init`: the state at RUN is not the expected one. scripts/mutate.py takes `rtl` per mutant, so that program words can be changed too.
+- Its numbers stay apart from those of the 15 RTL blocks (scripts/doc_lint.py).
+- A planted error in the folded-jump path survived even the induction. The solver showed why: no jump of this program is folded, because `jrx` ends before the next word is there. The error now sits in the jump path that runs.
+- Rejected: BIT as a free value (the bit clock is a load value in the program, each one is its own proof), the whole chip (link, FIFO and arbiter have their own proofs), btormc, bitwuzla and boolector (slower than yices here)
+- Reason: until now the proofs covered blocks only, and nothing showed that they are enough to make a program right
+- Cost: about 3 minutes in the formal job, no chip change
+- Affects: D106, D109
+
+### D642
+
+2026-12-30
+
+- Revisits D116, which rejected X checking, for three gate-level tests only: test_eth_r3_mii_tx, test_z6_arp_udp_mii and test_ctrl_tgt_two_engines, which fail from an X power-up (D439).
+- Result: the failing pads do not depend on the unknown bits. They have the expected value for every power-up state, with the inputs of these tests (scripts/x_sat.py, `make x-sat`, job x-sat of neteq.yaml).
+- Method: the netlist runs from an unknown power-up in three-valued logic. An unknown register input that is equal in 64 random power-ups is decided over all values of the unknown bits in its cone; a SAT solver checks every such decision again.
+- The first plan, one clock before the failure with the X bits free, says "can differ" for all three. That is no finding: an unknown bit of the models was a known bit of the chip since an earlier clock.
+- What D116 says stays true: a program that reads undefined data does put it on a pad. These three do not.
+- Rejected: xprop on the RTL (says nothing about the mapped gates), the same check for every test (190 pass from X), a reset for the registers (src/ is frozen, and nothing needs it)
+- Reason: "a simulation artefact" rested on random power-ups (D439), which is evidence and not a proof
+- Cost: one CI job, no chip change
+- Affects: D116, D439, D441
+
 ### D643
 
 2026-12-31
@@ -5030,7 +5072,30 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: about 500 lines of test code, one CI job
 - Affects: D226, D260
 
-### D650
+### D648
+
+2026-12-31
+
+- Two detailed drawings in docs/driver_bench.md: how Linux reads a real LM75, and the same read on the bench. Their scripts are in scripts/diagrams/, each label checked against Linux 6.12 and 7.0, the sensor's data sheet and the bench's files.
+- The SVGs are in diagrams/02_applications/, where the page has its other drawing.
+- Rejected: docs/images/ (over the limit of 1 MB for all images there); a rewrite with diagrams/gen/dg.py (its drawings are flow charts of one page width)
+- Reason: a reader has to see which parts of the real path the bench replaces
+- Cost: about 900 lines of drawing scripts, 370 kB of SVG
+- Affects: D535, D632
+
+### D649
+
+2026-12-31
+
+- Hot-swap demo: UART, SPI, I2C and Joybus loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md, sw/tests/hotswap.py, test/test_hotswap.py, `./cleo.sh demo-hotswap`, a job of the docs workflow).
+- Pass rule: the pads of each program equal those of the same program alone, in every clock, with a live partner in both runs. The start is aligned to the memory slot phase (clock modulo 4).
+- host/jspe.py: `start()`, `stop()`, `remove()` and `load(..., run=False)`. The chip had the commands; the library had no names for them.
+- Rejected: replaying recorded pins in the run alone (hides a partner that reacts to another answer); a UART in both directions (needs a fourth engine for nothing new); `i2c_tgt.s` and `spi_ctrl.s` (idle while a load holds the host link)
+- Reason: reload next to running engines was tested with one stream, never as a sequence and never clock for clock
+- Cost: about 700 lines of test code, 25 lines in the host library, one CI job, no chip change
+- Affects: D088, D571
+
+### D651
 
 2026-12-31
 

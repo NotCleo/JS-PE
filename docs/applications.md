@@ -59,7 +59,7 @@ The second use the competition describes: Cleo is the controller for real device
 - Assemble one image per protocol on the PC and copy them to the RP2350 with host/jspe.py.
 - Call load() when another protocol is needed: it stops the old program, takes it off the pins and starts the new one. No reset and no power cycle.
 - Put a pull-up on CS and on SCL and SDA: uio pads are released between two programs.
-- To keep one protocol running while another engine changes its program, call load(path, keep=True).
+- To keep one protocol running while another engine changes its program, call load(path, keep=True): [hot-swap demo](demo_hotswap.md).
 - Shown by: test_controller_reload_without_reset (five orders), test_reload_puts_no_break_on_the_uart_line and test_keep_leaves_other_engines_running in sw/tests/test_usecases.py (ISS), test_a2_controller_reload in test/test_usecases.py (RTL).
 - Example setup: the real devices.
 

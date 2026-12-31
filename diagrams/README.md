@@ -36,7 +36,7 @@ When the chip helps, what is inside it, and how a program gets in and runs.
 
 ## 02_applications
 
-What you can do with the chip on a bench or in a system.
+What you can do with the chip on a bench or in a system. The two lm75 drawings are made by [scripts/diagrams/](../scripts/diagrams).
 
 | Diagram | What it shows | Files | Gallery |
 |---|---|---|---|
@@ -48,6 +48,9 @@ What you can do with the chip on a bench or in a system.
 | [protocol_bridge](#protocol-bridge-two-engines-the-data-never-passes-through-the-host) | Two engines turn one bus into another inside the chip | [light](02_applications/protocol_bridge.light.svg), [dark](02_applications/protocol_bridge.dark.svg) | [protocol_bridge](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
 | [fault_testing](#fault-and-robustness-testing-with--d-faults1) | Cleo sends chosen errors to test how the other side reacts | [light](02_applications/fault_testing.light.svg), [dark](02_applications/fault_testing.dark.svg) | [fault_testing](https://notcleo.github.io/cleo-gallery/#fault_testing) |
 | [hil_ci](#scenario-files-one-yaml-run-on-iss-and-rtl-in-ci-board-plan-ready) | One YAML file runs on the simulator and the RTL and gives a board plan | [light](02_applications/hil_ci.light.svg), [dark](02_applications/hil_ci.dark.svg) | [hil_ci](https://notcleo.github.io/cleo-gallery/#hil_ci) |
+| lm75_read | How a Linux laptop reads a real LM75: program, kernel, drivers, SMBus controller, wires, registers | [light](02_applications/lm75_read.light.svg), [dark](02_applications/lm75_read.dark.svg) | in the [driver bench](../docs/driver_bench.md#1-how-it-works) |
+| lm75_bench | The same read on the driver bench, with a simulated Cleo in the place of the LM75 | [light](02_applications/lm75_bench.light.svg), [dark](02_applications/lm75_bench.dark.svg) | in the [driver bench](../docs/driver_bench.md#1-how-it-works) |
+| hotswap | Programs loaded, started and stopped while other engines run, on one time axis | [light](02_applications/hotswap.light.svg), [dark](02_applications/hotswap.dark.svg) | in the [hot-swap demo](../docs/demo_hotswap.md) |
 
 ## 03_protocols
 
@@ -2415,7 +2418,7 @@ Sources: docs/verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_t
 |---|---|---|
 | i | Top level | From any state, reset reaches the reset values with no X, and no pad drives until the host enables it. |
 | i | Proves | The properties hold in every reachable state of each block, not only in the states the tests visit. |
-| i | Does not prove | Programs or protocols (no protocol is proven); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
+| i | Does not prove | Protocol programs, except uart_tx.s at one setting (docs/verification.md section 3); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
 
 </details>
 
@@ -2521,7 +2524,7 @@ Sources: docs/verification.md section 8; [gds run](https://github.com/NotCleo/JS
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
-| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, other corners, pads, board or metastability. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (verification.md section 13), the typical one has none. |
 
 </details>
 

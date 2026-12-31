@@ -22,6 +22,22 @@
 | [repo_tree.py](repo_tree.py) | writes the folder tree of the root README | by hand, checked by `make check` |
 | [mdblock.py](mdblock.py) | replaces a marked block of a Markdown file | the scripts that write tables |
 
+## Drawings of the driver bench
+
+They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/README.md#02_applications), or into the folder given as argument, and fail if texts, boxes or arrows collide. They need the packages in [requirements.txt](../requirements.txt), `fc-match` and the fonts Inter and DejaVu Sans Mono. `--png` also writes PNG copies.
+
+| Script | What it does | Called by |
+|---|---|---|
+| [diagrams/lm75_read.py](diagrams/lm75_read.py) | how Linux reads a real LM75, shown in the [driver bench](../docs/driver_bench.md#11-how-linux-reads-a-real-lm75) | by hand |
+| [diagrams/bench.py](diagrams/bench.py) | the [same read on the bench](../docs/driver_bench.md#12-the-same-read-on-the-bench) | by hand |
+| [diagrams/draw.py](diagrams/draw.py) | the drawing layer of both: text, boxes, arrows, colours, collision check | the two scripts above |
+
+## Drawing of the hot-swap demo
+
+| Script | What it does | Called by |
+|---|---|---|
+| [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
+
 ## Tests on the RTL and the netlist
 
 | Script | What it does | Called by |
@@ -44,7 +60,11 @@
 |---|---|---|
 | [formal_summary.py](formal_summary.py) | writes the result of each property to [RESULTS.md](../formal/RESULTS.md) | `make formal`, `make formal-all` |
 | [mutate.py](mutate.py) | plants errors in the RTL and checks that a proof fails | `make mutate` |
+| [formal_prog.py](formal_prog.py) | writes the program words of the proof of uart_tx.s with the assembler; `--check` compares | by hand, `make check` |
 | [equiv.py](equiv.py) | proves that two versions of the RTL behave alike | `make equiv`, verify workflow |
+| [x_sat.sh](x_sat.sh) | runs the gate-level tests that fail from X, with a recorder, and starts the check | `make x-sat` |
+| [x_rec.py](x_rec.py) | writes that recorder, a Verilog module | x_sat.sh |
+| [x_sat.py](x_sat.py) | decides whether a pad depends on the unknown power-up bits | x_sat.sh |
 | [neteq.py](neteq.py) | proves that the finished netlist equals the RTL | neteq workflow |
 | [hardcaml_equiv.sh](hardcaml_equiv.sh) | proves that each Hardcaml module equals its Verilog module | hardcaml workflow |
 | [hardcaml_sim.sh](hardcaml_sim.sh) | runs the Hardcaml port in Cyclesim and compares its pads with the ISS | hardcaml workflow |

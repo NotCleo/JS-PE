@@ -31,7 +31,7 @@ cd JS-PE/fpga
 mkdir -p bits
 ```
 
-Download the four files `arty.bit`, `arty.ltx`, `nexys_video.bit` and `nexys_video.ltx` from the [release](https://github.com/NotCleo/JS-PE/releases) into `bits/`.
+Download the four files `arty.bit`, `arty.ltx`, `nexys_video.bit` and `nexys_video.ltx` from the [release](https://github.com/NotCleo/JS-PE/releases/tag/fpga-prototype-v1) into `bits/`.
 
 ## 3. Wires
 

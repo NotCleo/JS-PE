@@ -97,7 +97,9 @@ make swtest-all    # all of them
 | `sync()` | `SYNC`, check ID 0x4A10 |
 | `rdreg(r)`, `wrreg(r, v)` | host registers |
 | `rdmem(a, n)`, `wrmem(a, words)` | memory, 1 to 256 words from address 0 to 511; anything else is a `ValueError` |
-| `load(path, keep=False)` | load an image with read-back and start its engines |
+| `load(path, keep=False, run=True)` | load an image with read-back and start its engines; `run=False` leaves them stopped |
+| `start(e, ...)`, `stop(e, ...)` | run or stop engines; a stopped program goes on where it was |
+| `remove(e, ...)` | take programs off the pins and reset their engines, the others run on |
 | `send(e, data)` | select stream e and send data |
 | `recv(e)` | stream bytes received from engine e so far |
 | `poll()` | parse incoming bytes into per-engine streams, `events` (engine, code, position) and `notes` (0x100 = PIO ring overrun: resync) |
@@ -107,7 +109,7 @@ make swtest-all    # all of them
 - `load()` checks the whole `.bin` and its CLK, stops all engines and takes the program before it off the pins.
 - Its `uio` pads are released, and its `uo_out` pads are held at their idle level. Then the file is replayed: RST, REG, MEM and read-back, EXEC, RUN.
 - The UART's CTS is off during `load()`, so a reload works while a stream is full. Data queued before it must drain within 200 ms, else it is an error.
-- With `keep=True`, engines that the image does not name run on with their pads.
+- With `keep=True`, engines that the image does not name run on with their pads: [what is safe then and what is not](demo_hotswap.md#2-what-is-safe-while-other-engines-run).
 - `send()` sends `SEL e` twice, so that H_RDY shows stream e. Bytes 0x1B are escaped.
 - On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: call `op_noflow(e)` first.
 
@@ -221,12 +223,14 @@ dune exec bin/generate.exe -- -o build all
 | [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
 | [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md and the sizes in the folder guides |
+| [formal_prog.py](../scripts/formal_prog.py) | program words of the proof of uart_tx.s, from the assembler |
 | [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
 | [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow |
 | [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |
 | [gds_file.py](../scripts/gds_file.py) | reads single files out of a GDS run artifact by HTTP range request |
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
 | [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
+| [diagrams/hotswap.py](../scripts/diagrams/hotswap.py) | draws the timeline of the hot-swap demo from a run on the simulator |
 | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
 | [hardcaml_sim.sh](../scripts/hardcaml_sim.sh) | runs the Hardcaml port in Cyclesim on recorded system tests and compares its pads with the ISS |
 | [ir_drop.sh](../scripts/ir_drop.sh), [ir_drop.tcl](../scripts/ir_drop.tcl) | IR drop of a layout run with OpenROAD, three ways to feed the tile (`make ir-drop`) |
@@ -236,6 +240,7 @@ dune exec bin/generate.exe -- -o build all
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
 | [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document; breaks long table cells |
 | [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
+| [x_sat.sh](../scripts/x_sat.sh), [x_rec.py](../scripts/x_rec.py), [x_sat.py](../scripts/x_sat.py) | whether a pad of the netlist depends on the unknown power-up bits (`make x-sat`) |
 | [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
 | [pio_check_pico.py](../scripts/pio_check_pico.py) | checks the PIO model against the pico-examples UART programs; needs network once, not in CI |
 | [pio_check_xemu.py](../scripts/pio_check_xemu.py) | checks the PIO model against rp2040-pio-emulator; not in CI |

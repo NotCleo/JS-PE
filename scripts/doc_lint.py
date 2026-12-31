@@ -27,9 +27,9 @@ TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 34
-NEW_SLOW = 9
-NEW_SYSTEM = 21
+NEW_TESTS = 39
+NEW_SLOW = 12
+NEW_SYSTEM = 24
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -91,6 +91,9 @@ def collect(args, **env):
     return (int(m.group(1)) - cases, int(m.group(m.lastindex)) - cases) if m else None
 
 
+PROGRAMS = ["uart_tx"]                                              # sections of RESULTS.md that are no RTL block
+
+
 def facts():
     f = {}
     res = read("formal/RESULTS.md")
@@ -102,10 +105,14 @@ def facts():
         per[b] = len(rows)
         extra = [l for l in s.splitlines() if l.startswith("Other covers")]
         cov[b] = len(re.findall(r"\bc_\w+(?:\[\d+\])?@", "\n".join(rows + extra)))  # arb covers are indexed
+    prog = {k: (per.pop(k), cov.pop(k)) for k in PROGRAMS if k in per}      # proofs of programs count apart (D641)
     f["blocks"], f["props"], f["covers"], f["per"], f["cov"] = len(per), sum(per.values()), sum(cov.values()), per, cov
     mut = {}
     for b, t, c, e in re.findall(r"(?m)^- (\w+): (\d+) tried, (\d+) caught(?:, \d+ survivors \((\d+) equivalent)?", res):
         mut[b] = (int(t), int(c), int(e or 0))
+    for k in prog:
+        f["prog_props"], f["prog_covers"] = prog[k]
+        f["prog_tried"], f["prog_caught"], f["prog_eq"] = mut.pop(k, (0, 0, 0))
     f["mut"] = mut
     f["mut_tried"] = sum(v[0] for v in mut.values())
     f["mut_caught"] = sum(v[1] for v in mut.values())
@@ -143,6 +150,8 @@ COUNTS = [
     ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
     ("docs/verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
     ("docs/verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
+    ("docs/verification.md", r"One program: (\d+) properties, (\d+) covers; (\d+) planted errors, (\d+) caught, (\d+) equivalent",
+     ["prog_props", "prog_covers", "prog_tried", "prog_caught", "prog_eq"]),
     ("docs/verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
     ("docs/verification.md", r"\| ([\d ]+) block tests pass", ["unit"]),
     ("docs/verification.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
