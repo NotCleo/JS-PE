@@ -30,7 +30,7 @@ def entry_points():
     for f in files:
         if f.endswith("/Makefile") or f.endswith(".sh") or re.match(r"\.github/workflows/|host/examples/.*\.py$", f):
             out.add(f)
-        elif f.endswith(".py") and not re.search(r"(^|/)test_|(^|/)template/", f) and \
+        elif f.endswith(".py") and not re.search(r"^(sw|test)/(.*/)?test_|(^|/)template/", f) and \
                 re.search(r"sys\.argv|__name__ == .__main__.|\A#!", read(f)):
             out.add(f)
     return out - {"cleo.sh"}

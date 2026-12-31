@@ -5082,3 +5082,17 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader has to see which parts of the real path the bench replaces
 - Cost: about 900 lines of drawing scripts, 370 kB of SVG
 - Affects: D535, D632
+
+### D652
+
+2026-12-31
+
+- `./cleo.sh setup` finds out what a computer has and installs the rest; every task checks what it needs and offers to install it. Files: scripts/cleo_lib.sh, scripts/cleo_setup.sh; versions and package names only in tools/setup.conf.
+- Python 3.12 (a pinned build), Icarus, Verilator, Yosys and the solvers (the pinned OSS CAD Suite) go to `.tools/`, the same on every system. Only compiler, make, git and sigrok-cli come from the package manager, each command shown and confirmed.
+- `vvp` of the suite starts with the suite's own loader and C library: Ubuntu 22.04 and Debian 12 have an older one. The Makefile's gate-level shim does the same.
+- docs/spec/entry_points.md lists every script, make target, board example and workflow with its task; sw/tests/test_cleo_sh.py keeps it complete.
+- setup.yaml runs setup and check in a fresh Ubuntu 24.04 container on every push, and shellcheck.
+- Rejected: the Python and Icarus of each distribution (Ubuntu 22.04 is too old, the newest Fedora too new for cocotb 2.0.1); conda or nix (one more tool to install first); a package with everything (a new download for each change)
+- Reason: on a new computer `./cleo.sh check` stopped with a pointer to the manual steps
+- Cost: about 700 lines of shell, 0.8 GB of downloads per computer, no chip change
+- Affects: D593, D594, D627
