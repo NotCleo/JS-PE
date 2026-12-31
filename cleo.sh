@@ -11,7 +11,7 @@ tasks() { :
 # run run-protocol      # 3 min    | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run new-protocol      # 30 s     | make the files of a new protocol called NEW, then assemble and test it
 # run demo-joybus       # 3 min    | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
-# run demo-hotswap      # 6 min    | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
+# run demo-hotswap      # 5 min    | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
 # run verify-existing   # 50 min   | everything that checks PROTOCOL: lint, simulator, RTL in lockstep, proofs, sigrok
 # run verify-new        # 3 min    | the same for your protocol NEW
 # run custom-verify     # 30 s     | tests, models, sigrok checks and properties you added, for NEW (or PROTOCOL)
