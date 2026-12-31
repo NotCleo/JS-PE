@@ -196,6 +196,12 @@ setup_failed() {
   finish 1
 }
 
+# pip from pypi.org without the settings of the user, where an index that is not reachable stops everything; if that fails,
+# with them: they may name the mirror of a company. The hashes are checked either way.
+pip_step() {  # python, arguments of pip install
+  do_step "$1 -m pip --isolated install -q $2 || $1 -m pip install -q $2" "check the network connection"
+}
+
 system_step() {  # a command that changes the system: always shown, asked for unless --yes
   printf '\n%s$ %s%s\n' "$BOLD" "$1" "$PLAIN"
   [ -z "$DRY" ] || return 0
@@ -224,9 +230,8 @@ install_python() {
   local line pip
   export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_RETRIES=8 PIP_NO_INPUT=1 PIP_ROOT_USER_ACTION=ignore
   if [ -n "${CLEO_VENV:-}" ]; then
-    do_step "$(printf %q "$CLEO_VENV/bin/python3") -m pip install -q --require-hashes --no-build-isolation -r requirements.lock"; return
+    pip_step "$(printf %q "$CLEO_VENV/bin/python3")" "--require-hashes --no-build-isolation -r requirements.lock"; return
   fi
-  export PIP_CACHE_DIR=$TOOLS/pip-cache
   if ! venv_usable; then
     if [ ! -x "$TOOLS/python/bin/python3" ] || [ "$("$TOOLS/python/bin/python3" -c 'import platform; print(platform.python_version())' 2> /dev/null)" != "$(conf python.version)" ]; then
       line=$(conf "python.$(if [ "$OS" = macos ]; then echo macos; else echo linux; fi)-$CPU")
@@ -239,9 +244,9 @@ install_python() {
     fi
     do_step ".tools/python/bin/python3 -m venv .venv && touch .venv/made-by-cleo"
   fi
-  pip=".venv/bin/python3 -m pip install -q --require-hashes"
-  do_step "$pip -r tools/build.lock" "check the network connection"
-  do_step "$pip --no-build-isolation -r requirements.lock" "check the network connection"
+  pip="--disable-pip-version-check --cache-dir .tools/pip-cache --require-hashes"
+  pip_step .venv/bin/python3 "$pip -r tools/build.lock"
+  pip_step .venv/bin/python3 "$pip --no-build-isolation -r requirements.lock"
   do_step "rm -rf .tools/pip-cache"
 }
 
@@ -286,7 +291,7 @@ install_hardcaml() {
   do_step "opam install ./src_hardcaml --deps-only --assume-depexts --switch=$s"
 }
 
-install_board() { do_step ".venv/bin/python3 -m pip install -q --disable-pip-version-check mpremote==$(conf mpremote.version)" "check the network connection"; }
+install_board() { pip_step .venv/bin/python3 "--disable-pip-version-check mpremote==$(conf mpremote.version)"; }
 
 use_image() {  # the docker route: the image is here, and later tasks run in it
   local img st; img=$(conf image)
@@ -317,6 +322,18 @@ docker_help() {
   note "  sudo usermod -aG docker \"\$USER\"      then log out and in"
 }
 
+only_one() {  # two setups in one folder would write over each other; the lock of a run that was stopped does not count
+  local pid
+  if ! mkdir "$TOOLS/lock" 2> /dev/null; then
+    pid=$(cat "$TOOLS/lock/pid" 2> /dev/null)
+    if [ -n "$pid" ] && ps -o args= -p "$pid" 2> /dev/null | grep -q 'cleo\.sh'; then
+      note "Another ./cleo.sh setup is at work in this folder (process $pid). Wait until it is done."; finish 2
+    fi
+    mkdir -p "$TOOLS/lock"
+  fi
+  echo $$ > "$TOOLS/lock/pid"
+}
+
 setup() {  # parts to install; tells what it does, does it, checks it
   local p out rc want='' pkgs='' before
   if [ "$ROUTE" = other ]; then note "No native setup for ${OSNAME:-this system} on $CPU: the project's image is used."; fi
@@ -342,9 +359,10 @@ setup() {  # parts to install; tells what it does, does it, checks it
   if [ "$PM" = brew ] && ! have brew; then note "$(state_system)"; finish 2; fi
   # shellcheck disable=SC2086
   [ -z "$pkgs" ] || install_packages $pkgs
-  [ -n "$DRY" ] || mkdir -p "$TOOLS"
+  if [ -z "$DRY" ]; then mkdir -p "$TOOLS"; only_one; fi
   for p in python suite hardcaml board; do if in_list "$p" "$want"; then "install_$p"; fi; done
   if [ -n "$DRY" ]; then echo; echo "Nothing was changed (--dry-run)."; return 0; fi
+  rm -rf "$TOOLS/lock"
   activate
   rc=0
   echo; echo "Result"
