@@ -5082,3 +5082,15 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader has to see which parts of the real path the bench replaces
 - Cost: about 900 lines of drawing scripts, 370 kB of SVG
 - Affects: D535, D632
+
+### D649
+
+2026-12-31
+
+- Hot-swap demo: UART, SPI, I2C and Joybus loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md, sw/tests/hotswap.py, test/test_hotswap.py, `./cleo.sh demo-hotswap`, a job of the docs workflow).
+- Pass rule: the pads of each program equal those of the same program alone, in every clock, with a live partner in both runs. The start is aligned to the memory slot phase (clock modulo 4).
+- host/jspe.py: `start()`, `stop()`, `remove()` and `load(..., run=False)`. The chip had the commands; the library had no names for them.
+- Rejected: replaying recorded pins in the run alone (hides a partner that reacts to another answer); a UART in both directions (needs a fourth engine for nothing new); `i2c_tgt.s` and `spi_ctrl.s` (idle while a load holds the host link)
+- Reason: reload next to running engines was tested with one stream, never as a sequence and never clock for clock
+- Cost: about 700 lines of test code, 25 lines in the host library, one CI job, no chip change
+- Affects: D088, D571
