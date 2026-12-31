@@ -1,10 +1,12 @@
 name: neteq
 # Netlist equivalence (D455): post-route netlist of the Gate 2 GDS run = src/ (tag rtl-freeze), combinational proof per register and output
+# x-sat (D642): in the three gate-level tests that fail from an X power-up no pad depends on an unknown bit
 on:
   push:
     branches: ['**']
     paths:
       - 'scripts/neteq.py'
+      - 'scripts/x_*'
       - '.github/workflows/neteq.yaml'
   workflow_dispatch:
 
@@ -73,3 +75,39 @@ jobs:
             build/neteq/*.log
             mut*.log
             mutants.txt
+
+  x-sat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Python packages in .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: netlist (range requests)
+        id: netlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/gl_netlist.py $GDS_RUN
+      - uses: ./.github/actions/ihp-pdk
+        with:
+          version: ${{ steps.netlist.outputs.pdk }}
+      - name: do the pads depend on the unknown bits?
+        run: |
+          set -o pipefail
+          make -s x-sat 2>&1 | tee x_sat.log
+          { echo '```'; cat x_sat.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: x-sat-logs
+          path: |
+            x_sat.log
+            build/xsat/*.log

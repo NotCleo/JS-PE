@@ -260,12 +260,30 @@ The [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/5224796
 | random, `GL_RAND=1` (default, D441), seeds 1, 2, 3 | 193 pass, 0 fail on each seed |
 | X, `GL_RAND=0` | 190 pass, 3 fail |
 
-The 3 failures come from the X values of the cell models, not from the design (D439, D441):
+The 3 failures come from the X values of the cell models, not from the design (D439, D441, proven in D642):
 
 - `test_eth_r3_mii_tx` and `test_z6_arp_udp_mii` differ at `uio_out[3]`, `test_ctrl_tgt_two_engines` at `uio_oe[1]`.
 - The flip-flop models and the SRAM read register start at X. Silicon powers up at 0 or 1.
 - The mapped multiplexer logic keeps such an X even after a defined write.
 - The weekly run repeats the X job and reports it, but does not fail on it.
+
+### Do the three pads depend on the unknown bits?
+
+No. `make x-sat` runs the three tests from X, records inputs and pads, and decides it on the netlist (D642, [x_sat.py](../scripts/x_sat.py), [neteq run 52774632683](https://github.com/NotCleo/JS-PE/actions/runs/52774632683)).
+
+| Test | Pads that read X | Recorded clock | Result |
+|---|---|---|---|
+| `test_eth_r3_mii_tx` | `uio_out[3]` | 64 160 | always 0, as the simulator expects |
+| `test_z6_arp_udp_mii` | `uio_out[3]` | 64 160 | always 0, as the simulator expects |
+| `test_ctrl_tgt_two_engines` | `uio_oe[2]`, `uio_oe[1]` | 70 112 | always 0, as the simulator expects |
+
+- Method: every register and every SRAM bit is unknown at power-up. The recorded inputs then run through the gates of the netlist, clock by clock. Where the cell models would keep an X, all values of the unknown bits behind it are tried; if they agree, the bit is known from there on.
+- So the result holds for every power-up state, with the inputs of these three tests.
+- Few register inputs need such a decision: 2 different ones up to the three failures, 9 in a whole run of an MII test. A SAT solver confirms each of them.
+- All pads are known from the second recorded clock on, up to the failing clock. With the inputs of the passing runs (random power-up) the same holds to the end of the three tests.
+- The shorter question is not enough: with the registers of one clock earlier and their X bits free, the pads can differ (1 or 2 unknown bits reach them). The models had lost the value many clocks before.
+- The check can fail: with `ui_in` unknown for 50 clocks, it finds pads that differ.
+- Not covered: the other 190 tests (they pass from X), other inputs, the inside of the SRAM macro (its PDK model is used).
 
 ## 9. What this does not prove
 

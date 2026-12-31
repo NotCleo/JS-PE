@@ -4968,6 +4968,20 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: a script, a CI job of a few minutes, no chip change
 - Affects: D061
 
+### D642
+
+2026-12-30
+
+- Revisits D116, which rejected X checking, for three gate-level tests only: test_eth_r3_mii_tx, test_z6_arp_udp_mii and test_ctrl_tgt_two_engines, which fail from an X power-up (D439).
+- Result: the failing pads do not depend on the unknown bits. They have the expected value for every power-up state, with the inputs of these tests (scripts/x_sat.py, `make x-sat`, job x-sat of neteq.yaml).
+- Method: the netlist runs from an unknown power-up in three-valued logic. An unknown register input that is equal in 64 random power-ups is decided over all values of the unknown bits in its cone; a SAT solver checks every such decision again.
+- The first plan, one clock before the failure with the X bits free, says "can differ" for all three. That is no finding: an unknown bit of the models was a known bit of the chip since an earlier clock.
+- What D116 says stays true: a program that reads undefined data does put it on a pad. These three do not.
+- Rejected: xprop on the RTL (says nothing about the mapped gates), the same check for every test (190 pass from X), a reset for the registers (src/ is frozen, and nothing needs it)
+- Reason: "a simulation artefact" rested on random power-ups (D439), which is evidence and not a proof
+- Cost: one CI job, no chip change
+- Affects: D116, D439, D441
+
 ### D643
 
 2026-12-31

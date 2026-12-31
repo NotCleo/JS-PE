@@ -102,7 +102,7 @@ What is not claimed for Cleo, and why.
 | Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
-| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. |
+| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
 | Full code coverage | Two lines and some expressions are never hit ([verification 10](verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
@@ -179,7 +179,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 | setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
-| gate level passes from random power-up | from X start-up, 3 of 193 tests fail |
+| gate level passes from random power-up | from X start-up, 3 of 193 tests fail; proven<br>to be the cell models, not the design |
 
 ## What can still be fixed
 
@@ -202,6 +202,6 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | More than 50 MHz | no | new RTL and layout | yes, RTL |
 | `uo_out` pins low until a program is loaded | no | new layout | yes, RTL |
 | No clock gating | no, a project rule | new layout and sign-off | yes, RTL |
-| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
+| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models (proven) | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 
