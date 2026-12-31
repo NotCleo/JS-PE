@@ -11,7 +11,7 @@ What is not claimed for Cleo, and why.
 | Not claimed | Why |
 |---|---|
 | Working silicon | The chip has not been manufactured yet. Every result is simulation,<br>proof or layout sign-off. |
-| Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. |
+| Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. The [FPGA prototype](../fpga/README.md) is built and simulated,<br>not yet run. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 | Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](bugs.md#b109)). |

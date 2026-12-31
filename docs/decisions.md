@@ -5105,3 +5105,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: the numbers were spread over 113 headers, and several clashes showed up only as wrong data
 - Cost: about 1 000 lines of Python and tests, half a minute more in `make check`
 - Affects: D567, D618, D627
+
+### D651
+
+2026-12-31
+
+- FPGA prototype in fpga/: Cleo from src/, unchanged, on an Arty A7-100T and a Nexys Video that test each other over 12 wires. Labelled a functional prototype, not the chip. Written new; nothing is taken from tag archive/fpga-v1 (D557).
+- One wrapper for both boards. The host is a microcoded player: `Link.load()` of host/jspe.py runs in the generator, and its bytes and the expected answers become the ROM.
+- The IHP macro is replaced by block RAM under the same name and ports, proven equal to IHP's simulation model.
+- Outputs stay off until the MMCM is locked and frames with a CRC have come from the other board. The demo number goes in these frames instead of on wires of its own.
+- MMCM at VCO 900 MHz: 600 MHz is the lower limit in both speed grades.
+- The ILA stores a sample only when a pad changes, with a clock number, so fpga/tools/check_ila.py can replay a whole demo in the ISS.
+- Rejected: a soft CPU as host (software and a bus to verify); USB low speed between the boards (needs pull-downs, no external parts); 10BASE-T (receives on both clock edges, a capture cannot be replayed)
+- Reason: a first run of the RTL outside simulation, against real parts: display, codec, Ethernet PHY, keyboard, card
+- Cost: no chip change; one CI workflow; Vivado 2023.2 for a rebuild
+- Affects: D557, D571

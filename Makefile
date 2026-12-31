@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
+.PHONY: check fpga-check fpga-sim fpga-tools fpga-build sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -160,6 +160,26 @@ mutate: ## mutation check of the properties of B=<block>
 REF ?= dc6012e
 equiv: ## sequential equivalence of src/ against REF=<tag>
 	@PATH=$(OSS):$$PATH python3 scripts/equiv.py $(REF)
+
+# FPGA prototype (fpga/README.md)
+FPGA_SRC = $(filter-out src/RM_IHPSG13%,$(addprefix src/,$(shell sed -n 's/^ *- "\([A-Za-z0-9_]*\.v\)".*/\1/p' info.yaml)))
+fpga-check: ## FPGA prototype: pins, player ROMs, lint, proof of the memory stand-in
+	@mkdir -p build/fpga; python3 fpga/tools/check_pins.py && python3 fpga/tools/gen_rom.py build/fpga/rom
+	@for t in arty_top nexys_video_top; do verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD --timing \
+	  -Isrc --top-module $$t fpga/lint.vlt fpga/rtl/*.v fpga/sim/xilinx_prims.v $(FPGA_SRC) && echo "lint $$t done" || exit 1; done
+	@PATH=$(OSS):$$PATH python3 fpga/formal/run.py build/fpga/formal
+
+fpga-sim: ## FPGA prototype: simulation of the wrapper and of both boards, J at a time (CASES=<names>, FPGA_SHARD=k/n)
+	@python3 fpga/sim/run.py build/fpga/sim -j $(or $(J),4) $(if $(FPGA_SHARD),--shard $(FPGA_SHARD)) $(CASES)
+
+fpga-tools: ## FPGA prototype: tests of the scripts, on the capture of case d1
+	@python3 fpga/sim/run.py build/fpga/tools d1 && python3 fpga/sim/test_tools.py build/fpga/tools/res/d1/a.hex
+
+VIVADO ?= vivado
+fpga-build: ## FPGA prototype: both bitstreams with Vivado 2023.2 (ID=<7 hex digits>), in build/fpga/bits
+	@mkdir -p build/fpga/bits; python3 fpga/tools/gen_rom.py build/fpga/bits
+	@for b in arty nexys_video; do $(VIVADO) -mode batch -nojournal -log build/fpga/bits/$$b.log -source fpga/vivado/build.tcl \
+	  -tclargs $$b build/fpga/bits $(or $(ID),0000000) > /dev/null || { grep '^ERROR' build/fpga/bits/$$b.log; exit 1; }; grep '^RESULT' build/fpga/bits/$$b.log; done
 
 PADS = SIM_BUILD=sim_build/sigrok/build JSPE_DEFINES=-DJSPE_SIGROK FST= COCOTB_PLUSARGS=+vcd=$(abspath $(VCD))
 scenario: ## run scenario S=<yaml> (BACKEND=iss|rtl|board; rtl: VCD=<file> records the pads)
