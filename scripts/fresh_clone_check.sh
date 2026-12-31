@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Quick check of a release candidate, about a minute: clones this repository's HEAD into a temporary folder (--remote: GitHub's
-# main, or the branch named after it)
-# and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
+# main, or the branch named after it; --local: this commit without its runs on GitHub) and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
 # Runs every quick command (about 10 s or less) of template/README.md, and of README.md if it has any, each once.
 # Not run here (hours): swtest, test, formal; their results are the workflows of the last check
 # (on a branch: every check run on its head).
@@ -13,7 +12,8 @@ REPO=${GITHUB_REPOSITORY:-$(git -C "$ROOT" config --get remote.origin.url | sed 
 export GITHUB_REPOSITORY=${REPO:-NotCleo/JS-PE}
 REPO=$GITHUB_REPOSITORY URL=https://github.com/$GITHUB_REPOSITORY
 [ -n "${VIRTUAL_ENV:-}" ] || { echo "activate .venv first: . .venv/bin/activate"; exit 1; }
-case "${1:-}" in --remote) SRC=$URL ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--remote [branch]]"; exit 1 ;; esac
+RUNS=1
+case "${1:-}" in --remote) SRC=$URL ;; --local) SRC=$ROOT RUNS='' ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--local | --remote [branch]]"; exit 1 ;; esac
 BRANCH=${2:-main}
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "$T"' EXIT
@@ -89,6 +89,7 @@ for page in README.md template/README.md; do
   [ $page = README.md ] || [ $n -ge 3 ] || { echo "FAIL  $page sh blocks: only $n commands found"; bad=1; }
 done
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
-if [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && sed 's/^/      /' "$T/log"
+if [ -z "$RUNS" ]; then echo "----  runs on GitHub: not looked at (--local)"
+elif [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && [ -n "$RUNS" ] && sed 's/^/      /' "$T/log"
 [ $bad = 0 ] && echo "all checks passed, $((SECONDS - t0)) s" || echo "NOT READY, $((SECONDS - t0)) s"
 exit $bad

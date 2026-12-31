@@ -80,7 +80,7 @@ tasks() { :
 # run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
 # run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/timing.md
 # run cycle-tables      # not timed | python       | record and measure every scenario again for docs/timing.md
-# run fresh-clone       # 1 min     | python suite github | clone this commit and run every quick command of the guide in the clone
+# run fresh-clone       # 2 min     | python suite | clone this commit and run every quick command of the guide in the clone
 # run clean             # 1 s       | -            | remove simulation output, logs and build/ (the setup stays)
 }
 
@@ -189,6 +189,7 @@ one() {  # one task from start to end; sets WHY
   needs=$(field "$task" 2)
   # shellcheck disable=SC2086
   [ "$needs" = - ] || require "$task" $needs
+  if in_list hardcaml "$needs"; then hardcaml_ready; fi  # its path, which the check in a subshell does not leave behind
   activate
   [ -z "$VERBOSE" ] || { machine; echo "  PATH             $PATH"; }
   (TASK_PID=''; trap 'stop_child; exit 143' TERM HUP; "task_${task//-/_}") <&5 &
@@ -829,7 +830,7 @@ task_cycle_tables() {
 
 task_fresh_clone() {
   HINT="the output of the failed command is below its FAIL line"
-  step "all checks passed, or only runs on GitHub that are older than this commit" "scripts/fresh_clone_check.sh"
+  step "all checks passed" "scripts/fresh_clone_check.sh --local"
 }
 
 task_clean() { step "simulation output, logs and build/ are gone; .venv and .tools stay" "make clean"; }
