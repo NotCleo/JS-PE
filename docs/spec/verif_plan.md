@@ -261,7 +261,7 @@ SHOULD items with tests: concurrency C1, C2; monitor MON1; error injection EI1; 
 ## 13. Known gaps and risks
 
 - ISS and RTL come from the same reading of the spec. Countered by the independent protocol checkers, the formal properties written from arch.md, and the reviewer pass per block.
-- Asynchronous inputs: only sub-clock phase is swept; metastability and analog edges (I2C rise) are delays in the pad model.
+- Asynchronous inputs: only sub-clock phase is swept; metastability and analog edges (I2C rise) are delays in the pad model; `make edge-delay` moves input edges by one clock at random (D645).
 - Slow rates are long in simulation (1 200 baud = 417 000 clk per character): long streams at L1 only, one character at L3.
 - SRAM macro: failed LVS in Phase 5 (D062, cause corrected in D128); the retry (D128–D130) passed and the SRAM build ships (D131), simulated with the PDK behavioural model. The flop fallback (`-DJSPE_MEM_FLOP`, `make test MEM=flop`) keeps every test runnable.
-- Monitor programs (spi_mon, i2c_mon, uart_mon; monitor_design.md) and error injection (fault_design.md) were added after the 18 Nov freeze: MON1 at I (sw/tests/test_mon1.py, live buses between engines), monitor lockstep at R (test/test_monitor.py, SPI); EI1 at I, FI1 at R.
+- Monitor programs (spi_mon, i2c_mon, uart_mon; monitor_design.md) and error injection (fault_design.md) were added after the 18 Nov freeze: MON1 at I (sw/tests/test_mon1.py, live buses between engines), monitor lockstep at R (test/test_monitor.py for SPI, test/test_rows.py for UART and I2C between two models); EI1 at I, FI1 at R.

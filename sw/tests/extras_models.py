@@ -666,7 +666,9 @@ def wiegand_pulses(d0, d1):
 # ---------------- I2S (Philips format): WS low = left; a word's MSB is on the second BCLK rise after the WS change
 class I2sWire:
     # reference codec: samples WS / SD on BCLK rises; drives its own ADC words on BCLK falls (SDIN)
-    def __init__(self, adc=(), bclk=6, ws=7, sd=3):
+    # td: output delay of the codec, clk from the BCLK fall to SDIN
+    def __init__(self, adc=(), bclk=6, ws=7, sd=3, td=0):
+        self.late = [0] * (td + 1)
         self.pins, self.bits, self.rises, self.falls, self.v = (bclk, ws, sd), [(1, 0)], [], [], 1
         self.adc, self.out, self.prev_ws, self.queue, self.n = list(adc), 0, 1, [], 0
 
@@ -685,7 +687,8 @@ class I2sWire:
             else:
                 self.out = self.queue.pop(0) if self.queue else 0
         self.v = b
-        return self.out
+        self.late = self.late[1:] + [self.out]
+        return self.late[0]
 
     def words(self):
         # -> [(channel, 16-bit word)] of every complete slot

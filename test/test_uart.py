@@ -13,6 +13,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
 
+import edge_delay
 import sigrok_hook as sg
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -86,9 +87,11 @@ def divergence(cyc, dut, exp):
 
 
 class Bench:
+    saw = None                       # called with the pad levels the chip gets in this clock
+
     def __init__(self, dut, seed=1):
         self.dut = dut
-        self.r = random.Random(seed)
+        self.r, self.seed = random.Random(seed), seed
         self.line = Line()
         self.chip = None
         cocotb.log.info("seed %d", seed)
@@ -107,6 +110,7 @@ class Bench:
         sync = IDLE_UI | 0xFF << 8    # DUT pin-sync flops are not reset: they hold the idle pads
         c.ff1 = c.ff2 = sync
         c.fhist = [sync, sync]
+        self.late = edge_delay.make(self.seed, IDLE_UI, 0xFF)
         self.hl = HostLink(16)
         self.pi, self.cur, self.rd_len = 0, None, 0
         self.items, self.replies = [], []
@@ -132,7 +136,9 @@ class Bench:
             if (got[0] >> 2 & 1) != self.ws_lv:
                 self.ws_lv = got[0] >> 2 & 1
                 self.ws_ch.append((t, self.ws_lv))
-            ui, uio = self.pads(t)
+            ui, uio = self.late(*self.pads(t))
+            if self.saw:
+                self.saw(ui, uio)
             d.ui_in.value = ui
             d.uio_in.value = uio
             c.step(ui, uio)

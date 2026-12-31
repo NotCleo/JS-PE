@@ -15,7 +15,7 @@
 | [sw/jspe_iss.py](../../sw/jspe_iss.py) | cycle-accurate instruction set simulator (golden model) | repository | 62.1 kB |
 | [sw/jspe_asm.py](../../sw/jspe_asm.py) | assembler | repository | 44.0 kB |
 | [test/Makefile](../../test/Makefile) | simulation build, run by `make test` | repository | 5.0 kB |
-| [test/interop_arp_rtl.py](../../test/interop_arp_rtl.py) | Linux ARP against the RTL over a TAP device | repository | 8.5 kB |
+| [test/interop_arp_rtl.py](../../test/interop_arp_rtl.py) | Linux ARP against the RTL over a TAP device | repository | 10.7 kB |
 | [test/interop_openocd.py](../../test/interop_openocd.py) | OpenOCD as the JTAG / SWD host | repository | 10.5 kB |
 | [test/interop_usbip.py](../../test/interop_usbip.py) | USB/IP export of the USB device on the simulator | repository | 6.2 kB |
 | [test/interop_usbip_rtl.py](../../test/interop_usbip_rtl.py) | the same export with the RTL simulation | repository | 3.0 kB |
@@ -27,16 +27,16 @@
 | [scripts/margin.py](../../scripts/margin.py) | timing margin sweeps, writes `docs/verification.md` | repository | 23.7 kB |
 | [scripts/mutate.py](../../scripts/mutate.py) | plants RTL mutants and checks that formal catches them | repository | 4.8 kB |
 | [.github/workflows/test.yaml](../../.github/workflows/test.yaml) | CI workflow of the RTL tests | repository | 4.2 kB |
-| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 10.5 kB |
-| [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 7.5 kB |
-| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 92.6 kB |
-| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 38.9 kB |
+| [.github/workflows/full.yaml](../../.github/workflows/full.yaml) | CI workflow of the full regression | repository | 11.3 kB |
+| [.github/workflows/interop.yaml](../../.github/workflows/interop.yaml) | CI workflow of the interop tests | repository | 7.6 kB |
+| [docs/verification.md](../../docs/verification.md) | method and results of every check, with [sigrok](../../docs/verification.md#14-sigrok-cross-check), [outside software](../../docs/verification.md#15-interoperability-with-outside-software), [timing margin](../../docs/verification.md#16-timing-margin) and [mutation](../../docs/verification.md#11-mutation) | repository | 103.3 kB |
+| [docs/log_index.md](../../docs/log_index.md) | CI run ids and counts | repository | 39.1 kB |
 | [sw/tests/conftest.py](../../sw/tests/conftest.py) | pytest configuration | repository | 1.0 kB |
 | [sw/tests/eth_line.py](../../sw/tests/eth_line.py) | 10BASE-T line decoder | repository | 2.8 kB |
 | [sw/tests/eth_probe_src.py](../../sw/tests/eth_probe_src.py) | Ethernet probe programs and line analysis | repository | 3.0 kB |
 | [sw/tests/eth_rx_model.py](../../sw/tests/eth_rx_model.py) | sample-level Ethernet RX decoder model | repository | 3.3 kB |
 | [sw/tests/eth_rx_stim.py](../../sw/tests/eth_rx_stim.py) | 10BASE-T RX line stimulus and golden frames | repository | 12.5 kB |
-| [sw/tests/extras_models.py](../../sw/tests/extras_models.py) | reference models of the extras family | repository | 28.3 kB |
+| [sw/tests/extras_models.py](../../sw/tests/extras_models.py) | reference models of the extras family | repository | 28.4 kB |
 | [sw/tests/extras_sweep.py](../../sw/tests/extras_sweep.py) | traffic for the extras programs in the sweeps | repository | 14.9 kB |
 | [sw/tests/f11_models.py](../../sw/tests/f11_models.py) | reference models of family 11 | repository | 46.2 kB |
 | [sw/tests/f11_sweep.py](../../sw/tests/f11_sweep.py) | traffic for the family 11 programs in the sweeps | repository | 11.7 kB |
@@ -58,14 +58,14 @@
 | [sw/tests/test_doc_lint.py](../../sw/tests/test_doc_lint.py) | doc_lint stays green as trial tests are added | repository | 11.0 kB |
 | [sw/tests/test_ei1.py](../../sw/tests/test_ei1.py) | simulator test: seeded random fault campaigns | repository | 5.4 kB |
 | [sw/tests/test_eth.py](../../sw/tests/test_eth.py) | simulator test: RMII / MII transmit probe | repository | 13.0 kB |
-| [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 3.2 kB |
+| [sw/tests/test_eth_arp.py](../../sw/tests/test_eth_arp.py) | simulator test: ARP responder | repository | 5.3 kB |
 | [sw/tests/test_eth_probe.py](../../sw/tests/test_eth_probe.py) | simulator test: 10BASE-T probe without RTL changes | repository | 7.1 kB |
 | [sw/tests/test_eth_rx_host.py](../../sw/tests/test_eth_rx_host.py) | simulator test: host receive code `host/eth.py` | repository | 5.4 kB |
 | [sw/tests/test_eth_rx_iss.py](../../sw/tests/test_eth_rx_iss.py) | simulator test: Ethernet RX block in the simulator | repository | 5.0 kB |
 | [sw/tests/test_eth_rx_model.py](../../sw/tests/test_eth_rx_model.py) | simulator test: Ethernet RX decoder choices on the sample model | repository | 3.1 kB |
 | [sw/tests/test_eth_rx_stim.py](../../sw/tests/test_eth_rx_stim.py) | simulator test: self-check of the RX stimulus | repository | 5.9 kB |
 | [sw/tests/test_eth_tx.py](../../sw/tests/test_eth_tx.py) | simulator test: 10BASE-T transmit program | repository | 5.8 kB |
-| [sw/tests/test_extras_bus.py](../../sw/tests/test_extras_bus.py) | simulator test: DALI, CEC, SENT, Wiegand, I2S | repository | 36.6 kB |
+| [sw/tests/test_extras_bus.py](../../sw/tests/test_extras_bus.py) | simulator test: DALI, CEC, SENT, Wiegand, I2S | repository | 37.1 kB |
 | [sw/tests/test_extras_meas.py](../../sw/tests/test_extras_meas.py) | simulator test: PWM, servo, PPM, quadrature, tachometer, HC-SR04 | repository | 17.2 kB |
 | [sw/tests/test_extras_pulse.py](../../sw/tests/test_extras_pulse.py) | simulator test: DShot, SK6812, APA102, infrared | repository | 13.9 kB |
 | [sw/tests/test_extras_wire.py](../../sw/tests/test_extras_wire.py) | simulator test: 1-Wire and DHT22 | repository | 15.7 kB |
@@ -134,7 +134,7 @@
 | [sw/tests/test_trial_template.py](../../sw/tests/test_trial_template.py) | simulator test: flexibility-trial protocol template | repository | 3.8 kB |
 | [sw/tests/test_uart.py](../../sw/tests/test_uart.py) | simulator test: UART transmit and receive | repository | 6.5 kB |
 | [sw/tests/test_uart_family.py](../../sw/tests/test_uart_family.py) | simulator test: UART options | repository | 82.7 kB |
-| [sw/tests/test_uart_link.py](../../sw/tests/test_uart_link.py) | simulator test: host hardware-UART path | repository | 9.4 kB |
+| [sw/tests/test_uart_link.py](../../sw/tests/test_uart_link.py) | simulator test: host hardware-UART path | repository | 9.7 kB |
 | [sw/tests/test_uart_mon.py](../../sw/tests/test_uart_mon.py) | simulator test: UART monitor | repository | 11.5 kB |
 | [sw/tests/test_usb.py](../../sw/tests/test_usb.py) | simulator test: USB low-speed device | repository | 8.8 kB |
 | [sw/tests/test_usb_dev.py](../../sw/tests/test_usb_dev.py) | simulator test: USB device options | repository | 36.1 kB |

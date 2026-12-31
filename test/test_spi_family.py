@@ -11,6 +11,7 @@ import cocotb
 from cocotb.clock import Clock
 
 from test_uart import Bench, ROOT, PROG, MEM_WORDS                    # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from jspe_asm import Assembler                                       # noqa: E402
 from spi_models import (Board, SpiDev, ThreeWireDev, DualDev, NsDev, SsiMaster, Master, Masters, MasterDev,  # noqa
                         bits_of, words_of)
@@ -207,7 +208,7 @@ async def test_sf7_active_high_cs_both_ends(dut):
 
 @cocotb.test()
 async def test_sf5_daisy_chain_device(dut):
-    image = img(("spi_ctrl", dict(ENG=0, BIT=16, SMP=8, CSDLY=60)), ("spi_chain", dict(ENG=1, ORG=100)))
+    image = img(("spi_ctrl", dict(ENG=0, BIT=16 + 4 * SLACK, SMP=8 + 2 * SLACK, CSDLY=60)), ("spi_chain", dict(ENG=1, ORG=100)))
     b = await start(dut, 989, image)
     b.send(1, [0x7E])
     await b.run(100)

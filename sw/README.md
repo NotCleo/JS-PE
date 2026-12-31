@@ -32,10 +32,10 @@
 |---|---|---|
 | Assembler and timing | `test_toolchain`, `test_timing`, `test_bounds`, `test_sweep`, `test_sweep_trial`, `test_first`, `test_header_words` | encodings, errors, fetch timing; the timing bound is never too short |
 | Simulator | `test_iss`, `test_blocks`, `test_feed`, `test_lint`, `test_lint_gaps`, `test_backlog` | each instruction and unit; reads of unset state |
-| Host side | `test_hostlink`, `test_host_link`, `test_uart_link`, `test_pio_link`, `test_host_examples`, `test_demo_board` | loading, reloading, flow control; the board scripts on a fake RP2350 |
+| Host side | `test_hostlink`, `test_host_link`, `test_uart_link`, `test_pio_link`, `test_link_noise`, `test_host_examples`, `test_demo_board` | loading, reloading, flow control, lost and doubled bytes; the board scripts on a fake RP2350 |
 | UART, SPI, I2C | `test_uart*`, `test_spi*`, `test_i2c*`, `test_variants`, `test_modes_cover` | all modes, rates and limits, against models of the partner |
 | CAN and USB | `test_can*`, `test_usb*`, `test_f11_can` | arbitration, errors, enumeration, slow edges |
-| Ethernet | `test_eth*`, `test_lp`, `test_mdio`, `test_crc32`, `test_f12_eth` | frames, link pulses, the receiver with noise, ARP |
+| Ethernet | `test_eth*`, `test_lp`, `test_mdio`, `test_crc32`, `test_f12_eth` | frames, link pulses, the receiver with noise, ARP and ping |
 | Debug and PS/2 | `test_jtag`, `test_swd`, `test_swo`, `test_ps2` | both sides of each bus |
 | Sensors, lamps, audio, industry | `test_extras_*`, `test_f11_*`, `test_f12_*`, `test_notdesigned` | one file per protocol group |
 | Bridges, monitors, meters, faults | `test_bridge`, `test_*_mon`, `test_mon1`, `test_monitor_host`, `test_measure*`, `test_faults`, `test_ei1` | uses that need no second chip |
@@ -51,7 +51,8 @@
 | Models of partners | `models.py`, `spi_models.py`, `*_models.py`, `trial_*_model.py`, `usb_host.py`, `eth_line.py`, `eth_rx_model.py` | written from the standards, without code from the simulator |
 | Traffic | `*_sweep.py`, `eth_rx_stim.py`, `eth_probe_src.py` | input for the sweeps and the Ethernet tests |
 | Second decoder | `trial_lpc_ref.py` | decoder for the one trial protocol sigrok cannot read |
-| Fake board | `fake_rp2.py` | runs MicroPython code on a PC |
+| Fake board | `fake_rp2.py` | runs the board's code in CPython |
+| MicroPython | `run_micropython.py`, `micropython/` | runs the board's code in the real interpreter, with stubs for the hardware; `make micropython` |
 
 ## Add a program
 

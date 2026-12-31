@@ -282,13 +282,17 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 |---|---|
 | [real_rate_rtl.py](../test/real_rate_rtl.py) | EM4100 and Qi once each at their real bit rate on the RTL (`make real-rate`) |
 | [cycles_rtl.py](../test/cycles_rtl.py) | cycle counts of five scenarios on the RTL, compared with the ISS (`make cycles-rtl`) |
-| [interop_arp_rtl.py](../test/interop_arp_rtl.py) | Linux ARP over a TAP device against the 10BASE-T RTL |
+| [interop_arp_rtl.py](../test/interop_arp_rtl.py) | Linux ARP and `ping` over a TAP device against the 10BASE-T RTL |
+| [long_echo_rtl.py](../test/long_echo_rtl.py) | 100 KB through an echo program at each link rate, in Verilator (`make long-echo`) |
+| [edge_delay.py](../test/edge_delay.py) | delays input edges at random by one clock (`make edge-delay`) |
 | [interop_openocd.py](../test/interop_openocd.py) | OpenOCD against the JTAG and SWD RTL |
 | [interop_usbip.py](../test/interop_usbip.py) | Linux USB/IP against the USB device program on the ISS |
 | [interop_usbip_rtl.py](../test/interop_usbip_rtl.py) | the same against the RTL |
 | [power_gl.py](../test/power_gl.py) | gate-level workloads of the power run |
 | [power_replay.py](../test/power_replay.py) | replays recorded stimulus on the netlist for the power table |
 | [sigrok_hook.py](../test/sigrok_hook.py) | records pads during RTL tests for sigrok |
+
+| [run_micropython.py](../sw/tests/run_micropython.py) | runs the board's files under MicroPython against the simulator (`make micropython`) |
 
 ### Drawing the diagrams
 

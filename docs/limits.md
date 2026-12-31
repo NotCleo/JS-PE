@@ -25,7 +25,7 @@ What is not claimed for Cleo, and why.
 | IR drop of the whole chip | The [analysis](power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
-| Behaviour under metastability | Not simulated; the input synchronizers are checked by structure<br>only. |
+| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
 - Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
@@ -45,9 +45,11 @@ What is not claimed for Cleo, and why.
 | A typical end-of-frame pulse at<br>40 MHz | It lasts 800 to 900 ns in simulation; the minimum is 250 ns, the typical<br>value 300 ns. |
 | Exact link reports during Ethernet<br>traffic | `lp_rx.s` keeps the link up next to frames, but reports each group of<br>frames as one bad pulse group and sets its overrun flag. |
 | A swapped Ethernet receive pair | There is no polarity correction. |
-| A general Ethernet interface | Replies are ARP only, frames up to 126 bytes by default, no collision<br>handling. |
+| A general Ethernet interface | Replies to ARP and to `ping` only (up to 80 bytes of ping data, no IP<br>options or fragments), frames up to 126 bytes by default, no collision<br>handling. |
 | USB on a real port | USB low speed runs in simulation only. |
 | USB full speed | Not feasible: 4 clocks per bit at 48 MHz, and a program needs 14. |
+| I2S receive at 48 kHz with one<br>memory slot | A codec whose data comes 20 ns or more after the bit clock is read<br>wrong. With `.slots 0, 1, 0, 1` it may take 160 ns (`i2s.s`). |
+| SPI target and SPI monitor at their<br>shortest CS times | If an edge is seen one clock late, 140 ns from CS fall to the first SCK edge<br>is too short for `spi_tgt.s`, and 20 ns from the last SCK edge to CS rise<br>for `spi_mon.s`. Use 160 ns and 40 ns. |
 | A SpaceWire link | Bits are sent and received; no link start-up, flow control or disconnect<br>detection. |
 | S/PDIF within its jitter limit | At 48 kHz edges move by 0.12 of a unit interval, against the usual 0.05. |
 | S/PDIF receive above 48 kHz | `spdif_rx.s` needs a unit interval of 8 clk or more: 48 kHz at 50 MHz. |
@@ -145,8 +147,8 @@ Per program: [protocols 3](protocols.md#3-families).
 | Strength | Limitation |
 |---|---|
 | the assembler proves each `.deadline` path: 118 checks in<br>44 programs | 68 programs have no `.deadline` |
-| ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not<br>by<br>the assembler |
-| each image carries its clock; the loader refuses a<br>mismatch | the RP2350 host code has run only against simulations |
+| ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not<br>by the assembler |
+| each image carries its clock; the loader refuses a<br>mismatch | the RP2350 host code has run in MicroPython, but<br>only against simulations |
 
 - Of the 68 programs without a `.deadline`, 65 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and [test_sweep_trial.py](../sw/tests/test_sweep_trial.py), and on lockstep tests.
 - The other 3 (2 bridges and `i2c_mon`) rely on their own ISS and lockstep tests only.
