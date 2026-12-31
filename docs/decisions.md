@@ -5039,5 +5039,5 @@ Every design choice, with its date, its reason and the option that was rejected.
 - host/jspe.py: `start()`, `stop()`, `remove()` and `load(..., run=False)`. The chip had the commands; the library had no names for them.
 - Rejected: replaying recorded pins in the run alone (hides a partner that reacts to another answer); a UART in both directions (needs a fourth engine for nothing new); `i2c_tgt.s` and `spi_ctrl.s` (idle while a load holds the host link)
 - Reason: reload next to running engines was tested with one stream, never as a sequence and never clock for clock
-- Cost: about 700 lines of test code, 45 lines in the host library, one CI job, no chip change
+- Cost: about 700 lines of test code, 25 lines in the host library, one CI job, no chip change
 - Affects: D088, D571
