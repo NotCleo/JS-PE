@@ -77,7 +77,7 @@ module m_codec (inout wire scl, inout wire sda, input wire mclk, input wire bclk
       ws_d = lrclk;
     end
   end
-  initial adc = 1'b0;
+  initial begin adc = 1'b0; tx = 0; end
   always @(negedge bclk) begin
     #30;
     if (k == 0) begin

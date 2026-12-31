@@ -4,7 +4,7 @@
  */
 `default_nettype none
 // Block-RAM stand-in for the IHP macro: same module name and ports, so src/ is used as it is.
-// Only what jspe_mem.v uses: one port, no bit mask, no BIST. Equality with the IHP model: fpga/formal/sram.sby.
+// Only what jspe_mem.v uses: one port, no bit mask, no BIST. Equality with the IHP model: fpga/formal/run.py.
 module RM_IHPSG13_1P_512x16_c2_bm_bist (
     input  wire        A_CLK,
     input  wire        A_MEN,
@@ -30,6 +30,10 @@ module RM_IHPSG13_1P_512x16_c2_bm_bist (
 );
   (* ram_style = "block" *) reg [15:0] mem [0:511];
   reg [15:0] q;
+`ifndef FORMAL
+  integer k;
+  initial for (k = 0; k < 512; k = k + 1) mem[k] = 16'd0;       // as the FPGA configures it; the macro starts undefined
+`endif
   always @(posedge A_CLK)
     if (A_MEN) begin
       if (A_WEN) mem[A_ADDR] <= A_DIN;

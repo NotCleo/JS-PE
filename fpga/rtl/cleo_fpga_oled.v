@@ -181,5 +181,6 @@ module cleo_fpga_oled #(
         busy <= 1'b0;
       end
     end
+  wire _unused = &{1'b0, ch, sh};
 endmodule
 `default_nettype wire

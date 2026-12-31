@@ -18,7 +18,7 @@ EV = 0x100
 SEND, DATA, EXP, GET, WUS, WMS, PUTC, PUTX, SETR, JMP, CTL, SYNC, JTAB = range(13)
 # JMP conditions
 (ALWAYS, ACC_IS, ACC_EV, ACC_BIT, FLAG, NOFLAG, DJNZ, PEER_IS, WIRES_ARE, PEER_WIRES_ARE, DEMO_IS, STORED_IS, PEER_GE,
- RESULT_IS, WIRING_OK) = range(15)
+ RESULT_IS, WIRING_OK, PEER_STEP) = range(16)
 # FLAG numbers
 TMO, LINK, FOLLOWS, CHANGED, FREQ_OK, ALL, UF0, UF1, SIM = range(9)
 Q = {0: 9, 1: 10, 2: 11, 3: 12, 4: 13, 5: 15}                  # queue not empty
@@ -31,6 +31,8 @@ class Port:
     # stands where the MicroPython UART is: records commands, answers like a chip whose memory is what was written
     def __init__(self, p):
         self.p, self.mem, self.run, self.out, self.b = p, {}, 0, bytearray(), bytearray()
+        self.ran = 0                                             # engines whose status is not all zero any more
+        self.n, self.talk = 0, None                              # talk(): next character for engine 0
 
     def cmd(self, d):
         d = bytes(d)
@@ -40,6 +42,15 @@ class Port:
             self.p.op(SEND, x)
         self.b += d
         self._parse()
+        self.n += len(d)
+        if self.talk and self.n > 30 and not self.b:             # an engine that talks goes on talking during a load
+            self.n = 0
+            self.p.op(SEND, ESC)
+            self.p.op(SEND, 0)
+            self.p.op(DATA, self.talk())
+            self.p.e = 0
+
+    cmd_noflow = cmd
 
     def _parse(self):
         b = self.b
@@ -60,11 +71,12 @@ class Port:
             elif o == 0x73:
                 assert 8 <= c[2] <= 11, "only the engine status registers are read"
                 r = self.run >> (c[2] - 8) & 1
-                self._reply(0xC3, bytes([0, r << 1]), known=not r)
+                self._reply(0xC3, bytes([0, r << 1]), known=not (self.ran >> (c[2] - 8) & 1))
             elif o == 0x74:
                 self._reply(0xC4, struct.pack("<H", ID))
             elif o >> 4 == 3:
                 self.run |= o & 15
+                self.ran |= o & 15
             elif o >> 4 in (2, 5):
                 self.run &= ~(o & 15)
 
@@ -190,14 +202,19 @@ class Prog:
         self.e = None
 
     def boot(self):
+        # whatever ran before: pads off, reset, old replies dropped
+        self.ctl(2, 0)
+        self.chip(0)
+        self.us(5)
+        self.ctl(12)
         self.chip(1)
         self.link().sync()
 
-    def load(self, files, defs=None, keep=False):
+    def load(self, files, defs=None, **kw):
         img = build(files, defs)
         with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
             f.write(img.bin_bytes())
-        self.l.load(f.name, keep=keep)
+        self.l.load(f.name, **kw)
         os.unlink(f.name)
         self.e = None
         return img

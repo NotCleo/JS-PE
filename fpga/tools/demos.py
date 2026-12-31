@@ -222,6 +222,149 @@ def d2_b(p):
     p.sync()
 
 
+# ---------------- D3 hot swap: the scenario of docs/demo_hotswap.md, with board B's Cleo and a console in logic as partners
+# program -> (engine on A, options); joybus takes the engine and the words of spi
+HOT = {"uart": ("uart_tx.s", {"ENG": 0, "ORG": 0, "BAUD": 115200}), "spi": ("spi_tgt.s", {"ENG": 1, "ORG": 8}),
+       "i2c": ("i2c_regs.s", {"ENG": 2, "ORG": 104, "NREG": 16, "RO": 8, "NOTIFY": 0, "TSU": 60}),
+       "joybus": ("joybus_dev.s", {"ENG": 1, "ORG": 8})}
+HOTB = (["uart_rx.s", "spi_ctrl.s", "i2c_ctrl.s"],
+        {"uart_rx.s:ENG": 0, "uart_rx.s:BAUD": 115200, "spi_ctrl.s:ENG": 1, "spi_ctrl.s:BIT": 50, "spi_ctrl.s:SMP": 25,
+         "i2c_ctrl.s:ENG": 2})
+REGS = [0x19, 0x80, 0x4B, 0x00, 0x50, 0x00, 0xA5, 0x5A, 1, 2, 3, 4, 5, 6, 7, 8]
+REPORT = [[0xA0, 0x01, 0x50, 0xB0], [0x00, 0xFF, 0x80, 0x7F]]
+WORD = b"CLEO"                                                   # the UART says this over and over
+H_UART, H_SPI, H_I2C, H_NOSPI, H_JOY, H_PAUSE, H_JOY2, H_END = range(2, 10)      # steps both boards pass
+
+
+def d3_a(p):
+    said = [0]
+
+    def nxt():
+        said[0] += 1
+        return WORD[(said[0] - 1) % 4]
+
+    def say(real=3, sim=3):
+        # whole words, so that the text goes on after a loop; real, sim: words
+        while said[0] % 4:
+            p.send(0, [nxt()])
+        lab, one = p.new("say"), p.new("sim")
+        p.setr(0, real)
+        p.jmp(one, NOFLAG, SIM)
+        p.setr(0, sim)
+        p.at(one)
+        p.at(lab)
+        p.send(0, WORD)
+        p.again(lab, 0)
+
+    def load(n):
+        f, d = HOT[n]
+        p.load([f], d, keep=True, run=False)
+
+    p.boot()
+    p.l.wrmem(28, [0])                                           # spi_tgt.s sends the first bit of the word behind its table
+    load("uart")                                                 # before the wires are on: its pad idles high from here
+    p.sync()
+    p.ctl(2, WIRES)
+    p.sync()
+    p.l.start(0)
+    say()
+    p.line("1  UART runs on engine 0")
+    p.port.talk = nxt
+    load("spi")
+    p.l.start(1)
+    p.sync(H_SPI)
+    say()
+    p.line("2  SPI loaded and started on engine 1; UART goes on")
+    load("i2c")
+    p.l.wrmem(i2c.regs_base(16), i2c.regs_words(REGS))
+    p.port.talk = None
+    p.us(700)                                                    # FIFO and shift register are empty after 6 characters
+    p.l.stop(0)
+    p.l.start(2)
+    p.sync(H_I2C)
+    p.us(2000)
+    p.line("3  I2C loaded, UART stopped, I2C started on engine 2; SPI goes on")
+    p.l.start(0)
+    say()
+    p.line("4  UART started again; SPI and I2C go on")
+    p.sync(H_NOSPI)
+    p.l.stop(1)
+    p.port.talk = nxt
+    load("joybus")
+    p.port.talk = None
+    p.l.start(1)
+    p.send(1, REPORT[0])
+    p.us(20)
+    p.sync(H_JOY)
+    p.line("5  SPI stopped, Joybus loaded in its place and started; UART and I2C go on")
+    say()
+    p.sync(H_PAUSE)
+    p.send(1, REPORT[1])
+    p.us(20)
+    p.sync(H_JOY2)
+    say(1000)
+    p.line("   the Joybus device answers with new values too")
+    p.us(700)
+    p.sync(H_END)
+    p.line("Board B checked every character, register and reply on the way")
+
+
+def d3_b(p):
+    p.boot()
+    p.load(*HOTB)
+    p.sync()
+    p.ctl(2, WIRES)
+    p.sync()
+
+    def st(ph, k):
+        return "hot%d_%d" % (ph, k)
+
+    def spi(k):
+        reg = (0, 3, 5, 2)[k]
+        p.send(1, [4, reg, 0, 0, 0])
+        p.get(1)
+        p.expect(1, *TABLE[reg:reg + 3])
+
+    def iic(k):
+        w, a = 0x90, 0x48
+        if k == 2:
+            p.i2c(2, i2c.write(a, [9, 0x3C]), [(w, 0), (9, 0), (0x3C, 0)])
+            reg, v = 9, [0x3C]
+        else:
+            reg = (0, 3, 9, 10)[k]
+            v = REGS[reg:reg + 3]
+        p.i2c(2, i2c.read(a, len(v), [reg]), [(w, 0), (reg, 0), (w | 1, 0)] + [(x, int(i == len(v) - 1))
+                                                                              for i, x in enumerate(v)])
+
+    def joy(k, rep):
+        p.ctl(15, k & 1)
+        p.expect(5, *(rep if k & 1 else [0x05, 0x00, 0x02]))
+        p.us(60)
+
+    act = {H_UART: (), H_SPI: (spi,), H_I2C: (spi, iic), H_NOSPI: (iic,), H_JOY: (iic, lambda k: joy(k, REPORT[0])),
+           H_PAUSE: (iic,), H_JOY2: (iic, lambda k: joy(k, REPORT[1]))}
+    for ph in range(H_UART, H_END):
+        for k in range(4):                                       # k: the character of WORD that comes next
+            more, out = p.new("more"), p.new("out")
+            p.at(st(ph, k))
+            p.jmp(more, NOFLAG, Q[0])
+            p.expect(0, WORD[k])
+            p.jmp(st(ph, (k + 1) % 4))
+            p.at(more)
+            p.jmp(out, PEER_STEP, ph + 1)
+            for f in act[ph]:
+                f(k)
+            p.jmp(st(ph, k))
+            p.at(out)
+            p.sync(ph + 1)
+            p.jmp(st(ph + 1, k))
+    for k in (1, 2, 3):
+        p.at(st(H_END, k))
+    p.op(EXP, 0 << 9 | EV)                                       # the text must end after a whole word
+    p.at(st(H_END, 0))
+    p.line("UART, SPI, I2C and Joybus partners: every exchange was right")
+
+
 # ---------------- D4 text on the OLED (SSD1306; board manual and datasheet)
 OLED_INIT = [0xAE, 0xA8, 0x1F, 0x8D, 0x14, 0xD9, 0xF1, 0x81, 0x0F, 0xA0, 0xC0, 0xDA, 0x02, 0x20, 0x00, 0x21, 0, 127,
              0x22, 0, 3, 0x40, 0xAF]
@@ -319,7 +462,7 @@ def cread(p, a, v):
 
 def d6_a(p):
     p.boot()
-    p.load(["i2c_regs.s"], {"ADDR": T_ADDR, "NREG": 16, "RO": 16})
+    p.load(["i2c_regs.s"], {"ADDR": T_ADDR, "NREG": 16, "RO": 16, "TSU": 60})
     base = i2c.regs_base(16)
     p.l.wrmem(base, i2c.regs_words(T_REGS))
     p.sync()
@@ -714,17 +857,12 @@ def d11_b(p):
     p.at(end)
 
 
-def absent(p):
-    p.line("not in this build")
-    p.ctl(7, SKIP)
-
-
 # number: (title, short title for the 16-character display, board A, board B)
 DEMOS = {
     0: ("wiring check, clock switch", "WIRING", d0_a, d0_b),
     1: ("UART from PuTTY to the other board and back", "UART", d1_a, d1_b),
     2: ("SWD probe reads a target", "SWD", d2_a, d2_b),
-    3: ("hot swap", "HOT SWAP", absent, absent),
+    3: ("hot swap: programs change while others run", "HOT SWAP", d3_a, d3_b),
     4: ("SPI: text on a real OLED", "OLED", d4_a, d4_b),
     5: ("all engines at once on both boards", "ALL ENGINES", d5_a, d5_b),
     6: ("I2C: real part and emulated part, one reader", "I2C REAL/EMUL", d6_a, d6_b),

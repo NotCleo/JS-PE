@@ -20,7 +20,7 @@ module cleo_fpga_peer #(
     output reg         up
 );
   localparam [7:0] MAGIC = 8'hC5, VER = 8'h01;
-  wire [7:0] bt = sel48 ? BIT48 : BIT50;
+  wire [7:0] bt = sel48 ? BIT48[7:0] : BIT50[7:0];
 
   function [7:0] crc8;                  // CRC-8 0x07
     input [7:0] c;
@@ -103,7 +103,7 @@ module cleo_fpga_peer #(
       pv <= line_i;
       if (!act) begin
         rnb <= 4'd0;
-        rdv <= {1'b0, bt[7:1]};
+        rdv <= {1'b0, bt[7:1]} + {2'b00, bt[7:2]};   // sample late: falls are fast, rises slow
         if (pv && !line_i) act <= 1'b1;
       end else if (rdv != 8'd0) rdv <= rdv - 8'd1;
       else begin

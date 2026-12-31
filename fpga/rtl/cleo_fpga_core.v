@@ -83,8 +83,23 @@ module cleo_fpga_core #(
       s1 <= {btn, sw, uart_rx, peer_raw, dev_ui6, dev_uio, w_raw};
       s2 <= s1;
     end
-  wire [9:0] w_s     = s2[9:0];
-  wire [7:0] d_s     = s2[17:10];
+  // open-drain lines rise slowly and an FPGA input has no hysteresis: a level counts after 5 equal samples (100 ns)
+  wire [4:0]  od = {s2[8], s2[16], s2[15], s2[3:2]};
+  reg  [19:0] h;
+  reg  [4:0]  odf;
+  integer     m;
+  always @(posedge clk_sys)
+    if (!rst_n) begin
+      h   <= 20'hFFFFF;
+      odf <= 5'h1F;
+    end else begin
+      h <= {h[14:0], od};
+      for (m = 0; m < 5; m = m + 1)
+        if ({h[m], h[m + 5], h[m + 10], h[m + 15]} == {4{od[m]}}) odf[m] <= od[m];
+    end
+  wire       d_od    = route == 3'd4 || route == 3'd5;           // codec and PS/2; the PHY's data line is driven
+  wire [9:0] w_s     = {s2[9:4], odf[1:0], s2[1:0]};
+  wire [7:0] d_s     = {s2[17], d_od ? odf[3:2] : s2[16:15], s2[14:10]};
   wire       ui6_s   = s2[18];
   wire       peer_s  = s2[19];
   wire       con_s   = s2[20];
@@ -126,6 +141,7 @@ module cleo_fpga_core #(
       uio_in[1] = w_s[5];
       uio_in[2] = w_s[6];
       uio_in[3] = w_s[7];
+      uio_in[7] = odf[4];               // Joybus of the hot-swap demo, on JB1
     end else if (route == 3'd2) begin
       uio_in[3] = w_s[8];
       uio_in[1] = w_s[9];
@@ -139,11 +155,23 @@ module cleo_fpga_core #(
   wire [9:0] wire_low;
   wire       on = rst_n & link_up & wired;
   wire       spi = route == 3'd1;
-  assign w_o  = {uio_out[1], uio_out[3], uio_out[3], uio_out[2], uio_out[1], uio_out[0], uio_out[5], uio_out[6],
-                 uo[0], uo[0]} & ~wire_low;
-  assign w_oe = ({10{on}} & {{2{~spi}} & {uio_oe[1], uio_oe[3]},
+  wire       joy_go, joy_cmd, joy_drive, joy_level, joy_v;
+  wire [7:0] joy_d;
+  assign w_o  = {uio_out[1], ~spi ? uio_out[3] : ROLE_B ? joy_level : uio_out[7],
+                 uio_out[3], uio_out[2], uio_out[1], uio_out[0], uio_out[5], uio_out[6], uo[0], uo[0]} & ~wire_low;
+  assign w_oe = ({10{on}} & {~spi & uio_oe[1], ~spi ? uio_oe[3] : ROLE_B ? joy_drive : uio_oe[7],
                  {6{spi}} & {uio_oe[3], uio_oe[2], uio_oe[1], uio_oe[0], uio_oe[5], uio_oe[6]},
                  ROLE_B ? 2'b10 : 2'b01}) | ({10{rst_n & link_up}} & wire_low);
+  generate
+    if (ROLE_B) begin : g_joy
+      cleo_fpga_joybus u_joy (
+          .clk(clk_sys), .rst_n(rst_n & on), .go(joy_go), .cmd(joy_cmd), .line(odf[4]), .drive(joy_drive),
+          .level(joy_level), .d(joy_d), .v(joy_v));
+    end else begin : g_nojoy
+      assign {joy_drive, joy_level, joy_d, joy_v} = 11'd0;
+      wire _unused_joy = &{1'b0, joy_go, joy_cmd};
+    end
+  endgenerate
 
   // ---------------- host side
   wire [7:0]  tx_d, rx_d, key, err_code, c_d;
@@ -159,7 +187,7 @@ module cleo_fpga_core #(
       .h_tx(uo[4] | ~chip_rst_n), .rx_d(rx_d), .rx_v(rx_v));
   cleo_fpga_queues u_q (
       .clk(clk_sys), .rst_n(rst_n), .flush(q_flush), .chip_rst(~chip_rst_n), .rx_d(rx_d), .rx_v(rx_v),
-      .rd_len(rd_len), .discard(discard), .key_d(key), .key_v(key_v), .sel(q_sel), .pop(q_pop), .item(q_item),
+      .rd_len(rd_len), .discard(discard), .key_d(ROLE_B ? joy_d : key), .key_v(ROLE_B ? joy_v : key_v), .sel(q_sel), .pop(q_pop), .item(q_item),
       .avail(q_avail), .err(q_err), .err_code(err_code));
   cleo_fpga_player #(
       .ROLE_B(ROLE_B), .ROM_FILE(ROM_FILE), .ROM_AW(ROM_AW), .MS_US(MS_US), .BUILD_ID(BUILD_ID), .SIM(SIM)
@@ -169,7 +197,8 @@ module cleo_fpga_core #(
       .q_pop(q_pop), .q_item(q_item), .q_avail(q_avail), .q_err(q_err), .q_err_code(err_code), .rd_len(rd_len),
       .discard(discard), .c_d(c_d), .c_wr(c_wr), .c_full(c_full), .o_wr(disp_wr), .o_pos(disp_pos), .o_own(disp_own),
       .p_tx(p_tx), .p_rx(p_rx), .p_up(link_up), .wires(w_s), .wire_low(wire_low), .sw(stab[3:0]), .btn(btn_p),
-      .freq_ok(freq_ok), .demo(demo), .state(state), .wiring_ok(wiring_ok));
+      .freq_ok(freq_ok), .demo(demo), .state(state), .wiring_ok(wiring_ok), .joy_go(joy_go),
+      .joy_cmd(joy_cmd));
   assign disp_d = c_d;
   cleo_fpga_peer #(.BIT50(PEER_BIT), .BIT48(PEER_BIT * 24 / 25), .WD(PEER_WD)) u_peer (
       .clk(clk_sys), .rst_n(rst_n), .sel48(sel48), .tx(p_tx), .line_low(peer_low), .line_i(peer_s), .rx(p_rx),
@@ -187,6 +216,6 @@ module cleo_fpga_core #(
       .ui_in(ui_in), .uio_in(uio_in), .uo_out(uo), .uio_out(uio_out), .uio_oe(uio_oe), .data(ila_data),
       .valid(ila_valid), .trig(ila_trig));
 
-  wire _unused = &{1'b0, locked, ila_data, ila_valid, ila_trig, uo[7:6], uo[3:1], uio_out[7], uio_out[4]};
+  wire _unused = &{1'b0, locked, ila_data, ila_valid, ila_trig, uo[7:6], uo[3:1], uio_out[4]};
 endmodule
 `default_nettype wire

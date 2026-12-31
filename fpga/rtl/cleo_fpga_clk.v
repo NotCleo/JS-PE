@@ -34,10 +34,10 @@ module cleo_fpga_clk #(
   );
 
   // lock and button, filtered on clk100
-  (* ASYNC_REG = "TRUE" *) reg [1:0] lk_s = 2'b00;
-  (* ASYNC_REG = "TRUE" *) reg [1:0] bt_s = 2'b00;
-  reg [19:0] cnt = 20'd0;
-  reg        ok  = 1'b0;
+  (* ASYNC_REG = "TRUE" *) reg [1:0] lk_s;
+  (* ASYNC_REG = "TRUE" *) reg [1:0] bt_s;
+  reg [19:0] cnt;
+  reg        ok;
   always @(posedge clk100 or negedge locked)
     if (!locked) lk_s <= 2'b00;         // even a short loss counts
     else lk_s <= {lk_s[0], 1'b1};
@@ -52,19 +52,19 @@ module cleo_fpga_clk #(
 
   // asserted at once by a lost lock, released on clk_sys
   wire arst_n = ok & locked;
-  (* ASYNC_REG = "TRUE" *) reg [2:0] rs = 3'b000;
+  (* ASYNC_REG = "TRUE" *) reg [2:0] rs;
   always @(posedge clk_sys or negedge arst_n)
     if (!arst_n) rs <= 3'b000;
     else rs <= {rs[1:0], 1'b1};
   assign rst_n = rs[2];
 
   // clk_sys / 32 counted for 100 us of clk100: 156 at 50 MHz, 150 at 48 MHz
-  reg [4:0] div = 5'd0;
+  reg [4:0] div;
   always @(posedge clk_sys) div <= div + 5'd1;
-  (* ASYNC_REG = "TRUE" *) reg [2:0] dv_s = 3'd0;
-  reg [13:0] gate = 14'd0;
-  reg [8:0]  n = 9'd0;
-  reg        is50 = 1'b0, is48 = 1'b0;
+  (* ASYNC_REG = "TRUE" *) reg [2:0] dv_s;
+  reg [13:0] gate;
+  reg [8:0]  n;
+  reg        is50, is48;
   wire       tick = dv_s[1] & ~dv_s[2];
   always @(posedge clk100) begin
     dv_s <= {dv_s[1:0], div[4]};
@@ -83,6 +83,19 @@ module cleo_fpga_clk #(
     f50 <= {f50[0], is50};
     f48 <= {f48[0], is48};
     freq_ok <= sel48 ? f48[1] : f50[1];
+  end
+  initial begin                         // the values of configuration
+    lk_s = 2'b00;
+    bt_s = 2'b00;
+    cnt = 20'd0;
+    ok = 1'b0;
+    rs = 3'b000;
+    div = 5'd0;
+    dv_s = 3'd0;
+    gate = 14'd0;
+    n = 9'd0;
+    is50 = 1'b0;
+    is48 = 1'b0;
   end
 endmodule
 `default_nettype wire

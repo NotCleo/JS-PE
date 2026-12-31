@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(os.path.join(R, "fpga", "tools"))
@@ -21,11 +21,17 @@ CASES = {
     "core": None,
     "d0": ("+demo=0", [(0, P)], [(0, P)], [], "ab"),
     "d0_real": ("+demo=0 real", [(0, P)], [(0, P)], [], ""),     # board link and delays as on the boards
+    "d0_slow": ("+demo=0 slow", [(0, P)], [(0, P)], [], ""),     # as real, and wires that rise in 1 us with spikes
+    "d6_slow": ("+demo=6 +skip0 slow", [(6, P)], [(6, P)], ["26.5 C"], "ab"),
+    "d7_slow": ("+demo=7 +skip0 slow", [(7, P)], [(7, P)], [], "ab"),
+    "d9_slow": ("+demo=9 +skip0 +kbd slow", [(9, P)], [(9, P)], [], "b"),
     "d0_open3": ("+demo=0 +open=3", [(0, F)], [(0, P)], ["JA4  SDA           FAIL", "but board A reports FAIL"], ""),
     "d0_open9": ("+demo=0 +open=9", [(0, F)], [(0, P)], ["JB2  SWDIO         FAIL"], ""),
     "d0_swap": ("+demo=0 +swap", [(0, F)], [(0, P)], ["JA7  CS            FAIL", "JA8  MOSI          FAIL"], ""),
     "d1": ("+demo=1 +skip0", [(1, P)], [(1, P)], ["  Hi"], "ab"),
     "d2": ("+demo=2 +skip0", [(2, P)], [(2, P)], ["DPIDR reads 0C001001", "20000000: CLEO"], "ab"),
+    "d3": ("+demo=3 +skip0", [(3, P)], [(3, P)], ["UART, SPI, I2C and Joybus partners"], "ab"),
+    "d3_slow": ("+demo=3 +skip0 slow", [(3, P)], [(3, P)], [], "ab"),
     "d4": ("+demo=4 +skip0", [(4, P)], [(4, P)], ["OLED 0 |HELLO FROM CLEO |", "OLED 1 |SPI AT 6.25 MHZ |"], "b"),
     "d5": ("+demo=5 +skip0", [(5, P)], [(5, P)], [], "ab"),
     "d6": ("+demo=6 +skip0", [(6, P)], [(6, P)], ["ADAU1761 at 3B", "26.5 C"], "ab"),
@@ -40,8 +46,11 @@ CASES = {
     "rstb": ("+demo=1 +skip0 +rstb", [(1, P)], [(1, P)], ["A   stopped"], ""),
     "cut": ("+demo=5 +skip0 +cut", [(0, P), (5, P)], [(0, P), (5, P)],
             ["CUT: drivers on 0000000000 0000000000, link 0 0"], ""),
-    "d15": ("+demo=15 +kbd +card +limit=300", None, None, [], ""),
+    "d15": ("+demo=15 +limit=300", None, None, [], ""),
 }
+
+
+REAL = ["PEER_BIT=128", "PEER_WD=250000"]
 
 
 def sh(cmd, **kw):
@@ -53,12 +62,12 @@ def build(out):
            if not v.startswith("RM_IHPSG13")]
     v = sorted(glob.glob(os.path.join(R, "fpga", "rtl", "*.v"))) + sorted(glob.glob(os.path.join(R, "fpga", "sim", "*.v")))
     for d, top, sim, par in (("sim", "tb_two_boards", ["--sim"], []), ("sim", "tb_core", ["--sim"], []),
-                             ("real", "tb_two_boards", [], ["PEER_BIT=128", "PEER_WD=250000"])):
+                             ("real", "tb_two_boards", [], REAL), ("slow", "tb_two_boards", [], REAL)):
         o = os.path.join(out, d)
         r = sh([sys.executable, os.path.join(R, "fpga", "tools", "gen_rom.py"), o] + sim)
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
-        r = sh(["iverilog", "-g2012", "-DSIM", "-I" + os.path.join(R, "src"), "-o", os.path.join(o, top + ".vvp"), "-s", top]
+        r = sh(["iverilog", "-g2012", "-DSIM"] + ["-DSLOW_PULL"] * (d == "slow") + ["-I" + os.path.join(R, "src"), "-o", os.path.join(o, top + ".vvp"), "-s", top]
                + ["-P%s.%s" % (top, x) for x in par] + v + src)
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
@@ -96,19 +105,19 @@ def one(out, name):
     d = os.path.join(out, "res", name)
     os.makedirs(d, exist_ok=True)
     args = c[0].split()
-    where = "real" if "real" in args else "sim"
-    try:
-        r = sh(["vvp", "tb_two_boards.vvp", "+dir=" + os.path.abspath(d)] + [a for a in args if a != "real"],
-               cwd=os.path.join(out, where), timeout=LIMIT)
-        text = r.stdout
-    except subprocess.TimeoutExpired as e:
-        return name, ["more than %d s" % LIMIT], "", time.time() - t, (e.stdout or b"").decode()
-    open(os.path.join(d, "log"), "w").write(text)
+    where = args[-1] if args[-1] in ("real", "slow") else "sim"
+    with open(os.path.join(d, "log"), "w") as f:
+        try:
+            subprocess.run(["vvp", "tb_two_boards.vvp", "+dir=" + os.path.abspath(d)] + [a for a in args if a != where],
+                           cwd=os.path.join(out, where), stdout=f, stderr=subprocess.STDOUT, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            f.write("more than %d s\n" % LIMIT)
+    text = open(os.path.join(d, "log")).read()
     bad, note = [], ""
     a, b = verdicts(text, "a"), verdicts(text, "b")
     want_a, want_b = c[1], c[2]
     if name == "d15":
-        want_a = want_b = [(k, S if v[2] is demos.absent else P) for k, v in sorted(demos.DEMOS.items())]
+        want_a = want_b = [(k, S if k in (9, 11) else P) for k in sorted(demos.DEMOS)]
     if a != want_a:
         bad.append("board A: %s, expected %s" % (a, want_a))
     if b != want_b:
@@ -153,7 +162,8 @@ def main(argv):
     build(out)
     fails = 0
     with ThreadPoolExecutor(jobs) as ex:
-        for name, bad, note, dt, text in ex.map(lambda n: one(out, n), names):
+        for f in as_completed([ex.submit(one, out, n) for n in names]):
+            name, bad, note, dt, text = f.result()
             print("%s %-9s %4d s  %s" % ("FAIL" if bad else "PASS", name, dt, note), flush=True)
             for x in bad:
                 print("     " + x)

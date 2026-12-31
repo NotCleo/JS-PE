@@ -27,9 +27,9 @@ set gen [list -generic ROM_FILE=$out/$rom -generic BUILD_ID=32'h0$id]
 if {$board ne "arty"} { lappend gen -generic FONT_FILE=$out/font.hex }
 synth_design -top $top -part $part -include_dirs $root/src {*}$gen -flatten_hierarchy rebuilt
 
-# ILA: 80 data bits stored only when a pad of Cleo changes, 16384 samples; hub on the free-running clock
+# ILA: 80 data bits stored only when a pad of Cleo changes, 32768 samples; hub on the free-running clock
 create_debug_core u_ila ila
-set_property -dict {C_DATA_DEPTH 16384 C_TRIGIN_EN false C_TRIGOUT_EN false C_ADV_TRIGGER false C_INPUT_PIPE_STAGES 1
+set_property -dict {C_DATA_DEPTH 32768 C_TRIGIN_EN false C_TRIGOUT_EN false C_ADV_TRIGGER false C_INPUT_PIPE_STAGES 1
                     C_EN_STRG_QUAL true ALL_PROBE_SAME_MU true ALL_PROBE_SAME_MU_CNT 2} [get_debug_cores u_ila]
 connect_debug_port u_ila/clk [get_nets -of_objects [get_pins u_core/u_clk/u_mux/O]]
 proc bits {name n} {

@@ -39,8 +39,16 @@ module tb_two_boards;
   wire r, gr, bl;
   pullup (scl);
   pullup (sda);
+`ifdef SLOW_PULL
+  generate for (g = 0; g < 10; g = g + 1) begin : g_slow slow_pull sp (.w(ja[g])); end endgenerate
+  slow_pull s0 (.w(ab_a));
+  slow_pull s1 (.w(ba_a));
+  slow_pull s2 (.w(pck));
+  slow_pull s3 (.w(pdt));
+`else
   pullup (pck);
   pullup (pdt);
+`endif
   pullup (mdio);
   pullup (sd0);
   reg rxa = 1'b1;
@@ -89,7 +97,7 @@ module tb_two_boards;
   reg ra = 1'b0, rb = 1'b0;
   always @(posedge a.clk_sys) if (fa != 0) begin
     if (a.u_core.ila_trig) begin ra = a.u_core.ila_data[47:44] == demo[3:0]; na = 0; end
-    if (ra && a.u_core.ila_valid && !a.u_core.ila_data[41] && na < 16384) begin
+    if (ra && a.u_core.ila_valid && !a.u_core.ila_data[41] && na < 32768) begin
       $fdisplay(fa, "%h", a.u_core.ila_data);
       na = na + 1;
     end
@@ -97,7 +105,7 @@ module tb_two_boards;
   end
   always @(posedge b.clk_sys) if (fb != 0) begin
     if (b.u_core.ila_trig) begin rb = b.u_core.ila_data[47:44] == demo[3:0]; nb = 0; end
-    if (rb && b.u_core.ila_valid && !b.u_core.ila_data[41] && nb < 16384) begin
+    if (rb && b.u_core.ila_valid && !b.u_core.ila_data[41] && nb < 32768) begin
       $fdisplay(fb, "%h", b.u_core.ila_data);
       nb = nb + 1;
     end

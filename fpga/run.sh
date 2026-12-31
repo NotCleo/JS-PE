@@ -17,7 +17,7 @@ server() {   # one server for both boards
 case "$1" in
   list) server; tcl list list | show ;;
   program)
-    (cd "$BITS" && sha256sum -c --ignore-missing SHA256SUMS)
+    sums=$PWD/SHA256SUMS; (cd "$BITS" && sha256sum -c "$sums")
     server; tcl program_a program a "$BITS" "$2" | show; tcl program_b program b "$BITS" "$3" | show ;;
   record)
     server; trap 'kill 0' INT TERM

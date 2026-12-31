@@ -54,7 +54,9 @@ module cleo_fpga_player #(
     input  wire        freq_ok,
     output reg  [3:0]  demo,
     output reg  [2:0]  state,
-    output reg         wiring_ok
+    output reg         wiring_ok,
+    output reg         joy_go,          // B: the Joybus console asks 0 identify, 1 state
+    output reg         joy_cmd
 );
   localparam ST_SAFE = 3'd0, ST_FAIL = 3'd4;
   localparam [ROM_AW-1:0] V_FAIL = 2, V_ABORT = 4;    // and 32 + 2 x demo
@@ -147,7 +149,7 @@ module cleo_fpga_player #(
       4'd12: taken = p_state >= ir[2:0];
       4'd13: taken = result == ir[1:0];
       4'd14: taken = wiring_ok;
-      default: taken = 1'b0;
+      default: taken = p_step >= ir[7:0];
     endcase
 
   assign rec_start = fs == X && ir[15:8] == {OP_CTL, 4'd6};
@@ -203,6 +205,8 @@ module cleo_fpga_player #(
       wire_low   <= 10'd0;
       chip_rst_n <= 1'b0;
       wiring_ok  <= 1'b0;
+      joy_go     <= 1'b0;
+      joy_cmd    <= 1'b0;
       for (i = 0; i < 16; i = i + 1) results[i] <= 2'd3;
     end else begin
       tx_go   <= 1'b0;
@@ -210,6 +214,7 @@ module cleo_fpga_player #(
       q_flush <= 1'b0;
       c_wr    <= 1'b0;
       o_wr    <= 1'b0;
+      joy_go  <= 1'b0;
       if (o_wr) o_pos <= o_pos + 6'd1;
       if (btn) restart <= 1'b1;
       if (!p_up) wiring_ok <= 1'b0;
@@ -378,7 +383,10 @@ module cleo_fpga_player #(
                     restart <= 1'b0;
                   end else if (ir[5:4] == 2'd1) demo <= demo + 4'd1;
                   else demo <= ir[3:0];
-                default: ;
+                default: begin
+                  joy_go  <= 1'b1;
+                  joy_cmd <= ir[0];
+                end
               endcase
             end
             OP_SYNC: begin
@@ -433,5 +441,6 @@ module cleo_fpga_player #(
       end
       if (route != 3'd0 && !p_up) route <= 3'd0;
     end
+  wire _unused = &{1'b0, p_rx};
 endmodule
 `default_nettype wire

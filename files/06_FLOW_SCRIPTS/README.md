@@ -10,15 +10,15 @@
 |---|---|---|---|
 | [run_librelane.py](../../.github/workflows/gds.yaml) | the CI workflow that starts LibreLane and the precheck | repository | 3.5 kB |
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |
-| [Makefile](../../Makefile) | local targets (no local layout run) | repository | 18.5 kB |
+| [Makefile](../../Makefile) | local targets (no local layout run) | repository | 20.2 kB |
 | [resolved.json](reports/resolved.json) | every flow setting after resolution | here | 24.5 kB |
 | [flow.log](reports/flow.log) | log of the whole flow | here | 81.1 kB |
 | [warning.log](reports/warning.log) | all warnings | here | 62.7 kB |
 | [metrics.json](reports/metrics.json) | final metrics | here | 12.8 kB |
 | [metrics.csv](reports/metrics.csv) | final metrics as submitted | here | 11.3 kB |
 | [02_verilator_lint.sh](reports/01-verilator-lint.commands.txt) | lint command; locally `make lint` | here | 1.6 kB |
-| [03_run_sim_cov.sh](../../Makefile) | simulation and coverage: `make test`, `make cov` | repository | 18.5 kB |
-| [04_symbiyosys_formal.sh](../../Makefile) | formal: `make formal B=<block>` | repository | 18.5 kB |
+| [03_run_sim_cov.sh](../../Makefile) | simulation and coverage: `make test`, `make cov` | repository | 20.2 kB |
+| [04_symbiyosys_formal.sh](../../Makefile) | formal: `make formal B=<block>` | repository | 20.2 kB |
 | [07_yosys_synth.tcl](reports/06-yosys-synthesis.commands.txt) | synthesis command | here | 403 B |
 | `08_eqy_rtl_vs_synth.sh` | equivalence after synthesis: step 28 compares the final netlist instead | no file |  |
 | `09_fault_dft_scan.sh` | scan insertion: this flow does not run the step | no file |  |

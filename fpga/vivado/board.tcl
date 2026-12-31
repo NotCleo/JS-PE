@@ -62,7 +62,7 @@ proc record {d x out} {
   refresh_hw_device -quiet $d
   set ila [lindex [get_hw_ilas -quiet -of_objects $d] 0]
   if {$ila eq ""} { error "no ILA found: program the board first" }
-  set_property CONTROL.DATA_DEPTH 16384 $ila
+  set_property CONTROL.DATA_DEPTH 32768 $ila
   set_property CONTROL.TRIGGER_POSITION 0 $ila
   set_property CONTROL.TRIGGER_MODE BASIC_ONLY $ila
   set_property CONTROL.CAPTURE_MODE BASIC $ila
