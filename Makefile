@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -147,6 +147,9 @@ formal-all: venv-check ## SymbiYosys tasks of every block, J solvers at a time
 	@fail=0; for b in $(FORMAL_ALL); do PATH=$(OSS):$$PATH python3 scripts/formal_summary.py $$b || fail=1; done; exit $$fail
 formal-run-%:
 	+@cd formal && { PATH=$(OSS):$$PATH sby -f --prefix ../build/formal/$* $*.sby > ../build/formal/$*.log 2>&1 || true; }
+
+x-sat: venv-check ## the three gate-level tests that fail from X: does a pad depend on an unknown bit?
+	@PATH=$(OSS):$$PATH scripts/x_sat.sh $(T)
 
 mutate: ## mutation check of the properties of B=<block>
 	@mkdir -p build/formal; PATH=$(OSS):$$PATH python3 scripts/mutate.py $(B)

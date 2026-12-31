@@ -236,6 +236,7 @@ dune exec bin/generate.exe -- -o build all
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
 | [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document; breaks long table cells |
 | [mutate.py](../scripts/mutate.py) | plants the RTL mutants of a block and checks that its proofs fail (`make mutate`) |
+| [x_sat.sh](../scripts/x_sat.sh), [x_rec.py](../scripts/x_rec.py), [x_sat.py](../scripts/x_sat.py) | whether a pad of the netlist depends on the unknown power-up bits (`make x-sat`) |
 | [neteq.py](../scripts/neteq.py) | proves the post-route netlist equal to the RTL (neteq.yaml) |
 | [pio_check_pico.py](../scripts/pio_check_pico.py) | checks the PIO model against the pico-examples UART programs; needs network once, not in CI |
 | [pio_check_xemu.py](../scripts/pio_check_xemu.py) | checks the PIO model against rp2040-pio-emulator; not in CI |
