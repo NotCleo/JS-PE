@@ -236,6 +236,7 @@ dune exec bin/generate.exe -- -o build all
 | [ir_drop.sh](../scripts/ir_drop.sh), [ir_drop.tcl](../scripts/ir_drop.tcl) | IR drop of a layout run with OpenROAD, three ways to feed the tile (`make ir-drop`) |
 | [ir_table.py](../scripts/ir_table.py) | table of the IR drop; fails if the flow's own figures do not come back or a net drops over 5 % |
 | [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of isa.md, docs/isa_card.pdf and the formats figure from isa.yaml |
+| [fit.py](../scripts/fit.py) | says whether a list of programs fits on the chip together, and why not (`./cleo.sh fit`, [budgets](budgets.md)) |
 | [layout_map.py](../scripts/layout_map.py) | draws the labelled layout from the final DEF |
 | [margin.py](../scripts/margin.py) | timing margin sweeps on the ISS; writes the margin section of verification.md and its plots (`make margin`) |
 | [mdblock.py](../scripts/mdblock.py) | helper of the generators: replaces the text between two markers in a document; breaks long table cells |
@@ -248,6 +249,7 @@ dune exec bin/generate.exe -- -o build all
 | [power_scn.py](../scripts/power_scn.py) | power per scenario: records the stimulus, groups the scenarios, replays them, makes the table |
 | [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
 | [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
+| [budgets.py](../scripts/budgets.py) | writes and checks the tables of [budgets.md](budgets.md) and the pair file (`./cleo.sh budgets`) |
 | [program_tests.py](../scripts/program_tests.py) | finds the tests and the proof blocks of a program in the tables of protocols.md, for cleo.sh |
 | [program_sizes.py](../scripts/program_sizes.py) | writes and checks the table of program sizes and load times in [docs/spec/programs/](spec/programs/README.md) |
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |
