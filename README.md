@@ -4,15 +4,13 @@
 
 *Semper Mutans, Semper Idem*
 
-**One small chip that becomes a UART, an SPI controller, an I2C sensor or a protocol nobody planned for, each time by loading a short program.**
-
-[![gds](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml)
-[![test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml)
-[![verify: software tests and formal proofs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml)
-[![hardcaml](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml)
-[![interop](https://github.com/NotCleo/JS-PE/actions/workflows/interop.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/interop.yaml)
-[![docs](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml)
-[![workspace](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml/badge.svg)](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml)
+[![gds](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml?query=branch%3Amain+event%3Apush)
+[![test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush)
+[![verify: software tests and formal proofs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush)
+[![hardcaml](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml?query=branch%3Amain+event%3Apush)
+[![interop](https://github.com/NotCleo/JS-PE/actions/workflows/interop.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/interop.yaml?query=branch%3Amain+event%3Apush)
+[![docs](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/docs.yaml?query=branch%3Amain+event%3Apush)
+[![workspace](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/workspace.yaml?query=branch%3Amain+event%3Apush)
 
 [Website](https://notcleo.github.io/cleo-gallery/) · [Write-up](docs/writeup.md) · [Architecture](docs/architecture.md) · [Instruction set](docs/isa.md) · [Protocols](docs/protocols.md) · [Verification](docs/verification.md) · [Try it](template/README.md) · [Gallery](https://notcleo.github.io/cleo-gallery/#gallery)
 
