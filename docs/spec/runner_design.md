@@ -59,7 +59,7 @@ A single script at the root of the repository for everything a user can do with 
 |---|---|
 | `BACKEND=rtl` is the default and runs the simulator first, then the RTL | both belong to a full run; `BACKEND=iss` is the quick one |
 | `formal/RESULTS.md` is put back after a proof if it had no changes before | a user's check should not leave changed files; the results stay in `build/formal/` |
-| parallel jobs: the CPUs, at most one per GB of memory after 2 GB for the system, at most 12 | a laptop stays usable; `--jobs N` overrides |
+| parallel jobs: the CPUs, at most one per GB of memory after 2 GB for the system, at most 12 | a laptop stays usable; `--jobs N` overrides |
 | each step runs in its own process group | Ctrl-C ends the simulators and solvers below it too |
 | the scripts keep to bash 3.2 | macOS has no newer one |
 | `LOCK=<file>` is empty by default | heavy steps of several shells can wait for each other when the user wants it |

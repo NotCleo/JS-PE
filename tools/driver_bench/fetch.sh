@@ -2,7 +2,7 @@
 # Inside the container: the image of image.lock. The locked SHA-256 decides, so a copy from any mirror, put into dl/ of the
 # cache folder, works too. Canonical's signed sums are checked as well while the server still has this release
 set -euo pipefail
-# shellcheck disable=SC2154  # name, url, sha256
+# shellcheck source=tools/driver_bench/image.lock
 . "$(dirname "$0")/image.lock"
 cd /cache/dl
 [ -f "$name" ] || curl -fsS -o "$name" "$url/$name"

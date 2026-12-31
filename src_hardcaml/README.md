@@ -46,7 +46,7 @@ All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flo
 
 ## Install, build, generate
 
-The toolchain is OCaml 5.3.0 with Hardcaml v0.17.1, in its own opam switch; the versions are pinned in [`jspe_hardcaml.opam`](jspe_hardcaml.opam).
+`./cleo.sh setup hardcaml` does this part for you, inside the repository; `./cleo.sh hardcaml` runs the proof. By hand: the toolchain is OCaml 5.3.0 with Hardcaml v0.17.1, in its own opam switch; the versions are pinned in [`jspe_hardcaml.opam`](jspe_hardcaml.opam).
 
 ```sh
 opam switch create jspe-hardcaml ocaml-base-compiler.5.3.0 --no-switch

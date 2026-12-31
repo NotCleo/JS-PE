@@ -91,14 +91,15 @@ VCD=                                # task scenario on the RTL: record the pads 
 APP=sensor                          # the use that the task application runs
 EXAMPLE=tt_demoboard/cleo_uart_echo # task board: a file of host/examples/, without .py
 BACKEND=rtl                         # iss: the simulator only; rtl: the simulator, then the RTL
-FAULTS=subset                       # driver bench: subset, all, a bus (i2c, spi, usb), a driver (lm75) or a row (lm75/nack-once)
+FAULTS=subset                       # driver bench: subset, all, a bus (i2c, spi, usb), a driver (lm75), a row (lm75/nack-once), openocd,
+                                    # repro: its three findings without Cleo, or remove: deletes its image and downloads
 BLOCK=arb                           # an RTL block of formal/, or all
 MODULE=                             # one test file (system-tests, edge-delay) or RTL module (block-tests, area); empty: all
-SLOW=                               # yes: the task software runs the slow tests too
+SLOW=                               # yes: the task software runs the slow tests too, power every workload
 SEED=1                              # first random seed of indep-model, edge-delay
 SEEDS=20                            # number of seeds of the task random
 RUN=                                # a layout run on GitHub less than 90 days old; empty: the newest that passed
-TEST=test_uart.test_u3_u7_duplex    # a system test for netlist-test and delay-test: file.test
+TEST=test_uart.test_u3_u7_duplex    # a system test for netlist-test and delay-test: file.test; netlist-test also takes all
 CORNER=slow                         # task delay-test: slow or fast
 CLK_HZ=                             # clock of the image in Hz; empty: the one written in the program
 J=                                  # parallel jobs; empty: one per CPU, as the memory allows, at most JOBS_MAX
@@ -175,6 +176,7 @@ one() {  # one task from start to end; sets WHY
   WHY=''
   printf '\n%s=== %s%s: %s\n    about %s; settings:' "$BOLD" "$task" "$PLAIN" "$(field "$task" 3)" "$(field "$task" 1)"
   for n in $(settings "$task"); do printf ' %s=%s' "$n" "${!n}"; done; echo
+  activate
   if [ "$task" = setup ]; then
     machine
     # shellcheck disable=SC2046
@@ -182,7 +184,6 @@ one() {  # one task from start to end; sets WHY
     [ $rc = 0 ] || WHY="setup is not complete"
     return $rc
   fi
-  activate
   if [ -n "$DRY" ]; then ("task_${task//-/_}"); echo; return 0; fi
   needs=$(field "$task" 2)
   # shellcheck disable=SC2086
@@ -253,9 +254,10 @@ settings() {  # the settings a task reads
     edge-delay) echo SEED MODULE J LOCK ;;
     random) echo SEEDS J LOCK ;;
     area) echo MODULE ;;
-    netlist-test) echo RUN TEST ;;
+    netlist-test) echo RUN TEST J ;;
     delay-test) echo RUN TEST CORNER ;;
-    netlist-proof | x-check | power | ir-drop) echo RUN ;;
+    power) echo RUN SLOW J ;;
+    netlist-proof | x-check | ir-drop) echo RUN ;;
     demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS J ;;
@@ -505,10 +507,12 @@ task_driver_bench() {
   export CLEO_BENCH_CACHE=$cache
   HINT="the log above shows the row and the kernel's messages; tools/driver_bench/README.md"
   export J
+  if [ "$FAULTS" = remove ]; then step "its containers, image and downloads are gone" "tools/driver_bench/clean.sh"; return; fi
   step "the container is built" "$b build"
   [ -z "$DRY" ] && [ -f "$cache/guest.qcow2" ] || step "image checked, all modules found (once, about 1 GB to download)" "$b fetch && $b provision"
   case $FAULTS in
     subset) step "four rows, each 'as recorded'" "$b subset" ;;
+    openocd | repro) step "one line per run, then what was seen" "$b $FAULTS" ;;
     all) step "every row twice, then the tables of docs/driver_bench.md" "$b all" ;;
     *) step "one line per run: value or error, then the wires" "$b vm $(printf %q "$FAULTS")" ;;
   esac
@@ -703,6 +707,7 @@ fetch_netlist() {
 task_netlist_test() {
   fetch_netlist
   HINT="the log is test/last_gl.log"
+  if [ "$TEST" = all ]; then long "PASS, FAIL 0" "make gl-all J=$J PDK_ROOT='$PDK_ROOT'"; return; fi
   long "PASS 1, FAIL 0" "make gl-local T=${TEST##*.} PDK_ROOT='$PDK_ROOT'"
 }
 
@@ -738,6 +743,7 @@ task_power() {
   long "PASS for idle, UART with SPI, and Ethernet receive" "make power-vcd PDK_ROOT='$PDK_ROOT'"
   long "OpenSTA at three corners" "export IMAGE=$img PDK_ROOT='$PDK_ROOT'; s=scripts/power_sta.sh p=build/power; \$s default '' 20 \$p/out && \$s idle \$p/power_idle.vcd 20 \$p/out && \$s uart_spi \$p/power_uart_spi.vcd 20 \$p/out && \$s eth_rx \$p/power_eth_rx.vcd 25 \$p/out"
   step "a table in mW, and the figure of the flow comes back" "python3 scripts/power_table.py build/power/out"
+  [ -z "$SLOW" ] || long "every workload of docs/scenarios/workloads.yaml: the netlist equals the simulator in every clock" "make power-replay J=$J PDK_ROOT='$PDK_ROOT'"
 }
 
 task_ir_drop() {
@@ -785,6 +791,7 @@ task_regenerate() {
 task_diagrams() {
   HINT="diagrams/gen/README.md lists the fonts"
   step "every drawing, light and dark" "mkdir -p build/diagrams && python3 diagrams/gen/run.py build/diagrams"
+  step "the two drawings of the driver bench" "python3 scripts/diagrams/lm75_read.py build/diagrams && python3 scripts/diagrams/bench.py build/diagrams"
 }
 
 task_spice() {
@@ -859,7 +866,7 @@ valid() {  # settings go into commands, so only plain values are allowed
   for n in PROTOCOL NEW BLOCK; do [[ ${!n} =~ ^[A-Za-z0-9_]+$ ]] || wrong "$n=${!n}: letters, digits and _ only"; done
   [[ $MODULE =~ ^[A-Za-z0-9_]*$ ]] || wrong "MODULE=$MODULE: letters, digits and _ only"
   [[ $EXAMPLE =~ ^[A-Za-z0-9_/]+$ ]] || wrong "EXAMPLE=$EXAMPLE: a file of host/examples/ without .py"
-  [[ $TEST =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || wrong "TEST=$TEST: file.test, such as test_uart.test_u3_u7_duplex"
+  [[ $TEST =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || [[ $TEST = all && " $* " != *" delay-test "* ]] || wrong "TEST=$TEST: file.test, such as test_uart.test_u3_u7_duplex"
   [[ $J =~ ^[1-9][0-9]*$ ]] || wrong "J=$J: a number of 1 or more"
   [[ $SEED =~ ^[0-9]+$ && $SEEDS =~ ^[1-9][0-9]*$ ]] || wrong "SEED=$SEED SEEDS=$SEEDS: numbers"
   [[ $RUN =~ ^[0-9]*$ ]] || wrong "RUN=$RUN: the number of a layout run, or empty"
@@ -927,8 +934,9 @@ to_image() {  # everything else runs in the image, if that is how this computer 
 }
 to_image
 
-TMPDIR=${TMPDIR:-$ROOT/build/tmp}; export TMPDIR
-mkdir -p "$TMPDIR" 2> /dev/null && STATE=$(mktemp -d "$TMPDIR/cleo.XXXXXX") || { echo "cannot write to $TMPDIR"; exit 1; }
+t=${TMPDIR:-$ROOT/build/tmp}
+mkdir -p "$t" 2> /dev/null && STATE=$(mktemp -d "$t/cleo.XXXXXX") && mkdir "$STATE/tmp" || { echo "cannot write to $t"; exit 1; }
+export TMPDIR=$STATE/tmp            # temporary files of every tool, removed at the end
 trap 'stop_log; rm -rf "$STATE"' EXIT
 exec 3>&1 4>&2 5<&0
 trap 'on_signal 130' INT

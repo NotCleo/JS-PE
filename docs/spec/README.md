@@ -39,7 +39,8 @@
 | [eth_rtl_design.md](eth_rtl_design.md) | first design of the Ethernet block | replaced by `eth_rx.md` for the receiver |
 | [eth_rx_kit.md](eth_rx_kit.md) | test signals for the receiver | `sw/tests/eth_rx_stim.py` |
 | [arp_tap_design.md](arp_tap_design.md) | Linux finds and pings the chip on a simulated network | `make interop-arp-rtl` |
-| [runner_design.md](runner_design.md) | one script for every task | [cleo.sh](../../cleo.sh) |
+| [runner_design.md](runner_design.md) | one script for setup and every task | [cleo.sh](../../cleo.sh) |
+| [entry_points.md](entry_points.md) | list of everything that can be started | the task of each, checked by `sw/tests/test_cleo_sh.py` |
 
 ## Reviews and studies
 

@@ -224,7 +224,7 @@ install_python() {
   local line pip
   export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_RETRIES=8 PIP_NO_INPUT=1 PIP_ROOT_USER_ACTION=ignore
   if [ -n "${CLEO_VENV:-}" ]; then
-    do_step "pip install -q --require-hashes --no-build-isolation -r requirements.lock"; return
+    do_step "$(printf %q "$CLEO_VENV/bin/python3") -m pip install -q --require-hashes --no-build-isolation -r requirements.lock"; return
   fi
   export PIP_CACHE_DIR=$TOOLS/pip-cache
   if ! venv_usable; then
@@ -330,7 +330,7 @@ setup() {  # parts to install; tells what it does, does it, checks it
   done
   if [ -z "$want" ]; then echo; note "${GREEN}Everything is there${PLAIN}, nothing was changed. Next: ./cleo.sh check"; return 0; fi
   if [ "$ROUTE" = image ]; then
-    if [ "$want" = " python" ]; then install_python; return 0; fi
+    if [ "$want" = " python" ] && [ -x "$CLEO_VENV/bin/python3" ]; then install_python; return 0; fi
     note "The image has no${want# python}: use a system with a native setup, or the CI workflows on your fork."; finish 2
   fi
   before=$(free_gb)
@@ -364,7 +364,7 @@ require() {  # task, parts: go on if they are there, else offer to install them
     [ $rc != 2 ] || { gone="$gone $p"; note "  $p: $out"; }
     [ $rc != 1 ] || { old="$old $p"; note "  $p: $out"; }
   done
-  if [ "$ROUTE" = image ] && [ "$gone$old" = " python" ]; then YES=1 setup python; return 0; fi  # an image older than the repository
+  if [ "$ROUTE" = image ] && [ "$gone$old" = " python" ] && [ -x "$CLEO_VENV/bin/python3" ]; then YES=1 setup python; return 0; fi  # an image older than the repository
   if [ -z "$gone" ] && { [ -z "$old" ] || [ "$task" != check ]; }; then
     [ -z "$old" ] || note "  Other versions than the repository's: it goes on. ./cleo.sh setup updates them."
     return 0

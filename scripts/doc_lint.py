@@ -27,7 +27,7 @@ TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".
 STAMPED = [("docs/misc.md", "## Counts and runs"), ("docs/verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
 # (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 34
+NEW_TESTS = 51
 NEW_SLOW = 9
 NEW_SYSTEM = 21
 # paths in other repos, cited with their repo name
