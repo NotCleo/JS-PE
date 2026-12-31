@@ -11,26 +11,29 @@ module cleo_fpga_clk #(
     input  wire clk100_pin,
     input  wire btn_rst_n,              // asynchronous, active low
     input  wire sel48,                  // clk_sys register, changes only while Cleo is in reset
-    output wire clk100,                 // free running: debug hub, lock supervision
+    output wire clk100,                 // free running: lock supervision
     output wire clk_sys,
     output wire clk_mclk,
     output wire rst_n,                  // clk_sys, asserted asynchronously
     output wire locked,
     output reg  freq_ok                 // clk_sys measured against clk100: matches sel48
 );
-  wire ibuf, fb, fb_g, c48, c50, cm;
+  wire ibuf, fb, fb_g, c48, c50, cm, ch;
   IBUF u_ibuf (.I(clk100_pin), .O(ibuf));
   BUFG u_b100 (.I(ibuf), .O(clk100));
   BUFG u_bfb  (.I(fb),   .O(fb_g));
   BUFG u_bm   (.I(cm),   .O(clk_mclk));
+  (* DONT_TOUCH = "TRUE" *) wire clk_hub;                         // 50 MHz for the debug hub, connected by build.tcl
+  (* DONT_TOUCH = "TRUE" *) BUFG u_bh (.I(ch), .O(clk_hub));
   BUFGMUX_CTRL u_mux (.I0(c50), .I1(c48), .S(sel48), .O(clk_sys));
   MMCME2_BASE #(
       .CLKIN1_PERIOD(10.0), .DIVCLK_DIVIDE(1), .CLKFBOUT_MULT_F(9.0),
-      .CLKOUT0_DIVIDE_F(18.75), .CLKOUT1_DIVIDE(18), .CLKOUT2_DIVIDE(72)
+      .CLKOUT0_DIVIDE_F(18.75), .CLKOUT1_DIVIDE(18), .CLKOUT2_DIVIDE(72),
+      .CLKOUT3_DIVIDE(18)
   ) u_mmcm (
       .CLKIN1(ibuf), .CLKFBIN(fb_g), .RST(1'b0), .PWRDWN(1'b0),
       .CLKFBOUT(fb), .CLKFBOUTB(), .CLKOUT0(c48), .CLKOUT0B(), .CLKOUT1(c50), .CLKOUT1B(),
-      .CLKOUT2(cm), .CLKOUT2B(), .CLKOUT3(), .CLKOUT3B(), .CLKOUT4(), .CLKOUT5(), .CLKOUT6(), .LOCKED(locked)
+      .CLKOUT2(cm), .CLKOUT2B(), .CLKOUT3(ch), .CLKOUT3B(), .CLKOUT4(), .CLKOUT5(), .CLKOUT6(), .LOCKED(locked)
   );
 
   // lock and button, filtered on clk100
@@ -84,6 +87,7 @@ module cleo_fpga_clk #(
     f48 <= {f48[0], is48};
     freq_ok <= sel48 ? f48[1] : f50[1];
   end
+  wire _unused = &{1'b0, clk_hub};
   initial begin                         // the values of configuration
     lk_s = 2'b00;
     bt_s = 2'b00;

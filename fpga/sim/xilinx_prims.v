@@ -61,7 +61,8 @@ endmodule
 // outputs start with the lock, +lock_us after the input clock; `kill` (hierarchical) drops the lock
 module MMCME2_BASE #(
     parameter CLKIN1_PERIOD = 10.0, parameter DIVCLK_DIVIDE = 1, parameter CLKFBOUT_MULT_F = 5.0,
-    parameter CLKOUT0_DIVIDE_F = 1.0, parameter CLKOUT1_DIVIDE = 1, parameter CLKOUT2_DIVIDE = 1
+    parameter CLKOUT0_DIVIDE_F = 1.0, parameter CLKOUT1_DIVIDE = 1, parameter CLKOUT2_DIVIDE = 1,
+    parameter CLKOUT3_DIVIDE = 1
 ) (
     input wire CLKIN1, input wire CLKFBIN, input wire RST, input wire PWRDWN,
     output wire CLKFBOUT, output wire CLKFBOUTB, output reg CLKOUT0, output wire CLKOUT0B,

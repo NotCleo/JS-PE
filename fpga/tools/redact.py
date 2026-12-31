@@ -12,7 +12,7 @@ def rules():
     user, host = getpass.getuser(), socket.gethostname()
     r = [(r"^(#|\|)? ?(Host|User|Hostname|Command|Current directory|Working directory|Process ID|Running On|Swap Physical|"
           r"Host memory|Journal file|Log file|Session|CPU.*|Platform)\s*:.*$", r"\1 \2: (removed)")]
-    r += [(re.escape(os.path.expanduser("~")), "~"), (r"/home/[^/\s\"']+", "/home/user"), (r"/tmp/[^\s\"']*/", "/tmp/"),
+    r += [(re.escape(os.path.expanduser("~")), "~"), (r"(~|/home/[^/\s\"']+)/[^\s\"']*?/?(?=(fpga|src|build)/)", ""), (r"/home/[^/\s\"']+", "/home/user"), (r"/tmp/[^\s\"']*/", "/tmp/"),
           (r"\b(Digilent/)?(210\d{3}[0-9A-F]{6,8})\b", "SERIAL")]
     for n, x in ((user, "user"), (host, "host")):
         if len(n) > 2 and n not in ("root", "user", "host"):

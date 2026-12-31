@@ -351,6 +351,7 @@ def d3_b(p):
             p.expect(0, WORD[k])
             p.jmp(st(ph, (k + 1) % 4))
             p.at(more)
+            p.e = None                                           # reached from several places: select the engine again
             p.jmp(out, PEER_STEP, ph + 1)
             for f in act[ph]:
                 f(k)
