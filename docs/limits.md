@@ -13,6 +13,7 @@ What is not claimed for Cleo, and why.
 | Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
+| Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](bugs.md#b109)). |
 
 ## Timing and power
 
@@ -96,7 +97,7 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Two independent readings of the spec | Simulator and RTL follow the same one. |
+| Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of the other protocol programs | Only `uart_tx.s` is proven, for 8N1 at 11 clocks per bit. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
 | A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
@@ -155,7 +156,7 @@ Per program: [protocols 3](protocols.md#3-families).
 
 | Strength | Limitation |
 |---|---|
-| RTL compared with the ISS on all 24 output pad bits in every clock | ISS and RTL follow one reading of the spec |
+| RTL compared with the ISS on all 24 output pad bits in every clock,<br>and the ISS with a second model written from the documents | an error in the documents, or one that both<br>readings share |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks and one<br>program, not the other protocols |
 | outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
 
