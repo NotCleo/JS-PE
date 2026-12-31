@@ -390,9 +390,9 @@ task_interop() {
   else skip "OpenOCD: not found; it is part of the OSS CAD Suite, tools/install_oss_cad.sh"; fi
   step "passed: a USB/IP client reads every descriptor from the simulator" "make interop-usbip"
   long "PASS: the same against the RTL" "make interop-usbip-rtl"
-  long "PASS: ARP request and answer against the RTL$([ -z "${CLEO_TAP:-}" ] && echo ", from a test client")" "make interop-arp-rtl"
+  long "PASS: ARP and ping, request and answer, against the RTL$([ -z "${CLEO_TAP:-}" ] && echo ", from a test client")" "make interop-arp-rtl"
   skip "attaching the USB device to the Linux kernel: needs root and the module vhci-hcd. Steps: docs/verification.md section 15; CI does it in the interop workflow"
-  [ -n "${CLEO_TAP:-}" ] || skip "ARP from the Linux kernel: needs a TAP device, which root makes. Steps: .github/workflows/interop.yaml, job arp; then CLEO_TAP=tap0 ./cleo.sh interop"
+  [ -n "${CLEO_TAP:-}" ] || skip "ARP and ping from the Linux kernel: needs a TAP device, which root makes. Steps: .github/workflows/interop.yaml, job arp; then CLEO_TAP=tap0 ./cleo.sh interop"
 }
 
 task_driver_bench() {

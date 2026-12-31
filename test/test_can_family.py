@@ -14,6 +14,7 @@ import cocotb
 
 import sigrok_hook as sg
 from test_uart import ESC, GL, GL_SKIP, MEM_WORDS, PROG, check_tx             # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_ws2812 import nbench                                       # noqa: E402
 from test_concurrent import CUBench                                  # noqa: E402
 from jspe_asm import assemble                                        # noqa: E402
@@ -391,7 +392,7 @@ async def test_f9_node_triple(dut):
 async def test_f10_node_delay_second_ack_late_byte(dut):
     b = await nbench(dut, 810, cls=FBench)
     await can_load(b, {})
-    b.delay = 18                                                     # TXD -> bus -> RXD
+    b.delay = 18 - SLACK                                             # TXD -> bus -> RXD
     exp = await two_way(b)
     a = b.nodes[0]
     # a second receiver acknowledges 12 clk before the sender's slot boundary: no re-time, one ACK, good frame
@@ -452,7 +453,7 @@ async def test_f11_node_transceiver_pins(dut):
     await b.run(100)
     assert b.txd_low == 0 and b.chip.uio_oe == 0x10 and b.chip.uio_out >> 4 & 1, "TXD not recessive after load"
     b.nodes = [Can2Node(100, sjw=12)]
-    b.delays(9, 9, 1)
+    b.delays(9, 9 - SLACK, 1)
     await b.run(13 * 100)
     b.clear()
     b.bus_log = []

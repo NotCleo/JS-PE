@@ -4980,3 +4980,52 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: the equivalence proof compares printed Verilog. This is the first run of the port in its own language
 - Cost: no chip change, one CI job of a few minutes
 - Affects: D576
+
+### D644
+
+2026-12-30
+
+- Host: `icmp_answer` and `net_answer` in host/f12_layers.py answer an ICMP echo request beside ARP; the interop job runs Linux's `ping` against the RTL over 10BASE-T with a long wait (`CLEO_PING_WAIT`).
+- RTL tests for the five protocol rows that had a simulator test only, and for plan cases H3 and MON1 (UART, I2C): test/test_rows.py. H6, 100 KB of echo, is 16 million clocks: test/long_echo_rtl.py runs in Verilator without the simulator beside it, `make long-echo` and weekly in full.yaml.
+- Rejected: H6 in Icarus with lockstep (hours); an IP stack on the host (only ping is asked for)
+- Reason: "simulator only" was the largest hole in the protocol table
+- Cost: 14 system tests, 3 long tests, no chip change
+- Affects: D451, D627
+
+### D645
+
+2026-12-30
+
+- test/edge_delay.py: `JSPE_EDGE_DELAY=<seed>` holds each input edge back by 0 or 1 clock at random, the same for RTL and simulator, on every bench of the system tests that drives pads through a line function. `make edge-delay SEED=<n>`.
+- It is harsher than silicon: there, only an edge that falls on the sampling clock edge can go either way; here every edge can.
+- Where a test compares with an exact number of clocks, that bound gets one clock more while the option is on (`edge_delay.SLACK`); what still fails is listed in docs/verification.md section 22 with its reason.
+- spi_tgt.s: 7 clocks from CS fall to the first SCK edge are enough only if no edge is seen late; its header now advises 8.
+- spi_mon.s: CS must rise 2 clocks or more after the last SCK edge; new line in its rule.
+- 10BASE-T receive samples on both clock edges, so there an edge moves by 0 or 1 sample (12.5 ns), the same for both samplers.
+- i2s.s with `DUPLEX=1` at 48 kHz has no time to spare for a codec's output delay with the default slot map; its header now asks for two memory slots.
+- Rejected: X values in the synchronizer (they do not resolve in a 4-state simulation); a lower chance per edge (hides what is rare)
+- Reason: the synchronizer was checked for structure only
+- Cost: test code, no chip change
+- Affects: D091, D456
+
+### D646
+
+2026-12-30
+
+- `Link.fresh()` in host/jspe.py reads what has arrived before a command with a reply, waits for an unfinished reply at most `timeout_ms`, then drops the piece of it that is left.
+- Before, one lost byte in a reply made that command fail and the next one return a wrong value without an error.
+- Rejected: a checksum on the link (chip change); a SYNC before each command (doubles the traffic)
+- Reason: the random-byte test sw/tests/test_link_noise.py found it
+- Cost: 5 lines of host code
+- Affects: D468, D629
+
+### D647
+
+2026-12-30
+
+- `make micropython` runs the files of host/ in the MicroPython Unix build against the simulator; `machine`, `rp2`, `ttboard` and the clock are stubs that forward each call to the board model in CPython. A job in verify.yaml.
+- `sorted()` is not stable in MicroPython: scenario_board.py and monitor.py sort by time and position now.
+- Rejected: the interpreter built for the RP2350 in an emulator (none models its PIO and DMA); a pytest (CI compares collected with passed tests, and a machine without micropython would skip it)
+- Reason: the board's code had never run in the board's language
+- Cost: about 500 lines of test code, one CI job
+- Affects: D226, D260

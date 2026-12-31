@@ -10,6 +10,7 @@ import bisect
 import cocotb
 
 from test_uart import Bench, ESC, GL, GL_SKIP                                 # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_ws2812 import PROG, image, nbench                    # noqa: E402
 from models import ManchesterSender, level_at                        # noqa: E402
 
@@ -155,7 +156,7 @@ async def test_m2_rx(dut):
     b = await nbench(dut, 92, cls=MBench)
     for bit in (50, 22, 18):
         await m_load(b, m_img(bit), bit)
-        jit = (bit / 4 - 2) / 2
+        jit = (bit / 4 - 2 - SLACK) / 2
         np = 7 if bit == 50 else 2
         exp = []
         cases = [([0x55] * np, (), 64, 0.02, False), ([0xAA] * np, (), 1, -0.02, False),

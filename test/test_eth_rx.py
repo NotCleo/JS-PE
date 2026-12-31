@@ -14,6 +14,7 @@ from cocotb.utils import get_sim_time
 
 from test_uart import Bench, img_of, ESC, MEM_WORDS, divergence   # noqa: E402 (sets sys.path)
 from jspe_asm import assemble_text                                # noqa: E402
+import edge_delay                                                 # noqa: E402
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "tests"))  # appended: names clash with test/ (D542)
 import eth_rx_stim as K                                           # noqa: E402
@@ -28,9 +29,16 @@ ERXCFG, ERXB, ERXS, ERXST, ERXCMD = 0x20, 0x21, 0x22, 0x23, 0x24
 
 class RxBench(Bench):
     wave, w0 = None, 0.0
+    smp, out = None, 0
 
     def rxd(self, t):
-        return self.wave.level((t - self.w0) * 25.0 / TCLK) if self.wave is not None else 0
+        v = self.wave.level((t - self.w0) * 25.0 / TCLK) if self.wave is not None else 0
+        if not edge_delay.SLACK:
+            return v
+        k = round(2 * t / TCLK)                                   # one sample per clock edge; both callers ask for each
+        if k != self.smp:                                         # edge delay: 0 or 1 sample, the same for both samplers
+            self.smp, self.out = k, self.late(0, v << 2)[1] >> 2 & 1
+        return self.out
 
     def play(self, line, lead=0.0):
         self.wave, self.w0 = line.wave(), get_sim_time(unit="ns") + lead
@@ -136,6 +144,7 @@ async def test_eth_rx_frames(dut):
     await b.wrmem(rxb + sw, [0])
     for ppm, jit, pat, data, dribble in ((2000, 10.0, "uniform", K.sized_frame(126, 3), 0),
                                          (-200, 12.0, "alt", K.corrupt(K.sized_frame(70, 2)), 3)):
+        jit -= 6.25 * edge_delay.SLACK                                # an edge 0 or 12.5 ns late is +-6.25 ns of jitter itself
         line = K.Line(ppm=ppm, jitter=jit, pattern=pat, seed=7, max_len=2 * (sw - 1))
         line.frame(data, dribble=dribble)
         k0 = (await b.rdreg(ERXST)) >> 11 & 7

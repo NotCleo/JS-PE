@@ -391,6 +391,26 @@ def arp_answer(frame, mac, ip):
     return sha + mac + _be(0x0806) + _be(1) + _be(0x0800) + bytes((6, 4)) + _be(2) + mac + ip4(ip) + sha + spa
 
 
+def icmp_answer(frame, mac, ip):
+    # Ethernet II frame (no FCS, padding allowed) -> the ICMP echo reply (RFC 792) if it is a whole, sound echo request
+    # to mac and ip, else None. IPv4 without options and fragments; id, sequence and data go back as they came
+    f, d = bytes(frame), ip4(ip)
+    n = f[16] << 8 | f[17] if len(f) >= 42 else 0                      # total length: the padding after it is dropped
+    if f[:6] != mac or f[12:15] != b"\x08\x00\x45" or not 28 <= n <= len(f) - 14 or f[23] != 1 or f[30:34] != d:
+        return None
+    if (f[20] & 0x3F) | f[21] or f[34:36] != b"\x08\x00" or _csum(f[14:34]) or _csum(f[34:14 + n]):
+        return None
+    icmp = bytes(4) + f[38:14 + n]
+    icmp = bytes(2) + _be(_csum(icmp)) + icmp[4:]
+    hdr = b"\x45\x00" + _be(n) + bytes(2) + _be(0x4000) + b"\x40\x01"
+    return f[6:12] + mac + b"\x08\x00" + hdr + _be(_csum(hdr + d + f[26:30])) + d + f[26:30] + icmp
+
+
+def net_answer(frame, mac, ip):
+    # what a small node says to a frame: an ARP reply, an echo reply or None
+    return arp_answer(frame, mac, ip) or icmp_answer(frame, mac, ip)
+
+
 def udp_frame(src_mac, dst_mac, src_ip, dst_ip, sport, dport, payload, ident=0, ttl=64):
     payload = bytes(payload)
     if len(payload) > 1472:

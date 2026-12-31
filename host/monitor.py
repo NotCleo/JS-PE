@@ -222,7 +222,8 @@ def log_uart(a, b, hz=50000000):
     # two directions merged by time when both carry timestamps of one epoch, else listed per line
     ab = a + b
     if ab and all(x[0] is not None for x in ab) and len(set(x[3] for x in ab)) == 1:
-        m = sorted([(x[0], "A", x) for x in a] + [(x[0], "B", x) for x in b], key=lambda r: r[0])
+        m = [(x[0], "A", x) for x in a] + [(x[0], "B", x) for x in b]
+        m = [m[i] for _, i in sorted((r[0], i) for i, r in enumerate(m))]      # MicroPython: sorted() is not stable (D647)
         return ["%10.3f us %s %02x%s" % (t * 1e6 / hz, n, x[1], _fl(x[2])) for t, n, x in m]
     return ["A %02x%s" % (x[1], _fl(x[2])) for x in a] + ["B %02x%s" % (x[1], _fl(x[2])) for x in b]
 
