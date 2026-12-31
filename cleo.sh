@@ -49,7 +49,7 @@ tasks() { :
 # run indep-model       # 5 min     | python       | a second model, written from the documents only, against the simulator, from seed SEED
 # run indep-faults      # 20 min    | python       | plant errors in that second model: the comparison must find them
 # run random            # not timed | python suite | random traffic, SEEDS seeds for each program on the simulator and for UART, SPI, I2C on the RTL
-# run coverage          # not timed | python suite | which lines of the RTL and which instructions the tests reach
+# run coverage          # 80 min    | python suite | which lines of the RTL and which instructions the tests reach
 # run edge-delay        # 22 min    | python suite | the system tests with every input edge up to one clock late, from seed SEED
 # run long-runs         # 25 min    | python suite | two slow protocols at their real rate, and 100 KB of echo on the RTL
 # run micropython       # 2 min     | python micropython | the code of the board in MicroPython, with a simulated board
