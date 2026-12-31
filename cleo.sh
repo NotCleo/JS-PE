@@ -18,6 +18,7 @@ tasks() { :
 # run application       # 1-12 min | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
 # run formal            # 5 s      | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s     | plant errors in the RTL block BLOCK: the proofs must find each one
+# run indep-model       # 5 min    | a second model, written from the documents only, against the simulator, from seed SEED
 # run hardcaml          # 5 min    | prove that the Hardcaml port equals the Verilog (needs OCaml, see src_hardcaml/)
 # run interop           # 20 min   | outside software against the simulated chip: OpenOCD, USB/IP, ARP
 # run driver-bench      # 5 min    | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS (needs Docker)
@@ -36,6 +37,7 @@ APP=sensor                          # the use that the task application runs
 BACKEND=rtl                         # iss: the simulator only; rtl: the simulator, then the RTL
 FAULTS=subset                       # driver bench: subset, all, a bus (i2c, spi, usb), a driver (lm75) or a row (lm75/nack-once)
 BLOCK=arb                           # an RTL block of formal/, or all
+SEED=1                              # first random seed of the task indep-model
 CLK_HZ=                             # clock of the image in Hz; empty: the one written in the program
 J=$(nproc)                          # parallel jobs
 LOCK=                               # a file name: long steps of several shells wait for each other, at low priority
@@ -45,7 +47,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 SELF=$PWD/$(basename "${BASH_SOURCE[0]}")
 GUIDE="template/README.md section 11, https://github.com/NotCleo/JS-PE/blob/main/template/README.md#11-troubleshooting"
-NAMES="PROTOCOL NEW SCENARIO APP BACKEND FAULTS BLOCK CLK_HZ J LOCK"
+NAMES="PROTOCOL NEW SCENARIO APP BACKEND FAULTS BLOCK SEED CLK_HZ J LOCK"
 export OSS=${OSS:-$HOME/tools/oss-cad-suite/bin}
 unset PYTHONPATH                    # another toolchain's packages break pytest
 DRY='' GIVEN='' HINT='' STATE=$(mktemp -d) || exit 1
@@ -126,6 +128,7 @@ settings() {  # the settings a task reads
     scenario) echo SCENARIO BACKEND ;;
     application) echo APP BACKEND J LOCK ;;
     formal | mutation) echo BLOCK J LOCK ;;
+    indep-model) echo SEED J LOCK ;;
     demo-joybus | hardcaml | change-rtl | everything) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS ;;
@@ -343,6 +346,12 @@ task_mutation() {
     in_list "$b" "$(blocks)" || fail "no block '$b'" "BLOCK is all or one of: $(blocks)"
     long "every mutant caught, except those the list calls equivalent" "MUT_J=$J make mutate B=$b"
   done
+}
+
+task_indep_model() {
+  HINT="a difference: level and seed are in the line above; sw/indep/README.md says how to decide which side is wrong"
+  long "0 mismatches in every line" "python3 sw/indep/diff_test.py single short long chip link --n 40 --seed $SEED --jobs $J"
+  long "0 mismatches" "python3 sw/indep/diff_test.py programs --n 1 --seed $SEED --jobs $J"
 }
 
 task_hardcaml() {

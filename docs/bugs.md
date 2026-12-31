@@ -2,7 +2,7 @@
 
 The bugs, errors and mistakes in our records, grouped by who or what caused them.
 
-- 108 rows. Sources: the [decision log](decisions.md), the review notes, the [CI runs](log_index.md) and the failure log in [AI usage 5](ai_usage.md#5-where-the-models-failed).
+- 109 rows. Sources: the [decision log](decisions.md), the review notes, the [CI runs](log_index.md) and the failure log in [AI usage 5](ai_usage.md#5-where-the-models-failed).
 - F and P numbers are the rows of that failure log; all 25 are in here. D numbers are rows of the decision log.
 - Not in the list: a typing error found by the next test run, and work that is no longer part of the project. Rows that say "reviewer" may stand for several findings of one review.
 - "Reviewer" is a Claude session that had not written the code. "We" is our team.
@@ -11,12 +11,12 @@ The bugs, errors and mistakes in our records, grouped by who or what caused them
 | Cause | Rows |
 |---|---:|
 | [Our team](#our-team) | 7 |
-| [Claude, coding agent](#claude-coding-agent) | 58 |
+| [Claude, coding agent](#claude-coding-agent) | 59 |
 | [Claude, chat planning](#claude-chat-planning) | 7 |
 | [Tools: simulators, layout flow, PDK, board software](#tools) | 18 |
 | [CI](#ci) | 10 |
 | [Public references we relied on](#public-references) | 8 |
-| **All** | **108** |
+| **All** | **109** |
 
 The most costly ones:
 
@@ -34,7 +34,7 @@ How they were found:
 | layout and its reports | 15 |
 | reading sources, waveforms or logs | 15 |
 | our team | 14 |
-| simulation, tests and proofs | 11 |
+| simulation, tests and proofs | 12 |
 | a CI run | 11 |
 | a real partner program or outside decoder | 9 |
 
@@ -120,6 +120,7 @@ Errors in RTL, programs, tools, tests, scripts and documents that Claude wrote i
 | <a id="b63"></a>B63 | until 24 Dec | Claude | Three scenarios used the one CRC unit in two programs, so the Modbus sender sent a wrong checksum. | reading the waveforms | scenarios changed; a check refuses two users | D567 |
 | <a id="b64"></a>B64 | 24 Dec | Claude | Loading another program left the pads of the old one driven. | test of the uses in the brief | loader takes the old program off the pins | D570, D571 |
 | <a id="b65"></a>B65 | 27 Dec | Claude | The failure log said the docs check was red 41 times in a row. The run list shows 42. | writing this page | number corrected | [AI usage 5](ai_usage.md#5-where-the-models-failed) |
+| <a id="b109"></a>B109 | until 30 Dec | Claude | The host register PINS shows the input levels before the filter. The architecture document feeds it with the filtered level. | second model from the documents | none: the RTL is frozen; [documented](limits.md#hardware) | [verification 20](verification.md#20-independent-reference-model) |
 
 <a id="claude-chat-planning"></a>
 
