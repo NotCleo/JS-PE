@@ -47,7 +47,7 @@ tasks() { :
 # run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
 # run equiv             # not timed | python suite | prove that src/ equals the RTL before its last changes
 # run indep-model       # 5 min     | python       | a second model, written from the documents only, against the simulator, from seed SEED
-# run indep-faults      # not timed | python       | plant errors in that second model: the comparison must find them
+# run indep-faults      # 20 min    | python       | plant errors in that second model: the comparison must find them
 # run random            # not timed | python suite | random traffic, SEEDS seeds for each program on the simulator and for UART, SPI, I2C on the RTL
 # run coverage          # not timed | python suite | which lines of the RTL and which instructions the tests reach
 # run edge-delay        # 22 min    | python suite | the system tests with every input edge up to one clock late, from seed SEED
@@ -59,16 +59,16 @@ tasks() { :
 # run hardcaml-sim      # 2 min     | python suite hardcaml | the Hardcaml port in its own simulator, compared with the ISS on every pad and clock
 # run interop           # 20 min    | python suite | outside software against the simulated chip: OpenOCD, USB/IP, ARP
 # run driver-bench      # 5 min     | docker       | stock Linux drivers in a virtual machine against Cleo with faults, FAULTS
-# run pio-check         # not timed | python       | our model of the RP2350's PIO against Raspberry Pi's examples and a second emulator
+# run pio-check         # 3 min     | python       | our model of the RP2350's PIO against Raspberry Pi's examples and a second emulator
 # == layout
 # run change-rtl        # 1.5 h     | python suite | after a change in src/: lint, structure, block and system tests, proofs, Hardcaml
 # run area              # 20 s      | python suite | cells per module before layout (MODULE=jspe_alu: only that one)
 # run gate-level        # 2 h, CI   | -            | explains how to run every RTL test on the netlist of the layout, on your fork
 # run layout            # 2 h, CI   | -            | explains how to build the chip layout, on your fork, and how to run its sign-off
-# run netlist-test      # not timed | python suite github | one system test, TEST, on the netlist of the layout run RUN
-# run netlist-proof     # not timed | python suite github | prove that the netlist of RUN equals the RTL
+# run netlist-test      # 11 min    | python suite github | one system test, TEST, on the netlist of the layout run RUN
+# run netlist-proof     # 1 min     | python suite github | prove that the netlist of RUN equals the RTL
 # run delay-test        # not timed | python suite github | TEST on that netlist with the delays of the layout, CORNER slow or fast
-# run x-check           # not timed | python suite github | can an unknown bit after power-up reach a pad of the netlist of RUN
+# run x-check           # 3 min     | python suite github | can an unknown bit after power-up reach a pad of the netlist of RUN
 # run power             # not timed | python suite github docker | power of three workloads on the netlist of RUN
 # run ir-drop           # 5 min     | python github docker | voltage drop on the supply wires of the layout run RUN
 # == tools
