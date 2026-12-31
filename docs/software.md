@@ -228,6 +228,7 @@ dune exec bin/generate.exe -- -o build all
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
 | [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
 | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
+| [hardcaml_sim.sh](../scripts/hardcaml_sim.sh) | runs the Hardcaml port in Cyclesim on recorded system tests and compares its pads with the ISS |
 | [ir_drop.sh](../scripts/ir_drop.sh), [ir_drop.tcl](../scripts/ir_drop.tcl) | IR drop of a layout run with OpenROAD, three ways to feed the tile (`make ir-drop`) |
 | [ir_table.py](../scripts/ir_table.py) | table of the IR drop; fails if the flow's own figures do not come back or a net drops over 5 % |
 | [isa_card.py](../scripts/isa_card.py) | writes the encoding tables of isa.md, docs/isa_card.pdf and the formats figure from isa.yaml |
@@ -281,6 +282,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | Script | Does |
 |---|---|
 | [real_rate_rtl.py](../test/real_rate_rtl.py) | EM4100 and Qi once each at their real bit rate on the RTL (`make real-rate`) |
+| [cyclesim_rec.py](../test/cyclesim_rec.py) | records the inputs of a system test and the pads of the ISS for the Hardcaml simulation |
 | [cycles_rtl.py](../test/cycles_rtl.py) | cycle counts of five scenarios on the RTL, compared with the ISS (`make cycles-rtl`) |
 | [interop_arp_rtl.py](../test/interop_arp_rtl.py) | Linux ARP and `ping` over a TAP device against the 10BASE-T RTL |
 | [long_echo_rtl.py](../test/long_echo_rtl.py) | 100 KB through an echo program at each link rate, in Verilator (`make long-echo`) |

@@ -41,6 +41,7 @@ All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flo
 - Constants: the 370 constants of [`jspe_isa.ml`](src/jspe_isa.ml) equal those of [`src/jspe_isa.vh`](../src/jspe_isa.vh), value and width.
 - To test the check itself, CI plants one error in each block below the top, with three seeds, SRAM build: all 57 are found.
 - Simulation: three system tests pass on the generated top (SRAM build) in the same bench as `src/`: `test_u3_u7_duplex` (UART), `test_sc1_ctrl_formats` (SPI), `test_ic1_ic3_ctrl` (I2C). The other system tests have not been run on it.
+- In Hardcaml's own simulator the port equals our instruction-level simulator on five recorded system tests: see [below](#simulate-in-cyclesim).
 - Not done: synthesis or layout of the generated Verilog.
 
 ## Install, build, generate
@@ -70,6 +71,32 @@ scripts/hardcaml_equiv.sh -x 1 jspe_timer             # with one planted error, 
 - As an opam package: `opam install ./src_hardcaml` from the repository root installs the library `jspe_hardcaml` and the program `jspe_hardcaml_generate`, which takes the options of `bin/generate.exe`.
 - `--list` prints the module names. Every module is printed once.
 - The SRAM macro is a black box: it is instantiated but has no definition in the output.
+
+## Simulate in Cyclesim
+
+Cyclesim is the simulator inside Hardcaml. Here the port runs in it directly, without any Verilog. All 24 output pad bits (`uo_out`, `uio_out`, `uio_oe`) are compared in every clock with the ISS, our instruction-level simulator.
+
+```sh
+scripts/hardcaml_sim.sh -j 4                          # from the repository root, about 1 minute; or ./cleo.sh hardcaml-sim
+```
+
+1. Record: five system tests run unchanged on `src/`. For every clock, [cyclesim_rec.py](../test/cyclesim_rec.py) writes the inputs of the chip and the output pads of the ISS. The pads of the RTL are not recorded.
+2. Replay: [lockstep.ml](sim/lockstep.ml) gives the inputs to the port, clock by clock, and compares its pads with the ISS.
+3. Check of the check: two planted errors, a memory bit that always reads 0 and one wrong bit in the recording. Both must be found.
+
+| Test | What runs | Clocks compared | Mismatches |
+|---|---|---|---|
+| `test_scenario_rtl` | UART, both directions at once ([uart_echo.yaml](../scenarios/uart_echo.yaml)) | 15 079 | 0 |
+| `test_sc1_ctrl_formats` | SPI controller, eight formats, and a chip reset in the middle of a transfer | 125 116 | 0 |
+| `test_a1_sensor_stretches_one_read` | I2C sensor that stretches one read | 116 431 | 0 |
+| `test_joybus_console_session` | [Joybus demo](../docs/demo_new_protocol.md): a console asks five times | 105 289 | 0 |
+| `test_joybus_bad_frames` | Joybus demo: broken frames | 87 441 | 0 |
+
+- Loading the program over the host link is part of every test.
+- Memory: Cyclesim refuses the black box of the SRAM macro. The build in `sim/` compiles the files of `src/` unchanged and replaces only the macro, by a [512 x 16 RAM model](sim/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml). The flop memory would run too, but it has 128 words and the chip has 512.
+- Ethernet receiver: left out. Its sampler uses the falling clock edge, and Cyclesim updates every register once per clock and ignores the edge. The receiver is in the simulated circuit, but it is off in all five tests (the recorder checks that), so this simulation says nothing about it.
+- Not compared: the 12 to 20 clocks of each test in which the chip is in reset, which the ISS does not model.
+- CI: job `cyclesim` of the [hardcaml workflow](../.github/workflows/hardcaml.yaml).
 
 ## Modules
 
@@ -103,7 +130,9 @@ Other files:
 | File | What it is |
 |---|---|
 | [bin/generate.ml](bin/generate.ml) | prints the Verilog of one module or of all; options `--mem` and `-o` |
-| [dune-project](dune-project), [bin/dune](bin/dune), [src/dune](src/dune) | build files of dune |
+| [sim/lockstep.ml](sim/lockstep.ml) | runs the port in Cyclesim on a recording and compares the pads; option `--plant` |
+| [sim/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml](sim/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.ml) | the SRAM macro with a body, for the simulation only |
+| [dune-project](dune-project), [bin/dune](bin/dune), [src/dune](src/dune), [sim/dune](sim/dune) | build files of dune |
 | [jspe_hardcaml.opam](jspe_hardcaml.opam) | the opam package: its dependencies with their versions, and how to build it |
 | [.gitignore](.gitignore) | keeps the build output out of git |
 

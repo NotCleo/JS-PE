@@ -1,0 +1,11 @@
+; The port's own files, compiled unchanged a second time. Only the SRAM macro differs: here it has a body.
+; A list, because a pattern would also match the preprocessed copies in the build folder.
+(copy_files#
+ (files
+  ../src/{tt_um_notcleo_jspe,jspe_alu,jspe_arb,jspe_engine,jspe_epins,jspe_eth_crc,jspe_eth_dpll,jspe_eth_rx,jspe_eth_smp,jspe_feed,jspe_fifo,jspe_isa,jspe_lfsr,jspe_link,jspe_mem,jspe_pins,jspe_seq,jspe_shift,jspe_sig,jspe_timer,jspe_util}.ml))
+
+(executable
+ (name lockstep)
+ (libraries base hardcaml unix)
+ (preprocess
+  (pps ppx_jane ppx_hardcaml)))
