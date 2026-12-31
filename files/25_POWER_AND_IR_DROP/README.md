@@ -22,6 +22,6 @@
 | [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 984 B |
 | [power_table.py](../../scripts/power_table.py) | table of the power reports | repository | 1.9 kB |
 | [vcd_window.py](../../scripts/vcd_window.py) | cuts the power window out of a VCD | repository | 699 B |
-| [gds_file.py](../../scripts/gds_file.py) | fetches single files of a run artifact | repository | 873 B |
+| [gds_file.py](../../scripts/gds_file.py) | fetches single files of a run artifact | repository | 1.1 kB |
 | [power_gl.py](../../test/power_gl.py) | activity windows for the power runs | repository | 4.5 kB |
 | [power.yaml](../../.github/workflows/power.yaml) | CI workflow of the power runs | repository | 4.0 kB |
