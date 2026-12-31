@@ -8,6 +8,7 @@ MAP = """
 diagrams/ | 69 numbered diagrams, schematics, wiring guides, their generator
 docs/ | design, verification and usage documents, protocol programs
 files/ | every file of the ASIC flow, step by step
+fpga/ | prototype on two FPGA boards, not the chip
 formal/ | proofs, properties and planted errors
 host/ | MicroPython library and demos for the RP2350
 scenarios/ | test benches, one YAML file each

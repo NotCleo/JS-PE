@@ -2,8 +2,8 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 121.** Everything meant for a user has a task: 64 scripts and board examples, 42 make targets, 15 workflows.
-- **Internal: 50.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Reachable: 133.** Everything meant for a user has a task: 71 scripts and board examples, 46 make targets, 16 workflows.
+- **Internal: 51.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -14,6 +14,13 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [diagrams/gen/check.py](../../diagrams/gen/check.py) | `docs` |
 | [diagrams/gen/run.py](../../diagrams/gen/run.py) | `diagrams` |
 | [diagrams/gen/spice.py](../../diagrams/gen/spice.py) | `spice` |
+| [fpga/formal/run.py](../../fpga/formal/run.py) | `fpga` |
+| [fpga/sim/run.py](../../fpga/sim/run.py) | `fpga` |
+| [fpga/sim/test_tools.py](../../fpga/sim/test_tools.py) | `fpga` |
+| [fpga/run.sh](../../fpga/run.sh) | `fpga-boards` |
+| [fpga/tools/check_ila.py](../../fpga/tools/check_ila.py) | `fpga-boards` |
+| [fpga/tools/check_pins.py](../../fpga/tools/check_pins.py) | `fpga` |
+| [fpga/tools/gen_rom.py](../../fpga/tools/gen_rom.py) | `fpga`, `fpga-build` |
 | [host/examples/bridge.py](../../host/examples/bridge.py) | `board` |
 | [host/examples/can.py](../../host/examples/can.py) | `board` |
 | [host/examples/eth_arp.py](../../host/examples/eth_arp.py) | `board` |
@@ -90,6 +97,10 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | `equiv` | `equiv` |
 | `formal` | `formal` |
 | `formal-all` | `formal` |
+| `fpga-build` | `fpga-build` |
+| `fpga-check` | `fpga` |
+| `fpga-sim` | `fpga` |
+| `fpga-tools` | `fpga` |
 | `gl` | `make` |
 | `gl-all` | `netlist-test` |
 | `gl-fetch` | `netlist-test` |
@@ -130,6 +141,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | Workflow | Task |
 |---|---|
 | [docs](../../.github/workflows/docs.yaml) | `docs`, `demo-joybus`, `setup`, `check` |
+| [fpga](../../.github/workflows/fpga.yaml) | `fpga` |
 | [freeze](../../.github/workflows/freeze.yaml) | `check` |
 | [full](../../.github/workflows/full.yaml) | `layout` |
 | [gds](../../.github/workflows/gds.yaml) | `layout`, `gate-level` |
@@ -157,6 +169,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [diagrams/gen/parts.py](../../diagrams/gen/parts.py) | part of run.py |
 | [diagrams/gen/schematics.py](../../diagrams/gen/schematics.py) | part of run.py |
 | [diagrams/gen/wiring.py](../../diagrams/gen/wiring.py) | part of run.py |
+| [fpga/tools/redact.py](../../fpga/tools/redact.py) | part of `fpga/run.sh pack` |
 | [scripts/ai_tokens.py](../../scripts/ai_tokens.py) | needs our session logs |
 | [scripts/ai_usage.py](../../scripts/ai_usage.py) | needs our session logs |
 | [scripts/check_packages.py](../../scripts/check_packages.py) | part of `setup` and `check` |
