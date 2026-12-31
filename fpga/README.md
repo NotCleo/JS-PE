@@ -54,6 +54,7 @@ Both boards use the same core, [cleo_fpga_core.v](rtl/cleo_fpga_core.v). The boa
 | Clock | one MMCM at VCO 900 MHz: 50 MHz, 48 MHz and the codec's 12.5 MHz. The VCO range is 600 to 1 200 MHz, so 600 would have no margin |
 | Reset | held until the MMCM is locked and stable; lost lock resets at once |
 | Inputs | two flip-flops on every input; open-drain lines also need five equal samples, because an FPGA input has no hysteresis |
+| Joybus wire | open drain with only the FPGAs' weak pull-ups is too slow for its 1 µs bits, so each side pushes the line up for 0.2 µs when it lets go |
 | Outputs | high-impedance until the clock is locked and both boards have shaken hands |
 | Watchdog | 5 ms without a good frame from the other board: all outputs off, and the demo starts again after the wiring check |
 | Board link | one open-drain wire each way, frames with a CRC: demo number, state, step |

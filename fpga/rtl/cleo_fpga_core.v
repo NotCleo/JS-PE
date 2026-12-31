@@ -157,9 +157,15 @@ module cleo_fpga_core #(
   wire       spi = route == 3'd1;
   wire       joy_go, joy_cmd, joy_drive, joy_level, joy_v;
   wire [7:0] joy_d;
-  assign w_o  = {uio_out[1], ~spi ? uio_out[3] : ROLE_B ? joy_level : uio_out[7],
+  // Joybus has bits that are high for 1 us only: a released line is pushed up for 0.2 us. The two sides never talk at once
+  reg  [3:0] push;
+  always @(posedge clk_sys)
+    if (!rst_n) push <= 4'd0;
+    else if (uio_oe[7]) push <= 4'd10;
+    else if (push != 4'd0) push <= push - 4'd1;
+  assign w_o  = {uio_out[1], ~spi ? uio_out[3] : ROLE_B ? joy_level : uio_out[7] | ~uio_oe[7],
                  uio_out[3], uio_out[2], uio_out[1], uio_out[0], uio_out[5], uio_out[6], uo[0], uo[0]} & ~wire_low;
-  assign w_oe = ({10{on}} & {~spi & uio_oe[1], ~spi ? uio_oe[3] : ROLE_B ? joy_drive : uio_oe[7],
+  assign w_oe = ({10{on}} & {~spi & uio_oe[1], ~spi ? uio_oe[3] : ROLE_B ? joy_drive : uio_oe[7] | push != 4'd0,
                  {6{spi}} & {uio_oe[3], uio_oe[2], uio_oe[1], uio_oe[0], uio_oe[5], uio_oe[6]},
                  ROLE_B ? 2'b10 : 2'b01}) | ({10{rst_n & link_up}} & wire_low);
   generate
