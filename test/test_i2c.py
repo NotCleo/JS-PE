@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
 from test_uart import Bench, ESC, GL, MEM_WORDS, PROG                          # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_spi import exec_src                                                  # noqa: E402
 from models import (I2cLine, I2cMonitor, I2cControllerModel, I2cTargetModel,   # noqa: E402
                     i2c_timing, i2c_violations)
@@ -207,8 +208,8 @@ def tgt_timing(bus, pair=(SCL, SDA), thd=13, mode=None, tlow=0, rise=0, active=T
         assert not hold and not near and not late, ("chip drove a line", hold, near, late)
         return hold, near, late
     assert hold and near, ("no chip SCL hold or SDA change measured", hold, near)
-    assert max(hold) <= 4, ("SCL hold clk", max(hold))
-    assert min(near) >= thd + 3 and max(near) <= thd + 4, ("SDA after SCL fall", sorted(set(near)))
+    assert max(hold) <= 4 + SLACK, ("SCL hold clk", max(hold))
+    assert min(near) >= thd + 3 and max(near) <= thd + 4 + SLACK, ("SDA after SCL fall", sorted(set(near)))
     assert all(x >= thd + 3 for x in late), late
     return hold, near, late
 

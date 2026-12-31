@@ -2,7 +2,7 @@
 
 # PROGRESS (handoff file; keep ≤15 lines above the ledger; overwrite, don't append history)
 
-Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sign-off, trial, write-up and diagrams done. Work goes on towards `submission-v3`: cleo.sh (D627), checks of whole images, more tests on the RTL and document fixes (D628 to D631); no change to the chip. Older status notes: `git log -p PROGRESS.md`.
+Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sign-off, trial, write-up and diagrams done. Work goes on towards `submission-v3`: cleo.sh (D627), checks of whole images, more tests on the RTL and document fixes (D628 to D631), Linux ping, host code under MicroPython, random edge delays and host-link noise (D644 to D647); no change to the chip. Older status notes: `git log -p PROGRESS.md`.
 
 - 2026-12-24 (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573).
 - 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/timing.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/power.md, D566, D567); waveforms of every scenario in the gallery.
@@ -12,7 +12,7 @@ Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sig
 - Tests: 193/193 system tests at RTL; gate level 193/193 (gds 52238805297), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: docs/misc.md.
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/verification.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/protocols.md, D541).
-- Hardware: no result claimed. Not run: silicon, RP2350 host code, Ethernet Pmod.
+- Hardware: no result claimed. Not run: silicon, the host code on an RP2350, Ethernet Pmod.
 - Every task in one script: `./cleo.sh list` (D627). Stock Linux drivers and OpenOCD against Cleo with faults: tools/driver_bench, docs/driver_bench.md (D632); its findings confirmed without Cleo in tools/driver_bench/repro (D633).
 - Demo of a new protocol, Joybus controller, ISS and RTL: docs/demo_new_protocol.md, `./cleo.sh demo-joybus` (D634). Gate level: test_trial_joybus runs with the next gds run.
 - Next: nothing open for the submission. Sources of every number: docs/log_index.md. Story: docs/writeup.md. Limits: docs/limits.md.

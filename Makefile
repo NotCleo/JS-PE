@@ -11,7 +11,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
+.PHONY: check sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -26,6 +26,19 @@ test-par: venv-check ## the same, every test its own simulation, J at a time, no
 real-rate: ## em4100 and qi once each at their real bit rate on the RTL (test/real_rate_rtl.py, about 15 min)
 	@$(MAKE) -s test-par M=real_rate_rtl J=2 PAR_TMO=7200
 
+SEED ?= 1
+edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/verification.md 22)
+	@JSPE_EDGE_DELAY=$(SEED) $(MAKE) -s test-par M=$(M) J=$(J)
+
+# Verilator: 16 M clocks are hours in Icarus. ECHO_BYTES=<n> for a shorter run
+VL_ARGS = SIM=verilator SIM_BUILD=sim_build/vl FST=
+long-echo: venv-check ## 100 KB through an echo program at each link rate, RTL in Verilator (plan case H6)
+	@rm -rf build/echo; mkdir -p build/echo/res build/echo/log
+	@export PATH=$(CURDIR)/.venv/bin:$(OSS):$$PATH COMPILE_ARGS="--timing -O3 -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD"; \
+	 PWD=$(CURDIR)/test $(MAKE) -s -C test $(VL_ARGS) sim_build/vl/Vtop > build/echo/build.log 2>&1 || { tail -20 build/echo/build.log; exit 1; }; \
+	 python3 scripts/gl_all.py $(VL_ARGS) -- build/echo/res build/echo/log 3 7200 long_echo_rtl
+	@grep -h "H6:" build/echo/log/*.log | sed 's/.*H6:/H6:/'; python3 scripts/test_summary.py build/echo/res build/echo/log $(NOW)
+
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
 interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/verification.md 15; OPENOCD=<path>)
 	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
@@ -36,7 +49,7 @@ interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip l
 interop-usbip-rtl: venv-check ## the same against the RTL simulation
 	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_usbip_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
-interop-arp-rtl: venv-check ## Linux ARP over a TAP device (CLEO_TAP=<dev>; unset: a test client) against the RTL simulation
+interop-arp-rtl: venv-check ## Linux ARP and ping over a TAP device (CLEO_TAP=<dev>; unset: a test client) against the RTL simulation
 	@$(MAKE) -s -C test COCOTB_TEST_MODULES=interop_arp_rtl FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
 cycles-rtl: venv-check ## cycle counts of five scenarios and of the reset on the RTL, against docs/scenarios/cycles.csv
@@ -191,6 +204,9 @@ swtest: venv-check ## pytest sw/tests without the slow ones
 
 swtest-all: venv-check ## pytest sw/tests including slow ones (> 20 s each)
 	@JSPE_LINT=error PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p xdist.plugin -n auto --dist worksteal sw/tests 2>&1 | tail -15
+
+micropython: venv-check ## host/ files under the MicroPython Unix build, the board served by the simulator (MICROPYTHON=<path>)
+	@python3 sw/tests/run_micropython.py $(if $(J),-j $(J)) $(M)
 
 cover-iss: venv-check ## swtest with functional coverage of the ISS (sw/tests/iss_cover.py): bins reached and empty
 	@rm -rf build/iss_cover; JSPE_COVER=build/iss_cover $(MAKE) -s swtest; python3 sw/tests/iss_cover.py build/iss_cover --check

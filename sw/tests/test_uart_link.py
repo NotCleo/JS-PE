@@ -155,7 +155,8 @@ SCENARIOS = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT
 SLOW = {"usb_enum"}                                       # 62.5 ms of chip time
 
 
-def board_run(tmp_path, name, capsys):
+def scenario_world(tmp_path, name):
+    # the plan of one scenario, a board with the chip, and the partner models on its pins (r.t0 = clk of RUN starts them)
     import scenario as S
     src = os.path.join(ROOT, "scenarios", name + ".yaml")
     scn = S.load(src)
@@ -184,6 +185,11 @@ def board_run(tmp_path, name, capsys):
         pui, puio = r.inputs()
         return b.rp_levels(pui & ~8 | ui & 8, puio)
     w.pins = pins
+    return plan, c, w, b, mods, r
+
+
+def board_run(tmp_path, name, capsys):
+    plan, c, w, b, mods, r = scenario_world(tmp_path, name)
     jspe = mods["jspe"]
     load = jspe.Link.load
 

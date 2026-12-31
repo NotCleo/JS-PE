@@ -6,6 +6,7 @@
 import cocotb
 
 from test_uart import Bench, img_of                                  # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_ws2812 import nbench                                       # noqa: E402
 from models import SpiController                                     # noqa: E402
 
@@ -35,8 +36,8 @@ async def mon_run(dut, mode, seed):
     data = [([0xA5, 0x3C], [0x5A, 0xC3]), ([0x00, 0xFF], [0x81, 0x7E]), ([0x1B, 0x96], [0x69, 0x1B])]
     t, fr = b.now + 100, []
     for k, (mo, mi) in enumerate(data):
-        m = SpiController(4, mode, mo, phase=0.25 * k, t0=t, cs_setup=1, cs_hold=1)
-        s = SpiController(4, mode, mi, phase=0.25 * k, t0=t, cs_setup=1, cs_hold=1)
+        m = SpiController(4, mode, mo, phase=0.25 * k, t0=t, cs_setup=1, cs_hold=1 + SLACK)
+        s = SpiController(4, mode, mi, phase=0.25 * k, t0=t, cs_setup=1, cs_hold=1 + SLACK)
         fr.append((m, s))
         t = m.cs_hi + 1200                                             # the link drains 8 entries in between
     b.frames = fr

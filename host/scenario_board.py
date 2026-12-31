@@ -61,7 +61,10 @@ def run(plan_path, bin_path=None):
     link.load(bin_path)                              # ends with RUN
     t0 = time.ticks_us()
     pwms = []
-    for st in sorted(p["steps"], key=lambda s: s["t_us"]):
+    steps = p["steps"]
+    # MicroPython's sorted() does not keep the order of equal keys: the place in the plan decides (D647)
+    for _, i in sorted((st["t_us"], i) for i, st in enumerate(steps)):
+        st = steps[i]
         while time.ticks_diff(time.ticks_us(), t0) < st["t_us"]:
             link.poll()
         if "send" in st:
