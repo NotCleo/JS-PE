@@ -1,0 +1,69 @@
+name: setup
+# ./cleo.sh setup and check on a computer without any tool: a fresh Ubuntu 24.04 container, as a new user has it, without the caches
+# of the other workflows. shellcheck: every shell script of the repository.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      images:
+        description: containers, a JSON list
+        default: '["ubuntu:24.04", "ubuntu:22.04", "debian:12", "fedora:latest"]'
+
+concurrency:
+  group: setup-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: every tracked shell script
+        run: git ls-files '*.sh' | xargs docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.11.0 -S warning -x
+      - name: cleo.sh keeps to bash 3.2, the version of macOS
+        run: |
+          docker run --rm -v "$PWD:/w:ro" -w /w -e TMPDIR=/tmp bash:3.2 bash -ec '
+            for f in cleo.sh scripts/cleo_lib.sh scripts/cleo_setup.sh; do bash -n $f; done
+            bash cleo.sh list > /tmp/list; bash cleo.sh setup --dry-run; bash cleo.sh help run-protocol'
+
+  fresh:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(github.event.inputs.images || '["ubuntu:24.04"]') }}
+    name: fresh ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # make check compares with the tag rtl-freeze
+      - name: setup, check, setup again
+        run: |
+          cat > "$RUNNER_TEMP/fresh.sh" <<'T'
+          set -e
+          # git is needed for the clone; the image has nothing else
+          if command -v apt-get > /dev/null; then apt-get update -qq; apt-get install -y -qq --no-install-recommends git > /dev/null
+          else dnf install -y -q git > /dev/null; fi
+          git config --global --add safe.directory '*'
+          git clone -q /src /root/JS-PE; cd /root/JS-PE
+          rc=0; ./cleo.sh check < /dev/null || rc=$?
+          [ $rc = 2 ] || { echo "check without setup: status $rc, expected 2"; exit 1; }
+          ./cleo.sh setup --yes && ./cleo.sh check
+          ./cleo.sh setup --yes | tee /tmp/again
+          grep -q 'nothing was changed' /tmp/again
+          rc=0; ./cleo.sh --quiet assemble PROTOCOL=no_such_program || rc=$?
+          [ $rc = 1 ] || { echo "a failing task: status $rc, expected 1"; exit 1; }
+          ./cleo.sh assemble scenario trial-draw --quiet --jobs 2
+          test -z "$(git status --porcelain)"
+          T
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/ci:ro" ${{ matrix.image }} bash /ci/fresh.sh

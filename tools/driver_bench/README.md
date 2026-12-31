@@ -37,7 +37,7 @@ tools/driver_bench/run.sh all          # every row twice, then the tables
 - Any mirror copy of the image that matches the locked SHA-256 works: put it into `dl/` of the cache folder, and `fetch` only checks it.
 - Waveforms are in `out/waves/*.vcd` of the cache folder, one per run.
 - Only one bench runs at a time; a second start is refused. `CLEO_BENCH_NAME` gives a second one its own container name; it then needs its own cache folder too.
-- The RTL part holds the lock file `CLEO_LOCK` (default `/tmp/driver-bench.lock`). Give other heavy jobs of yours the same file, and they wait for each other.
+- The RTL part holds the lock file `CLEO_LOCK` (default: `lock` in the cache folder). Give other heavy jobs of yours the same file, and they wait for each other.
 
 ## Files
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# usage: gds_file.py <gds run id> <artifact> <member>=<out> ...
+# usage: gds_file.py <gds run id> <artifact> <member>=<out> ...   (* in a member: the number of a flow step, which differs between runs)
 # Single members of a GDS run's artifact by HTTP range requests (gl_netlist.py), never the whole zip
+import fnmatch
 import io
 import sys
 import zipfile
@@ -16,7 +17,10 @@ raw = g.RangeFile(g.blob_url(ids[0]))
 with zipfile.ZipFile(io.BufferedReader(raw, 1 << 18)) as z:
     for pair in sys.argv[3:]:
         member, out = pair.rsplit("=", 1)
-        data = z.read(member)
+        found = fnmatch.filter(z.namelist(), member)
+        if len(found) != 1:
+            sys.exit("%s of run %s: %d files match %s, expected 1" % (art, run, len(found), member))
+        data = z.read(found[0])
         with open(out, "wb") as f:
             f.write(data)
         print("%s: %d bytes" % (out, len(data)))

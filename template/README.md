@@ -26,21 +26,31 @@ Outputs are copied from real runs, times are from a 16-thread laptop. The quick 
 
 ## Run anything
 
-After the [installation](#1-install), one script runs every task of this guide: [cleo.sh](../cleo.sh), in the image, in a codespace and on Ubuntu.
+One script, [cleo.sh](../cleo.sh), installs the tools and runs every task of this guide. Start with these two lines:
+
+```sh
+./cleo.sh setup
+./cleo.sh check
+```
+
+- `setup` shows what your computer has and installs the rest: Python packages into `.venv`, the tools into `.tools`, both inside this folder.
+- It prints each command that needs `sudo` and asks first. `--yes` answers the questions, `--dry-run` only prints, `--docker` uses the project's image. A second run changes nothing.
+- If a task needs something that is missing, it says so and offers to set it up.
 
 ```sh
 ./cleo.sh list
 ./cleo.sh help run-protocol
 ```
 
-- `list` prints every task with its time. `help` prints the commands of one task without running them.
-- From the command line: `./cleo.sh run-protocol PROTOCOL=spi_ctrl`. Several settings go one after the other: `./cleo.sh scenario SCENARIO=scenarios/meter.yaml BACKEND=iss`.
+- `list` prints every task with its time and what it needs. `help` prints the commands of one task without running them.
+- From the command line: `./cleo.sh run-protocol PROTOCOL=spi_ctrl`. Several settings go one after the other: `./cleo.sh scenario SCENARIO=scenarios/meter.yaml BACKEND=iss`. So do several tasks.
 - Or open the file, remove the `#` in front of the tasks you want, change the settings below them and run `./cleo.sh`.
-- Each task shows its commands and what to expect. The last line says `PASS`, `FAIL` with a hint, or `NOT RUN` with the reason.
+- Each task shows its commands and what to expect. The last lines say `PASS`, `FAIL` with a hint, or `NOT RUN` with the reason, and name the log in `build/logs/`.
+- `--jobs N` sets the number of parallel jobs, `--quiet` prints one line per step. `./cleo.sh --help` lists every flag and exit status.
 
 | You want to | Task |
 |---|---|
-| see that the setup works | `check` |
+| install the tools, see that they work | `setup`, `check` |
 | replay how a new protocol was added | `demo-joybus` |
 | see programs change while others run | `demo-hotswap` |
 | run a protocol, or everything that checks it | `run-protocol`, `verify-existing` |
@@ -78,7 +88,18 @@ The sections below explain each step.
 
 ## 1. Install
 
-- Pick one route. All of them use the same tool versions.
+**First try `./cleo.sh setup`** ([above](#run-anything)). It does the native route by itself, or fetches the image where there is no native route:
+
+| System | `./cleo.sh setup` | Status |
+|---|---|---|
+| Ubuntu 22.04 and 24.04, Debian 12, Fedora, x86-64 | native | tested in a clean container of each; CI repeats Ubuntu 24.04 on every push |
+| the same on ARM64 | native | expected, no run recorded |
+| macOS with [Homebrew](https://brew.sh) | native | expected, no run recorded |
+| any other Linux, or with `--docker` | the image, needs Docker | tested on Ubuntu 24.04 |
+
+The rest of this section is for a browser, for Windows, and for doing the steps by hand.
+
+- Pick one route. All of them use the same release of the proof tools and the same Python packages.
 - The routes with a container need no other installation: the image has the tools, and the repository stays in a folder that you mount into it.
 
 | Route | Platforms | Status |
@@ -311,6 +332,8 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 
 ### 1.6 Native Ubuntu 24.04
 
+These are the manual steps. `./cleo.sh setup` does the same with its own Python and Icarus, into the folder of the repository.
+
 - Without Docker. The four tools with a version behind them are the ones that decide results; Ubuntu keeps these versions for the life of the release.
 - The others get security updates, so take what your system offers.
 - CI ran with git 2.43.0, Python 3.12.3 and build-essential 12.10ubuntu1.
@@ -370,14 +393,14 @@ The same image, with the editor connected to it. Do step 1 of your system's part
 - The demo board: install Python 3 and `mpremote` (`pip install mpremote`) on the computer with the USB cable, and run the `mpremote` commands of section 9 there, in the folder `JS-PE`.
 - Docker Desktop on macOS and Windows does not pass USB into a container.
 - Assemble in the image; the result is in `build/` on both sides.
-- OCaml with Hardcaml is not in the image. Its installation is in [src_hardcaml](../src_hardcaml/README.md#install-build-generate).
+- OCaml with Hardcaml is not in the image. `./cleo.sh setup hardcaml` installs it on a native system; by hand: [src_hardcaml](../src_hardcaml/README.md#install-build-generate).
 
 ### 1.8 Gate-level tests
 
 They need the netlist of a layout run and the process files, which are not in the repository.
 
 - In CI, without a local installation: run the layout workflow on your fork, as in [7.5](#75-at-gate-level-on-a-fork).
-- On your machine: `gh auth login`, `pip install ciel`, then `make gl-fetch RUN=<number of a gds run>` and `make gl-local T=<name of a test>`. The run must be less than 90 days old, because GitHub deletes its files after that.
+- On your machine: `gh auth login`, then `./cleo.sh netlist-test RUN=<number of a gds run> TEST=<file.test>`. The run must be less than 90 days old, because GitHub deletes its files after that.
 
 ## 2. First check
 
@@ -870,7 +893,8 @@ What these two show, and more uses: [applications](../docs/applications.md).
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `.venv is not active` | native route: another environment, or a new shell | `. .venv/bin/activate` in this clone |
+| `Setup is missing` | a tool or package of this task is not installed | `./cleo.sh setup`, or answer the question with Enter |
+| `.venv is not active` | you called `make` yourself in a new shell | `. .venv/bin/activate` in this clone |
 | pytest stops at start-up on a foreign module | `PYTHONPATH` set by another toolchain | `unset PYTHONPATH` |
 | `make check`: unknown revision `rtl-freeze` | tags not fetched | `git fetch --tags` |
 | `matches no .equ` | the program has no such option | read the `.equ` lines at its top |

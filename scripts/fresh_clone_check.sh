@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Quick check of a release candidate, about a minute: clones this repository's HEAD into a temporary folder (--remote: GitHub's
-# main, or the branch named after it)
-# and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
+# main, or the branch named after it; --local: this commit without its runs on GitHub) and checks the clone, so nothing here is written. Needs this repo's .venv active, verilator, git and gh.
 # Runs every quick command (about 10 s or less) of template/README.md, and of README.md if it has any, each once.
 # Not run here (hours): swtest, test, formal; their results are the workflows of the last check
 # (on a branch: every check run on its head).
@@ -13,7 +12,8 @@ REPO=${GITHUB_REPOSITORY:-$(git -C "$ROOT" config --get remote.origin.url | sed 
 export GITHUB_REPOSITORY=${REPO:-NotCleo/JS-PE}
 REPO=$GITHUB_REPOSITORY URL=https://github.com/$GITHUB_REPOSITORY
 [ -n "${VIRTUAL_ENV:-}" ] || { echo "activate .venv first: . .venv/bin/activate"; exit 1; }
-case "${1:-}" in --remote) SRC=$URL ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--remote [branch]]"; exit 1 ;; esac
+RUNS=1
+case "${1:-}" in --remote) SRC=$URL ;; --local) SRC=$ROOT RUNS='' ;; "") SRC=$ROOT ;; *) echo "usage: $0 [--local | --remote [branch]]"; exit 1 ;; esac
 BRANCH=${2:-main}
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "$T"' EXIT
@@ -32,13 +32,13 @@ workflows() {  # newest run on main of each workflow, pushed or started by hand:
              # on an ancestor that no later commit started again (path filters)
   local w sha st con rc=0
   [ "$(gh api "repos/$REPO/commits/main" -q .sha)" = "$HEAD" ] || { echo "HEAD ${HEAD:0:7} is not GitHub's main"; rc=1; }
-  for w in freeze docs test verify interop gds hardcaml spice workspace neteq power sdf full; do
+  for w in freeze docs test verify interop setup gds hardcaml spice workspace neteq power sdf full; do
     read -r sha st con < <(gh run list -R "$REPO" --workflow $w.yaml --branch main --limit 1 \
       --json headSha,status,conclusion -q '.[]|"\(.headSha) \(.status) \(.conclusion)"')
     if [ "${con:-}" = success ] && [[ "$sha" = "$HEAD" || ! $w =~ ^(freeze|gds)$ ]] && git merge-base --is-ancestor "$sha" "$HEAD"; then
       echo "$w: green on ${sha:0:7}$([ "$sha" = "$HEAD" ] && echo ' = HEAD' || echo ', older than HEAD')"
     else echo "$w: ${st:-no run} ${con:-} on ${sha:0:7}$([[ $w =~ ^(freeze|gds)$ ]] && echo ', must be green on HEAD')"; rc=1; fi
-    sha= st= con=
+    sha='' st='' con=''
   done
   return $rc
 }
@@ -73,6 +73,7 @@ for page in README.md template/README.md; do
     seen[$cmd]=1
     case "$cmd" in
       *git\ clone*|python3\ -m\ venv*|pip\ install*|sudo\ *|curl\ *|cd\ ~*|tools/install*) continue ;;  # done above, or the active .venv
+      ./cleo.sh\ setup*|./cleo.sh\ check*) why="run by the setup workflow" ;;
       docker\ *|scripts/workspace_check.sh*) why="run by the workspace workflow" ;;
       mpremote*) why="needs the board" ;;
       gh\ *|git\ switch*) why="needs a fork" ;;
@@ -88,6 +89,7 @@ for page in README.md template/README.md; do
   [ $page = README.md ] || [ $n -ge 3 ] || { echo "FAIL  $page sh blocks: only $n commands found"; bad=1; }
 done
 check "clone unchanged by the commands above" bash -c 'test -z "$(git status --porcelain --untracked-files=no)"'
-if [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && sed 's/^/      /' "$T/log"
+if [ -z "$RUNS" ]; then echo "----  runs on GitHub: not looked at (--local)"
+elif [ "$BRANCH" = main ]; then check "workflows on main" workflows; else check "checks on $BRANCH" branch_checks; fi && [ -n "$RUNS" ] && sed 's/^/      /' "$T/log"
 [ $bad = 0 ] && echo "all checks passed, $((SECONDS - t0)) s" || echo "NOT READY, $((SECONDS - t0)) s"
 exit $bad

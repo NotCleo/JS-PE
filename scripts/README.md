@@ -4,7 +4,7 @@
 
 - These scripts run the checks, turn long tool output into short reports, and write the tables of the documents.
 - They are not part of the chip. The design is in [src/](../src), the assembler and the simulator are in [sw/](../sw).
-- Most run through a `make` target; `make help` lists them all. [cleo.sh](../cleo.sh) puts the targets together into tasks.
+- Most run through a `make` target; `make help` lists them all. [cleo.sh](../cleo.sh) puts the targets together into tasks; [every script and its task](../docs/spec/entry_points.md).
 - The comment at the top of each file gives its arguments.
 - "By hand" in the last column means that no target or CI workflow calls the script.
 
@@ -18,6 +18,9 @@
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
 | [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table; `--quick` takes about a minute | by hand, workspace workflow |
 | [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
+| [cleo_lib.sh](cleo_lib.sh) | output, logs, questions and stopping of child jobs; needs only bash 3.2 | [cleo.sh](../cleo.sh), workspace_check.sh |
+| [cleo_setup.sh](cleo_setup.sh) | finds out what the computer has and installs the rest, as listed in [setup.conf](../tools/setup.conf) | `./cleo.sh setup` |
+| [check_packages.py](check_packages.py) | compares the installed Python packages with requirements.lock | [cleo.sh](../cleo.sh), workspace_check.sh |
 | [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [budgets.md](../docs/budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
 | [fit.py](fit.py) | says whether a list of programs fits on the chip together, and why not | [cleo.sh](../cleo.sh), budgets.py |
 | [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |

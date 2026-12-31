@@ -133,15 +133,20 @@ Four engines share 512 words of memory, the pads and one clock, so not every pai
 
 ## Run it
 
-One script, [cleo.sh](cleo.sh), runs every task. This line gets the repository and lists the tasks:
+One script, [cleo.sh](cleo.sh), installs the tools and runs every task:
 
 ```sh
-git clone https://github.com/NotCleo/JS-PE && cd JS-PE && ./cleo.sh list
+git clone https://github.com/NotCleo/JS-PE && cd JS-PE
+./cleo.sh setup        # finds out what is missing, asks before it installs packages
+./cleo.sh check        # every tool runs once
+./cleo.sh list         # every task, with its time
 ```
+
+`setup` works on Ubuntu 22.04 and 24.04, Debian 12, Fedora and macOS (macOS has not been tried yet). On another system, or with `./cleo.sh setup --docker`, the tasks run in the project's image.
 
 In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
 
-With Docker or native tools, and on to your own protocol and the board: [start-here guide](template/README.md).
+The steps by hand, and on to your own protocol and the board: [start-here guide](template/README.md).
 
 ## Repository
 

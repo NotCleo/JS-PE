@@ -10,7 +10,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd)
 cache=${CLEO_BENCH_CACHE:-$(dirname "$repo")/driver-bench-cache}
 image=cleo-driver-bench name=${CLEO_BENCH_NAME:-cleo-driver-bench}
-lock=${CLEO_LOCK:-/tmp/driver-bench.lock}
+lock=${CLEO_LOCK:-$cache/lock}
 mkdir -p "$cache/dl" "$cache/out"
 kvm=()
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then kvm=(--device /dev/kvm --group-add "$(stat -c %g /dev/kvm)"); fi
@@ -28,6 +28,7 @@ box() {
   local net=$1 cpus=$2; shift 2
   if docker container inspect "$name" > /dev/null 2>&1; then echo "a driver bench is running already ($name)" >&2; exit 1; fi
   room
+  # shellcheck disable=SC2064  # the name as it is now
   trap "docker stop -t 5 $name > /dev/null 2>&1 || true" EXIT      # also when this script is stopped
   trap 'exit 130' INT TERM
   printf 'root:x:0:0::/:/bin/sh\nbench:x:%s:%s::/tmp:/bin/bash\n' "$(id -u)" "$(id -g)" > "$cache/passwd"    # ssh wants a name

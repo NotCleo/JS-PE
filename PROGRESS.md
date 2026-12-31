@@ -13,7 +13,7 @@ Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sig
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/verification.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/protocols.md, D541).
 - Hardware: no result claimed. Not run: silicon, the host code on an RP2350, Ethernet Pmod.
-- Every task in one script: `./cleo.sh list` (D627). Stock Linux drivers and OpenOCD against Cleo with faults: tools/driver_bench, docs/driver_bench.md (D632); its findings confirmed without Cleo in tools/driver_bench/repro (D633).
+- Every task in one script: `./cleo.sh list` (D627); `./cleo.sh setup` installs the tools on a new computer (D652). Stock Linux drivers and OpenOCD against Cleo with faults: tools/driver_bench, docs/driver_bench.md (D632); its findings confirmed without Cleo in tools/driver_bench/repro (D633).
 - Demo of a new protocol, Joybus controller, ISS and RTL: docs/demo_new_protocol.md, `./cleo.sh demo-joybus` (D634). Gate level: test_trial_joybus runs with the next gds run.
 - Hardcaml port in Cyclesim against the ISS, five recorded system tests, 0 mismatches: `./cleo.sh hardcaml-sim`, src_hardcaml/README.md (D643).
 - Hot swap, programs loaded and stopped while others run, each with the pads it has alone (RTL): `./cleo.sh demo-hotswap`, docs/demo_hotswap.md (D649).

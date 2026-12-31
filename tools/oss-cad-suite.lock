@@ -2,3 +2,5 @@
 # Read by tools/install_oss_cad.sh. Format: the output of sha256sum.
 854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5  oss-cad-suite-linux-x64-20261130.tgz
 7019a280f8287bd7b0055061138cf893d87e834c9efa8dd29244f267b30c79fc  oss-cad-suite-linux-arm64-20261130.tgz
+ed14b722f65623b874810c2ff0566dc88f9d91349b2e1cbecd72b295781ae6e0  oss-cad-suite-darwin-x64-20261130.tgz
+a53dd12b9fada4a1b973c0192d9aaf2a75bd17c2496d00423e81fb06fba8f7e0  oss-cad-suite-darwin-arm64-20261130.tgz
