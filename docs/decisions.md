@@ -5071,3 +5071,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: the board's code had never run in the board's language
 - Cost: about 500 lines of test code, one CI job
 - Affects: D226, D260
+
+### D648
+
+2026-12-31
+
+- Two detailed drawings in docs/driver_bench.md: how Linux reads a real LM75, and the same read on the bench. Their scripts are in scripts/diagrams/, each label checked against Linux 6.12 and 7.0, the sensor's data sheet and the bench's files.
+- The SVGs are in diagrams/02_applications/, where the page has its other drawing.
+- Rejected: docs/images/ (over the limit of 1 MB for all images there); a rewrite with diagrams/gen/dg.py (its drawings are flow charts of one page width)
+- Reason: a reader has to see which parts of the real path the bench replaces
+- Cost: about 900 lines of drawing scripts, 370 kB of SVG
+- Affects: D535, D632
