@@ -4,6 +4,7 @@ A single script at the root of the repository for everything a user can do with 
 
 - It calls the `make` targets and scripts that exist. It has no test, build or proof of its own.
 - [cleo.sh](../../cleo.sh) holds the tasks and settings, [cleo_lib.sh](../../scripts/cleo_lib.sh) the output, logs and stopping, [cleo_setup.sh](../../scripts/cleo_setup.sh) the installation.
+- [entry_points.md](entry_points.md) lists every script, make target and workflow with its task.
 - [tools/setup.conf](../../tools/setup.conf) is the only place with versions, addresses and package names. The scripts read it and name none.
 
 ## Two ways to use it
@@ -44,6 +45,8 @@ A single script at the root of the repository for everything a user can do with 
 | `sudo` is used only for the package manager, each command is shown and confirmed | nothing changes outside the repository without a question |
 | Everything else goes to `.tools/` and `.venv/` | removing these two folders undoes it |
 | Changes to groups, services and shell files are printed, never made | they are the user's |
+| `pip` first runs without the user's settings, then with them | an index in a personal `pip.conf` that is not reachable stops an installation; a company may need its mirror. The hashes are checked either way |
+| One setup at a time in a folder | two would write over each other |
 | Downloads are checked by SHA-256, unpacked beside the target and moved when complete | an interrupted setup leaves nothing half done |
 | An unknown system, or `--docker`, uses the image | the same tools without an installation |
 
