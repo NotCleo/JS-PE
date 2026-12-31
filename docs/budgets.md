@@ -57,7 +57,12 @@ Each engine has its own two FIFOs, 4 bytes deep. They are never shared.
 
 **The slot map changes only while every engine is stopped.** The chip refuses the write while one runs ([host interface](spec/hostif.md)). So a program that needs another map means: stop all, set the map, start all. Any engine that has fewer slots in the new map waits longer for memory, so check all programs again with `SLOTS=`.
 
-Loading or replacing one program while others run is a separate question: see the [host interface](spec/hostif.md).
+**One program can be loaded, stopped or replaced while the others run**, if the whole set fits. In the [demo with UART, SPI, I2C and Joybus](demo_hotswap.md) the pads of each program stayed the same in every clock as when it ran alone. It was simulated, not run on a board. Three things to know:
+
+- Run `./cleo.sh fit` on the whole set first. Neither the chip nor the loader notices a pad or a memory word that is already in use.
+- A few programs need an order, given in the last column of the [table](#4-budget-of-every-program).
+- A set that needs another slot map (`SLOTS=`, or a program with `.slots`) must get it before the first engine starts.
+- A load holds the host link for thousands of clocks. A fast stream can run empty or lose bytes meanwhile.
 
 ## 3. Heavy programs and late edges
 
@@ -93,6 +98,7 @@ With the default options, at the clock the program is written for.
 - **Clock**: the program was assembled at 20, 40, 48, 50 and 60 MHz, and the range shows what passed. "Any" = it follows the edges of the other side. "Else BIT" = at another clock you must give `BIT`, a time in clocks.
 - **Tightest deadline margin**: clocks left of clocks allowed, for the closest `.deadline`. **0 is normal**: most programs state the worst case itself as the limit, so that any longer path fails to assemble. It does not mean that nothing is left on the wire. "None stated" = the program has no `.deadline`.
 - **Can share the chip with**: how many of the other programs fit next to it as they are. Then what stops the rest, with the number of programs. "Pads" = both drive a pad. "Listens" = one listens to a pad that the other uses: that is your wiring, not an error.
+- **Loading one by one**, in the same column: any order works unless a word in bold follows. **Load last**: every other image switches off the memory feeder that this program needs. **One image**: it needs its own slot map, which can only be set while all engines are stopped, and an input filter, which every other image clears. Stop all engines and load the whole set as one image. Details: [what is safe while other engines run](demo_hotswap.md#2-what-is-safe-while-other-engines-run).
 
 <!-- budgets:begin -->
 
@@ -117,7 +123,7 @@ With the default options, at the clock the program is written for.
 | `dshot` | 1 | uo6 | 22 | 1/4 | 48 to 60 | 0 of 9 | 74 of 112; pads 21,<br>CRC 10, slots 6,<br>clock 1 |
 | `em4100` | 2 | uo6; in<br>ui5 | 66 + 4 | 2 x 1/4 | 50; else<br>BIT | none<br>stated | 71 of 112; pads 24,<br>listens 7, clock 4,<br>slots 4, engines 1,<br>memory 1 |
 | `eth_tx` | 1 | uio0,<br>uio1 | 18 + 404 | 1/4 | 20 or 40 | 0 of 1 | 0 of 112; memory<br>62, clock 28, pads<br>10, listens 10,<br>feeder 1, slots 1 |
-| `eth_tx FBUF_N=200` | 1 | uio0,<br>uio1 | 18 + 200 | 1/4 | 20 or 40 | 0 of 1 | 61 of 112; clock<br>28, pads 10,<br>listens 10, feeder<br>1, slots 1, memory<br>1 |
+| `eth_tx FBUF_N=200` | 1 | uio0,<br>uio1 | 18 + 200 | 1/4 | 20 or 40 | 0 of 1 | 61 of 112; clock<br>28, pads 10,<br>listens 10, feeder<br>1, slots 1, memory<br>1; **load last** |
 | `freq` | 1 | in ui0 | 17 | 1/4 | 50; else<br>GATE | 2 of 7 | 102 of 112; clock<br>4, slots 4, listens<br>2 |
 | `hcsr04` | 1 | uo6; in<br>ui6 | 22 | 1/4 | 20 to 60 | none<br>stated | 70 of 112; pads 24,<br>listens 11, slots<br>6, memory 1 |
 | `hcsr04_dev` | 1 | uo7; in<br>ui5 | 14 | 1/4 | 20 to 60 | none<br>stated | 89 of 112; pads 11,<br>slots 6, listens 5,<br>memory 1 |
@@ -189,7 +195,7 @@ With the default options, at the clock the program is written for.
 | `spi_tgt` | 1 | uio2;<br>in<br>uio0,<br>uio1,<br>uio3 | 20 | 1/4 | any | 0 of 5 | 84 of 112; listens<br>16, pads 6, slots 6 |
 | `spi_wtgt` | 1 | uio2;<br>in<br>uio0,<br>uio1,<br>uio3 | 29 | 1/4 | any | none<br>stated | 84 of 112; listens<br>16, pads 6, slots 6 |
 | `spw_rx` | 1 | in ui5,<br>ui6 | 4 | 1/4 | any | none<br>stated | 81 of 112; listens<br>24, slots 6, memory<br>1 |
-| `spw_tx` | 1 | uo6,<br>uo7 | 8 | 1/4 | 20 to 60 | 14 of 19 | 76 of 112; pads 29,<br>slots 6, feeder 1 |
+| `spw_tx` | 1 | uo6,<br>uo7 | 8 | 1/4 | 20 to 60 | 14 of 19 | 76 of 112; pads 29,<br>slots 6, feeder 1;<br>**load last** |
 | `ssi` | 1 | uo6; in<br>ui6 | 69 | 1/4 | 20 to 60 | 7 of 24 | 69 of 112; pads 24,<br>listens 11, slots<br>6, memory 2 |
 | `ssi_enc` | 1 | uo7; in<br>ui5 | 18 | 1/4 | 20 to 60 | none<br>stated | 89 of 112; pads 11,<br>slots 6, listens 5,<br>memory 1 |
 | `stepdir` | 1 | uo6,<br>uo7; in<br>ui6 | 35 | 1/4 | 20 to 60 | 0 of 9 | 66 of 112; pads 29,<br>listens 10, slots<br>6, memory 1 |
@@ -210,7 +216,7 @@ With the default options, at the clock the program is written for.
 | `uart_tx` | 1 | uo0 | 8 | 1/4 | 20 to 60 | 0 of 10 | 101 of 112; slots<br>6, pads 4, memory 1 |
 | `usb_hc` | 2 | uio4,<br>uio5 | 158 + 10 | 2 x 2/4 (0,1,0,1) | 48 only | none<br>stated | 0 of 112; slots 86,<br>clock 23, engines 3 |
 | `usb_ls` | 2 | uio4,<br>uio5,<br>uio6 | 147 | 2 x 2/4 (0,1,0,1) | 48 only | none<br>stated | 0 of 112; slots 86,<br>clock 23, engines 3 |
-| `usb_sniff` | 1 | in<br>uio4,<br>uio5 | 74 | 2/4 (0,1,0,1) | 48 only | none<br>stated | 58 of 112; clock<br>23, listens 16,<br>slots 10, CRC 5 |
+| `usb_sniff` | 1 | in<br>uio4,<br>uio5 | 74 | 2/4 (0,1,0,1) | 48 only | none<br>stated | 58 of 112; clock<br>23, listens 16,<br>slots 10, CRC 5;<br>**one image** |
 | `wiegand_rx` | 1 | in ui5,<br>ui6 | 45 | 1/4 | 20 to 60 | none<br>stated | 81 of 112; listens<br>24, slots 6, memory<br>1 |
 | `wiegand_tx` | 1 | uo6,<br>uo7 | 19 | 1/4 | 20 to 60 | none<br>stated | 76 of 112; pads 29,<br>slots 6, memory 1 |
 | `ws2812` | 1 | uo2 | 9 | 1/4 | 50; else<br>THIRD | 0 of 6 | 104 of 112; clock<br>4, slots 4 |

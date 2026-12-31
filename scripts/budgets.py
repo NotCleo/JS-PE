@@ -89,6 +89,13 @@ def pads(u):
     return "; ".join(filter(None, [", ".join(p for p in ps if not p.endswith(" in")), "in " + ", ".join(ins) if ins else ""])) or "none"
 
 
+def order(u):
+    # when to load it, if the programs go in one by one while others run (docs/demo_hotswap.md): the chip refuses a slot map while
+    # an engine runs, and every image sets the input filters and switches the feeder off
+    first, last = u.own is not None, bool(u.filt) or u.file in fit.FEEDER
+    return "; **one image**" if first and last else "; **load first**" if first else "; **load last**" if last else ""
+
+
 def together(i, its, ps):
     others = [j for j in range(len(its)) if not its[j][1] and its[j][0] != its[i][0]]
     no = [ps[i, j] for j in others if ps[i, j]]
@@ -105,7 +112,8 @@ def tables(ps):
     for i, (it, u) in enumerate(zip(its, us)):
         a.append("| `%s` | %d | %s | %d%s | %s | %s | %s | %s |" % (
             name(it), len(u.engines), pads(u), len(u.words), " + %d" % len(u.data) if u.data else "", share(u),
-            clock(u), "%d of %d" % u.margin if u.margin else "none stated", together(i, its, ps)))
+            clock(u), "%d of %d" % u.margin if u.margin else "none stated", together(i, its, ps) + (order(u) if any(
+                ps[i, j] is None for j in range(len(its)) if j != i) else "")))
         fin, fout = u.file not in ONE_WAY and any(x["fin"] for x in u.use.values()), any(x["fout"] for x in u.use.values())
         one = (["CRC unit"] if u.lfsr else []) + (["memory feeder"] if u.file in fit.FEEDER else [])
         flags = sorted(u.sets | (u.reads if len(u.reads) < 8 else set()))
