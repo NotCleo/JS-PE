@@ -26,6 +26,7 @@ What was checked, how, how to run it again, and what is still open.
 - [17. Hardcaml equivalence](#17-hardcaml-equivalence)
 - [18. Verification diagrams](#18-verification-diagrams)
 - [19. How verification grew](#19-how-verification-grew)
+- [20. Independent reference model](#20-independent-reference-model)
 
 - Results: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`, and [PROGRESS.md](../PROGRESS.md).
 - The CI runs behind the test counts: [counts and runs](misc.md#counts-and-runs).
@@ -39,6 +40,7 @@ What was checked, how, how to run it again, and what is still open.
 
 - The weak point is shared: ISS and RTL come from the same reading of the spec.
 - The independent protocol models, the formal properties written from arch.md, and a reviewer pass per block and per protocol are the counterweights (VERIF_PLAN 13).
+- Since 30 December a second model, written from the documents alone, is compared with the ISS ([section 20](#20-independent-reference-model)).
 - Section 9 lists what all of this does not prove.
 
 ## 2. All methods in one table
@@ -80,6 +82,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [PIO host link](../diagrams/04_verification/v20_pio_model.light.svg) | the 4-clock link of<br>host/jspe.py, on a model<br>that two references<br>agree with | an RP2350 | pass on simulator and RTL | [test_pio_link.py](../sw/tests/test_pio_link.py),<br>[section 6](#6-how-to-rerun) |
 | [Scenario runner](../diagrams/04_verification/v21_scenario.light.svg) | the same bench passes on<br>simulator and RTL, after<br>a conflict check | - | 8 scenarios, 3 of them on the RTL | `make scenario S=<file>`,<br>[scenarios/](../scenarios) |
 | [Flexibility trial](../diagrams/04_verification/v22_trial.light.svg) | protocols nobody chose<br>can be added in 72 hours | protocols outside<br>the list of 25 | 4 of 5 pass | [protocols 8](protocols.md#8-flexibility-trial) |
+| Independent model | a second model, written<br>from the documents only,<br>equals the simulator on<br>24 pad bits in every clock | an error in the<br>documents; the<br>feeder and the<br>Ethernet receiver | 557 programs, 4.98 million clocks, no difference left; one register<br>differs from the documents (B109); 100 of 102 planted faults noticed | `./cleo.sh indep-model`,<br>[section 20](#20-independent-reference-model) |
 | Hardcaml equivalence | the Hardcaml copy equals<br>the RTL | the memory macro | 19 modules, 57 of 57 planted errors | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh),<br>[section 17](#17-hardcaml-equivalence) |
 
 ### What each method catches that the others don't
@@ -113,7 +116,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 ### Known blind spots
 
 - No silicon and no board: nothing here was measured on hardware.
-- The simulator and the RTL follow one reading of the spec. Outside software checks that reading for a few protocols only.
+- The simulator and the RTL follow one reading of the spec. A second model checks that reading against the documents, not the documents themselves; outside software does that for a few protocols only.
 - No protocol is proven. Proofs cover the hardware blocks, tests cover the programs.
 - The memory macro is a black box in every proof; its model comes from the PDK.
 - Analog effects are not simulated: pads, supply noise, crosstalk, cables, metastability.
@@ -239,7 +242,7 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 | Ethernet is simulation only | no PHY, no cable, no auto-negotiation arbitration on the chip; receive needs a 40 MHz clock |
 | IR drop is static and covers the tile only | average current with default activity, no di/dt; the power gate, the chip's grid and the pads are not included |
 | Metastability not simulated | the synchronizer is checked structurally only |
-| ISS and RTL share one reading of the spec | countered by independent models, formal, reviewer passes |
+| ISS and RTL share one reading of the spec | countered by a second model from the documents ([section 20](#20-independent-reference-model)), bus models, formal, reviewer passes |
 
 ## 8. Gate-level run
 
@@ -282,7 +285,7 @@ No. `make x-sat` runs the three tests from X, records inputs and pads, and decid
 
 | Not proven | Why | What reduces the risk |
 |---|---|---|
-| That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([section 15](#15-interoperability-with-outside-software)) |
+| That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | a second model written from the documents only ([section 20](#20-independent-reference-model)), bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([section 15](#15-interoperability-with-outside-software)) |
 | That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
 | Anything analog | Pads, supply noise, crosstalk, cable effects and metastability are not simulated. The IR drop is a static analysis. | 2-flop synchronizers on every input, optional input filters |
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
@@ -1082,3 +1085,65 @@ We started with a simulator and tests of single programs. Each later method was 
 | 24 | 17 to 21 Dec | Checks of the checks | A check that cannot fail looks like a pass. | `make lint` could not fail (D469); three tests never ran (D542). |
 | 25 | 24 Dec | The two uses in the brief, end to end | Protocols were tested, not the way a user works. | A reload left old pads driven (D571). |
 | 26 | 25 Dec | Hardcaml copy proven equal | The copy had never been compared. | All 19 modules equal. |
+| 27 | 30 Dec | Second model from the documents only | Simulator and RTL share one reading of the spec. | One register differs from the documents (B109); six rules were missing in them. |
+
+## 20. Independent reference model
+
+A second model of the chip, [sw/indep/cleo_ref.py](../sw/indep/cleo_ref.py), written from the documents only and compared with the simulator in every clock.
+
+### The question
+
+- The simulator was written from the specification and the RTL was written to match the simulator. A misread sentence would be in both, and the lockstep tests would still pass.
+- So we had the chip written once more, by a session that had not seen the first model.
+
+### Rules
+
+- Read: the instruction set, architecture, memory, pin and host link documents, `isa.yaml` for the encodings, and how to call the simulator.
+- Not read: the simulator, the generated tables, the RTL, the Hardcaml copy, the tests, the proofs.
+- The first version was committed before the first comparison.
+- For each difference the documents decide first which side is wrong. Only then may the simulator's source be opened, for that point. That happened once.
+- Each open question is written down with the reading that was chosen: [list](../sw/indep/README.md#where-the-documents-left-a-choice).
+
+### What is compared
+
+- All 24 output pad bits after every clock. The bytes of the host stream are part of them.
+- Both models get the same pin inputs and the same host traffic, as a UART signal on the pad at 4 clocks per bit.
+- Programs: every instruction alone, random sequences, four engines at once, a faulty host link, 70 directed programs, and all 113 programs of [docs/spec/programs/](spec/programs) with random pins.
+
+### Results
+
+| Part | Programs | Clocks | Differences |
+|---|---:|---:|---|
+| Directed | 70 | 198 337 | none |
+| Every instruction alone (`single`), seeds 20000 to 20133 | 134 | 719 677 | none |
+| One engine (`short`, `long`), seeds 20000 to 20059 | 120 | 1 029 245 | none |
+| Four engines (`chip`), seeds 20000 to 20059 | 60 | 646 407 | none |
+| Faulty host link (`link`), seeds 20000 to 20059 | 60 | 608 609 | none |
+| Programs of the repository, seed 2 | 113 | 1 777 572 | none |
+| **All** | **557** | **4 979 847** | **none** |
+
+- 13 687 bytes came back from the chip in these runs. The numbers are from the last version of the model.
+
+The differences found on the way:
+
+| Class | Points | What |
+|---|---:|---|
+| The new model was wrong | 3 | effects of host commands came one clock late; a watcher ended a `STEP`; a loop pair stayed loaded after a `rep` |
+| The documents were silent or not exact | 7 | six rules, now in [Instruction set 18](isa.md#18-fine-points), and one inexact sentence about OVR in its section 1 |
+| The chip differs from the documents | 1 | the host register PINS shows the levels before the input filter ([B109](bugs.md#b109)) |
+
+- No difference changes what a program of this repository does.
+
+### Can it fail?
+
+- [plant.py](../sw/indep/plant.py) plants one fault at a time in the new model: 100 of 102 are noticed. The other two change nothing that can happen: the host cannot clear a flag and overflow a FIFO in one clock, and one address is computed again before its next use.
+- The first random programs missed many of them, because a wrong flag or register seldom reached a pad. The directed programs were added for that reason, and one of them found the `STEP` rule.
+
+### What it does not show
+
+- Both models come from the same documents. A mistake in the documents is in both. Only partners from outside ([section 15](#15-interoperability-with-outside-software)) can find that.
+- The same AI wrote both models, so both may read an unclear sentence in the same wrong way.
+- The feeder, the 10BASE-T receiver and the flip-flop memory are not modelled.
+- Memory and registers that the chip does not reset start at 0 in both models.
+- Pads only: a wrong value inside that never reaches a pad is not seen.
+- Host link timing after a refused command was fitted to the simulator, because the documents did not give it.
