@@ -33,6 +33,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | Block tests | 65/65 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
 | System tests on the netlist | 193/193 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
 | Netlist with the delays of the layout, slow corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
+| The same, fast corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52761953508) |
 
 ## Every file
 
