@@ -36,6 +36,7 @@ tasks() { :
 # == demos
 # run application       # 1-12 min  | python suite | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
 # run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/demo_new_protocol.md)
+# run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
 # run board             # 10 s      | python board | build the image of the example EXAMPLE, copy it to the demo board, run it (never run on a board yet)
 # == verification
 # run software          # not timed | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
@@ -258,7 +259,7 @@ settings() {  # the settings a task reads
     delay-test) echo RUN TEST CORNER ;;
     power) echo RUN SLOW J ;;
     netlist-proof | x-check | ir-drop) echo RUN ;;
-    demo-joybus | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
+    demo-joybus | demo-hotswap | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
     interop) echo LOCK ;;
     driver-bench) echo FAULTS J ;;
     board) echo EXAMPLE CLK_HZ ;;
@@ -392,6 +393,20 @@ task_demo_joybus() {  # the steps of docs/demo_new_protocol.md, in its order
   step "four commands read from the recording by a decoder that shares no code with the project, then PASS" \
     "python3 $ref build/joybus.vcd --svg build/joybus.svg --expect 00:050002,01:A00150B0,02:,01:A00150B0"
   say "The waveform is in build/joybus.svg. Nothing here has run on a board or with a console."
+}
+
+task_demo_hotswap() {  # docs/demo_hotswap.md
+  local BACKEND=rtl logs=test/sim_build/rtl_par/log/test_hotswap
+  say "UART, SPI, I2C and Joybus on one chip: each program is loaded, started, stopped or replaced while the others run."
+  simulator sw/tests/test_hotswap.py slow
+  on_rtl test_hotswap
+  HINT="the first clock with other pads counts from the start of that program"
+  step "the partners after each step on the RTL, then four programs with the pads they have alone" \
+    "grep -ho 'step [1-5]:.*' $logs.test_uart_and_spi_as_alone.log && grep -ho 'HOTSWAP.*' $logs.*_as_alone.log"
+  step "the planted write changes the pads of I2C only" "grep -ho 'HOTSWAP.*' $logs.test_planted_write_is_found.log"
+  mkdir -p build
+  step "build/hotswap.light.svg and build/hotswap.dark.svg, drawn from a new run" "python3 scripts/diagrams/hotswap.py build"
+  say "Nothing here has run on a board."
 }
 
 task_verify_existing() { verify "$PROTOCOL" "PROTOCOL is a file name in docs/spec/programs/ without .s"; }

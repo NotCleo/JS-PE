@@ -28,6 +28,7 @@
 
 | File | What it plans | What came of it |
 |---|---|---|
+| [hotswap_design.md](hotswap_design.md) | the hot-swap demo: programs, partners, how a run is compared with the program alone | [sw/tests/hotswap.py](../../sw/tests/hotswap.py), [demo](../demo_hotswap.md) |
 | [scenario_design.md](scenario_design.md) | benches in YAML, start on the board | [host/scenario.py](../../host/scenario.py), [scenarios/](../../scenarios/README.md) |
 | [pio_link_design.md](pio_link_design.md) | a faster host link with the RP2350's programmable IO | `PioPort` in `host/jspe.py`, [sw/pio_emu.py](../../sw/pio_emu.py) |
 | [rnd_design.md](rnd_design.md) | random traffic for every program | `sw/tests/test_rnd.py`, `test/test_rnd.py` |

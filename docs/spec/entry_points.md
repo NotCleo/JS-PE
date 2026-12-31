@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 118.** Everything meant for a user has a task: 61 scripts and board examples, 42 make targets, 15 workflows.
+- **Reachable: 119.** Everything meant for a user has a task: 62 scripts and board examples, 42 make targets, 15 workflows.
 - **Internal: 50.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -30,6 +30,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/ci_stats.py](../../scripts/ci_stats.py) | `docs`, `regenerate` |
 | [scripts/cycles.py](../../scripts/cycles.py) | `cycle-tables` |
 | [scripts/diagrams/bench.py](../../scripts/diagrams/bench.py) | `diagrams` |
+| [scripts/diagrams/hotswap.py](../../scripts/diagrams/hotswap.py) | `demo-hotswap` |
 | [scripts/diagrams/lm75_read.py](../../scripts/diagrams/lm75_read.py) | `diagrams` |
 | [scripts/doc_lint.py](../../scripts/doc_lint.py) | `docs` |
 | [scripts/equiv.py](../../scripts/equiv.py) | `equiv` |

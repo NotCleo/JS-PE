@@ -97,7 +97,9 @@ make swtest-all    # all of them
 | `sync()` | `SYNC`, check ID 0x4A10 |
 | `rdreg(r)`, `wrreg(r, v)` | host registers |
 | `rdmem(a, n)`, `wrmem(a, words)` | memory, 1 to 256 words from address 0 to 511; anything else is a `ValueError` |
-| `load(path, keep=False)` | load an image with read-back and start its engines |
+| `load(path, keep=False, run=True)` | load an image with read-back and start its engines; `run=False` leaves them stopped |
+| `start(e, ...)`, `stop(e, ...)` | run or stop engines; a stopped program goes on where it was |
+| `remove(e, ...)` | take programs off the pins and reset their engines, the others run on |
 | `send(e, data)` | select stream e and send data |
 | `recv(e)` | stream bytes received from engine e so far |
 | `poll()` | parse incoming bytes into per-engine streams, `events` (engine, code, position) and `notes` (0x100 = PIO ring overrun: resync) |
@@ -107,7 +109,7 @@ make swtest-all    # all of them
 - `load()` checks the whole `.bin` and its CLK, stops all engines and takes the program before it off the pins.
 - Its `uio` pads are released, and its `uo_out` pads are held at their idle level. Then the file is replayed: RST, REG, MEM and read-back, EXEC, RUN.
 - The UART's CTS is off during `load()`, so a reload works while a stream is full. Data queued before it must drain within 200 ms, else it is an error.
-- With `keep=True`, engines that the image does not name run on with their pads.
+- With `keep=True`, engines that the image does not name run on with their pads: [what is safe then and what is not](demo_hotswap.md#2-what-is-safe-while-other-engines-run).
 - `send()` sends `SEL e` twice, so that H_RDY shows stream e. Bytes 0x1B are escaped.
 - On the hardware UART, CTS also holds the `SEL` back while the stream selected before is full: call `op_noflow(e)` first.
 
@@ -228,6 +230,7 @@ dune exec bin/generate.exe -- -o build all
 | [gds_file.py](../scripts/gds_file.py) | reads single files out of a GDS run artifact by HTTP range request |
 | [gl_all.py](../scripts/gl_all.py) | runs every system test at gate level, several at a time (`make gl-all`) |
 | [gl_netlist.py](../scripts/gl_netlist.py) | fetches the netlist of a GDS run by range request (`make gl-fetch`) |
+| [diagrams/hotswap.py](../scripts/diagrams/hotswap.py) | draws the timeline of the hot-swap demo from a run on the simulator |
 | [hardcaml_equiv.sh](../scripts/hardcaml_equiv.sh) | proves the Hardcaml port equal to `src/`, module by module, for both memory builds |
 | [hardcaml_sim.sh](../scripts/hardcaml_sim.sh) | runs the Hardcaml port in Cyclesim on recorded system tests and compares its pads with the ISS |
 | [ir_drop.sh](../scripts/ir_drop.sh), [ir_drop.tcl](../scripts/ir_drop.tcl) | IR drop of a layout run with OpenROAD, three ways to feed the tile (`make ir-drop`) |

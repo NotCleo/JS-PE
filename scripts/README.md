@@ -35,6 +35,12 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 | [diagrams/bench.py](diagrams/bench.py) | the [same read on the bench](../docs/driver_bench.md#12-the-same-read-on-the-bench) | by hand |
 | [diagrams/draw.py](diagrams/draw.py) | the drawing layer of both: text, boxes, arrows, colours, collision check | the two scripts above |
 
+## Drawing of the hot-swap demo
+
+| Script | What it does | Called by |
+|---|---|---|
+| [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
+
 ## Tests on the RTL and the netlist
 
 | Script | What it does | Called by |
