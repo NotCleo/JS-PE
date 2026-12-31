@@ -28,7 +28,7 @@ What is not claimed for Cleo, and why.
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
 | Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
-- Simulation with layout delays covers only the paths that the tests toggle, at the slow corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
+- Simulation with layout delays covers only the paths that the tests toggle, at the slow and the fast corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
 - The IR drop is static: an average current, no di/dt and no decoupling.
 - A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
@@ -101,21 +101,22 @@ What is not claimed for Cleo, and why.
 | Not claimed | Why |
 |---|---|
 | Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
-| Formal proof of protocols | The proofs cover the hardware blocks, not the programs. Reason below. |
+| Formal proof of the other protocol programs | Only `uart_tx.s` is proven, for 8N1 at 11 clocks per bit. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
-| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. |
+| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
 | Full code coverage | Two lines and some expressions are never hit ([verification 10](verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
 - Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
 - All 193 tests pass from random 0/1 states ([verification 8](verification.md#8-gate-level-run)).
 
-### Why is there no formal proof of the protocol programs?
+### Why is only one protocol program proven?
 
+- One is: [uart_tx.s](verification.md#one-program-proven-uart_txs) on the assembled engine, for every byte and every host timing, for 8N1 at 11 clocks per bit. It has 8 words, one output pin and a partner that only has to deliver bytes.
 - A proof needs a formal description of the other side: every partner, every legal timing, every error. For most protocols that description would be larger than the program, and a mistake in it would be proven too.
-- A program runs for thousands of clocks per frame, with a memory of 512 words, four engines and a host. That is far beyond the depth that the proof tools reach.
-- What is proven instead: every hardware block for all inputs, and for programs with `.deadline` lines that each next instruction is ready in time.
-- What the programs have instead of a proof: tests against bus models that were written separately, with swept timing, errors and random data.
+- A program runs for thousands of clocks per frame, with a memory of 512 words, four engines and a host. That is far beyond the depth that the proof tools reach clock by clock. An induction avoids the depth, but needs facts about every step of the program, written by hand for that program.
+- What is proven for all: every hardware block for all inputs, and for programs with `.deadline` lines that each next instruction is ready in time.
+- What the other programs have instead of a proof: tests against bus models that were written separately, with swept timing, errors and random data.
 
 ### Why is MBIST not a proof of the SRAM macro?
 
@@ -159,7 +160,7 @@ Per program: [protocols 3](protocols.md#3-families).
 | Strength | Limitation |
 |---|---|
 | RTL compared with the ISS on all 24 output pad bits in every clock,<br>and the ISS with a second model written from the documents | an error in the documents, or one that both<br>readings share |
-| formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks, not the<br>protocols |
+| formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks and one<br>program, not the other protocols |
 | outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
 
 Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470.
@@ -180,7 +181,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 | setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
-| gate level passes from random power-up | from X start-up, 3 of 193 tests fail |
+| gate level passes from random power-up | from X start-up, 3 of 193 tests fail; proven<br>to be the cell models, not the design |
 
 ## What can still be fixed
 
@@ -203,6 +204,6 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | More than 50 MHz | no | new RTL and layout | yes, RTL |
 | `uo_out` pins low until a program is loaded | no | new layout | yes, RTL |
 | No clock gating | no, a project rule | new layout and sign-off | yes, RTL |
-| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models | - | no |
+| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models (proven) | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 

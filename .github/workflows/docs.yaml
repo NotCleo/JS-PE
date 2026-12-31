@@ -96,7 +96,7 @@ jobs:
       - name: program sizes
         run: python scripts/program_sizes.py --check
 
-      # D648: docs/budgets.md follows the programs and the fit checker
+      # D650: docs/budgets.md follows the programs and the fit checker
       - name: budgets
         run: python scripts/budgets.py --check
 
