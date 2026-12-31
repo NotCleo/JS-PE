@@ -45,7 +45,7 @@ After the [installation](#1-install), one script runs every task of this guide: 
 | run a protocol, or everything that checks it | `run-protocol`, `verify-existing` |
 | write your own and check it | `new-protocol`, `verify-new`, `custom-verify` |
 | see a use of the chip | `scenario`, `application` |
-| look at the proofs and the comparisons with outside software | `formal`, `mutation`, `hardcaml`, `interop` |
+| look at the proofs and the comparisons with outside software | `formal`, `mutation`, `hardcaml`, `hardcaml-sim`, `interop` |
 | change the RTL, build the layout | `change-rtl`, `gate-level`, `layout` |
 | go to the board | `board` |
 | run all of it | `everything` |

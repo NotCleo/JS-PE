@@ -1,9 +1,10 @@
 name: hardcaml
 # Hardcaml translation (src_hardcaml/) = src/: build, print the Verilog, prove every module equivalent (scripts/hardcaml_equiv.sh),
 # plant errors the proof must find, run three system tests on the printed top. SRAM and flop memory builds.
+# cyclesim: the port in Hardcaml's own simulator against the ISS, on recorded system tests (scripts/hardcaml_sim.sh).
 on:
   pull_request:
-    paths: &paths ['src_hardcaml/**', 'src/**', 'scripts/hardcaml_equiv.sh', '.github/workflows/hardcaml.yaml']
+    paths: &paths ['src_hardcaml/**', 'src/**', 'scripts/hardcaml_equiv.sh', 'scripts/hardcaml_sim.sh', 'test/cyclesim_rec.py', '.github/workflows/hardcaml.yaml']
   push:
     branches: [main]
     paths: *paths
@@ -51,6 +52,10 @@ jobs:
         with:
           name: hardcaml-verilog
           path: src_hardcaml/build/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hardcaml-lockstep
+          path: src_hardcaml/_build/default/sim/lockstep.exe
 
   equiv:
     needs: build
@@ -120,3 +125,33 @@ jobs:
             COCOTB_TEST_MODULES=${{ matrix.module }} COCOTB_TEST_FILTER='\.${{ matrix.test }}$$' > sim.log 2>&1 || { tail -40 sim.log; exit 1; }
           python3 scripts/test_summary.py test/results.xml sim.log | tee -a "$GITHUB_STEP_SUMMARY"
           grep -q 'TESTS=1 PASS=1 FAIL=0 SKIP=0' sim.log
+
+  cyclesim:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/oss-cad
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          name: hardcaml-lockstep
+          path: lockstep
+      - name: record system tests, replay them in Cyclesim, compare every pad in every clock
+        run: |
+          chmod +x lockstep/lockstep.exe
+          LOCKSTEP=$PWD/lockstep/lockstep.exe scripts/hardcaml_sim.sh -j 4 | tee sim.log
+          { echo '```'; cat sim.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cyclesim-logs
+          path: |
+            build/cyclesim/*.log
+            build/cyclesim/*.txt

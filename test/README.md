@@ -96,6 +96,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [interop_arp_rtl.py](interop_arp_rtl.py) | 1 | Linux resolves the chip's address over Ethernet and pings it;<br>`make interop-arp-rtl` |
 | [power_gl.py](power_gl.py) | 3 | activity of the netlist for the power figures; `make power-vcd` |
 | [power_replay.py](power_replay.py) | 1 | replays recorded workloads on the netlist; `make power-replay` |
+| [cyclesim_rec.py](cyclesim_rec.py) |  | records inputs and simulator pads of a test for the Hardcaml simulation |
 | [sigrok_hook.py](sigrok_hook.py) |  | records the pads for sigrok |
 | [jspe_engine/iss_trace.py](unit/jspe_engine/iss_trace.py) |  | records what one engine sees in the simulator |
 | [jspe_fifo/tb_jspe_fifo.v](unit/jspe_fifo/tb_jspe_fifo.v) |  | test top with both widths of the byte queue |
