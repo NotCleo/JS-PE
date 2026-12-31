@@ -41,8 +41,8 @@ tasks() { :
 # run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/demo_hotswap.md)
 # run board             # 10 s      | python board | build the image of the example EXAMPLE, copy it to the demo board, run it (never run on a board yet)
 # == verification
-# run software          # not timed | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
-# run system-tests      # not timed | python suite | the whole chip, RTL against the simulator in every clock (MODULE=test_uart: only that file)
+# run software          # 40 min    | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
+# run system-tests      # 20 min    | python suite | the whole chip, RTL against the simulator in every clock (MODULE=test_uart: only that file)
 # run block-tests       # 15 s a block | python suite | each RTL block alone (MODULE=jspe_fifo: only that one)
 # run lint              # 10 s      | python suite | Verilator warnings, and no latch and no loop in the structure
 # run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
