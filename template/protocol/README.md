@@ -21,6 +21,7 @@ Answer these before writing code; each answer becomes a line of the program or o
 |---|---|
 | Wire format | levels, idle state, bit order, bit time and its tolerance, with the section of the specification |
 | Pins and engines | which pad is p0, p1, ...; push-pull or open drain; one engine or two |
+| Budget | memory words, FIFO use, clock; what it must run next to ([what the others use](../../docs/budgets.md)) |
 | Program | clocks per bit at 50 MHz; what must happen between two edges, and how long it may take |
 | Tests | what the partner sends and must receive, including one error case |
 
@@ -62,6 +63,8 @@ tx:     pull  S                 ; byte into the shifter
 | a clocked protocol | two pins in one instruction, `p0 <- 1, p1 <- out`; see [spi_ctrl.s](../../docs/spec/programs/spi_ctrl.s) |
 | a bus that several devices pull low | `od` pads: `pK <- 0` pulls low, `pK <- 1` lets go; see [i2c_ctrl.s](../../docs/spec/programs/i2c_ctrl.s) |
 | a CRC | the LFSR; see [uart_gap.s](../../docs/spec/programs/uart_gap.s). One program at a time |
+
+The header has a `budget` line and a warning. Keep both, with your numbers: the next reader decides from them whether your program fits next to another one. Then run `./cleo.sh fit <name> <the other one>`.
 
 ## 3. Simulator test
 
