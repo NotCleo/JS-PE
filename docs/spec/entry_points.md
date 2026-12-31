@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 133.** Everything meant for a user has a task: 71 scripts and board examples, 46 make targets, 16 workflows.
+- **Reachable: 134.** Everything meant for a user has a task: 72 scripts and board examples, 46 make targets, 16 workflows.
 - **Internal: 52.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -12,7 +12,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | File | Task |
 |---|---|
 | [diagrams/gen/check.py](../../diagrams/gen/check.py) | `docs` |
-| [diagrams/gen/run.py](../../diagrams/gen/run.py) | `diagrams` |
+| [diagrams/gen/run.py](../../diagrams/gen/run.py) | `diagrams`, `refresh-docs` |
 | [diagrams/gen/spice.py](../../diagrams/gen/spice.py) | `spice` |
 | [fpga/formal/run.py](../../fpga/formal/run.py) | `fpga` |
 | [fpga/sim/run.py](../../fpga/sim/run.py) | `fpga` |
@@ -34,34 +34,35 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [host/examples/ws2812.py](../../host/examples/ws2812.py) | `board` |
 | [host/scenario.py](../../host/scenario.py) | `scenario` |
 | [scripts/area.py](../../scripts/area.py) | `area` |
-| [scripts/budgets.py](../../scripts/budgets.py) | `budgets` |
-| [scripts/ci_stats.py](../../scripts/ci_stats.py) | `docs`, `regenerate` |
+| [scripts/budgets.py](../../scripts/budgets.py) | `budgets`, `refresh-docs` |
+| [scripts/ci_stats.py](../../scripts/ci_stats.py) | `docs`, `refresh-docs` |
 | [scripts/cycles.py](../../scripts/cycles.py) | `cycle-tables` |
 | [scripts/diagrams/bench.py](../../scripts/diagrams/bench.py) | `diagrams` |
 | [scripts/diagrams/hotswap.py](../../scripts/diagrams/hotswap.py) | `demo-hotswap` |
 | [scripts/diagrams/lm75_read.py](../../scripts/diagrams/lm75_read.py) | `diagrams` |
 | [scripts/doc_lint.py](../../scripts/doc_lint.py) | `docs` |
 | [scripts/equiv.py](../../scripts/equiv.py) | `equiv` |
-| [scripts/files_index.py](../../scripts/files_index.py) | `docs`, `regenerate` |
+| [scripts/files_index.py](../../scripts/files_index.py) | `docs`, `refresh-docs` |
 | [scripts/fit.py](../../scripts/fit.py) | `fit` |
-| [scripts/formal_prog.py](../../scripts/formal_prog.py) | `docs`, `regenerate` |
+| [scripts/formal_prog.py](../../scripts/formal_prog.py) | `docs`, `refresh-docs` |
 | [scripts/fresh_clone_check.sh](../../scripts/fresh_clone_check.sh) | `fresh-clone` |
 | [scripts/gds_file.py](../../scripts/gds_file.py) | `delay-test`, `power` |
 | [scripts/gl_netlist.py](../../scripts/gl_netlist.py) | `netlist-test` |
 | [scripts/hardcaml_equiv.sh](../../scripts/hardcaml_equiv.sh) | `hardcaml` |
 | [scripts/hardcaml_sim.sh](../../scripts/hardcaml_sim.sh) | `hardcaml-sim` |
 | [scripts/ir_drop.sh](../../scripts/ir_drop.sh) | `ir-drop` |
-| [scripts/isa_card.py](../../scripts/isa_card.py) | `docs`, `regenerate` |
+| [scripts/isa_card.py](../../scripts/isa_card.py) | `docs`, `refresh-docs` |
 | [scripts/margin.py](../../scripts/margin.py) | `margin` |
 | [scripts/mutate.py](../../scripts/mutate.py) | `mutation` |
 | [scripts/neteq.py](../../scripts/neteq.py) | `netlist-proof` |
+| [scripts/page_numbers.py](../../scripts/page_numbers.py) | `docs`, `refresh-docs` |
 | [scripts/pio_check_pico.py](../../scripts/pio_check_pico.py) | `pio-check` |
 | [scripts/pio_check_xemu.py](../../scripts/pio_check_xemu.py) | `pio-check` |
 | [scripts/power_sta.sh](../../scripts/power_sta.sh) | `power` |
 | [scripts/power_table.py](../../scripts/power_table.py) | `power` |
-| [scripts/program_sizes.py](../../scripts/program_sizes.py) | `docs`, `regenerate` |
+| [scripts/program_sizes.py](../../scripts/program_sizes.py) | `docs`, `refresh-docs` |
 | [scripts/program_tests.py](../../scripts/program_tests.py) | `run-protocol` |
-| [scripts/repo_tree.py](../../scripts/repo_tree.py) | `regenerate` |
+| [scripts/repo_tree.py](../../scripts/repo_tree.py) | `refresh-docs` |
 | [scripts/scn_load.py](../../scripts/scn_load.py) | `docs` |
 | [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | `sigrok` |
 | [scripts/tutorial_check.py](../../scripts/tutorial_check.py) | `docs` |

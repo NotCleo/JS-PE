@@ -140,12 +140,12 @@ These are the parts of the process we built for this project, or that go beyond 
 
 | Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 245 pass | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52781676730) |
+| Assembler and simulator tests | 4 335 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
 | The 704 slow ones | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
-| RTL system tests against the simulator | 193 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
-| RTL block tests | 65 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
+| RTL system tests against the simulator | 217 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
+| RTL block tests | 65 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
 | Random programs on the whole chip | 200 seeds, 27.9 million clocks, no difference | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
-| Formal, 15 blocks | 232 properties proven | [verify run](https://github.com/NotCleo/JS-PE/actions/runs/52238849266) |
+| Formal, 15 blocks | 232 properties proven | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
 | All system tests on the final netlist | 193 pass | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
 | Netlist against RTL | 2 691 + 18 functions proven equal | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) |
 | Slow-corner delays | 10 of 10 tests, no violation | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |

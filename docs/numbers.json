@@ -1,0 +1,502 @@
+{
+ "sys": {
+  "value": 217,
+  "shown": "217",
+  "from": "test functions in test/ and sw/tests/"
+ },
+ "unit": {
+  "value": 65,
+  "shown": "65",
+  "from": "test functions in test/ and sw/tests/"
+ },
+ "trial": {
+  "value": 15,
+  "shown": "15",
+  "from": "test functions in test/ and sw/tests/"
+ },
+ "tests": {
+  "value": 4335,
+  "shown": "4 335",
+  "from": "test functions in test/ and sw/tests/"
+ },
+ "slow": {
+  "value": 716,
+  "shown": "716",
+  "from": "test functions in test/ and sw/tests/"
+ },
+ "props": {
+  "value": 232,
+  "shown": "232",
+  "from": "formal/RESULTS.md"
+ },
+ "covers": {
+  "value": 329,
+  "shown": "329",
+  "from": "formal/RESULTS.md"
+ },
+ "blocks": {
+  "value": 15,
+  "shown": "15",
+  "from": "formal/RESULTS.md"
+ },
+ "mut": {
+  "value": 332,
+  "shown": "332",
+  "from": "formal/RESULTS.md"
+ },
+ "mut_ok": {
+  "value": 327,
+  "shown": "327",
+  "from": "formal/RESULTS.md"
+ },
+ "mut_eq": {
+  "value": 5,
+  "shown": "5",
+  "from": "formal/RESULTS.md"
+ },
+ "pp": {
+  "value": 15,
+  "shown": "15",
+  "from": "formal/RESULTS.md"
+ },
+ "pc": {
+  "value": 15,
+  "shown": "15",
+  "from": "formal/RESULTS.md"
+ },
+ "pm": {
+  "value": 26,
+  "shown": "26",
+  "from": "formal/RESULTS.md"
+ },
+ "pm_ok": {
+  "value": 25,
+  "shown": "25",
+  "from": "formal/RESULTS.md"
+ },
+ "pm_eq": {
+  "value": 1,
+  "shown": "1",
+  "from": "formal/RESULTS.md"
+ },
+ "programs": {
+  "value": 112,
+  "shown": "112",
+  "from": "docs/spec/programs/*.s of the submitted set"
+ },
+ "dl": {
+  "value": 118,
+  "shown": "118",
+  "from": "docs/spec/programs/*.s of the submitted set"
+ },
+ "dl_prog": {
+  "value": 44,
+  "shown": "44",
+  "from": "docs/spec/programs/*.s of the submitted set"
+ },
+ "dl_none": {
+  "value": 68,
+  "shown": "68",
+  "from": "docs/spec/programs/*.s of the submitted set"
+ },
+ "clk": {
+  "value": 72,
+  "shown": "72",
+  "from": "the same programs and host/image_rules.py"
+ },
+ "clk_free": {
+  "value": 40,
+  "shown": "40",
+  "from": "the same programs and host/image_rules.py"
+ },
+ "clk_time": {
+  "value": 21,
+  "shown": "21",
+  "from": "the same programs and host/image_rules.py"
+ },
+ "clk_none": {
+  "value": 19,
+  "shown": "19",
+  "from": "the same programs and host/image_rules.py"
+ },
+ "sweep": {
+  "value": 104,
+  "shown": "104",
+  "from": "sw/tests/test_sweep.py, test_sweep_trial.py"
+ },
+ "dl_sweep": {
+  "value": 65,
+  "shown": "65",
+  "from": "sw/tests/test_sweep.py, test_sweep_trial.py"
+ },
+ "gens": {
+  "value": 87,
+  "shown": "87",
+  "from": "sw/tests/test_rnd.py"
+ },
+ "gen_prog": {
+  "value": 84,
+  "shown": "84",
+  "from": "sw/tests/test_rnd.py"
+ },
+ "rows": {
+  "value": 130,
+  "shown": "130",
+  "from": "docs/05_protocols.md 7.1"
+ },
+ "scn": {
+  "value": 303,
+  "shown": "303",
+  "from": "docs/scenarios/"
+ },
+ "scn_rtl": {
+  "value": 23,
+  "shown": "23",
+  "from": "docs/scenarios/"
+ },
+ "wl": {
+  "value": 55,
+  "shown": "55",
+  "from": "docs/scenarios/"
+ },
+ "wl_load": {
+  "value": 1,
+  "shown": "1",
+  "from": "docs/scenarios/"
+ },
+ "wl_scn": {
+  "value": 286,
+  "shown": "286",
+  "from": "docs/scenarios/"
+ },
+ "images": {
+  "value": 293,
+  "shown": "293",
+  "from": "scripts/scn_load.py check"
+ },
+ "diagrams": {
+  "value": 69,
+  "shown": "69",
+  "from": "diagrams/README.md"
+ },
+ "instr": {
+  "value": 67,
+  "shown": "67",
+  "from": "sw/gen_isa.py --check"
+ },
+ "undef": {
+  "value": 3416,
+  "shown": "3 416",
+  "from": "sw/gen_isa.py --check"
+ },
+ "modules": {
+  "value": 19,
+  "shown": "19",
+  "from": "src/"
+ },
+ "cells": {
+  "value": 33473,
+  "shown": "33 473",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "cells_um2": {
+  "value": 451751,
+  "shown": "451 751",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "ffs": {
+  "value": 2573,
+  "shown": "2 573",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "sram": {
+  "value": 45309,
+  "shown": "45 309",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "util": {
+  "value": "41.1",
+  "shown": "41.1",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "util_std": {
+  "value": "38.8",
+  "shown": "38.8",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "die": {
+  "value": 1225260,
+  "shown": "1 225 260",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "core": {
+  "value": 1208170,
+  "shown": "1 208 170",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "placed": {
+  "value": 497060,
+  "shown": "497 060",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "holdbuf": {
+  "value": 3206,
+  "shown": "3 206",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "repair": {
+  "value": 8096,
+  "shown": "8 096",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "wire": {
+  "value": 1443627,
+  "shown": "1 443 627",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "wire_max": {
+  "value": 990,
+  "shown": "990",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "vias": {
+  "value": 213703,
+  "shown": "213 703",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "p_flow": {
+  "value": "10.86",
+  "shown": "10.86",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "i_flow": {
+  "value": "9.05",
+  "shown": "9.05",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "ir_flow": {
+  "value": "0.38",
+  "shown": "0.38",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_slow": {
+  "value": "2.061",
+  "shown": "2.061",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_slow2": {
+  "value": "2.06",
+  "shown": "2.06",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_r2r_slow": {
+  "value": "2.061",
+  "shown": "2.061",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_slow": {
+  "value": "0.601",
+  "shown": "0.601",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_slow2": {
+  "value": "0.60",
+  "shown": "0.60",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_r2r_slow": {
+  "value": "0.601",
+  "shown": "0.601",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_typ": {
+  "value": "6.195",
+  "shown": "6.195",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_typ2": {
+  "value": "6.19",
+  "shown": "6.19",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_r2r_typ": {
+  "value": "8.615",
+  "shown": "8.615",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_typ": {
+  "value": "0.283",
+  "shown": "0.283",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_typ2": {
+  "value": "0.28",
+  "shown": "0.28",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_r2r_typ": {
+  "value": "0.283",
+  "shown": "0.283",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_fast": {
+  "value": "6.046",
+  "shown": "6.046",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_fast2": {
+  "value": "6.05",
+  "shown": "6.05",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "setup_r2r_fast": {
+  "value": "9.573",
+  "shown": "9.573",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_fast": {
+  "value": "0.102",
+  "shown": "0.102",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_fast2": {
+  "value": "0.10",
+  "shown": "0.10",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "hold_r2r_fast": {
+  "value": "0.102",
+  "shown": "0.102",
+  "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
+ },
+ "gl": {
+  "value": 193,
+  "shown": "193",
+  "from": "run 52238805297: system tests on the netlist of the finished layout"
+ },
+ "gl_x_fail": {
+  "value": 3,
+  "shown": "3",
+  "from": "run 52247960300: of them, failing when every register starts unknown (X)"
+ },
+ "slow_run": {
+  "value": 704,
+  "shown": "704",
+  "from": "run 52247960300: slow simulator tests in the last full run"
+ },
+ "sigrok": {
+  "value": 373,
+  "shown": "373",
+  "from": "make sigrok, docs/08_verification.md section 14: captures given to sigrok's decoders"
+ },
+ "sigrok_ok": {
+  "value": 361,
+  "shown": "361",
+  "from": "make sigrok, docs/08_verification.md section 14: of them, decoded as sent"
+ },
+ "neteq": {
+  "value": 2691,
+  "shown": "2 691",
+  "from": "run 52238815277: functions of the netlist proven equal to the RTL"
+ },
+ "neteq_reset": {
+  "value": 18,
+  "shown": "18",
+  "from": "run 52238815277: more, equal after one reset clock"
+ },
+ "sdf_tests": {
+  "value": 10,
+  "shown": "10",
+  "from": "run 52238810741: tests with the delays of the layout"
+ },
+ "p_idle": {
+  "value": "10.78",
+  "shown": "10.78",
+  "from": "run 52238820059: power, typical corner, idle, 50 MHz, mW"
+ },
+ "p_idle_slow": {
+  "value": "8.72",
+  "shown": "8.72",
+  "from": "run 52238820059: the same, slow corner"
+ },
+ "p_idle_fast": {
+  "value": "13.39",
+  "shown": "13.39",
+  "from": "run 52238820059: the same, fast corner"
+ },
+ "p_busy": {
+  "value": "11.32",
+  "shown": "11.32",
+  "from": "run 52238820059: power, typical corner, UART and SPI on three engines, 50 MHz, mW"
+ },
+ "p_busy_slow": {
+  "value": "9.11",
+  "shown": "9.11",
+  "from": "run 52238820059: the same, slow corner"
+ },
+ "p_busy_fast": {
+  "value": "14.07",
+  "shown": "14.07",
+  "from": "run 52238820059: the same, fast corner"
+ },
+ "p_eth": {
+  "value": "8.76",
+  "shown": "8.76",
+  "from": "run 52238820059: power, typical corner, 10BASE-T receive, 40 MHz, mW"
+ },
+ "p_eth_slow": {
+  "value": "7.08",
+  "shown": "7.08",
+  "from": "run 52238820059: the same, slow corner"
+ },
+ "p_eth_fast": {
+  "value": "10.90",
+  "shown": "10.90",
+  "from": "run 52238820059: the same, fast corner"
+ },
+ "ir_vpwr": {
+  "value": "0.805",
+  "shown": "0.805",
+  "from": "run 52238805297: largest drop on VPWR, fed by Tiny Tapeout's straps, mV"
+ },
+ "ir_vgnd": {
+  "value": "0.595",
+  "shown": "0.595",
+  "from": "run 52238805297: largest drop on VGND, same case, mV"
+ },
+ "ir_both": {
+  "value": "1.371",
+  "shown": "1.371",
+  "from": "run 52238805297: both nets at one cell, same case, mV"
+ },
+ "ir_edge_vpwr": {
+  "value": "5.909",
+  "shown": "5.909",
+  "from": "run 52238805297: largest drop on VPWR, fed at one die edge only, mV"
+ },
+ "ir_edge_vgnd": {
+  "value": "4.983",
+  "shown": "4.983",
+  "from": "run 52238805297: largest drop on VGND, same case, mV"
+ },
+ "ir_edge_both": {
+  "value": "10.831",
+  "shown": "10.831",
+  "from": "run 52238805297: both nets at one cell, same case, mV"
+ },
+ "sigrok_bad": {
+  "value": 12,
+  "shown": "12",
+  "from": "docs/ci/results.yaml"
+ },
+ "gl_x": {
+  "value": 190,
+  "shown": "190",
+  "from": "docs/ci/results.yaml"
+ },
+ "i_peak": {
+  "value": "10.66",
+  "shown": "10.66",
+  "from": "docs/ci/results.yaml"
+ }
+}

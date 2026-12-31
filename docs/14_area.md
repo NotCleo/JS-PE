@@ -13,6 +13,8 @@ Sources: the metrics of the GDS run in [files/06_FLOW_SCRIPTS](../files/06_FLOW_
 
 ## 1. Result
 
+<!-- area-result:begin -->
+
 | Item | Value |
 |---|---|
 | Tiles | 8x4 |
@@ -23,20 +25,26 @@ Sources: the metrics of the GDS run in [files/06_FLOW_SCRIPTS](../files/06_FLOW_
 | Placed total | 497 060 µm² = **41.1 %** of the core (limit 60 %, D051); standard cells alone 38.8 % |
 | Wire | 1 443 627 µm in total, longest net 990 µm, 213 703 vias |
 
+<!-- area-result:end -->
+
 Source: [final gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297).
 
 ## 2. Cells by kind
+
+<!-- area-kinds:begin -->
 
 | Kind | Cells | Area µm² |
 |---|---|---|
 | Logic, more than one input | 21 456 | 216 494 |
 | Flip-flops | 2 573 | 126 048 |
 | Timing repair buffers | 8 096 | 92 308 |
-| Clock buffers and inverters | 446 | 11 918 |
+| Clock buffers and inverters | 446 | 11 919 |
 | Inverters and one buffer | 892 | 4 928 |
 | Antenna cells | 10 | 54 |
 | **Standard cells** | **33 473** | **451 751** |
 | Fill and decap cells | 74 055 | 709 341 |
+
+<!-- area-kinds:end -->
 
 - 3 206 of the timing repair buffers fix hold; none fixes setup.
 - Fill and decap cells take the empty sites; they hold no logic and are not in the placed total ([files/21_FILLER_DECAP_INSERTION](../files/21_FILLER_DECAP_INSERTION/README.md)).
