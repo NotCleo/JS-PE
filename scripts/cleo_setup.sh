@@ -63,7 +63,7 @@ machine() {
   case $SUDO in '') su="not needed, you are root" ;; none) su="not found" ;; *) if sudo -n true 2> /dev/null; then su="yes, without a password"; else su="yes, asks for a password"; fi ;; esac
   printf '%s\n' "This machine" \
     "  system           ${OSNAME:-unknown}, $CPU$(grep -qi microsoft /proc/version 2> /dev/null && echo ', in WSL')" \
-    "  CPUs, memory     $(cpus) CPUs, $(gigabytes "$(memory_mb)") GB, so $J jobs at a time" \
+    "  CPUs, memory     $(cpus) CPUs, $(gigabytes "$(memory_mb)") GB, parallel jobs: $J" \
     "  free disk here   $(free_gb) GB" \
     "  Python           $py" \
     "  package manager  ${PM:-none that this script knows}" \
