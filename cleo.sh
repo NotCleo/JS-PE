@@ -80,7 +80,7 @@ tasks() { :
 # run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
 # run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/timing.md
 # run cycle-tables      # not timed | python       | record and measure every scenario again for docs/timing.md
-# run fresh-clone       # 2 min     | python suite | clone this commit and run every quick command of the guide in the clone
+# run fresh-clone       # 1 min     | python suite | clone this commit and run every quick command of the guide in the clone
 # run clean             # 1 s       | -            | remove simulation output, logs and build/ (the setup stays)
 }
 
