@@ -100,9 +100,12 @@ class FourBench(CUBench):
             assert not m & c.uio_oe, "uio contention"
             uio = uio & ~m & 0xFF | v & m
         ui = 0x80 & self.line.level(t + 1 - 1e-6) << 7 | self.hl.level(c) << 3
-        if self.rec is not None:
-            self.rec.append((ui, uio, c.uo, c.uio_out, c.uio_oe))
         return ui, uio
+
+    def saw(self, ui, uio):
+        if self.rec is not None:
+            c = self.chip
+            self.rec.append((ui, uio, c.uo, c.uio_out, c.uio_oe))
 
 
 def alone(name, e, defs, rec, t0, slot0, writes):

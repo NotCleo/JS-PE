@@ -12,6 +12,7 @@ import sys
 import cocotb
 
 from test_uart import Bench, img_of                                  # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from test_ws2812 import nbench                                       # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host"))
@@ -35,7 +36,7 @@ async def test_meas_r_meter_freq(dut):
     b = await nbench(dut, 701, cls=MeasBench)
     await b.load(img_of(["meter", "freq"], **{"freq.s:ENG": 1, "freq.s:ORG": 40, "freq.s:GATE": 20000}))
     b.clear()
-    highs = [1, 1976, 1000, 500] * 6
+    highs = [1 + SLACK, 1976, 1000, 500] * 6                          # a pulse of one clk may fall between two samples
     t, edges, phases = b.now + 100.3, [], []
     for h in highs:
         edges += [(t, 1), (t + h, 0)]
@@ -45,7 +46,7 @@ async def test_meas_r_meter_freq(dut):
     b.edges = edges
     await b.run(int(t - b.now) + 21000)
     got = measure.meter(b.stream(0))[:len(phases)]
-    assert len(got) == len(phases) and all(p[2] is None and abs(p[1] - d) <= 1 for p, d in zip(got, phases)), got
+    assert len(got) == len(phases) and all(p[2] is None and abs(p[1] - d) <= 1 + SLACK for p, d in zip(got, phases)), got
     assert [p[0] for p in got] == [1, 0] * len(highs)
     win = measure.freq(b.stream(1))
     assert len(win) >= 2 and all(not lost and 9 <= n <= 11 for n, lost in win[:-1]), win

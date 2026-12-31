@@ -388,7 +388,7 @@ All figures are from simulation: there is no silicon yet, and no hardware result
 | Errors detected | Framing, parity, overrun, break, noise | DONE framing/parity/break/overrun (OVR) · DONE noise flag (uart_maj.s) |
 | Break | TX: line low ≥ 1 frame (LIN: ≥ 13 bits); RX: detect | DONE detect (0x00 + framing event) · DONE detect by length (uart_brk.s) · DONE generate 1–255 bit times (uart_frm.s, uart_hd.s) and in the `FAULTS = 1` build |
 | Inter-frame gap / RX idle timeout | Programmable delay; timeout after N idle bits | DONE gap after a frame (uart_frm.s `GAP`) · DONE RX idle timeout after N bit times (uart_gap.s) |
-| Autobaud | Measure start bit, or sync on 0x55 / 0x7F | DONE (0x55, 300 baud–1 Mbaud, I) |
+| Autobaud | Measure start bit, or sync on 0x55 / 0x7F | DONE (0x55, 300 baud–1 Mbaud, I; 115.2 kbaud–1 Mbaud also R) |
 | 9-bit multiprocessor | Address mark bit, own-address match, wake on address | DONE 9-bit frames · DONE own-address / broadcast match, silent until addressed (uart_md.s) |
 | FIFOs | RX/TX FIFOs, thresholds | DONE (4-entry link FIFOs per engine, host link back-pressure) |
 | Physical layers | TTL, RS-232 (external levels), RS-485/422 with driver-enable (DE) pin timing, IrDA SIR (3/16 pulse) | DONE TTL · DONE RS-485 DE control (uart_frm.s `LEAD` / `TAIL`) · DONE IrDA SIR (irda_tx.s, irda_rx.s) · external transceivers, untested on hardware |
@@ -1488,7 +1488,7 @@ Scenario files, all passing on the ISS with `make scenario S=<file>` ([scenarios
 | i2c_ctrl (E0) + i2c_tgt (E1) on one bus | E0, E1 | `test_ctrl_tgt_two_engines` in [test/test_i2c.py](../test/test_i2c.py) (R) |
 | manchester TX → RX loop-back | E0, E1 | `test_m4_loopback` in [test/test_manchester.py](../test/test_manchester.py) (R) |
 | can.s alone (both engines) | E_RX, E_TX | [test/test_can.py](../test/test_can.py) (R, G) |
-| MON1: spi_ctrl ↔ spi_tgt + spi_mon; uart_tx → uart_rx + uart_mon (both lines); i2c_ctrl + i2c_mon | E0–E3 / E0–E3 / E0–E1 | [sw/tests/test_mon1.py](../sw/tests/test_mon1.py) (I) |
+| MON1: spi_ctrl ↔ spi_tgt + spi_mon; uart_tx → uart_rx + uart_mon (both lines); i2c_ctrl + i2c_mon | E0–E3 / E0–E3 / E0–E1 | [sw/tests/test_mon1.py](../sw/tests/test_mon1.py) (I), UART and I2C between two models: [test/test_rows.py](../test/test_rows.py) (R) |
 | spi_mon at 12.5 MHz, modes 0 and 3 | E0, E1 | [test/test_monitor.py](../test/test_monitor.py) (R) |
 | meter + freq on the same input (`freq.s:ENG=1`, `freq.s:ORG=40`) | E0, E1 | [test/test_measure.py](../test/test_measure.py) (R) |
 | usb_ls.s alone (both engines) | E0, E1 | [test/test_usb_ls.py](../test/test_usb_ls.py) (R), [sw/tests/test_usb_enum.py](../sw/tests/test_usb_enum.py) (I) |

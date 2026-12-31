@@ -75,6 +75,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [test_trial_em4100.py](test_trial_em4100.py) | 3 | EM4100, drawn for the flexibility trial |
 | [test_trial_qi.py](test_trial_qi.py) | 3 | Qi backchannel, drawn for the flexibility trial |
 | [test_trial_maple.py](test_trial_maple.py) | 3 | SEGA Maple, drawn for the flexibility trial |
+| [test_rows.py](test_rows.py) | 14 | five protocol rows that had run on the simulator only: autobaud, USB edges,<br>JTAG-to-SWD, PS/2 commands and errors; a full stream of a stopped engine;<br>UART and I2C monitors between two models |
 | [test_slow_host.py](test_slow_host.py) | 5 | the trial programs behind a host that is slow |
 | [jspe_arb/test_jspe_arb.py](unit/jspe_arb/test_jspe_arb.py) | 9 | block test: who may read the program memory |
 | [jspe_engine/test_jspe_engine.py](unit/jspe_engine/test_jspe_engine.py) | 12 | block test: an engine against recorded runs of the simulator |
@@ -86,11 +87,13 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 | [jspe_pins/test_jspe_pins.py](unit/jspe_pins/test_jspe_pins.py) | 7 | block test: input filter and output pads |
 | [jspe_sig/test_jspe_sig.py](unit/jspe_sig/test_jspe_sig.py) | 8 | block test: the shared flags |
 | [cycles_rtl.py](cycles_rtl.py) | 6 | cycle counts of five scenarios, RTL against simulator;<br>`make cycles-rtl` |
+| [long_echo_rtl.py](long_echo_rtl.py) | 3 | 100 KB through an echo program at each link rate, in Verilator;<br>`make long-echo` |
+| [edge_delay.py](edge_delay.py) |  | delays input edges at random by one clock; `make edge-delay` |
 | [real_rate_rtl.py](real_rate_rtl.py) | 2 | EM4100 and Qi at their real bit rate; `make real-rate` |
 | [interop_openocd.py](interop_openocd.py) | 3 | OpenOCD debugs through the simulated pads; `make interop` |
 | [interop_usbip.py](interop_usbip.py) |  | Linux detects the USB device of the simulator; `make interop-usbip` |
 | [interop_usbip_rtl.py](interop_usbip_rtl.py) | 1 | the same with the RTL; `make interop-usbip-rtl` |
-| [interop_arp_rtl.py](interop_arp_rtl.py) | 1 | Linux resolves the chip's address over Ethernet;<br>`make interop-arp-rtl` |
+| [interop_arp_rtl.py](interop_arp_rtl.py) | 1 | Linux resolves the chip's address over Ethernet and pings it;<br>`make interop-arp-rtl` |
 | [power_gl.py](power_gl.py) | 3 | activity of the netlist for the power figures; `make power-vcd` |
 | [power_replay.py](power_replay.py) | 1 | replays recorded workloads on the netlist; `make power-replay` |
 | [sigrok_hook.py](sigrok_hook.py) |  | records the pads for sigrok |

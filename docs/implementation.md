@@ -228,14 +228,14 @@ How exact a UART has to be:
 | Workflow | Runs on | Checks | Typical time |
 |---|---|---|---|
 | [test](../.github/workflows/test.yaml) | push that touches RTL, tests or<br>tools | system tests in lockstep with the<br>simulator, block tests | 12 to 15 min |
-| [verify](../.github/workflows/verify.yaml) | push that touches RTL, tools or<br>proofs | software tests, all proofs, equivalence<br>with the frozen RTL | 25 to 38 min |
+| [verify](../.github/workflows/verify.yaml) | push that touches RTL, tools or<br>proofs | software tests, all proofs, equivalence<br>with the frozen RTL, `host/` under MicroPython | 25 to 38 min |
 | [gds](../.github/workflows/gds.yaml) | push that touches<br>`src/` or `info.yaml`, or by hand | layout, precheck, gate-level tests,<br>viewer page | 1 h 40 min to 2 h 15 min |
 | [sdf](../.github/workflows/sdf.yaml) | push that touches its scripts, or<br>by hand | gate level with slow-corner and<br>fast-corner delays | 2 h 20 min to 5 h 20 min |
 | [neteq](../.github/workflows/neteq.yaml) | push that touches its scripts, or<br>by hand | final netlist equals RTL, 20 planted<br>errors | 4 to 9 min |
 | [power](../.github/workflows/power.yaml) | push that touches its scripts, or<br>by hand | power from simulated activity at three<br>corners | 10 to 23 min |
 | [irdrop](../.github/workflows/irdrop.yaml) | push that touches its scripts, or<br>by hand | IR drop of the final layout, three ways<br>to feed the tile | about 4 min |
-| [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, gate level<br>with three seeds | 1 h 30 min to 2 h 10 min |
-| [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP | 8 to 19 min |
+| [full](../.github/workflows/full.yaml) | weekly, or by hand | slow tests, random programs, 100 KB echo,<br>gate level with three seeds | 1 h 30 min to 2 h 10 min |
+| [interop](../.github/workflows/interop.yaml) | pull request, main | OpenOCD, Linux USB/IP, Linux ARP and `ping` | 8 to 19 min |
 | [hardcaml](../.github/workflows/hardcaml.yaml) | pull request, main | the Hardcaml port equals the RTL, 57<br>planted errors, three system tests | 4 to 11 min |
 | [docs](../.github/workflows/docs.yaml) | every push | links, counts, cited runs, generated<br>tables, the datasheet, quick tasks of<br>[cleo.sh](../cleo.sh) | about 1 min |
 | [spice](../.github/workflows/spice.yaml) | push that touches the circuits or<br>the wiring page | every external circuit in ngspice<br>against its calculation | about 1 min |
@@ -259,7 +259,7 @@ Every part is a machine of its own, and one summary job fails when a part fails 
 | full | gate level from unknown states | 6 parts |
 | hardcaml | equivalence | 6 cases: blocks, two memory builds, three with planted errors |
 | hardcaml | simulation | 3 tests |
-| interop | outside software | 3 jobs: OpenOCD and USB/IP client, Linux USB, Linux ARP |
+| interop | outside software | 3 jobs: OpenOCD and USB/IP client, Linux USB, Linux ARP and `ping` |
 | workspace | Docker image and guide | amd64 and arm64, plus native Ubuntu and the dev container |
 
 ### What is cached

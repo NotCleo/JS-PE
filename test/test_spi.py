@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
 from test_uart import Bench, img_of, ESC, GL, MEM_WORDS                       # noqa: E402 (sets sys.path)
+from edge_delay import SLACK                                          # noqa: E402
 from models import SpiController, SpiTargetOnline, spi_ctrl_check, pad_levels   # noqa: E402
 from jspe_asm import assemble_text                                              # noqa: E402
 import sigrok_hook as sg                                                        # noqa: E402
@@ -146,7 +147,7 @@ async def ctrl_load(b, cfg):
     await b.run(20)
 
 
-async def ctrl_xfers(b, cfg, xfers, delay=1.0, tw=None, late=None, check=True):
+async def ctrl_xfers(b, cfg, xfers, delay=1.0 - SLACK, tw=None, late=None, check=True):
     # queue the transfers back to back (late = (clk, k): words from index k of the first transfer sent clk later);
     # the target model answers tw. Returns (checker windows, host words, target words sent)
     wl, lsb = cfg["WL"], bool(cfg["LSB"])
@@ -286,6 +287,8 @@ async def test_sc3_answer_window(dut):
         await ctrl_load(b, cfg)
         tw = [[0x55, 0xAA, 0x5A, 0xA5]]
         for ns, ok in ((0, True), (35, True), (49, True), (51, False), (70, False)):
+            if SLACK and 30 <= ns < 50:                               # one clock of the window is gone: either way
+                continue
             tr, got, flat = await ctrl_xfers(b, cfg, [[1, 2, 3, 4]], delay=(ns + 10) / 20.0, tw=tw, check=False)
             assert (got == flat) == ok, (mode, ns, got, flat)
 
@@ -330,14 +333,14 @@ def drive_check(oe_ch, wins):
         return oe_ch[k][1] if k >= 0 else 0
     for k, (lo, hi) in enumerate(wins):
         nxt = wins[k + 1][0] if k + 1 < len(wins) else hi + 40
-        on = max(lo, wins[k - 1][1] + 21 if k else lo) + 4
+        on = max(lo, wins[k - 1][1] + 21 if k else lo) + 4 + SLACK
         if hi > on:
             bad = [e for e in oe_ch[1:] if on < e[0] < hi]
             assert not bad, ("MISO oe changes while CS is low", lo, hi, bad)
             assert oe_at(on) == 1, ("MISO not driven 4 clk after CS fell", lo)
-        bad = [e for e in oe_ch[1:] if hi + 9 < e[0] < nxt]
+        bad = [e for e in oe_ch[1:] if hi + 9 + SLACK < e[0] < nxt]
         assert not bad, ("MISO oe changes while CS is high", lo, hi, nxt, bad)
-        assert oe_at(hi + 9) == 0 and (k or oe_at(lo - 1e-6) == 0), ("MISO not released 9 clk after CS rose", hi)
+        assert oe_at(hi + 9 + SLACK) == 0 and (k or oe_at(lo - 1e-6) == 0), ("MISO not released 9 clk after CS rose", hi)
 
 
 def margins(x, miso):
@@ -367,7 +370,7 @@ async def tgt_run(b, bus, want, T=None):
         assert got == w, (got, w, x.T, x.mode)
         if T in SETUP_NS and len(w) > 1:
             su, ho = margins(x, miso)
-            assert su >= SETUP_NS[T] - 1e-6 and ho >= 60, ("MISO setup / hold ns", su, ho, T)
+            assert su >= SETUP_NS[T] - 20 * SLACK - 1e-6 and ho >= 60, ("MISO setup / hold ns", su, ho, T)
     drive_check(b.lv(2, t0, lambda o, oe: oe >> 2 & 1), [w for w in bus.windows() if w[0] > t0])
     assert b.notes() == [] and not any(g.ovr for g in b.chip.eng), b.notes()
     b.partner = None
@@ -486,7 +489,7 @@ async def test_st4_st5_shared_bus(dut):
         # another device's transfer: SCK at 10 clk, MOSI toggling, CS high
         t += 40
         other = (t, t + 160)
-        y = bus.add(SpiController(T, mode, [3, 0, 0], phase=0.25, t0=t + 200, cs_setup=7.0 - lead))
+        y = bus.add(SpiController(T, mode, [3, 0, 0], phase=0.25, t0=t + 200, cs_setup=7.0 + SLACK - lead))
         want.append((y, [0] + TAB[3:5]))
         for a, z in gaps:
             p = a + 0.5
@@ -555,7 +558,7 @@ async def test_st2_cs_high_min(dut):
             await tgt_run(b, bus, want, 12.5)
             oe = b.lv(2, t0, lambda o, oe: oe >> 2 & 1)
             d = [min(e[0] for e in oe if e[1] == 1 and e[0] >= x.cs_lo) - x.cs_lo for x in pairs]
-            assert max(d) <= (4 if h == 21 else 25 - h), (mode, h, d)
+            assert max(d) <= (4 if h == 21 else 25 - h) + SLACK, (mode, h, d)
             if h == 20 and mode == 0:
                 assert max(d) > 4, d
             cocotb.log.info("ST2 CS high %d clk mode %d: MISO driven %s clk after CS fall", h, mode, d)

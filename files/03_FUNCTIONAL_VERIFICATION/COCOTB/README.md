@@ -8,12 +8,12 @@
 
 | File | What it is | Where | Size |
 |---|---|---|---|
-| [test.py](../../../test/test.py) | top level: host link load and read-back, host registers | repository | 27.0 kB |
-| [test_uart.py](../../../test/test_uart.py) | UART system tests | repository | 31.1 kB |
+| [test.py](../../../test/test.py) | top level: host link load and read-back, host registers | repository | 27.3 kB |
+| [test_uart.py](../../../test/test_uart.py) | UART system tests | repository | 31.4 kB |
 | [test_uart_family.py](../../../test/test_uart_family.py) | UART options and layers | repository | 20.2 kB |
-| [test_spi.py](../../../test/test_spi.py) | SPI system tests | repository | 24.3 kB |
-| [test_spi_family.py](../../../test/test_spi_family.py) | SPI options | repository | 12.5 kB |
-| [test_i2c.py](../../../test/test_i2c.py) | I2C system tests | repository | 35.2 kB |
+| [test_spi.py](../../../test/test_spi.py) | SPI system tests | repository | 24.6 kB |
+| [test_spi_family.py](../../../test/test_spi_family.py) | SPI options | repository | 12.6 kB |
+| [test_i2c.py](../../../test/test_i2c.py) | I2C system tests | repository | 35.3 kB |
 | [test_i2c_family.py](../../../test/test_i2c_family.py) | I2C options | repository | 17.4 kB |
 | [test_bridge.py](../../../test/test_bridge.py) | on-chip protocol bridges | repository | 4.5 kB |
 | [test_can.py](../../../test/test_can.py) | CAN 2.0A | repository | 9.3 kB |
@@ -21,14 +21,14 @@
 | [test_concurrent.py](../../../test/test_concurrent.py) | CAN and UART at the same time | repository | 8.6 kB |
 | [test_debug.py](../../../test/test_debug.py) | debug-interface family | repository | 6.8 kB |
 | [test_eth.py](../../../test/test_eth.py) | Ethernet transmit family | repository | 12.7 kB |
-| [test_eth_rx.py](../../../test/test_eth_rx.py) | 10BASE-T receive block at 40 MHz | repository | 13.8 kB |
-| [test_extras.py](../../../test/test_extras.py) | extras protocol family | repository | 19.6 kB |
-| [test_f11.py](../../../test/test_f11.py) | protocol family 11 | repository | 20.7 kB |
+| [test_eth_rx.py](../../../test/test_eth_rx.py) | 10BASE-T receive block at 40 MHz | repository | 14.4 kB |
+| [test_extras.py](../../../test/test_extras.py) | extras protocol family | repository | 20.0 kB |
+| [test_f11.py](../../../test/test_f11.py) | protocol family 11 | repository | 20.8 kB |
 | [test_f12.py](../../../test/test_f12.py) | protocol family 12 | repository | 12.2 kB |
 | [test_fault.py](../../../test/test_fault.py) | fault injection | repository | 1.6 kB |
-| [test_manchester.py](../../../test/test_manchester.py) | Manchester | repository | 13.3 kB |
-| [test_measure.py](../../../test/test_measure.py) | measurement programs | repository | 2.2 kB |
-| [test_monitor.py](../../../test/test_monitor.py) | bus monitor | repository | 2.3 kB |
+| [test_manchester.py](../../../test/test_manchester.py) | Manchester | repository | 13.4 kB |
+| [test_measure.py](../../../test/test_measure.py) | measurement programs | repository | 2.4 kB |
+| [test_monitor.py](../../../test/test_monitor.py) | bus monitor | repository | 2.4 kB |
 | [test_ps2.py](../../../test/test_ps2.py) | PS/2 family | repository | 5.1 kB |
 | [test_rnd.py](../../../test/test_rnd.py) | seeded random runs | repository | 9.0 kB |
 | [test_scenario.py](../../../test/test_scenario.py) | scenario runner on the RTL | repository | 1.8 kB |
