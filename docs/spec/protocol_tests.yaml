@@ -15,7 +15,7 @@
 "1|Errors detected": {iss: [sw/tests/test_uart.py::test_rx_errors, sw/tests/test_uart.py::test_rx_overrun, sw/tests/test_uart_family.py::test_maj_noise], rtl: [test/test_uart.py::test_u6_rx_errors, test/test_uart.py::test_u8_overflow, test/test_uart_family.py::test_uart_uf7_gap_idle_majority], rtl_scope: full}
 "1|Break": {iss: [sw/tests/test_uart.py::test_rx_errors, sw/tests/test_faults.py::test_uart_tx_faults, sw/tests/test_uart_family.py::test_frm_break_de, sw/tests/test_uart_family.py::test_brk_threshold], rtl: [test/test_uart.py::test_u6_rx_errors, test/test_fault.py::test_fi1_uart_faults_lockstep, test/test_uart_family.py::test_uart_uf1_dmx, test/test_uart_family.py::test_uart_uf3_half_duplex_multidrop], rtl_scope: full}
 "1|Flow control": {iss: [sw/tests/test_uart_family.py::test_tx_cts, sw/tests/test_uart_family.py::test_rx_rts_stops_the_sender], rtl: [test/test_uart_family.py::test_uart_uf6_cts_rts], rtl_scope: full}
-"1|Autobaud": {iss: [sw/tests/test_measure.py::test_autobaud_rates], rtl: []}
+"1|Autobaud": {iss: [sw/tests/test_measure.py::test_autobaud_rates], rtl: [test/test_rows.py::test_row_autobaud], rtl_scope: part}
 "1|Inter-frame gap / RX idle timeout": {iss: [sw/tests/test_uart_family.py::test_gap_idle, sw/tests/test_uart_family.py::test_frm_break_de], rtl: [test/test_uart_family.py::test_uart_uf1_dmx, test/test_uart_family.py::test_uart_uf7_gap_idle_majority], rtl_scope: full}
 "1|9-bit multiprocessor": {iss: [sw/tests/test_uart.py::test_tx_formats, sw/tests/test_uart_family.py::test_md_address_match], rtl: [test/test_uart.py::test_u2_u5_formats, test/test_uart_family.py::test_uart_uf3_half_duplex_multidrop], rtl_scope: full}
 "1|FIFOs": {iss: [sw/tests/test_hostlink.py], rtl: [test/test_uart.py::test_u8_overflow], rtl_scope: full}
@@ -61,7 +61,7 @@
 "4|Bus reset": {iss: [sw/tests/test_usb_dev.py, sw/tests/test_usb_hc.py::test_hc_bus_reset], rtl: [test/test_usb_family.py::test_f2_device_reset_only, test/test_usb_family.py::test_f4_host], rtl_scope: full}
 "4|Keep-alive": {iss: [sw/tests/test_usb_hc.py::test_hc_keepalive_when_idle], rtl: [test/test_usb_family.py::test_f4_host], rtl_scope: part}
 "4|Suspend / resume / remote wake-up": {iss: [sw/tests/test_usb_hc.py::test_hc_suspend_resume, sw/tests/test_usb_dev.py], rtl: [test/test_usb_family.py::test_f5_device_power_crc16_keys], rtl_scope: part}
-"4|Electrical": {iss: [sw/tests/test_usb_edges.py], rtl: []}
+"4|Electrical": {iss: [sw/tests/test_usb_edges.py], rtl: [test/test_rows.py::test_row_usb_edges_512_words, test/test_rows.py::test_row_usb_edges_128_words], rtl_scope: part}
 "5|Link integrity": {iss: [sw/tests/test_lp.py::test_rx_nlp_link_up_down, sw/tests/test_lp.py::test_tx_nlp], rtl: [test/test_eth.py::test_eth_r2_link_pulses_crc32], rtl_scope: full}
 "5|Auto-negotiation": {iss: [sw/tests/test_lp.py::test_loopback_autoneg, sw/tests/test_lp.py::test_rx_flp_decode], rtl: [test/test_eth.py::test_eth_r2_link_pulses_crc32], rtl_scope: part}
 "5|Line rate": {iss: [sw/tests/test_eth_tx.py::test_40mhz_two_clk_half_bits_rx_loop, sw/tests/test_eth_rx_iss.py::test_rx2_impaired_lines_all_frames], rtl: [test/test_eth_rx.py::test_eth_rx_loop, test/test_eth_rx.py::test_eth_rx_frames], rtl_scope: full}
@@ -77,7 +77,7 @@
 "6|Instructions": {iss: [sw/tests/test_jtag.py::test_tap_session, sw/tests/test_jtag.py::test_tap_lengths], rtl: [test/test_debug.py::test_dbg_r1_jtag_ctrl_to_tap], rtl_scope: full}
 "6|IR/DR lengths, chains": {iss: [sw/tests/test_jtag.py::test_ctrl_chain_bypass, sw/tests/test_jtag.py::test_tap_chain_two_engines], rtl: [test/test_debug.py::test_dbg_r1_jtag_ctrl_to_tap], rtl_scope: part}
 "6|TCK rate": {iss: [sw/tests/test_jtag.py::test_ctrl_chain_bypass, sw/tests/test_jtag.py::test_tap_session], rtl: [test/test_debug.py::test_dbg_r1_jtag_ctrl_to_tap], rtl_scope: part}
-"6|Variants": {iss: [sw/tests/test_swd.py], rtl: []}
+"6|Variants": {iss: [sw/tests/test_swd.py], rtl: [test/test_rows.py::test_row_jtag_to_swd], rtl_scope: full}
 "7|Signals": {iss: [sw/tests/test_swd.py::test_host_session], rtl: [test/test_debug.py::test_dbg_r2_swd_host_to_dp], rtl_scope: full}
 "7|Roles": {iss: [sw/tests/test_swd.py, sw/tests/test_swo.py::test_swo_nrz_itm], rtl: [test/test_debug.py::test_dbg_r2_swd_host_to_dp, test/test_uart.py::test_u1_u4_rates], rtl_scope: full}
 "7|Packet": {iss: [sw/tests/test_swd.py::test_host_session, sw/tests/test_swd.py::test_dp_session], rtl: [test/test_debug.py::test_dbg_r2_swd_host_to_dp], rtl_scope: full}
@@ -91,8 +91,8 @@
 "8|Frame": {iss: [sw/tests/test_ps2.py::test_dev_sends_scan_codes, sw/tests/test_ps2.py::test_host_receives_frames], rtl: [test/test_ps2.py::test_ps2_r1_host_to_device], rtl_scope: full}
 "8|Host → device": {iss: [sw/tests/test_ps2.py::test_dev_keyboard_commands, sw/tests/test_ps2.py::test_host_keyboard_session], rtl: [test/test_ps2.py::test_ps2_r1_host_to_device], rtl_scope: full}
 "8|Roles": {iss: [sw/tests/test_ps2.py], rtl: [test/test_ps2.py::test_ps2_r1_host_to_device], rtl_scope: full}
-"8|Keyboard, mouse command models": {iss: [sw/tests/test_ps2.py::test_dev_mouse_intellimouse, sw/tests/test_ps2.py::test_host_mouse_intellimouse], rtl: []}
-"8|Errors": {iss: [sw/tests/test_ps2.py::test_dev_receive_errors, sw/tests/test_ps2.py::test_host_frame_errors], rtl: []}
+"8|Keyboard, mouse command models": {iss: [sw/tests/test_ps2.py::test_dev_mouse_intellimouse, sw/tests/test_ps2.py::test_host_mouse_intellimouse], rtl: [test/test_rows.py::test_row_ps2_keyboard_model, test/test_rows.py::test_row_ps2_mouse_model, test/test_rows.py::test_row_ps2_host_driver], rtl_scope: part}
+"8|Errors": {iss: [sw/tests/test_ps2.py::test_dev_receive_errors, sw/tests/test_ps2.py::test_host_frame_errors], rtl: [test/test_rows.py::test_row_ps2_device_errors, test/test_rows.py::test_row_ps2_host_errors], rtl_scope: full}
 "9|Versions": {iss: [sw/tests/test_can.py, sw/tests/test_can2b.py], rtl: [test/test_can.py, test/test_can_family.py::test_f1_node], rtl_scope: full}
 "9|Bit rate": {iss: [sw/tests/test_can.py, sw/tests/test_can2b.py], rtl: [test/test_can.py::test_c1_chip_tx, test/test_can_family.py::test_f7_node_1mbit], rtl_scope: part}
 "9|Bit timing": {iss: [sw/tests/test_can2b.py], rtl: [test/test_can_family.py::test_f2_node_sjw_triple, test/test_can_family.py::test_f9_node_triple], rtl_scope: full}
