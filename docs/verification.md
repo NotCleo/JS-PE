@@ -65,7 +65,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 | [Random full chip](../diagrams/04_verification/v08_random.light.svg) | the same with random<br>programs, host commands,<br>breaks and resets | meaningful traffic | 200 seeds, 27.9 million clocks, no difference ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `test_random_system_vs_iss`<br>in [test/test.py](../test/test.py) |
 | [Random traffic](../diagrams/04_verification/v08_random.light.svg) | programs hold their<br>limits with random data,<br>rate and line errors | partners outside<br>their own limits | 17 400 runs on the simulator and 60 on the RTL pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make rnd`, `make rnd-rtl` |
 | [Code coverage](../diagrams/04_verification/v09_coverage.light.svg) | which RTL the tests use | whether the result<br>was checked | line 186/188, branch 568/570, expression 1 247/1 261, toggle<br>10 936/11 470, with 167 system + 65 block tests | `make cov`: it also runs every<br>system test in Verilator, a<br>second RTL simulator beside<br>Icarus; [section 10](#10-coverage) |
-| [Formal proofs](../diagrams/04_verification/v10_formal.light.svg) | properties of each block<br>for all inputs and all<br>times | protocols, and<br>what no property<br>says | 232 properties proven, 329 covers reached, 15 blocks | `make formal B=<block>`, [section 3](#3-formal-results-per-block) |
+| [Formal proofs](../diagrams/04_verification/v10_formal.light.svg) | properties of each block<br>for all inputs and all<br>times; one UART program | the other<br>programs, and what<br>no property says | 232 properties proven, 329 covers reached, 15 blocks | `make formal B=<block>`, [section 3](#3-formal-results-per-block) |
 | [Mutation](../diagrams/04_verification/v11_mutation.light.svg) | the proofs can fail | faults of a kind<br>nobody planted | 332 mutants: 327 caught, 5 equivalent | `make mutate B=<block>`,<br>[section 11](#11-mutation) |
 | RTL equivalence | the last RTL equals the<br>one before it while new<br>blocks are off | the new blocks | 11 630 points | `make equiv` |
 | [Gate level](../diagrams/04_verification/v12_gate_level.light.svg) | the netlist of the<br>layout passes the system<br>tests from random start<br>values | delays | 193/193 tests ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)); from X,<br>3 of 193 fail | `make gl-all`, [section 8](#8-gate-level-run) |
@@ -94,7 +94,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 |---|---|---|
 | ISS + independent bus models | protocol timing against the standard, before any RTL exists | a misreading shared by the ISS and the RTL |
 | RTL lockstep | any RTL difference from the ISS, on every pad in every clock | the same shared misreading; only the states the tests reach |
-| Formal + mutation | bugs in states no test reaches (the reset bug D109); properties that prove nothing | protocols; whole-chip behaviour beyond the top-level properties |
+| Formal + mutation | bugs in states no test reaches (the reset bug D109); properties that prove nothing | protocols, except one program at one setting; whole-chip behaviour beyond the top-level properties |
 | Gate level | synthesis, X and reset problems in the real netlist | timing (zero-delay); only the paths the tests toggle |
 | Netlist equivalence | any logic difference between netlist and RTL, for all inputs | the SRAM macro (black box); timing |
 | SDF simulation | timing problems with real layout delays on exercised paths | untoggled paths; one corner (STA covers all paths) |
@@ -120,7 +120,7 @@ Counts and runs: [misc](misc.md#counts-and-runs) and the [log index](log_index.m
 
 - No silicon and no board: nothing here was measured on hardware.
 - The simulator and the RTL follow one reading of the spec. A second model checks that reading against the documents, not the documents themselves; outside software does that for a few protocols only.
-- No protocol is proven. Proofs cover the hardware blocks, tests cover the programs.
+- One protocol program is proven: `uart_tx.s`, for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). Tests cover all others.
 - The memory macro is a black box in every proof; its model comes from the PDK.
 - Analog effects are not simulated: pads, supply noise, crosstalk, cables. Metastability only as [edges one clock late](#22-input-edges-one-clock-late).
 - Ethernet ran without a transformer, a cable or auto-negotiation. Linux attached to the USB device on the simulator, not on the RTL.
@@ -155,7 +155,19 @@ From [formal/RESULTS.md](../formal/RESULTS.md) (blocks last run 2026-11-19 to 20
 - What the top-level proof gives: from any state, reset reaches the reset values with no X, and no pad drives until the host enables it (a_rst, a_safe).
 - The link proofs show the D107 host obligations of the sequencer hold for *any* host, so no host rule is needed for them.
 - `jspe_alu` is proven against ISA 8.4–8.9 and `jspe_mem` against ARCH 2.3 in both builds (the SRAM build through the PDK behavioural model).
-- Not covered formally: anything at protocol level.
+- Not covered formally: protocols, except the program below.
+
+### One program proven: uart_tx.s
+
+[uart_tx.s](spec/programs/uart_tx.s) is proven on the assembled engine (`jspe_engine`, RTL unchanged), at 8N1 and 11 clocks per bit, 4.545 Mbaud at 50 MHz (D641). [Job](../formal/uart_tx.sby), [properties](../formal/fv_uart_tx.v).
+
+- Shown: for every byte and every moment it arrives, the pin carries one start bit 0, the 8 data bits from the lowest up and one stop bit 1, each exactly 11 clocks long.
+- Also shown: no byte is lost, repeated or sent without need. A byte that waits when the stop bit begins follows with no gap. On an idle line a waiting byte starts within 21 clocks.
+- No limit in time: the first half of the proof goes from reset to RUN, the second is an induction over all later clocks.
+- Free: the byte, the host's timing, which memory slots the engine owns (at least one) and their phase, registers without a reset, all pads and flags.
+- Assumed: the 8 program words and the 7 init words as the assembler writes them ([formal_prog.py](../scripts/formal_prog.py), compared in `make check`); init words 3 clocks apart; no stop, step or clear after RUN; FIFO and arbiter as proven in their own blocks; the RX FIFO does not overflow.
+- Not shown: other bit times, parity, two stop bits, CTS, other programs, the way from the engine to the pad.
+- One program: 15 properties, 15 covers; 26 planted errors, 25 caught, 1 equivalent. 9 of them change a word of the program, the others the RTL. These numbers are not in the table above.
 
 ## 4. Timing, physical and power sign-off
 
@@ -294,7 +306,7 @@ No. `make x-sat` runs the three tests from X, records inputs and pads, and decid
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
 | Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |
 
-The formal proofs cover the hardware blocks, not the programs: no protocol is proven. More limits, with reasons: [limits.md](limits.md).
+The formal proofs cover the hardware blocks and one program, `uart_tx.s` for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). No other protocol program is proven. More limits, with reasons: [limits.md](limits.md).
 
 ## 10. Coverage
 
@@ -430,6 +442,8 @@ Every row of a "Checked against the standard" table in [protocols](protocols.md)
 | mem | `s_ren_on` | write-through only changes A_DOUT in the clock after a write, which the ARCH 2.3 contract leaves undefined |
 | seq | `m10_ld_succ_late` | an instruction read in flight implies no ld/st in progress (h_fi, proven), so ~mo_v is 1 whenever arr_f is |
 | seq | `w02_vec_prio` | wf1 already contains ~wf0 (jspe_seq.v:102), the watcher fires are exclusive, so the target mux order cannot matter |
+
+The [proof of uart_tx.s](#one-program-proven-uart_txs) has its own planted errors, not counted here.
 
 The equivalence reasons are arguments written in the mutant files, not machine proofs.
 

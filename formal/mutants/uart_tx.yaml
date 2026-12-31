@@ -1,0 +1,32 @@
+# planted errors for formal/uart_tx.sby (make mutate B=uart_tx): in the RTL blocks of the engine and in the program and init
+# words (rtl: uart_tx_prog.vh); old = exact text, must occur once. Judged by init (reset, init words and RUN
+# lead to the state i_run; so the three errors in init words end there) and wave (the waveform, no induction facts)
+rtl: jspe_timer.v
+tasks: [init, wave]
+mutants:
+  - {name: bit_short, old: "            t          <= p;", new: "            t          <= p - 16'd1;"}
+  - {name: tick_early, old: "assign tick = cnt & tz;", new: "assign tick = cnt & (t == 16'd1);", equivalent: "every tick of the frame comes one clock earlier, so the edges keep their distance of BIT clocks and the wait gets shorter, not longer"}
+  - {name: bit_long, old: "            t          <= p;", new: "            t          <= p + 16'd1;"}
+  - {name: tsync_no_load, old: "t    <= x_tset ? opb : p;", new: "t    <= x_tset ? opb : t;"}
+  - {name: msb_first, rtl: jspe_shift.v, old: "assign dcur = (lsb ? s[0] : s[wl]) ^ inv;", new: "assign dcur = (lsb ? s[wl] : s[0]) ^ inv;"}
+  - {name: seven_bits, rtl: jspe_shift.v, old: "wire wend = (n == 4'd1) |", new: "wire wend = (n == 4'd2) |"}
+  - {name: bit7_lost, rtl: jspe_shift.v, old: "wire [14:0] smh  = s[15:1] & mask[15:1];", new: "wire [14:0] smh  = s[15:1] & {mask[15:8], 1'b0, mask[6:1]};"}
+  - {name: data_inverted, rtl: jspe_epins.v, old: "ACTA_D, ACTA_OUT: val_c[i] = diff ? (val[i] ^ dact) : dact;", new: "ACTA_D, ACTA_OUT: val_c[i] = diff ? (val[i] ^ dact) : ~dact;"}
+  - {name: wrong_pin, rtl: jspe_epins.v, old: "if (x_e && aa != ACTA_NONE && pa == i[1:0]) begin", new: "if (x_e && aa != ACTA_NONE && (aa == ACTA_OUT ? 2'd1 : pa) == i[1:0]) begin"}
+  - {name: pin_released, rtl: jspe_epins.v, old: "oe_c[i]  = (aa != ACTA_Z);", new: "oe_c[i]  = (aa != ACTA_Z) & (aa != ACTA_OUT);"}
+  - {name: pull_bit_or, rtl: jspe_alu.v, old: "wire [15:0] bres  = hi ? {bytev, opa[7:0]} : {8'd0, bytev};", new: "wire [15:0] bres  = hi ? {bytev, opa[7:0]} : {8'd0, bytev | {7'd0, opa[0]}};"}
+  - {name: byte_not_taken, rtl: jspe_engine.v, old: "assign rx_rd    = (fire & is_strm & ir[8] & hrx) | apull_stb;", new: "assign rx_rd    = apull_stb;"}
+  - {name: tick_is_tock, rtl: jspe_seq.v, old: "wire [9:0]  live = {tock, tick, fall, rise};", new: "wire [9:0]  live = {tick, tock, fall, rise};"}
+  - {name: loop_once, rtl: jspe_seq.v, old: "wire loop_adv   = loop & ((rr == LOOP_REP & loop_end) |", new: "wire loop_adv   = loop & ((rr == LOOP_REP) |"}
+  - {name: jump_off_by_one, rtl: jspe_seq.v, old: "  wire [8:0] pcrel = pc + pcx + 9'd1;", new: "  wire [8:0] pcrel = pc + pcx + (f_jf ? 9'd2 : 9'd1);"}
+  - {name: jrx_inverted, rtl: jspe_seq.v, old: "      COND_HRX:  jcond = hrx;", new: "      COND_HRX:  jcond = ~hrx;"}
+  - {name: prefetch_lost, rtl: jspe_seq.v, old: "      else if (take_pf) ir <= pf;", new: "      else if (take_pf) ir <= hr;"}
+  - {name: w_no_start_bit, rtl: uart_tx_prog.vh, old: "prog_word = 16'h0401;", new: "prog_word = 16'h0801;"}
+  - {name: w_stop_bit_low, rtl: uart_tx_prog.vh, old: "prog_word = 16'h0801;", new: "prog_word = 16'h0401;"}
+  - {name: w_no_loop, rtl: uart_tx_prog.vh, old: "prog_word = 16'h1411;", new: "prog_word = 16'h1401;"}
+  - {name: w_no_tsync, rtl: uart_tx_prog.vh, old: "prog_word = 16'hD800;", new: "prog_word = 16'h0000;"}
+  - {name: w_start_no_tick, rtl: uart_tx_prog.vh, old: "prog_word = 16'h0401;", new: "prog_word = 16'h0400;"}
+  - {name: w_no_pull, rtl: uart_tx_prog.vh, old: "prog_word = 16'hD530;", new: "prog_word = 16'h0000;"}
+  - {name: w_bit_10_clk, rtl: uart_tx_prog.vh, old: "init_word = 16'hE00A;", new: "init_word = 16'hE009;"}
+  - {name: w_msb_first, rtl: uart_tx_prog.vh, old: "init_word = 16'hE017;", new: "init_word = 16'hE007;"}
+  - {name: w_idle_low, rtl: uart_tx_prog.vh, old: "init_word = 16'h0800;", new: "init_word = 16'h0400;"}
