@@ -113,6 +113,17 @@ Vivado 2023.2, about 15 minutes for both boards. The number is the first 7 hex d
 make fpga-build ID=0000000
 ```
 
-(figures follow)
+Bitstreams of the [release](https://github.com/NotCleo/JS-PE/releases/tag/fpga-prototype-v1). The commit they were built from is in the release notes, the reports are in `vivado_logs.tgz`.
+
+| | Arty A7-100T | Nexys Video |
+|---|---|---|
+| Part | xc7a100ticsg324-1L | xc7a200tsbg484-1 |
+| LUT | 7 825 of 63 400 (12.3 %) | 8 043 of 133 800 (6.0 %) |
+| Flip-flops | 5 856 of 126 800 (4.6 %) | 5 970 of 269 200 (2.2 %) |
+| Block RAM, 36 kbit | 83.5 of 135 (61.9 %) | 83.5 of 365 (22.9 %) |
+| Worst setup slack | +0.897 ns | +0.920 ns |
+| Worst hold slack | +0.020 ns | +0.040 ns |
+
+Most of the block RAM is the ILA. The Nexys Video uses 46 of its 47 constrained pins: board B's console only sends, so nothing reads its serial input.
 
 The ILA is AMD's core. It is generated during the build and is only inside the bitstreams, not in this repository.
