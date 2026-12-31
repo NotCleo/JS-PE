@@ -45,7 +45,7 @@ tasks() { :
 # run lint              # 10 s      | python suite | Verilator warnings, and no latch and no loop in the structure
 # run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
-# run equiv             # not timed | python suite | prove that src/ equals the RTL before its last changes
+# run equiv             # 2 min     | python suite | prove that src/ equals the RTL before its last changes
 # run indep-model       # 5 min     | python       | a second model, written from the documents only, against the simulator, from seed SEED
 # run indep-faults      # 20 min    | python       | plant errors in that second model: the comparison must find them
 # run random            # not timed | python suite | random traffic, SEEDS seeds for each program on the simulator and for UART, SPI, I2C on the RTL
@@ -53,7 +53,7 @@ tasks() { :
 # run edge-delay        # 22 min    | python suite | the system tests with every input edge up to one clock late, from seed SEED
 # run long-runs         # 25 min    | python suite | two slow protocols at their real rate, and 100 KB of echo on the RTL
 # run micropython       # 2 min     | python micropython | the code of the board in MicroPython, with a simulated board
-# run sigrok            # not timed | python suite sigrok | sigrok decodes the pads of the simulated chip, every recorded case
+# run sigrok            # 12 min    | python suite sigrok | sigrok decodes the pads of the simulated chip, every recorded case
 # run margin            # 15 min    | python       | how far a partner's timing may be off, measured on the simulator
 # run hardcaml          # 5 min     | python suite hardcaml | prove that the Hardcaml port equals the Verilog
 # run hardcaml-sim      # 2 min     | python suite hardcaml | the Hardcaml port in its own simulator, compared with the ISS on every pad and clock
@@ -738,7 +738,7 @@ task_delay_test() {
   local c col
   case $CORNER in slow) c=nom_slow_1p08V_125C col=max ;; fast) c=nom_fast_1p32V_m40C col=min ;; *) fail "no corner '$CORNER'" "CORNER is slow or fast" ;; esac
   fetch_netlist
-  step "the delays of the layout" "mkdir -p build/sdf && python3 scripts/gds_file.py '$RUN' GDS_logs runs/wokwi/56-openroad-stapostpnr/$c/tt_um_notcleo_jspe__$c.sdf=build/sdf/flow.sdf"
+  step "the delays of the layout" "mkdir -p build/sdf && python3 scripts/gds_file.py '$RUN' GDS_logs 'runs/wokwi/*-openroad-stapostpnr/$c/tt_um_notcleo_jspe__$c.sdf=build/sdf/flow.sdf'"
   HINT="the log is build/sdf/$TEST.log"
   step "SDF cases: ok" "make sdf-cases PDK_ROOT='$PDK_ROOT'"
   long "PASS 1, FAIL 0, no setup, hold or width violation" "JSPE_SEED=1 make sdf T=$TEST SDF_COL=$col PDK_ROOT='$PDK_ROOT'"
@@ -751,10 +751,10 @@ task_x_check() {
 }
 
 task_power() {
-  local d=runs/wokwi/56-openroad-stapostpnr img
+  local d='runs/wokwi/*-openroad-stapostpnr' img
   img=$(sed -nE 's/^ *IMAGE: *//p' .github/workflows/power.yaml | head -1)
   fetch_netlist
-  step "wires, constraints and the power figures of the flow" "mkdir -p build/power/out && python3 scripts/gds_file.py '$RUN' tt_submission tt_submission/tt_um_notcleo_jspe.nom.spef=build/power/top.spef && python3 scripts/gds_file.py '$RUN' GDS_logs$(for c in slow=nom_slow_1p08V_125C typ=nom_typ_1p20V_25C fast=nom_fast_1p32V_m40C; do printf ' %s' "$d/${c#*=}/resolved.sdc=build/power/${c%=*}.sdc" "$d/${c#*=}/power.rpt=build/power/out/flow_${c%=*}.rpt"; done)"
+  step "wires, constraints and the power figures of the flow" "mkdir -p build/power/out && python3 scripts/gds_file.py '$RUN' tt_submission tt_submission/tt_um_notcleo_jspe.nom.spef=build/power/top.spef && python3 scripts/gds_file.py '$RUN' GDS_logs$(for c in slow=nom_slow_1p08V_125C typ=nom_typ_1p20V_25C fast=nom_fast_1p32V_m40C; do printf " '%s'" "$d/${c#*=}/resolved.sdc=build/power/${c%=*}.sdc" "$d/${c#*=}/power.rpt=build/power/out/flow_${c%=*}.rpt"; done)"
   HINT="the logs are in build/power/"
   long "PASS for idle, UART with SPI, and Ethernet receive" "make power-vcd PDK_ROOT='$PDK_ROOT'"
   long "OpenSTA at three corners" "export IMAGE=$img PDK_ROOT='$PDK_ROOT'; s=scripts/power_sta.sh p=build/power; \$s default '' 20 \$p/out && \$s idle \$p/power_idle.vcd 20 \$p/out && \$s uart_spi \$p/power_uart_spi.vcd 20 \$p/out && \$s eth_rx \$p/power_eth_rx.vcd 25 \$p/out"

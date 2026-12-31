@@ -9,8 +9,8 @@ mkdir -p "$D"
 w=runs/wokwi
 [ -s "$D/final.odb" ] && [ "$(cat "$D/run" 2> /dev/null)" = "$RUN" ] || {
   python3 scripts/gds_file.py "$RUN" GDS_logs $w/final/odb/tt_um_notcleo_jspe.odb="$D/final.odb" \
-    $w/final/spef/nom/tt_um_notcleo_jspe.nom.spef="$D/nom.spef" $w/58-openroad-irdropreport/resolved.sdc="$D/typ.sdc" \
-    $w/58-openroad-irdropreport/irdrop.rpt="$D/flow_irdrop.rpt"
+    $w/final/spef/nom/tt_um_notcleo_jspe.nom.spef="$D/nom.spef" "$w/*-openroad-irdropreport/resolved.sdc=$D/typ.sdc" \
+    "$w/*-openroad-irdropreport/irdrop.rpt=$D/flow_irdrop.rpt"
   echo "$RUN" > "$D/run"
 }
 pids=()
