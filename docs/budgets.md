@@ -81,7 +81,7 @@ These have a limit that no `.deadline` shows, because the other side sets the ed
 | `spi_tgt` | The controller waits 8 clocks or more (160 ns at 50 MHz) from CS low to the first SCK edge. |
 | `spi_mon` | CS rises 2 clocks or more (40 ns at 50 MHz) after the last SCK edge. |
 
-Stay one clock away from every limit given in clocks: an input edge can be seen one clock late ([verification, section 22](verification.md#22-input-edges-one-clock-late)). Measured margins on the wire: [verification, section 16](verification.md#16-timing-margin).
+The two SPI numbers already allow for an input edge that is seen one clock late ([verification, section 22](verification.md#22-input-edges-one-clock-late)). For your own program, add that clock yourself. Measured margins on the wire: [verification, section 16](verification.md#16-timing-margin).
 
 ## 4. Budget of every program
 
