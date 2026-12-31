@@ -47,6 +47,7 @@
 | [equiv.py](equiv.py) | proves that two versions of the RTL behave alike | `make equiv`, verify workflow |
 | [neteq.py](neteq.py) | proves that the finished netlist equals the RTL | neteq workflow |
 | [hardcaml_equiv.sh](hardcaml_equiv.sh) | proves that each Hardcaml module equals its Verilog module | hardcaml workflow |
+| [hardcaml_sim.sh](hardcaml_sim.sh) | runs the Hardcaml port in Cyclesim and compares its pads with the ISS | hardcaml workflow |
 
 ## Comparisons with outside software
 

@@ -4968,6 +4968,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: a script, a CI job of a few minutes, no chip change
 - Affects: D061
 
+### D643
+
+2026-12-31
+
+- The Hardcaml port runs in Cyclesim against the ISS: scripts/hardcaml_sim.sh, `./cleo.sh hardcaml-sim`, job `cyclesim` of the hardcaml workflow. Five recorded system tests, all 24 output pad bits in every clock.
+- The recorder sits in front of the unchanged cocotb tests. It writes the inputs of the chip and the pads of the ISS, not those of the RTL, so the comparison does not go through the Verilog.
+- src_hardcaml/sim/ compiles the files of src_hardcaml/src/ unchanged and gives only the SRAM macro a body: 512 x 16, one port, registered output.
+- The Ethernet receiver is left out: Cyclesim updates falling-edge registers with all others. The recorder refuses a test that switches the receiver on or has half-clock inputs.
+- Rejected: the flop memory (128 words, the chip has 512); an SRAM body in src_hardcaml/src/ (the printed Verilog must keep the black box); recording with a stand-in for cocotb (a second bench to maintain)
+- Reason: the equivalence proof compares printed Verilog. This is the first run of the port in its own language
+- Cost: no chip change, one CI job of a few minutes
+- Affects: D576
+
 ### D644
 
 2026-12-30
