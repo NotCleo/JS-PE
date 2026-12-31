@@ -69,7 +69,7 @@ tasks() { :
 # run layout            # 2 h, CI   | -            | explains how to build the chip layout, on your fork, and how to run its sign-off
 # run netlist-test      # 11 min    | python suite github | one system test, TEST, on the netlist of the layout run RUN
 # run netlist-proof     # 1 min     | python suite github | prove that the netlist of RUN equals the RTL
-# run delay-test        # not timed | python suite github | TEST on that netlist with the delays of the layout, CORNER slow or fast
+# run delay-test        # 50 min    | python suite github | TEST on that netlist with the delays of the layout, CORNER slow or fast
 # run x-check           # 3 min     | python suite github | can an unknown bit after power-up reach a pad of the netlist of RUN
 # run power             # not timed | python suite github docker | power of three workloads on the netlist of RUN
 # run ir-drop           # 5 min     | python github docker | voltage drop on the supply wires of the layout run RUN
