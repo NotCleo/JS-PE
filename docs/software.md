@@ -223,6 +223,7 @@ dune exec bin/generate.exe -- -o build all
 | [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
 | [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md and the sizes in the folder guides |
+| [formal_prog.py](../scripts/formal_prog.py) | program words of the proof of uart_tx.s, from the assembler |
 | [formal_summary.py](../scripts/formal_summary.py) | per-property result of a SymbiYosys run, into formal/RESULTS.md (`make formal`) |
 | [fresh_clone_check.sh](../scripts/fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow |
 | [full_summary.py](../scripts/full_summary.py) | test counts for the full.yaml workflow |

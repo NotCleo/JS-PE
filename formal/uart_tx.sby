@@ -1,0 +1,50 @@
+# docs/spec/programs/uart_tx.s at BIT = 11 on jspe_engine: every frame is a correct 8N1 frame (D641, fv_uart_tx.v)
+# init reason: ends at RUN, clock 26 after reset; prove takes over from the state proven there
+# wave reason: no induction facts, judges the planted errors; prove has no limit
+[tasks]
+init
+prove loop
+wave loop
+cover cov
+cover_frame cov
+
+[options]
+init: mode bmc
+init: depth 29
+prove: mode prove
+prove: depth 14
+wave: mode bmc
+wave: depth 150
+cov: mode cover
+cover: depth 60
+cover_frame: depth 167
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal jspe_engine.v jspe_seq.v jspe_alu.v jspe_timer.v jspe_shift.v jspe_epins.v
+hierarchy -top jspe_engine
+proc
+flatten
+expose jspe_engine/u_seq.pc jspe_engine/u_seq.fp jspe_engine/u_seq.ir jspe_engine/u_seq.pf jspe_engine/u_seq.irv jspe_engine/u_seq.pfv jspe_engine/u_seq.hrv jspe_engine/u_seq.fl_v jspe_engine/u_seq.fl_ld jspe_engine/u_seq.mo_v jspe_engine/u_seq.stepm jspe_engine/u_seq.run jspe_engine/u_seq.f jspe_engine/u_seq.d jspe_engine/u_seq.wen
+expose jspe_engine/u_timer.t jspe_engine/u_timer.p jspe_engine/u_timer.tcfg jspe_engine/u_timer.fa jspe_engine/u_timer.trun jspe_engine/u_timer.tone jspe_engine/u_timer.skip
+expose jspe_engine/u_shift.s jspe_engine/u_shift.n jspe_engine/u_shift.shcfg jspe_engine/u_shift.tapcfg jspe_engine/u_epins.fol
+prep -top jspe_engine
+loop: read -define LOOP
+wave: read -define WAVE
+cov: read -define COVER
+cover_frame: read -define FRAME
+read -formal -sv fv_uart_tx.v
+prep -top fv_uart_tx
+
+[files]
+../src/jspe_engine.v
+../src/jspe_seq.v
+../src/jspe_alu.v
+../src/jspe_timer.v
+../src/jspe_shift.v
+../src/jspe_epins.v
+../src/jspe_isa.vh
+uart_tx_prog.vh
+fv_uart_tx.v

@@ -225,6 +225,7 @@ check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA fil
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
+	@python3 scripts/formal_prog.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/tutorial_check.py
 	@python3 scripts/files_index.py --check

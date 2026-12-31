@@ -44,6 +44,7 @@
 |---|---|---|
 | [formal_summary.py](formal_summary.py) | writes the result of each property to [RESULTS.md](../formal/RESULTS.md) | `make formal`, `make formal-all` |
 | [mutate.py](mutate.py) | plants errors in the RTL and checks that a proof fails | `make mutate` |
+| [formal_prog.py](formal_prog.py) | writes the program words of the proof of uart_tx.s with the assembler; `--check` compares | by hand, `make check` |
 | [equiv.py](equiv.py) | proves that two versions of the RTL behave alike | `make equiv`, verify workflow |
 | [x_sat.sh](x_sat.sh) | runs the gate-level tests that fail from X, with a recorder, and starts the check | `make x-sat` |
 | [x_rec.py](x_rec.py) | writes that recorder, a Verilog module | x_sat.sh |
