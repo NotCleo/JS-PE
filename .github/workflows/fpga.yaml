@@ -1,5 +1,5 @@
 name: fpga
-# the two-board FPGA prototype without Vivado: pins, player ROMs, lint, proof of the memory stand-in, simulations with
+# the FPGA prototype without Vivado: pins, player ROMs, lint, proof of the memory stand-in, script tests, simulations with
 # replay of their captures in the ISS (fpga/README.md)
 on:
   push:
