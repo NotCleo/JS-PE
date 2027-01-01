@@ -13,6 +13,8 @@ class Decoder {
   timer() {}
   put(row, a, b, text) { const r = this.rows[row]; r.push([a, b, text]); if (r.length > 2 * MOST) r.splice(0, MOST); }
   bit(l, p) { return l >>> p & 1; }
+  // the plain lists are for the tests; the page drops all but their ends
+  forget() { for (const r of [this.found, ...[this.found?.[0], this.found?.[1]].filter(Array.isArray), this.dev, this.cmd]) if (r?.length > 64) r.splice(0, r.length - 64); }
 
   // everything recorded before `now`
   follow(rec, now) {

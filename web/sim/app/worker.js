@@ -53,7 +53,7 @@ function tell() {
 function picture() {
   if (!view) return null;
   const now = bench.world.t, to = view.live ? now : view.to, from = to - view.span;
-  for (const d of decoders) d.follow(recorder, now);
+  for (const d of decoders) { d.follow(recorder, now); d.forget(); }
   return { to, now, lines: recorder.view(from, Math.min(to, now), view.px, view.bits), rows: decoders.flatMap(d => d.view(from, to).map((items, k) => ({ label: d.labels()[k], items }))) };
 }
 

@@ -36,6 +36,7 @@ export class Waves {
     $('next').onclick = () => this.edge(1);
     $('prev').onclick = () => this.edge(-1);
     $('fast').onchange = () => { this.on = !$('fast').checked; $('wavebox').hidden = !this.on; this.send({ fast: !this.on }); this.ask(); };
+    new MutationObserver(() => this.draw()).observe(document.documentElement, { attributes: true });   // light or dark
     new ResizeObserver(() => { this.ask(); this.draw(); }).observe(c.parentElement);
 
     $('lines').innerHTML = PINS.map(p => `<label><input type="checkbox" value="${p.bit}"> ${p.name}</label>`).join('');
