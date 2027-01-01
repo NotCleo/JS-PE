@@ -26,7 +26,8 @@ def browser(name):
     o = webdriver.FirefoxOptions()
     o.add_argument("-headless")
     for k, v in {"browser.download.folderList": 2, "browser.download.dir": os.path.join(DOWN, "firefox"), "browser.download.useDownloadDir": True,
-                 "browser.helperApps.neverAsk.saveToDisk": "text/plain", "browser.download.always_ask_before_handling_new_types": False}.items():
+                 "browser.helperApps.neverAsk.saveToDisk": "text/plain", "browser.download.always_ask_before_handling_new_types": False,
+                 "browser.download.alwaysOpenPanel": False}.items():
         o.set_preference(k, v)
     snap = "/snap/firefox/current/usr/lib/firefox/firefox"  # Ubuntu: /usr/bin/firefox is only a script
     if os.path.exists(snap):
