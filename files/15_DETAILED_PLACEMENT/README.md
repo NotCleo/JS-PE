@@ -9,6 +9,6 @@
 | File | What it is | Where | Size |
 |---|---|---|---|
 | [dpl_legality.rpt](reports/34-openroad-detailedplacement.openroad-detailedplacement.log) | detailed placement log: legality and displacement | here | 13.4 kB |
-| `top.dpl.def` | legal placement (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 6.0 MB |
-| `top.dpl.odb` | legal placement (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 15.1 MB |
-| `top.dpl.v` | netlist after detailed placement | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 3.1 MB |
+| `top.dpl.def` | legal placement (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 6.0 MB |
+| `top.dpl.odb` | legal placement (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 15.1 MB |
+| `top.dpl.v` | netlist after detailed placement | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 3.1 MB |

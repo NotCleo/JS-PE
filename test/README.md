@@ -27,7 +27,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 
 ## Results
 
-Every method with its result and its run: [verification, section 2](../docs/08_verification.md#2-all-methods-in-one-table). The newest runs on main: [test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) (system and block tests), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) of the final netlist.
+Every method with its result and its run: [verification, section 2](../docs/08_verification.md#2-all-methods-in-one-table). The newest runs on main: [test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) (system and block tests), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) of the final netlist.
 
 ## Every file
 

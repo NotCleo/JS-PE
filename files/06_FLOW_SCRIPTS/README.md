@@ -12,8 +12,8 @@
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |
 | [Makefile](../../Makefile) | local targets (no local layout run) | repository | 20.8 kB |
 | [resolved.json](reports/resolved.json) | every flow setting after resolution | here | 24.5 kB |
-| [flow.log](reports/flow.log) | log of the whole flow | here | 81.1 kB |
-| [warning.log](reports/warning.log) | all warnings | here | 62.7 kB |
+| [flow.log](reports/flow.log) | log of the whole flow | here | 80.5 kB |
+| [warning.log](reports/warning.log) | all warnings | here | 62.1 kB |
 | [metrics.json](reports/metrics.json) | final metrics | here | 12.8 kB |
 | [metrics.csv](reports/metrics.csv) | final metrics as submitted | here | 11.3 kB |
 | [02_verilator_lint.sh](reports/01-verilator-lint.commands.txt) | lint command; locally `make lint` | here | 1.6 kB |

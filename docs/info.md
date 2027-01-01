@@ -29,7 +29,7 @@ Results:
 | DRC, LVS, antenna, precheck | pass |
 | Power at 50 MHz, typical corner | 10.78 mW idle, 11.32 mW with UART and SPI |
 
-- The system tests pass on the netlist of the finished layout, 193 of 193 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)).
+- The system tests pass on the netlist of the finished layout, 193 of 193 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811)).
 - In simulation at RTL, 217 system and 65 block tests pass ([test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush)).
 - The check of the software ends with 4 335 assembler and simulator tests and 232 formal properties ([verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush)).
 - The netlist is proven equal to the RTL ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)), and 10 of 10 tests pass with slow-corner delays ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)).

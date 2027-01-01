@@ -35,7 +35,7 @@ Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 28 06:32:05 2026
+# Mon Dec 28 11:00:10 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -180,7 +180,7 @@ Iteration |   Area    | Resized | Buffers | Nets repaired | Remaining
 [INFO RSZ-0036] Found 22 capacitance violations.
 [INFO RSZ-0037] Found 1139 long wires.
 [INFO RSZ-0038] Inserted 2125 buffers in 1141 nets.
-[INFO RSZ-0504] Runtime: 4.46s
+[INFO RSZ-0504] Runtime: 6.18s
 [INFO RSZ-0042] Inserted 46 tie sg13cmos5l_tielo instances.
 [INFO RSZ-0042] Inserted 2590 tie sg13cmos5l_tiehi instances.
 + detailed_placement -max_displacement  500 100 
@@ -204,7 +204,7 @@ Iteration | Violations |    Cells |    Sites
         1 |          8 |         2 |         6
         2 |          0 |         0 |         0
 Negotiation phase 1 converged at iteration 2.
-[INFO DPL-0500] Runtime: 0.46s
+[INFO DPL-0500] Runtime: 0.53s
 Detailed Placement Analysis
 ---------------------------------
 legalizer            negotiation

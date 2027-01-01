@@ -15,7 +15,7 @@ async function start() {
   const examples = await (await fetch('examples.json')).json();
   const w = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
   const send = m => w.postMessage(m);
-  let parts = {}, x, last, pin = null, programs = {}, number = 0;
+  let parts = {}, x, last, pin = null, programs = {}, number = 0, nr = 0;   // nr: number of the load
   const asked = new Map(), talk = new Talk(send);
   const ask = (...a) => new Promise((ok, no) => { asked.set(++number, [ok, no]); send({ id: number, ask: a }); });
   const waves = new Waves(send);
@@ -138,12 +138,12 @@ async function start() {
     if (m.error) return fail(`The simulator stopped: ${m.error}`);
     if (m.ready) { look(); send({ run: true }); return; }
     if (m.vcd) return save(m.vcd);
-    show(m);
+    if (m.nr === nr) show(m);      // else from before the last load: its text belongs to another example
   };
 
   for (const e of examples) $('example').add(new Option(e.title, e.id));
   for (const h of CLOCKS) $('hz').add(new Option(mhz(h), h));
-  const pick = id => { open(id); history.replaceState(null, '', `#${x.id}`); send({ example: x, run: true }); look(); };
+  const pick = id => { open(id); history.replaceState(null, '', `#${x.id}`); send({ nr: ++nr, example: x, run: true }); look(); };
   $('example').onchange = () => pick($('example').value);
   addEventListener('hashchange', () => { if (location.hash.slice(1) !== x.id) pick(location.hash.slice(1)); });
   $('hz').onchange = () => {
@@ -157,7 +157,7 @@ async function start() {
   $('change').onclick = () => send({ change: true });
   $('reset').onclick = () => { send({ reset: true }); table({}); said(''); warn('Reset: the chip has lost its programs, as on a real board. Load the example again, or add a program.'); };
   $('add').onclick = () => editor.open();
-  $('load').onclick = () => { warn(''); said(''); table(x.engines); talk.clear(); $('term') && ($('term').textContent = ''); $('hz').value = x.hz; send({ clock: x.hz, load: true, run: true }); };
+  $('load').onclick = () => { warn(''); said(''); table(x.engines); talk.clear(); $('term') && ($('term').textContent = ''); $('hz').value = x.hz; send({ nr: ++nr, clock: x.hz, load: true, run: true }); };
   document.addEventListener('visibilitychange', () => send({ hidden: document.hidden }));
   open(location.hash.slice(1));
   send({ begin: x });

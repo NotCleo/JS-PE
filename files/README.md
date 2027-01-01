@@ -147,11 +147,11 @@ One row per file, by step folder.
 | [64-klayout-drc.commands.txt](06_FLOW_SCRIPTS/reports/64-klayout-drc.commands.txt) | Tool command: KLayout DRC. | 879 B |
 | [66-magic-spiceextraction.commands.txt](06_FLOW_SCRIPTS/reports/66-magic-spiceextraction.commands.txt) | Tool command: SPICE extraction from the layout. | 298 B |
 | [68-netgen-lvs.commands.txt](06_FLOW_SCRIPTS/reports/68-netgen-lvs.commands.txt) | Tool command: LVS. | 102 B |
-| [flow.log](06_FLOW_SCRIPTS/reports/flow.log) | Log of the whole LibreLane run, step by step. | 81.1 kB |
+| [flow.log](06_FLOW_SCRIPTS/reports/flow.log) | Log of the whole LibreLane run, step by step. | 80.5 kB |
 | [metrics.csv](06_FLOW_SCRIPTS/reports/metrics.csv) | Final flow metrics as one table, as submitted to Tiny Tapeout. | 11.3 kB |
 | [metrics.json](06_FLOW_SCRIPTS/reports/metrics.json) | Final flow metrics: area, timing, power, DRC and LVS counts. | 12.8 kB |
 | [resolved.json](06_FLOW_SCRIPTS/reports/resolved.json) | Every flow setting after resolution: defaults, PDK and src/config.json merged. | 24.5 kB |
-| [warning.log](06_FLOW_SCRIPTS/reports/warning.log) | All warnings of the LibreLane run. | 62.7 kB |
+| [warning.log](06_FLOW_SCRIPTS/reports/warning.log) | All warnings of the LibreLane run. | 62.1 kB |
 
 ### 07_SYNTHESIS
 
@@ -249,7 +249,7 @@ One row per file, by step folder.
 | [37-openroad-resizertimingpostcts.openroad-resizertimingpostcts.log](17_POST_CTS_OPTIMIZATION/reports/37-openroad-resizertimingpostcts.openroad-resizertimingpostcts.log) | Tool log of timing repair after the clock tree. | 39.9 kB |
 | [38-openroad-stamidpnr-2.ws.max.rpt](17_POST_CTS_OPTIMIZATION/reports/38-openroad-stamidpnr-2.ws.max.rpt) | Worst setup slack after post-CTS timing repair, estimated wires. | 289 B |
 | [38-openroad-stamidpnr-2.ws.min.rpt](17_POST_CTS_OPTIMIZATION/reports/38-openroad-stamidpnr-2.ws.min.rpt) | Worst hold slack after post-CTS timing repair, estimated wires. | 285 B |
-| [41-openroad-repairdesignpostgrt.openroad-repairdesignpostgrt.log](17_POST_CTS_OPTIMIZATION/reports/41-openroad-repairdesignpostgrt.openroad-repairdesignpostgrt.log) | Tool log of design repair after global routing. | 93.0 kB |
+| [41-openroad-repairdesignpostgrt.openroad-repairdesignpostgrt.log](17_POST_CTS_OPTIMIZATION/reports/41-openroad-repairdesignpostgrt.openroad-repairdesignpostgrt.log) | Tool log of design repair after global routing. | 92.4 kB |
 
 ### 18_GLOBAL_ROUTING
 
@@ -386,5 +386,5 @@ One row per file, by step folder.
 | [drc_sg13cmos5l.xml](29_TT_PRECHECK/reports/drc_sg13cmos5l.xml) | Precheck report: full KLayout DRC. | 66.8 kB |
 | [drc_zero_area.xml](29_TT_PRECHECK/reports/drc_zero_area.xml) | Precheck report: shapes with zero area. | 447 B |
 | [results.md](29_TT_PRECHECK/reports/results.md) | Result of every Tiny Tapeout precheck, as a table. | 459 B |
-| [results.xml](29_TT_PRECHECK/reports/results.xml) | The same precheck results as JUnit XML. | 633 B |
+| [results.xml](29_TT_PRECHECK/reports/results.xml) | The same precheck results as JUnit XML. | 631 B |
 <!-- files_index:end -->

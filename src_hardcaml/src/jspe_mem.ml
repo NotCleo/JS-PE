@@ -1,5 +1,5 @@
 (* Translation of src/jspe_mem.v: program/table memory.
-   `ifdef JSPE_MEM_FLOP is the [mem] argument: Sram = the 512x16 macro (default, the silicon),
+   `ifdef JSPE_MEM_FLOP is the [mem] argument: Sram = the 512x16 macro (default, as in the layout),
    Flop = the 128x16 fallback, a Hardcaml memory with a registered read address. *)
 open Base
 open Hardcaml

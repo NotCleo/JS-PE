@@ -14,7 +14,7 @@ const MAKE = {
   uart: (b, o) => {
     const u = new Uart({ tx: 7, rx: 16, baud: o.baud ?? 115200 });
     const utf = new TextDecoder();
-    u.got = (c, ok) => { b.terminal += ok ? utf.decode(new Uint8Array([c]), { stream: true }) : '\ufffd'; };
+    u.got = (c, ok) => { if (!b.loading) b.terminal += ok ? utf.decode(new Uint8Array([c]), { stream: true }) : '\ufffd'; };
     return u;
   },
   lm75: (b, o) => new Lm75({ addr: o.addr ?? 0x48 }),
@@ -74,15 +74,15 @@ export class Bench {
   load() {
     const w = this.world;
     this.fresh();
+    this.terminal = ''; this.notes = []; this.heard = [];   // what the programs before this load sent
     w.power();
     w.attach(this.host);
     w.reset();
     if (w.second) w.second.boot();
-    this.loading = true;
+    this.loading = true;      // the terminal stays empty: the line is low until its pad is switched on
     this.host.load(this.x.load, () => {
       this.loading = false;
       this.known = { ...this.x.state, hz: this.world.hz };
-      this.terminal = '';   // the line was low until its pad was switched on
       const a = this.x.app;
       if (a) { this.host.app = new APPS[a.name](this.host, a); this.host.app.start(); }
     });

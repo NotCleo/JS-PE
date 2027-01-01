@@ -92,6 +92,23 @@ const take = b => { const t = b.terminal; b.terminal = ''; return t; };
   const d = at.slice(1).map((t, i) => t - at[i]);
   say(d.slice(1).every(x => x === 25000), `blink: clocks between changes ${d}`);
 }
+{   // another example in the middle of a line, with text that the page has not had yet: nothing of it stays
+  const b = start('swap'), w = b.world;
+  let all = true;
+  for (const e of examples.filter(e => e.parts.uart && e.id !== 'swap')) {
+    b.open(examples.find(e => e.id === 'swap'));
+    while (b.loading) w.run(1000);
+    while (!/line \d/.test(b.terminal) || !b.parts.uart.start) w.run(100);
+    b.open(e);
+    let early = b.terminal + b.heard + b.notes + b.host.queue;
+    while (b.loading) { w.run(1000); early += b.terminal; }
+    w.run(600000);
+    const text = take(b), ok = early === '' && /^(Hello|flash ID|Type on|25\.500)/.test(text);
+    if (!ok) console.log(`      ${e.id}: ${JSON.stringify([early, text.slice(0, 40)])}`);
+    all &&= ok;
+  }
+  say(all, 'swap, then each other example: its terminal begins with its own text');
+}
 {   // chip_run stops exactly where a clock by clock run sees a pad change
   const a = start('echo').world, b = start('echo').world;
   let same = a.t === b.t, k = 0;

@@ -3,7 +3,7 @@
 [Root README](../README.md) · [src/](../src) · [architecture](../docs/03_architecture.md)
 
 - A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
-- It is a complementary deliverable: **the silicon is built from the Verilog in `src/`**, not from this folder.
+- It is a complementary deliverable: **the layout is built from the Verilog in `src/`**, not from this folder.
 
 ## Status
 

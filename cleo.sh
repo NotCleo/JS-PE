@@ -22,7 +22,7 @@ tasks() { :
 # == start here
 # run setup             # 10 min    | -            | find out what this computer has and install the rest (./cleo.sh setup --dry-run only tells)
 # run check             # 1.5 min   | python suite | does the setup work: every tool runs once, documents and generated files agree
-# run check-full        # 1 to 2.5 h | python suite | the same with every simulator test
+# run check-full        # 1-2.5 h   | python suite | the same with every simulator test
 # run run-protocol      # 3 min     | python suite | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run everything        # 8 h       | python suite | the full local set, one after the other, with a table at the end
 # == protocols
@@ -47,7 +47,7 @@ tasks() { :
 # == verification
 # run software          # 40 min    | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
 # run system-tests      # 20 min    | python suite | the whole chip, RTL against the simulator in every clock (MODULE=test_uart: only that file)
-# run block-tests       # 15 s a block | python suite | each RTL block alone (MODULE=jspe_fifo: only that one)
+# run block-tests       # 15 s each | python suite | each RTL block alone, 15 s per block (MODULE=jspe_fifo: only that one)
 # run lint              # 10 s      | python suite | Verilator warnings, and no latch and no loop in the structure
 # run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
@@ -938,12 +938,12 @@ usage() { sed -n '3,17s/^# \{0,1\}//p' "$SELF"; }
 list() {
   local t bad=0
   colours
-  printf '%s%-16s %-10s %-24s %s%s\n' "$BOLD" TASK TIME NEEDS "WHAT IT DOES" "$PLAIN"
+  printf '%s%-16s %-10s %-26s %s%s\n' "$BOLD" TASK TIME NEEDS "WHAT IT DOES" "$PLAIN"
   awk -v b="$BOLD" -v p="$PLAIN" '/^tasks\(\)/ {on = 1} /^}/ {on = 0}
     on && /^# == / {sub(/^# == /, ""); printf "\n%s%s%s\n", b, $0, p}
     on && /^#? *run / {sub(/^#? *run +/, ""); n = $1; sub(/^[^#]*# */, ""); i = index($0, "|"); a = substr($0, 1, i - 1); r = substr($0, i + 1)
       i = index(r, "|"); c = substr(r, 1, i - 1); r = substr(r, i + 1); gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", c); sub(/^ +/, "", r)
-      printf "%-16s %-10s %-24s %s\n", n, a, c, r}' "$SELF"
+      printf "%-16s %-10s %-26s %s\n", n, a, c, r}' "$SELF"
   for t in $(all_tasks); do
     [ "$t" = setup ] || declare -F "task_${t//-/_}" > /dev/null || { echo "cleo.sh: no function for $t"; bad=1; }
   done

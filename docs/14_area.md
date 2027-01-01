@@ -27,7 +27,7 @@ Sources: the metrics of the GDS run in [files/06_FLOW_SCRIPTS](../files/06_FLOW_
 
 <!-- area-result:end -->
 
-Source: [final gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297).
+Source: [final gds run 52278803811](https://github.com/NotCleo/JS-PE/actions/runs/52278803811).
 
 ## 2. Cells by kind
 
@@ -85,7 +85,7 @@ Totals:
 
 ## 4. Cells per block after layout
 
-- Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/09_layout/layout_map.png).
+- Regions: cells of each block in the placed design ([final sign-off run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811)), drawn by [scripts/layout_map.py](../scripts/layout_map.py) in the [labelled layout](../diagrams/09_layout/layout_map.png).
 - Each 20 µm square belongs to the block with the most cells in it; a label counts all cells of its block, also the few outside its area.
 
 | Engine | Cells | FFs | Share of logic cells |

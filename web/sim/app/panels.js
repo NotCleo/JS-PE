@@ -4,6 +4,7 @@ import { CODES } from './parts/keyboard.js';
 const card = (id, title, pins, body) => `<section class="box part" id="part-${id}" aria-label="${title}">
   <div class="bar low"><h2>${title}</h2><span class="quiet">${pins}</span><label class="on"><input type="checkbox" id="${id}-on" checked> connected</label></div>${body}</section>`;
 const at = id => document.getElementById(id);
+const many = (n, what) => `${n.toLocaleString('en')} ${what}${n === 1 ? '' : 's'}`;
 const slider = n => `
       <div class="bar low"><input id="${n}-temp" type="range" min="-55" max="125" step="0.5" value="25.5" aria-label="Temperature in °C"><output id="${n}-deg" class="big" for="${n}-temp"></output></div>
       <p id="${n}-says" class="quiet"></p>`;
@@ -41,13 +42,13 @@ export const PANELS = {
       }
       const e = document.getElementById('uart-err');
       e.hidden = !s.errors;
-      e.textContent = `${s.errors} characters without a stop bit: baud rate or clock do not match the program.`;
+      e.textContent = `${many(s.errors, 'character')} without a stop bit: baud rate or clock do not match the program.`;
     },
   },
   lm75: {
     html: o => card('lm75', 'I2C temperature sensor', `LM75 at 0x${o.addr.toString(16)}: SDA uio5, SCL uio6`, slider('lm75')),
     wire: send => slide('lm75', send),
-    show(s) { at('lm75-says').textContent = `read ${s.reads.toLocaleString('en')} times, register pointer ${s.pointer}`; },
+    show(s) { at('lm75-says').textContent = `read ${many(s.reads, 'time')}, register pointer ${s.pointer}`; },
   },
   flash: {
     html: () => card('flash', 'SPI flash', '64 KB: CS uio0, MOSI uio1, MISO uio2, SCK uio3', `
@@ -87,7 +88,7 @@ export const PANELS = {
         addEventListener('pointerup', () => { press(c, false); press('ShiftLeft', false); }, { once: true });
       };
     },
-    show(s) { at('caps').classList.toggle('lit', (s.leds & 4) > 0); at('keyboard-says').textContent = `Caps Lock; ${s.sent} bytes sent, ${s.got} received`; },
+    show(s) { at('caps').classList.toggle('lit', (s.leds & 4) > 0); at('keyboard-says').textContent = `Caps Lock; ${many(s.sent, 'byte')} sent, ${s.got} received`; },
   },
   cleo2: {
     html: () => card('cleo2', 'Second Cleo', 'SDA uio5, SCL uio6, its own host', `${slider('cleo2')}`),

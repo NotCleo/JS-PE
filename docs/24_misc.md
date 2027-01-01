@@ -14,22 +14,25 @@ Where numbers and files came from, and how some pages grew. Nothing here is need
 
 ## Counts and runs
 
-Counts as of `68f2f6f` (28 December 2026, `src/` = tag `rtl-freeze`), the software tests as of 30 December. All pass, except the 3 tests named below:
+Counts of the submission, 28 December 2026 (`src/` = tag `rtl-freeze`), the software tests as of 30 December. All pass, except the 3 tests named below:
 
 - 4 245 assembler and simulator tests, 232 formal properties and 329 covers: [verify run 52781676730](https://github.com/NotCleo/JS-PE/actions/runs/52781676730) of 30 December, which also ran the 58 tests of the Joybus demo. The 332 planted errors: [verify run 52238849266](https://github.com/NotCleo/JS-PE/actions/runs/52238849266).
 - 193 system tests at RTL (15 of them trial tests) and 65 block tests: [test run 52238829528](https://github.com/NotCleo/JS-PE/actions/runs/52238829528).
-- 193/193 system tests at gate level, layout and precheck: [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297), PDK e73adb4, LibreLane 3.1.0.
-- All 704 slow tests, the random runs, and gate level from 3 random seeds (193/193 each) and from X (190 pass, 3 fail because the cell models keep unknown values): [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300), on the netlist of that gds run.
+- The final layout, its precheck and 193/193 system tests of that day at gate level: [gds run 52278803811](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) on the tag `submission-v2` (`98e6bea`), PDK e73adb4, LibreLane 3.1.0.
+- All 704 slow tests, the random runs, and gate level from 3 random seeds (193/193 each) and from X (190 pass, 3 fail because the cell models keep unknown values): [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300), on the same netlist.
 - Delays: [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741). Netlist against RTL: [neteq run 52238815277](https://github.com/NotCleo/JS-PE/actions/runs/52238815277). Power: [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059).
-- OpenOCD, Linux USB and Linux ARP: [interop run 52238834492](https://github.com/NotCleo/JS-PE/actions/runs/52238834492).
+- OpenOCD, Linux USB, Linux ARP and `ping`: [interop run 53067001058](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) of 1 January 2027, on main. `ping` was added on 30 December, after the tag.
 - Any other count in the documents belongs to the older run named with it.
 
-The submitted commit adds only documents and copies of reports to `68f2f6f`, and the gds workflow ran again on it. The release page names that run.
+The other runs of 28 December are on `68f2f6f`, one commit before the tag:
+
+- The tag adds only documents and copies of reports to it.
+- The layout run there was [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) (sign-off set, `src/` identical to the tag). Its netlist is the same file, and its timing, area and power are the same.
 
 Which layout the sdf, neteq and power runs read:
 
-- They read the files of the sign-off run below, not those of the final gds run.
-- The netlist is the same file in both runs, byte for byte. So the equivalence proof and the gate-level results hold for the final layout as they are.
+- They read the files of the sign-off run below, not those of the final layout run.
+- The netlist is the same file in all these runs, byte for byte. So the equivalence proof and the gate-level results hold for the final layout as they are.
 - The wire delays differ slightly, because the router is a newer version: the slack of the two layouts differs by at most 0.002 ns, the power by 0.001 mW.
 
 The sign-off run of 15 December, called "Gate 2" in the logs:
@@ -138,7 +141,7 @@ A faster clock target gave the same cell area and wire length as the baseline: t
 - 167/167: the job of the sign-off [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), 6 shards. The 167 were every system test of that day.
 - 109 pass and 52 skipped: [GDS run 48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905), one job, same `src/`, before the skips were removed (D446).
 - Every one of the 191 tests of 20 December: [gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) on `7d1918a` and [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), 8 shards.
-- 193/193: the final [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297). 26 system tests were added after the sign-off run of 15 December.
+- 193/193: the run of the final layout, [gds run 52278803811](https://github.com/NotCleo/JS-PE/actions/runs/52278803811). 26 system tests were added after the sign-off run of 15 December.
 - [Full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), commit `652e2c2`: 3 random seeds and X start-up on the netlist of the sign-off run.
 - With X start-up the 3 failures are at cycle 64 149 (`uio_out[3]`) and cycle 70 101 (`uio_oe[1]`).
 - [Full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), on the netlist of run 47765044466: random power-up 165/165 on 3 seeds, X start-up 155 pass and 10 fail, all from the X values of the models.
@@ -157,7 +160,7 @@ A faster clock target gave the same cell area and wire length as the baseline: t
 
 How the copies in [files/](../files/README.md) were made:
 
-- All reports come from the final gds run 52238805297, except where a folder names another run.
+- All reports come from the run of the final layout, 52278803811, except where a folder names another run.
 - Text reports up to 2 MB are copied into the repository. Larger files stay in the run's artifacts.
 - The artifacts `GDS_logs` and `tt_submission` expire on 28 March 2027, and a download needs a GitHub login. The [release](https://github.com/NotCleo/JS-PE/releases/tag/submission-v2) keeps the layout, the netlist and the delays.
 - A copied report is named `<step folder>.<file>`. It is in `runs/wokwi/<step folder>/` of `GDS_logs`, or in the folder `reports/` below it.

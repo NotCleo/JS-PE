@@ -2,7 +2,7 @@
 
 Submission to Jane Street's [Protocol Emulator ASIC Challenge](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 
-[![gds](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/gds.yaml?query=branch%3Amain+event%3Apush)
+[![gds: layout of submission-v2, passed](https://img.shields.io/badge/gds-submission--v2_passed-2ea44f)](https://github.com/NotCleo/JS-PE/actions/runs/52278803811)
 [![test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush)
 [![verify: software tests and formal proofs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush)
 [![hardcaml](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml/badge.svg?branch=main&event=push)](https://github.com/NotCleo/JS-PE/actions/workflows/hardcaml.yaml?query=branch%3Amain+event%3Apush)
@@ -139,16 +139,16 @@ A public random draw picked five protocols from a pool of 25, after the design w
 | Does the RTL do what<br>the simulator does? | 217/217 system tests at RTL, all 24<br>output pad bits compared in every<br>clock | simulation, [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) | both follow one<br>reading of the spec |
 | Do the programs meet<br>their protocols? | 4 335 assembler and simulator tests<br>pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are<br>ours |
 | Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/08_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
-| Is the layout the RTL? | every output and register proven<br>equal; all 193 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | the inside of the<br>SRAM macro |
+| Is the layout the RTL? | every output and register proven<br>equal; all 193 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | the inside of the<br>SRAM macro |
 | Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |
-| Does software we did<br>not write agree? | OpenOCD, Linux USB and Linux ARP work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) | only what that<br>software uses |
+| Does software we did<br>not write agree? | OpenOCD, Linux USB, Linux ARP and<br>`ping` work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) | only what that<br>software uses |
 | Does it run on two<br>FPGA boards? | built, and every demo passes in a<br>simulation of both boards | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>boards yet |
 
 All methods, with commands: [verification](docs/08_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/23_log_index.md).
 
 ## Area, timing and power
 
-IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of the [final layout run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297).
+IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of the [final layout run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811).
 
 ### Area
 
@@ -232,7 +232,8 @@ git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 ./cleo.sh list         # every task, with its time
 ```
 
-- Ubuntu 22.04 and 24.04, Debian 12, Fedora and macOS (macOS not tried yet). Elsewhere `./cleo.sh setup --docker` uses the project's image.
+- Tried on Ubuntu 22.04 and 24.04, Debian 12 and Fedora, each on x86-64 in a clean container ([setup run](https://github.com/NotCleo/JS-PE/actions/runs/53051630777)). Not tried: macOS and ARM64.
+- On any other system `./cleo.sh setup --docker` uses the project's image.
 - In a browser: [open in GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE).
 - Your own protocol, step by step: [start-here guide](template/README.md#6-write-your-own-protocol).
 
@@ -315,4 +316,4 @@ Team Iris: Amruth Ayaan Gulawani, Joel Dan Philip, Arya Thakkar.
 
 | Submission | Date | Release | Commit | Layout run |
 |---|---|---|---|---|
-| Cleo | 29 December 2026 | [submission-v2](https://github.com/NotCleo/JS-PE/releases/tag/submission-v2) | [98e6bea](https://github.com/NotCleo/JS-PE/commit/98e6bea) | [passed on this commit](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) |
+| Cleo | 28 December 2026 | [submission-v2](https://github.com/NotCleo/JS-PE/releases/tag/submission-v2) | [98e6bea](https://github.com/NotCleo/JS-PE/commit/98e6bea) | [passed on this commit](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) |
