@@ -21,7 +21,7 @@ Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 28 06:34:09 2026
+# Mon Dec 28 11:03:05 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -131,7 +131,7 @@ set_max_fanout 10.0000 [current_design]
 [INFO GRT-0302] Inserted 1 jumpers for 1 nets.
 [INFO GRT-0012] Found 6 antenna violations.
 [INFO DPL-0501] Legalized with 0 moves: displacement total 3.1 u, max 3.1 u; HPWL 1291816.9 -> 1291816.9 u (+0.0 %).
-[INFO DPL-0500] Runtime: 0.20s
+[INFO DPL-0500] Runtime: 0.25s
 [INFO GRT-0015] Inserted 6 diodes.
 [INFO GRT-0012] Found 0 antenna violations.
 Setting global connections for newly added cells…

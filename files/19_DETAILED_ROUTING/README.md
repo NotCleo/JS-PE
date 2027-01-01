@@ -11,7 +11,7 @@
 | [tritonroute_drc.rpt](reports/45-openroad-detailedrouting.tt_um_notcleo_jspe.drc) | routing DRC report: empty, no violations | here | 0 B |
 | [detailedrouting.log](reports/45-openroad-detailedrouting.openroad-detailedrouting.log) | routing log with violations per iteration | here | 29.0 kB |
 | [wire_lengths.csv](reports/52-odb-reportwirelength.wire_lengths.csv) | wire length per net | here | 616.4 kB |
-| `top.drt.def` | routed layout (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 29.4 MB |
-| `top.drt.odb` | routed layout (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 41.0 MB |
-| `top.drt.v` | routed netlist | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 3.5 MB |
-| `top.drt.pnl.v` | routed netlist with power pins | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 4.6 MB |
+| `top.drt.def` | routed layout (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 29.4 MB |
+| `top.drt.odb` | routed layout (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 41.0 MB |
+| `top.drt.v` | routed netlist | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 3.5 MB |
+| `top.drt.pnl.v` | routed netlist with power pins | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 4.6 MB |

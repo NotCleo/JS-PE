@@ -1,7 +1,7 @@
 # FPGA prototype on one board: design note
 
 One Nexys Video holds two Cleos, A and B, and everything they talk to. What it replaces: the version for two boards, kept at the
-tag `fpga-two-boards-final`. How to use it: [fpga/steps.md](../../fpga/steps.md). Decision: D657.
+tag `fpga-two-boards-final`. How to use it: [fpga/steps.md](../../fpga/steps.md). Decision: D658.
 
 | Part | Choice | Why |
 |---|---|---|

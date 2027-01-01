@@ -1,4 +1,4 @@
-> Historical handoff file, see [docs/21_ai_usage.md](docs/21_ai_usage.md).
+> **Status: a historical work log, kept as it was written. The current numbers and their runs are in [docs/24_misc.md](docs/24_misc.md#counts-and-runs).** See also [docs/21_ai_usage.md](docs/21_ai_usage.md).
 
 # PROGRESS (handoff file; keep ≤15 lines above the ledger; overwrite, don't append history)
 
@@ -7,9 +7,9 @@ Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sig
 - 2026-12-24 (PR #111): the competition's two uses as ISS + RTL tests (D570), load() without reset (D571), external parts table with 37 schematics and 39 wiring guides (D572), 3 SPICE plots (D573).
 - 2026-12-24: GDS Explorer link and repository tree (D562); 303 scenarios (docs/scenarios, D563); cycle counts per scenario in docs/06_timing.md, ISS, five checked on the RTL with `make cycles-rtl` (D564, D565); power of 55 scenario workloads (+1 load workload, 8 check runs) for 286 scenarios at three corners, inputs from the ISS, netlist outputs equal on every clock (docs/15_power.md, D566, D567); waveforms of every scenario in the gallery.
 - RTL: frozen at tag `rtl-freeze` (2387fee); `src/` and `info.yaml` on main equal it, checked in CI (freeze). Only a real bug reopens it, with a full GDS run and gate level again (D280).
-- Final layout, GDS run 52238805297 (SRAM build, PDK e73adb4, LibreLane 3.1.0): 41.1 % of the core, setup +2.061 ns slow and hold +0.102 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
+- Final layout, GDS run 52278803811 (SRAM build, PDK e73adb4, LibreLane 3.1.0): 41.1 % of the core, setup +2.061 ns slow and hold +0.102 ns fast at 50 MHz, 0 slew / cap, DRC, LVS, antenna and precheck clean.
 - Further sign-off on the same commit 68f2f6f: netlist = RTL (neteq 52238815277), slow-corner SDF 10/10 (sdf 52238810741), power from activity 8.76 to 11.32 mW (power 52238820059), slow and random tests (full 52247960300).
-- Tests: 193/193 system tests at RTL; gate level 193/193 (gds 52238805297), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: docs/24_misc.md.
+- Tests: 193/193 system tests at RTL; gate level 193/193 (gds 52278803811), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: docs/24_misc.md.
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/08_verification.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/05_protocols.md, D541).
 - Hardware: no result claimed. Not run: silicon, the host code on an RP2350, Ethernet Pmod.
@@ -18,13 +18,13 @@ Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sig
 - Hardcaml port in Cyclesim against the ISS, five recorded system tests, 0 mismatches: `./cleo.sh hardcaml-sim`, src_hardcaml/README.md (D643).
 - Hot swap, programs loaded and stopped while others run, each with the pads it has alone (RTL): `./cleo.sh demo-hotswap`, docs/11_demo_hotswap.md (D649).
 - What every program uses and what fits together: docs/12_budgets.md (generated), `./cleo.sh fit` and `./cleo.sh budgets` (D650).
-- FPGA prototype on one Nexys Video with two Cleos, functional, not the chip: fpga/README.md, `make fpga-check fpga-tools fpga-sim` (D657). Built and simulated; the run at the board by fpga/steps.md is open. The version for two boards (D651) is at the tag fpga-two-boards-final.
+- FPGA prototype on one Nexys Video with two Cleos, functional, not the chip: fpga/README.md, `make fpga-check fpga-tools fpga-sim` (D658). Built and simulated; the run at the board by fpga/steps.md is open. The version for two boards (D651) is at the tag fpga-two-boards-final.
 - Docs: pages are numbered (D653), every number comes from docs/numbers.json through `./cleo.sh refresh-docs` (D654), style rules are checked by doc_lint (D655). Website: https://notcleo.github.io/cleo/.
 - The chip in the browser (D656): RTL as WebAssembly, every pad equal to Icarus on recorded system tests (`./cleo.sh sim-check`, sim.yaml), web/sim/README.md, docs/spec/websim_design.md. Done: a chip, b board with UART terminal and I2C sensor, c editor and hot swap, d waveforms, decoders, VCD, e SPI flash, PS/2 keyboard, second Cleo. Next: nothing.
 - Next: nothing open for the submission. Sources of every number: docs/23_log_index.md. Story: docs/01_writeup.md. Limits: docs/17_limits.md.
 - 2026-12-26 (PR-7): README title, intro, tip box and datasheet table (D596, D599), folder guides (D597), no wrapped units in tables (D598), docs/24_misc.md (D600), one requirements.txt (D601). 2026-12-27 (PR-8): ISA tutorial and reference card, host link, flow and bit-rate calculations, power, limits, decision log in sections (D602-D609). 2026-12-27: story, bug list, growth and master table of verification, log of all CI runs with charts, early pastes in the prompt list, seven folder READMEs (D610 to D613). 2026-12-27: no machine-specific settings in the scripts (D614). PR-10: 39 external circuits as LTspice and ngspice files, checked in CI by spice.yaml (D615). PR-12: review fixes (D616 to D621): workspace_check --quick, more doc_lint checks, data-word check of scenario images, one method table in 08_verification.md, README quick start. PR-13: pad model from the chip's pad cell, circuits fixed for USB, PS/2, LPC and 10BASE-T (D622). 2026-12-28: demo video links, form for a virtual machine image (D623). Final set, sign-off files and every count restamped (D624). 2026-12-29: README as an entry page and the write-up as one text (D626, open for review).
 - Diagrams (D548, folders numbered in D595): 69 diagrams in diagrams/, list in diagrams/README.md, scripts to start from in diagrams/template/, run ids in diagrams/gen/runs.py; gallery https://notcleo.github.io/cleo/. ISA card (D550): scripts/isa_card.py, `--check` in make check and docs CI.
-- Baseline (D624): final runs on 68f2f6f (gds 52238805297, GL 193/193; sdf 52238810741; neteq 52238815277; power 52238820059; verify 52238849266; test 52238829528; full 52247960300; interop 52238834492). Earlier baselines: docs/23_log_index.md.
+- Baseline (D624): final runs on 68f2f6f (gds 52238805297, sign-off set, src/ identical to the tag; sdf 52238810741; neteq 52238815277; power 52238820059; verify 52238849266; test 52238829528; full 52247960300; interop 52238834492). Earlier baselines: docs/23_log_index.md.
 
 ## Area ledger (yosys cells and µm² from `make area LIB=…`; update after each block)
 | module | cells | area µm² | cap µm² | note |

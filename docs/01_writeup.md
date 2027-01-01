@@ -86,7 +86,7 @@ JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
 make test-par M=test_trial_demo J=1
 ```
 
-They write the program with a design note and two tests, assemble it with the deadline check, run it on the simulator, and run it on the RTL. On the untouched template the last three end with `8 words, 1 engines, 1 deadlines ok`, `1 passed` and `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. The work is in the program and in a model of the partner; the RTL does not change.
+They write the program with a design note and two tests, assemble it with the deadline check, run it on the simulator, and run it on the RTL. On the untouched template the last three end with the assembler's `ok` for 8 words, 1 engine and 1 deadline, then `1 passed`, then `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. The work is in the program and in a model of the partner; the RTL does not change.
 
 ### What a deadline proves
 
@@ -145,20 +145,20 @@ These are the parts of the process we built for this project, or that go beyond 
 | Layer | Result | Source |
 |---|---|---|
 | Assembler and simulator tests | 4 335 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
-| Slow tests, 704 in the last full run | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
-| RTL system tests against the simulator | 217 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
+| Slow tests, 716 in the last full run | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) |
+| RTL system tests against the simulator | 217 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) |
 | RTL block tests | 65 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
-| Random programs on the whole chip | 200 seeds, 27.9 million clocks, no difference | [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300) |
+| Random programs on the whole chip | 200 seeds, 27.9 million clocks, no difference | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) |
 | Formal, 15 blocks | 232 properties proven | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
-| All system tests on the final netlist | 193 pass | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
+| All system tests on the final netlist | 217 pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) on the netlist of the [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) |
 | Netlist against RTL | 2 691 + 18 functions proven equal | [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277) |
 | Slow-corner delays | 10 of 10 tests, no violation | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
-| OpenOCD over JTAG and SWD, Linux ARP over 10BASE-T | pass, on the RTL | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
-| Linux USB low speed | keyboard listed, on the simulator only | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
+| OpenOCD over JTAG and SWD, Linux ARP and `ping` over 10BASE-T | pass, on the RTL; `ping` since 30 December, after the tag | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) |
+| Linux USB low speed | keyboard listed, on the simulator only | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) |
 
 - **The weak point is shared.** Simulator and RTL come from the same reading of the specification. Bus models written apart, properties written from the specification and partners that nobody here wrote are the counterweight.
 - sigrok decodes 361 of 373 captures, and [the other 12 are explained](08_verification.md#failures-and-their-root-causes).
-- On the netlist, all 193 tests also pass from three sets of random power-up values. From unknown (X) values 190 pass and 3 fail, because the cell models keep an X that a real flip-flop does not have ([gate level](08_verification.md#8-gate-level-run)).
+- On the netlist, all 217 tests also pass from three sets of random power-up values. From unknown (X) values 214 pass and 3 fail, because the cell models keep an X that a real flip-flop does not have ([gate level](08_verification.md#8-gate-level-run)).
 
 ## Implementation
 

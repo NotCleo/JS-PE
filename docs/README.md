@@ -10,7 +10,7 @@
 ## Where to start
 
 - 15-minute overview: [write-up](01_writeup.md), then [limits](17_limits.md).
-- 30-minute check of the silicon and the verification: [all methods in one table](08_verification.md#2-all-methods-in-one-table), [timing](06_timing.md#1-slack-per-corner), [flow and CI](13_implementation.md), [reports of each step](../files/README.md), [run behind each number](23_log_index.md).
+- 30-minute check of the layout and the verification: [all methods in one table](08_verification.md#2-all-methods-in-one-table), [timing](06_timing.md#1-slack-per-corner), [flow and CI](13_implementation.md), [reports of each step](../files/README.md), [run behind each number](23_log_index.md).
 - Process and AI: [story](20_story.md), [bugs](19_bugs.md), [AI usage](21_ai_usage.md), [decisions](18_decisions.md).
 
 ## Every page, in reading order
@@ -35,7 +35,7 @@ The numbers give the order in which a reader is most likely to open the pages: w
 | 13 | [Implementation](13_implementation.md) | from the RTL to the layout: flow, settings, memory supply, CI |
 | 14 | [Area](14_area.md) | area by cell, module and block |
 | 15 | [Power](15_power.md) | power per workload and corner, supply drop |
-| 16 | [Waveforms](16_waveforms.md) | how to read the panels of the gallery |
+| 16 | [Waveforms](16_waveforms.md) | how to read the panels on the website |
 | 17 | [Limits](17_limits.md) | everything we do not claim, with the reason |
 | 18 | [Decisions](18_decisions.md) | every choice, its reason and the rejected option, oldest first |
 | 19 | [Bugs](19_bugs.md) | every bug and mistake, by cause, with its fix |
@@ -103,8 +103,8 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](01_writeup.md) | the pages above; the [CI run](23_log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
-| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams, schematics and wiring guides |
-| Gallery | [website](https://notcleo.github.io/cleo/) | the diagrams, waveforms and wiring guides to browse |
+| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams; also schematics and wiring guides |
+| Website | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) | these pages with search; [diagrams, waveforms and wiring guides](https://notcleo.github.io/cleo/gallery/) to browse |
 
 ## Guides of the folders
 

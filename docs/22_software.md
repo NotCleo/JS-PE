@@ -322,7 +322,7 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [ethernet.py](../diagrams/gen/ethernet.py) | 10BASE-T diagram |
 | [external.py](../diagrams/gen/external.py) | writes the schematics, wiring guides and their list; checks pins against 07_wiring.md |
 | [frame.py](../diagrams/gen/frame.py) | page frame, legend and step list |
-| [package.py](../diagrams/gen/package.py) | makes PNG copies for the gallery |
+| [package.py](../diagrams/gen/package.py) | makes PNG copies for the website |
 | [parts.py](../diagrams/gen/parts.py) | external parts per protocol, the one source of the parts table, schematics and wiring guides |
 | [pinout.py](../diagrams/gen/pinout.py) | Pmod header pin picture |
 | [protocols.py](../diagrams/gen/protocols.py) | protocol diagrams |

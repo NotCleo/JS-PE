@@ -380,19 +380,19 @@
   "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
  },
  "gl": {
-  "value": 193,
-  "shown": "193",
-  "from": "run 52238805297: system tests on the netlist of the finished layout"
+  "value": 217,
+  "shown": "217",
+  "from": "run 53146843151: system tests on the netlist of the finished layout (gds run 52278803811), on each of 3 seeds; the run prints 219 with the 2 of the Joybus demo"
  },
  "gl_x_fail": {
   "value": 3,
   "shown": "3",
-  "from": "run 52247960300: of them, failing when every register starts unknown (X)"
+  "from": "run 53146843151: of them, failing when every register starts unknown (X)"
  },
  "slow_run": {
-  "value": 704,
-  "shown": "704",
-  "from": "run 52247960300: slow simulator tests in the last full run"
+  "value": 716,
+  "shown": "716",
+  "from": "run 53146843151: slow simulator tests in the last full run"
  },
  "sigrok": {
   "value": 373,
@@ -472,32 +472,32 @@
  "ir_vpwr": {
   "value": "0.805",
   "shown": "0.805",
-  "from": "run 52238805297: largest drop on VPWR, fed by Tiny Tapeout's straps, mV"
+  "from": "run 52278803811: largest drop on VPWR, fed by Tiny Tapeout's straps, mV"
  },
  "ir_vgnd": {
   "value": "0.595",
   "shown": "0.595",
-  "from": "run 52238805297: largest drop on VGND, same case, mV"
+  "from": "run 52278803811: largest drop on VGND, same case, mV"
  },
  "ir_both": {
   "value": "1.371",
   "shown": "1.371",
-  "from": "run 52238805297: both nets at one cell, same case, mV"
+  "from": "run 52278803811: both nets at one cell, same case, mV"
  },
  "ir_edge_vpwr": {
   "value": "5.909",
   "shown": "5.909",
-  "from": "run 52238805297: largest drop on VPWR, fed at one die edge only, mV"
+  "from": "run 52278803811: largest drop on VPWR, fed at one die edge only, mV"
  },
  "ir_edge_vgnd": {
   "value": "4.983",
   "shown": "4.983",
-  "from": "run 52238805297: largest drop on VGND, same case, mV"
+  "from": "run 52278803811: largest drop on VGND, same case, mV"
  },
  "ir_edge_both": {
   "value": "10.831",
   "shown": "10.831",
-  "from": "run 52238805297: both nets at one cell, same case, mV"
+  "from": "run 52278803811: both nets at one cell, same case, mV"
  },
  "sigrok_bad": {
   "value": 12,
@@ -505,8 +505,8 @@
   "from": "docs/ci/results.yaml"
  },
  "gl_x": {
-  "value": 190,
-  "shown": "190",
+  "value": 214,
+  "shown": "214",
   "from": "docs/ci/results.yaml"
  },
  "i_peak": {

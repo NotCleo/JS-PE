@@ -9,6 +9,7 @@ let bench, run = false, hidden = false, queued = false, told = 0;
 const SLICE = 10, FRAME = 33, SELDOM = 200;         // ms; SELDOM: between two pictures of the board in the faster mode
 const recorder = new Recorder();
 let view = null, decoders = [], fast = false, edge;
+let nr = 0;                                      // number of the load, from the page: it drops what an earlier load still sends
 let mark = { wall: 0, sim: 0 }, speed = 0;          // simulated seconds per second, over about half a second
 
 const channel = new MessageChannel();
@@ -36,7 +37,7 @@ function tell() {
   const w = bench.world, { lm75, uart, flash, keyboard, cleo2 } = bench.parts;
   told = performance.now();
   postMessage({
-    wave: picture(), edge,
+    nr, wave: picture(), edge,
     t: w.t, seconds: w.seconds, hz: w.hz, run, speed: run ? speed : 0, loading: bench.loading,
     levels: w.levels, oe: w.pads >> 16 & 255, duty: w.duty(), fight: w.fight, driven: w.parts.reduce((m, p) => m | p.drive, 0) & 255, switches: w.switches,
     engines: w.chip.engines, text: bench.terminal, notes: bench.notes, heard: bench.heard,
@@ -66,6 +67,7 @@ function decode(list) {
 }
 
 const act = {
+  nr: n => { nr = n; },
   example: x => { bench.open(x); },
   run: v => { run = v; },
   step: n => { run = false; bench.world.run(n); },

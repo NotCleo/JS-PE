@@ -102,12 +102,12 @@ What is not claimed for Cleo, and why.
 | Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](08_verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of the other protocol programs | Only `uart_tx.s` is proven, for 8N1 at 11 clocks per bit. Reason below. |
 | A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](08_verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
-| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](08_verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
+| A clean gate-level run from X start-up | 3 of 217 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](08_verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
 | Full code coverage | Two lines and some expressions are never hit ([verification 10](08_verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
 - Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
-- All 193 tests pass from random 0/1 states ([verification 8](08_verification.md#8-gate-level-run)).
+- All 217 tests pass from random 0/1 states ([verification 8](08_verification.md#8-gate-level-run)).
 
 ### Why is only one protocol program proven?
 
@@ -180,7 +180,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 | setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | signed off with library models, not measured |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
-| gate level passes from random power-up | from X start-up, 3 of 193 tests fail; proven<br>to be the cell models, not the design |
+| gate level passes from random power-up | from X start-up, 3 of 217 tests fail; proven<br>to be the cell models, not the design |
 
 ## What can still be fixed
 
@@ -203,6 +203,6 @@ An estimate for the time before 18 January 2027. Frozen files are the RTL, the p
 | More than 50 MHz | no | new RTL and layout | yes, RTL |
 | `uo_out` pins low until a program is loaded | no | new layout | yes, RTL |
 | No clock gating | no, a project rule | new layout and sign-off | yes, RTL |
-| 3 of 193 gate-level tests fail from X | no, it comes from the<br>cell models (proven) | - | no |
+| 3 of 217 gate-level tests fail from X | no, it comes from the<br>cell models (proven) | - | no |
 | Measured power, margins and IR drop | no, the chip must<br>exist first | - | no |
 

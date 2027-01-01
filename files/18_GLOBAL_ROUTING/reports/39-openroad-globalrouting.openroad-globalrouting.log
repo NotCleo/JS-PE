@@ -21,7 +21,7 @@ Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 28 06:33:36 2026
+# Mon Dec 28 11:02:19 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -175,7 +175,7 @@ Total           655291        195305           29.80%             0 /  0 /  0
 
 [INFO GRT-0018] Total wirelength: 1947996 um
 [INFO GRT-0014] Routed nets: 32871
-[INFO GRT-0303] Global routing runtime = 00:00:04
+[INFO GRT-0303] Global routing runtime = 00:00:06
 Setting global connections for newly added cells…
 [INFO] Setting global connections...
 u_mem\.u_sram matched with u_mem.u_sram

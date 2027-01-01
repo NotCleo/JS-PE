@@ -4,7 +4,7 @@ import re
 
 from check import nb
 
-SITE = "https://notcleo.github.io/cleo/#"
+SITE = "https://notcleo.github.io/cleo/gallery/#"
 REPO = "https://github.com/NotCleo/JS-PE"
 ANCHOR = {"01_concepts/architecture": "architecture_diagram", "08_isa/formats": "isa_formats",
           "06_schematics/spice/eth_tx": "eth_tx_level", "06_schematics/spice/i2c_rise": "i2c_rise", "06_schematics/spice/ws2812_level": "ws2812_level"}
@@ -107,7 +107,7 @@ INTRO = """# Diagrams
 This folder holds the drawings of the project. {n} numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
-- The [gallery](https://notcleo.github.io/cleo/) shows them at full size.
+- The [website](https://notcleo.github.io/cleo/gallery/) shows them at full size.
 - The scripts in [gen/](gen/README.md) make the drawings. This command draws them again and writes this page:
 
 ```sh
@@ -180,7 +180,7 @@ def write(out, reg, parts):
             table[folder][-1] = table[folder][-1].rsplit(" | ", 1)[0] + " | in the [hot-swap demo](../docs/11_demo_hotswap.md) |"
     md = [INTRO.format(n=len(reg))]
     for f, text in FOLDERS:
-        md += [f"## {f}", "", text, "", "| Diagram | What it shows | Files | Gallery |", "|---|---|---|---|"] + table[f] + [""]
+        md += [f"## {f}", "", text, "", "| Diagram | What it shows | Files | Website |", "|---|---|---|---|"] + table[f] + [""]
     md += ["## Program index", "", "Which diagram shows which protocol, for every row of [05_protocols.md](../docs/05_protocols.md). \"od\" means open drain.", ""]
     for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "program_index.txt"), encoding="utf-8").read().splitlines():
         c = l.rstrip().rstrip("|").rsplit("|", 1)

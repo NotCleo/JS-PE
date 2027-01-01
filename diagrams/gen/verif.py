@@ -111,7 +111,7 @@ def v03_iss_tests():
         "bin": (384, 70, 120, 96, ".bin image", ["Words, pads,", "registers"], "mem"),
         "iss": (540, 70, 170, 96, "sw/jspe_iss.py", ["Cycle-accurate ISS,", "written from the spec"], "cleo"),
         "mod": (540, 220, 170, 96, "Bus models", ["sw/tests/models.py,", "from the standards"], "hip"),
-        "ok": (756, 70, 176, 96, "pytest", ["4 335 pass; 704 slow", "ones pass too"], "test")},
+        "ok": (756, 70, 176, 96, "pytest", ["4 335 pass; 716 slow", "ones pass too"], "test")},
         "GitHub Actions: verify.yaml (make swtest), full.yaml (slow)", (20, 24, 924, 312))
     h(d, B["s"], B["asm"], 48, "mem", 1)
     h(d, B["asm"], B["bin"], 48, "mem", 2)
@@ -226,7 +226,7 @@ def v07_system_lockstep():
         "in": (400, 150, 150, 96, "Inputs", ["ui_in, uio_in:", "same to both"], "mem"),
         "rtl": (590, 50, 170, 96, "Chip RTL", ["tb.v, Icarus"], "cleo"),
         "iss": (590, 250, 170, 96, "ISS chip", ["sw/jspe_iss.py,", "every engine"], "hip"),
-        "ok": (796, 140, 136, 130, "193/193", ["24 pad bits", "equal; checks", "pass"], "test", 42)},
+        "ok": (796, 140, 136, 130, "217/217", ["24 pad bits", "equal; checks", "pass"], "test", 42)},
         "test/: make test (cocotb, Icarus); CI test workflow", (20, 10, 924, 350))
     h(d, B["prog"], B["host"], 48, "mem", 1)
     d.arrow([(365, 108), (382, 108), (382, 180), (398, 180)], "line", badges=[(2, 1, "on", 0.5)])
@@ -242,7 +242,7 @@ def v07_system_lockstep():
                        (3, "Bus models → inputs", "UART, SPI, I2C, CAN and other partners drive the protocol pins and read the chip's outputs"),
                        (4, "Inputs → RTL and ISS", "The same ui_in and uio_in every clock; a uio pad nobody drives reads high")]),
             ("Compare", [(5, "RTL, ISS → compare", "At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS"),
-                         (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included)")]),
+                         (6, "Verdict", "Pads equal every clock and the bus models' protocol checks pass: 217/217 in CI (the 15 trial tests included)")]),
             ("Note", [("i", "Proves", "The whole chip, host link and all four engines, matches the ISS at the pads every clock, and the protocols are right on the pads by models that share no code with the ISS."),
                       ("i", "Does not prove", "That the spec was read right (one reading), the netlist (gate level, later diagrams), or anything analog at the pads.")])],
            "v07_system_lockstep", "docs/08_verification.md section 2 (system lockstep); test/test.py; test/*.py")
@@ -379,9 +379,9 @@ def v12_gate_level():
         "net": (250, 60, 180, 96, "Netlist", ["gate_level_netlist.v", "+ cell, SRAM models"], "mem"),
         "rnd": (250, 210, 180, 96, "gl_rand.v", ["Reset flops start at", "random 0/1 (D441)"], "mem"),
         "sim": (470, 130, 180, 96, "Chip netlist", ["Icarus, GATES=yes"], "cleo"),
-        "tst": (470, 290, 180, 80, "193 system tests", ["Lockstep vs ISS"], "hip"),
-        "ok": (700, 130, 230, 96, "193 / 193", ["PASS, 0 fail, 0 skip;", "8 shards, gl_summary"], "test")},
-        f"GitHub Actions: gds workflow, gl_test and gl_summary jobs (main {GDS_GL_SHA})", (20, 10, 924, 380))
+        "tst": (470, 290, 180, 80, "217 system tests", ["Lockstep vs ISS"], "hip"),
+        "ok": (700, 130, 230, 96, "217 / 217", ["PASS, 0 fail, 0 skip;", "on each of 3 seeds"], "test")},
+        f"GitHub Actions: full workflow, gl jobs, on the netlist of the gds run (main {GDS_GL_SHA})", (20, 10, 924, 380))
     h(d, B["gds"], B["net"], 48, "mem", 1)
     d.arrow([(430, 108), (450, 108), (450, 160), (468, 160)], "mem", badges=[(2, 1, "on", 0.5)])
     d.arrow([(430, 258), (450, 258), (450, 196), (468, 196)], "mem", badges=[(3, 1, "on", 0.5)])
@@ -392,11 +392,11 @@ def v12_gate_level():
                        (2, "Netlist → simulator", "With the IHP cell models and the SRAM model, in Icarus (GATES=yes)"),
                        (3, "gl_rand.v → simulator", "Every reset flop starts at a random 0/1, as silicon does, not at the models' X (GL_RAND=1, D441)")]),
             ("Run", [(4, "Tests ↔ netlist", "The same system tests as diagram 7, in lockstep with the ISS at the pads"),
-                     (5, "Netlist → verdict", "gl_summary over 8 shards: PASS 193, FAIL 0, SKIP 0 of 193, no test lost")]),
-            ("Note", [("i", "X power-up", f"190 of 193 pass with GL_RAND=0 (3 X-pessimism fails, full run {FULL}; D439, D441)."),
+                     (5, "Netlist → verdict", "217/217 in CI on each of seeds 1, 2 and 3, 0 skipped")]),
+            ("Note", [("i", "X power-up", f"214 of 217 pass with GL_RAND=0 (3 X-pessimism fails, full run {FULL}; D439, D441)."),
                       ("i", "Proves", "Synthesis and layout did not change behaviour in anything the system tests exercise."),
                       ("i", "Does not prove", "Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog.")])],
-           "v12_gate_level", f"docs/08_verification.md section 8; gds run {GDS_GL} (gl_summary); test/Makefile; test/gl_rand.v; D439, D441")
+           "v12_gate_level", f"docs/08_verification.md section 8; full run {FULL}; gds run {GDS_GL}; test/Makefile; test/gl_rand.v; D439, D441")
 
 
 def v13_sdf():
@@ -758,7 +758,7 @@ def v22_trial():
                           (5, "Decode, chip", "sigrok 2 / 2 for tdm, em4100, qi, maple, 0 / 2 for lpc; src/, ISA, assembler and ISS unchanged")]),
             ("Verdict", [(6, "Criteria → verdict", "4 of 5 PASS; lpc FAILs criterion 5: sigrok's lpc decoder reads no I/O write or read with wait states (own decoder: 3 / 3)")]),
             ("Note", [("i", "Time", "Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min."),
-                      ("i", "CI", f"In CI, 15 of the 193 system tests in test run {TEST} are trial tests."),
+                      ("i", "CI", f"In CI, 15 of the 217 system tests in test run {TEST} are trial tests."),
                       ("i", "Proves", "Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level."),
                       ("i", "Does not prove", "Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL.")])],
            "v22_trial", f"docs/05_protocols.md; sw/trial/draw.py, new_protocol.py; test run {TEST}; gds run {GDS_GL}; D421, D538")

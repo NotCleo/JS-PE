@@ -66,7 +66,7 @@ One program: {pp} properties, {pc} covers; {pm} planted errors, {pm_ok} caught, 
 All system tests on the final netlist | {gl} pass
 On the netlist, all {gl} tests
 delays | {gl}/{gl} tests
-passes, {gl}/{gl} tests
+layout | {gl}/{gl} tests
 {gl_x_fail} of {gl} fail
 {gl_x_fail} of {gl} tests fail
 {gl_x_fail} of {gl} gate-level tests fail
@@ -88,7 +88,7 @@ in our pages, {programs} programs and {rows} rows
 "{programs} programs against bus
 | {programs} programs against bus
 all {programs} run in tests; {rows} rows
-full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); {programs} programs
+full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)); {programs} programs
 all {programs} `.s` files
 {programs} in the submitted set
 {rows} combinations

@@ -11,7 +11,7 @@
 | [pdn_connectivity.rpt](reports/21-openroad-generatepdn.openroad-generatepdn.log) | power grid log | here | 21.1 kB |
 | [VPWR-grid-errors.rpt](reports/21-openroad-generatepdn.VPWR-grid-errors.rpt) | VPWR grid errors: empty | here | 1 B |
 | [VGND-grid-errors.rpt](reports/21-openroad-generatepdn.VGND-grid-errors.rpt) | VGND grid errors: empty | here | 1 B |
-| `top.pdn.def` | layout with the grid (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.3 MB |
-| `top.pdn.odb` | layout with the grid (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 16.4 MB |
+| `top.pdn.def` | layout with the grid (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 5.3 MB |
+| `top.pdn.odb` | layout with the grid (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 16.4 MB |
 | [pdn_cfg.tcl](../../src/pdn_cfg.tcl) | power grid script | repository | 15.9 kB |
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |

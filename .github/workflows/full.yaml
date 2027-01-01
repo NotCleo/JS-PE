@@ -6,7 +6,7 @@ on:
     inputs:
       gds_run:
         description: 'GDS run whose tt_submission artifact holds the gate-level netlist'
-        default: '49389605957'
+        default: '52278803811'
   schedule:
     - cron: '0 3 * * 0'
 
@@ -19,9 +19,9 @@ defaults:
   run:
     shell: bash
 
-# default netlist: GDS run 49389605957 (Gate 2 final, commit 451bfdc, src/ = tag rtl-freeze 2387fee); earlier: 48488557905 (same src/), 47765044466 (dc6012e)
+# default netlist: GDS run 52278803811, the layout of the tag submission-v2; the run of 15 December, 49389605957, has the same src/
 env:
-  GDS_RUN: ${{ inputs.gds_run || '49389605957' }}
+  GDS_RUN: ${{ inputs.gds_run || '52278803811' }}
 
 jobs:
   slow:
@@ -275,6 +275,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r requirements.txt
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
       - name: em4100 and qi at their real bit rate, RTL
         run: make real-rate 2>&1 | tee run.log
       - name: counts
@@ -300,6 +301,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r requirements.txt
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
       - name: 100 KB echo at 16, 8 and 4 clk per bit, RTL in Verilator
         run: make long-echo 2>&1 | tee run.log
       - name: counts
