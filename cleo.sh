@@ -615,7 +615,7 @@ task_fpga_build() {
   long "RESULT lines with the slack, then the release files" "make fpga-build ID=$id"
 }
 
-task_fpga_board() {  # fpga/vivado/capture.tcl, or with check: the replay of captures
+task_fpga_board() {  # fpga/vivado/run.tcl, or with check: the replay of captures
   local c a
   c=''; for a in ${REST[@]+"${REST[@]:1}"}; do [ ! -f "$CALLER/$a" ] || a=$CALLER/$a; c="$c $(printf %q "$a")"; done
   HINT="fpga/steps.md, the tables on what can go wrong"
@@ -623,9 +623,9 @@ task_fpga_board() {  # fpga/vivado/capture.tcl, or with check: the replay of cap
     check) step "every capture equals the simulator" "python3 fpga/tools/check_ila.py$c" ;;
     record)
       [ -n "$DRY" ] || have "${VIVADO:-vivado}" || not_run "no Vivado on the path"
-      [ -n "$DRY" ] || [ -f build/fpga/release/capture.tcl ] || not_run "no release files in build/fpga/release: ./cleo.sh fpga-build, or download them (fpga/steps.md)"
-      long "a zip file with two captures per demo" "${VIVADO:-vivado} -mode batch -nojournal -nolog -source build/fpga/release/capture.tcl" ;;
-    *) not_run "say which step: ./cleo.sh fpga-board record, or check <captures>; fpga/steps.md has the steps in Vivado's window" ;;
+      [ -n "$DRY" ] || [ -f build/fpga/release/cleo-nexys-remote.zip ] || not_run "no build/fpga/release/cleo-nexys-remote.zip: ./cleo.sh fpga-build, or download it (fpga/steps.md)"
+      long "a table of results, and results.zip with two recordings per demo" "cd build/fpga/release && unzip -oq cleo-nexys-remote.zip && cd cleo-nexys-remote && ${VIVADO:-vivado} -mode batch -nojournal -source run.tcl" ;;
+    *) not_run "say which step: ./cleo.sh fpga-board record, or check <captures>; fpga/steps.md has every step" ;;
   esac
 }
 

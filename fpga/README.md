@@ -10,7 +10,7 @@
 
 ## What each demo proves
 
-D0 runs by itself after programming. SW3 to SW0 and BTNC, or the script, start the others.
+D0 runs by itself after programming. The script starts all of them over JTAG, also from far away: nobody has to be at the board, and its switches and buttons are ignored meanwhile. By hand, SW3 to SW0 and BTNC start one.
 
 | Switches | Demo | What it proves | What it does not |
 |---|---|---|---|
@@ -48,6 +48,7 @@ A block design, `cleo_nexys`, made by [create_project.tcl](vivado/create_project
 | Link between the hosts | frames with a CRC: demo number, state, step. 5 ms without a good frame: all outputs off |
 | Inputs | two flip-flops on every input; open-drain lines also need five equal samples |
 | Console | a 64 KB text buffer that the script reads over JTAG; the USB-UART J13 sends the same |
+| Remote bit | the script sets it over JTAG: switches, BTNC and the USB-UART's input are ignored, and no demo waits for a person |
 | Memory | block RAM with the name and ports of the IHP macro, proven equal to IHP's model of it |
 | Version | the build number is printed at start and with `v`; it is the commit of the build |
 
@@ -66,11 +67,11 @@ A block design, `cleo_nexys`, made by [create_project.tcl](vivado/create_project
 
 | File | Contents |
 |---|---|
-| [steps.md](steps.md) | from the box to the results, step by step |
+| [steps.md](steps.md) | the run step by step: over SSH, or at the board |
 | [rtl/](rtl) | wrapper, player, console, recorder, parts of the board |
 | [constr/](constr) | pins and timing; [Digilent's file](constr/digilent/README.md) as the reference |
 | [vivado/create_project.tcl](vivado/create_project.tcl), [build.tcl](vivado/build.tcl) | the project and its block design; synthesis, implementation, reports |
-| [vivado/capture.tcl](vivado/capture.tcl) | programs the board, runs all demos, saves and packs the captures; console commands |
+| [vivado/run.tcl](vivado/run.tcl), [README.txt](vivado/README.txt) | programs the board, runs all demos, saves and packs the captures, over SSH or in Vivado's window; console commands. The page that goes with it |
 | [tools/](tools) | demo scripts, ROM generator, pin check, capture check, log cleaner, release files |
 | [sim/](sim) | Vivado's netlist of the block design, models of AMD's IPs and of the parts of the board, testbench, runner |
 | [formal/](formal) | proof that the memory stand-in equals IHP's model |
@@ -90,9 +91,9 @@ make fpga-sim J=8
 | Pins | every pin and I/O standard equals Digilent's master file |
 | Lint | `verilator -Wall` on the whole block design |
 | Proof | memory stand-in against IHP's model, with a planted error that must be found |
-| Simulation | the whole block design: every demo, with and without keyboard and card; started by the script's way over JTAG and by switches and BTNC; all demos in one run with captures; another demo, reset, a lost clock and a cut link in the middle of a demo |
+| Simulation | the whole block design: every demo, with and without keyboard and card; started over JTAG and by switches and BTNC; all demos as the script starts them, with captures, while switches, BTNC and USB-UART input change all the time; another demo, reset, a lost clock and a cut link in the middle of a demo |
 | Replay | the captures of these simulations through `check_ila.py`, and planted errors that it must find |
-| Scripts | `capture.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, damaged file, a demo that hangs, lost text |
+| Scripts | `run.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, two boards, no `hw_server`, no ILA, damaged file, a demo that fails or hangs, lost text, names in the results |
 
 AMD's IPs have simple models here. That the JTAG console and the ILAs work on hardware is only shown by a run on the board.
 

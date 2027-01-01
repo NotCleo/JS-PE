@@ -114,7 +114,7 @@ module tb_board;
     end
   endtask
 
-  // ---------------- status and control, as in capture.tcl
+  // ---------------- status and control, as in run.tcl
   reg [31:0] st;
   reg [3:0]  run0;
   reg        stop = 1'b0;

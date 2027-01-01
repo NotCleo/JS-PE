@@ -11,6 +11,7 @@ tag `fpga-two-boards-final`. How to use it: [fpga/steps.md](../../fpga/steps.md)
 | Clock of B | 50.000 or 48.000 MHz | exact for the audio codec |
 | Clock of A | 49.902 or 48.026 MHz, second MMCM | never in step with B, so every phase between the two occurs |
 | Console | 64 KB text ring, read over JTAG through AMD's JTAG-to-AXI; USB-UART as an extra | one cable carries programming, console and captures |
+| Remote run | a bit in the console's control register, set by the script: switches, BTNC and USB-UART input are ignored, demos D1, D8 and D9 end without typing | the board may stand in a lab that is only reached over SSH |
 | Recorder | one ILA per Cleo, 12 named probes, 32 768 samples, stored on a change | the capture replays in the reference simulator |
 | Simulation | the netlist Vivado writes for the block design, with models of AMD's IPs | the diagram itself is tested, without Vivado |
 

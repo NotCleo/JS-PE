@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# Puts the files of a release together from a built project (create_project.tcl ... build): cleo_nexys.bit, cleo_nexys.ltx,
-# capture.tcl, cleo_nexys.xpr.zip, steps.md, SHA256SUMS. The project archive holds our sources, the block design, the settings of AMD's
-# IPs, the reports and the script with its checker; AMD's licence does not allow passing on its generated HDL and netlists, and
-# Vivado makes them again with "Generate Output Products".
+# Puts the files of a release together from a built project (create_project.tcl ... build):
+#   cleo-nexys-remote.zip  run.tcl, cleo.bit, cleo.ltx, SHA256SUMS, README.txt: all that is needed beside the board
+#   cleo_nexys.xpr.zip     the project: our sources, the block design, the settings of AMD's IPs, the reports. AMD's licence does
+#                          not allow passing on its generated HDL and netlists; Vivado makes them again with "Generate Output Products"
+#   steps.md, SHA256SUMS
 # usage: release.py <project folder> <output folder> [tag: links of steps.md point to it instead of main]
 import getpass
 import hashlib
@@ -23,29 +24,17 @@ def private(b):
             and re.search(rb"(?<![a-zA-Z])%s(?![a-zA-Z])" % re.escape(x.encode()), b, re.I)] + (["/home/"] if re.search(rb"/home/(?!user\b)[a-z0-9]", b) else [])
 
 
-def main(prj, out, ref="main"):
-    shutil.rmtree(out, ignore_errors=True)
-    top = os.path.join(out, "tree", "cleo_nexys")
-    os.makedirs(top)
-    run = os.path.join(prj, "cleo_nexys.runs", "impl_1")
-    for e in ("bit", "ltx"):
-        shutil.copy(os.path.join(run, "cleo_nexys_wrapper." + e), os.path.join(out, "cleo_nexys." + e))
-        shutil.copy(os.path.join(out, "cleo_nexys." + e), top)
-    shutil.copy(os.path.join(F, "vivado", "capture.tcl"), out)
-    shutil.copy(os.path.join(F, "vivado", "capture.tcl"), top)
-    with open(os.path.join(out, "steps.md"), "w") as f:
-        f.write(open(os.path.join(F, "steps.md")).read().replace("/blob/main/", "/blob/%s/" % ref))
-    shutil.copy(os.path.join(F, "..", "LICENSE"), top)
-    for n in ("fpga/tools/check_ila.py", "sw/jspe_iss.py", "sw/jspe_asm.py", "sw/jspe_lint.py", "sw/isa_def.py"):
-        os.makedirs(os.path.join(top, "check"), exist_ok=True)
-        shutil.copy(os.path.join(F, "..", n), os.path.join(top, "check"))
-    shutil.copytree(os.path.join(prj, "cleo_nexys.srcs"), os.path.join(top, "cleo_nexys.srcs"))
-    shutil.copytree(os.path.join(prj, "reports"), os.path.join(top, "reports"))
-    s = open(os.path.join(prj, "cleo_nexys.xpr")).read()
-    s = re.sub(r'(<Project [^>]*Path=")[^"]*"', r'\1cleo_nexys.xpr"', s)
-    open(os.path.join(top, "cleo_nexys.xpr"), "w").write(s)
+ZIPS = {"cleo_nexys": "cleo_nexys.xpr.zip", "cleo-nexys-remote": "cleo-nexys-remote.zip"}
+
+
+def sums(d, files):
+    with open(os.path.join(d, "SHA256SUMS"), "w") as f:
+        for n in files:
+            f.write("%s  %s\n" % (hashlib.sha256(open(os.path.join(d, n), "rb").read()).hexdigest(), n))
+
+
+def pack(z, top):
     bad = 0
-    z = zipfile.ZipFile(os.path.join(out, "cleo_nexys.xpr.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=9)
     for d, _, fs in sorted(os.walk(top)):
         for n in sorted(fs):
             p = os.path.join(d, n)
@@ -61,17 +50,39 @@ def main(prj, out, ref="main"):
                 print("NOT OURS " + rel)
                 bad += 1
             z.write(p, rel)
-    z.close()
+    return bad
+
+
+def main(prj, out, ref="main"):
+    shutil.rmtree(out, ignore_errors=True)
+    top = os.path.join(out, "tree", "cleo_nexys")
+    os.makedirs(top)
+    run = os.path.join(prj, "cleo_nexys.runs", "impl_1")
+    small = os.path.join(out, "tree", "cleo-nexys-remote")
+    os.makedirs(small)
+    for e in ("bit", "ltx"):
+        shutil.copy(os.path.join(run, "cleo_nexys_wrapper." + e), os.path.join(small, "cleo." + e))
+    for n in ("run.tcl", "README.txt"):
+        shutil.copy(os.path.join(F, "vivado", n), small)
+    sums(small, ["run.tcl", "cleo.bit", "cleo.ltx", "README.txt"])
+    with open(os.path.join(out, "steps.md"), "w") as f:
+        f.write(open(os.path.join(F, "steps.md")).read().replace("/blob/main/", "/blob/%s/" % ref))
+    shutil.copy(os.path.join(F, "..", "LICENSE"), top)
+    shutil.copytree(os.path.join(prj, "cleo_nexys.srcs"), os.path.join(top, "cleo_nexys.srcs"))
+    shutil.copytree(os.path.join(prj, "reports"), os.path.join(top, "reports"))
+    s = open(os.path.join(prj, "cleo_nexys.xpr")).read()
+    s = re.sub(r'(<Project [^>]*Path=")[^"]*"', r'\1cleo_nexys.xpr"', s)
+    open(os.path.join(top, "cleo_nexys.xpr"), "w").write(s)
+    bad = 0
+    for d in (top, small):
+        with zipfile.ZipFile(os.path.join(out, ZIPS[os.path.basename(d)]), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            bad += pack(z, d)
     shutil.rmtree(os.path.join(out, "tree"))
-    files = ["cleo_nexys.xpr.zip", "cleo_nexys.bit", "cleo_nexys.ltx", "capture.tcl", "steps.md"]
-    with open(os.path.join(out, "SHA256SUMS"), "w") as f:
-        for n in files:
-            b = open(os.path.join(out, n), "rb").read()
-            if n != "cleo_nexys.xpr.zip" and private(b):
-                print("PRIVATE %s: %s" % (n, private(b)))
-                bad += 1
-            f.write("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n))
-            print("%-20s %6.1f MB" % (n, len(b) / 1e6))
+    bad += bool(private(open(os.path.join(out, "steps.md"), "rb").read()))
+    files = list(ZIPS.values()) + ["steps.md"]
+    sums(out, files)
+    for n in files:
+        print("%-22s %6.1f MB" % (n, os.path.getsize(os.path.join(out, n)) / 1e6))
     return 1 if bad else 0
 
 
