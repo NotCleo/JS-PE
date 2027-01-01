@@ -56,6 +56,7 @@ Of {mut} errors planted in the RTL, the proofs catch {mut_ok}; the other {mut_eq
 "{mut_ok} caught"
 faults in the RTL: {mut_ok} of {mut}, and the other {mut_eq}
 One program: {pp} properties, {pc} covers; {pm} planted errors, {pm_ok} caught, {pm_eq} equivalent
+{sim_tests} recorded system tests, {sim_clocks} clocks, 0 different
 {gl}/{gl} in CI (the {trial} trial tests included)
 "{gl}/{gl}", ["24 pad bits
 "{gl} / {gl}", ["PASS
@@ -206,6 +207,7 @@ def collect(f=None):
     m = re.search(r"(\d+) instructions, (\d+) undefined words", run("sw/gen_isa.py", "--check"))
     add("sw/gen_isa.py --check", instr=int(m.group(1)), undef=int(m.group(2)))
     add("docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'", decisions=doc_lint.team_decisions()[1])
+    add("web/sim/test/recordings.txt", sim_tests=len(re.findall(r"(?m)^test_", open("web/sim/test/recordings.txt").read())))
     add("src/", modules=len(glob.glob("src/jspe_*.v") + glob.glob("src/tt_um_*.v")))
     m = json.load(open(METRICS))
     c, a = "design__instance__count__", "design__instance__area__"

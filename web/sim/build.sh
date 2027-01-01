@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# The simulator as static files: src/ -> C++ (Verilator) -> WebAssembly (Emscripten), and the page. usage: build.sh [folder], default build/sim/www
+# Verilator comes from this computer if it has the pinned version, else from the project's image; Emscripten always from its image.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+VERILATOR=5.020
+IMAGE=ghcr.io/notcleo/cleo:latest
+EMSDK=emscripten/emsdk:4.0.10
+out=${1:-build/sim/www} work=build/sim/work
+run() { docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -e HOME=/tmp "$@"; }
+rm -rf "$work/ver"; mkdir -p "$work" "$work/cache" "$out"
+
+rtl=(src/jspe_*.v src/tt_um_notcleo_jspe.v)
+args=(--cc --Mdir "$work/ver" -O3 --x-assign 0 --x-initial 0 --noassert --flatten -Wno-fatal -Wno-lint -DSIM -Isrc
+  --top-module tt_um_notcleo_jspe --prefix Vcleo web/sim/model/visible.vlt "${rtl[@]}" web/sim/model/ram.v)
+if [ "$(verilator --version 2> /dev/null | cut -d' ' -f2)" = $VERILATOR ]; then
+  verilator "${args[@]}"
+  inc=$(verilator --getenv VERILATOR_ROOT)/include
+  rm -rf "$work/include"; cp -rL "$inc" "$work/include"
+else
+  run "$IMAGE" bash -c 'verilator "$@" && rm -rf build/sim/work/include && cp -rL "$(verilator --getenv VERILATOR_ROOT)/include" build/sim/work/include' _ "${args[@]}"
+fi
+
+i=$work/include
+rm -f "$work"/ver/*__Dpi.cpp  # empty, and it does not compile without a C simulator
+run "$EMSDK" emcc --cache "/w/$work/cache" -std=c++17 -include cstdint -fno-exceptions -O3 -flto -DVL_IGNORE_UNKNOWN_ARCH -I"$i" -I"$i/vltstd" -I"$work/ver" \
+  "$i/verilated.cpp" "$i/verilated_threads.cpp" web/sim/model/chip.cc "$work"/ver/*.cpp \
+  -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 -sFILESYSTEM=0 \
+  -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32 -sEXPORTED_FUNCTIONS=_malloc,_free -o "$work/cleo.mjs"
+
+cp "$work/cleo.mjs" "$work/cleo.wasm" "$out/"
+cp -r web/sim/app/. "$out/"
+# the recordings with a star in recordings.txt, if they were made (test/record.sh): the page repeats the comparison with them
+rm -rf "$out/rec"; mkdir "$out/rec"
+list=''
+while read -r test star what; do
+  f=build/sim/rec/${test#*.}.rec
+  if [ "$star" = '*' ] && [ -f "$f" ]; then cp "$f" "$out/rec/"; list="$list{\"name\":\"${test#*.}\",\"what\":\"$what\"},"; fi
+done < <(grep '^test_' web/sim/test/recordings.txt)
+echo "{\"recordings\":[${list%,}],\"commit\":\"$(git rev-parse --short=7 HEAD 2> /dev/null || echo "${JSPE_COMMIT:-}")\"}" > "$out/build.json"
+echo "$out: $(du -sb "$out" | cut -f1) bytes, the chip $(stat -c %s "$out/cleo.wasm")"

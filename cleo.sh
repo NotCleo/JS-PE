@@ -39,6 +39,7 @@ tasks() { :
 # run application       # 1-12 min  | python suite | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
 # run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/10_demo_new_protocol.md)
 # run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/11_demo_hotswap.md)
+# run sim               # 1 min     | docker       | the chip in your browser: builds the page of web/sim/ and serves it on PORT
 # run fpga              # 25 min    | python suite | the prototype on two FPGA boards, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
 # run fpga-build        # not timed | python       | the bitstreams of both boards, needs Vivado 2023.2
 # run fpga-boards       # not timed | python       | steps at the two boards, needs Vivado Lab: ./cleo.sh fpga-boards list, program, record, pack, check (fpga/steps.md)
@@ -51,6 +52,7 @@ tasks() { :
 # run formal            # 5 s       | python suite | proofs of the RTL block BLOCK, or of every block with BLOCK=all
 # run mutation          # 10 s      | python suite | plant errors in the RTL block BLOCK: the proofs must find each one
 # run equiv             # 2 min     | python suite | prove that src/ equals the RTL before its last changes
+# run sim-check         # 6 min     | python suite docker | the chip in the browser against the RTL in Icarus: every pad on every clock, then the page (web/sim/README.md)
 # run indep-model       # 5 min     | python       | a second model, written from the documents only, against the simulator, from seed SEED
 # run indep-faults      # 20 min    | python       | plant errors in that second model: the comparison must find them
 # run random            # not timed | python suite | random traffic, SEEDS seeds for each program on the simulator and for UART, SPI, I2C on the RTL
@@ -109,6 +111,7 @@ SEEDS=20                            # number of seeds of the task random
 RUN=                                # a layout run on GitHub less than 90 days old; empty: the newest that passed
 TEST=test_uart.test_u3_u7_duplex    # a system test for netlist-test and delay-test: file.test; netlist-test also takes all
 CORNER=slow                         # task delay-test: slow or fast
+PORT=8000                           # task sim: the page is at http://localhost:PORT/
 CLK_HZ=                             # clock of the image in Hz; empty: the one written in the program
 J=                                  # parallel jobs; empty: one per CPU, as the memory allows, at most JOBS_MAX
 JOBS_MAX=12                         # the most jobs that are chosen without --jobs
@@ -123,7 +126,7 @@ done
 cd "$(dirname "$SELF")" || exit 1
 ROOT=$PWD SELF=$PWD/$(basename "$SELF")
 GUIDE="template/README.md section 11, https://github.com/NotCleo/JS-PE/blob/main/template/README.md#11-troubleshooting"
-NAMES="PROTOCOL NEW PROGRAMS SLOTS SCENARIO VCD APP EXAMPLE BACKEND FAULTS BLOCK MODULE SLOW SEED SEEDS RUN TEST CORNER CLK_HZ J LOCK"
+NAMES="PROTOCOL NEW PROGRAMS SLOTS SCENARIO VCD APP EXAMPLE BACKEND FAULTS BLOCK MODULE SLOW SEED SEEDS RUN TEST CORNER PORT CLK_HZ J LOCK"
 unset PYTHONPATH                    # another toolchain's packages break pytest
 DRY='' YES='' QUIET='' VERBOSE='' DOCKER='' SETUP='' ALL='' LOGDIR=$ROOT/build/logs ARGS=$*
 GIVEN='' HINT='' TASK_PID='' SIG='' REST=() FIT=()
@@ -269,10 +272,11 @@ settings() {  # the settings a task reads
     delay-test) echo RUN TEST CORNER ;;
     power) echo RUN SLOW J ;;
     netlist-proof | x-check | ir-drop) echo RUN ;;
-    demo-joybus | demo-hotswap | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
+    demo-joybus | demo-hotswap | sim-check | hardcaml | hardcaml-sim | change-rtl | everything | equiv | coverage | long-runs | micropython | sigrok | margin | cycle-tables) echo J LOCK ;;
     interop) echo LOCK ;;
     fpga) echo J LOCK ;;
     driver-bench) echo FAULTS J ;;
+    sim) echo PORT ;;
     board) echo EXAMPLE CLK_HZ ;;
   esac
 }
@@ -555,6 +559,25 @@ task_driver_bench() {
     all) step "every row twice, then the tables of docs/09_driver_bench.md" "$b all" ;;
     *) step "one line per run: value or error, then the wires" "$b vm $(printf %q "$FAULTS")" ;;
   esac
+}
+
+task_sim() {
+  HINT="web/sim/README.md names the two images it needs; another program may use port $PORT: PORT=8001"
+  step "the page is in build/sim/www" "web/sim/build.sh"
+  step "an address to open in Chrome or Firefox; Ctrl-C ends it" "python3 web/sim/serve.py $PORT"
+}
+
+task_sim_check() {
+  local v=build/sim/venv
+  HINT="the log of a recording is in build/sim/rec/log/"
+  long "eight tests recorded on the RTL" "web/sim/test/record.sh -j $J"
+  step "the RAM of the page equals IHP's model; a planted error is found" "web/sim/test/ram.sh"
+  step "the page is in build/sim/www" "web/sim/build.sh"
+  HINT="the line that fails names the recording and its first clock"
+  step "PASS: every pad equal on every clock, three planted errors found" "web/sim/test/replay.sh"
+  if [ -z "$DRY" ] && ! have google-chrome && ! have firefox; then skip "the page itself: no Chrome or Firefox here"; return; fi
+  HINT="pictures of the page are in build/sim/shots/; the log names the step"
+  step "PASS for each browser" "{ [ -d $v ] || python3 -m venv $v; } && $v/bin/pip install -q -r web/sim/test/requirements.txt && $v/bin/python web/sim/test/pages.py"
 }
 
 task_change_rtl() {
@@ -937,6 +960,7 @@ valid() {  # settings go into commands, so only plain values are allowed
   [[ $EXAMPLE =~ ^[A-Za-z0-9_/]+$ ]] || wrong "EXAMPLE=$EXAMPLE: a file of host/examples/ without .py"
   [[ $TEST =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || [[ $TEST = all && " $* " != *" delay-test "* ]] || wrong "TEST=$TEST: file.test, such as test_uart.test_u3_u7_duplex"
   [[ $J =~ ^[1-9][0-9]*$ ]] || wrong "J=$J: a number of 1 or more"
+  [[ $PORT =~ ^[0-9]+$ ]] || wrong "PORT=$PORT: a number"
   [[ $SEED =~ ^[0-9]+$ && $SEEDS =~ ^[1-9][0-9]*$ ]] || wrong "SEED=$SEED SEEDS=$SEEDS: numbers"
   [[ $RUN =~ ^[0-9]*$ ]] || wrong "RUN=$RUN: the number of a layout run, or empty"
   [[ $SLOTS =~ ^([0-3](,[0-3]){3})?$ ]] || wrong "SLOTS=$SLOTS: the engines of the four slots, such as 0,1,0,1, or empty"
@@ -1010,7 +1034,7 @@ detect
 
 
 # these need the computer itself: its package manager, its Docker, its USB port
-own() { in_list "$1" "setup clean driver-bench ir-drop power board fpga-build fpga-boards"; }
+own() { in_list "$1" "setup clean sim sim-check driver-bench ir-drop power board fpga-build fpga-boards"; }
 to_image() {  # everything else runs in the image, if that is how this computer is set up
   local t
   [ "$ROUTE" = docker ] && [ -z "$DRY" ] || return 0

@@ -5321,3 +5321,16 @@ Every design choice, with its date, its reason and the option that was rejected.
 - README has the order of the user: title, badges, layout, table of pages, then the design, one use, evidence, area, timing and power, limits, how to try it, licence, terms, acknowledgements, team.
 - Rejected: shortening the old entries (they are a record)
 - Affects: D585, D626
+
+### D656
+
+2027-01-01
+
+- The website gets a simulator of the chip: src/ unchanged, compiled with Verilator 5.020 and Emscripten 4.0.10 to WebAssembly. Source in web/sim/, design in [websim_design.md](spec/websim_design.md).
+- sim.yaml records cocotb system tests with Icarus and replays them in the WebAssembly build. One different pad before one clock edge fails the run; planted errors must be found.
+- The falling edge is evaluated too, because the Ethernet receiver samples on it.
+- The website's build compiles the page from the JS-PE commit it shows, so no binary is in git.
+- Rejected: CXXRTL of Yosys (same pads, about a third of the speed); sw/jspe_iss.py in the browser (a model of the chip and not the RTL); simulation on a server (the page would need one)
+- Reason: a reader can try the chip without installing anything
+- Cost: no chip change; Docker to build the page; one CI workflow
+- Affects: D643, D652

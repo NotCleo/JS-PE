@@ -194,6 +194,11 @@
   "shown": "67",
   "from": "docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'"
  },
+ "sim_tests": {
+  "value": 8,
+  "shown": "8",
+  "from": "web/sim/test/recordings.txt"
+ },
  "modules": {
   "value": 19,
   "shown": "19",
@@ -398,6 +403,11 @@
   "value": 361,
   "shown": "361",
   "from": "make sigrok, docs/08_verification.md section 14: of them, decoded as sent"
+ },
+ "sim_clocks": {
+  "value": 1239000,
+  "shown": "1 239 000",
+  "from": "./cleo.sh sim-check: clocks of the recorded tests replayed in the WebAssembly build of the chip"
  },
  "neteq": {
   "value": 2691,
