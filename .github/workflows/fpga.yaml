@@ -44,11 +44,11 @@ jobs:
 
   sim:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -58,7 +58,7 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
       - uses: ./.github/actions/oss-cad
-      - run: make fpga-sim J=4 FPGA_SHARD=${{ matrix.shard }}/4
+      - run: make fpga-sim J=4 FPGA_SHARD=${{ matrix.shard }}/6
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
