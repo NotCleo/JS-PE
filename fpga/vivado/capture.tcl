@@ -121,9 +121,15 @@ proc cleo::wr {a v} {
   run_hw_axi -quiet [get_hw_axi_txns cleo_wr]
 }
 proc cleo::num {a} { return [expr {"0x[lindex [rd $a] 0]"}] }
+# magic, build, characters written, status, results; a broken connection reads as zeros, so the magic is looked at every time
+proc cleo::regs {} {
+  set w [rd 0x10000 5]
+  if {[lindex $w 0] ne "434C4531"} { stop "the connection to the FPGA is gone. Is the cable still in J12 and the board on? Then run this script again." }
+  return $w
+}
 # run count, state of A, state of B (0 safe, 1 ready, 2 running, 3 pass, 4 fail, 5 skip), links and clash
 proc cleo::status {} {
-  set s [num 0x1000C]
+  set s [expr {"0x[lindex [regs] 3]"}]
   return [list [expr {$s >> 12 & 15}] [expr {$s >> 16 & 7}] [expr {$s >> 20 & 7}] [expr {$s >> 24 & 3}] [expr {$s >> 28 & 1}]]
 }
 
@@ -132,7 +138,7 @@ proc cleo::text {} {
   variable rp
   variable con
   variable line
-  set wp [num 0x10008]
+  set wp [expr {"0x[lindex [regs] 2]"}]
   set lost [expr {$wp - $rp - 65536}]
   if {$lost > 0} {
     set rp [expr {$wp - 65536}]
@@ -265,9 +271,13 @@ proc cleo::run {} {
   catch {text}
   catch {close $con}
   set con ""
-  set r [expr {[catch {num 0x10010} v] ? 0xFFFFFFFF : $v}]
+  set r 0xFFFFFFFF                                               ;# not run, unless the FPGA says otherwise
+  set v unknown
+  if {![catch {regs} w]} {
+    set r [expr {"0x[lindex $w 4]"}]
+    set v [lindex $w 1]
+  }
   set f [open $out/results.txt w]
-  if {[catch {rd 0x10004} v]} { set v unknown }
   puts $f "Cleo on one Nexys Video, build $v"
   puts ""
   for {set k 0} {$k < 12} {incr k} {
@@ -298,8 +308,11 @@ proc cleo::demos {} {
       stop "demo $k did not end within 45 seconds. The files up to here are saved. Press CPU RESET and run this script again."
     }
     lassign [status] run
+    if {$k == 4} {
+      say "look at the small display now: it must say HELLO FROM CLEO. The next demo starts in about 10 seconds"
+      if {![info exists ::env(CLEO_QUICK)]} { after 8000 }
+    }
     save $k
-    if {$k == 4} { say "look at the small display now: it must say HELLO FROM CLEO" }
   }
   wr 0x10014 0x200
   for {set k 0} {$k < 20} {incr k} { text; after 100 }

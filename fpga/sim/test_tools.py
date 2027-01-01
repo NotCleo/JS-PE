@@ -54,6 +54,7 @@ proc byte {a} {                                                   ;# the newest 
   return [expr {$p < [string length $::all] && $a < [string length $::all] ? [scan [string index $::all $p] %c] : 0}]
 }
 proc word {a} {
+  if {[on UNPLUGGED] && $::k == 2} { return 00000000 }
   switch [format %X $a] {
     10000 { return 434C4531 } 10004 { return 00ABCDEF } 10008 { return [format %08X [string length $::all]] }
     1000C { return [format %08X [expr {$::run % 16 << 12 | $::state << 16 | $::state << 20 | 3 << 24}]] }
@@ -139,23 +140,25 @@ def capture(top, words):
         if name == "commands":
             s += "cleo_say hello\ncleo_esc\ncleo_watch 1\nif {[catch {cleo_demo 99} e]} { puts $e }\n"
         open(os.path.join(d, "stub.tcl"), "w").write(s)
-        r = subprocess.run(["tclsh", "stub.tcl"], cwd=d, capture_output=True, text=True, timeout=200, env=dict(os.environ, **flags))
+        r = subprocess.run(["tclsh", "stub.tcl"], cwd=d, capture_output=True, text=True, timeout=200, env=dict(os.environ, CLEO_QUICK="1", **flags))
         t = r.stdout + r.stderr
         bad = [x for x in texts if x not in t] + (["exit code %d" % r.returncode] if r.returncode != code else [])
         bad += [x for x in t.splitlines() if "STAND-IN" in x]
         z = [f for f in os.listdir(d) if f.endswith(".zip")]
-        if name in ("good", "upwards", "hang", "loss"):
+        if name in ("good", "upwards", "hang", "loss", "unplugged"):
             if len(z) != 1:
                 return name, bad + ["%d zip files" % len(z)], t
             with zipfile.ZipFile(os.path.join(d, z[0])) as f:
                 n = [os.path.basename(x) for x in f.namelist()]
                 rd = {os.path.basename(x): f.read(x).decode() for x in f.namelist() if x.endswith(".txt")}
-            want = (2 if name == "hang" else 12) * 2
+            want = (2 if name in ("hang", "unplugged") else 12) * 2
             bad += [e + " files: %d" % sum(x.endswith(e) for x in n) for e in (".csv", ".vcd") if sum(x.endswith(e) for x in n) != want]
             for x in (socket.gethostname(), getpass.getuser(), "210276", "4711"):
                 if x not in ("user", "host", "root") and any(x in v for v in rd.values()):
                     bad.append("a private word is in the zip file")
-            if "vivado.log.txt" not in n or (name != "hang" and "D8   I2S audio              FAILED" not in rd["results.txt"]):
+            if name == "unplugged" and ("passed" in rd["results.txt"] or "D0   self-test              not run" not in rd["results.txt"]):
+                bad.append("results of a dead connection: " + rd["results.txt"])
+            if "vivado.log.txt" not in n or (name not in ("hang", "unplugged") and "D8   I2S audio              FAILED" not in rd["results.txt"]):
                 bad.append("log or results are missing: %s" % rd.get("results.txt"))
             con = [x for x in rd["console.txt"].splitlines() if x.startswith("[D")]
             if name != "loss" and con != ["[D%02d] %s" % (k, x) for k in range(want // 2) for x in ("text", "PASS")]:
@@ -167,7 +170,8 @@ def capture(top, words):
     jobs = [("good", {}, 0, ["all captures are equal to the simulator", "D3   hot swap", "demo 11 of 11"]),
             ("upwards", {"UPWARDS": "1"}, 0, ["all captures are equal to the simulator"]),
             ("loss", {"LOSS": "1"}, 0, ["characters lost", "check_ila.py is in the project archive"]),
-            ("hang", {"HANG": "1"}, 1, ["demo 2 did not end"]), ("commands", {}, 0, ["hello", "numbers 0 to 11"]),
+            ("hang", {"HANG": "1"}, 1, ["demo 2 did not end"]), ("unplugged", {"UNPLUGGED": "1"}, 1, ["the connection to the FPGA is gone"]),
+            ("commands", {}, 0, ["hello", "numbers 0 to 11"]),
             ("nocable", {"NOCABLE": "1"}, 1, ["no board found"]), ("busy", {"BUSY": "1"}, 1, ["the cable is busy"]),
             ("dark", {"DARK": "1"}, 1, ["no FPGA answers"]), ("wrong", {"WRONG": "1"}, 1, ["the board has xc7a100t, but"]),
             ("nostart", {"NOSTART": "1"}, 1, ["JP4"]), ("nocore", {"NOCORE": "1"}, 1, ["debug cores do not answer"]),
