@@ -242,6 +242,7 @@ def main_b(p):
     p.jmp("w2", PEER_IS, READY)
     p.jmp("w1")
     p.at("w2")
+    p.chip(0)                                                    # a capture must not begin inside the program of the demo before
     p.ctl(6)
     for d in sorted(D):
         no, yes = p.new("t"), p.new("t")
