@@ -109,11 +109,11 @@ The released build, xc7a200tsbg484-1, both Cleos with hosts, console and ILAs:
 
 | Item | Result |
 |---|---|
-| LUT | 18 410 of 134 600 (13.7 %) |
-| Flip-flops | 15 836 of 269 200 (5.9 %) |
+| LUT | 18 393 of 134 600 (13.7 %) |
+| Flip-flops | 15 818 of 269 200 (5.9 %) |
 | Block RAM, 36 kbit | 188 of 365 (51.5 %), most of it the ILAs |
-| Worst setup slack | +0.520 ns |
-| Worst hold slack | +0.017 ns |
+| Worst setup slack | +0.342 ns |
+| Worst hold slack | +0.015 ns |
 
 The reports are in the project archive of the [release](https://github.com/NotCleo/JS-PE/releases), folder `reports`.
 
