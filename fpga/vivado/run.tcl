@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# Programs one Nexys Video with the two-Cleo design, runs all demos and records both Cleos in every one of them.
+# Programs one Nexys Video with the two-Cleo design and runs, in 3 to 5 minutes (expected, not timed yet):
+#   first      the self-test that starts by itself after programming
+#   single     every demo on its own, and the middle of the tone of D8 once more
+#   D15 1-3    three times all demos in a row, started once each
+#   soak       60 seconds of D3, one after the other
+# Both Cleos are recorded in the first two, and in the first round of the soak that fails.
 # Over SSH:   vivado -mode batch -nojournal -source run.tcl [-tclargs <serial number of the cable>]
 # In Vivado:  Tools > Run Tcl Script. Afterwards these commands work in the Tcl console:
 #   cleo_demo 3          start demo 3 and print what it says
@@ -20,10 +25,10 @@ unset cleo_quiet
 namespace eval cleo {
   variable here [file dirname [file normalize [info script]]]
   variable batch [expr {[info exists ::rdi::mode] && $::rdi::mode eq "batch"}]
-  variable axi "" ilas {} order "" rp 0 con "" line "" said {} notes {} private {} limit 100
-  variable res                                                   ;# demo -> {PASS | FAIL | SKIP | "not run"  why  files}
+  variable axi "" ilas {} order "" bit "" quiet 0 soak_s 60 rows {} rp 0 con "" line "" said {} notes {} private {} limit 100
+  # rows: run, demo, PASS | FAIL | SKIP | "not run", files, why
   variable names {"self-test" "UART" "SWD debugger" "hot swap" "display, SPI" "all engines" "I2C registers"
-    "I2C faults" "audio, I2S" "PS/2 keyboard" "Ethernet, MDIO" "microSD"}
+    "I2C faults" "audio, I2S" "PS/2 keyboard" "Ethernet, MDIO" "microSD" "hot swap, long"}
   # what a PASS stands for: only what the two Cleos checked by themselves
   variable proof {
     "ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer"
@@ -34,10 +39,11 @@ namespace eval cleo {
     "I2C, SPI and UART at the same time in both Cleos, every byte right"
     "the real codec and the emulated sensor gave the right registers"
     "five faults on the bus, and the reader got out of each"
-    "the codec took and gave back all 20 settings and kept sending during 5 s of tone"
+    "the codec took and gave back all 20 settings and kept sending during 0.4 s of tone"
     "a keyboard is plugged in and gave its ID"
     "the real Ethernet chip gave its ID 001C C915"
     "a card is in the slot; block 0 read, CRC-16 good"
+    "as D3, then 1000 words of text while I2C and Joybus go on, every exchange right"
   }
 }
 
@@ -55,6 +61,7 @@ proc cleo::files {} {
   set seen {}
   foreach {- want n} [regexp -all -inline -line {^([0-9a-f]{64}) [ *](\S+)\s*$} $t] {
     if {[catch {exec env -u LD_LIBRARY_PATH sha256sum $here/$n} got]} { stop "the checksum of $n cannot be made: is $n there, and is the program sha256sum installed?" }
+    if {$n eq "cleo.bit"} { variable bit [string range $got 0 63] }
     if {[string range $got 0 63] ne $want} { stop "$n is damaged: its checksum is not the one in SHA256SUMS. Download and unzip cleo-nexys-remote.zip again." }
     lappend seen $n
   }
@@ -196,6 +203,7 @@ proc cleo::text {} {
   variable con
   variable line
   variable said
+  variable quiet
   set wp [expr {"0x[lindex [regs] 2]"}]
   if {$wp < $rp} {
     set rp 0
@@ -220,7 +228,7 @@ proc cleo::text {} {
   }
   while {[set k [string first "\n" $line]] >= 0} {
     set l [string range $line 0 [expr {$k - 1}]]
-    puts "  $l"
+    if {!$quiet} { puts "  $l" }
     if {$con ne ""} { puts $con $l; flush $con }
     if {[string trim $l] ne ""} { lappend said [string trim $l] }
     set line [string range $line [expr {$k + 1}] end]
@@ -242,10 +250,11 @@ proc cleo::finish {run k seconds} {
 }
 
 # ---------------- captures
+# Cleo B has more to record: the parts of the board are on its side
 proc cleo::arm {} {
   variable ilas
-  foreach i $ilas x {a b} {
-    set_property CONTROL.DATA_DEPTH 32768 $i
+  foreach i $ilas x {a b} n {32768 65536} {
+    set_property CONTROL.DATA_DEPTH $n $i
     set_property CONTROL.TRIGGER_POSITION 0 $i
     set_property CONTROL.CAPTURE_MODE BASIC $i
     set_property TRIGGER_COMPARE_VALUE eq1'b1 [get_hw_probes cleo_nexys_i/${x}_trig -of_objects $i]
@@ -253,27 +262,27 @@ proc cleo::arm {} {
     run_hw_ila -quiet $i
   }
 }
-# the number of files written, 6 if all is well
-proc cleo::save {k} {
+# the number of files written, 4 if all is well. Vivado's own .ila files are not kept: they repeat the CSV, with paths of
+# this machine inside
+proc cleo::save {name {sides {a b}}} {
   variable ilas
   variable here
   set n 0
   foreach i $ilas x {a b} {
-    set p [format %s/results/demo%02d_%s $here $k $x]
+    if {$x ni $sides} { continue }
+    set p $here/results/${name}_$x
     wait_on_hw_ila -quiet -timeout 0.1 $i
     if {[catch {
       set d [upload_hw_ila_data $i]
       write_hw_ila_data -force -csv_file $p.csv $d; incr n
       write_hw_ila_data -force -vcd_file $p.vcd $d; incr n
-      write_hw_ila_data -force $p.ila $d; incr n
-    } m]} { note "demo $k: the recording of Cleo [string toupper $x] is not complete ($m)" }
+    } m]} { note "$name: the recording of Cleo [string toupper $x] is not complete ($m)" }
   }
   return $n
 }
 
 # ---------------- names are taken out, then everything goes into results.zip
-# Python: the folder as argument, the words on standard input. Inside an .ila file, which is a zip file itself, words are
-# replaced by as many x, so that Vivado can still read it
+# Python: the folder as argument, the words on standard input
 proc cleo::python {} {
   foreach p [concat /usr/bin/python3 /usr/local/bin/python3 [glob -nocomplain /opt/*/Vivado/*/tps/lnx64/python-3*/bin/python3] \
       [expr {[info exists ::env(XILINX_VIVADO)] ? [glob -nocomplain $::env(XILINX_VIVADO)/tps/lnx64/python-3*/bin/python3] : {}}]] {
@@ -294,7 +303,7 @@ proc cleo::words {} {
   return [lsort -unique $w]
 }
 set cleo::packer {
-import io, os, re, sys, zipfile
+import os, re, sys, zipfile
 here = sys.argv[1]
 top = os.path.join(here, "results")
 plain = {"root", "user", "host", "local", "localhost", "localdomain", "vivado", "xilinx", "cleo", "nexys", "demo", "results"}
@@ -313,13 +322,7 @@ def mask(b):
 for n in sorted(os.listdir(top)):
     p = os.path.join(top, n)
     b = old = open(p, "rb").read()
-    if n.endswith(".ila") and zipfile.is_zipfile(p):
-        o = io.BytesIO()
-        with zipfile.ZipFile(p) as z, zipfile.ZipFile(o, "w", zipfile.ZIP_DEFLATED) as y:
-            for i in z.infolist():
-                y.writestr(zipfile.ZipInfo(mask(i.filename.encode()).decode(), i.date_time), mask(z.read(i)), zipfile.ZIP_DEFLATED)
-        b = o.getvalue()
-    elif n.endswith((".ila", ".vcd", ".csv")):
+    if n.endswith((".vcd", ".csv")):
         b = mask(b)
     else:
         for r, x in rules:
@@ -353,29 +356,47 @@ proc cleo::pack {} {
 }
 
 # ---------------- everything
+proc cleo::row {run k v files why} {
+  variable rows
+  lappend rows [list $run $k $v $files $why]
+  report
+}
 proc cleo::table {} {
   variable names
-  variable res
+  variable rows
   variable notes
-  set t [list [format "%-4s %-15s %-8s %-6s %s" Demo Name Result Files "Why"]]
-  for {set k 0} {$k < 12} {incr k} {
-    lassign $res($k) v why n
-    lappend t [format "%-4s %-15s %-8s %-6s %s" D$k [lindex $names $k] $v $n $why]
+  set t [list [format "%-7s %-4s %-15s %-8s %-6s %s" Run Demo Name Result Files "Why"]]
+  foreach x $rows {
+    lassign $x run k v n why
+    lappend t [format "%-7s %-4s %-15s %-8s %-6s %s" $run [expr {$k eq "" ? "" : "D$k"}] [expr {$k eq "" ? "" : [lindex $names $k]}] $v $n $why]
   }
   foreach n $notes { lappend t "note: $n" }
   return $t
+}
+# all rows that count: FAIL of any run
+proc cleo::failed {} {
+  variable rows
+  foreach x $rows { if {[lindex $x 2] eq "FAIL"} { return 1 } }
+  return 0
 }
 proc cleo::report {{end ""}} {
   variable here
   set f [open $here/results/results.txt w]
   puts $f "Cleo twice in one Nexys Video: a functional prototype, not the chip"
   foreach l [table] { puts $f $l }
+  foreach l [identity] { puts $f $l }
   if {$end ne ""} { puts $f "STOPPED: $end" }
   close $f
 }
+proc cleo::identity {} {
+  variable bit
+  variable axi
+  set b "not read"
+  catch { if {$axi ne ""} { set b [lindex [regs] 1] } }
+  return [list "build ID read from the FPGA: $b" "SHA-256 of cleo.bit: [expr {$bit eq "" ? "not made" : $bit}]"]
+}
 # what the chip said, as a reason
-proc cleo::why {k v} {
-  variable said
+proc cleo::why {k v lines} {
   variable proof
   variable batch
   if {$v eq "PASS"} {
@@ -384,53 +405,137 @@ proc cleo::why {k v} {
     if {$k == 8} { append w [expr {$batch ? "; not heard: remote run" : "; please listen yourself"}] }
     return $w
   }
-  if {$v eq "SKIP"} {
-    return "[expr {$k == 9 ? "no keyboard answers" : $k == 11 ? "no card answers" : "a part is missing"}]: nothing is plugged in"
-  }
   set w {}
-  foreach l $said { if {[regexp {FAIL|does not|expected|stopped} $l] && ![regexp {^\[D} $l]} { lappend w $l } }
-  return [expr {[llength $w] ? [join [lrange $w 0 2] "; "] : "console.txt has the details"}]
+  foreach l $lines {
+    regsub {^B +} $l "Cleo B: " l
+    if {$v eq "SKIP" ? [regexp {: skipped$} $l] : [regexp {CHECK FAILED|not the answer|reports|does not (answer|follow)|^stopped$} $l]} { lappend w $l }
+  }
+  if {[llength $w]} { return [join [lrange $w 0 3] "; "] }
+  return [expr {$v eq "SKIP" ? "a part is missing" : "console.txt has the details"}]
+}
+# demo -> {verdict, lines} of every demo in these lines
+proc cleo::verdicts {lines} {
+  set d {}
+  set now {}
+  foreach l $lines {
+    if {[regexp {^\[D(\d\d)\] (PASS|FAIL|SKIP)$} $l -> k v]} {
+      dict set d [scan $k %d] [list $v $now]
+      set now {}
+    } elseif {[regexp {^\[D\d\d\] } $l]} { set now {} } else { lappend now $l }
+  }
+  return $d
+}
+proc cleo::result {k} { return [lindex {PASS FAIL SKIP "not run"} [expr {"0x[lindex [regs] 4]" >> 2 * $k & 3}]] }
+# one demo that has ended: the verdict twice, what the text says and what the register says
+proc cleo::verdict {run k} {
+  variable said
+  for {set i 0} {$i < 40} {incr i} {
+    set d [verdicts $said]
+    if {[dict exists $d $k]} { break }
+    after 50
+    text
+  }
+  lassign [expr {[dict exists $d $k] ? [dict get $d $k] : {nothing {}}}] v2 lines
+  set v [result $k]
+  if {$v ne $v2} { note "$run, demo $k: the result register says $v, the text says $v2"; set v FAIL }
+  return [list $v [why $k $v $lines]]
+}
+# starts demo k and waits for its end. win: where the recorders begin, in steps of 5.2 ms
+proc cleo::one {run k name {win 0} {sides {a b}}} {
+  variable said
+  variable batch
+  lassign [status] n
+  arm
+  set said {}
+  wr 0x10014 [expr {$win << 8 | 0x30 | $k}]
+  if {![finish $n $k 45]} { hung $run $k $name }
+  lassign [verdict $run $k] v why
+  if {$k == 4 && !$batch} {
+    say "look at the small display now: it must say HELLO FROM CLEO. The next demo starts in about 10 seconds"
+    after 8000
+  }
+  if {$win} { append why "; recorded from [expr {$win * 262144 / 50000}] ms on" }
+  row $run $k $v [save $name $sides] $why
+}
+proc cleo::hung {run k name} {
+  variable said
+  variable rows
+  set last [expr {[llength $said] ? [lindex $said end] : "nothing"}]
+  row $run $k FAIL 0 "did not end within 45 seconds; the last it said: $last"
+  # the recorders are not full: the self-test, started again, fills them, and the recording of this demo is kept
+  catch { lassign [status] n; wr 0x10014 0x30; finish $n 0 10; lset rows end 3 [save $name] }
+  stop "demo $k did not end within 45 seconds. What was recorded up to there is saved. Please send results.zip, then run this script once more."
 }
 proc cleo::demos {} {
-  variable res
   variable said
-  variable notes
-  variable batch
-  # the remote bit: from here on switches, BTNC and the USB-UART's input are ignored, and no demo waits for a person
-  wr 0x10014 0x20
-  say "build [lindex [regs] 1]; the self-test runs by itself after programming"
-  finish -1 "" 10
-  for {set k 0} {$k < 12} {incr k} {
-    lassign [status] run
-    arm
-    set said {}
-    say "demo $k of 11"
-    wr 0x10014 [expr {0x30 | $k}]
-    if {![finish $run $k 45]} {
-      set last [expr {[llength $said] ? [lindex $said end] : "nothing"}]
-      set res($k) [list FAIL "did not end within 45 seconds; the last it said: $last" 0]
-      report
-      # the recorders are not full: the self-test, started again, fills them, and the recording of this demo is kept
-      catch { wr 0x10014 0x30; finish $run 0 10; lset res($k) 2 [save $k] }
-      stop "demo $k did not end within 45 seconds. What was recorded up to there is saved. Please send results.zip, then run this script once more."
-    }
-    # the verdict twice: what the text says, and what the register says
-    set v2 "nothing"
-    for {set i 0} {$i < 40} {incr i} {
-      if {[regexp -line "^\\\[D[format %02d $k]\\\] (PASS|FAIL|SKIP)\$" [join $said "\n"] -> v2]} { break }
-      after 50
-      text
-    }
-    set v [lindex {PASS FAIL SKIP "not run"} [expr {"0x[lindex [regs] 4]" >> 2 * $k & 3}]]
-    if {$v ne $v2} { note "demo $k: the result register says $v, the text says $v2"; set v FAIL }
-    if {$k == 4 && !$batch} {
-      say "look at the small display now: it must say HELLO FROM CLEO. The next demo starts in about 10 seconds"
-      after 8000
-    }
-    set n [save $k]
-    set res($k) [list $v [why $k $v] $n]
-    report
+  variable quiet
+  variable soak_s
+  variable names
+  set last [expr {[llength $names] - 1}]
+  # the self-test waits up to 15 seconds after programming for this: recorders first, then the remote bit (from here on
+  # switches, BTNC and the USB-UART's input are ignored, and no demo waits for a person) and the start
+  lassign [regs] - id
+  set said {}
+  arm
+  set early [lindex [status] 0]
+  wr 0x10014 0xA0
+  say "build $id; first run: the self-test that starts by itself after programming"
+  if {![finish 0 0 45]} { hung first 0 first_demo00 }
+  lassign [verdict first 0] v why
+  set n [save first_demo00]
+  if {$early != 0} { note "the self-test had started before the recorders were ready, so its recording is not from the start"; append why "; not recorded from the start" }
+  row first 0 $v $n $why
+
+  for {set k 0} {$k <= $last} {incr k} {
+    say "demo $k of $last"
+    one single $k [format demo%02d $k]
   }
+  say "demo 8 again, recorded in the middle of its tone"
+  one single 8 demo08_mid 39 b
+
+  for {set p 1} {$p <= 3} {incr p} {
+    say "all demos in a row (D15), $p of 3"
+    set said {}
+    wr 0x10014 0x3F
+    set end [expr {[clock milliseconds] + 120000}]
+    while {[lsearch -exact $said "\[D15\] end"] < 0 && [clock milliseconds] < $end} { text; after 100 }
+    set d [verdicts $said]
+    for {set k 0} {$k <= $last} {incr k} {
+      if {![dict exists $d $k]} { row "D15 $p" $k "not run" 0 "D15 did not come to this demo"; continue }
+      lassign [dict get $d $k] v lines
+      if {[result $k] ne $v && [dict size $d] == $last + 1} { note "D15 $p, demo $k: the result register says [result $k], the text says $v"; set v FAIL }
+      row "D15 $p" $k $v 0 [why $k $v $lines]
+    }
+    if {[dict size $d] <= $last} { stop "D15 did not end within 2 minutes. Please send results.zip, then run this script once more." }
+  }
+
+  say "soak: D3 for $soak_s seconds; what it says goes only into console.txt"
+  set quiet 1
+  set code [catch {
+    set rounds 0
+    set bad 0
+    set reasons {}
+    set files 0
+    set t0 [clock milliseconds]
+    while {[clock milliseconds] - $t0 < 1000 * $soak_s} {
+      lassign [status] n
+      if {!$bad} { arm }
+      set said {}
+      wr 0x10014 0x33
+      if {![finish $n 3 45]} { hung soak 3 soak_demo03 }
+      lassign [verdict soak 3] v why
+      incr rounds
+      if {$v ne "PASS"} {
+        incr bad
+        if {$bad == 1} { set files [save soak_demo03] }
+        if {$bad <= 3} { lappend reasons "round $rounds: $why" }
+      }
+    }
+  } m opt]
+  set quiet 0
+  if {$code} { return -options $opt $m }
+  set w "$rounds rounds in [expr {([clock milliseconds] - $t0) / 1000}] s, $bad failed"
+  row soak 3 [expr {$bad ? "FAIL" : "PASS"}] $files [join [concat [list $w] $reasons] "; "]
   text
   if {[lindex [status] 4]} { note "both Cleos drove a wire between them at the same time" }
 }
@@ -443,13 +548,14 @@ proc cleo::run {} {
   variable said {}
   variable notes {}
   variable private {}
-  variable res
+  variable rows {}
+  variable bit ""
+  variable quiet 0
   variable axi ""
   variable ilas {}
   set log [pwd]/vivado.log
   set serial [expr {$batch ? [string trim [lindex $::argv 0]] : [info exists ::cleo_serial] ? $::cleo_serial : ""}]
   lappend private $serial
-  for {set k 0} {$k < 12} {incr k} { set res($k) [list "not run" "" 0] }
   # earlier results are kept under another name
   if {[catch {
     if {[file exists $here/results] || [file exists $here/results.zip]} {
@@ -475,24 +581,28 @@ proc cleo::run {} {
   }
   catch {close $con}
   set con ""
+  # the table and what ran, then the log, so that both are in it; then the zip file
+  set what [identity]
+  if {[catch {report [expr {$code ? $msg : ""}]} m]} { set code 1; append msg "\nCLEO: and $m" }
   if {$batch} {
     catch {close_hw_target -quiet}
     catch {disconnect_hw_server -quiet}
   }
-  if {[catch {
-    report [expr {$code ? $msg : ""}]
-    if {[file exists $log]} { file copy -force $log $here/results/vivado.log } elseif {$batch} { say "no vivado.log in this folder, so it is not among the results" }
-    set zip [pack]
-  } m]} { set zip ""; if {$code} { append msg "\nCLEO: and $m" } else { set code 1; set msg $m } }
   puts ""
   foreach l [table] { puts "  $l" }
   puts ""
+  foreach l $what { say $l }
   if {$code} { say "STOPPED: $msg" }
+  flush stdout
+  after 300
+  if {[catch {
+    if {[file exists $log]} { file copy -force $log $here/results/vivado.log } elseif {$batch} { say "no vivado.log in this folder, so it is not among the results" }
+    set zip [pack]
+  } m]} { set zip ""; set code 1; say "STOPPED: $m" }
   if {$zip ne ""} { say "the file to send back: $zip" }
   flush stdout
   if {$code} { return 2 }
-  for {set k 0} {$k < 12} {incr k} { if {[lindex $res($k) 0] eq "FAIL"} { return 1 } }
-  return 0
+  return [failed]
 }
 
 # ---------------- commands for the Tcl console
@@ -501,10 +611,10 @@ proc cleo_watch {{seconds 10}} {
   while {[clock milliseconds] < $end} { cleo::text; after 50 }
 }
 proc cleo_demo {n} {
-  if {![string is integer -strict $n] || $n < 0 || $n > 15} { error "demos have the numbers 0 to 11, and 15 for all of them" }
+  if {![string is integer -strict $n] || $n < 0 || $n > 15} { error "demos have the numbers 0 to 12, and 15 for all of them" }
   lassign [cleo::status] run
   cleo::wr 0x10014 [expr {0x10 | $n}]
-  if {$n == 15} { cleo_watch 40 } elseif {![cleo::finish $run $n 12]} { puts "CLEO: still running; cleo_watch 60 shows more, cleo_esc ends it" }
+  if {$n == 15} { cleo_watch 60 } elseif {![cleo::finish $run $n 12]} { puts "CLEO: still running; cleo_watch 60 shows more, cleo_esc ends it" }
 }
 proc cleo_say {s} {
   foreach c [split $s ""] { cleo::wr 0x10400 [scan $c %c] }

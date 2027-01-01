@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Replays an ILA capture in the reference simulator (sw/jspe_iss.py): the recorded inputs go in, and Cleo's 24 output bits
-# must be equal in every clock from the reset to the last sample.
+# must be equal in every clock from the reset to the last sample. Says "not used" for a Cleo that stays in reset.
+# A recording that begins in the middle of a demo (D8) cannot be replayed, because Cleo's state is not known there: its I2S
+# frames are decoded and compared with the tone.
 # usage: check_ila.py <capture.csv | capture.hex> ... [-j jobs] [-n clocks]; exit code 1 if one differs
 # -n: stop after so many clocks of Cleo, default 2,000,000 (about 2 minutes); 0: the whole capture
 # Sample, 80 bits: {clock[31:0], demo[3:0], 0, 0, fill, rst_n, uio_oe, uio_out, uo_out, uio_in, ui_in}
@@ -12,7 +14,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.append(os.path.join(ROOT, "sw"))
+sys.path += [os.path.join(ROOT, d) for d in ("sw", "host", os.path.join("fpga", "tools"))]
 from jspe_iss import Chip                                        # noqa: E402
 
 NAMES = ["uo_out[%d]" % k for k in range(8)] + ["uio_out[%d]" % k for k in range(8)] + ["uio_oe[%d]" % k for k in range(8)]
@@ -53,14 +55,20 @@ def fields(w):
 def check(job):
     path, limit = job
     try:
-        s = [x for x in map(fields, read(path)) if not x[2]]
+        raw = list(map(fields, read(path)))
     except (ValueError, IndexError) as e:
-        return path, False, "cannot be read: %s" % e
+        return path, BAD, "cannot be read: %s" % e
+    s = [x for x in raw if not x[2]]
     if not s:
-        return path, False, "no samples"
+        return path, BAD, "no samples"
     # a demo that was cut short is followed by the next one in the same buffer: only the first counts
     cut = next((i for i in range(1, len(s)) if s[i][0] <= s[i - 1][0]), len(s))
+    whole = cut < len(s) or raw[-1][2]                           # samples of the time after the demo follow
     s = s[:cut]
+    if not any(x[3] for x in s):
+        return path, UNUSED, "demo %d: this Cleo stays in reset" % s[0][1]
+    if raw[0][0] >= WINDOW:
+        return (path,) + window(s)
     chip, n, resets, lead, t0 = None, 0, 0, 0, 0
     for i, (t, demo, _, rst, out, ui, uio) in enumerate(s):
         if not rst:
@@ -75,7 +83,7 @@ def check(job):
             exp = (chip.uo, chip.uio_out, chip.uio_oe)
             if exp != out:
                 d = [NAMES[b] for b in range(24) if (exp[b // 8] ^ out[b // 8]) >> (b % 8) & 1]
-                return path, False, "clock %d (%d after the reset): %s; simulator %02x %02x %02x, capture %02x %02x %02x" \
+                return path, BAD, "clock %d (%d after the reset): %s; simulator %02x %02x %02x, capture %02x %02x %02x" \
                     % ((c, c - t0, " ".join(d)) + exp + out)
             if lead:
                 lead -= 1
@@ -84,16 +92,46 @@ def check(job):
                 chip.step(ui, uio)
             n += 1
             if n == limit:
-                return done(path, s, i, resets, n)
-    return done(path, s, len(s), resets, n)
+                return done(path, s, i, resets, n, whole)
+    return done(path, s, len(s), resets, n, whole)
 
 
-def done(path, s, i, resets, n):
+def done(path, s, i, resets, n, whole):
     part = "the first %d of %d samples" % (i, len(s)) if i < len(s) else "%d samples" % len(s)
-    return path, True, "demo %d, %s, %d resets: all 24 outputs equal in %d clocks (%.2f ms)" % (s[0][1], part, resets, n, n / 50e3)
+    cover = "the whole demo" if whole and i == len(s) else "the first %.1f ms of the demo" % (s[min(i, len(s) - 1)][0] / 50e3)
+    return path, GOOD, "demo %d, %s, %d resets: all 24 outputs equal in %d clocks (%.2f ms); covers %s" % (
+        s[0][1], part, resets, n, n / 50e3, cover)
+
+
+def window(s):
+    # I2S as the codec reads it: uo_out[6] BCLK, [7] LRCLK, [3] data, 16 bits from one BCLK after a change of LRCLK
+    from demos import TONE
+    half, k, w, ws, last, rise, gaps = [], 99, 0, None, None, None, set()
+    for t, _, _, _, (uo, _, _), _, _ in s:
+        if last == 0 and uo & 64:
+            gaps.add(t - rise if rise else None)
+            rise, lr = t, uo >> 7
+            if k < 16:
+                w, k = (w << 1 | uo >> 3 & 1) & 0xFFFF, k + 1
+                if k == 16:
+                    half.append((ws, w - (w >> 15 << 16)))
+            if lr != ws:
+                k, ws, w = 0 if ws is not None else 99, lr, 0
+        last = uo & 64
+    gaps.discard(None)
+    half = half[half and half[0][0]:]                            # from a left sample on
+    pairs = [(a[1], b[1]) for a, b in zip(half[::2], half[1::2])]
+    part = "demo %d, %.1f ms from %.1f ms on" % (s[0][1], (s[-1][0] - s[0][0]) / 50e3, s[0][0] / 50e3)
+    if len(pairs) < 48 or not any(all(p == (TONE[(i + j) % 48],) * 2 for i, p in enumerate(pairs)) for j in range(48)):
+        return BAD, "%s: %d I2S frames are not the tone" % (part, len(pairs))
+    if len(gaps) != 1:
+        return BAD, "%s: BCLK periods of %s clocks" % (part, sorted(gaps))
+    return GOOD, "%s: %d I2S frames decoded, every sample is that of the tone; not replayed in the simulator" % (part, len(pairs))
 
 
 LEAD = 2
+WINDOW = 1 << 18                                                 # clocks: the unit of `win` in cleo_fpga_rec.v
+GOOD, BAD, UNUSED = "PASS", "FAIL", "not used"
 
 
 def main(argv):
@@ -109,8 +147,8 @@ def main(argv):
     bad = 0
     with ProcessPoolExecutor(opt["-j"]) as ex:
         for path, ok, msg in ex.map(check, [(p, opt["-n"]) for p in argv]):
-            print("%s %s: %s" % ("PASS" if ok else "FAIL", path, msg), flush=True)
-            bad += not ok
+            print("%s %s: %s" % (ok, path, msg), flush=True)
+            bad += ok == BAD
     return 1 if bad else 0
 
 
