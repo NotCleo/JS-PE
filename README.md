@@ -137,7 +137,7 @@ A public random draw picked five protocols from a pool of 25, after the design w
 | Question | Answer | Where it comes from | What it leaves open |
 |---|---|---|---|
 | Does the RTL do what<br>the simulator does? | 217/217 system tests at RTL, all 24<br>output pad bits compared in every<br>clock | simulation, [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) | both follow one<br>reading of the spec |
-| Do the programs meet<br>their protocols? | 4 335 assembler and simulator tests<br>pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are<br>ours |
+| Do the programs meet<br>their protocols? | 4 337 assembler and simulator tests<br>pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are<br>ours |
 | Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/08_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
 | Is the layout the RTL? | every output and register proven<br>equal; all 217 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)<br>on the netlist of the [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | the inside of the<br>SRAM macro |
 | Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |

@@ -1,6 +1,7 @@
 # cleo.sh: its command line, and the list of everything that can be started (docs/spec/entry_points.md)
 import os
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -74,6 +75,44 @@ def test_two_tasks_from_another_folder(tmp_path):  # both only explain, so nothi
     assert re.search(r"NOT RUN +gate-level .*\nNOT RUN +layout ", out)
     log = next((tmp_path / "logs").glob("*-gate-level.log")).read_text()
     assert "gh workflow run gds.yaml" in log and "\033" not in out + log
+
+
+def test_freeze_check_names_the_missing_tag(tmp_path):
+    def freeze():
+        r = subprocess.run(["make", "-s", "freeze-check"], cwd=tmp_path, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    (tmp_path / "Makefile").write_text(read("Makefile"))
+    (tmp_path / "info.yaml").write_text("a\n")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.v").write_text("a\n")
+    rc, out = freeze()                                                       # a source ZIP
+    assert rc == 0 and out.startswith("SKIPPED") and "no git clone" in out
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-qm", "a")
+    rc, out = freeze()                                                       # a clone without tags
+    assert rc != 0 and "no tag rtl-freeze: run git fetch --tags" in out
+    git("tag", "rtl-freeze")
+    assert freeze() == (0, "src/ and info.yaml equal rtl-freeze\n")
+    (tmp_path / "src" / "a.v").write_text("b\n")
+    rc, out = freeze()
+    assert rc != 0 and "src/a.v" in out
+
+
+def test_setup_fetches_missing_tags(tmp_path):
+    def setup():
+        return subprocess.run([str(tmp_path / "cleo.sh"), "setup", "--dry-run"], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
+
+    shutil.copy(os.path.join(ROOT, "cleo.sh"), tmp_path)
+    for d in ("scripts", "tools"):
+        shutil.copytree(os.path.join(ROOT, d), tmp_path / d)
+    assert "git fetch" not in setup()                                         # a source ZIP
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    assert "$ git fetch --tags" in setup()
 
 
 def test_shell_takes_a_command_line_or_words():

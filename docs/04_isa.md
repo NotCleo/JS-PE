@@ -693,11 +693,7 @@ send:   pull  S
 python3 sw/jspe_asm.py build/tutorial/hello.s -o build/tutorial/hello
 ```
 
-You should see:
-
-```
-8 words, 1 engines, 1 deadlines ok
-```
+It prints one line, which says:
 
 - 8 words of the 512 are used, by one engine, and the timing check passed.
 - Three files are new: `hello.hex` (the words), `hello.bin` (what the host loads) and `hello.lst` (the listing).
