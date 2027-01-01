@@ -334,8 +334,23 @@ only_one() {  # two setups in one folder would write over each other; the lock o
   echo $$ > "$TOOLS/lock/pid"
 }
 
+fetch_tags() {  # make check compares src/ with the tag rtl-freeze; a clone with --depth 1 and a CI checkout come without tags. 0: fetched
+  local tag=refs/tags/rtl-freeze depth='' url
+  [ -e .git ] && ! git rev-parse -q --verify $tag > /dev/null 2>&1 || return 1
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" != true ] || depth='--depth 1 '  # only the tagged commits, not the history
+  url=$(conf repository)
+  printf '\n%s$ git fetch --tags%s\n' "$BOLD" "$PLAIN"
+  if [ -n "$DRY" ]; then return 0; fi
+  # a fork may have no tags: then the one tag from the project
+  # shellcheck disable=SC2086
+  { git fetch -q $depth--tags < /dev/null && git rev-parse -q --verify $tag > /dev/null; } || git fetch -q $depth"$url" $tag:$tag < /dev/null \
+    || { note "  The tags could not be fetched. Later: git fetch --tags"; return 1; }
+  echo "  fetched, for the comparison of src/ with rtl-freeze"
+}
+
 setup() {  # parts to install; tells what it does, does it, checks it
-  local p out rc want='' pkgs='' before
+  local p out rc want='' pkgs='' before tags=''
+  if fetch_tags; then tags=1; fi
   if [ "$ROUTE" = other ]; then note "No native setup for ${OSNAME:-this system} on $CPU: the project's image is used."; fi
   if [ "$ROUTE" = other ] || [ "$ROUTE" = docker ]; then use_image; return 0; fi
   case $ROOT in *[[:space:]]*) note "The path of this folder has a space, which make cannot handle: $ROOT"; note "Move the folder, or use ./cleo.sh setup --docker"; finish 2 ;; esac
@@ -345,7 +360,7 @@ setup() {  # parts to install; tells what it does, does it, checks it
     if [ $rc = 0 ]; then printf '  %-12s %sthere%s     %s\n' "$p" "$GREEN" "$PLAIN" "$out"
     else printf '  %-12s %s%s%s   %s\n' "$p" "$YELLOW" "$([ $rc = 1 ] && echo 'update ' || echo 'install')" "$PLAIN" "$(describe "$p")"; echo "                         $out"; want="$want $p"; fi
   done
-  if [ -z "$want" ]; then echo; note "${GREEN}Everything is there${PLAIN}, nothing was changed. Next: ./cleo.sh check"; return 0; fi
+  if [ -z "$want" ]; then echo; note "${GREEN}Everything is there${PLAIN}$([ -n "$tags" ] && echo ", only the tags were missing" || echo ", nothing was changed"). Next: ./cleo.sh check"; return 0; fi
   if [ "$ROUTE" = image ]; then
     if [ "$want" = " python" ] && [ -x "$CLEO_VENV/bin/python3" ]; then install_python; return 0; fi
     note "The image has no${want# python}: use a system with a native setup, or the CI workflows on your fork."; finish 2

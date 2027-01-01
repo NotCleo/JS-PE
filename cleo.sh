@@ -20,7 +20,7 @@
 # Times are from a laptop with 4 to 12 jobs; "not timed" means that nobody has written one down.
 tasks() { :
 # == start here
-# run setup             # 10 min    | -            | find out what this computer has and install the rest (./cleo.sh setup --dry-run only tells)
+# run setup             # 1-10 min  | -            | find out what this computer has and install the rest, 1 to 10 min, depending on the network (./cleo.sh setup --dry-run only tells)
 # run check             # 1.5 min   | python suite | does the setup work: every tool runs once, documents and generated files agree
 # run check-full        # 1-2.5 h   | python suite | the same with every simulator test
 # run run-protocol      # 3 min     | python suite | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
@@ -368,8 +368,9 @@ T
 # ---- the tasks
 task_check() {
   keep formal/RESULTS.md
-  HINT="the first FAIL row; its output is in build/workspace/. Wrong versions: ./cleo.sh setup. After a change in src/ make check fails: use change-rtl"
+  HINT="the lines below the first FAIL give the reason, its whole output is in build/workspace/"
   step "all checks passed" "scripts/workspace_check.sh --quick"
+  [ -n "$DRY" ] || [ -e .git ] || skip "src/ against the tag rtl-freeze, the files/ index and doc_lint: they need a git clone, this folder has no .git"
 }
 
 task_run_protocol() {
@@ -583,7 +584,8 @@ task_sim_check() {
 }
 
 task_change_rtl() {
-  if git diff --quiet refs/tags/rtl-freeze -- src 2> /dev/null; then say "src/ equals the tag rtl-freeze: this checks the RTL as it was submitted."
+  if ! git rev-parse -q --verify refs/tags/rtl-freeze > /dev/null 2>&1; then say "No tag rtl-freeze here, so src/ is not compared with the submitted RTL: git fetch --tags"
+  elif git diff --quiet refs/tags/rtl-freeze -- src; then say "src/ equals the tag rtl-freeze: this checks the RTL as it was submitted."
   else say "src/ differs from the tag rtl-freeze, so make check and the freeze workflow fail from now on. That is expected on a fork."; fi
   HINT="the first message names the file and the line in src/"
   step "no difference between isa.yaml and the generated files" "python3 sw/gen_isa.py --check"
@@ -677,8 +679,9 @@ T
 
 task_check_full() {
   keep formal/RESULTS.md
-  HINT="the first FAIL row; its output is in build/workspace/"
+  HINT="the lines below the first FAIL give the reason, its whole output is in build/workspace/"
   long "all checks passed" "scripts/workspace_check.sh --full"
+  [ -n "$DRY" ] || [ -e .git ] || skip "src/ against the tag rtl-freeze, the files/ index and doc_lint: they need a git clone, this folder has no .git"
 }
 
 task_assemble() {

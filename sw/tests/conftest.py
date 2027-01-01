@@ -11,6 +11,13 @@ def pytest_configure(config):
         iss_cover.start()
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_sessionstart(session):                            # pytest -q: no "bringing up nodes..." from xdist, which prints it twice
+    dist = session.config.pluginmanager.getplugin("terminaldistreporter")
+    if dist and session.config.option.verbose < 0:
+        dist.ensure_show_status = lambda: None
+
+
 def pytest_runtest_logfinish(nodeid):
     if os.environ.get("JSPE_COVER"):
         import iss_cover

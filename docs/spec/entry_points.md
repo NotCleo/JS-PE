@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 142.** Everything meant for a user has a task: 79 scripts and board examples, 46 make targets, 17 workflows.
+- **Reachable: 143.** Everything meant for a user has a task: 79 scripts and board examples, 47 make targets, 17 workflows.
 - **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -109,6 +109,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | `fpga-check` | `fpga` |
 | `fpga-sim` | `fpga` |
 | `fpga-tools` | `fpga` |
+| `freeze-check` | `check` |
 | `gl` | `make` |
 | `gl-all` | `netlist-test` |
 | `gl-fetch` | `netlist-test` |

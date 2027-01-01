@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Run every cocotb test of test/test*.py (or one module) as its own GL sim, J in parallel.
+# Run every cocotb test of test/test*.py (or one module) as its own simulation, J in parallel: on the RTL, or on the netlist with GATES=yes.
 # usage: gl_all.py <make args...> -- <res dir> <log dir> <jobs> <timeout s> [module]
 import glob
 import os
@@ -51,6 +51,7 @@ WEIGHTS = {
 i = sys.argv.index("--")
 make_args, (res, logd, jobs, tmo, *mod) = sys.argv[1:i], sys.argv[i + 1:]
 pat = re.compile(r"@cocotb\.test\([^)]*\)\s*\n\s*async def (\w+)")
+what = "GL" if "GATES=yes" in make_args else "RTL"
 tests = []
 for f in sorted(glob.glob(f"test/{mod[0] if mod else 'test*'}.py")):
     m = os.path.basename(f)[:-3]
@@ -84,7 +85,7 @@ def run(mt):
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()
             lg.flush()
-            lg.write(f"\nERROR: GL timeout after {tmo} s\n")
+            lg.write(f"\nERROR: {what} timeout after {tmo} s\n")
     x = f"{res}/{m}.{t}.xml"
     if not os.path.exists(x) or os.path.getmtime(x) < t0:
         open(x, "w").write(f'<testsuites><testsuite><testcase name="{t}" classname="{m}"><failure '
@@ -96,5 +97,5 @@ def run(mt):
 t0 = time.time()
 with ThreadPoolExecutor(int(jobs)) as ex:
     times = sorted(ex.map(run, tests), key=lambda x: -x[1])
-print(f"GL {len(tests)} tests, J={jobs}: wall {time.time() - t0:.0f} s, longest "
+print(f"{what} {len(tests)} tests, J={jobs}: wall {time.time() - t0:.0f} s, longest "
       + ", ".join(f"{t} {s:.0f} s" for t, s in times[:3]))

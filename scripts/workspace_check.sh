@@ -14,21 +14,23 @@ L=build/workspace T=build/workspace_check.txt bad=0 n=0 t0=$SECONDS
 rm -rf $L && mkdir -p $L || { echo "cannot write to $PWD/build: see the troubleshooting table of the guide"; exit 1; }
 unset PYTHONPATH
 
-row() { printf '%-4s  %-52s  %7s  %s\n' "$@" >> $T; tail -1 $T; }
+row() { printf '%-4s  %-52s  %7s  %s\n' "$@" >> $T; }
 printf '%-4s  %-52s  %7s  %s\n' "" "Check" "Time" "Last line of its output" > $T
 
-check() {  # name, command...: one row; a line every minute while it runs, so that nobody takes it for stuck
+sep='Running: '
+check() {  # name, command...: one row of the table, which comes at the end. Until then its name, and a line every minute, so that nobody takes it for stuck
   local name=$1 s=$SECONDS log pid rc last; shift; n=$((n + 1)); log=$L/$n.log
+  printf '%s%s' "$sep" "$name"; sep=', '
   "$@" > $log 2>&1 < /dev/null &
   pid=$!
   while kill -0 $pid 2> /dev/null; do
     sleep 0.2
-    [ $(((SECONDS - s) % 60)) != 59 ] || { echo "      $name: running for $(((SECONDS - s + 1) / 60)) min"; sleep 1; }
+    [ $(((SECONDS - s) % 60)) != 59 ] || { printf '\n      %s: running for %s min' "$name" $(((SECONDS - s + 1) / 60)); sep=$'\nRunning: '; sleep 1; }
   done
   wait $pid; rc=$?
-  last=$(grep -v '^ *$' $log | tail -1 | cut -c1-90)
+  last=$(grep -vE '^ *$|^make(\[[0-9]+\])?: \*\*\* ' $log | tail -1 | cut -c1-90)
   if [ $rc = 0 ]; then row PASS "$name" "$((SECONDS - s)) s" "$last"
-  else row FAIL "$name" "$((SECONDS - s)) s" "$last"; tail -15 $log | sed 's/^/      /'; bad=1; fi
+  else row FAIL "$name" "$((SECONDS - s)) s" "$last"; printf '\n\nFAIL  %s\n' "$name"; tail -15 $log | sed 's/^/      /'; echo; sep='Running: ' bad=1; fi
 }
 
 version() {  # exact text, minimum (12, or 5.x: that major version), command...: the first line of the output; the exact text counts
@@ -77,5 +79,5 @@ fi
 
 [ $bad = 0 ] && end="all $n checks passed" || end="$(grep -c '^FAIL' $T) of $n checks FAILED"
 printf '\n%s, %d min %d s, %s, %s CPUs\n' "$end" $(((SECONDS - t0) / 60)) $(((SECONDS - t0) % 60)) "$(uname -m)" "$(cpus)" >> $T
-echo; cat $T
+echo; echo; cat $T
 exit $bad

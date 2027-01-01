@@ -30,7 +30,7 @@ Copy each command from the guide and compare what you see with the line "Expecte
 Then open a shell as your route shows (in Codespaces and VS Code: the TERMINAL panel) and run two commands of the guide:
 
 - [ ] Section 2: `make check` ends with a line that contains `0 findings`.
-- [ ] Section 3.2: the command that starts with `mkdir -p build && python3 sw/jspe_asm.py` prints `8 words, 1 engines, 1 deadlines ok`.
+- [ ] Section 3.2: the command that starts with `mkdir -p build && python3 sw/jspe_asm.py` reports 8 words, one engine, and its deadline ok.
 
 ## 3. Send this back
 

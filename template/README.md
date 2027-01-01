@@ -123,7 +123,7 @@ What you need: 4 processors, 8 GB of memory, 10 GB of free disk and a network co
 - Every route ends with the same script, [scripts/workspace_check.sh](../scripts/workspace_check.sh). It runs each tool once, prints a table and takes one to two and a half hours on 4 processors, depending on their speed.
 - Most of that is one row, `make swtest`, the tests on the simulator.
 - `--quick` leaves that row out and takes about a minute; run it first. `--full` is the whole check, for which the table and the times on this page stand.
-- While a row runs, the script prints a line every minute; more than a hundred such lines for `make swtest` are normal.
+- The script names each row when it starts and prints a line every minute; more than a hundred such lines for `make swtest` are normal. The table comes once, at the end.
 
 ### 1.1 GitHub Codespaces
 
@@ -410,7 +410,8 @@ make check
 
 - Expected: `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. Time: 10 s.
 - If it fails: the message names the missing tool or the file that differs.
-- `.venv is not active`: activate the environment of this clone (only on the native route). An unknown `rtl-freeze`: run `git fetch --tags`.
+- `.venv is not active`: activate the environment of this clone (only on the native route). `no tag rtl-freeze`: run `git fetch --tags`; `./cleo.sh setup` does it too.
+- In the source ZIP there is no `.git`: the comparison with `rtl-freeze`, the index of files/ and `doc_lint` are skipped, with a note. The full check needs a git clone.
 
 ## 3. Run an existing protocol
 
@@ -436,7 +437,7 @@ The family parts below that table, for example [SPI](../docs/05_protocols.md#fam
 mkdir -p build && python3 sw/jspe_asm.py -D CLK_HZ=50000000 docs/spec/programs/uart_tx.s -o build/uart_tx
 ```
 
-Expected: `8 words, 1 engines, 1 deadlines ok`, in under 1 s.
+Expected: 8 words, one engine, and its deadline ok, in under 1 s.
 
 - `CLK_HZ` is the clock the chip will get. It must be right, because the program computes its bit time from it and the loader refuses an image made for another clock.
 - See if a program has the option, and which clock it assumes:
@@ -655,7 +656,7 @@ What each line of these files does: [protocol/README.md](protocol/README.md). To
 python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
 ```
 
-- Expected: `8 words, 1 engines, 1 deadlines ok` for the untouched template. Time: under 1 s.
+- Expected for the untouched template: 8 words, one engine, and its deadline ok. Time: under 1 s.
 - If it fails: a missed deadline names the path and its clocks. Use fewer instructions between the two guards, lower the rate, or give the engine more memory slots.
 
 ### 6.4 Read the timing result
@@ -896,7 +897,7 @@ What these two show, and more uses: [applications](../docs/02_applications.md).
 | `Setup is missing` | a tool or package of this task is not installed | `./cleo.sh setup`, or answer the question with Enter |
 | `.venv is not active` | you called `make` yourself in a new shell | `. .venv/bin/activate` in this clone |
 | pytest stops at start-up on a foreign module | `PYTHONPATH` set by another toolchain | `unset PYTHONPATH` |
-| `make check`: unknown revision `rtl-freeze` | tags not fetched | `git fetch --tags` |
+| `make check`: `no tag rtl-freeze` | a clone without tags, such as one with `--depth 1` | `git fetch --tags`, or `./cleo.sh setup` |
 | `matches no .equ` | the program has no such option | read the `.equ` lines at its top |
 | deadline error from the assembler | the path is too long | fewer instructions, a lower rate, or more memory slots |
 | `rejected` from a scenario | two owners for a pad, engine or memory word | the message names both |

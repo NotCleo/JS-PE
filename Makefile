@@ -12,7 +12,7 @@ T ?=
 MEM ?=
 MEMDEF = $(if $(filter flop,$(MEM)),-DJSPE_MEM_FLOP)
 
-.PHONY: check fpga-check fpga-sim fpga-tools fpga-build sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
+.PHONY: check freeze-check fpga-check fpga-sim fpga-tools fpga-build sdf sdf-cases power-vcd power-replay interop interop-usbip interop-usbip-rtl interop-arp-rtl cycles-rtl venv-check margin sigrok test test-par unit unit-all lint struct area swtest swtest-all real-rate long-echo edge-delay micropython gl gl-fetch gl-local gl-all formal formal-all x-sat mutate equiv clean scenario rnd rnd-rtl cov cover-iss ir-drop help
 test: venv-check ## system tests, RTL against the ISS (MEM=flop: flop memory)
 	@$(MAKE) -s -C test JSPE_MEM=$(MEM) > test/last.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last.log $(NOW)
 
@@ -244,21 +244,28 @@ margin: venv-check ## ISS timing margin sweeps -> docs/08_verification.md 16 + d
 clean: ## remove simulation output, logs and build/
 	rm -rf test/sim_build test/unit/sim_build test/*.xml test/unit/*.xml test/*.log test/unit/*.log build
 
-check: venv-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, ISA tutorial, files/ index, program sizes, budgets, scenario images, CI tables, diagrams, doc_lint
-	@git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"
+# the comparison needs the tag, and a clone with --depth 1 or of a CI checkout has none; a source ZIP has no .git at all
+freeze-check: ## src/ and info.yaml equal the tag rtl-freeze
+	@if [ ! -e .git ]; then echo "SKIPPED: src/ against the tag rtl-freeze, because this folder is no git clone"; \
+	 else git rev-parse --git-dir > /dev/null || exit 1; \
+	  git rev-parse -q --verify refs/tags/rtl-freeze > /dev/null || { echo "no tag rtl-freeze: run git fetch --tags" >&2; exit 1; }; \
+	  git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"; fi
+
+check: venv-check freeze-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, ISA tutorial, files/ index, program sizes, budgets, scenario images, CI tables, diagrams, doc_lint
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/formal_prog.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/tutorial_check.py
-	@python3 scripts/files_index.py --check
+	@[ ! -e .git ] || python3 scripts/files_index.py --check
 	@python3 scripts/program_sizes.py --check
 	@python3 scripts/budgets.py --check
 	@python3 scripts/scn_load.py check
 	@python3 scripts/ci_stats.py --check
 	@python3 diagrams/gen/check.py
-	@python3 scripts/doc_lint.py
+	@if [ -e .git ]; then python3 scripts/doc_lint.py; \
+	 else echo "SKIPPED without .git: RTL freeze, files/ index, doc_lint. They need a git clone"; fi
 
 venv-check: ## fail unless this repo's .venv is active (in the container: its own environment, CLEO_VENV)
 	@[ -n "$$VIRTUAL_ENV" ] && { [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || [ "$$VIRTUAL_ENV" = "$$CLEO_VENV" ]; } || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: template/README.md)" >&2; exit 1; }
