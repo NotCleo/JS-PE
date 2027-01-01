@@ -8,8 +8,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path[:0] = [os.path.join(ROOT, "sw"), HERE]
-sys.path.append(os.path.join(ROOT, "host"))
+sys.path += [os.path.join(ROOT, "sw"), HERE, os.path.join(ROOT, "host")]      # appended: names clash with test/ (D542)
 import jspe                                                                                              # noqa: E402
 from jspe_asm import assemble                                                                            # noqa: E402
 from jspe_iss import Chip, HostLink                                                                      # noqa: E402
