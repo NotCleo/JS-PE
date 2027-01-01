@@ -2,8 +2,8 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 134.** Everything meant for a user has a task: 72 scripts and board examples, 46 make targets, 16 workflows.
-- **Internal: 52.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Reachable: 141.** Everything meant for a user has a task: 78 scripts and board examples, 46 make targets, 17 workflows.
+- **Internal: 53.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -83,6 +83,12 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [tools/driver_bench/clean.sh](../../tools/driver_bench/clean.sh) | `driver-bench` |
 | [tools/driver_bench/run.sh](../../tools/driver_bench/run.sh) | `driver-bench` |
 | [tools/install_oss_cad.sh](../../tools/install_oss_cad.sh) | `setup` |
+| [web/sim/build.sh](../../web/sim/build.sh) | `sim` |
+| [web/sim/serve.py](../../web/sim/serve.py) | `sim` |
+| [web/sim/test/pages.py](../../web/sim/test/pages.py) | `sim-check` |
+| [web/sim/test/ram.sh](../../web/sim/test/ram.sh) | `sim-check` |
+| [web/sim/test/record.sh](../../web/sim/test/record.sh) | `sim-check` |
+| [web/sim/test/replay.sh](../../web/sim/test/replay.sh) | `sim-check` |
 
 ## Make targets
 
@@ -153,6 +159,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [power](../../.github/workflows/power.yaml) | `power` |
 | [sdf](../../.github/workflows/sdf.yaml) | `delay-test` |
 | [setup](../../.github/workflows/setup.yaml) | `setup`, `check` |
+| [sim](../../.github/workflows/sim.yaml) | `sim-check` |
 | [spice](../../.github/workflows/spice.yaml) | `spice` |
 | [test](../../.github/workflows/test.yaml) | `system-tests`, `block-tests`, `indep-model` |
 | [verify](../../.github/workflows/verify.yaml) | `software`, `formal`, `equiv`, `mutation`, `micropython` |
@@ -213,4 +220,5 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [tools/driver_bench/repro/swd_wait.py](../../tools/driver_bench/repro/swd_wait.py) | part of `driver-bench FAULTS=repro` |
 | [tools/driver_bench/repro/usb_zero.py](../../tools/driver_bench/repro/usb_zero.py) | part of `driver-bench FAULTS=repro` |
 | [tools/fetch.sh](../../tools/fetch.sh) | part of `setup` |
+| [web/sim/test/pack.py](../../web/sim/test/pack.py) | part of web/sim/test/record.sh |
 | `venv-check` | part of other targets: is `.venv` active |

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleo in the browser</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<!-- page -->
+<main id="main" class="sim">
+<h1>Cleo in the browser</h1>
+<p>This page runs the chip's own Verilog, compiled to WebAssembly. It replays tests that were recorded with the simulator Icarus and compares all 24 output pads before every clock edge.</p>
+<noscript><p class="note">The simulator needs JavaScript.</p></noscript>
+<div id="old" class="note" hidden><p><strong>This browser cannot run the simulator.</strong> It needs WebAssembly and JavaScript modules in workers: Chrome or Edge 85, Firefox 114, Safari 15, or later. Please update the browser.</p></div>
+<div id="error" class="note" role="alert" hidden></div>
+<div id="app" hidden>
+  <div class="bar">
+    <label>Test <select id="rec"></select></label>
+    <label>Planted error <select id="plant"><option value="">none</option><option value="bit">lowest bit of every program word</option><option value="edge">falling clock edge without inputs</option></select></label>
+  </div>
+  <div class="bar" role="group" aria-label="Run">
+    <button id="run" class="main" type="button">Run</button>
+    <button id="step" type="button">1 clock</button>
+    <button id="step100" type="button">100 clocks</button>
+    <button id="restart" type="button">Restart</button>
+  </div>
+  <p><progress id="bar" max="1" value="0" aria-label="Replayed"></progress></p>
+  <dl class="facts">
+    <div><dt>Simulated time</dt><dd id="time"></dd></div>
+    <div><dt>Speed</dt><dd id="speed"></dd></div>
+    <div><dt>Clock</dt><dd id="clock"></dd></div>
+    <div><dt>Pads that differ from Icarus</dt><dd id="bad"></dd></div>
+  </dl>
+  <p id="result" role="status"></p>
+  <div class="box" style="overflow-x:auto"><h2>Output pads now</h2><table id="pads" class="pads"></table></div>
+</div>
+</main>
+<script>
+// plain old JavaScript: it must also run in a browser that cannot run the rest
+(function () {
+  var module = false;
+  try { new Worker('blob:x', { get type() { module = true; return 'module'; } }).terminate(); } catch (e) { }
+  var ok = typeof WebAssembly === 'object' && 'noModule' in document.createElement('script') && module;
+  document.getElementById(ok ? 'app' : 'old').hidden = false;
+  window.cleoOld = !ok;
+})();
+</script>
+<script type="module" src="check.js"></script>
+<!-- /page -->
+</body>
+</html>

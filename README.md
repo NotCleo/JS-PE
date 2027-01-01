@@ -21,6 +21,7 @@ Submission to Jane Street's [Protocol Emulator ASIC Challenge](https://blog.jane
 | Page | What's in it | Link |
 |---|---|---|
 | Website | every page below with search, a map of the project, all drawings and<br>waveforms | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) |
+| Simulator | the chip's own Verilog in your browser, every pad checked against<br>Icarus | [notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/),<br>[web/sim/](web/sim/README.md) |
 | Write-up | the whole project in 15 minutes: idea, reasons, evidence, limits | [01_writeup](docs/01_writeup.md) |
 | Applications | sensor, controller, monitor, bridge, fault injector | [02_applications](docs/02_applications.md) |
 | Architecture | blocks, timing clock by clock, and the reason for each choice | [03_architecture](docs/03_architecture.md) |
@@ -257,7 +258,8 @@ The doc check fails if a top-level folder is missing here.
 ├── sw/             # assembler, simulator, their tests, protocol template
 ├── template/       # step-by-step guide, from clone to board
 ├── test/           # simulation of the chip with cocotb
-└── tools/          # pinned versions, OSS CAD Suite installer, driver bench
+├── tools/          # pinned versions, OSS CAD Suite installer, driver bench
+└── web/            # the chip in the browser, as WebAssembly
 ```
 
 Code identifiers use the prefix `jspe_`; the name of the chip is Cleo.

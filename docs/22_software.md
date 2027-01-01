@@ -15,6 +15,7 @@ The tools around the chip: an assembler that checks timing, a simulator that is 
 - [8. Trial kit](#8-trial-kit)
 - [9. Hardcaml generator](#9-hardcaml-generator)
 - [10. Every script](#10-every-script)
+- [11. The chip in the browser](#11-the-chip-in-the-browser)
 
 ## 1. Overview
 
@@ -29,6 +30,7 @@ The tools around the chip: an assembler that checks timing, a simulator that is 
 | [Scenario runner](../host/scenario.py) | one YAML file | PASS or FAIL per expectation | `make scenario S=scenarios/uart_echo.yaml` |
 | [PIO model](../sw/pio_emu.py) | RP2350 PIO programs | pins, clock by clock | used by the PIO link tests |
 | [Trial kit](../sw/trial/new_protocol.py) | a protocol name | program, design note and two tests to fill in | `python3 sw/trial/new_protocol.py --dry <name>` |
+| [The chip in the browser](../web/sim/README.md) | the RTL of `src/` | a static web page | `./cleo.sh sim` |
 | [Hardcaml generator](../src_hardcaml/README.md) | the OCaml port | Verilog, one file per module | `dune exec bin/generate.exe -- -o build all` |
 
 <picture>
@@ -335,3 +337,19 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | [spice_text.py](../diagrams/gen/spice_text.py) | their tables in docs/07_wiring.md |
 | [verif.py](../diagrams/gen/verif.py) | verification diagrams |
 | [wiring.py](../diagrams/gen/wiring.py) | wiring guides on the demo board |
+
+## 11. The chip in the browser
+
+[notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/) runs the chip's own Verilog in the reader's browser. Nothing has to be installed.
+
+- `src/` is compiled unchanged with Verilator and Emscripten to WebAssembly. Only the SRAM macro is replaced, by a RAM model with the same ports.
+- The page shows the simulated time and its speed against real time, because a simulation is much slower than the chip.
+- It is a simulation of the RTL: no gate delays, no analogue levels, no unknown values after power-up.
+- Needs Chrome 85, Firefox 114 or Safari 15, or later. An older browser gets a message that says so.
+
+| What works | How |
+|---|---|
+| Replay a test that was recorded in Icarus, compare every pad | choose the test, Run; `1 clock` and `100 clocks` go on step by step |
+| See that the comparison can fail | choose a planted error, Run |
+
+Evidence: [verification, section 2](08_verification.md#2-methods). Source, build and tests: [web/sim/](../web/sim/README.md).

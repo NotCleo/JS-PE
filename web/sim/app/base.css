@@ -1,0 +1,8 @@
+/* only for the page on its own (./cleo.sh sim): the website has these colours and its own frame */
+:root { color-scheme: light; --bg: #fff; --panel: #f4f6f8; --text: #1b2127; --muted: #57616b; --line: #dde2e7; --accent: #17599c; --tint: #e6f1fb; --focus: #17599c; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #15171a; --panel: #1e2125; --text: #e4e7ea; --muted: #a0a9b2; --line: #33383e; --accent: #7db8f2; --tint: #17324d; --focus: #7db8f2; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }

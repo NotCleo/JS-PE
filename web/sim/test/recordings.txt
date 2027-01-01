@@ -1,0 +1,9 @@
+# system tests that are recorded with Icarus and replayed: file.test, what it exercises. A star: also on the page
+test_scenario.test_scenario_rtl                 UART echo of the default scenario
+test_eth_rx.test_eth_rx_frames *                Ethernet frames, sampled on both clock edges
+test_eth.test_eth_f1_feeder_tx                  Ethernet transmitter with the feeder
+test_spi.test_sc1_ctrl_formats *                SPI controller, all modes and word lengths
+test_usecases.test_a1_sensor_stretches_one_read * I2C sensor that stretches the clock
+test_trial_joybus.test_joybus_console_session   Joybus, a protocol added after the freeze
+test_hotswap.test_i2c_and_joybus_as_alone       programs loaded, started and stopped while others run
+test_usb_ls.test_u1_control_read                USB low speed, a control read
