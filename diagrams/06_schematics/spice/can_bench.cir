@@ -1,6 +1,6 @@
 * CAN bench bus: one pull-up
 * Is the recessive edge fast enough at 500 kbit/s?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b can_bench.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b can_bench.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

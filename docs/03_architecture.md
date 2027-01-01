@@ -164,7 +164,7 @@ The SRAM macro takes 45 309 µm² and is not in the cell count. The memory in fl
 - Generated file: [src/jspe_isa.vh](../src/jspe_isa.vh) holds the encodings, written by [sw/gen_isa.py](../sw/gen_isa.py) from [docs/spec/isa.yaml](spec/isa.yaml).
 - [src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v](../src/RM_IHPSG13_1P_512x16_c2_bm_bist_bb.v) is the macro's black box for synthesis and lint (simulation uses the PDK model in test/ihp_sram); unused with `-DJSPE_MEM_FLOP`.
 
-Area per module, cells per block after layout and the totals: [area](area.md).
+Area per module, cells per block after layout and the totals: [area](14_area.md).
 
 ## 4. Shared blocks
 
@@ -219,7 +219,7 @@ How an engine keeps up with single bits at a 50 MHz clock:
 | next instruction, fetch needed (default map / solo) | 2–5 clk / 2 clk |
 | unguarded straight-line code | 1 instruction per slot period (4 clk default, 2 clk solo) |
 
-- Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [instruction set](isa.md) section 8).
+- Every program states its timing assumptions; the assembler proves, per path, that the next guard is armed before the next event can arrive (static arming bound, [instruction set](04_isa.md) section 8).
 - At run time OVR is the witness when an event was missed.
 
 ## 7. Memory map
@@ -265,7 +265,7 @@ Initialisation code does not use memory: the assembler emits it as host-injected
 
 ## 9. Timing closure
 
-The rated clock is 50 MHz, with 2.061 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [timing](timing.md).
+The rated clock is 50 MHz, with 2.061 ns of setup slack in the slow corner. Slack per corner, the clock rules and how timing was closed: [timing](06_timing.md).
 
 ## 10. Host link, chip side
 
@@ -287,7 +287,7 @@ The rated clock is 50 MHz, with 2.061 ns of setup slack in the slow corner. Slac
 
 - At clk = 48 MHz the link is exact at 3 Mbaud, 16 clk per bit, because the RP2350 UART clock stays at 48 MHz. Most host examples use that.
 - At any other clk, call `machine.freq(f, f)` with `f = machine.freq()`, after `tt.clock_project_PWM(clk)` and before opening the UART.
-- Without that call the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([wiring 7.4](wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` make it.
+- Without that call the link is 4 % off at 50 MHz and 0.26 % off at 40 MHz ([wiring 7.4](07_wiring.md#74-clock)). `host/coldstart.py` and every script in `host/examples` make it.
 - `set_rate(8)` on the hardware UART also needs it, at 48 MHz too. `set_rate(4)` is out of the hardware UART's reach.
 - A PIO link reaches 4 clk per bit, 12 Mbaud ([design](spec/pio_link_design.md)). It was emulated, not run on hardware.
 - On the RP2350, H_RX is GPIO20 (UART1 TX), H_TX is GPIO37 (UART1 RX) and H_RDY is GPIO38 (UART1 CTS).
@@ -403,7 +403,7 @@ The PIO rate holds only as fast as the consumer reads. On-board parsing was not 
 - Recovery from any host-side confusion: a break (H_RX low ≥ 11 bit times), then `SYNC`.
 - After reset or deselect all state is lost and the host reloads (HOSTIF 6, 9).
 
-The host library, the cold start of the board and the scenario runner: [software](software.md#5-host-library-hostjspepy).
+The host library, the cold start of the board and the scenario runner: [software](22_software.md#5-host-library-hostjspepy).
 
 ## 11. Why this design
 
@@ -420,7 +420,7 @@ The host library, the cold start of the board and the scenario runner: [software
 Cleo's instruction holds a guard and does its whole operation in the clock the event arrives. Events are latched, and the fixed memory slots let the assembler prove the worst-case reaction.
 
 - The decisions that shaped the chip, what was rejected, and why.
-- Every decision has a line in [docs/decisions.md](decisions.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there.
+- Every decision has a line in [docs/18_decisions.md](18_decisions.md) (format: decision | alternatives rejected | why | cost | protocols); the D-numbers below point there.
 - The candidate architectures and their scoring are in [docs/history/arch_candidates.md](history/arch_candidates.md).
 
 ### 11.2 Every main decision and what it replaced
@@ -525,7 +525,7 @@ Cleo's instruction holds a guard and does its whole operation in the clock the e
 - An early layout failed setup in the slow corner on one path: from the pin level through guard, shifter and owner mux to the pad register.
 - About 7 ns of it were three long, weakly driven nets.
 - Feeding the owner mux from the engine's registered pin state cut the path in two. It costs one clock of pad latency in every program.
-- The slack of each run: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
+- The slack of each run: [notes on layout runs](24_misc.md#layout-runs-before-the-final-one).
 
 ### 11.4 Smaller decisions worth knowing
 
@@ -566,13 +566,13 @@ What a deeper pipeline would run into:
 - A guard may depend on the instruction before it: a timer that was just started, a flag, a pin that was just driven. It could only be tested after that instruction is complete, or with extra forwarding logic.
 - Many instructions are followed by a jump on a sampled bit. Every wrong guess would throw away fetched words, and the slots they used.
 - The reaction would get slower: each register between the pin and the pad adds a clock to the 3 to 4 there are now.
-- `.deadline` is a proof because an engine has few states. With a deeper pipeline the bound would depend on what is in every stage ([instruction set section 8](isa.md#8-static-arming-bound)).
+- `.deadline` is a proof because an engine has few states. With a deeper pipeline the bound would depend on what is in every stage ([instruction set section 8](04_isa.md#8-static-arming-bound)).
 
 What it would have cost:
 
 | Item | Number | Source |
 |---|---|---|
-| One engine | 52 484 µm² synthesized, and there are four | [area](area.md) |
+| One engine | 52 484 µm² synthesized, and there are four | [area](14_area.md) |
 | Second prefetch word | about 45 cells per engine, helps one SPI case that<br>the solo slot map covers already | D025 |
 | Prefetching the target of a jump, built and measured | 11 450 µm² for four engines | D438 |
 | The same, timing | setup slack of -1.215 ns in the slow corner at<br>50 MHz, so it was removed | D438 |
@@ -592,7 +592,7 @@ These are ideas. None of them has been built or measured, except the prefetcher 
 
 - [src_hardcaml/](../src_hardcaml/README.md) is a hand translation of the frozen RTL into Hardcaml: one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 - All 19 modules are proven equivalent to `src/`, in the SRAM build and in the flop-memory build.
-- The silicon is built from the Verilog, not from the port. How the proof works: [verification](verification.md#17-hardcaml-equivalence).
+- The silicon is built from the Verilog, not from the port. How the proof works: [verification](08_verification.md#17-hardcaml-equivalence).
 
 ## 13. Concept diagrams
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# What every program needs and which programs fit on the chip together: the tables of docs/budgets.md and docs/budget_pairs.csv,
+# What every program needs and which programs fit on the chip together: the tables of docs/12_budgets.md and docs/budget_pairs.csv,
 # from the assembler and scripts/fit.py. usage: budgets.py [--check] [-j N]
 import glob, itertools, os, sys
 from multiprocessing import Pool
@@ -12,7 +12,7 @@ import fit  # noqa: E402
 import mdblock  # noqa: E402
 from jspe_asm import AsmError, slot_gap  # noqa: E402
 
-DOC, CSV = "docs/budgets.md", "docs/budget_pairs.csv"
+DOC, CSV = "docs/12_budgets.md", "docs/budget_pairs.csv"
 # options that change what a program needs, as rows of their own: file -> options
 VARIANTS = [("can2b.s", {"SLOTS": "0"}), ("eth_tx.s", {"FBUF_N": "200"}), ("i2s.s", {"DUPLEX": "1"})]
 ONE_WAY = {"spi_mon.s"}                              # its pull only marks a lost byte: the host sends nothing
@@ -90,7 +90,7 @@ def pads(u):
 
 
 def order(u):
-    # when to load it, if the programs go in one by one while others run (docs/demo_hotswap.md): the chip refuses a slot map while
+    # when to load it, if the programs go in one by one while others run (docs/11_demo_hotswap.md): the chip refuses a slot map while
     # an engine runs, and every image sets the input filters and switches the feeder off
     first, last = u.own is not None, bool(u.filt) or u.file in fit.FEEDER
     return "; **one image**" if first and last else "; **load first**" if first else "; **load last**" if last else ""

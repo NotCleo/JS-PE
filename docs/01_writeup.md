@@ -50,7 +50,7 @@ We wrote down four ways to build such a chip and compared them on paper before a
 - **Stored events.** An edge that arrives while an engine is busy is answered late instead of lost, and a second one sets an overrun flag.
 - **One owner per pad.** Each output pad belongs to one engine pin, and only the host can enable it.
 
-The price is 512 words for all programs together and one shared CRC unit. Every later choice, with what it replaced: [architecture 11](architecture.md#11-why-this-design).
+The price is 512 words for all programs together and one shared CRC unit. Every later choice, with what it replaced: [architecture 11](03_architecture.md#11-why-this-design).
 
 ## What this architecture makes possible
 
@@ -96,11 +96,11 @@ assume 005 armed >= 45 clk before it fires
 - **Headroom.** At 1 Mbaud a bit lasts 50 clocks, so 40 clocks (800 ns) are left. At 4.5 Mbaud a bit lasts 11 clocks and one is left, which is the rated maximum of this program.
 - **What it does not prove.** `n` is the author's number. At 5 Mbaud a bit lasts 10 clocks and the program still assembles, because 10 is still met, but the next start bit may be late. The header therefore asks for 11 clocks or more.
 
-In a sweep over 4 slot maps and 4 phases the simulated time never exceeded the bound ([test_bounds.py](../sw/tests/test_bounds.py)). 44 of the 112 programs carry 118 such checks; [limits](limits.md#firmware-and-toolchain) says what the others rely on.
+In a sweep over 4 slot maps and 4 phases the simulated time never exceeded the bound ([test_bounds.py](../sw/tests/test_bounds.py)). 44 of the 112 programs carry 118 such checks; [limits](17_limits.md#firmware-and-toolchain) says what the others rely on.
 
 ## The flexibility trial
 
-Our own choice of examples proves little about protocols nobody planned for. So we let chance choose, after the RTL was frozen, and fixed the rules first ([rules, pool and results](protocols.md#8-flexibility-trial)).
+Our own choice of examples proves little about protocols nobody planned for. So we let chance choose, after the RTL was frozen, and fixed the rules first ([rules, pool and results](05_protocols.md#8-flexibility-trial)).
 
 **Before the draw.** We published a pool of 25 protocols that the repository did not contain, with the required role, content and rate of each. Six pass criteria went with it: a clean build, the simulator, the RTL, the gate-level netlist, an independent decoder, and no change to the chip or the tools. There is no partial pass and no second draw.
 
@@ -114,7 +114,7 @@ LPC did pass the other five criteria: the clean build, 36 simulator tests, 3 of 
 
 ## Our design and verification flows
 
-These are the parts of the process we built for this project, or that go beyond the standard flow. The full list of methods with commands is in [verification 2](verification.md#2-all-methods-in-one-table).
+These are the parts of the process we built for this project, or that go beyond the standard flow. The full list of methods with commands is in [verification 2](08_verification.md#2-all-methods-in-one-table).
 
 **One source for the instruction set.** [isa.yaml](spec/isa.yaml) generates the tables of the assembler and the simulator, the Verilog header, and a predicate for the formal tool. A proof then shows that the RTL decoder agrees with that file on every 16-bit word ([fv_seq_dec.v](../formal/fv_seq_dec.v)).
 
@@ -122,17 +122,17 @@ These are the parts of the process we built for this project, or that go beyond 
 
 **Comparison in every clock.** The RTL runs beside the simulator, and all 24 output pad bits are compared in every clock. A protocol test forgives a shift of one clock; this does not.
 
-**Proofs that are tested.** Each block has properties proven for all inputs. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([mutation](verification.md#11-mutation)).
+**Proofs that are tested.** Each block has properties proven for all inputs. Of 332 errors planted in the RTL, the proofs catch 327; the other 5 do not change the behaviour ([mutation](08_verification.md#11-mutation)).
 
-**A second RTL in Hardcaml.** All 19 modules were translated by hand and [proven equal](verification.md#17-hardcaml-equivalence) to the Verilog, register by register, in both memory builds. The same script found 57 of 57 planted errors. The layout is made from the Verilog.
+**A second RTL in Hardcaml.** All 19 modules were translated by hand and [proven equal](08_verification.md#17-hardcaml-equivalence) to the Verilog, register by register, in both memory builds. The same script found 57 of 57 planted errors. The layout is made from the Verilog.
 
-**Netlist against RTL.** After routing, [neteq.py](../scripts/neteq.py) proves that every output and every register of the final netlist computes the same function as in the RTL. It also pairs the four state machines that synthesis had re-encoded ([details](verification.md#12-netlist-equivalence)).
+**Netlist against RTL.** After routing, [neteq.py](../scripts/neteq.py) proves that every output and every register of the final netlist computes the same function as in the RTL. It also pairs the four state machines that synthesis had re-encoded ([details](08_verification.md#12-netlist-equivalence)).
 
-**Timing checks for an open simulator.** Icarus Verilog applies layout delays but ignores the timing checks in the same file. [sdf_prep.py](../scripts/sdf_prep.py) turns each check into a small checker module, 2 617 for setup and hold and 2 574 for pulse width ([details](verification.md#13-gate-level-with-real-delays-sdf)).
+**Timing checks for an open simulator.** Icarus Verilog applies layout delays but ignores the timing checks in the same file. [sdf_prep.py](../scripts/sdf_prep.py) turns each check into a small checker module, 2 617 for setup and hold and 2 574 for pulse width ([details](08_verification.md#13-gate-level-with-real-delays-sdf)).
 
-**Power straps for the SRAM.** The stock power grid stops at the edge of the memory macro and leaves its supply pins open. [pdn_cfg.tcl](../src/pdn_cfg.tcl) draws a strap over each of the 40 supply columns ([details](implementation.md#4-sram-power-straps)).
+**Power straps for the SRAM.** The stock power grid stops at the edge of the memory macro and leaves its supply pins open. [pdn_cfg.tcl](../src/pdn_cfg.tcl) draws a strap over each of the 40 supply columns ([details](13_implementation.md#4-sram-power-straps)).
 
-**Circuits with the real pad.** 40 circuits for the external parts run in ngspice in CI, each value against its hand calculation. The pad model, 53 Ω at the typical corner, comes from the pad cell that Tiny Tapeout uses ([circuits](wiring.md#11-circuit-files-and-component-choices)).
+**Circuits with the real pad.** 40 circuits for the external parts run in ngspice in CI, each value against its hand calculation. The pad model, 53 Ω at the typical corner, comes from the pad cell that Tiny Tapeout uses ([circuits](07_wiring.md#11-circuit-files-and-component-choices)).
 
 **Documents that check themselves.** [doc_lint.py](../scripts/doc_lint.py) compares the counts on these pages with the tests and proof results, follows every link and requires a log entry for every cited run. It runs on every push.
 
@@ -152,17 +152,17 @@ These are the parts of the process we built for this project, or that go beyond 
 | OpenOCD over JTAG and SWD, Linux ARP over 10BASE-T | pass, on the RTL | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
 | Linux USB low speed | keyboard listed, on the simulator only | [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) |
 
-The weak point is shared: simulator and RTL come from the same reading of the specification. Bus models written apart, properties written from the specification and partners that nobody here wrote are the counterweight. sigrok decodes 361 of 373 captures, and [the other 12 are explained](verification.md#failures-and-their-root-causes).
+The weak point is shared: simulator and RTL come from the same reading of the specification. Bus models written apart, properties written from the specification and partners that nobody here wrote are the counterweight. sigrok decodes 361 of 373 captures, and [the other 12 are explained](08_verification.md#failures-and-their-root-causes).
 
-On the netlist, all 193 tests also pass from three sets of random power-up values. From unknown (X) values 190 pass and 3 fail, because the cell models keep an X that a real flip-flop does not have ([gate level](verification.md#8-gate-level-run)).
+On the netlist, all 193 tests also pass from three sets of random power-up values. From unknown (X) values 190 pass and 3 fail, because the cell models keep an X that a real flip-flop does not have ([gate level](08_verification.md#8-gate-level-run)).
 
 ## Implementation
 
 The design is 19 Verilog modules with one clock, no latches and no gated clocks. It fills 41.1 % of the core of 8x4 tiles, the SRAM included, and is rated at 50 MHz with 2.061 ns of setup slack at the slow corner. DRC, LVS, antenna checks and the Tiny Tapeout precheck pass, and the RTL is frozen: a CI job fails if it differs from the tag `rtl-freeze`.
 
-The layout is made only in CI by the unchanged Tiny Tapeout action; our changes are two files, [the settings and the power script](implementation.md#5-flow-changes-that-tiny-tapeout-should-know-about). Figures by corner, workload and block: [timing](timing.md), [power](power.md) and [area](area.md).
+The layout is made only in CI by the unchanged Tiny Tapeout action; our changes are two files, [the settings and the power script](13_implementation.md#5-flow-changes-that-tiny-tapeout-should-know-about). Figures by corner, workload and block: [timing](06_timing.md), [power](15_power.md) and [area](14_area.md).
 
-We tried a faster clock, a longer prefetcher and a central memory macro, and none of them passed every check. The prefetcher made the ordinary 50 MHz result depend on placement, so we removed it and kept the one-word prefetch. The runs and their slack are in the [notes on experiments](misc.md#layout-and-prefetcher-experiments).
+We tried a faster clock, a longer prefetcher and a central memory macro, and none of them passed every check. The prefetcher made the ordinary 50 MHz result depend on placement, so we removed it and kept the one-word prefetch. The runs and their slack are in the [notes on experiments](24_misc.md#layout-and-prefetcher-experiments).
 
 ## Limits
 
@@ -172,7 +172,7 @@ We tried a faster clock, a longer prefetcher and a central memory macro, and non
 - **Programs are tested, not proven.** The proofs cover the hardware blocks. 68 programs have no `.deadline`.
 - **Memory macro.** It is a black box in the equivalence proofs; we rely on the model from the PDK.
 
-Every limit with its reason, and what could still be fixed: [limits](limits.md).
+Every limit with its reason, and what could still be fixed: [limits](17_limits.md).
 
 ## AI use
 
@@ -180,4 +180,4 @@ Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our te
 
 We therefore built the checks so that they do not rely on the model: the specification came first, bus models were written apart from the programs, proofs were tested with planted errors, and outside software served as a partner. The models still failed in ways that matter. One wrong diagnosis of the memory macro kept us on a quarter of the memory for nine days.
 
-Who did what, tokens per model and 25 failures with cause and fix: [AI usage](ai_usage.md). The prompts as typed: [prompt list](ai/prompt-list/prompts.md).
+Who did what, tokens per model and 25 failures with cause and fix: [AI usage](21_ai_usage.md). The prompts as typed: [prompt list](ai/prompt-list/prompts.md).

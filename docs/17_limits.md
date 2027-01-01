@@ -2,9 +2,9 @@
 
 What is not claimed for Cleo, and why.
 
-- The CI run behind each number: [log_index.md](log_index.md).
-- The limits of each program: [protocols](protocols.md).
-- What does not fit on the chip together: [budgets](budgets.md).
+- The CI run behind each number: [23_log_index.md](23_log_index.md).
+- The limits of each program: [protocols](05_protocols.md).
+- What does not fit on the chip together: [budgets](12_budgets.md).
 
 ## Hardware
 
@@ -14,7 +14,7 @@ What is not claimed for Cleo, and why.
 | Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. The [FPGA prototype](../fpga/README.md) is built and simulated,<br>not yet run. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
-| Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](bugs.md#b109)). |
+| Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](19_bugs.md#b109)). |
 
 ## Timing and power
 
@@ -22,13 +22,13 @@ What is not claimed for Cleo, and why.
 |---|---|
 | Measured timing margins | Static analysis (STA) signs off the timing, with library models. |
 | More than 50 MHz | Slow-corner setup slack is 2.061 ns at 50 MHz. Every layout run with<br>a faster clock target failed. |
-| Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner<br>([power](power.md)). |
-| IR drop of the whole chip | The [analysis](power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
+| Measured power | 8.76 to 11.32 mW comes from simulated activity, typical corner<br>([power](15_power.md)). |
+| IR drop of the whole chip | The [analysis](15_power.md#ir-drop-verif_plan-9) covers our tile: 0.81 mV at most, fed at Tiny<br>Tapeout's straps. The power gate, the chip's grid and the pads are not in it. |
 | Output pins that idle high from reset on | `uo_out` pins are 0 until the first program is loaded. |
 | Held output pins under a four-engine image | `load()` needs a free engine to hold the old program's pins. |
-| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
+| Behaviour under metastability | Simulated only as input edges that arrive one clock late<br>([verification](08_verification.md#22-input-edges-one-clock-late)); no failure rate is given. A partner should stay<br>one clock below every limit stated in clocks. |
 
-- Simulation with layout delays covers only the paths that the tests toggle, at the slow and the fast corner ([verification 13](verification.md#13-gate-level-with-real-delays-sdf)).
+- Simulation with layout delays covers only the paths that the tests toggle, at the slow and the fast corner ([verification 13](08_verification.md#13-gate-level-with-real-delays-sdf)).
 - The power leaves out glitches, pads and the board.
 - The IR drop is static: an average current, no di/dt and no decoupling.
 - A UART device that is already powered sees one break when Cleo comes out of reset. Load Cleo first, or ignore the first break.
@@ -40,7 +40,7 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Ethernet on a real cable | 10BASE-T runs in simulation only; the [Pmod](wiring.md#8-ethernet-pmod-parts-and-calculations) has not been built. |
+| Ethernet on a real cable | 10BASE-T runs in simulation only; the [Pmod](07_wiring.md#8-ethernet-pmod-parts-and-calculations) has not been built. |
 | A compliant 10BASE-T transmitter | The Pmod misses the harmonic and return-loss limits of 802.3; 100 m is<br>not a target. |
 | Both Ethernet transmit pins driven<br>low when idle | The program releases them, so the Pmod must pull them down. |
 | A typical end-of-frame pulse at<br>40 MHz | It lasts 800 to 900 ns in simulation; the minimum is 250 ns, the typical<br>value 300 ns. |
@@ -63,14 +63,14 @@ What is not claimed for Cleo, and why.
 | Any mix of programs at once | 512 words of memory and one CRC unit are shared by all four engines. |
 | An assembler check for two CRC<br>users, code above the data limit,<br>open drain on `uo_out` or mixed<br>clocks | The assembler is frozen. A script checks them instead: [scn_load.py](../scripts/scn_load.py) `check`<br>builds all 112 programs and 293 scenario images. An image of your own is<br>not checked; the rules are in [memmap.md](spec/memmap.md). |
 | A compiler | Programs are written by hand in assembly, see below. |
-| Conformance to every standard | Some programs were written from secondary sources or memory; [protocols](protocols.md)<br>says which. |
+| Conformance to every standard | Some programs were written from secondary sources or memory; [protocols](05_protocols.md)<br>says which. |
 
 - No compiler or protocol-description language; programs are written in Cleo assembly (101 of the 112 programs have 8 to 150 words, the range is 4 to 227). A frame-description generator for UART/SPI-like protocols is a possible next step.
 - No upper limit was checked for the end-of-frame pulse of 10BASE-T.
 - The frame receiver itself ignores link pulses. The program `lp_rx.s` checks them, on a third engine. One RTL test runs it together with frame transmit and receive, with link pulses every 0.4 ms instead of 16 ms; the host must ignore its reports "bad" and "overrun" while frames arrive.
 - Autonegotiation: link code words are sent and decoded in simulation. The arbitration is only on the host and has never met a real PHY.
 - Ethernet receive needs a 40 MHz clock.
-- Linux attached to the instruction-set simulator. The RTL simulation was too slow for the kernel's limit of 5 s ([verification 15](verification.md#15-interoperability-with-outside-software)).
+- Linux attached to the instruction-set simulator. The RTL simulation was too slow for the kernel's limit of 5 s ([verification 15](08_verification.md#15-interoperability-with-outside-software)).
 - The LVDS drivers for SpaceWire are external.
 - No S/PDIF receiver has been connected to the transmitter.
 - At 48 kHz the first S/PDIF lock after a quiet line can be one frame late (2 of 96 starts in the ISS).
@@ -91,7 +91,7 @@ What is not claimed for Cleo, and why.
 | Any trial protocol on hardware | None was run on a board or on silicon. |
 | `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw. |
 
-- Checked against public descriptions: `lpc`, `maple`, `em4100` (frame and polarity), and `qi` in part. `tdm` was checked only by the sigrok decoder ([protocols 8](protocols.md#8-flexibility-trial)).
+- Checked against public descriptions: `lpc`, `maple`, `em4100` (frame and polarity), and `qi` in part. `tdm` was checked only by the sigrok decoder ([protocols 8](05_protocols.md#8-flexibility-trial)).
 - The rules allow a scaled bit time below 10 kbit/s. It was used on the RTL, at gate level and with sigrok.
 - Of all 112 programs, 44 carry 118 `.deadline` checks. The rest rely on the arming sweep (65 of them) and lockstep tests.
 - sigrok's `lpc` decoder reads neither I/O writes nor wait states, which the row of `lpc` asks for.
@@ -100,19 +100,19 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
+| Readings of the spec by different people | Simulator and RTL follow one reading. A [second model](08_verification.md#20-independent-reference-model)<br>was written by another session of the same AI. |
 | Formal proof of the other protocol programs | Only `uart_tx.s` is proven, for 8N1 at 11 clocks per bit. Reason below. |
-| A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
-| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
-| Full code coverage | Two lines and some expressions are never hit ([verification 10](verification.md#10-coverage)). |
+| A proof of the SRAM macro's inside | It is a black box in the [netlist equivalence](08_verification.md#12-netlist-equivalence), and a PDK model in<br>simulation. |
+| A clean gate-level run from X start-up | 3 of 193 tests fail there, because the cell models keep unknown values. The pads do not depend on them ([proven](08_verification.md#do-the-three-pads-depend-on-the-unknown-bits)). |
+| Full code coverage | Two lines and some expressions are never hit ([verification 10](08_verification.md#10-coverage)). |
 | Sign-off of the flip-flop memory option | Its last layout run is older than the Ethernet receiver. Reason for the<br>option below. |
 
 - Independent bus models, formal properties and outside software reduce the risk of a shared misreading.
-- All 193 tests pass from random 0/1 states ([verification 8](verification.md#8-gate-level-run)).
+- All 193 tests pass from random 0/1 states ([verification 8](08_verification.md#8-gate-level-run)).
 
 ### Why is only one protocol program proven?
 
-- One is: [uart_tx.s](verification.md#one-program-proven-uart_txs) on the assembled engine, for every byte and every host timing, for 8N1 at 11 clocks per bit. It has 8 words, one output pin and a partner that only has to deliver bytes.
+- One is: [uart_tx.s](08_verification.md#one-program-proven-uart_txs) on the assembled engine, for every byte and every host timing, for 8N1 at 11 clocks per bit. It has 8 words, one output pin and a partner that only has to deliver bytes.
 - A proof needs a formal description of the other side: every partner, every legal timing, every error. For most protocols that description would be larger than the program, and a mistake in it would be proven too.
 - A program runs for thousands of clocks per frame, with a memory of 512 words, four engines and a host. That is far beyond the depth that the proof tools reach clock by clock. An induction avoids the depth, but needs facts about every step of the program, written by hand for that program.
 - What is proven for all: every hardware block for all inputs, and for programs with `.deadline` lines that each next instruction is ready in time.
@@ -133,7 +133,7 @@ What is not claimed for Cleo, and why.
 
 ## Strengths and limitations by area
 
-Per program: [protocols 3](protocols.md#3-families).
+Per program: [protocols 3](05_protocols.md#3-families).
 
 ### ISA
 
@@ -161,7 +161,7 @@ Per program: [protocols 3](protocols.md#3-families).
 |---|---|
 | RTL compared with the ISS on all 24 output pad bits in every clock,<br>and the ISS with a second model written from the documents | an error in the documents, or one that both<br>readings share |
 | formal proofs for every block, and mutants show the proofs can fail | formal covers the hardware blocks and one<br>program, not the other protocols |
-| outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](verification.md#10-coverage) below 100 % |
+| outside software as partner: OpenOCD, Linux USB, Linux ARP | [code coverage](08_verification.md#10-coverage) below 100 % |
 
 Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 936/11 470.
 

@@ -1,7 +1,7 @@
 # Cycle counts per scenario, ISS (docs/spec/cycles_design.md). -j: default every CPU. Steps, in this order:
 #   cycles.py record [-j N] [id-prefix ...]   run the tests of docs/scenarios/runs.yaml, keep the pads and host bytes
 #   cycles.py measure [-j N]                  recordings -> docs/scenarios/cycles.csv, loading -> docs/scenarios/loading.csv
-#   cycles.py doc                             both CSV files -> docs/timing.md
+#   cycles.py doc                             both CSV files -> docs/06_timing.md
 import csv, glob, hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 

@@ -1,6 +1,6 @@
 * MIDI: current loop at 3.3 V
 * Do 5 mA flow, and is the opto-isolator output fast enough?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b midi.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b midi.cir
 V1 vdd 0 3.3
 Vtx tx 0 PULSE(3.3 0 10u 20n 20n 32u 64u)
 Ra vdd p4 33

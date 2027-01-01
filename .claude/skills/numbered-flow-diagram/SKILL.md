@@ -26,7 +26,7 @@ Unused paths stay drawn at opacity 0.2 so a family shares one skeleton.
 Same family = same coordinates. Host/PC top-left, external device top-right, chip below; verification pipelines left to right with the verdict at the right. 760-960 px wide. Two font weights, sentence case, nothing under 11 px. No overlaps between badges, labels and boxes.
 
 ## Accuracy
-Every name and number from the repo (pins.md, protocols.md, program headers, architecture.md, verification.md and its linked reports). Missing value = leave it out. Simulation-only = say so.
+Every name and number from the repo (pins.md, 05_protocols.md, program headers, 03_architecture.md, 08_verification.md and its linked reports). Missing value = leave it out. Simulation-only = say so.
 
 ## Checklist
 Both themes rendered and viewed; every badge in the step list and on the drawing (`python3 diagrams/gen/check.py` exits 0); legend matches the kinds used; no arrow crosses a block; sources listed in diagrams/README.md.

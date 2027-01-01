@@ -1,6 +1,6 @@
 * LPC and Maple: pull-ups
 * What does a released line do?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b lpc.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b lpc.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

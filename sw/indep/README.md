@@ -1,6 +1,6 @@
 # sw/indep: a second model of the chip, written from the documents only
 
-[Folder sw](../README.md) · [Verification 20](../../docs/verification.md#20-independent-reference-model) · [Instruction set 18](../../docs/isa.md#18-fine-points)
+[Folder sw](../README.md) · [Verification 20](../../docs/08_verification.md#20-independent-reference-model) · [Instruction set 18](../../docs/04_isa.md#18-fine-points)
 
 - The simulator and the RTL follow one reading of the specification. If that reading is wrong, both are wrong in the same way.
 - `cleo_ref.py` is a second reading: one chip, clock by clock, written without opening the simulator, the RTL, their tests or the proofs.
@@ -65,11 +65,11 @@
 | Q13 | Does T still count in the clock of `tstop`? | yes | no |
 | Q14 | Does `STEP` clear `halted`, as `RUN` does? | no | yes |
 
-- Q2, Q5, Q6, Q12, Q13 and Q14 are now in [Instruction set 18](../../docs/isa.md#18-fine-points).
+- Q2, Q5, Q6, Q12, Q13 and Q14 are now in [Instruction set 18](../../docs/04_isa.md#18-fine-points).
 
 ## Where the chip differs from the documents
 
-- The host register PINS shows the input levels before the input filter. [arch.md 2.5](../../docs/spec/arch.md) feeds it with the level behind the filter ([B109](../../docs/bugs.md#b109)).
+- The host register PINS shows the input levels before the input filter. [arch.md 2.5](../../docs/spec/arch.md) feeds it with the level behind the filter ([B109](../../docs/19_bugs.md#b109)).
 - The model follows the documents. `Cleo(divergences=('pins_raw',))` makes it follow the chip, so that the comparison can go on.
 
 ## Not modelled

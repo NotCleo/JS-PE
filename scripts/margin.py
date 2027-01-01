@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/verification.md 16 + SVGs
+# Margin (shmoo) sweeps on the ISS (docs/spec/margin_design.md). usage: margin.py [-j N] -> docs/08_verification.md 16 + SVGs
 import argparse
 import functools
 import mdblock
@@ -420,7 +420,7 @@ def main(argv=None):
     can, can_bad = can_section(res)
     doc += summary + tables + spi + can
     broken += spi_bad + can_bad
-    mdblock.put(os.path.join(ROOT, "docs", "verification.md"), "margin", "\n".join(doc))
+    mdblock.put(os.path.join(ROOT, "docs", "08_verification.md"), "margin", "\n".join(doc))
     print("margin: %d points, %d outside their bound" % (len(tasks), len(broken)))
     for p in broken[:20]:
         print("  predicted but failing (CAN: passing beyond theory):", p)

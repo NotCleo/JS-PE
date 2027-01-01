@@ -74,9 +74,9 @@ def wire_bytes(jspe, img):
 
 
 def names():
-    # program -> (protocol, role) pairs of the table in docs/protocols.md 2; presets of other programs are no programs
+    # program -> (protocol, role) pairs of the table in docs/05_protocols.md 2; presets of other programs are no programs
     out = {}
-    text = open("docs/protocols.md", encoding="utf-8").read().split("\n## 2. Every protocol", 1)[1].split("\n## 3. ", 1)[0]
+    text = open("docs/05_protocols.md", encoding="utf-8").read().split("\n## 2. Every protocol", 1)[1].split("\n## 3. ", 1)[0]
     for line in text.splitlines():
         c = [x.strip() for x in line.split("|")[1:-1]]
         if len(c) < 12 or c[2].startswith("preset"):
@@ -99,21 +99,21 @@ def page():
     for path in sorted(glob.glob("docs/spec/programs/*.s")):
         p = os.path.basename(path)[:-2]
         if p not in known:
-            sys.exit("program_sizes: %s.s has no row in docs/protocols.md 2" % p)
+            sys.exit("program_sizes: %s.s has no row in docs/05_protocols.md 2" % p)
         img = assemble([path], {})
         n = wire_bytes(jspe, img)
         ms = ["%.2f" % (n * 10 * b / CLK * 1000) for b in RATES]
         rows.append("| %s | [%s.s](%s.s) | %d | %d | %d | %s | %s |" % (label(known[p]), p, p, len(img.words), len(img.bin_bytes()), n, *ms))
     return """# Program sizes and load times
 
-One row for each of the %d protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../demo_new_protocol.md).
-What each program does: [protocols.md](../../protocols.md).
+One row for each of the %d protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../10_demo_new_protocol.md).
+What each program does: [05_protocols.md](../../05_protocols.md).
 
 - Words: 16-bit words of program memory, out of 512. An option (`-D`) can change them.
 - `.bin`: the image file in bytes, with its header, the register settings and the start-up instructions.
 - Link bytes: all bytes on the host link during `load()` of [host/jspe.py](../../../host/jspe.py) into a chip fresh from reset, in both directions: command headers, program words, the read-back of every word, settings and start.
 - Load time = link bytes x 10 bits x clocks per bit / 50 MHz. The link starts at 16 clocks per bit; 4 is its fastest setting and needs the PIO port of the loader.
-- The table of measured load times in [timing.md](../../timing.md#load-time-of-every-program) differs by a few bytes: it includes a `SYNC` and the chip's answer times, and leaves out the four state registers that `load()` reads first.
+- The table of measured load times in [06_timing.md](../../06_timing.md#load-time-of-every-program) differs by a few bytes: it includes a `SYNC` and the chip's answer times, and leaves out the four state registers that `load()` reads first.
 - The time leaves out what the RP2350 spends in Python between commands. Nothing has been measured on a board.
 
 | Protocol (mode) | File | Words | `.bin` bytes | Link bytes | Load, 16 clk/bit (ms) | Load, 4 clk/bit (ms) |

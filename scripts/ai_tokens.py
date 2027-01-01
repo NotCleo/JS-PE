@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # Tokens and sessions per model for the whole project, from the local Claude Code session logs. Prints totals
 # only: no prompt, path, session id or name leaves the logs. usage: ai_tokens.py [--write] [--logs DIR ...] (--write: the
-# table in docs/ai_usage.md 3, refused if the total would drop; --logs, or CLEO_CLAUDE_LOGS: the log folders, claude_logs.py)
+# table in docs/21_ai_usage.md 3, refused if the total would drop; --logs, or CLEO_CLAUDE_LOGS: the log folders, claude_logs.py)
 import json, os, re, sys
 from collections import Counter, defaultdict
 
 import claude_logs
 import mdblock
 
-DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "ai_usage.md")
+DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "21_ai_usage.md")
 KEYS = ("inp", "out", "cr", "cw")
 OPUS, FABLE = "claude-opus-5-5", "claude-fable-5-2"
 # Logs up to 20 Nov are mostly gone: those days come from the per-stage table made on 20 Nov (scripts/ai_usage.py, in git
-# history of docs/ai_usage.md), so log lines up to that day are not counted a second time. Input, output, cache read, cache
+# history of docs/21_ai_usage.md), so log lines up to that day are not counted a second time. Input, output, cache read, cache
 # write per stage; a stage counts for the model of its main sessions, subagents included; the RTL block stage used two.
 SNAP_END = "2026-11-20"
 SNAP_FIRST, SNAP_SESSIONS = "2026-11-14", 32

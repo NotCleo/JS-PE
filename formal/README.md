@@ -1,6 +1,6 @@
 # formal: proofs of the RTL blocks
 
-[Root README](../README.md) · [Results](RESULTS.md) · [Plan](PLAN.md) · [Verification 3](../docs/verification.md#3-formal-results-per-block)
+[Root README](../README.md) · [Results](RESULTS.md) · [Plan](PLAN.md) · [Verification 3](../docs/08_verification.md#3-formal-results-per-block)
 
 - A simulation tries some inputs. A proof covers every input sequence a block can receive.
 - Each block of [src/](../src) has a list of properties, and SymbiYosys looks for an input that breaks one.
@@ -46,7 +46,7 @@ The sequencer is the largest block, so its properties are split over four files:
 | uart_tx | [job](uart_tx.sby), [properties](fv_uart_tx.v), [program words](uart_tx_prog.vh), [mutants](mutants/uart_tx.yaml) | a byte that leaves [uart_tx.s](../docs/spec/programs/uart_tx.s) with a wrong bit, a wrong bit time or a gap |
 
 - It runs the real program on the whole engine, at 11 clocks per bit. The words come from the assembler ([formal_prog.py](../scripts/formal_prog.py)).
-- What it shows and assumes: [verification 3](../docs/verification.md#one-program-proven-uart_txs).
+- What it shows and assumes: [verification 3](../docs/08_verification.md#one-program-proven-uart_txs).
 
 ## Shared helper files
 

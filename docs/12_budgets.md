@@ -37,7 +37,7 @@ What it cannot tell you:
 
 - **The host link.** All engines share it. A program whose FIFO runs empty or full stops, or loses data, although it fits.
 - **Programs without a `.deadline`.** The checker compares the memory wait with the one the program was written for, and says so. Their reaction time is covered by their tests.
-- **Behaviour.** A combination that fits still needs a test with real traffic. The tested ones are in [protocols, section 4](protocols.md#4-combinations-that-have-been-run-together).
+- **Behaviour.** A combination that fits still needs a test with real traffic. The tested ones are in [protocols, section 4](05_protocols.md#4-combinations-that-have-been-run-together).
 
 ## 2. What the programs share
 
@@ -57,7 +57,7 @@ Each engine has its own two FIFOs, 4 bytes deep. They are never shared.
 
 **The slot map changes only while every engine is stopped.** The chip refuses the write while one runs ([host interface](spec/hostif.md)). So a program that needs another map means: stop all, set the map, start all. Any engine that has fewer slots in the new map waits longer for memory, so check all programs again with `SLOTS=`.
 
-**One program can be loaded, stopped or replaced while the others run**, if the whole set fits. In the [demo with UART, SPI, I2C and Joybus](demo_hotswap.md) the pads of each program stayed the same in every clock as when it ran alone. It was simulated, not run on a board. Three things to know:
+**One program can be loaded, stopped or replaced while the others run**, if the whole set fits. In the [demo with UART, SPI, I2C and Joybus](11_demo_hotswap.md) the pads of each program stayed the same in every clock as when it ran alone. It was simulated, not run on a board. Three things to know:
 
 - Run `./cleo.sh fit` on the whole set first. Neither the chip nor the loader notices a pad or a memory word that is already in use.
 - A few programs need an order, given in the last column of the [table](#4-budget-of-every-program).
@@ -86,7 +86,7 @@ These have a limit that no `.deadline` shows, because the other side sets the ed
 | `spi_tgt` | The controller waits 8 clocks or more (160 ns at 50 MHz) from CS low to the first SCK edge. |
 | `spi_mon` | CS rises 2 clocks or more (40 ns at 50 MHz) after the last SCK edge. |
 
-The two SPI numbers already allow for an input edge that is seen one clock late ([verification, section 22](verification.md#22-input-edges-one-clock-late)). For your own program, add that clock yourself. Measured margins on the wire: [verification, section 16](verification.md#16-timing-margin).
+The two SPI numbers already allow for an input edge that is seen one clock late ([verification, section 22](08_verification.md#22-input-edges-one-clock-late)). For your own program, add that clock yourself. Measured margins on the wire: [verification, section 16](08_verification.md#16-timing-margin).
 
 ## 4. Budget of every program
 
@@ -98,7 +98,7 @@ With the default options, at the clock the program is written for.
 - **Clock**: the program was assembled at 20, 40, 48, 50 and 60 MHz, and the range shows what passed. "Any" = it follows the edges of the other side. "Else BIT" = at another clock you must give `BIT`, a time in clocks.
 - **Tightest deadline margin**: clocks left of clocks allowed, for the closest `.deadline`. **0 is normal**: most programs state the worst case itself as the limit, so that any longer path fails to assemble. It does not mean that nothing is left on the wire. "None stated" = the program has no `.deadline`.
 - **Can share the chip with**: how many of the other programs fit next to it as they are. Then what stops the rest, with the number of programs. "Pads" = both drive a pad. "Listens" = one listens to a pad that the other uses: that is your wiring, not an error.
-- **Loading one by one**, in the same column: any order works unless a word in bold follows. **Load last**: every other image switches off the memory feeder that this program needs. **One image**: it needs its own slot map, which can only be set while all engines are stopped, and an input filter, which every other image clears. Stop all engines and load the whole set as one image. Details: [what is safe while other engines run](demo_hotswap.md#2-what-is-safe-while-other-engines-run).
+- **Loading one by one**, in the same column: any order works unless a word in bold follows. **Load last**: every other image switches off the memory feeder that this program needs. **One image**: it needs its own slot map, which can only be set while all engines are stopped, and an input filter, which every other image clears. Stop all engines and load the whole set as one image. Details: [what is safe while other engines run](11_demo_hotswap.md#2-what-is-safe-while-other-engines-run).
 
 <!-- budgets:begin -->
 

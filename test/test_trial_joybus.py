@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: © 2026 NotCleo
 # SPDX-License-Identifier: Apache-2.0
-# Joybus controller (docs/demo_new_protocol.md) on the RTL against the console model of sw/tests: the Bench compares every
+# Joybus controller (docs/10_demo_new_protocol.md) on the RTL against the console model of sw/tests: the Bench compares every
 # pad with the simulator on every clock, and the reference decoder reads the line as the RTL and the console made it.
 import cocotb
 

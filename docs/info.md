@@ -59,8 +59,8 @@ All pins use 3.3 V. The chip has no pull-ups.
 | WS2812 strip at 5 V | 74AHCT1G125 buffer, 330 Ω in series, 5 V supply with ≥ 470 µF |
 | CAN on the bench, no transceiver | 1 pull-up of 2.2 kΩ to 3.3 V on `uio[4]` |
 | USB low speed, device | per line 47 Ω in series and 270 pF to GND, and 1.5 kΩ from `uio[6]` to D− |
-| 10BASE-T | [Ethernet Pmod](https://github.com/NotCleo/JS-PE/blob/main/docs/wiring.md#8-ethernet-pmod-parts-and-calculations), designed but not built |
-| every other protocol | [parts table](https://github.com/NotCleo/JS-PE/blob/main/docs/wiring.md#5-external-parts-per-protocol) |
+| 10BASE-T | [Ethernet Pmod](https://github.com/NotCleo/JS-PE/blob/main/docs/07_wiring.md#8-ethernet-pmod-parts-and-calculations), designed but not built |
+| every other protocol | [parts table](https://github.com/NotCleo/JS-PE/blob/main/docs/07_wiring.md#5-external-parts-per-protocol) |
 
 The pull-ups inside the RP2350 are enough only to try I2C at 100 kHz. Their rise time is outside the I2C specification.
 
@@ -80,4 +80,4 @@ The names are those of `info.yaml`. "GPI", "GPO" and "IO" are pins that any prog
 | 7 | GPI7 / UART RXD | GPO7 | IO7 |
 
 - The three host-link pins are fixed. Every other pin is assigned when a program is loaded, and the names show the default.
-- The default pins of every protocol: [IO table](https://github.com/NotCleo/JS-PE/blob/main/docs/wiring.md#6-io-usage-per-protocol).
+- The default pins of every protocol: [IO table](https://github.com/NotCleo/JS-PE/blob/main/docs/07_wiring.md#6-io-usage-per-protocol).

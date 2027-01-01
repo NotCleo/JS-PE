@@ -1,6 +1,6 @@
 * S/PDIF on coax: level, impedance and receiver
 * Is the level 0.5 V into 75 ohm, and does the receiver give a clean edge?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b spdif.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b spdif.cir
 Vbuf buf 0 PULSE(0 3.3 100n 3n 3n 159.8n 325.5n)
 Ro buf y 12
 R1 y m 240

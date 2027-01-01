@@ -1,6 +1,6 @@
 # Checks the committed diagrams, standard library only: every step of a table in README.md has its badge on the drawing
 # and the other way round, every drawing exists in both themes and is in the table of its folder, every drawn pin is in the pin table of
-# docs/wiring.md, and no table cell can break between a number and its unit.
+# docs/07_wiring.md, and no table cell can break between a number and its unit.
 # usage: check.py [--regen | --templates]; --regen also draws everything into a temporary directory and compares it with the committed
 # files, --templates runs every script of diagrams/template/ (both need Pillow, schemdraw and a font: Inter or DejaVu Sans).
 import glob

@@ -12,7 +12,7 @@ Goal: Linux resolves Cleo's IPv4 address and its neighbour table shows Cleo's MA
 7. Then `ping` (D644): `net_answer` passes ARP to `arp_answer` and echo requests to `icmp_answer`. Pass: `ping -c 3` and `ping -c 1 -s 80` receive every reply.
 
 ## Timing
-Clock runs only while a frame is played, received, answered and sent; between frames the simulation waits on tap0 (no NLPs). One exchange is ~15 k clk (measured 14 758–15 387); the RTL + ISS bench runs ~3–4 k clk/s, so a reply takes 3.6–6.0 s (docs/verification.md). Linux's default ARP gives up after 3 probes 1 s apart. So the CI job raises the kernel's own retry timer on tap0 (`net.ipv4.neigh.tap0.retrans_time_ms`) and gives `arping` a long deadline; the kernel and arping stay unmodified. The measured time per exchange is logged and recorded in docs/verification.md.
+Clock runs only while a frame is played, received, answered and sent; between frames the simulation waits on tap0 (no NLPs). One exchange is ~15 k clk (measured 14 758–15 387); the RTL + ISS bench runs ~3–4 k clk/s, so a reply takes 3.6–6.0 s (docs/08_verification.md). Linux's default ARP gives up after 3 probes 1 s apart. So the CI job raises the kernel's own retry timer on tap0 (`net.ipv4.neigh.tap0.retrans_time_ms`) and gives `arping` a long deadline; the kernel and arping stay unmodified. The measured time per exchange is logged and recorded in docs/08_verification.md.
 
 ## Modes
 - `CLEO_TAP=<dev>` (CI, needs a TAP device owned by the runner user: `ip tuntap add ... user`, sudo): Linux end as above.

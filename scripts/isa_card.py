@@ -3,13 +3,13 @@ from xml.sax.saxutils import escape
 import mdblock
 import yaml
 
-# ISA reference card from docs/spec/isa.yaml (D550): formats figure, tables of docs/isa.md 12, PDF.
+# ISA reference card from docs/spec/isa.yaml (D550): formats figure, tables of docs/04_isa.md 12, PDF.
 # Bits, opcodes, fields, flags and enums come from isa.yaml; the text dicts below must cover it exactly.
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 YAML = "docs/spec/isa.yaml"
 SVG = "diagrams/08_isa/formats.{}.svg"
-MD = "docs/isa.md"                                  # between <!-- isa_card:begin --> and <!-- isa_card:end -->
-PDF = "docs/isa_card.pdf"
+MD = "docs/04_isa.md"                                  # between <!-- isa_card:begin --> and <!-- isa_card:end -->
+PDF = "docs/04_isa_card.pdf"
 GH = "https://github.com/NotCleo/JS-PE/blob/main/"
 
 LETTER = {"pa": "p", "aa": "a", "pb": "q", "ab": "b", "s": "s", "rr": "r", "g": "g", "pin": "p", "rel": "r",
@@ -364,7 +364,7 @@ def card_md(y):
     n, nf, nc = len(ins), len(y["formats"]), len(y["cregs"])
     L = [f"- {n} instructions, {nf} formats, {len(y['enums']['guard'])} guards, {nc} configuration registers, "
          f"{y['word_bits']}-bit words, {y['addr_bits']}-bit addresses. Normative text: [spec/isa.md](spec/isa.md).",
-         "- The same content for printing: [reference card](isa_card.pdf), two pages.",
+         "- The same content for printing: [reference card](04_isa_card.pdf), two pages.",
          "- `make check` fails if this section, the figure or the card differ from [isa.yaml](spec/isa.yaml).", "",
          '<picture>',
          '  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/08_isa/formats.dark.svg">',

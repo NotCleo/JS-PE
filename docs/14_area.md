@@ -74,7 +74,7 @@ Totals:
 - Shipped build: 20 698 cells and 314 383 µm² synthesized, plus the 45 309 µm² SRAM macro.
 - After place and route: 33 473 standard cells, of them 3 206 hold buffers and 8 096 timing-repair buffers, and 2 573 flip-flops.
 - Memory in flip-flops (`-DJSPE_MEM_FLOP`, D062): 23 669 cells, 445 560 µm² synthesized, 692 464 µm² placed = 57.3 % of the core.
-- Earlier layout runs: [notes on layout runs](misc.md#layout-runs-before-the-final-one).
+- Earlier layout runs: [notes on layout runs](24_misc.md#layout-runs-before-the-final-one).
 
 ## 4. Cells per block after layout
 
@@ -110,7 +110,7 @@ each: sequencer, timer, shifter, ALU, four logical pins
 
 - One IHP `RM_IHPSG13_1P_512x16` macro (512 words of 16 bits, single port) holds programs, tables and buffers. It takes 45 309 µm², 9 % of the placed area.
 - The fallback in flip-flops (`-DJSPE_MEM_FLOP`) holds only 128 words and takes 162 095 µm² synthesized.
-- How its supply pins are connected: [implementation](implementation.md#4-sram-power-straps).
+- How its supply pins are connected: [implementation](13_implementation.md#4-sram-power-straps).
 
 ## 6. Measure it again
 

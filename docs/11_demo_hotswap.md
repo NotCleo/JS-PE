@@ -1,6 +1,6 @@
 # Demo: change one protocol while the others run
 
-[Host library](software.md#5-host-library-hostjspepy) · [Applications](applications.md) · [Verification](verification.md) · [Design note](spec/hotswap_design.md)
+[Host library](22_software.md#5-host-library-hostjspepy) · [Applications](02_applications.md) · [Verification](08_verification.md) · [Design note](spec/hotswap_design.md)
 
 Four engines share one chip. This page shows how the host loads, starts, stops, replaces and removes a program on one engine while the others work, and checks that the others do not notice.
 
@@ -35,7 +35,7 @@ python3 sw/jspe_asm.py docs/spec/programs/uart_tx.s -o build/uart
 python3 sw/jspe_asm.py docs/spec/programs/spi_tgt.s -D spi_tgt.s:ENG=1 -D spi_tgt.s:ORG=8 -o build/spi
 ```
 
-On the host, `k` is an open [`Link`](software.md#5-host-library-hostjspepy):
+On the host, `k` is an open [`Link`](22_software.md#5-host-library-hostjspepy):
 
 | Phase | Host command | What happens on the chip |
 |---|---|---|

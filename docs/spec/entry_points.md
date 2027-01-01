@@ -3,7 +3,7 @@
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
 - **Reachable: 133.** Everything meant for a user has a task: 71 scripts and board examples, 46 make targets, 16 workflows.
-- **Internal: 51.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Internal: 52.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -187,6 +187,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [scripts/power_scn.py](../../scripts/power_scn.py) | part of `make power-replay`, and records its workloads |
 | [scripts/prompt_list.py](../../scripts/prompt_list.py) | needs our session logs |
 | [scripts/pwr_doc.py](../../scripts/pwr_doc.py) | writes a table from a CI run of the power workflow |
+| [scripts/rename_docs.py](../../scripts/rename_docs.py) | renames pages of docs/, a change for a pull request |
 | [scripts/sdf_log.py](../../scripts/sdf_log.py) | part of `make sdf` |
 | [scripts/sdf_prep.py](../../scripts/sdf_prep.py) | part of `make sdf` |
 | [scripts/test_summary.py](../../scripts/test_summary.py) | shortens the output of tests |

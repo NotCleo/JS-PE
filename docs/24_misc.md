@@ -37,7 +37,7 @@ The sign-off run of 15 December, called "Gate 2" in the logs:
 - [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), commit `451bfdc`, `src/` = tag `rtl-freeze` (`2387fee`), PDK e73adb4, LibreLane 3.1.0rc1.
 - Slack: setup 2.059 / 6.194 / 6.045 ns, hold 0.601 / 0.283 / 0.104 ns (slow / typical / fast). Area and cell counts equal the final run.
 - The first runs of the other checks on it gave the same numbers: [sdf run 49666909540](https://github.com/NotCleo/JS-PE/actions/runs/49666909540), [neteq run 49625708540](https://github.com/NotCleo/JS-PE/actions/runs/49625708540), [power run 49619252415](https://github.com/NotCleo/JS-PE/actions/runs/49619252415).
-- A set of final runs on commit `50c9b86` (20 December) also gave them; the [log index](log_index.md#proven-by-ci) has its run ids.
+- A set of final runs on commit `50c9b86` (20 December) also gave them; the [log index](23_log_index.md#proven-by-ci) has its run ids.
 
 The earlier version of this submission, tag [submission-v1](https://github.com/NotCleo/JS-PE/releases/tag/submission-v1):
 
@@ -85,7 +85,7 @@ How the first runs went:
 
 We tried to get past 50 MHz with a mode that fetched branch targets early, with faster clock targets and with other synthesis settings, and to shorten wires with the memory macro in the middle. None of these layouts passed every check, and the prefetcher made even the 50 MHz result depend on placement. The chip therefore stays at 50 MHz with the macro at the bottom left; what did help, timing-driven placement with wider slew and capacitance margins, is in the final flow.
 
-The commit of each run is in the [log index](log_index.md#dropped-experiments).
+The commit of each run is in the [log index](23_log_index.md#dropped-experiments).
 
 | Idea | Goal | What happened | Kept instead |
 |---|---|---|---|
@@ -255,7 +255,7 @@ Files that are only in the artifacts:
 
 ## Flexibility trial
 
-The rules, the pool and the results are in [protocols 8](protocols.md#8-flexibility-trial).
+The rules, the pool and the results are in [protocols 8](05_protocols.md#8-flexibility-trial).
 
 - Chip under test: commit `2387fee53e0b8824d3607d1c72cbb6c8a3381768`, tag `rtl-freeze`. `git diff --exit-code rtl-freeze HEAD -- src` was empty.
 - Netlist: [GDS run 49389605957](https://github.com/NotCleo/JS-PE/actions/runs/49389605957), SHA-256 `966fb91485f09bbfbdcb2d584f1311c9b0a771f38d8618d9e6e1f07b6846f69c`, fetched again at the start and equal to the local file.
@@ -270,7 +270,7 @@ The rules, the pool and the results are in [protocols 8](protocols.md#8-flexibil
 ## Documents
 
 - The line "Counts as of" was in four pages until 26 December 2026. It is now only here (D600).
-- The README was shortened on 25 December 2026. D577 in [decisions](decisions.md) lists where each part went.
+- The README was shortened on 25 December 2026. D577 in [decisions](18_decisions.md) lists where each part went.
 - The slides were removed on 25 December 2026 (D578).
 - On 29 December 2026 the README became an entry page and the write-up a paper to read from start to end. D626 lists where each part went.
 

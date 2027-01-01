@@ -1,6 +1,6 @@
 # Demo: a protocol the chip was not made for
 
-[Start-here guide](../template/README.md#6-write-your-own-protocol) · [Protocols](protocols.md) · [Design note](spec/programs/joybus_dev_design.md) · [Program](spec/programs/joybus_dev.s)
+[Start-here guide](../template/README.md#6-write-your-own-protocol) · [Protocols](05_protocols.md) · [Design note](spec/programs/joybus_dev_design.md) · [Program](spec/programs/joybus_dev.s)
 
 Joybus is the one-wire bus between an N64 or GameCube and its controllers. It was in none of our protocol lists, neither in the plan for the chip nor in the pool of the flexibility trial. This page adds it, with Cleo as the controller that answers the console, and shows every command, its output and its time.
 
@@ -189,7 +189,7 @@ unknown = link.recv(0)
 | from an empty branch to the pass on the RTL and in the reference decoder | 21 min |
 | the replay of sections 4 to 7, `./cleo.sh demo-joybus J=4` on a laptop | 1 min 21 s |
 
-- The 21 minutes include reading the guide, the instruction set and the public descriptions, the tests, and about 6 minutes in which the first RTL run waited for another job. An LLM did the work; [AI usage](ai_usage.md) says how we work with it. A person new to the chip will need longer.
+- The 21 minutes include reading the guide, the instruction set and the public descriptions, the tests, and about 6 minutes in which the first RTL run waited for another job. An LLM did the work; [AI usage](21_ai_usage.md) says how we work with it. A person new to the chip will need longer.
 - This page, the links and the checks of the documents came after that. So did the review that found the last row of the first table below; its fix is in the program above.
 
 ## 10. What went wrong on the way

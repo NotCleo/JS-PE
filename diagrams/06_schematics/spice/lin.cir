@@ -1,6 +1,6 @@
 * LIN: controller pull-up of 1 kohm
 * Is the rising edge right for 19.2 kbit/s?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b lin.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b lin.cir
 .param Cbus=1n
 V1 vbat 0 12
 Vg g 0 PULSE(3.3 0 50u 1n 1n 1 2)

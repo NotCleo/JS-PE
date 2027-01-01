@@ -1,6 +1,6 @@
 * 10BASE-T transmit: level at the RJ45
 * Does the line driver reach 2.2 to 2.8 V on 100 ohm?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b eth_tx.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b eth_tx.cir
 .param k=-1
 Vp p 0 PULSE(0 {vcc} 100n 3n 3n 47n 100n)
 Rp1 p pa {ro/2}

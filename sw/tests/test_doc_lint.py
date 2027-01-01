@@ -68,21 +68,21 @@ def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
 
 
 def private_names_and_run_index(tmp_path, monkeypatch):
-    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in log_index.md (D575)
+    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in 23_log_index.md (D575)
     monkeypatch.chdir(tmp_path)
     raw, notes, form = doc_lint.PRIVATE
     a, b, c = "51000000001", "51000000002", "51000000003"
-    put(tmp_path / "docs/log_index.md", "| [%s](x) |\n" % a)
+    put(tmp_path / "docs/23_log_index.md", "| [%s](x) |\n" % a)
     put(tmp_path / "docs/a.md", "run %s, run %s. Job 151000000009, 51000000004.5\n" % (a, b))
     put(tmp_path / "docs/spec/b.yaml", "run: %s\n" % c)
-    put(tmp_path / "docs/decisions.md", "see %s\n" % notes)
+    put(tmp_path / "docs/18_decisions.md", "see %s\n" % notes)
     put(tmp_path / "README.md", "%s/x\n%s\n%s.md\n" % (raw, notes, form))
     put(tmp_path / "docs/untracked.md", "51000000005 %s\n" % form)
     subprocess.run(["git", "init", "-q"], check=True)
-    subprocess.run(["git", "add", "docs/log_index.md", "docs/a.md", "docs/spec", "docs/decisions.md", "README.md"], check=True)
+    subprocess.run(["git", "add", "docs/23_log_index.md", "docs/a.md", "docs/spec", "docs/18_decisions.md", "README.md"], check=True)
     out = []
     doc_lint.check_run_index(out)
-    assert out == ["docs/log_index.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
+    assert out == ["docs/23_log_index.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
     out = []
     doc_lint.check_private(out)
     assert out == ["README.md:%d: private name %s" % x for x in ((1, raw), (2, notes), (3, form))]
@@ -111,7 +111,7 @@ def diagram_counts_are_compared(tmp_path, monkeypatch):
     put(tmp_path / "PROGRESS.md", "3 diagrams in diagrams/\n")
     put(tmp_path / "scripts/repo_tree.py", "diagrams/ | 2 numbered diagrams\n")
     put(tmp_path / "docs/a.md", "1 numbered diagrams\n")
-    put(tmp_path / "docs/decisions.md", "1 numbered diagrams\n")
+    put(tmp_path / "docs/18_decisions.md", "1 numbered diagrams\n")
     out = []
     doc_lint.check_diagram_count(out)
     assert [m.split(",")[0] for m in out] == ["PROGRESS.md: 3 numbered diagrams", "docs/a.md: 1 numbered diagrams"]
@@ -150,16 +150,16 @@ def small_tables_match_their_pages(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     cell = "<td>\n\n**[X](docs/%s.md)**\n\n| a | b |\n|---|---|\n%s\n</td>\n"
     rows = "| x | %s |\n| y | 2.5 mW |\n| z | 33 473 |\n"
-    for name in ("power", "timing", "area"):
+    for name in ("15_power", "06_timing", "14_area"):
         put(tmp_path / ("docs/%s.md" % name), "| 11.5 mW | 2.5 mW | 33\u00a0473 |\n")
-    page = "## Power, timing and area\n\n<table><tr>\n" + "".join(cell % (n, rows % "%s") for n in ("power", "timing", "area")) + "</tr></table>\n\n## Licence\n"
+    page = "## Power, timing and area\n\n<table><tr>\n" + "".join(cell % (n, rows % "%s") for n in ("15_power", "06_timing", "14_area")) + "</tr></table>\n\n## Licence\n"
     put(tmp_path / "README.md", page % (("11.5 mW",) * 3))
     out = []
     doc_lint.check_small_tables(out)
     assert out == []
     put(tmp_path / "README.md", page % ("11.5 mW", "1.5 mW", "11.6 mW"))
     doc_lint.check_small_tables(out)
-    assert out == ["README.md: 1.5 mW is not in docs/timing.md", "README.md: 11.6 mW is not in docs/area.md"]
+    assert out == ["README.md: 1.5 mW is not in docs/06_timing.md", "README.md: 11.6 mW is not in docs/14_area.md"]
 
 
 def test_tables_anchors_and_images(tmp_path, monkeypatch):

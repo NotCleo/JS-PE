@@ -1,4 +1,4 @@
-# docs/scenarios/cycles.csv + loading.csv -> docs/timing.md section 5 (cycles.py doc)
+# docs/scenarios/cycles.csv + loading.csv -> docs/06_timing.md section 5 (cycles.py doc)
 import collections, csv, os, re
 import mdblock, scn_load
 
@@ -10,10 +10,10 @@ STAGE = [("sync", "SYNC and ID reply, 16 clocks per bit"), ("rate", "Link speed 
          ("init", "Init words sent to the engines (EXEC)"), ("pads_on", "Pad registers"), ("run", "RUN command"),
          ("total", "Total, first start bit to the end of RUN")]
 
-# short tables for readers, written by hand from the tables below, the program headers and docs/architecture.md 6
+# short tables for readers, written by hand from the tables below, the program headers and docs/03_architecture.md 6
 SUMMARY = """### Summary
 
-Per instruction class and path ([architecture section 6](architecture.md#6-cycle-timing), [instruction set section 10](isa.md#10-worked-timing-example))
+Per instruction class and path ([architecture section 6](03_architecture.md#6-cycle-timing), [instruction set section 10](04_isa.md#10-worked-timing-example))
 
 | Path | Clocks |
 |---|---|
@@ -26,7 +26,7 @@ Per instruction class and path ([architecture section 6](architecture.md#6-cycle
 | unguarded straight-line code | 1 instruction per slot period: 4 clk default, 2 clk solo |
 | unconditional `jmp` in the prefetch buffer | 0 clk (folded) |
 
-Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](protocols.md)).
+Fastest rate per protocol, at 50 MHz unless noted, all from simulation (ISS, RTL, gate level). Clocks per bit are given only where the program header or a decision states them ([protocols](05_protocols.md)).
 
 | Protocol (program) | Clocks per bit | Fastest rate | Note |
 |---|---|---|---|
@@ -218,8 +218,8 @@ def write():
             for ids, d in body:
                 a("| %s (%s) | %s | %s | %s |" % ((", ".join("`%s`" % i for i in ids), num(d["16"]["bytes"]))
                                                  + tuple(num(d[B]["total"]) for B in ("16", "8", "4"))))
-    mdblock.put(os.path.join(ROOT, "docs", "timing.md"), "cycles", mdblock.fit_tables("\n".join(o)))
-    print("docs/timing.md 5:", len(o), "lines")
+    mdblock.put(os.path.join(ROOT, "docs", "06_timing.md"), "cycles", mdblock.fit_tables("\n".join(o)))
+    print("docs/06_timing.md 5:", len(o), "lines")
 
 
 def table(a, title, rs, cyc):

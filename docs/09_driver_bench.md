@@ -1,6 +1,6 @@
 # Driver bench: what stock Linux drivers do when a device misbehaves
 
-[Root README](../README.md) · [All documents](README.md) · [Applications](applications.md) · [Verification](verification.md)
+[Root README](../README.md) · [All documents](README.md) · [Applications](02_applications.md) · [Verification](08_verification.md)
 
 - Unmodified drivers of a stock Linux kernel run in a virtual machine and talk to Cleo. Cleo plays the sensor, EEPROM, clock chip, GPIO expander, SPI memory, ADC or USB device, and misbehaves in one chosen way per run.
 - OpenOCD does the same over JTAG and SWD.

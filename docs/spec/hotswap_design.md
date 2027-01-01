@@ -1,6 +1,6 @@
 # Hot-swap demo: design note
 
-Result and commands: [demo_hotswap.md](../demo_hotswap.md).
+Result and commands: [11_demo_hotswap.md](../11_demo_hotswap.md).
 
 1. **Goal.** One run in which programs are loaded, started, stopped and replaced while other engines work, and a proof that the others do not notice.
 2. **Programs**, all unchanged: `uart_tx.s` (engine 0), `spi_tgt.s` (engine 1), `i2c_regs.s` (engine 2), `joybus_dev.s` (engine 1, in the words of the SPI program). The three slots of memory are fixed for the whole run: words 0 to 7, 8 to 98, 104 to 159, and 406 to 421 for the I2C registers. The slot map stays at its reset value.

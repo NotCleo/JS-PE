@@ -5,7 +5,7 @@
 ; grid: restarted after idle, kept while bytes wait
 ; budget: 1 engine | pads: uo0 | SRAM: 8 words, no data | slots: 1 of 4 (default map) | clock: 50 MHz, BIT is in clocks |
 ;         host FIFO: to the engine | tightest .deadline: 0 of 10 clk left, because 10 is the worst case itself
-; WARNING: before you run it next to another program: ./cleo.sh fit @ID@ <the other one>  (docs/budgets.md). Two programs
+; WARNING: before you run it next to another program: ./cleo.sh fit @ID@ <the other one>  (docs/12_budgets.md). Two programs
 ;          must not share a pad, a word, an engine, a signal flag or the CRC unit; another slot map changes every .deadline
 ; spacing: one bit time between events; bound: next start-bit instruction armed <= 10 clk after the stop tick
 

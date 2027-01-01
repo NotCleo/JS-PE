@@ -1,6 +1,6 @@
 * RS-422: termination at the receiver, 50 m of cable
 * Does the encoder pair arrive with enough level?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b rs422.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b rs422.cir
 .param Rt=100
 Vp dp 0 PULSE(0 3.3 1u 5n 5n 1u 2u)
 Rop dp a 17

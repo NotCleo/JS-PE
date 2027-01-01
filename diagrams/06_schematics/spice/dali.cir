@@ -1,6 +1,6 @@
 * DALI: isolated transmitter and receiver
 * Are the bus levels right, and is the receiver threshold between 6.5 and 9.5 V?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b dali.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b dali.cir
 V1 vdd 0 3.3
 Vtx tx 0 PULSE(0 3.3 100u 1u 1u 415u 1)
 Vps ps 0 PWL(0 16 600u 16 950u 4)

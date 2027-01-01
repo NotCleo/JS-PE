@@ -1,10 +1,10 @@
 # docs/scenarios: the data behind the cycle and power tables
 
-[Root README](../../README.md) · [All docs](../README.md) · [Timing](../timing.md) · [Power](../power.md)
+[Root README](../../README.md) · [All docs](../README.md) · [Timing](../06_timing.md) · [Power](../15_power.md)
 
 - A scenario is one program with one set of options, one clock and one partner. There are 303.
 - The files keep the measured numbers, so a reader can sort them without running anything.
-- The tables in [timing.md](../timing.md) and [power.md](../power.md) are written from these files.
+- The tables in [06_timing.md](../06_timing.md) and [15_power.md](../15_power.md) are written from these files.
 - Do not edit a measured file by hand. Only `scenarios.csv` is a list we chose.
 - These are not the YAML test benches; those are in [scenarios/](../../scenarios/README.md).
 
@@ -14,12 +14,12 @@
 |---|---|---|---|
 | [scenarios.csv](scenarios.csv) | the list of the 303 scenarios | by hand, options checked with the assembler | the input of every other file |
 | [runs.yaml](runs.yaml) | the test that plays each scenario | by hand and by script | recording cycles and power |
-| [cycles.csv](cycles.csv) | 1 221 cycle counts | `scripts/cycles.py measure` | tables of timing.md |
-| [loading.csv](loading.csv) | 879 loads: clocks per step of the loader | `scripts/cycles.py measure` | load times in timing.md |
+| [cycles.csv](cycles.csv) | 1 221 cycle counts | `scripts/cycles.py measure` | tables of 06_timing.md |
+| [loading.csv](loading.csv) | 879 loads: clocks per step of the loader | `scripts/cycles.py measure` | load times in 06_timing.md |
 | [rtl_cycles.csv](rtl_cycles.csv) | 23 counts measured on RTL and simulator | `make cycles-rtl` | shows both agree |
 | [activity.csv](activity.csv) | how busy the chip is in 286 scenarios | `scripts/power_scn.py activity` | choosing the power workloads |
 | [workloads.yaml](workloads.yaml) | the workloads and the scenarios each stands for | `scripts/power_scn.py group` | the power CI run |
-| [power.csv](power.csv) | power of each replayed workload | power workflow, `scripts/power_scn.py table` | tables of power.md |
+| [power.csv](power.csv) | power of each replayed workload | power workflow, `scripts/power_scn.py table` | tables of 15_power.md |
 
 ## Columns
 

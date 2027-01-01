@@ -1,6 +1,6 @@
 * 5 V output with a 74AHCT buffer
 * Does the buffer give a clean 5 V edge?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b buf5.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b buf5.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 Vpad pad 0 PULSE(0 3.3 50n 2n 2n 248n 500n)

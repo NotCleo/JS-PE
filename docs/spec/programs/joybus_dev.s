@@ -1,5 +1,5 @@
 ; joybus_dev.s - Joybus controller (device side): answers a console's identify and state commands on one open-drain
-;                line. Added after the RTL freeze to show a protocol the chip was not made for (docs/demo_new_protocol.md)
+;                line. Added after the RTL freeze to show a protocol the chip was not made for (docs/10_demo_new_protocol.md)
 ; words: 90 | bit cell: 4 us = 200 clk | reply: first bit 5 us after the fall of the console's stop bit | engines: 1
 ; pins: p0 = DATA (uio[7], open drain, pull-up to 3.3 V outside)
 ; mem: 11 words before the code: identify reply, two report buffers

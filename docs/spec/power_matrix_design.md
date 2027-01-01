@@ -1,6 +1,6 @@
 # Power per scenario: design note
 
-Extends D453 ([power.md](../power.md)): same netlist, SPEF, tools and checks, more workloads, and the fast corner.
+Extends D453 ([15_power.md](../15_power.md)): same netlist, SPEF, tools and checks, more workloads, and the fast corner.
 
 1. **Existing workloads stay as they are** (`test/power_gl.py`): default activity, idle, UART + SPI, Ethernet reception. Their slow and typical numbers must come back.
 2. **New workloads are replays.** `scripts/pwr_rec.py` (pytest plugin) runs the case that runs.yaml names for the scenario (`power:` where a longer stream is needed, `scripts/pwr_calls.py`), with one change: the chip under test gets its image, every host byte, and every memory or register write of the test over the host link (4 clocks per bit), not by backdoor. It writes the pads of every clock from reset on, inputs and outputs. The case's own checks must pass.

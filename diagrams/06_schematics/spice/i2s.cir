@@ -1,6 +1,6 @@
 * I2S: direct connection at 3.3 V
 * Is the bit clock clean at the module?
-* Circuit and numbers: docs/wiring.md. Run: ngspice -b i2s.cir
+* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b i2s.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 Vpad pad 0 PULSE(0 3.3 100n 2n 2n 161n 326n)
