@@ -99,7 +99,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Scenarios | [scenarios/](../scenarios/README.md), [list](scenarios/scenarios.csv) | benches in YAML, and 303 measured cases |
 | Tests | [test/](../test/README.md), [sw/tests/](../sw/tests) | system and block tests, simulator and assembler tests |
 | Formal proofs | [formal/](../formal/README.md), [results](../formal/RESULTS.md) | properties, planted errors and the result of each |
-| FPGA prototype | [fpga/](../fpga/README.md), [steps](../fpga/steps.md) | Cleo's RTL on two boards, a functional prototype, not the chip |
+| FPGA prototype | [fpga/](../fpga/README.md), [steps](../fpga/steps.md) | Cleo's RTL twice on one board, a functional prototype, not the chip |
 | Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](01_writeup.md) | the pages above; the [CI run](23_log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |

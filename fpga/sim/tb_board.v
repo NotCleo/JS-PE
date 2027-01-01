@@ -248,7 +248,7 @@ module tb_board;
       control(32'h200);
       #2000000;
     end
-    #400000 text;
+    #1200000 text;                     // A prints the result 0.7 ms after the end, when both ILAs are full
     dut.jtag.rd(32'h10000, 5);
     $display("REGISTERS %h %h %h %h %h", dut.jtag.d[0], dut.jtag.d[1], dut.jtag.d[2], dut.jtag.d[3], dut.jtag.d[4]);
     $display("LED %b", led);

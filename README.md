@@ -142,7 +142,7 @@ A public random draw picked five protocols from a pool of 25, after the design w
 | Is the layout the RTL? | every output and register proven<br>equal; all 193 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) | the inside of the<br>SRAM macro |
 | Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |
 | Does software we did<br>not write agree? | OpenOCD, Linux USB and Linux ARP work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) | only what that<br>software uses |
-| Does it run on two<br>FPGA boards? | built, and every demo passes in a<br>simulation of both boards | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>boards yet |
+| Does it run on an<br>FPGA board? | built with timing met, and every demo<br>passes in a simulation of the board | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>board yet |
 
 All methods, with commands: [verification](docs/08_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/23_log_index.md).
 
@@ -248,7 +248,7 @@ The doc check fails if a top-level folder is missing here.
 ├── diagrams/       # 69 numbered diagrams, schematics, wiring guides, their generator
 ├── docs/           # design, verification and usage documents, protocol programs
 ├── files/          # every file of the ASIC flow, step by step
-├── fpga/           # prototype on two FPGA boards, not the chip
+├── fpga/           # prototype on an FPGA board, not the chip
 ├── formal/         # proofs, properties and planted errors
 ├── host/           # MicroPython library and demos for the RP2350
 ├── scenarios/      # test benches, one YAML file each
@@ -280,7 +280,7 @@ Parts with their own licence or author:
 | SRAM macro `RM_IHPSG13_1P_512x16_c2_bm_bist`:<br>abstract, netlist, simulation model | [files/00_PDK/](files/00_PDK/README.md),<br>[test/ihp_sram/](test/ihp_sram) | IHP PDK Authors | Apache-2.0 |
 | Verilog template: repository structure,<br>testbench frame, workflows | [test/tb.v](test/tb.v),<br>[.github/workflows/](.github/workflows) | Tiny Tapeout | Apache-2.0 |
 | Power-grid script, changed for the SRAM | [src/pdn_cfg.tcl](src/pdn_cfg.tcl) | LibreLane<br>Contributors,<br>Efabless | Apache-2.0 |
-| Board constraint files, unchanged | [fpga/constr/digilent/](fpga/constr/digilent/README.md) | Digilent | [MIT](fpga/constr/digilent/LICENSE.txt) |
+| Board constraint file, unchanged | [fpga/constr/digilent/](fpga/constr/digilent/README.md) | Digilent | [MIT](fpga/constr/digilent/LICENSE.txt) |
 | Three Linux kernel modules of the driver<br>bench | [cleo_glue.c](tools/driver_bench/guest/cleo_glue.c),<br>[cleo_spi.c](tools/driver_bench/guest/cleo_spi.c),<br>[hold_part.c](tools/driver_bench/repro/hold_part.c) | this project | GPL-2.0, as<br>kernel modules |
 
 Tools and Python packages are downloaded at setup and are not part of the repository; each keeps its own licence ([versions](tools/README.md)).

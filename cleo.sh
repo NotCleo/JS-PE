@@ -40,9 +40,9 @@ tasks() { :
 # run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/10_demo_new_protocol.md)
 # run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/11_demo_hotswap.md)
 # run sim               # 1.5 min   | docker       | the chip in your browser: builds the page of web/sim/ and serves it on PORT
-# run fpga              # 25 min    | python suite | the prototype on two FPGA boards, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
-# run fpga-build        # not timed | python       | the bitstreams of both boards, needs Vivado 2023.2
-# run fpga-boards       # not timed | python       | steps at the two boards, needs Vivado Lab: ./cleo.sh fpga-boards list, program, record, pack, check (fpga/steps.md)
+# run fpga              # 25 min    | python suite | the prototype on an FPGA board, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
+# run fpga-build        # 15 min    | python       | its Vivado project, bitstream and release files, needs Vivado 2023.2
+# run fpga-board        # not timed | python       | at the board, needs Vivado: ./cleo.sh fpga-board record, or check <captures> (fpga/steps.md)
 # run board             # 10 s      | python board | build the image of the example EXAMPLE, copy it to the demo board, run it (never run on a board yet)
 # == verification
 # run software          # 40 min    | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
@@ -600,29 +600,33 @@ task_change_rtl() {
 }
 
 task_fpga() {
-  HINT="the message names the demo, the board and the first difference; more in fpga/README.md"
+  HINT="the message names the demo and the first difference; more in fpga/README.md"
   step "every pin, the ROMs, lint, and the memory stand-in proven" "make fpga-check"
-  step "the scripts that read a capture" "make fpga-tools"
-  long "every case PASS: both boards agree, and the simulator gives the same pads" "make fpga-sim J=$J"
-  say "The boards themselves: fpga/steps.md. Nothing here has run on hardware yet."
+  step "the scripts at the board, against a stand-in for Vivado" "make fpga-tools"
+  long "every case PASS: both Cleos agree, and the simulator gives the same pads" "make fpga-sim J=$J"
+  say "The board itself: fpga/steps.md. Nothing here has run on hardware yet."
 }
 
 task_fpga_build() {
   local id
-  [ -n "$DRY" ] || have "${VIVADO:-vivado}" || not_run "no Vivado on the path; the finished bitstreams are linked in fpga/steps.md"
+  [ -n "$DRY" ] || have "${VIVADO:-vivado}" || not_run "no Vivado on the path; the finished bitstream is on the release page"
   id=$(git rev-parse --short=7 HEAD)
-  HINT="the logs are in build/fpga/bits/"
-  long "a RESULT line per board, with its slack" "make fpga-build ID=$id"
+  HINT="the log is build/fpga/vivado.log; an old build/fpga/cleo_nexys must be moved away first"
+  long "RESULT lines with the slack, then the release files" "make fpga-build ID=$id"
 }
 
-task_fpga_boards() {  # fpga/run.sh, or with check: the replay of a capture
+task_fpga_board() {  # fpga/vivado/capture.tcl, or with check: the replay of captures
   local c a
-  [ ${#REST[@]} -gt 0 ] || not_run "say which step: ./cleo.sh fpga-boards list, program, record, pack or check <captures>; fpga/steps.md has them in order"
   c=''; for a in ${REST[@]+"${REST[@]:1}"}; do [ ! -f "$CALLER/$a" ] || a=$CALLER/$a; c="$c $(printf %q "$a")"; done
-  HINT="fpga/steps.md, the part on what can go wrong"
-  if [ "${REST[0]}" = check ]; then step "every capture equals the simulator" "python3 fpga/tools/check_ila.py$c"; return; fi
-  case ${REST[0]} in list | program | record | pack) ;; *) fail "no step '${REST[0]}'" "list, program, record, pack or check" ;; esac
-  step "one line per board" "fpga/run.sh ${REST[0]}$c"
+  HINT="fpga/steps.md, the tables on what can go wrong"
+  case ${REST[0]:-} in
+    check) step "every capture equals the simulator" "python3 fpga/tools/check_ila.py$c" ;;
+    record)
+      [ -n "$DRY" ] || have "${VIVADO:-vivado}" || not_run "no Vivado on the path"
+      [ -n "$DRY" ] || [ -f build/fpga/release/capture.tcl ] || not_run "no release files in build/fpga/release: ./cleo.sh fpga-build, or download them (fpga/steps.md)"
+      long "a zip file with two captures per demo" "${VIVADO:-vivado} -mode batch -nojournal -nolog -source build/fpga/release/capture.tcl" ;;
+    *) not_run "say which step: ./cleo.sh fpga-board record, or check <captures>; fpga/steps.md has the steps in Vivado's window" ;;
+  esac
 }
 
 task_board() {
@@ -1014,7 +1018,7 @@ while [ $# -gt 0 ]; do
           done
           set -- ${rest[@]+"${rest[@]}"}
           [ ${#FIT[@]} = 0 ] || PROGRAMS=${FIT[*]} ;;
-        shell | make | fpga-boards) REST=("$@"); set -- ;;  # the rest is the command
+        shell | make | fpga-board) REST=("$@"); set -- ;;  # the rest is the command
         setup) while [ $# -gt 0 ] && in_list "$1" "$ALL_PARTS"; do REST+=("$1"); shift; done ;; esac ;;
   esac
 done
@@ -1036,7 +1040,7 @@ detect
 
 
 # these need the computer itself: its package manager, its Docker, its USB port
-own() { in_list "$1" "setup clean sim sim-check driver-bench ir-drop power board fpga-build fpga-boards"; }
+own() { in_list "$1" "setup clean sim sim-check driver-bench ir-drop power board fpga-build fpga-board"; }
 to_image() {  # everything else runs in the image, if that is how this computer is set up
   local t
   [ "$ROUTE" = docker ] && [ -z "$DRY" ] || return 0

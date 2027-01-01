@@ -8,10 +8,10 @@ tag `fpga-two-boards-final`. How to use it: [fpga/steps.md](../../fpga/steps.md)
 | Cleo | two copies of `src/`, unchanged, SRAM as block RAM with a proof of equality | the design that is being shown |
 | Hosts | one microcoded player per Cleo; its program is made from `host/jspe.py` | the same bytes the demo board's microcontroller sends |
 | Wires A to B | ten, inside, with pull-up behaviour and a detector for two drivers | no cables; a clash shows as an error |
-| Clock of B | 50.000 or 48.000 MHz | exact for the audio codec |
-| Clock of A | 49.902 or 48.026 MHz, second MMCM | never in step with B, so every phase between the two occurs |
+| Clock of B | 50.000 or 48.000 MHz | exact for the audio codec |
+| Clock of A | 49.902 or 48.026 MHz, second MMCM | never in step with B, so every phase between the two occurs |
 | Console | 64 KB text ring, read over JTAG through AMD's JTAG-to-AXI; USB-UART as an extra | one cable carries programming, console and captures |
-| Recorder | one ILA per Cleo, 12 named probes, 32 768 samples, stored on a change | the capture replays in the reference simulator |
+| Recorder | one ILA per Cleo, 12 named probes, 32 768 samples, stored on a change | the capture replays in the reference simulator |
 | Simulation | the netlist Vivado writes for the block design, with models of AMD's IPs | the diagram itself is tested, without Vivado |
 
 Limits

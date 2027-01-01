@@ -16,10 +16,14 @@ if {![string match 2023.2* [version -short]]} { puts "NOTE made for Vivado 2023.
 # player programs and font; Vivado puts its own Python in front, which does not start outside of it
 set python /usr/bin/python3
 if {![file executable $python]} { set python python3 }
-file mkdir $cleo_dir/mem
-puts [exec env -u LD_LIBRARY_PATH -u PYTHONHOME -u PYTHONPATH $python $cleo_root/fpga/tools/gen_rom.py $cleo_dir/mem]
-
+# the sources go into the project by our own copy: import_files would keep the names of the folders they come from
+set cleo_src $cleo_dir/cleo_nexys.srcs/sources_1/imports
+set cleo_xdc $cleo_dir/cleo_nexys.srcs/constrs_1/imports
 create_project cleo_nexys $cleo_dir -part xc7a200tsbg484-1
+file mkdir $cleo_src/cleo $cleo_src/fpga $cleo_src/mem $cleo_src/hdl $cleo_xdc
+puts [exec env -u LD_LIBRARY_PATH -u PYTHONHOME -u PYTHONPATH $python $cleo_root/fpga/tools/gen_rom.py $cleo_src/mem]
+file delete {*}[glob -nocomplain $cleo_src/mem/*.map]
+
 set_property target_language Verilog [current_project]
 set_property default_lib xil_defaultlib [current_project]
 set_property -dict {board_part {}} [current_project]
@@ -29,14 +33,15 @@ foreach l [split [read $f] "\n"] {       ;# Cleo's sources as info.yaml lists th
   if {[regexp {^\s+- "([a-z0-9_A-Z]+\.v)"} $l -> v] && ![string match RM_IHPSG13* $v]} { lappend src $cleo_root/src/$v }
 }
 close $f
-import_files -fileset sources_1 -norecurse [concat $src $cleo_root/src/jspe_isa.vh [lsort [glob $cleo_root/fpga/rtl/*.v]] \
-  [list $cleo_dir/mem/rom_a.mem $cleo_dir/mem/rom_b.mem $cleo_dir/mem/font.mem]]
+file copy {*}$src $cleo_root/src/jspe_isa.vh $cleo_src/cleo
+file copy {*}[lsort [glob $cleo_root/fpga/rtl/*.v]] $cleo_src/fpga
+file copy $cleo_root/fpga/constr/nexys_video.xdc $cleo_root/fpga/constr/timing.xdc $cleo_xdc
+add_files -fileset sources_1 -norecurse [lsort [glob $cleo_src/cleo/* $cleo_src/fpga/* $cleo_src/mem/*.mem]]
 set_property file_type {Memory Initialization Files} [get_files *.mem]
-import_files -fileset constrs_1 -norecurse [list $cleo_root/fpga/constr/nexys_video.xdc $cleo_root/fpga/constr/timing.xdc]
+add_files -fileset constrs_1 -norecurse [list $cleo_xdc/nexys_video.xdc $cleo_xdc/timing.xdc]
 set_property used_in_synthesis false [get_files timing.xdc]
 set_property include_dirs [file dirname [get_files jspe_isa.vh]] [current_fileset]
 update_compile_order -fileset sources_1
-file delete -force $cleo_dir/mem
 
 # ---------------- block design
 scan $id %x num
@@ -192,7 +197,13 @@ save_bd_design
 set bd [get_files cleo_nexys.bd]
 set_property synth_checkpoint_mode None $bd
 generate_target all $bd
-import_files -fileset sources_1 -norecurse [make_wrapper -files $bd -top]
+set f [open [make_wrapper -files $bd -top]]
+set s [read $f]; close $f
+set f [open $cleo_src/hdl/cleo_nexys_wrapper.v w]
+puts $f "// written by Vivado (make_wrapper) for the block design cleo_nexys"
+puts $f [string range $s [string first "`timescale" $s] end]
+close $f
+add_files -fileset sources_1 -norecurse $cleo_src/hdl/cleo_nexys_wrapper.v
 set_property top cleo_nexys_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 puts "RESULT project $cleo_dir/cleo_nexys.xpr"
