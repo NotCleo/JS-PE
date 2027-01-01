@@ -1,6 +1,6 @@
 # The examples of the page: assembles each one and lets host/jspe.py load it into the simulator of sw/. What the host sent, and how
 # many bytes had come back before, goes into examples.json; the page plays the same load on the real RTL. usage: examples.py <file>
-import json, os, sys, tempfile, types
+import json, os, re, sys, tempfile, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -15,8 +15,12 @@ EXAMPLES = [
     dict(id="echo", title="UART echo", hz=50_000_000, files=[LIB % "uart_tx", LIB % "uart_rx"], defs={"BAUD": 115200},
          parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"}, app={"name": "Echo", "rx": 1, "tx": 0},
          text="The terminal sends to ui7 and listens to uo0. Engine 1 receives, the host sends every byte back, engine 0 transmits it."),
+    dict(id="swap", title="Swap a program while others run", hz=50_000_000, files=[LIB % "uart_tx", LIB % "pwm"],
+         defs={"BAUD": 115200, "pwm.s:ENG": 1}, parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"},
+         app={"name": "Ticker", "tx": 0, "first": [[1, [0xF4, 1]]]},  # half of the 1 000 clocks high
+         text="Engine 0 writes a line every 3 ms, engine 1 makes a PWM signal on uo6. Stop, remove or replace the program on engine 1, or add two more: the lines go on."),
     dict(id="thermometer", title="I2C temperature sensor", hz=50_000_000, files=[LIB % "uart_tx", LIB % "i2c_ctrl"],
-         defs={"BAUD": 115200, "i2c_ctrl.s:ENG": 1}, parts={"uart": {"baud": 115200}, "lm75": {"addr": 0x48}}, pull=[5, 6],
+         defs={"BAUD": 115200, "i2c_ctrl.s:ENG": 1}, parts={"uart": {"baud": 115200}, "lm75": {"addr": 0x48}},
          wires={"uo0": "terminal", "ui7": "terminal", "uio5": "SDA", "uio6": "SCL"},
          app={"name": "Thermometer", "tx": 0, "i2c": 1, "addr": 0x48},
          text="Engine 1 reads the sensor over I2C every 4 ms, engine 0 writes each new temperature to the terminal. Move the slider."),
@@ -68,7 +72,7 @@ def steps(image, hz):
         k = jspe.Link(None, hz)
         k.sync()
         k.load(f.name)
-    return port.log
+    return port.log, dict(pads=k.pads, idle=k.idle, loaded=k.loaded)
 
 
 def build():
@@ -76,11 +80,20 @@ def build():
     for x in EXAMPLES:
         x = dict(x)
         defs = {k: str(v) for k, v in dict(x.pop("defs"), **({} if "blink.s" in x["files"][0] else {"CLK_HZ": x["hz"]})).items()}
-        image = assemble([os.path.join(ROOT, f) for f in x.pop("files")], defs)
-        x["engines"] = {str(e): {"program": n, "words": w} for e, n, w in engines(image)}
-        x["load"] = steps(image.bin_bytes(), x["hz"])
+        files = x.pop("files")
+        image = assemble([os.path.join(ROOT, f) for f in files], defs)
+        x["engines"] = {str(e): {"program": n, "words": "%d-%d" % tuple(w), "pads": ["uo%d" % p if p < 8 else "uio%d" % (p - 8) for p in image.engines[e]["pads"]]}
+                        for e, n, w in engines(image)}
+        x["load"], link = steps(image.bin_bytes(), x["hz"])
+        of = lambda f: sorted(e for e in image.engines if x["engines"][str(e)]["program"] == os.path.basename(f)[:-2])
+        x["state"] = dict(link=link, slots=image.slots(), files=[dict(file=f, engines=of(f), defs=mine(f, defs)) for f in files])
         out.append(x)
     return out
+
+
+def mine(path, defs):  # the options that reach this program, without the file name in front
+    text, f = open(os.path.join(ROOT, path)).read(), os.path.basename(path)
+    return {k.split(":")[-1]: v for k, v in defs.items() if k.startswith(f + ":") or ":" not in k and re.search(r"(?m)^\.equ +%s," % k, text)}
 
 
 def engines(image):  # (engine, program, its words)

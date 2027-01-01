@@ -43,11 +43,33 @@
     <div class="side2">
       <section id="parts" aria-label="Parts on the pins"></section>
       <section class="box" aria-label="Engines">
-        <div class="bar low"><h2>Engines</h2><button id="load" type="button">Load again</button></div>
-        <table id="engines" class="engines"><thead><tr><th scope="col">Engine</th><th scope="col">Program</th><th scope="col">Words</th><th scope="col">State</th></tr></thead><tbody></tbody></table>
+        <div class="bar low"><h2>Engines</h2><button id="add" type="button" class="main">Add a program</button><button id="load" type="button">Load the example again</button></div>
+        <table id="engines" class="engines"><thead><tr><th scope="col">Engine</th><th scope="col">Program</th><th scope="col">Words</th><th scope="col">State</th><th scope="col"><span class="hide">Actions</span></th></tr></thead><tbody></tbody></table>
+        <p id="said" class="quiet" role="status"></p>
+        <h3>Bytes between the host and a program</h3>
+        <form id="talk" class="bar low"><label>To <select id="to"><option value="0">E0</option><option value="1">E1</option><option value="2">E2</option><option value="3">E3</option></select></label>
+          <input id="bytes" type="text" aria-label="Bytes for the program" placeholder="e8 03" autocomplete="off" spellcheck="false">
+          <label>as <select id="as"><option>hex</option><option>text</option></select></label><button type="submit">Send</button></form>
+        <pre id="heard" class="term small" tabindex="0" role="log" aria-live="off" aria-label="Bytes from the programs"></pre>
       </section>
     </div>
   </div>
+  <section id="editor" class="box" aria-label="Program editor" hidden>
+    <div class="bar low"><h2>Program</h2>
+      <label class="grow">From <select id="prog"></select></label>
+      <label class="file">Open a file <input id="file" type="file" accept=".s,text/plain"></label>
+      <button id="save" type="button">Save as a file</button><button id="close" type="button">Close</button></div>
+    <div class="edit">
+      <textarea id="source" spellcheck="false" autocapitalize="off" wrap="off" aria-label="Source of the program"></textarea>
+      <div>
+        <div class="bar low"><label class="grow">Options <input id="options" type="text" placeholder="NAME=value, for any .equ" autocomplete="off" spellcheck="false"></label></div>
+        <div class="bar low"><label class="grow">Load it <select id="where"></select></label></div>
+        <div class="bar low"><button id="start" type="button" class="main" disabled>Load and start</button><button id="put" type="button" disabled>Load only</button></div>
+        <div id="fit" role="status"></div>
+        <details id="listbox" hidden><summary>Listing with machine code</summary><pre id="listing" class="term" tabindex="0"></pre></details>
+      </div>
+    </div>
+  </section>
 </div>
 </main>
 <script>

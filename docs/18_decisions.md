@@ -5330,6 +5330,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - sim.yaml records cocotb system tests with Icarus and replays them in the WebAssembly build. One different pad before one clock edge fails the run; planted errors must be found.
 - The falling edge is evaluated too, because the Ethernet receiver samples on it.
 - Board parts are JavaScript ports of the Python models, checked against them clock for clock with random traffic; the host's bytes for a load come from host/jspe.py.
+- The editor runs sw/jspe_asm.py, scripts/fit.py and host/jspe.py unchanged, in Pyodide 314.0.8 served from our own site. A port to JavaScript would be a second assembler to keep equal.
 - The website's build compiles the page from the JS-PE commit it shows, so no binary is in git.
 - Rejected: CXXRTL of Yosys (same pads, about a third of the speed); sw/jspe_iss.py in the browser (a model of the chip and not the RTL); simulation on a server (the page would need one)
 - Reason: a reader can try the chip without installing anything

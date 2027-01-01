@@ -33,6 +33,17 @@ Cleo's RTL as WebAssembly on one page of the website, with a board, parts, an ed
 | Load | recorded when the page is built: host/jspe.py loads the image into sw/jspe_iss.py; the page sends the same bytes and waits for as many replies |
 | Speed | never faster than the real clock; brightness of an LED is the share of time it was high |
 
+## Editor
+
+| Topic | Choice |
+|---|---|
+| Python | Pyodide, from our own site, loaded at the first use of the editor; in the worker of the chip, so that host/jspe.py can wait for replies while the chip runs on |
+| Check | scripts/fit.py with the programs on the chip locked in place; then the assembler takes all of them as one image |
+| Load | host/jspe.py `load(keep=True)`, `start`, `stop`, `remove` over the simulated link |
+| First load of an example | the recording, because Python is not there yet; the recording also carries what host/jspe.py knows after it |
+| Commands and data | commands go before waiting data, never inside an escape pair; data for a program that is replaced is dropped |
+| Time limits of host/jspe.py | counted in clocks: one million instead of 200 ms |
+
 ## Steps
 
 | Step | Content |
