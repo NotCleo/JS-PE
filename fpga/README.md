@@ -5,7 +5,7 @@
 - One Digilent Nexys Video runs Cleo's own RTL twice. The two Cleos talk to each other and to the real parts of the board, and each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
 - [src/](../src), the assembler, the simulator and the protocol programs are used as they are. Only the memory macro has a stand-in.
-- Status: built in Vivado with timing met, and every demo passes in simulation. **Nothing here has run on hardware yet**; the results come back by [steps.md](steps.md).
+- Status: built in Vivado with timing met, and every demo passes in simulation. This page holds no result from a board; such results come back by [steps.md](steps.md).
 - The version for two boards, an Arty A7-100T and a Nexys Video with wires between them, is at the tag [fpga-two-boards-final](https://github.com/NotCleo/JS-PE/tree/fpga-two-boards-final/fpga).
 
 ## What each demo proves
@@ -23,17 +23,18 @@ D0 runs by itself after programming. The script starts all of them over JTAG, al
 | 0110 | D6 I2C, real and emulated | one reader program reads a **real** part, the ADAU1761 codec, then Cleo A as an ADT7420 temperature sensor | that a real ADT7420 is equal in every detail |
 | 0111 | D7 I2C faults | the same reader against a NACK, a missing target, a short and an endless clock stretch, and a stuck data line | other faults |
 | 1000 | D8 audio | Cleo sets up the **real** codec over I2C and plays a tone over I2S, then passes line-in to the headphones | sound quality; the board cannot tell whether somebody listens |
-| 1001 | D9 keyboard | Cleo as PS/2 host reads a **real** USB keyboard behind the board's converter. No keyboard: SKIP | a PS/2 keyboard on its own plug |
+| 1001 | D9 keyboard | Cleo as PS/2 host reads a **real** USB keyboard behind the board's converter. The converter takes commands also when nothing is plugged in, so only an answer counts: none gives SKIP | a PS/2 keyboard on its own plug |
 | 1010 | D10 MDIO | Cleo reads the ID registers of the **real** Ethernet PHY | network traffic |
 | 1011 | D11 microSD | Cleo reads block 0 of a **real** card. No card: SKIP | writing |
-| 1111 | D15 all | D0 to D11 one after the other and a table of results | |
+| 1100 | D12 long hot swap | D3 with 1000 words of text at its end, while I2C and Joybus go on | |
+| 1111 | D15 all | D0 to D12 one after the other and a table of results | |
 
 Left out: USB low speed and 10BASE-T. The first needs resistors outside the FPGA; in the second Cleo samples on both clock edges, which an ILA capture cannot replay.
 
 ## How a result is checked
 
 1. **At once, by the partner.** Every reply of the other Cleo or of the real part is compared in the FPGA. A demo says PASS only if both sides agree. A wrong value gives FAIL with what was expected and what came.
-2. **Afterwards, by the simulator.** One ILA per Cleo stores its 8 + 8 inputs and 24 outputs at every change, up to 32,768 samples from the start of a demo. [check_ila.py](tools/check_ila.py) feeds the recorded inputs to the [reference simulator](../sw/jspe_iss.py) and compares all 24 outputs in every clock. The tool prints how much of a demo it covered.
+2. **Afterwards, by the simulator.** One ILA per Cleo stores its 8 + 8 inputs and 24 outputs at every change, up to 32,768 samples of Cleo A and 65,536 of Cleo B from the start of a demo. [check_ila.py](tools/check_ila.py) feeds the recorded inputs to the [reference simulator](../sw/jspe_iss.py) and compares all 24 outputs in every clock. The tool prints how much of a demo it covered. In the middle of D8's tone Cleo's state is not known, so there it decodes the I2S frames and compares them with the tone.
 
 ## The design
 
@@ -78,7 +79,7 @@ A block design, `cleo_nexys`, made by [create_project.tcl](vivado/create_project
 
 ## Checks without a board
 
-Needs `iverilog`, `verilator`, `tclsh`, Python and, for the proof, SymbiYosys. The [fpga workflow](../.github/workflows/fpga.yaml) runs the same on every push that touches these files.
+Needs `verilator`, `tclsh`, Python and, for the proof, SymbiYosys. The [fpga workflow](../.github/workflows/fpga.yaml) runs the same on every push that touches these files.
 
 ```sh
 make fpga-check
@@ -91,9 +92,10 @@ make fpga-sim J=8
 | Pins | every pin and I/O standard equals Digilent's master file |
 | Lint | `verilator -Wall` on the whole block design |
 | Proof | memory stand-in against IHP's model, with a planted error that must be found |
+| Same as the board | the simulation uses the board's ROMs, texts, counts and host times: [test_same.py](sim/test_same.py) fails if they differ |
 | Simulation | the whole block design: every demo, with and without keyboard and card; started over JTAG and by switches and BTNC; all demos as the script starts them, with captures, while switches, BTNC and USB-UART input change all the time; another demo, reset, a lost clock and a cut link in the middle of a demo |
 | Replay | the captures of these simulations through `check_ila.py`, and planted errors that it must find |
-| Scripts | `run.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, two boards, no `hw_server`, no ILA, damaged file, a demo that fails or hangs, lost text, names in the results |
+| Scripts | `run.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, two boards, no `hw_server`, no ILA, damaged file, a demo that fails or hangs, lost text, names in the results, a failure in the first run, in a row of demos or in the soak |
 
 AMD's IPs have simple models here. That the JTAG console and the ILAs work on hardware is only shown by a run on the board.
 

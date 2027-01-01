@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 143.** Everything meant for a user has a task: 79 scripts and board examples, 46 make targets, 17 workflows.
+- **Reachable: 144.** Everything meant for a user has a task: 79 scripts and board examples, 46 make targets, 17 workflows.
 - **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -16,6 +16,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [diagrams/gen/spice.py](../../diagrams/gen/spice.py) | `spice` |
 | [fpga/formal/run.py](../../fpga/formal/run.py) | `fpga` |
 | [fpga/sim/run.py](../../fpga/sim/run.py) | `fpga` |
+| [fpga/sim/test_same.py](../../fpga/sim/test_same.py) | `fpga` |
 | [fpga/sim/test_tools.py](../../fpga/sim/test_tools.py) | `fpga` |
 | [fpga/sim/bd_netlist.py](../../fpga/sim/bd_netlist.py) | `fpga` |
 | [fpga/tools/check_ila.py](../../fpga/tools/check_ila.py) | `fpga-board` |
