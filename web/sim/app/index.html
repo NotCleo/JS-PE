@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cleo in the browser</title>
+<title>Simulator</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="sim.css">
 </head>
@@ -11,30 +11,43 @@
 <!-- page -->
 <main id="main" class="sim">
 <h1>Cleo in the browser</h1>
-<p>This page runs the chip's own Verilog, compiled to WebAssembly. It replays tests that were recorded with the simulator Icarus and compares all 24 output pads before every clock edge.</p>
+<p>The chip's own Verilog, compiled to WebAssembly, on a board with parts. <a href="check.html">Compare it with Icarus</a>.</p>
 <noscript><p class="note">The simulator needs JavaScript.</p></noscript>
 <div id="old" class="note" hidden><p><strong>This browser cannot run the simulator.</strong> It needs WebAssembly and JavaScript modules in workers: Chrome or Edge 85, Firefox 114, Safari 15, or later. Please update the browser.</p></div>
 <div id="error" class="note" role="alert" hidden></div>
 <div id="app" hidden>
-  <div class="bar">
-    <label>Test <select id="rec"></select></label>
-    <label>Planted error <select id="plant"><option value="">none</option><option value="bit">lowest bit of every program word</option><option value="edge">falling clock edge without inputs</option></select></label>
-  </div>
   <div class="bar" role="group" aria-label="Run">
-    <button id="run" class="main" type="button">Run</button>
+    <button id="run" class="main" type="button">Pause</button>
     <button id="step" type="button">1 clock</button>
-    <button id="step100" type="button">100 clocks</button>
-    <button id="restart" type="button">Restart</button>
+    <button id="step1000" type="button">1 000 clocks</button>
+    <button id="change" type="button">To the next pin change</button>
+    <label>Example <select id="example"></select></label>
+    <label>Clock <select id="hz"></select></label>
   </div>
-  <p><progress id="bar" max="1" value="0" aria-label="Replayed"></progress></p>
   <dl class="facts">
     <div><dt>Simulated time</dt><dd id="time"></dd></div>
     <div><dt>Speed</dt><dd id="speed"></dd></div>
     <div><dt>Clock</dt><dd id="clock"></dd></div>
-    <div><dt>Pads that differ from Icarus</dt><dd id="bad"></dd></div>
   </dl>
-  <p id="result" role="status"></p>
-  <div class="box" style="overflow-x:auto"><h2>Output pads now</h2><table id="pads" class="pads"></table></div>
+  <p id="about"></p>
+  <p id="warn" class="wrong" role="status" hidden></p>
+  <div class="bench">
+    <section class="box green" aria-label="Board">
+      <div id="board"></div>
+      <div class="bar low">
+        <button id="tick" type="button">Clock step</button>
+        <button id="reset" type="button">Reset</button>
+        <span id="pin" class="quiet">Point at a pin to see what is on it.</span>
+      </div>
+    </section>
+    <div class="side2">
+      <section id="parts" aria-label="Parts on the pins"></section>
+      <section class="box" aria-label="Engines">
+        <div class="bar low"><h2>Engines</h2><button id="load" type="button">Load again</button></div>
+        <table id="engines" class="engines"><thead><tr><th scope="col">Engine</th><th scope="col">Program</th><th scope="col">Words</th><th scope="col">State</th></tr></thead><tbody></tbody></table>
+      </section>
+    </div>
+  </div>
 </div>
 </main>
 <script>
@@ -47,7 +60,7 @@
   window.cleoOld = !ok;
 })();
 </script>
-<script type="module" src="check.js"></script>
+<script type="module" src="main.js"></script>
 <!-- /page -->
 </body>
 </html>

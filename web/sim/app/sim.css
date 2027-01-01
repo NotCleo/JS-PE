@@ -25,3 +25,49 @@
 .sim .pads td { width: 34px; height: 30px; text-align: center; border: 1px solid var(--line); background: var(--bg); font-variant-numeric: tabular-nums; }
 .sim .pads td.hi { background: var(--on); color: var(--bg); }
 .sim progress { width: 100%; max-width: 560px; height: 10px; accent-color: var(--accent); }
+
+.sim .quiet { color: var(--muted); font-size: 14px; }
+.sim .bar.low { margin: 0 0 10px; }
+.sim .bar.low h2 { margin: 0; }
+.sim .bench { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 16px; align-items: start; }
+.sim .side2, .sim #parts { display: grid; gap: 16px; }
+.sim #parts:empty { display: none; }
+.sim .box.green { background: color-mix(in srgb, var(--good) 7%, var(--bg)); border-color: color-mix(in srgb, var(--good) 45%, var(--bg)); }
+.sim .box > .bar.low:last-child { margin: 8px 0 0; }
+.sim .part .on { margin-left: auto; font-size: 14px; }
+.sim input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); }
+.sim input[type=range] { flex: 1; min-width: 160px; height: 32px; accent-color: var(--accent); }
+.sim input[type=text] { flex: 1; min-width: 130px; }
+.sim .big { font-size: 20px; font-weight: 600; min-width: 5.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.sim .part p { margin: 0; }
+.sim .term { height: 150px; overflow: auto; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font: 14px/1.45 "Plex Mono", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sim .engines { width: 100%; border-collapse: collapse; font-size: 15px; }
+.sim .engines :is(th, td) { text-align: left; padding: 6px 10px 6px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.sim .engines thead th { border: 0; color: var(--muted); font-size: 14px; padding-top: 0; }
+.sim .engines td:last-child { font-variant-numeric: tabular-nums; min-width: 7.5em; }
+
+.board { display: block; width: 100%; height: auto; }
+.board text { fill: var(--text); font: 13px "Plex Mono", ui-monospace, monospace; }
+.board .head { font: 600 14px "Plex Sans", system-ui, sans-serif; }
+.board .wire { fill: var(--muted); font: 12px "Plex Sans", system-ui, sans-serif; }
+.board .trace { fill: none; stroke: color-mix(in srgb, var(--good) 40%, var(--bg)); stroke-width: 1.5; }
+.board .chip { fill: #1b2127; stroke: #4a525a; }
+.board .chipname { fill: #fff; font: 640 22px "Plex Sans", system-ui, sans-serif; }
+.board .chipsub { fill: #c9d0d7; font: 12px "Plex Sans", system-ui, sans-serif; }
+.board .switch { cursor: pointer; outline: none; }
+.board .switch rect { fill: var(--bg); stroke: var(--muted); stroke-width: 1.2; }
+.board .switch circle { fill: var(--muted); transition: transform .1s; }
+.board .switch[aria-checked=true] circle { fill: var(--accent); }
+.board .switch[aria-disabled=true] { cursor: default; }
+.board .switch[aria-disabled=true] rect { fill: var(--panel); stroke-dasharray: 3 3; }
+.board .switch[aria-disabled=true] circle { fill: var(--muted); opacity: .7; }
+.board .switch:focus-visible rect { stroke: var(--focus); stroke-width: 3; }
+.board .led { stroke: var(--on); stroke-width: 1.4; fill: color-mix(in srgb, var(--on) calc(var(--d, 0) * 100%), var(--bg)); }
+.board .led.io { stroke: var(--good); fill: color-mix(in srgb, var(--good) calc(var(--d, 0) * 100%), var(--bg)); }
+.board .led.fight { stroke: var(--bad); stroke-width: 4; }
+.board .dir { fill: var(--good); opacity: var(--d, 0); }
+.board .case { fill: #24292e; stroke: #4a525a; }
+.board .seg { fill: none; stroke: color-mix(in srgb, #ff8a5c calc(var(--d, 0) * 100%), #3a4148); stroke-width: 6; stroke-linecap: round; }
+.board .seg.dot { stroke-width: 2; fill: color-mix(in srgb, #ff8a5c calc(var(--d, 0) * 100%), #3a4148); }
+@media (max-width: 1000px) { .sim .bench { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .sim .box { padding: 12px 10px; } .sim h1 { font-size: 24px; } }

@@ -3,7 +3,7 @@ name: sim
 # every clock; planted errors must be found; then the page in Chrome and Firefox. The website builds the same page from main.
 on:
   pull_request:
-    paths: &paths ['web/sim/**', 'src/**', 'test/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'scripts/fit.py', '.github/workflows/sim.yaml']
+    paths: &paths ['web/sim/**', 'src/**', 'test/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'scripts/fit.py', 'tools/driver_bench/cleo_i2c.py', '.github/workflows/sim.yaml']
   push:
     branches: [main]
     paths: *paths
@@ -59,6 +59,7 @@ jobs:
           path: build/sim/rec
       - name: Verilator 5.020
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends verilator
+      - run: pip install -q -r requirements.txt -r web/sim/test/requirements.txt
       - name: build
         run: web/sim/build.sh
       - name: every pad on every clock against Icarus, and three planted errors
@@ -66,9 +67,13 @@ jobs:
           { echo '```'; web/sim/test/replay.sh || echo REPLAY FAILED; echo '```'; } | tee replay.txt
           cat replay.txt >> "$GITHUB_STEP_SUMMARY"
           grep -qx PASS replay.txt
+      - name: the parts against the Python models, the examples on the chip
+        run: |
+          { echo '```'; web/sim/test/parts.sh || echo PARTS FAILED; echo '```'; } | tee parts.txt
+          cat parts.txt >> "$GITHUB_STEP_SUMMARY"
+          [ "$(grep -cx PASS parts.txt)" = 2 ]
       - name: the page in Chrome and Firefox
         run: |
-          pip install -q -r web/sim/test/requirements.txt
           python3 web/sim/test/pages.py chrome firefox | tee pages.txt
           { echo '```'; cat pages.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

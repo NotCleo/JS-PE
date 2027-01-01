@@ -35,6 +35,8 @@ run "$EMSDK" emcc --cache "/w/$work/cache" -std=c++17 -include cstdint -fno-exce
 
 cp "$work/cleo.mjs" "$work/cleo.wasm" "$out/"
 cp -r web/sim/app/. "$out/"
+if [ -n "$(command -v python3)" ] && python3 -c 'import yaml' 2> /dev/null; then python3 web/sim/examples.py "$out/examples.json"
+else run "$IMAGE" python3 web/sim/examples.py build/sim/examples.json; cp build/sim/examples.json "$out/"; fi
 # the recordings with a star in recordings.txt, if they were made (test/record.sh): the page repeats the comparison with them
 [ -z "$recording" ] || wait "$recording"
 rm -rf "$out/rec"; mkdir "$out/rec"

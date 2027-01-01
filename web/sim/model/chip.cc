@@ -30,6 +30,12 @@ API uint32_t chip_tick(Chip *c, uint32_t in) {
   c->edge(0, r, 1, ui, uio);
   return c->pads();
 }
+// up to n clocks with the same inputs, but not past a clock in which a pad changes; returns how many
+API int chip_run(Chip *c, uint32_t in, int n) {
+  uint32_t was = c->pads();
+  for (int i = 1; i <= n; i++) if (chip_tick(c, in) != was) return i;
+  return n;
+}
 API uint32_t chip_pads(Chip *c) { return c->pads(); }
 
 // the 512 words of the program memory, and two words per engine: its status register (hostif.md), its instruction
