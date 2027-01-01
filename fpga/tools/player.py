@@ -18,7 +18,7 @@ EV = 0x100
 SEND, DATA, EXP, GET, WUS, WMS, PUTC, PUTX, SETR, JMP, CTL, SYNC, JTAB = range(13)
 # JMP conditions
 (ALWAYS, ACC_IS, ACC_EV, ACC_BIT, FLAG, NOFLAG, DJNZ, PEER_IS, WIRES_ARE, PEER_WIRES_ARE, DEMO_IS, STORED_IS, PEER_GE,
- RESULT_IS, WIRING_OK, PEER_STEP) = range(16)
+ RESULT_IS, NEVER, PEER_STEP) = range(16)
 # FLAG numbers
 TMO, LINK, FOLLOWS, CHANGED, FREQ_OK, ALL, UF0, UF1, SIM = range(9)
 Q = {0: 9, 1: 10, 2: 11, 3: 12, 4: 13, 5: 15}                  # queue not empty
@@ -201,9 +201,9 @@ class Prog:
         # queues flushed: select the stream again
         self.e = None
 
-    def boot(self):
-        # whatever ran before: pads off, reset, old replies dropped
-        self.ctl(2, 0)
+    def boot(self, route=0):
+        # whatever ran before: pads off, reset, old replies dropped; route: a part that stays connected
+        self.ctl(2, route)
         self.chip(0)
         self.us(5)
         self.ctl(12)

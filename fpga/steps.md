@@ -1,321 +1,215 @@
-# Steps at the boards (Linux)
+# Run Cleo on a Nexys Video (Linux, Vivado 2023.2)
 
-[What this is](README.md): a functional prototype, not the chip.
+[What this is](https://github.com/NotCleo/JS-PE/blob/main/fpga/README.md): two Cleos in one FPGA that talk to each other and to the parts of the board. A working prototype, not the chip.
 
-## You need
-
-- Board A: Arty A7-100T with its USB cable.
-- Board B: Nexys Video with its 12 V supply and two USB cables.
-- 12 signal wires and 2 ground wires: jumper wires, male to male, 20 cm or shorter.
-- A multimeter that beeps on contact.
-- Headphones with a 3.5 mm plug. If you have them: a 3.5 mm cable with a music source, a USB keyboard, a formatted microSD card.
-- Vivado or Vivado Lab Edition, **2023.2 or newer**. The files are made with 2023.2. Older versions are not meant to read them, and we did not try any.
-- PuTTY, Python 3, git, curl and ExifTool:
-
-```sh
-sudo apt install putty python3 git curl libimage-exiftool-perl    # Debian, Ubuntu
-sudo dnf install putty python3 git curl perl-Image-ExifTool       # Fedora
-sudo pacman -S putty python git curl perl-image-exiftool          # Arch
-```
-
-**In every terminal you open, first tell it where Vivado is.** It is the folder that holds `settings64.sh`:
-
-```sh
-export VIVADO=/tools/Xilinx/Vivado/2023.2
-```
-
-Yours may have another name: the Lab Edition is in `Vivado_Lab/2023.2`, and from 2025.1 on the version comes first, as in `2025.1/Vivado`. This finds it:
-
-```sh
-find /tools /opt ~ -maxdepth 6 -name settings64.sh 2>/dev/null
-```
-
-## 1. Cable driver, once
-
-The Vivado installer does not install it on Linux.
-
-```sh
-cd "$VIVADO/data/xicom/cable_drivers/lin64/install_script/install_drivers"
-sudo ./install_drivers
-sudo usermod -aG dialout $USER
-```
-
-On Arch the group is `uucp` instead of `dialout`.
-
-Unplug the USB cables, log out and in again.
-
-## 2. Files
-
-```sh
-cd ~
-git clone https://github.com/NotCleo/JS-PE
-cd ~/JS-PE/fpga
-mkdir -p bits captures/photos
-curl -fL --retry 5 --speed-limit 1000 --speed-time 20 -o bits/arty.bit https://github.com/NotCleo/JS-PE/releases/download/fpga-prototype-v1/arty.bit
-curl -fL --retry 5 --speed-limit 1000 --speed-time 20 -o bits/arty.ltx https://github.com/NotCleo/JS-PE/releases/download/fpga-prototype-v1/arty.ltx
-curl -fL --retry 5 --speed-limit 1000 --speed-time 20 -o bits/nexys_video.bit https://github.com/NotCleo/JS-PE/releases/download/fpga-prototype-v1/nexys_video.bit
-curl -fL --retry 5 --speed-limit 1000 --speed-time 20 -o bits/nexys_video.ltx https://github.com/NotCleo/JS-PE/releases/download/fpga-prototype-v1/nexys_video.ltx
-(cd bits && sha256sum -c ../SHA256SUMS)
-```
-
-Four lines must end with `OK`. If one says `FAILED`, or `curl` ends with an error, run that `curl` line again. The same files are on the [release page](https://github.com/NotCleo/JS-PE/releases/tag/fpga-prototype-v1).
-
-## 3. Jumpers, and a blank start
-
-**No wires between the boards yet.** A board may still hold an old design in its flash memory and start it at power-on. With the wires in place, two outputs could then drive against each other, and connector JB has no resistors that protect them. So both boards must first start empty.
-
-| Board | Jumper | Setting |
-|---|---|---|
-| A | JP1, printed `MODE`, next to the RESET button | **take it off**, both pins bare. Keep it, or hang it on one pin |
-| B | JP4, next to the PROG button, four pins | on the **two middle pins**, printed `JTAG` |
-
-The sockets:
-
-| Board | Connector | For |
-|---|---|---|
-| A | J10, micro USB | power, programming, console |
-| B | J21, 12 V, then the power switch SW8 | power |
-| B | J12 `PROG`, micro USB | programming |
-| B | J13 `UART`, micro USB | console |
-
-1. Give both boards power.
-2. On each board the light printed `DONE` must stay **dark**. If it lights up, the board has loaded an old design: check the jumper.
-3. Switch board B off with SW8 and unplug **all** USB cables.
-
-## 4. Wires
-
-**Both boards without power, all USB cables unplugged.** Only JA and JB of both boards are used. Hold each board as in its drawing.
-
-![Board A, the Arty A7, from above: JA and JB are at the top edge, pin 1 left, GND and 3.3 V right. J10 is at the left edge, JP1 near RESET has no jumper](images/board_a.svg)
-
-![Board B, the Nexys Video, from above: JB is at the left edge with pin 1 at the bottom, JA at the right edge with pin 1 at the top. J12 and J13 are at the lower left, JP4 has its jumper on the two middle pins](images/board_b.svg)
-
-- **Board A:** `GND` and `VCC` are printed behind pins 5 and 6. There is no printed 1; pin 1 has a square solder pad.
-- **Board B:** `1`, `GND` and `VCC` are printed at both connectors. **JA is at the right edge, JB at the left edge, and they run in opposite directions.** JC, above JB, looks the same and is not used.
-- **Never put a wire into pin 6 or 12.** They carry 3.3 V. From outside the board, looking into the holes, they are on the **left**.
-- Put board A below board B, so that its connectors face board B. Then short wires reach.
-
-**Find GND with the multimeter before you connect the boards.** Set it to the beep. Put a jumper wire into the hole called pin 5 and hold one tip to its free end:
-
-| Board | Other tip on | Pin 5 of JA and of JB | Pin 6 |
-|---|---|---|---|
-| A | the hole printed `G` in the long black connector, between `A` and `IO13` | must beep | must not beep |
-| B | the hole printed `GND` of J17, the row `TMS TDI TDO TCK GND 3V3` | must beep | must not beep |
-
-A beep that stops at once is only a capacitor that charges. If pin 5 stays silent or pin 6 beeps, you are at the wrong end of the connector: look at the drawing again.
-
-Do not use the metal of a USB socket for this: on board B it is not connected to GND directly, and nothing would beep.
-
-Then connect the boards, **the two ground wires first**. Every wire goes to the same pin of the same connector on the other board:
-
-| Wire | Board A | Board B | Signal |
-|---|---|---|---|
-| 1 | JA pin 5 | JA pin 5 | **GND** |
-| 2 | JB pin 5 | JB pin 5 | **GND** |
-| 3 | JA pin 1 | JA pin 1 | UART, A to B |
-| 4 | JA pin 2 | JA pin 2 | UART, B to A |
-| 5 | JA pin 3 | JA pin 3 | I2C SCL |
-| 6 | JA pin 4 | JA pin 4 | I2C SDA |
-| 7 | JA pin 7 | JA pin 7 | SPI CS |
-| 8 | JA pin 8 | JA pin 8 | SPI MOSI |
-| 9 | JA pin 9 | JA pin 9 | SPI MISO |
-| 10 | JA pin 10 | JA pin 10 | SPI SCK |
-| 11 | JB pin 1 | JB pin 1 | SWCLK, Joybus |
-| 12 | JB pin 2 | JB pin 2 | SWDIO |
-| 13 | JB pin 3 | JB pin 3 | board link, A to B |
-| 14 | JB pin 4 | JB pin 4 | board link, B to A |
-
-Check once more that pins 6 and 12 are empty on all four connectors. Take a photo of each board with its wires: `captures/photos/wiring_A.jpg` and `wiring_B.jpg`.
-
-## 5. Power on, and find the boards
-
-1. Plug the USB keyboard into J15 `USB HOST` of board B and the microSD card into the slot under board B, if you have them. Do this before power.
-2. Plug in J12 and J13 of board B.
-3. Plug in J10 of board A and switch on SW8 of board B, within a few seconds of each other.
-
-```sh
-cd ~/JS-PE/fpga
-./run.sh list
-```
-
-It must show one `CABLE` with `xc7a100t` (board A) and one with `xc7a200t` (board B), each with its serial number, and the two consoles:
-
-```text
-CABLE 210xxxxxxxxx  xc7a100t
-CABLE 210yyyyyyyyy  xc7a200t
-CONSOLE A  /dev/serial/by-id/usb-Digilent_Digilent_USB_Device_210xxxxxxxxx-if01-port0
-CONSOLE B  /dev/serial/by-id/usb-FTDI_FT232R_USB_UART_zzzzzzzz-if00-port0
-```
-
-| Instead | Do |
+| You are | Read |
 |---|---|
-| no cable | step 1; another USB cable, some only charge |
-| only board A | board B: cable in J12 `PROG`, not only in J13; 12 V supply; SW8 on |
-| only board B | board A: cable in J10; another USB cable or port |
-| `no FPGA answers` | that board has no power: SW8 on board B |
-| another part, such as `xc7a35t` or `xc7a50t` | this is another model, and our files do not fit it. Stop and tell us what is printed on the board |
-| `busy` | close the Hardware Manager in Vivado, a running `./run.sh record` and other programs that use the cable |
-| more boards of the same kind | give both serial numbers every time: `./run.sh program SERIAL_A SERIAL_B` and `./run.sh record SERIAL_A SERIAL_B` |
-| `vivado or vivado_lab not found` | the `export VIVADO=` line at the top, in this terminal |
+| connected over SSH to the machine that has the board | [part 1](#1-over-ssh): one zip file, one command, one zip file back |
+| sitting at the board | [part 2](#2-at-the-board): the same script, in Vivado's window |
 
-## 6. Consoles
+## 1. Over SSH
 
-`./run.sh list` has already picked the two names. If it did not find one, look yourself with `ls -l /dev/serial/by-id/`:
+Needed: the board is switched on and its `PROG` socket is connected to a Linux machine with Vivado 2023.2. Nobody has to touch it. Switches, buttons, screen and sound do not matter.
 
-- **Board A** uses one cable for programming and console. Its name has `Digilent_USB_Device`, **the serial number of board A from step 5** (Vivado may show one more letter at its end), and ends in `if01-port0`.
-- **Board B** has two sockets. J13 is the console: `FT232R`. J12 may add `Digilent_USB_Device` entries too, with the serial number of board B. They are not a console.
+### 1.1 Copy and unzip
 
-Open one PuTTY for each, before programming. Put in your two names:
+Download `cleo-nexys-remote.zip` from the release page. If the machine in the lab has no internet, copy it there:
 
 ```sh
-putty -serial /dev/serial/by-id/NAME_A -sercfg 115200,8,n,1,N -sessionlog captures/putty_a.log &
-putty -serial /dev/serial/by-id/NAME_B -sercfg 115200,8,n,1,N -sessionlog captures/putty_b.log &
+scp cleo-nexys-remote.zip <user>@<machine>:
 ```
 
-- Both windows stay **blank until step 7**.
-- If PuTTY says that the log file exists, choose **Append**. Then nothing from before is lost.
-- `Permission denied`: you are not in the group of step 1 yet. Log out and in again.
-
-## 7. Program
-
-Set all four switches of board A to 0, towards the edge of the board. Then:
+Then on that machine, in a path **without spaces**:
 
 ```sh
-./run.sh program
+unzip cleo-nexys-remote.zip
+cd cleo-nexys-remote
 ```
 
-It checks the files, finds each board by its FPGA, and programs first A, then B. It must show `PROGRAMMED DONE=1` **twice** and end with `Both boards are programmed`.
+| File | What |
+|---|---|
+| `run.tcl` | the script |
+| `cleo.bit` | the design for the FPGA |
+| `cleo.ltx` | names and places of the recorded signals; without it Vivado cannot record |
+| `SHA256SUMS` | checksums, the script looks at them first |
+| `README.txt` | these steps in short |
 
-PuTTY A then shows this. The waiting line stays until board B is programmed, a few seconds later:
+### 1.2 Run
+
+`/tools/Xilinx` is where Vivado is; it may be `/opt/Xilinx` there.
+
+```sh
+source /tools/Xilinx/Vivado/2023.2/settings64.sh
+vivado -mode batch -nojournal -source run.tcl
+```
+
+- No window, no display, nothing to type. Expect 5 to 15 minutes; nobody has timed it on a board yet.
+- If the connection may drop, type `tmux` first. After a drop, `tmux attach` brings the screen back.
+
+### 1.3 What you see
+
+Vivado prints its own lines in between. The script's lines start with `CLEO:`, and what the board says is indented:
 
 ```text
-Cleo on an FPGA, functional prototype, not the chip. Board A, build .......
-
-Waiting for board B: is it on, programmed and wired (JB3, JB4, GND)?
-Board B answers.
-
-[D00] wiring check, clock switch
-  JA1  UART A to B   A to B ok  B to A ok
+CLEO: checksums are right: run.tcl, cleo.bit, cleo.ltx, README.txt
+CLEO: JTAG cables on this machine:
+    210276XXXXXX  xc7a200t
+CLEO: using 210276XXXXXX, xc7a200t_0
+CLEO: programming the FPGA, about 10 seconds
+CLEO: build 00XXXXXX; the self-test runs by itself after programming
+CLEO: demo 0 of 11
+  [D00] self-test: wires, clocks, parts
+  UART A to B   A to B ok  B to A ok
   ...
-[D00] PASS
+  [D00] PASS
+CLEO: demo 1 of 11
+  ...
 ```
 
-PuTTY B shows its own first line with `Board B`, then `[D00] wiring check, clock switch` and `[D00] PASS`.
+At the end comes one table. This is what we expect:
 
-| Instead | Do |
+```text
+  Demo Name            Result   Files  Why
+  D0   self-test       PASS     6      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+  ...
+  D4   display, SPI    PASS     6      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+  ...
+  D8   audio, I2S      PASS     6      the codec took and gave back all 20 settings and kept sending during 5 s of tone; not heard: remote run
+  D9   PS/2 keyboard   SKIP     6      no keyboard answers: nothing is plugged in
+  ...
+  D11  microSD         SKIP     6      no card answers: nothing is plugged in
+
+CLEO: the file to send back: .../cleo-nexys-remote/results.zip (... MB)
+```
+
+`FAIL` is a result too. Send the file, do not repeat until it passes.
+
+### 1.4 Send back
+
+Copy `results.zip` to your PC and upload it to the shared folder link that you were given:
+
+```sh
+scp <user>@<machine>:cleo-nexys-remote/results.zip .
+```
+
+- It is smaller than 100 MB; the script refuses to make a larger one.
+- The script has taken the names of user, machine, network and cable out of it.
+- It writes only into its own folder. Vivado itself keeps settings in `~/.Xilinx` and short-lived files in `/tmp`.
+
+| In `results/` | What |
 |---|---|
-| `FAILED` or `No such file` in the list of files | download that file again (step 2). Nothing was programmed |
-| `STOPPED: board A was not programmed` | read the `ERROR` line above it. Board B was left alone. Check the cable in J10 and run it again |
-| `PROGRAMMED DONE=1` only once | board B failed: read the `ERROR` line, check SW8 and J12, run it again |
-| `DONE=0` or `End of startup status: LOW` | power both boards off and on, run it again; then try another USB cable |
-| `0 cables fit` | the table of step 5. The line says what was found instead |
-| PuTTY A stays on `Waiting for board B` | **power off both boards.** Check wires 1, 2, 13 and 14 at both ends, and the power of board B. Start again at step 5 |
-| a wire says `FAIL` | **power off both boards**, fix that wire, start again at step 5 |
-| PuTTY A stays blank | click into it and press `v`. Still blank: wrong name, step 6 |
+| `results.txt` | the table |
+| `console.txt` | all that the demos said |
+| `demoNN_a.*`, `demoNN_b.*` | what Cleo A and Cleo B did in demo NN: `.csv`, `.vcd`, and `.ila` for Vivado |
+| `vivado.log` | Vivado's messages |
 
-After a power-off the boards are empty again, so step 5 to step 7 are needed each time. Close both PuTTY windows and open them again, with **Append**. The other demos stay locked until D0 passes.
+### 1.5 If it stops
 
-| Light | Meaning | If not |
-|---|---|---|
-| Board A, LD4 blinks | the clock runs | dark: press RESET, or program again |
-| Board A, LD5 on | the other board answers | dark: as for `Waiting for board B` above |
-| Board A, LD6 on | the wiring check has passed | dark: read the `FAIL` lines in PuTTY A |
-| Board A, LD7 on | a demo runs | |
-| Board A, LD0 | green PASS, blue SKIP | red: read the `FAIL` lines in PuTTY A |
-| Board B, LD7, LD6, LD5, LD4 | PASS, FAIL, running, the other board answers | LD4 dark: as for LD5 of board A |
-| Board B, LD3 to LD0 | demo number | |
+The last lines then say `CLEO: STOPPED:` and why. What there is so far is still in `results.zip`; please send that too. Starting again is always safe: the earlier results stay as `results_old_1`.
 
-The text on board B's display may be upside down, depending on how you look at the board.
-
-## 8. Record
-
-In a second terminal, and leave it running during step 9:
-
-```sh
-export VIVADO=/tools/Xilinx/Vivado/2023.2    # your folder
-cd ~/JS-PE/fpga
-./run.sh record
-```
-
-1. Wait for `READY board A` and `READY board B`.
-2. The switches still show 0000. Click into PuTTY A and press `r` **once**. This records the wiring check.
-3. Wait for two lines `SAVED`, with `d00_a.csv` and `d00_b.csv`, and for both `READY` lines again.
-
-A capture is never replaced: a second run is saved as `d05_a_2.csv`, a third as `d05_a_3.csv`.
-
-| Instead | Do |
+| It says | Do |
 |---|---|
-| no `READY` after a minute | Ctrl-C, read the last lines of `captures/record_a.log` and `captures/record_b.log`, run it again |
-| `board A does not record` | read the `ERROR` line. `no ILA found`: the board is not programmed, step 7 |
-| `a cable is busy, looking again` | wait, it tries for 20 seconds; then `busy` in step 5 |
+| `no xc7a200t found: there is no JTAG cable at all` | `lsusb \| grep 0403:6010` must print a line. No line: the board is off or not connected, ask the lab. A line: the cable drivers of Vivado are missing, [see 2.2](#22-the-cable-driver-once-per-pc) |
+| `... cannot be opened` | another Vivado has the cable, perhaps another user's. Look with `ps aux \| grep -i vivado`, ask them to close their Hardware Manager |
+| `2 boards with an xc7a200t found` | add the serial number from the list: `vivado -mode batch -nojournal -source run.tcl -tclargs 210276XXXXXX` |
+| `hw_server does not start`, `port 3121 ... is taken` | `ss -ltnp \| grep 3121` shows who has the port |
+| `programming failed` | the 12 V supply of the board, ask the lab |
+| `no ILA found`, `the connection to the FPGA is gone` | run it once more, send both zip files |
+| `demo N did not end` | send `results.zip`, then run it once more |
+| `is damaged`, `is missing` | download and unzip again |
 
-## 9. The demos
+Exit code: 0 all demos ran and none failed, 1 a demo failed, 2 it stopped.
 
-Start a video now, if you can. For every demo:
+## 2. At the board
 
-1. Set the switches SW3 to SW0, SW3 on the left. **A demo starts at once, and also at every switch position on the way.** Let the last one end.
-2. Wait until **both** boards show `READY` as their last line.
-3. Press `r` in PuTTY A once, or BTN0. This is the run that counts, in the files with the highest number.
-4. Wait for both `SAVED` lines and both `READY` lines before you touch the switches again.
+### 2.1 The board
 
-**Note it** in the table means: press `r` once more, write both results into `captures/notes.txt` with the demo number and the time, and go on with the next demo.
+Take a USB keyboard, headphones and an empty or formatted microSD card if you have them. Without them those demos say `SKIP`, and the sound test says `PASS` although nobody heard it. With the power **off**:
 
-| SW3-SW0 | Demo | Do | You see | If not |
-|---|---|---|---|---|
-| 0001 | UART | after "Now type", type in PuTTY A; Esc in PuTTY A ends it | your text comes back through both boards | click into PuTTY A first. Then note it |
-| 0010 | SWD | nothing | ID 0C001001 and the word CLEO | note it |
-| 0011 | hot swap | nothing | five numbered lines, then PASS | note it, with the last numbered line |
-| 0100 | SPI display | look at board B's display, photo `captures/photos/d04_oled.jpg` | HELLO FROM CLEO and three more lines | note it, with a photo |
-| 0101 | all engines | nothing | 8 rounds, PASS | note it |
-| 0110 | I2C, real and emulated | nothing | codec registers, then 25.0 C and 26.5 C | note it, with the last line |
-| 0111 | I2C faults | nothing | five faults, each with what the reader did | note it, with the last fault |
-| 1000 | audio | headphones in the **black** jack J3, on the table first and not on your ears; music source, if any, in the **blue** jack J7; Esc in PuTTY A ends it | 5 seconds of a 1 kHz tone, then the music | black jack, not green? Then note it: PASS or FAIL, and what you heard |
-| 1001 | keyboard | type on the USB keyboard of step 5; Esc on **that** keyboard ends it | the letters on board B's display. No keyboard: SKIP | SKIP with a keyboard: was it plugged in before power? Then note it |
-| 1010 | MDIO | nothing | ID registers 001C and C915 | note it |
-| 1011 | microSD | nothing | last two bytes 55AA. No card: SKIP | SKIP with a card: note it, with its size and maker |
-| 1111 | all, with a table | wait; D1, D8 and D9 do only their automatic part | a line for every demo: PASS or SKIP, no FAIL | note it, with the demos that say FAIL |
+1. **Jumper JP4**, four pins, next to the PROG button: on the **two middle pins**, printed `JTAG`.
+2. Keyboard into the large USB socket **J15** (`USB HOST`), headphones into the **black** socket **J3**, microSD card into its slot. Leave the headphones on the table: the tone may be loud.
+3. 12 V supply into **J21**.
+4. USB cable from the PC into **J12**, printed `PROG`. Not J13.
+5. Power switch **SW8** on. The light **LD16** must come on.
 
-1111 needs no captures: its demos follow each other faster than they can be saved, so most are missed.
-
-## 10. Send back
-
-1. Wait for the last `SAVED` line and both `READY` lines. Then stop the recording with Ctrl-C and close both PuTTY windows.
-2. Write `captures/notes.txt`:
-   - Vivado version and Linux version
-   - what you had: headphones, music source, keyboard, microSD card
-   - every FAIL with both results, the demo number and the time
-   - anything odd
-   - no names, addresses or phone numbers
-3. Check the captures. It takes about a minute per file:
+### 2.2 The cable driver, once per PC
 
 ```sh
-cd ~/JS-PE/fpga
-python3 tools/check_ila.py -j 4 captures/*.csv | tee captures/check_ila.log
+lsusb | grep 0403:6010
 ```
 
-Every line should say `PASS`. In 0100 and in 1000 to 1011 only board B's Cleo works, so the files of board A hold almost nothing and the line says `0 clocks` or a few: that is right. If a line says `FAIL`, send it all the same.
-
-4. Pack:
+One line must appear. No line: another cable (some only charge), another USB socket of the PC, SW8. Vivado does not install its cable driver on Linux by itself. If no board was ever used with this PC:
 
 ```sh
-./run.sh pack
+cd /tools/Xilinx/Vivado/2023.2/data/xicom/cable_drivers/lin64/install_script/install_drivers
+sudo ./install_drivers
 ```
 
-This removes user, machine and folder names and cable numbers from the logs, and everything but the picture from the photos. **A phone stores in every photo where and when it was taken and with which phone**, and the results may become public. By hand the same is:
+Then pull the USB cable out of J12 and plug it in again.
 
-```sh
-exiftool -all= -overwrite_original captures/photos/*.jpg
-```
+### 2.3 Run the script
 
-5. **Upload `cleo_fpga_results.tgz` to the shared folder link you were given. Keep it under 100 MB. Send the video separately as a link.** Videos hold the place too: run `exiftool -all=` on yours first. `./run.sh pack` leaves videos out and stops if the archive is too large.
+1. Unzip `cleo-nexys-remote.zip` into a folder, for example `~/cleo` (no spaces in the path).
+2. Start Vivado, then **Tools → Run Tcl Script**, and choose `run.tcl` in that folder.
+3. Watch the **Tcl Console** at the bottom. The board's display shows the same demo number.
+4. At demo 4 look at the display: it must say `HELLO FROM CLEO`. Take a photo.
+5. At the end come the table and the place of `results.zip`. Send it as in [1.4](#14-send-back); [1.5](#15-if-it-stops) helps if it stops. With two boards, type `set cleo_serial 210276XXXXXX` in the Tcl Console before step 2.
 
-`./run.sh pack` prints a `NOTE` for every capture that is missing. Complete, `captures/` holds:
+If you can, film the board and the screen while it runs, and send the video as a separate link. Photos carry place and time; remove them with `exiftool -all= -overwrite_original *.jpg` (`sudo apt install libimage-exiftool-perl`). Also tell us whether you heard the tone.
 
-| File | From |
+### 2.4 What the demos show
+
+| Demo | You see |
 |---|---|
-| `d00_a.csv` to `d11_a.csv`, `d00_b.csv` to `d11_b.csv`, and the same as `.vcd` | the recording, 48 files; more with `_2`, `_3` |
-| `putty_a.log`, `putty_b.log` | both consoles |
-| `list.log`, `program_a.log`, `program_b.log`, `record_a.log`, `record_b.log` | Vivado; earlier runs have their time in the name |
-| `check_ila.log` | the check of the captures |
-| `notes.txt` | you |
-| `photos/wiring_A.jpg`, `photos/wiring_B.jpg`, `photos/d04_oled.jpg` | you |
+| D0 self-test | `ok` for every wire, `ID 4A10` from both Cleos, `audio codec ... answers`, `Ethernet PHY ... answers` |
+| D1 UART | `Cleo says hello, both ways` |
+| D2 SWD debugger | `DPIDR reads 0C001001` and the word `CLEO` |
+| D3 hot swap | programs are replaced while others run, then `PASS` |
+| D4 SPI display | on the board's display `HELLO FROM CLEO` and `SPI AT 6.25 MHZ` |
+| D5 all engines | `8 rounds`, four protocols at the same time in one Cleo |
+| D6 I2C registers | the real audio chip at `3B`, then `25.0 C` and `26.5 C` from Cleo A as a sensor |
+| D7 I2C faults | five faults and how the reader gets out of each |
+| D8 audio | `took all 20 settings`. In the headphones 5 seconds of a 1 kHz tone (black socket, not the green one) |
+| D9 keyboard | `keyboard ID AB 83`; `SKIP` without a keyboard |
+| D10 MDIO | `ID 001C C915` from the real Ethernet chip |
+| D11 microSD | `CRC-16 good`; `SKIP` without a card |
+
+**Lights:** LD7 pass, LD6 fail, both skip, LD5 running, LD4 clocks good, LD3 to LD0 the demo number in binary.
+
+### 2.5 Play with it
+
+- **By hand:** set SW3 to SW0 to the demo number in binary (SW3 is the 8) and press the middle button **BTNC**. 1111 runs all. CPU RESET starts again with the self-test. While the script runs, switches and BTNC are ignored.
+- **From the Tcl Console**, after the script has run:
+
+```tcl
+cleo_demo 3
+cleo_demo 1
+cleo_say "hello from the keyboard"
+cleo_esc
+cleo_watch 60
+```
+
+- `cleo_demo` starts a demo and prints its text. Demo 1 waits for typing: `cleo_say` sends a text through both Cleos and back, `cleo_esc` ends it. `cleo_watch 60` prints for 60 seconds what comes from the board. In demo 9 you type on the USB keyboard, and its Esc key ends the demo.
+- If you closed Vivado in between: type `set cleo_no_run 1` in the Tcl Console and run `run.tcl` again. Then only the commands are loaded.
+- The design is gone when the board is switched off. Run the script again, or program `cleo.bit` with `cleo.ltx` by hand in the Hardware Manager.
+
+### 2.6 See the design
+
+`cleo_nexys.xpr.zip` from the release page is the Vivado project. Unzip it, then **File → Project → Open**, `cleo_nexys.xpr`, and a double click on **Sources → cleo_nexys_wrapper → cleo_nexys**. The blocks `cleo_a` and `cleo_b` are the chips, `host_a` and `host_b` play the microcontrollers beside them.
+
+- Vivado may say that the output products are not generated. That is right: AMD's generated files may not be passed on.
+- **Do not press Generate Bitstream.** It takes about 15 minutes, and the results then no longer belong to our files.
+
+### 2.7 Optional: the text in PuTTY
+
+The same text comes out of the socket **J13** (`UART`), and you can type there. With one cable, after the script:
+
+1. In Vivado: right click on `localhost` in the Hardware window → **Close Server**.
+2. Move the cable from J12 to J13. The board keeps its design as long as it has its 12 V.
+3. `sudo apt install putty`, then:
+
+```sh
+sudo putty -serial /dev/ttyUSB0 -sercfg 115200,8,n,1,N
+```
+
+Press CPU RESET: the self-test starts again and its text appears. If `/dev/ttyUSB0` does not exist, `ls /dev/serial/by-id/` shows the name; it contains `FT232R`.

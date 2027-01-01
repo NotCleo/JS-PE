@@ -1,6 +1,5 @@
-# Board B, Nexys Video (xc7a200tsbg484-1). Pins checked against digilent/Nexys-Video-Master.xdc by check_pins.py.
-# JA has 200 Ohm series resistors on the board, JB has none. Unused pins get no pull: VADJ_EN and SET_VADJ keep the
-# levels of the board's own resistors (VADJ 1.2 V). The switches and buttons on VADJ are not used.
+# Nexys Video (xc7a200tsbg484-1). Pins checked against digilent/Nexys-Video-Master.xdc by check_pins.py.
+# Unused pins get no pull: VADJ_EN and SET_VADJ keep the levels of the board's own resistors (VADJ 1.2 V).
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]
@@ -19,20 +18,12 @@ set_property -dict {PACKAGE_PIN Y13 IOSTANDARD LVCMOS25} [get_ports {led[7]}]
 set_property -dict {PACKAGE_PIN AA19 IOSTANDARD LVCMOS33} [get_ports uart_rx_out]
 set_property -dict {PACKAGE_PIN V18 IOSTANDARD LVCMOS33} [get_ports uart_tx_in]
 
-# JA: UART A>B, UART B>A, SCL, SDA, CS, MOSI, MISO, SCK
-set_property -dict {PACKAGE_PIN AB22 IOSTANDARD LVCMOS33} [get_ports {pmod[0]}]
-set_property -dict {PACKAGE_PIN AB21 IOSTANDARD LVCMOS33} [get_ports {pmod[1]}]
-set_property -dict {PACKAGE_PIN AB20 IOSTANDARD LVCMOS33} [get_ports {pmod[2]}]
-set_property -dict {PACKAGE_PIN AB18 IOSTANDARD LVCMOS33} [get_ports {pmod[3]}]
-set_property -dict {PACKAGE_PIN Y21 IOSTANDARD LVCMOS33} [get_ports {pmod[4]}]
-set_property -dict {PACKAGE_PIN AA21 IOSTANDARD LVCMOS33} [get_ports {pmod[5]}]
-set_property -dict {PACKAGE_PIN AA20 IOSTANDARD LVCMOS33} [get_ports {pmod[6]}]
-set_property -dict {PACKAGE_PIN AA18 IOSTANDARD LVCMOS33} [get_ports {pmod[7]}]
-# JB: SWCLK, SWDIO, board link A>B, board link B>A
-set_property -dict {PACKAGE_PIN V9 IOSTANDARD LVCMOS33} [get_ports {pmod[8]}]
-set_property -dict {PACKAGE_PIN V8 IOSTANDARD LVCMOS33} [get_ports {pmod[9]}]
-set_property -dict {PACKAGE_PIN V7 IOSTANDARD LVCMOS33} [get_ports peer_in]
-set_property -dict {PACKAGE_PIN W7 IOSTANDARD LVCMOS33} [get_ports peer_out]
+# switches and BTNC: bank 16 at VADJ, 1.2 V by the board's own resistors
+set_property -dict {PACKAGE_PIN E22 IOSTANDARD LVCMOS12} [get_ports {sw[0]}]
+set_property -dict {PACKAGE_PIN F21 IOSTANDARD LVCMOS12} [get_ports {sw[1]}]
+set_property -dict {PACKAGE_PIN G21 IOSTANDARD LVCMOS12} [get_ports {sw[2]}]
+set_property -dict {PACKAGE_PIN G22 IOSTANDARD LVCMOS12} [get_ports {sw[3]}]
+set_property -dict {PACKAGE_PIN B22 IOSTANDARD LVCMOS12} [get_ports btnc]
 
 # OLED
 set_property -dict {PACKAGE_PIN W22 IOSTANDARD LVCMOS33} [get_ports oled_dc]

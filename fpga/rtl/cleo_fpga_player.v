@@ -3,15 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
-// The host of a board: a small microcoded machine that plays the recorded byte streams of host/jspe.py into Cleo's host
-// link, checks every answer, prints to the console and keeps step with the other board. ROM: fpga/tools/gen_rom.py.
+// The host of one Cleo: a small microcoded machine that plays the recorded byte streams of host/jspe.py into Cleo's host
+// link, checks every answer, prints to the console and keeps step with the other host. ROM: fpga/tools/gen_rom.py.
 // Every waiting instruction has a timeout, and a failed check jumps to a fixed vector: it cannot hang with pads driven.
 module cleo_fpga_player #(
     parameter ROLE_B   = 0,
     parameter ROM_FILE = "rom_a.hex",
     parameter ROM_AW   = 14,
     parameter MS_US    = 1000,          // us per "ms" (shorter in simulation only)
-    parameter BUILD_ID = 32'd0,
+    parameter BUILD_ID = 0,
     parameter SIM      = 0
 ) (
     input  wire        clk,
@@ -42,22 +42,25 @@ module cleo_fpga_player #(
     output reg         o_wr,
     output reg  [5:0]  o_pos,
     output reg         o_own,           // 1 = the status driver owns the display
-    // the other board
+    // the other host
     output wire [39:0] p_tx,
     input  wire [39:0] p_rx,
     input  wire        p_up,
     // wires, request, status
-    input  wire [9:0]  wires,           // synchronised levels of the ten Pmod signals
+    input  wire [9:0]  wires,           // synchronised levels of the ten wires
     output reg  [9:0]  wire_low,        // wiring check: pull these low
     input  wire [3:0]  sw,
-    input  wire        btn,             // debounced, one clock
+    input  wire        btn,             // start or repeat, one clock
+    input  wire        remote,          // the script runs the board: no demo waits for a person
     input  wire        freq_ok,
     output reg  [3:0]  demo,
     output reg  [2:0]  state,
-    output reg         wiring_ok,
     output reg         joy_go,          // B: the Joybus console asks 0 identify, 1 state
-    output reg         joy_cmd
+    output reg         joy_cmd,
+    output wire [31:0] res,             // two bits per demo: 0 pass, 1 fail, 2 skip, 3 not run
+    output reg  [3:0]  run              // counts the starts
 );
+  localparam [31:0] ID = BUILD_ID;
   localparam ST_SAFE = 3'd0, ST_FAIL = 3'd4;
   localparam [ROM_AW-1:0] V_FAIL = 2, V_ABORT = 4;    // and 32 + 2 x demo
   localparam OP_SEND = 4'd0, OP_DATA = 4'd1, OP_EXP = 4'd2, OP_GET = 4'd3, OP_WUS = 4'd4, OP_WMS = 4'd5, OP_PUTC = 4'd6,
@@ -79,14 +82,12 @@ module cleo_fpga_player #(
   reg        trapen, uf0, uf1;
   reg [1:0]  result;                    // of the running demo: 0 pass, 1 fail, 2 skip
   reg [1:0]  results [0:15];
-  reg [3:0]  run;
   reg        all;
   reg [7:0]  step;
   reg        aux_cmd;                   // A: ask B to pull its wires low
   reg        aux_use;                   // B: show a value to A instead of the wires
   reg  [7:0] aux_val;
   reg        restart;
-  reg [3:0]  sel_d;
   reg [15:0] f_pc, f_exp, f_got;        // the failed check, for the message
   reg [2:0]  dig;
   reg [31:0] hex;
@@ -113,7 +114,7 @@ module cleo_fpga_player #(
       end
     end
 
-  // the other board's frame: {demo, run, all, wiring, sel48, 0, 0, state, step, aux}
+  // the other host's frame: {demo, run, all, 0, sel48, 0, 0, state, step, aux}
   wire [3:0]  p_demo  = p_rx[39:36];
   wire [3:0]  p_run   = p_rx[35:32];
   wire        p_all   = p_rx[31];
@@ -122,11 +123,11 @@ module cleo_fpga_player #(
   wire [15:0] p_aux   = p_rx[15:0];
   wire [15:0] aux = state == ST_FAIL ? f_pc : aux_cmd ? {6'h20, w} :
                     aux_use ? {8'h40, aux_val} : {6'd0, wires};
-  assign p_tx = {demo, run, all, wiring_ok, sel48, 2'b00, state, step, aux};
+  assign p_tx = {demo, run, all, 1'b0, sel48, 2'b00, state, step, aux};
 
   wire run_eq = p_run == run;
-  wire p_safe = p_state == ST_SAFE;     // the other board stopped, or was reset
-  wire chg    = ROLE_B ? ~run_eq : (restart | sel_d != sw);
+  wire p_safe = p_state == ST_SAFE;     // the other host stopped, or was reset
+  wire chg    = ROLE_B ? ~run_eq : restart;
   wire [15:0] flags = {q_avail[5], 1'b0, q_avail[4], q_avail[3:0], SIM != 0, uf1, uf0, all, freq_ok, chg, run_eq, p_up,
                        tmo};
   wire abort = trapen & (chg | ~p_up | p_safe);
@@ -148,13 +149,19 @@ module cleo_fpga_player #(
       4'd11: taken = results[demo] == ir[1:0];
       4'd12: taken = p_state >= ir[2:0];
       4'd13: taken = result == ir[1:0];
-      4'd14: taken = wiring_ok;
+      4'd14: taken = 1'b0;
       default: taken = p_step >= ir[7:0];
     endcase
 
   assign rec_start = fs == X && ir[15:8] == {OP_CTL, 4'd6};
   wire q_has = q_avail[q_sel];
   integer i;
+  genvar g;
+  generate
+    for (g = 0; g < 16; g = g + 1) begin : g_res
+      assign res[2 * g +: 2] = results[g];
+    end
+  endgenerate
 
   always @(posedge clk)
     if (!rst_n) begin
@@ -179,7 +186,6 @@ module cleo_fpga_player #(
       aux_use <= 1'b0;
       aux_val <= 8'd0;
       restart <= 1'b0;
-      sel_d   <= 4'd0;
       f_pc    <= 16'd0;
       f_exp   <= 16'd0;
       f_got   <= 16'd0;
@@ -204,7 +210,6 @@ module cleo_fpga_player #(
       state   <= ST_SAFE;
       wire_low   <= 10'd0;
       chip_rst_n <= 1'b0;
-      wiring_ok  <= 1'b0;
       joy_go     <= 1'b0;
       joy_cmd    <= 1'b0;
       for (i = 0; i < 16; i = i + 1) results[i] <= 2'd3;
@@ -217,7 +222,6 @@ module cleo_fpga_player #(
       joy_go  <= 1'b0;
       if (o_wr) o_pos <= o_pos + 6'd1;
       if (btn) restart <= 1'b1;
-      if (!p_up) wiring_ok <= 1'b0;
       // B pulls the wires A asks for while it runs the wiring check
       if (ROLE_B) wire_low <= p_up && uf1 && p_aux[15] ? p_aux[9:0] : 10'd0;
       if (tm != 16'd0 && (ir[15:12] == OP_WUS ? t_us : t_ms)) tm <= tm - 16'd1;
@@ -298,7 +302,7 @@ module cleo_fpga_player #(
                   4'd3: begin hex <= {f_got, 16'd0};    dig <= 3'd4; end
                   4'd4: begin hex <= {6'd0, p_aux[9:0], 16'd0}; dig <= 3'd4; end
                   4'd5: begin hex <= {6'd0, wires, 16'd0};      dig <= 3'd4; end
-                  4'd6: begin hex <= {BUILD_ID[27:0], 4'd0}; dig <= 3'd7; end
+                  4'd6: begin hex <= {ID[27:0], 4'd0}; dig <= 3'd7; end
                   4'd7: begin hex <= {p_aux, 16'd0};    dig <= 3'd4; end
                   4'd8: begin                           // demo number, two decimal digits
                     hex <= {3'd0, demo > 4'd9, demo > 4'd9 ? demo - 4'd10 : demo, 24'd0};
@@ -350,7 +354,7 @@ module cleo_fpga_player #(
                 4'd5: state <= ir[2:0];
                 4'd6: begin                             // a new run
                   run     <= ROLE_B ? p_run : run + 4'd1;
-                  all     <= ROLE_B ? p_all : uf0;
+                  all     <= ROLE_B ? p_all : uf0 | remote;
                   if (ROLE_B) demo <= p_demo;
                   step    <= 8'd0;
                   result  <= 2'd0;
@@ -370,7 +374,6 @@ module cleo_fpga_player #(
                   if (ir[1]) uf1 <= ir[0];
                   else uf0 <= ir[0];
                 end
-                4'd11: wiring_ok <= ir[0] & p_up;
                 4'd12: q_flush <= 1'b1;
                 4'd13: begin
                   o_pos <= ir[5:0];
@@ -379,7 +382,6 @@ module cleo_fpga_player #(
                 4'd14:                                  // demo number: from the switches, the next one, or fixed
                   if (ir[5:4] == 2'd0) begin
                     demo    <= sw;
-                    sel_d   <= sw;
                     restart <= 1'b0;
                   end else if (ir[5:4] == 2'd1) demo <= demo + 4'd1;
                   else demo <= ir[3:0];
@@ -434,7 +436,7 @@ module cleo_fpga_player #(
         f_got <= {8'd0, q_err_code};
         fs    <= J3;
       end
-      if (abort) begin                  // the request changed or the other board went silent
+      if (abort) begin                  // the request changed or the other host went silent
         trapen <= 1'b0;
         pc     <= V_ABORT;
         fs     <= F_A;

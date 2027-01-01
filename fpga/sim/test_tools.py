@@ -1,181 +1,297 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tests of the scripts around the boards, without Vivado: board.tcl against a stand-in for the hardware commands,
-# run.sh with a stand-in for Vivado, check_ila.py on a CSV in Vivado's layout and with planted errors, redact.py on a made-up log.
+# Tests of the scripts around the board, without Vivado and without a board: run.tcl against a stand-in for the hardware
+# commands, check_ila.py on a CSV in Vivado's layout and with planted errors, redact.py on a made-up log.
 # usage: test_tools.py <capture.hex of a simulation>
+import getpass
+import io
 import os
-import shutil
+import re
 import socket
 import subprocess
 import sys
 import tempfile
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(R, "tools"))
 import check_ila                                                 # noqa: E402
 import redact                                                    # noqa: E402
 
+# The stand-in: cables, one text per demo, a 64 KB ring, registers, two ILAs that must be armed before a demo starts.
+# CABLES: serial number, then the part behind it, "busy" or "off"
 STUB = r'''
-set TEST 1
-set PAUSE 10
-proc noise {args} {}
-foreach p {open_hw_manager connect_hw_server open_hw_target close_hw_target current_hw_device refresh_hw_device
-           program_hw_devices set_property run_hw_ila wait_on_hw_ila} { interp alias {} $p {} noise }
-set now ""
-proc current_hw_target {t} { set ::now $t }
-proc get_hw_targets {args} { return {localhost:3121/xilinx_tcf/Digilent/AAA localhost:3121/xilinx_tcf/Digilent/BBB} }
-proc get_hw_devices {args} { if {[string match *AAA $::now]} { return xc7a200t_0 } else { return xc7a100t_0 } }
-proc get_property {p d} { return [expr {$p eq "PART" ? [string range $d 0 end-2] : 1}] }
-set opens 0
-if {[info exists ::env(BUSY)]} {                                  # the first BUSY looks find every cable busy
-  proc open_hw_target {args} { incr ::opens; if {$::opens <= $::env(BUSY) && $args eq ""} { error "ERROR: in use by another program" } }
-  proc get_property {p d} {
-    if {$p eq "IS_OPENED"} { return [expr {$::opens > $::env(BUSY)}] }
-    return [expr {$p eq "PART" ? [string range $d 0 end-2] : 1}]
-  }
+proc on {n} { return [info exists ::env($n)] }
+namespace eval rdi {}
+set rdi::mode [expr {[on GUI] ? "gui" : "batch"}]
+set argv [expr {[on SERIAL] ? $env(SERIAL) : ""}]
+rename source source_
+proc source {args} { uplevel 1 [list source_ [lindex $args end]] }
+foreach p {open_hw_manager close_hw_target current_hw_device refresh_hw_device disconnect_hw_server wait_on_hw_ila set_property} { proc $p {args} {} }
+proc current_hw_server {args} {}
+proc socket {args} { if {[on DEADPORT]} { return [open "|sleep 20" r+] }; error "connection refused" }
+proc connect_hw_server {args} { if {[on NOSERVER]} { error "failed due to earlier errors" }; return localhost:3121 }
+array set cables [expr {[on CABLES] ? $env(CABLES) : "210276ABCDEF xc7a200t"}]
+proc get_hw_targets {args} { set l {}; foreach c [lsort [array names ::cables]] { lappend l localhost:3121/xilinx_tcf/Digilent/$c }; return $l }
+proc current_hw_target {args} { if {[lindex $args 0] ne "-quiet"} { set ::target [lindex [split $args /] end] }; return localhost:3121/xilinx_tcf/Digilent/$::target }
+proc open_hw_target {t} {
+  if {$::cables($::target) eq "busy"} { error "failed due to earlier errors" }
+  if {[on SERIAL] && $::target ne $::env(SERIAL)} { puts "STAND-IN: another cable was opened" }
 }
-if {[info exists ::env(NOSTART)]} {                               # the board of this kind does not start
-  proc program_hw_devices {d} { if {[string match $::env(NOSTART) $d]} { error "End of startup status: LOW" } }
+proc get_hw_devices {args} { return [expr {$::cables($::target) eq "off" ? "" : "$::cables($::target)_0"}] }
+proc get_property {p o} {
+  if {$p eq "PART"} { return [string range $o 0 end-2] }
+  if {$p eq "DATA"} { return $::data }
+  error "stand-in: property $p"
 }
-if {[info exists ::env(DARK)]} {                                  # programmed, but DONE stays 0
-  proc get_property {p d} { return [expr {$p eq "PART" ? [string range $d 0 end-2] : [string match *DONE* $p] ? 0 : 1}] }
-}
-proc get_hw_ilas {args} { return hw_ila_1 }
-proc get_hw_probes {args} { return p }
-set saves 0
-proc upload_hw_ila_data {args} { if {[incr ::saves] > 2} { error "stub: enough" }; return data }
+proc program_hw_devices {d} { if {[on NOSTART]} { error "End of startup status: LOW" }; puts "STAND-IN programmed $::target" }
+proc get_hw_axis {args} { return [expr {[on NOCORE] ? "" : "hw_axi_1"}] }
+proc get_hw_ilas {args} { return [expr {[on NOILA] ? "" : [string match *ila_a* $args] ? "ila_a" : "ila_b"}] }
+proc get_hw_probes {args} { return $args }
+array set armed {ila_a 0 ila_b 0}
+proc run_hw_ila {args} { set ::armed([lindex $args end]) 1 }
+proc upload_hw_ila_data {i} { set ::armed($i) 0; return $i }
 proc write_hw_ila_data {args} {
-  if {[lsearch $args -csv_file] >= 0} { file copy -force $::csv [lindex $args end-1] } else { close [open [lindex $args end-1] w] }
+  set f [lindex $args end-1]
+  file copy -force [lindex $args end][file extension $f] $f
+}
+set all [string repeat "earlier text\r\n" 4680]                   ;# the ring wraps after the first lines
+set run 1
+set state 3
+set k 0
+set starts -1
+set res 0xFFFFFFFF
+proc byte {a} {                                                   ;# the newest character at this place in the ring
+  set p [expr {([string length $::all] - 1 - $a) / 65536 * 65536 + $a}]
+  return [expr {$p < [string length $::all] && $a < [string length $::all] ? [scan [string index $::all $p] %c] : 0}]
+}
+proc word {a} {
+  if {[on UNPLUGGED] && $::starts == 2} { return 00000000 }
+  switch [format %X $a] {
+    10000 { return 434C4531 } 10004 { return 00ABCDEF } 10008 { return [format %08X [string length $::all]] }
+    1000C { return [format %08X [expr {$::run % 16 << 12 | $::state << 16 | $::state << 20 | 3 << 24 | $::k << 8}]] }
+    10010 { return [format %08X $::res] }
+  }
+  if {$a >= 0x10000} { return 00000000 }
+  return [format %02X%02X%02X%02X [byte [expr {$a + 3}]] [byte [expr {$a + 2}]] [byte [expr {$a + 1}]] [byte $a]]
+}
+proc create_hw_axi_txn {args} {
+  set i [lsearch $args -type]
+  set ::t [list [lindex $args $i+1] [expr {"0x[lindex $args [lsearch $args -address]+1]"}] [lindex $args [lsearch $args -len]+1]]
+  set d [lsearch $args -data]
+  if {$d >= 0} { lappend ::t [lindex $args $d+1] }
+}
+proc get_hw_axi_txns {n} { return $n }
+set remote 0
+proc run_hw_axi {args} {
+  lassign $::t type a n d
+  if {$type eq "read"} {
+    if {$a % 1024 + 4 * $n > 1024 || $n > 256} { puts "STAND-IN: burst too long" }
+    set w {}
+    for {set i 0} {$i < $n} {incr i} { lappend w [word [expr {$a + 4 * $i}]] }
+    if {![on UPWARDS]} { set w [lreverse $w] }
+    set ::data [join $w ""]
+    return
+  }
+  scan $d %x v
+  if {$a == 0x10014 && ($v & 0x40)} { set ::remote 0 }
+  if {$a == 0x10014 && ($v & 0x20)} { set ::remote 1 }
+  if {$a == 0x10014 && ($v & 0x10)} {
+    incr ::starts
+    incr ::run
+    set ::k [expr {$v & 15}]
+    set n [format %02d $::k]
+    if {!$::remote} { puts "STAND-IN: demo $::k waits for a person" }
+    if {!$::armed(ila_a) || !$::armed(ila_b)} { puts "STAND-IN: demo $::k started before the ILAs were armed" }
+    if {[on HANG] && $::starts == 2} { set ::state 2; append ::all "\[D02\] text\r\n  last words\r\n"; return }
+    if {[on RESTART] && $::starts == 2} { set ::all "" }
+    set v [expr {$::k == 9 || $::k == 11 ? 2 : $::k == 5 && [on BAD] ? 1 : 0}]
+    append ::all "\[D$n\] text\r\n" [expr {$::k == 3 && [on LOSS] ? "[string repeat x 70000]\r\n" : ""}]
+    if {$v == 1} { append ::all "\r\n  CHECK FAILED at 0123, expected 0041, got 0042\r\n" }
+    append ::all "\[D$n\] [lindex {PASS FAIL SKIP} $v]\r\n"
+    if {[on LIAR] && $::k == 6} { set v 1 }
+    set ::res [expr {$::res & ~(3 << 2 * $::k) | $v << 2 * $::k}]
+    set ::state 3
+  }
+  if {$a == 0x10400} { append ::all [expr {$v == 13 ? "\r\n" : [format %c $v]}] }
 }
 '''
 
 
-def tcl(d, csv, args):
-    s = 'set csv {%s}\n%s\nsource {%s}\nif {[catch {main {%s}} e]} { puts "ERROR $e" }\n' % (
-        csv, STUB, os.path.join(R, "vivado", "board.tcl"), args)
-    return subprocess.run(["tclsh"], input=s, capture_output=True, text=True, cwd=d).stdout
+def check_csv(path, words, side="a"):
+    # one column per probe, the numbers in the formats Vivado uses
+    with open(path, "w") as f:
+        names = [("time", "[31:0]", 48, 32), ("demo", "[3:0]", 44, 4), ("state", "[2:0]", 0, 0), ("fill", "", 41, 1), ("rst_n", "", 40, 1),
+                 ("ui_in", "[7:0]", 0, 8), ("uio_in", "[7:0]", 8, 8), ("uo_out", "[7:0]", 16, 8), ("uio_out", "[7:0]", 24, 8),
+                 ("uio_oe", "[7:0]", 32, 8)]
+        f.write("Sample in Buffer,Sample in Window,TRIGGER,%s,cleo_nexys_i/%s_valid,cleo_nexys_i/%s_trig\n" % (
+            ",".join("cleo_nexys_i/%s_%s%s" % (side, n, w) for n, w, _, _ in names), side, side))
+        f.write("Radix - UNSIGNED,UNSIGNED,UNSIGNED,%s,HEX,HEX\n" % ",".join("HEX" for _ in names))
+        for i, w in enumerate(words):
+            f.write("%d,%d,%d,%s,1,%d\n" % (i, i, i == 0, ",".join("%0*x" % (max(1, b // 4), w >> s & (1 << b) - 1) for _, _, s, b in names), i == 0))
+    return path
 
 
-def run_sh(top, csv, demo):
-    d = os.path.join(top, "fpga")
-    shutil.copytree(R, d, ignore=shutil.ignore_patterns("bits", "captures", "constr", "rtl", "sim", "formal"))
-    for n in ("bin", "bits", "ports"):
-        os.mkdir(os.path.join(d, n))
-    for n in ("arty.bit", "arty.ltx", "nexys_video.bit", "nexys_video.ltx"):
-        with open(os.path.join(d, "bits", n), "w") as f:
-            f.write(n)
-    with open(d + "/SHA256SUMS", "w") as f:
-        f.write(subprocess.run("sha256sum *", shell=True, cwd=d + "/bits", capture_output=True, text=True).stdout)
-    for n in ("usb-Digilent_Digilent_USB_Device_AAA-if01-port0", "usb-Digilent_Digilent_USB_Device_BBB-if01-port0",
-              "usb-FTDI_FT232R_USB_UART_X-if00-port0"):
-        open(os.path.join(d, "ports", n), "w").close()
-    # stands for vivado -mode batch -nojournal -log <log> -source <script> -tclargs <arguments>
-    with open(d + "/bin/vivado_lab", "w") as f:
-        f.write('#!/bin/bash\nlog=$5; src=$7; shift 8\n{ cat "%s/stub.tcl"; echo "source {$src}"; echo "if {[catch {main {$*}} e]} {"\n'
-                'echo \'puts [expr {[string match ERROR* $e] ? $e : "ERROR: $e"}]; exit 1 }\'; } | tclsh 2>&1 | tee "$log"\n'
-                'exit ${PIPESTATUS[1]}\n' % d)
-    with open(d + "/stub.tcl", "w") as f:
-        f.write("set csv {%s}\n%s" % (csv, STUB))
-    os.chmod(d + "/bin/vivado_lab", 0o755)
-    srv = socket.socket()                                        # where hw_server would listen
-    srv.bind(("localhost", 0))
-    srv.listen(50)
+OURS = (socket.gethostname(), getpass.getuser(), "210276", "4711")
+SKIPS = {9: "SKIP", 11: "SKIP"}
 
-    def run(*a, **e):
-        env = dict(os.environ, PATH=d + "/bin:" + os.environ["PATH"], HW_PORT=str(srv.getsockname()[1]), SERIAL_DIR=d + "/ports", **e)
-        r = subprocess.run(["bash", d + "/run.sh", *a], capture_output=True, text=True, env=env, timeout=60)
-        return r.returncode, r.stdout + r.stderr
 
-    c, t = run("list")
-    assert c == 0 and "CONSOLE A  %s/ports/usb-Digilent_Digilent_USB_Device_BBB" % d in t and "FT232R" in t, t
-    c, t = run("program")
-    assert c == 0 and t.count("PROGRAMMED DONE=1") == 2 and "Both boards" in t, t
-    c, t = run("program", BUSY="3")                              # busy at first, then free
-    assert c == 0 and "looking again" in t and t.count("PROGRAMMED DONE=1") == 2, t
-    c, t = run("program", BUSY="999")
-    assert c == 1 and "in use by another program" in t and "BOARD B" not in t, t
-    c, t = run("program", NOSTART="xc7a100t*")
-    assert c == 1 and "ERROR: End of startup status: LOW" in t and "board B was left alone" in t and "BOARD B" not in t, t
-    c, t = run("program", NOSTART="xc7a200t*")
-    assert c == 1 and t.count("PROGRAMMED DONE=1") == 1 and "board B was not programmed" in t, t
-    c, t = run("program", DARK="1")
-    assert c == 1 and "PROGRAMMED DONE=0" in t and "BOARD B" not in t, t
-    c, t = run("program", "BBB", "WRONG")
-    assert c == 1 and "BOARD A" in t and "0 cables fit" in t, t
-    c, t = run("record", "BBB", "AAA")                           # the stand-in ends after two captures per board
-    assert t.index("READY board A") < t.index("BOARD B") and t.count("SAVED") == 4, t
-    assert "d%02d_a_2.csv" % demo in os.listdir(d + "/captures"), os.listdir(d + "/captures")
-    c, t = run("record", "WRONG", "AAA")
-    assert c == 1 and "board A does not record" in t and "BOARD B" not in t, t
-    os.remove(d + "/bits/arty.ltx")
-    c, t = run("program")
-    assert c == 1 and "missing or damaged" in t and "BOARD" not in t, t
+def packed(name, z, want):
+    # the zip file: every file is there, the results are right, and no name is in it, also not inside the .ila files
+    bad = []
+    with zipfile.ZipFile(z) as f:
+        b = {x: f.read(x) for x in f.namelist()}
+    t = {x[8:]: y.decode() for x, y in b.items() if x.endswith(".txt")}
+    for x in [x for x in b if x.endswith(".ila")]:
+        with zipfile.ZipFile(io.BytesIO(b[x])) as f:
+            y = {n: f.read(n) for n in f.namelist()}
+        b.update({x + "/" + n: v for n, v in y.items()})
+        if len(y) != 2 or len(y["hw.xml"]) != len(ILA) or not y["hw.xml"].startswith(b"<t name="):
+            bad.append("%s is broken" % x)
+    for x in OURS:
+        if x not in ("user", "host", "root"):
+            bad += ["%s is in %s" % (x, n) for n, v in b.items() if x.encode().lower() in v.lower()]
+    for e in ("csv", "vcd", "ila"):
+        have = sorted(x for x in b if x.endswith("." + e) and ".ila/" not in x)
+        if have != ["results/demo%02d_%s.%s" % (k, c, e) for k in range(want) for c in "ab"]:
+            bad.append("%d .%s files" % (len(have), e))
+    if "results/vivado.log" not in b or "results/console.txt" not in b or len(t["results.txt"].splitlines()) < 14:
+        bad.append("files are missing: %s" % sorted(b))
+    res = dict(re.findall(r"^D(\d+) +\w.*? +(PASS|FAIL|SKIP|not run) ", t["results.txt"], re.M))
+    exp = {str(k): SKIPS.get(k, "PASS") if k < want else "not run" for k in range(12)}
+    exp.update({"hang": {"2": "FAIL"}, "fail": {"5": "FAIL"}, "liar": {"6": "FAIL"}}.get(name, {}))
+    if res != exp:
+        bad.append("results: %s" % t["results.txt"])
+    con = [x for x in t["console.txt"].splitlines() if re.match(r"\[D\d\d\] [A-Z]", x)]
+    if name not in ("hang", "fail", "unplugged") and con[-want:] != ["[D%02d] %s" % (k, SKIPS.get(k, "PASS")) for k in range(want)]:
+        bad.append("console: %s" % con)
+    return bad
 
-    cap = d + "/captures"
-    with open(cap + "/notes.txt", "w") as f:
-        f.write("read /home/someone/x\n")
-    open(cap + "/big.mp4", "w").close()
-    c, t = run("pack")
-    assert c == 0 and "NOTE left out" in t and "NOTE no capture" in t and "send: " in t, t
-    t = subprocess.run(["tar", "-tzf", d + "/cleo_fpga_results.tgz"], capture_output=True, text=True).stdout
-    assert "notes.txt" in t and "big.mp4" not in t, t
-    assert "someone" not in open(cap + "/notes.txt").read()
-    os.mkdir(cap + "/photos")
-    open(cap + "/photos/wiring_A.jpg", "w").close()
-    with open(d + "/bin/exiftool", "w") as f:
-        f.write('#!/bin/bash\necho "$*" > "%s/exif.txt"\n' % d)
-    os.chmod(d + "/bin/exiftool", 0o755)
-    c, t = run("pack")
-    assert c == 0 and "-all=" in open(d + "/exif.txt").read() and "wiring_A.jpg" in open(d + "/exif.txt").read(), t
-    print("PASS run.sh: list, busy cable, board that fails, DONE=0, record, damaged file, pack")
+
+ILA = "<t name='localhost:3121/xilinx_tcf/Digilent/210276ABCDEF' host='%s' dir='%s'/>" % (socket.gethostname(), os.path.expanduser("~"))
+
+
+def board(top, words):
+    def one(job):
+        name, flags, code, want, texts = job
+        flags = dict(flags)
+        d = os.path.join(top, name, "with a space") if name == "good" else os.path.join(top, name)
+        os.makedirs(d)
+        for n in ("cleo.bit", "cleo.ltx", "README.txt"):
+            open(os.path.join(d, n), "w").write(n)
+        src = open(os.path.join(R, "vivado", "run.tcl")).read()
+        for a, b in {"hang": [("$run $k 45", "$run $k 2")], "toobig": [("limit 100", "limit 0")]}.get(name, []):
+            assert a in src
+            src = src.replace(a, b)
+        open(os.path.join(d, "run.tcl"), "w").write(src)
+        open(os.path.join(d, "SHA256SUMS"), "w").write(subprocess.run(
+            ["sha256sum", "run.tcl", "cleo.bit", "cleo.ltx", "README.txt"], cwd=d, capture_output=True, text=True).stdout)
+        if name == "damaged":
+            open(os.path.join(d, "cleo.bit"), "a").write("x")
+        if name == "missing":
+            os.remove(os.path.join(d, "cleo.ltx"))
+        if name == "again":
+            os.makedirs(os.path.join(d, "results"))
+            open(os.path.join(d, "results", "old"), "w").close()
+        for c in "ab":
+            p = os.path.join(d, "ila_" + c)
+            check_csv(p + ".csv", words[c], c)
+            open(p + ".vcd", "w").write("$date %s $end\n" % socket.gethostname())
+            with zipfile.ZipFile(p + ".ila", "w") as f:
+                f.writestr("hw.xml", ILA)
+                f.write(p + ".csv", "waveform.csv")
+        open(os.path.join(d, "vivado.log"), "w").write(
+            "# Running On: %s, OS: Linux\n# Process ID: 4711\n# Command line: vivado -source run.tcl\nopen %s/x and %s/y by %s, cable Digilent/210276ABCDEF\n"
+            % (socket.gethostname(), os.path.expanduser("~"), d, getpass.getuser()))
+        s = STUB + ("set cleo_no_run 1\n" if name == "commands" else "") + "source run.tcl\n"
+        if name == "commands":
+            s += "cleo_say hello\ncleo_esc\ncleo_watch 1\nif {[catch {cleo_demo 99} e]} { puts $e }\n"
+        open(os.path.join(d, "stub.tcl"), "w").write(s)
+        before = set(os.listdir(d))
+        r = subprocess.run(["tclsh", "stub.tcl"], cwd=d, capture_output=True, text=True, timeout=200, stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, **flags))
+        t = r.stdout + r.stderr
+        bad = ["missing: " + x for x in texts if x not in t] + (["exit code %d" % r.returncode] if r.returncode != code else [])
+        bad += [x for x in t.splitlines() if "STAND-IN:" in x or "while executing" in x or "unexpected" in x]
+        new = set(os.listdir(d)) - before
+        exp = {"commands": set(), "toobig": {"results"}, "again": {"results.zip", "results_old_1"}}.get(name, {"results", "results.zip"})
+        if new != exp:
+            bad.append("new files: %s" % sorted(new))
+        if "programmed" in t and want is None and name not in ("nostart", "noila", "nocore", "toobig", "commands"):
+            bad.append("a board was programmed")
+        z = os.path.join(d, "results.zip")
+        if os.path.exists(z):
+            bad += packed(name, z, want or 0)
+        return name, bad, t
+
+    two = "210276AAAAAA xc7a200t 210276BBBBBB xc7a200t 210319CCCCCC xc7a35t"
+    none = "no xc7a200t found"
+    jobs = [("good", {}, 0, 12, ["demo 11 of 11", "not seen: remote run", "not heard: remote run", "the file to send back: "]),
+            ("upwards", {"UPWARDS": "1"}, 0, 12, []), ("gui", {"GUI": "1"}, 0, 12, ["look at the small display", "please listen yourself"]),
+            ("loss", {"LOSS": "1"}, 0, 12, ["characters lost"]), ("again", {}, 0, 12, ["are now results_old_1"]),
+            ("restart", {"RESTART": "1"}, 0, 12, ["started again"]),
+            ("fail", {"BAD": "1"}, 1, 12, ["CHECK FAILED at 0123, expected 0041, got 0042"]),
+            ("liar", {"LIAR": "1"}, 1, 12, ["the result register says FAIL, the text says PASS"]),
+            ("hang", {"HANG": "1"}, 2, 3, ["demo 2 did not end", "the last it said: last words"]),
+            ("unplugged", {"UNPLUGGED": "1"}, 2, 2, ["the connection to the FPGA is gone"]),
+            ("toobig", {}, 2, None, ["more than the 0 MB"]),
+            ("commands", {"GUI": "1"}, 0, None, ["hello", "numbers 0 to 11"]),
+            ("nocable", {"CABLES": ""}, 2, None, [none + ": there is no JTAG cable"]),
+            ("noserver", {"NOSERVER": "1"}, 2, None, ["hw_server does not start"]),
+            ("deadport", {"DEADPORT": "1"}, 2, None, ["port 3121 of this machine is taken"]),
+            ("busy", {"CABLES": "210276ABCDEF busy"}, 2, None, [none + ", but 1 of the cables cannot be opened"]),
+            ("dark", {"CABLES": "210276ABCDEF off"}, 2, None, ["no FPGA answers", none]),
+            ("wrong", {"CABLES": "210319ABCDEF xc7a100t"}, 2, None, ["210319ABCDEF  xc7a100t", none]),
+            ("two", {"CABLES": two}, 2, None, ["2 boards with an xc7a200t found", "-tclargs 210276AAAAAA", "xc7a35t"]),
+            ("maybe", {"CABLES": "210276ABCDEF xc7a200t 210276BBBBBB busy"}, 2, None, ["not sure that this is the right board"]),
+            ("named", {"CABLES": two, "SERIAL": "210276BBBBBB"}, 0, 12, ["programmed 210276BBBBBB"]),
+            ("unknown", {"CABLES": two, "SERIAL": "210276DDDDDD"}, 2, None, ["no cable has the serial number 210276DDDDDD"]),
+            ("nostart", {"NOSTART": "1"}, 2, None, ["programming failed"]), ("noila", {"NOILA": "1"}, 2, None, ["no ILA found"]),
+            ("nocore", {"NOCORE": "1"}, 2, None, ["console over JTAG does not answer"]),
+            ("damaged", {}, 2, None, ["cleo.bit is damaged"]), ("missing", {}, 2, None, ["cleo.ltx is missing"])]
+    fails = 0
+    with ThreadPoolExecutor(8) as ex:
+        for name, bad, t in ex.map(one, jobs):
+            print("%s run.tcl: %s" % ("FAIL" if bad else "PASS", name))
+            if bad:
+                fails += 1
+                print("\n".join(["     " + str(x) for x in bad] + ["     | " + x for x in t.splitlines()[-25:]]))
+    return fails
 
 
 def main(cap):
-    words = open(cap).read().split()
+    words = [int(x, 16) for x in open(cap).read().split()]
     with tempfile.TemporaryDirectory() as d:
-        def path(n, ws):
-            p = os.path.join(d, n)
-            with open(p, "w") as f:
-                f.write("Sample in Buffer,Sample in Window,TRIGGER,u_core/ila_data[79:0],u_core/ila_trig,u_core/ila_valid\n"
-                        "Radix - UNSIGNED,UNSIGNED,UNSIGNED,HEX,HEX,HEX\n")
-                f.writelines("%d,%d,%d,%s,%d,1\n" % (i, i, i == 0, w, i == 0) for i, w in enumerate(ws))
-            return p
-        end = "%020x" % (int(words[-1], 16) + (1 << 48) | 1 << 41)    # fill samples follow the demo
-        good = path("good.csv", words + [end])
-        r = check_ila.check(good)
+        def chk(ws, limit=0):
+            return check_ila.check((check_csv(os.path.join(d, "x.csv"), ws), limit))
+        end = words[-1] + (1 << 48) | 1 << 41                    # fill samples follow the demo
+        r = chk(words + [end])
         assert r[1], r
-        two = check_ila.check(path("two.csv", words[:500] + words))          # the buffer of a stopped demo and the next
-        assert two[1] and "500 samples" in two[2], two
+        r = chk(words[:500] + words)                             # the buffer of a stopped demo and the next
+        assert r[1] and "500 samples" in r[2], r
+        r = chk(words, 5000)
+        assert r[1] and "in 5000 clocks" in r[2] and "the first" in r[2], r
         k = len(words) // 2
         for bit in (16, 24, 32, 0):                              # an output bit, or an input bit that Cleo reacts to
             ws = list(words)
-            for i in range(k, len(ws) if bit == 0 else k + 1):
-                ws[i] = "%020x" % (int(ws[i], 16) ^ 1 << (3 if bit == 0 else bit))
-            assert not check_ila.check(path("bad.csv", ws))[1], "planted error in bit %d not found" % bit
-        print("PASS check_ila: CSV read, 4 planted errors found")
-
-        for n in ("arty", "nexys_video"):
-            for e in ("bit", "ltx"):
-                open(os.path.join(d, n + "." + e), "w").close()
-        demo = check_ila.fields(int(words[0], 16))[1]
-        t = tcl(d, good, "list")
-        assert "CABLE AAA  xc7a200t" in t and "CABLE BBB  xc7a100t" in t, t
-        t = tcl(d, good, "program a " + d)
-        assert "BOARD A arty, cable BBB" in t and "PROGRAMMED DONE=1" in t, t
-        t = tcl(d, good, "record b %s %s/out" % (d, d))
-        assert "BOARD B nexys_video, cable AAA" in t and t.count("SAVED") == 2 and "stub: enough" in t, t
-        assert sorted(os.listdir(d + "/out")) == ["d%02d_b%s" % (demo, x) for x in (".csv", ".vcd", "_2.csv", "_2.vcd")], \
-            os.listdir(d + "/out")                               # the second run does not replace the first
-        t = tcl(d, good, "program a %s ZZZ" % d)
-        assert "0 cables fit" in t and "no cable" in t, t
-        print("PASS board.tcl: list, program, record, no overwriting, wrong serial")
-        run_sh(d, good, demo)
-
-    s = "# Process ID: 77\n# Log file: /home/someone/x/a.log\n| Host         : box running 64-bit\nWNS 0.5\n" \
-        "read /home/someone/x/src/a.v\nlocalhost:3121/xilinx_tcf/Digilent/210319ABCDEFA\n"
-    t = redact.clean(s)
-    assert "someone" not in t and "box" not in t and "77" not in t and "210319" not in t and "WNS 0.5" in t, t
-    print("PASS redact")
+            n = k
+            if bit == 0:                                         # the clock input of the host link, for one sample
+                n, bit = next(((i, b) for i in range(k, len(ws) - 1) for b in range(16) if (ws[i] ^ ws[i - 1]) >> b & 1), (k, 0))
+            ws[n] ^= 1 << bit
+            r = chk(ws)
+            assert not r[1], (bit, r)
+        open(os.path.join(d, "x.csv"), "w").write("a,b\n1,2\n")
+        r = check_ila.check((os.path.join(d, "x.csv"), 0))
+        assert not r[1] and "cannot be read" in r[2], r
+        print("PASS check_ila.py: fill, two demos, limit, planted errors, wrong file")
+        log = "# Host        : somehost running\n# Process ID: 1\nread /home/someone/x\ncable Digilent/210276ABCDEF\n"
+        s = redact.clean(log)
+        assert not any(x in s for x in ("somehost", "someone", "210276")), s
+        print("PASS redact.py")
+        n = next((i for i, w in enumerate(words) if i > 200 and w >> 40 & 1), 200)
+        bad = board(d, {"a": words[:n + 300] + [words[n + 299] + (1 << 48) | 1 << 41], "b": words[:n + 200]})
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    sys.exit(main(sys.argv[1]))

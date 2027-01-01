@@ -35,7 +35,7 @@ module cleo_fpga_parts #(
     inout  wire       eth_mdio,
     output reg        eth_rst_n,
     // microSD
-    output wire       sd_clk, sd_cmd, sd_cs, sd_reset,
+    output wire       sd_sck, sd_cmd, sd_cs, sd_reset,
     input  wire       sd_d0
 );
   wire en      = rst_n & link_up;
@@ -57,7 +57,7 @@ module cleo_fpga_parts #(
   assign dev_ui6  = ac_adc;
   assign eth_mdc  = r_phy ? pad[4] : 1'b0;
   assign eth_mdio = r_phy & uio_oe[5] ? uio_out[5] : 1'bz;
-  assign sd_clk   = r_sd ? pad[3] : 1'bz;
+  assign sd_sck   = r_sd ? pad[3] : 1'bz;
   assign sd_cmd   = r_sd ? pad[1] : 1'bz;
   assign sd_cs    = r_sd ? pad[0] : 1'bz;
   assign sd_reset = ~r_sd;              // 0 = the slot has power

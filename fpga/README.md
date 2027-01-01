@@ -1,64 +1,54 @@
-# Cleo on two FPGA boards: a functional prototype, not the chip
+# Two Cleos on one FPGA board: a functional prototype, not the chip
 
-[Root README](../README.md) · [Steps at the boards](steps.md) · [Verification](../docs/08_verification.md) · [Limits](../docs/17_limits.md)
+[Root README](../README.md) · [Steps at the board](steps.md) · [Design note](../docs/spec/fpga_one_board_design.md) · [Verification](../docs/08_verification.md) · [Limits](../docs/17_limits.md)
 
-- Two Digilent boards run Cleo's own RTL and talk to each other over 12 signal wires and 2 ground wires. Each side checks the other.
+- One Digilent Nexys Video runs Cleo's own RTL twice. The two Cleos talk to each other and to the real parts of the board, and each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
 - [src/](../src), the assembler, the simulator and the protocol programs are used as they are. Only the memory macro has a stand-in.
-- Status: built, and every demo passes in a simulation of both boards. **Nothing here has run on hardware yet**; the results come back by [steps.md](steps.md).
-
-| | Board A | Board B |
-|---|---|---|
-| Board | Digilent Arty A7-100T | Digilent Nexys Video |
-| FPGA | xc7a100ticsg324-1L | xc7a200tsbg484-1 |
-| Contents | Cleo, host player, console, ILA | Cleo, host player, partner parts, ILA |
-| Chooses the demo | 4 switches | follows board A |
-| Status | LEDs, PuTTY | OLED, LEDs, its own USB-UART |
+- Status: built in Vivado with timing met, and every demo passes in simulation. **Nothing here has run on hardware yet**; the results come back by [steps.md](steps.md).
+- The version for two boards, an Arty A7-100T and a Nexys Video with wires between them, is at the tag [fpga-two-boards-final](https://github.com/NotCleo/JS-PE/tree/fpga-two-boards-final/fpga).
 
 ## What each demo proves
 
-D0 runs first after every connection. The other demos stay locked until it passes.
+D0 runs by itself after programming. The script starts all of them over JTAG, also from far away: nobody has to be at the board, and its switches and buttons are ignored meanwhile. By hand, SW3 to SW0 and BTNC start one.
 
 | Switches | Demo | What it proves | What it does not |
 |---|---|---|---|
-| 0000 | D0 wiring check, clock switch | every wire both ways; Cleo answers with its ID at 50 MHz, 48 MHz and 50 MHz again | signal quality |
-| 0001 | D1 UART, console to console | text typed in PuTTY goes through two Cleos and back at 1 Mbaud | other bit rates |
-| 0010 | D2 SWD | board A's Cleo as probe reads the ID and a memory word of a debug port played by board B's Cleo | a real microcontroller |
-| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/11_demo_hotswap.md) with real partners on wires | the comparison with a run alone, which is simulation |
+| 0000 | D0 self-test | wires, both clocks at 50 and 48 MHz, both chip IDs, codec and Ethernet chip answer | signal quality |
+| 0001 | D1 UART | typed text goes through two Cleos and back at 1 Mbaud, with different clocks | other bit rates |
+| 0010 | D2 SWD | Cleo A as probe reads the ID and a memory word of a debug port played by Cleo B | a real microcontroller |
+| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/11_demo_hotswap.md) | the comparison with a run alone, which is simulation |
 | 0100 | D4 SPI display | a **real** SSD1306 display shows text sent by Cleo | reading over SPI |
-| 0101 | D5 all engines | I2C, SPI and UART both ways in one Cleo at the same time, on both boards | full bus load |
-| 0110 | D6 I2C, real and emulated | one reader program reads a **real** part, the ADAU1761 codec, then board A's Cleo as an ADT7420 temperature sensor | that a real ADT7420 is equal in every detail |
+| 0101 | D5 all engines | I2C, SPI and UART both ways in one Cleo at the same time, in both Cleos | full bus load |
+| 0110 | D6 I2C, real and emulated | one reader program reads a **real** part, the ADAU1761 codec, then Cleo A as an ADT7420 temperature sensor | that a real ADT7420 is equal in every detail |
 | 0111 | D7 I2C faults | the same reader against a NACK, a missing target, a short and an endless clock stretch, and a stuck data line | other faults |
-| 1000 | D8 audio | Cleo sets up the **real** codec over I2C and plays a tone over I2S, then passes line-in to the headphones | sound quality |
+| 1000 | D8 audio | Cleo sets up the **real** codec over I2C and plays a tone over I2S, then passes line-in to the headphones | sound quality; the board cannot tell whether somebody listens |
 | 1001 | D9 keyboard | Cleo as PS/2 host reads a **real** USB keyboard behind the board's converter. No keyboard: SKIP | a PS/2 keyboard on its own plug |
 | 1010 | D10 MDIO | Cleo reads the ID registers of the **real** Ethernet PHY | network traffic |
 | 1011 | D11 microSD | Cleo reads block 0 of a **real** card. No card: SKIP | writing |
 | 1111 | D15 all | D0 to D11 one after the other and a table of results | |
 
-Left out:
-
-- USB low speed between the boards: it needs pull-down resistors on both data lines, and the pull-ups of the wiring check are in the way. No external parts are used here.
-- 10BASE-T: Cleo's receiver samples on both clock edges at 40 MHz. The ILA records one edge, so a capture could not be replayed.
+Left out: USB low speed and 10BASE-T. The first needs resistors outside the FPGA; in the second Cleo samples on both clock edges, which an ILA capture cannot replay.
 
 ## How a result is checked
 
-1. **At once, by the partner.** Every reply of the other board or of the real part is compared in the FPGA. A demo says PASS only if both boards agree. A wrong value gives FAIL with what was expected and what came.
-2. **Afterwards, by the simulator.** The ILA stores Cleo's 8 + 8 inputs and 24 outputs at every change, up to 32,768 samples from the start of a demo. [check_ila.py](tools/check_ila.py) feeds the recorded inputs to the [reference simulator](../sw/jspe_iss.py) and compares all 24 outputs in every clock. A long demo fills the buffer before it ends; the tool prints how many clocks it covered.
+1. **At once, by the partner.** Every reply of the other Cleo or of the real part is compared in the FPGA. A demo says PASS only if both sides agree. A wrong value gives FAIL with what was expected and what came.
+2. **Afterwards, by the simulator.** One ILA per Cleo stores its 8 + 8 inputs and 24 outputs at every change, up to 32,768 samples from the start of a demo. [check_ila.py](tools/check_ila.py) feeds the recorded inputs to the [reference simulator](../sw/jspe_iss.py) and compares all 24 outputs in every clock. The tool prints how much of a demo it covered.
 
-## The wrapper
+## The design
 
-Both boards use the same core, [cleo_fpga_core.v](rtl/cleo_fpga_core.v). The board tops only map pins and add board parts.
+A block design, `cleo_nexys`, made by [create_project.tcl](vivado/create_project.tcl).
 
 | Item | How |
 |---|---|
-| Clock | one MMCM at VCO 900 MHz: 50 MHz, 48 MHz and the codec's 12.5 MHz. The VCO range is 600 to 1 200 MHz, so 600 would have no margin |
-| Reset | held until the MMCM is locked and stable; lost lock resets at once |
-| Inputs | two flip-flops on every input; open-drain lines also need five equal samples, because an FPGA input has no hysteresis |
-| Joybus wire | open drain with only the FPGAs' weak pull-ups is too slow for its 1 µs bits, so each side pushes the line up for 0.2 µs when it lets go |
-| Outputs | high-impedance until the clock is locked and both boards have shaken hands |
-| Watchdog | 5 ms without a good frame from the other board: all outputs off, and the demo starts again after the wiring check |
-| Board link | one open-drain wire each way, frames with a CRC: demo number, state, step |
-| Host | a small player sends what [host/jspe.py](../host/jspe.py) sends: the generator runs that file and records it |
+| Cleo A and B | `tt_um_notcleo_jspe` twice |
+| Clocks | B 50.000 and 48.000 MHz, A 49.902 and 48.026 MHz, from two MMCMs; the codec's 12.5 MHz; a steady 50 MHz for console and debug |
+| Wires between A and B | ten, inside the FPGA, with the behaviour of pull-ups, and a detector for two drivers at the same time |
+| Hosts | a small player per Cleo sends what [host/jspe.py](../host/jspe.py) sends: the generator runs that file and records it |
+| Link between the hosts | frames with a CRC: demo number, state, step. 5 ms without a good frame: all outputs off |
+| Inputs | two flip-flops on every input; open-drain lines also need five equal samples |
+| Console | a 64 KB text buffer that the script reads over JTAG; the USB-UART J13 sends the same |
+| Remote bit | the script sets it over JTAG: switches, BTNC and the USB-UART's input are ignored, and no demo waits for a person |
 | Memory | block RAM with the name and ports of the IHP macro, proven equal to IHP's model of it |
 | Version | the build number is printed at start and with `v`; it is the commit of the build |
 
@@ -77,55 +67,54 @@ Both boards use the same core, [cleo_fpga_core.v](rtl/cleo_fpga_core.v). The boa
 
 | File | Contents |
 |---|---|
-| [steps.md](steps.md) | wiring, programming and running, step by step |
-| [images/](images) | both boards from above with the pins of JA and JB, drawn for this guide; not to scale |
-| [run.sh](run.sh) | lists cables and consoles, programs both boards, records captures, packs the results |
-| [SHA256SUMS](SHA256SUMS) | checksums of the release files |
-| [rtl/](rtl) | wrapper, player, recorder, board tops |
-| [constr/](constr) | pins and timing; [Digilent's files](constr/digilent/README.md) as the reference |
-| [vivado/build.tcl](vivado/build.tcl), [board.tcl](vivado/board.tcl) | build; program and capture |
-| [tools/](tools) | demo scripts, ROM generator, pin check, capture check, log cleaner |
-| [sim/](sim) | models of the primitives and the on-board parts, testbenches, runner |
+| [steps.md](steps.md) | the run step by step: over SSH, or at the board |
+| [rtl/](rtl) | wrapper, player, console, recorder, parts of the board |
+| [constr/](constr) | pins and timing; [Digilent's file](constr/digilent/README.md) as the reference |
+| [vivado/create_project.tcl](vivado/create_project.tcl), [build.tcl](vivado/build.tcl) | the project and its block design; synthesis, implementation, reports |
+| [vivado/run.tcl](vivado/run.tcl), [README.txt](vivado/README.txt) | programs the board, runs all demos, saves and packs the captures, over SSH or in Vivado's window; console commands. The page that goes with it |
+| [tools/](tools) | demo scripts, ROM generator, pin check, capture check, log cleaner, release files |
+| [sim/](sim) | Vivado's netlist of the block design, models of AMD's IPs and of the parts of the board, testbench, runner |
 | [formal/](formal) | proof that the memory stand-in equals IHP's model |
 
 ## Checks without a board
 
-Needs `iverilog`, `verilator`, Python and, for the proof, SymbiYosys. The [fpga workflow](../.github/workflows/fpga.yaml) runs the same on every push that touches these files.
+Needs `iverilog`, `verilator`, `tclsh`, Python and, for the proof, SymbiYosys. The [fpga workflow](../.github/workflows/fpga.yaml) runs the same on every push that touches these files.
 
 ```sh
 make fpga-check
+make fpga-tools
 make fpga-sim J=8
 ```
 
 | Check | What |
 |---|---|
 | Pins | every pin and I/O standard equals Digilent's master file |
-| Lint | `verilator -Wall` on both tops |
+| Lint | `verilator -Wall` on the whole block design |
 | Proof | memory stand-in against IHP's model, with a planted error that must be found |
-| Wrapper alone | 26 checks: reset, lock, clock switch, handshake, watchdog, outputs |
-| Both boards | every demo, with and without keyboard and card; open and swapped wires; switch change, reset and pulled wires in the middle of a demo; wires that rise in 1 µs with spikes |
-| Scripts | `run.sh` and `board.tcl` against a stand-in for Vivado: busy cable, a board that fails, a damaged file, nothing overwritten |
+| Simulation | the whole block design: every demo, with and without keyboard and card; started over JTAG and by switches and BTNC; all demos as the script starts them, with captures, while switches, BTNC and USB-UART input change all the time; another demo, reset, a lost clock and a cut link in the middle of a demo |
 | Replay | the captures of these simulations through `check_ila.py`, and planted errors that it must find |
+| Scripts | `run.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, two boards, no `hw_server`, no ILA, damaged file, a demo that fails or hangs, lost text, names in the results |
+
+AMD's IPs have simple models here. That the JTAG console and the ILAs work on hardware is only shown by a run on the board.
 
 ## Build
 
-Vivado 2023.2, about 15 minutes for both boards. The number is the first 7 hex digits of the commit.
+Vivado 2023.2. The number is the first 7 hex digits of the commit.
 
 ```sh
 make fpga-build ID=0000000
 ```
 
-Bitstreams of the [release](https://github.com/NotCleo/JS-PE/releases/tag/fpga-prototype-v1). The commit they were built from is in the release notes, the reports are in `vivado_logs.tgz`.
+The released build, xc7a200tsbg484-1, both Cleos with hosts, console and ILAs:
 
-| | Arty A7-100T | Nexys Video |
-|---|---|---|
-| Part | xc7a100ticsg324-1L | xc7a200tsbg484-1 |
-| LUT | 7 825 of 63 400 (12.3 %) | 8 043 of 133 800 (6.0 %) |
-| Flip-flops | 5 856 of 126 800 (4.6 %) | 5 970 of 269 200 (2.2 %) |
-| Block RAM, 36 kbit | 83.5 of 135 (61.9 %) | 83.5 of 365 (22.9 %) |
-| Worst setup slack | +0.897 ns | +0.920 ns |
-| Worst hold slack | +0.020 ns | +0.040 ns |
+| Item | Result |
+|---|---|
+| LUT | 18 393 of 134 600 (13.7 %) |
+| Flip-flops | 15 818 of 269 200 (5.9 %) |
+| Block RAM, 36 kbit | 188 of 365 (51.5 %), most of it the ILAs |
+| Worst setup slack | +0.342 ns |
+| Worst hold slack | +0.015 ns |
 
-Most of the block RAM is the ILA. The Nexys Video uses 46 of its 47 constrained pins: board B's console only sends, so nothing reads its serial input.
+The reports are in the project archive of the [release](https://github.com/NotCleo/JS-PE/releases), folder `reports`.
 
-The ILA is AMD's core. It is generated during the build and is only inside the bitstreams, not in this repository.
+AMD's IPs (ILA, JTAG-to-AXI, block-RAM controller, Clocking Wizard) are generated during the build. They are inside the bitstream, not in this repository nor in the project archive: AMD's licence does not allow passing them on.

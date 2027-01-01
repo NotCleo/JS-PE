@@ -1,3 +1,6 @@
 `verilator_config
 // the models of the Xilinx primitives are not design code
 lint_off -file "*fpga/sim/xilinx_prims.v"
+// nor are the models of AMD's IPs, and Vivado wrote the netlist
+lint_off -file "*fpga/sim/ip_models.v"
+lint_off -file "*fpga/sim/bd_netlist.v"
