@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# The simulator as static files: src/ -> C++ (Verilator) -> WebAssembly (Emscripten), and the page. usage: build.sh [folder], default build/sim/www
+# The simulator as static files: src/ -> C++ (Verilator) -> WebAssembly (Emscripten), and the page. usage: build.sh [-r] [folder], default build/sim/www
+# -r: also records the tests that the page replays, in the project's image, if they are not there
 # Verilator comes from this computer if it has the pinned version, else from the project's image; Emscripten always from its image.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 VERILATOR=5.020
 IMAGE=ghcr.io/notcleo/cleo:latest
 EMSDK=emscripten/emsdk:4.0.10
+rec=''; [ "${1:-}" != -r ] || { rec=1; shift; }
 out=${1:-build/sim/www} work=build/sim/work
 run() { docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -e HOME=/tmp "$@"; }
 rm -rf "$work/ver"; mkdir -p "$work" "$work/cache" "$out"
+
+recording=''
+if [ -n "$rec" ] && ! ls build/sim/rec/*.rec > /dev/null 2>&1; then run "$IMAGE" web/sim/test/record.sh --page & recording=$!; fi
 
 rtl=(src/jspe_*.v src/tt_um_notcleo_jspe.v)
 args=(--cc --Mdir "$work/ver" -O3 --x-assign 0 --x-initial 0 --noassert --flatten -Wno-fatal -Wno-lint -DSIM -Isrc
@@ -31,11 +36,12 @@ run "$EMSDK" emcc --cache "/w/$work/cache" -std=c++17 -include cstdint -fno-exce
 cp "$work/cleo.mjs" "$work/cleo.wasm" "$out/"
 cp -r web/sim/app/. "$out/"
 # the recordings with a star in recordings.txt, if they were made (test/record.sh): the page repeats the comparison with them
+[ -z "$recording" ] || wait "$recording"
 rm -rf "$out/rec"; mkdir "$out/rec"
 list=''
 while read -r test star what; do
   f=build/sim/rec/${test#*.}.rec
   if [ "$star" = '*' ] && [ -f "$f" ]; then cp "$f" "$out/rec/"; list="$list{\"name\":\"${test#*.}\",\"what\":\"$what\"},"; fi
 done < <(grep '^test_' web/sim/test/recordings.txt)
-echo "{\"recordings\":[${list%,}],\"commit\":\"$(git rev-parse --short=7 HEAD 2> /dev/null || echo "${JSPE_COMMIT:-}")\"}" > "$out/build.json"
+echo "{\"recordings\":[${list%,}],\"commit\":\"${JSPE_COMMIT:-$(git rev-parse --short=7 HEAD)}\"}" > "$out/build.json"
 echo "$out: $(du -sb "$out" | cut -f1) bytes, the chip $(stat -c %s "$out/cleo.wasm")"

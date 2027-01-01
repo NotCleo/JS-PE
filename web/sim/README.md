@@ -9,7 +9,7 @@ The chip's own Verilog as WebAssembly, on one static page: [notcleo.github.io/cl
 ./cleo.sh sim-check    # compares it with the RTL in Icarus, then tests the page in Chrome and Firefox
 ```
 
-- Needs Docker. Emscripten comes from its image (about 2 GB, once); Verilator from this computer if it is version 5.020, else from the project's image.
+- Needs Docker. Emscripten comes from its image (about 2 GB, once); Verilator from this computer if it is version 5.020, else from the project's image, which also makes the recordings for the page.
 - The finished page is the folder `build/sim/www`: static files, which any web server can show.
 
 ## What is compared with what

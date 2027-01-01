@@ -39,7 +39,7 @@ tasks() { :
 # run application       # 1-12 min  | python suite | one use of the chip, APP: sensor, controller-reload, driver-test, monitor, bridge, fault
 # run demo-joybus       # 3 min     | python suite | a protocol the chip was not made for, from its program to the RTL (docs/10_demo_new_protocol.md)
 # run demo-hotswap      # 5 min     | python suite | programs loaded, started, stopped and replaced while other engines run (docs/11_demo_hotswap.md)
-# run sim               # 1 min     | docker       | the chip in your browser: builds the page of web/sim/ and serves it on PORT
+# run sim               # 1.5 min   | docker       | the chip in your browser: builds the page of web/sim/ and serves it on PORT
 # run fpga              # 25 min    | python suite | the prototype on two FPGA boards, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
 # run fpga-build        # not timed | python       | the bitstreams of both boards, needs Vivado 2023.2
 # run fpga-boards       # not timed | python       | steps at the two boards, needs Vivado Lab: ./cleo.sh fpga-boards list, program, record, pack, check (fpga/steps.md)
@@ -563,14 +563,14 @@ task_driver_bench() {
 
 task_sim() {
   HINT="web/sim/README.md names the two images it needs; another program may use port $PORT: PORT=8001"
-  step "the page is in build/sim/www" "web/sim/build.sh"
+  step "the page is in build/sim/www" "web/sim/build.sh -r"
   step "an address to open in Chrome or Firefox; Ctrl-C ends it" "python3 web/sim/serve.py $PORT"
 }
 
 task_sim_check() {
   local v=build/sim/venv
   HINT="the log of a recording is in build/sim/rec/log/"
-  long "eight tests recorded on the RTL" "web/sim/test/record.sh -j $J"
+  long "ok for each of the recorded tests" "web/sim/test/record.sh -j $J"
   step "the RAM of the page equals IHP's model; a planted error is found" "web/sim/test/ram.sh"
   step "the page is in build/sim/www" "web/sim/build.sh"
   HINT="the line that fails names the recording and its first clock"

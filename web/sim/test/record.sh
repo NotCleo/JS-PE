@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Records the tests of recordings.txt with Icarus: build/sim/rec/<test>.rec. usage: record.sh [-j N]
+# Records the tests of recordings.txt with Icarus: build/sim/rec/<test>.rec. usage: record.sh [-j N] [--page]: only those of the page
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-jobs=4; [ "${1:-}" != -j ] || jobs=$2
+jobs=4 which='^test_'
+while [ $# -gt 0 ]; do case $1 in -j) jobs=$2; shift 2 ;; --page) which='^test_[^ ]* \*'; shift ;; *) echo "record.sh [-j N] [--page]"; exit 2 ;; esac; done
 out=$PWD/build/sim/rec here=$PWD/web/sim/test
 rm -rf "$out"; mkdir -p "$out/log"
 one() {  # file.test, its own build folder: the recorder is part of the compiled bench
@@ -15,4 +16,4 @@ one() {  # file.test, its own build folder: the recorder is part of the compiled
   rm -rf "$d.sim" "$d.txt"
 }
 export -f one; export out here
-sed -n 's/^\(test_[^ ]*\).*/\1/p' "$here/recordings.txt" | xargs -P "$jobs" -I{} bash -c 'one {}'
+grep "$which" "$here/recordings.txt" | cut -d' ' -f1 | xargs -P "$jobs" -I{} bash -c 'one {}'
