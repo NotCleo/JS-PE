@@ -15,5 +15,5 @@
 | [drc_zero_area.xml](reports/drc_zero_area.xml) | zero-area polygon report | here | 447 B |
 | [commit_id.json](reports/commit_id.json) | commit of the checked submission | here | 223 B |
 | [info.yaml](../../info.yaml) | project description that is checked | repository | 2.5 kB |
-| [info.md](../../docs/info.md) | datasheet page | repository | 5.8 kB |
+| [info.md](../../docs/info.md) | datasheet page | repository | 5.9 kB |
 | [gds.yaml](../../.github/workflows/gds.yaml) | CI workflow with the precheck job | repository | 3.5 kB |

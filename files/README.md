@@ -332,7 +332,7 @@ One row per file, by step folder.
 
 | File | Contents | Size |
 |---|---|---|
-| [README.md](24_POST_LAYOUT_GLS/README.md) | Guide to this folder: gate-level simulation. | 2.7 kB |
+| [README.md](24_POST_LAYOUT_GLS/README.md) | Guide to this folder: gate-level simulation. | 2.9 kB |
 | [gls_func_pass_fail.rpt](24_POST_LAYOUT_GLS/reports/gls_func_pass_fail.rpt) | Result of every gate-level test of the GDS run, one line per test. | 11.4 kB |
 
 ### 25_POWER_AND_IR_DROP

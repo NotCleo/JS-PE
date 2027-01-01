@@ -380,19 +380,19 @@
   "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
  },
  "gl": {
-  "value": 193,
-  "shown": "193",
-  "from": "run 52278803811: system tests on the netlist of the finished layout"
+  "value": 217,
+  "shown": "217",
+  "from": "run 53146843151: system tests on the netlist of the finished layout (gds run 52278803811), on each of 3 seeds; the run prints 219 with the 2 of the Joybus demo"
  },
  "gl_x_fail": {
   "value": 3,
   "shown": "3",
-  "from": "run 52247960300: of them, failing when every register starts unknown (X)"
+  "from": "run 53146843151: of them, failing when every register starts unknown (X)"
  },
  "slow_run": {
-  "value": 704,
-  "shown": "704",
-  "from": "run 52247960300: slow simulator tests in the last full run"
+  "value": 716,
+  "shown": "716",
+  "from": "run 53146843151: slow simulator tests in the last full run"
  },
  "sigrok": {
   "value": 373,
@@ -505,8 +505,8 @@
   "from": "docs/ci/results.yaml"
  },
  "gl_x": {
-  "value": 190,
-  "shown": "190",
+  "value": 214,
+  "shown": "214",
   "from": "docs/ci/results.yaml"
  },
  "i_peak": {

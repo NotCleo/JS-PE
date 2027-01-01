@@ -2152,7 +2152,7 @@ Sources: docs/08_verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/
 
 </details>
 
-Sources: docs/08_verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)
+Sources: docs/08_verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
 
 ### 4 · Static arming bound against the ISS sweep
 
@@ -2259,13 +2259,13 @@ Sources: docs/08_verification.md sections 2 and 7 (RTL block tests); test/unit/;
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
+| i | Size | Default 16 seeds x 5 000 clk; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151): 250 random seeds + 62 with undefined words x 20 000 clk, 6.24 M clk, 12/12 tests. |
 | i | Proves | The RTL engine equals the ISS engine, internal state included, on these traces. |
 | i | Does not prove | That the ISS is right (one reading of the spec), or the other blocks and their glue (system lockstep, diagram 7). |
 
 </details>
 
-Sources: docs/08_verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)
+Sources: docs/08_verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
 
 ### 7 · System lockstep: the whole chip against the ISS at the pads
 
@@ -2290,7 +2290,7 @@ Sources: docs/08_verification.md section 2 (engine lockstep); test/unit/jspe_eng
 | Step | Where | What happens |
 |---|---|---|
 | 5 | RTL, ISS → compare | At every falling edge uo_out, uio_out and uio_oe (24 bits) must equal the ISS |
-| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 193/193 in CI (the 15 trial tests included) |
+| 6 | Verdict | Pads equal every clock and the bus models' protocol checks pass: 217/217 in CI (the 15 trial tests included) |
 
 **Note**
 
@@ -2481,19 +2481,19 @@ Sources: docs/08_verification.md sections 2 and 11; scripts/mutate.py; formal/mu
 | Step | Where | What happens |
 |---|---|---|
 | 4 | Tests ↔ netlist | The same system tests as diagram 7, in lockstep with the ISS at the pads |
-| 5 | Netlist → verdict | gl_summary over 8 shards: PASS 193, FAIL 0, SKIP 0 of 193, no test lost |
+| 5 | Netlist → verdict | 217/217 in CI on each of seeds 1, 2 and 3, 0 skipped |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | X power-up | 190 of 193 pass with GL_RAND=0 (3 X-pessimism fails, [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300); D439, D441). |
+| i | X power-up | 214 of 217 pass with GL_RAND=0 (3 X-pessimism fails, [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151); D439, D441). |
 | i | Proves | Synthesis and layout did not change behaviour in anything the system tests exercise. |
 | i | Does not prove | Timing (no delays here: SDF, diagram 13), untested logic (equivalence, diagram 14), or anything analog. |
 
 </details>
 
-Sources: docs/08_verification.md section 8; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) (gl_summary); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/08_verification.md section 8; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -2798,7 +2798,7 @@ Sources: docs/08_verification.md section 15 (OpenOCD); test/interop_openocd.py; 
 
 </details>
 
-Sources: docs/08_verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492)
+Sources: docs/08_verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058)
 
 ### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
 
@@ -2949,13 +2949,13 @@ Sources: docs/22_software.md section 6; docs/spec/scenario_design.md; host/scena
 | Step | Where | What happens |
 |---|---|---|
 | i | Time | Started 1 h 30 min into the box; about 3 h 50 min in all, review included; first passing versions after 20–31 min. |
-| i | CI | In CI, 15 of the 193 system tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) are trial tests. |
+| i | CI | In CI, 15 of the 217 system tests in [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) are trial tests. |
 | i | Proves | Protocols nobody chose ran on the frozen chip with only new programs, models and tests, at ISS, RTL and gate level. |
 | i | Does not prove | Hardware (nothing ran on a board); static timing (no .deadline in the five programs); em4100 and qi ran time-scaled at RTL and GL. |
 
 </details>
 
-Sources: docs/05_protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); D421, D538
+Sources: docs/05_protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); D421, D538
 
 ### 24 · Every method, by the layer it checks
 

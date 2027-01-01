@@ -3,14 +3,15 @@
 [Root README](../../README.md) · [files/](../README.md) · previous: [23_STA_POST_PNR](../23_STA_POST_PNR/README.md) · next: [25_POWER_AND_IR_DROP](../25_POWER_AND_IR_DROP/README.md)
 
 - Runs the system tests on the netlist of the finished layout.
-- Result: 193 of 193 pass with random start values, in the [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811).
+- Result: 217 of 217 pass with random start values, in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) on this layout's netlist.
+- The report below is from the layout's own [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811), with the tests of 28 December: all pass.
 - With slow-corner delays 10 of 10 pass, in the [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741). With fast-corner delays too, in a [later sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52761953508).
 - Tool: Icarus Verilog with cocotb.
 
 | File | What it is | Where | Size |
 |---|---|---|---|
 | [gls_func_pass_fail.rpt](reports/gls_func_pass_fail.rpt) | result of every test of that run | here | 11.4 kB |
-| [08_verification.md](../../docs/08_verification.md#13-gate-level-with-real-delays-sdf) | results of the timed (SDF) runs, [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) | repository | 108.7 kB |
+| [08_verification.md](../../docs/08_verification.md#13-gate-level-with-real-delays-sdf) | results of the timed (SDF) runs, [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) | repository | 109.2 kB |
 | [tb_gls.sv](../../test/tb.v) | testbench top, gate level with `GATES=yes` | repository | 4.9 kB |
 | `top.gls.v` | netlist that was simulated | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049032082) | 6.4 MB |
 | [gl_netlist.py](../../scripts/gl_netlist.py) | fetches that netlist by range reads | repository | 3.5 kB |

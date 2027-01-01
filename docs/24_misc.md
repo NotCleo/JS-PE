@@ -22,6 +22,7 @@ Counts as of `98e6bea`, the tag `submission-v2` of 28 December 2026 (`src/` = ta
 - All 704 slow tests, the random runs, and gate level from 3 random seeds (193/193 each) and from X (190 pass, 3 fail because the cell models keep unknown values): [full run 52247960300](https://github.com/NotCleo/JS-PE/actions/runs/52247960300), on the same netlist.
 - Delays: [sdf run 52238810741](https://github.com/NotCleo/JS-PE/actions/runs/52238810741). Netlist against RTL: [neteq run 52238815277](https://github.com/NotCleo/JS-PE/actions/runs/52238815277). Power: [power run 52238820059](https://github.com/NotCleo/JS-PE/actions/runs/52238820059).
 - OpenOCD, Linux USB, Linux ARP and `ping`: [interop run 53067001058](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) of 1 January 2027, on main. `ping` was added on 30 December, after the tag.
+- Since 1 January 2027 both lists of system tests are those of main, 217: at RTL [test run 53067000979](https://github.com/NotCleo/JS-PE/actions/runs/53067000979), on the netlist of the final layout [full run 53146843151](https://github.com/NotCleo/JS-PE/actions/runs/53146843151), on each of 3 random seeds (from X 214 pass, the same 3 fail). Both print 219, with the 2 tests of the Joybus demo. The full run also has the random runs and all 716 slow tests.
 - Any other count in the documents belongs to the older run named with it.
 
 The other runs of 28 December are on `68f2f6f`, one commit before the tag:
@@ -142,6 +143,7 @@ A faster clock target gave the same cell area and wire length as the baseline: t
 - 109 pass and 52 skipped: [GDS run 48488557905](https://github.com/NotCleo/JS-PE/actions/runs/48488557905), one job, same `src/`, before the skips were removed (D446).
 - Every one of the 191 tests of 20 December: [gds run 50574104214](https://github.com/NotCleo/JS-PE/actions/runs/50574104214) on `7d1918a` and [gds run 50610213595](https://github.com/NotCleo/JS-PE/actions/runs/50610213595), 8 shards.
 - 193/193: the run of the final layout, [gds run 52278803811](https://github.com/NotCleo/JS-PE/actions/runs/52278803811). 26 system tests were added after the sign-off run of 15 December.
+- 217/217 on each of 3 random seeds: every system test of 1 January 2027 on the netlist of that final layout, [full run 53146843151](https://github.com/NotCleo/JS-PE/actions/runs/53146843151).
 - [Full run 48608906344](https://github.com/NotCleo/JS-PE/actions/runs/48608906344), commit `652e2c2`: 3 random seeds and X start-up on the netlist of the sign-off run.
 - With X start-up the 3 failures are at cycle 64 149 (`uio_out[3]`) and cycle 70 101 (`uio_oe[1]`).
 - [Full run 48577990493](https://github.com/NotCleo/JS-PE/actions/runs/48577990493), on the netlist of run 47765044466: random power-up 165/165 on 3 seeds, X start-up 155 pass and 10 fail, all from the X values of the models.
