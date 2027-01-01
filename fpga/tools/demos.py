@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# The demos: a(p) is board A's side, b(p) board B's. Both sides call sync() at the same points.
+# The demos: a(p) is Cleo A's side, b(p) Cleo B's. Both sides call sync() at the same points.
 # Values that belong to a real part come from its datasheet; docs in fpga/README.md.
 import math
 
@@ -14,15 +14,15 @@ import ps2
 from player import *                                             # noqa: F401,F403
 
 UART = ["uart_tx.s", "uart_rx.s"]
-FRAME = 700                                                      # us: two frames of the board link and some room
+FRAME = 1000                                                     # us: a request and its answer over the link between the hosts take up to
+#                                                                  four frames of 225 us
 
 
-# ---------------- D0 wiring check, clock switch
-WIRE = [("JA1", "UART A to B"), ("JA2", "UART B to A"), ("JA3", "SCL"), ("JA4", "SDA"), ("JA7", "CS"), ("JA8", "MOSI"),
-        ("JA9", "MISO"), ("JA10", "SCK"), ("JB1", "SWCLK"), ("JB2", "SWDIO")]
+# ---------------- D0 self-test: wires inside the FPGA, clocks, chip IDs, codec, PHY, display
+WIRE = ["UART A to B", "UART B to A", "SCL", "SDA", "CS", "MOSI", "MISO", "SCK", "SWCLK", "SWDIO"]
 
 
-def _clock(p):
+def _clock(p, name):
     p.boot()
     p.chip(0)
     for sel in (1, 0):
@@ -34,7 +34,7 @@ def _clock(p):
         p.at(ok)
         p.boot()
         p.chip(0)
-    p.line("Cleo answers with ID 4A10 at 50 MHz, at 48 MHz and at 50 MHz again")
+    p.line("Cleo %s answers with ID 4A10 at 50 MHz, at 48 MHz and at 50 MHz again" % name)
 
 
 def d0_a(p):
@@ -43,7 +43,7 @@ def d0_a(p):
     p.us(FRAME)
     for k in range(-1, 10):
         mask = 0x3FF if k < 0 else 0x3FF ^ 1 << k
-        p.puts("  %-5s%-12s" % (WIRE[k] if k >= 0 else ("all", "at rest")))
+        p.puts("  %-12s" % (WIRE[k] if k >= 0 else "all at rest"))
         for way in (0, 1):
             p.setr(3, 0x3FF ^ mask)
             p.ctl(4 if way else 3, 1)
@@ -63,24 +63,39 @@ def d0_a(p):
         p.puts("\r\n")
     p.sync()
     p.jmp(bad, DJNZ, 0)
-    _clock(p)
+    _clock(p, "A")
     p.sync()
+    p.sync()
+    p.line("The display must show SELF-TEST and, in a moment, PASS")
     p.jmp(end)
     p.at(bad)
     p.sync(p.steps)
-    p.line("Check the jumper wires named above. The other demos stay locked until this check passes")
     p.ctl(7, FAIL)
     p.at(end)
 
 
 def d0_b(p):
-    end = p.new("end")
+    p.i2ce = 0
     p.ctl(10, 3)                                                 # follow A's wire commands
     p.sync()
     p.ctl(10, 2)
-    _clock(p)
+    _clock(p, "B")
     p.sync()
-    p.at(end)
+    p.boot()
+    p.load(*READER)
+    p.ctl(2, CODEC)
+    p.us(50)
+    creg(p, 0x4000, 0x01)
+    cread(p, 0x4000, 0x01)
+    p.line("audio codec ADAU1761 answers at I2C address 3B")
+    p.boot()
+    p.load(["mdio_ctrl.s"], {"BIT": 50})
+    p.ctl(2, PHY)
+    p.us(50)
+    p.send(0, eth.c22_read(1, 2))
+    p.expect(0, 0x1C, 0x00)
+    p.line("Ethernet PHY RTL8211E answers at MDIO address 1")
+    p.sync()
 
 
 # ---------------- D1 UART, console to console
@@ -93,7 +108,7 @@ def d1_a(p):
     p.sync()
     p.ctl(2, WIRES)
     p.sync()
-    p.line("1 Mbaud, 8N1: board A's Cleo sends, board B's Cleo receives and sends back")
+    p.line("1 Mbaud, 8N1: Cleo A sends, Cleo B receives and sends back")
     p.puts("  echo: ")
     for k in range(0, len(HELLO), 4):
         p.send(0, HELLO[k:k + 4])
@@ -103,7 +118,7 @@ def d1_a(p):
     p.puts("\r\n")
     end, loop, nokey, norx = p.new("end"), p.new("loop"), p.new("nokey"), p.new("norx")
     p.jmp(end, FLAG, ALL)
-    p.line("Self-check passed. Now type: every key goes to board B and back. Esc ends the demo")
+    p.line("Self-check passed. Now type: every key goes to Cleo B and back. Esc ends the demo")
     p.puts("  ")
     p.at(loop)
     p.jmp(nokey, NOFLAG, Q[5])
@@ -131,7 +146,7 @@ def d1_b(p):
         p.send(0, [x])
     loop, none, end = p.new("loop"), p.new("none"), p.new("end")
     p.jmp(end, FLAG, ALL)
-    p.show(2, "TYPE IN PUTTY")
+    p.show(2, "NOW TYPE")
     p.at(loop)
     p.jmp(none, NOFLAG, Q[1])
     p.get(1)
@@ -176,7 +191,7 @@ def d2_a(p):
     p.get(0, len(raw) // 2)
     p.send(0, debug.swd_read(0, 0x0))
     _swd_ok(p, 0x0C001001)
-    p.line("DPIDR reads 0C001001: a debug port at 500 kHz, played by board B's Cleo")
+    p.line("DPIDR reads 0C001001: a debug port at 500 kHz, played by Cleo B")
     p.send(0, debug.swd_write(0, 0x4, 0x50000000))
     _swd_ok(p)
     p.send(0, debug.swd_read(0, 0x4))
@@ -222,7 +237,7 @@ def d2_b(p):
     p.sync()
 
 
-# ---------------- D3 hot swap: the scenario of docs/11_demo_hotswap.md, with board B's Cleo and a console in logic as partners
+# ---------------- D3 hot swap: the scenario of docs/11_demo_hotswap.md, with Cleo B and a console in logic as partners
 # program -> (engine on A, options); joybus takes the engine and the words of spi
 HOT = {"uart": ("uart_tx.s", {"ENG": 0, "ORG": 0, "BAUD": 115200}), "spi": ("spi_tgt.s", {"ENG": 1, "ORG": 8}),
        "i2c": ("i2c_regs.s", {"ENG": 2, "ORG": 104, "NREG": 16, "RO": 8, "NOTIFY": 0, "TSU": 60}),
@@ -233,7 +248,7 @@ HOTB = (["uart_rx.s", "spi_ctrl.s", "i2c_ctrl.s"],
 REGS = [0x19, 0x80, 0x4B, 0x00, 0x50, 0x00, 0xA5, 0x5A, 1, 2, 3, 4, 5, 6, 7, 8]
 REPORT = [[0xA0, 0x01, 0x50, 0xB0], [0x00, 0xFF, 0x80, 0x7F]]
 WORD = b"CLEO"                                                   # the UART says this over and over
-H_UART, H_SPI, H_I2C, H_NOSPI, H_JOY, H_PAUSE, H_JOY2, H_END = range(2, 10)      # steps both boards pass
+H_UART, H_SPI, H_I2C, H_NOSPI, H_JOY, H_PAUSE, H_JOY2, H_END = range(2, 10)      # steps both sides pass
 
 
 def d3_a(p):
@@ -306,7 +321,7 @@ def d3_a(p):
     p.line("   the Joybus device answers with new values too")
     p.us(700)
     p.sync(H_END)
-    p.line("Board B checked every character, register and reply on the way")
+    p.line("Cleo B's side checked every character, register and reply on the way")
 
 
 def d3_b(p):
@@ -373,7 +388,7 @@ OLED_TEXT = ["HELLO FROM CLEO", "SPI AT 6.25 MHZ", "SPI_CTRL.S", "25 WORDS OF CO
 
 
 def d4_a(p):
-    p.line("Board B's Cleo draws on the OLED of its board. Look there:")
+    p.line("Cleo B draws on the display of the board. Look there:")
     for t in OLED_TEXT:
         p.line("    " + t)
     p.sync()
@@ -394,7 +409,7 @@ def d4_b(p):
     return img
 
 
-# ---------------- D5 all engines at once, both boards
+# ---------------- D5 all engines at once, both Cleos
 D5A = (["i2c_tgt.s", "uart_tx.s", "uart_rx.s", "spi_tgt.s"],
        {"i2c_tgt.s:ENG": 0, "i2c_tgt.s:ORG": 144, "uart_tx.s:ENG": 1, "uart_rx.s:ENG": 2, "spi_tgt.s:ENG": 3})
 D5B = (["i2c_ctrl.s", "uart_tx.s", "uart_rx.s", "spi_ctrl.s"],
@@ -467,14 +482,14 @@ def d6_a(p):
     base = i2c.regs_base(16)
     p.l.wrmem(base, i2c.regs_words(T_REGS))
     p.sync()
-    p.line("Board B's Cleo runs one I2C reader program for everything below")
+    p.line("Cleo B runs one I2C reader program for everything below")
     p.sync()
     p.line("real part: the ADAU1761 codec at 3B: registers written and read back")
     p.sync()
     p.ctl(2, WIRES)
     p.sync()
     p.sync()
-    p.line("emulated part: this Cleo as an ADT7420 sensor at 4B: ID CB, 25.0 C")
+    p.line("emulated part: Cleo A as an ADT7420 sensor at 4B: ID CB, 25.0 C")
     p.l.wrmem(base, i2c.regs_words([0x0D, 0x40]))
     p.sync()
     p.sync()
@@ -624,11 +639,12 @@ def tone(n=48, amp=8000):
 
 
 def d8_a(p):
-    p.line("Board B: plug headphones into the BLACK jack (J3), volume is set low")
+    p.line("Headphones: the BLACK jack (J3), volume is set low. Without them the codec is still checked")
     p.line("5 s of a 1 kHz tone, made by Cleo's I2S program after its I2C program has set up the codec")
     p.sync()
     p.line("the codec took all %d settings" % len(CODEC_INIT))
     p.op(SYNC, 100)
+    p.line("5 s of tone went out and the codec kept sending. Only ears can tell if it was heard")
     end = p.new("end")
     p.jmp(end, FLAG, ALL)
     p.line("Self-check passed. Now the BLUE jack (line in, J7) goes to the headphones, through Cleo both ways")
@@ -685,10 +701,10 @@ def d8_b(p):
 # ---------------- D9 PS/2 keyboard on the USB-HID port
 def d9_a(p):
     end, loop = p.new("end"), p.new("loop")
-    p.line("Plug a USB keyboard into the USB HOST port (J15) of board B")
+    p.line("A USB keyboard belongs into the USB HOST port (J15)")
     p.op(SYNC, 100)
     p.jmp(end, FLAG, ALL)
-    p.line("Type on that keyboard: the letters appear on board B's OLED and USB-UART. Esc on it ends the demo")
+    p.line("Type on that keyboard: the letters appear here and on the display. Esc on it ends the demo")
     p.at(loop)
     p.jmp(loop, PEER_IS, RUN)
     p.at(end)
@@ -709,12 +725,13 @@ def _ps2_cmd(p, b, skip=None):
 
 def d9_b(p):
     nokey, end, loop = p.new("nokey"), p.new("end"), p.new("loop")
-    p.boot()
-    p.load(["ps2_host.s"])
     p.ctl(2, PS2)
+    p.ms(100)                                                    # waited in reset: the capture check replays only what follows
+    p.boot(PS2)
+    p.load(["ps2_host.s"])
     p.send(0, ps2.h_release())
-    p.ms(100)
-    p.ctl(12)                                                    # a self-test report from plugging in is dropped
+    p.ms(1)
+    p.ctl(12)                                                    # a report from before is dropped
     p.link_keep()
     _ps2_cmd(p, 0xF2, nokey)                                     # read ID
     p.puts("  keyboard ID ")
@@ -770,9 +787,9 @@ KEYS = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",
                  0x3E, 0x46, 0x29]))
 
 
-# ---------------- D10 MDIO: the Ethernet PHY of board B (RTL8211E, address 1: board manual; ID 001C C915: datasheet)
+# ---------------- D10 MDIO: the Ethernet PHY (RTL8211E, address 1: board manual; ID 001C C915: datasheet)
 def d10_a(p):
-    p.line("Board B's Cleo asks the Ethernet PHY of its board who it is")
+    p.line("Cleo B asks the Ethernet PHY of the board who it is")
     p.sync()
     p.line("RTL8211E at address 1: ID registers 001C and C915, as in its datasheet")
 
@@ -795,16 +812,16 @@ def d10_b(p):
 
 # ---------------- D11 microSD: only read
 def d11_a(p):
-    p.line("Board B's Cleo reads the first block of the microSD card")
+    p.line("Cleo B reads the first block of the microSD card")
     p.op(SYNC, 100)
 
 
 def d11_b(p):
     e, nocard, end = 0, p.new("nocard"), p.new("end")
-    p.boot()
-    p.load(["sd_spi.s"])
     p.ctl(2, SD)                                                 # also powers the slot
-    p.ms(250)
+    p.ms(250)                                                    # waited in reset: the capture check replays only what follows
+    p.boot(SD)
+    p.load(["sd_spi.s"])
     p.send(e, f11.sd_speed(125) + f11.sd_clocks(10))
     p.expect(e, EV | 1)
     p.send(e, f11.sd_cmd(0))
@@ -858,14 +875,14 @@ def d11_b(p):
     p.at(end)
 
 
-# number: (title, short title for the 16-character display, board A, board B)
+# number: (title, short title for the 16-character display, Cleo A, Cleo B)
 DEMOS = {
-    0: ("wiring check, clock switch", "WIRING", d0_a, d0_b),
-    1: ("UART from PuTTY to the other board and back", "UART", d1_a, d1_b),
+    0: ("self-test: wires, clocks, parts", "SELF-TEST", d0_a, d0_b),
+    1: ("UART from Cleo A to Cleo B and back", "UART", d1_a, d1_b),
     2: ("SWD probe reads a target", "SWD", d2_a, d2_b),
     3: ("hot swap: programs change while others run", "HOT SWAP", d3_a, d3_b),
     4: ("SPI: text on a real OLED", "OLED", d4_a, d4_b),
-    5: ("all engines at once on both boards", "ALL ENGINES", d5_a, d5_b),
+    5: ("all engines at once in both Cleos", "ALL ENGINES", d5_a, d5_b),
     6: ("I2C: real part and emulated part, one reader", "I2C REAL/EMUL", d6_a, d6_b),
     7: ("I2C: the same reader against faults", "I2C FAULTS", d7_a, d7_b),
     8: ("I2C and I2S: audio codec", "AUDIO", d8_a, d8_b),

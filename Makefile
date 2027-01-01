@@ -167,21 +167,22 @@ equiv: ## sequential equivalence of src/ against REF=<tag>
 FPGA_SRC = $(filter-out src/RM_IHPSG13%,$(addprefix src/,$(shell sed -n 's/^ *- "\([A-Za-z0-9_]*\.v\)".*/\1/p' info.yaml)))
 fpga-check: ## FPGA prototype: pins, player ROMs, lint, proof of the memory stand-in
 	@mkdir -p build/fpga; python3 fpga/tools/check_pins.py && python3 fpga/tools/gen_rom.py build/fpga/rom
-	@for t in arty_top nexys_video_top; do verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD --timing \
-	  -Isrc --top-module $$t fpga/lint.vlt fpga/rtl/*.v fpga/sim/xilinx_prims.v $(FPGA_SRC) && echo "lint $$t done" || exit 1; done
+	@python3 fpga/sim/bd_netlist.py --check
+	@verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD --timing -Isrc --top-module cleo_nexys \
+	  fpga/lint.vlt fpga/rtl/*.v fpga/sim/xilinx_prims.v fpga/sim/ip_models.v fpga/sim/bd_netlist.v $(FPGA_SRC) && echo "lint done"
 	@PATH=$(OSS):$$PATH python3 fpga/formal/run.py build/fpga/formal
 
-fpga-sim: ## FPGA prototype: simulation of the wrapper and of both boards, J at a time (CASES=<names>, FPGA_SHARD=k/n)
+fpga-sim: ## FPGA prototype: every demo on the block design, J at a time (CASES=<names>, FPGA_SHARD=k/n)
 	@python3 fpga/sim/run.py build/fpga/sim -j $(or $(J),4) $(if $(FPGA_SHARD),--shard $(FPGA_SHARD)) $(CASES)
 
-fpga-tools: ## FPGA prototype: tests of the scripts, on the capture of case d1
-	@python3 fpga/sim/run.py build/fpga/tools d1 && python3 fpga/sim/test_tools.py build/fpga/tools/res/d1/a.hex
+fpga-tools: ## FPGA prototype: tests of the scripts, on a capture of case d1
+	@python3 fpga/sim/run.py build/fpga/tools d1 && python3 fpga/sim/test_tools.py build/fpga/tools/res/d1/b.hex
 
 VIVADO ?= vivado
-fpga-build: ## FPGA prototype: both bitstreams with Vivado 2023.2 (ID=<7 hex digits>), in build/fpga/bits
-	@mkdir -p build/fpga/bits; python3 fpga/tools/gen_rom.py build/fpga/bits
-	@for b in arty nexys_video; do $(VIVADO) -mode batch -nojournal -log build/fpga/bits/$$b.log -source fpga/vivado/build.tcl \
-	  -tclargs $$b build/fpga/bits $(or $(ID),0000000) > /dev/null || { grep '^ERROR' build/fpga/bits/$$b.log; exit 1; }; grep '^RESULT' build/fpga/bits/$$b.log; done
+fpga-build: ## FPGA prototype: Vivado 2023.2 project, bitstream and release files (ID=<7 hex digits>), in build/fpga/cleo_nexys
+	@$(VIVADO) -mode batch -nojournal -log build/fpga/vivado.log -source fpga/vivado/create_project.tcl \
+	  -tclargs $(CURDIR)/build/fpga/cleo_nexys $(or $(ID),0000000) build > /dev/null || { grep '^ERROR' build/fpga/vivado.log; exit 1; }
+	@grep '^RESULT' build/fpga/vivado.log; python3 fpga/tools/release.py build/fpga/cleo_nexys build/fpga/release
 
 PADS = SIM_BUILD=sim_build/sigrok/build JSPE_DEFINES=-DJSPE_SIGROK FST= COCOTB_PLUSARGS=+vcd=$(abspath $(VCD))
 scenario: ## run scenario S=<yaml> (BACKEND=iss|rtl|board; rtl: VCD=<file> records the pads)

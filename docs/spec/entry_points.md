@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 143.** Everything meant for a user has a task: 79 scripts and board examples, 47 make targets, 17 workflows.
+- **Reachable: 144.** Everything meant for a user has a task: 80 scripts and board examples, 47 make targets, 17 workflows.
 - **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -17,10 +17,11 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [fpga/formal/run.py](../../fpga/formal/run.py) | `fpga` |
 | [fpga/sim/run.py](../../fpga/sim/run.py) | `fpga` |
 | [fpga/sim/test_tools.py](../../fpga/sim/test_tools.py) | `fpga` |
-| [fpga/run.sh](../../fpga/run.sh) | `fpga-boards` |
-| [fpga/tools/check_ila.py](../../fpga/tools/check_ila.py) | `fpga-boards` |
+| [fpga/sim/bd_netlist.py](../../fpga/sim/bd_netlist.py) | `fpga` |
+| [fpga/tools/check_ila.py](../../fpga/tools/check_ila.py) | `fpga-board` |
 | [fpga/tools/check_pins.py](../../fpga/tools/check_pins.py) | `fpga` |
 | [fpga/tools/gen_rom.py](../../fpga/tools/gen_rom.py) | `fpga`, `fpga-build` |
+| [fpga/tools/release.py](../../fpga/tools/release.py) | `fpga-build` |
 | [host/examples/bridge.py](../../host/examples/bridge.py) | `board` |
 | [host/examples/can.py](../../host/examples/can.py) | `board` |
 | [host/examples/eth_arp.py](../../host/examples/eth_arp.py) | `board` |
@@ -179,7 +180,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [diagrams/gen/parts.py](../../diagrams/gen/parts.py) | part of run.py |
 | [diagrams/gen/schematics.py](../../diagrams/gen/schematics.py) | part of run.py |
 | [diagrams/gen/wiring.py](../../diagrams/gen/wiring.py) | part of run.py |
-| [fpga/tools/redact.py](../../fpga/tools/redact.py) | part of `fpga/run.sh pack` |
+| [fpga/tools/redact.py](../../fpga/tools/redact.py) | part of `fpga/tools/release.py` |
 | [scripts/ai_tokens.py](../../scripts/ai_tokens.py) | needs our session logs |
 | [scripts/ai_usage.py](../../scripts/ai_usage.py) | needs our session logs |
 | [scripts/check_packages.py](../../scripts/check_packages.py) | part of `setup` and `check` |

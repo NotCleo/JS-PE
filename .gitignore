@@ -35,6 +35,4 @@ diagrams/_registry.json
 diagrams/_parts.json
 
 # FPGA: release files and results
-fpga/bits/
-fpga/captures/
-fpga/*.tgz
+fpga/**/results*
