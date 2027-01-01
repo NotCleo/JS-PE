@@ -10,6 +10,7 @@ from jspe_asm import assemble
 from jspe_iss import Chip, HostLink
 
 jspe.Link.timeout_ms = 2  # of 50 000 clocks: a reply that does not come ends the build
+TEMP = 358  # MBASE of i2c_regs.s with its default NREG: register 0
 LIB = "docs/spec/programs/%s.s"
 EXAMPLES = [
     dict(id="echo", title="UART echo", hz=50_000_000, files=[LIB % "uart_tx", LIB % "uart_rx"], defs={"BAUD": 115200},
@@ -26,6 +27,23 @@ EXAMPLES = [
          waves=dict(lines=["uio6", "uio5", "uo0"], decoders=[dict(kind="i2c", scl="uio6", sda="uio5"), dict(kind="uart", pin="uo0", baud=115200)]),
          app={"name": "Thermometer", "tx": 0, "i2c": 1, "addr": 0x48},
          text="Engine 1 reads the sensor over I2C every 4 ms, engine 0 writes each new temperature to the terminal. Move the slider."),
+    dict(id="flash", title="SPI flash", hz=50_000_000, files=[LIB % "uart_tx", LIB % "uart_rx", LIB % "spi_ctrl"],
+         defs={"BAUD": 115200, "spi_ctrl.s:ENG": 2}, parts={"uart": {"baud": 115200}, "flash": {}},
+         wires={"uo0": "terminal", "ui7": "terminal", "uio0": "CS", "uio1": "MOSI", "uio2": "MISO", "uio3": "SCK"},
+         waves=dict(lines=["uio0", "uio3", "uio1", "uio2"], decoders=[dict(kind="spi", cs="uio0", sck="uio3", mosi="uio1", miso="uio2", mode=0)]),
+         app={"name": "FlashNotes", "tx": 0, "rx": 1, "spi": 2},
+         text="Type a line in the terminal: the host writes it into the next page of the flash through engine 2, waits until the flash is ready, and reads it back."),
+    dict(id="keyboard", title="PS/2 keyboard", hz=50_000_000, files=[LIB % "uart_tx", LIB % "ps2_host"], defs={"BAUD": 115200, "ps2_host.s:ENG": 1},
+         parts={"keyboard": {}, "uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal", "uio5": "DATA", "uio6": "CLK"},
+         waves=dict(lines=["uio6", "uio5", "uo0"], decoders=[dict(kind="ps2", clk="uio6", data="uio5")]),
+         app={"name": "Keys", "tx": 0, "ps2": 1},
+         text="Engine 1 receives the keyboard's codes, the host turns them into text, engine 0 writes it to the terminal. Caps Lock also sends bytes to the keyboard, for its light."),
+    dict(id="pair", title="Two Cleos on one I2C bus", hz=50_000_000, files=[LIB % "uart_tx", LIB % "i2c_ctrl"],
+         defs={"BAUD": 115200, "i2c_ctrl.s:ENG": 1}, parts={"uart": {"baud": 115200}, "cleo2": dict(files=[LIB % "i2c_regs"], defs={"ADDR": 0x48, "NOTIFY": 0})},
+         wires={"uo0": "terminal", "ui7": "terminal", "uio5": "SDA", "uio6": "SCL"},
+         waves=dict(lines=["uio6", "uio5", "uo0"], decoders=[dict(kind="i2c", scl="uio6", sda="uio5")]),
+         app={"name": "Thermometer", "tx": 0, "i2c": 1, "addr": 0x48},
+         text="The thermometer example, unchanged, but its sensor is a second Cleo that runs i2c_regs. Two chips are simulated, so this is slower."),
     dict(id="blink", title="Switch and lights", hz=100_000, files=["web/sim/examples/blink.s"], defs={}, parts={}, switches=1, wires={"ui0": "start"}, waves=dict(lines=["ui0", "uo0", "uo6"], decoders=[]),
          text="Switch ui0 lets two lights take turns. The chip's clock is 100 kHz, so this runs in real time."),
 ]
@@ -87,6 +105,10 @@ def build():
         x["engines"] = {str(e): {"program": n, "words": "%d-%d" % tuple(w), "pads": ["uo%d" % p if p < 8 else "uio%d" % (p - 8) for p in image.engines[e]["pads"]]}
                         for e, n, w in engines(image)}
         x["load"], link = steps(image.bin_bytes(), x["hz"])
+        if "cleo2" in x["parts"]:
+            y = x["parts"]["cleo2"]
+            two = assemble([os.path.join(ROOT, f) for f in y["files"]], {k: str(v) for k, v in y["defs"].items()})
+            x["parts"] = dict(x["parts"], cleo2=dict(load=steps(two.bin_bytes(), x["hz"])[0], at=TEMP))
         of = lambda f: sorted(e for e in image.engines if x["engines"][str(e)]["program"] == os.path.basename(f)[:-2])
         x["state"] = dict(link=link, slots=image.slots(), files=[dict(file=f, engines=of(f), defs=mine(f, defs)) for f in files])
         out.append(x)

@@ -33,7 +33,7 @@ function slice() {
 }
 
 function tell() {
-  const w = bench.world, { lm75, uart } = bench.parts;
+  const w = bench.world, { lm75, uart, flash, keyboard, cleo2 } = bench.parts;
   told = performance.now();
   postMessage({
     wave: picture(), edge,
@@ -41,7 +41,11 @@ function tell() {
     levels: w.levels, oe: w.pads >> 16 & 255, duty: w.duty(), fight: w.fight, driven: w.parts.reduce((m, p) => m | p.drive, 0) & 255, switches: w.switches,
     engines: w.chip.engines, text: bench.terminal, notes: bench.notes, heard: bench.heard,
     parts: { uart: uart && { errors: uart.errors, baud: uart.baud, on: bench.connected('uart') },
-      lm75: lm75 && { mdeg: lm75.mdeg, reads: lm75.reads, pointer: lm75.ptr, on: bench.connected('lm75') } },
+      lm75: lm75 && { mdeg: lm75.mdeg, reads: lm75.reads, pointer: lm75.ptr, on: bench.connected('lm75') },
+      flash: flash && { page: [...flash.mem.subarray(flash.last ?? 0, (flash.last ?? 0) + 64)], at: flash.last, busy: flash.busy(w.t), count: flash.count },
+      keyboard: keyboard && { leds: keyboard.leds, sent: keyboard.sent, got: keyboard.got.length },
+      cleo2: cleo2 && { engine: cleo2.peer.chip.engines[0], loading: cleo2.loading } },
+    pull: w.pull >> 8,
   });
   bench.terminal = ''; bench.notes = []; bench.heard = []; edge = undefined;
 }
@@ -82,7 +86,9 @@ const act = {
   add: ([n, o]) => bench.add(n, o),
   type: s => bench.type(s),
   baud: b => bench.parts.uart?.setBaud(b),
-  temp: m => bench.parts.lm75?.setTemp(m),
+  temp: ([n, m]) => bench.parts[n].setTemp(m),
+  key: ([c, down]) => bench.parts.keyboard.key(c, down),
+  pull: v => { bench.world.pull = v << 8; bench.world.both(); },
   connect: ([n, v]) => bench.connect(n, v),
   hidden: v => { hidden = v; },
 };

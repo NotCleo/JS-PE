@@ -1,4 +1,7 @@
 // What the host does after the load: in the real world a script on the board's RP2350
+import { TEXT } from './parts/keyboard.js';
+
+const hex = b => b.toString(16).padStart(2, '0');
 const text = s => [...new TextEncoder().encode(s)];
 
 // bytes from the receiver (engine rx) go back out through the transmitter (engine tx)
@@ -37,4 +40,62 @@ export class Thermometer {
   event(e, c) { if (e === this.i2c && c === 3) this.say('SCL is held low'); }
 }
 
-export const APPS = { Echo, Thermometer, Ticker };
+// Reads the flash's ID, then every line from the terminal goes into the next page and is read back (spi_ctrl.s: [n], then n bytes)
+export class FlashNotes {
+  constructor(host, { tx = 0, rx = 1, spi = 2 } = {}) { Object.assign(this, { host, tx, rx, spi, page: 0, line: [], jobs: [], job: null }); }
+  say(s) { this.host.sendTo(this.tx, text(s + '\r\n')); }
+  ask(bytes, then) { this.jobs.push([bytes, then]); this.go(); }
+  go() {
+    if (this.job || !this.jobs.length) return;
+    this.job = this.jobs.shift(); this.got = [];
+    this.host.sendTo(this.spi, [this.job[0].length, ...this.job[0]]);
+  }
+  start() {
+    this.ask([0x9f, 0, 0, 0], r => this.say(`flash ID ${r.slice(1).map(hex).join(' ')}. Type a line.`));
+  }
+  ready(then) { this.ask([0x05, 0], r => { if (r[1] & 1) { this.later = then; this.host.wake(1e-4); } else then(); }); }   // the busy bit of the status
+  timer() { const f = this.later; this.later = null; if (f) this.ready(f); }
+  save(b) {
+    const at = [0, this.page >> 8 & 255, this.page & 255], shown = this.page.toString(16).padStart(4, '0');
+    const empty = !(this.page & 0xfff);           // the first page of a sector: erase it
+    this.page = this.page + 256 & 0xffff;
+    const write = () => { this.ask([0x06], () => {}); this.ask([0x02, ...at, ...b], () => this.ready(() => this.ask([0x03, ...at, ...b.map(() => 0)], r => {
+      this.say(`${shown}: ${new TextDecoder().decode(new Uint8Array(r.slice(4)))}`); this.busy = false; this.next();
+    }))); };
+    if (empty) { this.ask([0x06], () => {}); this.ask([0x20, ...at], () => this.ready(write)); } else write();
+  }
+  next() { if (!this.busy && this.lines?.length) { this.busy = true; this.save(this.lines.shift()); } }
+  data(e, b) {
+    if (e === this.rx) {
+      if (b === 13) { if (this.line.length) (this.lines ??= []).push(this.line.slice(0, 200)); this.line = []; this.next(); } else if (b !== 10) this.line.push(b);
+    } else if (e === this.spi && this.job) {
+      this.got.push(b);
+      if (this.got.length < this.job[0].length) return;
+      const [, then] = this.job, r = this.got;
+      this.job = null;
+      then(r); this.go();
+    }
+  }
+}
+
+// Scan codes from ps2_host.s become text; Caps Lock also switches the keyboard's light, which takes bytes to the keyboard
+export class Keys {
+  constructor(host, { tx = 0, ps2 = 1 } = {}) { Object.assign(this, { host, tx, ps2, shift: new Set(), caps: false, up: false, ext: false, orders: [] }); }
+  start() { this.host.sendTo(this.ps2, [0]); this.host.sendTo(this.tx, text('Type on the keyboard.\r\n')); }
+  data(e, b) {
+    if (e !== this.ps2) return;
+    if (b === 0xfa) { if (this.orders.length) this.host.sendTo(this.ps2, [2, this.orders.shift()]); return; }   // the keyboard took a byte
+    if (b === 0xe0) { this.ext = true; return; }
+    if (b === 0xf0) { this.up = true; return; }
+    const { up, ext } = this;
+    this.up = this.ext = false;
+    if (b === 0x12 || b === 0x59) { if (up) this.shift.delete(b); else this.shift.add(b); return; }
+    if (up) return;
+    if (b === 0x58) { this.caps = !this.caps; this.orders = [this.caps ? 4 : 0]; this.host.sendTo(this.ps2, [2, 0xed]); return; }
+    const k = ext ? null : TEXT.get(b), s = this.shift.size > 0;
+    const out = b === 0x5a ? '\r\n' : k ? k[+(/[a-z]/.test(k[0]) ? s !== this.caps : s)] : `<${ext ? 'e0 ' : ''}${hex(b)}>`;
+    this.host.sendTo(this.tx, text(out));
+  }
+}
+
+export const APPS = { FlashNotes, Keys,  Echo, Thermometer, Ticker };

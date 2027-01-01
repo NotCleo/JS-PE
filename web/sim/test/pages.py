@@ -121,7 +121,7 @@ def test_bench_sensor(d, url):
     p = Page(d, url + "?sensor#thermometer")
     p.until(lambda: "25.500" in p.text("term"), 25)
     d.execute_script("document.getElementById('baud').focus()")
-    p.tab_to("temp"); p.key(Keys.ARROW_RIGHT)
+    p.tab_to("lm75-temp"); p.key(Keys.ARROW_RIGHT)
     p.until(lambda: "26.000" in p.text("term"), 25)
     p.tab_to("lm75-on", back=True); p.key(Keys.SPACE)
     p.until(lambda: "no answer" in p.text("term"), 25)
@@ -184,6 +184,34 @@ def test_editor(d, url):  # with the keyboard: add a program beside two that run
     p.until(lambda: all("empty" in state(e) for e in range(4)))
 
 
+def test_parts(d, url):  # flash, keyboard, two chips, and a part added by hand
+    p = Page(d, url + "?parts#flash")
+    p.until(lambda: "flash ID ef 30 10" in p.text("term"))
+    p.get("line").send_keys("Page one", Keys.ENTER)
+    p.until(lambda: "0000: Page one" in p.text("term"), 60)
+    assert "Page one" in p.text("flash-mem") and "1 pages written" in p.text("flash-says")
+    p = Page(d, url + "?parts#keyboard")
+    p.until(lambda: "Type on the keyboard." in p.text("term"))
+    p.tab_to("keys")
+    p.key("h", "i")
+    p.until(lambda: "hi" in p.text("term"))
+    d.find_element(By.CSS_SELECTOR, "#keys [data-key=CapsLock]").click()
+    p.until(lambda: "lit" in p.get("caps").get_attribute("class"))
+    d.find_element(By.CSS_SELECTOR, "#keys [data-key=KeyK]").click()
+    p.until(lambda: p.text("term").endswith("hiK"))
+    p.tab_to("keyboard-on", back=True)          # the focus is not caught in the keyboard
+    Select(p.get("more")).select_by_value("flash")
+    p.until(lambda: "ready" in p.text("flash-says"))
+    p = Page(d, url + "?parts#pair")
+    p.until(lambda: "25.500" in p.text("term"), 60)
+    p.until(lambda: "waits" in p.text("cleo2-says") or "runs" in p.text("cleo2-says"))
+    time.sleep(1.2)
+    both = p.text("speed")
+    p.get("cleo2-temp").send_keys(Keys.ARROW_RIGHT)
+    p.until(lambda: "26.000" in p.text("term"), 60)
+    return "two chips " + both
+
+
 def test_waves(d, url):  # with the keyboard: cursors on two edges of a bit, zoom, a decoder more, VCD, the faster mode
     for f in glob.glob(os.path.join(DOWN, d.capabilities["browserName"], "cleo*.vcd")):
         os.remove(f)
@@ -226,7 +254,7 @@ def test_old_browser(d, url):  # no workers: a plain sentence, no empty page
     assert p.get("old").is_displayed() and "cannot run the simulator" in p.text("old") and not p.get("app").is_displayed()
 
 
-TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_old_browser]
+TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_parts, test_old_browser]
 
 
 def run(name, url):  # every test in one browser -> its lines, number of failures

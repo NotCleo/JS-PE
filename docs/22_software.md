@@ -356,6 +356,10 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | Clock from 10 kHz to 50 MHz | `Clock`; a program keeps its clock counts, so its times change, and the page says so |
 | UART terminal on `ui7` and `uo0` | example `UART echo`; type a line |
 | I2C temperature sensor (LM75) on `uio5` and `uio6` | example `I2C temperature sensor`; move the slider, or disconnect the sensor |
+| SPI flash, 64 KB, on `uio0` to `uio3` | example `SPI flash`; each line from the terminal is written to a page and read back |
+| PS/2 keyboard on `uio5` and `uio6` | example `PS/2 keyboard`; click keys, or Tab to it and type; Caps Lock sends bytes to the keyboard |
+| A second Cleo on the same `uio` wires | example `Two Cleos on one I2C bus`: it plays the temperature sensor with [i2c_regs.s](spec/programs/i2c_regs.s); two chips run at about half the speed |
+| Put any of these parts beside your own program, and pull-ups on any `uio` pin | `Add` under the parts; `Pull-up resistors` under the board |
 | Editor: every program of [docs/spec/programs/](spec/programs/README.md), the template, or a file of your own | `Add a program`; the text is checked while you write |
 | See whether it fits beside the programs that run: engine, words, pins, each `.deadline` with its worst case | the right side of the editor, made by the assembler and [fit.py](12_budgets.md) |
 | Load, start, stop, replace and remove one program while the others run ([hot swap](11_demo_hotswap.md)) | the buttons of each engine; example `Swap a program while others run` |

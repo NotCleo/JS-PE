@@ -64,7 +64,9 @@ export class World {
 
   attach(p) {
     if (p instanceof Second) { this.second = p; p.peer.t = this.t; p.peer.rst = this.rst; }
-    if (!this.parts.includes(p)) this.parts.push(p); p.world = this; p.clock(this.hz, this.t);
+    if (!this.parts.includes(p)) this.parts.push(p);
+    p.world = this;
+    p.clock(this.hz, this.t);
     this.both();
   }
   detach(p) { this.parts = this.parts.filter(x => x !== p); if (p === this.second) this.second = null; this.both(); }

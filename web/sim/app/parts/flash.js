@@ -8,7 +8,7 @@ export class Flash extends Part {
     this.mem = new Uint8Array(size).fill(0xff);
     this.restart();
   }
-  restart() { this.sel = this.c = 0; this.drive = this.high = 0; this.wel = false; this.until = -1; this.op = null; this.said = ''; this.count = {}; }
+  restart() { this.sel = this.c = 0; this.drive = this.high = 0; this.wel = false; this.until = -1; this.op = null; this.count = {}; this.last = null; }
   clock(hz) { this.hz = hz; }
   busy(t) { if (this.until >= 0 && t >= this.until) { this.until = -1; this.wel = false; } return this.until >= 0; }   // a write ends WEL
   out(v) { if (v === null) this.drive = 0; else { this.drive = 1 << this.miso; this.high = v ? this.drive : 0; } }
@@ -50,10 +50,12 @@ export class Flash extends Part {
       const base = this.addr - this.addr % this.page, buf = new Map();
       rx.slice(4).forEach((b, i) => buf.set((this.addr + i) % this.page, b));
       for (const [k, b] of buf) this.mem[base + k] &= b;
+      this.last = base;
       this.until = t + this.tpp * this.hz;
     } else if (op === 0x20 && rx.length === 4) {
       const base = this.addr - this.addr % this.sect;
       this.mem.fill(0xff, base, base + this.sect);
+      this.last = base;
       this.until = t + this.tse * this.hz;
     }
   }

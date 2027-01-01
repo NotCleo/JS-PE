@@ -30,8 +30,8 @@
 .sim .bar.low { margin: 0 0 10px; }
 .sim .bar.low h2 { margin: 0; }
 .sim .bench { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 16px; align-items: start; }
-.sim .side2, .sim #parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.sim #parts:empty { display: none; }
+.sim .side2, .sim #parts, .sim #cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sim #cards:empty { display: none; }
 .sim .box.green { background: color-mix(in srgb, var(--good) 7%, var(--bg)); border-color: color-mix(in srgb, var(--good) 45%, var(--bg)); }
 .sim .box > .bar.low:last-child { margin: 8px 0 0; }
 .sim .part .on { margin-left: auto; font-size: 14px; }
@@ -107,3 +107,10 @@
 .sim #wavebox > p { margin: 6px 0; } .sim .wide .on { margin-left: auto; font-size: 14px; }
 .sim .lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; font-size: 14px; }
 .sim #decopts { margin: 0; } .sim #decopts input { width: 7em; }
+
+.sim .keys { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; user-select: none; touch-action: manipulation; }
+.sim .keys div { display: flex; gap: 4px; } .sim .keys button { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0; font-size: 13px; }
+.sim .keys button.down { background: var(--accent); color: var(--bg); }
+.sim .lamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--good); } .sim .lamp.lit { background: var(--good); }
+/* on a phone the parts come before the list of engines */
+@media (max-width: 1000px) { .sim .bench > .side2 { display: contents; } .sim .bench [aria-label=Engines] { order: 2; } }

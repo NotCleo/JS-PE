@@ -19,11 +19,11 @@ The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [
 | All 24 output pads before both edges of every clock | recordings of cocotb system tests on the RTL, made with Icarus in the same run | [replay.mjs](test/replay.mjs), [recordings.txt](test/recordings.txt) |
 | The RAM that stands for the SRAM macro | IHP's simulation model, one million random clocks | [ram_tb.v](test/ram_tb.v) |
 | Planted errors: no inputs at the falling edge, one memory bit, one pad, a RAM that ignores its bit mask | each must be found | [replay.mjs](test/replay.mjs), [ram.sh](test/ram.sh) |
-| UART terminal, I2C sensor and host framing of the page | the Python models of [sw/tests](../../sw/tests/models.py), [cleo_i2c.py](../../tools/driver_bench/cleo_i2c.py) and [host/jspe.py](../../host/jspe.py), random traffic, clock for clock | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
+| UART terminal, I2C sensor, SPI flash, PS/2 keyboard and host framing of the page | the Python models of [sw/tests](../../sw/tests/models.py), [spi_models.py](../../sw/tests/spi_models.py), [cleo_i2c.py](../../tools/driver_bench/cleo_i2c.py) and [host/jspe.py](../../host/jspe.py), random traffic, clock for clock | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
 | Decoders: UART, I2C, SPI (four modes), PS/2 (both directions), WS2812 | the Python decoders of [sw/tests](../../sw/tests/models.py), random traffic | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
 | The recording: pictures at any zoom, and the VCD read back | a list of all changes | [parts.mjs](test/parts.mjs) |
 | The editor: every library program checked, written, read back and started; programs added, stopped, swapped and removed while a UART writes; wrong programs refused | what host/jspe.py and fit.py must answer | [editor.mjs](test/editor.mjs) |
-| The examples: load, echo, temperatures, lights, reset | what the example must do | [bench.mjs](test/bench.mjs) |
+| The examples: load, echo, temperatures, flash, keyboard, two chips, lights, reset | what the example must do | [bench.mjs](test/bench.mjs) |
 | The pages, with the keyboard, and its message for an old browser | Chrome and Firefox | [pages.py](test/pages.py) |
 
 - CI runs all of it ([sim.yaml](../../.github/workflows/sim.yaml)); a single different pad fails the run.
@@ -44,7 +44,7 @@ The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [
 | | the editor: [editor.js](app/editor.js), [wire.js](app/wire.js) (bytes to and from a program), [py.js](app/py.js) (loads Python) |
 | [py/editor.py](py/editor.py) | joins the assembler, [fit.py](../../scripts/fit.py) and [host/jspe.py](../../host/jspe.py) to the page |
 | [library.py](library.py) | packs these sources and the list of programs |
-| [app/parts/](app/parts/) | [uart.js](app/parts/uart.js), [i2c.js](app/parts/i2c.js) |
+| [app/parts/](app/parts/) | [uart.js](app/parts/uart.js), [i2c.js](app/parts/i2c.js), [flash.js](app/parts/flash.js), [keyboard.js](app/parts/keyboard.js); the second Cleo is in [world.js](app/world.js) |
 | [examples.py](examples.py) | assembles the examples and records how [host/jspe.py](../../host/jspe.py) loads them; the page plays the same bytes on its host link |
 | [examples/](examples/) | programs made for the page only: [blink.s](examples/blink.s) |
 | [test/](test/) | [record.sh](test/record.sh), [record.v](test/record.v) and [pack.py](test/pack.py) record; [replay.sh](test/replay.sh) and [parts.sh](test/parts.sh) compare |
