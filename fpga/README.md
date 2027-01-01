@@ -2,7 +2,7 @@
 
 [Root README](../README.md) · [Steps at the boards](steps.md) · [Verification](../docs/08_verification.md) · [Limits](../docs/17_limits.md)
 
-- Two Digilent boards run Cleo's own RTL and talk to each other over 12 jumper wires. Each side checks the other.
+- Two Digilent boards run Cleo's own RTL and talk to each other over 12 signal wires and 2 ground wires. Each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
 - [src/](../src), the assembler, the simulator and the protocol programs are used as they are. Only the memory macro has a stand-in.
 - Status: built, and every demo passes in a simulation of both boards. **Nothing here has run on hardware yet**; the results come back by [steps.md](steps.md).
@@ -78,7 +78,8 @@ Both boards use the same core, [cleo_fpga_core.v](rtl/cleo_fpga_core.v). The boa
 | File | Contents |
 |---|---|
 | [steps.md](steps.md) | wiring, programming and running, step by step |
-| [run.sh](run.sh) | lists cables, programs both boards, records captures, packs the results |
+| [images/](images) | both boards from above with the pins of JA and JB, drawn for this guide; not to scale |
+| [run.sh](run.sh) | lists cables and consoles, programs both boards, records captures, packs the results |
 | [SHA256SUMS](SHA256SUMS) | checksums of the release files |
 | [rtl/](rtl) | wrapper, player, recorder, board tops |
 | [constr/](constr) | pins and timing; [Digilent's files](constr/digilent/README.md) as the reference |
@@ -103,6 +104,7 @@ make fpga-sim J=8
 | Proof | memory stand-in against IHP's model, with a planted error that must be found |
 | Wrapper alone | 26 checks: reset, lock, clock switch, handshake, watchdog, outputs |
 | Both boards | every demo, with and without keyboard and card; open and swapped wires; switch change, reset and pulled wires in the middle of a demo; wires that rise in 1 µs with spikes |
+| Scripts | `run.sh` and `board.tcl` against a stand-in for Vivado: busy cable, a board that fails, a damaged file, nothing overwritten |
 | Replay | the captures of these simulations through `check_ila.py`, and planted errors that it must find |
 
 ## Build

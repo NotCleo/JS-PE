@@ -157,8 +157,12 @@ def test_editor(d, url):  # with the keyboard: add a program beside two that run
     p.until(lambda: "Does not fit" in p.text("fit") and not p.get("start").is_enabled())
     d.find_element(By.CSS_SELECTOR, "#fit li button").click()
     assert "x " in d.execute_script("const t=document.getElementById('source'); return t.value.slice(t.selectionStart, t.selectionEnd)")
+    # the file of the first choice arrives after that of the second
+    d.execute_script("const f=window.fetch; window.fetch=(u,...a)=>String(u).includes('pwm.s')?new Promise(r=>setTimeout(()=>r(f(u,...a)),1500)):f(u,...a)")
     Select(p.get("prog")).select_by_value("pwm")
     Select(p.get("prog")).select_by_value("meter")
+    time.sleep(2)
+    assert "meter" in p.get("source").get_attribute("value")[:200]
     p.until(lambda: p.text("fit").startswith("Fits beside uart_tx, pwm"))
     p.tab_to("options"); p.key("MPIN=1")
     p.until(lambda: "ui1 in" in p.text("fit") and p.get("start").is_enabled())
