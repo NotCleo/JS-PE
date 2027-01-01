@@ -1,0 +1,93 @@
+# The examples of the page: assembles each one and lets host/jspe.py load it into the simulator of sw/. What the host sent, and how
+# many bytes had come back before, goes into examples.json; the page plays the same load on the real RTL. usage: examples.py <file>
+import json, os, sys, tempfile, types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [os.path.join(ROOT, d) for d in ("sw", "host")]
+import jspe
+from jspe_asm import assemble
+from jspe_iss import Chip, HostLink
+
+jspe.Link.timeout_ms = 2  # of 50 000 clocks: a reply that does not come ends the build
+LIB = "docs/spec/programs/%s.s"
+EXAMPLES = [
+    dict(id="echo", title="UART echo", hz=50_000_000, files=[LIB % "uart_tx", LIB % "uart_rx"], defs={"BAUD": 115200},
+         parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"}, app={"name": "Echo", "rx": 1, "tx": 0},
+         text="The terminal sends to ui7 and listens to uo0. Engine 1 receives, the host sends every byte back, engine 0 transmits it."),
+    dict(id="thermometer", title="I2C temperature sensor", hz=50_000_000, files=[LIB % "uart_tx", LIB % "i2c_ctrl"],
+         defs={"BAUD": 115200, "i2c_ctrl.s:ENG": 1}, parts={"uart": {"baud": 115200}, "lm75": {"addr": 0x48}}, pull=[5, 6],
+         wires={"uo0": "terminal", "ui7": "terminal", "uio5": "SDA", "uio6": "SCL"},
+         app={"name": "Thermometer", "tx": 0, "i2c": 1, "addr": 0x48},
+         text="Engine 1 reads the sensor over I2C every 4 ms, engine 0 writes each new temperature to the terminal. Move the slider."),
+    dict(id="blink", title="Switch and lights", hz=100_000, files=["web/sim/examples/blink.s"], defs={}, parts={}, switches=1, wires={"ui0": "start"},
+         text="Switch ui0 lets two lights take turns. The chip's clock is 100 kHz, so this runs in real time."),
+]
+
+
+class Port:  # the port of host/jspe.py on the simulated wire; keeps what was sent
+    def __init__(self, chip):
+        self.c, self.hl, self.n, self.log = chip, HostLink(), 0, []
+        jspe.time = types.SimpleNamespace(ticks_ms=lambda: chip.cycle // 50000, ticks_diff=lambda a, b: a - b)
+
+    def step(self, n):
+        for _ in range(n):
+            self.c.step(self.hl.level(self.c) << 3, 0)
+            self.hl.sample(self.c)
+
+    def cmd(self, d):
+        d, n = bytes(d).hex(), len(self.hl.got)
+        if self.log and self.log[-1][1] == n:
+            self.log[-1][0] += d
+        else:
+            self.log.append([d, n])
+        self.hl.send(bytes.fromhex(d))
+
+    cmd_noflow = cmd
+
+    def flow(self, on):
+        pass
+
+    def txdone(self):
+        self.step(8)
+        return self.hl.idle()
+
+    def read(self):
+        self.step(8)
+        n, self.n = self.n, len(self.hl.got)
+        return bytes(self.hl.got[n:])
+
+
+def steps(image, hz):
+    with tempfile.NamedTemporaryFile(suffix=".bin") as f:
+        f.write(image)
+        f.flush()
+        chip = Chip(direct=False)
+        port = Port(chip)
+        jspe.UartPort = lambda *a: port
+        k = jspe.Link(None, hz)
+        k.sync()
+        k.load(f.name)
+    return port.log
+
+
+def build():
+    out = []
+    for x in EXAMPLES:
+        x = dict(x)
+        defs = {k: str(v) for k, v in dict(x.pop("defs"), **({} if "blink.s" in x["files"][0] else {"CLK_HZ": x["hz"]})).items()}
+        image = assemble([os.path.join(ROOT, f) for f in x.pop("files")], defs)
+        x["engines"] = {str(e): {"program": n, "words": w} for e, n, w in engines(image)}
+        x["load"] = steps(image.bin_bytes(), x["hz"])
+        out.append(x)
+    return out
+
+
+def engines(image):  # (engine, program, its words)
+    for e in sorted(image.engines):
+        mine = sorted(a for a in image.words if image.owner[a] == e)
+        yield e, os.path.basename(image.file[mine[0]])[:-2], [mine[0], mine[-1]]
+
+
+if __name__ == "__main__":
+    json.dump(build(), open(sys.argv[1], "w"), separators=(",", ":"))

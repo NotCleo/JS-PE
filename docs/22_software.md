@@ -344,12 +344,17 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 
 - `src/` is compiled unchanged with Verilator and Emscripten to WebAssembly. Only the SRAM macro is replaced, by a RAM model with the same ports.
 - The page shows the simulated time and its speed against real time, because a simulation is much slower than the chip.
+- Programs are loaded as on the real board: the bytes that [host/jspe.py](../host/jspe.py) sends go over the chip's host link.
 - It is a simulation of the RTL: no gate delays, no analogue levels, no unknown values after power-up.
 - Needs Chrome 85, Firefox 114 or Safari 15, or later. An older browser gets a message that says so.
 
 | What works | How |
 |---|---|
-| Replay a test that was recorded in Icarus, compare every pad | choose the test, Run; `1 clock` and `100 clocks` go on step by step |
-| See that the comparison can fail | choose a planted error, Run |
+| Board: 8 switches, 8 LEDs with a 7-segment display, level and direction of the 8 `uio` pins | click a switch, or Tab and Space; point at a pin to read its level and its wire |
+| Run, pause, one clock, 1 000 clocks, to the next pin change | the buttons above the board; `Clock step` and `Reset` are on the board |
+| Clock from 10 kHz to 50 MHz | `Clock`; a program keeps its clock counts, so its times change, and the page says so |
+| UART terminal on `ui7` and `uo0` | example `UART echo`; type a line |
+| I2C temperature sensor (LM75) on `uio5` and `uio6` | example `I2C temperature sensor`; move the slider, or disconnect the sensor |
+| Replay a test that was recorded in Icarus, compare every pad | the link `Compare it with Icarus`; choose the test, or a planted error, then Run |
 
 Evidence: [verification, section 2](08_verification.md#2-methods). Source, build and tests: [web/sim/](../web/sim/README.md).

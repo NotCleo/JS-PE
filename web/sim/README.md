@@ -1,6 +1,6 @@
-# Cleo in the browser
+# The simulator page: how it is built and checked
 
-The chip's own Verilog as WebAssembly, on one static page: [notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/). Design: [websim_design.md](../../docs/spec/websim_design.md).
+The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/). Design: [websim_design.md](../../docs/spec/websim_design.md).
 
 ## Start it here
 
@@ -19,10 +19,13 @@ The chip's own Verilog as WebAssembly, on one static page: [notcleo.github.io/cl
 | All 24 output pads before both edges of every clock | recordings of cocotb system tests on the RTL, made with Icarus in the same run | [replay.mjs](test/replay.mjs), [recordings.txt](test/recordings.txt) |
 | The RAM that stands for the SRAM macro | IHP's simulation model, one million random clocks | [ram_tb.v](test/ram_tb.v) |
 | Planted errors: no inputs at the falling edge, one memory bit, one pad, a RAM that ignores its bit mask | each must be found | [replay.mjs](test/replay.mjs), [ram.sh](test/ram.sh) |
-| The page, with the keyboard, and its message for an old browser | Chrome and Firefox | [pages.py](test/pages.py) |
+| UART terminal, I2C sensor and host framing of the page | the Python models of [sw/tests](../../sw/tests/models.py), [cleo_i2c.py](../../tools/driver_bench/cleo_i2c.py) and [host/jspe.py](../../host/jspe.py), random traffic, clock for clock | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
+| The examples: load, echo, temperatures, lights, reset | what the example must do | [bench.mjs](test/bench.mjs) |
+| The pages, with the keyboard, and its message for an old browser | Chrome and Firefox | [pages.py](test/pages.py) |
 
 - CI runs all of it ([sim.yaml](../../.github/workflows/sim.yaml)); a single different pad fails the run.
 - Not compared: the first 20 clocks, in which the chip is in reset, and bits that Icarus shows as unknown. WebAssembly has no unknown value.
+- A part sees a pad change in the clock in which it happens, and the chip sees the part's answer in the next clock. Real parts add delays.
 - This is a simulation of the RTL. It has no gate delays and no analogue levels.
 
 ## Files
@@ -30,8 +33,14 @@ The chip's own Verilog as WebAssembly, on one static page: [notcleo.github.io/cl
 | Folder | Content |
 |---|---|
 | [model/](model/) | [chip.cc](model/chip.cc), the C interface around the chip; [ram.v](model/ram.v); [visible.vlt](model/visible.vlt), the registers that the page may read |
-| [app/](app/) | the page: [index.html](app/index.html), [chip.js](app/chip.js), [view.js](app/view.js), [check.js](app/check.js) and its worker [check-worker.js](app/check-worker.js) |
-| [test/](test/) | [record.sh](test/record.sh), [record.v](test/record.v) and [pack.py](test/pack.py) record; [replay.sh](test/replay.sh) compares |
+| [app/](app/) | the board: [index.html](app/index.html), [main.js](app/main.js), its drawing [board.js](app/board.js) and the cards [panels.js](app/panels.js) |
+| | the comparison: [check.html](app/check.html), [check.js](app/check.js), [check-worker.js](app/check-worker.js) |
+| | the simulation: [worker.js](app/worker.js), [bench.js](app/bench.js), [world.js](app/world.js) (chip and wires), [chip.js](app/chip.js) |
+| | the host: [host.js](app/host.js) (the link), [apps.js](app/apps.js) (what it does after the load) |
+| [app/parts/](app/parts/) | [uart.js](app/parts/uart.js), [i2c.js](app/parts/i2c.js) |
+| [examples.py](examples.py) | assembles the examples and records how [host/jspe.py](../../host/jspe.py) loads them; the page plays the same bytes on its host link |
+| [examples/](examples/) | programs made for the page only: [blink.s](examples/blink.s) |
+| [test/](test/) | [record.sh](test/record.sh), [record.v](test/record.v) and [pack.py](test/pack.py) record; [replay.sh](test/replay.sh) and [parts.sh](test/parts.sh) compare |
 | [build.sh](build.sh), [serve.py](serve.py) | the build, and a server for this computer |
 
 ## Licences of what the page contains

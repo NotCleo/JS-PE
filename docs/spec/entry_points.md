@@ -2,8 +2,8 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 141.** Everything meant for a user has a task: 78 scripts and board examples, 46 make targets, 17 workflows.
-- **Internal: 53.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Reachable: 142.** Everything meant for a user has a task: 79 scripts and board examples, 46 make targets, 17 workflows.
+- **Internal: 55.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -86,6 +86,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [web/sim/build.sh](../../web/sim/build.sh) | `sim` |
 | [web/sim/serve.py](../../web/sim/serve.py) | `sim` |
 | [web/sim/test/pages.py](../../web/sim/test/pages.py) | `sim-check` |
+| [web/sim/test/parts.sh](../../web/sim/test/parts.sh) | `sim-check` |
 | [web/sim/test/ram.sh](../../web/sim/test/ram.sh) | `sim-check` |
 | [web/sim/test/record.sh](../../web/sim/test/record.sh) | `sim-check` |
 | [web/sim/test/replay.sh](../../web/sim/test/replay.sh) | `sim-check` |
@@ -220,5 +221,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [tools/driver_bench/repro/swd_wait.py](../../tools/driver_bench/repro/swd_wait.py) | part of `driver-bench FAULTS=repro` |
 | [tools/driver_bench/repro/usb_zero.py](../../tools/driver_bench/repro/usb_zero.py) | part of `driver-bench FAULTS=repro` |
 | [tools/fetch.sh](../../tools/fetch.sh) | part of `setup` |
+| [web/sim/examples.py](../../web/sim/examples.py) | part of web/sim/build.sh |
 | [web/sim/test/pack.py](../../web/sim/test/pack.py) | part of web/sim/test/record.sh |
+| [web/sim/test/parts_ref.py](../../web/sim/test/parts_ref.py) | part of web/sim/test/parts.sh |
 | `venv-check` | part of other targets: is `.venv` active |
