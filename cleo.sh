@@ -162,7 +162,7 @@ explained() { echo "$*" > "$STATE/why"; [ -z "$DRY" ] || exit 0; exit 3; }
 
 keep() {  # a check may rewrite these reports: those without changes before the task are put back at its end
   local f list=''
-  [ -z "$DRY" ] || return 0
+  [ -z "$DRY" ] && [ -e .git ] || return 0
   for f in "$@"; do ! git diff --quiet HEAD -- "$f" || list="$list $f"; done
   [ -z "$list" ] || trap 'put_back '"$list" EXIT
 }
