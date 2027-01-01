@@ -13,6 +13,7 @@ export class Chip {
   free() { this.w._chip_free(this.p); this.w._free(this.eng); }
   tick(inputs) { return this.w._chip_tick(this.p, inputs); }
   run(inputs, clocks) { return this.w._chip_run(this.p, inputs, clocks); }
+  pair(inputs, other, inputs2, clocks) { return this.w._chip_pair(this.p, inputs, other.p, inputs2, clocks); }
   get pads() { return this.w._chip_pads(this.p); }
   get mem() { const a = this.w._chip_mem(this.p); return this.w.HEAPU16.subarray(a >> 1, (a >> 1) + 512); }
   // per engine: program counter, running, waiting, overrun, trap, halted, instruction

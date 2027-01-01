@@ -36,6 +36,12 @@ API int chip_run(Chip *c, uint32_t in, int n) {
   for (int i = 1; i <= n; i++) if (chip_tick(c, in) != was) return i;
   return n;
 }
+// the same for two chips on one clock: until a pad of either changes
+API int chip_pair(Chip *a, uint32_t ina, Chip *b, uint32_t inb, int n) {
+  uint32_t wa = a->pads(), wb = b->pads();
+  for (int i = 1; i <= n; i++) if ((chip_tick(a, ina) != wa) | (chip_tick(b, inb) != wb)) return i;
+  return n;
+}
 API uint32_t chip_pads(Chip *c) { return c->pads(); }
 
 // the 512 words of the program memory, and two words per engine: its status register (hostif.md), its instruction
