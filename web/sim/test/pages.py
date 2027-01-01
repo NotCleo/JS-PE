@@ -189,7 +189,7 @@ def test_parts(d, url):  # flash, keyboard, two chips, and a part added by hand
     p.until(lambda: "flash ID ef 30 10" in p.text("term"))
     p.get("line").send_keys("Page one", Keys.ENTER)
     p.until(lambda: "0000: Page one" in p.text("term"), 60)
-    assert "Page one" in p.text("flash-mem") and "1 pages written" in p.text("flash-says")
+    assert "Page one" in p.text("flash-mem") and "pages written: 1" in p.text("flash-says")
     p = Page(d, url + "?parts#keyboard")
     p.until(lambda: "Type on the keyboard." in p.text("term"))
     p.tab_to("keys")

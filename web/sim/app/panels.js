@@ -55,13 +55,13 @@ export const PANELS = {
     wire() {},
     show(s) {
       const hex = (v, n) => v.toString(16).padStart(n, '0'), rows = [];
-      if (s.at !== null) for (let k = 0; k < 64; k += 16) {
-        const r = s.page.slice(k, k + 16);
+      if (s.at !== null) for (let k = 0; k < 64; k += 8) {
+        const r = s.page.slice(k, k + 8);
         rows.push(`${hex(s.at + k, 4)}  ${r.map(b => hex(b, 2)).join(' ')}  ${r.map(b => b > 31 && b < 127 ? String.fromCharCode(b) : '.').join('')}`);
       }
       const t = rows.join('\n') || 'nothing written yet', n = c => s.count[c] ?? 0;
       if (at('flash-mem').textContent !== t) at('flash-mem').textContent = t;
-      at('flash-says').textContent = `${s.busy ? 'busy' : 'ready'}; ${n(3)} reads, ${n(2)} pages written, ${n(0x20)} sectors erased (an erase takes 2 ms here, longer on a real part)`;
+      at('flash-says').textContent = `${s.busy ? 'busy' : 'ready'}; reads: ${n(3)}, pages written: ${n(2)}, sectors erased: ${n(0x20)} (2 ms each, longer on a real part)`;
     },
   },
   keyboard: {
