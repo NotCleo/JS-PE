@@ -21,8 +21,9 @@ const MAKE = {
 const PULL = { lm75: 0x6000 };   // pull-ups that come with a part
 
 export class Bench {
-  constructor(wasm, example) {
+  constructor(wasm, example, recorder) {
     this.world = new World(wasm);
+    this.world.recorder = recorder;
     this.terminal = '';
     this.notes = [];
     this.heard = [];         // [engine, byte] from the chip

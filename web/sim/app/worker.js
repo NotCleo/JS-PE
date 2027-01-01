@@ -2,9 +2,13 @@
 import { load } from './chip.js';
 import { Bench } from './bench.js';
 import { Python } from './py.js';
+import { Recorder } from './recorder.js';
+import { DECODERS, pin } from './decode.js';
 
 let bench, run = false, hidden = false, queued = false, told = 0;
-const SLICE = 10, FRAME = 33;                       // ms
+const SLICE = 10, FRAME = 33, SELDOM = 200;         // ms; SELDOM: between two pictures of the board in the faster mode
+const recorder = new Recorder();
+let view = null, decoders = [], fast = false, edge;
 let mark = { wall: 0, sim: 0 }, speed = 0;          // simulated seconds per second, over about half a second
 
 const channel = new MessageChannel();
@@ -24,7 +28,7 @@ function slice() {
     now = performance.now();
   }
   if (now - mark.wall > 500) { speed = (w.seconds - mark.sim) / (now - mark.wall) * 1000; mark = { wall: now, sim: w.seconds }; }
-  if (now - told > FRAME) tell();
+  if (now - told > (fast ? SELDOM : FRAME)) tell();
   again(Math.min(ahead, FRAME));
 }
 
@@ -32,13 +36,29 @@ function tell() {
   const w = bench.world, { lm75, uart } = bench.parts;
   told = performance.now();
   postMessage({
+    wave: picture(), edge,
     t: w.t, seconds: w.seconds, hz: w.hz, run, speed: run ? speed : 0, loading: bench.loading,
     levels: w.levels, oe: w.pads >> 16 & 255, duty: w.duty(), fight: w.fight, driven: w.parts.reduce((m, p) => m | p.drive, 0) & 255, switches: w.switches,
     engines: w.chip.engines, text: bench.terminal, notes: bench.notes, heard: bench.heard,
     parts: { uart: uart && { errors: uart.errors, baud: uart.baud, on: bench.connected('uart') },
       lm75: lm75 && { mdeg: lm75.mdeg, reads: lm75.reads, pointer: lm75.ptr, on: bench.connected('lm75') } },
   });
-  bench.terminal = ''; bench.notes = []; bench.heard = [];
+  bench.terminal = ''; bench.notes = []; bench.heard = []; edge = undefined;
+}
+
+function picture() {
+  if (!view) return null;
+  const now = bench.world.t, to = view.live ? now : view.to, from = to - view.span;
+  for (const d of decoders) d.follow(recorder, now);
+  return { to, now, lines: recorder.view(from, Math.min(to, now), view.px, view.bits), rows: decoders.flatMap(d => d.view(from, to).map((items, k) => ({ label: d.labels()[k], items }))) };
+}
+
+function decode(list) {
+  recorder.decoders = decoders = list.map(o => {
+    const d = DECODERS[o.kind], q = { ...o, hz: bench.world.hz };
+    for (const n in d.pins) q[n] = pin(o[n]);
+    return new d.make(q);
+  });
 }
 
 const act = {
@@ -46,7 +66,15 @@ const act = {
   run: v => { run = v; },
   step: n => { run = false; bench.world.run(n); },
   change: () => { run = false; bench.world.toNextChange(2e6); },
-  clock: hz => bench.world.setClock(hz),
+  clock: hz => { bench.world.setClock(hz); for (const d of decoders) { d.o.hz = hz; d.restart(); } },
+  view: v => { view = v; },
+  decoders: decode,
+  edge: ([t, bit, step]) => { edge = recorder.edge(t, bit, step); },
+  fast: v => {
+    fast = v;
+    bench.world.recorder = v ? null : recorder;
+    if (!v) recorder.clear(bench.world.t, bench.world.seen);
+  },
   switch: ([i, v]) => bench.world.setSwitch(i, v),
   reset: () => bench.reset(),
   load: () => bench.load(),
@@ -60,7 +88,7 @@ const act = {
 };
 
 async function begin(x) {
-  bench = new Bench(await load(), x);
+  bench = new Bench(await load(), x, recorder);
   fresh();
   postMessage({ ready: true });
   tell();
@@ -89,11 +117,12 @@ async function ask({ id, ask: [name, ...args] }) {
 }
 
 onmessage = ({ data }) => {
+  if (data.vcd) { const { from, to } = data.vcd; postMessage({ vcd: recorder.vcd(bench.world.hz, from ?? undefined, to ?? undefined) }); return; }
   if (data.ask) return ask(data);
   turn = turn.then(async () => {
     if (data.begin) return begin(data.begin);
     for (const [k, v] of Object.entries(data)) act[k](v);
-    fresh();
+    if (!('view' in data || 'edge' in data || 'decoders' in data)) fresh();
     tell();
     if (run && !hidden) again(0);
   }).catch(e => { run = false; postMessage({ error: String(e.stack || e) }); });

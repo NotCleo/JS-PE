@@ -3,6 +3,8 @@ import { drawBoard } from './board.js';
 import { PANELS } from './panels.js';
 import { Editor } from './editor.js';
 import { Talk } from './wire.js';
+import { Waves } from './waves.js';
+import { PINS } from './decode.js';
 
 const CLOCKS = [50e6, 48e6, 40e6, 10e6, 1e6, 100e3, 10e3];
 const mhz = h => h >= 1e6 ? `${h / 1e6} MHz` : `${h / 1e3} kHz`;
@@ -16,6 +18,7 @@ async function start() {
   let x, last, pin = null, programs = {}, number = 0;
   const asked = new Map(), talk = new Talk(send);
   const ask = (...a) => new Promise((ok, no) => { asked.set(++number, [ok, no]); send({ id: number, ask: a }); });
+  const waves = new Waves(send);
   const editor = new Editor({ ask, programs: () => programs, changed });
 
   const board = drawBoard($('board'), {
@@ -55,6 +58,7 @@ async function start() {
     for (const e in programs) for (const p of programs[e].pads) pins[p.split(' ')[0]] = `E${e}`;
     board.setWires({ ...pins, ...x.wires });
     wires = { ...pins, ...x.wires };
+    waves.names = { ui3: 'host', uo4: 'host', uo5: 'host', ...wires };
   }
   let wires = {};
   const said = t => { $('said').textContent = t; };
@@ -67,7 +71,7 @@ async function start() {
     const had = document.activeElement?.id;
     table(r.engines);
     said(text + (r.ended ? ' The host script of the example has ended, because its program is gone.' : ''));
-    if (last) show({ ...last, text: '', notes: [], heard: [] });
+    if (last) show({ ...last, text: '', notes: [], heard: [], wave: null, edge: undefined });
     if (had && document.activeElement?.id !== had) ($(had) ?? $('add')).focus({ preventScroll: true });
     if (!$('editor').hidden) { editor.targets(); editor.check(); }
   }
@@ -98,21 +102,32 @@ async function start() {
       if (go && go.textContent !== t) { go.textContent = t; go.setAttribute('aria-label', `${t} the program on E${e}`); }
     });
     talk.add(m.heard);
+    waves.take(m);
     for (const c of m.notes) warn(c === 0x8c ? 'The host link lost a byte.' : `Engine ${c & 3} ${NOTICE[c & 0xfc] ?? `sent notice ${c}`}.`);
     if (m.fight) warn(`Two drivers on uio${[...Array(8).keys()].filter(i => m.fight >> i & 1).join(', uio')}: on a real board this can damage a part.`);
   }
+
+  const look = () => waves.show(x.waves.lines.map(n => PINS.find(p => p.name === n).bit), x.waves.decoders);
+  function save(text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'cleo.vcd'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $('vcd').onclick = () => { const { a, b } = waves, both = a !== null && b !== null && a !== b; send({ vcd: both ? { from: Math.min(a, b), to: Math.max(a, b) } : {} }); };
 
   w.onerror = e => fail(`The simulator did not start: ${e.message || 'its worker could not be loaded'}`);
   w.onmessage = ({ data: m }) => {
     if (m.id) { const [ok, no] = asked.get(m.id); asked.delete(m.id); return m.error ? no(new Error(m.error)) : ok(m.answer); }
     if (m.error) return fail(`The simulator stopped: ${m.error}`);
-    if (m.ready) { send({ run: true }); return; }
+    if (m.ready) { look(); send({ run: true }); return; }
+    if (m.vcd) return save(m.vcd);
     show(m);
   };
 
   for (const e of examples) $('example').add(new Option(e.title, e.id));
   for (const h of CLOCKS) $('hz').add(new Option(mhz(h), h));
-  const pick = id => { open(id); history.replaceState(null, '', `#${x.id}`); send({ example: x, run: true }); };
+  const pick = id => { open(id); history.replaceState(null, '', `#${x.id}`); send({ example: x, run: true }); look(); };
   $('example').onchange = () => pick($('example').value);
   $('hz').onchange = () => {
     const h = +$('hz').value;

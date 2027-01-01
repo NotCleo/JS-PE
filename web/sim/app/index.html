@@ -32,16 +32,15 @@
   <p id="about"></p>
   <p id="warn" class="wrong" role="status" hidden></p>
   <div class="bench">
-    <section class="box green" aria-label="Board">
+    <div class="side2">
+      <section class="box green" aria-label="Board">
       <div id="board"></div>
       <div class="bar low">
         <button id="tick" type="button">Clock step</button>
         <button id="reset" type="button">Reset</button>
         <span id="pin" class="quiet">Point at a pin to see what is on it.</span>
       </div>
-    </section>
-    <div class="side2">
-      <section id="parts" aria-label="Parts on the pins"></section>
+      </section>
       <section class="box" aria-label="Engines">
         <div class="bar low"><h2>Engines</h2><button id="add" type="button" class="main">Add a program</button><button id="load" type="button">Load the example again</button></div>
         <table id="engines" class="engines"><thead><tr><th scope="col">Engine</th><th scope="col">Program</th><th scope="col">Words</th><th scope="col">State</th><th scope="col"><span class="hide">Actions</span></th></tr></thead><tbody></tbody></table>
@@ -53,7 +52,27 @@
         <pre id="heard" class="term small" tabindex="0" role="log" aria-live="off" aria-label="Bytes from the programs"></pre>
       </section>
     </div>
+    <div class="side2">
+      <section id="parts" aria-label="Parts on the pins"></section>
+    </div>
   </div>
+  <section class="box wide" aria-label="Waveforms">
+    <div class="bar low"><h2>Waveforms</h2>
+      <span class="bar" id="wavebar"><button id="zoomin" type="button" aria-label="Zoom in">+</button><button id="zoomout" type="button" aria-label="Zoom out">−</button><button id="live" type="button">Live</button>
+      <button id="seta" type="button">Cursor A</button><button id="setb" type="button">Cursor B</button><button id="prev" type="button">A to the change before</button><button id="next" type="button">A to the next change</button>
+      <button id="vcd" type="button">Save VCD</button></span>
+      <label class="on"><input id="fast" type="checkbox"> faster, without waveforms</label></div>
+    <div id="wavebox">
+      <p id="cursors" class="quiet"></p>
+      <canvas id="waves" tabindex="0" role="img" aria-label="Waveforms. Keys: left and right move, plus and minus zoom, A and B set a cursor in the middle, up and down choose a line, N and P put cursor A on its next or previous change, Home follows the chip."></canvas>
+      <details><summary>Lines and decoders</summary>
+        <fieldset id="lines" class="lines"><legend>Lines</legend></fieldset>
+        <div id="decoders" class="bar low"></div>
+        <form id="decode" class="bar low"><label>Decoder <select id="kind"></select></label><span id="decopts" class="bar"></span><button type="submit">Add the decoder</button></form>
+      </details>
+      <p class="quiet">Drag to move, wheel to zoom, click for cursor A, Shift and click for B. Save VCD takes everything recorded, or the part between the cursors.</p>
+    </div>
+  </section>
   <section id="editor" class="box" aria-label="Program editor" hidden>
     <div class="bar low"><h2>Program</h2>
       <label class="grow">From <select id="prog"></select></label>

@@ -6,7 +6,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."
 sys.path[:0] = [os.path.join(ROOT, d) for d in ("sw", "sw/tests", "host", "tools/driver_bench")]
 import jspe
 from cleo_i2c import Lm75
-from models import I2cControllerModel, I2cTargetModel, UartSender, uart_decode
+from models import I2cControllerModel, I2cMonitor, I2cTargetModel, Ps2DeviceModel, Ps2HostModel, UartSender, uart_decode, ws2812_decode
+from spi_models import Master, bits_of, words_of
 
 
 class Sensor(I2cTargetModel):  # Lm75 behind the target model, joined as cleo_i2c.py joins it to i2c_tgt.s
@@ -86,7 +87,52 @@ def i2c(r):
         m.step(t, scl, sda & m.sda_rel)
         bus.append(scl | (sda & m.sda_rel) << 1)
         low.append(0 if m.sda_rel else 1)
-    return dict(temp=temp, bus=changes(bus), low=changes(low), clocks=len(bus), regs=m.dev.regs, log=len(m.dev.log))
+    mon, inside, seen = I2cMonitor(), False, []
+    for t, v in enumerate(bus):
+        mon.step(t, v & 1, v >> 1)
+    for e in mon.summary():  # bytes between START and STOP only
+        if e != "P" or inside:
+            seen += [e] if e in ("S", "P") or inside else []
+        inside = e == "S" or inside and e != "P"
+    return dict(seen=seen, temp=temp, bus=changes(bus), low=changes(low), clocks=len(bus), regs=m.dev.regs, log=len(m.dev.log))
+
+
+def spi(r):  # lines: bit 0 CS, 1 SCK, 2 MOSI, 3 MISO
+    mode, T = r.randrange(4), r.choice([8, 20, 33.3])
+    lv, sent = [], [[], []]
+    for _ in range(4):
+        n = r.randint(1, 5)
+        a, b = ([r.getrandbits(8) for _ in range(n)] for _ in range(2))
+        cut = r.choice([None, None, r.randrange(1, 8 * n)])
+        m, s = (Master(T, mode, bits_of(x, 8), 30.0, cut=cut) for x in (a, b))
+        end = int(30 + (8 * n + 6) * T)
+        lv += [m.cs(t) | m.sck(t) << 1 | m.mosi(t) << 2 | s.mosi(t) << 3 for t in range(end)]
+        for x, w in zip(sent, (a, b)):
+            x += words_of(bits_of(w, 8)[:cut], 8)
+    return dict(mode=mode, line=changes(lv), sent=sent)
+
+
+def ps2(r):  # bit 0 CLK, bit 1 DATA: device and host models on one open-drain bus
+    half = r.randint(20, 40)
+    dev = Ps2DeviceModel(half, [(r.getrandbits(8), {"bad_parity": r.random() < .2}) for _ in range(8)], idle=3 * half)
+    host = Ps2HostModel([x for _ in range(4) for x in (("wait", r.randint(30, 60) * half), ("send", r.getrandbits(8)))], half, inh=5 * half)
+    lv, clk, dat = [], 1, 1
+    for t in range(500 * half):
+        lv.append(clk | dat << 1)
+        a, b = dev.step(t, clk, dat), host.step(t, clk, dat)
+        clk, dat = int(not (a[0] or b[0])), int(not (a[1] or b[1]))
+    if any(len(x) == 10 for x in host.aborted):  # the host pulled CLK low in place of the last pulse: on the wire a whole frame
+        return ps2(r)
+    return dict(half=half, line=changes(lv), dev=[[v, p, s and e] for v, s, p, e in host.frames], cmd=[list(x) for x in dev.got])
+
+
+def ws(r):
+    t, line = 20, [(0, 0)]
+    for _ in range(24 * r.randint(1, 6)):
+        hi = r.choice([15, 20, 22, 40, 45])
+        line += [(t, 1), (t + hi, 0)]
+        t += 62
+    return dict(line=line, bytes=ws2812_decode(line, 30)[0])
 
 
 def link(r):
@@ -101,4 +147,5 @@ def link(r):
 
 
 r = random.Random(1)
-json.dump(dict(uart=[uart(r) for _ in range(60)], i2c=[i2c(r) for _ in range(20)], link=[link(r) for _ in range(40)]), open(sys.argv[1], "w"))
+json.dump(dict(uart=[uart(r) for _ in range(60)], i2c=[i2c(r) for _ in range(20)], link=[link(r) for _ in range(40)],
+               spi=[spi(r) for _ in range(40)], ps2=[ps2(r) for _ in range(20)], ws=[ws(r) for _ in range(20)]), open(sys.argv[1], "w"))

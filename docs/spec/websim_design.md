@@ -44,6 +44,16 @@ Cleo's RTL as WebAssembly on one page of the website, with a board, parts, an ed
 | Commands and data | commands go before waiting data, never inside an escape pair; data for a program that is replaced is dropped |
 | Time limits of host/jspe.py | counted in clocks: one million instead of 200 ms |
 
+## Waveforms
+
+| Topic | Choice |
+|---|---|
+| Recording | every change of the 24 lines and the 8 output enables, in a ring of fixed size in the worker; it starts again when the clock rate changes, because it counts clocks |
+| Picture | the page names lines, range and width; the worker answers with one level or "many changes" per column, so the cost does not grow with the range |
+| Decoders | hear the recorded changes in order, like a part on the pins; ported from the Python decoders and compared with them |
+| PS/2 | a host that pulls the clock low in place of the last pulse cannot be told from a whole frame on the wire; such a frame is shown |
+| Faster mode | nothing is recorded or drawn; most of the time goes into the chip itself, so the gain is small |
+
 ## Steps
 
 | Step | Content |

@@ -1,5 +1,5 @@
 # The built page in Chrome and Firefox, used with the keyboard. usage: pages.py [chrome] [firefox], default: those installed; needs requirements.txt beside this file
-import os, shutil, sys, threading, time, traceback
+import glob, os, re, shutil, sys, threading, time, traceback
 from concurrent.futures import ThreadPoolExecutor
 
 from selenium import webdriver
@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import serve
 
 SHOTS = os.path.join(serve.WWW, "..", "shots")
+DOWN = os.path.abspath(os.path.join(serve.WWW, "..", "down"))
 
 
 def browser(name):
@@ -20,9 +21,13 @@ def browser(name):
         o = webdriver.ChromeOptions()
         o.add_argument("--headless=new")
         o.add_argument("--window-size=1400,1000")
+        o.add_experimental_option("prefs", {"download.default_directory": os.path.join(DOWN, "chrome")})
         return webdriver.Chrome(options=o)
     o = webdriver.FirefoxOptions()
     o.add_argument("-headless")
+    for k, v in {"browser.download.folderList": 2, "browser.download.dir": os.path.join(DOWN, "firefox"), "browser.download.useDownloadDir": True,
+                 "browser.helperApps.neverAsk.saveToDisk": "text/plain", "browser.download.always_ask_before_handling_new_types": False}.items():
+        o.set_preference(k, v)
     snap = "/snap/firefox/current/usr/lib/firefox/firefox"  # Ubuntu: /usr/bin/firefox is only a script
     if os.path.exists(snap):
         o.binary_location = snap
@@ -145,7 +150,7 @@ def test_editor(d, url):  # with the keyboard: add a program beside two that run
     state = lambda e: p.get("engines").find_elements(By.CSS_SELECTOR, "tbody tr")[e].text
     p.until(lambda: "line 2" in p.text("term"), 30)
     assert "uart_tx" in state(0) and "pwm" in state(1) and "empty" in state(2)
-    d.execute_script("document.getElementById('baud').focus()")
+    d.execute_script("document.getElementById('reset').focus()")
     p.tab_to("add"); p.key(Keys.ENTER)
     p.until(lambda: p.text("fit").startswith("Fits beside uart_tx, pwm"), 60)
     p.tab_to("source"); p.key("x ")                                # at the start or the end of the text
@@ -179,12 +184,49 @@ def test_editor(d, url):  # with the keyboard: add a program beside two that run
     p.until(lambda: all("empty" in state(e) for e in range(4)))
 
 
+def test_waves(d, url):  # with the keyboard: cursors on two edges of a bit, zoom, a decoder more, VCD, the faster mode
+    for f in glob.glob(os.path.join(DOWN, d.capabilities["browserName"], "cleo*.vcd")):
+        os.remove(f)
+    p = Page(d, url + "?waves#echo")
+    p.until(lambda: "Type a line" in p.text("term"))
+    d.execute_script("document.getElementById('run').focus()"); p.key(Keys.ENTER)
+    p.until(lambda: p.text("speed") == "paused")
+    d.execute_script("document.getElementById('live').focus()")
+    p.tab_to("waves")
+    p.key(Keys.ARROW_DOWN)                     # the line uo0
+    for _ in range(3):
+        p.key("-")
+    p.until(lambda: "8.000" in p.text("cursors"))
+    p.key("a", "p")                            # A on the last change before the middle
+    p.until(lambda: "A " in p.text("cursors"))
+    number = lambda n: float(re.search(r"%s (\S+)\s" % n, p.text("cursors"))[1])
+    time.sleep(.3); first = number("A")
+    p.key("b"); p.key("p"); p.until(lambda: number("A") < first)
+    p.until(lambda: "B − A" in p.text("cursors"))
+    dark = "const c=document.getElementById('waves'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<a.length;i+=4)n+=a[i]>0;return n"
+    assert d.execute_script(dark) > 3000
+    was = d.find_element(By.ID, "waves").size["height"]
+    d.find_element(By.CSS_SELECTOR, "#wavebox summary").click()
+    Select(p.get("kind")).select_by_value("spi")
+    d.find_element(By.CSS_SELECTOR, "#decode button").click()
+    p.until(lambda: d.find_element(By.ID, "waves").size["height"] == was + 60)          # MOSI and MISO
+    p.get("vcd").click()
+    p.until(lambda: glob.glob(os.path.join(DOWN, d.capabilities["browserName"], "cleo*.vcd")))
+    d.execute_script("document.getElementById('run').focus()"); p.key(Keys.ENTER)
+    p.until(lambda: "real time" in p.text("speed")); time.sleep(1.2)
+    slow = p.text("speed")
+    p.get("fast").click()
+    assert not p.get("waves").is_displayed()
+    time.sleep(1.5)
+    return "%s with waveforms, %s without" % (slow, p.text("speed"))
+
+
 def test_old_browser(d, url):  # no workers: a plain sentence, no empty page
     p = Page(d, url.replace("index.html", "old.html"))
     assert p.get("old").is_displayed() and "cannot run the simulator" in p.text("old") and not p.get("app").is_displayed()
 
 
-TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_old_browser]
+TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_old_browser]
 
 
 def run(name, url):  # every test in one browser -> its lines, number of failures
@@ -211,7 +253,8 @@ def main():
     s = serve.server()
     threading.Thread(target=s.serve_forever, daemon=True).start()
     url, fail = "http://127.0.0.1:%d/index.html" % s.server_port, 0
-    os.makedirs(SHOTS, exist_ok=True)
+    for x in (SHOTS, os.path.join(DOWN, "chrome"), os.path.join(DOWN, "firefox")):
+        os.makedirs(x, exist_ok=True)
     names = sys.argv[1:] or [n for n, c in (("chrome", "google-chrome"), ("firefox", "firefox")) if shutil.which(c)]
     with ThreadPoolExecutor() as pool:
         for lines, bad in pool.map(lambda n: run(n, url), names):
