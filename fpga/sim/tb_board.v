@@ -6,7 +6,8 @@
 `timescale 1ns / 1ps
 // The whole block design with models of the board's parts and of AMD's IPs, used as the capture script uses the board:
 // over JTAG. +demo=<n>, +dir=<d> for the results, +kbd, +card: part present, +btn: started with switches and BTNC,
-// +uart: typed on the USB-UART, +demo=15: with both ILAs armed before every demo.
+// +uart: typed on the USB-UART, +remote: as vivado/run.tcl does it, with the remote bit set while the switches, BTNC and
+// the USB-UART's input never rest; then +demo=15 means the demos 0 to 11, each started on its own, with both ILAs armed.
 // In the middle of a demo: +chg BTNC with the switches at 1, +rst CPU RESET, +unlock an MMCM loses its lock, +cut the
 // link between the hosts is gone for a while; the self-test follows, or demo 1
 module tb_board;
@@ -117,6 +118,7 @@ module tb_board;
   reg [31:0] st;
   reg [3:0]  run0;
   reg        stop = 1'b0;
+  reg        remote = 1'b0;
   task status;
     begin
       dut.jtag.rd(32'h1000C, 1);
@@ -137,7 +139,7 @@ module tb_board;
         #20000 text;
         status;
         end_ = st[15:12] != run0 && st[18:16] >= 3 && st[22:20] >= 3;
-        if (typing && demo != 15) begin
+        if (typing && !remote && demo != 15) begin
           typing = 1'b0;
           if (demo == 1) begin
             #300000;
@@ -150,9 +152,23 @@ module tb_board;
         end
       end
       run0 = st[15:12];
-      while ((!dut.ila_a.full || !dut.ila_b.full) && !stop) #20000;
+      while ((dut.ila_a.busy || dut.ila_b.busy) && !stop) #20000;
     end
   endtask
+
+  // ---------------- nobody is at the board, and its switches, its button and its USB-UART do what they want
+  initial begin : noise
+    wait (remote);
+    while (remote) begin
+      #37000 sw = $random;
+      btnc = 1'b1;
+      rx   = 1'b0;
+      #23000 btnc = 1'b0;
+      #(20.0 * DIV) rx = 1'b1;
+    end
+    btnc = 1'b0;
+    rx   = 1'b1;
+  end
 
   // ---------------- disturbances
   integer hit = 0;
@@ -218,37 +234,49 @@ module tb_board;
       #50000 run0 = dut.host_a.run;
       status;
       if (st[11:8] != 0 || st[18:16] != 2) $display("BAD status %h", st);
-      if (demo == 15) control(32'h11F);
-      else begin
+      if ($test$plusargs("remote")) begin
+        control(32'h20);                // first of all, then the self-test may end
+        #1000 remote = 1'b1;
+        run0 = 4'd0;
+        finish_demo;
+      end
+      if (!remote || demo != 15) begin
         dut.ila_a.arm;
         dut.ila_b.arm;
         if ($test$plusargs("btn")) begin
           sw = demo[3:0];
           #20000 btnc = 1'b1;
           #20000 btnc = 1'b0;
-        end else control(32'h10 | demo);
+        end else control({26'd0, remote, 1'b1, demo[3:0]});
       end
     end
-    if (demo == 15)
+    if (demo == 15 && remote)
       for (k = 0; k < 12 && !stop; k = k + 1) begin
         dut.ila_a.arm;
         dut.ila_b.arm;
         #200000;
         status;
-        if (st[15:12] != run0) $display("BAD: demo %0d did not wait", k);
-        control(32'h400);
+        if (st[15:12] != run0 || !st[0]) $display("BAD: something started before demo %0d, status %h", k, st);
+        control(32'h30 | k);
         finish_demo;
+        if (st[11:8] != k) $display("BAD: demo %0d ran instead of %0d", st[11:8], k);
         $sformat(name, "%0s/d%02d_a.hex", dir, k);
         dut.ila_a.save(name);
         $sformat(name, "%0s/d%02d_b.hex", dir, k);
         dut.ila_b.save(name);
       end
+    else if (demo == 15)
+      for (k = 0; k < 12 && !stop; k = k + 1) finish_demo;
     else if ($test$plusargs("nodemo")) #2000000;
     else finish_demo;
-    if (demo == 15) begin
-      control(32'h200);
-      #2000000;
+    if (demo == 15 && remote) begin     // the board is its own again
+      control(32'h40);
+      remote = 1'b0;
+      #100000 sw = 4'd13;
+      #20000 btnc = 1'b1;
+      #20000 btnc = 1'b0;
     end
+    if (demo == 15) #2000000;
     #1200000 text;                     // A prints the result 0.7 ms after the end, when both ILAs are full
     dut.jtag.rd(32'h10000, 5);
     $display("REGISTERS %h %h %h %h %h", dut.jtag.d[0], dut.jtag.d[1], dut.jtag.d[2], dut.jtag.d[3], dut.jtag.d[4]);

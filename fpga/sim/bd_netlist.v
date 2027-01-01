@@ -1,4 +1,4 @@
-// Written by fpga/sim/bd_netlist.py from Vivado's netlist of the block design: 12559046b3b54fdc
+// Written by fpga/sim/bd_netlist.py from Vivado's netlist of the block design: e0226220ba183682
 `default_nettype wire
 `timescale 1ps / 1ps
 module cleo_nexys
@@ -148,7 +148,6 @@ module cleo_nexys
   wire eth_mdc;
   wire eth_mdio;
   wire eth_rst_b;
-  wire go;
   wire hub_rst_n;
   wire [31:0]jtag_M_AXI_ARADDR;
   wire [1:0]jtag_M_AXI_ARBURST;
@@ -208,6 +207,7 @@ module cleo_nexys
   wire [7:0]\^ones ;
   wire ps2_clk;
   wire ps2_data;
+  wire remote;
   wire [31:0]results;
   wire [2:0]route;
   wire [3:0]run;
@@ -286,7 +286,6 @@ module cleo_nexys
         .dev_ui6(\^zero ),
         .dev_uio(\^ones ),
         .freq_ok(a_freq_ok),
-        .go(go),
         .key_d(key_d),
         .key_t(key_t),
         .link_up(a_link),
@@ -304,6 +303,7 @@ module cleo_nexys
         .rec_uio_out(a_uio_out),
         .rec_uo_out(a_uo_out),
         .rec_valid(a_valid),
+        .remote(remote),
         .res(results),
         .rst_n(a_host_rst_n),
         .run(run),
@@ -331,7 +331,6 @@ module cleo_nexys
         .disp_pos(disp_pos),
         .disp_wr(disp_wr),
         .freq_ok(b_freq_ok),
-        .go(\^one ),
         .key_d(\^zero8 ),
         .key_t(\^zero ),
         .link_up(b_link),
@@ -349,6 +348,7 @@ module cleo_nexys
         .rec_uio_out(b_uio_out),
         .rec_uo_out(b_uo_out),
         .rec_valid(b_valid),
+        .remote(\^zero ),
         .route(route),
         .rst_n(b_host_rst_n),
         .sel(\^zero4 ),
@@ -495,7 +495,6 @@ module cleo_nexys
         .btnc(btnc),
         .clash(clash),
         .clk(clk_hub),
-        .go(go),
         .key_d(key_d),
         .key_t(key_t),
         .led(led),
@@ -505,6 +504,7 @@ module cleo_nexys
         .mem_wdata(mem_wdata),
         .mem_we(mem_we),
         .ok_n(ok_n),
+        .remote(remote),
         .rst_n(hub_rst_n),
         .sel(sel),
         .start_t(start_t),

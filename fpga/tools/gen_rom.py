@@ -84,9 +84,6 @@ def main_a(p):
     p.at("all")
     p.ctl(10, 1)                                                 # all demos in a row
     p.ctl(14, 0x20)
-    p.at("hold")                                                 # the script arms both ILAs first
-    p.jmp("select", FLAG, CHANGED)
-    p.jmp("hold", NOFLAG, GO)
 
     p.at("wait")
     safe(p, "a")
@@ -199,7 +196,7 @@ def main_a(p):
     p.at("list")
     p.jmp("sum", DEMO_IS, demos.LAST)
     p.ctl(14, 0x10)
-    p.jmp("hold")
+    p.jmp("wait")
     p.at("sum")
     p.puts("\r\n[D15] summary\r\n")
     p.ctl(14, 0x20)

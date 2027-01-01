@@ -44,7 +44,7 @@ module cleo_fpga_panel #(
     // to host A
     output reg  [3:0]  sel,
     output reg         start_t,
-    output reg         go,
+    output reg         remote,          // the script runs the board: switches, BTNC and USB-UART input are ignored
     output reg  [7:0]  key_d,
     output reg         key_t,
     // the board
@@ -73,7 +73,7 @@ module cleo_fpga_panel #(
   wire [1:0]  z_link  = s2[50:49];
   wire [2:0]  z_bst   = s2[53:51];
   wire        z_clash = s2[54];
-  wire        rxd     = s2[5];
+  wire        rxd     = s2[5] | remote;
 
   // ---------------- text: one FIFO per host, then line by line into the ring
   wire [7:0] qa, qb;
@@ -190,14 +190,13 @@ module cleo_fpga_panel #(
   // ---------------- registers
   reg         r_reg;
   reg  [31:0] r_val;
-  reg         hold, remote;
   always @(posedge clk) if (mem_en) begin
     r_reg <= mem_addr[16];
     case (mem_addr[4:2])
       3'd0: r_val <= 32'h434C4531;      // "CLE1"
       3'd1: r_val <= BUILD_ID;
       3'd2: r_val <= wp;
-      3'd3: r_val <= {3'd0, z_clash, 2'd0, z_link, 1'b0, z_bst, 1'b0, z_state, z_run, z_demo, 2'd0, go, hold, 2'd0, fr[1], remote};
+      3'd3: r_val <= {3'd0, z_clash, 2'd0, z_link, 1'b0, z_bst, 1'b0, z_state, z_run, z_demo, 6'd0, fr[1], remote};
       3'd4: r_val <= z_res;
       default: r_val <= 32'd0;
     endcase
@@ -206,7 +205,7 @@ module cleo_fpga_panel #(
   wire ctl_wr = mem_en && mem_we[0] && mem_addr[16] && mem_addr[10:2] == 9'd5;
   wire key_wr = mem_en && mem_we[0] && mem_addr[16] && mem_addr[10];
 
-  // ---------------- switches and button: stable for about 10 ms; a start from the script stands until BTNC
+  // ---------------- switches and button: stable for about 10 ms
   reg [18:0] db;
   reg [4:0]  cand;
   reg        down;
@@ -217,33 +216,22 @@ module cleo_fpga_panel #(
       down    <= 1'b0;
       sel     <= 4'd0;
       remote  <= 1'b0;
-      hold    <= 1'b0;
-      go      <= 1'b1;
       start_t <= 1'b0;
     end else begin
       cand <= s2[4:0];
       if (cand != s2[4:0]) db <= 19'd0;
       else if (db[SIM != 0 ? 8 : 18]) begin
         down <= cand[4];
-        if (cand[4] && !down) begin
+        if (cand[4] && !down && !remote) begin
           sel     <= cand[3:0];
           start_t <= ~start_t;
-          remote  <= 1'b0;
-          hold    <= 1'b0;
         end
       end else db <= db + 19'd1;
-      // control: [4] start demo [3:0], [8] hold D15 before every demo, [9] stop holding, [10] let the next one go
-      if (!hold) go <= 1'b1;
-      else if (z_state == 3'd2) go <= 1'b0;
+      // control: [4] start demo [3:0]; [5] remote: nothing at the board counts and no demo waits for a person; [6] not remote
       if (ctl_wr) begin
-        if (mem_wdata[9]) hold <= 1'b0;
-        if (mem_wdata[8]) begin
-          hold <= 1'b1;
-          go   <= 1'b0;
-        end
-        if (mem_wdata[10]) go <= 1'b1;
+        if (mem_wdata[6]) remote <= 1'b0;
+        if (mem_wdata[5]) remote <= 1'b1;
         if (mem_wdata[4]) begin
-          remote  <= 1'b1;
           sel     <= mem_wdata[3:0];
           start_t <= ~start_t;
         end
@@ -339,6 +327,6 @@ module cleo_fpga_panel #(
         kr    <= kr + 8'd1;
       end
     end
-  wire _unused = &{1'b0, mem_we[3:1], mem_addr[1:0], mem_wdata[31:11]};
+  wire _unused = &{1'b0, mem_we[3:1], mem_addr[1:0], mem_wdata[31:8]};
 endmodule
 `default_nettype wire

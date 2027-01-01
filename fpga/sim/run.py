@@ -42,8 +42,11 @@ CASES = {
     "rst": ("+demo=5 +rst", [(0, P)], [], ""),
     "unlock": ("+demo=5 +unlock", [(0, P)], ["UNLOCK: reset 0 0"], ""),
     "cut": ("+demo=5 +cut", [(0, P)], ["CUT: link 0, routes 0 0"], ""),
-    "d15": ("+demo=15 +limit=400", [(k, S if k in (9, 11) else P) for k in range(12)], ["[D15] summary"], "all"),
-    "d15_kbd": ("+demo=15 +kbd +card +limit=400", [(k, P) for k in range(12)], ["[D15] summary"], ""),
+    "d9_remote": ("+demo=9 +kbd +remote", [(0, P), (9, P)], ["keyboard ID AB 83"], "b"),
+    # every demo started on its own by the script, while switches, button and USB-UART are never quiet
+    "remote": ("+demo=15 +remote +limit=400", [(0, P)] + [(k, S if k in (9, 11) else P) for k in range(12)],
+               ["no keyboard answers", "no card answers", "There is no demo with this number"], "all"),
+    "d15": ("+demo=15 +btn +kbd +card +limit=400", [(k, P) for k in range(12)], ["[D15] summary"], ""),
 }
 # builds: parameters of the testbench
 BUILDS = {"sim": [], "real": ["PEER_BIT=128", "PEER_WD=250000"], "phase": ["PEER_BIT=113", "PEER_WD=250000"]}
@@ -113,8 +116,8 @@ def one(out, name):
     con, uart = (open(os.path.join(d, x + ".txt"), "rb").read() for x in ("console", "uart"))
     if con != uart and where == "sim":
         bad.append("console over JTAG (%d characters) and USB-UART (%d) differ" % (len(con), len(uart)))
-    if name in ("d8", "d15"):
-        bad += [x for x in [tone(os.path.join(d, "audio.txt"))] if x and name == "d8"]
+    if name == "d8":
+        bad += [x for x in [tone(os.path.join(d, "audio.txt"))] if x]
     files = sorted(glob.glob(os.path.join(d, "d??_?.hex"))) if caps == "all" else [os.path.join(d, x + ".hex") for x in caps]
     if caps == "all" and len(files) != 24:
         bad.append("%d captures, expected 24" % len(files))

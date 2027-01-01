@@ -43,7 +43,7 @@ module cleo_fpga_host #(
     // panel: switches, start, hold, keyboard, console
     input  wire [3:0]  sel,             // steady before start_t changes
     input  wire        start_t,         // every change starts a demo
-    input  wire        go,
+    input  wire        remote,          // no demo waits for a person
     input  wire [7:0]  key_d,           // steady before key_t changes
     input  wire        key_t,
     output wire [7:0]  con_d,
@@ -76,7 +76,7 @@ module cleo_fpga_host #(
       s1 <= {3'd0, 20'hFFFFF};
       s2 <= {3'd0, 20'hFFFFF};
     end else begin
-      s1 <= {go, key_t, start_t, peer_in, dev_ui6, dev_uio, w_in};
+      s1 <= {remote, key_t, start_t, peer_in, dev_ui6, dev_uio, w_in};
       s2 <= s1;
     end
   // open-drain lines rise slowly and an FPGA input has no hysteresis: a level counts after 5 equal samples (100 ns)
@@ -206,7 +206,7 @@ module cleo_fpga_host #(
       .q_pop(q_pop), .q_item(q_item), .q_avail(q_avail), .q_err(q_err), .q_err_code(err_code), .rd_len(rd_len),
       .discard(discard), .c_d(con_d), .c_wr(con_wr), .c_full(con_full), .o_wr(disp_wr), .o_pos(disp_pos),
       .o_own(disp_own), .p_tx(p_tx), .p_rx(p_rx), .p_up(link_up), .wires(w_s), .wire_low(wire_low), .sw(sel),
-      .btn(start_p), .go(s2[22]), .freq_ok(freq_ok), .demo(demo), .state(state),
+      .btn(start_p), .remote(s2[22]), .freq_ok(freq_ok), .demo(demo), .state(state),
       .joy_go(joy_go), .joy_cmd(joy_cmd), .res(res), .run(run));
   cleo_fpga_peer #(.BIT50(PEER_BIT), .BIT48(PEER_BIT * 24 / 25), .WD(PEER_WD)) u_peer (
       .clk(clk), .rst_n(rst_n), .sel48(sel48), .tx(p_tx), .line_low(peer_low), .line_i(peer_s), .rx(p_rx),

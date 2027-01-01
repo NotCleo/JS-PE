@@ -21,7 +21,6 @@ SEND, DATA, EXP, GET, WUS, WMS, PUTC, PUTX, SETR, JMP, CTL, SYNC, JTAB = range(1
  RESULT_IS, NEVER, PEER_STEP) = range(16)
 # FLAG numbers
 TMO, LINK, FOLLOWS, CHANGED, FREQ_OK, ALL, UF0, UF1, SIM = range(9)
-GO = 14                                                          # FLAG: the script does not hold the next demo
 Q = {0: 9, 1: 10, 2: 11, 3: 12, 4: 13, 5: 15}                  # queue not empty
 PASS, FAIL, SKIP = 0, 1, 2
 SAFE, READY, RUN, DONE_PASS, DONE_FAIL, DONE_SKIP = range(6)

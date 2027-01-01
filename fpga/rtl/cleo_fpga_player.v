@@ -51,7 +51,7 @@ module cleo_fpga_player #(
     output reg  [9:0]  wire_low,        // wiring check: pull these low
     input  wire [3:0]  sw,
     input  wire        btn,             // start or repeat, one clock
-    input  wire        go,              // 0 = the capture script holds the next demo of D15
+    input  wire        remote,          // the script runs the board: no demo waits for a person
     input  wire        freq_ok,
     output reg  [3:0]  demo,
     output reg  [2:0]  state,
@@ -128,7 +128,7 @@ module cleo_fpga_player #(
   wire run_eq = p_run == run;
   wire p_safe = p_state == ST_SAFE;     // the other host stopped, or was reset
   wire chg    = ROLE_B ? ~run_eq : restart;
-  wire [15:0] flags = {q_avail[5], go, q_avail[4], q_avail[3:0], SIM != 0, uf1, uf0, all, freq_ok, chg, run_eq, p_up,
+  wire [15:0] flags = {q_avail[5], 1'b0, q_avail[4], q_avail[3:0], SIM != 0, uf1, uf0, all, freq_ok, chg, run_eq, p_up,
                        tmo};
   wire abort = trapen & (chg | ~p_up | p_safe);
 
@@ -354,7 +354,7 @@ module cleo_fpga_player #(
                 4'd5: state <= ir[2:0];
                 4'd6: begin                             // a new run
                   run     <= ROLE_B ? p_run : run + 4'd1;
-                  all     <= ROLE_B ? p_all : uf0;
+                  all     <= ROLE_B ? p_all : uf0 | remote;
                   if (ROLE_B) demo <= p_demo;
                   step    <= 8'd0;
                   result  <= 2'd0;

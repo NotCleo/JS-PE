@@ -35,7 +35,7 @@ module m_ila (
   reg [82:0] m [0:32767];
   reg        armed = 1'b0, on = 1'b0;
   integer    n = 0, k, f;
-  wire       full = n == 32768;
+  wire       busy = armed | on;
   always @(posedge clk) begin
     if (armed && probe11) begin
       armed = 1'b0;

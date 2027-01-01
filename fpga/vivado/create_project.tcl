@@ -155,16 +155,16 @@ net wire_level wires/wire_level host_a/w_in host_b/w_in
 net clash wires/clash panel/clash
 net link_ab host_a/peer_out host_b/peer_in
 net link_ba host_b/peer_out host_a/peer_in
-net one one/dout cleo_a/ena cleo_b/ena host_b/go
+net one one/dout cleo_a/ena cleo_b/ena
 net ones ones/dout host_a/dev_uio
 net zero4 zero4/dout host_b/sel
 net zero8 zero8/dout host_b/key_d
-net zero zero/dout host_a/dev_ui6 host_b/start_t host_b/key_t
+net zero zero/dout host_a/dev_ui6 host_b/start_t host_b/key_t host_b/remote
 
 # switches, buttons, console
 net sel panel/sel host_a/sel
 net start_t panel/start_t host_a/start_t
-net go panel/go host_a/go
+net remote panel/remote host_a/remote
 net key_d panel/key_d host_a/key_d
 net key_t panel/key_t host_a/key_t
 net demo host_a/demo panel/a_demo
