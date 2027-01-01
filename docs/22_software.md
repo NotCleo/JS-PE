@@ -360,6 +360,10 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | See whether it fits beside the programs that run: engine, words, pins, each `.deadline` with its worst case | the right side of the editor, made by the assembler and [fit.py](12_budgets.md) |
 | Load, start, stop, replace and remove one program while the others run ([hot swap](11_demo_hotswap.md)) | the buttons of each engine; example `Swap a program while others run` |
 | Talk to a program as its host | `Bytes between the host and a program`, as hex or text |
+| Live waveforms of any pins: zoom, two cursors with time, clocks and frequency between them, jump to the next change | the buttons, the mouse, or the keys: arrows, `+`, `-`, `A`, `B`, `N`, `P`, `Home` |
+| Decoders for UART, I2C, SPI, PS/2 and WS2812 | `Lines and decoders` under the waveforms |
+| Save the recording as VCD, all of it or the part between the cursors | `Save VCD`; GTKWave, Surfer and PulseView open it |
+| A faster mode | `faster, without waveforms`: no recording, and the board is drawn 5 times a second |
 | Replay a test that was recorded in Icarus, compare every pad | the link `Compare it with Icarus`; choose the test, or a planted error, then Run |
 
 Evidence: [verification, section 2](08_verification.md#2-methods). Source, build and tests: [web/sim/](../web/sim/README.md).

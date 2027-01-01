@@ -99,3 +99,11 @@
 .sim #listbox { margin-top: 12px; } .sim #listing { height: 260px; white-space: pre; margin-top: 8px; font-size: 12.5px; }
 @media (max-width: 1000px) { .sim .edit { grid-template-columns: minmax(0, 1fr); } .sim textarea { height: 340px; } }
 @media (max-width: 640px) { .sim .grow { flex-basis: 100%; } .sim .engines thead { display: none; } .sim .engines tr { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); } .sim .engines :is(td, th) { border: 0; } .sim .engines td:last-child:not(:empty) { flex-basis: 100%; text-align: left; padding-top: 0; } .sim .engines button { margin: 0 6px 0 0; } }
+
+.sim .wide { margin-top: 16px; }
+.sim #wavebar { margin: 0; } .sim #wavebar button { min-height: 32px; padding: 3px 10px; font-size: 14px; }
+.sim #waves { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.sim #cursors { margin: 0 0 6px; white-space: pre-wrap; font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.sim #wavebox > p { margin: 6px 0; } .sim .wide .on { margin-left: auto; font-size: 14px; }
+.sim .lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; font-size: 14px; }
+.sim #decopts { margin: 0; } .sim #decopts input { width: 7em; }

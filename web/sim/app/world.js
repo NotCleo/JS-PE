@@ -34,6 +34,7 @@ export class World {
     this.levels = 0; this.inputs = 0; this.fight = 0;
     this.since = new Float64Array(32); this.on = new Float64Array(32);
     this.seen = 0; this.asked = 0;
+    this.recorder?.clear(0, 0);
     for (const p of this.parts) p.restart();
     this.settle();
   }
@@ -41,7 +42,11 @@ export class World {
   attach(p) { if (!this.parts.includes(p)) this.parts.push(p); p.world = this; p.clock(this.hz, this.t); this.settle(); }
   detach(p) { this.parts = this.parts.filter(x => x !== p); this.settle(); }
   setSwitch(i, v) { this.switches = v ? this.switches | 1 << i : this.switches & ~(1 << i); this.settle(); }
-  setClock(hz) { this.hz = hz; for (const p of this.parts) p.clock(hz, this.t); }
+  setClock(hz) {   // the recording counts clocks, so it starts again
+    this.hz = hz;
+    this.recorder?.clear(this.t, this.seen);
+    for (const p of this.parts) p.clock(hz, this.t);
+  }
 
   resolve() {
     const out = this.pads >> 8 & 255, oe = this.pads >> 16 & 255;
@@ -65,6 +70,7 @@ export class World {
         if (this.seen >>> b & 1) this.on[b] += this.t - this.since[b];
         this.since[b] = this.t;
       }
+      if (this.recorder && both !== this.seen) this.recorder.add(this.t, both >>> 0);
       this.seen = both >>> 0;
       if (l === this.levels) break;
       this.levels = l;

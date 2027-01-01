@@ -20,6 +20,8 @@ The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [
 | The RAM that stands for the SRAM macro | IHP's simulation model, one million random clocks | [ram_tb.v](test/ram_tb.v) |
 | Planted errors: no inputs at the falling edge, one memory bit, one pad, a RAM that ignores its bit mask | each must be found | [replay.mjs](test/replay.mjs), [ram.sh](test/ram.sh) |
 | UART terminal, I2C sensor and host framing of the page | the Python models of [sw/tests](../../sw/tests/models.py), [cleo_i2c.py](../../tools/driver_bench/cleo_i2c.py) and [host/jspe.py](../../host/jspe.py), random traffic, clock for clock | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
+| Decoders: UART, I2C, SPI (four modes), PS/2 (both directions), WS2812 | the Python decoders of [sw/tests](../../sw/tests/models.py), random traffic | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
+| The recording: pictures at any zoom, and the VCD read back | a list of all changes | [parts.mjs](test/parts.mjs) |
 | The editor: every library program checked, written, read back and started; programs added, stopped, swapped and removed while a UART writes; wrong programs refused | what host/jspe.py and fit.py must answer | [editor.mjs](test/editor.mjs) |
 | The examples: load, echo, temperatures, lights, reset | what the example must do | [bench.mjs](test/bench.mjs) |
 | The pages, with the keyboard, and its message for an old browser | Chrome and Firefox | [pages.py](test/pages.py) |
@@ -38,6 +40,7 @@ The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [
 | | the comparison: [check.html](app/check.html), [check.js](app/check.js), [check-worker.js](app/check-worker.js) |
 | | the simulation: [worker.js](app/worker.js), [bench.js](app/bench.js), [world.js](app/world.js) (chip and wires), [chip.js](app/chip.js) |
 | | the host: [host.js](app/host.js) (the link), [apps.js](app/apps.js) (what it does after the load) |
+| | the waveforms: [waves.js](app/waves.js) (drawing, cursors), [recorder.js](app/recorder.js) (the last 524 288 changes, VCD), [decode.js](app/decode.js) |
 | | the editor: [editor.js](app/editor.js), [wire.js](app/wire.js) (bytes to and from a program), [py.js](app/py.js) (loads Python) |
 | [py/editor.py](py/editor.py) | joins the assembler, [fit.py](../../scripts/fit.py) and [host/jspe.py](../../host/jspe.py) to the page |
 | [library.py](library.py) | packs these sources and the list of programs |

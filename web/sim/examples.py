@@ -13,18 +13,20 @@ jspe.Link.timeout_ms = 2  # of 50 000 clocks: a reply that does not come ends th
 LIB = "docs/spec/programs/%s.s"
 EXAMPLES = [
     dict(id="echo", title="UART echo", hz=50_000_000, files=[LIB % "uart_tx", LIB % "uart_rx"], defs={"BAUD": 115200},
-         parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"}, app={"name": "Echo", "rx": 1, "tx": 0},
+         parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"}, waves=dict(lines=["ui7", "uo0"], decoders=[dict(kind="uart", pin="ui7", baud=115200), dict(kind="uart", pin="uo0", baud=115200)]), app={"name": "Echo", "rx": 1, "tx": 0},
          text="The terminal sends to ui7 and listens to uo0. Engine 1 receives, the host sends every byte back, engine 0 transmits it."),
     dict(id="swap", title="Swap a program while others run", hz=50_000_000, files=[LIB % "uart_tx", LIB % "pwm"],
          defs={"BAUD": 115200, "pwm.s:ENG": 1}, parts={"uart": {"baud": 115200}}, wires={"uo0": "terminal", "ui7": "terminal"},
+         waves=dict(lines=["uo0", "uo6", "ui3", "uo4"], decoders=[dict(kind="uart", pin="uo0", baud=115200)]),
          app={"name": "Ticker", "tx": 0, "first": [[1, [0xF4, 1]]]},  # half of the 1 000 clocks high
          text="Engine 0 writes a line every 3 ms, engine 1 makes a PWM signal on uo6. Stop, remove or replace the program on engine 1, or add two more: the lines go on."),
     dict(id="thermometer", title="I2C temperature sensor", hz=50_000_000, files=[LIB % "uart_tx", LIB % "i2c_ctrl"],
          defs={"BAUD": 115200, "i2c_ctrl.s:ENG": 1}, parts={"uart": {"baud": 115200}, "lm75": {"addr": 0x48}},
          wires={"uo0": "terminal", "ui7": "terminal", "uio5": "SDA", "uio6": "SCL"},
+         waves=dict(lines=["uio6", "uio5", "uo0"], decoders=[dict(kind="i2c", scl="uio6", sda="uio5"), dict(kind="uart", pin="uo0", baud=115200)]),
          app={"name": "Thermometer", "tx": 0, "i2c": 1, "addr": 0x48},
          text="Engine 1 reads the sensor over I2C every 4 ms, engine 0 writes each new temperature to the terminal. Move the slider."),
-    dict(id="blink", title="Switch and lights", hz=100_000, files=["web/sim/examples/blink.s"], defs={}, parts={}, switches=1, wires={"ui0": "start"},
+    dict(id="blink", title="Switch and lights", hz=100_000, files=["web/sim/examples/blink.s"], defs={}, parts={}, switches=1, wires={"ui0": "start"}, waves=dict(lines=["ui0", "uo0", "uo6"], decoders=[]),
          text="Switch ui0 lets two lights take turns. The chip's clock is 100 kHz, so this runs in real time."),
 ]
 
