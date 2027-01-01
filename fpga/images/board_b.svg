@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 915" width="980" height="915" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+<title id="t">Nexys Video from above, connectors JA and JB</title>
+<desc id="d">With the audio jacks at the top, JB is on the left edge between JC and the USB HOST socket, with VCC at its top, then GND, and pin 1 at the bottom. JA is on the right edge at the bottom, with pin 1 at its top, then down to GND and VCC at the bottom. The USB sockets J13 UART and J12 PROG are at the lower left. The jumper of JP4 is on the two middle pins, printed JTAG. Seen into the holes from outside, the upper row is 6 to 1 from left to right and the lower row 12 to 7.</desc>
+<rect width="980" height="915" fill="#ffffff"/>
+<rect x="230" y="66" width="560" height="660" rx="8" fill="#f3f6f4" stroke="#1a1a1a" stroke-width="2.5"/>
+<text x="510" y="34" font-size="17" text-anchor="middle" fill="#1a1a1a" font-weight="bold">Board B, Nexys Video, seen from above. The audio jacks are at the top, the switches at the bottom</text>
+<rect x="260" y="54" width="66" height="44" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="293.0" y="80.0" font-size="12" text-anchor="middle" fill="#1a1a1a">HDMI</text>
+<rect x="338" y="54" width="66" height="44" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="371.0" y="80.0" font-size="12" text-anchor="middle" fill="#1a1a1a">HDMI</text>
+<rect x="416" y="54" width="74" height="44" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="453.0" y="80.0" font-size="12" text-anchor="middle" fill="#1a1a1a">Ethernet</text>
+<rect x="500" y="54" width="36" height="44" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="518.0" y="80.0" font-size="12" text-anchor="middle" fill="#1a1a1a">DP</text>
+<rect x="565" y="52" width="34" height="48" rx="3" fill="#7fa6e8" stroke="#1a1a1a" stroke-width="1"/>
+<rect x="609" y="52" width="34" height="48" rx="3" fill="#e8808a" stroke="#1a1a1a" stroke-width="1"/>
+<rect x="653" y="52" width="34" height="48" rx="3" fill="#a5dc8c" stroke="#1a1a1a" stroke-width="1"/>
+<rect x="697" y="52" width="34" height="48" rx="3" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1"/>
+<text x="582" y="118" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="bold">J7</text>
+<text x="582" y="133" font-size="12" text-anchor="middle" fill="#1a1a1a">line in</text>
+<text x="714" y="118" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="bold">J3</text>
+<text x="714" y="133" font-size="12" text-anchor="middle" fill="#1a1a1a">headphones</text>
+<rect x="218" y="128" width="92" height="42" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="264.0" y="153.0" font-size="13" text-anchor="middle" fill="#1a1a1a">J21, 12 V</text>
+<rect x="230" y="178" width="80" height="28" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="270.0" y="196.0" font-size="13" text-anchor="middle" fill="#1a1a1a">SW8</text>
+<text x="318" y="197" font-size="13" text-anchor="start" fill="#1a1a1a">power switch: OFF left, ON right</text>
+<rect x="216" y="224" width="58" height="84" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="245" y="271" font-size="14" text-anchor="middle" fill="#5c6570">JC</text>
+<text x="282" y="271" font-size="12" text-anchor="start" fill="#5c6570">not used</text>
+<rect x="216" y="334" width="58" height="192" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="252" cy="350.0" r="13" fill="#d6281f"/>
+<text x="252" y="355.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">6</text>
+<circle cx="252" cy="382.0" r="13" fill="#1a1a1a"/>
+<text x="252" y="387.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<circle cx="252" cy="414.0" r="13" fill="#1f6f8b"/>
+<text x="252" y="419.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<circle cx="252" cy="446.0" r="13" fill="#1f6f8b"/>
+<text x="252" y="451.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<circle cx="252" cy="478.0" r="13" fill="#1f6f8b"/>
+<text x="252" y="483.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<circle cx="252" cy="510.0" r="13" fill="#1f6f8b"/>
+<text x="252" y="515.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="229" y="430" font-size="15" font-weight="bold" text-anchor="middle" transform="rotate(-90 229 430)" dominant-baseline="central">JB</text>
+<text x="282" y="355.0" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">VCC</text>
+<text x="282" y="387.0" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">GND</text>
+<text x="282" y="515.0" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">1</text>
+<rect x="216" y="544" width="76" height="44" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="254.0" y="570.0" font-size="13" text-anchor="middle" fill="#1a1a1a">J15</text>
+<text x="300" y="562" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">USB HOST</text>
+<text x="300" y="578" font-size="12" text-anchor="start" fill="#1a1a1a">keyboard</text>
+<rect x="216" y="602" width="46" height="36" rx="3" fill="#c9ced3" stroke="#1a1a1a" stroke-width="2"/>
+<text x="272" y="618" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">J13 UART</text>
+<text x="272" y="633" font-size="12" text-anchor="start" fill="#1a1a1a">console</text>
+<rect x="216" y="656" width="46" height="36" rx="3" fill="#c9ced3" stroke="#1a1a1a" stroke-width="2"/>
+<text x="272" y="672" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">J12 PROG</text>
+<text x="272" y="687" font-size="12" text-anchor="start" fill="#1a1a1a">programming</text>
+<rect x="380" y="612" width="144" height="24" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.2"/>
+<circle cx="394" cy="624" r="6" fill="#c9ced3" stroke="#1a1a1a"/>
+<text x="394" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a">TMS</text>
+<circle cx="417" cy="624" r="6" fill="#c9ced3" stroke="#1a1a1a"/>
+<text x="417" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a">TDI</text>
+<circle cx="440" cy="624" r="6" fill="#c9ced3" stroke="#1a1a1a"/>
+<text x="440" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a">TDO</text>
+<circle cx="463" cy="624" r="6" fill="#c9ced3" stroke="#1a1a1a"/>
+<text x="463" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a">TCK</text>
+<circle cx="486" cy="624" r="6" fill="#ffd34d" stroke="#1a1a1a"/>
+<text x="486" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a" font-weight="bold">GND</text>
+<circle cx="509" cy="624" r="6" fill="#c9ced3" stroke="#1a1a1a"/>
+<text x="509" y="650" font-size="10" text-anchor="middle" fill="#1a1a1a">3V3</text>
+<text x="380" y="604" font-size="13" text-anchor="start" fill="#1a1a1a">J17, test point for GND: hole GND</text>
+<text x="552" y="291" font-size="14" text-anchor="end" fill="#1a1a1a" font-weight="bold">JP4</text>
+<rect x="560" y="272" width="112" height="28" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="574" cy="286" r="5" fill="#1a1a1a"/>
+<circle cx="602" cy="286" r="5" fill="#1a1a1a"/>
+<circle cx="630" cy="286" r="5" fill="#1a1a1a"/>
+<circle cx="658" cy="286" r="5" fill="#1a1a1a"/>
+<rect x="592" y="275" width="48" height="22" rx="3" fill="#2b5fd0" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="588" y="316" font-size="10" text-anchor="middle" fill="#1a1a1a">QSPI</text>
+<text x="616" y="316" font-size="11" text-anchor="middle" fill="#1a1a1a" font-weight="bold">JTAG</text>
+<text x="654" y="316" font-size="10" text-anchor="middle" fill="#1a1a1a">USB/SD</text>
+<text x="616" y="262" font-size="14" text-anchor="middle" fill="#d6281f" font-weight="bold">jumper on the two MIDDLE pins: JTAG</text>
+<rect x="690" y="270" width="56" height="30" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="718.0" y="289.0" font-size="11" text-anchor="middle" fill="#1a1a1a">PROG</text>
+<text x="456" y="366" font-size="12" text-anchor="end" fill="#1a1a1a">DONE light</text>
+<rect x="462" y="357" width="14" height="9" rx="3" fill="#ffe9a8" stroke="#5c6570" stroke-width="1"/>
+<rect x="530" y="496" width="150" height="60" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="605.0" y="530.0" font-size="13" text-anchor="middle" fill="#1a1a1a">display</text>
+<rect x="746" y="146" width="58" height="84" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="775" y="193" font-size="12" text-anchor="middle" fill="#5c6570">JXADC</text>
+<text x="738" y="193" font-size="12" text-anchor="end" fill="#5c6570">not used</text>
+<rect x="726" y="246" width="58" height="0.1" rx="3" fill="none" stroke="none" stroke-width="0"/>
+<rect x="746" y="500" width="58" height="192" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="768" cy="516.0" r="13" fill="#1f6f8b"/>
+<text x="768" y="521.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<circle cx="768" cy="548.0" r="13" fill="#1f6f8b"/>
+<text x="768" y="553.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<circle cx="768" cy="580.0" r="13" fill="#1f6f8b"/>
+<text x="768" y="585.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<circle cx="768" cy="612.0" r="13" fill="#1f6f8b"/>
+<text x="768" y="617.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<circle cx="768" cy="644.0" r="13" fill="#1a1a1a"/>
+<text x="768" y="649.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<circle cx="768" cy="676.0" r="13" fill="#d6281f"/>
+<text x="768" y="681.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">6</text>
+<text x="793" y="596" font-size="15" font-weight="bold" text-anchor="middle" transform="rotate(-90 793 596)" dominant-baseline="central">JA</text>
+<text x="736" y="521.0" font-size="14" text-anchor="end" fill="#1a1a1a" font-weight="bold">1</text>
+<text x="736" y="649.0" font-size="14" text-anchor="end" fill="#1a1a1a" font-weight="bold">GND</text>
+<text x="736" y="681.0" font-size="14" text-anchor="end" fill="#1a1a1a" font-weight="bold">VCC</text>
+<rect x="360" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="370.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="390" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="400.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="420" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="430.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="450" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="460.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="480" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="490.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="510" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="520.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="540" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="550.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<rect x="570" y="690" width="20" height="32" rx="3" fill="#d9dee2" stroke="#5c6570" stroke-width="1"/>
+<text x="580.0" y="710.0" font-size="12" text-anchor="middle" fill="#1a1a1a"></text>
+<text x="475" y="684" font-size="12" text-anchor="middle" fill="#5c6570">switches, not used</text>
+<text x="670" y="716" font-size="12" text-anchor="middle" fill="#1a1a1a">microSD underneath</text>
+<text x="202" y="355.0" font-size="13" text-anchor="end" fill="#d6281f" font-weight="bold">6: 3.3 V</text>
+<text x="202" y="387.0" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">5: GND</text>
+<text x="202" y="515.0" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="bold">pin 1</text>
+<text x="202" y="322" font-size="13" text-anchor="end" fill="#1a1a1a">JB, left edge:</text>
+<text x="202" y="544" font-size="13" text-anchor="end" fill="#1a1a1a">pin 1 at the BOTTOM</text>
+<text x="816" y="521.0" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">pin 1</text>
+<text x="816" y="649.0" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="bold">5: GND</text>
+<text x="816" y="681.0" font-size="13" text-anchor="start" fill="#d6281f" font-weight="bold">6: 3.3 V</text>
+<text x="816" y="488" font-size="13" text-anchor="start" fill="#1a1a1a">JA, right edge:</text>
+<text x="816" y="710" font-size="13" text-anchor="start" fill="#1a1a1a">pin 1 at the TOP</text>
+<text x="130" y="774" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">Looking INTO the holes, from outside the board</text>
+<rect x="130" y="788" width="208" height="76" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="154.0" cy="810.0" r="13" fill="#d6281f"/>
+<text x="154.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">6</text>
+<circle cx="154.0" cy="842.0" r="13" fill="#d6281f"/>
+<text x="154.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">12</text>
+<circle cx="186.0" cy="810.0" r="13" fill="#1a1a1a"/>
+<text x="186.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<circle cx="186.0" cy="842.0" r="13" fill="#1a1a1a"/>
+<text x="186.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">11</text>
+<circle cx="218.0" cy="810.0" r="13" fill="#1f6f8b"/>
+<text x="218.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<circle cx="218.0" cy="842.0" r="13" fill="#1f6f8b"/>
+<text x="218.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">10</text>
+<circle cx="250.0" cy="810.0" r="13" fill="#1f6f8b"/>
+<text x="250.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<circle cx="250.0" cy="842.0" r="13" fill="#1f6f8b"/>
+<text x="250.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">9</text>
+<circle cx="282.0" cy="810.0" r="13" fill="#1f6f8b"/>
+<text x="282.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<circle cx="282.0" cy="842.0" r="13" fill="#1f6f8b"/>
+<text x="282.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">8</text>
+<circle cx="314.0" cy="810.0" r="13" fill="#1f6f8b"/>
+<text x="314.0" y="815.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<circle cx="314.0" cy="842.0" r="13" fill="#1f6f8b"/>
+<text x="314.0" y="847.0" font-size="13" text-anchor="middle" fill="#ffffff" font-weight="bold">7</text>
+<rect x="116" y="864" width="236" height="9" rx="0" fill="#8fae9b" stroke="#1a1a1a" stroke-width="1"/>
+<text x="358" y="873" font-size="13" text-anchor="start" fill="#5c6570">board</text>
+<text x="358" y="815.0" font-size="13" text-anchor="start" fill="#1a1a1a">upper row: 6 to 1</text>
+<text x="358" y="847.0" font-size="13" text-anchor="start" fill="#1a1a1a">lower row: 12 to 7</text>
+<text x="130" y="898" font-size="13" text-anchor="start" fill="#1a1a1a">Above, each circle stands for two holes: 1 to 6 are the upper ones, away from the board; 7 to 12 are right below them, next to the board.</text>
+<circle cx="579" cy="800" r="9" fill="#1a1a1a"/>
+<text x="596" y="805" font-size="14" text-anchor="start" fill="#1a1a1a">GND: pins 5 and 11</text>
+<circle cx="579" cy="825" r="9" fill="#d6281f"/>
+<text x="596" y="830" font-size="14" text-anchor="start" fill="#d6281f" font-weight="bold">3.3 V: pins 6 and 12, NEVER a wire here</text>
+<circle cx="579" cy="850" r="9" fill="#1f6f8b"/>
+<text x="596" y="855" font-size="14" text-anchor="start" fill="#1a1a1a">signals</text>
+</svg>
