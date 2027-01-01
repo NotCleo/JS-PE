@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import { Uart } from '../app/parts/uart.js';
 import { Lm75 } from '../app/parts/i2c.js';
+import { Flash } from '../app/parts/flash.js';
+import { Ps2Device } from '../app/parts/keyboard.js';
 import { Parser } from '../app/host.js';
 import { Recorder } from '../app/recorder.js';
 import { I2cDecoder, Ps2Decoder, SpiDecoder, UartDecoder, WsDecoder } from '../app/decode.js';
@@ -57,6 +59,27 @@ tell('UART sender', ref.uart, x => sender(x));
 tell('UART receiver', ref.uart, receiver);
 tell('I2C sensor', ref.i2c, x => sensor(x, 0));
 tell('host link framing', ref.link, link);
+
+tell('SPI flash', ref.flash, x => {
+  const f = new Flash({ cs: 0, sck: 1, mosi: 2, miso: 3, size: 256, page: 16, sect: 32, jedec: [0x42, 0x20, 7], tpp: 1800, tse: 4100 }), got = [];
+  f.clock(1);
+  f.mem.set(x.mem);
+  let was = 1, bits = [];
+  for (const [t, l] of x.line) {
+    if ((was & 3) !== (l & 3) && !(l & 1) && l & 2 && !(was & 2)) bits.push(f.drive ? f.high ? 1 : 0 : null);   // as the controller samples
+    if (l & 1 && !(was & 1)) { got.push(bits); bits = []; }
+    f.change(t, l);
+    was = l;
+  }
+  const byte = b => b.includes(null) ? null : b.reduce((a, v) => a << 1 | v, 0);
+  return x.frames.every((r, i) => r.reply.every((v, k) => byte(got[i].slice(8 * (r.skip + k), 8 * (r.skip + k + 1))) === v)) && same([...f.mem], x.after);
+});
+tell('PS/2 keyboard', ref.key, x => {
+  const d = new Ps2Device({ clk: 0, data: 1, half: x.half, answer: () => [0xfa] }), low = [[0, 0]];
+  d.clock(1); d.queue = x.queue;
+  play(d, x.line, 500 * x.half - 1, t => { if (low.at(-1)[1] !== d.low) { if (low.at(-1)[0] === t) low.pop(); low.push([t, d.low]); } });
+  return same(low, x.low) && same(d.got, x.got);
+});
 
 // ---- decoders: fed from a recording in random pieces, as on the page
 const b = (bit, name = '') => ({ bit, name });

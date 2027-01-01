@@ -29,6 +29,9 @@ Cleo's RTL as WebAssembly on one page of the website, with a board, parts, an ed
 | Loop | the chip runs with constant inputs until a pad changes or a part's timer is due; then the lines are worked out again |
 | Line of a `uio` pin | the chip if it drives, else the part, else the pull-up; an open-drain low wins; two drivers against each other are reported |
 | Part | states which bits it drives, its open-drain lows and its next timer; hears every change of a line |
+| Flash | the command rules of `FlashRef` in sw/tests/spi_models.py with 24-bit addresses; an erase takes 2 ms, shorter than on a real part, so that nobody waits for it |
+| Second Cleo | a second copy of the chip with a host of its own; both get the same clock edges, and the `uio` wires are worked out once for both |
+| Pins of a part | fixed, the defaults of the library programs |
 | Host | its own side of the three-wire link, 16 clocks per bit, with flow control |
 | Load | recorded when the page is built: host/jspe.py loads the image into sw/jspe_iss.py; the page sends the same bytes and waits for as many replies |
 | Speed | never faster than the real clock; brightness of an LED is the share of time it was high |

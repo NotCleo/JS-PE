@@ -46,6 +46,41 @@ const take = b => { const t = b.terminal; b.terminal = ''; return t; };
   const three = take(b);
   say(/no answer/.test(three), `thermometer without the sensor: ${JSON.stringify(three)}`);
 }
+{   // text goes into the flash and comes back, a sector erase included
+  const b = start('flash'), w = b.world, f = b.parts.flash;
+  w.run(400000);
+  const one = take(b);
+  say(/^flash ID ef 30 10/.test(one), `flash: ${JSON.stringify(one)}`);
+  b.type('Hello flash\r\nsecond line\r\n'); w.run(1200000);
+  const two = take(b), mem = a => new TextDecoder().decode(f.mem.subarray(a, a + 11));
+  say(two === '0000: Hello flash\r\n0100: second line\r\n' && mem(0) === 'Hello flash' && mem(256) === 'second line' && f.mem[11] === 255, `flash: ${JSON.stringify(two)}`);
+}
+{   // keys with Shift and Caps Lock; the light needs two bytes to the keyboard
+  const b = start('keyboard'), w = b.world, k = b.parts.keyboard, hit = c => { k.key(c, true); k.key(c, false); };
+  w.run(200000); take(b);
+  k.key('ShiftLeft', true); hit('KeyC'); k.key('ShiftLeft', false);
+  for (const c of ['KeyL', 'KeyE', 'KeyO', 'Space', 'Digit1', 'ArrowUp']) hit(c);
+  w.run(4200000);
+  const one = take(b);
+  say(one === 'Cleo 1<e0 75>', `keyboard: ${JSON.stringify(one)}, ${k.sent} bytes`);
+  hit('CapsLock'); w.run(1200000); hit('KeyA'); w.run(400000);
+  const two = take(b);
+  say(two === 'A' && k.leds === 4, `keyboard: ${JSON.stringify(two)} with Caps Lock, lights ${k.leds}, it got ${JSON.stringify(k.got)}`);
+}
+{   // the sensor is a second chip; then it is unplugged and plugged in again
+  const b = start('pair'), w = b.world, t = performance.now(), from = w.t;
+  w.run(700000);
+  const one = take(b);
+  say(/25\.500 °C\r\n$/.test(one), `two chips: ${JSON.stringify(one)}; ${((w.t - from) / (performance.now() - t) / 1000).toFixed(2)} million clocks per second`);
+  b.parts.cleo2.setTemp(-10125); w.run(600000);
+  const two = take(b);
+  say(/-10\.125 °C\r\n$/.test(two), `two chips: ${JSON.stringify(two)}`);
+  b.connect('cleo2', false); w.run(600000);
+  const three = take(b);
+  b.connect('cleo2', true); w.run(1000000);
+  const four = take(b);
+  say(/no answer/.test(three) && /-10\.125 °C\r\n$/.test(four), `two chips, unplugged: ${JSON.stringify(three)}, plugged in: ${JSON.stringify(four)}`);
+}
 {
   const b = start('blink'), w = b.world;
   w.setSwitch(0, 0); w.run(50000);

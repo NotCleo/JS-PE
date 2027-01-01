@@ -1,6 +1,6 @@
 import { $, time, speed } from './view.js';
 import { drawBoard } from './board.js';
-import { PANELS } from './panels.js';
+import { PANELS, TITLES } from './panels.js';
 import { Editor } from './editor.js';
 import { Talk } from './wire.js';
 import { Waves } from './waves.js';
@@ -15,7 +15,7 @@ async function start() {
   const examples = await (await fetch('examples.json')).json();
   const w = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
   const send = m => w.postMessage(m);
-  let x, last, pin = null, programs = {}, number = 0;
+  let parts = {}, x, last, pin = null, programs = {}, number = 0;
   const asked = new Map(), talk = new Talk(send);
   const ask = (...a) => new Promise((ok, no) => { asked.set(++number, [ok, no]); send({ id: number, ask: a }); });
   const waves = new Waves(send);
@@ -32,15 +32,30 @@ async function start() {
     $('about').textContent = x.text;
     $('hz').value = x.hz;
     talk.clear();
-    $('parts').innerHTML = Object.entries(x.parts).map(([n, o]) => PANELS[n].html(o)).join('');
-    for (const n in x.parts) {
-      PANELS[n].wire(send);
-      $(`${n}-on`).onchange = e => send({ connect: [n, e.target.checked] });
-    }
+    parts = {};
+    $('cards').textContent = '';
+    for (const [n, o] of Object.entries(x.parts)) card(n, o);
     table(x.engines);
     said('');
     warn('');
   }
+
+  // a part on the pins; its settings come from the example that has it
+  function card(n, o) {
+    parts[n] = o;
+    $('cards').insertAdjacentHTML('beforeend', PANELS[n].html(o));
+    PANELS[n].wire(send);
+    $(`${n}-on`).onchange = e => send({ connect: [n, e.target.checked] });
+    $('more').innerHTML = '<option value="">a part</option>' + Object.keys(TITLES).filter(k => !(k in parts)).map(k => `<option value="${k}">${TITLES[k]}</option>`).join('');
+  }
+  $('more').onchange = () => {
+    const n = $('more').value, o = n && examples.find(e => n in e.parts).parts[n];
+    if (!n) return;
+    card(n, o);
+    send({ add: [n, o] });
+  };
+  $('pulls').innerHTML = [...Array(8).keys()].map(i => `<label><input type="checkbox" value="${i}"> uio${i}</label>`).join('');
+  $('pulls').onchange = () => send({ pull: [...$('pulls').querySelectorAll(':checked')].reduce((m, i) => m | 1 << i.value, 0) });
 
   // the programs on the chip, and the names of their pins on the board
   function table(list) {
@@ -94,7 +109,8 @@ async function start() {
     $('time').textContent = time(m.seconds);
     $('speed').textContent = !m.run ? 'paused' : m.speed ? speed(m.speed * m.hz, m.hz) : 'measuring';
     $('clock').textContent = `${m.t.toLocaleString('en')} at ${mhz(m.hz)}`;
-    for (const n in x.parts) if (m.parts[n]) PANELS[n].show(m.parts[n], m.text);
+    for (const i of $('pulls').querySelectorAll('input')) i.checked = m.pull >> i.value & 1;
+    for (const n in parts) if (m.parts[n]) PANELS[n].show(m.parts[n], m.text);
     [...$('engines').tBodies[0].rows].forEach((r, e) => {
       const s = m.engines[e];
       r.cells[3].textContent = m.loading ? 'loading' : s.trap ? 'trapped' : s.halted ? 'halted' : s.run ? `${s.waiting ? 'waits' : 'runs'} at ${s.pc}` : programs[e] ? 'stopped' : '';
@@ -129,6 +145,7 @@ async function start() {
   for (const h of CLOCKS) $('hz').add(new Option(mhz(h), h));
   const pick = id => { open(id); history.replaceState(null, '', `#${x.id}`); send({ example: x, run: true }); look(); };
   $('example').onchange = () => pick($('example').value);
+  addEventListener('hashchange', () => { if (location.hash.slice(1) !== x.id) pick(location.hash.slice(1)); });
   $('hz').onchange = () => {
     const h = +$('hz').value;
     send({ clock: h });
