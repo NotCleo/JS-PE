@@ -20,7 +20,8 @@ SEND, DATA, EXP, GET, WUS, WMS, PUTC, PUTX, SETR, JMP, CTL, SYNC, JTAB = range(1
 (ALWAYS, ACC_IS, ACC_EV, ACC_BIT, FLAG, NOFLAG, DJNZ, PEER_IS, WIRES_ARE, PEER_WIRES_ARE, DEMO_IS, STORED_IS, PEER_GE,
  RESULT_IS, NEVER, PEER_STEP) = range(16)
 # FLAG numbers
-TMO, LINK, FOLLOWS, CHANGED, FREQ_OK, ALL, UF0, UF1, SIM = range(9)
+TMO, LINK, FOLLOWS, CHANGED, FREQ_OK, ALL, UF0, UF1, GO = range(9)
+PHY_OK = GO                                                     # the same flag at Cleo B's side
 Q = {0: 9, 1: 10, 2: 11, 3: 12, 4: 13, 5: 15}                  # queue not empty
 PASS, FAIL, SKIP = 0, 1, 2
 SAFE, READY, RUN, DONE_PASS, DONE_FAIL, DONE_SKIP = range(6)
@@ -174,6 +175,17 @@ class Prog:
 
     def setr(self, r, v):
         self.op(SETR, r << 10 | v)
+
+    def until(self, cond, imm, ms, late):
+        # until the condition holds, at most ms; then on to `late`. Uses r0
+        loop, ok = self.new("w"), self.new("ok")
+        self.setr(0, ms)
+        self.at(loop)
+        self.jmp(ok, cond, imm)
+        self.ms(1)
+        self.again(loop, 0)
+        self.jmp(late)
+        self.at(ok)
 
     def again(self, lab, r):
         self.jmp(lab, DJNZ, r)

@@ -6,17 +6,23 @@
 `timescale 1ns / 1ps
 // The whole block design with models of the board's parts and of AMD's IPs, used as the capture script uses the board:
 // over JTAG. +demo=<n>, +dir=<d> for the results, +kbd, +card: part present, +btn: started with switches and BTNC,
-// +uart: typed on the USB-UART, +remote: as vivado/run.tcl does it, with the remote bit set while the switches, BTNC and
-// the USB-UART's input never rest; then +demo=15 means the demos 0 to 11, each started on its own, with both ILAs armed.
+// +uart: typed on the USB-UART, +nohid: no USB-HID controller, +kind=<1-3>: another keyboard (parts_model.v), +deaf=<n>: the
+// PHY misses n reads, +win=<n>: where the recorders begin, +remote: as vivado/run.tcl does it, with the remote bit set while the switches, BTNC and
+// the USB-UART's input never rest; then +demo=15 means the demos 0 to 12, each started on its own, with both ILAs armed.
 // In the middle of a demo: +chg BTNC with the switches at 1, +rst CPU RESET, +unlock an MMCM loses its lock, +cut the
 // link between the hosts is gone for a while; the self-test follows, or demo 1
 module tb_board;
-  parameter MS_US = 50, PEER_BIT = 16, PEER_WD = 40000, DIV = 16;
+  // the ROMs, texts and times of the hosts are those of the board. Only what comes before a demo is shorter: see ONLY_SIM in
+  // run.py, which puts it into the netlist
+  parameter DIV = 16;
+  localparam PEER_WD = 250000;
   reg clk = 1'b0;
   always #5 clk = ~clk;
   integer demo, limit;
   reg [8*200-1:0] dir, name;
-  reg kbd, card;
+  reg kbd, card, hid;
+  reg [1:0] kind;
+  reg [7:0] win;
   reg [3:0] sw = 4'd0;
   reg cpu_resetn = 1'b1, btnc = 1'b0, rx = 1'b1;
   wire tx, osc, osd, odc, ors, ovd, ovb, scl, sda, mclk, bclk, lrck, dac, adc, pck, pdt, mdc, mdio, prst;
@@ -34,22 +40,10 @@ module tb_board;
       .ac_sda(sda), .ac_mclk(mclk), .ac_bclk(bclk), .ac_lrclk(lrck), .ac_dac_sdata(dac), .ac_adc_sdata(adc),
       .ps2_clk(pck), .ps2_data(pdt), .eth_mdc(mdc), .eth_mdio(mdio), .eth_rst_b(prst), .sd_cclk(sck), .sd_cmd(scmd),
       .sd_d3(sd3), .sd_reset(srst), .sd_d0(sd0));
-  defparam dut.host_a.SIM = 1;
-  defparam dut.host_b.SIM = 1;
-  defparam dut.panel.SIM = 1;
-  defparam dut.panel.UART_DIV = DIV;
-  defparam dut.host_a.MS_US = MS_US;
-  defparam dut.host_b.MS_US = MS_US;
-  defparam dut.parts.MS_US = MS_US;
-  defparam dut.host_a.PEER_BIT = PEER_BIT;
-  defparam dut.host_b.PEER_BIT = PEER_BIT;
-  defparam dut.host_a.PEER_WD = PEER_WD;
-  defparam dut.host_b.PEER_WD = PEER_WD;
-  defparam dut.clkin.RST_CYC = 200;
   m_codec codec (.scl(scl), .sda(sda), .mclk(mclk), .bclk(bclk), .lrclk(lrck), .dac(dac), .adc(adc));
   m_oled  oled  (.sclk(osc), .sdin(osd), .dc(odc), .res_n(ors), .vdd_n(ovd), .vbat_n(ovb));
   m_phy   phy   (.mdc(mdc), .mdio(mdio), .rst_n(prst));
-  m_kbd   key   (.ck(pck), .dt(pdt), .present(kbd));
+  m_kbd   key   (.ck(pck), .dt(pdt), .hid(hid), .present(kbd), .kind(kind));
   m_sd    sd    (.sck(sck), .cs(sd3 !== 1'b0), .di(scmd), .dout(sd0), .power_n(srst), .present(card));
   initial $readmemh("font.mem", oled.font);
 
@@ -147,7 +141,7 @@ module tb_board;
             keys("i");
             #100000;
           end
-          if (demo == 8) #1500000;
+          if (demo == 8) #3000000;
           if (demo != 9) keys(8'h1B);
         end
       end
@@ -211,7 +205,12 @@ module tb_board;
   integer k;
   initial begin
     if (!$value$plusargs("demo=%d", demo)) demo = 0;
-    if (!$value$plusargs("limit=%d", limit)) limit = 100;
+    if (!$value$plusargs("limit=%d", limit)) limit = 400;
+    if (!$value$plusargs("deaf=%d", i)) i = 0;
+    phy.deaf = i;
+    if (!$value$plusargs("kind=%d", kind)) kind = 2'd0;
+    if (!$value$plusargs("win=%d", win)) win = 8'd0;
+    hid  = !$test$plusargs("nohid");
     kbd  = $test$plusargs("kbd");
     card = $test$plusargs("card");
     fc = 0;
@@ -228,12 +227,22 @@ module tb_board;
       dut.ila_a.arm;
       dut.ila_b.arm;
       wait (dut.hub_rst_n);
-      #10000;
+      #3000000;
+      if (dut.host_a.state != 3'd0) $display("BAD: the self-test did not wait for the recorders");
+      control(32'h80);
     end else begin
-      wait (dut.a_link === 1'b1 && dut.host_a.state == 3'd2);
-      #50000 run0 = dut.host_a.run;
-      status;
-      if (st[11:8] != 0 || st[18:16] != 2) $display("BAD status %h", st);
+      if ($test$plusargs("remote")) begin
+        wait (dut.hub_rst_n);
+        #1000000 control(32'hA0);       // remote bit first, then the self-test may start
+      end
+      wait (dut.a_link === 1'b1);
+      // the script and BTNC also end the wait before the first self-test; +remote and +btn have that test first
+      if ($test$plusargs("remote") || $test$plusargs("btn")) begin
+        wait (dut.host_a.state == 3'd2);
+        #50000 run0 = dut.host_a.run;
+        status;
+        if (st[11:8] != 0 || st[18:16] != 2) $display("BAD status %h", st);
+      end else #1000000;
       if ($test$plusargs("remote")) begin
         control(32'h20);                // first of all, then the self-test may end
         #1000 remote = 1'b1;
@@ -247,11 +256,11 @@ module tb_board;
           sw = demo[3:0];
           #20000 btnc = 1'b1;
           #20000 btnc = 1'b0;
-        end else control({26'd0, remote, 1'b1, demo[3:0]});
+        end else control({16'd0, win, 2'd0, remote, 1'b1, demo[3:0]});
       end
     end
     if (demo == 15 && remote)
-      for (k = 0; k < 12 && !stop; k = k + 1) begin
+      for (k = 0; k < 13 && !stop; k = k + 1) begin
         dut.ila_a.arm;
         dut.ila_b.arm;
         #200000;
@@ -266,29 +275,30 @@ module tb_board;
         dut.ila_b.save(name);
       end
     else if (demo == 15)
-      for (k = 0; k < 12 && !stop; k = k + 1) finish_demo;
+      for (k = 0; k < 13 && !stop; k = k + 1) finish_demo;
     else if ($test$plusargs("nodemo")) #2000000;
     else finish_demo;
     if (demo == 15 && remote) begin     // the board is its own again
       control(32'h40);
       remote = 1'b0;
-      #100000 sw = 4'd13;
+      #100000 sw = 4'd14;
       #20000 btnc = 1'b1;
       #20000 btnc = 1'b0;
     end
     if (demo == 15) #2000000;
-    #1200000 text;                     // A prints the result 0.7 ms after the end, when both ILAs are full
+    #3500000 text;                     // A prints the result 1.4 ms after the end, when both ILAs are full
     dut.jtag.rd(32'h10000, 5);
     $display("REGISTERS %h %h %h %h %h", dut.jtag.d[0], dut.jtag.d[1], dut.jtag.d[2], dut.jtag.d[3], dut.jtag.d[4]);
     $display("LED %b", led);
+    if (demo == 0) #45000000;           // the display's supply takes 100 ms after power-up
     if (demo == 0 || demo == 4 || demo == 9) begin
-      #1500000 oled.show;
+      #3000000 oled.show;
     end
     if (demo == 8 || demo == 15) begin
       $display("CODEC frames %0d, MCLK period %0.3f ns, %0d register writes", codec.frames, codec.mper, codec.writes);
       $sformat(name, "%0s/audio.txt", dir);
       k = $fopen(name, "w");
-      for (i = 0; i < codec.frames && i < 8192; i = i + 1) $fdisplay(k, "%0d", codec.smp[i]);
+      for (i = 0; i < codec.frames && i < 32768; i = i + 1) $fdisplay(k, "%0d", codec.smp[i]);
       $fclose(k);
     end
     if (demo != 15) begin

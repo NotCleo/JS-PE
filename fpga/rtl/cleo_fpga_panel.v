@@ -10,7 +10,8 @@
 module cleo_fpga_panel #(
     parameter BUILD_ID = 0,
     parameter SIM      = 0,
-    parameter UART_DIV = 434
+    parameter UART_DIV = 434,
+    parameter HOLD_CYC = 750000000      // 15 s
 ) (
     input  wire        clk,
     input  wire        rst_n,           // not touched by the CPU RESET button
@@ -45,6 +46,8 @@ module cleo_fpga_panel #(
     output reg  [3:0]  sel,
     output reg         start_t,
     output reg         remote,          // the script runs the board: switches, BTNC and USB-UART input are ignored
+    output reg         go,              // the first self-test may start: the script says so, or 15 s are over
+    output reg  [7:0]  win,             // where the recorders begin, in 2^18 clocks from the start of a demo
     output reg  [7:0]  key_d,
     output reg         key_t,
     // the board
@@ -209,6 +212,7 @@ module cleo_fpga_panel #(
   reg [18:0] db;
   reg [4:0]  cand;
   reg        down;
+  reg [29:0] hold;
   always @(posedge clk)
     if (!rst_n) begin
       db      <= 19'd0;
@@ -217,7 +221,12 @@ module cleo_fpga_panel #(
       sel     <= 4'd0;
       remote  <= 1'b0;
       start_t <= 1'b0;
+      go      <= 1'b0;
+      win     <= 8'd0;
+      hold    <= 30'd0;
     end else begin
+      if (hold == HOLD_CYC) go <= 1'b1;
+      else hold <= hold + 30'd1;
       cand <= s2[4:0];
       if (cand != s2[4:0]) db <= 19'd0;
       else if (db[SIM != 0 ? 8 : 18]) begin
@@ -227,8 +236,11 @@ module cleo_fpga_panel #(
           start_t <= ~start_t;
         end
       end else db <= db + 19'd1;
-      // control: [4] start demo [3:0]; [5] remote: nothing at the board counts and no demo waits for a person; [6] not remote
+      // control: [4] start demo [3:0]; [5] remote: nothing at the board counts and no demo waits for a person; [6] not
+      // remote; [7] the first self-test may start; [15:8] win
       if (ctl_wr) begin
+        if (mem_wdata[7]) go <= 1'b1;
+        win <= mem_wdata[15:8];
         if (mem_wdata[6]) remote <= 1'b0;
         if (mem_wdata[5]) remote <= 1'b1;
         if (mem_wdata[4]) begin
@@ -327,6 +339,6 @@ module cleo_fpga_panel #(
         kr    <= kr + 8'd1;
       end
     end
-  wire _unused = &{1'b0, mem_we[3:1], mem_addr[1:0], mem_wdata[31:8]};
+  wire _unused = &{1'b0, mem_we[3:1], mem_addr[1:0], mem_wdata[31:16]};
 endmodule
 `default_nettype wire

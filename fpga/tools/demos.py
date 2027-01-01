@@ -74,6 +74,34 @@ def d0_a(p):
     p.at(end)
 
 
+def _phy(p):
+    # the first ID register, after the PHY's start-up time; up to 4 more tries, 10 ms apart, if it does not answer
+    go, again, no, ok = p.new("phy"), p.new("again"), p.new("no"), p.new("ok")
+    p.chip(0)                                                    # waited in reset: the capture check replays only what follows
+    p.until(FLAG, PHY_OK, 200, go)
+    p.at(go)
+    p.boot()
+    p.load(["mdio_ctrl.s"], {"BIT": 50})
+    p.ctl(2, PHY)
+    p.us(50)
+    p.send(0, b"")
+    p.setr(0, 5)
+    p.at(again)
+    p.send(0, eth.c22_read(1, 2))
+    p.get(0)
+    p.jmp(no, ACC_EV, 1)
+    p.jmp(ok, ACC_IS, 0x1C)
+    p.at(no)
+    p.get(0, 2)
+    p.line("no answer from the Ethernet PHY yet")
+    p.ms(10)
+    p.again(again, 0)
+    p.send(0, eth.c22_read(1, 2))                                # the last try, as a check
+    p.expect(0, 0x1C)
+    p.at(ok)
+    p.expect(0, 0x00)
+
+
 def d0_b(p):
     p.i2ce = 0
     p.ctl(10, 3)                                                 # follow A's wire commands
@@ -88,12 +116,7 @@ def d0_b(p):
     creg(p, 0x4000, 0x01)
     cread(p, 0x4000, 0x01)
     p.line("audio codec ADAU1761 answers at I2C address 3B")
-    p.boot()
-    p.load(["mdio_ctrl.s"], {"BIT": 50})
-    p.ctl(2, PHY)
-    p.us(50)
-    p.send(0, eth.c22_read(1, 2))
-    p.expect(0, 0x1C, 0x00)
+    _phy(p)
     p.line("Ethernet PHY RTL8211E answers at MDIO address 1")
     p.sync()
 
@@ -248,27 +271,48 @@ HOTB = (["uart_rx.s", "spi_ctrl.s", "i2c_ctrl.s"],
 REGS = [0x19, 0x80, 0x4B, 0x00, 0x50, 0x00, 0xA5, 0x5A, 1, 2, 3, 4, 5, 6, 7, 8]
 REPORT = [[0xA0, 0x01, 0x50, 0xB0], [0x00, 0xFF, 0x80, 0x7F]]
 WORD = b"CLEO"                                                   # the UART says this over and over
+LAST_WORDS, LONG_WORDS = 16, 1000                                # of D3, short enough for one recording, and of D12
 H_UART, H_SPI, H_I2C, H_NOSPI, H_JOY, H_PAUSE, H_JOY2, H_END = range(2, 10)      # steps both sides pass
 
 
 def d3_a(p):
-    said = [0]
+    said, dev = [0], [None]
+
+    def drain():
+        # Cleo's engine 1 talks too: the bytes of every SPI transfer, later an event for every Joybus poll. Nobody would
+        # take them out of the host's queue during a long text. 1 and 2 are the good events of joybus_dev.s
+        if dev[0]:
+            lab, end = p.new("dr"), p.new("dr")
+            p.at(lab)
+            p.jmp(end, NOFLAG, Q[1])
+            p.get(1)
+            if dev[0] == "joybus":
+                p.jmp(lab, ACC_EV, 1)
+                p.jmp(lab, ACC_EV, 2)
+                p.puts("  the Joybus device reports ")
+                p.hex(0)
+                p.puts("\r\n")
+                p.op(EXP, 3 << 9 | EV | 1)                       # never comes: a failed check
+            p.jmp(lab)
+            p.at(end)
 
     def nxt():
         said[0] += 1
         return WORD[(said[0] - 1) % 4]
 
-    def say(real=3, sim=3):
-        # whole words, so that the text goes on after a loop; real, sim: words
+    def say(n=3):
+        # whole words, so that the text goes on after a loop; n: words, None: as many as the demo has at its end
         while said[0] % 4:
             p.send(0, [nxt()])
-        lab, one = p.new("say"), p.new("sim")
-        p.setr(0, real)
-        p.jmp(one, NOFLAG, SIM)
-        p.setr(0, sim)
-        p.at(one)
+        lab, one = p.new("say"), p.new("long")
+        p.setr(0, n or LONG_WORDS)
+        if n is None:
+            p.jmp(one, DEMO_IS, 12)
+            p.setr(0, LAST_WORDS)
+            p.at(one)
         p.at(lab)
         p.send(0, WORD)
+        drain()
         p.again(lab, 0)
 
     def load(n):
@@ -287,6 +331,7 @@ def d3_a(p):
     p.port.talk = nxt
     load("spi")
     p.l.start(1)
+    dev[0] = "spi"
     p.sync(H_SPI)
     say()
     p.line("2  SPI loaded and started on engine 1; UART goes on")
@@ -307,6 +352,8 @@ def d3_a(p):
     p.port.talk = nxt
     load("joybus")
     p.port.talk = None
+    drain()                                                      # what SPI left
+    dev[0] = "joybus"
     p.l.start(1)
     p.send(1, REPORT[0])
     p.us(20)
@@ -317,10 +364,11 @@ def d3_a(p):
     p.send(1, REPORT[1])
     p.us(20)
     p.sync(H_JOY2)
-    say(1000)
+    say(None)
     p.line("   the Joybus device answers with new values too")
     p.us(700)
     p.sync(H_END)
+    drain()
     p.line("Cleo B's side checked every character, register and reply on the way")
 
 
@@ -633,18 +681,23 @@ CODEC_INIT = [(0x4000, 0x01),                                    # R0 core clock
               (0x4019, 0x13)]                                    # R19 both ADCs
 
 
-def tone(n=48, amp=8000):
-    s = [round(amp * math.sin(2 * math.pi * k / n)) for k in range(n)]
+PERIODS = 400                                                    # of the tone: 0.4 s, on the board as in the simulation
+
+
+TONE = [round(8000 * math.sin(2 * math.pi * k / 48)) for k in range(48)]
+
+
+def tone(s=TONE):
     return xl.i2s_pack([v for x in s for v in (x, x)], prev=s[-1])
 
 
 def d8_a(p):
     p.line("Headphones: the BLACK jack (J3), volume is set low. Without them the codec is still checked")
-    p.line("5 s of a 1 kHz tone, made by Cleo's I2S program after its I2C program has set up the codec")
+    p.line("0.4 s of a 1 kHz tone, made by Cleo's I2S program after its I2C program has set up the codec")
     p.sync()
     p.line("the codec took all %d settings" % len(CODEC_INIT))
     p.op(SYNC, 100)
-    p.line("5 s of tone went out and the codec kept sending. Only ears can tell if it was heard")
+    p.line("0.4 s of tone went out and the codec kept sending. Only ears can tell if it was heard")
     end = p.new("end")
     p.jmp(end, FLAG, ALL)
     p.line("Self-check passed. Now the BLUE jack (line in, J7) goes to the headphones, through Cleo both ways")
@@ -671,21 +724,14 @@ def d8_b(p):
     t = tone()
     lag = 8
     p.send(0, t[:4 * lag])                                       # 8 frames ahead of the ones that come back
-    p.setr(1, 5)
-    outer, inner, short = p.new("sec"), p.new("per"), p.new("short")
-    p.at(outer)
-    p.setr(0, 1017)
-    p.jmp(short, NOFLAG, SIM)
-    p.setr(0, 1)
-    p.setr(1, 1)
-    p.at(short)
+    inner = p.new("per")
+    p.setr(0, PERIODS)
     p.at(inner)
     for k in range(len(t) // 4):
         i = (k + lag) * 4 % len(t)
         p.send(0, t[i:i + 4])
         p.get(0, 4)
     p.again(inner, 0)
-    p.again(outer, 1)
     p.op(SYNC, 100)
     end, loop = p.new("end"), p.new("loop")
     p.jmp(end, FLAG, ALL)
@@ -710,21 +756,9 @@ def d9_a(p):
     p.at(end)
 
 
-def _ps2_cmd(p, b, skip=None):
-    p.send(0, ps2.h_send(b))
-    p.get(0, 1, 200, True)
-    if skip:
-        for cond, imm in ((FLAG, TMO), (ACC_EV, 5), (ACC_EV, 2)):
-            p.jmp(skip, cond, imm)
-    ok = p.new("ack")
-    p.jmp(ok, ACC_EV, 1)
-    p.op(EXP, EV | 1)
-    p.at(ok)
-    p.expect(0, 0xFA)
-
-
 def d9_b(p):
-    nokey, end, loop = p.new("nokey"), p.new("end"), p.new("loop")
+    nokey, silent, mouse, skip, end, loop, sent, fa, ab, wrong = map(p.new, (
+        "nokey", "silent", "mouse", "skip", "end", "loop", "sent", "fa", "ab", "wrong"))
     p.ctl(2, PS2)
     p.ms(100)                                                    # waited in reset: the capture check replays only what follows
     p.boot(PS2)
@@ -733,12 +767,29 @@ def d9_b(p):
     p.ms(1)
     p.ctl(12)                                                    # a report from before is dropped
     p.link_keep()
-    _ps2_cmd(p, 0xF2, nokey)                                     # read ID
-    p.puts("  keyboard ID ")
+    p.send(0, ps2.h_send(0xF2))                                  # read ID
     p.get(0, 1, 200, True)
+    for cond, imm in ((FLAG, TMO), (ACC_EV, 5), (ACC_EV, 2)):
+        p.jmp(nokey, cond, imm)
+    p.jmp(sent, ACC_EV, 1)
+    p.jmp(wrong)
+    p.at(sent)                                                   # the converter of the board takes the command also when
+    p.get(0, 1, 200, True)                                       # no keyboard is plugged in: only an answer counts
+    p.jmp(silent, FLAG, TMO)
+    p.jmp(fa, ACC_IS, 0xFA)
+    p.jmp(wrong)
+    p.at(fa)
+    p.get(0, 1, 200)
+    p.jmp(mouse, ACC_IS, 0x00)
+    p.jmp(ab, ACC_IS, 0xAB)
+    p.at(wrong)
+    p.puts("  not the answer of a keyboard: ")
     p.hex(0)
-    p.puts(" ")
-    p.get(0, 1, 200, True)
+    p.puts("\r\n")
+    p.op(EXP, 3 << 9 | 0xFA)                                     # never comes: a failed check
+    p.at(ab)
+    p.puts("  keyboard ID AB ")
+    p.get(0, 1, 200)
     p.hex(0)
     p.puts(" (AB 83 is a standard keyboard)\r\n")
     p.op(SYNC, 100)
@@ -772,8 +823,15 @@ def d9_b(p):
     p.at(up)                                                     # the code after F0 is a key going up
     p.get(0, 1, 500, True)
     p.jmp(loop)
+    p.at(mouse)
+    p.line("a mouse is plugged in, no keyboard: skipped")
+    p.jmp(skip)
+    p.at(silent)
+    p.line("the converter of the board took the command, no keyboard answers: skipped")
+    p.jmp(skip)
     p.at(nokey)
-    p.line("no keyboard answers: skipped")
+    p.line("nothing answers, neither converter nor keyboard: skipped")
+    p.at(skip)
     p.ctl(7, SKIP)
     p.op(SYNC, 100)
     p.at(end)
@@ -795,12 +853,7 @@ def d10_a(p):
 
 
 def d10_b(p):
-    p.boot()
-    p.load(["mdio_ctrl.s"], {"BIT": 50})
-    p.ctl(2, PHY)
-    p.us(50)
-    p.send(0, eth.c22_read(1, 2))
-    p.expect(0, 0x1C, 0x00)
+    _phy(p)
     p.send(0, eth.c22_read(1, 3))
     p.expect(0, 0x15, 0xC9)
     p.send(0, eth.c22_read(2, 2))                                # nobody at address 2
@@ -889,5 +942,6 @@ DEMOS = {
     9: ("PS/2 keyboard", "KEYBOARD", d9_a, d9_b),
     10: ("MDIO: Ethernet PHY", "MDIO", d10_a, d10_b),
     11: ("microSD card", "MICROSD", d11_a, d11_b),
+    12: ("hot swap with a long text: 1000 words", "LONG HOTSWAP", lambda p: p.jmp("demo3"), lambda p: p.jmp("demo3")),
 }
-LAST = 11
+LAST = 12

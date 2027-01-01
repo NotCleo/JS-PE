@@ -1,4 +1,4 @@
-// Written by fpga/sim/bd_netlist.py from Vivado's netlist of the block design: e0226220ba183682
+// Written by fpga/sim/bd_netlist.py from Vivado's netlist of the block design: 27ca554003fb6423
 `default_nettype wire
 `timescale 1ps / 1ps
 module cleo_nexys
@@ -148,6 +148,7 @@ module cleo_nexys
   wire eth_mdc;
   wire eth_mdio;
   wire eth_rst_b;
+  wire go;
   wire hub_rst_n;
   wire [31:0]jtag_M_AXI_ARADDR;
   wire [1:0]jtag_M_AXI_ARBURST;
@@ -205,6 +206,7 @@ module cleo_nexys
   wire oled_vdd;
   wire [0:0]\^one ;
   wire [7:0]\^ones ;
+  wire phy_ok;
   wire ps2_clk;
   wire ps2_data;
   wire remote;
@@ -221,6 +223,7 @@ module cleo_nexys
   wire [3:0]sw;
   wire uart_rx_out;
   wire uart_tx_in;
+  wire [7:0]win;
   wire [9:0]wire_level;
   wire [0:0]\^zero ;
   wire [3:0]\^zero4 ;
@@ -271,8 +274,9 @@ module cleo_nexys
         .ok_n(ok_n),
         .rst_n(b_host_rst_n),
         .sel48(b_sel48));
-  cleo_fpga_host #(.ROLE_B(0), .ROM_FILE("rom_a.mem"), .ROM_AW(14), .SIM(0), .MS_US(1000), .PEER_BIT(128), .PEER_WD(250000)) host_a
-       (.c_rst_n(a_cleo_rst_n),
+  cleo_fpga_host #(.ROLE_B(0), .ROM_FILE("rom_a.mem"), .ROM_AW(14), .MS_US(1000), .PEER_BIT(128), .PEER_WD(250000)) host_a
+       (.aux_ok(go),
+        .c_rst_n(a_cleo_rst_n),
         .c_ui_in(a_cleo_ui_in),
         .c_uio_in(a_cleo_uio_in),
         .c_uio_oe(a_cleo_uio_oe),
@@ -313,9 +317,11 @@ module cleo_nexys
         .state(a_st),
         .w_hi(a_w_hi),
         .w_in(wire_level),
-        .w_lvl(a_w_lvl));
-  cleo_fpga_host #(.ROLE_B(1), .ROM_FILE("rom_b.mem"), .ROM_AW(14), .SIM(0), .MS_US(1000), .PEER_BIT(128), .PEER_WD(250000)) host_b
-       (.c_rst_n(b_cleo_rst_n),
+        .w_lvl(a_w_lvl),
+        .win(win));
+  cleo_fpga_host #(.ROLE_B(1), .ROM_FILE("rom_b.mem"), .ROM_AW(14), .MS_US(1000), .PEER_BIT(128), .PEER_WD(250000)) host_b
+       (.aux_ok(phy_ok),
+        .c_rst_n(b_cleo_rst_n),
         .c_ui_in(b_cleo_ui_in),
         .c_uio_in(b_cleo_uio_in),
         .c_uio_oe(b_cleo_uio_oe),
@@ -357,8 +363,9 @@ module cleo_nexys
         .state(b_st),
         .w_hi(b_w_hi),
         .w_in(wire_level),
-        .w_lvl(b_w_lvl));
-  m_ila ila_a
+        .w_lvl(b_w_lvl),
+        .win(win));
+  m_ila #(.DEPTH(32768)) ila_a
        (.clk(clk_a),
         .probe0(a_time),
         .probe1(a_demo),
@@ -372,7 +379,7 @@ module cleo_nexys
         .probe7(a_uo_out),
         .probe8(a_uio_out),
         .probe9(a_uio_oe));
-  m_ila ila_b
+  m_ila #(.DEPTH(65536)) ila_b
        (.clk(clk_b),
         .probe0(b_time),
         .probe1(b_demo),
@@ -474,7 +481,7 @@ module cleo_nexys
        (.dout(\^one ));
   m_const #(.W(8), .V(8'HFF)) ones
        (.dout(\^ones ));
-  cleo_fpga_panel #(.SIM(0), .UART_DIV(434)) panel
+  cleo_fpga_panel #(.SIM(0), .UART_DIV(434), .HOLD_CYC(750000000)) panel
        (.a_clk(clk_a),
         .a_con_d(a_con_d),
         .a_con_full(a_con_full),
@@ -495,6 +502,7 @@ module cleo_nexys
         .btnc(btnc),
         .clash(clash),
         .clk(clk_hub),
+        .go(go),
         .key_d(key_d),
         .key_t(key_t),
         .led(led),
@@ -510,7 +518,8 @@ module cleo_nexys
         .start_t(start_t),
         .sw(sw),
         .uart_rx(uart_tx_in),
-        .uart_tx(uart_rx_out));
+        .uart_tx(uart_rx_out),
+        .win(win));
   cleo_fpga_parts #(.MS_US(1000), .FONT_FILE("font.mem")) parts
        (.ac_adc(ac_adc_sdata),
         .ac_bclk(ac_bclk),
@@ -535,6 +544,7 @@ module cleo_nexys
         .oled_sdin(oled_sdin),
         .oled_vbat_n(oled_vbat),
         .oled_vdd_n(oled_vdd),
+        .phy_ok(phy_ok),
         .ps2_clk(ps2_clk),
         .ps2_data(ps2_data),
         .route(route),

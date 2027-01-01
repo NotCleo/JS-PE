@@ -6,10 +6,13 @@
 // Change recorder for the ILA: one sample whenever a pad of Cleo changes, with the clock number, each field on its own
 // port so that the ILA shows names. The inputs in a sample are the registered values Cleo itself sees, so
 // fpga/tools/check_ila.py can replay them.
+// win = 0: from the start of the demo. Otherwise trigger and samples begin win x 2^18 clocks (5.2 ms) later, or when the
+// demo ends before that.
 module cleo_fpga_rec (
     input  wire        clk,
     input  wire        rst_n,
     input  wire        start,           // a demo begins: clock number 0
+    input  wire [7:0]  win,
     input  wire [3:0]  demo,
     input  wire [2:0]  state,
     input  wire        chip_rst_n,
@@ -32,14 +35,16 @@ module cleo_fpga_rec (
     output reg         rec_trig
 );
   reg  [31:0] t;
-  reg         first;
+  reg         open, ran;                // samples count; this demo has been running
   wire        fill = state >= 3'd3;
+  wire        go   = ~open & (t[31:18] >= {6'd0, win} | ran & fill);
   wire [40:0] now  = {chip_rst_n, uio_oe, uio_out, uo_out, uio_in, ui_in};
   wire [40:0] was  = {rec_rst_n, rec_uio_oe, rec_uio_out, rec_uo_out, rec_uio_in, rec_ui_in};
   always @(posedge clk)
     if (!rst_n) begin
       t         <= 32'd0;
-      first     <= 1'b0;
+      open      <= 1'b1;
+      ran       <= 1'b0;
       rec_trig  <= 1'b0;
       rec_valid <= 1'b0;
       rec_time <= 32'd0;
@@ -49,9 +54,10 @@ module cleo_fpga_rec (
       {rec_rst_n, rec_uio_oe, rec_uio_out, rec_uo_out, rec_uio_in, rec_ui_in} <= 41'd0;
     end else begin
       t         <= start ? 32'd0 : t + 32'd1;
-      first     <= start;
-      rec_trig  <= first;
-      rec_valid <= first | fill | (now != was);
+      open      <= ~start & (open | go);
+      ran       <= ~start & (ran | state == 3'd2);
+      rec_trig  <= go;
+      rec_valid <= go | open & (fill | now != was);
       rec_time <= t;
       rec_demo  <= demo;
       rec_state <= state;
