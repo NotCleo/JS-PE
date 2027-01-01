@@ -942,7 +942,7 @@ Standard and test references
 - TI DP83825I datasheet (squelch timing qualification, NLP): https://www.ti.com/document-viewer/lit/html/SNLS638B/GUID-02EC4A6A-B7D7-45B8-AEAE-909D4E617FB9
 
 Parts
-- LINK-PP LPJ0011FBNL datasheet: https://m.rj45-modularjack.com/photo/rj45-modularjack/document/71925/LPJ0011FBNL.pdf
+- LINK-PP LPJ0011FBNL datasheet: https://www.rj45-modularjack.com/photo/rj45-modularjack/document/71925/LPJ0011FBNL.pdf
 - TI SN74LVC125A datasheet: https://www.ti.com/lit/gpn/SN74LVC125A
 - TI SN74LVC1G17 datasheet: https://www.ti.com/lit/gpn/SN74LVC1G17
 - TI TLV3501 datasheet: https://www.ti.com/lit/gpn/TLV3501 (specs incl. SHDN levels: https://www.ti.com/document-viewer/TLV3501/datasheet/specifications ; pins: https://www.ti.com/document-viewer/TLV3501/datasheet/pin_configuration_and_functions)

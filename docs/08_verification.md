@@ -52,6 +52,8 @@ What was checked, how, how to run it again, and what is still open.
 
 Counts and runs: [misc](24_misc.md#counts-and-runs) and the [log index](23_log_index.md). The name of a method opens its diagram.
 
+- Counts are those of the submitted programs. The runs on main show slightly more, because they also test the [Joybus demo](10_demo_new_protocol.md), which was added later.
+
 | Method | What it verifies | What it does not | Result | Command, details |
 |---|---|---|---|---|
 | [Lint and structure](../diagrams/04_verification/v01_lint.light.svg) | clean Verilog; no<br>latches, loops or double<br>drivers | behaviour | clean, all RTL files, both memory builds | `make lint`, `make struct` |
