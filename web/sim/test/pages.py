@@ -185,7 +185,7 @@ def test_editor(d, url):  # with the keyboard: add a program beside two that run
     assert len(lines) > 5 and [int(x.split()[1]) for x in lines] == list(range(int(lines[0].split()[1]), int(lines[0].split()[1]) + len(lines))), lines
     p.get("start").click()
     p.until(lambda: "mine" in state(0) and "ended" in p.text("said"))
-    p.get("reset").click()
+    d.execute_script("document.getElementById('reset').scrollIntoView({ block: 'center' })"); p.get("reset").click()
     p.until(lambda: all("empty" in state(e) for e in range(4)))
 
 

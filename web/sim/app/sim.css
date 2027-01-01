@@ -114,5 +114,3 @@
 .sim .lamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--good); } .sim .lamp.lit { background: var(--good); }
 /* on a phone the parts come before the list of engines */
 @media (max-width: 1000px) { .sim .bench > .side2 { display: contents; } .sim .bench [aria-label=Engines] { order: 2; } }
-/* a control that scrolls into view stays clear of the website's fixed header */
-.sim :is(a, button, input, select, textarea, summary, canvas, [tabindex]) { scroll-margin-block: 72px 16px; }
