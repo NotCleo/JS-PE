@@ -3,7 +3,7 @@
 # capture.tcl, cleo_nexys.xpr.zip, steps.md, SHA256SUMS. The project archive holds our sources, the block design, the settings of AMD's
 # IPs, the reports and the script with its checker; AMD's licence does not allow passing on its generated HDL and netlists, and
 # Vivado makes them again with "Generate Output Products".
-# usage: release.py <project folder> <output folder>
+# usage: release.py <project folder> <output folder> [tag: links of steps.md point to it instead of main]
 import getpass
 import hashlib
 import os
@@ -23,7 +23,7 @@ def private(b):
             and re.search(rb"(?<![a-zA-Z])%s(?![a-zA-Z])" % re.escape(x.encode()), b, re.I)] + (["/home/"] if re.search(rb"/home/(?!user\b)[a-z0-9]", b) else [])
 
 
-def main(prj, out):
+def main(prj, out, ref="main"):
     shutil.rmtree(out, ignore_errors=True)
     top = os.path.join(out, "tree", "cleo_nexys")
     os.makedirs(top)
@@ -33,7 +33,8 @@ def main(prj, out):
         shutil.copy(os.path.join(out, "cleo_nexys." + e), top)
     shutil.copy(os.path.join(F, "vivado", "capture.tcl"), out)
     shutil.copy(os.path.join(F, "vivado", "capture.tcl"), top)
-    shutil.copy(os.path.join(F, "steps.md"), out)
+    with open(os.path.join(out, "steps.md"), "w") as f:
+        f.write(open(os.path.join(F, "steps.md")).read().replace("/blob/main/", "/blob/%s/" % ref))
     shutil.copy(os.path.join(F, "..", "LICENSE"), top)
     for n in ("fpga/tools/check_ila.py", "sw/jspe_iss.py", "sw/jspe_asm.py", "sw/jspe_lint.py", "sw/isa_def.py"):
         os.makedirs(os.path.join(top, "check"), exist_ok=True)

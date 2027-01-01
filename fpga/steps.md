@@ -24,7 +24,7 @@ Then in a terminal:
 
 ```sh
 cd ~/cleo
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 unzip cleo_nexys.xpr.zip
 ```
 
@@ -70,7 +70,7 @@ Then pull the USB cable out of J12 and plug it in again.
 2. To see the design, open **Sources → cleo_nexys_wrapper → cleo_nexys** with a double click. The two blocks `cleo_a` and `cleo_b` are the chips, `host_a` and `host_b` play the microcontrollers beside them.
 
 - Vivado may say that the output products are not generated. That is right: AMD's generated files may not be passed on. The ready `.bit` is in the folder, so you need not build anything.
-- **Do not press Generate Bitstream.** It works, but takes about 20 minutes, and the results then no longer belong to our files.
+- **Do not press Generate Bitstream.** It takes about 15 minutes, and the results then no longer belong to our files.
 
 ## 5. Program the board
 
