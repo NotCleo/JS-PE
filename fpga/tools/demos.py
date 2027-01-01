@@ -725,6 +725,7 @@ def _ps2_cmd(p, b, skip=None):
 
 def d9_b(p):
     nokey, end, loop = p.new("nokey"), p.new("end"), p.new("loop")
+    p.chip(0)                                                    # the program of the demo before must not fill the capture
     p.ctl(2, PS2)
     p.ms(100)                                                    # waited in reset: the capture check replays only what follows
     p.boot(PS2)
@@ -818,6 +819,7 @@ def d11_a(p):
 
 def d11_b(p):
     e, nocard, end = 0, p.new("nocard"), p.new("end")
+    p.chip(0)
     p.ctl(2, SD)                                                 # also powers the slot
     p.ms(250)                                                    # waited in reset: the capture check replays only what follows
     p.boot(SD)

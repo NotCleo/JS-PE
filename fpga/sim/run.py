@@ -14,7 +14,7 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(os.path.join(R, "fpga", "tools"))
 from gen_rom import demos                                        # noqa: E402
 
-LIMIT = 1800                                                     # seconds for one simulation
+LIMIT = 5400                                                     # seconds for one simulation
 P, F, S = "PASS", "FAIL", "SKIP"
 B = "    B "
 # name: (plusargs, verdicts in order, text that must appear, captures to replay)

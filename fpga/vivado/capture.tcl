@@ -139,6 +139,10 @@ proc cleo::text {} {
   variable con
   variable line
   set wp [expr {"0x[lindex [regs] 2]"}]
+  if {$wp < $rp} {
+    set rp 0
+    append line "(the console in the FPGA started again)\n"
+  }
   set lost [expr {$wp - $rp - 65536}]
   if {$lost > 0} {
     set rp [expr {$wp - 65536}]

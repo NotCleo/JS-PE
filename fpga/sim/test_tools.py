@@ -86,6 +86,7 @@ proc run_hw_axi {args} {
     incr ::k
     if {!$::armed(ila_a) || !$::armed(ila_b)} { puts "STAND-IN: demo $::k started before the ILAs were armed" }
     if {[on HANG] && $::k == 2} { return }
+    if {[on RESTART] && $::k == 2} { set ::all "" }
     append ::all "\[D[format %02d $::k]\] text\r\n" [expr {$::k == 3 && [on LOSS] ? [string repeat "x" 70000] : ""}] "\[D[format %02d $::k]\] PASS\r\n"
     incr ::run
     set ::state 3
@@ -145,7 +146,7 @@ def capture(top, words):
         bad = [x for x in texts if x not in t] + (["exit code %d" % r.returncode] if r.returncode != code else [])
         bad += [x for x in t.splitlines() if "STAND-IN" in x]
         z = [f for f in os.listdir(d) if f.endswith(".zip")]
-        if name in ("good", "upwards", "hang", "loss", "unplugged"):
+        if name in ("good", "upwards", "hang", "loss", "unplugged", "restart"):
             if len(z) != 1:
                 return name, bad + ["%d zip files" % len(z)], t
             with zipfile.ZipFile(os.path.join(d, z[0])) as f:
@@ -170,7 +171,7 @@ def capture(top, words):
     jobs = [("good", {}, 0, ["all captures are equal to the simulator", "D3   hot swap", "demo 11 of 11"]),
             ("upwards", {"UPWARDS": "1"}, 0, ["all captures are equal to the simulator"]),
             ("loss", {"LOSS": "1"}, 0, ["characters lost", "check_ila.py is in the project archive"]),
-            ("hang", {"HANG": "1"}, 1, ["demo 2 did not end"]), ("unplugged", {"UNPLUGGED": "1"}, 1, ["the connection to the FPGA is gone"]),
+            ("restart", {"RESTART": "1"}, 0, ["started again", "[D02] PASS", "[D11] PASS"]), ("hang", {"HANG": "1"}, 1, ["demo 2 did not end"]), ("unplugged", {"UNPLUGGED": "1"}, 1, ["the connection to the FPGA is gone"]),
             ("commands", {}, 0, ["hello", "numbers 0 to 11"]),
             ("nocable", {"NOCABLE": "1"}, 1, ["no board found"]), ("busy", {"BUSY": "1"}, 1, ["the cable is busy"]),
             ("dark", {"DARK": "1"}, 1, ["no FPGA answers"]), ("wrong", {"WRONG": "1"}, 1, ["the board has xc7a100t, but"]),

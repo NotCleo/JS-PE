@@ -65,6 +65,7 @@ module tb_board;
     begin
       dut.jtag.rd(32'h10008, 1);
       wp = dut.jtag.d[0];
+      if (wp < rp) rp = 0;              // a lost clock restarts the console
       while (rp != wp) begin
         words = ((wp - 1) >> 2) - (rp >> 2) + 1;
         if (words > 64) words = 64;
