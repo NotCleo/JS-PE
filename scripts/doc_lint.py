@@ -647,13 +647,16 @@ def check_decisions(out):
 
 
 def check_stamps(out):
+    shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], capture_output=True, text=True).stdout.strip() == "true"
+    if shallow:                                                  # git clone --depth 1: older commits are not there
+        print("doc_lint: shallow clone, so the commits named in the stamps are not looked up")
     for path, anchor in STAMPED:
         text = read(path)
         i = text.find(anchor)
         m = re.search(r"[Aa]s of `?([0-9a-f]{7,40})`?", text[i:i + 4000]) if i >= 0 else None
         if not m:
             out.append(f"{path}: results table near '{anchor}' has no 'as of <commit>' stamp")
-        elif subprocess.run(["git", "cat-file", "-e", m.group(1) + "^{commit}"], capture_output=True).returncode:
+        elif not shallow and subprocess.run(["git", "cat-file", "-e", m.group(1) + "^{commit}"], capture_output=True).returncode:
             out.append(f"{path}: stamp commit {m.group(1)} not in git")
 
 

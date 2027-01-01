@@ -411,6 +411,7 @@ make check
 - Expected: `src/ and info.yaml equal rtl-freeze` near the top, `0 findings` in the last line, exit status 0. Time: 10 s.
 - If it fails: the message names the missing tool or the file that differs.
 - `.venv is not active`: activate the environment of this clone (only on the native route). `no tag rtl-freeze`: run `git fetch --tags`; `./cleo.sh setup` does it too.
+- In a clone with `--depth 1`, `doc_lint` does not look up older commits, and says so.
 - In the source ZIP there is no `.git`: the comparison with `rtl-freeze`, the index of files/ and `doc_lint` are skipped, with a note. The full check needs a git clone.
 
 ## 3. Run an existing protocol
