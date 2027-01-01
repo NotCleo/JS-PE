@@ -104,7 +104,7 @@ Vivado 2023.2. The number is the first 7 hex digits of the commit.
 make fpga-build ID=0000000
 ```
 
-Build f616f64, xc7a200tsbg484-1, both Cleos with hosts, console and ILAs:
+The released build, xc7a200tsbg484-1, both Cleos with hosts, console and ILAs:
 
 | Item | Result |
 |---|---|
