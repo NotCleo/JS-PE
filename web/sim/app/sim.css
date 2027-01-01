@@ -30,7 +30,7 @@
 .sim .bar.low { margin: 0 0 10px; }
 .sim .bar.low h2 { margin: 0; }
 .sim .bench { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 16px; align-items: start; }
-.sim .side2, .sim #parts { display: grid; gap: 16px; }
+.sim .side2, .sim #parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sim #parts:empty { display: none; }
 .sim .box.green { background: color-mix(in srgb, var(--good) 7%, var(--bg)); border-color: color-mix(in srgb, var(--good) 45%, var(--bg)); }
 .sim .box > .bar.low:last-child { margin: 8px 0 0; }
@@ -71,3 +71,31 @@
 .board .seg.dot { stroke-width: 2; fill: color-mix(in srgb, #ff8a5c calc(var(--d, 0) * 100%), #3a4148); }
 @media (max-width: 1000px) { .sim .bench { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .sim .box { padding: 12px 10px; } .sim h1 { font-size: 24px; } }
+
+.sim h3 { font-size: 15px; margin: 16px 0 8px; }
+.sim .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sim .engines td:last-child { text-align: right; white-space: nowrap; min-width: 0; }
+.sim .engines td:nth-child(4) { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.sim .engines button { min-height: 30px; padding: 2px 9px; margin-left: 6px; font-size: 14px; }
+.sim .term.small { height: auto; min-height: 42px; max-height: 120px; margin: 0; font-size: 13px; }
+.sim #editor { margin-top: 16px; }
+.sim .grow { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sim .grow > :is(select, input) { flex: 1; min-width: 0; width: 100%; }
+.sim .file { position: relative; border: 1px solid var(--muted); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.sim .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.sim .file:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sim .edit { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 9fr); gap: 16px; }
+.sim textarea { width: 100%; height: 520px; resize: vertical; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: 13.5px/1.5 "Plex Mono", ui-monospace, monospace; tab-size: 8; }
+.sim #fit { border-top: 1px solid var(--line); padding-top: 10px; font-size: 15px; }
+.sim #fit .verdict { margin: 0 0 8px; font-weight: 600; font-size: 17px; }
+.sim #fit .good { color: var(--good); } .sim #fit .verdict.bad { color: var(--bad); }
+.sim #fit ul { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+.sim #fit li button { margin: 4px 0 8px; display: block; min-height: 30px; padding: 2px 9px; font-size: 14px; }
+.sim #fit dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 10px; }
+.sim #fit dt { color: var(--muted); } .sim #fit dd { margin: 0; overflow-wrap: anywhere; }
+.sim #fit table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.sim #fit :is(th, td) { text-align: left; font-weight: 400; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); }
+.sim #fit th { color: var(--muted); font-size: 14px; }
+.sim #listbox { margin-top: 12px; } .sim #listing { height: 260px; white-space: pre; margin-top: 8px; font-size: 12.5px; }
+@media (max-width: 1000px) { .sim .edit { grid-template-columns: minmax(0, 1fr); } .sim textarea { height: 340px; } }
+@media (max-width: 640px) { .sim .grow { flex-basis: 100%; } .sim .engines thead { display: none; } .sim .engines tr { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); } .sim .engines :is(td, th) { border: 0; } .sim .engines td:last-child:not(:empty) { flex-basis: 100%; text-align: left; padding-top: 0; } .sim .engines button { margin: 0 6px 0 0; } }

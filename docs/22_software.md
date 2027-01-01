@@ -344,7 +344,8 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 
 - `src/` is compiled unchanged with Verilator and Emscripten to WebAssembly. Only the SRAM macro is replaced, by a RAM model with the same ports.
 - The page shows the simulated time and its speed against real time, because a simulation is much slower than the chip.
-- Programs are loaded as on the real board: the bytes that [host/jspe.py](../host/jspe.py) sends go over the chip's host link.
+- Programs are loaded as on the real board: [host/jspe.py](../host/jspe.py) itself runs in the page, and its bytes go over the chip's host link.
+- The first use of the editor loads Python for the browser ([Pyodide](https://pyodide.org/), about 7 MB) from the same site. Nothing leaves the browser.
 - It is a simulation of the RTL: no gate delays, no analogue levels, no unknown values after power-up.
 - Needs Chrome 85, Firefox 114 or Safari 15, or later. An older browser gets a message that says so.
 
@@ -355,6 +356,10 @@ The test files themselves are listed in [test/README.md](../test/README.md).
 | Clock from 10 kHz to 50 MHz | `Clock`; a program keeps its clock counts, so its times change, and the page says so |
 | UART terminal on `ui7` and `uo0` | example `UART echo`; type a line |
 | I2C temperature sensor (LM75) on `uio5` and `uio6` | example `I2C temperature sensor`; move the slider, or disconnect the sensor |
+| Editor: every program of [docs/spec/programs/](spec/programs/README.md), the template, or a file of your own | `Add a program`; the text is checked while you write |
+| See whether it fits beside the programs that run: engine, words, pins, each `.deadline` with its worst case | the right side of the editor, made by the assembler and [fit.py](12_budgets.md) |
+| Load, start, stop, replace and remove one program while the others run ([hot swap](11_demo_hotswap.md)) | the buttons of each engine; example `Swap a program while others run` |
+| Talk to a program as its host | `Bytes between the host and a program`, as hex or text |
 | Replay a test that was recorded in Icarus, compare every pad | the link `Compare it with Icarus`; choose the test, or a planted error, then Run |
 
 Evidence: [verification, section 2](08_verification.md#2-methods). Source, build and tests: [web/sim/](../web/sim/README.md).

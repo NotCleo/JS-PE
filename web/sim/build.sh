@@ -7,6 +7,8 @@ cd "$(dirname "$0")/../.."
 VERILATOR=5.020
 IMAGE=ghcr.io/notcleo/cleo:latest
 EMSDK=emscripten/emsdk:4.0.10
+PYODIDE=https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz
+PYODIDE_SHA=9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb
 rec=''; [ "${1:-}" != -r ] || { rec=1; shift; }
 out=${1:-build/sim/www} work=build/sim/work
 run() { docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w -e HOME=/tmp "$@"; }
@@ -37,6 +39,13 @@ cp "$work/cleo.mjs" "$work/cleo.wasm" "$out/"
 cp -r web/sim/app/. "$out/"
 if [ -n "$(command -v python3)" ] && python3 -c 'import yaml' 2> /dev/null; then python3 web/sim/examples.py "$out/examples.json"
 else run "$IMAGE" python3 web/sim/examples.py build/sim/examples.json; cp build/sim/examples.json "$out/"; fi
+# Python for the editor: Pyodide as published, and the sources it runs
+t=build/sim/$(basename "$PYODIDE")
+[ -f "$t" ] || { curl -fsSL --retry 5 -o "$t.part" "$PYODIDE"; mv "$t.part" "$t"; }
+echo "$PYODIDE_SHA  $t" | sha256sum -c --quiet
+mkdir -p "$out/pyodide"
+tar -xzf "$t" -C "$out/pyodide" --strip-components=1 package/{pyodide.mjs,pyodide.asm.mjs,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json}
+python3 web/sim/library.py "$out"
 # the recordings with a star in recordings.txt, if they were made (test/record.sh): the page repeats the comparison with them
 [ -z "$recording" ] || wait "$recording"
 rm -rf "$out/rec"; mkdir "$out/rec"

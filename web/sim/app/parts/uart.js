@@ -18,14 +18,15 @@ export class Uart extends Part {
   clock(hz) { this.hz = hz; this.bit = hz / this.baud; }
   setBaud(b) { this.baud = b; this.bit = this.hz / b; }
   got() {}
-  ready() { return true; }   // flow control: may this byte go out now
+  take() { return this.queue.shift(); }   // the next byte, undefined: none now
 
   plan() { this.next = Math.min(this.sendAt, this.takeAt); }
 
-  send(bytes, t, tag) {
-    for (const b of bytes) this.queue.push([b, tag]);
+  send(bytes, t) { this.queue.push(...bytes); this.begin(t); }
+  begin(t) {
     if (!this.frame && this.sendAt === NEVER) { this.sendAt = t; this.plan(); }
   }
+  get waiting() { return this.queue.length > 0; }
   get idle() { return !this.frame && !this.queue.length; }
 
   timer(t) {
@@ -35,16 +36,15 @@ export class Uart extends Part {
   }
   sending(t) {
     if (!this.frame) {
-      if (!this.queue.length) { this.sendAt = NEVER; return; }
-      if (!this.ready(this.queue[0])) { this.sendAt = t + 1; return; }
-      const [b] = this.queue.shift();
+      const b = this.take();
+      if (b === undefined) { this.sendAt = NEVER; return; }
       this.frame = { bits: 0x200 | b << 1, k: 0, t0: this.sendAt };
     }
     const f = this.frame;
     if (f.k === 10) {
       this.frame = null;
       this.sendAt = f.t0 + 10 * this.bit;   // the next character begins exactly after the stop bit
-      if (!this.queue.length) this.sendAt = NEVER; else if (this.sendAt <= t) this.sending(t);
+      if (this.sendAt <= t || !this.waiting) this.sending(t);
       return;
     }
     this.set(this.txBit, f.bits >> f.k & 1);

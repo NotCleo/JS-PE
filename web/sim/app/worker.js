@@ -1,6 +1,7 @@
 // Runs the bench in slices and tells the page about 30 times a second what it sees
 import { load } from './chip.js';
 import { Bench } from './bench.js';
+import { Python } from './py.js';
 
 let bench, run = false, hidden = false, queued = false, told = 0;
 const SLICE = 10, FRAME = 33;                       // ms
@@ -33,11 +34,11 @@ function tell() {
   postMessage({
     t: w.t, seconds: w.seconds, hz: w.hz, run, speed: run ? speed : 0, loading: bench.loading,
     levels: w.levels, oe: w.pads >> 16 & 255, duty: w.duty(), fight: w.fight, driven: w.parts.reduce((m, p) => m | p.drive, 0) & 255, switches: w.switches,
-    engines: w.chip.engines, text: bench.terminal, notes: bench.notes,
+    engines: w.chip.engines, text: bench.terminal, notes: bench.notes, heard: bench.heard,
     parts: { uart: uart && { errors: uart.errors, baud: uart.baud, on: bench.connected('uart') },
       lm75: lm75 && { mdeg: lm75.mdeg, reads: lm75.reads, pointer: lm75.ptr, on: bench.connected('lm75') } },
   });
-  bench.terminal = ''; bench.notes = [];
+  bench.terminal = ''; bench.notes = []; bench.heard = [];
 }
 
 const act = {
@@ -49,6 +50,8 @@ const act = {
   switch: ([i, v]) => bench.world.setSwitch(i, v),
   reset: () => bench.reset(),
   load: () => bench.load(),
+  send: ([e, b]) => bench.host.sendTo(e, b),
+  add: ([n, o]) => bench.add(n, o),
   type: s => bench.type(s),
   baud: b => bench.parts.uart?.setBaud(b),
   temp: m => bench.parts.lm75?.setTemp(m),
@@ -64,7 +67,29 @@ async function begin(x) {
 }
 
 let turn = Promise.resolve();
+// a question to py/editor.py; the chip runs on while Python loads
+let python;
+async function ask({ id, ask: [name, ...args] }) {
+  let m;
+  try {
+    python ??= new Python(bench).start().catch(e => { python = null; throw e; });
+    const p = await python;
+    await (turn = turn.then(() => {
+      const r = p.call(name, ...args);
+      if (r.touched) r.ended = bench.touched(r.touched);
+      m = { id, answer: r };
+      fresh(); tell();
+      if (run && !hidden) again(0);
+    }));
+  } catch (e) {
+    m = { id, error: String(e.message ?? e).trim().split('\n').pop() };
+    turn = Promise.resolve();
+  }
+  postMessage(m);
+}
+
 onmessage = ({ data }) => {
+  if (data.ask) return ask(data);
   turn = turn.then(async () => {
     if (data.begin) return begin(data.begin);
     for (const [k, v] of Object.entries(data)) act[k](v);

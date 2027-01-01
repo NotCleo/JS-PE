@@ -8,6 +8,13 @@ export class Echo {
   data(e, b) { if (e === this.rx) this.host.sendTo(this.tx, [b]); }
 }
 
+// a line every `period` seconds through the transmitter: shows whether engine tx notices what happens on the others
+export class Ticker {
+  constructor(host, { tx = 0, period = 0.003, first = [] } = {}) { Object.assign(this, { host, tx, period, first, n: 0 }); }
+  start() { for (const [e, b] of this.first) this.host.sendTo(e, b); this.timer(); }
+  timer() { this.host.sendTo(this.tx, text(`line ${++this.n}\r\n`)); this.host.wake(this.period); }
+}
+
 // reads register 0 of the LM75 through i2c_ctrl.s, writes the temperature through uart_tx.s when it has changed
 export class Thermometer {
   constructor(host, { tx = 0, i2c = 1, addr = 0x48, period = 0.004 } = {}) { Object.assign(this, { host, tx, i2c, addr, period, said: '' }); }
@@ -30,4 +37,4 @@ export class Thermometer {
   event(e, c) { if (e === this.i2c && c === 3) this.say('SCL is held low'); }
 }
 
-export const APPS = { Echo, Thermometer };
+export const APPS = { Echo, Thermometer, Ticker };

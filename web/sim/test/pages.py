@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from selenium import webdriver
 from selenium.webdriver import ActionChains
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import Select, WebDriverWait
@@ -44,7 +44,7 @@ class Page:
 
     def until(self, what, seconds=30):
         try:
-            return WebDriverWait(self.d, seconds, 0.05).until(lambda _: what())
+            return WebDriverWait(self.d, seconds, 0.05, [StaleElementReferenceException]).until(lambda _: what())
         except TimeoutException:
             raise AssertionError("not after %d s; the page says:\n%s" % (seconds, self.d.find_element(By.ID, "main").text)) from None
 
@@ -105,9 +105,8 @@ def test_bench_uart(d, url):  # the echo example with the keyboard alone: type, 
     p.tab_to("step1000"); p.key(Keys.SPACE); p.until(lambda: clock() == at + 1001)
     p.tab_to("tick"); p.key(Keys.ENTER); p.until(lambda: clock() == at + 1002)
     p.tab_to("reset"); p.key(Keys.ENTER)
-    state = lambda: [r.text for r in p.get("engines").find_elements(By.CSS_SELECTOR, "tbody td:last-child")]
-    p.until(lambda: state()[:2] == ["stopped", "stopped"])
-    assert "Load again" in p.text("warn")
+    p.until(lambda: "uart_tx" not in p.text("engines") and "the chip has lost its programs" in p.text("warn"))
+    p.until(lambda: d.execute_script("return document.querySelector('.led[data-pin=uo0]').style.getPropertyValue('--d')") == "0")
     p.tab_to("load"); p.key(Keys.ENTER)
     p.until(lambda: "Hello from Cleo" in p.text("term") and not p.get("warn").is_displayed(), 25)
     return said
@@ -141,12 +140,51 @@ def test_bench_switch(d, url):  # a switch and the lights, in real time; a clock
     p.until(lambda: "assembled for 100 kHz" in p.text("warn"))
 
 
+def test_editor(d, url):  # with the keyboard: add a program beside two that run, mend a mistake, stop, swap and remove
+    p = Page(d, url + "?editor#swap")
+    state = lambda e: p.get("engines").find_elements(By.CSS_SELECTOR, "tbody tr")[e].text
+    p.until(lambda: "line 2" in p.text("term"), 30)
+    assert "uart_tx" in state(0) and "pwm" in state(1) and "empty" in state(2)
+    d.execute_script("document.getElementById('baud').focus()")
+    p.tab_to("add"); p.key(Keys.ENTER)
+    p.until(lambda: p.text("fit").startswith("Fits beside uart_tx, pwm"), 60)
+    p.tab_to("source"); p.key("x ")                                # at the start or the end of the text
+    p.until(lambda: "Does not fit" in p.text("fit") and not p.get("start").is_enabled())
+    d.find_element(By.CSS_SELECTOR, "#fit li button").click()
+    assert "x " in d.execute_script("const t=document.getElementById('source'); return t.value.slice(t.selectionStart, t.selectionEnd)")
+    Select(p.get("prog")).select_by_value("pwm")
+    Select(p.get("prog")).select_by_value("meter")
+    p.until(lambda: p.text("fit").startswith("Fits beside uart_tx, pwm"))
+    p.tab_to("options"); p.key("MPIN=1")
+    p.until(lambda: "ui1 in" in p.text("fit") and p.get("start").is_enabled())
+    p.tab_to("start"); p.key(Keys.ENTER)
+    p.until(lambda: "meter" in state(2) and ("waits" in state(2) or "runs" in state(2)))
+    for _ in range(4):  # the meter reports the time between two changes of ui1
+        p.d.find_element(By.CSS_SELECTOR, "[data-pin=ui1][role=switch]").send_keys(Keys.SPACE)
+        time.sleep(.1)
+    p.until(lambda: p.text("heard").startswith("E2: "))
+    d.execute_script("document.getElementById('load').focus()")
+    p.tab_to("go1"); p.key(Keys.ENTER); p.until(lambda: "stopped" in state(1))
+    assert d.switch_to.active_element.get_attribute("id") == "go1"
+    p.tab_to("off1"); p.key(Keys.ENTER); p.until(lambda: "empty" in state(1))
+    Select(p.get("prog")).select_by_value("")
+    p.until(lambda: "Does not fit" in p.text("fit") and "uo0" in p.text("fit"))      # the template wants the pin of uart_tx
+    Select(p.get("where")).select_by_value("0")
+    p.until(lambda: p.text("fit").startswith("Fits beside meter"))
+    lines = [x for x in p.text("term").split("\n")[:-1] if x.startswith("line ")]        # the last one may not be complete
+    assert len(lines) > 5 and [int(x.split()[1]) for x in lines] == list(range(int(lines[0].split()[1]), int(lines[0].split()[1]) + len(lines))), lines
+    p.get("start").click()
+    p.until(lambda: "mine" in state(0) and "ended" in p.text("said"))
+    p.get("reset").click()
+    p.until(lambda: all("empty" in state(e) for e in range(4)))
+
+
 def test_old_browser(d, url):  # no workers: a plain sentence, no empty page
     p = Page(d, url.replace("index.html", "old.html"))
     assert p.get("old").is_displayed() and "cannot run the simulator" in p.text("old") and not p.get("app").is_displayed()
 
 
-TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_old_browser]
+TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_old_browser]
 
 
 def run(name, url):  # every test in one browser -> its lines, number of failures

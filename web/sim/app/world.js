@@ -38,7 +38,7 @@ export class World {
     this.settle();
   }
 
-  attach(p) { if (!this.parts.includes(p)) this.parts.push(p); p.clock(this.hz, this.t); this.settle(); }
+  attach(p) { if (!this.parts.includes(p)) this.parts.push(p); p.world = this; p.clock(this.hz, this.t); this.settle(); }
   detach(p) { this.parts = this.parts.filter(x => x !== p); this.settle(); }
   setSwitch(i, v) { this.switches = v ? this.switches | 1 << i : this.switches & ~(1 << i); this.settle(); }
   setClock(hz) { this.hz = hz; for (const p of this.parts) p.clock(hz, this.t); }

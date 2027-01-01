@@ -575,8 +575,8 @@ task_sim_check() {
   step "the page is in build/sim/www" "web/sim/build.sh"
   HINT="the line that fails names the recording and its first clock"
   step "PASS: every pad equal on every clock, three planted errors found" "web/sim/test/replay.sh"
-  HINT="a part of the page differs from its Python model, or an example does not run"
-  step "PASS twice: the parts as in Python, the examples on the chip" "web/sim/test/parts.sh"
+  HINT="a part of the page differs from its Python model, or an example or a program of the library does not run"
+  step "PASS: the parts as in Python, the examples run, every library program loads" "web/sim/test/parts.sh"
   if [ -z "$DRY" ] && ! have google-chrome && ! have firefox; then skip "the page itself: no Chrome or Firefox here"; return; fi
   HINT="pictures of the page are in build/sim/shots/; the log names the step"
   step "PASS for each browser" "{ [ -d $v ] || python3 -m venv $v; } && $v/bin/pip install -q -r web/sim/test/requirements.txt && $v/bin/python web/sim/test/pages.py"

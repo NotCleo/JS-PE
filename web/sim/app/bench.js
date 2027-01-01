@@ -18,11 +18,14 @@ const MAKE = {
   lm75: (b, o) => new Lm75({ addr: o.addr ?? 0x48 }),
 };
 
+const PULL = { lm75: 0x6000 };   // pull-ups that come with a part
+
 export class Bench {
   constructor(wasm, example) {
     this.world = new World(wasm);
     this.terminal = '';
     this.notes = [];
+    this.heard = [];         // [engine, byte] from the chip
     this.parts = {};
     this.open(example);
   }
@@ -33,12 +36,14 @@ export class Bench {
     for (const n in this.parts) this.connect(n, false);
     this.parts = {};
     w.hz = x.hz;
-    for (const [n, o] of Object.entries(x.parts)) { this.parts[n] = MAKE[n](this, o); this.connect(n, true); }
+    w.pull = 0;
+    for (const [n, o] of Object.entries(x.parts)) this.add(n, o);
     w.switches = x.switches ?? 0;
-    w.pull = (x.pull ?? []).reduce((m, b) => m | 1 << 8 + b, 0);
     w.setClock(x.hz);
     this.load();
   }
+
+  add(n, o) { this.parts[n] = MAKE[n](this, o); this.world.pull |= PULL[n] ?? 0; this.connect(n, true); }
 
   // power on, reset, and the load over the host link
   load() {
@@ -50,6 +55,7 @@ export class Bench {
     this.loading = true;
     this.host.load(this.x.load, () => {
       this.loading = false;
+      this.known = { ...this.x.state, hz: this.world.hz };
       this.terminal = '';   // the line was low until its pad was switched on
       const a = this.x.app;
       if (a) { this.host.app = new APPS[a.name](this.host, a); this.host.app.start(); }
@@ -58,12 +64,23 @@ export class Bench {
   fresh() {
     if (this.host) this.world.detach(this.host);
     this.host = new Host();
+    this.known = {};         // what is on the chip, for host/jspe.py (py.js); nothing after a reset
     this.host.note = c => this.notes.push(c);
+    this.host.hear = (e, b) => { if (this.heard.length < 4000) this.heard.push([e, b]); };
     this.loading = false;
   }
 
   // the button on the board: the engines stop and the host has to load again
   reset() { this.fresh(); this.world.attach(this.host); this.world.reset(); }
+
+  // these engines have another program now: the example's host script ends if it used one of them
+  touched(engines) {
+    this.host.forget(engines);
+    const a = this.host.app;
+    if (!a || ![a.tx, a.rx, a.i2c].some(e => engines.includes(e))) return false;
+    this.host.app = null; this.host.appAt = Infinity; this.host.plan();
+    return true;
+  }
 
   connect(n, on) { if (on) this.world.attach(this.parts[n]); else this.world.detach(this.parts[n]); }
   connected(n) { return this.world.parts.includes(this.parts[n]); }
