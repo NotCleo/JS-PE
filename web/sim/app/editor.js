@@ -1,10 +1,16 @@
 // The editor: a program from the library, the template or a file; fit.py checks it against those on the chip, host/jspe.py loads it
 import { $ } from './view.js';
 
+async function get(url) {
+  const r = await fetch(url).catch(() => null);
+  if (!r?.ok) throw new Error(`${url} could not be loaded; choose the program again`);
+  return r;
+}
+
 export class Editor {
   // ask(name, ...args) -> answer of py/editor.py; changed(answer): other programs are on the chip now
   constructor({ ask, changed, programs }) {
-    Object.assign(this, { ask, changed, programs, turn: 0 });
+    Object.assign(this, { ask, changed, programs, turn: 0, picked: 0 });
     $('prog').onchange = () => this.pick($('prog').value);
     $('file').onchange = async e => { const f = e.target.files[0]; if (f) this.show(f.name.replace(/\.s$/, ''), await f.text()); e.target.value = ''; };
     $('save').onclick = () => {
@@ -20,12 +26,19 @@ export class Editor {
     $('close').onclick = () => { $('editor').hidden = true; $('add').focus(); };
   }
 
+  lost(e) { this.turn++; this.ready(false); this.tell({ ok: false, problems: [{ kind: 'network', text: e.message }] }); }
   async open(engine) {
     $('editor').hidden = false;
     this.targets(engine);
+    $('prog').focus();
+    try { await this.fill(); } catch (e) { this.lost(e); }
+  }
+  async fill() {
     if (!this.library) {
       $('fit').textContent = 'The editor starts: it loads Python, once (about 7 MB).';
-      this.library = await (await fetch('library.json')).json();
+      const library = await (await get('library.json')).json();
+      if (this.library) return;                       // opened twice while it was on its way
+      this.library = library;
       $('prog').append(new Option('template: a working UART sender', ''));
       const g = document.createElement('optgroup');
       g.label = 'Programs of Cleo';
@@ -33,8 +46,7 @@ export class Editor {
       $('prog').append(g);
       const there = Object.values(this.programs()).map(p => p.program);
       await this.pick($('prog').value = ['pwm', 'meter', 'freq'].find(n => !there.includes(n)) ?? 'quad');
-    } else this.check();
-    $('prog').focus();
+    } else await this.check();
   }
   targets(engine) {
     const p = this.programs(), w = $('where');
@@ -46,11 +58,16 @@ export class Editor {
   }
 
   async pick(name) {
-    const text = name ? await (await fetch(`programs/${name}.s`)).text() : this.library.template;
-    $('options').value = '';
-    return this.show(name || 'mine', text);
+    const turn = ++this.picked;
+    this.turn++; this.ready(false);
+    try {
+      const text = name ? await (await get(`programs/${name}.s`)).text() : this.library.template;
+      if (turn !== this.picked) return false;         // another one was chosen while this one was on its way
+      $('options').value = '';
+      return this.show(name || 'mine', text);
+    } catch (e) { if (turn === this.picked) this.lost(e); return false; }
   }
-  show(name, text) { this.name = name; $('source').value = text; $('source').scrollTop = 0; return this.check(); }
+  show(name, text) { this.picked++; this.name = name; $('source').value = text; $('source').scrollTop = 0; return this.check(); }
 
   later() { clearTimeout(this.wait); this.turn++; this.ready(false); this.wait = setTimeout(() => this.check(), 400); }
   ready(on) { $('start').disabled = $('put').disabled = !on; }
