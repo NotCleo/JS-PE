@@ -1,0 +1,25 @@
+# Results that only a run can give, each with its CI run or its command. scripts/page_numbers.py copies them into docs/numbers.json and the pages.
+# After a new layout or a new full run: change the value and the run here, then ./cleo.sh refresh-docs.
+gl_tests:     {value: 193, run: 52238805297, what: "system tests on the netlist of the finished layout"}
+gl_x_fail:    {value: 3, run: 52247960300, what: "of them, failing when every register starts unknown (X)"}
+slow_run:     {value: 704, run: 52247960300, what: "slow simulator tests in the last full run"}
+sigrok_all:   {value: 373, by: "make sigrok, docs/08_verification.md section 14", what: "captures given to sigrok's decoders"}
+sigrok_ok:    {value: 361, by: "make sigrok, docs/08_verification.md section 14", what: "of them, decoded as sent"}
+neteq_same:   {value: 2691, run: 52238815277, what: "functions of the netlist proven equal to the RTL"}
+neteq_reset:  {value: 18, run: 52238815277, what: "more, equal after one reset clock"}
+sdf_tests:    {value: 10, run: 52238810741, what: "tests with the delays of the layout"}
+p_idle:       {value: 10.78, run: 52238820059, what: "power, typical corner, idle, 50 MHz, mW"}
+p_idle_slow:  {value: 8.72, run: 52238820059, what: "the same, slow corner"}
+p_idle_fast:  {value: 13.39, run: 52238820059, what: "the same, fast corner"}
+p_busy:       {value: 11.32, run: 52238820059, what: "power, typical corner, UART and SPI on three engines, 50 MHz, mW"}
+p_busy_slow:  {value: 9.11, run: 52238820059, what: "the same, slow corner"}
+p_busy_fast:  {value: 14.07, run: 52238820059, what: "the same, fast corner"}
+p_eth:        {value: 8.76, run: 52238820059, what: "power, typical corner, 10BASE-T receive, 40 MHz, mW"}
+p_eth_slow:   {value: 7.08, run: 52238820059, what: "the same, slow corner"}
+p_eth_fast:   {value: 10.90, run: 52238820059, what: "the same, fast corner"}
+ir_vpwr:      {value: 0.805, run: 52238805297, what: "largest drop on VPWR, fed by Tiny Tapeout's straps, mV"}
+ir_vgnd:      {value: 0.595, run: 52238805297, what: "largest drop on VGND, same case, mV"}
+ir_both:      {value: 1.371, run: 52238805297, what: "both nets at one cell, same case, mV"}
+ir_edge_vpwr: {value: 5.909, run: 52238805297, what: "largest drop on VPWR, fed at one die edge only, mV"}
+ir_edge_vgnd: {value: 4.983, run: 52238805297, what: "largest drop on VGND, same case, mV"}
+ir_edge_both: {value: 10.831, run: 52238805297, what: "both nets at one cell, same case, mV"}

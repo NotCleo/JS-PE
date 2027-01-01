@@ -303,7 +303,7 @@ Who uses the memory slot that no engine takes, in this order:
 | Memory feeder, `jspe_feed` | third | the same port, reads bytes for an engine's FIFO |
 | `jspe_arb` | one engine or the host port per clock | engines 0 to 3 in their own slots, the host port<br>in the others; output to the SRAM, 512 x 16 |
 
-Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](https://notcleo.github.io/cleo-gallery/#architecture).
+Drawn with every connection: [architecture diagram](#2-data-paths), [gallery](https://notcleo.github.io/cleo/#architecture).
 
 ### 10.2 Framing
 
@@ -665,158 +665,158 @@ The placed chip, every block in its own colour ([scripts/layout_map.py](../scrip
 
 ## 14. All diagrams
 
-Every picture in [diagrams/](../diagrams/README.md), with its page in the [gallery](https://notcleo.github.io/cleo-gallery/). Its README also has the numbered steps of each drawing as a table.
+Every picture in [diagrams/](../diagrams/README.md), with its page in the [gallery](https://notcleo.github.io/cleo/). Its README also has the numbered steps of each drawing as a table.
 
 | Diagram | Description | Gallery |
 |---|---|---|
-| [architecture](../diagrams/01_concepts/architecture.light.svg) | Cleo architecture: blocks and connections of the RTL | [view](https://notcleo.github.io/cleo-gallery/#architecture_diagram) |
-| [four_cases](../diagrams/01_concepts/four_cases.light.svg) | When Cleo helps: hard IP and physical interface present or missing | [view](https://notcleo.github.io/cleo-gallery/#four_cases) |
-| [hard_ip_setup](../diagrams/01_concepts/hard_ip_setup.light.svg) | Hard IP: mode setup | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_setup) |
-| [hard_ip_tx](../diagrams/01_concepts/hard_ip_tx.light.svg) | Hard IP: transmit | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_tx) |
-| [hard_ip_rx](../diagrams/01_concepts/hard_ip_rx.light.svg) | Hard IP: receive | [view](https://notcleo.github.io/cleo-gallery/#hard_ip_rx) |
-| [cleo_case_a](../diagrams/01_concepts/cleo_case_a.light.svg) | Case 3 (hard IP missing, physical interface present): Cleo fills the IP | [view](https://notcleo.github.io/cleo-gallery/#cleo_case_a) |
-| [cleo_case_b](../diagrams/01_concepts/cleo_case_b.light.svg) | Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod | [view](https://notcleo.github.io/cleo-gallery/#cleo_case_b) |
-| [cleo_load](../diagrams/01_concepts/cleo_load.light.svg) | Cleo: how a protocol program is loaded and started | [view](https://notcleo.github.io/cleo-gallery/#cleo_load) |
-| [cleo_tx](../diagrams/01_concepts/cleo_tx.light.svg) | Cleo: transmit path inside the chip | [view](https://notcleo.github.io/cleo-gallery/#cleo_tx) |
-| [cleo_rx](../diagrams/01_concepts/cleo_rx.light.svg) | Cleo: receive path inside the chip | [view](https://notcleo.github.io/cleo-gallery/#cleo_rx) |
-| [demo_board_echo](../diagrams/01_concepts/demo_board_echo.light.svg) | UART echo on the demo board: which RP2350 pin meets which Cleo pin | [view](https://notcleo.github.io/cleo-gallery/#demo_board_echo) |
-| [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) | Sensor emulation: Cleo is the I2C sensor and stretches one chosen read | [view](https://notcleo.github.io/cleo-gallery/#sensor_emulation) |
-| [controller_reload](../diagrams/02_applications/controller_reload.light.svg) | Controller in a system: a new program for each protocol, no reset | [view](https://notcleo.github.io/cleo-gallery/#controller_reload) |
-| [driver_test](../diagrams/02_applications/driver_test.light.svg) | Testing a driver or firmware with Cleo as the device | [view](https://notcleo.github.io/cleo-gallery/#driver_test) |
+| [architecture](../diagrams/01_concepts/architecture.light.svg) | Cleo architecture: blocks and connections of the RTL | [view](https://notcleo.github.io/cleo/#architecture_diagram) |
+| [four_cases](../diagrams/01_concepts/four_cases.light.svg) | When Cleo helps: hard IP and physical interface present or missing | [view](https://notcleo.github.io/cleo/#four_cases) |
+| [hard_ip_setup](../diagrams/01_concepts/hard_ip_setup.light.svg) | Hard IP: mode setup | [view](https://notcleo.github.io/cleo/#hard_ip_setup) |
+| [hard_ip_tx](../diagrams/01_concepts/hard_ip_tx.light.svg) | Hard IP: transmit | [view](https://notcleo.github.io/cleo/#hard_ip_tx) |
+| [hard_ip_rx](../diagrams/01_concepts/hard_ip_rx.light.svg) | Hard IP: receive | [view](https://notcleo.github.io/cleo/#hard_ip_rx) |
+| [cleo_case_a](../diagrams/01_concepts/cleo_case_a.light.svg) | Case 3 (hard IP missing, physical interface present): Cleo fills the IP | [view](https://notcleo.github.io/cleo/#cleo_case_a) |
+| [cleo_case_b](../diagrams/01_concepts/cleo_case_b.light.svg) | Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod | [view](https://notcleo.github.io/cleo/#cleo_case_b) |
+| [cleo_load](../diagrams/01_concepts/cleo_load.light.svg) | Cleo: how a protocol program is loaded and started | [view](https://notcleo.github.io/cleo/#cleo_load) |
+| [cleo_tx](../diagrams/01_concepts/cleo_tx.light.svg) | Cleo: transmit path inside the chip | [view](https://notcleo.github.io/cleo/#cleo_tx) |
+| [cleo_rx](../diagrams/01_concepts/cleo_rx.light.svg) | Cleo: receive path inside the chip | [view](https://notcleo.github.io/cleo/#cleo_rx) |
+| [demo_board_echo](../diagrams/01_concepts/demo_board_echo.light.svg) | UART echo on the demo board: which RP2350 pin meets which Cleo pin | [view](https://notcleo.github.io/cleo/#demo_board_echo) |
+| [sensor_emulation](../diagrams/02_applications/sensor_emulation.light.svg) | Sensor emulation: Cleo is the I2C sensor and stretches one chosen read | [view](https://notcleo.github.io/cleo/#sensor_emulation) |
+| [controller_reload](../diagrams/02_applications/controller_reload.light.svg) | Controller in a system: a new program for each protocol, no reset | [view](https://notcleo.github.io/cleo/#controller_reload) |
+| [driver_test](../diagrams/02_applications/driver_test.light.svg) | Testing a driver or firmware with Cleo as the device | [view](https://notcleo.github.io/cleo/#driver_test) |
 | [driver_bench](../diagrams/02_applications/driver_bench.light.svg) | Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way | - |
-| [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg) | Bus monitor: Cleo listens and never drives | [view](https://notcleo.github.io/cleo-gallery/#bus_monitor) |
-| [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg) | Protocol bridge: two engines, the data never passes through the host | [view](https://notcleo.github.io/cleo-gallery/#protocol_bridge) |
-| [fault_testing](../diagrams/02_applications/fault_testing.light.svg) | Fault and robustness testing with -D FAULTS=1 | [view](https://notcleo.github.io/cleo-gallery/#fault_testing) |
-| [hil_ci](../diagrams/02_applications/hil_ci.light.svg) | Scenario files: one YAML, run on ISS and RTL in CI, board plan ready | [view](https://notcleo.github.io/cleo-gallery/#hil_ci) |
-| [jtag_ctrl](../diagrams/03_protocols/jtag_ctrl.light.svg) | JTAG controller (jtag_ctrl.s) | [view](https://notcleo.github.io/cleo-gallery/#jtag_ctrl) |
-| [uart](../diagrams/03_protocols/uart.light.svg) | UART TX and RX (uart_tx.s on E0, uart_rx.s on E1) | [view](https://notcleo.github.io/cleo-gallery/#uart) |
-| [spi_ctrl](../diagrams/03_protocols/spi_ctrl.light.svg) | SPI controller (spi_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#spi_ctrl) |
-| [spi_tgt](../diagrams/03_protocols/spi_tgt.light.svg) | SPI target with a register table (spi_tgt.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#spi_tgt) |
-| [i2c_ctrl](../diagrams/03_protocols/i2c_ctrl.light.svg) | I2C controller (i2c_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#i2c_ctrl) |
-| [i2c_tgt](../diagrams/03_protocols/i2c_tgt.light.svg) | I2C target: Cleo plays the sensor (i2c_tgt.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#i2c_tgt) |
-| [swd_host](../diagrams/03_protocols/swd_host.light.svg) | SWD host (swd_host.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#swd_host) |
-| [mdio_ctrl](../diagrams/03_protocols/mdio_ctrl.light.svg) | MDIO station, clause 22 and 45 (mdio_ctrl.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#mdio_ctrl) |
-| [can](../diagrams/03_protocols/can.light.svg) | CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can) |
-| [ws2812](../diagrams/03_protocols/ws2812.light.svg) | WS2812 / SK6812 LEDs (ws2812.s on E0) | [view](https://notcleo.github.io/cleo-gallery/#ws2812) |
-| [manchester](../diagrams/03_protocols/manchester.light.svg) | Manchester TX and RX (manchester.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo-gallery/#manchester) |
-| [usb_ls](../diagrams/03_protocols/usb_ls.light.svg) | USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo-gallery/#usb_ls) |
-| [eth_tx](../diagrams/03_protocols/eth_tx.light.svg) | 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed) | [view](https://notcleo.github.io/cleo-gallery/#eth_tx) |
-| [eth_rx](../diagrams/03_protocols/eth_rx.light.svg) | 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring) | [view](https://notcleo.github.io/cleo-gallery/#eth_rx) |
-| [ethernet_10baset](../diagrams/03_protocols/ethernet_10baset.light.svg) | 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL | [view](https://notcleo.github.io/cleo-gallery/#ethernet_10baset) |
-| [eth_pmod](../diagrams/03_protocols/eth_pmod.light.svg) | Ethernet Pmod: the analog parts between Cleo and the RJ45 jack | [view](https://notcleo.github.io/cleo-gallery/#eth_pmod) |
-| [how_a_protocol_runs](../diagrams/03_protocols/how_a_protocol_runs.light.svg) | How a protocol runs on Cleo (any program, any engine) | [view](https://notcleo.github.io/cleo-gallery/#how_a_protocol_runs) |
-| [bridge_uart_spi](../diagrams/03_protocols/bridge_uart_spi.light.svg) | Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0) | [view](https://notcleo.github.io/cleo-gallery/#bridge_uart_spi) |
-| [bridge_i2c_uart](../diagrams/03_protocols/bridge_i2c_uart.light.svg) | Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#bridge_i2c_uart) |
-| [monitor](../diagrams/03_protocols/monitor.light.svg) | SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1) | [view](https://notcleo.github.io/cleo-gallery/#monitor) |
-| [fault_injection](../diagrams/03_protocols/fault_injection.light.svg) | Fault injection: a fault word per engine, written by the host, read by the engine<br>(uart_tx.s FAULTS=1) | [view](https://notcleo.github.io/cleo-gallery/#fault_injection) |
-| [memory_data](../diagrams/03_protocols/memory_data.light.svg) | Data in program memory: tables, buffers, rings and the feeder | [view](https://notcleo.github.io/cleo-gallery/#memory_data) |
-| [v01_lint](../diagrams/04_verification/v01_lint.light.svg) | 1 · Lint and structure: Verilator and yosys read every RTL file | [view](https://notcleo.github.io/cleo-gallery/#v01_lint) |
-| [v02_isa_source](../diagrams/04_verification/v02_isa_source.light.svg) | 2 · One ISA source: isa.yaml generates every encoding | [view](https://notcleo.github.io/cleo-gallery/#v02_isa_source) |
-| [v03_iss_tests](../diagrams/04_verification/v03_iss_tests.light.svg) | 3 · ISS and toolchain tests: all 112 programs against independent bus models | [view](https://notcleo.github.io/cleo-gallery/#v03_iss_tests) |
-| [v04_bounds](../diagrams/04_verification/v04_bounds.light.svg) | 4 · Static arming bound against the ISS sweep | [view](https://notcleo.github.io/cleo-gallery/#v04_bounds) |
-| [v05_block_tests](../diagrams/04_verification/v05_block_tests.light.svg) | 5 · RTL block tests: one cocotb test file per block | [view](https://notcleo.github.io/cleo-gallery/#v05_block_tests) |
-| [v06_engine_lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | 6 · Engine lockstep: one RTL engine against the ISS, clock by clock | [view](https://notcleo.github.io/cleo-gallery/#v06_engine_lockstep) |
-| [v07_system_lockstep](../diagrams/04_verification/v07_system_lockstep.light.svg) | 7 · System lockstep: the whole chip against the ISS at the pads | [view](https://notcleo.github.io/cleo-gallery/#v07_system_lockstep) |
-| [v08_random](../diagrams/04_verification/v08_random.light.svg) | 8 · Random regression: random programs (RND1) and random protocol traffic (RND2) | [view](https://notcleo.github.io/cleo-gallery/#v08_random) |
-| [v09_coverage](../diagrams/04_verification/v09_coverage.light.svg) | 9 · Coverage: what the tests and proofs reach | [view](https://notcleo.github.io/cleo-gallery/#v09_coverage) |
-| [v10_formal](../diagrams/04_verification/v10_formal.light.svg) | 10 · Formal: every block proven against properties from the spec | [view](https://notcleo.github.io/cleo-gallery/#v10_formal) |
-| [v11_mutation](../diagrams/04_verification/v11_mutation.light.svg) | 11 · Mutation: do the formal properties catch real faults? | [view](https://notcleo.github.io/cleo-gallery/#v11_mutation) |
-| [v12_gate_level](../diagrams/04_verification/v12_gate_level.light.svg) | 12 · Gate level: the system tests on the post-layout netlist | [view](https://notcleo.github.io/cleo-gallery/#v12_gate_level) |
-| [v13_sdf](../diagrams/04_verification/v13_sdf.light.svg) | 13 · SDF simulation: the netlist with slow-corner delays | [view](https://notcleo.github.io/cleo-gallery/#v13_sdf) |
-| [v14_neteq](../diagrams/04_verification/v14_neteq.light.svg) | 14 · Netlist equivalence: the post-route netlist computes the RTL | [view](https://notcleo.github.io/cleo-gallery/#v14_neteq) |
-| [v15_signoff](../diagrams/04_verification/v15_signoff.light.svg) | 15 · Physical sign-off: timing, layout checks, power | [view](https://notcleo.github.io/cleo-gallery/#v15_signoff) |
-| [v16_power](../diagrams/04_verification/v16_power.light.svg) | 16 · Power from real workloads, and IR drop | [view](https://notcleo.github.io/cleo-gallery/#v16_power) |
-| [v17_margin](../diagrams/04_verification/v17_margin.light.svg) | 17 · Timing margin: sweep two parameters, compare with the predicted boundary | [view](https://notcleo.github.io/cleo-gallery/#v17_margin) |
-| [v18_sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | 18 · sigrok cross-check: third-party decoders read the RTL pads | [view](https://notcleo.github.io/cleo-gallery/#v18_sigrok) |
-| [v19a_openocd](../diagrams/04_verification/v19a_openocd.light.svg) | 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD | [view](https://notcleo.github.io/cleo-gallery/#v19a_openocd) |
-| [v19b_usbip](../diagrams/04_verification/v19b_usbip.light.svg) | 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP | [view](https://notcleo.github.io/cleo-gallery/#v19b_usbip) |
-| [v19c_arp_tap](../diagrams/04_verification/v19c_arp_tap.light.svg) | 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device | [view](https://notcleo.github.io/cleo-gallery/#v19c_arp_tap) |
-| [v20_pio_model](../diagrams/04_verification/v20_pio_model.light.svg) | 20 · PIO host link: checked on a PIO model that two references agree with | [view](https://notcleo.github.io/cleo-gallery/#v20_pio_model) |
-| [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a<br>board | [view](https://notcleo.github.io/cleo-gallery/#v21_scenario) |
-| [v22_trial](../diagrams/04_verification/v22_trial.light.svg) | 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip | [view](https://notcleo.github.io/cleo-gallery/#v22_trial) |
-| [v24_overview](../diagrams/04_verification/v24_overview.light.svg) | 24 · Every method, by the layer it checks | [view](https://notcleo.github.io/cleo-gallery/#v24_overview) |
-| [formats](../diagrams/08_isa/formats.light.svg) | The 6 instruction formats, field by field | [view](https://notcleo.github.io/cleo-gallery/#isa_formats) |
-| [pmod_pins](../diagrams/09_layout/pmod_pins.light.svg) | Pin numbers of the three Pmod headers on the demo board | [view](https://notcleo.github.io/cleo-gallery/#pmod_pins) |
-| [buf5_schematic](../diagrams/06_schematics/buf5_schematic.light.svg) | Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo-gallery/#buf5_schematic) |
-| [can_bench_schematic](../diagrams/06_schematics/can_bench_schematic.light.svg) | Schematic: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo-gallery/#can_bench_schematic) |
-| [can_schematic](../diagrams/06_schematics/can_schematic.light.svg) | Schematic: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can_schematic) |
-| [cec_schematic](../diagrams/06_schematics/cec_schematic.light.svg) | Schematic: HDMI-CEC | [view](https://notcleo.github.io/cleo-gallery/#cec_schematic) |
-| [dali_schematic](../diagrams/06_schematics/dali_schematic.light.svg) | Schematic: DALI | [view](https://notcleo.github.io/cleo-gallery/#dali_schematic) |
-| [div5_schematic](../diagrams/06_schematics/div5_schematic.light.svg) | Schematic: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo-gallery/#div5_schematic) |
-| [eth_schematic](../diagrams/06_schematics/eth_schematic.light.svg) | Schematic: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo-gallery/#eth_schematic) |
-| [hd_schematic](../diagrams/06_schematics/hd_schematic.light.svg) | Schematic: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo-gallery/#hd_schematic) |
-| [i2c_schematic](../diagrams/06_schematics/i2c_schematic.light.svg) | Schematic: I2C, SMBus | [view](https://notcleo.github.io/cleo-gallery/#i2c_schematic) |
-| [i2s_schematic](../diagrams/06_schematics/i2s_schematic.light.svg) | Schematic: I2S | [view](https://notcleo.github.io/cleo-gallery/#i2s_schematic) |
-| [ir_schematic](../diagrams/06_schematics/ir_schematic.light.svg) | Schematic: Infrared remote control | [view](https://notcleo.github.io/cleo-gallery/#ir_schematic) |
-| [irda_schematic](../diagrams/06_schematics/irda_schematic.light.svg) | Schematic: IrDA SIR | [view](https://notcleo.github.io/cleo-gallery/#irda_schematic) |
-| [iso7816_schematic](../diagrams/06_schematics/iso7816_schematic.light.svg) | Schematic: ISO 7816 smart card | [view](https://notcleo.github.io/cleo-gallery/#iso7816_schematic) |
-| [j1850_schematic](../diagrams/06_schematics/j1850_schematic.light.svg) | Schematic: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo-gallery/#j1850_schematic) |
-| [lin_schematic](../diagrams/06_schematics/lin_schematic.light.svg) | Schematic: LIN | [view](https://notcleo.github.io/cleo-gallery/#lin_schematic) |
-| [lpc_schematic](../diagrams/06_schematics/lpc_schematic.light.svg) | Schematic: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo-gallery/#lpc_schematic) |
-| [mdio_schematic](../diagrams/06_schematics/mdio_schematic.light.svg) | Schematic: MDIO | [view](https://notcleo.github.io/cleo-gallery/#mdio_schematic) |
-| [midi_schematic](../diagrams/06_schematics/midi_schematic.light.svg) | Schematic: MIDI | [view](https://notcleo.github.io/cleo-gallery/#midi_schematic) |
-| [mii_schematic](../diagrams/06_schematics/mii_schematic.light.svg) | Schematic: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo-gallery/#mii_schematic) |
-| [od_one_schematic](../diagrams/06_schematics/od_one_schematic.light.svg) | Schematic: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo-gallery/#od_one_schematic) |
-| [onewire_schematic](../diagrams/06_schematics/onewire_schematic.light.svg) | Schematic: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo-gallery/#onewire_schematic) |
-| [ps2_schematic](../diagrams/06_schematics/ps2_schematic.light.svg) | Schematic: PS/2 | [view](https://notcleo.github.io/cleo-gallery/#ps2_schematic) |
-| [psi5_schematic](../diagrams/06_schematics/psi5_schematic.light.svg) | Schematic: PSI5 | [view](https://notcleo.github.io/cleo-gallery/#psi5_schematic) |
-| [qspi_schematic](../diagrams/06_schematics/qspi_schematic.light.svg) | Schematic: Quad SPI flash | [view](https://notcleo.github.io/cleo-gallery/#qspi_schematic) |
-| [rfid_schematic](../diagrams/06_schematics/rfid_schematic.light.svg) | Schematic: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo-gallery/#rfid_schematic) |
-| [rs232_schematic](../diagrams/06_schematics/rs232_schematic.light.svg) | Schematic: RS-232 | [view](https://notcleo.github.io/cleo-gallery/#rs232_schematic) |
-| [rs422_schematic](../diagrams/06_schematics/rs422_schematic.light.svg) | Schematic: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo-gallery/#rs422_schematic) |
-| [rs485_schematic](../diagrams/06_schematics/rs485_schematic.light.svg) | Schematic: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo-gallery/#rs485_schematic) |
-| [sd_schematic](../diagrams/06_schematics/sd_schematic.light.svg) | Schematic: SD card (SPI mode) | [view](https://notcleo.github.io/cleo-gallery/#sd_schematic) |
-| [spdif_schematic](../diagrams/06_schematics/spdif_schematic.light.svg) | Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo-gallery/#spdif_schematic) |
-| [spi_cs_schematic](../diagrams/06_schematics/spi_cs_schematic.light.svg) | Schematic: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo-gallery/#spi_cs_schematic) |
-| [eth_tx](../diagrams/06_schematics/spice/eth_tx.light.svg) | SPICE: 10BASE-T transmit, level at the RJ45 | [view](https://notcleo.github.io/cleo-gallery/#eth_tx_level) |
-| [i2c_rise](../diagrams/06_schematics/spice/i2c_rise.light.svg) | SPICE: I2C rise time against bus capacitance | [view](https://notcleo.github.io/cleo-gallery/#i2c_rise) |
-| [ws2812_level](../diagrams/06_schematics/spice/ws2812_level.light.svg) | SPICE: WS2812 data level and supply of a 5 V strip | [view](https://notcleo.github.io/cleo-gallery/#ws2812_level) |
-| [spw_schematic](../diagrams/06_schematics/spw_schematic.light.svg) | Schematic: SpaceWire | [view](https://notcleo.github.io/cleo-gallery/#spw_schematic) |
-| [swd_schematic](../diagrams/06_schematics/swd_schematic.light.svg) | Schematic: SWD | [view](https://notcleo.github.io/cleo-gallery/#swd_schematic) |
-| [usb_dev_schematic](../diagrams/06_schematics/usb_dev_schematic.light.svg) | Schematic: USB low speed, device | [view](https://notcleo.github.io/cleo-gallery/#usb_dev_schematic) |
-| [usb_host_schematic](../diagrams/06_schematics/usb_host_schematic.light.svg) | Schematic: USB low speed, host | [view](https://notcleo.github.io/cleo-gallery/#usb_host_schematic) |
-| [wiegand_schematic](../diagrams/06_schematics/wiegand_schematic.light.svg) | Schematic: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo-gallery/#wiegand_schematic) |
-| [ws2812_schematic](../diagrams/06_schematics/ws2812_schematic.light.svg) | Schematic: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo-gallery/#ws2812_schematic) |
-| [buf5_wiring](../diagrams/07_wiring/buf5_wiring.light.svg) | Wiring: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo-gallery/#buf5_wiring) |
-| [can_bench_wiring](../diagrams/07_wiring/can_bench_wiring.light.svg) | Wiring: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo-gallery/#can_bench_wiring) |
-| [can_wiring](../diagrams/07_wiring/can_wiring.light.svg) | Wiring: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo-gallery/#can_wiring) |
-| [cec_wiring](../diagrams/07_wiring/cec_wiring.light.svg) | Wiring: HDMI-CEC | [view](https://notcleo.github.io/cleo-gallery/#cec_wiring) |
-| [dali_wiring](../diagrams/07_wiring/dali_wiring.light.svg) | Wiring: DALI | [view](https://notcleo.github.io/cleo-gallery/#dali_wiring) |
-| [div5_wiring](../diagrams/07_wiring/div5_wiring.light.svg) | Wiring: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo-gallery/#div5_wiring) |
-| [eth_wiring](../diagrams/07_wiring/eth_wiring.light.svg) | Wiring: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo-gallery/#eth_wiring) |
-| [hd_wiring](../diagrams/07_wiring/hd_wiring.light.svg) | Wiring: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo-gallery/#hd_wiring) |
-| [i2c_wiring](../diagrams/07_wiring/i2c_wiring.light.svg) | Wiring: I2C, SMBus | [view](https://notcleo.github.io/cleo-gallery/#i2c_wiring) |
-| [i2s_wiring](../diagrams/07_wiring/i2s_wiring.light.svg) | Wiring: I2S | [view](https://notcleo.github.io/cleo-gallery/#i2s_wiring) |
-| [ir_wiring](../diagrams/07_wiring/ir_wiring.light.svg) | Wiring: Infrared remote control | [view](https://notcleo.github.io/cleo-gallery/#ir_wiring) |
-| [irda_wiring](../diagrams/07_wiring/irda_wiring.light.svg) | Wiring: IrDA SIR | [view](https://notcleo.github.io/cleo-gallery/#irda_wiring) |
-| [iso7816_wiring](../diagrams/07_wiring/iso7816_wiring.light.svg) | Wiring: ISO 7816 smart card | [view](https://notcleo.github.io/cleo-gallery/#iso7816_wiring) |
-| [j1850_wiring](../diagrams/07_wiring/j1850_wiring.light.svg) | Wiring: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo-gallery/#j1850_wiring) |
-| [lin_wiring](../diagrams/07_wiring/lin_wiring.light.svg) | Wiring: LIN | [view](https://notcleo.github.io/cleo-gallery/#lin_wiring) |
-| [lpc_wiring](../diagrams/07_wiring/lpc_wiring.light.svg) | Wiring: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo-gallery/#lpc_wiring) |
-| [mdio_wiring](../diagrams/07_wiring/mdio_wiring.light.svg) | Wiring: MDIO | [view](https://notcleo.github.io/cleo-gallery/#mdio_wiring) |
-| [midi_wiring](../diagrams/07_wiring/midi_wiring.light.svg) | Wiring: MIDI | [view](https://notcleo.github.io/cleo-gallery/#midi_wiring) |
-| [mii_wiring](../diagrams/07_wiring/mii_wiring.light.svg) | Wiring: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo-gallery/#mii_wiring) |
-| [od_one_wiring](../diagrams/07_wiring/od_one_wiring.light.svg) | Wiring: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo-gallery/#od_one_wiring) |
-| [onewire_wiring](../diagrams/07_wiring/onewire_wiring.light.svg) | Wiring: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo-gallery/#onewire_wiring) |
-| [ps2_wiring](../diagrams/07_wiring/ps2_wiring.light.svg) | Wiring: PS/2 | [view](https://notcleo.github.io/cleo-gallery/#ps2_wiring) |
-| [psi5_wiring](../diagrams/07_wiring/psi5_wiring.light.svg) | Wiring: PSI5 | [view](https://notcleo.github.io/cleo-gallery/#psi5_wiring) |
-| [qspi_wiring](../diagrams/07_wiring/qspi_wiring.light.svg) | Wiring: Quad SPI flash | [view](https://notcleo.github.io/cleo-gallery/#qspi_wiring) |
-| [rfid_wiring](../diagrams/07_wiring/rfid_wiring.light.svg) | Wiring: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo-gallery/#rfid_wiring) |
-| [rs232_wiring](../diagrams/07_wiring/rs232_wiring.light.svg) | Wiring: RS-232 | [view](https://notcleo.github.io/cleo-gallery/#rs232_wiring) |
-| [rs422_wiring](../diagrams/07_wiring/rs422_wiring.light.svg) | Wiring: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo-gallery/#rs422_wiring) |
-| [rs485_wiring](../diagrams/07_wiring/rs485_wiring.light.svg) | Wiring: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo-gallery/#rs485_wiring) |
-| [sd_wiring](../diagrams/07_wiring/sd_wiring.light.svg) | Wiring: SD card (SPI mode) | [view](https://notcleo.github.io/cleo-gallery/#sd_wiring) |
-| [spdif_wiring](../diagrams/07_wiring/spdif_wiring.light.svg) | Wiring: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo-gallery/#spdif_wiring) |
-| [spi_cs_wiring](../diagrams/07_wiring/spi_cs_wiring.light.svg) | Wiring: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo-gallery/#spi_cs_wiring) |
-| [spw_wiring](../diagrams/07_wiring/spw_wiring.light.svg) | Wiring: SpaceWire | [view](https://notcleo.github.io/cleo-gallery/#spw_wiring) |
-| [swd_wiring](../diagrams/07_wiring/swd_wiring.light.svg) | Wiring: SWD | [view](https://notcleo.github.io/cleo-gallery/#swd_wiring) |
-| [usb_dev_wiring](../diagrams/07_wiring/usb_dev_wiring.light.svg) | Wiring: USB low speed, device | [view](https://notcleo.github.io/cleo-gallery/#usb_dev_wiring) |
-| [usb_host_wiring](../diagrams/07_wiring/usb_host_wiring.light.svg) | Wiring: USB low speed, host | [view](https://notcleo.github.io/cleo-gallery/#usb_host_wiring) |
-| [use_reload_wiring](../diagrams/07_wiring/use_reload_wiring.light.svg) | Wiring: Controller in a system: UART, SPI and I2C devices | [view](https://notcleo.github.io/cleo-gallery/#use_reload_wiring) |
-| [use_sensor_wiring](../diagrams/07_wiring/use_sensor_wiring.light.svg) | Wiring: Sensor-driver bench: Cleo as the I2C sensor | [view](https://notcleo.github.io/cleo-gallery/#use_sensor_wiring) |
-| [wiegand_wiring](../diagrams/07_wiring/wiegand_wiring.light.svg) | Wiring: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo-gallery/#wiegand_wiring) |
-| [ws2812_wiring](../diagrams/07_wiring/ws2812_wiring.light.svg) | Wiring: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo-gallery/#ws2812_wiring) |
-| [layout_map](../diagrams/09_layout/layout_map.png) | The placed chip, each block in its own colour | [view](https://notcleo.github.io/cleo-gallery/#layout_map) |
+| [bus_monitor](../diagrams/02_applications/bus_monitor.light.svg) | Bus monitor: Cleo listens and never drives | [view](https://notcleo.github.io/cleo/#bus_monitor) |
+| [protocol_bridge](../diagrams/02_applications/protocol_bridge.light.svg) | Protocol bridge: two engines, the data never passes through the host | [view](https://notcleo.github.io/cleo/#protocol_bridge) |
+| [fault_testing](../diagrams/02_applications/fault_testing.light.svg) | Fault and robustness testing with -D FAULTS=1 | [view](https://notcleo.github.io/cleo/#fault_testing) |
+| [hil_ci](../diagrams/02_applications/hil_ci.light.svg) | Scenario files: one YAML, run on ISS and RTL in CI, board plan ready | [view](https://notcleo.github.io/cleo/#hil_ci) |
+| [jtag_ctrl](../diagrams/03_protocols/jtag_ctrl.light.svg) | JTAG controller (jtag_ctrl.s) | [view](https://notcleo.github.io/cleo/#jtag_ctrl) |
+| [uart](../diagrams/03_protocols/uart.light.svg) | UART TX and RX (uart_tx.s on E0, uart_rx.s on E1) | [view](https://notcleo.github.io/cleo/#uart) |
+| [spi_ctrl](../diagrams/03_protocols/spi_ctrl.light.svg) | SPI controller (spi_ctrl.s on E0) | [view](https://notcleo.github.io/cleo/#spi_ctrl) |
+| [spi_tgt](../diagrams/03_protocols/spi_tgt.light.svg) | SPI target with a register table (spi_tgt.s on E0) | [view](https://notcleo.github.io/cleo/#spi_tgt) |
+| [i2c_ctrl](../diagrams/03_protocols/i2c_ctrl.light.svg) | I2C controller (i2c_ctrl.s on E0) | [view](https://notcleo.github.io/cleo/#i2c_ctrl) |
+| [i2c_tgt](../diagrams/03_protocols/i2c_tgt.light.svg) | I2C target: Cleo plays the sensor (i2c_tgt.s on E0) | [view](https://notcleo.github.io/cleo/#i2c_tgt) |
+| [swd_host](../diagrams/03_protocols/swd_host.light.svg) | SWD host (swd_host.s on E0) | [view](https://notcleo.github.io/cleo/#swd_host) |
+| [mdio_ctrl](../diagrams/03_protocols/mdio_ctrl.light.svg) | MDIO station, clause 22 and 45 (mdio_ctrl.s on E0) | [view](https://notcleo.github.io/cleo/#mdio_ctrl) |
+| [can](../diagrams/03_protocols/can.light.svg) | CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1) | [view](https://notcleo.github.io/cleo/#can) |
+| [ws2812](../diagrams/03_protocols/ws2812.light.svg) | WS2812 / SK6812 LEDs (ws2812.s on E0) | [view](https://notcleo.github.io/cleo/#ws2812) |
+| [manchester](../diagrams/03_protocols/manchester.light.svg) | Manchester TX and RX (manchester.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo/#manchester) |
+| [usb_ls](../diagrams/03_protocols/usb_ls.light.svg) | USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1) | [view](https://notcleo.github.io/cleo/#usb_ls) |
+| [eth_tx](../diagrams/03_protocols/eth_tx.light.svg) | 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed) | [view](https://notcleo.github.io/cleo/#eth_tx) |
+| [eth_rx](../diagrams/03_protocols/eth_rx.light.svg) | 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring) | [view](https://notcleo.github.io/cleo/#eth_rx) |
+| [ethernet_10baset](../diagrams/03_protocols/ethernet_10baset.light.svg) | 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL | [view](https://notcleo.github.io/cleo/#ethernet_10baset) |
+| [eth_pmod](../diagrams/03_protocols/eth_pmod.light.svg) | Ethernet Pmod: the analog parts between Cleo and the RJ45 jack | [view](https://notcleo.github.io/cleo/#eth_pmod) |
+| [how_a_protocol_runs](../diagrams/03_protocols/how_a_protocol_runs.light.svg) | How a protocol runs on Cleo (any program, any engine) | [view](https://notcleo.github.io/cleo/#how_a_protocol_runs) |
+| [bridge_uart_spi](../diagrams/03_protocols/bridge_uart_spi.light.svg) | Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0) | [view](https://notcleo.github.io/cleo/#bridge_uart_spi) |
+| [bridge_i2c_uart](../diagrams/03_protocols/bridge_i2c_uart.light.svg) | Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1) | [view](https://notcleo.github.io/cleo/#bridge_i2c_uart) |
+| [monitor](../diagrams/03_protocols/monitor.light.svg) | SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1) | [view](https://notcleo.github.io/cleo/#monitor) |
+| [fault_injection](../diagrams/03_protocols/fault_injection.light.svg) | Fault injection: a fault word per engine, written by the host, read by the engine<br>(uart_tx.s FAULTS=1) | [view](https://notcleo.github.io/cleo/#fault_injection) |
+| [memory_data](../diagrams/03_protocols/memory_data.light.svg) | Data in program memory: tables, buffers, rings and the feeder | [view](https://notcleo.github.io/cleo/#memory_data) |
+| [v01_lint](../diagrams/04_verification/v01_lint.light.svg) | 1 · Lint and structure: Verilator and yosys read every RTL file | [view](https://notcleo.github.io/cleo/#v01_lint) |
+| [v02_isa_source](../diagrams/04_verification/v02_isa_source.light.svg) | 2 · One ISA source: isa.yaml generates every encoding | [view](https://notcleo.github.io/cleo/#v02_isa_source) |
+| [v03_iss_tests](../diagrams/04_verification/v03_iss_tests.light.svg) | 3 · ISS and toolchain tests: all 112 programs against independent bus models | [view](https://notcleo.github.io/cleo/#v03_iss_tests) |
+| [v04_bounds](../diagrams/04_verification/v04_bounds.light.svg) | 4 · Static arming bound against the ISS sweep | [view](https://notcleo.github.io/cleo/#v04_bounds) |
+| [v05_block_tests](../diagrams/04_verification/v05_block_tests.light.svg) | 5 · RTL block tests: one cocotb test file per block | [view](https://notcleo.github.io/cleo/#v05_block_tests) |
+| [v06_engine_lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | 6 · Engine lockstep: one RTL engine against the ISS, clock by clock | [view](https://notcleo.github.io/cleo/#v06_engine_lockstep) |
+| [v07_system_lockstep](../diagrams/04_verification/v07_system_lockstep.light.svg) | 7 · System lockstep: the whole chip against the ISS at the pads | [view](https://notcleo.github.io/cleo/#v07_system_lockstep) |
+| [v08_random](../diagrams/04_verification/v08_random.light.svg) | 8 · Random regression: random programs (RND1) and random protocol traffic (RND2) | [view](https://notcleo.github.io/cleo/#v08_random) |
+| [v09_coverage](../diagrams/04_verification/v09_coverage.light.svg) | 9 · Coverage: what the tests and proofs reach | [view](https://notcleo.github.io/cleo/#v09_coverage) |
+| [v10_formal](../diagrams/04_verification/v10_formal.light.svg) | 10 · Formal: every block proven against properties from the spec | [view](https://notcleo.github.io/cleo/#v10_formal) |
+| [v11_mutation](../diagrams/04_verification/v11_mutation.light.svg) | 11 · Mutation: do the formal properties catch real faults? | [view](https://notcleo.github.io/cleo/#v11_mutation) |
+| [v12_gate_level](../diagrams/04_verification/v12_gate_level.light.svg) | 12 · Gate level: the system tests on the post-layout netlist | [view](https://notcleo.github.io/cleo/#v12_gate_level) |
+| [v13_sdf](../diagrams/04_verification/v13_sdf.light.svg) | 13 · SDF simulation: the netlist with slow-corner delays | [view](https://notcleo.github.io/cleo/#v13_sdf) |
+| [v14_neteq](../diagrams/04_verification/v14_neteq.light.svg) | 14 · Netlist equivalence: the post-route netlist computes the RTL | [view](https://notcleo.github.io/cleo/#v14_neteq) |
+| [v15_signoff](../diagrams/04_verification/v15_signoff.light.svg) | 15 · Physical sign-off: timing, layout checks, power | [view](https://notcleo.github.io/cleo/#v15_signoff) |
+| [v16_power](../diagrams/04_verification/v16_power.light.svg) | 16 · Power from real workloads, and IR drop | [view](https://notcleo.github.io/cleo/#v16_power) |
+| [v17_margin](../diagrams/04_verification/v17_margin.light.svg) | 17 · Timing margin: sweep two parameters, compare with the predicted boundary | [view](https://notcleo.github.io/cleo/#v17_margin) |
+| [v18_sigrok](../diagrams/04_verification/v18_sigrok.light.svg) | 18 · sigrok cross-check: third-party decoders read the RTL pads | [view](https://notcleo.github.io/cleo/#v18_sigrok) |
+| [v19a_openocd](../diagrams/04_verification/v19a_openocd.light.svg) | 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD | [view](https://notcleo.github.io/cleo/#v19a_openocd) |
+| [v19b_usbip](../diagrams/04_verification/v19b_usbip.light.svg) | 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP | [view](https://notcleo.github.io/cleo/#v19b_usbip) |
+| [v19c_arp_tap](../diagrams/04_verification/v19c_arp_tap.light.svg) | 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device | [view](https://notcleo.github.io/cleo/#v19c_arp_tap) |
+| [v20_pio_model](../diagrams/04_verification/v20_pio_model.light.svg) | 20 · PIO host link: checked on a PIO model that two references agree with | [view](https://notcleo.github.io/cleo/#v20_pio_model) |
+| [v21_scenario](../diagrams/04_verification/v21_scenario.light.svg) | 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a<br>board | [view](https://notcleo.github.io/cleo/#v21_scenario) |
+| [v22_trial](../diagrams/04_verification/v22_trial.light.svg) | 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip | [view](https://notcleo.github.io/cleo/#v22_trial) |
+| [v24_overview](../diagrams/04_verification/v24_overview.light.svg) | 24 · Every method, by the layer it checks | [view](https://notcleo.github.io/cleo/#v24_overview) |
+| [formats](../diagrams/08_isa/formats.light.svg) | The 6 instruction formats, field by field | [view](https://notcleo.github.io/cleo/#isa_formats) |
+| [pmod_pins](../diagrams/09_layout/pmod_pins.light.svg) | Pin numbers of the three Pmod headers on the demo board | [view](https://notcleo.github.io/cleo/#pmod_pins) |
+| [buf5_schematic](../diagrams/06_schematics/buf5_schematic.light.svg) | Schematic: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo/#buf5_schematic) |
+| [can_bench_schematic](../diagrams/06_schematics/can_bench_schematic.light.svg) | Schematic: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo/#can_bench_schematic) |
+| [can_schematic](../diagrams/06_schematics/can_schematic.light.svg) | Schematic: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo/#can_schematic) |
+| [cec_schematic](../diagrams/06_schematics/cec_schematic.light.svg) | Schematic: HDMI-CEC | [view](https://notcleo.github.io/cleo/#cec_schematic) |
+| [dali_schematic](../diagrams/06_schematics/dali_schematic.light.svg) | Schematic: DALI | [view](https://notcleo.github.io/cleo/#dali_schematic) |
+| [div5_schematic](../diagrams/06_schematics/div5_schematic.light.svg) | Schematic: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo/#div5_schematic) |
+| [eth_schematic](../diagrams/06_schematics/eth_schematic.light.svg) | Schematic: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo/#eth_schematic) |
+| [hd_schematic](../diagrams/06_schematics/hd_schematic.light.svg) | Schematic: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo/#hd_schematic) |
+| [i2c_schematic](../diagrams/06_schematics/i2c_schematic.light.svg) | Schematic: I2C, SMBus | [view](https://notcleo.github.io/cleo/#i2c_schematic) |
+| [i2s_schematic](../diagrams/06_schematics/i2s_schematic.light.svg) | Schematic: I2S | [view](https://notcleo.github.io/cleo/#i2s_schematic) |
+| [ir_schematic](../diagrams/06_schematics/ir_schematic.light.svg) | Schematic: Infrared remote control | [view](https://notcleo.github.io/cleo/#ir_schematic) |
+| [irda_schematic](../diagrams/06_schematics/irda_schematic.light.svg) | Schematic: IrDA SIR | [view](https://notcleo.github.io/cleo/#irda_schematic) |
+| [iso7816_schematic](../diagrams/06_schematics/iso7816_schematic.light.svg) | Schematic: ISO 7816 smart card | [view](https://notcleo.github.io/cleo/#iso7816_schematic) |
+| [j1850_schematic](../diagrams/06_schematics/j1850_schematic.light.svg) | Schematic: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo/#j1850_schematic) |
+| [lin_schematic](../diagrams/06_schematics/lin_schematic.light.svg) | Schematic: LIN | [view](https://notcleo.github.io/cleo/#lin_schematic) |
+| [lpc_schematic](../diagrams/06_schematics/lpc_schematic.light.svg) | Schematic: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo/#lpc_schematic) |
+| [mdio_schematic](../diagrams/06_schematics/mdio_schematic.light.svg) | Schematic: MDIO | [view](https://notcleo.github.io/cleo/#mdio_schematic) |
+| [midi_schematic](../diagrams/06_schematics/midi_schematic.light.svg) | Schematic: MIDI | [view](https://notcleo.github.io/cleo/#midi_schematic) |
+| [mii_schematic](../diagrams/06_schematics/mii_schematic.light.svg) | Schematic: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo/#mii_schematic) |
+| [od_one_schematic](../diagrams/06_schematics/od_one_schematic.light.svg) | Schematic: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo/#od_one_schematic) |
+| [onewire_schematic](../diagrams/06_schematics/onewire_schematic.light.svg) | Schematic: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo/#onewire_schematic) |
+| [ps2_schematic](../diagrams/06_schematics/ps2_schematic.light.svg) | Schematic: PS/2 | [view](https://notcleo.github.io/cleo/#ps2_schematic) |
+| [psi5_schematic](../diagrams/06_schematics/psi5_schematic.light.svg) | Schematic: PSI5 | [view](https://notcleo.github.io/cleo/#psi5_schematic) |
+| [qspi_schematic](../diagrams/06_schematics/qspi_schematic.light.svg) | Schematic: Quad SPI flash | [view](https://notcleo.github.io/cleo/#qspi_schematic) |
+| [rfid_schematic](../diagrams/06_schematics/rfid_schematic.light.svg) | Schematic: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo/#rfid_schematic) |
+| [rs232_schematic](../diagrams/06_schematics/rs232_schematic.light.svg) | Schematic: RS-232 | [view](https://notcleo.github.io/cleo/#rs232_schematic) |
+| [rs422_schematic](../diagrams/06_schematics/rs422_schematic.light.svg) | Schematic: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo/#rs422_schematic) |
+| [rs485_schematic](../diagrams/06_schematics/rs485_schematic.light.svg) | Schematic: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo/#rs485_schematic) |
+| [sd_schematic](../diagrams/06_schematics/sd_schematic.light.svg) | Schematic: SD card (SPI mode) | [view](https://notcleo.github.io/cleo/#sd_schematic) |
+| [spdif_schematic](../diagrams/06_schematics/spdif_schematic.light.svg) | Schematic: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo/#spdif_schematic) |
+| [spi_cs_schematic](../diagrams/06_schematics/spi_cs_schematic.light.svg) | Schematic: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo/#spi_cs_schematic) |
+| [eth_tx](../diagrams/06_schematics/spice/eth_tx.light.svg) | SPICE: 10BASE-T transmit, level at the RJ45 | [view](https://notcleo.github.io/cleo/#eth_tx_level) |
+| [i2c_rise](../diagrams/06_schematics/spice/i2c_rise.light.svg) | SPICE: I2C rise time against bus capacitance | [view](https://notcleo.github.io/cleo/#i2c_rise) |
+| [ws2812_level](../diagrams/06_schematics/spice/ws2812_level.light.svg) | SPICE: WS2812 data level and supply of a 5 V strip | [view](https://notcleo.github.io/cleo/#ws2812_level) |
+| [spw_schematic](../diagrams/06_schematics/spw_schematic.light.svg) | Schematic: SpaceWire | [view](https://notcleo.github.io/cleo/#spw_schematic) |
+| [swd_schematic](../diagrams/06_schematics/swd_schematic.light.svg) | Schematic: SWD | [view](https://notcleo.github.io/cleo/#swd_schematic) |
+| [usb_dev_schematic](../diagrams/06_schematics/usb_dev_schematic.light.svg) | Schematic: USB low speed, device | [view](https://notcleo.github.io/cleo/#usb_dev_schematic) |
+| [usb_host_schematic](../diagrams/06_schematics/usb_host_schematic.light.svg) | Schematic: USB low speed, host | [view](https://notcleo.github.io/cleo/#usb_host_schematic) |
+| [wiegand_schematic](../diagrams/06_schematics/wiegand_schematic.light.svg) | Schematic: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo/#wiegand_schematic) |
+| [ws2812_schematic](../diagrams/06_schematics/ws2812_schematic.light.svg) | Schematic: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo/#ws2812_schematic) |
+| [buf5_wiring](../diagrams/07_wiring/buf5_wiring.light.svg) | Wiring: APA102, servo, PPM, DShot, SENT output at 5 V | [view](https://notcleo.github.io/cleo/#buf5_wiring) |
+| [can_bench_wiring](../diagrams/07_wiring/can_bench_wiring.light.svg) | Wiring: CAN bench bus, no transceiver | [view](https://notcleo.github.io/cleo/#can_bench_wiring) |
+| [can_wiring](../diagrams/07_wiring/can_wiring.light.svg) | Wiring: CAN with a transceiver (XCVR=1) | [view](https://notcleo.github.io/cleo/#can_wiring) |
+| [cec_wiring](../diagrams/07_wiring/cec_wiring.light.svg) | Wiring: HDMI-CEC | [view](https://notcleo.github.io/cleo/#cec_wiring) |
+| [dali_wiring](../diagrams/07_wiring/dali_wiring.light.svg) | Wiring: DALI | [view](https://notcleo.github.io/cleo/#dali_wiring) |
+| [div5_wiring](../diagrams/07_wiring/div5_wiring.light.svg) | Wiring: HC-SR04, HX711, SENT, Wiegand input from 5 V parts | [view](https://notcleo.github.io/cleo/#div5_wiring) |
+| [eth_wiring](../diagrams/07_wiring/eth_wiring.light.svg) | Wiring: 10BASE-T Ethernet | [view](https://notcleo.github.io/cleo/#eth_wiring) |
+| [hd_wiring](../diagrams/07_wiring/hd_wiring.light.svg) | Wiring: Single-wire UART, UPDI, SDI-12 | [view](https://notcleo.github.io/cleo/#hd_wiring) |
+| [i2c_wiring](../diagrams/07_wiring/i2c_wiring.light.svg) | Wiring: I2C, SMBus | [view](https://notcleo.github.io/cleo/#i2c_wiring) |
+| [i2s_wiring](../diagrams/07_wiring/i2s_wiring.light.svg) | Wiring: I2S | [view](https://notcleo.github.io/cleo/#i2s_wiring) |
+| [ir_wiring](../diagrams/07_wiring/ir_wiring.light.svg) | Wiring: Infrared remote control | [view](https://notcleo.github.io/cleo/#ir_wiring) |
+| [irda_wiring](../diagrams/07_wiring/irda_wiring.light.svg) | Wiring: IrDA SIR | [view](https://notcleo.github.io/cleo/#irda_wiring) |
+| [iso7816_wiring](../diagrams/07_wiring/iso7816_wiring.light.svg) | Wiring: ISO 7816 smart card | [view](https://notcleo.github.io/cleo/#iso7816_wiring) |
+| [j1850_wiring](../diagrams/07_wiring/j1850_wiring.light.svg) | Wiring: SAE J1850 (VPW, PWM) | [view](https://notcleo.github.io/cleo/#j1850_wiring) |
+| [lin_wiring](../diagrams/07_wiring/lin_wiring.light.svg) | Wiring: LIN | [view](https://notcleo.github.io/cleo/#lin_wiring) |
+| [lpc_wiring](../diagrams/07_wiring/lpc_wiring.light.svg) | Wiring: LPC bus, SEGA Maple | [view](https://notcleo.github.io/cleo/#lpc_wiring) |
+| [mdio_wiring](../diagrams/07_wiring/mdio_wiring.light.svg) | Wiring: MDIO | [view](https://notcleo.github.io/cleo/#mdio_wiring) |
+| [midi_wiring](../diagrams/07_wiring/midi_wiring.light.svg) | Wiring: MIDI | [view](https://notcleo.github.io/cleo/#midi_wiring) |
+| [mii_wiring](../diagrams/07_wiring/mii_wiring.light.svg) | Wiring: MII transmit, 10 Mbit/s | [view](https://notcleo.github.io/cleo/#mii_wiring) |
+| [od_one_wiring](../diagrams/07_wiring/od_one_wiring.light.svg) | Wiring: TM1637 display, SWIM | [view](https://notcleo.github.io/cleo/#od_one_wiring) |
+| [onewire_wiring](../diagrams/07_wiring/onewire_wiring.light.svg) | Wiring: 1-Wire, DHT22 | [view](https://notcleo.github.io/cleo/#onewire_wiring) |
+| [ps2_wiring](../diagrams/07_wiring/ps2_wiring.light.svg) | Wiring: PS/2 | [view](https://notcleo.github.io/cleo/#ps2_wiring) |
+| [psi5_wiring](../diagrams/07_wiring/psi5_wiring.light.svg) | Wiring: PSI5 | [view](https://notcleo.github.io/cleo/#psi5_wiring) |
+| [qspi_wiring](../diagrams/07_wiring/qspi_wiring.light.svg) | Wiring: Quad SPI flash | [view](https://notcleo.github.io/cleo/#qspi_wiring) |
+| [rfid_wiring](../diagrams/07_wiring/rfid_wiring.light.svg) | Wiring: EM4100 RFID, Qi backchannel | [view](https://notcleo.github.io/cleo/#rfid_wiring) |
+| [rs232_wiring](../diagrams/07_wiring/rs232_wiring.light.svg) | Wiring: RS-232 | [view](https://notcleo.github.io/cleo/#rs232_wiring) |
+| [rs422_wiring](../diagrams/07_wiring/rs422_wiring.light.svg) | Wiring: SSI and BiSS-C encoders, IRIG-B | [view](https://notcleo.github.io/cleo/#rs422_wiring) |
+| [rs485_wiring](../diagrams/07_wiring/rs485_wiring.light.svg) | Wiring: RS-485, Modbus RTU, DMX512, PROFIBUS | [view](https://notcleo.github.io/cleo/#rs485_wiring) |
+| [sd_wiring](../diagrams/07_wiring/sd_wiring.light.svg) | Wiring: SD card (SPI mode) | [view](https://notcleo.github.io/cleo/#sd_wiring) |
+| [spdif_wiring](../diagrams/07_wiring/spdif_wiring.light.svg) | Wiring: S/PDIF, SMPTE LTC, Differential Manchester | [view](https://notcleo.github.io/cleo/#spdif_wiring) |
+| [spi_cs_wiring](../diagrams/07_wiring/spi_cs_wiring.light.svg) | Wiring: SPI with four chip selects (NCS=4) | [view](https://notcleo.github.io/cleo/#spi_cs_wiring) |
+| [spw_wiring](../diagrams/07_wiring/spw_wiring.light.svg) | Wiring: SpaceWire | [view](https://notcleo.github.io/cleo/#spw_wiring) |
+| [swd_wiring](../diagrams/07_wiring/swd_wiring.light.svg) | Wiring: SWD | [view](https://notcleo.github.io/cleo/#swd_wiring) |
+| [usb_dev_wiring](../diagrams/07_wiring/usb_dev_wiring.light.svg) | Wiring: USB low speed, device | [view](https://notcleo.github.io/cleo/#usb_dev_wiring) |
+| [usb_host_wiring](../diagrams/07_wiring/usb_host_wiring.light.svg) | Wiring: USB low speed, host | [view](https://notcleo.github.io/cleo/#usb_host_wiring) |
+| [use_reload_wiring](../diagrams/07_wiring/use_reload_wiring.light.svg) | Wiring: Controller in a system: UART, SPI and I2C devices | [view](https://notcleo.github.io/cleo/#use_reload_wiring) |
+| [use_sensor_wiring](../diagrams/07_wiring/use_sensor_wiring.light.svg) | Wiring: Sensor-driver bench: Cleo as the I2C sensor | [view](https://notcleo.github.io/cleo/#use_sensor_wiring) |
+| [wiegand_wiring](../diagrams/07_wiring/wiegand_wiring.light.svg) | Wiring: Wiegand output to a 5 V panel | [view](https://notcleo.github.io/cleo/#wiegand_wiring) |
+| [ws2812_wiring](../diagrams/07_wiring/ws2812_wiring.light.svg) | Wiring: WS2812, SK6812 strip at 5 V | [view](https://notcleo.github.io/cleo/#ws2812_wiring) |
+| [layout_map](../diagrams/09_layout/layout_map.png) | The placed chip, each block in its own colour | [view](https://notcleo.github.io/cleo/#layout_map) |
 
 ## 15. Glossary
 

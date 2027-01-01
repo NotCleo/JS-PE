@@ -119,9 +119,9 @@ Tests (the two prototype programs are inline in the test; the programs proper ar
 
 ### 3.5 Area-only estimates (scratch branch `scratch/area-est`, never merged or pushed; deleted 2026-11-25)
 
-Minimal versions written only to synthesize (`jspe_xshift_a`, `jspe_xshift_ab`, `jspe_xovs`, `jspe_xlfsr2` on local commit e22fb3a), measured on that branch with
-`for m in jspe_shift jspe_xshift_a jspe_xshift_ab jspe_xovs jspe_lfsr jspe_xlfsr2; do make -s area B=$m LIB=<sg13g2_stdcell_typ_1p20V_25C.lib>; done`
-(yosys, sg13g2 typ lib). Totals, cells / µm²: jspe_shift 453 / 6 617.0, jspe_xshift_a 430 / 6 635.1, jspe_xshift_ab 452 / 7 028.8, jspe_xovs 53 / 1 415.2, jspe_lfsr 366 / 6 309.8, jspe_xlfsr2 514 / 9 002.4 (rerun before deletion, same as the first run). The branch is gone; the numbers below are the record. Placed = synthesized × **1.458**, the factor measured on run 10 ((457.9k − 45.3k macro) / 283.0k synthesized). Headroom at 37.9 %: **267.0k µm² placed** to the 60 % limit.
+- Minimal versions written only to synthesize (`jspe_xshift_a`, `jspe_xshift_ab`, `jspe_xovs`, `jspe_xlfsr2` on local commit e22fb3a), measured on that branch with `for m in jspe_shift jspe_xshift_a jspe_xshift_ab jspe_xovs jspe_lfsr jspe_xlfsr2; do make -s area B=$m LIB=<sg13g2_stdcell_typ_1p20V_25C.lib>; done` (yosys, sg13g2 typ lib).
+- Totals, cells / µm²: jspe_shift 453 / 6 617.0, jspe_xshift_a 430 / 6 635.1, jspe_xshift_ab 452 / 7 028.8, jspe_xovs 53 / 1 415.2, jspe_lfsr 366 / 6 309.8, jspe_xlfsr2 514 / 9 002.4 (rerun before deletion, same as the first run).
+- The branch is gone; the numbers below are the record. Placed = synthesized × **1.458**, the factor measured on run 10 ((457.9k − 45.3k macro) / 283.0k synthesized). Headroom at 37.9 %: **267.0k µm² placed** to the 60 % limit.
 
 | Item | What was synthesized | Δ synthesized | Placed | Core % |
 |---|---|---|---|---|

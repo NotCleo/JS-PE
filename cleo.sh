@@ -80,7 +80,7 @@ tasks() { :
 # run shell             # -         | python suite | a shell with every tool on its path; with a command after it: runs that command
 # run make              # -         | python suite | any target of the Makefile: ./cleo.sh make help
 # run docs              # 1 min     | python suite | the checks of documents, tables, drawings and generated files
-# run regenerate        # 4 s       | python       | write the generated tables and pages again after a change to a program or file
+# run refresh-docs      # 1 min     | python suite | write every number, table, drawing and generated page again; run it after any change, then commit
 # run diagrams          # 8 s       | python       | draw every diagram into build/diagrams
 # run spice             # 1 min     | python spice | the external circuits in ngspice, each value against its limit
 # run cycle-counts      # 1 min     | python suite | clocks per scenario on the RTL against the table of docs/06_timing.md
@@ -837,21 +837,24 @@ task_make() {
 }
 
 task_docs() {
-  HINT="the message names the page and what it differs from; ./cleo.sh regenerate writes the generated parts again"
-  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check"
+  HINT="the message names the page and what it differs from; ./cleo.sh refresh-docs writes them again"
+  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check && python3 scripts/page_numbers.py --check"
   step "every program and scenario builds" "python3 scripts/scn_load.py check"
   step "drawings and their templates" "python3 diagrams/gen/check.py && python3 diagrams/gen/check.py --templates"
   step "0 findings" "python3 scripts/doc_lint.py"
 }
 
-task_regenerate() {
-  HINT="the message names the program or file"
+task_refresh_docs() {
+  HINT="the message names the program, file or number"
   step "words of the proof of uart_tx.s" "python3 scripts/formal_prog.py"
   step "the instruction card" "python3 scripts/isa_card.py"
-  step "sizes and load times" "python3 scripts/program_sizes.py"
+  step "sizes, load times and budgets" "python3 scripts/program_sizes.py && python3 scripts/budgets.py -j $J"
   step "tables of the CI log, the folder tree and the index of files/" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write"
+  step "every number on the pages and in the drawings" "python3 scripts/page_numbers.py"
+  step "the drawings" "python3 diagrams/gen/run.py && python3 scripts/mdblock.py --write diagrams/README.md"
+  step "every number is current" "python3 scripts/page_numbers.py --check"
   step "what changed" "git status --short"
-  say "Look at the changes with git diff, then run ./cleo.sh docs."
+  say "Look at the changes with git diff, commit them, then run ./cleo.sh docs."
 }
 
 task_diagrams() {

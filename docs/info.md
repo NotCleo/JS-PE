@@ -4,7 +4,7 @@
 - Each protocol is a program. A host loads it over three pins, and a new one replaces it without a new chip.
 - Four engines run at the same time, so one chip can hold two or more protocols, or a bridge between them.
 - The chip has 8x4 tiles on IHP SG13 CMOS5L and is rated for a 50 MHz clock.
-- There is no silicon yet. Every result on this page comes from simulation, proofs and layout tools.
+- Every result on this page comes from simulation, proofs and layout tools.
 
 ## How it works
 
@@ -30,8 +30,8 @@ Results:
 | Power at 50 MHz, typical corner | 10.78 mW idle, 11.32 mW with UART and SPI |
 
 - The system tests pass on the netlist of the finished layout, 193 of 193 ([gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297)).
-- In simulation at RTL, 193 system and 65 block tests pass ([test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528)).
-- The check of the software ends with 4 245 assembler and simulator tests and 232 formal properties ([verify run](https://github.com/NotCleo/JS-PE/actions/runs/52781676730)).
+- In simulation at RTL, 217 system and 65 block tests pass ([test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush)).
+- The check of the software ends with 4 335 assembler and simulator tests and 232 formal properties ([verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush)).
 - The netlist is proven equal to the RTL ([neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)), and 10 of 10 tests pass with slow-corner delays ([sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)).
 
 Everything else is in the [repository](https://github.com/NotCleo/JS-PE/).
@@ -46,7 +46,7 @@ Everything else is in the [repository](https://github.com/NotCleo/JS-PE/).
 - At another clock, also call `machine.freq(f, f)` with `f = machine.freq()`. The loader refuses a program built for a different clock.
 - Ethernet needs 40 MHz: `tt.clock_project_PWM(40_000_000)`, and `eth_tx.s` assembled with `-D CLK_HZ=40000000`.
 - `host/examples/eth_arp.py` sends an ARP request and reads a frame back. With `LOOP = 1` it needs no extra hardware.
-- None of the demos has run on a board. They were checked in simulation.
+- The demos were checked in simulation, not on a board.
 
 ## External hardware
 

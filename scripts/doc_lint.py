@@ -26,10 +26,6 @@ SKIP = {"docs/18_decisions.md", PROMPTS + "prompts.md"} | {p for p in DOCS if p.
 TOP = ("src", "sw", "host", "formal", "scripts", "test", "docs", "scenarios", ".github")
 STAMPED = [("docs/24_misc.md", "## Counts and runs"), ("docs/08_verification.md", "## 10. Coverage")]
 IMG_MAX, IMG_SUM = 512_000, 1_000_000  # Tiny Tapeout: bytes per image and of all images under docs/ (D535)
-# (tests of make swtest, and system tests on the RTL, newer than the "Counts as of" line); back to 0 when that line is updated
-NEW_TESTS = 90
-NEW_SLOW = 12
-NEW_SYSTEM = 24
 # paths in other repos, cited with their repo name
 EXTERNAL = {"src/ttboard/pins/gpio_map_dbv3.py", "src/rp2350/hardware_regs/include/hardware/regs/io_bank0.h"}
 
@@ -144,45 +140,9 @@ def facts():
     return f
 
 
-# (file, regex, fact keys per group); a pattern that no longer matches is a finding too, so wording changes are seen
-COUNTS = [
-    ("README.md", r"([\d ]+)/([\d ]+) system tests at RTL", ["all_cocotb", "all_cocotb"]),
-    ("README.md", r"([\d ]+) formal properties proven over (\d+) blocks", ["props", "blocks"]),
-    ("docs/08_verification.md", r"([\d ]+) properties proven, ([\d ]+) covers reached", ["props", "covers"]),
-    ("docs/08_verification.md", r"([\d ]+) mutants: ([\d ]+) caught, (\d+) equivalent", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("docs/08_verification.md", r"One program: (\d+) properties, (\d+) covers; (\d+) planted errors, (\d+) caught, (\d+) equivalent",
-     ["prog_props", "prog_covers", "prog_tried", "prog_caught", "prog_eq"]),
-    ("docs/08_verification.md", r"`make swtest`: ([\d ]+) tests \(\d{4}-\d\d-\d\d:[^;|]*; ([\d ]+) slow", ["all_fast", "all_slow"]),
-    ("docs/08_verification.md", r"\| ([\d ]+) block tests pass", ["unit"]),
-    ("docs/08_verification.md", r"`make test`: ([\d ]+)/([\d ]+)", ["all_cocotb", "all_cocotb"]),
-    ("docs/08_verification.md", r"\| ([\d ]+) system tests \| `make test`", ["all_cocotb"]),
-    ("docs/info.md", r"at RTL, ([\d ]+) system and ([\d ]+) block tests pass", ["all_cocotb", "unit"]),
-    ("docs/info.md", r"with ([\d ]+) assembler and simulator tests and ([\d ]+) formal properties", ["all_fast", "props"]),
-    ("docs/01_writeup.md", r"Assembler and simulator tests \| ([\d ]+) pass", ["all_fast"]),
-    ("docs/01_writeup.md", r"The ([\d ]+) slow ones", ["all_slow"]),
-    ("docs/01_writeup.md", r"RTL system tests against the simulator \| ([\d ]+) pass", ["all_cocotb"]),
-    ("docs/01_writeup.md", r"RTL block tests \| ([\d ]+) pass", ["unit"]),
-    ("docs/01_writeup.md", r"Formal, (\d+) blocks \| ([\d ]+) properties proven", ["blocks", "props"]),
-    ("docs/01_writeup.md", r"Of ([\d ]+) errors planted in the RTL, the proofs catch ([\d ]+); the other (\d+)", ["mut_tried", "mut_caught", "mut_eq"]),
-    ("docs/08_verification.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/23_log_index.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) for ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/15_power.md", r"([\d ]+) scenario workloads \(\+([\d ]+) load workload, 8 check runs\) stand for the ([\d ]+) scenarios", ["wl", "wl_load", "wl_scn"]),
-    ("docs/24_misc.md", r"- ([\d ]+) assembler and simulator tests, ([\d ]+) formal properties and ([\d ]+) covers: ", ["all_fast", "props", "covers"]),
-    ("docs/24_misc.md", r"- ([\d ]+) system tests at RTL \((\d+) of them trial tests\) and ([\d ]+) block tests: ", ["all_cocotb", "trial_cocotb", "unit"]),
-]
-
-
-def check_counts(f, out):
-    new = {"all_fast": NEW_TESTS, "all_sw": NEW_TESTS + NEW_SLOW, "all_slow": NEW_SLOW, "all_cocotb": NEW_SYSTEM}
-    f = {k: v - new[k] if k in new else v for k, v in f.items()}
-    for path, rx, keys in COUNTS:
-        ms = list(re.finditer(rx, read(path).replace("<br>", " ")))
-        if not ms:
-            out.append(f"{path}: count pattern not found: {rx}")
-        for m in ms:
-            for i, k in enumerate(keys, 1):
-                if k in f and num(m.group(i)) != f[k]:
-                    out.append(f"{path}: '{m.group(0)}': {k} = {f[k]}")
+def check_counts(f, out):  # D654: every count and figure in the pages equals docs/numbers.json, and that file equals its sources
+    import page_numbers
+    out += page_numbers.findings(page_numbers.collect(f))
     # ARCHITECTURE module tables, the rows of one module joined: 'N properties' and 'C/T mutants (E equivalent)'
     mods = {}
     for line in read("docs/03_architecture.md").replace("<br>", " ").splitlines():
@@ -463,20 +423,6 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
         out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
 
 
-DIAGRAM_SAYS = re.compile(r"\b(\d+) (?:numbered(?: flow)? diagrams|diagrams in diagrams/)")
-
-
-def check_diagram_count(out):  # D589: every page that names the number of numbered diagrams has that of diagrams/README.md
-    index = read("diagrams/README.md")
-    n = len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', index)))
-    for p in ["README.md", "PROGRESS.md", "diagrams/README.md", "scripts/repo_tree.py"] + sorted(set(glob.glob("docs/*.md")) - {"docs/18_decisions.md"}) + \
-            sorted(glob.glob("template/**/*.md", recursive=True)):
-        said = DIAGRAM_SAYS.findall(read(p))
-        out += [f"{p}: {x} numbered diagrams, diagrams/README.md has {n}" for x in said if int(x) != n]
-        if p == "README.md" and not said:
-            out.append("README.md: the number of numbered diagrams is missing")
-
-
 def check_units(out):  # D598: no table cell can break between a number and its unit, or inside a number
     for p in sorted(set(DOCS) - SKIP | {"docs/18_decisions.md"}):
         text = open(p, encoding="utf-8").read()
@@ -614,19 +560,30 @@ def check_readme_ids(out):  # no commit id, run id or PR number in the text of a
                     out.append(f"{p}:{n}: commit, run or PR id '{m}' in the text")
 
 
-def check_small_tables(out):  # D626: every figure in the three small tables of README.md is on the page its table links
-    body = read("README.md").split("## Power, timing and area", 1)[-1].split("\n## ", 1)[0]
-    cells = re.findall(r"(?s)<td[^>]*>(.*?)</td>", body)
-    if len(cells) != 3:
-        out.append(f"README.md: {len(cells)} small tables under 'Power, timing and area', expected 3")
-    for c in cells:
-        page = re.search(r"\]\((docs/\w+\.md)\)", c)
-        figures = re.findall(r"\d[\d ]*(?:\.\d+)? ?(?:mW|ns|%|µm²)|(?<=\| )\d[\d ]+(?= \|)", c)
-        if not page or len(figures) < 3:
-            out.append("README.md: a small table has no page link or fewer than 3 figures")
+LONG = 480  # characters a reader sees: 4 lines on GitHub
+CLAIMS = re.compile(r"has not been (?:made|manufactured)|there is no silicon|no silicon yet|working silicon|chip is not made yet", re.I)
+
+
+def check_style(out):  # D655: no paragraph or list item over 4 lines, no standalone "the chip is not made yet"
+    from mdblock import shown
+    for p in DOCS:
+        if p.startswith((PROMPTS, "docs/history/", ".claude/")) or p in ("CLAUDE.md", "PROGRESS.md"):
             continue
-        text = read(page.group(1)).replace("<br>", " ")
-        out += [f"README.md: {x} is not in {page.group(1)}" for x in figures if not re.search(r"(?<![\d.,])" + re.escape(x) + r"(?!\d)", text)]
+        part, start, code = [], 0, False
+        for n, line in enumerate(read(p).split("\n") + [""], 1):
+            fence = re.match(r"\s*(```|~~~)", line)
+            end = fence or code or re.match(r"\s*(\||#|>|<|!|\[!\[|$)", line)
+            if end or re.match(r"\s*([-*+]|\d+\.)\s", line):
+                if len(shown(" ".join(part))) > LONG:
+                    out.append(f"{p}:{start}: paragraph of {len(shown(' '.join(part)))} characters, at most {LONG}: split it into bullets")
+                part = []
+            if fence:
+                code = not code
+            if not end:
+                start = start if part else n
+                part.append(line.strip())
+            if p != "docs/18_decisions.md" and not code and CLAIMS.search(line):
+                out.append(f"{p}:{n}: '{CLAIMS.search(line).group(0)}': docs/17_limits.md says this once, name the source of the result instead")
 
 
 def check_tree(out):  # the tree in README.md = scripts/repo_tree.py, every top-level folder has a line (D562, D585, D626)
@@ -678,21 +635,15 @@ def check_info(out):
 # docs/21_ai_usage.md section 4: decisions of our team = sections with these phrases, minus false matches
 DEC_RX = re.compile(r"user decision|user request|approved", re.I)
 DEC_FALSE = ("D273", "D294", "D438")
-DEC_SAYS = [("docs/21_ai_usage.md", r"(\d+) rows in 18_decisions\.md record a decision of our team"),
-            ("docs/01_writeup.md", r"(\d+) logged decisions")]
+
+def team_decisions():  # ids with two sections, number of decisions of our team
+    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/18_decisions.md")))[1:]
+    ids = [r.split("\n", 1)[0] for r in rows]
+    return sorted({i for i in ids if ids.count(i) > 1}), sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows))
 
 
 def check_decisions(out):
-    rows = re.split(r"(?m)^### (?=D\d+$)", re.sub(r"(?m)^## .*$", "", read("docs/18_decisions.md")))[1:]
-    ids = [r.split("\n", 1)[0] for r in rows]
-    out += ["docs/18_decisions.md: %s has two sections" % i for i in sorted({i for i in ids if ids.count(i) > 1})]
-    n = str(sum(bool(DEC_RX.search(r)) and i not in DEC_FALSE for i, r in zip(ids, rows)))
-    for p, rx in DEC_SAYS:
-        found = re.findall(rx, read(p))
-        if len(found) != 1:
-            out.append(f"{p}: decision count '{rx}' found {len(found)} times, expected once")
-        elif found[0] != n:
-            out.append(f"{p}: says {found[0]} logged decisions, docs/18_decisions.md has {n} (AI_USAGE section 4 rule)")
+    out += ["docs/18_decisions.md: %s has two sections" % i for i in team_decisions()[0]]
 
 
 def check_stamps(out):
@@ -729,8 +680,8 @@ def main():
     check_mode_programs(out)
     check_stamps(out)
     check_readme_ids(out)
-    check_small_tables(out)
     check_tree(out)
+    check_style(out)
     check_decisions(out)
     check_private(out)
     check_prompts(out)
@@ -740,7 +691,6 @@ def main():
     check_units(out)
     check_folder_lists(out)
     check_io(out)
-    check_diagram_count(out)
     check_run_index(out)
     nruns = check_runs(texts, out) if "--runs" in sys.argv else 0
     for l in out:

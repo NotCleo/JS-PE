@@ -66,7 +66,12 @@ IM and memory-base fields are 2 bits: 0–3 = R0, R1, R2, S.
 | 8–11 | `@rise p0` … `@rise p3` | rising edge of the logical pin (latched event) |
 | 12–15 | `@fall p0` … `@fall p3` | falling edge (latched event) |
 
-**Stale events (D055).** Edge and timer events are latched while the engine is busy and cleared only by a waiting clock (arch.md 6). A guard that is true in its first armed clock therefore fires on an event that happened before it was armed, including one the program did not mean to answer (an SCK edge while CS was high, a tick of a timer left running). Rule: when a program starts a new wait whose earlier events are meaningless, it first gives the engine one waiting clock after the moment from which events count. Idiom (+2 words, R = a register holding V):
+**Stale events (D055).**
+
+- Edge and timer events are latched while the engine is busy and cleared only by a waiting clock (arch.md 6).
+- A guard that is true in its first armed clock therefore fires on an event that happened before it was armed, including one the program did not mean to answer (an SCK edge while CS was high, a tick of a timer left running).
+- Rule: when a program starts a new wait whose earlier events are meaningless, it first gives the engine one waiting clock after the moment from which events count. Idiom (+2 words, R = a register holding V):
+
 ```
         @fall p1 : p2 <- f      ; the moment from which events count
         tset  R                 ; one-shot: tick V + 1 clk later
@@ -306,19 +311,32 @@ Numbers: decimal, `0x`, `0b`, `'c'`. Expressions: `+ - * / % << >> & | ^ ~ ( )`,
 
 `loop { … }` holds one E instruction (`rep`) or two (`head`, `tail`); the assembler sets `rr`. The braces may stand on their own lines. `jmp` is relaxed to the relative or the absolute form.
 
-Command line (D047): `jspe_asm.py [options] file.s {file.s}`. Several source files are assembled into one image; labels and `.equ` names are local to their file. `-D NAME=expr` replaces the value of `.equ NAME` in every file that defines it, `-D file.s:NAME=expr` in one file: this selects a variant, an engine (`ENG`) or a load address (`ORG`) without editing the source. `--mem n` (512 by default, 128 for the fallback build) makes a word at an address ≥ n an error. Two words at one address, two owners for one pad and two `.slots` lines are errors in every build.
+- Command line (D047): `jspe_asm.py [options] file.s {file.s}`. Several source files are assembled into one image; labels and `.equ` names are local to their file.
+- `-D NAME=expr` replaces the value of `.equ NAME` in every file that defines it, `-D file.s:NAME=expr` in one file: this selects a variant, an engine (`ENG`) or a load address (`ORG`) without editing the source.
+- `--mem n` (512 by default, 128 for the fallback build) makes a word at an address ≥ n an error. Two words at one address, two owners for one pad and two `.slots` lines are errors in every build.
 
 Outputs: `.hex` (512 lines for `$readmemh`), `.bin` (load image, hostif.md 7), `.lst` (address, word, source, arming bound).
 
 ## 10. Static arming bound
 
-A *guarded* instruction is one whose guard is not `always`. For every guarded instruction or loop G and every path from it, the assembler bounds the clocks from G firing (a loop: its last pass) to the next guarded instruction being armed (D100). Slot map terms (D054): G = the largest gap between the engine's slots (4 default, 1 solo); K = max over the engine's slots s of (first own slot ≥ s + 2) − s, the step of a chained access (uniform maps K = max(G, 2): 0x00 G 1, K 2; 0x44 2, 2; maps with adjacent own slots K > G: 0x24 and 0x90 G 3, K 4); K₁ = the same step taken only over the slots s that end a gap of G (≤ K; 0x00 2, 0x24 and 0x90 4, three own slots: K 3, K₁ 2).
-- **First step.** G's successor is in the prefetch buffer when G fires only if G was armed ≥ G clk before it fired (its read waits ≤ G − 1 for a slot and arrives 1 clk after the grant); a successor that is an unconditional `jmp` is folded only if its word arrived before G fired, and has its target there only after ≥ G + 1 + K clk; with a wait of exactly G the `jmp` (read in a slot that ends a gap of G) arrives in the firing clock, executes, and requests its target K₁ clk after that grant, so its first access costs max(G, K₁) + 1 instead of G + 1 (D294, D297); a taken guarded jump's target is never prefetched. x = the accesses still missing when G fires: 0, 1 (the successor, or the folded jump's target) or 2 (a `jmp` successor and its target).
+- A *guarded* instruction is one whose guard is not `always`. For every guarded instruction or loop G and every path from it, the assembler bounds the clocks from G firing (a loop: its last pass) to the next guarded instruction being armed (D100).
+- Slot map terms (D054): G = the largest gap between the engine's slots (4 default, 1 solo);
+- K = max over the engine's slots s of (first own slot ≥ s + 2) − s, the step of a chained access (uniform maps K = max(G, 2): 0x00 G 1, K 2; 0x44 2, 2; maps with adjacent own slots K > G: 0x24 and 0x90 G 3, K 4);
+- K₁ = the same step taken only over the slots s that end a gap of G (≤ K; 0x00 2, 0x24 and 0x90 4, three own slots: K 3, K₁ 2).
+
+- **First step.** G's successor is in the prefetch buffer when G fires only if G was armed ≥ G clk before it fired (its read waits ≤ G − 1 for a slot and arrives 1 clk after the grant);
+  - a successor that is an unconditional `jmp` is folded only if its word arrived before G fired, and has its target there only after ≥ G + 1 + K clk;
+  - with a wait of exactly G the `jmp` (read in a slot that ends a gap of G) arrives in the firing clock, executes, and requests its target K₁ clk after that grant, so its first access costs max(G, K₁) + 1 instead of G + 1 (D294, D297);
+  - a taken guarded jump's target is never prefetched. x = the accesses still missing when G fires: 0, 1 (the successor, or the folded jump's target) or 2 (a `jmp` successor and its target).
 - **The wait is credited only when the program states it.** `.assume armed m` after G: G (a loop: its last pass) fires ≥ m clk after it is armed. It is a precondition on the environment, written as protocol timing (`BIT - 6`, `THIRD - 6`), with a one-line reason in the source; VERIF T6 checks every one in the in-contract worst cases. Without it the wait is 0: a level guard can be true at once, an edge or timer event can already be latched, an unguarded instruction executes when armed.
 - **Accesses on the path:** one per instruction (its successor), one per taken jump target, `call`, `ret`, two per `ld`/`st`; a `jmp` directly behind G is folded and counted in x.
 - **Bound** with j accesses on the path: x = 0: 1 + (G + 1) + (j − 1)·K (1 for j = 0); x ≥ 1: F + (x − 1 + j)·K, F = G + 1, or max(G, K₁) + 1 for a `jmp` successor at a wait of exactly G (1 clk more on maps 0x00, 0x24, 0x90 and every map with K₁ > G). Default map: 4j + 2 and 4(x + j) + 1.
 
-`.deadline n [, label]` after G, or after an unguarded instruction (the path then starts when it executes, wait 0), turns the bound of one path into an error when it exceeds n; the message gives the bound the path would have if the guard waited long enough, as a pointer to a missing `.assume`. The paper programs give the bound itself as n; an event spaced at least n + 1 clk after the previous one therefore finds its guard armed. The bound is per program and independent of the other engines. `.lst` prints each G's straight-line bound and every `.assume`; a path through a `ret` whose `call` is not on it has no static bound ("?"). The ISS confirms the model: T5 for every `.deadline` path, T6 for every step of every paper program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases with event spacing down to 0, and for every `.assume` in the in-contract runs; the first step on all 256 slot maps at every wait and slot phase (the `jmp`-successor case attained where it exceeds G + 1), with RTL lockstep on 0x00, 0x24, 0x90; at run time `OVR` reports a missed event.
+- `.deadline n [, label]` after G, or after an unguarded instruction (the path then starts when it executes, wait 0), turns the bound of one path into an error when it exceeds n; the message gives the bound the path would have if the guard waited long enough, as a pointer to a missing `.assume`.
+- The paper programs give the bound itself as n; an event spaced at least n + 1 clk after the previous one therefore finds its guard armed. The bound is per program and independent of the other engines.
+- `.lst` prints each G's straight-line bound and every `.assume`; a path through a `ret` whose `call` is not on it has no static bound ("?").
+- The ISS confirms the model: T5 for every `.deadline` path, T6 for every step of every paper program in slot maps 0xE4, 0x00, 0x44, 0x24 x 4 slot phases with event spacing down to 0, and for every `.assume` in the in-contract runs;
+- the first step on all 256 slot maps at every wait and slot phase (the `jmp`-successor case attained where it exceeds G + 1), with RTL lockstep on 0x00, 0x24, 0x90; at run time `OVR` reports a missed event.
 
 ## 11. Encoding summary
 

@@ -6,6 +6,7 @@ from harness import ROOT
 
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import doc_lint  # noqa: E402
+import page_numbers  # noqa: E402
 import new_protocol  # noqa: E402  (doc_lint puts sw/trial on the path)
 
 TEST = "def test_a():\n    pass\n"
@@ -102,21 +103,6 @@ def em_dashes_are_found(tmp_path, monkeypatch):
     assert out == ["a.md:2: em dash (U+2014)", "x/b.py:2: em dash (U+2014)"]
 
 
-def diagram_counts_are_compared(tmp_path, monkeypatch):
-    # a page with another number of numbered diagrams than diagrams/README.md fails; drawings that are only linked do not count (D589)
-    monkeypatch.chdir(tmp_path)
-    pic = '<img src="%s.light.svg">\n'
-    put(tmp_path / "diagrams/README.md", "| [light](07_c/z.light.svg) |\n" + pic % "01_a/x" + pic % "05_b/y")
-    put(tmp_path / "README.md", "2 numbered diagrams, schematics\n")
-    put(tmp_path / "PROGRESS.md", "3 diagrams in diagrams/\n")
-    put(tmp_path / "scripts/repo_tree.py", "diagrams/ | 2 numbered diagrams\n")
-    put(tmp_path / "docs/a.md", "1 numbered diagrams\n")
-    put(tmp_path / "docs/18_decisions.md", "1 numbered diagrams\n")
-    out = []
-    doc_lint.check_diagram_count(out)
-    assert [m.split(",")[0] for m in out] == ["PROGRESS.md: 3 numbered diagrams", "docs/a.md: 1 numbered diagrams"]
-
-
 def mermaid_blocks_are_found(tmp_path, monkeypatch):
     # a fenced Mermaid block fails in every tracked .md file; the word in text, other fences and untracked files pass (D584)
     monkeypatch.chdir(tmp_path)
@@ -145,32 +131,31 @@ def bare_placeholders_are_found(tmp_path, monkeypatch):
     assert [m.split(" is")[0] for m in out] == ["a.md:1: <block>", "a.md:7: <test name>"]
 
 
-def small_tables_match_their_pages(tmp_path, monkeypatch):
-    # README's power, timing and area figures: one that is not on the linked page fails, also as part of a longer number (D626)
+def stale_and_stray_numbers_are_found(tmp_path, monkeypatch):
+    # a number that differs from its source is rewritten, in text, in a table and across <br>; a count that no rule knows is named (D654)
     monkeypatch.chdir(tmp_path)
-    cell = "<td>\n\n**[X](docs/%s.md)**\n\n| a | b |\n|---|---|\n%s\n</td>\n"
-    rows = "| x | %s |\n| y | 2.5 mW |\n| z | 33 473 |\n"
-    for name in ("15_power", "06_timing", "14_area"):
-        put(tmp_path / ("docs/%s.md" % name), "| 11.5 mW | 2.5 mW | 33\u00a0473 |\n")
-    page = "## Power, timing and area\n\n<table><tr>\n" + "".join(cell % (n, rows % "%s") for n in ("15_power", "06_timing", "14_area")) + "</tr></table>\n\n## Licence\n"
-    put(tmp_path / "README.md", page % (("11.5 mW",) * 3))
-    out = []
-    doc_lint.check_small_tables(out)
-    assert out == []
-    put(tmp_path / "README.md", page % ("11.5 mW", "1.5 mW", "11.6 mW"))
-    doc_lint.check_small_tables(out)
-    assert out == ["README.md: 1.5 mW is not in docs/06_timing.md", "README.md: 11.6 mW is not in docs/14_area.md"]
+    put(tmp_path / "README.md", "It has 9 formal properties and 7 system tests.\n\n| a |\n|---|\n| fills 1.5 % of the<br>core |\n")
+    put(tmp_path / "docs/20_story.md", "On that day 9 formal properties.\n")
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "."], check=True)
+    monkeypatch.setattr(doc_lint, "DOCS", ["README.md", "docs/20_story.md"])
+    monkeypatch.setattr(page_numbers, "CODE", [])
+    monkeypatch.setattr(page_numbers, "RULES", "{props} formal properties\nfills {util} % of the core\n")
+    monkeypatch.setattr(page_numbers, "blocks", lambda n: [])
+    n = {"props": {"shown": "1 232"}, "util": {"shown": "41.1"}}
+    pages, stray = page_numbers.results(n)
+    assert [p for p, _, _ in pages] == ["README.md"]
+    assert pages[0][2] == "It has 1 232 formal properties and 7 system tests.\n\n| a |\n|---|\n| fills 41.1\u00a0% of the<br>core |\n"
+    assert stray == ["README.md:1: '7 system tests' is a count that no rule of scripts/page_numbers.py covers"]
 
 
 def test_tables_anchors_and_images(tmp_path, monkeypatch):
-    (tmp_path / "small").mkdir()
-    small_tables_match_their_pages(tmp_path / "small", monkeypatch)
+    (tmp_path / "numbers").mkdir()
+    stale_and_stray_numbers_are_found(tmp_path / "numbers", monkeypatch)
     (tmp_path / "mermaid").mkdir()
     mermaid_blocks_are_found(tmp_path / "mermaid", monkeypatch)
     (tmp_path / "bare").mkdir()
     bare_placeholders_are_found(tmp_path / "bare", monkeypatch)
-    (tmp_path / "count").mkdir()
-    diagram_counts_are_compared(tmp_path / "count", monkeypatch)
     (tmp_path / "names").mkdir()
     private_names_and_run_index(tmp_path / "names", monkeypatch)
     (tmp_path / "dash").mkdir()

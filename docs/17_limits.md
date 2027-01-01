@@ -10,8 +10,7 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| Working silicon | The chip has not been manufactured yet. Every result is simulation,<br>proof or layout sign-off. |
-| Any hardware result | Every rate comes from simulation; the demo-board scripts have not run<br>on a board. The [FPGA prototype](../fpga/README.md) is built and simulated,<br>not yet run. |
+| A result on hardware | Every result is simulation, proof or layout sign-off; the demo-board scripts have not run<br>on a board. The [FPGA prototype](../fpga/README.md) is built and simulated,<br>not yet run. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 | Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](19_bugs.md#b109)). |
@@ -88,7 +87,7 @@ What is not claimed for Cleo, and why.
 | Every slow-host case on the RTL | One case per program ran on the RTL ([test_slow_host.py](../test/test_slow_host.py)); the sweep of<br>delays ran in the simulator only. |
 | `em4100` and `qi` at gate level at<br>their real rate | The bit time was scaled by 64 and 62.5. At the real rate one RTL and one<br>simulator test each ran after the trial. |
 | Timing checked by the assembler | The trial programs have no `.deadline`; the arming sweep and the tests<br>show their timing. |
-| Any trial protocol on hardware | None was run on a board or on silicon. |
+| Any trial protocol on hardware | None was run on a board. |
 | `lpc` | Failed criterion 5, the sigrok decode check that was fixed before the draw. |
 
 - Checked against public descriptions: `lpc`, `maple`, `em4100` (frame and polarity), and `qi` in part. `tdm` was checked only by the sigrok decoder ([protocols 8](05_protocols.md#8-flexibility-trial)).
@@ -178,7 +177,7 @@ Code coverage: line 186/188, branch 568/570, expression 1 247/1 261, toggle 10 9
 
 | Strength | Limitation |
 |---|---|
-| setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | no silicon |
+| setup and hold met in all corners,<br>2.061 ns slow-corner setup slack at<br>50 MHz | signed off with library models, not measured |
 | 41.1 % of the core used, limit 60 % | no clock gating (project rule), so power hardly depends on the load |
 | netlist proven equivalent to the RTL | the IR drop leaves out the power gate and the chip's own grid;<br>the SRAM macro is a black box |
 | gate level passes from random power-up | from X start-up, 3 of 193 tests fail; proven<br>to be the cell models, not the design |

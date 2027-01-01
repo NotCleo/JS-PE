@@ -4,7 +4,7 @@ import re
 
 from check import nb
 
-SITE = "https://notcleo.github.io/cleo-gallery/#"
+SITE = "https://notcleo.github.io/cleo/#"
 REPO = "https://github.com/NotCleo/JS-PE"
 ANCHOR = {"01_concepts/architecture": "architecture_diagram", "08_isa/formats": "isa_formats",
           "06_schematics/spice/eth_tx": "eth_tx_level", "06_schematics/spice/i2c_rise": "i2c_rise", "06_schematics/spice/ws2812_level": "ws2812_level"}
@@ -107,7 +107,7 @@ INTRO = """# Diagrams
 This folder holds the drawings of the project. {n} numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
-- The [gallery](https://notcleo.github.io/cleo-gallery/) shows them at full size.
+- The [gallery](https://notcleo.github.io/cleo/) shows them at full size.
 - The scripts in [gen/](gen/README.md) make the drawings. This command draws them again and writes this page:
 
 ```sh

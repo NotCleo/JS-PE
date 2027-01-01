@@ -4,7 +4,7 @@
 
 - Unmodified drivers of a stock Linux kernel run in a virtual machine and talk to Cleo. Cleo plays the sensor, EEPROM, clock chip, GPIO expander, SPI memory, ADC or USB device, and misbehaves in one chosen way per run.
 - OpenOCD does the same over JTAG and SWD.
-- Cleo is simulated. No chip and no board took part, and no bus ran at its real speed.
+- Cleo is simulated, and no bus ran at its real speed.
 
 ## 1. How it works
 
@@ -340,7 +340,9 @@ Line numbers are those of Ubuntu's source for 7.0.0-48.48; `i2c-algo-bit.c`, `at
 - **Source.** `sclhi()` returns -ETIMEDOUT (i2c-algo-bit.c:75 to 111). `i2c_repstart()` (123 to 131) and `i2c_stop()` (134 to 141) ignore that. `i2c_start()` (115 to 121) only notes "assert: scl, sda are high" and does not look. `bit_xfer()` calls them at 535, 549 and 588. `at24_regmap_read()` (at24.c:348 to 379) repeats a failed read at least once.
 - **Our harness.** The program above contains nothing of it. In the bench, the kernel's record of the lines and the chip's own agree in 8 of 8 runs: every edge arrived, no level was read wrong.
 - **What was bench-only.** Our first report said that the at24 row overwrites the EEPROM. In that row the wrong bytes end in a repeated START, and a real 24C02 stores only at a STOP; our model of the part stored them anyway. The model is right now, and that row leaves the memory intact.
-- **What depends on the model of the EEPROM.** Only whether the two at24 rows of the bench overwrite the memory: a part that stores at each acknowledge loses bytes, one that stores at the STOP does not. The timeout, the START that nobody sees and the address byte taken as data do not depend on it. In the table above the driver ends the wrong bytes with a proper STOP, so either kind of part stores them. The DS1307 stores each byte at its acknowledge, by its data sheet, so its row stands.
+- **What depends on the model of the EEPROM.** Only whether the two at24 rows of the bench overwrite the memory: a part that stores at each acknowledge loses bytes, one that stores at the STOP does not.
+  - The timeout, the START that nobody sees and the address byte taken as data do not depend on it. In the table above the driver ends the wrong bytes with a proper STOP, so either kind of part stores them.
+  - The DS1307 stores each byte at its acknowledge, by its data sheet, so its row stands.
 - **On a real bus.** The driver does the same, because nothing in the path depends on the speed. The real 24C02 and DS1307 do not stretch: SCL is an input there. SMBus allows a part 25 ms. So it takes a microcontroller that plays the part, another chip on the bus or a fault. We have not tried it on a board.
 
 ### 4.2 usbhid resets a keyboard with wMaxPacketSize 0 again and again

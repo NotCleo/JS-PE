@@ -56,12 +56,12 @@ Counts and runs: [misc](24_misc.md#counts-and-runs) and the [log index](23_log_i
 |---|---|---|---|---|
 | [Lint and structure](../diagrams/04_verification/v01_lint.light.svg) | clean Verilog; no<br>latches, loops or double<br>drivers | behaviour | clean, all RTL files, both memory builds | `make lint`, `make struct` |
 | [ISA consistency](../diagrams/04_verification/v02_isa_source.light.svg) | assembler, simulator and<br>RTL use the encodings of<br>isa.yaml | what an<br>instruction does | clean | `sw/gen_isa.py --check` |
-| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 245 tests (2026-12-30: all pass in CI; 704 slow<br>ones more: all pass in the [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
+| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 335 tests (all pass in the [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush); 704 slow ones pass in the last [full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
 | [Bound sweep](../diagrams/04_verification/v04_bounds.light.svg) | the assembler's timing<br>bound is never too<br>short, for 4 slot maps<br>and 4 phases | paths that reach<br>no `.deadline` and<br>no sweep | 0 violations (D100); 118 `.deadline` checks in 44 programs, 104<br>programs swept | [test_bounds.py](../sw/tests/test_bounds.py),<br>[test_sweep.py](../sw/tests/test_sweep.py) |
 | Lint for reads before<br>writes | no program uses state<br>that nobody set | wrong values that<br>were set | clean in every simulator test | in `make swtest` |
 | [Block tests](../diagrams/04_verification/v05_block_tests.light.svg) | one block against its<br>spec, the engine against<br>the ISS | the joins between<br>blocks | 65 block tests pass, 9 blocks | `make unit-all`, [test/unit/](../test/unit) |
 | [Engine lockstep](../diagrams/04_verification/v06_engine_lockstep.light.svg) | RTL engine equals the<br>simulated engine inside,<br>in every clock | the rest of the<br>chip | 6.24 million clocks, 312 seeds ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make unit B=jspe_engine` |
-| [System tests](../diagrams/04_verification/v07_system_lockstep.light.svg) | the chip equals the<br>simulator on 24 pad bits<br>in every clock; the<br>protocol is right | a wrong reading of<br>the spec that both<br>share | `make test`: 193/193; 101 DONE rows: 101 ISS, RTL 72 full / 29 part<br>/ 0 none | `make test`, `make test-par` |
+| [System tests](../diagrams/04_verification/v07_system_lockstep.light.svg) | the chip equals the<br>simulator on 24 pad bits<br>in every clock; the<br>protocol is right | a wrong reading of<br>the spec that both<br>share | `make test`: 217/217; 101 DONE rows: 101 ISS, RTL 72 full / 29 part<br>/ 0 none | `make test`, `make test-par` |
 | [Random full chip](../diagrams/04_verification/v08_random.light.svg) | the same with random<br>programs, host commands,<br>breaks and resets | meaningful traffic | 200 seeds, 27.9 million clocks, no difference ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `test_random_system_vs_iss`<br>in [test/test.py](../test/test.py) |
 | [Random traffic](../diagrams/04_verification/v08_random.light.svg) | programs hold their<br>limits with random data,<br>rate and line errors | partners outside<br>their own limits | 17 400 runs on the simulator and 60 on the RTL pass ([full run](https://github.com/NotCleo/JS-PE/actions/runs/52247960300)) | `make rnd`, `make rnd-rtl` |
 | [Code coverage](../diagrams/04_verification/v09_coverage.light.svg) | which RTL the tests use | whether the result<br>was checked | line 186/188, branch 568/570, expression 1 247/1 261, toggle<br>10 936/11 470, with 167 system + 65 block tests | `make cov`: it also runs every<br>system test in Verilator, a<br>second RTL simulator beside<br>Icarus; [section 10](#10-coverage) |
@@ -116,11 +116,9 @@ Counts and runs: [misc](24_misc.md#counts-and-runs) and the [log index](23_log_i
 | RTL code | 186 of 188 lines; the other two cannot be reached |
 | Netlist | all outputs and registers proven equal to the RTL |
 | Random clocks | 34.1 million on the RTL (full chip and engine together) |
-| Silicon and board | none |
 
 ### Known blind spots
 
-- No silicon and no board: nothing here was measured on hardware.
 - The simulator and the RTL follow one reading of the spec. A second model checks that reading against the documents, not the documents themselves; outside software does that for a few protocols only.
 - One protocol program is proven: `uart_tx.s`, for 8N1 at 11 clocks per bit ([section 3](#one-program-proven-uart_txs)). Tests cover all others.
 - The memory macro is a black box in every proof; its model comes from the PDK.
@@ -238,7 +236,7 @@ Run from the repository root with `.venv` active (README.md); `make help` lists 
 | lint clean | `make lint` |
 | ISS/toolchain tests | `make swtest` (`make swtest-all` includes the slow ones, > 20 s each) |
 | block tests | `make unit-all` (CI), or one: `make unit B=jspe_arb` (… `jspe_engine`, `jspe_eth_rx`, `jspe_feed`, `jspe_fifo`, `jspe_lfsr`, `jspe_link`, `jspe_pins`, `jspe_sig`) |
-| 193 system tests | `make test` (the 3 RND2 ones with one seed each; more seeds: `make rnd-rtl`) |
+| 217 system tests | `make test` (the 3 RND2 ones with one seed each; more seeds: `make rnd-rtl`) |
 | formal | `make formal B=<block>` (alu, arb, epins, eth_rx, feed, fifo, lfsr, link, mem, pins, seq, shift, sig, timer, top) |
 | mutation | `make mutate B=<block>` |
 | gate level | `make gl-fetch RUN=52238805297`, then `GL_ALL=1 make gl-all` (`GL_ALL=1`: also the D274 CI skips; flop fallback: `RUN=44625407065`, `MEM=flop`) |
@@ -253,7 +251,7 @@ From VERIF_PLAN 13 and the test reports (updated 2026-12-16):
 
 | Gap | Effect |
 |---|---|
-| No silicon; no hardware result claimed | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
+| No measurement on hardware | every chip rate and timing figure is from ISS, RTL or gate-level simulation; `host/` has never run on an RP2350 |
 | RTL code coverage below 100 % | measured (2026-12-16): line 186/188 (98.9 %), expression 1 247/1 261, toggle 10 936/11 470; the 2 unhit lines are unreachable defaults of the link state machines, the rest are expression terms (link, top, Ethernet RX, one FIFO term) and toggles of upper pad and counter bits |
 | Plan cases: H3, H6 and MON1 now run at RTL ([test_rows.py](../test/test_rows.py), [long_echo_rtl.py](../test/long_echo_rtl.py)) | H6: 102 400 bytes at 16, 8 and 4 clocks per bit all came back, at the full link rate; it runs in Verilator without the simulator beside it (`make long-echo`, about 16 min, weekly in `full`); RND1 (random programs) runs 200 seeds weekly (`full`), 2 on a push; RND2 (random protocol traffic) runs in `full`, at RTL for UART / SPI / I2C only, and there with one seed each on a push |
 | No block tests for `jspe_mem`, `jspe_alu`/`timer`/`shift`/`epins`/`seq` or the Ethernet helpers `jspe_eth_crc`/`dpll`/`smp` | covered through engine lockstep, the `eth_rx` block tests and the system tests; formal covers all of them except the three Ethernet helpers on their own (they are inside the `eth_rx` proof) |
@@ -304,7 +302,7 @@ No. `make x-sat` runs the three tests from X, records inputs and pads, and decid
 | Not proven | Why | What reduces the risk |
 |---|---|---|
 | That the spec was read correctly | The ISS and the RTL follow the same reading. If it is wrong, both are wrong in the same way and the lockstep stays green. | a second model written from the documents only ([section 20](#20-independent-reference-model)), bus models that share no code with the ISS, formal properties written from the spec, and OpenOCD and Linux as partners ([section 15](#15-interoperability-with-outside-software)) |
-| That the chip works | There is no silicon. Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
+| The behaviour of a manufactured chip | Every result is simulation, formal proof or layout sign-off. | gate-level simulation of the final netlist, DRC, LVS, the Tiny Tapeout precheck |
 | Anything analog | Pads, supply noise, crosstalk and cable effects are not simulated; metastability only as [edges one clock late](#22-input-edges-one-clock-late). The IR drop is a static analysis. | 2-flop synchronizers on every input, optional input filters |
 | Ethernet and USB on a real link | Both ran in simulation only. There was no PHY, transformer or cable, and Linux attached to the USB device on the ISS, not on the RTL. | Linux ARP against the RTL; edge displacement tests on the receiver |
 | Measured timing margins | Timing is signed off by static analysis (STA) with library models at three corners. Simulation with layout delays covers only the paths the tests toggle, at the slow and the fast corner ([section 13](#13-gate-level-with-real-delays-sdf)). | 2.061 ns setup slack in the slow corner at 50 MHz |

@@ -5,7 +5,7 @@
 - The chip forgets its program without power, so a host loads one over three pins each time.
 - The host is the RP2350 of the demo board with MicroPython. The same files run on a PC against the simulator.
 - `jspe.py` moves bytes. The layer files know the protocols. The chip does the timing.
-- Nothing here has run on a board: the chip has not been made. The tests use a fake RP2350.
+- The tests run this code against a fake RP2350. It has not run on a board.
 
 ## Files
 

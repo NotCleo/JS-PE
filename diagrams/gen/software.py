@@ -101,7 +101,7 @@ def host_stack():
                      (11, "Device → pins → engine", "The program reads the answer and puts bytes and events into its TX FIFO"),
                      (12, "Host link → jspe.py", "Bytes and events of all engines share H_TX, marked with the engine number"),
                      (13, "jspe.py → layer → script", "recv(engine) returns the bytes; the layer module turns them into fields or messages")]),
-            ("Note", [("i", "Status", "Not run on hardware: the chip is not made yet. host/jspe.py runs against the simulator in the tests."),
+            ("Note", [("i", "Status", "host/jspe.py runs against the simulator in the tests, not yet on a board."),
                       ("i", "Without a layer", "UART, for example, needs none: the script sends the text itself.")])],
            "s02_host_stack",
            ["Host link pins on the board: H_RX = GPIO20, H_TX = GPIO37, H_RDY = GPIO38, UART1 of the RP2350.",

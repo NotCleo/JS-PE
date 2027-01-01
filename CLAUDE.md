@@ -56,6 +56,8 @@ If the spec is ambiguous or wrong: stop, state the problem + proposed fix in ≤
 - Prefer Grep/targeted reads (line ranges) over reading whole large files.
 
 ## Workflow rules
+- Every change leaves the numbers, tables and images current: run `./cleo.sh refresh-docs` and commit its result with the change. Never type a count or a figure into a page: its source is a test, a report or docs/ci/results.yaml, its rule is in scripts/page_numbers.py, and CI fails when one is stale (D654).
+- Docs style: tables and bullets over paragraphs, no paragraph over 4 lines, a fact once and a link elsewhere, every result with its file, test or run, no slogans. Each result says whether it is simulation, proof, layout or FPGA (D655).
 - Per task: tests first → implementation → lint → tests pass → area check → commit → update PROGRESS.md.
 - After EVERY completed subtask: `git add -A && git commit -m "<scope>: <what>"` and update PROGRESS.md (≤15 lines).
 - If context is past ~60% or usage is running low: finish the current edit, commit, update PROGRESS.md "Next", stop.

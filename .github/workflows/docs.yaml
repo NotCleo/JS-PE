@@ -111,6 +111,10 @@ jobs:
       - name: budgets
         run: python scripts/budgets.py --check
 
+      # D654: every count and figure on the pages equals its source; ./cleo.sh refresh-docs writes them
+      - name: numbers
+        run: python scripts/page_numbers.py --check
+
       # the tables and charts of docs/23_log_index.md follow docs/ci/runs.csv
       - name: CI statistics
         run: python scripts/ci_stats.py --check

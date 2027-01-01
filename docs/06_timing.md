@@ -3,7 +3,7 @@
 Cleo is rated at 50 MHz: the slow corner keeps 2.061 ns of setup slack, and no corner has a setup or hold violation.
 
 - This page gives the slack per corner, the clock rules (50, 48 and 40 MHz), the reaction times, how timing was closed, and the measured cycle counts of every scenario.
-- All numbers are from static timing analysis of the layout and from simulation; there is no silicon yet.
+- All numbers are from static timing analysis of the layout and from simulation.
 
 - [1. Slack per corner](#1-slack-per-corner)
 - [2. Which clock to use](#2-which-clock-to-use)
@@ -16,11 +16,15 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.061 ns of setup slack, and no c
 
 Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) ([all sign-off numbers](08_verification.md#4-timing-physical-and-power-sign-off)).
 
+<!-- slack:begin -->
+
 | Corner | Setup, worst slack | Setup, register<br>to register | Hold, worst slack | Clock skew, setup<br>/ hold | Violations |
 |---|---|---|---|---|---|
 | Slow, 1.08 V, 125 °C | 2.061 ns | 2.061 ns | 0.601 ns | 0.504 / −0.605 ns | 0 |
 | Typical, 1.20 V,<br>25 °C | 6.195 ns | 8.615 ns | 0.283 ns | 0.456 / −0.494 ns | 0 |
 | Fast, 1.32 V, −40 °C | 6.046 ns | 9.573 ns | 0.102 ns | 0.425 / −0.430 ns | 0 |
+
+<!-- slack:end -->
 
 - Constraints: 0.25 ns clock uncertainty, 0.15 ns clock transition, 4 ns input and output delay. Total negative slack, max slew and max capacitance violations are 0 at every corner.
 - The critical path in the slow corner starts at a flip-flop and ends at the SRAM macro's inputs.
@@ -154,7 +158,28 @@ Exact clock counts of the instruction-set simulator (ISS), which the RTL tests c
 - "In the run" = the partner model sets this value (clock of an external controller, spacing of its frames); it shows what the chip was fed, not a limit.
 - One value = every sample of the run equal; the number of samples is in cycles.csv. A range is what this run showed, not a proven limit; proven limits are in the header of each program.
 
-Contents: [Summary](#summary) · [Start-up and loading](#start-up-and-loading) · [Brief: UART](#brief-uart) · [Brief: SPI](#brief-spi) · [Brief: I2C](#brief-i2c) · [Brief: Bridges (UART / SPI / I2C)](#brief-bridges-uart--spi--i2c) · [Stretch: USB low speed](#stretch-usb-low-speed) · [Stretch: 10BASE-T Ethernet (and its management bits)](#stretch-10base-t-ethernet-and-its-management-bits) · [Others: CAN](#others-can) · [Others: Debug and programming](#others-debug-and-programming) · [Others: PS/2](#others-ps2) · [Others: Manchester](#others-manchester) · [Others: Measurement](#others-measurement) · [Others: Pulse, LED and motor](#others-pulse-led-and-motor) · [Others: Sensors and encoders](#others-sensors-and-encoders) · [Others: Other buses and links](#others-other-buses-and-links) · [Others: Fault injection](#others-fault-injection) · [Others: Flexibility trial (drawn 17 Dec 2026)](#others-flexibility-trial-drawn-17-dec-2026) · [Several engines at once](#several-engines-at-once) · [Load time of every program](#load-time-of-every-program)
+Contents:
+
+- [Summary](#summary)
+- [Start-up and loading](#start-up-and-loading)
+- [Brief: UART](#brief-uart)
+- [Brief: SPI](#brief-spi)
+- [Brief: I2C](#brief-i2c)
+- [Brief: Bridges (UART / SPI / I2C)](#brief-bridges-uart--spi--i2c)
+- [Stretch: USB low speed](#stretch-usb-low-speed)
+- [Stretch: 10BASE-T Ethernet (and its management bits)](#stretch-10base-t-ethernet-and-its-management-bits)
+- [Others: CAN](#others-can)
+- [Others: Debug and programming](#others-debug-and-programming)
+- [Others: PS/2](#others-ps2)
+- [Others: Manchester](#others-manchester)
+- [Others: Measurement](#others-measurement)
+- [Others: Pulse, LED and motor](#others-pulse-led-and-motor)
+- [Others: Sensors and encoders](#others-sensors-and-encoders)
+- [Others: Other buses and links](#others-other-buses-and-links)
+- [Others: Fault injection](#others-fault-injection)
+- [Others: Flexibility trial (drawn 17 Dec 2026)](#others-flexibility-trial-drawn-17-dec-2026)
+- [Several engines at once](#several-engines-at-once)
+- [Load time of every program](#load-time-of-every-program)
 
 ### Summary
 

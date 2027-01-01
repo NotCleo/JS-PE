@@ -14,8 +14,8 @@
 | [Makefile](../../test/Makefile) | same source list for simulation (`PROJECT_SOURCES`) | repository | 5.1 kB |
 | [top.sv](../../src/tt_um_notcleo_jspe.v) | top module (Verilog-2005) | repository | 8.9 kB |
 | [requirements.md](../../docs/spec/requirements.md) | requirements | repository | 12.8 kB |
-| [arch.md](../../docs/spec/arch.md) | architecture specification | repository | 46.8 kB |
-| [isa.md](../../docs/spec/isa.md) | instruction set specification | repository | 26.6 kB |
+| [arch.md](../../docs/spec/arch.md) | architecture specification | repository | 46.9 kB |
+| [isa.md](../../docs/spec/isa.md) | instruction set specification | repository | 26.7 kB |
 | [isa.yaml](../../docs/spec/isa.yaml) | machine-readable instruction set | repository | 20.2 kB |
 | [pins.md](../../docs/spec/pins.md) | pin assignment | repository | 14.1 kB |
 | [hostif.md](../../docs/spec/hostif.md) | host interface specification | repository | 17.3 kB |

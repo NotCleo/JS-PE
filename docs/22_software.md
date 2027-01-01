@@ -250,6 +250,7 @@ dune exec bin/generate.exe -- -o build all
 | [power_sta.sh](../scripts/power_sta.sh) | OpenSTA power at three corners from one activity file |
 | [power_table.py](../scripts/power_table.py) | table of the power reports; fails if the run without activity differs from the flow's own figure |
 | [budgets.py](../scripts/budgets.py) | writes and checks the tables of [12_budgets.md](12_budgets.md) and the pair file (`./cleo.sh budgets`) |
+| [page_numbers.py](../scripts/page_numbers.py) | writes [numbers.json](numbers.json) and every count and figure on the pages (`./cleo.sh refresh-docs`) |
 | [program_tests.py](../scripts/program_tests.py) | finds the tests and the proof blocks of a program in the tables of 05_protocols.md, for cleo.sh |
 | [program_sizes.py](../scripts/program_sizes.py) | writes and checks the table of program sizes and load times in [docs/spec/programs/](spec/programs/README.md) |
 | [pwr_calls.py](../scripts/pwr_calls.py) | traffic for the power workloads that needs longer streams than the tests have |

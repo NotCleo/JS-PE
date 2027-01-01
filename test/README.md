@@ -14,7 +14,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 
 | Command | What it runs |
 |---|---|
-| `make test` | all 193 system tests, one after the other |
+| `make test` | all 217 system tests, one after the other |
 | `make test-par M=test_uart J=4` | one file, four tests at a time |
 | `make unit B=jspe_fifo` | the tests of one block |
 | `make unit-all` | the tests of every block |
@@ -27,13 +27,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 
 ## Results
 
-| Tests | Result | Run |
-|---|---|---|
-| System tests on the RTL | 193/193 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
-| Block tests | 65/65 | [test run](https://github.com/NotCleo/JS-PE/actions/runs/52238829528) |
-| System tests on the netlist | 193/193 | [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) |
-| Netlist with the delays of the layout, slow corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741) |
-| The same, fast corner | 10/10 | [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52761953508) |
+Every method with its result and its run: [verification, section 2](../docs/08_verification.md#2-all-methods-in-one-table). The newest runs on main: [test](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) (system and block tests), [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) of the final netlist.
 
 ## Every file
 
