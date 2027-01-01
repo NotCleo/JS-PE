@@ -269,7 +269,7 @@ def test_old_browser(d, url):  # no workers: a plain sentence, no empty page
     assert p.get("old").is_displayed() and "cannot run the simulator" in p.text("old") and not p.get("app").is_displayed()
 
 
-TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_parts, test_old_browser]
+TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_parts, test_switch_example, test_old_browser]
 
 
 def run(name, url):  # every test in one browser -> its lines, number of failures
